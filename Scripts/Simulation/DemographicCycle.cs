@@ -243,7 +243,12 @@ public static class DemographicCycle
         var soa = campaign.Population;
         soa.EnsureBound(states);
         if (Campaign.IsUnboundedStep)
+        {
+#if DOF_KERNEL_TELEMETRY
+            using var flush = SimProfiler.Measure("    demo:flush");
+#endif
             soa.FlushExposedStates(states);
+        }
         else
         {
             // A legacy list may require comparing every group. Only yield between
@@ -256,8 +261,13 @@ public static class DemographicCycle
             if (Campaign.StageOverdue()) yield return 0;
         }
         var kinTable = KinTable(campaign);
+        kinTable.CultureIds = soa.CaptureCultureIds();
         var nationsByMap = campaign.NationsByMapIndex();
-        var shield = PopulationFolding.Enabled(campaign) ? PopulationFolding.Prepare(campaign) : null;
+        // A bounded pass can hand the world back between ranges. Recheck
+        // exposed lists on that path, since a reader may have edited them.
+        var shield = !PopulationFolding.Enabled(campaign) ? null
+            : Campaign.IsUnboundedStep ? PopulationFolding.PrepareBound(campaign, soa)
+            : PopulationFolding.Prepare(campaign);
         var useParallel = DeterministicParallel.Enabled(campaign);
         var anyChanged = false;
         var dueCount = dueStates.Count;
@@ -689,13 +699,14 @@ public static class DemographicCycle
             var idx = offset + i;
             if (sizeArr[idx] <= 0) continue;
             var exactKey = ((ulong)cul[idx] << 40) | ((ulong)rel[idx] << 24) | ((ulong)pro[idx] << 8) | cs[idx];
-            if (exactHosts.TryGetValue(exactKey, out var hostIdx))
+            ref var hostIdx = ref CollectionsMarshal.GetValueRefOrAddDefault(exactHosts, exactKey, out var found);
+            if (found)
             {
                 MergeArraysWeighted(sizeArr, emp, wlth, sol, rad, hostIdx, idx);
                 merged = true;
                 continue;
             }
-            exactHosts[exactKey] = idx;
+            hostIdx = idx;
         }
         return merged;
     }
@@ -726,19 +737,20 @@ public static class DemographicCycle
             var c = cul[idx];
             var r = rel[idx];
             var exactKey = ((ulong)c << 40) | ((ulong)r << 24) | ((ulong)pro[idx] << 8) | cs[idx];
-            if (exactHosts.TryGetValue(exactKey, out var hostIdx))
+            ref var hostIdx = ref CollectionsMarshal.GetValueRefOrAddDefault(exactHosts, exactKey, out var found);
+            if (found)
             {
                 MergeArraysWeighted(sizeArr, emp, wlth, sol, rad, hostIdx, idx);
                 merged = true;
                 groupPairs.Add(-1);
                 continue;
             }
-            exactHosts[exactKey] = idx;
+            hostIdx = idx;
 
             var pairKey = ((uint)c << 16) | r;
             groupPairs.Add((int)pairKey);
-            if (!pairBest.TryGetValue(pairKey, out var bestIdx) || sz > sizeArr[bestIdx])
-                pairBest[pairKey] = idx;
+            ref var bestIdx = ref CollectionsMarshal.GetValueRefOrAddDefault(pairBest, pairKey, out var knownPair);
+            if (!knownPair || sz > sizeArr[bestIdx]) bestIdx = idx;
         }
 
         for (var i = 0; i < count; i++)
@@ -775,6 +787,7 @@ public static class DemographicCycle
     {
         public int Day = -1;
         public int Countries = -1;
+        public IReadOnlyDictionary<string, ushort> CultureIds;
         public readonly Dictionary<string, List<Nation>> ByPrimary = new(StringComparer.OrdinalIgnoreCase);
         public readonly List<List<Nation>> Spare = new();
     }
@@ -896,7 +909,8 @@ public static class DemographicCycle
                      PeopleHere.GetValueOrDefault(national) >= population * defines.DemographyAssimilationNationalShare
             ? national
             : majority;
-        var targetCid = soa.InternCulture(target);
+        if (!kinTable.CultureIds.TryGetValue(target, out var targetCid))
+            targetCid = soa.InternCulture(target);
         var targetFamily = DemographyCatalog.Culture(target)?.Group ?? "";
         var targetFaiths = DemographyCatalog.FaithOf(target);
         var ownerPrimary = DemographyCatalog.PrimarySet(owner.Tag);
@@ -1261,7 +1275,10 @@ public static class DemographicCycle
     /// left, and what the age structure is doing about it. Every figure here is one the simulation
     /// has already worked out for its own reasons.
     /// </summary>
-    public static string Explain(Campaign campaign, Nation nation)
+    public static string Explain(Campaign campaign, Nation nation) => Explain(campaign, nation, null);
+
+    // The summary and the tooltip can share the same census within one refresh.
+    public static string Explain(Campaign campaign, Nation nation, string vitalStatus)
     {
         if (campaign is null || nation is null) return "";
         var defines = campaign.Defines;
@@ -1269,7 +1286,7 @@ public static class DemographicCycle
         var working = nation.WorkingShare;
         var old = nation.OldShare;
         var net = nation.ReviewBirths - nation.ReviewDeaths + nation.ReviewNetMigration;
-        var (_, _, _, vitalStatus) = HouseholdEconomy.NationalVitalSummary(campaign, nation);
+        vitalStatus ??= HouseholdEconomy.NationalVitalSummary(campaign, nation).StatusKey;
         var lines = new List<string>
         {
             $"{nation.DisplayName} · {Loc.Get(vitalStatus)}",

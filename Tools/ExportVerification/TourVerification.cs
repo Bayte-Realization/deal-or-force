@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -368,6 +369,7 @@ public partial class ExportVerification
 public partial class DealOrForceGame
 {
     internal double VerificationGlobeGpuMs => _globe.MeasuredRenderGpuMs;
+    internal HSlider VerificationSpendingSlider => _militarySpending;
     internal string VerificationMapCode { get => _globe.VerificationMapCode; set => _globe.VerificationMapCode = value; }
     internal SubViewport VerificationTourViewport => _globe.VerificationTourViewport;
     internal System.Collections.Generic.List<Node3D> VerificationMapChildren() => _globe.VerificationWorldChildren();
@@ -381,6 +383,109 @@ public partial class DealOrForceGame
 
     internal void VerificationSetSpeed(int speed) => SetSpeed(speed);
     internal void VerificationPause() { if (!_campaign.IsPaused) TogglePause(); }
+    internal bool VerificationLateBlocked => IsSystemModalBlockingCampaignInput();
+
+    internal void VerificationLateSpeed(int speed) => SetSpeed(speed);
+
+    internal void VerificationLatePlayer()
+    {
+        var world = _campaign;
+        bool Playable(Nation nation) => nation is { Population: > 0, Landless: false } && world.HasOwnedLand(nation);
+        if (world.Player is not { IsHuman: true } || !Playable(world.Player))
+        {
+            var germany = world.NationByTag("DEU");
+            var player = Playable(germany) ? germany : world.Nations.FirstOrDefault(Playable);
+            if (player is null) throw new InvalidOperationException("No playable country in the test save.");
+            world.ConfigureSinglePlayer(player.Id);
+        }
+        if (_observerMode || world.ObserverMode) SetObserverMode(false);
+        VerificationSelectPlayerCountry();
+    }
+
+    internal void VerificationCloseLateDossier()
+    {
+        _recruitmentLayer?.Hide();
+        if (_sidePanel is { Visible: true }) CloseSidePanel();
+    }
+
+    // Hold the writer across two actual tab signals. The last request must win
+    // without leaking the previous dossier, even if the world is paused afterwards.
+    internal async Task<bool> VerificationBusyDiplomacy()
+    {
+        if (!SingleDiplomacyPane) return true;
+        OpenDiplomacyScreen();
+        try
+        {
+            var gate = _campaign.AccessGate;
+            using var busy = new System.Threading.ManualResetEventSlim();
+            using var release = new System.Threading.ManualResetEventSlim();
+            var writer = Task.Run(() =>
+            {
+                gate.EnterWrite();
+                try { busy.Set(); release.Wait(3000); }
+                finally { gate.ExitWrite(); }
+            });
+            try
+            {
+                if (!busy.Wait(2000)) return false;
+                _diplomacyMobilePaneButtons[DiplomacyMobilePane.Dossier].EmitSignal(BaseButton.SignalName.Pressed);
+                _diplomacyFilterButtons[DiplomacyFilter.Influence].EmitSignal(BaseButton.SignalName.Pressed);
+                if (_pendingWorkspaceNavigation is null || _diplomacyPageColumn.Visible ||
+                    _diplomacyMobilePane != DiplomacyMobilePane.List) return false;
+            }
+            finally { release.Set(); writer.GetAwaiter().GetResult(); }
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            return _pendingWorkspaceNavigation is null && _diplomacyPageColumn.IsVisibleInTree() &&
+                _diplomacyMobilePane == DiplomacyMobilePane.Dossier && _diplomacyDossierPage == "Influence" &&
+                _diplomacyFilter == DiplomacyFilter.Influence;
+        }
+        finally { CloseDiplomacyScreen(); }
+    }
+
+    internal bool VerificationTradeShortage()
+    {
+        var player = InspectedTradeNation();
+        if (player is null || _tradeShortages is null) return false;
+        var expected = _tradeGoods.Where(g => player.Market.TryGetValue(g, out var quote) &&
+            quote.Demand > .001f && quote.Satisfaction < ShortageThreshold)
+            .OrderBy(g => player.Market[g].Satisfaction).ToArray();
+        if (expected.Length == 0) return !_tradeShortages.Visible;
+        if (!_tradeShortages.IsVisibleInTree()) return false;
+        var commands = _campaign.Commands.Count;
+        for (var i = 0; i <= expected.Length; i++)
+        {
+            _tradeShortages.EmitSignal(BaseButton.SignalName.Pressed);
+            var good = expected[i % expected.Length];
+            if (SelectedTradeGood() != good ||
+                _tradeSelection?.GetParent() != _tradeGoodButtons[Array.IndexOf(_tradeGoods, good)]) return false;
+        }
+        GD.Print($"TRADE_SHORTAGES count={expected.Length} first={expected[0]}");
+        return _campaign.Commands.Count == commands;
+    }
+
+    internal bool VerificationLateVisible(string screen)
+    {
+        Control target = screen switch
+        {
+            "Economy" => FindChild("ShellEconomyWorkspacePanel", true, false) as Control,
+            "Construction" => FindChild("ShellConstructionWorkspacePanel", true, false) as Control,
+            "Diplomacy" => _diplomacyLayer,
+            "Production" => _productionLayer,
+            "Research" => _researchLayer,
+            "Military" or "Decisions" when _openScreen == screen => _sidePanel,
+            "Recruitment" => _recruitmentLayer,
+            "Trade" => _tradeScreenLayer,
+            "State Affairs" => _stateAffairsLayer,
+            "Ledger" => _ledgerLayer,
+            "Laws" => _policyLayer,
+            "Doctrines" => _doctrineLayer,
+            "Situation" => _situationLayer,
+            _ => null
+        };
+        return !VerificationLateBlocked && target is not null && target.IsVisibleInTree() &&
+               target.Size.X > 0 && target.Size.Y > 0 && target.GetGlobalRect().Intersects(GetViewport().GetVisibleRect());
+    }
+
     internal bool VerificationRailTarget(string screen) =>
         screen == "Search" ? _navigatorLayer?.Visible == true : CampaignScreen(screen).Open;
     internal bool VerificationTouchShell => _shell.CurrentProfile().TouchMode;
@@ -521,6 +626,12 @@ public partial class ExportVerification
             SettingsCatalog.Store("language", language);
             game.Call("ApplySetting", "language");
         }
+        if (OS.GetCmdlineUserArgs().Contains("--verify-menu-latency-only") &&
+            System.Environment.GetEnvironmentVariable("DOF_TOUR_LATE_SAVE_PATH") is { Length: > 0 } fixture)
+        {
+            await VerifyLateMenuLatency(game, fixture, System.Environment.GetEnvironmentVariable("DOF_TOUR_LATE_LIVE") == "1");
+            return;
+        }
         var world = game.VerificationWorld;
         var nation = world.NationByTag("DEU") ?? world.Player;
         world.ConfigureSinglePlayer(nation.Id);
@@ -538,6 +649,15 @@ public partial class ExportVerification
         {
             CloseTourScreens(game);
             await Wait(.15);
+            var spending = nation.MilitarySpending;
+            var changes = 0;
+            void CountSpendingChange(double _) => changes++;
+            if (screen == "Military")
+            {
+                // Simulate a stale control from another country without sending a command.
+                game.VerificationSpendingSlider.SetValueNoSignal(spending > .5f ? 0 : 1);
+                game.VerificationSpendingSlider.ValueChanged += CountSpendingChange;
+            }
             var before = GC.GetAllocatedBytesForCurrentThread();
             var t = Time.GetTicksUsec();
             if (screen == "Recruitment") game.VerificationOpenRecruitmentCatalogue(-1);
@@ -546,6 +666,14 @@ public partial class ExportVerification
             var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             var drawn = Time.GetTicksUsec() - t;
+            if (screen == "Military")
+            {
+                var slider = game.VerificationSpendingSlider;
+                slider.ValueChanged -= CountSpendingChange;
+                Check(changes == 0 && nation.MilitarySpending == spending &&
+                      Math.Abs(slider.Value - spending) <= slider.Step * .5 + .00001,
+                    "opening the military panel binds the budget without issuing an order");
+            }
             await Wait(.28);
             GD.Print(FormattableString.Invariant($"MENU_TIME pass={pass} name={screen.Replace(' ', '_')} sync_us={sync} draw_us={drawn} bytes={allocated} nodes={GetTree().GetNodeCount()}"));
             if (pass == 0 && screen is "Economy" or "Diplomacy" or "Production" or "Construction" or "Recruitment")
@@ -601,6 +729,9 @@ public partial class ExportVerification
                         Check(game.VerificationTradeWindow(index, select: true), $"trade row {index} shows and selects its own good");
                     }
                     await Capture("time-Trade");
+                    Check(game.VerificationTradeShortage(), "trade jumps to each shortage in order, wraps and selects the same instructions");
+                    await Wait(.15);
+                    await Capture("trade-shortage");
                 }
             }
             if (pass == 0 && screen == "State Affairs")
@@ -637,7 +768,125 @@ public partial class ExportVerification
             Check(!game.VerificationRailTarget(target), "HUD closes " + target);
             CloseTourScreens(game);
         }
+        if (Platform.PlatformProfile.Current?.IsTouchPrimary == true)
+            Check(await game.VerificationBusyDiplomacy(), "busy diplomacy keeps the last mobile request and displays Influence");
         Check(world.IsPaused && world.ElapsedDays == day, "browsing screens did not advance the paused world");
+    }
+
+    // Two fresh processes load independent copies of the same fixture. No slider edits,
+    // forced pauses between menus or screenshots during the measured passes.
+    private async Task VerifyLateMenuLatency(DealOrForceGame game, string fixture, bool live)
+    {
+        var source = Path.GetFullPath(fixture);
+        var profile = Path.GetFullPath(System.Environment.GetEnvironmentVariable("DOF_VERIFICATION_DOCUMENTS")!);
+        static bool Under(string file, string root) => file.StartsWith(
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(root)) + Path.DirectorySeparatorChar,
+            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+        if (!HasIsolatedDocuments || !OS.GetCmdlineUserArgs().Contains("--verify-menu-latency-only") ||
+            !(Under(source, Path.GetTempPath()) || Under(source, profile)) ||
+            !source.EndsWith(SaveSystem.Extension, StringComparison.OrdinalIgnoreCase) || !File.Exists(source))
+            throw new InvalidOperationException("Late menu probe requires an isolated temporary .dofsave fixture.");
+
+        var folder = Directory.CreateDirectory(Path.Combine(profile, "late-menu-" + Guid.NewGuid().ToString("N")));
+        var copy = Path.Combine(folder.FullName, "fixture" + SaveSystem.Extension);
+        File.Copy(source, copy);
+        await game.VerificationRestoreCopiedSave(copy);
+        var world = game.VerificationWorld;
+        if (!world.IsPaused || world.ProvinceMap is null) throw new InvalidOperationException("Late menu world is not ready.");
+        SettingsCatalog.Store("ui_shell", "new");
+        game.Call("ApplySetting", "ui_shell");
+        game.VerificationLatePlayer();
+        await Wait(1.0);
+        var mode = live ? "live" : "paused";
+        var initial = world.ElapsedHours;
+        var samples = 0;
+        var failuresBefore = _failures;
+        var screens = new[] { "Economy", "Construction", "Diplomacy", "Production", "Research", "Military",
+            "Recruitment", "Trade", "State Affairs", "Ledger", "Laws", "Decisions", "Doctrines", "Situation" };
+
+        // The worker can preempt between stages. Never carry the read lease across a frame.
+        void WithWorld(Action action)
+        {
+            if (!world.AccessGate.TryEnterPriorityRead(500)) throw new TimeoutException("Late menu campaign read timed out.");
+            try { action(); }
+            finally { world.ExitRead(); }
+        }
+
+        try
+        {
+            if (live)
+            {
+                if (int.TryParse(System.Environment.GetEnvironmentVariable("DOF_TOUR_LATE_SPEED"), out var speed))
+                {
+                    if (speed < 1 || speed > world.Defines.MaxSpeed)
+                        throw new ArgumentOutOfRangeException(nameof(speed));
+                    game.VerificationLateSpeed(speed);
+                    GD.Print($"LATE_MENU_SPEED requested={speed}");
+                }
+                else game.VerificationStartMaximumSpeed();
+                var deadline = Time.GetTicksMsec() + 15000;
+                while (world.ElapsedHours == initial && world.SimulationFault.Length == 0 &&
+                       !game.VerificationLateBlocked && Time.GetTicksMsec() < deadline)
+                    await Wait(.1);
+            }
+            var ready = !game.VerificationLateBlocked && world.SimulationFault.Length == 0 &&
+                (live ? !world.IsPaused && world.ElapsedHours > initial : world.IsPaused && world.ElapsedHours == initial);
+            GD.Print($"LATE_MENU_READY mode={mode} scenario={world.ScenarioId} seed={world.Seed} tag={world.Player.Tag} " +
+                     $"start_h={initial} now_h={world.ElapsedHours} background={game.VerificationBackgroundSimulation} ready={ready}");
+            Check(ready, "late menu clock reached the requested state");
+            if (!ready) return;
+            for (var pass = 0; pass < 3; pass++)
+            {
+                var from = world.ElapsedHours;
+                foreach (var screen in screens)
+                {
+                    if (game.VerificationLateBlocked || world.IsPaused == live || world.SimulationFault.Length != 0)
+                    {
+                        Check(false, $"late menu interrupted before {screen}, pass {pass}, hour {world.ElapsedHours}");
+                        return;
+                    }
+                    WithWorld(() =>
+                    {
+                        game.VerificationCloseLateDossier();
+                        CloseTourScreens(game);
+                    });
+                    await Wait(.15);
+                    var hour = world.ElapsedHours;
+                    var before = GC.GetAllocatedBytesForCurrentThread();
+                    var start = Time.GetTicksUsec();
+                    ulong entered = 0;
+                    WithWorld(() =>
+                    {
+                        entered = Time.GetTicksUsec();
+                        if (screen == "Recruitment") game.VerificationOpenRecruitmentCatalogue(-1);
+                        else game.Call("OpenScreen", screen);
+                    });
+                    var sync = Time.GetTicksUsec() - start;
+                    var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+                    await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                    var draw = Time.GetTicksUsec() - start;
+                    var visible = game.VerificationLateVisible(screen);
+                    GD.Print($"LATE_MENU_TIME mode={mode} pass={pass} name={screen.Replace(' ', '_')} gate_us={entered - start} " +
+                             $"sync_us={sync} draw_us={draw} bytes={allocated} start_h={hour} end_h={world.ElapsedHours} " +
+                             $"visible={visible} paused={world.IsPaused} background={game.VerificationBackgroundSimulation}");
+                    samples++;
+                    Check(visible && world.IsPaused != live, $"late menu {screen} visible with requested clock");
+                    await Wait(.28);
+                }
+                var until = world.ElapsedHours;
+                var valid = world.SimulationFault.Length == 0 && world.IsPaused != live &&
+                            (live ? until > from : until == initial);
+                GD.Print($"LATE_MENU_PASS mode={mode} pass={pass} start_h={from} end_h={until} valid={valid} " +
+                         $"paused={world.IsPaused} blocked={game.VerificationLateBlocked}");
+                Check(valid, "late menu pass preserves the requested clock");
+            }
+        }
+        finally
+        {
+            GD.Print($"LATE_MENU_RESULT mode={mode} samples={samples} start_h={initial} end_h={world.ElapsedHours} " +
+                     $"fault={world.SimulationFault.Length != 0} failures={_failures - failuresBefore}");
+            if (live) game.VerificationPause();
+        }
     }
 
     private async Task CheckBudgetDrag(DealOrForceGame game, Nation player)

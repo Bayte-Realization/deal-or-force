@@ -26,7 +26,7 @@
   <ItemGroup><Compile Include="../../Scripts/Presentation/BlockCompression.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/MapColorSpaceShader.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/MapShaderSource.cs" /></ItemGroup>
-  <ItemGroup><Compile Include="../../Scripts/Presentation/MapLabelPriority.cs" /><Compile Include="../../Scripts/Presentation/RiverLabelLayout.cs" /><Compile Include="../../Scripts/Presentation/CityMiniatureLayout.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../Scripts/Presentation/MapLabelPriority.cs" /><Compile Include="../../Scripts/Presentation/RiverLabelLayout.cs" /><Compile Include="../../Scripts/Presentation/CityMiniatureLayout.cs" /><Compile Include="../../Scripts/Presentation/HarborArchitecture.cs" /><Compile Include="../../Scripts/Presentation/HarborShore.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/MapPanScale.cs" /><Compile Include="../../Scripts/Presentation/TerritoryLabelLayout.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/CameraInertia.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/MotionRenderScale.cs" /></ItemGroup>
@@ -45,6 +45,7 @@
   <ItemGroup><Compile Include="../Shared/ArmyOrderObservation.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/FrontCoverageAudit.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/EraAudit.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../SimBench/Reports/EraCrisisAudit.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/ExposureReadOracle.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/EquipmentReplenishmentTests.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Shared/CovertPoliticalTests.cs" /></ItemGroup>

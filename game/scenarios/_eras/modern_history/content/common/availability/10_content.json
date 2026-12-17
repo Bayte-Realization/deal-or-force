@@ -6,6 +6,8 @@
   // table has no "technologies" entry yet and no technology carries an "available" block, so today it gates no research:
   // the shipped data only exercises units, buildings and governments, and research gating is proven by test fixtures.
   "units": {
+    "motorized_corps": { "from_era": "imperialism", "requires_technologies": ["motorized_supply_lorries"] },
+    "mechanized_corps": { "from_era": "total_war", "requires_technologies": ["mechanized_blitz_doctrine"] },
     "armored_corps": { "from_era": "total_war", "requires_technologies": ["tracked_armour"] }
   },
   "buildings": {

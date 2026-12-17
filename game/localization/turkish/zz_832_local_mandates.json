@@ -1,0 +1,18 @@
+{
+  "compact.signatures": "Kentlerin ve en az bir başka zümrenin her birinde destek oranı en az {0} olmalı.",
+  "compact.votes": "İstikrarı en az {0} olan bölgeler her iki ölçüte göre de çoğunluğu sağlamalı.\n{4} Bölgeler  {1}/{2}   ·   {5} Nüfus  {3}",
+  "compact.vistula.roll": "Vistül’de tahıl taşımacılığı",
+  "compact.vistula.roll.text": "Mavnalar Gdańsk’a tahıl getiriyor. Her rıhtımın ölçüsü farklı. Ölçüleri kayda geçir. Zümreler 90 gün sonra ortak bir ölçüyü görüşebilir.",
+  "compact.vistula.charter": "Tahıl için ortak ölçü",
+  "compact.vistula.charter.text": "Gdańsk’a kadar her yükü aynı ölçüyle karşılaştır. Düşük vergiler ve istikrarlı fiyatlar kentlerin desteğini kazanmayı kolaylaştırır.",
+  "compact.vistula.brokers": "Tartım işini aracılara bırak",
+  "compact.vistula.brokers.text": "Eski ölçüleri koru. Yerel aracılar kuyrukları daha ucuza eritir, ama satıcılar onların hesabını kabul etmek zorunda kalır.",
+  "compact.health.survey": "Kilise bölgelerinin su raporları",
+  "compact.health.survey.text": "Kilise bölgelerinden ortak su pompalarını ve taşan giderleri belirlemelerini iste. Hazinenin hangi işleri karşılayacağına 60 gün sonra karar ver.",
+  "compact.health.works": "Su ve kanalizasyon hatları",
+  "compact.health.works.text": "Yerel kurullar aracılığıyla su borularını ve giderleri finanse et. Hem küçük bölgelerin hem de büyük kentlerin desteği gerekiyor.",
+  "compact.health.visits": "Kapı kapı ziyaret",
+  "compact.health.visits.text": "Evleri gezip acil ihtiyaçları bildirecek görevlilere ücret öde. Aileler yardıma daha erken kavuşur, ama giderler olduğu gibi kalır.",
+  "compact.until": "Son karar günü · {0}",
+  "compact.closes": "“{0}” seçeneğini kapatır"
+}

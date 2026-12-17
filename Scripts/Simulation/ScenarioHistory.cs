@@ -45,6 +45,14 @@ public static class ScenarioHistory
     private static readonly Context BaseContext = new(BaseFolder, "", new Dictionary<string, string>());
     private static Context _active = BaseContext;
 
+    private static void Activate(Context context)
+    {
+        var changed = _active.Key != context.Key;
+        _active = context;
+        // The same tag and politics can have a different title in each bookmark.
+        if (changed) CountryNames.InvalidateDisplayNames();
+    }
+
     /// <summary>Scenario id to the directory its manifest is in, as the scenario index has found them.</summary>
     private static readonly Dictionary<string, string> KnownScenarioRoots = new(StringComparer.OrdinalIgnoreCase);
 
@@ -72,7 +80,7 @@ public static class ScenarioHistory
     /// <summary>Read the base world's history: the 2024 folder and nothing else.</summary>
     public static void UseBase()
     {
-        _active = BaseContext;
+        Activate(BaseContext);
         ScenarioContent.Clear();
     }
 
@@ -83,11 +91,11 @@ public static class ScenarioHistory
         root ??= "";
         if (folder == BaseFolder && root.Length == 0 && (inherits is null || inherits.Count == 0))
         {
-            _active = BaseContext;
+            Activate(BaseContext);
             return;
         }
-        _active = new Context(folder, root,
-            inherits is null ? new Dictionary<string, string>() : new Dictionary<string, string>(inherits, StringComparer.OrdinalIgnoreCase));
+        Activate(new Context(folder, root,
+            inherits is null ? new Dictionary<string, string>() : new Dictionary<string, string>(inherits, StringComparer.OrdinalIgnoreCase)));
     }
 
     /// <summary>

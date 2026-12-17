@@ -68,6 +68,7 @@ internal enum KernelId
     DistanceHaversine,
     DistanceWithinRange,
     DistancePairwiseMatrix,
+    CultureCounts,
 
     Count
 }
@@ -172,6 +173,7 @@ internal static class KernelTelemetry
         "distance.haversine",
         "distance.within_range",
         "distance.pairwise_matrix",
+        "demo.culture_counts",
     };
 
     private static readonly string[] ReasonNames =

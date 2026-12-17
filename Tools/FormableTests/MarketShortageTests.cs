@@ -23,6 +23,81 @@ static class MarketShortageTests
         Console.WriteLine("PASS market shortage: " + label);
     }
 
+    [TestSuite("--historical-market-budget-only", Order = 3209, IncludeInDefaultRun = false,
+        Description = "Historical market receipts, customs and inflation use the same units as GDP")]
+    public static void HistoricalMarketBudget()
+    {
+        static bool Near(float a, float b) => MathF.Abs(a - b) <= 1e-7f + MathF.Abs(b) * 1e-5f;
+        try
+        {
+            foreach (var year in new[] { "1619", "1854" })
+            {
+                var c = ScenarioLibrary.Create(ScenarioLibrary.Find(year), 42);
+                Check(ScenarioWorldCheck.AttachMap(c, out _), year + " attached");
+                var importer = c.NationByTag("FRA");
+                var exporter = c.NationByTag("RUS");
+                var goods = CommodityCatalog.Snapshot;
+                var share = c.Defines.MarketTreasuryTradeShare;
+                foreach (var n in new[] { importer, exporter })
+                {
+                    n.OutputScale = .00625f;
+                    n.TradePolicy = TradePolicy.Protectionism;
+                    n.Gdp = n.OutputScale * 52f;
+                    foreach (var quote in n.Market.Values) quote.Imports = quote.Exports = quote.Relieved = 0f;
+                }
+                var bought = importer.Market[goods.AllGoods[0]];
+                bought.Price = 1f;
+                bought.Imports = 2f;
+                bought.Relieved = .5f;
+                var sold = exporter.Market[goods.AllGoods[0]];
+                sold.Price = 1f;
+                sold.Exports = 2f;
+                // Force the exporter through the sparse-quote path in the same settlement.
+                exporter.Market.Remove(goods.AllGoods[^1]);
+                void Settle() => MarketSystem.SettleNations(c, new[] { importer, exporter }, 0, 2,
+                    NavalOperations.CommerceBatch.Inactive, goods);
+                Settle();
+                var cost = 2f * share * importer.OutputScale;
+                var duties = MarketSystem.DutyOf(importer, bought) * share * importer.OutputScale;
+                Check(Near(importer.WeeklyTradeBalance, -cost) && Near(exporter.WeeklyTradeBalance, cost) &&
+                    duties > 0 && Near(importer.WeeklyTariffIncome, duties),
+                    year + " packed imports, sparse exports and relieved duties use GDP units");
+                var output = importer.Gdp / 52f;
+                importer.WeeklyBalance = 0;
+                var neutral = InflationCore.Target(c, importer, output, false, 0);
+                importer.WeeklyBalance = BudgetCore.Amount(importer, BudgetCore.Find("trade"), output, false);
+                Check(Near(importer.WeeklyBalance, -cost * .10f) &&
+                    Near(InflationCore.Target(c, importer, output, false, 0) - neutral,
+                        .10f * 2f * share * InflationCore.Weights.Deficit),
+                    year + " deficit pressure follows the treasury's share of physical imports");
+                // Customs and taxes each pay half the budget. Forgoing half of
+                // duty on the 1.5 unrelieved units costs a quarter of revenue.
+                importer.WeeklyTaxIncome = duties;
+                var view = TradeTermsValue.Read(c, importer, exporter);
+                Array.Clear(view.ImportsFromY);
+                view.ImportsFromY[0] = 1.5f;
+                view.BasePrice[0] = 1f;
+                var terms = new TradeTerms { Renewal = true, CutA = .5f, CutB = .5f, Years = 5 };
+                var why = new Breakdown();
+                why.Begin("", "");
+                TradeTermsValue.Value(view, terms, why);
+                var loss = why.Entries.Where(e => e.Source == "Duty we forgo").Sum(e => e.Value);
+                Check(Near(loss, -.25f * c.Defines.TradeValueDuty * TradeTermsCatalog.TermFactor(c.Defines, 5, cost: true)),
+                    year + " AI weighs actual foregone duty against weekly revenue");
+                importer.OutputScale *= 2f;
+                MarketSystem.RevalueHistoricalTrade(c);
+                MarketSystem.RevalueHistoricalTrade(c);
+                Check(Near(importer.WeeklyTradeBalance, -cost * 2f) && Near(importer.WeeklyTariffIncome, duties * 2f),
+                    year + " recalibration uses the original quotes exactly once");
+                c.HistoricalEra = null;
+                Settle();
+                Check(Near(importer.WeeklyTradeBalance, -2f * share) && Near(exporter.WeeklyTradeBalance, 2f * share),
+                    year + " ordinary non-continuous markets retain their original amounts");
+            }
+        }
+        finally { ScenarioHistory.UseBase(); }
+    }
+
     /// <summary>One market week of a fresh 2024 world, every buyer traced: what it lacked and what it went looking for.</summary>
     static (double Short, double Sought) FirstWeek(float reference)
     {

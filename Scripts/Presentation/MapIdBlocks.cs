@@ -157,19 +157,18 @@ public static class MapIdBlocks
                 var x0 = bx * blockScale;
                 var x1 = Math.Min(width, x0 + blockScale);
                 var combined = SameNation | SameEverything;
-                for (var y = y0; y < y1 && combined != 0; y++)
+                // The old 3x3 neighbourhood for every cell overlaps. Its union is
+                // the block with a one-cell rim. AND is idempotent, including on the
+                // antimeridian. As before, a block touching either pole is unknown.
+                if (y0 < 1 || y1 + 1 >= height) combined = 0;
+                var left = x0 == 0 ? width - 1 : x0 - 1;
+                var right = x1 == width ? 0 : x1;
+                for (var y = y0 - 1; y <= y1 && combined != 0; y++)
                 {
-                    if (y < 1 || y + 2 >= height) { combined = 0; break; }
+                    var row = y * width;
+                    combined &= shared[row + left] & shared[row + right];
                     for (var x = x0; x < x1 && combined != 0; x++)
-                    {
-                        var left = x == 0 ? width - 1 : x - 1;
-                        var right = x + 1 == width ? 0 : x + 1;
-                        for (var ry = y - 1; ry <= y + 1; ry++)
-                        {
-                            var r = ry * width;
-                            combined &= shared[r + left] & shared[r + x] & shared[r + right];
-                        }
-                    }
+                        combined &= shared[row + x];
                 }
                 blocks[by * bW + bx] = (combined & SameEverything) != 0 ? (byte)255
                     : (combined & SameNation) != 0 ? (byte)128 : (byte)0;

@@ -1,0 +1,14 @@
+{
+  "buildings": {
+    "IndustrialPark":   { "from_era": "industrial" },
+    "LogisticsHub":     { "from_era": "cold_war" },
+    "SemiconductorFab": { "from_era": "cold_war" },
+    "CleanEnergyPlant": { "from_era": "late_cold_war" }
+  },
+  "grand_projects": {
+    "strategic_aerospace_arsenal": {
+      "from_era": "late_cold_war",
+      "trigger": { "has_feature": ["aviation", "drones"] }
+    }
+  }
+}

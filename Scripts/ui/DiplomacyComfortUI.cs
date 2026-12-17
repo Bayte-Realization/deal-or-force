@@ -55,7 +55,11 @@ public partial class DealOrForceGame
                 _diplomacyActionColumn.CustomMinimumSize = new Vector2(Math.Clamp(available * .27f, 300, 450), 0);
             }
         }
+        // A phone has one active pane. Keep the initial and scale-change passes
+        // complete, but do not walk hidden dossier cards on every list refresh.
+        var onlyVisiblePane = SingleDiplomacyPane && !changed;
         if (full || changed) FitBranch(_diplomacyLayer);
+        if (onlyVisiblePane && _diplomacyMobilePane != DiplomacyMobilePane.List) return;
         foreach (var row in _diplomacyRows)
         {
             if (row.Nation is null || !row.Select.Visible) continue;
@@ -83,6 +87,9 @@ public partial class DealOrForceGame
         void FitBranch(Node node)
         {
             if (node == _diplomacyListRows) return;
+            if (onlyVisiblePane &&
+                (node == _diplomacyPageColumn || node == _diplomacyActionColumn || node == _diplomacyCountryColumn) &&
+                node is Control { Visible: false }) return;
             if (node is Control control) FitControl(control);
             foreach (var child in node.GetChildren()) FitBranch(child);
         }

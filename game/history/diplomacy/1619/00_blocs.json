@@ -134,6 +134,21 @@
       "type": "personal_union"
     },
     {
+      "overlord": "ESP",
+      "subject": "VNS",
+      "type": "colony"
+    },
+    {
+      "overlord": "ESP",
+      "subject": "VPE",
+      "type": "colony"
+    },
+    {
+      "overlord": "PRT",
+      "subject": "GBA",
+      "type": "colony"
+    },
+    {
       "overlord": "ENG",
       "subject": "SCO",
       "type": "personal_union"
@@ -291,6 +306,21 @@
     {
       "overlord": "MUG",
       "subject": "KCB",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "BSR",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "MNN",
+      "type": "client"
+    },
+    {
+      "overlord": "OTT",
+      "subject": "BTL",
       "type": "client"
     }
   ],

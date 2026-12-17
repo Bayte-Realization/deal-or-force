@@ -14,6 +14,13 @@ namespace DealOrForce.Simulation;
 /// </summary>
 public static class StableMath
 {
+    // MathF may use a different single-precision libm on each platform.
+    // Keep the existing float operands, use double for the transcendental
+    // operation alone and narrow once before any subsequent arithmetic.
+    internal static float Log10(float value) => (float)Math.Log10(value);
+    internal static float Pow(float value, float exponent) => (float)Math.Pow(value, exponent);
+    internal static float Exp(float value) => (float)Math.Exp(value);
+
     private static readonly float[] PowersOfTen = { 1e0f, 1e1f, 1e2f, 1e3f, 1e4f, 1e5f, 1e6f };
 
     /// <summary>Round to <paramref name="digits"/> decimal places (0 to 6), halves to even.</summary>

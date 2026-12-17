@@ -74,8 +74,16 @@ public sealed partial class GlobePresentation
             if(marker.DisplayFaded)
             {
                 crowded++;
-                if(marker.Plate.NoDepthTest||marker.Readiness.NoDepthTest||marker.Plate.AlphaCut==SpriteBase3D.AlphaCutMode.Discard||
-                   (_flatMap?marker.Node.Position.Z>=FlatMarkerZ:marker.Node.Position.Length()>=SurfaceMarkerRadius))overlaps++;
+                // Both counters rise with local terrain. Measure the actual separation
+                // at this anchor and check the whole intended bias, including on hills.
+                var landPoint = PresentationPoint(marker.Latitude, marker.Longitude, SurfaceMarkerRadius);
+                var landDepth = _flatMap ? landPoint.Z : landPoint.Length();
+                var actual = _flatMap ? marker.Node.Position.Z : marker.Node.Position.Length();
+                var bias = _flatMap ? SupportMarkerDepthBias : SurfaceMarkerRadius * (1f - SupportSurfaceDepthFactor);
+                if (marker.Plate.NoDepthTest || marker.Readiness.NoDepthTest ||
+                    marker.Plate.AlphaCut == SpriteBase3D.AlphaCutMode.Discard ||
+                    marker.Plate.Modulate.A is <= 0f or >= 1f || !(landDepth > actual) ||
+                    Math.Abs(landDepth - actual - bias) > .00001f) overlaps++;
             }
             else
             {

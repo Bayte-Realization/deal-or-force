@@ -258,6 +258,16 @@ public static partial class CampaignFingerprint
                 if (!string.IsNullOrEmpty(m.Subject)) { MixText(ref hash, "motion_subject"); MixText(ref hash, m.Subject); }
                 foreach (var v in m.Votes.OrderBy(v => v.Key)) { Mix(ref hash, v.Key); Mix(ref hash, v.Value ? 1 : 0); }
             }
+            if (o.Loans is { Count: > 0 })
+            {
+                MixText(ref hash, "org_loans_v1"); Mix(ref hash, o.Loans.Count);
+                foreach (var loan in o.Loans.OrderBy(l => l.MotionId))
+                {
+                    Mix(ref hash, loan.MotionId); Mix(ref hash, loan.BorrowerId); Mix(ref hash, loan.IssuedDay);
+                    Mix(ref hash, loan.NextReviewDay); MixFloat(ref hash, loan.Principal);
+                    MixFloat(ref hash, loan.Total); MixFloat(ref hash, loan.Remaining);
+                }
+            }
             Mix(ref hash, -23);
         }
         Mix(ref hash, campaign.Sponsorships.Count); Mix(ref hash, campaign.NextSponsorshipId);

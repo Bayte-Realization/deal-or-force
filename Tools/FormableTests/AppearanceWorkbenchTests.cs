@@ -54,7 +54,27 @@ internal static class AppearanceWorkbenchTests
             var errors = new List<string>();
             var heightPath = TerrainCatalog.HeightPath;
             TerrainCatalog.ApplyDirectory(root, errors);
-            InterfaceSkin.LoadDirectory(Path.Combine(root, "interface"), errors);
+            var updates = new List<string>();
+            void ReadSkin() => updates.Add(InterfaceSkin.Colour("shell.paper"));
+            InterfaceSkin.Changed += ReadSkin;
+            try
+            {
+                InterfaceSkin.ResetCatalog();
+                Require(updates.Count == 1, "base interface and gui publish once");
+                using (InterfaceSkin.DeferChanges())
+                {
+                    InterfaceSkin.ResetCatalog();
+                    InterfaceSkin.LoadDirectory(Path.Combine(root, "interface"), errors);
+                    Require(updates.Count == 1, "no intermediate skin during mod reload");
+                }
+                Require(updates.Count == 2 && updates[1].Equals("#d9c198", StringComparison.OrdinalIgnoreCase),
+                    "one notification carries the final override");
+                using (InterfaceSkin.DeferChanges()) { }
+                Require(updates.Count == 2, "empty batch is silent");
+                InterfaceSkin.LoadDirectory(Path.Combine(root, "interface"), errors);
+                Require(updates.Count == 3, "standalone editor reload still notifies immediately");
+            }
+            finally { InterfaceSkin.Changed -= ReadSkin; }
             Require(errors.Count == 0, string.Join("\n", errors));
             Require(InterfaceSkin.Colour("shell.paper").Equals("#d9c198", StringComparison.OrdinalIgnoreCase), "loaded palette");
             Require(TerrainCatalog.ReliefShading == .73f && TerrainCatalog.PoliticalOpacity == .69f, "loaded terrain");

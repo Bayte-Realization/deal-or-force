@@ -226,6 +226,7 @@ public partial class DealOrForceGame
         details.AddChild(hero);
         var detailsPicture = new TextureRect
         {
+            Name = "ScenarioPlate",
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
             MouseFilter = MouseFilterEnum.Ignore
@@ -329,6 +330,18 @@ public partial class DealOrForceGame
         launch.AddChild(edit);
         var items = new List<(Button Card, ScenarioEntry Entry)>();
         var thumbnails = new Dictionary<ScenarioEntry, TextureRect>();
+        // Keep only the selected large plate. A fast scroll or a closed menu cancels pending work.
+        int selection = 0;
+        async void ShowPlate(ScenarioEntry entry)
+        {
+            var ticket = ++selection;
+            detailsPicture.Texture = entry is null ? null : thumbnails[entry].Texture;
+            if (entry is null || detailsPicture.Texture is null || !HasLocalPlate(entry)) return;
+            await rows.ToSignal(rows.GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (ticket != selection || !IsInstanceValid(rows) || !rows.IsVisibleInTree() || rows.IsQueuedForDeletion()) return;
+            var path = Path.Combine(Path.GetDirectoryName(entry.ManifestFile)!, "preview.jpg");
+            if (File.Exists(path) && LoadingScreen.Picture(path) is { } plate) detailsPicture.Texture = plate;
+        }
         void Choose(ScenarioEntry entry)
         {
             chosen = entry;
@@ -356,9 +369,13 @@ public partial class DealOrForceGame
             error.Text = "";
             error.Hide();
             detailsName.Text = chosen is null ? "" : Loc.Get(chosen.Name);
-            detailsPicture.Texture = chosen is null ? null : thumbnails[chosen].Texture;
+            ShowPlate(chosen);
             ShowDate(chosen);
             detailsFacts.Text = chosen is null ? "" : facts?.Invoke(chosen) ?? "";
+            if (detailsFacts.Text.Length == 0 && chosen?.Manifest is { } data &&
+                data.TryResolveStartDate(out var opening, out _) && Loc.Has("era." + data.Era) && HasLocalPlate(chosen) &&
+                File.Exists(Path.Combine(Path.GetDirectoryName(chosen.ManifestFile)!, "preview.jpg")))
+                detailsFacts.Text = new GameDate(opening.Year, opening.Month, opening.Day).Display() + "  ·  " + Loc.Get("era." + data.Era);
             detailsFacts.Visible = detailsFacts.Text.Length > 0;
             description.Text = chosen is null ? Loc.Get("Create / select mod") : Loc.Get(chosen.Description) +
                 (facts is null ? "" : ScenarioMapLine(chosen));
@@ -375,7 +392,7 @@ public partial class DealOrForceGame
             card.AddChild(stack);
             stack.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, 10);
             stack.AddThemeConstantOverride("separation", 6);
-            var thumb = new TextureRect {
+            var thumb = new TextureRect { Name = "ScenarioMiniature",
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
                 SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
             stack.AddChild(thumb);
@@ -399,7 +416,7 @@ public partial class DealOrForceGame
             items.Add((card, entry));
         }
         Choose(entries.FirstOrDefault(e => e.Id == preferred) ?? entries.FirstOrDefault());
-        // Show the controls first. One texture serves both the card and the large preview.
+        // Show the controls first. Never construct a campaign just to draw its map.
         // A closed menu must not keep loading the rest of a modded catalogue.
         async void FillPictures()
         {
@@ -410,7 +427,7 @@ public partial class DealOrForceGame
                 var start = default(HistoricalDate);
                 var era = "era." + entry.Manifest?.Era;
                 var dated = entry.Manifest is { } manifest && manifest.TryResolveStartDate(out start, out _) && Loc.Has(era);
-                var picture = ScenarioPicture(entry.Id, allowNightEarth: !dated);
+                var picture = LocalThumbnail(entry) ?? ScenarioPicture(entry.Id, allowNightEarth: !dated);
                 thumbnails[entry].Texture = picture;
                 if (picture is null && dated)
                 {
@@ -420,7 +437,7 @@ public partial class DealOrForceGame
                     dates.Add(entry, (stamp.Date.Text, stamp.Era.Text));
                 }
                 if (chosen != entry) continue;
-                detailsPicture.Texture = picture;
+                ShowPlate(entry);
                 ShowDate(entry);
             }
         }
@@ -918,6 +935,27 @@ public partial class DealOrForceGame
         if (entry is null || _campaign is not { ElapsedDays: 0 } || !string.Equals(_campaign.ScenarioId, entry.Id, StringComparison.OrdinalIgnoreCase)) return "";
         var summary = ObserverUiRules.ComputeWorldSummary(_campaign);
         return Loc.Format("{0} · {1} countries · {2} wars", _campaign.Date.Display(), summary.CountryCount, summary.OpenWarCount);
+    }
+
+    // Files next to the manifest travel with the workshop scenario, including on Android.
+    // An explicit mod sprite still wins over a plate shipped with the base game.
+    private static bool HasLocalPlate(ScenarioEntry entry)
+    {
+        if (string.IsNullOrEmpty(entry.ManifestFile)) return false;
+        var sprite = SpriteCatalog.TextureOf("scenario_" + entry.Id.ToLowerInvariant());
+        return sprite.Length == 0 || sprite.StartsWith("res://game/gfx/interface/scenarios/", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static Texture2D LocalThumbnail(ScenarioEntry entry)
+    {
+        if (!HasLocalPlate(entry)) return null;
+        var folder = Path.GetDirectoryName(entry.ManifestFile)!;
+        foreach (var name in new[] { "thumbnail.jpg", "preview.jpg" })
+        {
+            var path = Path.Combine(folder, name);
+            if (File.Exists(path) && LoadingScreen.Picture(path) is { } image) return image;
+        }
+        return null;
     }
 
     /// <summary>A scenario's picture: its own sprite (scenario_&lt;id&gt;), else the night Earth, else none.</summary>

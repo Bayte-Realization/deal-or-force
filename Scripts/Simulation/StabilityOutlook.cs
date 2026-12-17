@@ -28,7 +28,7 @@ public sealed record StabilityOutlook(float Current, float Target, float NextRev
         var drivers = new Breakdown();
         var target = StabilityCore.Preview(campaign, nation, drivers);
         if (!float.IsFinite(target)) return null;
-        var change = (target - nation.Stability) * M.Clamp01(StabilityCore.Weights.Approach);
+        var change = StabilityCore.NextReview(campaign, nation, target) - nation.Stability;
         var note = StabilityCore.Overstretch(campaign, nation) > 0f
             ? Loc.Format("Unaccepted regions weigh {0:0.0} against a capacity of {1}; autonomy and acceptance lower the weight.",
                 StabilityCore.StrainedWeight(campaign, nation), campaign.Defines.BaseImperialCapacity)

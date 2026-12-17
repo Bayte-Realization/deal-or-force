@@ -4,11 +4,31 @@ using System.Text.Json;
 
 namespace DealOrForce.Simulation;
 
+// Read the actual stage, not the bookmark or the displayed year. Later finance
+// opens in the same campaign without rewriting its budget or saved orders.
+internal static class HistoricalFinance
+{
+    public static bool UsesMint(Campaign campaign) => campaign?.HistoricalEra is
+        { Continuous: true, Id: "confessional" or "absolutism" or "revolutions" };
+
+    public static bool UsesEarlyBudget(Campaign campaign) => campaign?.HistoricalEra is
+        { Continuous: true, Id: "confessional" or "absolutism" or "revolutions" or "industrial" or "imperialism" or "total_war" };
+
+    public static string BankTab(Campaign campaign) => UsesMint(campaign) ? "mint.title" : "shell.tab_cbank";
+}
+
 /// <summary>As a new market opens, demand moves gradually from the earlier
 /// basket. The transfer preserves base-price spending, never creates output
 /// for the substitute, and applies before imports and shortage calculations.</summary>
 internal static class HistoricalMarkets
 {
+    // Historical starts have a physical basket priced in the catalogue's units,
+    // but their budgets and debt are denominated in the scenario's GDP units.
+    // Keep that conversion throughout the campaign, including after an era change.
+    internal static float TreasuryScale(Campaign campaign, Nation nation) =>
+        campaign.HistoricalEra is { Continuous: true } && nation.OutputScale > 0f
+            ? nation.OutputScale : 1f;
+
     private readonly record struct Change(string Good, string Start, string Substitute, float Share);
     private readonly record struct Shift(Commodity Good, int Start, Commodity Substitute, float Value);
     private static readonly Dictionary<string, Change> Rules = new(StringComparer.OrdinalIgnoreCase);
@@ -62,14 +82,34 @@ internal static class HistoricalMarkets
         _catalogue = catalogue;
     }
 
+    private static float OpenShare(LateModernEra era, int start) =>
+        era.Clock.Index < start ? 0f : era.Clock.Index > start ? 1f : era.Transition;
+
+    // Apply the same opening curve to new orders. Substitution already takes place
+    // in the market below. Do not invent a depot for a market-only good such as Energy.
+    internal static void AdjustRecruitmentBill(LateModernEra era, Dictionary<string, float> bill)
+    {
+        var catalogue = CommodityCatalog.Snapshot;
+        if (!ReferenceEquals(catalogue, _catalogue)) Compile(catalogue);
+        foreach (var shift in _schedule)
+        {
+            var id = CommodityCatalog.IdOf(shift.Good);
+            if (!bill.TryGetValue(id, out var units)) continue;
+            var open = OpenShare(era, shift.Start);
+            if (open >= 1f) continue;
+            var needed = StableMath.Round(units * open, 2);
+            if (needed > 0f) bill[id] = needed;
+            else bill.Remove(id);
+        }
+    }
+
     internal static void Apply(LateModernEra era, IReadOnlyList<Nation> active, int start, int end,
         CommodityCatalog.SnapshotData catalogue)
     {
         if (!ReferenceEquals(catalogue, _catalogue)) Compile(catalogue);
         foreach (var shift in _schedule)
         {
-            float open = era.Clock.Index < shift.Start ? 0 :
-                era.Clock.Index > shift.Start ? 1 : era.Transition;
+            float open = OpenShare(era, shift.Start);
             if (open >= 1) continue;
             for (int i = start; i < end; i++)
             {

@@ -23,7 +23,7 @@
   "peace.bilateral.ui.offer_drop_claims": "युद्ध दावे त्यागें",
   "peace.bilateral.ui.offer_drop_claims_tip": "संधि श्रेय अर्जित करने के लिए अपने घोषित क्षेत्रीय युद्ध दावे को औपचारिक रूप से वापस लें.",
   "peace.bilateral.ui.offer_truce": "दस-वर्षीय युद्धविराम की गारंटी दें",
-  "peace.bilateral.ui.offer_truce_tip": "मानक पाँच-वर्षीय युद्धविराम के बजाय दोनों पक्षों को दस वर्ष की शांति में बाँधें.",
+  "peace.bilateral.ui.offer_truce_tip": "मानक चार-वर्षीय युद्धविराम के बजाय दोनों पक्षों को दस वर्ष की शांति में बाँधें.",
   "peace.bilateral.ui.no_offerable_regions": "सौंपने के लिए कोई गैर-राजधानी क्षेत्र उपलब्ध नहीं है.",
   "peace.bilateral.ui.offer_region_add_tip_fmt": "+{2:0.0} संधि श्रेय पाने के लिए {0} ({1} प्रांत) सौंपने की पेशकश करें. रियायतों में जोड़ने के लिए क्लिक करें.",
   "peace.bilateral.ui.offer_region_remove_tip_fmt": "{0} ({1} प्रांत, +{2:0.0} श्रेय) वर्तमान में प्रस्तावित है. इस रियायत को वापस लेने के लिए क्लिक करें."

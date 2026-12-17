@@ -1347,7 +1347,7 @@
     }
   },
   "EIC": {
-    "government": "technocracy",
+    "government": "chartered_company",
     "ideology": "conservatism",
     "primary_cultures": [
       "english"

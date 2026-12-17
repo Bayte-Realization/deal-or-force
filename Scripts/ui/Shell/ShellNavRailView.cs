@@ -29,6 +29,7 @@ internal sealed class ShellNavRailView
     private StyleBoxEmpty _emptyStyle;
     private StyleBoxFlat _hoverStyle;
     private StyleBoxFlat _activeStyle;
+    private StyleBoxFlat _livingPressedStyle, _livingDisabledStyle;
     private (Campaign World, int Week, int MapRev, int WarRev, int PlayerId, int PpFloor, int Count) _decisionsCache;
 
     private sealed class RailItemNodes
@@ -59,8 +60,17 @@ internal sealed class ShellNavRailView
     public void Build()
     {
         _emptyStyle ??= new StyleBoxEmpty();
-        _hoverStyle ??= Ui.ChromeBox("shell.plate_hover", 0.90f, "shell.brass_hi", 0.82f, cornerRadius: 3, borderWidth: 1);
-        _activeStyle ??= Ui.ChromeBox("shell.well_top", 0.96f, "shell.brass_hi", 0.90f, cornerRadius: 3, borderWidth: 1);
+        _hoverStyle ??= LivingAtlasChrome.Enabled
+            ? LivingAtlasChrome.Tile(LivingAtlasChrome.Hover, LivingAtlasChrome.Edge)
+            : Ui.ChromeBox("shell.plate_hover", 0.90f, "shell.brass_hi", 0.82f, cornerRadius: 3, borderWidth: 1);
+        _activeStyle ??= LivingAtlasChrome.Enabled
+            ? LivingAtlasChrome.Tile(LivingAtlasChrome.Selected, LivingAtlasChrome.Accent)
+            : Ui.ChromeBox("shell.well_top", 0.96f, "shell.brass_hi", 0.90f, cornerRadius: 3, borderWidth: 1);
+        if (LivingAtlasChrome.Enabled)
+        {
+            _livingPressedStyle = LivingAtlasChrome.Tile(LivingAtlasChrome.Pressed, LivingAtlasChrome.Accent);
+            _livingDisabledStyle = LivingAtlasChrome.Tile(LivingAtlasChrome.Shell, LivingAtlasChrome.Divider);
+        }
 
         var specs = new (string Screen, string Title, string Sub, string Key, string Icon, int BreakAfter)[]
         {
@@ -90,7 +100,13 @@ internal sealed class ShellNavRailView
             };
             btn.AddThemeStyleboxOverride("normal", _emptyStyle);
             btn.AddThemeStyleboxOverride("hover", _hoverStyle);
-            btn.AddThemeStyleboxOverride("pressed", _ctx.PressedWellStyle(underlineLeft: true));
+            btn.AddThemeStyleboxOverride("pressed", LivingAtlasChrome.Enabled ? _livingPressedStyle : _ctx.PressedWellStyle(underlineLeft: true));
+            if (LivingAtlasChrome.Enabled)
+            {
+                btn.AddThemeStyleboxOverride("hover_pressed", _livingPressedStyle);
+                btn.AddThemeStyleboxOverride("disabled", _livingDisabledStyle);
+                btn.AccessibilityName = Loc.Get(s.Title);
+            }
 
             btn.Pressed += () =>
             {
@@ -102,7 +118,7 @@ internal sealed class ShellNavRailView
 
             var activeBar = new ColorRect
             {
-                Color = Ui.Colour("shell.brass_hi"),
+                Color = LivingAtlasChrome.Enabled ? LivingAtlasChrome.Accent : Ui.Colour("shell.brass_hi"),
                 Visible = false,
                 ZIndex = 1,
                 MouseFilter = Control.MouseFilterEnum.Ignore
@@ -116,7 +132,7 @@ internal sealed class ShellNavRailView
                 Texture = _ctx.Icon(s.Icon),
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
-            ShellContext.ApplyIconRelief(icon, Ui.Colour("shell.icon"), 0.65f);
+            StyleRailIcon(icon, false, false, initial: true);
             btn.AddChild(icon);
 
             var badge = new PanelContainer
@@ -167,7 +183,7 @@ internal sealed class ShellNavRailView
             btn.MouseEntered += () =>
             {
                 if (item.LastActive != true)
-                    ShellContext.ApplyIconRelief(item.Icon, Ui.Colour("shell.highlight"), 0.84f);
+                    StyleRailIcon(item.Icon, false, true);
                 ShowHoverTag(
                     Loc.Get(item.TitleKey), item.Hotkey, Loc.Get(item.SubKey),
                     btn.Position.Y + (btn.Size.Y >= 40f ? 2f : -2f), _profile.LeftRail.Right + 8f);
@@ -175,11 +191,11 @@ internal sealed class ShellNavRailView
             btn.MouseExited += () =>
             {
                 var isActive = item.LastActive == true;
-                ShellContext.ApplyIconRelief(item.Icon, Ui.Colour(isActive ? "shell.highlight" : "shell.icon"), isActive ? 0.92f : 0.62f);
+                StyleRailIcon(item.Icon, isActive, false);
                 HideHoverTag();
             };
 
-            _ctx.Root.AddChild(btn);
+            _ctx.NavigationRoot.AddChild(btn);
             _railItems.Add(item);
 
             if (s.BreakAfter > 0)
@@ -188,15 +204,31 @@ internal sealed class ShellNavRailView
                 rule.Draw += () =>
                 {
                     var w = rule.Size.X;
+                    if (LivingAtlasChrome.Enabled)
+                    {
+                        rule.DrawLine(new Vector2(0, 0), new Vector2(w, 0), LivingAtlasChrome.Divider, 1f);
+                        return;
+                    }
                     rule.DrawLine(new Vector2(0, 0), new Vector2(w, 0), Ui.Colour("shell.sep_dark"), 1f);
                     rule.DrawLine(new Vector2(0, 1), new Vector2(w, 1), Ui.Colour("shell.brass_dim", 0.55f), 1f);
                 };
-                _ctx.Root.AddChild(rule);
+                _ctx.NavigationRoot.AddChild(rule);
                 _railRules.Add(rule);
             }
         }
 
         BuildHoverTag();
+    }
+
+    private static void StyleRailIcon(TextureRect icon, bool active, bool hover, bool initial = false)
+    {
+        if (LivingAtlasChrome.Enabled)
+        {
+            icon.Modulate = active ? LivingAtlasChrome.Accent : hover ? LivingAtlasChrome.Text : LivingAtlasChrome.SecondaryText;
+            return;
+        }
+        ShellContext.ApplyIconRelief(icon, Ui.Colour(active || hover ? "shell.highlight" : "shell.icon"),
+            active ? .92f : hover ? .84f : initial ? .65f : .62f);
     }
 
     private void BuildHoverTag()
@@ -210,8 +242,10 @@ internal sealed class ShellNavRailView
             ZIndex = 45
         };
         _hoverTag.AddThemeStyleboxOverride("panel",
-            Ui.ChromeBox("shell.plate_bottom", 0.97f, "shell.brass_hi", 0.85f, cornerRadius: 3, borderWidth: 1, padX: 12, padY: 8, leftBorderWidth: 3));
-        _ctx.Root.AddChild(_hoverTag);
+            LivingAtlasChrome.Enabled
+                ? LivingAtlasChrome.Tile(LivingAtlasChrome.Shell, LivingAtlasChrome.Edge, 12, 8)
+                : Ui.ChromeBox("shell.plate_bottom", 0.97f, "shell.brass_hi", 0.85f, cornerRadius: 3, borderWidth: 1, padX: 12, padY: 8, leftBorderWidth: 3));
+        _ctx.NavigationRoot.AddChild(_hoverTag);
 
         var col = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         col.AddThemeConstantOverride("separation", 3);
@@ -228,9 +262,9 @@ internal sealed class ShellNavRailView
             ClipText = true,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
         };
-        _hoverTitle.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
+        _hoverTitle.AddThemeFontOverride("font", _ctx.Font(LivingAtlasChrome.Enabled ? "shell.sans" : "shell.serif_semibold"));
         _hoverTitle.AddThemeFontSizeOverride("font_size", Ui.Text(15));
-        _hoverTitle.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
+        _hoverTitle.AddThemeColorOverride("font_color", LivingAtlasChrome.Enabled ? LivingAtlasChrome.Text : Ui.Colour("shell.paper"));
         head.AddChild(_hoverTitle);
 
         var keyBox = new PanelContainer
@@ -256,7 +290,7 @@ internal sealed class ShellNavRailView
         };
         _hoverSubtitle.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
         _hoverSubtitle.AddThemeFontSizeOverride("font_size", Ui.Text(12));
-        _hoverSubtitle.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
+        _hoverSubtitle.AddThemeColorOverride("font_color", LivingAtlasChrome.Enabled ? LivingAtlasChrome.SecondaryText : Ui.Colour("shell.paper_muted"));
         col.AddChild(_hoverSubtitle);
     }
 
@@ -370,7 +404,8 @@ internal sealed class ShellNavRailView
             idleArmies = hs.PlayerIdleArmies;
             idleSupport = hs.PlayerIdleSupport;
             supportEnabled = hs.SupportScreenEnabled;
-            doctrineReady = hs.ArmyExperience >= 20f || hs.AirExperience >= 20f || hs.NavalExperience >= 20f;
+            doctrineReady = hs.ArmyExperience >= 20f || hs.NavalExperience >= 20f ||
+                (hs.AviationEnabled && hs.AirExperience >= 20f);
         }
         else
         {
@@ -407,7 +442,8 @@ internal sealed class ShellNavRailView
                 }
             }
             supportEnabled = MechanicFeatures.ScreenEnabled(world, "Support");
-            doctrineReady = player.ArmyExperience >= 20f || player.AirExperience >= 20f || player.NavalExperience >= 20f;
+            doctrineReady = player.ArmyExperience >= 20f || player.NavalExperience >= 20f ||
+                (player.AirExperience >= 20f && world.FeatureEnabled("aviation"));
         }
         var availDecisions = ResolveAvailableDecisionsCount(world, player, hs);
         var lang = Loc.Language;
@@ -428,11 +464,12 @@ internal sealed class ShellNavRailView
                 it.LastActive = active;
                 it.Button.AddThemeStyleboxOverride("normal", active ? _activeStyle : _emptyStyle);
                 it.ActiveBar.Visible = active;
-                ShellContext.ApplyIconRelief(it.Icon, Ui.Colour(active ? "shell.highlight" : "shell.icon"), active ? 0.92f : 0.62f);
+                StyleRailIcon(it.Icon, active, false);
             }
             if (it.LastLang != lang)
             {
                 it.LastLang = lang;
+                if (LivingAtlasChrome.Enabled) it.Button.AccessibilityName = Loc.Get(it.TitleKey);
                 var keySuffix = string.IsNullOrEmpty(it.Hotkey) ? "" : $" ({it.Hotkey})";
                 it.Button.TooltipText = Ui.Tip(it.Screen == "Search"
                     ? HotkeyCatalog.TipWithShortcut("navigator", it.SubKey)

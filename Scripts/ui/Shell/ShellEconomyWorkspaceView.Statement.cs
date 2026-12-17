@@ -97,7 +97,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         _weeklyRevenue.Text = BudgetBreakdownAdapter.WeeklyMoney(reading.Revenue, full: true);
         _weeklyExpenses.Text = BudgetBreakdownAdapter.WeeklyMoney(reading.Expenses, full: true);
         _balanceBigLabel.Text = BudgetBreakdownAdapter.WeeklyMoney(reading.Balance, signed: true, full: true);
-        _balanceBigLabel.AddThemeColorOverride("font_color", Ui.Colour(reading.Balance < -BudgetReading.Tolerance
+        _balanceBigLabel.AddThemeColorOverride("font_color", Ui.Colour(reading.Balance < 0f
             ? "shell.state.negative_text" : "shell.state.positive"));
         _meterRevenue = reading.Revenue;
         _meterExpenses = reading.Expenses;

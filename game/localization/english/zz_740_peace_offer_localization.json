@@ -1,0 +1,22 @@
+{
+  "peace_offer.title": "Peace terms from {0}",
+  "peace_offer.title_separate": "Separate peace terms from {0}",
+  "peace_offer.intro": "Peace terms proposed by {0}.",
+  "peace_offer.legacy": "{0}: {1}",
+  "peace_offer.prewar": "The proposal ends the war on the pre-war borders.",
+  "peace_offer.deadline": "Days until this offer expires: {0:N0}.",
+  "peace_offer.deadline_queue": "Days until this offer expires: {0:N0}. Other offers waiting: {1:N0}.",
+  "peace_offer.region_fallback": "Region {0}",
+  "peace_offer.region_part": "part of {0}",
+  "peace_offer.region_more": "Other regions: {0:N0}",
+  "peace_offer.provinces": "Provinces demanded: {0:N0}. Regions: {1}.",
+  "peace_offer.extras": "Additional terms: {0}.",
+  "peace_offer.extra_indemnity": "an indemnity",
+  "peace_offer.extra_trade": "trade concessions",
+  "peace_offer.extra_demilitarise": "disarmament of your army",
+  "peace_offer.extra_humiliate": "public announcement of the terms",
+  "peace_offer.extra_subject": "your country becomes a subject of the proposer ({0})",
+  "peace_offer.history_refused": "The offer was refused",
+  "peace_offer.history_expired": "The offer lapsed unanswered",
+  "peace_offer.sign_separate_tip": "Accept these terms. The country named in the offer leaves the war; its allies may fight on."
+}

@@ -492,6 +492,33 @@ public sealed class MoveArmyCommand : ICampaignCommand
     private bool BattleDestinationAllowed(Campaign campaign, Nation nation, Army army,
         ushort[] controllers, out ArmyMoveResult refusal)
     {
+        var from = AppendWaypoint && army.PostBattleWaypoints.Count > 0
+            ? army.PostBattleWaypoints[^1] : army.ProvinceId;
+        return DestinationAllowed(campaign, nation, from, controllers, true, out refusal);
+    }
+
+    // A new detachment starts without waypoints or an assigned war. Check it before
+    // splitting clears the parent's route. As in Apply, an appended leg is not a breakout.
+    internal ArmyMoveResult DetachmentRefusal(Campaign campaign, Army parent)
+    {
+        var map = campaign.ProvinceMap;
+        var controllers = campaign.ProvinceController ?? map?.ProvinceToNation;
+        if (map is null || controllers is null || TargetProvinceId <= 0 ||
+            TargetProvinceId > map.ProvinceCount || TargetProvinceId >= controllers.Length)
+            return ArmyMoveResult.InvalidTarget;
+        var nation = campaign.NationById(IssuerId);
+        if (nation is null || parent.NationId != nation.Id) return ArmyMoveResult.NotControlled;
+        var landUnit = parent.EmbarkedFleetId < 0 ? parent
+            : new Army { NationId = IssuerId, ProvinceId = parent.ProvinceId };
+        if (MilitaryAccess.MustReturn(campaign, landUnit)) return ArmyMoveResult.TargetNotControlled;
+        if (parent.ProvinceId == TargetProvinceId) return ArmyMoveResult.AlreadyAtDestination;
+        return DestinationAllowed(campaign, nation, parent.ProvinceId, controllers, !AppendWaypoint, out var reason)
+            ? ArmyMoveResult.None : reason;
+    }
+
+    private bool DestinationAllowed(Campaign campaign, Nation nation, int from, ushort[] controllers,
+        bool allowBreakout, out ArmyMoveResult refusal)
+    {
         refusal = ArmyMoveResult.NoLandRoute;
         var controller = controllers[TargetProvinceId];
         var targetNation = controller == nation.MapIndex ? null
@@ -504,13 +531,13 @@ public sealed class MoveArmyCommand : ICampaignCommand
             return false;
         }
 
-        var from = AppendWaypoint && army.PostBattleWaypoints.Count > 0
-            ? army.PostBattleWaypoints[^1] : army.ProvinceId;
         if (from == TargetProvinceId) return true;
         if (targetWar is not null)
             return WarCoalition.OperationalRoute(campaign, targetWar, nation.Id,
                 from, TargetProvinceId, controllers).Length > 0;
         if (MilitaryAccess.Route(campaign, nation.Id, from, TargetProvinceId, controllers).Length > 0) return true;
+
+        if (!allowBreakout) return false;
 
         // A route home from hostile ground may be a legal breakout, not an ordinary march.
         // Match the execution path below without rewriting the army or promoting a neutral
@@ -573,16 +600,16 @@ public sealed class RaiseArmyCommand : ICampaignCommand
 
         // Quoting is read-only. Successful admission is where every posture initializes
         // and consumes its physical depot bill, including the first standard batch.
-        var bill = StrategicStockpiles.DivisionMaterialBill(template, count, Mode);
+        var bill = RecruitmentSystem.MaterialBill(campaign, template, count, Mode);
         StrategicStockpiles.ConsumeBill(campaign, nation, bill);
         if (Mode == MobilisationMode.RapidCallUp)
         {
-            nation.Stability = M.Clamp(nation.Stability - campaign.Defines.RapidCallUpStabilityPerDivision * count, 0.05f, 1f);
+            nation.Stability = M.Clamp(nation.Stability - campaign.Defines.RapidCallUpStabilityPerDivision * count, 0f, 1f);
             if (state is not null) state.Radicalism = M.Clamp01(state.Radicalism + 0.002f * count);
         }
         else if (Mode == MobilisationMode.TotalMobilisation)
         {
-            nation.Stability = M.Clamp(nation.Stability - campaign.Defines.TotalMobilisationStabilityPerDivision * count, 0.05f, 1f);
+            nation.Stability = M.Clamp(nation.Stability - campaign.Defines.TotalMobilisationStabilityPerDivision * count, 0f, 1f);
             if (state is not null)
             {
                 state.Radicalism = M.Clamp01(state.Radicalism + 0.005f * count);

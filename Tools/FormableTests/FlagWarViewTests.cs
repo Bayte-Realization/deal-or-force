@@ -32,12 +32,19 @@ internal static class FlagWarViewTests
     private static int ReferenceHash(Campaign c)
     {
         var hash = new HashCode();
+        var regional = OpeningBanners.RegionalPeriod(c);
+        hash.Add(regional);
         foreach (var n in c.Nations)
         {
             hash.Add(n.Id); hash.Add(n.Tag); hash.Add(n.CustomFlag); hash.Add(n.Color);
             hash.Add(n.CustomFlagDesignJson);
             hash.Add(n.FoundNameKind); hash.Add(n.FoundNameId); hash.Add(n.FoundedInRevolt);
             hash.Add(n.SecededFromId); hash.Add(n.ReleasedFromId);
+            if (regional.Length != 0)
+            {
+                hash.Add(n.RevoltParentId); hash.Add(n.FactionId);
+                hash.Add(n.FoundNameBase); hash.Add(n.Movement?.Id);
+            }
             foreach (var q in FlagCatalog.All) hash.Add(q.Source == "war" ? Brute(c, n) : FlagCatalog.ValueOf(q.Source, c, n));
         }
         return hash.ToHashCode();

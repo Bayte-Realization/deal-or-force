@@ -1,0 +1,5 @@
+{
+  "collapse.wave.review": "Next review in {0} days. National warning signs {1} of {2} needed. Regions at risk {3}.",
+  "collapse.wave.rules": "Waves stop at {2:P0} stability or if the review finds too few signs or no region at risk. A region needs at least {0:P0} secession pressure or {1:P0} radicalism. Settlement and autonomy help only as conditions improve.",
+  "collapse.wave.inspect": "Inspect {0}"
+}

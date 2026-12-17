@@ -1,0 +1,90 @@
+{
+  "h1854_sound_dues_audit": {
+    "name": "early.sound_dues.audit",
+    "description": "early.sound_dues.audit.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-01-01",
+        "until": "1856-12-31",
+        "trigger": {
+          "tags": [
+            "DNK"
+          ],
+          "is_movement": false
+        }
+      }
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0002,
+    "resource_costs": {
+      "political_points": 4
+    },
+    "ai_will_do": "ai_h1854_sound_dues_audit"
+  },
+  "h1854_sound_dues_ports": {
+    "name": "early.sound_dues.ports",
+    "description": "early.sound_dues.ports.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-01-01",
+        "until": "1857-03-31",
+        "trigger": {
+          "tags": [
+            "DNK"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1854_sound_dues_audit",
+      "wait_days": 90,
+      "excludes": "h1854_sound_dues_reserve"
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.003,
+    "resource_costs": {
+      "political_points": 10
+    },
+    "effects": {
+      "productivity": 0.01,
+      "construction_capacity": 0.025
+    },
+    "ai_will_do": "ai_h1854_sound_dues_ports"
+  },
+  "h1854_sound_dues_reserve": {
+    "name": "early.sound_dues.reserve",
+    "description": "early.sound_dues.reserve.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-01-01",
+        "until": "1857-03-31",
+        "trigger": {
+          "tags": [
+            "DNK"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1854_sound_dues_audit",
+      "wait_days": 90,
+      "excludes": "h1854_sound_dues_ports"
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0008,
+    "resource_costs": {
+      "political_points": 7
+    },
+    "effects": {
+      "credit_confidence": 0.035
+    },
+    "ai_will_do": "ai_h1854_sound_dues_reserve"
+  }
+}

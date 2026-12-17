@@ -1,0 +1,23 @@
+{
+  "ruler.early.reformer": "Réformateur des lois",
+  "ruler.early.reformer.help": "Révise les lois anciennes, vérifie les registres fiscaux et encourage le savoir.",
+  "ruler.early.hawk": "Partisan de la guerre",
+  "ruler.early.hawk.help": "Appelle à la guerre et rassemble des recrues sous les drapeaux.",
+  "ruler.early.industrialist": "Protecteur des artisans",
+  "ruler.early.industrialist.help": "Soutient les ateliers et accélère les travaux de construction.",
+  "ruler.early.diplomat": "Fin diplomate",
+  "ruler.early.diplomat.help": "Sait gagner la confiance des marchands et des prêteurs.",
+  "ruler.early.populist": "Voix du peuple",
+  "ruler.early.populist.help": "Harangue les foules sur les places publiques et rassemble la milice.",
+  "ruler.early.iron_hand": "Souverain sévère",
+  "ruler.early.iron_hand.help": "Maintient l’ordre mais laisse peu de place aux idées nouvelles.",
+  "ruler.early.technocrat": "Gardien du Trésor",
+  "ruler.early.technocrat.help": "Surveille la levée des impôts, négocie avec les prêteurs et soutient les savants.",
+  "ruler.early.veteran_commander": "Capitaine aguerri",
+  "ruler.early.veteran_commander.help": "Assure le ravitaillement et rétablit l’ordre après la bataille.",
+  "ruler.early.welfare_architect": "Défenseur des pauvres",
+  "ruler.early.welfare_architect.help": "Secourt les plus démunis et aide les familles à reconstruire leurs foyers.",
+  "ruler.early.ideologue": "Partisan inflexible",
+  "ruler.early.ideologue.help": "Rallie ses fidèles à sa cause, même au détriment du commerce.",
+  "ruler.trait.deputy": "Le chef du gouvernement influence les décisions de l’IA. Les effets suivants s’appliquent uniquement au chef de l’État."
+}

@@ -684,12 +684,16 @@ public static partial class TacticalDoctrines
         return count;
     }
 
+    public static bool ShelfEnabled(Campaign campaign, string slot) =>
+        slot != DoctrineSlots.Air || campaign?.FeatureEnabled("aviation") == true;
+
     /// <summary>Why this node cannot be started now, in the words the interface shows. Empty means it can.</summary>
     public static string Refusal(Campaign campaign, Nation nation, string branchId, string nodeId, bool rush)
     {
         if (!campaign.FeatureEnabled("tactical_doctrines")) return Loc.Get("This mechanic is disabled in this scenario.");
         var branch = TacticalDoctrineCatalog.Find(branchId);
         if (branch is null) return Loc.Get("No such Doctrine is written.");
+        if (!ShelfEnabled(campaign, branch.Slot)) return Loc.Get("This mechanic is disabled in this scenario.");
         var node = branch.Find(nodeId);
         if (node is null) return Loc.Get("No such article of the Doctrine is written.");
         var home = Decide(campaign, nation, branch, out var track);
@@ -813,6 +817,7 @@ public static partial class TacticalDoctrines
     {
         if (track.LearningNode.Length == 0 || day < track.LearningDoneDay) return;
         var branch = TacticalDoctrineCatalog.Find(track.LearningBranch);
+        if (branch is not null && !ShelfEnabled(campaign, branch.Slot)) return;
         var node = branch?.Find(track.LearningNode);
         if (branch is null || node is null)
         {
@@ -935,6 +940,7 @@ public static partial class TacticalDoctrines
         var available = _aiAvailableScratch ??= new List<DoctrineNode>(16);
         foreach (var slot in DoctrineSlots.All)
         {
+            if (!ShelfEnabled(campaign, slot)) continue;
             var track = nation.TacticalDoctrine.Track(slot);
             if (track.LearningNode.Length > 0) continue;
             var branch = TacticalDoctrineCatalog.Find(

@@ -19,6 +19,30 @@ internal sealed class ShellContext
     private readonly Dictionary<string, StyleBox> _styleCache = new(StringComparer.Ordinal);
 
     public Control Root { get; set; }
+
+    // Only the touch shell needs independently collapsible groups. Views keep
+    // ownership of their visibility, keyboard prompts, alert queues and timers.
+    internal Control NavigationRoot { get; private set; }
+    internal Control ReportsRoot { get; private set; }
+    internal Control LayersRoot { get; private set; }
+    internal Control ArmiesRoot { get; private set; }
+
+    internal void MountOrderGroups()
+    {
+        Control Group(string name)
+        {
+            if (PlatformProfile.Current?.IsTouchPrimary != true) return Root;
+            var group = new Control { Name = name, MouseFilter = Control.MouseFilterEnum.Ignore };
+            Root.AddChild(group);
+            group.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            return group;
+        }
+        NavigationRoot = Group("CampaignNavigationGroup");
+        ReportsRoot = Group("CampaignReportsGroup");
+        LayersRoot = Group("CampaignLayersGroup");
+        ArmiesRoot = Group("CampaignArmiesGroup");
+    }
+
     public Func<Campaign> GetCampaign { get; set; }
     public Func<CampaignHudSnapshot> GetHudSnapshot { get; set; }
     public Func<GameDate> GetPresentationDate { get; set; }
@@ -62,6 +86,7 @@ internal sealed class ShellContext
     public Action OpenWarLedger { get; set; }
     public Action<int> ShowWarDetail { get; set; }
     public Action OpenSovereignFinance { get; set; }
+    public Action OpenMonetaryPolicy { get; set; }
     public Action<int> OpenCountryRankings { get; set; }
     public Action OpenRecruitment { get; set; }
     public Action ToggleNavigator { get; set; }

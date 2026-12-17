@@ -35,6 +35,33 @@ public static class InterfaceSkin
 
     static InterfaceSkin() => ResetCatalog();
 
+    // A whole base reload plus all mod layers form one visible skin. In particular,
+    // a control must never rebuild its theme from a half-loaded colour table.
+    private static int _deferDepth;
+    private static bool _pendingChange;
+
+    public static IDisposable DeferChanges() => new ChangeBatch();
+
+    private sealed class ChangeBatch : IDisposable
+    {
+        private bool _disposed;
+
+        public ChangeBatch() => _deferDepth++;
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            if (--_deferDepth == 0 && _pendingChange) Publish();
+        }
+    }
+
+    private static void Publish()
+    {
+        _pendingChange = _deferDepth > 0;
+        if (!_pendingChange) Changed?.Invoke();
+    }
+
     /// <summary>
     /// The palette the game ships with. Deliberately small: five steps of text, one accent,
     /// one set of button states, five semantic colours and the map-mode ramps. Anything the
@@ -552,6 +579,7 @@ public static class InterfaceSkin
     /// <summary>Reload the base-game skin. Mods layer on top afterwards via <see cref="Merge"/>.</summary>
     public static void ResetCatalog(List<string> errors = null)
     {
+        using var batch = DeferChanges();
         CampaignUiCatalog.Reset();
         Controls.HotkeyCatalog.Reset();
         InterfaceMaterials.Reset();
@@ -574,7 +602,7 @@ public static class InterfaceSkin
             if (root is not null) LoadDirectory(root, errors);
         }
 
-        Changed?.Invoke();
+        Publish();
     }
 
     /// <summary>Layer every `*.json` in one `interface/` directory over what is already loaded.</summary>
@@ -590,7 +618,7 @@ public static class InterfaceSkin
             catch (Exception exception) { errors?.Add($"{category}/{Path.GetFileName(file)}: {exception.Message}"); }
         }
 
-        Changed?.Invoke();
+        Publish();
     }
 
     /// <summary>

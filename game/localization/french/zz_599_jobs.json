@@ -1,0 +1,10 @@
+{
+  "jobs_example.covered": "Les chantiers en cours devraient suffire si les délais sont respectés. Aucun nouveau projet n’est nécessaire pour le moment.",
+  "jobs_example.adopt": "Suivre cet exemple",
+  "jobs_example.offer": "En {0}, le chômage est passé de {1} à {2}. Le nombre de personnes en emploi a augmenté localement après la fin des travaux. Type de projet — {3}.",
+  "jobs_example.plan": "Région possible — {0}. Coût estimé à {1}. Objectif de chômage de {2}. Le parti dépense {3} points d’organisation. Vous pouvez gérer le chantier ou le déléguer.",
+  "jobs_example.refusal": "D’après deux enquêtes locales, aucun projet ne respecte les contraintes de main-d’œuvre, de budget et de délai tout en contribuant autant à l’objectif que votre plan.",
+  "jobs_example.active": "Exemple de {0} — {1}. Si les travaux sont délégués, le gouvernement vérifie à nouveau les fonds et la main-d’œuvre disponible avant de donner la priorité au projet.",
+  "jobs_example.published": "{0} dans la région de {1}. Hausse locale de l’emploi étayée par les données, jusqu’à {2} points de pourcentage. Les pays voisins ont repris cette méthode {3} fois.",
+  "jobs_example.proof": "Pour publier un exemple, atteignez l’objectif national lors de deux contrôles. Après la livraison d’un chantier payé, le taux d’emploi local et le nombre de personnes en emploi doivent augmenter."
+}

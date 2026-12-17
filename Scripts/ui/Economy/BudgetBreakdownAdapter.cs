@@ -45,10 +45,10 @@ internal static class BudgetBreakdownAdapter
 
         var weeklyOut = MathF.Max(0f, nation.Gdp) / 52f;
         var atWar = IsAtWar(world, nation.Id);
-        return ReadBreakdown(nation, atWar, BudgetReading.Of(nation, weeklyOut, atWar));
+        return ReadBreakdown(nation, atWar, BudgetReading.Of(nation, weeklyOut, atWar), world);
     }
 
-    public static FiscalBreakdown ReadBreakdown(Nation nation, bool atWar, BudgetReading reading)
+    public static FiscalBreakdown ReadBreakdown(Nation nation, bool atWar, BudgetReading reading, Campaign world = null)
     {
         var weeklyOut = MathF.Max(0f, nation.Gdp) / 52f;
         var lines = BudgetCore.All;
@@ -68,7 +68,7 @@ internal static class BudgetBreakdownAdapter
             // Interest is a payment here, even though its policy rate belongs to the central bank.
             var bankRate = BudgetCore.IsKeyRate(line);
             var isTax = revenue && line.Charge == BudgetBasis.Output;
-            var row = new BreakdownLine(line.Id, bankRate ? "Debt interest" : line.Name, amt,
+            var row = new BreakdownLine(line.Id, bankRate ? "Debt interest" : line.NameFor(world), amt,
                 bankRate ? 0f : BudgetCore.RateOf(nation, line), isTax, isTax ? compliance : 1f);
             (revenue ? revenues : expenses).Add(row);
         }

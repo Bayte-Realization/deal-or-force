@@ -141,23 +141,54 @@ public static class MovementReach
         return cached;
     }
 
-    public static float SupportCeiling(Campaign campaign, Nation nation, ScenarioState region,
-        MovementDefinition definition, long own, long faithful, Nation owner = null) =>
-        SupportCeiling(campaign, nation, region, definition, own, faithful, owner, null);
+    // One uninterrupted weekly support pass, after the last yield. Resolve each
+    // homeland id at its first use, in list order, retaining the usual early exit.
+    // Only origins already visited are remembered. A new pass starts empty even
+    // if the list length, day and campaign are unchanged.
+    internal sealed class HomelandScan
+    {
+        private readonly HashSet<int> _origins = new();
+        private int _next;
 
-    /// <summary>The ceiling for a caller that keeps the at-war memory <see cref="CanOperate(Campaign, Nation, ScenarioState, MovementDefinition, Nation, Dictionary{int, bool})"/> describes.</summary>
-    internal static float SupportCeiling(Campaign campaign, Nation nation, ScenarioState region,
-        MovementDefinition definition, long own, long faithful, Nation owner, Dictionary<int, bool> atWarWith)
+        internal void Reset()
+        {
+            _origins.Clear();
+            _next = 0;
+        }
+
+        internal bool IncludesOrigin(Campaign campaign, List<string> ids, int origin)
+        {
+            if (_origins.Contains(origin)) return true;
+            while (_next < ids.Count)
+            {
+                var home = Movements.StateById(campaign, ids[_next++]);
+                if (home is null) continue;
+                var found = TerritorialClaims.Origin(home);
+                _origins.Add(found);
+                if (found == origin) return true;
+            }
+            return false;
+        }
+    }
+
+    public static float SupportCeiling(Campaign campaign, Nation nation, ScenarioState region,
+        MovementDefinition definition, long own, long faithful, Nation owner = null)
     {
         if (campaign is null || nation?.Movement is not { } movement || region is null || definition is null ||
             (own <= 0 && faithful <= 0)) return 0f;
-        // A defeated regional insurgency is not a worldwide movement of its culture.
-        // Diaspora offices may be hosted abroad, but do not create a territorial following there.
-        // A campaign for one region's charter is a campaign in that region: the Silesian
-        // autonomists had a following among the Poles of Grodno and Kaliningrad, and the
-        // Texan nationalists would have had one in California.
-        if ((movement.Id?.StartsWith(MovementCatalog.UndergroundPrefix, StringComparison.Ordinal) == true ||
-             definition.Has("civic_independence")) && !IsHomeland(campaign, definition, region)) return 0f;
+        if (HomelandOnly(movement, definition) && !IsHomeland(campaign, definition, region)) return 0f;
+        return LocalSupportCeiling(campaign, nation, region, definition, own, owner, null);
+    }
+
+    // Offices abroad do not extend a local insurgency or a regional charter to the diaspora.
+    internal static bool HomelandOnly(MovementState movement, MovementDefinition definition) =>
+        movement.Id?.StartsWith(MovementCatalog.UndergroundPrefix, StringComparison.Ordinal) == true ||
+        definition.Has("civic_independence");
+
+    // In the weekly pass we already know the region has an audience and qualifies geographically.
+    internal static float LocalSupportCeiling(Campaign campaign, Nation nation, ScenarioState region,
+        MovementDefinition definition, long own, Nation owner, Dictionary<int, bool> atWarWith)
+    {
         if (!CanOperate(campaign, nation, region, definition, owner, atWarWith)) return 0f;
         // The shared faith supplies a small sympathetic audience, not a territorial mandate.
         return own > 0 ? MovementRules.MaxSupport : .04f;
@@ -185,10 +216,12 @@ public static class MovementReach
         return c.HasOwnedLand(nation) && TerritorialCoherence.TouchesOwnedGround(c, nation, region.MapIndex);
     }
 
-    internal static bool IsHomeland(Campaign c, MovementDefinition definition, ScenarioState region)
+    internal static bool IsHomeland(Campaign c, MovementDefinition definition, ScenarioState region,
+        HomelandScan scan = null)
     {
         if (MovementDefinition.Listed(definition.Homeland, region.Id)) return true;
         var origin = TerritorialClaims.Origin(region);
+        if (scan is not null) return scan.IncludesOrigin(c, definition.Homeland, origin);
         foreach (var id in definition.Homeland)
             if (Movements.StateById(c, id) is { } home && TerritorialClaims.Origin(home) == origin) return true;
         return false;

@@ -49,7 +49,7 @@ public sealed partial class Defines
     public bool SeparatePeaceEnabled { get; set; } = true;
     /// <summary>Days a war must have lasted before a member may leave it on its own.</summary>
     public int SeparatePeaceMinimumDays { get; set; } = 60;
-    public int SeparatePeaceTruceDays { get; set; } = 1825;
+    public int SeparatePeaceTruceDays { get; set; } = PeaceConference.StandardTruceDays;
     /// <summary>How badly a member must want out (0-100, SeparatePeace.Wish) before a government nobody plays asks.</summary>
     public float SeparatePeaceAiThreshold { get; set; } = 50f;
     /// <summary>And past this, with its side losing and the other side closer to it, it changes sides.</summary>
@@ -431,7 +431,7 @@ public static partial class SeparatePeace
         SeparatePeaceTerms.Concede => "The leaver gives up the ground the other side holds of it.",
         SeparatePeaceTerms.Indemnity => "The leaver pays an indemnity; every occupation between them goes back.",
         SeparatePeaceTerms.Bought => "The other side pays the leaver to go; every occupation between them goes back.",
-        _ => "Every occupation between them goes back, and a five-year truce."
+        _ => "Every occupation between them goes back, and a four-year truce."
     });
 
     public static string TermsName(SeparatePeaceTerms terms) => Loc.Get(terms switch

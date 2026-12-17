@@ -1,0 +1,17 @@
+{
+  "estates.joint": "Dividir a cobrança com os estamentos",
+  "estates.joint.text": "Os dois estamentos devem aprovar. A fiscalização conjunta aumenta a confiança dos credores e reduz a agitação. O arrendamento fica excluído.",
+  "estates.farm": "Arrendar a cobrança de impostos",
+  "estates.farm.text": "Os contratadores adiantam dinheiro sem votação. A agitação aumenta e os credores perdem confiança. A cobrança conjunta fica excluída.",
+  "estates.stops": "Abrir estações locais",
+  "estates.stops.text": "Cada região povoada tem um voto. A maioria a favor das estações em vez de pátios de carga melhora o acesso ao mercado e o nível de vida. A linha estatal exige menos estabilidade.",
+  "estates.freight": "Construir pátios de carga",
+  "estates.freight.text": "Poupe dinheiro sem consultar os distritos. A produtividade e a agitação local aumentam. As estações locais ficam excluídas.",
+  "estates.towns": "Cidades {0} · imposto {1}, limite {2}",
+  "estates.land": "Proprietários {0} · estabilidade {1}, exige-se {2} ou uma auditoria",
+  "estates.audit": "Proprietários ✓ · contas abertas para inspeção",
+  "estates.districts": "Distritos a favor {0}/{1} · necessários {2}\nEstabilidade local ≥ {3}",
+  "estates.backed": "A linha estatal reduziu o limite inicial de {0}.",
+  "estates.empty": "Não há distritos povoados para votar.",
+  "estates.refused": "Falta aprovação. Altere as condições ou escolha a alternativa."
+}

@@ -1,0 +1,4 @@
+{
+  "trade.shortage.jump": "Pénuries {0}/{1} · {2} {3}  ›",
+  "trade.shortage.tip": "Ouvrir les consignes pour ce bien. Le pourcentage indique la part de la demande satisfaite. Appuyez à nouveau pour passer à la pénurie suivante, en commençant par la plus grave."
+}

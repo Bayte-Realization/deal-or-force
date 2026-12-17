@@ -49,13 +49,20 @@ public static class HistoricalScenariosDataTests
         var movementTags = LoadMovementTags();
         var baseLandPids = LoadBaseLandProvinceIds();
 
-        ValidateScenario("1854", minPolities: 220, minPop: 950_000_000L, maxPop: 1_350_000_000L,
-            minFrontier: 3000, expectOccupiedController: "RUS",
-            countries00, movementTags, baseLandPids);
+        var previousFolders = ScenarioContent.Folders;
+        try
+        {
+            ScenarioContent.Use(ScenarioWorld.Locate("1854").ContentFolders());
+            ValidateScenario("1854", minPolities: 220, minPop: 950_000_000L, maxPop: 1_350_000_000L,
+                minFrontier: 3000, expectOccupiedController: "RUS",
+                countries00, movementTags, baseLandPids);
 
-        ValidateScenario("1619", minPolities: 260, minPop: 450_000_000L, maxPop: 650_000_000L,
-            minFrontier: 10000, expectOccupiedController: null,
-            countries00, movementTags, baseLandPids);
+            ScenarioContent.Use(ScenarioWorld.Locate("1619").ContentFolders());
+            ValidateScenario("1619", minPolities: 260, minPop: 450_000_000L, maxPop: 650_000_000L,
+                minFrontier: 10000, expectOccupiedController: null,
+                countries00, movementTags, baseLandPids);
+        }
+        finally { ScenarioContent.Use(previousFolders); }
 
         ValidateEraContentAndCharacterPools();
     }
@@ -156,7 +163,8 @@ public static class HistoricalScenariosDataTests
             if (CityCatalog.Find(row.Capital) is null) rosterIssues.Add($"badCap:{row.Tag}/{row.Capital}");
             if (!DemographyCatalog.Cultures.ContainsKey(row.Culture)) rosterIssues.Add($"badCul:{row.Tag}/{row.Culture}");
             if (!DemographyCatalog.Religions.ContainsKey(row.Religion)) rosterIssues.Add($"badRel:{row.Tag}/{row.Religion}");
-            if (!string.IsNullOrEmpty(row.Flag) && !File.Exists(Path.Combine(gfxRoot, "flags", $"flag_{row.Flag}.png")))
+            if (!string.IsNullOrEmpty(row.Flag) && !File.Exists(Path.Combine(gfxRoot, "flags", $"flag_{row.Flag}.png")) &&
+                !File.Exists(Path.Combine(GameDataLoader.DataFolder("common")!, "flag_pictures", $"flag_{row.Flag}.png")))
                 rosterIssues.Add($"badFlag:{row.Tag}/{row.Flag}");
 
             foreach (var m in row.Merges)

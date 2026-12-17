@@ -1,0 +1,10 @@
+{
+  "jobs_example.covered": "Devam eden projeler zamanında tamamlanırsa hedefe ulaşmak için yeterli görünüyor. Şimdilik yeni bir projeye gerek yok.",
+  "jobs_example.adopt": "Örneği benimse",
+  "jobs_example.offer": "{0} ülkesinde işsizlik {1} düzeyinden {2} düzeyine düştü. İnşaat bitince bölgede çalışanların sayısı arttı. Proje türü — {3}.",
+  "jobs_example.plan": "Olası bölge {0}. Tahmini maliyet {1}. İşsizlik hedefiniz {2}. Parti {3} örgütlenme puanı harcar. İnşaatı yönetebilir veya hükümete devredebilirsiniz.",
+  "jobs_example.refusal": "İki yerel araştırmaya göre personel, bütçe ve süre koşullarını karşılayan hiçbir proje hedefe kendi planınız kadar katkı sağlamıyor.",
+  "jobs_example.active": "{0} örneği — {1}. İnşaat hükümete bırakılırsa hükümet projeye öncelik vermeden önce bütçeyi ve yerel iş gücünü tekrar denetler.",
+  "jobs_example.published": "{1} bölgesinde {0}. Verilerin desteklediği yerel istihdam artışı en fazla {2} yüzde puanı. Komşular yöntemi {3} kez benimsedi.",
+  "jobs_example.proof": "Örneği yayımlamak için iki değerlendirmede ulusal hedefi tutturun. Bedeli ödenen projenin tamamlanmasının ardından bölgede hem istihdam oranı hem çalışan sayısı artmalı."
+}

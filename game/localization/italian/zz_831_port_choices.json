@@ -1,0 +1,14 @@
+{
+  "early.wisselbank.ledger": "Controllare i registri della Banca di Amsterdam",
+  "early.wisselbank.ledger.text": "Nel municipio la Wisselbank cambia monete e tiene i conti dei mercanti. Concedi 60 giorni per controllare i registri, poi decidi chi assumere.",
+  "early.wisselbank.assay": "Assumere saggiatori di monete",
+  "early.wisselbank.assay.text": "I saggiatori controlleranno il peso e il titolo delle monete straniere. Crescerà la fiducia dei creditori nei conti della banca.",
+  "early.wisselbank.bills": "Assumere scrivani per le cambiali",
+  "early.wisselbank.bills.text": "Gli scrivani accelereranno il pagamento delle cambiali. I mercanti raggiungeranno più facilmente i mercati lontani.",
+  "early.kanagawa.shimoda": "Censire le scorte di Shimoda",
+  "early.kanagawa.shimoda.text": "Il trattato di Kanagawa permette alle navi statunitensi di rifornirsi di acqua, carbone e viveri a Shimoda. In 120 giorni valuta le scorte per Hakodate.",
+  "early.kanagawa.supply": "Ordinare le provviste ai mercanti locali",
+  "early.kanagawa.supply.text": "I mercanti raccoglieranno le provviste quando le navi faranno scalo a Hakodate. I fornitori locali troveranno nuovi clienti.",
+  "early.kanagawa.stores": "Costruire magazzini a Hakodate",
+  "early.kanagawa.stores.text": "Tenere carbone e viveri vicino al molo costa di più all’inizio. Gli scaricatori potranno imbarcare più merci a ogni turno."
+}

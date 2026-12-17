@@ -3,7 +3,9 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 
 namespace DealOrForce.Simulation;
 
@@ -156,7 +158,12 @@ public sealed class ProvinceCrosswalk
     /// in memory (the running map's topology) may be handed in to spare reading that map's picture.
     /// </summary>
     public static ProvinceCrosswalk Between(string fromMapId, string toMapId, MapProvinceGrid? known = null, string? cacheDirectory = null)
+        => Resolve(fromMapId, toMapId, known, cacheDirectory, true, true, out _);
+
+    internal static ProvinceCrosswalk Resolve(string fromMapId, string toMapId, MapProvinceGrid? known,
+        string? cacheDirectory, bool allowPrepared, bool useCache, out bool usedPrepared)
     {
+        usedPrepared = false;
         if (string.Equals(fromMapId, toMapId, StringComparison.Ordinal))
         {
             var count = known is not null && known.MapId == fromMapId ? known.ProvinceCount : MapProvinceGrid.Load(fromMapId).ProvinceCount;
@@ -165,7 +172,24 @@ public sealed class ProvinceCrosswalk
         var fromFiles = MapProvinceGrid.FilesOf(fromMapId);
         var toFiles = MapProvinceGrid.FilesOf(toMapId);
         var stamp = Stamp(fromFiles, toFiles);
-        cacheDirectory ??= CacheDirectory ?? MapBootCache.DefaultWritableCacheDirectory();
+        // A caller-supplied grid might be an edited map. Only the exact four
+        // catalogue inputs can use a prepared correspondence.
+        if (allowPrepared && known is null && fromMapId == MapCatalog.StandardId &&
+            toMapId is MapCatalog.CompactId or MapCatalog.TacticalId &&
+            GameDataLoader.FindDataFile("common", "map_crosswalks", $"{fromMapId}-{toMapId}.json") is { } path)
+        {
+            var input = InputDigest(fromFiles, toFiles);
+            if (TryPrepared(path, fromMapId, toMapId, input, out var prepared))
+            {
+                usedPrepared = true;
+                DiagnosticLogs.Write("system", $"CROSSWALK_PREPARED {fromMapId}({prepared.FromCount})->{toMapId}({prepared.ToCount})");
+                return prepared;
+            }
+            // A changed file can retain its original size and timestamp. Never
+            // accept a metadata-only cache after a content mismatch.
+            stamp = BinaryPrimitives.ReadUInt64LittleEndian(input);
+        }
+        cacheDirectory = useCache ? cacheDirectory ?? CacheDirectory ?? MapBootCache.DefaultWritableCacheDirectory() : null;
         var cachePath = cacheDirectory is null ? null : Path.Combine(cacheDirectory, "crosswalks", $"{Safe(fromMapId)}-{Safe(toMapId)}.bin");
         if (cachePath is not null && TryRead(cachePath, fromMapId, toMapId, stamp, out var cached)) return cached;
 
@@ -175,6 +199,55 @@ public sealed class ProvinceCrosswalk
         if (cachePath is not null) TryWrite(cachePath, walk, stamp);
         DiagnosticLogs.Write("system", $"CROSSWALK_BUILT {fromMapId}({walk.FromCount})->{toMapId}({walk.ToCount})");
         return walk;
+    }
+
+    // Two SHA-256 digests per map, in source then target order. Git checkouts
+    // and exported assets may use LF or CRLF for the same province rows.
+    internal static byte[] InputDigest((string Provinces, string Definition) source,
+        (string Provinces, string Definition) target)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach (var (png, csv) in new[] { source, target })
+        {
+            using var stream = File.OpenRead(png);
+            hash.AppendData(SHA256.HashData(stream));
+            var rows = File.ReadAllBytes(csv);
+            int count = 0;
+            for (int i = 0; i < rows.Length; i++)
+                if (rows[i] != '\r' || i + 1 == rows.Length || rows[i + 1] != '\n')
+                    rows[count++] = rows[i];
+            hash.AppendData(SHA256.HashData(rows.AsSpan(0, count)));
+        }
+        return hash.GetHashAndReset();
+    }
+
+    internal static bool TryPrepared(string path, string from, string to, byte[] input, out ProvinceCrosswalk walk)
+    {
+        walk = null!;
+        try
+        {
+            if (new FileInfo(path).Length > 512 * 1024) return false;
+            using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+            var root = doc.RootElement;
+            if (root.GetProperty("format").GetString() != Magic ||
+                root.GetProperty("from").GetString() != from || root.GetProperty("to").GetString() != to ||
+                root.GetProperty("inputs_sha256").GetString() != Convert.ToHexString(input)) return false;
+            var bytes = root.GetProperty("tables").GetBytesFromBase64();
+            if (root.GetProperty("tables_sha256").GetString() != Convert.ToHexString(SHA256.HashData(bytes))) return false;
+            using var reader = new BinaryReader(new MemoryStream(bytes, writable: false));
+            var sourceOf = ReadArray(reader);
+            var targetOf = ReadArray(reader);
+            if (reader.BaseStream.Position != bytes.Length || sourceOf.Length < 2 || targetOf.Length < 2 ||
+                sourceOf[0] != 0 || targetOf[0] != 0 || Array.Exists(sourceOf, p => p >= targetOf.Length) ||
+                Array.Exists(targetOf, p => p >= sourceOf.Length)) return false;
+            walk = new ProvinceCrosswalk(from, to, sourceOf, targetOf, identity: false);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or
+            KeyNotFoundException or FormatException or InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     private static string Safe(string id)
@@ -230,6 +303,19 @@ public sealed class ProvinceCrosswalk
         return values;
     }
 
+    internal void WriteTables(BinaryWriter writer)
+    {
+        foreach (var array in new[] { SourceOf, TargetOf })
+        {
+            writer.Write(array.Length);
+            var bytes = new byte[array.Length * 2];
+            for (var i = 0; i < array.Length; i++) BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(i * 2), array[i]);
+            writer.Write(bytes);
+        }
+    }
+
+    internal static string PreparedFormat => Magic;
+
     private static void TryWrite(string path, ProvinceCrosswalk walk, ulong stamp)
     {
         try
@@ -242,13 +328,7 @@ public sealed class ProvinceCrosswalk
                 writer.Write(walk.FromMapId);
                 writer.Write(walk.ToMapId);
                 writer.Write(stamp);
-                foreach (var array in new[] { walk.SourceOf, walk.TargetOf })
-                {
-                    writer.Write(array.Length);
-                    var bytes = new byte[array.Length * 2];
-                    for (var i = 0; i < array.Length; i++) BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(i * 2), array[i]);
-                    writer.Write(bytes);
-                }
+                walk.WriteTables(writer);
             }
             File.Move(temp, path, overwrite: true);
         }

@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "id": "1854",
   "name": "era.pilot.1854.name",
-  "description": "era.pilot.1854.intro",
+  "description": "scenario.brief.1854",
   "listed": true,
   "generated_world": true,
   "history": "1854",
@@ -26,6 +26,9 @@
     "OpeningSubjectTenureDays": 0,
     "HistoricalPioneerCost": 2.0,
     "HistoricalCatchUpDiscount": 0.2,
+    "HistoricalStageCatchUpBonus": 0.1,
+    "HistoricalSubjectReviewDays": 182,
+    "PreserveOccupiedOutputScale": true,
     "HistoricalAdoptionShare": 0.2
   },
   "exclude_paths": [

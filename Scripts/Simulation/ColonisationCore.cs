@@ -54,6 +54,11 @@ public sealed partial class Defines
     /// </summary>
     public float ColonisationCostPerProvinceRoot { get; set; } = 0.3f;
 
+    // The historical starts have much smaller budgets in the same monetary units.
+    public float PreindustrialColonyCostScale { get; set; } = .00125f;
+    public float IndustrialColonyCostScale { get; set; } = .005f;
+    public float HistoricalAiColonyChanceScale { get; set; } = 40f;
+
     /// <summary>How long a colony takes to found whatever its size, in days.</summary>
     public int ColonisationDaysBase { get; set; } = 180;
 
@@ -113,14 +118,36 @@ public static class ColonisationCore
     public static int Provinces(Campaign campaign, ScenarioState state) =>
         campaign?.ProvinceMap is null || state is null
             ? 0
-            : PeaceConference.ProvincesOfState(campaign.ProvinceMap, state.MapIndex).Count;
+            : campaign.ProvinceMap.ProvincesOfState(state.MapIndex).Length;
+
+    // Follow the living era. A campaign that reaches total war no longer
+    // uses opening-era prices even if its scenario is still named "1619".
+    private static (bool Historical, float Scale) Prices(Campaign c)
+    {
+        if (c.HistoricalEra is not { Continuous: true } era) return (false, 1f);
+        var scale = era.Id switch
+        {
+            "confessional" or "absolutism" or "revolutions" => c.Defines.PreindustrialColonyCostScale,
+            "industrial" or "imperialism" => c.Defines.IndustrialColonyCostScale,
+            _ => 0f
+        };
+        return float.IsFinite(scale) && scale > 0f ? (true, scale) : (false, 1f);
+    }
+
+    internal static float AiMonthlyChance(Campaign c)
+    {
+        var chance = c.Defines.AiColonisationChancePerMonth;
+        if (!Prices(c).Historical) return chance;
+        return Math.Clamp(chance * c.Defines.HistoricalAiColonyChanceScale, 0f, 1f);
+    }
 
     /// <summary>What founding a colony here costs.</summary>
     public static float Cost(Campaign campaign, ScenarioState state)
     {
         var defines = campaign.Defines;
-        return defines.ColonisationCostBase +
-               defines.ColonisationCostPerProvinceRoot * MathF.Sqrt(Provinces(campaign, state));
+        var cost = defines.ColonisationCostBase +
+                   defines.ColonisationCostPerProvinceRoot * MathF.Sqrt(Provinces(campaign, state));
+        return cost * Prices(campaign).Scale;
     }
 
     /// <summary>How many days it takes.</summary>
@@ -168,16 +195,36 @@ public static class ColonisationCore
     /// </summary>
     public static bool Reaches(Campaign campaign, Nation nation, ScenarioState state)
     {
+        bool? coast = null;
+        return Reaches(campaign, nation, state, ref coast, out _);
+    }
+
+    // While ranking many sites for one country, its access to the sea only
+    // needs checking once. The result never outlives that single choice.
+    private static bool Reaches(Campaign campaign, Nation nation, ScenarioState state,
+        ref bool? coast, out bool adjacent)
+    {
+        adjacent = false;
         var map = campaign?.ProvinceMap;
         if (map is null || nation is null || state is null) return false;
         var own = (ushort)nation.MapIndex;
-        foreach (var province in PeaceConference.ProvincesOfState(map, state.MapIndex))
+        foreach (var province in map.ProvincesOfState(state.MapIndex))
             foreach (var neighbour in map.Neighbors[province])
-                if (map.ProvinceToNation[neighbour] == own) return true;
+                if (map.ProvinceToNation[neighbour] == own)
+                {
+                    adjacent = true;
+                    return true;
+                }
 
         if (Waterfront.OfRegion(campaign, state) != WaterAccess.Sea) return false;
+        if (coast.HasValue) return coast.Value;
         foreach (var region in campaign.StatesOf(nation))
-            if (Waterfront.OfRegion(campaign, region) == WaterAccess.Sea) return true;
+            if (Waterfront.OfRegion(campaign, region) == WaterAccess.Sea)
+            {
+                coast = true;
+                return true;
+            }
+        coast = false;
         return false;
     }
 
@@ -206,7 +253,11 @@ public static class ColonisationCore
             return Loc.Get("We cannot reach it: it borders none of our land, and we have no coast to sail from.");
         var cost = CostFor(campaign, nation, state);
         if (nation.Treasury < cost)
-            return Loc.Format("Founding a colony here costs {0:0.00}; the treasury holds {1:0.00}.", cost, nation.Treasury);
+        {
+            const string reason = "Founding a colony here costs {0:0.00}; the treasury holds {1:0.00}.";
+            return !Prices(campaign).Historical ? Loc.Format(reason, cost, nation.Treasury)
+                : Loc.Format(reason, Fmt.Money(cost), Fmt.Money(nation.Treasury));
+        }
         return "";
     }
 
@@ -337,38 +388,62 @@ public static class ColonisationCore
     /// </summary>
     private static void ThinkAboutColonies(Campaign campaign)
     {
-        var open = campaign.States.Where(state => IsUnclaimed(state) && state.ColonistMapIndex == 0 &&
-                                                  (campaign.Defines.AiColonisesTreatyLand || string.IsNullOrEmpty(state.Treaty))).ToList();
-        if (open.Count == 0) return;
         var defines = campaign.Defines;
         var month = campaign.ElapsedDays / 30;
+        var chance = AiMonthlyChance(campaign);
+        var historical = Prices(campaign).Historical;
         foreach (var nation in campaign.Nations)
         {
             if (nation.IsHuman || nation.Population <= 0) continue;
             if (campaign.ElapsedDays % 30 != Math.Abs(nation.Id) % 30) continue;
+            // The roll is a pure hash. Skip both regional scans on quiet days.
+            if (Chance(nation.Id, month) >= chance) continue;
             if (Settling(campaign, nation) >= defines.MaxColoniesAtOnce) continue;
             if (Warfare.OpenWars(campaign).Any(war => !war.Ended && war.Involves(nation.Id))) continue;
-            if (Chance(nation.Id, month) >= defines.AiColonisationChancePerMonth) continue;
 
             // The cheapest it can reach and afford - its own claims cheaper still, and anybody
             // else's dearer by the quarrel it would start.
             ScenarioState best = null;
             var bestCost = float.MaxValue;
-            foreach (var state in open)
+            var bestRoute = int.MaxValue;
+            bool? coast = null;
+            foreach (var state in campaign.States)
             {
-                if (state.ColonistMapIndex != 0) continue;
+                if (state.ColonistMapIndex != 0 || !IsUnclaimed(state) ||
+                    (!defines.AiColonisesTreatyLand && !string.IsNullOrEmpty(state.Treaty))) continue;
                 var cost = CostFor(campaign, nation, state);
                 if (nation.Treasury < cost * defines.AiColonisationTreasuryMultiple) continue;
-                var reckoned = !Claims(state, nation) && OtherClaimants(campaign, state, nation).Count > 0
+                var reckoned = state.Claims is { Count: > 0 } && !Claims(state, nation) && OtherClaimants(campaign, state, nation).Count > 0
                     ? cost * defines.AiColonisationForeignClaimWeight
                     : cost;
-                if (reckoned >= bestCost) continue;
-                if (!Reaches(campaign, nation, state)) continue;
+                if (reckoned > bestCost || (!historical && reckoned == bestCost)) continue;
+                if (!Reaches(campaign, nation, state, ref coast, out var adjacent)) continue;
+                if (historical)
+                {
+                    var route = adjacent ? 0 : RouteRank(campaign.ProvinceMap, nation, state);
+                    if (reckoned == bestCost && route >= bestRoute) continue;
+                    bestRoute = route;
+                }
                 best = state;
                 bestCost = reckoned;
             }
             if (best is not null) Start(campaign, nation, best);
         }
+    }
+
+    // On the historical maps hundreds of one-province coasts can tie on price.
+    // Prefer a neighbour first, then the shorter voyage from the capital in 10 km bands.
+    private static int RouteRank(ProvinceTopology map, Nation nation, ScenarioState state)
+    {
+        int rank = int.MaxValue;
+        foreach (var p in map.ProvincesOfState(state.MapIndex))
+        {
+            var point = map.CenterOf(p);
+            var km = LandCrossings.DistanceKm(nation.CapitalLatitude, nation.CapitalLongitude,
+                point.Latitude, point.Longitude);
+            rank = Math.Min(rank, 1 + (int)(km / 10f));
+        }
+        return rank;
     }
 
     private static float Chance(int nation, int month)

@@ -40,6 +40,7 @@ internal sealed class ShellConstructionWorkspaceView
     private bool _syncingRegions;
     private int _localRev;
     private int _lastSig;
+    private Button _financeTab;
     private bool _hasSig;
     private ShellLayoutProfile _profile;
 
@@ -130,7 +131,7 @@ internal sealed class ShellConstructionWorkspaceView
             ("shell.tab_debt", () => { Close(); _ctx.OpenSovereignFinance?.Invoke(); }),
             ("Market", () => { Close(); _ctx.OpenScreen?.Invoke("Trade"); }),
             ("shell.tab_build", () => { }),
-            ("shell.tab_cbank", () => { Close(); _ctx.OpenScreen?.Invoke("State Affairs"); })
+            (HistoricalFinance.BankTab(_ctx.World), () => { Close(); _ctx.OpenMonetaryPolicy?.Invoke(); })
         };
 
         var tabHover = _ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 10, 5, 10, 5);
@@ -154,6 +155,7 @@ internal sealed class ShellConstructionWorkspaceView
             b.AddThemeStyleboxOverride("hover", on ? norm : tabHover);
             b.AddThemeColorOverride("font_color", Ui.Colour(on ? "shell.paper" : "shell.paper_faint"));
             b.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); act(); };
+            if (i == tabSpecs.Length - 1) _financeTab = b;
             tabs.AddChild(b);
         }
     }
@@ -397,10 +399,13 @@ internal sealed class ShellConstructionWorkspaceView
         var workingSlots = ConstructionCost.WorkingSites(world, n);
         var weeklyDraw = ConstructionQueue.WeeklyBill(world, n);
 
-        var sig = ComputeSignature(world, n, hud, targetState, schedule, observer);
+        var sig = HashCode.Combine(ComputeSignature(world, n, hud, targetState, schedule, observer),
+            HistoricalFinance.UsesMint(world), Loc.Revision);
         if (_hasSig && _lastSig == sig && ReferenceEquals(world, _catalogWorld)) return;
         _hasSig = true;
         _lastSig = sig;
+        _financeTab.Text = Loc.Get(HistoricalFinance.BankTab(world));
+        _financeTab.TooltipText = Ui.Tip(_financeTab.Text);
 
         _subtitleLabel.Text = Loc.Format("shell.ws.build.sub_fmt", schedule.Count, maxSlots, Fmt.Money(weeklyDraw));
         ShellConstructionCards.RefreshKpiRibbon(_kpi, world, n, hud, schedule.Count, maxSlots, workingSlots, weeklyDraw);

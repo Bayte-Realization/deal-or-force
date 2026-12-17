@@ -11,6 +11,16 @@ namespace DealOrForce;
 /// </summary>
 public partial class DealOrForceGame : Control
 {
+    private int _workspaceStyleRevision;
+
+    // Keep the last presentation on each reused control. A language, skin or
+    // mobile text change must repaint it even if the displayed values are identical.
+    private readonly record struct WorkspaceAppearance(int Style, int Language, Func<string, string, string> Adapter,
+        int TipWidth, bool Touch, System.Globalization.CultureInfo Culture);
+    private WorkspaceAppearance CurrentWorkspaceAppearance => new(_workspaceStyleRevision, Loc.Revision, Loc.TextAdapter,
+        Ui.TooltipMeasure, Platform.PlatformProfile.Current?.IsTouchPrimary == true, System.Globalization.CultureInfo.CurrentCulture);
+    private void InvalidateWorkspaceStyle() => _workspaceStyleRevision++;
+
     private Campaign _campaign;
     private GlobePresentation _globe = null!;
     private Control _menuLayer = null!;
@@ -82,6 +92,8 @@ public partial class DealOrForceGame : Control
 
     private void OnGameTreeExiting()
     {
+        InterfaceSkin.Changed -= InvalidateWorkspaceStyle;
+        SpriteCatalog.Changed -= InvalidateWorkspaceStyle;
         Simulation.SpriteCatalog.Changed -= ForgetFlags;
         Simulation.FlagDesignCatalog.Changed -= ForgetFlags;
         UnregisterPlatformLifecycleHandlers();
@@ -136,6 +148,8 @@ public partial class DealOrForceGame : Control
         DealOrForce.Platform.GodotPlatformBridge.EnsureInitialized();
         ApplicationExit.Ensure(this);
         TreeExiting += OnGameTreeExiting;
+        InterfaceSkin.Changed += InvalidateWorkspaceStyle;
+        SpriteCatalog.Changed += InvalidateWorkspaceStyle;
         RegisterPlatformLifecycleHandlers();
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Input.MouseMode = Input.MouseModeEnum.Visible;
@@ -234,11 +248,18 @@ public partial class DealOrForceGame : Control
             // the projection is the visible one, because SetFlatMap gives up if the camera
             // is not there yet and says nothing about having done so.
             ApplyAllSettings();
+            // The final province raster can be attached during terrain upload.
+            // Overlap its managed index with constructing the country picker.
+            var geometryTask = MainMenuScene.Wanted == MenuIntent.NewCampaign
+                ? _globe.PrepareRegionGeometryAsync(_campaign?.ProvinceMap)
+                : System.Threading.Tasks.Task.CompletedTask;
             if (MainMenuScene.Wanted == MenuIntent.NewCampaign)
             {
                 await LoadingPhase("Preparing country selection", 92, fast: true);
                 EnsureScreen("picker", BuildCountryPicker);
             }
+            await geometryTask;
+            EnsureLoadingAlive();
             if (_isMobileRuntime && Campaign.StageSliceMilliseconds > 1.25)
                 Campaign.StageSliceMilliseconds = 1.25;
             _startupComplete = true;
@@ -333,9 +354,10 @@ public partial class DealOrForceGame : Control
             var globeNeedsSync = _globe is not null && _globe.NeedsFencedSync(fastSim);
             var globeUrgent = _globe is not null && _globe.NeedsUrgentFencedSync(fastSim);
             var flushDue = _interfaceSinceRefresh + delta >= RunningInterfaceInterval || (hudSnap?.IsPaused ?? _campaign!.IsPaused);
-            var needLive = !isNewShell || _bgHudRefreshDue || flushDue || globeNeedsSync || AnyLegacyModalOrScreenVisible() ||
+            var legacyVisible = AnyLegacyModalOrScreenVisible();
+            var needLive = !isNewShell || _bgHudRefreshDue || flushDue || globeNeedsSync || legacyVisible ||
                            (_shell is not null && _shell.NeedsLiveCampaignRead(hudSnap));
-            var mustReadNow = globeUrgent || AnyLegacyModalOrScreenVisible() || (hudSnap?.PendingEventCount ?? 0) > 0 || (hudSnap?.IsPaused ?? false);
+            var mustReadNow = globeUrgent || legacyVisible || (hudSnap?.PendingEventCount ?? 0) > 0 || (hudSnap?.IsPaused ?? false);
             var spentBeforeFenceMs = System.Diagnostics.Stopwatch.GetElapsedTime(processWorkStarted).TotalMilliseconds;
             var shieldDefer = fastSim && !mustReadNow && framePolicy.FrameShieldBudgetMs > 0.0 &&
                               spentBeforeFenceMs >= framePolicy.FrameShieldBudgetMs &&
@@ -345,6 +367,12 @@ public partial class DealOrForceGame : Control
             var gotRead = needLive && !shieldDefer && _campaign!.TryEnterRead(
                 urgentLive && fastSim ? SmoothTimePacer.FrameReadWaitMs(_speed, _isMobileRuntime) : 0, requestWindowOnMiss: urgentLive);
             fwMs = System.Diagnostics.Stopwatch.GetElapsedTime(fwSw).TotalMilliseconds;
+            // The globe will still try the gate itself later in this frame.
+            // Remember a missed request, never a skipped or opportunistic read.
+            if (!gotRead && fastSim && needLive && !shieldDefer && urgentLive &&
+                !legacyVisible && hudSnap is { IsPaused: false, PendingEventCount: 0 } &&
+                !EvaluateAnyShellModalOpen() && !IsSidePanelOpen())
+                _globe?.NoteMapReadMiss(_campaign!);
             if (gotRead)
             {
                 _deferredFencedReadFrames = 0;
@@ -968,10 +996,9 @@ public partial class DealOrForceGame : Control
         }
         // A brush left down turns the map into a canvas and swallows ordinary clicks, so
         // escape has to reach it before anything else that escape closes.
-        if (key.Keycode == Key.Escape && (_drawingKind is not null || _erasingPlans))
+        if (key.Keycode == Key.Escape && OrdersVisible && !IsSystemModalBlockingCampaignInput() &&
+            !EvaluateAnyShellModalOpen() && BackFromArmyOrderMode())
         {
-            EndDrawing();
-            SetArmyFeedback(Tr("The line was abandoned."));
             GetViewport().SetInputAsHandled();
             return;
         }
@@ -1001,6 +1028,12 @@ public partial class DealOrForceGame : Control
         // choose the pace before letting go. Not while a system modal is up (time must not
         // start behind it), and not with a modifier held, which belongs to other shortcuts.
         var modalBlocking = IsSystemModalBlockingCampaignInput();
+        if (key.Keycode == Key.Escape && !modalBlocking && !EvaluateAnyShellModalOpen() &&
+            CancelArmyPointOrder(includeToolbar: true))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (IsNewShellActive && key.Keycode == Key.Escape && !key.Echo &&
             _campaign is not null && _hudLayer is { Visible: true } && _newShellBuilt && _shell is not null)
         {
@@ -1122,11 +1155,14 @@ public partial class DealOrForceGame : Control
         // HaltSelectedDivisions for what one key cost. Only while formations are selected
         // and only in the campaign, so H stays a letter everywhere else.
         if (inputEvent is InputEventKey { Pressed: true, Echo: false } key &&
-            _hudLayer is { Visible: true } && _selectedArmies.Count > 0)
+            _hudLayer is { Visible: true } && _selectedArmies.Count > 0 && _rosterChoiceSource is null &&
+            !ObserverUiRules.IsObserving(_campaign, _observerMode) && !IsSystemModalBlockingCampaignInput() &&
+            !EvaluateAnyShellModalOpen() && _campaign?.Player is { IsHuman: true })
         {
             switch (Letter(key))
             {
                 case Key.H:
+                    LeaveArmyOrderMode();
                     if (Input.IsKeyPressed(Key.Ctrl)) DetachSelectedDivisions();
                     else if (Input.IsKeyPressed(Key.Shift)) ReturnSelectedDivisionsToPlan();
                     else if (key.AltPressed || Input.IsKeyPressed(Key.Alt)) CancelSelectedQueuedOrders();
@@ -1137,6 +1173,7 @@ public partial class DealOrForceGame : Control
                 // Ctrl+B is the key HOI4 uses, and a mode rather than a modifier because
                 // Control on the right button already means "support this attack".
                 case Key.B when Input.IsKeyPressed(Key.Ctrl):
+                    LeaveArmyOrderMode();
                     ToggleStrategicRedeployment();
                     GetViewport().SetInputAsHandled();
                     return;
@@ -1170,6 +1207,9 @@ public partial class DealOrForceGame : Control
         }
 
         if (!inputEvent.IsActionPressed("ui_cancel")) return;
+        if (!IsSystemModalBlockingCampaignInput() && !EvaluateAnyShellModalOpen() &&
+            BackFromArmyOrderMode())
+        { GetViewport().SetInputAsHandled(); return; }
         if (_handoverLayer is { Visible: true }) return;
         if (_eventLayer is { Visible: true }) return;
 
@@ -1279,9 +1319,12 @@ public partial class DealOrForceGame : Control
                 .FirstOrDefault(e => string.Equals(e.Id, requested, StringComparison.OrdinalIgnoreCase))
                 ?? throw new InvalidOperationException($"Scenario unavailable: {requested}")
             : null;
-        var built = await System.Threading.Tasks.Task.Run(() => entry is null
+        var creation = System.Threading.Tasks.Task.Run(() => entry is null
             ? Campaign.CreateBootstrap(seed, roots, startSwitches)
             : ScenarioLibrary.Create(entry, seed, startSwitches: startSwitches));
+        if (MainMenuScene.Wanted != MenuIntent.Scenarios)
+            await PrepareWhileCreatingWorld(creation);
+        var built = await creation;
         if (!IsInstanceValid(this) || !IsInsideTree()) return;
         if (entry is not null)
         {
@@ -1403,6 +1446,8 @@ public partial class DealOrForceGame : Control
             _globe.ProvincesBoxSelected += OnRegionsBoxSelected;
             _globe.FleetsBoxPicked += OnFleetsBoxPicked;
             _globe.ProvinceCommanded += OnProvinceCommanded;
+            _globe.IsDesktopArmyPointOrderArmed = () => _desktopArmyPointOrderArmed;
+            _globe.DesktopArmyPointTargetPicked += OnDesktopArmyPointTarget;
             AddChild(_globe);
         });
 
@@ -1544,7 +1589,27 @@ public partial class DealOrForceGame : Control
         Refresh();
     }
 
+    // Close callbacks and the destination both request a rail refresh. Flush
+    // only after the outer navigation has committed its final visible layers.
+    private int _screenChangeDepth;
+    private bool _refreshRailOnReturn;
+
     private void OpenScreen(string screen)
+    {
+        using var step = new FrameSeams.Step("navigation", FrameSeams.WatchedMenu(screen));
+        _screenChangeDepth++;
+        try { OpenScreenCore(screen); }
+        finally
+        {
+            if (--_screenChangeDepth == 0 && _refreshRailOnReturn)
+            {
+                _refreshRailOnReturn = false;
+                UpdateScreenButtons();
+            }
+        }
+    }
+
+    private void OpenScreenCore(string screen)
     {
         CancelConstructionPlacement();
         CancelRecruitmentPlacement();
@@ -1906,7 +1971,10 @@ public partial class DealOrForceGame : Control
                 DetailRow("Military spending", Fmt.Percent(player.MilitarySpending),
                     "Share of output going to the armed forces. The slider below sets it.");
 
-                _militarySpending.Value = player.MilitarySpending;
+                // Binding the current budget is read-only. ValueChanged is an
+                // order: it applies the slider's rounded value and reopens this panel.
+                _militarySpending.SetValueNoSignal(player.MilitarySpending);
+                UpdateSpendingReadout(player);
                 break;
 
             case "Diplomacy":
@@ -2264,7 +2332,7 @@ public partial class DealOrForceGame : Control
             if (_stateAffairsLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_stateAffairsLayer)) RefreshStateAffairs();
             if (_sovereignFinanceLayer is { Visible: true }) RefreshSovereignFinanceWorkspace();
             if (_warLedgerLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_warLedgerLayer)) RefreshWarLedger();
-            if (_diplomacyLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_diplomacyLayer)) RefreshDiplomacyScreen();
+            if (_diplomacyLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_diplomacyLayer)) RefreshDiplomacyScreen(periodic: true);
             if (_policyLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_policyLayer)) RefreshPolicyWorkspace();
             if (_doctrineLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_doctrineLayer)) RefreshDoctrineScreen();
             if (_conflictsLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_conflictsLayer)) RefreshConflictsScreen();
@@ -2702,6 +2770,16 @@ public partial class DealOrForceGame : Control
         button.SetMeta("skin_button_primary", primary);
         // A window head's own cross and "?" keep the shell's square well whoever repaints them.
         if (button.HasMeta(CornerGlyphMeta)) { StyleCornerGlyph(button); return; }
+        // A single theme notification for the completed style. Reading the
+        // applied colour before EndBulkThemeOverride could return the old one.
+        button.BeginBulkThemeOverride();
+        try { ApplyButtonOverrides(button, primary); }
+        finally { button.EndBulkThemeOverride(); }
+        button.SetMeta("skin_button_applied", button.GetThemeColor("font_color"));
+    }
+
+    private static void ApplyButtonOverrides(Button button, bool primary)
+    {
         // A button carrying a picture and no caption is centred on the picture, and two
         // separate things stopped it being. Measured by rendering one and counting pixels:
         // the icon landed three pixels left and one pixel high in a fifty-four pixel button.
@@ -2840,7 +2918,6 @@ public partial class DealOrForceGame : Control
             foreach (var key in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color" })
                 button.AddThemeColorOverride(key, key == "font_hover_color" && !primary ? Ui.Colour("button.text_hover") : lettering);
         }
-        button.SetMeta("skin_button_applied", button.GetThemeColor("font_color"));
     }
 
     private static bool IsShellPlate(PanelSurface surface, bool inCampaign) => CampaignChromeRenderer.IsShellPlate(surface, inCampaign);

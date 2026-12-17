@@ -1,0 +1,17 @@
+{
+  "estates.joint": "Share tax collection with the estates",
+  "estates.joint.text": "Both estates must agree. Joint oversight reassures lenders and reduces unrest. This rules out tax farming.",
+  "estates.farm": "Lease out tax collection",
+  "estates.farm.text": "Contractors pay an advance without a vote. Unrest rises and lenders lose confidence. This rules out joint collection.",
+  "estates.stops": "Open local stations",
+  "estates.stops.text": "Each populated region has one vote. A majority brings better market access and living standards instead of freight yards. Public funding lowers the stability requirement.",
+  "estates.freight": "Build freight yards",
+  "estates.freight.text": "Bypass the district vote and spend less. Productivity rises, but so does local unrest. This rules out local stations.",
+  "estates.towns": "Towns {0} · tax {1}, limit {2}",
+  "estates.land": "Landholders {0} · stability {1}, need {2} or an audit",
+  "estates.audit": "Landholders ✓ · the accounts are open",
+  "estates.districts": "Districts in favour {0}/{1} · need {2}\nLocal stability ≥ {3}",
+  "estates.backed": "Public funding lowered the threshold from {0}.",
+  "estates.empty": "No populated districts can vote.",
+  "estates.refused": "Approval withheld. Change the terms or choose the alternative."
+}

@@ -1,0 +1,23 @@
+{
+  "ruler.early.reformer": "Reformador de leyes",
+  "ruler.early.reformer.help": "Revisa las leyes antiguas, comprueba los registros de tributos y fomenta el saber.",
+  "ruler.early.hawk": "Partidario de la guerra",
+  "ruler.early.hawk.help": "Llama a la guerra y reúne reclutas bajo sus banderas.",
+  "ruler.early.industrialist": "Protector de los artesanos",
+  "ruler.early.industrialist.help": "Apoya los talleres y acelera las obras.",
+  "ruler.early.diplomat": "Diplomático hábil",
+  "ruler.early.diplomat.help": "Se gana la confianza de mercaderes y prestamistas al negociar.",
+  "ruler.early.populist": "Voz del pueblo",
+  "ruler.early.populist.help": "Habla en las plazas y reúne a la milicia local.",
+  "ruler.early.iron_hand": "Gobernante severo",
+  "ruler.early.iron_hand.help": "Impone el orden, pero deja poco margen a las ideas nuevas.",
+  "ruler.early.technocrat": "Guardián del tesoro",
+  "ruler.early.technocrat.help": "Supervisa la recaudación de tributos, negocia con prestamistas y apoya a los eruditos.",
+  "ruler.early.veteran_commander": "Capitán veterano",
+  "ruler.early.veteran_commander.help": "Abastece a las tropas y restablece el orden tras la batalla.",
+  "ruler.early.welfare_architect": "Defensor de los pobres",
+  "ruler.early.welfare_architect.help": "Socorre a los necesitados y ayuda a las familias a reconstruir sus hogares.",
+  "ruler.early.ideologue": "Defensor inflexible",
+  "ruler.early.ideologue.help": "Une a sus seguidores en torno a una causa, incluso a costa del comercio.",
+  "ruler.trait.deputy": "El jefe de gobierno influye en las decisiones de la IA. Los siguientes efectos solo se aplican al jefe de Estado."
+}

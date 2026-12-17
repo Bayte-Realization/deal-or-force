@@ -1,0 +1,19 @@
+{
+  "Organization loans are unavailable in this scenario.": "Bu senaryoda kuruluş kredileri kullanılamaz.",
+  "Only a seated member can request a loan for itself.": "Yalnızca sandalyeye sahip bir üye kendi ülkesi için kredi isteyebilir.",
+  "Repay the existing common-fund loan before requesting another.": "Yeni bir kredi istemeden önce mevcut ortak fon kredisini geri ödeyin.",
+  "The loan must fit the existing common fund.": "Kredi tutarı, ortak fondaki kullanılabilir tutarı aşamaz.",
+  "Common-fund loans issued": "Ortak fondan verilen krediler",
+  "Principal paid out after an assembly vote.": "Meclis oylamasının ardından ödenen anapara.",
+  "Common-fund loan repayments": "Ortak fon kredisi geri ödemeleri",
+  "Fixed-term loan payments paid back to the fund.": "Sabit vadeli krediler için fona yapılan geri ödemeler.",
+  "Liquidation estate": "Tasfiye malvarlığı",
+  "Common-fund loan: {0} remaining of {1}; next review in {2} days.": "Ortak fon kredisi: {1} tutarından {0} kaldı; sonraki inceleme {2} gün sonra.",
+  "This organization is dissolved. Payments on its existing loans go to its liquidation estate.": "Bu kuruluş feshedildi. Mevcut kredilerinin geri ödemeleri tasfiye malvarlığına aktarılır.",
+  "Common-fund loan vote": "Ortak fon kredisi oylaması",
+  "Advance: {0}. Total to repay: {1} over 52 weeks (5% fixed). The borrower must still vote yes.": "Ödenen tutar: {0}. Toplam geri ödeme: 52 haftaya yayılan {1} (sabit %5 faiz). Borçlunun yine de evet oyu vermesi gerekir.",
+  "Proposed grant or own loan · billions of dollars": "Hibe önerisi veya kendi ülkeniz için kredi · milyar dolar",
+  "Amount in billions of dollars. A grant or loan is paid from the existing common fund only after approval.": "Tutar milyar dolar cinsindendir. Hibe veya kredi yalnızca onaylandıktan sonra mevcut ortak fondan ödenir.",
+  "Loan for your country: {0} now, {1} to repay over 52 weeks (5% fixed).": "Ülkeniz için kredi: şimdi {0}, 52 haftada geri ödenecek tutar {1} (sabit %5 faiz).",
+  "Request a common-fund loan": "Ortak fondan kredi iste"
+}

@@ -20,7 +20,79 @@ internal sealed partial class ShellEconomyWorkspaceView
         public float PreviewRate;
     }
 
+    // Stay above the scroll view so a player on a phone can see the verdict
+    // while adjusting a line near the end of the expenditure list.
+    private HBoxContainer _estateStrip;
+    private readonly Label[] _estateItems = new Label[5];
+
+    private void BuildEstateStrip(VBoxContainer parent)
+    {
+        _estateStrip = new HBoxContainer { Name = "BudgetEstates", Visible = false };
+        _estateStrip.AddThemeConstantOverride("separation", 6);
+        for (int i = 0; i < _estateItems.Length; i++)
+        {
+            var label = new Label
+            {
+                HorizontalAlignment = HorizontalAlignment.Center,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart
+            };
+            label.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
+            label.AddThemeFontSizeOverride("font_size", Ui.Text(13));
+            label.AddThemeColorOverride("font_color", Ui.Colour(i >= 3 ? "shell.brass_hi" : "shell.paper"));
+            _estateStrip.AddChild(label);
+            _estateItems[i] = label;
+        }
+        parent.AddChild(_estateStrip);
+    }
+
+    private void RefreshEstateStrip(Nation nation, BudgetRowNodes preview = null)
+    {
+        var world = _ctx.World;
+        _estateStrip.Visible = !_productionPage && EstateCouncil.Active(world);
+        if (!_estateStrip.Visible) return;
+        if (preview is null)
+            foreach (var row in _lineNodes.Values)
+                if (ReferenceEquals(row.PreviewNation, nation)) { preview = row; break; }
+
+        var current = EstateCouncil.Read(nation);
+        var draft = preview is null ? current : EstateCouncil.Preview(nation, preview.Line, preview.PreviewRate);
+        Write(0, "court.land", current.Landholders, draft.Landholders);
+        Write(1, "court.clergy", current.Clergy, draft.Clergy);
+        Write(2, "court.towns", current.Towns, draft.Towns);
+        Write(3, "court.consent", current.Majority, draft.Majority);
+        Write(4, "court.stability_pp", current.Effect(world), draft.Effect(world), points: true);
+
+        void Write(int index, string key, float before, float after, bool points = false)
+        {
+            string Format(float value) => points ? Fmt.Number(value * 100f, "+0.0;-0.0;0.0") : Fmt.Percent(value);
+            string shown = Format(before);
+            if (before != after && Format(after) != shown) shown += " → " + Format(after);
+            _estateItems[index].Text = Loc.Get(key) + "\n" + shown;
+        }
+    }
+
     private float _budgetNameWidth;
+    private (string Era, int Revision) _budgetInstitutionText;
+
+    private void RefreshInstitutionLabels(Campaign world)
+    {
+        var current = (world.HistoricalEra?.Id, Loc.Revision);
+        if (_budgetInstitutionText == current) return;
+        _budgetInstitutionText = current;
+        _budgetNameWidth = 0f;
+        var bank = _tabButtons[^1];
+        bank.Text = Loc.Get(HistoricalFinance.BankTab(world));
+        bank.TooltipText = Ui.Tip(bank.Text);
+        foreach (var node in _lineNodes.Values)
+        {
+            var name = Loc.Get(node.Line.NameFor(world));
+            node.NameBtn.Text = (_focusedLineId == node.Line.Id ? "▾ " : "▸ ") + name;
+            node.NameBtn.TooltipText = Ui.Tip(HistoricalFinance.UsesEarlyBudget(world)
+                ? name + "\n" + Loc.Get(node.Line.DescriptionFor(world)) : name);
+            node.NameBtn.CustomMinimumSize = new Vector2(BudgetNameColumnWidth(), 0);
+        }
+    }
 
     /// <summary>One width for every row's name, so the sliders start on one line: the widest name, 116 to 172.</summary>
     private float BudgetNameColumnWidth() => _budgetNameWidth > 0f ? _budgetNameWidth : _budgetNameWidth = ShellEconomyCharts.WidestBudgetName(_ctx);
@@ -44,7 +116,8 @@ internal sealed partial class ShellEconomyWorkspaceView
         h.AddThemeConstantOverride("separation", 6);
         rowPanel.AddChild(h);
 
-        var nameBtn = new Button { Text = "▸ " + Loc.Get(line.Name), CustomMinimumSize = new Vector2(BudgetNameColumnWidth(), 0), Alignment = HorizontalAlignment.Left, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, TooltipText = Ui.Tip(Loc.Get(line.Name)), MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None };
+        var name = Loc.Get(line.NameFor(_ctx.World));
+        var nameBtn = new Button { Text = "▸ " + name, CustomMinimumSize = new Vector2(BudgetNameColumnWidth(), 0), Alignment = HorizontalAlignment.Left, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, TooltipText = Ui.Tip(name), MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None };
         nameBtn.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
         nameBtn.AddThemeStyleboxOverride("hover", _ctx.BorderedBox("shell.plate_hover", "shell.engrave", 1, 2, 4, 1, 4, 1));
         nameBtn.AddThemeFontOverride("font", _ctx.Font("shell.sans")); nameBtn.AddThemeFontSizeOverride("font_size", Ui.Text(12)); nameBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
@@ -76,7 +149,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         if (_lineNodes.TryGetValue(_focusedLineId, out var previous))
         {
             previous.QuickBar.Visible = false;
-            previous.NameBtn.Text = "▸ " + Loc.Get(previous.Line.Name);
+            previous.NameBtn.Text = "▸ " + Loc.Get(previous.Line.NameFor(_ctx.World));
             previous.NameBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         }
 
@@ -96,7 +169,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         foreach (var child in quick.GetChildren())
             if (child is Button button) button.Disabled = !node.Slider.Editable;
         quick.Visible = true;
-        node.NameBtn.Text = "▾ " + Loc.Get(line.Name);
+        node.NameBtn.Text = "▾ " + Loc.Get(line.NameFor(_ctx.World));
         node.NameBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
     }
 
@@ -133,6 +206,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         node.RateLabel.Text = Fmt.Percent(rate);
         node.MoneyLabel.Text = Fmt.Money(BudgetCore.AmountAtRate(n, node.Line, n.Gdp / 52f, _atWar, rate));
         node.MoneyLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.brass_hi"));
+        RefreshEstateStrip(n, node);
 
         // The track press can emit ValueChanged before DragStarted. Let the input event
         // finish first. Keyboard changes commit here, pointer drags only at DragEnded.
@@ -146,6 +220,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         node.PreviewNation = null;
         node.MoneyLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         if (!IsVisible || _productionPage || !ReferenceEquals(nation, _ctx.World?.Player)) return;
+        RefreshEstateStrip(nation);
         OnRateChanged(node.Line.Id, node.PreviewRate);
     }
 

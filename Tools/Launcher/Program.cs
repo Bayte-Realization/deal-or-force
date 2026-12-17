@@ -17,27 +17,33 @@ internal static class Program
         }
         try
         {
-            // The one game folder under Documents is the profile: with the folder junction in
-            // place this is also the engine's user:// folder, so the launcher, the game and a
-            // support answer all name the same place.
-            var profile = Option("--profile") ?? LauncherCatalog.ProfileInDocuments(
-                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+            var launch = LaunchSession.Create(Option("--root"), Option("--profile"), args.Contains("--verify-launcher"));
+            var profile = launch.Profile;
             // Before anything can be said to the player: the language the game was last set to.
             L.Choose(profile);
             if (Option("--language") is { } language) L.Use(language);
-            var root = Option("--root") ?? LauncherCatalog.FindRoot(AppContext.BaseDirectory);
+            var root = launch.Root;
             // --snapshot <png>: draw the window off screen into a picture and quit, for a look at
             // the layout without a desktop (and for the press kit). Content selection is
             // not saved; use --profile for isolated startup logs and package discovery.
             var snapshot = Option("--snapshot");
             // One settings editor per user session prevents two launchers overwriting each other.
-            using var mutex = new Mutex(snapshot is null, snapshot is null ? "Local\\DealOrForceLauncher" : null, out var first);
+            using var mutex = new Mutex(snapshot is null, snapshot is null && !launch.Check ? launch.MutexName : null, out var first);
             if (!first) { MessageBox.Show(L.T("The launcher is already open. Switch to its window."), "Deal or Force"); return 0; }
             var app = new Application();
-            var window = new MainWindow(new LauncherCatalog(root, profile), Option("--godot"));
+            var window = new MainWindow(new LauncherCatalog(root, profile), Option("--godot"), launch);
             // --tab news|mods|dlc|options|help: open on that tab (and photograph it with --snapshot).
             if (Option("--tab") is { } tab) window.ShowTab(tab);
-            if (snapshot is null)
+            if (launch.Check)
+            {
+                window.WindowStartupLocation = WindowStartupLocation.Manual;
+                window.Left = -30000;
+                window.Top = 0;
+                window.ShowActivated = false;
+                window.ShowInTaskbar = false;
+                window.ContentRendered += (_, _) => window.CheckPlayButton();
+            }
+            else if (snapshot is null)
             {
                 var area = SystemParameters.WorkArea;
                 window.Width = Math.Min(area.Width, window.Width);
@@ -65,7 +71,7 @@ internal static class Program
             }
             return app.Run(window);
         }
-        catch (Exception ex) when (args.Contains("--snapshot")) { Console.Error.WriteLine(ex); return 1; }
+        catch (Exception ex) when (args.Contains("--snapshot") || args.Contains("--verify-launcher")) { Console.Error.WriteLine(ex); return 1; }
         catch (Exception ex) { MessageBox.Show(ex.Message, L.T("Deal or Force — cannot start"), MessageBoxButton.OK, MessageBoxImage.Error); return 1; }
     }
 

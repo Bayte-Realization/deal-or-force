@@ -1,0 +1,19 @@
+{
+  "Organization loans are unavailable in this scenario.": "इस परिदृश्य में संगठनों के ऋण उपलब्ध नहीं हैं।",
+  "Only a seated member can request a loan for itself.": "केवल सभा में सीट वाला सदस्य ही अपने देश के लिए ऋण माँग सकता है।",
+  "Repay the existing common-fund loan before requesting another.": "नया ऋण माँगने से पहले साझा कोष का मौजूदा ऋण चुकाएँ।",
+  "The loan must fit the existing common fund.": "ऋण की राशि साझा कोष की उपलब्ध राशि से अधिक नहीं हो सकती।",
+  "Common-fund loans issued": "साझा कोष से दिए गए ऋण",
+  "Principal paid out after an assembly vote.": "सभा के मतदान में मंज़ूरी मिलने के बाद दी गई मूलधन की राशि।",
+  "Common-fund loan repayments": "साझा कोष के ऋणों की अदायगी",
+  "Fixed-term loan payments paid back to the fund.": "निश्चित अवधि वाले ऋणों की रकम, जो कोष को वापस चुकाई गई।",
+  "Liquidation estate": "परिसमापन की संपत्ति",
+  "Common-fund loan: {0} remaining of {1}; next review in {2} days.": "साझा कोष का ऋण: कुल {1} में से {0} बाकी; अगली समीक्षा {2} दिन में।",
+  "This organization is dissolved. Payments on its existing loans go to its liquidation estate.": "यह संगठन भंग हो चुका है। इसके मौजूदा ऋणों की अदायगी परिसमापन की संपत्ति में जमा होगी।",
+  "Common-fund loan vote": "साझा कोष के ऋण पर मतदान",
+  "Advance: {0}. Total to repay: {1} over 52 weeks (5% fixed). The borrower must still vote yes.": "अभी मिलने वाली राशि: {0}। 52 सप्ताह में कुल {1} चुकाने हैं (5% निश्चित ब्याज)। उधार लेने वाले का पक्ष में वोट देना अब भी ज़रूरी है।",
+  "Proposed grant or own loan · billions of dollars": "प्रस्तावित अनुदान या अपने देश के लिए ऋण · अरब डॉलर",
+  "Amount in billions of dollars. A grant or loan is paid from the existing common fund only after approval.": "राशि अरब डॉलर में है। मंज़ूरी मिलने पर ही अनुदान या ऋण का भुगतान मौजूदा साझा कोष से होता है।",
+  "Loan for your country: {0} now, {1} to repay over 52 weeks (5% fixed).": "आपके देश के लिए ऋण: अभी {0} मिलेंगे, 52 सप्ताह में {1} चुकाने हैं (5% निश्चित ब्याज)।",
+  "Request a common-fund loan": "साझा कोष से ऋण माँगें"
+}

@@ -525,6 +525,9 @@ public static class WarDamage
         Dictionary<string, long> foundByCulture = null;
         if (keys.Count > 1)
         {
+            // Arrivals append new population groups. Reusing removed dictionary slots can
+            // change traversal after a save, so process the same cultures in the same order.
+            keys.Sort(StringComparer.Ordinal);
             foundByCulture = _returnFoundScratch ??= new Dictionary<string, long>(StringComparer.Ordinal);
             foundByCulture.Clear();
             for (var ki = 0; ki < keys.Count; ki++) foundByCulture[keys[ki]] = 0;

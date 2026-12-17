@@ -252,6 +252,12 @@ public partial class DealOrForceGame
                     : Simulation.Loc.Format("early.price", Fmt.Money(price));
                 var resources = DecisionResources.PriceText(nation, d);
                 if (resources.Length > 0) _agendaCost.Text += "\n" + resources;
+                if (row.State != AgendaWorkspace.Status.Completed && d.Chapter is { } chapter)
+                {
+                    if (chapter.ConsentSummary(_campaign, nation) is { Length: > 0 } consent)
+                        _agendaDescription.Text += "\n" + consent;
+                    _agendaCost.Text += "\n" + chapter.WindowSummary(_campaign, nation);
+                }
                 lines.AddRange(ScriptedEffects.PreviewForNation(_campaign, nation, d.Effect, price));
             }
         }

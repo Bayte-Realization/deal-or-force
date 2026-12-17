@@ -1,0 +1,27 @@
+{
+  "pc_stream_headroom": {
+    "setting": "graphics_preset",
+    "order": 41,
+    "name": "Streaming: lower GPU load",
+    "description": "Caps the game at 60 FPS and lightens the map to leave headroom for streaming.",
+    "touch": false,
+    "values": {
+      "graphics_quality": "balanced",
+      "render_scale": "0.75",
+      "map_antialiasing": "off",
+      "map_upscaling_mode": "bilinear",
+      "map_smoothing": true,
+      "terrain_3d_relief": true,
+      "map_clouds": false,
+      "map_mist": false,
+      "map_trade_traffic": false,
+      "map_event_pulses": true,
+      "map_city_models": false,
+      "flag_fabric": true,
+      "animated_flags": false,
+      "max_fps": "60",
+      "background_fps": "30",
+      "vsync": true
+    }
+  }
+}

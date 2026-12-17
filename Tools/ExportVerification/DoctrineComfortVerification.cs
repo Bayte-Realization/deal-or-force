@@ -110,6 +110,9 @@ public partial class ExportVerification
         var text = button.GetThemeFont("font").GetStringSize(button.Text, HorizontalAlignment.Left, -1,
             button.GetThemeFontSize("font_size")).X;
         var padding = button.GetThemeStylebox("normal").GetMinimumSize().X;
+        Check(button.Icon is null || string.IsNullOrEmpty(button.Text) ||
+              (button.IconAlignment != HorizontalAlignment.Center && !button.ExpandIcon),
+            "article action icon stays beside its caption: " + button.Name + caption);
         var icon = button.Icon is null ? 0 : MathF.Min(button.Icon.GetWidth(), button.GetThemeConstant("icon_max_width")) + button.GetThemeConstant("h_separation");
         Check(text + padding + icon <= button.Size.X + 1,
             "article action keeps its entire caption and price visible: " + button.Name + caption);

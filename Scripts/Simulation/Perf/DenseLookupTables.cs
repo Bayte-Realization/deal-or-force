@@ -72,7 +72,9 @@ internal sealed class GenerationalStampSet
     {
         if (maxKeyInclusive < 0) return;
         if (maxKeyInclusive >= _stamps.Length)
-            _stamps = new int[Math.Max(maxKeyInclusive + 1, _stamps.Length * 2 + 64)];
+            // Growth can happen halfway through a pass. A fresh array would forget
+            // earlier members, making the result depend on the worker's previous tasks.
+            Array.Resize(ref _stamps, Math.Max(maxKeyInclusive + 1, _stamps.Length * 2 + 64));
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -208,6 +208,9 @@ public static class MobilePerfGfxTests
         var gpFiles = Directory.GetFiles(Path.Combine(root, "Scripts", "gfx"), "GlobePresentation*.cs");
         Array.Sort(gpFiles, StringComparer.Ordinal);
         var gpSrc = string.Concat(Array.ConvertAll(gpFiles, File.ReadAllText));
+        Check(gpSrc.Contains("SetMapSmoothing(Simulation.PlayerSettings.Bool(\"map_smoothing\", _quality.MapSmoothing), remember: false)", StringComparison.Ordinal) &&
+              gpSrc.Contains("if (remember) Simulation.PlayerSettings.Set(\"map_smoothing\", value)", StringComparison.Ordinal),
+            "applying a quality tier uses the saved map switch when present and never writes the tier default back");
         Check(gpSrc.Contains("ComputeTouchDragRenderScale", StringComparison.Ordinal) &&
               gpSrc.Contains("0.80f", StringComparison.Ordinal) &&
               gpSrc.Contains("GodotPlatformBridge.NotifyApplicationPaused()", StringComparison.Ordinal) &&
@@ -532,7 +535,8 @@ public static class MobilePerfGfxTests
         var candidates = new[]
         {
             Path.Combine(root, "tmp_logs", "bin_gfx", "DealOrForce.dll"),
-              Path.Combine(root, ".godot", "mono", "temp", "bin", "ExportRelease", "DealOrForce.dll"),
+            Path.Combine(root, ".godot", "mono", "temp", "bin", "ExportRelease", "win-x64", "DealOrForce.dll"),
+            Path.Combine(root, ".godot", "mono", "temp", "bin", "ExportRelease", "DealOrForce.dll"),
             Path.Combine(root, ".godot", "mono", "temp", "bin", "Release", "DealOrForce.dll"),
             Path.Combine(root, ".godot", "mono", "temp", "bin", "Debug", "DealOrForce.dll")
         };

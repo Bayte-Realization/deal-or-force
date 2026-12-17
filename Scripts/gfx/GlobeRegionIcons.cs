@@ -42,20 +42,30 @@ public sealed partial class GlobePresentation
 
     private bool _regionIconsEnabled = true;
     private readonly Dictionary<string, Texture2D> _regionIconTextures = new(StringComparer.Ordinal);
-    private readonly Dictionary<int, (float Latitude, float Longitude)> _regionAnchors = new();
-    // Each region's size as the radius of a disc of the same ground, in degrees of arc.
-    private readonly Dictionary<int, float> _regionRadius = new();
+    // Built in managed memory, published as a unit. The live campaign can
+    // transfer provinces or change land while retaining the same map object.
+    private sealed record RegionGeometry(ProvinceTopology Map, ushort[] Membership, bool[] Destroyed,
+        int[] Cells, Dictionary<int, (float Latitude, float Longitude)> Anchors, Dictionary<int, float> Radii)
+    {
+        internal bool Matches(ProvinceTopology map) => ReferenceEquals(Map, map) &&
+            map.ProvinceToState.AsSpan().SequenceEqual(Membership) &&
+            map.DestroyedByProvince.AsSpan().SequenceEqual(Destroyed);
+    }
+
+    private RegionGeometry _regionGeometry;
     private readonly Dictionary<int, RegionBadge> _regionBadges = new();
     private int _regionAnchorsRevision = -1;
     private Simulation.Campaign _regionAnchorsCampaign;
     private readonly List<ScenarioState> _regionIconOrder = new();
+    // A data refresh on a stationary map must still reflect new projects, warnings,
+    // labels and unit positions. Only the projected anchors are independent of them.
+    private readonly record struct BadgeView(Transform3D Root, Transform3D Camera, Projection Projection,
+        Vector2 Size, float IconSize, bool Flat, float CentreX, float Lift, byte[] Heights, int Width, int Height);
+    private BadgeView _badgeView;
+    private readonly Dictionary<int, Vector2?> _projectedAnchors = new();
     /// <summary>The average count of each building kind in an inhabited region, for what a region is known for.</summary>
     private readonly Dictionary<BuildingKind, float> _buildingAverage = new();
     private readonly List<Rect2> _regionIconTaken = new();
-    private Simulation.ProvinceTopology _regionCellCountsTopology;
-    private int[] _regionCellCounts;
-    private Simulation.ProvinceTopology _regionAnchorsGeometryTopology;
-    private ulong _regionAnchorsStateHash;
     private readonly List<BuildingKind> _buildingAverageKeysScratch = new();
     private readonly Dictionary<int, int> _regionProjectsScratch = new();
     private readonly HashSet<int> _regionKeepScratch = new();
@@ -187,22 +197,36 @@ public sealed partial class GlobePresentation
     /// Each region's middle: the area-weighted centre of its provinces, moved to the region's own
     /// province nearest it, so a crescent-shaped region is not marked in its neighbour's sea.
     /// </summary>
-    private static ulong ComputeUShortHash(ushort[] values)
+    internal async System.Threading.Tasks.Task PrepareRegionGeometryAsync(ProvinceTopology map)
     {
-        var hash = 14695981039346656037UL;
-        for (var i = 0; i < values.Length; i++)
+        if (map is null || !_regionIconsEnabled || _regionGeometry?.Matches(map) == true) return;
+        // The raster and the province centres belong to the immutable map.
+        // Snapshot the two mutable inputs before handing them to the worker.
+        var membership = (ushort[])map.ProvinceToState.Clone();
+        var destroyed = (bool[])map.DestroyedByProvince.Clone();
+        var (geometry, cost) = await System.Threading.Tasks.Task.Run(() =>
         {
-            hash ^= values[i];
-            hash *= 1099511628211UL;
+            var start = System.Diagnostics.Stopwatch.GetTimestamp();
+            var built = CalculateRegionGeometry(map, membership, destroyed, null);
+            return (built, System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+        });
+        if (IsInstanceValid(this) && IsInsideTree() && ReferenceEquals(_campaign?.ProvinceMap, map) && geometry.Matches(map))
+        {
+            _regionGeometry = geometry;
+            _projectedAnchors.Clear();
+            DiagnosticLogs.Write("performance", FormattableString.Invariant(
+                $"REGION_ANCHORS count={geometry.Anchors.Count} worker_ms={cost:F2}"));
         }
-        return hash;
     }
 
     private void RefreshRegionAnchors()
     {
-        if (ReferenceEquals(_regionAnchorsCampaign, _campaign) && _regionAnchorsRevision == _campaign.MapRevision) return;
+        var map = _campaign.ProvinceMap;
+        if (ReferenceEquals(_regionAnchorsCampaign, _campaign) && _regionAnchorsRevision == _campaign.MapRevision &&
+            ReferenceEquals(_regionGeometry?.Map, map)) return;
         _regionAnchorsCampaign = _campaign;
         _regionAnchorsRevision = _campaign.MapRevision;
+        _projectedAnchors.Clear();
         _regionIconOrder.Clear();
         _regionIconOrder.AddRange(_campaign.States);
         _regionIconOrder.Sort((left, right) => right.Population != left.Population
@@ -225,32 +249,31 @@ public sealed partial class GlobePresentation
             _buildingAverage[kind] /= denom;
         }
 
-        var map = _campaign.ProvinceMap;
-        if (map is null) return;
-        if (_regionCellCounts is null || !ReferenceEquals(_regionCellCountsTopology, map) || _regionCellCounts.Length != map.ProvinceCount + 1)
-        {
-            _regionCellCountsTopology = map;
-            _regionCellCounts = new int[map.ProvinceCount + 1];
-            foreach (var province in map.CellToProvince)
-                if (province > 0 && province <= map.ProvinceCount) _regionCellCounts[province]++;
-        }
-        var stateHash = ComputeUShortHash(map.ProvinceToState);
-        if (ReferenceEquals(_regionAnchorsGeometryTopology, map) && _regionAnchorsStateHash == stateHash && _regionAnchors.Count > 0)
-            return;
+        if (map is null) { _regionGeometry = null; return; }
+        if (_regionGeometry?.Matches(map) == true) return;
+        var cells = ReferenceEquals(_regionGeometry?.Map, map) ? _regionGeometry.Cells : null;
+        _regionGeometry = CalculateRegionGeometry(map, (ushort[])map.ProvinceToState.Clone(),
+            (bool[])map.DestroyedByProvince.Clone(), cells);
+    }
 
-        _regionAnchorsGeometryTopology = map;
-        _regionAnchorsStateHash = stateHash;
-        _regionAnchors.Clear();
-        _regionRadius.Clear();
-        var cells = _regionCellCounts;
+    private static RegionGeometry CalculateRegionGeometry(ProvinceTopology map, ushort[] membership, bool[] destroyed, int[] cells)
+    {
+        if (cells is null || cells.Length != map.ProvinceCount + 1)
+        {
+            cells = new int[map.ProvinceCount + 1];
+            foreach (var province in map.CellToProvince)
+                if (province > 0 && province < cells.Length) cells[province]++;
+        }
         var members = new Dictionary<int, List<int>>();
         for (var province = 1; province <= map.ProvinceCount; province++)
         {
-            var region = map.ProvinceToState[province];
-            if (region == 0 || map.IsWater(province)) continue;
+            var region = membership[province];
+            if (region == 0 || map.WaterByProvince[province] || destroyed[province]) continue;
             if (!members.TryGetValue(region, out var list)) members[region] = list = new List<int>();
             list.Add(province);
         }
+        var anchors = new Dictionary<int, (float Latitude, float Longitude)>(members.Count);
+        var radii = new Dictionary<int, float>(members.Count);
         foreach (var (region, list) in members)
         {
             // Longitudes unwrapped against the first province, so a region across the date line averages right.
@@ -280,15 +303,16 @@ public sealed partial class GlobePresentation
                 if (d < bestDistance) { bestDistance = d; best = province; }
             }
             var anchor = map.CenterOf(best);
-            _regionAnchors[region] = (anchor.Latitude, anchor.Longitude);
+            anchors[region] = (anchor.Latitude, anchor.Longitude);
             // Ground in square degrees of arc: a raster cell is (360 / width) degrees a side at the
             // equator and narrower by the cosine of its latitude.
             var cellDegrees = 360.0 / Math.Max(1, map.Width);
             double ground = 0;
             foreach (var province in list)
                 ground += Math.Max(1, cells[province]) * Math.Cos(map.CenterOf(province).Latitude * Math.PI / 180.0);
-            _regionRadius[region] = (float)Math.Sqrt(ground * cellDegrees * cellDegrees / Math.PI);
+            radii[region] = (float)Math.Sqrt(ground * cellDegrees * cellDegrees / Math.PI);
         }
+        return new RegionGeometry(map, membership, destroyed, cells, anchors, radii);
     }
 
     /// <summary>What a region's badge says now: what it is known for, or its richest deposit, and its signs.</summary>
@@ -335,11 +359,24 @@ public sealed partial class GlobePresentation
     /// </summary>
     private void LayOutRegionBadges(bool moving = false)
     {
+        if (!IsInstanceValid(_capitalRoot) || !_camera.IsInsideTree()) return;
         RefreshRegionAnchors();
+        if (_regionGeometry is not { } geometry) return;
         var counterFont = PresentationFonts.For("map.counters");
         var (iconSize, signSize, fontSize) = BadgeMetrics();
         var viewport = ViewportSize();
         var screenRect = new Rect2(Vector2.Zero, viewport);
+        if (!moving)
+        {
+            var view = new BadgeView(_capitalRoot.GlobalTransform, _camera.GetCameraTransform(),
+                _camera.GetCameraProjection(), viewport, iconSize, _flatMap, _flatMap ? _flatX : 0f,
+                _reliefDisplacement, _reliefHeightGrid, _reliefHeightWidth, _reliefHeightHeight);
+            if (view != _badgeView)
+            {
+                _badgeView = view;
+                _projectedAnchors.Clear();
+            }
+        }
         _regionIconTaken.Clear();
         foreach (var marker in _armyStacks.Values) ReserveIconRoom(marker.Plate);
         foreach (var parts in _fleetNodes.Values) ReserveIconRoom(parts.Plate);
@@ -358,15 +395,26 @@ public sealed partial class GlobePresentation
         var keep = _regionKeepScratch;
         keep.Clear();
 
+        Vector2? Project(int region, float latitude, float longitude)
+        {
+            if (!moving && _projectedAnchors.TryGetValue(region, out var cached)) return cached;
+            Vector2? visible = null;
+            if (BadgeScreenPoint(latitude, longitude) is { } point && screenRect.HasPoint(point))
+            {
+                var radius = geometry.Radii.GetValueOrDefault(region);
+                if (radius <= 0f || BadgeScreenPoint(Math.Clamp(latitude + radius, -89.5f, 89.5f), longitude) is not { } edge ||
+                    edge.DistanceTo(point) * 2.2f >= iconSize * 1.6f)
+                    visible = point;
+            }
+            if (!moving) _projectedAnchors[region] = visible;
+            return visible;
+        }
+
         void Consider(ScenarioState state)
         {
             if (placed >= limit || keep.Contains(state.MapIndex)) return;
-            if (state.Unclaimed || state.Population <= 0 || !_regionAnchors.TryGetValue(state.MapIndex, out var anchor)) return;
-            if (BadgeScreenPoint(anchor.Latitude, anchor.Longitude) is not { } point || !screenRect.HasPoint(point)) return;
-            // As large on the screen as the badge, or no badge yet: closer in, it gets one.
-            var radius = _regionRadius.GetValueOrDefault(state.MapIndex);
-            if (radius > 0f && BadgeScreenPoint(Math.Clamp(anchor.Latitude + radius, -89.5f, 89.5f), anchor.Longitude) is { } edge &&
-                edge.DistanceTo(point) * 2.2f < iconSize * 1.6f) return;
+            if (state.Unclaimed || state.Population <= 0 || !geometry.Anchors.TryGetValue(state.MapIndex, out var anchor)) return;
+            if (Project(state.MapIndex, anchor.Latitude, anchor.Longitude) is not { } point) return;
             if (!_regionBadges.TryGetValue(state.MapIndex, out var badge))
                 _regionBadges[state.MapIndex] = badge = new RegionBadge { Region = state.MapIndex };
             badge.Latitude = anchor.Latitude; badge.Longitude = anchor.Longitude;

@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "id": "1619",
   "name": "era.pilot.1619.name",
-  "description": "era.pilot.1619.intro",
+  "description": "scenario.brief.1619",
   "listed": true,
   "generated_world": true,
   "history": "1619",
@@ -24,8 +24,13 @@
   "defines": {
     "OpeningOccupationKeepsFigure": false,
     "OpeningSubjectTenureDays": 0,
+    "HistoricalSubjectReviewDays": 182,
     "HistoricalPioneerCost": 2.0,
     "HistoricalCatchUpDiscount": 0.2,
+    "HistoricalStageCatchUpBonus": 0.1,
+    "HistoricalStabilityLossRate": 0.35,
+    "FrontierStabilityRelief": 0.65,
+    "FrontierCrisisRestraint": 0.9,
     "HistoricalAdoptionShare": 0.2
   },
   "exclude_paths": [

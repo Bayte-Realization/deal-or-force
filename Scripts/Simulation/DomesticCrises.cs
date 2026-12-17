@@ -268,7 +268,9 @@ public static partial class DomesticCrises
                     alienation?.ClearSummary();
                     if (Delegation.ComputerRuns(nation, Delegation.Cabinet) && nation.Movement is null && regions.Length > 0)
                     {
-                        if (cohortsEnabled && !(memory.ConciliationUntilDay >= 0 && memory.ConciliationUntilDay > c.ElapsedDays))
+                        if (cohortsEnabled && StateFailure.ReviewsWaves(c, nation))
+                            ConsiderWaveSettlement(c, nation);
+                        else if (cohortsEnabled && !(memory.ConciliationUntilDay >= 0 && memory.ConciliationUntilDay > c.ElapsedDays))
                         {
                             ScenarioState loudState = null;
                             var loudScore = -1f;
@@ -299,9 +301,14 @@ public static partial class DomesticCrises
                             }
                         }
                         // The longer lever beside the season's payment: a region that runs itself.
-                        if ((c.ElapsedDays + nation.Id) % 7 == 0 &&
-                            (nation.ImperialOverstretch > 0f || nation.Stability < 0.50f))
-                            RegionalAutonomy.ConsiderGrant(c, nation);
+                        if ((c.ElapsedDays + nation.Id) % 7 == 0)
+                        {
+                            if (nation.ImperialOverstretch > 0f || nation.Stability < 0.50f)
+                                RegionalAutonomy.ConsiderGrant(c, nation);
+                            if (nation.TroublesDays > 0 && EstateCouncil.BeforeMassPolitics(c) &&
+                                Delegation.RunByAi(nation, Delegation.Cabinet))
+                                ConsiderInstitutionalReview(c, nation);
+                        }
                     }
                     // The street is read weekly: a wave takes days to build, and Read walks every region.
                     if (c.Defines.ProtestsEnabled && nation.Movement is null && nation.Population > 0 && regions.Length > 0 &&
@@ -321,6 +328,28 @@ public static partial class DomesticCrises
         {
             alienation?.ClearSummary();
         }
+    }
+
+    // The delegated cabinet settles regions first. A review is a peacetime
+    // response to damage from government, paid on the same terms as a manual order.
+    private static void ConsiderInstitutionalReview(Campaign c, Nation n)
+    {
+        const string action = "institutional_review";
+        var d = c.Defines;
+        var memory = n.DomesticCrisis;
+        if (memory.ConciliationUntilDay > c.ElapsedDays || memory.ResponseUntilDay > c.ElapsedDays ||
+            memory.ResponseCooldownUntilDay > c.ElapsedDays || n.Population <= 0 ||
+            !(n.Stability < d.TroublesOverStability && n.StabilityGovernance < 0f && n.Gdp > 0f) ||
+            !(d.CrisisReviewInstitutionsPerDay > 0f) || AiFiscalPolicy.AtWar(c, n)) return;
+
+        var cost = Cost(c, n, action);
+        if (!float.IsFinite(cost) || cost <= 0f) return;
+        var fiscal = AiFiscalPolicy.Assess(c, n, d.AiTreasuryFloor);
+        if (!fiscal.CanSpend) return;
+        // Autonomy is billed separately from BudgetCore on the economic week.
+        var autonomy = RegionalAutonomy.WeeklyCost(c, n) * MathF.Max(0f, d.AiAutonomyReserveWeeks);
+        if (fiscal.DiscretionaryCash >= cost + autonomy)
+            new StartCrisisResponseCommand { IssuerId = n.Id, ActionId = action }.Apply(c);
     }
 
     private static void AwarenessAndRadicalism(Campaign c, ScenarioState[] regions, out float awareness, out float radicalism)

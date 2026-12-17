@@ -445,3 +445,8 @@ Local workspace editor plugins under `addons/` include `Fennara` (MIT), `LimboAI
 
 Ship this register, `game/gfx/CREDITS.md`, `LICENSE` and `LICENSE-EXCEPTIONS.md` with the
 game. An absent asset source is a documentation gap, not permission to claim ownership.
+
+
+## Historical flag artwork
+
+See [individual artwork credits, dates, source links, modifications and licences](game/common/flag_pictures/CREDITS.md). These include the Brandenburg banner and the Neapolitan composite under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), the papal composite under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), CC0 works and public-domain material. Those terms apply to the individual images.

@@ -62,7 +62,7 @@ public static class MovementMethods
     {
         var militancy = Of(movement);
         var d = c?.Defines ?? Defaults;
-        return militancy >= d.MovementTerrorAt ? MovementStage.Terror
+        return militancy >= d.MovementTerrorAt && !EstateCouncil.BeforeMassPolitics(c) ? MovementStage.Terror
             : militancy >= d.MovementArmedAt ? MovementStage.Armed
             : militancy >= d.MovementMilitantAt ? MovementStage.Militant : MovementStage.Civic;
     }
@@ -144,13 +144,36 @@ public static class MovementMethods
     {
         var state = movement.Movement;
         float weight = 0f, radical = 0f;
-        foreach (var (region, support) in state.Support)
+        // A region can disappear and return in a different dictionary slot after loading.
+        // Match the fingerprint's region order before summing the same float products.
+        var count = state.Support.Count;
+        (int, float)[] rented = null;
+        Span<(int Region, float Share)> rows = count <= 128
+            ? stackalloc (int, float)[count]
+            : (rented = System.Buffers.ArrayPool<(int, float)>.Shared.Rent(count));
+        try
         {
-            if (support <= 0.01f) continue;
-            var place = region > 0 ? c.StateByMapIndex(region) : c.States.Find(s => s.MapIndex == region);
-            if (place is null) continue;
-            weight += support;
-            radical += support * place.Radicalism;
+            var used = 0;
+            var ordered = true;
+            foreach (var (region, support) in state.Support)
+            {
+                if (support <= 0.01f) continue;
+                if (used > 0 && rows[used - 1].Region > region) ordered = false;
+                rows[used++] = (region, support);
+            }
+            rows = rows[..used];
+            if (!ordered) rows.Sort();
+            foreach (var (region, support) in rows)
+            {
+                var place = region > 0 ? c.StateByMapIndex(region) : c.States.Find(s => s.MapIndex == region);
+                if (place is null) continue;
+                weight += support;
+                radical += support * place.Radicalism;
+            }
+        }
+        finally
+        {
+            if (rented is not null) System.Buffers.ArrayPool<(int, float)>.Shared.Return(rented);
         }
         var crackdowns = CrackdownsWithinYear(c, state);
         int arms;
@@ -221,8 +244,8 @@ public static class MovementMethods
             var after = StageOf(c, movement);
             if (after == before) continue;
             var kind = after > before ? "movement_radicalised" : "movement_moderated";
-            c.Chronicle.Record(c, kind, movement.Id, subject: Loc.Get(StageName(after)));
-            state.LastReport = Loc.Format(after > before ? "It has turned to {0}." : "It has turned back to {0}.", Loc.Get(StageName(after)).ToLowerInvariant());
+            c.Chronicle.Record(c, kind, movement.Id, subject: Loc.Get(StageName(c, after)));
+            state.LastReport = Loc.Format(after > before ? "It has turned to {0}." : "It has turned back to {0}.", Loc.Get(StageName(c, after)).ToLowerInvariant());
             c.MarkStrategicChange();
         }
     }
@@ -275,6 +298,14 @@ public static class MovementMethods
             if (empty.Contains(entry.TargetId)) state.CrackdownDays.Add(entry.Day);
         }
     }
+
+    public static string StageName(Campaign c, MovementStage stage) =>
+        !EstateCouncil.BeforeMassPolitics(c) ? StageName(stage) : stage switch
+        {
+            MovementStage.Civic => "court.petition",
+            MovementStage.Militant => "court.dissent",
+            _ => "court.revolt"
+        };
 
     public static string StageName(MovementStage stage) => stage switch
     {

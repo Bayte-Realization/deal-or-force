@@ -427,7 +427,8 @@ internal sealed class ShellMessageModalView
         var closedChapters = _ctx.World?.Chronicle.Chapters;
         var listed = _activeTab == ChaptersTab ? closedChapters?.Count ?? 0 : _recentNews.Count;
         var newestChapter = closedChapters is { Count: > 0 } ? closedChapters[^1].Number : 0;
-        var chromeSig = HashCode.Combine((int)curPreset, _activeTab, listed, newestChapter, Loc.Language);
+        var defcon = _ctx.HudSnapshot is { Version: > 0 } hs ? hs.DefconEnabled : DefconSystem.Enabled(_ctx.World);
+        var chromeSig = HashCode.Combine((int)curPreset, _activeTab, listed, newestChapter, Loc.Language, defcon);
         if (!_hasChromeSig || _lastChromeSig != chromeSig)
         {
             _hasChromeSig = true;
@@ -454,6 +455,7 @@ internal sealed class ShellMessageModalView
             {
                 var on = i == _activeTab;
                 var tb = _tabButtons[i];
+                if (i == 1) tb.Visible = defcon;
                 tb.Text = Loc.Get(TabKeys[i]);
                 tb.SizeFlagsStretchRatio = TabWeight(tb.Text);
                 var normalTab = on

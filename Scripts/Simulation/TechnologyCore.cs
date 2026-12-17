@@ -71,6 +71,7 @@ public sealed class TechnologyDefinition
     public string Description { get; set; } = "";
     public string Category { get; set; } = "industry";
     public string Era { get; set; } = "";
+    public int StageWeight { get; set; }
     public float Cost { get; set; } = 100f;
     public string Icon { get; set; } = "icon_research";
     public int? TreeColumn { get; set; }
@@ -134,6 +135,12 @@ public static class TechnologyCatalog
                 technology.Description = about.GetString() ?? "";
             if (value.TryGetProperty("era", out var era) && era.ValueKind == JsonValueKind.String)
                 technology.Era = (era.GetString() ?? "").Trim().ToLowerInvariant();
+            if (value.TryGetProperty("stage_weight", out var marker))
+            {
+                if (marker.ValueKind == JsonValueKind.Number && marker.TryGetInt32(out int weight) && weight >= 0)
+                    technology.StageWeight = weight;
+                else errors?.Add($"technologies/{entry.Name}: stage_weight must be a non-negative integer.");
+            }
             if (value.TryGetProperty("category", out var category) && category.ValueKind == JsonValueKind.String)
                 technology.Category = (category.GetString() ?? technology.Category).Trim().ToLowerInvariant();
             if (value.TryGetProperty("cost", out var cost))

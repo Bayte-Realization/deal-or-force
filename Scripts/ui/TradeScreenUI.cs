@@ -34,6 +34,10 @@ public partial class DealOrForceGame
     private VBoxContainer _tradePartnerRows = null!;
     private Label _tradePartnersShown = null!;
     private readonly Dictionary<TradePolicy, Button> _tradePolicyButtons = new();
+    private (TradePolicy Policy, bool Observing, int Style)? _tradePolicyPaint;
+
+    private readonly record struct TradeFigures(float Made, float Wanted, float Bought, float Sold,
+        float Net, float Price, float Supply, bool Settled);
 
     /// <summary>One good's row in the matrix, kept open so the week can move under it.</summary>
     private sealed class TradeScreenRow
@@ -51,6 +55,9 @@ public partial class DealOrForceGame
         public ColorRect SupplyFill;
         public Label Supply;
         public Commodity Good;
+        public TradeFigures? Painted;
+        public WorkspaceAppearance Appearance;
+        public string Cause;
     }
 
     /// <summary>One partner's row, and which way the trade flows through them.</summary>
@@ -72,19 +79,36 @@ public partial class DealOrForceGame
     private const int PartnerBoughtWidth = 130;
     private const int PartnerBalanceWidth = 100;
 
+    private Button _tradeShortages;
+    private ScrollContainer _tradeInstructionScroll;
+    private ColorRect _tradeSelection;
+    private readonly List<(float Supply, int Index)> _shortages = new();
+    private int _shortageCursor;
+    private Nation _shortageNation;
+    private Commodity[] _shortageCatalog;
+    private const float ShortageThreshold = .985f;
     private Label[] _tradeCoverLines = Array.Empty<Label>();
     private readonly List<TradeScreenRow> _tradeScreenRows = new();
     private readonly List<TradePartnerRow> _tradePartnerRowList = new();
     private Commodity[] _tradeGoods;
     private ScrollContainer _tradeMatrixScroll;
     private readonly List<Button> _tradeGoodButtons = new();
+    private readonly Dictionary<Commodity, (string Path, Texture2D Texture)> _tradeIcons = new();
+    private bool _preparingTrade;
     private bool _tradeScrollPending;
+    private bool _tradePartnersPending;
     private const int TradeRowHeight = 28;
     private const int TradeRowGap = 2;
+    private const int TradeStride = TradeRowHeight + TradeRowGap;
+    private const int TradeMargin = 3;
 
     private void BuildTradeScreen()
     {
         _tradeScreenLayer = FullLayer("Trade");
+        _tradeScreenLayer.VisibilityChanged += () =>
+        {
+            if (!_tradeScreenLayer.Visible) CancelWorkspaceNavigation(_tradeScreenLayer);
+        };
         _tradeScreenLayer.Visible = false;
         _hudLayer.AddChild(_tradeScreenLayer);
 
@@ -282,7 +306,22 @@ public partial class DealOrForceGame
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             VerticalScrollMode = ScrollContainer.ScrollMode.Auto
         };
-        body.AddChild(instructionsScroll);
+        // The shortcut remains reachable while the detailed instructions scroll.
+        var desk = new VBoxContainer
+        {
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsStretchRatio = instructionsScroll.SizeFlagsStretchRatio,
+            SizeFlagsVertical = SizeFlags.ExpandFill,
+        };
+        body.AddChild(desk);
+        _tradeShortages = ActionButton("", JumpToShortage, 0,
+            Platform.PlatformProfile.Current?.IsTouchPrimary == true ? 46 : 34);
+        _tradeShortages.Name = "TradeNextShortage";
+        _tradeShortages.ClipText = true;
+        _tradeShortages.Alignment = HorizontalAlignment.Center;
+        desk.AddChild(_tradeShortages);
+        _tradeInstructionScroll = instructionsScroll;
+        desk.AddChild(instructionsScroll);
         var instructionRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         instructionRows.AddThemeConstantOverride("separation", 9);
         instructionsScroll.AddChild(instructionRows);
@@ -314,6 +353,7 @@ public partial class DealOrForceGame
         }
         FitTradeCompact();
         InterfaceScale.Changed += FitTradeCompact;
+        _tradeScreenLayer.TreeExiting += () => InterfaceScale.Changed -= FitTradeCompact;
     }
 
     private Nation InspectedTradeNation() =>
@@ -321,12 +361,12 @@ public partial class DealOrForceGame
 
     private void OpenTradeScreen()
     {
-        if (InspectedTradeNation() is null) return;
+        if (InspectedTradeNation() is not { } player) return;
         EnsureScreen("trade", BuildTradeScreen);
         _openScreen = "Trade";
         _sidePanel.Visible = false;
         RaiseWorkspaceLayer(_tradeScreenLayer);
-        RefreshTradeScreen();
+        BindTradeScreen(player);
         UpdateScreenButtons();
     }
 
@@ -340,8 +380,13 @@ public partial class DealOrForceGame
 
     private void RefreshTradeScreen()
     {
-        if (_tradeScreenLayer is null || !_tradeScreenLayer.Visible) return;
+        if (_preparingTrade || _tradeScreenLayer is null || !_tradeScreenLayer.Visible) return;
         if (InspectedTradeNation() is not { } player) { CloseTradeScreen(); return; }
+        BindTradeScreen(player);
+    }
+
+    private void BindTradeScreen(Nation player)
+    {
         var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
         var settled = _campaign.ElapsedDays >= _campaign.Defines.EconomyTickDays;
 
@@ -356,15 +401,30 @@ public partial class DealOrForceGame
 
         RefreshStrategicCover(player);
 
-        foreach (var (policy, button) in _tradePolicyButtons)
+        var policyPaint = (player.TradePolicy, observing, _workspaceStyleRevision);
+        if (_tradePolicyPaint is not { } previous || previous != policyPaint)
         {
-            button.Disabled = observing;
-            ApplyLedgerButtonState(button, policy == player.TradePolicy);
+            foreach (var (policy, button) in _tradePolicyButtons)
+            {
+                button.Disabled = observing;
+                ApplyLedgerButtonState(button, policy == player.TradePolicy);
+            }
+            _tradePolicyPaint = policyPaint;
         }
 
-        RefreshTradeMatrix(settled);
-        RefreshTradePartners();
-        RefreshTradeInstructions();
+        RefreshTradeMatrix(player, settled);
+        UpdateTradeShortages(player);
+        // On a phone the partners follow all goods in the same scroll. Reserve their
+        // height now, then bind routes and flags as the last goods approach the viewport.
+        _tradePartnersPending = !TradePartnersInRange();
+        if (_tradePartnersPending)
+        {
+            foreach (var row in _tradePartnerRowList) row.Select.Visible = false;
+            _tradePartnerRows.CustomMinimumSize = new Vector2(0, Math.Max(0, Math.Min(10, player.TradePartners.Count) * 28 - 2));
+            _tradePartnersShown.Text = "";
+        }
+        else RefreshTradePartners(player);
+        BindTradeInstructions(player, observing);
     }
 
     private void RefreshStrategicCover(Nation player)
@@ -381,6 +441,66 @@ public partial class DealOrForceGame
 
     // ------------------------------------------------------------------ the matrix
 
+    private int TradeWindowSize() =>
+        Math.Max(12, (int)Math.Ceiling(_tradeMatrixScroll.Size.Y / TradeStride) + 2 * TradeMargin + 1);
+
+    // Let the containers settle at the actual canvas size behind the loading screen.
+    // A paused preview can exercise the same layout without opening the workspace.
+    // The real open always binds the current country again.
+    private IEnumerable<int> PrepareTradeOpening()
+    {
+        var goods = CommodityCatalog.Snapshot.AllGoods;
+        if (goods.Length > 128 || _tradeScreenLayer.Visible || !_isLoading) yield break;
+        var savedGood = _tradeGoodPicker.Selected;
+        var savedPartner = SelectedTradePartner();
+        _preparingTrade = true;
+        try
+        {
+            FillGoodPicker();
+            _tradeScreenLayer.Show();
+            yield return 0;
+            if (_campaign is { IsPaused: true, Player: { } player } && InspectedTradeNation() == player)
+            {
+                BindTradeScreen(player);
+                yield return 0;
+            }
+        }
+        finally
+        {
+            _preparingTrade = false;
+            if (IsInstanceValid(_tradeScreenLayer))
+            {
+                _tradeScreenLayer.Hide();
+                _tradeGoodPicker.Selected = savedGood;
+                _tradePartnerPicker.Selected = _tradePartnerOrder.IndexOf(savedPartner);
+            }
+        }
+    }
+
+    // Optional work, after the first page of every priority workspace.
+    private IEnumerable<int> PrepareTradeScrollIcons()
+    {
+        var goods = CommodityCatalog.Snapshot.AllGoods;
+        var count = _tradeScreenRows.Count;
+        if (goods.Length > 128 || !ReferenceEquals(_tradeGoods, goods)) yield break;
+        for (var index = count; index < Math.Min(count * 2, goods.Length); index++)
+        {
+            TradeIcon(goods[index]);
+            if ((index - count) % 4 == 3) yield return 0;
+        }
+    }
+
+    private Texture2D TradeIcon(Commodity good)
+    {
+        var sprite = "icon_" + GoodIcon(good);
+        var shipped = $"res://game/gfx/interface/icons/{sprite}.png";
+        var path = SpriteCatalog.TextureOf(sprite, shipped);
+        if (_tradeIcons.TryGetValue(good, out var cached) && cached.Path == path) return cached.Texture;
+        var texture = Art(sprite, shipped);
+        _tradeIcons[good] = (path, texture);
+        return texture;
+    }
+
     // Keep a real button per good for focus, hit testing and the exact scroll extent.
     // Only the visible buttons and a small margin need a dozen child controls each.
     private void PrepareTradeRows(int count)
@@ -388,6 +508,7 @@ public partial class DealOrForceGame
         var goods = CommodityCatalog.Snapshot.AllGoods;
         if (!ReferenceEquals(_tradeGoods, goods))
         {
+            _tradeSelection = null; // the previous button owns its marker
             foreach (var old in _tradeGoodButtons)
             {
                 _tradeGoodRows.RemoveChild(old);
@@ -395,6 +516,7 @@ public partial class DealOrForceGame
             }
             _tradeGoodButtons.Clear();
             _tradeScreenRows.Clear();
+            _tradeIcons.Clear();
             _tradeGoods = goods;
             var normal = ShellRowStyle(false);
             var active = ShellRowStyle(true);
@@ -420,7 +542,7 @@ public partial class DealOrForceGame
 
     private void QueueTradeWindow()
     {
-        if (_tradeScrollPending || _tradeScreenLayer is not { Visible: true }) return;
+        if (_preparingTrade || _tradeScrollPending || _tradeScreenLayer is not { Visible: true }) return;
         _tradeScrollPending = true;
         GetTree().ProcessFrame += UpdateTradeWindow;
     }
@@ -429,26 +551,30 @@ public partial class DealOrForceGame
     {
         GetTree().ProcessFrame -= UpdateTradeWindow;
         _tradeScrollPending = false;
-        if (_tradeScreenLayer is not { Visible: true } || _campaign is null) return;
+        if (_preparingTrade || _tradeScreenLayer is not { Visible: true } || _campaign is null) return;
         if (!_campaign.TryEnterRead(0, true))
         {
             QueueTradeWindow();
             return;
         }
-        try { RefreshTradeMatrix(_campaign.ElapsedDays >= _campaign.Defines.EconomyTickDays, scrolling: true); }
+        try
+        {
+            if (InspectedTradeNation() is not { } player) return;
+            RefreshTradeMatrix(player, _campaign.ElapsedDays >= _campaign.Defines.EconomyTickDays, scrolling: true);
+            if (_tradePartnersPending && TradePartnersInRange())
+                RefreshTradePartners(player);
+        }
         finally { _campaign.ExitRead(); }
     }
 
-    private void RefreshTradeMatrix(bool settled, bool scrolling = false)
+    private void RefreshTradeMatrix(Nation player, bool settled, bool scrolling = false)
     {
-        if (InspectedTradeNation() is not { } player) return;
-        const int stride = TradeRowHeight + TradeRowGap;
-        const int margin = 3;
-        var count = Math.Max(12, (int)Math.Ceiling(_tradeMatrixScroll.Size.Y / stride) + 2 * margin + 1);
+        var appearance = CurrentWorkspaceAppearance;
+        var count = TradeWindowSize();
         var previousCount = ReferenceEquals(_tradeGoods, CommodityCatalog.Snapshot.AllGoods) ? _tradeScreenRows.Count : 0;
         PrepareTradeRows(count);
         var capacity = _tradeScreenRows.Count;
-        var first = Math.Clamp(_tradeMatrixScroll.ScrollVertical / stride - margin, 0, _tradeGoods.Length - capacity);
+        var first = Math.Clamp(_tradeMatrixScroll.ScrollVertical / TradeStride - TradeMargin, 0, _tradeGoods.Length - capacity);
         for (var index = first; index < first + capacity; index++)
         {
             // Moving one line reuses only the row that left the window.
@@ -460,43 +586,66 @@ public partial class DealOrForceGame
                 row.Select = button;
                 row.Good = _tradeGoods[index];
                 row.Figures.Reparent(button, false);
-                var icon = GoodIcon(row.Good);
-                row.Icon.Texture = Art("icon_" + icon, $"res://game/gfx/interface/icons/icon_{icon}.png");
+                row.Painted = null;
             }
-            else if (scrolling && slot < previousCount) continue;
-            row.Figures.Visible = player.Market.TryGetValue(row.Good, out var quote);
-            if (!row.Figures.Visible) { button.TooltipText = ""; continue; }
-            var definition = CommodityCatalog.Get(row.Good);
-            row.Icon.Modulate = ArtColour("icon_" + GoodIcon(row.Good), "icon.commodity");
-            row.Name.Text = Simulation.Loc.Get(definition.Name);
-            row.Made.Text = quote.Production.ToString("0.0");
-            row.Wanted.Text = quote.Demand.ToString("0.0");
-            row.Bought.Text = quote.Imports.ToString("0.0");
-            row.Sold.Text = quote.Exports.ToString("0.0");
-            row.Net.Text = (quote.Net >= 0 ? "+" : "") + quote.Net.ToString("0.0");
-            row.Net.AddThemeColorOverride("font_color",
-                quote.Net >= 0 ? Ui.Colour("state.positive") : Ui.Colour("state.negative"));
+            else if (scrolling && slot < previousCount && row.Appearance == appearance) continue;
+            if (!player.Market.TryGetValue(row.Good, out var quote))
+            {
+                row.Painted = null;
+                row.Figures.Visible = false;
+                button.TooltipText = "";
+                continue;
+            }
+            var supplied = TradeSupply(quote);
+            var next = new TradeFigures(quote.Production, quote.Demand, quote.Imports, quote.Exports,
+                quote.Net, quote.Price, supplied, settled);
+            var before = row.Painted.GetValueOrDefault();
+            var repaint = !row.Painted.HasValue || row.Appearance != appearance;
+            if (repaint)
+            {
+                row.Figures.Visible = true;
+                row.Icon.Texture = TradeIcon(row.Good);
+                row.Icon.Modulate = ArtColour("icon_" + GoodIcon(row.Good), "icon.commodity");
+                row.Name.Text = Loc.Get(CommodityCatalog.Get(row.Good).Name);
+            }
+            if (repaint || before.Made != next.Made) row.Made.Text = next.Made.ToString("0.0");
+            if (repaint || before.Wanted != next.Wanted) row.Wanted.Text = next.Wanted.ToString("0.0");
+            if (repaint || before.Bought != next.Bought) row.Bought.Text = next.Bought.ToString("0.0");
+            if (repaint || before.Sold != next.Sold) row.Sold.Text = next.Sold.ToString("0.0");
+            if (repaint || before.Net != next.Net)
+                row.Net.Text = (next.Net >= 0 ? "+" : "") + next.Net.ToString("0.0");
+            if (repaint || (before.Net >= 0) != (next.Net >= 0))
+                row.Net.AddThemeColorOverride("font_color", next.Net >= 0 ? Ui.Colour("state.positive") : Ui.Colour("state.negative"));
             // The opening price is a real quote - the instructions beside the table read it -
             // so before the first week clears it is shown dimmed, not as a dash that made the
             // table contradict the panel next to it.
-            row.Price.Text = Fmt.Money(quote.Price);
-            row.Price.Modulate = settled ? Colors.White : new Color(1, 1, 1, .55f);
-            var supplied = quote.Demand <= 0.001f ? 1f : quote.Satisfaction;
-            row.SupplyFill.AnchorRight = supplied;
-            row.SupplyFill.Color = Ui.Colour(
-                supplied > 0.985f ? "state.positive" :
-                supplied > 0.8f ? "state.warning" : "state.negative");
-            row.Supply.Text = supplied.ToString("P0");
-            var description = Simulation.Loc.Get(definition.Description);
+            if (repaint || before.Price != next.Price) row.Price.Text = Fmt.Money(next.Price);
+            if (repaint || before.Settled != settled)
+                row.Price.Modulate = settled ? Colors.White : new Color(1, 1, 1, .55f);
+            if (repaint || before.Supply != supplied)
+            {
+                row.SupplyFill.AnchorRight = supplied;
+                row.SupplyFill.Color = Ui.Colour(supplied >= ShortageThreshold ? "state.positive" :
+                    supplied > 0.8f ? "state.warning" : "state.negative");
+                row.Supply.Text = supplied.ToString("P0");
+            }
+            // Routes can change without moving any displayed total.
             var cause = EconomicExposure.Cause(_campaign, player, row.Good);
-            row.Select.TooltipText = Ui.Tip(cause.Length == 0 ? description : description + "\n" + cause);
-            // Highlight the row background, not every descendant (including commodity art).
-            row.Select.Modulate = Colors.White;
-            row.Select.SelfModulate = supplied < 0.985f
-                ? new Color(1.25f, 0.85f, 0.85f)
-                : Colors.White;
-            row.Name.AddThemeColorOverride("font_color", Ui.Colour(
-                supplied < 0.985f ? "state.warning" : "text.body"));
+            if (repaint || row.Cause != cause)
+            {
+                var description = Loc.Get(CommodityCatalog.Get(row.Good).Description);
+                row.Select.TooltipText = Ui.Tip(cause.Length == 0 ? description : description + "\n" + cause);
+                row.Cause = cause;
+            }
+            if (repaint || (before.Supply < ShortageThreshold) != (supplied < ShortageThreshold))
+            {
+                // Highlight only the background, leaving commodity art untinted.
+                row.Select.Modulate = Colors.White;
+                row.Select.SelfModulate = supplied < ShortageThreshold ? new Color(1.25f, 0.85f, 0.85f) : Colors.White;
+                row.Name.AddThemeColorOverride("font_color", Ui.Colour(supplied < ShortageThreshold ? "state.warning" : "text.body"));
+            }
+            row.Painted = next;
+            row.Appearance = appearance;
         }
     }
 
@@ -522,8 +671,7 @@ public partial class DealOrForceGame
             MouseFilter = MouseFilterEnum.Ignore,
             Modulate = ArtColour("icon_" + GoodIcon(good), "icon.commodity")
         };
-        row.Icon.Texture = Art("icon_" + GoodIcon(good),
-            $"res://game/gfx/interface/icons/icon_{GoodIcon(good)}.png");
+        row.Icon.Texture = TradeIcon(good);
         inner.AddChild(row.Icon);
 
         Label Figure(float width)
@@ -574,25 +722,109 @@ public partial class DealOrForceGame
         return row;
     }
 
+    private static float TradeSupply(MarketQuote quote) => quote.Demand <= .001f ? 1f : quote.Satisfaction;
+
+    // Follow the same measure as the table. Net imports can be large while
+    // demand is fully met. A tie keeps the goods in the mod's catalogue order.
+    private void UpdateTradeShortages(Nation player)
+    {
+        if (!ReferenceEquals(player, _shortageNation) || !ReferenceEquals(_tradeGoods, _shortageCatalog))
+        {
+            _shortageCursor = 0;
+            _shortageNation = player;
+            _shortageCatalog = _tradeGoods;
+        }
+        _shortages.Clear();
+        for (var index = 0; index < _tradeGoods.Length; index++)
+        {
+            if (!player.Market.TryGetValue(_tradeGoods[index], out var quote)) continue;
+            var supply = TradeSupply(quote);
+            if (supply < ShortageThreshold) _shortages.Add((supply, index));
+        }
+        _shortages.Sort();
+        ShowShortageTarget();
+    }
+
+    private void ShowShortageTarget()
+    {
+        var count = _shortages.Count;
+        _tradeShortages.Visible = count > 0;
+        if (count == 0) { _shortageCursor = 0; return; }
+        _shortageCursor %= count;
+        var (supply, index) = _shortages[_shortageCursor];
+        var name = Loc.Get(CommodityCatalog.Get(_tradeGoods[index]).Name);
+        _tradeShortages.Text = Loc.Format("trade.shortage.jump", _shortageCursor + 1, count, name,
+            supply.ToString("P0", Loc.Culture));
+        _tradeShortages.TooltipText = Ui.Tip(Loc.Get("trade.shortage.tip"));
+    }
+
+    private void JumpToShortage()
+    {
+        if (_shortages.Count == 0) return;
+        var goods = _shortageCatalog;
+        var nation = _shortageNation;
+        var (_, index) = _shortages[_shortageCursor];
+        NavigateWorkspace(_tradeScreenLayer, () =>
+        {
+            if (InspectedTradeNation() is not { } player) return;
+            if (player != nation || !ReferenceEquals(CommodityCatalog.Snapshot.AllGoods, goods))
+            {
+                BindTradeScreen(player);
+                return;
+            }
+            SelectTradeGood(goods[index]);
+            _tradeMatrixScroll.ScrollVertical = Math.Max(0, index * TradeStride - TradeStride);
+            _tradeInstructionScroll.EnsureControlVisible(_tradeGoodPicker);
+            _shortageCursor++;
+            ShowShortageTarget();
+        });
+    }
+
+    private void MarkSelectedTradeGood(Commodity good)
+    {
+        if (_tradeGoods is null) return;
+        var index = Array.IndexOf(_tradeGoods, good);
+        if (index < 0 || index >= _tradeGoodButtons.Count) return;
+        var button = _tradeGoodButtons[index];
+        if (_tradeSelection is null)
+        {
+            _tradeSelection = new ColorRect { MouseFilter = MouseFilterEnum.Ignore };
+            button.AddChild(_tradeSelection);
+            _tradeSelection.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.LeftWide);
+            _tradeSelection.OffsetLeft = 2;
+            _tradeSelection.OffsetRight = 5;
+            _tradeSelection.OffsetTop = 3;
+            _tradeSelection.OffsetBottom = -3;
+        }
+        else if (_tradeSelection.GetParent() != button) _tradeSelection.Reparent(button, false);
+        _tradeSelection.Color = Ui.Colour("text.accent");
+    }
+
     private void SelectTradeGood(Commodity good)
     {
-        var name = Simulation.Loc.Get(CommodityCatalog.Get(good).Name);
-        for (var index = 0; index < _tradeGoodPicker.ItemCount; index++)
-            if (_tradeGoodPicker.GetItemText(index) == name)
-            {
-                _tradeGoodPicker.Selected = index;
-                break;
-            }
+        CancelWorkspaceNavigation(_tradeScreenLayer);
+        var index = _tradeGoodOrder.IndexOf(good);
+        if (index >= 0) _tradeGoodPicker.Selected = index;
         RefreshTradeInstructions();
     }
 
     // ------------------------------------------------------------------ the partners
 
-    private void RefreshTradePartners()
-    {
-        if (_campaign?.Player is null) return;
-        var player = _campaign.Player;
+    private bool TradePartnersInRange() => !InterfaceScale.CompactCanvas ||
+        _tradeMatrixScroll.ScrollVertical + _tradeMatrixScroll.Size.Y + TradeMargin * TradeStride >= _tradeGoodButtons.Count * TradeStride;
 
+    private void RefreshTradePartners(Nation player)
+    {
+        _tradePartnersPending = false;
+        _tradePartnerRows.CustomMinimumSize = Vector2.Zero;
+        // A fresh start has neither named routes nor saved totals. Avoid creating
+        // a route index, three dictionaries and sorted sequences for an empty list.
+        if (_campaign.TradeRoutes.Count == 0 && player.TradePartners.Count == 0)
+        {
+            foreach (var row in _tradePartnerRowList) row.Select.Visible = false;
+            ShowTradePartnerCount(0, 0, fromTotals: true);
+            return;
+        }
         // What flowed each way with each partner. The market week already filed this
         // country's routes; the page reads that list instead of every route in the world.
         var soldTo = new Dictionary<int, float>();
@@ -627,17 +859,14 @@ public partial class DealOrForceGame
                 .OrderByDescending(entry => entry.Value)
                 .Select(entry => entry.Key).Take(10).ToArray();
 
-        while (_tradePartnerRowList.Count > partnerIds.Length)
-        {
-            var spare = _tradePartnerRowList[^1];
-            _tradePartnerRowList.RemoveAt(_tradePartnerRowList.Count - 1);
-            if (GodotObject.IsInstanceValid(spare.Select)) spare.Select.QueueFree();
-        }
+        for (var index = partnerIds.Length; index < _tradePartnerRowList.Count; index++)
+            _tradePartnerRowList[index].Select.Visible = false;
         for (var index = 0; index < partnerIds.Length; index++)
         {
             if (index >= _tradePartnerRowList.Count) _tradePartnerRowList.Add(BuildTradePartnerRow());
             var row = _tradePartnerRowList[index];
-            var partner = _campaign.Nations.Find(candidate => candidate.Id == partnerIds[index]);
+            var partner = _campaign.NationById(partnerIds[index]);
+            row.Select.Visible = partner is not null;
             if (partner is null) continue;
             row.Nation = partner;
             SetFlag(row.Flag, partner.Tag, 16);
@@ -677,8 +906,12 @@ public partial class DealOrForceGame
                     .Select(entry => Simulation.Loc.Format("{0} · {1}", Simulation.Loc.Get(CommodityCatalog.Get(entry.Commodity).Name), Fmt.Money(entry.Value)))));
         }
 
-        var total = player.TradePartners.Count;
-        _tradePartnersShown.Text = Simulation.Loc.Format("{0:N0} of {1:N0} partners shown", (float)partnerIds.Length, (float)total) +
+        ShowTradePartnerCount(partnerIds.Length, player.TradePartners.Count, fromTotals);
+    }
+
+    private void ShowTradePartnerCount(int shown, int total, bool fromTotals)
+    {
+        _tradePartnersShown.Text = Simulation.Loc.Format("{0:N0} of {1:N0} partners shown", (float)shown, (float)total) +
                                    (fromTotals ? " · " + Tr("totals of the last closed week") : "");
     }
 

@@ -328,7 +328,7 @@ public partial class DealOrForceGame
             : MovementChip(Tr("HOLDS LAND"), "state.positive", "province"));
         if (state.Exile) chips.AddChild(MovementChip(Tr("GOVERNMENT IN EXILE"), "state.info", "government"));
         var listed = state.DesignatedBy.Count(id => _campaign.NationById(id) is not null);
-        if (listed > 0)
+        if (listed > 0 && !EstateCouncil.BeforeMassPolitics(_campaign))
         {
             var chip = MovementChip(Simulation.Loc.Format("LISTED AS TERRORIST BY {0}", listed), "state.negative", "war");
             chip.MouseFilter = Control.MouseFilterEnum.Stop;
@@ -337,7 +337,7 @@ public partial class DealOrForceGame
         }
         if (definition is not null)
             foreach (var trait in definition.Traits)
-                chips.AddChild(MovementChip(Tr("trait." + trait), "text.accent_dim"));
+                chips.AddChild(MovementChip(Tr(MovementTraits.Label(_campaign, trait)), "text.accent_dim"));
 
         if (definition is not null)
         {
@@ -389,7 +389,7 @@ public partial class DealOrForceGame
         figures.AddChild(MovementFigure("diplomacy", state.RecognisedBy.Count.ToString("N0"), Tr("recognitions"),
             Tr("Countries that recognise it. Each one lifts its standing a little every week.")));
         MovementDiplomaticList(state.RecognisedBy, "RECOGNISED BY");
-        MovementDiplomaticList(state.DesignatedBy, "DESIGNATED AS TERRORIST BY");
+        if (!EstateCouncil.BeforeMassPolitics(_campaign)) MovementDiplomaticList(state.DesignatedBy, "DESIGNATED AS TERRORIST BY");
         figures.AddChild(MovementFigure("movement_support", behind.ToString("N0"),
             Tr(civic ? "regions ready for a vote" : "regions ready to rise"),
             civic ? Tr("A majority of all residents, public standing and the parent's consent are required.") :
@@ -418,10 +418,10 @@ public partial class DealOrForceGame
         };
         var leaning = MovementMethods.Target(_campaign, nation, Movements.DefinitionOf(nation)) - MovementMethods.Of(nation);
         _movementRows.AddChild(MovementGauge("movement_legitimacy",
-            Simulation.Loc.Format("Methods · {0}{1}", Tr(MovementMethods.StageName(stage)),
+            Simulation.Loc.Format("Methods · {0}{1}", Tr(MovementMethods.StageName(_campaign, stage)),
                 Math.Abs(leaning) < 0.05f ? "" : leaning > 0f ? Tr(" · hardening") : Tr(" · softening")),
             MovementMethods.Of(nation), defines.MovementArmedAt, methodsToken,
-            Tr("How far the movement will go: a peaceful campaign, militant activism, armed struggle or terror. Its followers' radicalism, crackdowns and backers' weapons push it towards violence; standing in the world and ground it governs pull it back. Past the mark it can rise in arms.")));
+            Tr(EstateCouncil.BeforeMassPolitics(_campaign) ? "court.risk" : "How far the movement will go: a peaceful campaign, militant activism, armed struggle or terror. Its followers' radicalism, crackdowns and backers' weapons push it towards violence; standing in the world and ground it governs pull it back. Past the mark it can rise in arms.")));
         var pressure = MovementMethods.LoudestPressure(_campaign, nation);
         if (pressure.Length > 0)
             _movementRows.AddChild(Title(pressure, 13, Ui.Colour(leaning > 0.05f ? "state.warning" : "text.body_soft")));
@@ -528,7 +528,7 @@ public partial class DealOrForceGame
         var where = new List<string>();
         if (state.RecognisedBy.Contains(player.Id)) where.Add(Tr("you recognise it"));
         if (state.SponsoredBy.ContainsKey(player.Id)) where.Add(Tr("you fund it"));
-        if (state.DesignatedBy.Contains(player.Id)) where.Add(Tr("you list it as terrorist"));
+        if (!EstateCouncil.BeforeMassPolitics(_campaign) && state.DesignatedBy.Contains(player.Id)) where.Add(Tr("you list it as terrorist"));
         if (state.InvitedBy.Contains(player.Id)) where.Add(Tr("you have offered it a home"));
         if (Movements.HostOf(_campaign, movement) == player) where.Add(Tr("its headquarters is in your country"));
         if (MovementDealings.HoldsItsClaim(_campaign, player, movement)) where.Add(Tr("it claims your ground"));

@@ -100,7 +100,14 @@ public sealed partial class Campaign
     /// <see cref="MechanicFeatures.BuiltIns"/> so a save from before the switch still has the old mechanic.
     /// A custom id that was never turned on is off. This does not look at one country.
     /// </summary>
-    public bool FeatureEnabled(string id)
+    public bool FeatureEnabled(string id) => FeatureConfigured(id) && FeatureEraOpen(id);
+
+    // The clock is a second, read-only gate. Never copy a temporary era lock into
+    // the saved switch, or overwrite a mod's explicit off when the world advances.
+    internal bool FeatureEraOpen(string id) => HistoricalEra is not { Continuous: true } ||
+        Availability.Allowed(this, null, Availability.Features, id);
+
+    private bool FeatureConfigured(string id)
     {
         if (!MechanicFeatures.ValidId(id)) return false;
         if (FeatureOverrides.TryGetValue(id, out var changed)) return changed;
@@ -136,7 +143,7 @@ public sealed partial class Campaign
                 NationalModifiers.Invalidate(n);
             }
         if (!enabled && !SocialMemory.ImagesEnabled(this)) PublicOutreachActions.Suspend(this);
-        if (before == enabled) return true;
+        if (before == FeatureEnabled(id)) return true;
         if (enabled) SocialMemory.Resume(this, id);
         SupportCore.IndexReach(this); // also safe while paused, before the next battle tick
         SupportExposure.Clear();
@@ -159,7 +166,7 @@ public sealed partial class Campaign
         // Snapshot first: one unlock cannot make another rule pass merely due to key order.
         var unlock = new List<string>();
         foreach (var (id, trigger) in Defines.FeatureUnlocks.OrderBy(p => p.Key, StringComparer.Ordinal))
-            if (!FeatureEnabled(id) && MechanicFeatures.ValidId(id) && !string.IsNullOrWhiteSpace(trigger) &&
+            if (!FeatureConfigured(id) && MechanicFeatures.ValidId(id) && !string.IsNullOrWhiteSpace(trigger) &&
                 Nations.OrderBy(n => n.Id).Any(n => ScriptLibrary.MatchesTrigger(this, n, trigger)))
                 unlock.Add(id);
         foreach (var id in unlock) SetFeature(id, true);
@@ -300,16 +307,17 @@ public static class MechanicFeatures
         if ((bool)property.GetValue(c.Defines)! != enabled) property.SetValue(c.Defines, enabled);
     }
 
-    /// <summary>False only when this screen name is bound to a switch that is off. An unbound screen stays visible.</summary>
+    /// <summary>Respect a mod's own binding as well as the catalogue used by the support screen.</summary>
     public static bool ScreenEnabled(Campaign c, string screen) => c is not null &&
-        (!c.Defines.FeatureScreens.TryGetValue(screen, out var id) || string.IsNullOrWhiteSpace(id) || c.FeatureEnabled(id));
+        (!c.Defines.FeatureScreens.TryGetValue(screen, out var id) || string.IsNullOrWhiteSpace(id) || c.FeatureEnabled(id)) &&
+        (!string.Equals(screen, "Support", StringComparison.OrdinalIgnoreCase) || SupportCore.HasEnabledType(c));
 
     /// <summary>
     /// A switch that runs unless something declared it off: an override this session, then the Features table, then
     /// on. For a system that asks its own switch beside its <see cref="SystemEnabled"/> binding, so a save whose
     /// table predates the switch keeps the system running. Adds nothing to the fingerprint: it only reads.
     /// </summary>
-    public static bool OnUnlessOff(Campaign c, string id) => c is not null &&
+    public static bool OnUnlessOff(Campaign c, string id) => c is not null && c.FeatureEraOpen(id) &&
         (c.FeatureOverrides.TryGetValue(id, out var changed) ? changed
             : c.Defines.Features is null || !c.Defines.Features.TryGetValue(id, out var initial) || initial);
 

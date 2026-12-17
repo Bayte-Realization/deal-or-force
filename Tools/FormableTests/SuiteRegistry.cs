@@ -522,6 +522,7 @@ internal static class SuiteRegistry
         Register("--regional-content-only", () => { RegionalContentTests.Run(); }, includeInDefaultRun: false);
         Register("--courses-only", () => { NationalCourseTests.Run(); }, includeInDefaultRun: false);
         Register("--flags-only", () => { FlagModdingTests.Run(); FlagArtworkTests.Run(); FlagDesignTests.Run(); }, includeInDefaultRun: false);
+        Register("--flag-formation-roster-only", () => { FlagArtworkTests.ScenarioRosterFlagsDoNotMaskProclamations(); }, includeInDefaultRun: false);
         Register("--flag-designs-only", () => { FlagDesignTests.Run(); }, includeInDefaultRun: false);
         Register("--country-editor-only", () => { CountryEditorTests.Run(); }, includeInDefaultRun: false);
         Register("--union-mutation-only", () => { UnionCohesionMutationTests.Run(); }, includeInDefaultRun: false);

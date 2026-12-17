@@ -398,7 +398,7 @@ public partial class DealOrForceGame
             : player.DisplayName;
 
         var ruler = Rulers.HeadOfState(_campaign, player);
-        _pauseLeaderTitleName.Text = $"{Loc.Get(ruler.Title)} {ruler.Name}";
+        _pauseLeaderTitleName.Text = $"{Loc.Get(ruler.Title)} {ruler.DisplayName}";
 
         foreach (var ch in _pausePortraitHost.GetChildren()) ch.QueueFree();
         var portrait = BuildLeaderPortraitBadge(ruler, player.Color, 44, 54);

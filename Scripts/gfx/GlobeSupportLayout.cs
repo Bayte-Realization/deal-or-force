@@ -27,16 +27,24 @@ public sealed partial class GlobePresentation
         var anchor = SupportPoint(marker.Latitude, marker.Longitude);
         marker.Node.Position = anchor;
         OrientSurfaceCounter(marker.Node, anchor.Normalized());
-        marker.DisplayOffset = Vector2.Zero;
-        if (!TryCounterScreenRoom(marker.Plate, out var room)) return;
+        // Preserve the last candidate until KeepOrFindSupportOffset has checked
+        // both its room and province. Reset only when it cannot be projected.
+        if (!TryCounterScreenRoom(marker.Plate, out var room))
+        {
+            marker.DisplayOffset = Vector2.Zero;
+            marker.HasLayoutPosition = false;
+            return;
+        }
         if (marker.Formation.Route.Count > 0 && marker.Formation.MoveProgress > 0f)
         { ApplySupportFade(marker, anchor, found: !CounterRoomOccupied(room.Grow(2)), offset: Vector2.Zero, takeRoom: room); return; }
         var found = TryOffsetSupportMarker(marker, anchor, Simulation.LongRangeMovement.At(marker.Formation), room, out var offset);
         ApplySupportFade(marker, anchor, found, offset, takeRoom: TryCounterScreenRoom(marker.Plate, out var placed) ? placed : (Rect2?)null);
     }
 
+    // ArmyPresentationPoint uses the line layer on flat maps. Capitals have
+    // a separate, higher layer. Use the same relief sample as the army here.
     private Vector3 SupportPoint(float lat, float lon) => _flatMap
-        ? LocalFlatPoint(lat, lon, FlatMarkerZ - SupportMarkerDepthBias)
+        ? LocalFlatPoint(lat, lon, FlatLineZ - SupportMarkerDepthBias)
         : LocalSurfacePoint(lat, lon, SurfaceMarkerRadius * SupportSurfaceDepthFactor);
 
     private bool TryOffsetSupportMarker(SupportMapMarker m, Vector3 anchor, int standing, Rect2 room, out Vector2 offset)
@@ -61,8 +69,8 @@ public sealed partial class GlobePresentation
         m.LayoutPosition = m.Node.Position;
         m.HasLayoutPosition = found && !_flatMap && offset != Vector2.Zero;
         m.DisplayFaded = !found;
-        // Keep AlphaCut=Discard permanently; GLES3 mobile flickers when flipping AlphaCut modes.
-        var mod = found ? Colors.White : new Color(.72f,.75f,.78f,1f);
+        // Change opacity only. Switching alpha modes here caused flicker on mobile GLES3.
+        var mod = found ? Colors.White : CrowdedSupportTint;
         if (m.Plate.Modulate != mod) m.Plate.Modulate = mod;
         if (IsInstanceValid(m.Readiness)) m.Readiness.Visible = SupportReadinessVisible(m);
         if (takeRoom is { } r) TakeCounterRoom(r.Grow(2));

@@ -1,0 +1,10 @@
+{
+  "jobs_example.covered": "Projects under construction already cover the target if completed on time. No further site is planned.",
+  "jobs_example.adopt": "Use this example",
+  "jobs_example.offer": "In {0}, unemployment fell from {1} to {2}. A completed project coincided with more people in work locally. Project type — {3}.",
+  "jobs_example.plan": "Possible site in {0}. Estimated cost {1}. Your unemployment target is {2}. The party spends {3} organisation points. Build manually or delegate construction.",
+  "jobs_example.refusal": "No matching project meets the budget, deadline and staffing needs in two local surveys while covering as much of the target as your own plan.",
+  "jobs_example.active": "Example from {0} — {1}. If construction is delegated, the cabinet checks the budget and local labour supply again before giving this project priority.",
+  "jobs_example.published": "{0} in {1}. Local employment gain supported by the evidence, up to {2} percentage points. Neighbours adopted this approach {3} times.",
+  "jobs_example.proof": "To share an example, meet the national target twice and show that local employment and the number of people working rose after a paid project opened."
+}

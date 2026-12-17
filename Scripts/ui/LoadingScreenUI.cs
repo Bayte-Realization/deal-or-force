@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
@@ -23,6 +24,7 @@ public partial class DealOrForceGame
     private async Task<bool> RunLoadingOperation(string heading, Func<Task> operation, bool canReturn = false, Action onFailureDismissed = null)
     {
         if (_isLoading) return false;
+        var firstWorld = !_startupComplete && MainMenuScene.Wanted is MenuIntent.NewCampaign or MenuIntent.None;
         _isLoading = true;
         _loadingCanReturn = canReturn;
         _loadingHeading = heading;
@@ -50,10 +52,22 @@ public partial class DealOrForceGame
                 PrebuildScreens();
             _globe?.SetViewportRenderingPaused(false);
             _loadingScreen.SetStage(_loadingHeading, "Ready", 100, "Loading advances as each stage is completed.");
-            DiagnosticLogs.Write("performance", $"LOADING_COMPLETE operation={heading} elapsed_ms={_loadingClock.Elapsed.TotalMilliseconds:F1}");
-            // Present the completed map once before uncovering it. No timer/minimum duration.
-            await PresentLoadingFrame();
+            // Share the final covered frame with the doctrine canvas. Its
+            // layout and fonts need a real draw, without opening a workspace.
+            using (var preview = firstWorld ? PrepareDoctrineFrame().GetEnumerator() : null)
+            {
+                var start = Stopwatch.GetTimestamp();
+                var prepared = preview?.MoveNext() == true;
+                var prepareMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                DiagnosticLogs.Write("performance", FormattableString.Invariant(
+                    $"LOADING_COMPLETE operation={heading} elapsed_ms={_loadingClock.Elapsed.TotalMilliseconds:F1}"));
+                await PresentLoadingFrame();
+                if (prepared)
+                    DiagnosticLogs.Write("performance", FormattableString.Invariant(
+                        $"DOCTRINE_FRAME bind_ms={prepareMs:F2} covered_ms={Stopwatch.GetElapsedTime(start).TotalMilliseconds:F2}"));
+            }
             CloseLoadingScreen();
+            FirstFrameTrace.ArmCover();
             return true;
         }
         catch (OperationCanceledException) { _globe?.SetViewportRenderingPaused(false); return false; }
@@ -116,42 +130,103 @@ public partial class DealOrForceGame
         if (!GodotObject.IsInstanceValid(this) || !IsInsideTree()) throw new OperationCanceledException();
     }
 
+    // The scenario worker owns its world until it returns. Only create hidden
+    // controls here, on the scene thread, from the already loaded UI catalogues.
+    // No controls are passed to Task.Run, no country is needed or selected.
+    private async Task PrepareWhileCreatingWorld(Task creation)
+    {
+        if (_startupComplete || !_isLoading || _loadingCanvas is not { Visible: true } ||
+            _hudLayer is not { Visible: false } || _campaign is not null) return;
+        using var shells = PrepareWorkspaceShells().GetEnumerator();
+        var costs = new List<string>();
+        while (!creation.IsCompleted)
+        {
+            var start = Stopwatch.GetTimestamp();
+            if (!shells.MoveNext()) break;
+            costs.Add(FormattableString.Invariant($"{shells.Current}={Stopwatch.GetElapsedTime(start).TotalMilliseconds:F2}"));
+            if (!creation.IsCompleted) await PresentLoadingFrameFast();
+        }
+        DiagnosticLogs.Write("performance", $"UI_SHELLS steps={costs.Count} {string.Join(" ", costs)}");
+    }
+
+    private IEnumerable<string> PrepareWorkspaceShells()
+    {
+        EnsureScreen("trade", BuildTradeScreen);
+        yield return "Trade";
+        if (_recruitmentLayer is null) BuildRecruitmentWorkbench();
+        yield return "Recruitment";
+        EnsureScreen("state_affairs", BuildStateAffairsInterface);
+        yield return "Affairs";
+        EnsureScreen("diplomacy", BuildDiplomacyScreen);
+        yield return "Diplomacy";
+        EnsureScreen("doctrine", BuildDoctrineScreen);
+        yield return "Doctrine";
+        EnsureScreen("policy", BuildPolicyWorkspace);
+        yield return "Laws";
+        EnsureScreen("research", BuildResearchScreen);
+        yield return "Research";
+        EnsureScreen("production", BuildProductionScreen);
+        yield return "Production";
+        foreach (var step in PrepareDoctrineCatalogue()) yield return "DoctrineShelf";
+        if (CommodityCatalog.Snapshot.AllGoods.Length > 128) yield break;
+        // A short canvas needs about 18 rows including both scroll margins.
+        // The real viewport can add more once it has its final size.
+        FillGoodPicker();
+        for (var rows = 6; rows <= 18; rows += 6)
+        {
+            PrepareTradeRows(rows);
+            yield return $"Rows{rows}";
+        }
+    }
+
     // Let the first layout and font uploads run under the opaque campaign cover.
     // Yield to the map after each piece. Disposal also handles a short map wait,
     // an error or cancellation. Never open a workspace, issue a command, change
     // the selected nation or mark a tutorial step while preparing the controls.
-    private System.Collections.Generic.IEnumerable<int> PrepareCampaignWorkspaces()
+    private IEnumerable<string> PrepareCampaignWorkspaces()
     {
         if (_startupComplete || !_isLoading || _loadingCanvas is not { Visible: true } ||
-            _campaign is not { IsPaused: true, Player: not null } || _hudLayer is not { Visible: false } ||
-            _stateAffairsLayer is not null || _diplomacyLayer is not null) yield break;
-
-        EnsureScreen("state_affairs", BuildStateAffairsInterface);
-        yield return 0;
-        EnsureScreen("diplomacy", BuildDiplomacyScreen);
-        yield return 0;
+            _campaign is not { IsPaused: true, Player: not null } || _hudLayer is not { Visible: false })
+            yield break;
         var previousPartner = _diplomacySelectedId;
         var previousResearch = _researchSelected;
         try
         {
             _hudLayer.Show();
+            // A fast world creation may have left any shell unfinished. Each
+            // request is idempotent. Only yield on actual work, never on a hit.
+            EnsureScreen("trade", BuildTradeScreen);
+            using (var trade = PrepareTradeOpening().GetEnumerator())
+            {
+                if (trade.MoveNext())
+                {
+                    if (_newShellBuilt && IsNewShellActive) _shell?.FitWorkspaceLayer(_tradeScreenLayer, previewOnly: true);
+                    yield return "TradeLayout";
+                }
+                foreach (var step in PrepareRecruitmentCatalogue()) yield return "Recruitment";
+                while (trade.MoveNext()) yield return "Trade";
+            }
+
+            EnsureScreen("state_affairs", BuildStateAffairsInterface);
             _stateAffairsLayer.Show();
             RefreshStateAffairs();
-            yield return 0;
+            yield return "Affairs";
             _stateAffairsLayer.Hide();
+            EnsureScreen("diplomacy", BuildDiplomacyScreen);
             _diplomacyLayer.Show();
+            if (_newShellBuilt && IsNewShellActive) _shell?.FitWorkspaceLayer(_diplomacyLayer, previewOnly: true);
             RebuildDiplomacyList();
-            yield return 0;
+            yield return "Countries";
             _diplomacySelectedId = DiplomacyDefaultPartner()?.Id ?? -1;
             RefreshDiplomacyScreen();
-            yield return 0;
-            EnsureScreen("research", BuildResearchScreen);
-            yield return 0;
+            yield return "Diplomacy";
             _diplomacyLayer.Hide();
+            foreach (var step in PreparePolicyOpening()) yield return "Laws";
+            EnsureScreen("research", BuildResearchScreen);
             _researchLayer.Show();
             if (TechnologyCatalog.All.Count > 0) _researchSelected = TechnologyCatalog.All[0].Id;
             RefreshResearchScreen();
-            yield return 0;
+            yield return "Research";
         }
         finally
         {
@@ -164,23 +239,8 @@ public partial class DealOrForceGame
             if (IsInstanceValid(_researchLayer)) _researchLayer.Hide();
         }
 
-        // Build hidden controls under the cover. Prices are rebound to the chosen
-        // country when the catalogue opens. No orders or tutorial steps are issued.
-        if (_recruitmentLayer is null) BuildRecruitmentWorkbench();
-        yield return 0;
-        if (UnitTypeCatalog.All.Take(65).Count() <= 64)
-        {
-            BindRecruitmentTemplates("line_infantry");
-            RefreshRecruitmentCatalogue(_campaign.Player);
-        }
-        yield return 0;
-        EnsureScreen("trade", BuildTradeScreen);
-        yield return 0;
-        if (CommodityCatalog.Snapshot.AllGoods.Length <= 128) PrepareTradeRows(12);
-        yield return 0;
         EnsureScreen("production", BuildProductionScreen);
-        yield return 0;
-        EnsureScreen("doctrine", BuildDoctrineScreen);
+        foreach (var step in PrepareTradeScrollIcons()) yield return "TradeScroll";
     }
 
     private async Task WaitForMapPresentation()
@@ -196,11 +256,44 @@ public partial class DealOrForceGame
         var lastReportedProgress = -1d;
         var lastChange = Time.GetTicksMsec();
         using var preparation = PrepareCampaignWorkspaces().GetEnumerator();
+        using var cards = PrepareDoctrineCards().GetEnumerator();
+        var cardsPending = true;
         var preparing = true;
+        var costs = new Dictionary<string, double>();
+        var longest = 0d;
+        var steps = 0;
+        void RecordCost(string stage, long start)
+        {
+            var elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            costs[stage] = costs.GetValueOrDefault(stage) + elapsed;
+            longest = Math.Max(longest, elapsed);
+            steps++;
+        }
+        bool AdvancePreparation()
+        {
+            var start = Stopwatch.GetTimestamp();
+            var pageReady = preparation.MoveNext();
+            if (pageReady) RecordCost(preparation.Current, start);
+            // A cached map can finish before the last workspace. Give the
+            // hidden tree a small slice alongside each page, starting only if
+            // the guarded preparation actually ran. No additional frame wait.
+            if (steps == 0) return false;
+            if (cardsPending)
+            {
+                start = Stopwatch.GetTimestamp();
+                EnsureScreen("doctrine", BuildDoctrineScreen);
+                do
+                {
+                    cardsPending = cards.MoveNext();
+                } while (cardsPending && Stopwatch.GetElapsedTime(start).TotalMilliseconds < 12);
+                RecordCost("DoctrineCards", start);
+            }
+            return pageReady || cardsPending;
+        }
         while (!_globe.IsMapPresentationReady)
         {
             if (!string.IsNullOrEmpty(_globe.MapLoadingError)) throw new InvalidOperationException(_globe.MapLoadingError);
-            if (preparing) preparing = preparation.MoveNext();
+            if (preparing) preparing = AdvancePreparation();
             var stage = _globe.MapLoadingStage;
             var progress = _globe.MapLoadingProgress;
             var now = Time.GetTicksMsec();
@@ -229,15 +322,20 @@ public partial class DealOrForceGame
             }
         }
 
-        // Cached phone maps sometimes finish before even the first trade row exists.
-        // Spend a bounded amount of the initial campaign load on the remaining pieces.
-        // Never delay an already prepared map, a scene reload or the scenario chooser.
+        // ProcessFrame can be a whole terrain upload away. Once the map is
+        // ready, only finish small leftovers, never wait on another map frame.
+        var tail = Stopwatch.GetTimestamp();
         if (preparing && _isMobileRuntime && !_startupComplete &&
             Platform.PlatformProfile.Current?.GraphicsQualityTier == Platform.PlatformGraphicsTier.MobileMedium)
         {
-            var started = Stopwatch.GetTimestamp();
-            while (Stopwatch.GetElapsedTime(started).TotalMilliseconds < 300 && preparation.MoveNext())
-                await PresentLoadingFrameFast();
+            while (preparing && Stopwatch.GetElapsedTime(tail).TotalMilliseconds < 100)
+                preparing = AdvancePreparation();
+        }
+        if (steps > 0)
+        {
+            var summary = string.Join(" ", costs.Select(pair => FormattableString.Invariant($"{pair.Key}={pair.Value:F2}")));
+            DiagnosticLogs.Write("performance", FormattableString.Invariant(
+                $"UI_PREP steps={steps} finished={!preparing} max_ms={longest:F2} tail_ms={Stopwatch.GetElapsedTime(tail).TotalMilliseconds:F2} {summary}"));
         }
     }
 

@@ -1,0 +1,20 @@
+{
+  "named_loan.no_contract": "Este préstamo ya no está activo.",
+  "named_loan.no_lender": "No se ha seleccionado ningún acreedor.",
+  "named_loan.paid": "Se ha efectuado el pago al acreedor seleccionado.",
+  "named_loan.quote": "Recibe {0} ahora. Devuelve {1} en total, con cuotas de {2} por semana durante {3} semanas. Importe máximo del préstamo: {4}.",
+  "named_loan.repay": "Pagar parte del préstamo",
+  "named_loan.repay_all": "Liquidar este préstamo",
+  "named_loan.repay_amount": "El pago no puede superar ni el saldo pendiente ni el efectivo disponible.",
+  "named_loan.request": "Solicitar el préstamo con estas condiciones",
+  "named_loan.search": "Buscar un país o movimiento",
+  "named_loan.sent_host": "Solicitud enviada al anfitrión. El tesoro y el contrato se actualizarán cuando el anfitrión la procese.",
+  "named_loan.separate": "Pide un préstamo directamente al tesoro de un país o movimiento. Estos contratos son distintos de los bonos soberanos y del alivio de la deuda. Los pagos semanales y los impagos siguen las reglas de los préstamos para el desarrollo.",
+  "named_loan.signed": "Contrato firmado. El dinero salió del tesoro del acreedor seleccionado.",
+  "named_loan.terms_changed": "La oferta cambió antes de la firma. Revisa las nuevas condiciones.",
+  "named_loan.title": "Préstamos directos",
+  "named_loan.trust": "Este país debe tener una opinión de al menos +20 sobre nosotros y no ser nuestro rival.",
+  "named_loan.units": "Importe en miles de millones. 0,001 = 1 millón.",
+  "named_loan.war": "Un acreedor en guerra con nosotros no nos prestará dinero.",
+  "named_loan.weeks": "{0} sem."
+}

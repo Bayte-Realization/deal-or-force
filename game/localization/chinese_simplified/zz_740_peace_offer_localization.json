@@ -1,0 +1,22 @@
+{
+  "peace_offer.title": "和平提议：{0}",
+  "peace_offer.title_separate": "单独媾和提议：{0}",
+  "peace_offer.intro": "你收到了来自「{0}」的和平提议。",
+  "peace_offer.legacy": "「{0}」的提议：{1}",
+  "peace_offer.prewar": "恢复战前边界，结束战争。",
+  "peace_offer.deadline": "剩余答复时间：{0:N0} 天。",
+  "peace_offer.deadline_queue": "剩余答复时间：{0:N0} 天。其他待答复提议：{1:N0} 项。",
+  "peace_offer.region_fallback": "地区 #{0}",
+  "peace_offer.region_part": "部分地区：{0}",
+  "peace_offer.region_more": "其他地区：{0:N0} 个",
+  "peace_offer.provinces": "索要省份：{0:N0} 个。涉及地区：{1}。",
+  "peace_offer.extras": "附加条款：{0}。",
+  "peace_offer.extra_indemnity": "战争赔款",
+  "peace_offer.extra_trade": "贸易让步",
+  "peace_offer.extra_demilitarise": "解除你方军队的武装",
+  "peace_offer.extra_humiliate": "公开宣读条款",
+  "peace_offer.extra_subject": "你方国家成为提议方的附属国（{0}）",
+  "peace_offer.history_refused": "提议已被拒绝",
+  "peace_offer.history_expired": "提议已到期，未收到答复",
+  "peace_offer.sign_separate_tip": "接受这些条款。提议中指定的国家将退出战争，其盟友仍可继续作战。"
+}

@@ -1833,7 +1833,7 @@ public static class TradeNetwork
         {
             Kernels.KernelTelemetry.RecordFallback(Kernels.KernelId.TradeUpdateDistances, Kernels.KernelFallbackReason.FlagDisabled, 0, trading.Count);
         }
-        else if (Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapAbiV1Base) &&
+        else if (Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapTradeDistancePrecision) &&
             trading.Count > 0 &&
             Kernels.NativeTradeArena.ForCampaign(campaign, Math.Max(4096, work.DistanceSlotCount + 64)) is { } arena)
         {
@@ -1970,10 +1970,12 @@ public static class TradeNetwork
         var phiB = latB * radians;
         var deltaPhi = (latB - latA) * radians;
         var deltaLambda = (lonB - lonA) * radians;
-        var haversine = MathF.Sin(deltaPhi * 0.5f) * MathF.Sin(deltaPhi * 0.5f) +
-                        MathF.Cos(phiA) * MathF.Cos(phiB) *
-                        MathF.Sin(deltaLambda * 0.5f) * MathF.Sin(deltaLambda * 0.5f);
-        return 6371f * 2f * MathF.Asin(MathF.Min(1f, MathF.Sqrt(MathF.Max(0f, haversine))));
+        // Match native/dof_kernels/src/trade.rs, including rounding after
+        // each trigonometric operation. Retain the single-precision sum order.
+        var sinPhi = (float)Math.Sin(deltaPhi * 0.5f);
+        var sinLambda = (float)Math.Sin(deltaLambda * 0.5f);
+        var haversine = sinPhi * sinPhi + (float)Math.Cos(phiA) * (float)Math.Cos(phiB) * sinLambda * sinLambda;
+        return 6371f * 2f * (float)Math.Asin(MathF.Min(1f, MathF.Sqrt(MathF.Max(0f, haversine))));
     }
 
     /// <summary>

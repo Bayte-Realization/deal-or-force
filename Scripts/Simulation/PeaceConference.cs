@@ -384,7 +384,8 @@ public static class PeaceConference
                 (demand.Demilitarise && demand.OfferDemilitarise) ||
                 (demand.LongTruce && demand.OfferLongTruce))
                 return Loc.Get("peace.bilateral.err.contradictory_terms");
-            if (demand.OfferReparations && proposer.Treasury < 0.05f)
+            if (demand.OfferReparations && (PeaceAnnexation.LimitedFrontier(campaign, war)
+                ? PeaceAnnexation.Indemnity(campaign, war, proposer, .03f) <= 0f : proposer.Treasury < 0.05f))
                 return Loc.Get("peace.bilateral.err.low_treasury");
             if (demand.OfferProvinces.Count > 0)
             {
@@ -422,10 +423,14 @@ public static class PeaceConference
     /// Returns a copy. `BlockReason` has to be able to price this without changing the
     /// demand the caller is still editing, and the peace screen calls it on every click.
     /// </summary>
-    public static PeaceDemand Round(Campaign campaign, StrategicWar war, PeaceDemand demand)
+    public static PeaceDemand Round(Campaign campaign, StrategicWar war, PeaceDemand demand) =>
+        Round(campaign, war, demand, out _);
+
+    public static PeaceDemand Round(Campaign campaign, StrategicWar war, PeaceDemand demand, out bool protectedLastRegion)
     {
+        protectedLastRegion = false;
         if (demand is null) return null;
-        if (demand.IsSeparate) return SeparatePeace.Round(campaign, war, demand);
+        if (demand.IsSeparate) return SeparatePeace.Round(campaign, war, demand, out protectedLastRegion);
         var rounded = CopyTerms(demand);
         foreach (var op in demand.OfferProvinces) rounded.OfferProvinces.Add(op);
         var proposer = campaign?.NationById(demand.ProposerId);
@@ -445,6 +450,11 @@ public static class PeaceConference
             territory = PeaceShape.SettleProvinces(campaign, war, territory, beneficiary);
         foreach (var province in territory)
             rounded.Provinces.Add(province);
+        protectedLastRegion = PeaceAnnexation.KeepLastRegion(campaign, war, rounded.Provinces);
+        // Price the fallback before signature. Do not invent a second payment, reverse a
+        // bilateral concession or turn a request to release a country into a cash demand.
+        if (protectedLastRegion && rounded.IsEmpty && !rounded.ReleaseRegions)
+            rounded.Reparations = true;
         return rounded;
     }
 
@@ -510,9 +520,15 @@ public static class PeaceConference
 
     /// <summary>
     /// Years this written settlement already keeps: ten when the demand asks for the long
-    /// truce, otherwise five. <see cref="Resolve"/> writes the same split onto the relation.
+    /// truce, otherwise four. <see cref="Resolve"/> writes the same split onto the relation.
     /// </summary>
-    public static int TruceYears(PeaceDemand demand) => demand is { LongTruce: true } or { OfferLongTruce: true } ? 10 : 5;
+    public const int StandardTruceYears = 4;
+    public const int StandardTruceDays = StandardTruceYears * 365;
+    public const int LongTruceYears = 10;
+    public const int LongTruceDays = LongTruceYears * 365;
+
+    public static int TruceYears(PeaceDemand demand) =>
+        demand is { LongTruce: true } or { OfferLongTruce: true } ? LongTruceYears : StandardTruceYears;
 
     /// <summary>
     /// That length, in one sentence, or empty when there is no demand. Reading it does not
@@ -521,9 +537,9 @@ public static class PeaceConference
     public static string TruceLine(PeaceDemand demand)
     {
         if (demand is null) return "";
-        return TruceYears(demand) == 10
+        return TruceYears(demand) == LongTruceYears
             ? Loc.Get("This settlement keeps a ten-year truce.")
-            : Loc.Get("This settlement keeps a five-year truce.");
+            : Loc.Get("This settlement keeps a four-year truce.");
     }
 
     public static bool Resolve(Campaign campaign, StrategicWar war, PeaceDemand demand)
@@ -543,6 +559,7 @@ public static class PeaceConference
         {
             demand.Provinces.Clear();
             foreach (var province in whole.Provinces) demand.Provinces.Add(province);
+            demand.Reparations = whole.Reparations;
         }
 
         var winner = campaign.NationById(demand.ProposerId);
@@ -620,7 +637,7 @@ public static class PeaceConference
 
         if (demand.OfferReparations)
         {
-            var offerPay = MathF.Min(MathF.Max(0f, winner.Treasury), MathF.Max(0.10f, winner.Gdp * 0.03f));
+            var offerPay = PeaceAnnexation.Indemnity(campaign, war, winner, .03f);
             if (offerPay > 0f)
             {
                 var beforeW = winner.Treasury; winner.Treasury -= offerPay; MoneyLedger.Book(winner, MoneyFlow.Reparations, winner.Treasury - beforeW);
@@ -652,7 +669,7 @@ public static class PeaceConference
         if (demand.Reparations || demand.TradeConcessions)
         {
             var share = demand.Reparations ? 0.03f : 0.015f;
-            var payment = MathF.Min(MathF.Max(0f, loser.Treasury), MathF.Max(0.10f, loser.Gdp * share));
+            var payment = PeaceAnnexation.Indemnity(campaign, war, loser, share);
             { var ledgerBefore = loser.Treasury; loser.Treasury -= payment; MoneyLedger.Book(loser, MoneyFlow.Reparations, loser.Treasury - ledgerBefore); }
             { var ledgerBefore = beneficiary.Treasury; beneficiary.Treasury += payment; MoneyLedger.Book(beneficiary, MoneyFlow.Reparations, beneficiary.Treasury - ledgerBefore); }
             war.Reparations = payment;

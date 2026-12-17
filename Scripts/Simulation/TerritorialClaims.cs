@@ -47,11 +47,22 @@ public static class TerritorialClaims
 
     public static TerritorialTitle TitleOf(Campaign c, Nation nation, ScenarioState region)
     {
-        if (c is null || nation is null || region is null || region.Unclaimed ||
-            nation.RenouncedTerritoryOrigins.Contains(Origin(region))) return TerritorialTitle.None;
+        if (c is null || nation is null) return TerritorialTitle.None;
+        c.Homelands.TryGetValue(nation.Id, out var home);
+        return TitleWithHomelands(nation, region, home);
+    }
+
+    // A caller scanning several states can look up the claimant's list once.
+    // The list is live and is never retained between decisions or yields.
+    internal static TerritorialTitle TitleWithHomelands(Nation nation, ScenarioState region, List<int> home)
+    {
+        if (region is null || region.Unclaimed) return TerritorialTitle.None;
+        var origin = Origin(region);
+        if (nation.RenouncedTerritoryOrigins.Count != 0 && nation.RenouncedTerritoryOrigins.Contains(origin))
+            return TerritorialTitle.None;
         if (ContainsTag(region.CoreTags, nation.Tag) ||
-            (c.Homelands.TryGetValue(nation.Id, out var home) &&
-             (home.Contains(region.MapIndex) || home.Contains(Origin(region))))) return TerritorialTitle.Homeland;
+            (home is not null && (home.Contains(region.MapIndex) ||
+                (origin != region.MapIndex && home.Contains(origin))))) return TerritorialTitle.Homeland;
         return ContainsTag(region.Claims, nation.Tag) ? TerritorialTitle.Claim : TerritorialTitle.None;
     }
 

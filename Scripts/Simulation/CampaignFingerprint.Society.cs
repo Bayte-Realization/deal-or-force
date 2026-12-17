@@ -162,9 +162,13 @@ public static partial class CampaignFingerprint
     private static void MixNationCommitments(Nation nation, ref ulong hash)
     {
         var grantClocks = 0;
+        // Historical chapter clocks record prior consent, deadlines and excluded
+        // alternatives. They can diverge even when two treasuries still agree.
         foreach (var clock in nation.DecisionAvailableDay.OrderBy(pair => pair.Key, StringComparer.Ordinal))
             if (clock.Key.StartsWith(RevoltRecovery.Prefix, StringComparison.Ordinal) ||
-                clock.Key.StartsWith(SecessionResponse.Prefix, StringComparison.Ordinal))
+                clock.Key.StartsWith(SecessionResponse.Prefix, StringComparison.Ordinal) ||
+                clock.Key.StartsWith("h1619_", StringComparison.Ordinal) ||
+                clock.Key.StartsWith("h1854_", StringComparison.Ordinal))
             { MixText(ref hash, clock.Key); Mix(ref hash, clock.Value); }
         foreach (var clock in nation.DecisionAvailableDay)
             if (clock.Key.StartsWith("crisis_grant/", StringComparison.Ordinal)) grantClocks++;

@@ -41,15 +41,21 @@ public partial class DealOrForceGame
 
     private void OnArmyPicked(Army army)
     {
+        var timing = ArmyPickSample.Current;
+        if (timing is not null) timing.PickStart = Time.GetTicksUsec();
         if (TryNuclearArmyPick(army)) return;
         if (!_hudLayer.Visible || !ArmyInteraction.CanSelect(_campaign, army)) return;
+        if (timing is not null) timing.Checked = Time.GetTicksUsec();
         CancelConstructionPlacement();
+        if (timing is not null) timing.Placement = Time.GetTicksUsec();
         CloseFleetPanel();
         if (_supportLayer is { Visible: true }) CloseSupportScreen();
+        if (timing is not null) timing.Fleet = Time.GetTicksUsec();
         // Divisions and long-range formations are one selection on the map: a plain click takes
         // this division alone, Shift keeps the formations selected beside it.
         if (!AddingToSelection && !RemovingFromSelection) ClearSupportMapSelection();
         else RefreshFormationBar();
+        if (timing is not null) timing.Support = Time.GetTicksUsec();
         // Shift adds, control takes away - the Paradox reading, and the one that lets a
         // player build a selection without fear. A single key that toggled did both, so
         // shift-clicking a stack you had half-selected removed the ones you wanted and
@@ -79,8 +85,11 @@ public partial class DealOrForceGame
         _selectedArmies.Clear();
         _selectedArmies.Add(army);
         _selectedNation = _campaign.NationById(army.NationId);
+        if (timing is not null) timing.Chosen = Time.GetTicksUsec();
         _globe.SelectArmy(army.Id);
+        if (timing is not null) timing.Selected = Time.GetTicksUsec();
         ShowSelectedArmy();
+        if (timing is not null) timing.Shown = Time.GetTicksUsec();
         if (Platform.PlatformProfile.Current.IsTouchPrimary)
         {
             SetArmyFeedback((army.InBattle ? Tr("mobile.override.army_in_battle") + " " : "") + Tr("mobile.override.army_orders"));
@@ -91,7 +100,9 @@ public partial class DealOrForceGame
                   "Shift-click adds · H halt · Ctrl+H off plan · Shift+H back · Ctrl+B rail · G consolidate · " +
                   ". next idle \u00b7 Ctrl+Alt+H brake all."));
         }
+        if (timing is not null) timing.Feedback = Time.GetTicksUsec();
         RecordHistoryArmies();
+        if (timing is not null) timing.Recorded = Time.GetTicksUsec();
     }
 
     /// <summary>
@@ -230,6 +241,12 @@ public partial class DealOrForceGame
             ? _selectedArmies : new List<Army> { _selectedArmy })
         .Where(army => ArmyInteraction.CanSelect(_campaign, army)).Distinct().ToArray();
 
+    // Hotkeys reach this code independently of button visibility. A spectator
+    // can still have a selected country and a roster open for inspection.
+    private bool MayIssueArmyUiOrder() =>
+        _rosterChoiceSource is null && _campaign?.Player is { IsHuman: true } && !ObserverUiRules.IsObserving(_campaign, _observerMode) &&
+        !IsSystemModalBlockingCampaignInput() && !EvaluateAnyShellModalOpen();
+
     private void AddReinforcementPriorityButton(Container row, string caption, ReinforcementPriority priority,
         string tooltip, bool primary = false)
     {
@@ -278,9 +295,9 @@ public partial class DealOrForceGame
 
     private void IssueArmyOrder(ArmyOrder order)
     {
+        if (!MayIssueArmyUiOrder()) return;
         if (order == ArmyOrder.Manual) { HaltSelectedDivisions(); return; }
-        var targets = _selectedArmies.Count > 0 ? _selectedArmies : new List<Army> { _selectedArmy };
-        foreach (var army in targets.Where(army => army is not null && army.NationId == _campaign.Player.Id))
+        foreach (var army in SelectedPlayerDivisions())
         {
             _campaign.Commands.Enqueue(new SetArmyOrderCommand
             {
@@ -292,12 +309,11 @@ public partial class DealOrForceGame
                     ? _selectedState.MapIndex
                     : -1
             });
-            if (order == ArmyOrder.AdvanceFront || order == ArmyOrder.Spearhead)
+            // Assigning a role prepares it. Execution always has its own explicit command.
+            if (army.PlanActive && order is (ArmyOrder.AdvanceFront or ArmyOrder.Spearhead))
                 _campaign.Commands.Enqueue(new SetArmyPlanExecutionCommand
                 {
-                    IssuerId = _campaign.Player.Id,
-                    ArmyId = army.Id,
-                    Active = true
+                    IssuerId = _campaign.Player.Id, ArmyId = army.Id, Active = false
                 });
         }
         _campaign.Commands.ApplyAll(_campaign);
@@ -306,16 +322,35 @@ public partial class DealOrForceGame
 
     private void IssuePlanExecution(bool active)
     {
-        var targets = _selectedArmies.Count > 0 ? _selectedArmies : new List<Army> { _selectedArmy };
-        foreach (var army in targets.Where(army => army is not null && army.NationId == _campaign.Player.Id && IsOffensive(army)))
+        if (!MayIssueArmyUiOrder()) return;
+        _planTransientHint = "";
+        Army blocked = null;
+        var submitted = false;
+        foreach (var army in SelectedPlayerDivisions())
+        {
+            if (!IsOffensive(army) || army.PlanActive == active) continue;
+            if (active && StaffReasons.SupplyHoldsAttack(_campaign, army))
+            {
+                blocked ??= army;
+                continue;
+            }
             _campaign.Commands.Enqueue(new SetArmyPlanExecutionCommand
             {
-                IssuerId = _campaign.Player.Id,
-                ArmyId = army.Id,
-                Active = active
+                IssuerId = _campaign.Player.Id, ArmyId = army.Id, Active = active
             });
-        _campaign.Commands.ApplyAll(_campaign);
-        ShowSelectedArmies();
+            submitted = true;
+        }
+        if (submitted)
+        {
+            _campaign.Commands.ApplyAll(_campaign);
+            ShowSelectedArmies();
+        }
+        if (blocked is not null)
+        {
+            _planTransientHint = StaffReasons.Label(_campaign, blocked) + " · " + blocked.Name;
+            _drawFeedback.TooltipText = StaffReasons.Explain(_campaign, blocked);
+            SetArmyFeedback(blocked.Name + " · " + _drawFeedback.TooltipText);
+        }
     }
 
     /// <summary>
@@ -353,6 +388,32 @@ public partial class DealOrForceGame
     private void OnProvinceCommanded(GlobePick pick)
     {
         if (!_hudLayer.Visible) return;
+        if (_rosterChoiceSource is not null || _armyStripMode != ArmyStripMode.Direct || StripDrawing) return;
+        var intent = _pointIntent;
+        if (StripPointArmed)
+        {
+            var allowed = CanSetArmyPointTarget() && _stripRecipients.TrueForAll(a => _campaign.Armies.Contains(a));
+            CancelArmyPointOrder();
+            if (!allowed) return;
+        }
+        if ((_selectedArmy is not null || _supportSelected.Count > 0 || _selectedFleet is not null) &&
+            !MayIssueArmyUiOrder()) return;
+        if (intent == PointIntent.Support)
+        {
+            // MoveArmyCommand treats friendly ground as an ordinary march.
+            // An explicit request for support must never replace a route that way.
+            var map = _campaign.ProvinceMap;
+            var controllers = _campaign.ProvinceController ?? map?.ProvinceToNation;
+            if (map is null || controllers is null || pick.ProvinceId <= 0 ||
+                pick.ProvinceId > map.ProvinceCount || pick.ProvinceId >= controllers.Length ||
+                map.IsWater(pick.ProvinceId) ||
+                WarCoalition.FindWarAgainstController(_campaign, _campaign.Player.Id, controllers[pick.ProvinceId]) is null)
+            {
+                OrderReceipt(Tr("army.strip.support") + " · " + Tr("invalid destination"));
+                PlayStrategicCue("ui_error");
+                return;
+            }
+        }
 
         // Selected long-range formations take the right button first - to any province, by their
         // own way there - and divisions selected beside them take the same order after. Only the
@@ -364,7 +425,7 @@ public partial class DealOrForceGame
             LongRangeMovement.KeepCommandable(_campaign, commander.Id, _supportSelected);
             if (_supportSelected.Count != before) { _globe.SelectSupportFormations(_supportSelected); RefreshFormationBar(); }
         }
-        if (_supportSelected.Count > 0 && pick.ProvinceId > 0)
+        if (intent == PointIntent.Normal && _supportSelected.Count > 0 && pick.ProvinceId > 0)
         {
             RelocateSupportSelection(pick.ProvinceId, Input.IsKeyPressed(Key.Shift));
             if (_selectedArmy is null) return;
@@ -373,7 +434,7 @@ public partial class DealOrForceGame
 
         // A fleet is ordered to a place rather than to a province - most of the sea is not
         // one - so it is handled before the province guard below rejects open water.
-        if (_selectedFleet is not null &&
+        if (intent == PointIntent.Normal && _selectedFleet is not null &&
             SendSelectedFleet(pick.Latitude, pick.Longitude, pick.ProvinceId)) return;
 
         if (pick.ProvinceId <= 0) return;
@@ -392,17 +453,18 @@ public partial class DealOrForceGame
         }
         if (_selectedArmy.NationId != _campaign.Player.Id)
         {
-            SetArmyFeedback(Tr("That formation is foreign. Select one of your own divisions before issuing an order."));
+            OrderReceipt(Tr("That formation is foreign. Select one of your own divisions before issuing an order."));
             return;
         }
 
         var targets = SelectedPlayerDivisions();
-        var append = Input.IsKeyPressed(Key.Shift);
+        var append = intent == PointIntent.Normal && Input.IsKeyPressed(Key.Shift);
         // Control on the right button is the support attack: fight for the province and
         // stay where you are. It cannot also mean "append", so a modified click is one
         // order rather than a queued one.
-        var supporting = Input.IsKeyPressed(Key.Ctrl) && !append;
-        var railing = _redeploymentArmed && !append && !supporting;
+        var supporting = intent == PointIntent.Support ||
+            (intent == PointIntent.Normal && Input.IsKeyPressed(Key.Ctrl) && !append);
+        var railing = intent == PointIntent.Redeploy || (_redeploymentArmed && !append && !supporting);
         var withdrawalFeedback = "";
         // Returning an order to the formation's own position is an explicit stop, not a
         // new destination. An attack is broken off at once and the attacker stays where
@@ -479,13 +541,13 @@ public partial class DealOrForceGame
         ShowSelectedArmies();
         if (IsNetworkClient)
         {
-            SetArmyFeedback(Simulation.Loc.Format(
+            OrderReceipt(Simulation.Loc.Format(
                 Simulation.Plural.Key("Order for {0:N0} division submitted to the host.", targets.Length),
                 targets.Length) + " " +
                 Simulation.Loc.Get("The host will confirm the route."));
             return;
         }
-        SetArmyFeedback((withdrawalFeedback.Length > 0 ? withdrawalFeedback + " · " : "") +
+        OrderReceipt((withdrawalFeedback.Length > 0 ? withdrawalFeedback + " · " : "") +
                         (seaReport.Length > 0 ? seaReport + (results.Count > 0 ? " · " : "") : "") +
                         (results.Count > 0 || seaReport.Length == 0 ? MoveResultSummary(results, pick, append) : "") +
                         (supporting && targets.Any(army => army.SupportOnly)
@@ -569,13 +631,10 @@ public partial class DealOrForceGame
     private void ProcessHaltSelected(bool battlesOnly)
     {
         var targets = SelectedPlayerDivisions().Where(army => !battlesOnly || army.InBattle).ToArray();
-        if (battlesOnly)
-        {
-            var ids = targets.Select(army => army.Id).ToArray();
-            ConfirmLastDefenderWithdrawal(ids, 1f, () => ProcessHaltTargets(ids, true));
-            return;
-        }
-        ProcessHaltTargets(targets.Select(army => army.Id).ToArray(), false);
+        var ids = targets.Select(army => army.Id).ToArray();
+        if (targets.Any(army => army.InBattle))
+            ConfirmLastDefenderWithdrawal(ids, 1f, () => ProcessHaltTargets(ids, battlesOnly));
+        else ProcessHaltTargets(ids, battlesOnly);
     }
 
     private void ProcessHaltTargets(int[] ids, bool battlesOnly)
@@ -714,6 +773,8 @@ public partial class DealOrForceGame
     /// <summary>Arm or disarm the railways for the next order.</summary>
     private void ToggleStrategicRedeployment()
     {
+        if (!CanOrderFromStrip() || _armyStripMode != ArmyStripMode.Direct || StripDrawing) return;
+        if (StripPointArmed) CancelArmyPointOrder(includeToolbar: true);
         _redeploymentArmed = !_redeploymentArmed;
         SetArmyFeedback(_redeploymentArmed
             ? Tr(IsTouchPrimaryUi ? "mobile.plan.rail_armed" : "Strategic redeployment armed: the next right-click rails the selection there through your own territory - about three times a marching pace, paid for in organisation. Ctrl+B again to cancel.")
@@ -729,6 +790,7 @@ public partial class DealOrForceGame
     /// </summary>
     private void ConsolidateSelectedDivisions()
     {
+        if (!MayIssueArmyUiOrder()) return;
         var targets = SelectedPlayerDivisions();
         if (targets.Length < 2)
         {

@@ -32,7 +32,7 @@ public static partial class PoliticalCareers
             var year = !alive && p.Events.Count > 0 ? p.Events[^1].Year : c.Date.Year;
             var view = new PoliticalLeaderView(p.PersonId, c.Characters.GetName(p.Index),
                 Math.Max(0, year - record.BirthYear), p.PartyId, party is null ? "" : Loc.Get(party.NameKey),
-                Loc.Get(Rulers.TraitOf(p.Trait)?.Name ?? p.Trait), Loc.Get("career.role." + role),
+                Loc.Get(Rulers.TraitOf(p.Trait)?.NameFor(c) ?? p.Trait), Loc.Get("career.role." + role),
                 p.Terms, days, p.Victories, p.Defeats, record.PopularityBps / 10000f, party?.Support ?? 0,
                 party?.Cohesion ?? 0, party?.Role is PartyRole.Ruling or PartyRole.Partner, active, history);
             if (active) result.Insert(0, view);

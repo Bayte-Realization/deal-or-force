@@ -132,6 +132,8 @@ public static class ConstructionSystem
         // is the whole of the compromise: the building is allowed, the geography is priced.
         var yield = Waterfront.Yield(campaign, state.MapIndex, project.Building);
         state.Buildings[project.Building] = state.Buildings.GetValueOrDefault(project.Building) + 1;
+        if (campaign.PoliticalRosters is not null)
+            PoliticalMandates.RecordEmploymentProject(campaign, nation, state, project);
         campaign.Chronicle.Record(campaign, "construction_completed", nation.Id, subject: definition.Name, place: state.Name, isPublic: false);
         // No step in GDP here. GDP is the market value of what the country sells (MarketSystem's
         // gross output), and the new building is in that from next week's market for as long as

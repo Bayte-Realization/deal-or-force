@@ -23,7 +23,7 @@
   "peace.bilateral.ui.offer_drop_claims": "Renunciar a reclamaciones bélicas",
   "peace.bilateral.ui.offer_drop_claims_tip": "Retira formalmente tu reclamación territorial declarada para ganar crédito en el tratado.",
   "peace.bilateral.ui.offer_truce": "Garantizar tregua de diez años",
-  "peace.bilateral.ui.offer_truce_tip": "Vincula a ambos bandos a una paz de diez años en lugar de la tregua habitual de cinco.",
+  "peace.bilateral.ui.offer_truce_tip": "Vincula a ambos bandos a una paz de diez años en lugar de la tregua habitual de cuatro.",
   "peace.bilateral.ui.no_offerable_regions": "No hay regiones no capitales disponibles para ofrecer.",
   "peace.bilateral.ui.offer_region_add_tip_fmt": "Ofrecer {0} ({1} provincias) para ganar +{2:0.0} de crédito en el tratado. Haz clic para incluirlo en las concesiones.",
   "peace.bilateral.ui.offer_region_remove_tip_fmt": "{0} ({1} provincias, +{2:0.0} de crédito) está ofrecida actualmente. Haz clic para retirar esta concesión."

@@ -1,0 +1,16 @@
+{
+  "colony": {
+    "name": "historical.colony.title",
+    "description": "historical.colony.description",
+    "tribute": 0.08,
+    "manpower": 0.0,
+    "joins_wars": true,
+    "dragged_into_wars": false,
+    "may_declare_war": false,
+    "overlord_defends": true,
+    "liberty_desire": 0.18,
+    "grace_days": 1825,
+    "annex_after_days": -1,
+    "imposable": false
+  }
+}

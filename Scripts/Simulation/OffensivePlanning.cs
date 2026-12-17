@@ -220,11 +220,10 @@ public static class OffensivePlanning
             }
             if (c.ElapsedDays < line.OffensiveRegroupDay) continue;
             ActivatePhase(c, line, line.ActiveOffensivePhase + 1);
+            // Assign the new objectives to everyone, but only route divisions
+            // already executing. A paused division uses its new goal on resume.
             foreach (var army in members)
-            {
-                army.PlanActive = true;
-                Route(c, army, line);
-            }
+                if (army.PlanActive) Route(c, army, line);
             DiagnosticLogs.Write("orders", $"OFFENSIVE_PHASE_ADVANCE line={line.Id} phase={line.ActiveOffensivePhase} divisions={members.Length}");
         }
     }

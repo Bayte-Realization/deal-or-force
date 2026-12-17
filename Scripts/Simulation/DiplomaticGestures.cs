@@ -349,14 +349,8 @@ public static class DiplomaticGestures
                 return true;
             case "loan":
                 var amount = LoanSize(c, issuer, target);
-                { var ledgerBefore = issuer.Treasury; issuer.Treasury -= amount; MoneyLedger.Book(issuer, MoneyFlow.ForeignAid, issuer.Treasury - ledgerBefore); }
-                { var ledgerBefore = target.Treasury; target.Treasury += amount; MoneyLedger.Book(target, MoneyFlow.ForeignAid, target.Treasury - ledgerBefore); }
-                relation.LoanLender = issuerId;
-                relation.LoanOutstanding = StableMath.Round(amount * (1f + MathF.Max(0f, d.LoanInterest)), 4);
-                relation.LoanWeekly = relation.LoanOutstanding / Math.Max(1, d.LoanWeeks);
-                relation.LoanMissedWeeks = 0;
-                OpinionSystem.Remember(c, relation, "development_loan");
-                c.Chronicle.Record(c, "development_loan", issuerId, targetId, Fmt.Money(amount));
+                OpenDevelopmentLoan(c, issuer, target, relation, amount,
+                    StableMath.Round(amount * (1f + MathF.Max(0f, d.LoanInterest)), 4), d.LoanWeeks, MoneyFlow.ForeignAid);
                 cooldown = 0;
                 break;
             case "expel_diplomats":
@@ -435,6 +429,36 @@ public static class DiplomaticGestures
         return true;
     }
 
+    internal static void OpenDevelopmentLoan(Campaign c, Nation lender, Nation borrower, DiplomaticRelation relation,
+        float amount, float total, int weeks, MoneyFlow borrowerFlow)
+    {
+        { var before = lender.Treasury; lender.Treasury -= amount; MoneyLedger.Book(lender, MoneyFlow.ForeignAid, lender.Treasury - before); }
+        { var before = borrower.Treasury; borrower.Treasury += amount; MoneyLedger.Book(borrower, borrowerFlow, borrower.Treasury - before); }
+        relation.LoanLender = lender.Id;
+        relation.LoanOutstanding = total;
+        relation.LoanWeekly = total / Math.Max(1, weeks);
+        relation.LoanMissedWeeks = 0;
+        OpinionSystem.Remember(c, relation, "development_loan");
+        c.Chronicle.Record(c, "development_loan", lender.Id, borrower.Id, Fmt.Money(amount));
+    }
+
+    internal static bool PayDevelopmentLoan(DiplomaticRelation relation, Nation lender, Nation borrower,
+        float due, bool scheduled)
+    {
+        if (due <= 0f || due > borrower.Treasury || !float.IsFinite(borrower.Treasury) ||
+            !float.IsFinite(lender.Treasury + due)) return false;
+        { var before = borrower.Treasury; borrower.Treasury -= due; MoneyLedger.Book(borrower, MoneyFlow.StateLoans, borrower.Treasury - before); }
+        { var before = lender.Treasury; lender.Treasury += due; MoneyLedger.Book(lender, MoneyFlow.StateLoans, lender.Treasury - before); }
+        relation.LoanOutstanding = MathF.Max(0f, relation.LoanOutstanding - due);
+        // Small voluntary payments cannot indefinitely reset the regular missed-instalment count.
+        if (scheduled || due >= relation.LoanWeekly) relation.LoanMissedWeeks = 0;
+        if (relation.LoanOutstanding <= 0.0001f)
+        {
+            relation.LoanLender = -1; relation.LoanOutstanding = 0f; relation.LoanWeekly = 0f; relation.LoanMissedWeeks = 0;
+        }
+        return true;
+    }
+
     /// <summary>
     /// The week's instalments on every loan. A borrower whose treasury is empty misses one; a
     /// borrower that misses LoanDefaultWeeks in a row has defaulted - the rest is written off,
@@ -462,15 +486,7 @@ public static class DiplomaticGestures
                 continue;
             }
             var due = MathF.Min(relation.LoanWeekly, relation.LoanOutstanding);
-            if (borrower.Treasury >= due)
-            {
-                { var ledgerBefore = borrower.Treasury; borrower.Treasury -= due; MoneyLedger.Book(borrower, MoneyFlow.StateLoans, borrower.Treasury - ledgerBefore); }
-                { var ledgerBefore = lender.Treasury; lender.Treasury += due; MoneyLedger.Book(lender, MoneyFlow.StateLoans, lender.Treasury - ledgerBefore); }
-                relation.LoanOutstanding = MathF.Max(0f, relation.LoanOutstanding - due);
-                relation.LoanMissedWeeks = 0;
-                if (relation.LoanOutstanding <= 0.0001f) { relation.LoanLender = -1; relation.LoanOutstanding = 0f; relation.LoanWeekly = 0f; }
-                continue;
-            }
+            if (PayDevelopmentLoan(relation, lender, borrower, due, scheduled: true)) continue;
             if (++relation.LoanMissedWeeks < Math.Max(1, c.Defines.LoanDefaultWeeks)) continue;
             OpinionSystem.Remember(c, relation, "defaulted_on_loan");
             c.Chronicle.Record(c, "loan_default", borrower.Id, lender.Id, Fmt.Money(relation.LoanOutstanding));
@@ -501,6 +517,7 @@ public static class DiplomaticGestures
         public readonly List<Nation> Pending = new();
         public readonly List<bool> NeedsRelations = new();
         public readonly Dictionary<int, List<DiplomaticRelation>> ByNation = new();
+        public List<DiplomaticRelation>[] ById = Array.Empty<List<DiplomaticRelation>>();
         public readonly List<DiplomaticRelation> Inserted = new();
         public readonly List<StrategicWar> Mediable = new();
         public readonly Stack<List<DiplomaticRelation>> Pool = new();
@@ -532,7 +549,7 @@ public static class DiplomaticGestures
         try
         {
             if (anyNeedsRelations)
-                foreach (var _ in GatherStages(c, pending, needRelations, byNation, pool)) yield return 0;
+                foreach (var _ in GatherStages(c, scratch)) yield return 0;
             else
             {
                 foreach (var list in byNation.Values) { list.Clear(); pool.Push(list); }
@@ -669,30 +686,59 @@ public static class DiplomaticGestures
     /// table holds them. Held for the pass and never shared: a process can be running a host's
     /// world and a client's snapshot at once, and two of them must not read each other's lists.
     /// </summary>
-    private static IEnumerable<int> GatherStages(Campaign c, List<Nation> pending, List<bool> needRelations,
-        Dictionary<int, List<DiplomaticRelation>> byNation, Stack<List<DiplomaticRelation>> pool)
+    private static IEnumerable<int> GatherStages(Campaign c, GestureTickScratch scratch)
     {
+        var pending = scratch.Pending;
+        var needRelations = scratch.NeedsRelations;
+        var byNation = scratch.ByNation;
+        var pool = scratch.Pool;
         foreach (var list in byNation.Values)
         {
             list.Clear();
             pool.Push(list);
         }
         byNation.Clear();
+        var maxId = 0;
+        var dense = true;
         for (var i = 0; i < pending.Count; i++)
         {
             if (!needRelations[i]) continue;
             var nation = pending[i];
+            // Sparse or negative mod IDs keep the dictionary path without sizing a large array.
+            if ((uint)nation.Id >= 65_536u) dense = false;
+            else maxId = Math.Max(maxId, nation.Id);
             if (!byNation.ContainsKey(nation.Id))
                 byNation[nation.Id] = pool.Count > 0 ? pool.Pop() : new List<DiplomaticRelation>();
         }
         if (byNation.Count == 0) yield break;
         var scanned = 0;
-        foreach (var relation in c.Relations.Values)
+        if (!dense)
         {
-            if (byNation.TryGetValue(relation.A, out var first)) first.Add(relation);
-            if (byNation.TryGetValue(relation.B, out var second)) second.Add(relation);
-            if (++scanned % 1024 == 0) yield return 0;
+            foreach (var relation in c.Relations.Values)
+            {
+                if (byNation.TryGetValue(relation.A, out var first)) first.Add(relation);
+                if (byNation.TryGetValue(relation.B, out var second)) second.Add(relation);
+                if (++scanned % 1024 == 0) yield return 0;
+            }
+            yield break;
         }
+
+        // Most pairs have neither endpoint acting. Index just today's lists instead of
+        // hashing both IDs on every pair. Insertions later in the pass still use ByNation.
+        if (scratch.ById.Length <= maxId)
+            scratch.ById = new List<DiplomaticRelation>[(maxId | 511) + 1];
+        var byId = scratch.ById;
+        foreach (var pair in byNation) byId[pair.Key] = pair.Value;
+        try
+        {
+            foreach (var relation in c.Relations.Values)
+            {
+                if ((uint)relation.A < (uint)byId.Length) byId[relation.A]?.Add(relation);
+                if ((uint)relation.B < (uint)byId.Length) byId[relation.B]?.Add(relation);
+                if (++scanned % 1024 == 0) yield return 0;
+            }
+        }
+        finally { foreach (var id in byNation.Keys) byId[id] = null; }
     }
 
     private static int Other(int nationId, DiplomaticRelation relation) =>

@@ -159,12 +159,15 @@ public static class PoliticalMood
         {
             if (!SharesInto(c, nation, appeals.AsSpan(0, count))) return Array.Empty<PoliticalMoodShare>();
             var shares = new PoliticalMoodShare[count];
+            int written = 0;
             for (var i = 0; i < count; i++)
             {
                 var ideology = all[i];
-                shares[i] = new PoliticalMoodShare(ideology.Id, ideology.Name, appeals[i],
+                if (!HistoricalPolitics.Allows(c, nation, ideology.Id)) continue;
+                shares[written++] = new PoliticalMoodShare(ideology.Id, ideology.Name, appeals[i],
                     string.Equals(ideology.Id, governing, StringComparison.OrdinalIgnoreCase));
             }
+            if (written != count) Array.Resize(ref shares, written);
             Array.Sort(shares, CompareMoodShareDesc);
             return shares;
         }
@@ -192,8 +195,9 @@ public static class PoliticalMood
         for (var i = 0; i < count; i++)
         {
             var ideology = all[i];
+            if (!HistoricalPolitics.Allows(c, nation, ideology.Id)) { into[i] = 0; continue; }
             var distance = MathF.Abs(economic - ideology.Economic) + MathF.Abs(authority - ideology.Authority);
-            var appeal = MathF.Exp(-distance / floor);
+            var appeal = StableMath.Exp(-distance / floor);
             into[i] = appeal;
             total += appeal;
         }
@@ -280,8 +284,9 @@ public static class PoliticalMood
             for (var i = 0; i < count; i++)
             {
                 var ideology = all[i];
+                if (!HistoricalPolitics.Allows(c, nation, ideology.Id)) { appeals[i] = -1; continue; }
                 var distance = MathF.Abs(economic - ideology.Economic) + MathF.Abs(authority - ideology.Authority);
-                var appeal = MathF.Exp(-distance / temperature);
+                var appeal = StableMath.Exp(-distance / temperature);
                 // The form of government people actually live under is one they have come to terms
                 // with: an ideology comfortable in it appeals a little more, one that is not a
                 // little less. Symmetric, so it moves shares between positions rather than
@@ -304,12 +309,15 @@ public static class PoliticalMood
             }
             if (total <= 0f) return Array.Empty<PoliticalMoodShare>();
             var shares = new PoliticalMoodShare[count];
+            int written = 0;
             for (var i = 0; i < count; i++)
             {
                 var ideology = all[i];
-                shares[i] = new PoliticalMoodShare(ideology.Id, ideology.Name, appeals[i] / total,
+                if (appeals[i] < 0 && HistoricalPolitics.Active(c)) continue;
+                shares[written++] = new PoliticalMoodShare(ideology.Id, ideology.Name, appeals[i] / total,
                     string.Equals(ideology.Id, governing, StringComparison.OrdinalIgnoreCase));
             }
+            if (written != count) Array.Resize(ref shares, written);
             Array.Sort(shares, CompareMoodShareDesc);
             return shares;
         }
@@ -338,8 +346,9 @@ public static class PoliticalMood
         for (var i = 0; i < all.Count; i++)
         {
             var ideology = all[i];
+            if (!HistoricalPolitics.Allows(c, nation, ideology.Id)) continue;
             var distance = MathF.Abs(economic - ideology.Economic) + MathF.Abs(authority - ideology.Authority);
-            var appeal = MathF.Exp(-distance / floor);
+            var appeal = StableMath.Exp(-distance / floor);
             total += appeal;
             if (string.Equals(ideology.Id, governing, StringComparison.OrdinalIgnoreCase))
                 govAppeal = appeal;
@@ -403,8 +412,9 @@ public static class PoliticalMood
             var appealTotal = 0f;
             foreach (var ideology in IdeologyCatalog.All)
             {
+                if (!HistoricalPolitics.Allows(c, nation, ideology.Id)) continue;
                 var distance = MathF.Abs(economic - ideology.Economic) + MathF.Abs(authority - ideology.Authority);
-                var appeal = MathF.Exp(-distance / temperature);
+                var appeal = StableMath.Exp(-distance / temperature);
                 appealTotal += appeal;
                 if (appeal > bestAppeal) { bestAppeal = appeal; best = ideology; }
             }

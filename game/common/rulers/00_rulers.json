@@ -4,6 +4,7 @@
 //   - "offices": which governments have a head of state, a head of government, or one single office,
 //                and what each office is titled.
 //   - "traits":  personality & leadership traits for rulers, with national modifiers and AI temperament shifts.
+//     "preindustrial_name" and "preindustrial_description" change only the displayed text before the industrial stage.
 //   - "portfolios": cabinet minister slots and the candidates available for each slot.
 //   - "names":   cultural name pools used when a new leader or successor is generated.
 {
@@ -24,6 +25,8 @@
   "traits": {
     "reformer": {
       "name": "Institutional Reformer",
+      "preindustrial_name": "ruler.early.reformer",
+      "preindustrial_description": "ruler.early.reformer.help",
       "description": "Governs through law, audits and steady administrative repair.",
       "modifiers": { "research_speed": 0.05, "tax_efficiency": 0.03, "stability_weekly": 0.0002 },
       "foresight": 0.14,
@@ -31,6 +34,8 @@
     },
     "hawk": {
       "name": "Strategic Hawk",
+      "preindustrial_name": "ruler.early.hawk",
+      "preindustrial_description": "ruler.early.hawk.help",
       "description": "Sees every border as a line of departure and every crisis as a test of resolve.",
       "modifiers": { "army_attack": 0.05, "war_support_weekly": 0.0004, "recruitment_speed": 0.05 },
       "opportunism": 0.18,
@@ -38,12 +43,16 @@
     },
     "industrialist": {
       "name": "Industrial Planner",
+      "preindustrial_name": "ruler.early.industrialist",
+      "preindustrial_description": "ruler.early.industrialist.help",
       "description": "Measures statecraft in steel, power plants, railways and shipyards.",
       "modifiers": { "construction_speed": 0.07, "output": 0.03 },
       "foresight": 0.12
     },
     "diplomat": {
       "name": "Seasoned Statesman",
+      "preindustrial_name": "ruler.early.diplomat",
+      "preindustrial_description": "ruler.early.diplomat.help",
       "description": "Keeps channels open, builds coalitions and turns trade into leverage.",
       "modifiers": { "trade_reach": 0.05, "credit_capacity": 0.05, "stability_weekly": 0.00015 },
       "cunning": 0.14,
@@ -52,6 +61,8 @@
     },
     "populist": {
       "name": "Populist Tribune",
+      "preindustrial_name": "ruler.early.populist",
+      "preindustrial_description": "ruler.early.populist.help",
       "description": "Commands the street and the microphone; volatile, loud and hard to ignore.",
       "modifiers": { "war_support_weekly": 0.0003, "militia_readiness": 0.08, "radicalism_weekly": -0.0001 },
       "opportunism": 0.12,
@@ -60,6 +71,8 @@
     },
     "iron_hand": {
       "name": "Iron-Fisted Autocrat",
+      "preindustrial_name": "ruler.early.iron_hand",
+      "preindustrial_description": "ruler.early.iron_hand.help",
       "description": "Answers opposition with the security apparatus and keeps the state on a tight rein.",
       "modifiers": { "stability_weekly": 0.0003, "radicalism_weekly": -0.00015, "research_speed": -0.02 },
       "opportunism": 0.14,
@@ -67,6 +80,8 @@
     },
     "technocrat": {
       "name": "Fiscal Technocrat",
+      "preindustrial_name": "ruler.early.technocrat",
+      "preindustrial_description": "ruler.early.technocrat.help",
       "description": "Runs the treasury by balance sheets, sovereign credit and export margins.",
       "modifiers": { "tax_efficiency": 0.05, "borrowing_cost": -0.05, "research_speed": 0.04 },
       "foresight": 0.16,
@@ -74,6 +89,8 @@
     },
     "veteran_commander": {
       "name": "Veteran Commander",
+      "preindustrial_name": "ruler.early.veteran_commander",
+      "preindustrial_description": "ruler.early.veteran_commander.help",
       "description": "Came up through the general staff and understands logistics, reserves and defensive depth.",
       "modifiers": { "army_defense": 0.06, "supply": 0.05, "organisation_recovery": 0.05 },
       "cunning": 0.10,
@@ -81,6 +98,8 @@
     },
     "welfare_architect": {
       "name": "Social Architect",
+      "preindustrial_name": "ruler.early.welfare_architect",
+      "preindustrial_description": "ruler.early.welfare_architect.help",
       "description": "Invests in households, clinics and schools so the country holds together from below.",
       "modifiers": { "living_weekly": 0.0002, "stability_weekly": 0.00015, "reconstruction_speed": 0.06 },
       "foresight": 0.10,
@@ -88,6 +107,8 @@
     },
     "ideologue": {
       "name": "Unbending Ideologue",
+      "preindustrial_name": "ruler.early.ideologue",
+      "preindustrial_description": "ruler.early.ideologue.help",
       "description": "Puts doctrine above compromise at home and abroad.",
       "modifiers": { "war_support_weekly": 0.0003, "militia_readiness": 0.06, "trade_reach": -0.02 },
       "opportunism": 0.15,

@@ -473,7 +473,7 @@ public static partial class PartyPolitics
     /// </summary>
     public static void OnPromiseConcluded(Campaign c, Nation n, string promiseId, bool kept)
     {
-        if (c is null || n?.Parties?.Parties is not { Count: > 0 } parties || string.IsNullOrEmpty(promiseId)) return;
+        if (c is null || n?.Parties is not { Dormant: false, Parties: { Count: > 0 } parties } || string.IsNullOrEmpty(promiseId)) return;
         var left = false;
         foreach (var party in parties)
         {
@@ -635,7 +635,7 @@ public static partial class PartyPolitics
     public static List<Party> GovernmentOf(Nation n)
     {
         var list = new List<Party>(4);
-        if (n?.Parties?.Parties is not { } parties) return list;
+        if (n?.Parties is not { Dormant: false, Parties: { } parties }) return list;
         foreach (var party in parties) if (party.Role == PartyRole.Ruling) list.Add(party);
         var start = list.Count;
         foreach (var party in parties) if (party.Role == PartyRole.Partner) list.Add(party);

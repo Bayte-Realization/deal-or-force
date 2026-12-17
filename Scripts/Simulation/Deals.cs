@@ -837,7 +837,7 @@ public static partial class Ultimatum
                 if (relation.A == giver.Id) relation.MilitaryAccessByA = true; else relation.MilitaryAccessByB = true;
                 ModifierSystem.Grant(c, receiver, "airspace_cooperation", 365);
                 receiver.NavalExperience += 3f;
-                receiver.AirExperience += 3f;
+                if (c.FeatureEnabled("aviation")) receiver.AirExperience += 3f;
                 OpinionSystem.Remember(c, relation, "port_visit");
                 giver.DecisionAvailableDay[$"deal_base/{giver.Id}/{receiver.Id}"] = c.ElapsedDays + 365;
                 receiver.DecisionAvailableDay[$"deal_base_active/{giver.Id}"] = c.ElapsedDays + 365;

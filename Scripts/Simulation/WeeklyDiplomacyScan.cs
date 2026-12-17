@@ -27,6 +27,7 @@ public static partial class AiStatecraft
         internal float Social;
         internal float Claims;
         internal float Geopolitics;
+        internal float Sway;
     }
 
     static readonly ConditionalWeakTable<Campaign, WeeklyScanMemory> WeeklyScans = new();
@@ -94,6 +95,7 @@ public static partial class AiStatecraft
         internal bool HasComputed;
         internal bool Faith;
         internal bool AssessmentDue;
+        internal bool SkipFriendly;
         internal float Strength;
         internal float Fear;
     }
@@ -115,7 +117,8 @@ public static partial class AiStatecraft
 
     internal static WeeklyPairPrecheck PrecheckWeeklyPair(Campaign campaign, WeeklyScanMemory memory,
         Nation nation, Nation other, bool borders, float myStrength, bool identityOn,
-        bool intelligenceOn, int standingMultiMask)
+        bool intelligenceOn, int standingMultiMask, DiplomaticLodSnapshot lod = null,
+        int workerCadenceWeeks = 0)
     {
         var result = new WeeklyPairPrecheck { Borders = borders };
         if (campaign is null || nation is null || other is null || nation.Id == other.Id)
@@ -127,9 +130,13 @@ public static partial class AiStatecraft
         result.Peeked = peeked;
         result.Awake = awake;
         if (!IsPairDueThisCycle(campaign, nation, other, peeked, bordersKnown: true, borders,
-                respectStatecraftCalmCadence: TablesOf(campaign).InStatecraftTick))
+                respectStatecraftCalmCadence: lod is not null || TablesOf(campaign).InStatecraftTick,
+                lodSnapshot: lod, workerCadenceWeeks: workerCadenceWeeks))
         {
             result.Unchanged = true;
+            result.SkipFriendly = workerCadenceWeeks > 0 &&
+                peeked is { Stance: not DiplomaticStance.AtWar } &&
+                peeked.Opinion >= campaign.Defines.AiFriendshipThreshold;
             return result;
         }
         if (peeked is null || memory is null) return result;
@@ -142,6 +149,10 @@ public static partial class AiStatecraft
         }
         result.Unchanged = !WeeklyPassWouldWriteSinglePass(campaign, nation, other, peeked, borders, myStrength,
             identityOn, intelligenceOn, standingMultiMask, stamp, ref result);
+        // Here the pair is due and the stamp already matched. Reuse both
+        // checks before the read-only batch joins. A dirty pair is rechecked live.
+        if (workerCadenceWeeks > 0 && result.Unchanged && peeked.Opinion >= campaign.Defines.AiFriendshipThreshold)
+            result.SkipFriendly = !FriendlyMoveCanWrite(campaign, nation, other, peeked, borders);
         return result;
     }
 
@@ -166,29 +177,30 @@ public static partial class AiStatecraft
         }
 
         var reasons = relation.Reasons;
-        bool hasBorder = false, hasAlliance = false, hasFaith = false, hasFear = false;
+        OpinionReason heldBorder = null, heldAlliance = null, heldFaith = null, heldFear = null;
         for (var ri = 0; ri < reasons.Count; ri++)
         {
-            var id = reasons[ri].Id;
-            if (!hasBorder && string.Equals(id, "shared_border", System.StringComparison.OrdinalIgnoreCase)) hasBorder = true;
-            else if (!hasAlliance && string.Equals(id, "alliance", System.StringComparison.OrdinalIgnoreCase)) hasAlliance = true;
-            else if (!hasFaith && string.Equals(id, "shared_state_faith", System.StringComparison.OrdinalIgnoreCase)) hasFaith = true;
-            else if (!hasFear && string.Equals(id, "fear_of_strength", System.StringComparison.OrdinalIgnoreCase)) hasFear = true;
+            var reason = reasons[ri];
+            var id = reason.Id;
+            if (heldBorder is null && string.Equals(id, "shared_border", StringComparison.OrdinalIgnoreCase)) heldBorder = reason;
+            else if (heldAlliance is null && string.Equals(id, "alliance", StringComparison.OrdinalIgnoreCase)) heldAlliance = reason;
+            else if (heldFaith is null && string.Equals(id, "shared_state_faith", StringComparison.OrdinalIgnoreCase)) heldFaith = reason;
+            else if (heldFear is null && string.Equals(id, "fear_of_strength", StringComparison.OrdinalIgnoreCase)) heldFear = reason;
         }
 
         if (borders)
-            OpinionSystem.Remember(campaign, relation, "shared_border", 1f, settle: false);
-        else if (hasBorder)
+            OpinionSystem.RememberStanding(campaign, relation, "shared_border", 1f, heldBorder);
+        else if (heldBorder is not null)
             OpinionSystem.Forget(campaign, relation, "shared_border", settle: false);
         var isAllied = relation.Stance == DiplomaticStance.Allied;
         if (isAllied)
-            OpinionSystem.Remember(campaign, relation, "alliance", 1f, settle: false);
-        else if (hasAlliance)
+            OpinionSystem.RememberStanding(campaign, relation, "alliance", 1f, heldAlliance);
+        else if (heldAlliance is not null)
             OpinionSystem.Forget(campaign, relation, "alliance", settle: false);
         var faith = pre.HasComputed ? pre.Faith : (identityOn && StateIdentity.ShareDeclaredFaith(nation, other));
         if (faith)
-            OpinionSystem.Remember(campaign, relation, "shared_state_faith", 1f, settle: false);
-        else if (hasFaith)
+            OpinionSystem.RememberStanding(campaign, relation, "shared_state_faith", 1f, heldFaith);
+        else if (heldFaith is not null)
             OpinionSystem.Forget(campaign, relation, "shared_state_faith", settle: false);
 
         float strength, fear;
@@ -205,8 +217,8 @@ public static partial class AiStatecraft
             fear = M.Clamp(strength - 1f, 0f, 2f) * reach;
         }
         if (fear > 0.05f && (borders || pre.Awake || fear >= 0.25f))
-            OpinionSystem.Remember(campaign, relation, "fear_of_strength", fear, settle: false);
-        else if (hasFear && (strength >= 0.95f || (!borders && !pre.Awake && fear < 0.25f)))
+            OpinionSystem.RememberStanding(campaign, relation, "fear_of_strength", fear, heldFear);
+        else if (heldFear is not null && (strength >= 0.95f || (!borders && !pre.Awake && fear < 0.25f)))
             OpinionSystem.Forget(campaign, relation, "fear_of_strength", settle: false);
         var explain = nation.IsHuman || other.IsHuman;
         OpinionSystem.Settle(campaign, relation, explain, out var politics, out var identity, out var social, out var claims, out var geopolitics);
@@ -234,7 +246,8 @@ public static partial class AiStatecraft
             Identity = identity,
             Social = social,
             Claims = claims,
-            Geopolitics = geopolitics
+            Geopolitics = geopolitics,
+            Sway = ForeignSway.OpinionTerm(relation)
         };
         memory.Walks++;
     }
@@ -319,6 +332,8 @@ public static partial class AiStatecraft
             return true;
 
         if (anyDecayOrExpiry) return true;
+        // Influence may change after the last opinion settlement, even for an otherwise quiet pair.
+        if (stamp.Sway != ForeignSway.OpinionTerm(relation)) return true;
 
         WeeklyAdditives(campaign, nation, other, relation, out var politics, out var identity, out var social, out var claims, out var geopolitics);
         return stamp.Politics != politics || stamp.Identity != identity || stamp.Social != social ||
@@ -1214,7 +1229,7 @@ public static partial class AiStatecraft
         DiplomaticRelation relation, bool bordersKnown, bool borders, DiplomaticLodSnapshot lodSnapshot, bool fastInTick)
     {
         if (campaign is null || a is null || b is null || a.Id == b.Id) return false;
-        var mode = NormalizeDiplomaticLodMode(campaign.Defines?.AiDiplomacyLodMode);
+        var mode = lodSnapshot?.LodMode ?? NormalizeDiplomaticLodMode(campaign.Defines?.AiDiplomacyLodMode);
         if (mode == "full") return true;
         var effectiveMode = (mode == "player_focus" && campaign.ObserverMode) ? "world" : mode;
         var isHumanPair = campaign.IsHumanControlled(a) || campaign.IsHumanControlled(b) ||
@@ -1295,28 +1310,39 @@ public static partial class AiStatecraft
         return snap.DefencePartners.Contains(key) || snap.SeaZoneNeighbors.Contains(key);
     }
 
-    internal static bool IsPairDueThisCycle(Campaign campaign, Nation actor, Nation other,
-        DiplomaticRelation relation, bool bordersKnown, bool borders, bool respectStatecraftCalmCadence)
+    // Includes delegated actors: their outer scheduling in ThinkAboutTheNeighbours
+    // can differ from the cadence used for background pairs.
+    internal static int BackgroundCadenceWeeks(Campaign campaign, Nation actor, DiplomaticLodSnapshot lod)
     {
-        if (NormalizeDiplomaticLodMode(campaign?.Defines?.AiDiplomacyLodMode) == "full")
+        if (campaign.Defines.AiCalmCadenceDays <= 1 || !IsCalmAiFast(campaign, actor, lod.NationsAtWar.Contains(actor.Id)))
+            return 1;
+        CalmCadences(campaign, actor, out var diplomacyDays, out _);
+        return Math.Max(1, diplomacyDays / 7);
+    }
+
+    internal static bool IsPairDueThisCycle(Campaign campaign, Nation actor, Nation other,
+        DiplomaticRelation relation, bool bordersKnown, bool borders, bool respectStatecraftCalmCadence,
+        DiplomaticLodSnapshot lodSnapshot = null, int workerCadenceWeeks = 0)
+    {
+        if ((lodSnapshot?.LodMode ?? NormalizeDiplomaticLodMode(campaign?.Defines?.AiDiplomacyLodMode)) == "full")
             return true;
         var week = campaign.ElapsedDays >= 0 ? campaign.ElapsedDays / 7 : 0;
+        // During the worker batch, either test admits the pair. Check the
+        // cheap one first. Zero means no frozen cadence (live serial path).
+        if (workerCadenceWeeks > 0)
+            return IsBackgroundSlotDueForWeek(week, actor.Id, other.Id, workerCadenceWeeks) ||
+                   IsActiveDiplomacyTierCore(campaign, actor, other, relation, bordersKnown, borders,
+                       lodSnapshot, fastInTick: true);
         if (!respectStatecraftCalmCadence && IsBackgroundSlotDueForWeek(week, actor.Id, other.Id))
             return true;
         if (IsActiveDiplomacyTierCore(campaign, actor, other, relation, bordersKnown, borders,
-                lodSnapshot: null, fastInTick: respectStatecraftCalmCadence))
+                lodSnapshot, fastInTick: respectStatecraftCalmCadence))
             return true;
-        var outerCadenceWeeks = 1;
-        if (respectStatecraftCalmCadence && campaign.Defines.AiCalmCadenceDays > 1)
-        {
-            var inWar = GetLodSnapshot(campaign, fastInTick: true).NationsAtWar.Contains(actor.Id);
-            if (IsCalmAiFast(campaign, actor, inWar))
-            {
-                CalmCadences(campaign, actor, out var diplomacyDays, out _);
-                outerCadenceWeeks = Math.Max(1, diplomacyDays / 7);
-            }
-        }
-        return IsBackgroundSlotDueForWeek(week, actor.Id, other.Id, outerCadenceWeeks);
+        if (!respectStatecraftCalmCadence) return false; // background slot was already checked
+        var cadence = campaign.Defines.AiCalmCadenceDays > 1
+            ? BackgroundCadenceWeeks(campaign, actor, lodSnapshot ?? GetLodSnapshot(campaign, fastInTick: true))
+            : 1;
+        return IsBackgroundSlotDueForWeek(week, actor.Id, other.Id, cadence);
     }
 
     /// <summary>
@@ -1324,12 +1350,13 @@ public static partial class AiStatecraft
     /// its branches can write. A warm pair, a pair at a threshold, or a pair that has
     /// never been walked is still asked.
     /// </summary>
-    internal static bool SkipUnchangedFriendly(Campaign campaign, Nation nation, Nation friend, bool borders)
+    internal static bool SkipUnchangedFriendly(Campaign campaign, Nation nation, Nation friend, bool borders,
+        DiplomaticLodSnapshot lod = null)
     {
         if (campaign is null || nation is null || friend is null) return false;
         var bond = CampaignDiplomacy.Peek(campaign, nation.Id, friend.Id);
         if (!IsPairDueThisCycle(campaign, nation, friend, bond, bordersKnown: true, borders,
-                respectStatecraftCalmCadence: TablesOf(campaign).InStatecraftTick))
+                respectStatecraftCalmCadence: lod is not null || TablesOf(campaign).InStatecraftTick, lodSnapshot: lod))
             return true;
         if (bond is null) return false;
         if (!SameWeeklyPair(campaign, nation.Id, friend.Id, borders, bond.Opinion, bond.Stance)) return false;

@@ -177,15 +177,24 @@ public sealed class TouchGestureMachine
 
     public void SetTapMode(TouchTapMode mode, bool? oneShotOrder = null, bool singleArmyOrder = false)
     {
+        var wasArmyOrder = _modeController.IsSingleArmyOrder;
+        var switchingOrderMode = (_modeController.ActiveMode == TouchTapMode.Order) != (mode == TouchTapMode.Order);
         if (oneShotOrder.HasValue) _modeController.OneShotOrderMode = oneShotOrder.Value;
         _modeController.SetMode(mode, singleArmyOrder);
-        if (State == TouchGestureState.BoxSelecting && mode != TouchTapMode.BoxSelect)
+        if (wasArmyOrder != _modeController.IsSingleArmyOrder ||
+            (switchingOrderMode && State == TouchGestureState.PendingTapOrPan) ||
+            (State == TouchGestureState.BoxSelecting && mode != TouchTapMode.BoxSelect))
         {
             CancelAll();
         }
     }
 
-    public void PressOrderModeButton() => _modeController.PressOrderButton();
+    public void PressOrderModeButton()
+    {
+        var wasArmyOrder = _modeController.IsSingleArmyOrder;
+        _modeController.PressOrderButton();
+        if (wasArmyOrder || State == TouchGestureState.PendingTapOrPan) CancelAll();
+    }
 
     public TouchGestureDelta OnTouchDown(int fingerId, float x, float y, double nowSec)
     {
@@ -363,7 +372,10 @@ public sealed class TouchGestureMachine
         {
             var isQuickTap = heldDuration <= _config.MaxTapDurationSec &&
                              maxDrift < _config.PanDeadzonePx;
-            if (!isQuickTap)
+            // The mode bar also accepts a steady hold. The army shortcut stays tap-only.
+            var heldOrder = _modeController.ActiveMode == TouchTapMode.Order && !_modeController.IsSingleArmyOrder &&
+                            heldDuration >= _config.LongPressDurationSec && maxDrift <= _config.LongPressMaxMovePx;
+            if (!isQuickTap && !heldOrder)
                 return TouchGestureDelta.None;
 
             if (_modeController.ActiveMode == TouchTapMode.Pan)
@@ -453,7 +465,8 @@ public sealed class TouchGestureMachine
 
         if (State == TouchGestureState.PendingTapOrPan && _fingerA != NoFinger)
         {
-            if (_modeController.ActiveMode == TouchTapMode.Pan)
+            // Wait for release in both order controls. The finger can still start a pan or pinch.
+            if (_modeController.ActiveMode is TouchTapMode.Pan or TouchTapMode.Order)
                 return TouchGestureDelta.None;
 
             var held = nowSec - _pressTimeSec;

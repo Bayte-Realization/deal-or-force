@@ -317,13 +317,18 @@ public static class Guarantee
     }
 
     /// <summary>The same guarantee sweep, yielded between batches of relationships.</summary>
-    public static IEnumerable<int> TickStages(Campaign campaign)
+    public static IEnumerable<int> TickStages(Campaign campaign) => TickStages(campaign, null);
+
+    internal static IEnumerable<int> TickStages(Campaign campaign, List<DiplomaticRelation> agreements)
     {
         if (campaign is null) yield break;
         var scanned = 0;
         foreach (var relation in campaign.Relations.Values)
         {
             if (++scanned % 512 == 0) yield return 0;
+            if (agreements is not null &&
+                (relation.AgreementOfferedBy >= 0 || relation.TradeAgreement || relation.Trade is not null))
+                agreements.Add(relation);
             if (relation.GuaranteeRequestedBy < 0) continue;
             if (Pending(campaign, relation)) continue;
             relation.GuaranteeRequestedBy = -1;

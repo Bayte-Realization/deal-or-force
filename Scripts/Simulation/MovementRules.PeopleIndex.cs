@@ -173,15 +173,12 @@ public static partial class MovementRules
         public int[] CultureRowHead = new int[64];
         public int[] NewRelStamp = new int[64];
         public int[] RowRel = new int[64];
-        public int[] RowCult = new int[64];
         public string[] RowRaw = new string[64];
         public long[] RowSize = new long[64];
         public int[] RowNext = new int[64];
-        public int[] RowRank = new int[64];
         public long[] RowKeys = new long[64];
         public readonly List<int> TouchedCultures = new();
         public readonly List<int> NewRelIds = new();
-        public readonly List<(int RelId, string RawCulture, long Size)> RelCultList = new();
     }
 
     [ThreadStatic] private static PeopleWorkerScratch _peopleWorkerScratch;
@@ -239,9 +236,9 @@ public static partial class MovementRules
             if (idx < cache.StateHeaderPop.Length)
             {
                 cache.StateHeaderPop[idx] = region?.Population ?? 0L;
-                cache.StateHeaderGroupCount[idx] = region?.PopulationGroups.Count ?? 0;
+                cache.StateHeaderGroupCount[idx] = region?.PopulationGroupCount ?? 0;
             }
-            if (region is null || region.PopulationGroups.Count == 0)
+            if (region is null || region.PopulationGroupCount == 0)
             {
                 cache.StateCultCounts[idx] = 0;
                 cache.StateRelCounts[idx] = 0;
@@ -263,7 +260,7 @@ public static partial class MovementRules
         ScenarioState region, MovementPeopleCache.ParallelStateSlot slot)
     {
         slot.NeedsMainThread = false;
-        if (region is null || region.PopulationGroups.Count == 0)
+        if (region is null || region.PopulationGroupCount == 0)
         {
             slot.Sig = StateDemographySignature(cache, region);
             slot.CultCount = 0;
@@ -271,7 +268,7 @@ public static partial class MovementRules
             slot.NewRelCount = 0;
             return;
         }
-        var groups = CollectionsMarshal.AsSpan(region.PopulationGroups);
+        var groups = new PopulationIdentityRows(region);
         var stamp = ++worker.StampTick;
         if (stamp == 0)
         {
@@ -281,11 +278,12 @@ public static partial class MovementRules
         }
         worker.TouchedCultures.Clear();
         worker.NewRelIds.Clear();
-        worker.RelCultList.Clear();
 
         var sig = DemographyHeader(region);
         uint cultureHash = 0, religionHash = 0;
         var rows = 0;
+        var lastRow = -1;
+        var ordered = true;
         string lastCulture = null, lastRawCulture = null, lastReligion = null;
         var lastCultId = -1;
         var lastCultRank = 0;
@@ -295,11 +293,22 @@ public static partial class MovementRules
         var rawRanks = cache.RawRank;
         var rawHash = cache.RawHash;
 
-        for (var gi = 0; gi < groups.Length; gi++)
+        for (var gi = 0; gi < groups.Count; gi++)
         {
             var group = groups[gi];
             if (group.Size <= 0) continue;
-            if (lastCultId < 0 || !ReferenceEquals(group.Culture, lastCulture))
+            var sameCulture = lastCultId >= 0 && ReferenceEquals(group.Culture, lastCulture);
+            var sameReligion = lastRelId >= 0 && ReferenceEquals(group.Religion, lastReligion);
+            // Adjacent professions can belong to the same community. Keep one stamp
+            // contribution per group, but reuse the row we just located.
+            if (sameCulture && sameReligion)
+            {
+                sig = MixPopulationGroup(sig, group.Size, cultureHash, religionHash);
+                worker.CultureSum[lastCultId] += group.Size;
+                worker.RowSize[lastRow] += group.Size;
+                continue;
+            }
+            if (!sameCulture)
             {
                 lastCulture = group.Culture;
                 var raw = FindRawRow(cache, lastCulture);
@@ -312,7 +321,7 @@ public static partial class MovementRules
                 lastCultRank = rawRanks[raw];
                 cultureHash = (uint)rawHash[raw];
             }
-            if (lastRelId < 0 || !ReferenceEquals(group.Religion, lastReligion))
+            if (!sameReligion)
             {
                 lastReligion = group.Religion;
                 var raw = FindRawRow(cache, lastReligion);
@@ -345,43 +354,44 @@ public static partial class MovementRules
             }
             var row = worker.CultureRowHead[cultId];
             while (row >= 0 && worker.RowRel[row] != relId) row = worker.RowNext[row];
-            if (row >= 0) { worker.RowSize[row] += group.Size; continue; }
+            if (row >= 0)
+            {
+                lastRow = row;
+                worker.RowSize[row] += group.Size;
+                continue;
+            }
             if (rows == worker.RowRel.Length)
             {
                 var capacity = rows * 2;
                 Array.Resize(ref worker.RowRel, capacity);
-                Array.Resize(ref worker.RowCult, capacity);
                 Array.Resize(ref worker.RowRaw, capacity);
                 Array.Resize(ref worker.RowSize, capacity);
                 Array.Resize(ref worker.RowNext, capacity);
-                Array.Resize(ref worker.RowRank, capacity);
+                Array.Resize(ref worker.RowKeys, capacity);
             }
             row = rows++;
             worker.RowRel[row] = relId;
-            worker.RowCult[row] = cultId;
+            lastRow = row;
             worker.RowRaw[row] = lastRawCulture;
             worker.RowSize[row] = group.Size;
-            worker.RowRank[row] = lastCultRank;
+            var key = ((long)lastCultRank << 32) | (uint)row;
+            if (row > 0 && key < worker.RowKeys[row - 1]) ordered = false;
+            worker.RowKeys[row] = key;
             worker.RowNext[row] = worker.CultureRowHead[cultId];
             worker.CultureRowHead[cultId] = row;
         }
         slot.Sig = sig;
 
-        if (rows > 1)
+        // Stable ties are ordered by the original row. Write the final slot
+        // directly, without staging and copying the same tuples a second time.
+        slot.RelCultCount = rows;
+        if (slot.RelCults.Length < rows) slot.RelCults = new (int, string, long)[rows];
+        var keys = worker.RowKeys;
+        if (!ordered) Array.Sort(keys, 0, rows);
+        for (var k = 0; k < rows; k++)
         {
-            if (worker.RowKeys.Length < rows) worker.RowKeys = new long[worker.RowRel.Length];
-            var keys = worker.RowKeys;
-            for (var row = 0; row < rows; row++) keys[row] = ((long)worker.RowRank[row] << 32) | (uint)row;
-            Array.Sort(keys, 0, rows);
-            for (var k = 0; k < rows; k++)
-            {
-                var row = (int)(uint)keys[k];
-                worker.RelCultList.Add((worker.RowRel[row], worker.RowRaw[row], worker.RowSize[row]));
-            }
-        }
-        else if (rows == 1)
-        {
-            worker.RelCultList.Add((worker.RowRel[0], worker.RowRaw[0], worker.RowSize[0]));
+            var row = (int)(uint)keys[k];
+            slot.RelCults[k] = (worker.RowRel[row], worker.RowRaw[row], worker.RowSize[row]);
         }
         Array.Clear(worker.RowRaw, 0, rows);
 
@@ -399,11 +409,6 @@ public static partial class MovementRules
             slot.CultSums[i] = worker.CultureSum[cid];
         }
 
-        var rcCount = worker.RelCultList.Count;
-        slot.RelCultCount = rcCount;
-        if (slot.RelCults.Length < rcCount) slot.RelCults = new (int, string, long)[rcCount];
-        CollectionsMarshal.AsSpan(worker.RelCultList).CopyTo(slot.RelCults);
-
         var relCount = worker.NewRelIds.Count;
         slot.NewRelCount = relCount;
         if (slot.NewRelIds.Length < relCount) slot.NewRelIds = new int[relCount];
@@ -419,9 +424,9 @@ public static partial class MovementRules
             if (idx < cache.StateHeaderPop.Length)
             {
                 cache.StateHeaderPop[idx] = region?.Population ?? 0L;
-                cache.StateHeaderGroupCount[idx] = region?.PopulationGroups.Count ?? 0;
+                cache.StateHeaderGroupCount[idx] = region?.PopulationGroupCount ?? 0;
             }
-            if (region is null || region.PopulationGroups.Count == 0)
+            if (region is null || region.PopulationGroupCount == 0)
             {
                 cache.StateDemographySigs[idx] = region is null ? 0UL : DemographyHeader(region);
                 cache.StateCultCounts[idx] = 0;
@@ -537,7 +542,7 @@ public static partial class MovementRules
             if (slot < cache.StateHeaderPop.Length)
             {
                 cache.StateHeaderPop[slot] = region?.Population ?? 0L;
-                cache.StateHeaderGroupCount[slot] = region?.PopulationGroups.Count ?? 0;
+                cache.StateHeaderGroupCount[slot] = region?.PopulationGroupCount ?? 0;
             }
         }
     }
@@ -673,7 +678,7 @@ public static partial class MovementRules
         if (slot < cache.StateHeaderPop.Length)
         {
             cache.StateHeaderPop[slot] = region?.Population ?? 0L;
-            cache.StateHeaderGroupCount[slot] = region?.PopulationGroups.Count ?? 0;
+            cache.StateHeaderGroupCount[slot] = region?.PopulationGroupCount ?? 0;
         }
     }
 

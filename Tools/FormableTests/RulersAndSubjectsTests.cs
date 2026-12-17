@@ -41,6 +41,103 @@ static class RulersAndSubjectsTests
         Console.WriteLine("PASS rulers/subjects: " + label);
     }
 
+    [TestSuite("--historical-ruler-titles-only", Order = 3211, IncludeInDefaultRun = false,
+        Description = "Russian court titles, the 1619 calendar and stable saved names")]
+    public static void HistoricalRulerTitles()
+    {
+        var oldLanguage = Loc.Language;
+        try
+        {
+            var c = ScenarioLibrary.Create(ScenarioLibrary.Find("1619"), 42);
+            Check(ScenarioWorldCheck.AttachMap(c, out _), "Russian court map loaded");
+            var rus = c.NationByTag("RUS");
+            Loc.Language = "russian";
+            var tsar = Rulers.HeadOfState(c, rus);
+            var metropolitan = Rulers.HeadOfGovernment(c, rus);
+            Check(Loc.Get(tsar.Title) == "Царь" && tsar.DisplayName == "Михаил Фёдорович Романов" &&
+                metropolitan.DisplayName == "Филарет (Романов)" &&
+                Loc.Get(metropolitan.Title) == "Митрополит Ростовский (в плену)", "January 1619 offices");
+            // Existing saves keep their original, untranslated personal identifiers.
+            rus.HeadOfStateName = "Michael I Romanov";
+            rus.HeadOfGovernmentName = "Patriarch Filaret";
+            foreach (var (month, day, office) in new[]
+            {
+                (6, 10, "Митрополит Ростовский (в плену)"), (6, 11, "Митрополит Ростовский"),
+                (7, 1, "Митрополит Ростовский"), (7, 2, "Наречённый патриарх"),
+                (7, 3, "Наречённый патриарх"), (7, 4, "Патриарх Московский и всея Руси")
+            })
+            {
+                c.Date = new GameDate(1619, month, day);
+                var holder = Rulers.HeadOfGovernment(c, rus);
+                Check(Loc.Get(holder.Title) == office && holder.DisplayName == metropolitan.DisplayName &&
+                    holder.Name == rus.HeadOfGovernmentName && holder.PortraitSeed == metropolitan.PortraitSeed,
+                    $"Filaret on {day}.{month}.1619");
+            }
+            Loc.Language = "english";
+            Check(tsar.DisplayName == "Michael I Romanov" && metropolitan.DisplayName == "Filaret (Romanov)" &&
+                tsar.Name == rus.HeadOfStateName, "switching languages preserves saved identities");
+            rus.HeadOfGovernmentName = "Another adviser";
+            Check(Rulers.HeadOfGovernment(c, rus).Title == "Head of government",
+                "Filaret's successor does not inherit his ecclesiastical title");
+            var other = new Nation { Tag = "OTT", Government = "absolute_monarchy", HeadOfGovernmentName = "Patriarch Filaret" };
+            Check(Rulers.HeadOfGovernment(c, other).Title == "Grand Vizier", "the Ottoman office stays distinct");
+        }
+        finally { Loc.Language = oldLanguage; ScenarioHistory.UseBase(); }
+    }
+
+    [TestSuite("--historical-subject-blocs-only", Order = 3210, IncludeInDefaultRun = false,
+        Description = "AI consolidation respects historical administrations and overseas charters")]
+    public static void HistoricalSubjectBlocs()
+    {
+        try
+        {
+            var c = ScenarioLibrary.Create(ScenarioLibrary.Find("1619"), 42);
+            Check(ScenarioWorldCheck.AttachMap(c, out _), "1619 subject borders loaded");
+            var pairs = new[] { ("OTT", "TUN"), ("OTT", "TRP"), ("OTT", "EGY"), ("OTT", "HDJ"),
+                ("ESP", "VNS"), ("ESP", "VPE"), ("PRT", "GBA") };
+            foreach (var (senior, local) in pairs)
+            {
+                var owner = c.NationByTag(senior);
+                var subject = c.NationByTag(local);
+                Check(subject.AnswersTo(owner.Id), $"{local} opens under {senior}");
+                owner.IsHuman = false;
+                owner.PoliticalPoints = 100;
+                subject.LibertyDesire = 0f;
+            }
+            void SetDay(int day) => typeof(Campaign).GetProperty(nameof(Campaign.ElapsedHours))!
+                .SetValue(c, 24L * day);
+            var ottoman = c.NationByTag("OTT");
+            var tunis = c.NationByTag("TUN");
+            var tripoli = c.NationByTag("TRP");
+            var egypt = c.NationByTag("EGY");
+            SetDay(23);
+            Check(!SubjectBlocs.MayConsolidateAutomatically(c, ottoman, tunis, tripoli),
+                "neighbouring clients cannot be consolidated in their first month");
+            for (int day = 23; day <= 365; day += 30)
+            {
+                SetDay(day);
+                SubjectBlocs.TickAi(c);
+            }
+            foreach (var (senior, local) in pairs)
+            {
+                var subject = c.NationByTag(local);
+                Check(subject.AnswersTo(c.NationByTag(senior).Id) && !c.Fallen.Contains(subject.Id) && c.HasOwnedLand(subject),
+                    $"{local} survives a year of monthly administrative reviews");
+            }
+            SetDay(365 * 20);
+            Check(!SubjectBlocs.MayConsolidateAutomatically(c, ottoman, egypt, tunis),
+                "long tenure alone cannot combine the Tunisian and Egyptian administrations");
+            Check(!SubjectBlocs.MayConsolidateAutomatically(c, c.NationByTag("ESP"),
+                c.NationByTag("VNS"), c.NationByTag("VPE")),
+                "shared culture does not nullify the two overseas charters");
+            c.HistoricalEra = null;
+            c.Defines.SubjectLocalConsent = false;
+            Check(SubjectBlocs.MayConsolidateAutomatically(c, ottoman, tunis, tripoli),
+                "ordinary campaigns retain the original consolidation policy");
+        }
+        finally { ScenarioHistory.UseBase(); }
+    }
+
     public static void Run()
     {
         TheSubjectPassIsWeekly();

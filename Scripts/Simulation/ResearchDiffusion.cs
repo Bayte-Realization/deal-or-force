@@ -22,7 +22,7 @@ public static partial class ResearchSystem
         _ => 0f
     };
 
-    private static DiffusionBreakdown Price(Campaign campaign, TechnologyDefinition technology, Reach total, Reach known)
+    private static DiffusionBreakdown Price(Campaign campaign, Nation buyer, TechnologyDefinition technology, Reach total, Reach known)
     {
         var d = campaign.Defines;
         var global = M.Clamp01(d.ResearchDiffusion) * (total.Output <= 0f ? 0f : known.Output / total.Output);
@@ -31,7 +31,7 @@ public static partial class ResearchSystem
         if (campaign.HistoricalEra is { } era) era.AdjustDiffusion(ref global, ref partners);
         var discount = MathF.Min(M.Clamp01(d.ResearchMaximumDiscount), global + border + partners);
         float cost = technology.Cost;
-        if (campaign.HistoricalEra is { Continuous: true } clock) cost *= clock.ResearchFactor(technology, campaign.Defines);
+        if (campaign.HistoricalEra is { Continuous: true } clock) cost *= clock.ResearchFactor(technology, d, buyer);
         return new(global, border, partners, discount, cost * (1f - discount));
     }
 
@@ -56,7 +56,7 @@ public static partial class ResearchSystem
             total += contribution;
             if (other != nation && other.HasTechnology(technology.Id)) known += contribution;
         }
-        return Price(campaign, technology, total, known);
+        return Price(campaign, nation, technology, total, known);
     }
 
     public static float CostFor(Campaign campaign, Nation nation, TechnologyDefinition technology) =>
@@ -66,6 +66,7 @@ public static partial class ResearchSystem
     internal sealed class BuyerSurvey
     {
         private Reach _total;
+        private Nation _buyer;
         // Keep only potential contributors. Reading every known technology here
         // costs more than a page of quotes in a technologically mature world.
         private readonly List<(Nation Source, Reach Weight)> _sources = new();
@@ -80,6 +81,7 @@ public static partial class ResearchSystem
         public void Refresh(Campaign campaign, Nation nation)
         {
             _total = default;
+            _buyer = nation;
             _sources.Clear();
             if (campaign is null || nation is null) return;
             var neighbours = CampaignDiplomacy.Neighbours(campaign, nation.MapIndex);
@@ -97,7 +99,7 @@ public static partial class ResearchSystem
             Reach known = default;
             foreach (var (source, weight) in _sources)
                 if (source.HasTechnology(technology.Id)) known += weight;
-            return Price(campaign, technology, _total, known);
+            return Price(campaign, _buyer, technology, _total, known);
         }
     }
 
@@ -230,7 +232,7 @@ public static partial class ResearchSystem
                 partnerWeight += weight;
                 if (other.HasTechnology(technology.Id)) partnerHaving += weight;
             }
-        return Price(campaign, technology, new(survey.World, borderCount, partnerWeight),
+        return Price(campaign, nation, technology, new(survey.World, borderCount, partnerWeight),
             new(having, borderHaving, partnerHaving)).EffectiveCost;
     }
 }

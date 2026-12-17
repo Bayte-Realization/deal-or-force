@@ -1,0 +1,101 @@
+{
+  "h1619_taille_roll": {
+    "name": "compact.taille.roll",
+    "description": "compact.taille.roll.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1635-05-19",
+        "until": "1643-12-31",
+        "trigger": {
+          "tags": [
+            "FRA"
+          ],
+          "is_movement": false
+        }
+      },
+      "seat": "paris_fra"
+    },
+    "cooldown_days": 3660,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0002,
+    "resource_costs": {
+      "political_points": 4
+    },
+    "effects": {
+      "credit_confidence": 0.004
+    },
+    "ai_will_do": "ai_h1619_taille_roll"
+  },
+  "h1619_taille_accord": {
+    "name": "compact.taille.accord",
+    "description": "compact.taille.accord.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1635-05-19",
+        "until": "1644-12-31",
+        "trigger": {
+          "tags": [
+            "FRA"
+          ],
+          "is_movement": false
+        }
+      },
+      "seat": "paris_fra",
+      "after": "h1619_taille_roll",
+      "wait_days": 90,
+      "excludes": "h1619_taille_arrears",
+      "mandate": {
+        "kind": "town_compact",
+        "threshold": 0.5
+      }
+    },
+    "cooldown_days": 3660,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0011,
+    "resource_costs": {
+      "political_points": 9
+    },
+    "effects": {
+      "stability": 0.012,
+      "state.radicalism": -0.008
+    },
+    "ai_will_do": "ai_h1619_taille_accord"
+  },
+  "h1619_taille_arrears": {
+    "name": "compact.taille.arrears",
+    "description": "compact.taille.arrears.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1635-05-19",
+        "until": "1644-12-31",
+        "trigger": {
+          "tags": [
+            "FRA"
+          ],
+          "is_movement": false
+        }
+      },
+      "seat": "paris_fra",
+      "after": "h1619_taille_roll",
+      "wait_days": 90,
+      "excludes": "h1619_taille_accord"
+    },
+    "cooldown_days": 3660,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.00025,
+    "resource_costs": {
+      "political_points": 4
+    },
+    "effects": {
+      "credit_confidence": 0.014,
+      "state.radicalism": 0.006
+    },
+    "ai_will_do": "ai_h1619_taille_arrears"
+  }
+}

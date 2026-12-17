@@ -51,11 +51,15 @@ public readonly struct BudgetReading
 
     /// <summary>How much of the meter the coloured fill takes: revenue's share of the larger side.</summary>
     public static float MeterFill(float revenue, float expenses) =>
-        System.MathF.Max(0f, revenue) / System.MathF.Max(0.001f, System.MathF.Max(System.MathF.Max(0f, revenue), System.MathF.Max(0f, expenses)));
+        RelativeAmount(revenue, expenses);
 
     /// <summary>Where the tick stands: spending's share of the larger side.</summary>
     public static float MeterMarker(float revenue, float expenses) =>
-        System.MathF.Max(0f, expenses) / System.MathF.Max(0.001f, System.MathF.Max(System.MathF.Max(0f, revenue), System.MathF.Max(0f, expenses)));
+        RelativeAmount(expenses, revenue);
+
+    // Keep the shape of the meter at any scale, including small historical states.
+    private static float RelativeAmount(float amount, float other) =>
+        amount > 0f ? amount / System.MathF.Max(amount, other) : 0f;
 
     private BudgetReading(float revenue, float expenses, float balance, float plannedBalance, BudgetOutcome planned)
     {

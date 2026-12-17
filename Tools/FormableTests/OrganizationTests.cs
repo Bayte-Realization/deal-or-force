@@ -5,8 +5,81 @@ using DealOrForce.Simulation;
 static class OrganizationTests
 {
     static void Check(bool ok, string text) { if (!ok) throw new Exception(text); Console.WriteLine("PASS organization: " + text); }
+
+    static void CommonFundLoans()
+    {
+        var c = new Campaign(83);
+        c.Defines.AiMayFoundOrganizations = false;
+        for (var i = 0; i < 4; i++)
+            c.Nations.Add(new Nation { Id = i, MapIndex = 600 + i, Tag = "L" + i, Name = "Borrowing fixture " + i,
+                Population = 1_000_000, Treasury = 20f, Gdp = 100f, IsHuman = true });
+        foreach (var n in c.Nations)
+            c.States.Add(new ScenarioState { MapIndex = 4001 + n.Id, Id = "loan_" + n.Id, Name = n.Name,
+                NationMapIndex = n.MapIndex, NationId = n.Tag, Population = n.Population });
+        var cells = Enumerable.Range(0, 8192).Select(i => (ushort)(4001 + i % 128 / 32)).ToArray();
+        var flags = Enumerable.Range(0, 8192).Select(i => (ushort)(600 + i % 128 / 32)).ToArray();
+        c.AttachProvinceTopology(ProvinceTopology.Build(cells, flags, 128, 64, _ => false));
+        c.ConfigureSinglePlayer(0);
+        foreach (var n in c.Nations) n.IsHuman = true;
+        var org = InternationalOrganizations.Seed(c, "Lending council", "development", new[] { 0, 1, 2 });
+        org.Budget = 5f;
+        var debtor = c.NationById(0);
+
+        bool Request(int issuer, int target)
+        {
+            var cmd = new OrganizationCommand { IssuerId = issuer, OrganizationId = org.Id,
+                Action = "propose", Kind = OrganizationLoans.Kind, TargetId = target, Amount = 2f };
+            cmd.Apply(c);
+            return cmd.Changed;
+        }
+        void Vote(int issuer, bool yes) =>
+            new OrganizationCommand { IssuerId = issuer, OrganizationId = org.Id, Action = "vote",
+                MotionId = org.Motion.Id, Yes = yes }.Apply(c);
+        void CloseVote()
+        {
+            DomesticCrisesTests.Day(c, org.Motion.EndsDay);
+            InternationalOrganizations.Tick(c);
+        }
+        float Cash() => c.Nations.Sum(n => n.Treasury) + org.Budget;
+        Check(!Request(1, 0) && !Request(3, 3), "organization loans are requested only by the seated borrower");
+        Check(Request(0, 0) && org.Loans is null && org.Budget == 5f && debtor.Treasury == 20f, "a motion does not fund a loan");
+        Vote(0, false); Vote(1, true); Vote(2, true); CloseVote();
+        Check(org.LastOutcome == "loan_rejected" && org.Loans is null, "majority cannot impose a loan after borrower withdraws yes");
+        Check(Request(0, 0), "borrower may request again after rejection");
+        Vote(1, true); Vote(2, true); org.Budget = .1f; CloseVote();
+        Check(org.LastOutcome == "loan_rejected" && org.Loans is null, "assembly rechecks available cash when funding");
+        org.Budget = 5f;
+        Check(Request(0, 0), "new funding can be tabled after a cash rejection");
+        Vote(1, true); Vote(2, true);
+        var cash = Cash(); CloseVote();
+        var loan = org.Loans.Single();
+        Check(org.LastOutcome == "loan_passed" && Math.Abs(loan.Remaining - 2.1f) < .00001f &&
+            Math.Abs(Cash() - cash) < .0001f, "approved fixed-term loan is a transfer and records one fixed total");
+        var afterIssue = debtor.Treasury;
+        InternationalOrganizations.Tick(c);
+        Check(debtor.Treasury == afterIssue && !Request(0, 0), "same-day review and a second application cannot issue twice");
+        foreach (var id in new[] { 0, 1, 2 })
+            new OrganizationCommand { IssuerId = id, OrganizationId = org.Id, Action = "leave" }.Apply(c);
+        Check(org.Dissolved && loan.Remaining == loan.Total, "leaving and dissolution preserve outstanding principal and premium");
+        var paidCash = Cash();
+        DomesticCrisesTests.Day(c, loan.IssuedDay + 7);
+        InternationalOrganizations.Tick(c);
+        Check(org.Budget > 0f && loan.Remaining < loan.Total && Math.Abs(Cash() - paidCash) < .0001f,
+            "a living former member repays the dissolved institution's estate");
+        var balance = loan.Remaining;
+        InternationalOrganizations.Tick(c);
+        Check(loan.Remaining == balance, "repeat review cannot repay the same day twice");
+        var snap = SaveSystem.ImportNetworkSnapshot(SaveSystem.ExportNetworkSnapshot(c, "organization loans"), "organization loans");
+        Check(snap.Success && snap.Campaign.Organizations.Single().Loans.Single().Remaining == balance,
+            "organization receivable and its payment clock survive a host snapshot");
+        DomesticCrisesTests.Day(c, loan.IssuedDay + OrganizationLoans.Weeks * 7);
+        InternationalOrganizations.Tick(c);
+        Check(loan.Remaining == 0f && Math.Abs(org.Budget - loan.Total) < .0001f &&
+            Math.Abs(Cash() - paidCash) < .0001f, "maturity collects only the fixed total, with no second interest charge");
+    }
     public static void Run()
     {
+        CommonFundLoans();
         var c = new Campaign(82);
         for (var i = 0; i < 4; i++) c.Nations.Add(new Nation { Id = i, MapIndex = 500+i, Tag = "O"+i,
             Name = "Country " + i, Population = 1000000, Treasury = 20, PoliticalPoints = 100, Gdp = 100, IsHuman = true });

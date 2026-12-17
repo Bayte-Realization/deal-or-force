@@ -1,0 +1,5 @@
+{
+  "collapse.wave.review": "Sonraki incelemeye {0} gün kaldı. Ülke genelinde gereken {2} belirtiden {1} tanesi mevcut. Risk altındaki bölge sayısı {3}.",
+  "collapse.wave.rules": "İstikrar {2:P0} düzeyine ulaştığında veya incelemede yeterli belirti ya da riskli bölge kalmadığında dalgalar durur. Bölgede ayrılık baskısı en az {0:P0} veya radikallik en az {1:P0} olmalıdır. Uzlaşma ve özerklik ancak durum düzelirse işe yarar.",
+  "collapse.wave.inspect": "{0} bölgesini incele"
+}

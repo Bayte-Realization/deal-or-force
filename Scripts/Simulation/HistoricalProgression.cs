@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json;
 using DealOrForce.Simulation.Eras;
 
 namespace DealOrForce.Simulation;
@@ -10,6 +11,8 @@ public sealed partial class Defines
     public float HistoricalPioneerCost { get; set; } = 2f;
     public float HistoricalAdoptionShare { get; set; } = .2f;
     public float HistoricalCatchUpDiscount { get; set; } = .20f;
+    // Absent in older saves and in scenarios that keep world-only pricing.
+    public float HistoricalStageCatchUpBonus { get; set; }
 }
 
 public sealed partial class LateModernEra
@@ -99,34 +102,149 @@ public sealed partial class LateModernEra
         return opens > Clock.Index ? HistoricalStages[opens].Id : null;
     }
 
-    internal float ResearchFactor(TechnologyDefinition technology, Defines rules)
+    // Explicit, weighted markers only. Unlabelled contemporary or modded
+    // technologies must never count towards a country's historical stage.
+    private sealed class StageMarkers
     {
-        int gap = StageOf(technology) - Clock.Index;
-        return gap > 0 ? Math.Clamp(rules.HistoricalPioneerCost, 1f, 10f) :
-            gap < 0 ? MathF.Max(.35f, 1f + gap * M.Clamp01(rules.HistoricalCatchUpDiscount)) : 1f;
+        internal readonly List<TechnologyDefinition>[] ByStage = new List<TechnologyDefinition>[HistoricalStages.Length];
+        internal readonly long[] Totals = new long[HistoricalStages.Length];
+        internal readonly int Revision = TechnologyCatalog.Revision;
+
+        internal StageMarkers()
+        {
+            foreach (var item in TechnologyCatalog.All)
+            {
+                if (item.StageWeight <= 0) continue;
+                int stage = Array.FindIndex(HistoricalStages, g => g.Id == item.Era);
+                if (stage <= 0) continue;
+                (ByStage[stage] ??= new()).Add(item);
+                Totals[stage] += item.StageWeight;
+            }
+        }
+    }
+
+    [ThreadStatic] private static StageMarkers _markers;
+
+    // The highest demonstrated stage is derived from the saved discoveries.
+    // No calendar tick can promote a country, and specialised routes need
+    // not follow a particular branch through every earlier generation.
+    private static long StageScore(Nation nation, int stage)
+    {
+        if (_markers is null || _markers.Revision != TechnologyCatalog.Revision) _markers = new();
+        if (_markers.ByStage[stage] is not { } items) return 0;
+        long score = 0;
+        foreach (var item in items)
+            if (nation.HasTechnology(item.Id)) score += item.StageWeight;
+        return score;
+    }
+
+    internal static int NationalStage(Nation nation)
+    {
+        if (nation is null || nation.Technologies.Count == 0) return 0;
+        for (int i = HistoricalStages.Length - 1; i > 0; --i)
+        {
+            var score = StageScore(nation, i);
+            if (score > 0 && score * 2 >= _markers.Totals[i]) return i;
+        }
+        return 0;
+    }
+
+    internal static (long Known, long Required) MarkerProgress(Nation nation, TechnologyDefinition project)
+    {
+        int stage = StageOf(project);
+        if (stage <= 0 || project.StageWeight <= 0 || project.Era != StageId(stage)) return default;
+        var known = StageScore(nation, stage);
+        return (known, (_markers.Totals[stage] + 1) / 2);
+    }
+
+    internal static int StageCount => HistoricalStages.Length;
+    internal static string StageId(int stage) => HistoricalStages[stage].Id;
+
+    internal float ResearchFactor(TechnologyDefinition technology, Defines rules, Nation buyer)
+    {
+        int target = StageOf(technology), gap = target - Clock.Index;
+        if (gap > 0) return Math.Clamp(rules.HistoricalPioneerCost, 1f, 10f);
+        float factor = gap < 0 ? 1f + gap * M.Clamp01(rules.HistoricalCatchUpDiscount) : 1f;
+        // Help only the next national step within the world frontier. Do not
+        // subsidise pioneering or unlock a single prerequisite for free.
+        if (target > 0 && rules.HistoricalStageCatchUpBonus > 0 && technology.Era == HistoricalStages[target].Id &&
+            target == NationalStage(buyer) + 1)
+            factor *= 1f - M.Clamp01(rules.HistoricalStageCatchUpBonus);
+        return MathF.Max(.35f, factor);
     }
 
     internal static void SeedKnowledge(Campaign c)
     {
         if (c.HistoricalEra is not { Continuous: true } era) return;
-        // A bookmark uses the authored starting competences. Advancing
-        // the clock later never grants any country a free discovery.
+        // Scenario content is layered in manifest order. A later list replaces
+        // that tag only. An empty list keeps the basics, null restores defaults.
+        var overrides = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var document in GameDataLoader.DataDocuments("common", "starting_technologies"))
+        using (document)
+        {
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                ScenarioCatalog.LastWorldErrors.Add("starting_technologies: expected a country table.");
+                continue;
+            }
+            foreach (var entry in document.RootElement.EnumerateObject())
+            {
+                if (entry.Name.StartsWith("//", StringComparison.Ordinal)) continue;
+                if (entry.Value.ValueKind == JsonValueKind.Null) { overrides.Remove(entry.Name); continue; }
+                if (entry.Value.ValueKind != JsonValueKind.Array)
+                {
+                    ScenarioCatalog.LastWorldErrors.Add($"starting_technologies/{entry.Name}: expected an array.");
+                    continue;
+                }
+                var ids = new List<string>();
+                foreach (var value in entry.Value.EnumerateArray())
+                {
+                    if (value.ValueKind == JsonValueKind.String && TechnologyCatalog.Of(value.GetString()) is { } technology)
+                        ids.Add(technology.Id);
+                    else ScenarioCatalog.LastWorldErrors.Add($"starting_technologies/{entry.Name}: unknown technology '{value}'.");
+                }
+                overrides[entry.Name] = ids;
+            }
+        }
         foreach (var n in c.Nations)
         {
-            var known = new HashSet<string>(StringComparer.Ordinal);
-            void Give(string id)
-            {
-                if (!known.Add(id) || n.HasTechnology(id) || TechnologyCatalog.Of(id) is not { } item) return;
-                foreach (var key in item.Requires) Give(key);
-                n.Technologies.Add(id);
-            }
             if (n.Population <= 0 || n.Movement is not null) continue;
-            if (n.Literacy >= .08f || era.Clock.Index > 0) Give("movable_type_press");
-            if (n.Literacy >= .15f || era.Clock.Index > 0) Give("royal_chancery");
-            if (era.Clock.Index < 3) continue;
+            SeedNationalKnowledge(n, era.Clock.Index, overrides.GetValueOrDefault(n.Tag));
+        }
+    }
+
+    // Applied once, before the economy is seeded. Loading a save or crossing
+    // the same date in a different campaign never replays the bookmark.
+    internal static void SeedNationalKnowledge(Nation n, int stage, IReadOnlyList<string> authored)
+    {
+        var known = new HashSet<string>(n.Technologies, StringComparer.OrdinalIgnoreCase);
+        var visiting = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool Give(string id)
+        {
+            if (known.Contains(id)) return true;
+            if (TechnologyCatalog.Of(id) is not { } item || !visiting.Add(item.Id)) return false;
+            foreach (var key in item.Requires)
+                if (!Give(key)) return false;
+            visiting.Remove(item.Id);
+            known.Add(item.Id);
+            n.Technologies.Add(item.Id);
+            return true;
+        }
+        if (n.Literacy >= .08f || stage > 0) Give("movable_type_press");
+        if (n.Literacy >= .15f || stage > 0) Give("royal_chancery");
+        if (stage >= 3)
+        {
             Give("waterwheel_mills");
             Give("double_entry_ledgers");
             if (n.Literacy >= .15f) Give("guild_workshops");
+        }
+        if (authored is not null)
+        {
+            foreach (var id in authored)
+                if (!Give(id)) ScenarioCatalog.LastWorldErrors.Add($"starting_technologies/{n.Tag}: broken prerequisites for '{id}'.");
+        }
+        else if (stage >= 3)
+        {
             if (n.Literacy >= .30f) Give("steam_power");
             if (n.Literacy >= .45f) Give("railways");
         }

@@ -1,0 +1,17 @@
+{
+  "ideologies": {
+    "nationalism":       { "from_era": "revolutions" },
+    "socialism":         { "from_era": "industrial" },
+    "communism":         { "from_era": "industrial" },
+    "social_democracy":  { "from_era": "imperialism" },
+    "libertarianism":    { "from_era": "imperialism" },
+    "fascism":           { "from_era": "total_war" },
+    "technocratic_rule": { "from_era": "cold_war" }
+  },
+  "governments": {
+    "military_junta":         { "from_era": "revolutions" },
+    "provisional_government": { "from_era": "revolutions" },
+    "presidential_republic":  { "from_era": "revolutions" },
+    "one_party_state":        { "from_era": "total_war" }
+  }
+}

@@ -4807,5 +4807,105 @@
       "defense": "quartermaster_general",
       "interior": "security_chief"
     }
+  },
+  "VNS": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "spanish"
+    ],
+    "laws": [
+      "administration_central",
+      "security_military"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "VPE": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "spanish"
+    ],
+    "laws": [
+      "administration_central",
+      "security_military"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "GBA": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "portuguese"
+    ],
+    "laws": [
+      "administration_central",
+      "trade_open"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BSR": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "arab_iraqi"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MNN": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "arab_levantine",
+      "druze_people"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "BTL": {
+    "government": "absolute_monarchy",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "kurdish"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   }
 }

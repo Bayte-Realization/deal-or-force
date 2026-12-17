@@ -1,0 +1,23 @@
+{
+  "ruler.early.reformer": "Законодатель",
+  "ruler.early.reformer.help": "Пересматривает старые законы, проверяет податные книги и поощряет учёность.",
+  "ruler.early.hawk": "Сторонник войны",
+  "ruler.early.hawk.help": "Призывает к войне и собирает людей под знамёна.",
+  "ruler.early.industrialist": "Покровитель ремёсел",
+  "ruler.early.industrialist.help": "Поощряет работу мастерских и ускоряет строительство.",
+  "ruler.early.diplomat": "Искусный дипломат",
+  "ruler.early.diplomat.help": "Умеет договариваться с купцами и заимодавцами.",
+  "ruler.early.populist": "Народный оратор",
+  "ruler.early.populist.help": "Выступает на площадях и собирает ополчение.",
+  "ruler.early.iron_hand": "Строгий правитель",
+  "ruler.early.iron_hand.help": "Твёрдо держит порядок, но с трудом принимает новые идеи.",
+  "ruler.early.technocrat": "Знаток казны",
+  "ruler.early.technocrat.help": "Следит за сбором податей, торгуется с заимодавцами и поддерживает учёных.",
+  "ruler.early.veteran_commander": "Опытный полководец",
+  "ruler.early.veteran_commander.help": "Заботится о снабжении войска и восстанавливает порядок после битвы.",
+  "ruler.early.welfare_architect": "Заступник бедных",
+  "ruler.early.welfare_architect.help": "Помогает нуждающимся и восстанавливает разорённые хозяйства.",
+  "ruler.early.ideologue": "Ревнитель устоев",
+  "ruler.early.ideologue.help": "Сплачивает сторонников вокруг общего дела даже в ущерб торговле.",
+  "ruler.trait.deputy": "Глава правительства влияет на решения ИИ. Указанные ниже эффекты действуют только на посту главы государства."
+}

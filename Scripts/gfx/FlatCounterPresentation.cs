@@ -286,7 +286,7 @@ public sealed partial class GlobePresentation
             if (counter.Support is { } support)
             {
                 if (!GlobeLineSanity.IsValidGeo(support.Latitude, support.Longitude)) continue;
-                localAnchor = LocalFlatPoint(support.Latitude, support.Longitude, FlatMarkerZ - .002f);
+                localAnchor = SupportPoint(support.Latitude, support.Longitude);
             }
             else
             {

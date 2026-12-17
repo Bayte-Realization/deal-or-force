@@ -1,0 +1,17 @@
+{
+  "estates.joint": "与两大等级共同征税",
+  "estates.joint.text": "须得到两个等级的同意。共同监督能增强债权人信心，缓和地方不满。选择此项后无法包税。",
+  "estates.farm": "实行包税制",
+  "estates.farm.text": "包税人无须表决即可预付款项。地方不满加剧，债权人信心下降。选择此项后无法共同征税。",
+  "estates.stops": "开设地方车站",
+  "estates.stops.text": "每个有人口的地区各有一票。若过半数支持车站而非货场，市场通达度和生活水平将提高。铁路由政府出资时，所需稳定度较低。",
+  "estates.freight": "建设铁路货场",
+  "estates.freight.text": "无须地区表决即可降低开支。生产力提高，地方不满也会加剧。选择此项后无法开设地方车站。",
+  "estates.towns": "城镇 {0} · 税率 {1}，上限 {2}",
+  "estates.land": "地主 {0} · 稳定度 {1}，须达 {2} 或允许查账",
+  "estates.audit": "地主 ✓ · 已允许查账",
+  "estates.districts": "支持地区 {0}/{1} · 需要 {2} 票\n当地稳定度 ≥ {3}",
+  "estates.backed": "政府出资后，门槛已从 {0} 下调。",
+  "estates.empty": "目前没有符合人口要求的投票地区。",
+  "estates.refused": "未获同意。请调整条件或选择另一方案。"
+}

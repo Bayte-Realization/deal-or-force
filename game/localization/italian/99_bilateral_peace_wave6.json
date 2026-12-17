@@ -23,7 +23,7 @@
   "peace.bilateral.ui.offer_drop_claims": "Rinuncia alle rivendicazioni",
   "peace.bilateral.ui.offer_drop_claims_tip": "Ritira formalmente la rivendicazione territoriale dichiarata in guerra per ottenere credito nel trattato.",
   "peace.bilateral.ui.offer_truce": "Garantisci tregua decennale",
-  "peace.bilateral.ui.offer_truce_tip": "Vincola entrambe le parti a una pace di dieci anni invece della tregua ordinaria quinquennale.",
+  "peace.bilateral.ui.offer_truce_tip": "Vincola entrambe le parti a una pace di dieci anni invece della tregua ordinaria quadriennale.",
   "peace.bilateral.ui.no_offerable_regions": "Nessuna regione non capitale disponibile da offrire.",
   "peace.bilateral.ui.offer_region_add_tip_fmt": "Offri {0} ({1} province) per ottenere +{2:0.0} di credito nel trattato. Clicca per includerla nelle concessioni.",
   "peace.bilateral.ui.offer_region_remove_tip_fmt": "{0} ({1} province, +{2:0.0} di credito) è attualmente offerta. Clicca per ritirare questa concessione."

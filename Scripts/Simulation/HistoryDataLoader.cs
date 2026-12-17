@@ -410,8 +410,9 @@ public static class HistoryDataLoader
     public static Dictionary<int, RegionFigures> StatedRegions(Campaign campaign)
     {
         var stated = new Dictionary<int, RegionFigures>();
-        var regions = RegionLookup(campaign);
         var files = StateFiles(campaign, out int weighted);
+        if (files.Count == 0) return stated;
+        var regions = RegionLookup(campaign);
         for (int i = 0; i < files.Count; i++)
         {
             var file = files[i];

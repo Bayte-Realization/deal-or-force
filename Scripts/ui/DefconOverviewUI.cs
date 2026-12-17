@@ -19,7 +19,7 @@ public partial class DealOrForceGame
 
     private void OpenDefconOverview()
     {
-        if (_campaign is null) return;
+        if (!DefconSystem.Enabled(_campaign)) return;
         PlayStrategicCue("ui_select");
         if (_defconLayer is null) BuildDefconOverview();
         RefreshDefconOverview();

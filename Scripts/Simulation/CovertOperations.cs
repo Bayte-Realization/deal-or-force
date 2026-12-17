@@ -250,6 +250,7 @@ public static class CovertOperations
     {
         if (c is null || !c.FeatureEnabled("intelligence")) return Loc.Get("There are no intelligence services in this world.");
         if (definition is null) return Loc.Get("No such operation.");
+        if (definition.Effect == "coup" && !c.FeatureEraOpen("coups")) return Loc.Get("This mechanic is disabled in this scenario.");
         if (owner is null || target is null || owner.Id == target.Id || target.Movement is not null) return Loc.Get("Choose another country.");
         if (owner.Movement is not null) return Loc.Get("Only a state runs intelligence networks.");
         var strength = IntelNetworks.Strength(c, owner.Id, target.Id);
@@ -405,6 +406,7 @@ public static class CovertOperations
         var target = c.NationById(operation.TargetId);
         var definition = Find(operation.Kind);
         if (target is null || target.Population <= 0 || definition is null || owner.Population <= 0) return;
+        if (definition.Effect == "coup" && !c.FeatureEraOpen("coups")) return;
         var region = operation.RegionMapIndex >= 0 ? c.States.Find(s => s.MapIndex == operation.RegionMapIndex) : null;
         // An operation against the country as a whole is placed at its capital.
         var place = PlaceOf(region ?? c.States.Find(s => s.MapIndex == target.CapitalStateMapIndex && s.NationMapIndex == target.MapIndex));

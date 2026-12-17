@@ -683,6 +683,14 @@ public static class VisualSyncAndKernelTests
         // Active air recon MUST lift fog over targetProv across the neutral buffer.
         CampaignIntel.InvalidateActors(c);
         var seenDuringRecon = CampaignIntel.CanSeeProvince(c, n1.Id, targetProv);
+        var current = CampaignIntel.Vision(c, n1.Id);
+        var firstBytes = (byte[])current.Reach.Clone();
+        var revision = current.Revision;
+        CampaignIntel.InvalidateActors(c);
+        var repeated = CampaignIntel.Vision(c, n1.Id);
+        Check(repeated.Revision == revision + 1 && firstBytes.AsSpan().SequenceEqual(repeated.Reach),
+            "reusing projected cells preserves the full revision and every map byte");
+        CheckProjectionReplay(c, wing, targetProv, n2.MapIndex);
 
         // Ground the recon wing and tick actors (same territory, cache reuse path):
         // enemy province MUST return to fog of war immediately!
@@ -691,6 +699,54 @@ public static class VisualSyncAndKernelTests
         var seenAfterStandby = CampaignIntel.CanSeeProvince(c, n1.Id, targetProv);
         Check(!seenBeforeRecon && seenDuringRecon && !seenAfterStandby,
             $"ProvinceVision lifts fog during air recon and clears it immediately on standby (before={seenBeforeRecon}, during={seenDuringRecon}, after={seenAfterStandby})");
+    }
+
+    private static void CheckProjectionReplay(Campaign c, SupportFormation source, int target, int targetMapIndex)
+    {
+        var map = c.ProvinceMap;
+        var remembered = new ProvinceVision();
+        var inputs = new byte[map.ProvinceCount + 1];
+        var originalState = c.Random.State;
+        void Compare(string label)
+        {
+            var expected = (byte[])inputs.Clone();
+            var actual = (byte[])inputs.Clone();
+            AirReconnaissance.RevealInto(c, source.NationId, expected);
+            AirReconnaissance.RevealInto(c, source.NationId, actual, remembered);
+            Check(expected.AsSpan().SequenceEqual(actual), "map projection agrees byte-for-byte with direct calculation " + label);
+        }
+
+        Compare("on first use");
+        Compare("on repeat");
+        var points = new List<int>(CampaignIntel.ProvincesHeldBy(c, c.ProvinceController ?? map.ProvinceToNation, targetMapIndex).ToArray());
+        if (!SupportTypeCatalog.TryGet(source.TypeId, out var type)) throw new InvalidOperationException(source.TypeId);
+        var radius = AirReconnaissance.SightKm(c, source, type);
+        var origins = new List<(int Province, float Radius)> { (source.BaseProvinceId, radius) };
+        var replay = new byte[inputs.Length];
+        Check(remembered.TryReplayProjection(map, origins, points, replay) && replay[target] == 1,
+            "the unchanged projection actually uses the retained result");
+        origins[0] = (source.BaseProvinceId, MathF.BitIncrement(radius));
+        Check(!remembered.TryReplayProjection(map, origins, points, replay),
+            "a one-bit radius change invalidates the projection");
+        origins[0] = (source.BaseProvinceId, radius);
+        var cells = map.ProvinceCenterCell;
+        var last = points[^1];
+        var original = cells[last];
+        try
+        {
+            cells[last] = (original + map.Width / 2) % (map.Width * map.Height);
+            Array.Clear(replay);
+            Check(!remembered.TryReplayProjection(map, origins, points, replay) && replay.AsSpan().SequenceEqual(inputs),
+                "a changed final map centre rejects the entire result without partial writes");
+            Compare("after a centre edit");
+        }
+        finally { cells[last] = original; }
+        Compare("after restoring the map");
+        inputs[target] = 4;
+        Compare("when another layer already supplies a stronger value");
+        inputs[target] = 0;
+        Compare("when that layer is removed");
+        Check(c.Random.State == originalState, "projection reuse consumes no random draws");
     }
 
     private static void ChokepointZeroAllocParityAndVerboseGate()

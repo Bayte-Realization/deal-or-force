@@ -1,0 +1,35 @@
+{
+  "ai_h1854_health_survey": {
+    "base": 1.54,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_stability": 0.55
+        },
+        "add": 0.24
+      }
+    ]
+  },
+  "ai_h1854_health_works": {
+    "base": 1.37,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_debt_ratio": 0.35
+        },
+        "add": 0.18
+      }
+    ]
+  },
+  "ai_h1854_health_visits": {
+    "base": 1.13,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_stability": 0.5
+        },
+        "add": 0.37
+      }
+    ]
+  }
+}

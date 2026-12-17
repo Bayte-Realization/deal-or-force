@@ -14,7 +14,9 @@ public static partial class DomesticCrises
 
     public static float Cost(Campaign c, Nation n, string actionId) => c is null || n is null ||
         Array.IndexOf(ResponseActions, actionId) < 0 ? 0f : MathF.Max(0f,
-            MathF.Max(c.Defines.CrisisResponseCostFloor, n.Gdp * c.Defines.CrisisResponseCostShare));
+            MathF.Max(EstateCouncil.BeforeMassPolitics(c)
+                ? MathF.Min(c.Defines.CrisisResponseCostFloor, n.Gdp * MathF.Max(0f, c.Defines.HistoricalReviewCostCap))
+                : c.Defines.CrisisResponseCostFloor, n.Gdp * c.Defines.CrisisResponseCostShare));
 
     public static string Refusal(Campaign c, Nation n, string actionId)
     {
@@ -56,7 +58,11 @@ public static partial class DomesticCrises
     {
         if (c is null || n is null || region is null || n.Population <= 0) return 0f;
         var share = Math.Clamp(region.Population / (float)n.Population, 0f, 1f);
-        return MathF.Max(0f, MathF.Max(c.Defines.CrisisConciliationCostFloor, n.Gdp * share * c.Defines.CrisisConciliationCostShare));
+        var d = c.Defines;
+        var floor = d.CrisisConciliationCostFloor;
+        if (EstateCouncil.BeforeMassPolitics(c) && n.Gdp > 0f)
+            floor = MathF.Min(floor, n.Gdp * MathF.Max(0f, d.HistoricalReviewCostCap));
+        return MathF.Max(0f, MathF.Max(floor, n.Gdp * share * d.CrisisConciliationCostShare));
     }
 
     public static string ConciliationRefusal(Campaign c, Nation n, ScenarioState region)
@@ -75,7 +81,8 @@ public static partial class DomesticCrises
         var hot = PoliticalCohorts.UnrestHeat(region) >= c.Defines.CrisisConciliationHeat || region.SecessionPressure >= .12f;
         if (!hot) return Loc.Get("This region is not asking for the money.");
         var cost = ConciliationCost(c, n, region);
-        if (!float.IsFinite(n.Treasury) || !float.IsFinite(cost) || n.Treasury < cost)
+        if (!float.IsFinite(n.Treasury) || !float.IsFinite(cost) || n.Treasury < cost ||
+            EstateCouncil.BeforeMassPolitics(c) && (n.Treasury <= 0f || cost <= 0f))
             return Loc.Get("The treasury cannot fund settling this region.");
         return "";
     }
@@ -104,6 +111,23 @@ public static partial class DomesticCrises
             c.Chronicle.Record(c, "conciliation_completed", n.Id);
             c.MarkStrategicChange();
         }
+    }
+
+    internal static bool CanFundSettlement(Campaign c, Nation n, ScenarioState region)
+    {
+        if (ConciliationRefusal(c, n, region).Length > 0) return false;
+        return n.Treasury >= ConciliationCost(c, n, region) * MathF.Max(1f, c.Defines.CrisisConciliationAiReserve);
+    }
+
+    // During an actual collapse the cabinet can see the same local causes as
+    // the player. The usual treasury reserve, price, duration and command apply.
+    internal static void ConsiderWaveSettlement(Campaign c, Nation n)
+    {
+        if (!StateFailure.ReviewsWaves(c, n) || !Delegation.ComputerRuns(n, Delegation.Cabinet) ||
+            n.Treasury <= 0f || n.DomesticCrisis?.ConciliationUntilDay > c.ElapsedDays) return;
+        var region = StateFailure.WaveRegions(c, n, affordableOnly: true).Priority;
+        if (region is not null)
+            new ConciliateRegionCommand { IssuerId = n.Id, StateMapIndex = region.MapIndex }.Apply(c);
     }
 
     internal static void ConsiderConciliation(Campaign c, Nation n)

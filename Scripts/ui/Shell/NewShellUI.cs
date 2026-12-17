@@ -130,6 +130,7 @@ public partial class DealOrForceGame
         ctx.OpenWarLedger = OpenWarLedger;
         ctx.ShowWarDetail = ShowWarLedgerDetail;
         ctx.OpenSovereignFinance = OpenSovereignFinance;
+        ctx.OpenMonetaryPolicy = OpenMonetaryPolicy;
         ctx.OpenCountryRankings = OpenCountryRankings;
         ctx.OpenRecruitment = () => OpenRecruitment();
         ctx.ToggleNavigator = ToggleNavigator;
@@ -272,22 +273,25 @@ public partial class DealOrForceGame
         RefreshNewShell(force: true);
     }
 
-    internal void CloseNewShellWorkPanel(bool unpinnedOnly)
+    internal void CloseNewShellWorkPanel(bool unpinnedOnly) => CloseWorkPanel(unpinnedOnly, syncDock: true);
+
+    private void CloseWorkPanel(bool unpinnedOnly, bool syncDock)
     {
         if (_shell is null) return;
         if (unpinnedOnly && _shell.WorkPanel.IsPinned) return;
         _shell.WorkPanel.Close();
         if (_openScreen == "Nation") _openScreen = "";
-        SyncNewShellLeftAndBottomDock();
+        if (syncDock) SyncNewShellLeftAndBottomDock();
     }
 
     internal void OnNewShellWorkspaceRaised(Control layer)
     {
         if (!_newShellBuilt) BuildNewShell();
         CloseAllNewShellWorkspaces();
-        CloseNewShellWorkPanel(unpinnedOnly: true);
+        CloseWorkPanel(unpinnedOnly: true, syncDock: false);
         _newShellModalWasOpen = true;
         _shell?.SetModalObscured(true);
+        _cachedModalOpenFrame = ulong.MaxValue;
         SyncNewShellLeftAndBottomDock();
         layer?.MoveToFront();
     }
@@ -360,6 +364,13 @@ public partial class DealOrForceGame
     internal void SyncNewShellLeftAndBottomDock()
     {
         if (!_newShellBuilt || !IsNewShellActive || _shell is null) return;
+        // A single navigation can close a work panel, raise a workspace
+        // and refresh the rail. Lay out only the final set of visible panels.
+        if (_screenChangeDepth > 0)
+        {
+            _refreshRailOnReturn = true;
+            return;
+        }
         var profile = _shell.CurrentProfile();
         if (_regionCard is { Visible: true }) _regionCard.Visible = false;
         if (_armyPanel is { Visible: true } && _shell.WorkPanel.IsVisible && !_shell.WorkPanel.IsPinned)
@@ -381,13 +392,39 @@ public partial class DealOrForceGame
         if (!profile.TouchMode && profile.Compact)
             leftRect = leftRect with { W = Math.Max(240f, Math.Min(leftRect.W, Math.Min(profile.NewsCard.X - 12f, profile.AlertColumn.X - 12f) - leftRect.X)) };
 
+        // The touch roster needs room for readable unit names, meters and
+        // four tabs. It occupies the folded rail while the other panes are shut.
+        if (UseOrdersDrawers && _armyPanel is { Visible: true } && (_planningBar.Visible || _rosterChoiceSource is not null))
+            leftRect = leftRect with
+            {
+                X = profile.TopPlate.X + 10,
+                W = Math.Clamp(profile.ViewportWidth * .35f, 408, 526)
+            };
         PlaceLeftPanelIfVisible(_armyPanel, leftRect); PlaceLeftPanelIfVisible(_sidePanel, leftRect);
         PlaceLeftPanelIfVisible(_fleetPanel, leftRect); PlaceLeftPanelIfVisible(_countryCard, leftRect);
         PlaceLeftPanelIfVisible(_formationBar, leftRect);
 
         _shell.WorkPanel.ApplyDock(profile, dock with { LeftPanel = leftRect });
         _shell.Strip.ApplyDock(profile, dock);
-        if (!modalOpen && _planningBar is { Visible: true } && IsInstanceValid(_planningBar)) ShellContext.PlaceRect(_planningBar, dock.PlanningBar);
+        if (!modalOpen && _planningBar is { Visible: true } && IsInstanceValid(_planningBar))
+        {
+            var rect = dock.PlanningBar;
+            // Small touch layouts use a wide map-mode bar. Use the clear space
+            // above it while keeping the selection strip and alert column accessible.
+            if (rect.W < 475f && profile.AlertColumn.X - rect.X > rect.W + 12f)
+            {
+                var width = Math.Min(pbarW, profile.AlertColumn.X - rect.X - 10f);
+                var bottom = Math.Min(dock.BottomStrip.Y, profile.MapBar.Y) - 10f;
+                rect = new ShellRect(rect.X, bottom - rect.H, width, rect.H);
+            }
+            if (UseOrdersDrawers)
+                rect = PlaceTouchOrders(profile, leftRect, dock.BottomStrip, pbarH);
+            else rect = rect with { Y = MathF.Min(rect.Y, dock.BottomStrip.Y - pbarH - 8f), H = pbarH };
+            _planningBar.SetAnchorsPreset(LayoutPreset.TopLeft);
+            _planningBar.Position = new Vector2(rect.X, rect.Y);
+            _planningBar.Size = new Vector2(rect.W, rect.H);
+            FitOrderStrip();
+        }
         RaiseArmyAndPlanningChromeForNewShell(modalOpen);
         if (!modalOpen && _formationBar is { Visible: true } && IsInstanceValid(_formationBar) &&
             _hudLayer is not null && _newShellRoot is not null && IsInstanceValid(_newShellRoot) && _formationBar.GetIndex() < _newShellRoot.GetIndex())
@@ -442,6 +479,7 @@ public partial class DealOrForceGame
         // list are built on their first refresh, after the cache: a campaign opened in the classic
         // shell and then switched to the new one kept its list over the new shell, never refreshed
         // again - with the rows of the country played first, in the language of the first frames.
+        RestoreOrderChrome();
         _classicChromeCached = false;
         SetClassicChromeVisible(!isNew);
         if (_newShellRoot is not null && IsInstanceValid(_newShellRoot))
@@ -505,7 +543,9 @@ public partial class DealOrForceGame
         {
             var profile = _shell.CurrentProfile();
             var compactRightCap = profile.Compact ? Math.Min(profile.NewsCard.X, profile.AlertColumn.X) - 10f : float.PositiveInfinity;
-            leftDrifted = LeftPanelDrifted(_armyPanel, profile.LeftPanel.X, profile.Compact, compactRightCap) ||
+            var focused = UseOrdersDrawers && (_planningBar.Visible || _rosterChoiceSource is not null);
+            leftDrifted = LeftPanelDrifted(_armyPanel, focused ? profile.TopPlate.X + 10 : profile.LeftPanel.X,
+                              !focused && profile.Compact, compactRightCap) ||
                           LeftPanelDrifted(_sidePanel, profile.LeftPanel.X, profile.Compact, compactRightCap) ||
                           LeftPanelDrifted(_fleetPanel, profile.LeftPanel.X, profile.Compact, compactRightCap) ||
                           LeftPanelDrifted(_countryCard, profile.LeftPanel.X, profile.Compact, compactRightCap) ||

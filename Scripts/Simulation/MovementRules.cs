@@ -235,6 +235,7 @@ public static partial class MovementRules
     [ThreadStatic] private static Dictionary<int, bool> _atWarWithCache;
     [ThreadStatic] private static Dictionary<int, float> _esteemCache;
     [ThreadStatic] private static HashSet<int> _liveRegions;
+    [ThreadStatic] private static MovementReach.HomelandScan _weeklyHomelands;
     [ThreadStatic] private static List<int> _staleSupport;
     [ThreadStatic] private static List<int> _sponsorKeysScratch;
     [ThreadStatic] private static List<int> _refugeClaimantsScratch;
@@ -306,13 +307,19 @@ public static partial class MovementRules
         // support dictionary is sparse, and the people index already knows its own keys.
         using (SimProfiler.Measure("      mov:support"))
         {
+            var homelands = _weeklyHomelands ??= new MovementReach.HomelandScan();
+            homelands.Reset();
+            var homelandOnly = MovementReach.HomelandOnly(state, definition);
             foreach (var (region, known) in people)
             {
                 var own = known.Own;
                 var faithful = known.Faithful;
                 if (own <= 0 && faithful <= 0) continue;
+                // Most weekly audiences are abroad. Reject them before looking up an owner,
+                // especially on unclaimed land where the search walks every historical nation.
+                if (homelandOnly && !MovementReach.IsHomeland(campaign, definition, region, homelands)) continue;
                 var owner = OwnerOf(campaign, region);
-                var supportCeiling = MovementReach.SupportCeiling(campaign, nation, region, definition, own, faithful, owner, atWarWith);
+                var supportCeiling = MovementReach.LocalSupportCeiling(campaign, nation, region, definition, own, owner, atWarWith);
                 if (supportCeiling <= 0f) continue;
                 liveRegions.Add(region.MapIndex);
                 believers += faithful;

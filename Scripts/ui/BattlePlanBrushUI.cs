@@ -36,6 +36,7 @@ public partial class DealOrForceGame
 
     private void TogglePlanEraser()
     {
+        if (!CanOrderFromStrip() || _armyStripMode != ArmyStripMode.Plan) return;
         var next = !_erasingPlans;
         EndDrawing();
         _planTransientHint = "";
@@ -50,10 +51,10 @@ public partial class DealOrForceGame
 
     private void ErasePickedPlan(int lineId, bool objectiveOnly)
     {
-        if (!_erasingPlans || _campaign?.Player is null) return;
-        ApplyBattlePlanCommands(c => c.Commands.Enqueue(new DeleteBattlePlanCommand
-        { IssuerId = c.Player.Id, FrontLineId = lineId, ObjectiveOnly = objectiveOnly }));
-        SetArmyFeedback(Tr(objectiveOnly ? "Objective erased; departure front retained." : "Plan erased; planned movement stopped."));
+        if (!_erasingPlans || !CanOrderFromStrip()) return;
+        if (!RemoveOwnedArmyPlans(new[] { lineId }, objectiveOnly)) return;
+        SetArmyFeedback(Tr(IsNetworkClient ? "Order sent to the host. Awaiting confirmation." :
+            objectiveOnly ? "Objective erased; departure front retained." : "Plan erased; planned movement stopped."));
         ShowSelectedArmies();
     }
 
@@ -68,7 +69,9 @@ public partial class DealOrForceGame
     /// <summary>Start, switch or finish a stroke. The same button twice puts the brush down.</summary>
     private void ToggleDrawing(FrontLineKind kind)
     {
-        if (_erasingPlans) EndDrawing();
+        if (!CanOrderFromStrip()) return;
+        if (_armyStripMode != ArmyStripMode.Plan) ChangeOrderMode(ArmyStripMode.Plan);
+        if (_erasingPlans || _planDraftReady) EndDrawing();
         if (_drawingKind == kind)
         {
             if (kind == FrontLineKind.AreaDefence) CommitDrawnLine();
@@ -104,7 +107,7 @@ public partial class DealOrForceGame
         _globe.SetBattlePlanToolActive(true);
         _globe.BorderStrokeStarted -= BeginBorderStroke;
         _globe.BorderStrokeMoved -= MoveBorderStroke;
-        _globe.BorderStrokeFinished -= CommitDrawnLine;
+        _globe.BorderStrokeFinished -= StagePlanStroke;
         _globe.BorderStrokeCanceled -= OnBorderStrokeCanceled;
         _globe.BorderHovered -= PreviewBorderUnderPointer;
         _borderHoverCountry = -1;
@@ -113,7 +116,7 @@ public partial class DealOrForceGame
             _drawnProvinces.Clear();
             _globe.BorderStrokeStarted += BeginBorderStroke;
             _globe.BorderStrokeMoved += MoveBorderStroke;
-            _globe.BorderStrokeFinished += CommitDrawnLine;
+            _globe.BorderStrokeFinished += StagePlanStroke;
             _globe.BorderStrokeCanceled += OnBorderStrokeCanceled;
             if (kind == FrontLineKind.Defence) _globe.BorderHovered += PreviewBorderUnderPointer;
         }
@@ -159,8 +162,21 @@ public partial class DealOrForceGame
     private void CommitDrawnLine()
     {
         if (_drawingKind is null) return;
+        if (!CanOrderFromStrip() || _armyStripMode != ArmyStripMode.Plan ||
+            (!_planDraftReady && _drawingKind != FrontLineKind.AreaDefence))
+        {
+            EndDrawing();
+            return;
+        }
         var kind = _drawingKind.Value;
-        var armies = SelectedPlayerArmies().Select(army => army.Id).ToList();
+        var selected = SelectedPlayerArmies().ToArray();
+        if (selected.Any(a => !_campaign.Armies.Contains(a)))
+        {
+            EndDrawing();
+            SetArmyFeedback(Tr("formation no longer exists"));
+            return;
+        }
+        var armies = selected.Select(army => army.Id).ToList();
         var provinces = kind == FrontLineKind.Offensive ? _offensiveStroke.ToList()
             : kind == FrontLineKind.Fallback ? _defensiveStroke.ToList() : _drawnProvinces.ToList();
         var border = _borderDraft;
@@ -251,6 +267,7 @@ public partial class DealOrForceGame
     /// </summary>
     private void AssignWholeFront()
     {
+        if (_armyStripMode != ArmyStripMode.Plan || StripDrawing || !CanOrderFromStrip()) return;
         EndDrawing();
         if (_campaign?.Player is null) return;
         var armies = SelectedPlayerArmies().Select(army => army.Id).Distinct().ToList();
@@ -281,30 +298,61 @@ public partial class DealOrForceGame
     /// <summary>Remove entire selected plans, not just the selected entries of their rosters.</summary>
     private void ClearDrawnLine()
     {
+        if (!CanOrderFromStrip() || _armyStripMode != ArmyStripMode.Plan || StripDrawing) return;
         EndDrawing();
-        var armies = SelectedPlayerArmies().Select(army => army.Id).ToList();
-        if (armies.Count == 0) return;
-        var selected = armies.ToHashSet();
-        var lineIds = _campaign.FrontLines.Where(l => l.NationId == _campaign.Player.Id &&
-            (l.ArmyIds.Any(selected.Contains) || SelectedPlayerArmies().Any(a => a.FrontLineId == l.Id)))
-            .Select(l => l.Id).OrderBy(id => id).ToArray();
+        // A detached division can still occur in the old line's cached roster.
+        // Only a live assignment can select a plan for deletion.
+        var lineIds = SelectedPlayerArmies().Where(a => a.FrontLineId >= 0 && _campaign.Armies.Contains(a))
+            .Select(a => a.FrontLineId).Distinct().OrderBy(id => id).ToArray();
+        if (!RemoveOwnedArmyPlans(lineIds, objectiveOnly: false)) return;
+        SetArmyFeedback(Tr(IsNetworkClient ? "Order sent to the host. Awaiting confirmation." :
+            "Selected plans cleared; planned movement stopped."));
+        ShowSelectedArmies();
+    }
+
+    private bool RemoveOwnedArmyPlans(int[] lineIds, bool objectiveOnly)
+    {
+        if (_campaign?.Player is not { IsHuman: true } player || lineIds.Length == 0)
+        {
+            SetArmyFeedback(Tr("no eligible divisions."));
+            return false;
+        }
+        var sent = false;
+        var refusal = "no eligible divisions.";
         ApplyBattlePlanCommands(c =>
         {
-            foreach (var id in lineIds) c.Commands.Enqueue(new DeleteBattlePlanCommand { IssuerId = c.Player.Id, FrontLineId = id });
-            c.Commands.Enqueue(new ClearFrontLineCommand { IssuerId = c.Player.Id, ArmyIds = armies });
-            foreach (var id in armies)
+            if (!ReferenceEquals(c.Player, player) || !player.IsHuman || c.ObserverMode) return;
+            var owned = c.FrontLines.Where(l => l.NationId == player.Id && lineIds.Contains(l.Id) &&
+                (!objectiveOnly || l.Kind == FrontLineKind.Offensive)).Select(l => l.Id).ToHashSet();
+            if (owned.Count == 0) return;
+            // Deleting a line halts every member, including those outside the
+            // selection. Unlink manual routes and post-battle orders first.
+            var members = c.Armies.Where(a => a.NationId == player.Id && owned.Contains(a.FrontLineId)).ToArray();
+            var keep = members.Where(a => a.DirectOrder || a.OrderKind == ArmyOrder.Manual ||
+                a.IsRedeploying || a.PostBattleWaypoints.Count > 0).Select(a => a.Id).ToArray();
+            // An objective-only erasure must leave its departure front intact.
+            if (objectiveOnly && keep.Length == members.Length) return;
+            var unlink = new ClearFrontLineCommand { IssuerId = player.Id, ArmyIds = keep };
+            var deletions = owned.OrderBy(id => id).Select(id => new DeleteBattlePlanCommand
+                { IssuerId = player.Id, FrontLineId = id, ObjectiveOnly = objectiveOnly }).ToArray();
+            if ((keep.Length > 0 && !MechanicFeatures.Allows(c, unlink)) ||
+                deletions.Any(command => !MechanicFeatures.Allows(c, command)))
             {
-                c.Commands.Enqueue(new DetachArmyFromPlanCommand { IssuerId = c.Player.Id, ArmyId = id });
-                c.Commands.Enqueue(new HaltArmyCommand { IssuerId = c.Player.Id, ArmyId = id });
+                refusal = "This mechanic is disabled in this scenario.";
+                return;
             }
+            if (keep.Length > 0) c.Commands.Enqueue(unlink);
+            foreach (var command in deletions) c.Commands.Enqueue(command);
+            sent = true;
         });
-        SetArmyFeedback(Tr("Selected plans cleared; planned movement stopped."));
-        ShowSelectedArmies();
+        if (!sent) SetArmyFeedback(Tr(refusal));
+        return sent;
     }
 
     /// <summary>Put the brush down without committing. Escape and closing the panel do this.</summary>
     private void EndDrawing()
     {
+        _planDraftReady = false;
         _planTransientHint = "";
         if (_erasingPlans)
         {
@@ -330,7 +378,7 @@ public partial class DealOrForceGame
         _borderHoverCountry = -1;
         _globe.BorderStrokeStarted -= BeginBorderStroke;
         _globe.BorderStrokeMoved -= MoveBorderStroke;
-        _globe.BorderStrokeFinished -= CommitDrawnLine;
+        _globe.BorderStrokeFinished -= StagePlanStroke;
         _globe.BorderStrokeCanceled -= OnBorderStrokeCanceled;
         _borderDraft = null;
         _editingBorderId = -1;
@@ -394,6 +442,7 @@ public partial class DealOrForceGame
     /// </summary>
     private void PreviewBorderUnderPointer(GlobePick pick)
     {
+        if (_planDraftReady || !CanOrderFromStrip()) return;
         if (_drawingKind != FrontLineKind.Defence || _borderDraft is not null || _campaign?.Player is null) return;
         var owner = _campaign.Player.Id;
         var foreign = BorderFronts.ForeignAt(_campaign, owner, pick.ProvinceId);
@@ -412,6 +461,7 @@ public partial class DealOrForceGame
 
     private void BeginBorderStroke(GlobePick pick, bool whole, bool edit, bool append)
     {
+        if (_planDraftReady || !CanOrderFromStrip()) return;
         if (_drawingKind == FrontLineKind.Fallback)
         {
             _defensiveStroke.Clear(); _drawnProvinces.Clear(); _editingBorderId = -1;
@@ -479,6 +529,7 @@ public partial class DealOrForceGame
 
     private void MoveBorderStroke(GlobePick pick)
     {
+        if (_planDraftReady || !CanOrderFromStrip()) return;
         if (!TryLazyAnchorBorderStroke(pick)) return;
         if (_drawingKind == FrontLineKind.Fallback)
         {

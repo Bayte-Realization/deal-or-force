@@ -934,7 +934,7 @@ public static partial class PartyPolitics
                     best = i;
             if (best < 0) break;
             taken[best] = true;
-            Found(c, nation, state, plan, plan.Ids[best], BestPlatform(plan, best, _want, c.Defines.PlatformOutsideWeight, null), record: false);
+            Found(c, nation, state, plan, plan.Ids[best], BestPlatform(c, nation, plan, best, _want, c.Defines.PlatformOutsideWeight, null), record: false);
         }
         Standing(c, nation, state, plan, form);
         // Parties just seeded have no backer yet (step 11).
@@ -970,7 +970,7 @@ public static partial class PartyPolitics
     private static byte Share250(float share) => (byte)Math.Clamp((int)MathF.Round(share * 250f), 0, 250);
 
     /// <summary>The form ideology i's people want most: argmax_g pref_i(g) · G_g, the first in the catalogue on a tie; <paramref name="except"/> skipped.</summary>
-    private static string BestPlatform(Plan plan, int i, float[] want, float outside, string except)
+    private static string BestPlatform(Campaign c, Nation n, Plan plan, int i, float[] want, float outside, string except)
     {
         var forms = plan.Governments.Length;
         var best = -1;
@@ -978,6 +978,7 @@ public static partial class PartyPolitics
         for (var g = 0; g < forms; g++)
         {
             if (except is not null && string.Equals(plan.Governments[g], except, StringComparison.OrdinalIgnoreCase)) continue;
+            if (HistoricalPolitics.Active(c) && !Availability.Allowed(c, n, Availability.Governments, plan.Governments[g])) continue;
             var pref = plan.Preference[i * forms + g];
             var value = (pref < 0f ? outside : pref) * want[g];
             if (value > bestValue) { bestValue = value; best = g; }
@@ -988,6 +989,11 @@ public static partial class PartyPolitics
     /// <summary>A new party: id, name from a template or the patterns, standing by the form. Support 0; the waves raise it.</summary>
     private static Party Found(Campaign c, Nation nation, PartySystemState state, Plan plan, string ideology, string platform, bool record)
     {
+        if (HistoricalPolitics.Active(c))
+        {
+            ideology = HistoricalPolitics.Ideology(c, nation, ideology);
+            platform = HistoricalPolitics.Government(c, nation, platform);
+        }
         var serial = ++state.NextPartySerial;
         var tag = string.IsNullOrEmpty(nation.Tag) ? "C" + nation.Id : nation.Tag;
         var party = new Party
@@ -1007,6 +1013,33 @@ public static partial class PartyPolitics
             c.Chronicle.Record(c, FoundedKind, nation.Id, -1, party.NameKey);
         }
         return party;
+    }
+
+    // A legacy save may already contain anachronistic parties. Keep identifiers,
+    // seats, backing, organisation and support history. Repair only blocked fields.
+    private static void RepairHistoricalParties(Campaign c, Nation n)
+    {
+        n.Government = HistoricalPolitics.Government(c, n, n.Government);
+        n.Ideology = HistoricalPolitics.Ideology(c, n, n.Ideology);
+        if (!string.IsNullOrEmpty(n.PreviousIdeology))
+            n.PreviousIdeology = HistoricalPolitics.Ideology(c, n, n.PreviousIdeology);
+        if (n.Parties is not { } state) return;
+        state.Dormant = !c.FeatureEraOpen("parties");
+        if (state.Dormant) return;
+        if (!string.IsNullOrEmpty(state.GoverningIdeology) && !HistoricalPolitics.Allows(c, n, state.GoverningIdeology))
+            state.GoverningIdeology = n.Ideology;
+        if (state.Parties is null) return;
+        foreach (var party in state.Parties)
+        {
+            var ideology = HistoricalPolitics.Ideology(c, n, party.Ideology);
+            var platform = HistoricalPolitics.Government(c, n, party.Platform);
+            if (ideology == party.Ideology && platform == party.Platform) continue;
+            party.Ideology = ideology;
+            party.Platform = platform;
+            party.IndexStamp = -1;
+            (party.NameKey, party.Template) = ChooseName(c, n, state, ideology, platform, party.FoundedDay);
+            party.NameArg = "";
+        }
     }
 
     // ---- names (I.5) -------------------------------------------------------------------------------
@@ -1169,6 +1202,7 @@ public static partial class PartyPolitics
         var count = plan.Count;
         var near = NearTable(plan, PartyTemperatureOf(d));
         var toward = plan.SplitToward[j];
+        if (toward >= 0 && !HistoricalPolitics.Allows(c, nation, plan.Ids[toward])) toward = -1;
         if (toward < 0)
         {
             var strongest = 0f;
@@ -1182,9 +1216,9 @@ public static partial class PartyPolitics
         if (toward < 0) toward = j;
         var forms = plan.Governments.Length;
         string platform;
-        if (toward == j) platform = BestPlatform(plan, j, _want, d.PlatformOutsideWeight, splitting.Platform);
+        if (toward == j) platform = BestPlatform(c, nation, plan, j, _want, d.PlatformOutsideWeight, splitting.Platform);
         else if (PlatformAt(plan, splitting) is var g and >= 0 && plan.Preference[toward * forms + g] >= 0f) platform = splitting.Platform;
-        else platform = BestPlatform(plan, toward, _want, d.PlatformOutsideWeight, null);
+        else platform = BestPlatform(c, nation, plan, toward, _want, d.PlatformOutsideWeight, null);
         var share = M.Clamp01((1f - M.Clamp01(splitting.Cohesion)) * d.SplitShare);
         var splinter = Found(c, nation, state, plan, plan.Ids[toward], platform, record: false);
         splinter.Support = splitting.Support * share;
@@ -1241,7 +1275,7 @@ public static partial class PartyPolitics
             if (best < 0) return;
             tried[best] = true;
             if (Escalation.Roll(c.Seed, nation.Id, best, c.ElapsedDays, FoundingSalt) >= d.FoundingChance) continue;
-            Found(c, nation, state, plan, plan.Ids[best], BestPlatform(plan, best, _want, d.PlatformOutsideWeight, null), record: true);
+            Found(c, nation, state, plan, plan.Ids[best], BestPlatform(c, nation, plan, best, _want, d.PlatformOutsideWeight, null), record: true);
             state.DemandMonths[best] = 0;
             return;
         }
@@ -1279,7 +1313,7 @@ public static partial class PartyPolitics
     public static List<Party> PartiesOf(Nation nation)
     {
         var list = new List<Party>(6);
-        if (nation?.Parties?.Parties is not { } parties) return list;
+        if (nation?.Parties is not { Dormant: false, Parties: { } parties }) return list;
         list.AddRange(parties);
         list.Sort(static (a, b) =>
         {
@@ -1292,7 +1326,7 @@ public static partial class PartyPolitics
     /// <summary>The ruling party, or null before the country's first review.</summary>
     public static Party RulingOf(Nation nation)
     {
-        if (nation?.Parties?.Parties is not { } parties) return null;
+        if (nation?.Parties is not { Dormant: false, Parties: { } parties }) return null;
         foreach (var party in parties)
             if (party.Role == PartyRole.Ruling) return party;
         return null;
@@ -1324,7 +1358,16 @@ public static partial class PartyPolitics
             weight += people;
         }
         if (!(weight > 0)) return list;
-        for (var i = 0; i < all.Count; i++) list.Add((all[i], (float)(sums[i] / weight)));
+        if (HistoricalPolitics.Active(c))
+        {
+            weight = 0;
+            for (var i = 0; i < all.Count; i++)
+                if (HistoricalPolitics.Allows(c, movement, all[i].Id)) weight += sums[i];
+            if (!(weight > 0)) return list;
+        }
+        for (var i = 0; i < all.Count; i++)
+            if (HistoricalPolitics.Allows(c, movement, all[i].Id))
+                list.Add((all[i], (float)(sums[i] / weight)));
         list.Sort(static (a, b) =>
         {
             var byShare = b.Share.CompareTo(a.Share);
@@ -1353,7 +1396,7 @@ public static partial class PartyPolitics
     /// <summary>One weekly review of one country now, as the pass would make it on the country's day. For the tests.</summary>
     internal static void ReviewOnce(Campaign c, Nation nation)
     {
-        if (c is null || nation?.Parties is not { Initialized: true } state) return;
+        if (c is null || !Enabled(c) || nation?.Parties is not { Initialized: true } state) return;
         var plan = CurrentPlan();
         Align(c, plan);
         Review(c, nation, state, plan);

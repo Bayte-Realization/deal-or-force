@@ -354,12 +354,21 @@ public static class InternationalOrganizations
         return cache.ByNation.TryGetValue(nationId, out var list) ? list : Array.Empty<int>();
     }
 
-    internal static bool HasDefencePartner(Campaign c, int nationId, int otherId)
+    // A read-only view over the same membership lists used by DefencePartners. Acquire
+    // it once per uninterrupted batch when no organization can change between queries.
+    internal readonly struct DefenceView
     {
-        if (!c.FeatureEnabled("organizations")) return false;
-        var cache = EnsureDefencePartners(c);
-        return cache.ByNation.TryGetValue(nationId, out var list) && list.Contains(otherId);
+        private readonly Dictionary<int, List<int>> _byNation;
+
+        internal DefenceView(Campaign c) =>
+            _byNation = c.FeatureEnabled("organizations") ? EnsureDefencePartners(c).ByNation : null;
+
+        internal bool Contains(int nationId, int otherId) =>
+            _byNation is not null && _byNation.TryGetValue(nationId, out var list) && list.Contains(otherId);
     }
+
+    internal static bool HasDefencePartner(Campaign c, int nationId, int otherId) =>
+        new DefenceView(c).Contains(nationId, otherId);
     public static float Dues(Campaign c, InternationalOrganization o, Nation n) =>
         Math.Max(0, n.Gdp) * (Charter(o.CharterId)?.WeeklyGdpDues ?? 0);
     public static bool Eligible(Campaign c, Nation n) => n is { Population: > 0, Movement: null } && !c.Fallen.Contains(n.Id) && c.HasOwnedLand(n);
@@ -459,6 +468,7 @@ public static class InternationalOrganizations
             return "";
         }
         var target = c.NationById(cmd.TargetId);
+        if (cmd.Kind == OrganizationLoans.Kind) return OrganizationLoans.Refusal(c, org, target, n.Id, cmd.Amount);
         if (!Eligible(c, target)) return Loc.Get("Choose a living country.");
         if (cmd.Kind is "suspend" or "expel" or "readmit")
         {
@@ -608,7 +618,12 @@ public static class InternationalOrganizations
     /// <summary>The same organization pass, yielded between assemblies.</summary>
     public static IEnumerable<int> TickStages(Campaign c)
     {
-        if (!c.FeatureEnabled("organizations")) yield break;
+        if (!c.FeatureEnabled("organizations"))
+        {
+            // Disabling new assembly business does not end contracts already signed.
+            for (var i = 0; i < c.Organizations.Count; i++) OrganizationLoans.Service(c, c.Organizations[i]);
+            yield break;
+        }
         if (c.ElapsedDays > 0 && c.ElapsedDays % 365 == 0 && c.Organizations.Count > 0)
         {
             var orgList = c.Organizations;
@@ -616,6 +631,7 @@ public static class InternationalOrganizations
             {
                 var o = orgList[i];
                 if (o.Dissolved && o.Members.Count == 0 && MathF.Abs(o.Budget) <= 0.001f && o.Motion is null &&
+                    !OrganizationLoans.HasDebt(o) &&
                     c.ElapsedDays - Math.Max(o.LastReviewDay, o.FoundedDay) > 3650)
                     orgList.RemoveAt(i);
             }
@@ -626,6 +642,7 @@ public static class InternationalOrganizations
         for (var i = 0; i < allOrgs.Count; i++)
         {
             var org = allOrgs[i];
+            OrganizationLoans.Service(c, org);
             if (!org.Dissolved) activeOrgs.Add(org);
         }
         var ticked = 0;
@@ -690,6 +707,10 @@ public static class InternationalOrganizations
             {
                 // A seat motion: the accused has no vote, an expulsion needs two thirds.
                 passed = OrganizationDiscipline.Carried(c, org, m, out yes, out voters) && OrganizationDiscipline.Carry(c, org, m);
+            }
+            else if (passed && m.Kind == OrganizationLoans.Kind)
+            {
+                passed = OrganizationLoans.Issue(c, org, m, targetNation);
             }
             else if (passed && m.Kind == "doctrine")
             {

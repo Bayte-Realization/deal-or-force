@@ -11,9 +11,8 @@ namespace DealOrForce.Simulation;
 /// The rule the player asked for, made data: a group may only be declared the state's own
 /// if that group actually lives in the country, and in a share large enough to carry the
 /// name - how large is a define, not a constant, because a 5% state church and a 40%
-/// national movement are different countries. The exceptions are the secular answers:
-/// declaring the state atheistic or secular (or dropping a culture declaration) is a act of
-/// government and needs no demographic permission.
+/// national movement are different countries. Neutrality and, once its era opens, state
+/// atheism are policies that need no demographic permission.
 ///
 /// Declaring costs stability and starts a cooldown, like changing politics; the declaration
 /// is public news. What it does NOT do is convert anybody: the people's faiths and tongues
@@ -80,6 +79,23 @@ public static class StateIdentity
     public static bool IsSecular(string id) => !string.IsNullOrWhiteSpace(id) && Secular.Contains(id);
     public static bool IsAtheist(string id) => string.Equals(id, "atheism", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(id, "state_atheism", StringComparison.OrdinalIgnoreCase);
+
+    // This is a gate on a new government programme. Resident beliefs, an existing
+    // declaration and the choice to have no state church are independent of it.
+    private static readonly AvailabilityRule AtheistPolicy = new() { FromEra = "industrial" };
+
+    public static bool FaithAllowedInEra(Campaign campaign, string id) =>
+        !IsAtheist(CanonicalFaith(id)) ||
+        Availability.Verdict(campaign, null, AtheistPolicy, out _) == AvailabilityVerdict.None;
+
+    internal static string AtheismOpens =>
+        Availability.Describe(AvailabilityVerdict.NotYetEra, AtheistPolicy.FromEra);
+
+    // An automatic founder must not turn a plurality of atheists into a state
+    // programme before its era, or appoint a minority faith in their place.
+    public static string FoundingFaith(Campaign campaign, string id) =>
+        FaithAllowedInEra(campaign, id) ? id : SecularChoice;
+
     /// <summary>
     /// The faith as every mechanic compares it: its FAMILY. A Lutheran and a Baptist are both
     /// "protestant", a Zaydi and a Twelver both "shia"; a state that declares a denomination
@@ -153,14 +169,7 @@ public static class StateIdentity
     {
         var total = 0L;
         var counted = 0L;
-        // Counted straight off the groups. This used to ask each region for its faiths as a
-        // sorted list (EconomySystem.Religions) and add that up: a dictionary, a list and a sort
-        // a region, for every country with a declared faith, every morning (EnsureDeclared) -
-        // 3.5 % of a late campaign's day to learn two whole numbers. The same people are
-        // counted under the same faith. "Is this the declared faith" is a comparison of names
-        // and of the families they belong to, and a world has a dozen faiths and a quarter of a
-        // million groups: the answer is kept by the name object for the length of the call, a
-        // handful of them at a time, and a name not among them is simply asked again.
+        // Resolve faith families once per name object within this query.
         var seen = _faithSeen ??= new string[FaithMemo];
         var answers = _faithAnswer ??= new bool[FaithMemo];
         Array.Clear(seen, 0, FaithMemo);
@@ -168,14 +177,15 @@ public static class StateIdentity
         foreach (var state in regions)
         {
             if (state is null) continue;
-            var groups = state.PopulationGroups;
+            var groups = new PopulationIdentityRows(state);
             for (var index = 0; index < groups.Count; index++)
             {
-                var group = groups[index];
-                if (group.Size <= 0) continue;
-                total += group.Size;
+                var size = groups.Size(index);
+                if (size <= 0) continue;
+                total += size;
                 // A group of no named faith was listed as "?", and is compared as that.
-                var religion = string.IsNullOrEmpty(group.Religion) ? "?" : group.Religion;
+                var religion = groups.Religion(index);
+                if (string.IsNullOrEmpty(religion)) religion = "?";
                 var slot = 0;
                 while (slot < FaithMemo && !ReferenceEquals(seen[slot], religion)) slot++;
                 if (slot == FaithMemo)
@@ -185,7 +195,7 @@ public static class StateIdentity
                     seen[slot] = religion;
                     answers[slot] = SameFaith(religion, religionId);
                 }
-                if (answers[slot]) counted += group.Size;
+                if (answers[slot]) counted += size;
             }
         }
         return total <= 0 ? 0f : counted / (float)total;
@@ -202,19 +212,19 @@ public static class StateIdentity
         foreach (var state in campaign.StatesOf(nation))
         {
             if (state is null) continue;
-            var groups = state.PopulationGroups;
+            var groups = new PopulationIdentityRows(state);
             for (var index = 0; index < groups.Count; index++)
             {
-                var group = groups[index];
-                if (group.Size <= 0) continue;
-                total += group.Size;
-                var culture = group.Culture;
+                var size = groups.Size(index);
+                if (size <= 0) continue;
+                total += size;
+                var culture = groups.Culture(index);
                 if (!ReferenceEquals(culture, run) || run is null)
                 {
                     run = culture;
                     runMatches = (string.IsNullOrEmpty(culture) ? "?" : culture).Equals(cultureId, StringComparison.OrdinalIgnoreCase);
                 }
-                if (runMatches) counted += group.Size;
+                if (runMatches) counted += size;
             }
         }
         return total <= 0 ? 0f : counted / (float)total;
@@ -227,15 +237,15 @@ public static class StateIdentity
         var total = 0L;
         foreach (var state in campaign.StatesOf(nation))
         {
-            var groups = state.PopulationGroups;
+            var groups = new PopulationIdentityRows(state);
             for (var i = 0; i < groups.Count; i++)
             {
-                var group = groups[i];
-                if (group.Size <= 0) continue;
-                var id = religion ? group.Religion : group.Culture;
+                var size = groups.Size(i);
+                if (size <= 0) continue;
+                var id = religion ? groups.Religion(i) : groups.Culture(i);
                 if (string.IsNullOrWhiteSpace(id)) continue;
-                totals[id] = totals.GetValueOrDefault(id) + group.Size;
-                total += group.Size;
+                totals[id] = totals.GetValueOrDefault(id) + size;
+                total += size;
             }
         }
         return total <= 0
@@ -245,17 +255,17 @@ public static class StateIdentity
                 .ToList();
     }
 
-    /// <summary>Demographic faiths, one neutral secular policy and one explicit atheist policy.</summary>
+    /// <summary>Demographic faiths, neutrality, and the atheist policy when available or already in force.</summary>
     public static List<(string Id, float Share)> ReligionChoices(Campaign campaign, Nation nation)
     {
-        // Non-affiliation is not a positive assertion of atheism. Offer both policies once,
-        // preserving every resident's actual beliefs until the demographic review changes them.
+        // Never reintroduce a gated policy from the census, including a modded denomination.
         var result = Candidates(campaign, nation, true)
-            .Where(choice => !IsSecular(choice.Id) && !IsAtheist(choice.Id))
+            .Where(choice => !IsSecular(choice.Id) && !IsAtheist(CanonicalFaith(choice.Id)))
             .Take(8)
             .ToList();
         result.Add((SecularChoice, ReligionShare(campaign, nation, SecularChoice)));
-        result.Add(("atheism", ReligionShare(campaign, nation, "atheism")));
+        if (SameFaith(nation.DeclaredReligion, "atheism") || FaithAllowedInEra(campaign, "atheism"))
+            result.Add(("atheism", ReligionShare(campaign, nation, "atheism")));
         return result;
     }
 
@@ -269,6 +279,8 @@ public static class StateIdentity
         if (!string.IsNullOrWhiteSpace(religionId) &&
             !religionId.Equals(nation.DeclaredReligion, StringComparison.OrdinalIgnoreCase))
         {
+            if (!SameFaith(religionId, nation.DeclaredReligion) && !FaithAllowedInEra(campaign, religionId))
+                return AtheismOpens;
             if (DemographyCatalog.Religion(CanonicalFaith(religionId)) is null && !IsSecular(religionId))
                 return Loc.Get("No such faith is known");
             // Neutrality and an explicitly atheist government can be declared as policies;
@@ -350,7 +362,7 @@ public static class StateIdentity
             }
             var faiths = Candidates(campaign, nation, true);
             var peoples = Candidates(campaign, nation, false);
-            nation.DeclaredReligion = faiths.Count > 0 ? faiths[0].Id : "";
+            nation.DeclaredReligion = faiths.Count > 0 ? FoundingFaith(campaign, faiths[0].Id) : "";
             nation.DeclaredCulture = peoples.Count > 0 ? peoples[0].Id : "";
             // First sight is not a declaration by anybody: nobody chose it, so it must not
             // start the five-year cooldown. It used to set today's date here, and every
@@ -412,12 +424,7 @@ public static class StateIdentity
             : campaign.Defines.Features is not null && campaign.Defines.Features.TryGetValue("state_identity", out var def) && !def)
             return 0f;
 
-        // The daily cohort pass only reads these three columns. Fetching PopulationGroups
-        // here would rebuild clean lists and mark every region for another full comparison.
-        // An exposed list can contain edits not yet copied back to the columns.
-        var groups = state.TryGetUnexposedSoASlice(out var soa, out var offset, out var count)
-            ? null : state.PopulationGroups;
-        if (groups is not null) count = groups.Count;
+        var groups = new PopulationIdentityRows(state);
         long total = 0, faithMatch = 0, cultureMatch = 0;
         var declaredReligion = nation.DeclaredReligion;
         var declaredCulture = nation.DeclaredCulture;
@@ -431,16 +438,14 @@ public static class StateIdentity
             Array.Clear(seen, 0, FaithMemo);
         }
         var declaredCanon = hasReligion ? CanonicalFaith(declaredReligion) : null;
-        for (var i = 0; i < count; i++)
+        for (var i = 0; i < groups.Count; i++)
         {
-            var group = groups?[i];
-            var slotIndex = offset + i;
-            var size = group?.Size ?? soa.RawSize[slotIndex];
+            var size = groups.Size(i);
             if (size <= 0) continue;
             total += size;
             if (hasReligion)
             {
-                var rel = group is null ? soa.GetReligion(soa.RawReligionId[slotIndex]) : group.Religion;
+                var rel = groups.Religion(i);
                 if (ReferenceEquals(rel, declaredReligion) ||
                     string.Equals(rel, declaredReligion, StringComparison.OrdinalIgnoreCase))
                 {
@@ -463,7 +468,7 @@ public static class StateIdentity
             }
             if (hasCulture)
             {
-                var culture = group is null ? soa.GetCulture(soa.RawCultureId[slotIndex]) : group.Culture;
+                var culture = groups.Culture(i);
                 if (ReferenceEquals(culture, declaredCulture) ||
                     string.Equals(culture, declaredCulture, StringComparison.OrdinalIgnoreCase))
                     cultureMatch += size;

@@ -1,0 +1,23 @@
+{
+  "ruler.early.reformer": "कानून सुधारक",
+  "ruler.early.reformer.help": "पुराने कानूनों की समीक्षा करता है, कर के बहीखाते जाँचता है और विद्या को बढ़ावा देता है।",
+  "ruler.early.hawk": "युद्ध का समर्थक",
+  "ruler.early.hawk.help": "युद्ध का आह्वान करता है और सेना में भर्ती के लिए लोगों को जुटाता है।",
+  "ruler.early.industrialist": "कारीगरों का संरक्षक",
+  "ruler.early.industrialist.help": "कार्यशालाओं को बढ़ावा देता है और निर्माण तेज़ करता है।",
+  "ruler.early.diplomat": "कुशल दूत",
+  "ruler.early.diplomat.help": "बातचीत से व्यापारियों और साहूकारों का विश्वास जीतता है।",
+  "ruler.early.populist": "जनता की आवाज़",
+  "ruler.early.populist.help": "चौक में भाषण देता है और स्थानीय जनसेना को जुटाता है।",
+  "ruler.early.iron_hand": "कठोर शासक",
+  "ruler.early.iron_hand.help": "व्यवस्था बनाए रखता है लेकिन नए विचारों को कम अवसर देता है।",
+  "ruler.early.technocrat": "कोषाध्यक्ष",
+  "ruler.early.technocrat.help": "कर वसूली पर नज़र रखता है, साहूकारों से सौदे करता है और विद्वानों को संरक्षण देता है।",
+  "ruler.early.veteran_commander": "अनुभवी सेनापति",
+  "ruler.early.veteran_commander.help": "सेना को रसद पहुँचाता है और युद्ध के बाद व्यवस्था बहाल करता है।",
+  "ruler.early.welfare_architect": "निर्धनों का सहायक",
+  "ruler.early.welfare_architect.help": "ज़रूरतमंदों की सहायता करता है और परिवारों को फिर से बसने में मदद देता है।",
+  "ruler.early.ideologue": "अडिग समर्थक",
+  "ruler.early.ideologue.help": "व्यापार को हानि होने पर भी अपने अनुयायियों को एक लक्ष्य के लिए जुटाता है।",
+  "ruler.trait.deputy": "शासन प्रमुख एआई के निर्णयों को प्रभावित करता है। नीचे दिए प्रभाव केवल राष्ट्र प्रमुख के पद पर लागू होते हैं।"
+}

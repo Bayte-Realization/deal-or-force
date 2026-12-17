@@ -235,6 +235,20 @@ public static class PhoneMapShaderTests
         var full = Source("game", "shaders", "globe_map.gdshader");
         string old = PackedMapShader.Build(full, holes: false, phone: true),
             baked = PackedMapShader.Build(full, holes: false, phone: true, phoneGround: true);
+        foreach (var shader in new[] { old, baked })
+        {
+            var skip = shader.IndexOf("if (one_province || one_nation)", StringComparison.Ordinal);
+            var rebuild = shader.IndexOf("bool half_res_borders = id_coarse > 1.5 && quality_tier < 1.5 && id_span <= 0.75;", StringComparison.Ordinal);
+            var sample = shader.IndexOf("nation_cover = nation_coverage(map_uv, rebuild_nations,", StringComparison.Ordinal);
+            var fallback = shader.IndexOf("} else if (!deep_ocean_fast) {", skip < 0 ? 0 : skip, StringComparison.Ordinal);
+            // The flag is computed before uniform-block detection. Only taking the expensive
+            // sample must happen after the skip, inside the non-uniform fallback branch.
+            Check(skip >= 0 && rebuild >= 0 && rebuild < sample && fallback > skip && sample > fallback &&
+                  shader.Contains("bool smooth_edges = map_smoothing > 0.5", StringComparison.Ordinal) &&
+                  shader.Contains("bool rebuild_nations = smooth_edges && (!fast_mid_far || half_res_borders);", StringComparison.Ordinal) &&
+                  shader.Contains("province_cover = boundary_coverage(0.0, map_uv, smooth_edges && !fast_mid_far", StringComparison.Ordinal),
+                "half-res country outlines keep the wider vote after uniform blocks are skipped, respecting raw mode and low tier without increasing province work");
+        }
         Check(Regex.Matches(baked, @"uniform\s+sampler\w+\s+").Count == PackedMapShader.TextureUnits && Balanced(baked),
             "a phone with the baked ground still binds twelve textures");
         Check(Regex.IsMatch(baked, @"uniform\s+sampler2D\s+relief_light\b") && !Regex.IsMatch(baked, @"(?<!\w)relief_height(?!\w)") &&

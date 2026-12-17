@@ -12,7 +12,7 @@ namespace DealOrForce;
 internal static class MinistryReports
 {
     /// <summary>The treasury's aim and every line it moved; empty while the budget is the player's.</summary>
-    public static string Treasury(Nation nation)
+    public static string Treasury(Nation nation, Campaign campaign = null)
     {
         if (nation is null || !Delegation.Holds(nation, Delegation.Budget)) return "";
         if (nation.TreasuryMonthDay < 0) return Loc.Get("The treasury sets the budget on its first month.");
@@ -29,7 +29,7 @@ internal static class MinistryReports
         var moves = new List<string>(nation.TreasuryMoves.Count);
         foreach (var move in nation.TreasuryMoves)
             moves.Add(string.Format(CultureInfo.CurrentCulture, "{0} {1} → {2}",
-                Loc.Get(BudgetCore.Find(move.Line)?.Name ?? move.Line), Percent(move.From), Percent(move.To)));
+                Loc.Get(BudgetCore.Find(move.Line)?.NameFor(campaign) ?? move.Line), Percent(move.From), Percent(move.To)));
         return aim + " " + Loc.Format("On its last month it moved: {0}.", string.Join(", ", moves));
     }
 

@@ -49,15 +49,17 @@ public static class AirReconnaissance
     }
 
     [ThreadStatic] private static HashSet<int> _revealEnemiesScratch;
+    [ThreadStatic] private static List<(int Province, float Radius)> _projectionOrigins;
 
     /// <summary>Lift the fog over the enemy ground the viewer's reconnaissance flights reach: seen, not seen past.</summary>
-    internal static void RevealInto(Campaign c, int viewerId, byte[] reach)
+    internal static void RevealInto(Campaign c, int viewerId, byte[] reach, ProvinceVision view = null)
     {
         if (c.ProvinceMap is null || !c.SupportByNation.TryGetValue(viewerId, out var formations)) return;
         var map = c.ProvinceMap;
         var controllers = c.ProvinceController ?? map.ProvinceToNation;
         HashSet<int> enemies = null;
         List<int> hidden = null;
+        List<(int Province, float Radius)> origins = null;
         for (var fi = 0; fi < formations.Count; fi++)
         {
             var formation = formations[fi];
@@ -77,10 +79,23 @@ public static class AirReconnaissance
                 // Walk only the provinces each enemy actually controls via CampaignIntel's
                 // cached per-controller grouping instead of scanning all 35,000 map provinces.
                 hidden = HiddenEnemyGround(c, reach, controllers, enemies);
+                if (hidden.Count == 0) return;
+                origins = _projectionOrigins ??= new();
+                origins.Clear();
             }
-            if (hidden.Count == 0) return;
-            var sight = SightKm(c, formation, type);
-            var origin = map.CenterOf(formation.BaseProvinceId);
+            origins.Add((formation.BaseProvinceId, SightKm(c, formation, type)));
+        }
+        if (origins is null) return;
+        // A custom map may not provide centres for every province. Keep the
+        // original CenterOf fallback in that case instead of indexing the cells.
+        if (map.ProvinceCenterCell.Length != map.ProvinceCount + 1 || reach.Length != map.ProvinceCenterCell.Length)
+            view = null;
+        // Eligibility and the still-empty cells are always read from this pass.
+        // No previous campaign state can make a point eligible.
+        if (view is not null && view.TryReplayProjection(map, origins, hidden, reach)) return;
+        foreach (var (province, sight) in origins)
+        {
+            var origin = map.CenterOf(province);
             // A degree of latitude is 111 km anywhere: most of the map is out of sight by that alone.
             var band = sight / 111f;
             for (var i = 0; i < hidden.Count; i++)
@@ -88,9 +103,10 @@ public static class AirReconnaissance
                 var p = hidden[i];
                 if (reach[p] > 0) continue;
                 if (MathF.Abs(map.CenterOf(p).Latitude - origin.Latitude) > band) continue;
-                if (SupportCore.DistanceKm(c, formation.BaseProvinceId, p) <= sight) reach[p] = 1;
+                if (SupportCore.DistanceKm(c, province, p) <= sight) reach[p] = 1;
             }
         }
+        view?.RememberProjection(map, origins, hidden, reach);
     }
 
     [ThreadStatic] private static List<int> _hiddenScratch;

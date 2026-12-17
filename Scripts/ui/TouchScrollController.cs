@@ -17,6 +17,7 @@ namespace DealOrForce;
 /// </summary>
 public sealed partial class TouchScrollController : Node
 {
+    internal const string MapTextureMeta = "dof_map_texture_only";
     internal const float DragThresholdPx = TouchScrollModel.DragThresholdPx;
     private const float InertiaMinVelocityPxPerSec = 40f;
     private const float InertiaDecayRate = 7.5f;
@@ -340,6 +341,7 @@ public sealed partial class TouchScrollController : Node
     /// </summary>
     private static Control HitTestTopControl(Node node, Vector2 point)
     {
+        using var step = new FrameSeams.Step("touch_hit");
         var best = new TopHit();
         Collect(node, point, 0, 0, ref best);
         return best.Found;
@@ -356,6 +358,9 @@ public sealed partial class TouchScrollController : Node
     private static void Collect(Node node, Vector2 point, int layer, int z, ref TopHit best)
     {
         if (node is null || !GodotObject.IsInstanceValid(node)) return;
+        // Do not walk the 3D scene on every finger down. Other viewports,
+        // including modded ones, still take part in normal hit testing.
+        if (node is SubViewport && node.HasMeta(MapTextureMeta)) return;
         if (node is CanvasLayer canvas)
         {
             if (!canvas.Visible) return;
@@ -369,13 +374,18 @@ public sealed partial class TouchScrollController : Node
         }
         if (node is Control ctrl)
         {
-            var inside = ctrl.GetGlobalRect().HasPoint(point);
-            if (ctrl.ClipContents && !inside) return;
-            // A control is drawn before its children, so a child at the same layer and z wins.
-            if (inside && ctrl.MouseFilter != Control.MouseFilterEnum.Ignore)
-                Offer(ctrl, layer, z, ref best);
+            var clips = ctrl.ClipContents;
+            var accepts = ctrl.MouseFilter != Control.MouseFilterEnum.Ignore;
+            if (clips || accepts)
+            {
+                var inside = ctrl.GetGlobalRect().HasPoint(point);
+                if (clips && !inside) return;
+                // A child at the same layer and z wins over its parent.
+                if (inside && accepts) Offer(ctrl, layer, z, ref best);
+            }
         }
-        for (var i = 0; i < node.GetChildCount(); i++)
+        var count = node.GetChildCount();
+        for (var i = 0; i < count; i++)
             Collect(node.GetChild(i), point, layer, z, ref best);
     }
 

@@ -1,0 +1,4 @@
+{
+  "Streaming: lower GPU load": "直播：減低 GPU 負載",
+  "Caps the game at 60 FPS and lightens the map to leave headroom for streaming.": "將遊戲限制喺每秒 60 格，減輕地圖繪製負載，留返效能畀直播。"
+}

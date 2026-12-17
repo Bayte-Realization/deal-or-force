@@ -1,0 +1,4 @@
+{
+  "trade.shortage.jump": "Kıtlık {0}/{1} · {2} {3}  ›",
+  "trade.shortage.tip": "Bu malın talimatlarını aç. Yüzde, karşılanan talebi gösterir. En ciddi kıtlık ilk sıradadır. Sıradaki mala geçmek için tekrar bas."
+}

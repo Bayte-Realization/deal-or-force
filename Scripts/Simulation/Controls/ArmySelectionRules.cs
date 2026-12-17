@@ -321,6 +321,22 @@ public static class ArmySelectionRules
                     ArmyId = army.Id,
                     DetachDivisions = needed
                 };
+                // No whole-stack moves have been submitted yet. Refuse the request as a
+                // unit if the new detachment would have no legal route.
+                var proposed = new MoveArmyCommand
+                {
+                    IssuerId = issuerId, TargetProvinceId = targetProvinceId,
+                    AppendWaypoint = appendWaypoint, SupportAttack = supportAttack
+                };
+                if (!MechanicFeatures.Allows(campaign, split) || !MechanicFeatures.Allows(campaign, proposed))
+                    return new SplitMoveResult(new List<int>(), eligible.Select(a => a.Id).ToList(), 0, outcomes,
+                        Loc.Get("This mechanic is disabled in this scenario."));
+                var reason = proposed.DetachmentRefusal(campaign, army);
+                if (reason != ArmyMoveResult.None)
+                {
+                    outcomes[reason] = 1;
+                    return new SplitMoveResult(new List<int>(), eligible.Select(a => a.Id).ToList(), 0, outcomes, "");
+                }
                 campaign.Commands.Enqueue(split);
                 campaign.Commands.ApplyAll(campaign);
                 if (split.CreatedArmyId > 0)

@@ -75,16 +75,10 @@ public partial class DealOrForceGame
     /// on, what it is worth at the rate it is set to, what that rate is doing besides moving
     /// money, and what it would be worth wound all the way up.
     /// </summary>
-    private string PolicyTooltip(Nation nation, BudgetLine line)
+    private string PolicyTooltip(Nation nation, BudgetLine line, float weeklyOutput, bool atWar, float rate, float now)
     {
         if (nation is null || line is null) return "";
-        var atWar = _campaign is not null &&
-                    _campaign.Wars.Any(war => !war.Ended && war.Involves(nation.Id));
-        var weeklyOutput = nation.Gdp / 52f;
-        var rate = BudgetCore.RateOf(nation, line);
-        var now = BudgetCore.Amount(nation, line, weeklyOutput, atWar);
-
-        var text = Tr(line.Description);
+        var text = Tr(line.DescriptionFor(_campaign));
         text += "\n\n" + Simulation.Loc.Format(
             line.Side == BudgetSide.Revenue
                 ? "Charged on {0}. At {1} it raises {2} a week."

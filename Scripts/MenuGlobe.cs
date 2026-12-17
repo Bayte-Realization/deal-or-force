@@ -53,6 +53,14 @@ public partial class MenuGlobe : Control
 
     private SubViewport _viewport;
     private bool _suspended;
+    private bool _paceBackdrop;
+    private double _idleClock;
+
+    // At 0.012 rad/s even a 1,000 px radius moves less than one pixel per
+    // update. Only the planet has a separate cadence. Menus, drags and glides
+    // keep the player's frame rate and the texture stays at full resolution.
+    private const double IdleInterval = 1d / 20d;
+    internal int RequestedFrames { get; private set; }
     private TextureRect _picture;
     private Camera3D _camera;
     private Node3D _planet;
@@ -89,6 +97,7 @@ public partial class MenuGlobe : Control
                            OS.GetName() is "Android" or "iOS";
             var renderMethod = RenderingServer.GetCurrentRenderingMethod() ?? "";
             var isCompat = string.Equals(renderMethod, "gl_compatibility", StringComparison.OrdinalIgnoreCase);
+            _paceBackdrop = isMobile;
             var lowTier = isMobile || PlatformProfile.Current?.ShouldUseCompactTextureBudget == true;
 
             var aaChoice = (SettingsCatalog.Chosen("map_antialiasing") ?? "").Trim().ToLowerInvariant();
@@ -274,11 +283,16 @@ public partial class MenuGlobe : Control
         var across = (CentreAcross - 0.5f) * 2f * halfWidth;
         _camera.Position = new Vector3(-across + _lean.X * 0.22f, _lean.Y * -0.14f, Distance);
         _planet.Basis = new Basis(Vector3.Right, Mathf.DegToRad(_tilt)) * new Basis(Vector3.Up, _yaw);
+        if (_paceBackdrop && !_suspended)
+        {
+            _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+            RequestedFrames++;
+        }
     }
 
     public override void _Process(double delta)
     {
-        if (_suspended || _planet is null) return;
+        if (_suspended || _planet is null || _viewport is null) return;
         var step = (float)delta;
         if (!Frozen && !_dragging)
         {
@@ -298,6 +312,20 @@ public partial class MenuGlobe : Control
             wanted = new Vector2(Mathf.Clamp(pointer.X, -0.5f, 0.5f), Mathf.Clamp(pointer.Y, -0.5f, 0.5f)) * 2f;
         }
         _lean = _lean.Lerp(wanted, 1f - Mathf.Exp(-3.5f * step));
+        if (_paceBackdrop)
+        {
+            // Integrate every frame so that grabbing the globe never jumps, even
+            // if the previous display frame reused the same viewport texture.
+            var interactive = !Frozen && (_dragging || Mathf.Abs(_glide) > .003f ||
+                Mathf.Abs(_tilt - RestTilt) > .25f || _lean.DistanceSquaredTo(wanted) > .0001f);
+            if (interactive) _idleClock = 0;
+            else
+            {
+                _idleClock += delta;
+                if (_idleClock + 1e-6 < IdleInterval) return;
+                _idleClock = Math.Max(0d, _idleClock - IdleInterval) % IdleInterval;
+            }
+        }
         Place();
     }
 

@@ -141,9 +141,9 @@ public static class MoneyLedgerView
             rows.Add(new MoneyLedgerLine
             {
                 Group = line.Side == BudgetSide.Revenue ? GroupIncome : GroupSpending,
-                Caption = BudgetCore.Label(nation, line),
+                Caption = BudgetCore.Label(nation, line, campaign),
                 Weekly = amount,
-                Explanation = string.IsNullOrWhiteSpace(line.Description) ? "" : Loc.Get(line.Description)
+                Explanation = string.IsNullOrWhiteSpace(line.DescriptionFor(campaign)) ? "" : Loc.Get(line.DescriptionFor(campaign))
             });
         }
 
@@ -200,7 +200,8 @@ public static class MoneyLedgerView
         var last = nation.LedgerLastWeek;
         foreach (MoneyFlow flow in Enum.GetValues<MoneyFlow>())
         {
-            var text = Texts[flow];
+            var text = flow == MoneyFlow.MoneyPrinting && HistoricalFinance.UsesMint(campaign)
+                ? new FlowText(GroupReserves, "mint.debase", "", "mint.debase.help") : Texts[flow];
             var incoming = MoneyLedger.LastIn(nation, flow);
             var outgoing = MoneyLedger.LastOut(nation, flow);
             if (incoming != 0f)
@@ -271,6 +272,10 @@ public static class MoneyLedgerView
             "Grants the assembly voted to a member in trouble.");
         if (Read(OrganizationFlow.Returned) != 0f)
             Add(GroupSpending, "Fund handed back", Read(OrganizationFlow.Returned), "The fund returned to the members when the organization dissolved.");
+        if (Read(OrganizationFlow.LoanDisbursed) != 0f)
+            Add(GroupSpending, "Common-fund loans issued", Read(OrganizationFlow.LoanDisbursed), "Principal paid out after an assembly vote.");
+        if (Read(OrganizationFlow.LoanRepaid) != 0f)
+            Add(GroupIncome, "Common-fund loan repayments", Read(OrganizationFlow.LoanRepaid), "Fixed-term loan payments paid back to the fund.");
         if (Read(OrganizationFlow.Other) != 0f)
             Add(GroupOther, "Other movements of the fund", Read(OrganizationFlow.Other), "A change to the fund no line above records.");
 

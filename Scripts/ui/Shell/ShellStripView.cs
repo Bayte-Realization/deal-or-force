@@ -56,7 +56,7 @@ internal sealed class ShellStripView
         };
         _stripPlate.AddThemeStyleboxOverride("panel",
             _ctx.NineSlice("plate_umber_9s", 12, 8, 4, 8, 4, "shell.plate_bottom", "shell.border", 3));
-        _ctx.Root.AddChild(_stripPlate);
+        _ctx.ArmiesRoot.AddChild(_stripPlate);
 
         _stripRow = new HBoxContainer
         {

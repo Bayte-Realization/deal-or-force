@@ -1,0 +1,75 @@
+{
+  "h1619_estates_joint": {
+    "name": "estates.joint",
+    "description": "estates.joint.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1620-12-31",
+        "trigger": {
+          "tags": [
+            "HAB",
+            "BOH"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1619_diet_rolls",
+      "wait_days": 150,
+      "excludes": "h1619_estates_farm",
+      "consent": {
+        "kind": "estates",
+        "max_tax": 0.15,
+        "min_stability": 0.55,
+        "backing": "h1619_diet_audit"
+      }
+    },
+    "cooldown_days": 731,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0015,
+    "resource_costs": {
+      "political_points": 10
+    },
+    "effects": {
+      "credit_confidence": 0.02,
+      "state.radicalism": -0.01
+    },
+    "ai_will_do": "ai_h1619_estates_joint"
+  },
+  "h1619_estates_farm": {
+    "name": "estates.farm",
+    "description": "estates.farm.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1620-12-31",
+        "trigger": {
+          "tags": [
+            "HAB",
+            "BOH"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1619_diet_rolls",
+      "wait_days": 150,
+      "excludes": "h1619_estates_joint"
+    },
+    "cooldown_days": 731,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0003,
+    "resource_costs": {
+      "political_points": 5
+    },
+    "effects": {
+      "gdp_share": 0.0025,
+      "state.radicalism": 0.007,
+      "credit_confidence": -0.01
+    },
+    "ai_will_do": "ai_h1619_estates_farm"
+  }
+}

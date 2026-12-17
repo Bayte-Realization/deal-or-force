@@ -36,6 +36,8 @@ public partial class DealOrForceGame
     private Button _peaceOfferAccept = null!;
     private Button _peaceOfferRefuse = null!;
     private int _shownPeaceOfferWar = -1;
+    private int _shownPeaceOfferDay = -1;
+    private string _shownPeaceOfferLanguage = "";
 
     /// <summary>The war whose terms the player asked to read, or -1 while the window is shut.</summary>
     private int _requestedPeaceOfferWar = -1;
@@ -163,21 +165,25 @@ public partial class DealOrForceGame
 
     private void ShowPeaceOffer(StrategicWar war, int waitingCount)
     {
-        var days = war.PendingOfferExpiresDay - _campaign.ElapsedDays;
-        _peaceOfferDeadline.Text = waitingCount > 1
-            ? $"They will wait {days:N0} more day(s). {waitingCount - 1} other offer(s) are behind this one."
-            : $"They will wait {days:N0} more day(s); after that the offer lapses.";
-        if (_shownPeaceOfferWar == war.Id && _peaceOfferLayer.Visible) return;
+        _peaceOfferDeadline.Text = PeaceOffers.Deadline(_campaign, war, waitingCount);
+        var sameLetter = _peaceOfferLayer.Visible && _shownPeaceOfferWar == war.Id &&
+            _shownPeaceOfferDay == war.PendingOfferDay;
+        var language = Loc.Language;
+        if (!sameLetter || _shownPeaceOfferLanguage != language)
+        {
+            _shownPeaceOfferLanguage = language;
+            _peaceOfferTitle.Text = PeaceOffers.Title(_campaign, war);
+            _peaceOfferAccept.TooltipText = Ui.Tip(Tr(war.PendingOfferIsWritten && war.PendingOffer is { IsSeparate: true }
+                ? "peace_offer.sign_separate_tip" : "Accept the terms as written. The war ends today."));
+            _peaceOfferBody.Text = Tr("The border shown on the map is a proposal. Nothing changes ownership until you sign it.") +
+                "\n\n" + PeaceOffers.Describe(_campaign, war);
+        }
+        if (sameLetter) return;
         _shownPeaceOfferWar = war.Id;
+        _shownPeaceOfferDay = war.PendingOfferDay;
 
         var proposer = _campaign.NationById(war.PendingOfferFromId);
         var separate = war.PendingOfferIsWritten && war.PendingOffer is { IsSeparate: true };
-        _peaceOfferTitle.Text = separate
-            ? Simulation.Loc.Format("{0} offers a separate peace", proposer?.DisplayName ?? Tr("They"))
-            : Simulation.Loc.Format("{0} offer terms", proposer?.DisplayName ?? Tr("They"));
-        _peaceOfferBody.Text = Tr("The border shown on the map is a proposal. Nothing changes ownership until you sign it.") +
-            "\n\n" + PeaceOffers.Describe(_campaign, war);
-
         // The ground they are asking for, in their colours, on the map behind the panel.
         if (separate && war.PendingOffer is { ReleaseRegions: false } offered)
         {

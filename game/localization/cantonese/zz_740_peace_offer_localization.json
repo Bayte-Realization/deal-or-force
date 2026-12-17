@@ -1,0 +1,22 @@
+{
+  "peace_offer.title": "和談方案：{0}",
+  "peace_offer.title_separate": "單獨議和方案：{0}",
+  "peace_offer.intro": "你收到「{0}」提出嘅和談方案。",
+  "peace_offer.legacy": "「{0}」嘅方案：{1}",
+  "peace_offer.prewar": "恢復戰前邊界，結束場仗。",
+  "peace_offer.deadline": "仲有 {0:N0} 日可以答覆。",
+  "peace_offer.deadline_queue": "仲有 {0:N0} 日可以答覆。仲有 {1:N0} 份方案等緊答覆。",
+  "peace_offer.region_fallback": "地區 #{0}",
+  "peace_offer.region_part": "部分地區：{0}",
+  "peace_offer.region_more": "其他地區：{0:N0} 個",
+  "peace_offer.provinces": "要求交出 {0:N0} 個省份，涉及地區：{1}。",
+  "peace_offer.extras": "附加條款：{0}。",
+  "peace_offer.extra_indemnity": "戰爭賠款",
+  "peace_offer.extra_trade": "貿易讓步",
+  "peace_offer.extra_demilitarise": "解除你方軍隊嘅武裝",
+  "peace_offer.extra_humiliate": "公開讀出條款",
+  "peace_offer.extra_subject": "你方國家要成為提議方嘅附屬國（{0}）",
+  "peace_offer.history_refused": "提議畀人拒絕咗",
+  "peace_offer.history_expired": "方案到期，未收到答覆",
+  "peace_offer.sign_separate_tip": "接受條款。方案指明嘅國家會退出戰爭，佢嘅盟友可以繼續作戰。"
+}

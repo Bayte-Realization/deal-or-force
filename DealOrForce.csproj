@@ -3,6 +3,7 @@
   <PropertyGroup>
     <NuGetAudit>false</NuGetAudit>
     <TargetFramework>net10.0</TargetFramework>
+    <DefineConstants Condition="'$(DofPersonalQA)' == 'true'">$(DefineConstants);DOF_PERSONAL_QA</DefineConstants>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <RootNamespace>DealOrForce</RootNamespace>
     <AssemblyName>DealOrForce</AssemblyName>
@@ -139,6 +140,7 @@
     <Content Include="game\**\*.ogv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="game\**\*.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="game\**\region_fingerprint.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="game\gfx\water\river_courses.bin.gz" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="game\**\*.map" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="game\**\*.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="game\**\*.gdshader" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

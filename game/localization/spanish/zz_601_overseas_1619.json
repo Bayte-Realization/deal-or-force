@@ -1,0 +1,13 @@
+{
+  "country.VNS.name": "Nueva España",
+  "country.VNS.map": "Nueva España",
+  "country.VNS.name.1619": "Virreinato de Nueva España",
+  "country.VPE.name": "Perú",
+  "country.VPE.map": "Perú",
+  "country.VPE.name.1619": "Virreinato del Perú",
+  "country.GBA.name": "Brasil",
+  "country.GBA.map": "Brasil",
+  "country.GBA.name.1619": "Gobierno General del Brasil",
+  "historical.colony.title": "Administración colonial",
+  "historical.colony.description": "La administración gestiona su propia hacienda y remite parte de los impuestos a la Corona. No puede declarar la guerra por su cuenta."
+}

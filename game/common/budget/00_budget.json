@@ -62,6 +62,8 @@
     "income_tax": {
       "//": "shipped. A settled country pays its taxes; an unsettled one evades them.",
       "name": "Income tax",
+      "historical_name": "levy.income_tax",
+      "historical_description": "levy.income_tax.help",
       "description": "A direct levy on incomes. It is the most reliable money a government has and the most resented, and above a third of income it starts costing more than it raises.",
       "order": 10,
       "basis": "output",
@@ -98,6 +100,8 @@
 
     "corporate_tax": {
       "name": "Corporate tax",
+      "historical_name": "levy.corporate_tax",
+      "historical_description": "levy.corporate_tax.help",
       "description": "A share of what firms earn. Cities and full employment are where the profits are, and capital is the first thing to leave when the rate climbs.",
       "order": 40,
       "basis": "output",
@@ -109,6 +113,8 @@
 
     "value_added_tax": {
       "name": "Value added tax",
+      "historical_name": "levy.value_added_tax",
+      "historical_description": "levy.value_added_tax.help",
       "description": "A levy on consumption. It reaches everybody, which is what makes it lucrative and what makes it felt in every household.",
       "order": 50,
       "basis": "output",
@@ -120,6 +126,8 @@
 
     "payroll_levy": {
       "name": "Payroll levy",
+      "historical_name": "levy.payroll_levy",
+      "historical_description": "levy.payroll_levy.help",
       "description": "Contributions taken from wages. It follows employment closely, and it is a tax on hiring, which is the one thing a country short of work cannot afford to discourage.",
       "order": 60,
       "basis": "output",
@@ -131,6 +139,8 @@
 
     "resource_royalties": {
       "name": "Resource royalties",
+      "historical_name": "levy.resource_royalties",
+      "historical_description": "levy.resource_royalties.help",
       "description": "A charge on what comes out of the ground. It is worth most where the country is least urban, and it is the least resented tax there is, because the payer is a company and not a household.",
       "order": 70,
       "basis": "output",
@@ -142,6 +152,8 @@
 
     "state_enterprise": {
       "name": "State enterprise",
+      "historical_name": "levy.state_enterprise",
+      "historical_description": "levy.state_enterprise.help",
       "description": "What the state's own share of industry hands back. It pays best in a working, urban economy, and every point of it is a point the private economy is not compounding.",
       "order": 80,
       "basis": "output",
@@ -157,6 +169,8 @@
     "administration": {
       "//": "shipped. The cost of being a state at all.",
       "name": "Administration",
+      "historical_name": "levy.administration",
+      "historical_description": "levy.administration.help",
       "description": "Ministries, courts, records, collection. Not optional and not adjustable.",
       "order": 10,
       "basis": "output",
@@ -168,6 +182,8 @@
     "armed_forces": {
       "//": "shipped.",
       "name": "Armed forces",
+      "historical_name": "levy.armed_forces",
+      "historical_description": "levy.armed_forces.help",
       "description": "Pay, fuel, ammunition and replacement. What the army is able to do rests on this.",
       "order": 20,
       "basis": "output",
@@ -180,6 +196,8 @@
     "welfare": {
       "//": "shipped.",
       "name": "Welfare",
+      "historical_name": "levy.welfare",
+      "historical_description": "levy.welfare.help",
       "description": "Transfers to households. They raise living standards and take the heat out of radical politics.",
       "order": 30,
       "basis": "output",
@@ -192,6 +210,8 @@
     "education": {
       "//": "shipped.",
       "name": "Education",
+      "historical_name": "levy.education",
+      "historical_description": "levy.education.help",
       "description": "Schools and universities. Literacy is slow to move and everything downstream of it is worth more than the spending.",
       "order": 40,
       "basis": "output",
@@ -214,6 +234,8 @@
 
     "health_care": {
       "name": "Health care",
+      "historical_name": "levy.health_care",
+      "historical_description": "levy.health_care.help",
       "description": "Hospitals, clinics and the people in them. The most direct thing a budget can do to how a country actually lives.",
       "order": 60,
       "basis": "output",
@@ -225,6 +247,8 @@
 
     "infrastructure": {
       "name": "Infrastructure",
+      "historical_name": "levy.infrastructure",
+      "historical_description": "levy.infrastructure.help",
       "description": "Roads, rail, ports and power. It pays back as growth rather than as anything a citizen can point at, which is why it is the first thing cut.",
       "order": 70,
       "basis": "output",
@@ -236,6 +260,8 @@
 
     "research": {
       "name": "Research",
+      "historical_name": "levy.research",
+      "historical_description": "levy.research.help",
       "description": "Laboratories and the institutes around them. The slowest money in the budget and the only kind that compounds.",
       "order": 80,
       "basis": "output",
@@ -248,6 +274,8 @@
     "debt_interest": {
       "//": "The policy rate, and the bill for it. Charged on what the treasury owes and on nothing else, so a solvent country pays nothing for a high rate - but everybody pays for one in growth, which is the `growth` weight below and applies whatever the debt is.",
       "name": "Policy interest rate",
+      "historical_name": "levy.debt_interest",
+      "historical_description": "levy.debt_interest.help",
       "description": "What the central bank charges. Raising it slows prices and slows the economy with them; it is also what the country's own debt costs, so a government that has borrowed pays for its own tightening twice.",
       "order": 90,
       "basis": "debt",

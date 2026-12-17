@@ -23,7 +23,7 @@ public partial class ExportVerification
             Loc.Language = language; GetTree().Root.Size = size;
             game.Call("RefreshLocalisedText");
             country.StabilityGovernance = recovery ? .04f : -.18f;
-            country.Stability = recovery ? .2f : .95f;
+            country.Stability = recovery ? 0f : .95f;
             game.VerificationRefreshHud();
             var expected = StabilityOutlook.Read(world, country);
             var before = CampaignFingerprint.Of(world);
@@ -40,6 +40,11 @@ public partial class ExportVerification
             Check(label.Text == Loc.Get(expected.Direction), "outlook direction uses current conditions " + language);
             Check((game.FindChild("OutlookCurrent", true, false) as Label).Text == Fmt.Percent(expected.Current) &&
                 (game.FindChild("OutlookTarget", true, false) as Label).Text == Fmt.Percent(expected.Target), "outlook figures match the actual stability rule");
+            Check((game.FindChild("OutlookNextReview", true, false) as Label)?.Text ==
+                Loc.Format("Next stability review: {0:+0.0;-0.0;0.0} pp", expected.NextReviewChange * 100f),
+                "the next-review figure is the same step the simulation uses");
+            Check(!recovery || (game.FindChild("OutlookCrisisResponse", true, false) as Button) is { Disabled: false },
+                "the crisis workspace remains reachable with zero stability");
             var meter = game.FindChild("OutlookMeter", true, false) as ProgressBar;
             Check(meter.Value == expected.Current || System.Math.Abs(meter.Value - expected.Current) < .00001, "outlook meter shows current stability");
             foreach (var name in new[] { "OutlookHeading", "OutlookDirection", "OutlookCurrentCaption", "OutlookCurrent", "OutlookTargetCaption", "OutlookTarget", "OutlookMeter" })
@@ -105,6 +110,15 @@ public partial class ExportVerification
             Check(!details.Visible && toggle.Text == Loc.Get("Show calculation"), "button can collapse the explanation again");
             Check(before == CampaignFingerprint.Of(world) && world.IsPaused, "expanding, scrolling and collapsing never change the campaign");
         }
+        var responseBefore = CampaignFingerprint.Of(world);
+        var crisisLink = game.FindChild("OutlookCrisisResponse", true, false) as Button;
+        Check(crisisLink is not null, "the stability card links to its own crisis workspace");
+        crisisLink?.EmitSignal(BaseButton.SignalName.Pressed);
+        await Wait(.2);
+        Check(game.FindChild("CrisisResponse_public_dialogue", true, false) is Control { Visible: true } dialogue &&
+              dialogue.IsVisibleInTree() && world.IsPaused && CampaignFingerprint.Of(world) == responseBefore,
+            "opening crisis response from stability only navigates and does not enact a decision");
+        game.Call("ClosePolicyWorkspace");
         // Fog must not expose the target through this new surface, even if the model could read it.
         var foreign = world.NationByTag("JPN");
         Check(!CampaignIntel.PlayerCanInspect(world, foreign.Id), "fixture has no intelligence on distant foreign country");

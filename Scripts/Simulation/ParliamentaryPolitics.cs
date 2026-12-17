@@ -42,7 +42,8 @@ public sealed partial class Nation
 /// </summary>
 public static class ParliamentaryPolitics
 {
-    public static bool Enabled(Campaign campaign) => campaign?.Defines?.ParliamentEnabled == true;
+    public static bool Enabled(Campaign campaign) => campaign?.Defines?.ParliamentEnabled == true &&
+        campaign.FeatureEraOpen("parliament");
 
     /// <summary>
     /// Whether the country has a chamber: its form of government says <c>"parliament": true</c>
@@ -57,7 +58,7 @@ public static class ParliamentaryPolitics
 
     public static void Review(Campaign campaign, Nation nation)
     {
-        if (campaign is null || nation is null) return;
+        if (campaign is null || nation is null || !campaign.FeatureEraOpen("parliament")) return;
         if (!Eligible(nation))
         {
             if (nation.Parliament is not null)
@@ -147,7 +148,7 @@ public static class ParliamentaryPolitics
         p.FactionDiscontent = Math.Max(0f, p.FactionDiscontent - 0.02f);
         if (p.FactionDiscontent > 0.60f)
         {
-            nation.Stability = Math.Clamp(nation.Stability - campaign.Defines.ParliamentDiscontentStabilityPenalty / 12f, 0.10f, 0.98f);
+            nation.Stability = Math.Clamp(nation.Stability - campaign.Defines.ParliamentDiscontentStabilityPenalty / 12f, EstateCouncil.Floor(campaign), 0.98f);
         }
 
         p.LastReviewDay = campaign.ElapsedDays;
@@ -277,7 +278,8 @@ public static class ParliamentaryPolitics
 
     public static void OnMinisterAppointed(Campaign campaign, Nation nation, string portfolio)
     {
-        if (campaign is null || nation?.Parliament is null || string.IsNullOrEmpty(portfolio)) return;
+        if (campaign is null || nation?.Parliament is null || string.IsNullOrEmpty(portfolio) ||
+            !campaign.FeatureEraOpen("parliament")) return;
         if (string.Equals(portfolio, nation.Parliament.FavoredPortfolio, StringComparison.OrdinalIgnoreCase))
         {
             nation.Parliament.FactionDiscontent = Math.Max(0f, nation.Parliament.FactionDiscontent - 0.20f);
@@ -293,7 +295,7 @@ public static class ParliamentaryPolitics
 
     public static void OnLawAdopted(Campaign campaign, Nation nation, PoliticalPolicy policy)
     {
-        if (campaign is null || nation?.Parliament is null || policy is null) return;
+        if (campaign is null || nation?.Parliament is null || policy is null || !campaign.FeatureEraOpen("parliament")) return;
         if (MatchesFavoredLawCategory(policy.Category, nation.Parliament.FavoredLawCategory))
         {
             nation.Parliament.FactionDiscontent = Math.Max(0f, nation.Parliament.FactionDiscontent - 0.20f);

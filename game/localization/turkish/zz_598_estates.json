@@ -1,0 +1,17 @@
+{
+  "estates.joint": "Vergiyi zümrelerle birlikte topla",
+  "estates.joint.text": "İki zümrenin de onayı gerekir. Ortak denetim alacaklılara güven verir ve huzursuzluğu azaltır. İltizam seçeneği kapanır.",
+  "estates.farm": "Vergiyi iltizama ver",
+  "estates.farm.text": "Mültezimler oylama olmadan avans verir. Huzursuzluk artar, alacaklıların güveni azalır. Ortak tahsilat seçeneği kapanır.",
+  "estates.stops": "Yerel istasyonlar aç",
+  "estates.stops.text": "Nüfusu olan her bölgenin bir oyu vardır. Yük sahaları yerine istasyonlar çoğunluk alırsa pazara erişim ve yaşam düzeyi yükselir. Devlet hattında daha az istikrar yeterlidir.",
+  "estates.freight": "Yük sahaları inşa et",
+  "estates.freight.text": "Bölgelerin oyuna başvurmadan tasarruf et. Üretkenlik ve yerel huzursuzluk artar. Yerel istasyonlar projeden çıkar.",
+  "estates.towns": "Kentler {0} · vergi {1}, üst sınır {2}",
+  "estates.land": "Toprak sahipleri {0} · istikrar {1}, gereken {2} veya hesap denetimi",
+  "estates.audit": "Toprak sahipleri ✓ · hesaplar denetime açık",
+  "estates.districts": "Destekleyen bölge {0}/{1} · gereken {2}\nYerel istikrar ≥ {3}",
+  "estates.backed": "Devlet hattı sayesinde önceki {0} eşiği düştü.",
+  "estates.empty": "Oy verecek nüfuslu bölge yok.",
+  "estates.refused": "Onay alınamadı. Koşulları değiştir veya diğer yolu seç."
+}

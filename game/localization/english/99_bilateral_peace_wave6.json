@@ -23,7 +23,7 @@
   "peace.bilateral.ui.offer_drop_claims": "Renounce war claims",
   "peace.bilateral.ui.offer_drop_claims_tip": "Formally withdraw your declared territorial war claim to earn treaty credit.",
   "peace.bilateral.ui.offer_truce": "Guarantee ten-year truce",
-  "peace.bilateral.ui.offer_truce_tip": "Bind both sides to a ten-year peace instead of the standard five-year truce.",
+  "peace.bilateral.ui.offer_truce_tip": "Bind both sides to a ten-year peace instead of the standard four-year truce.",
   "peace.bilateral.ui.no_offerable_regions": "No non-capital regions available to offer.",
   "peace.bilateral.ui.offer_region_add_tip_fmt": "Offer {0} ({1} provinces) to gain +{2:0.0} treaty credit. Click to include in concessions.",
   "peace.bilateral.ui.offer_region_remove_tip_fmt": "{0} ({1} provinces, +{2:0.0} credit) is currently offered. Click to withdraw this concession."

@@ -1,0 +1,14 @@
+{
+  "compact.taille.roll": "Verifica dei registri fiscali",
+  "compact.taille.roll.text": "Confronta i registri per rafforzare la fiducia dei creditori nel Tesoro. Poi scegli tra un accordo con le province e la riscossione degli arretrati.",
+  "compact.taille.accord": "Un accordo sulla taille",
+  "compact.taille.accord.text": "Con l’appoggio delle città e di almeno un altro ceto, concorda con ogni provincia la sua quota della taille. La stabilità aumenta e il radicalismo locale si attenua.",
+  "compact.taille.arrears": "Riscuotere gli arretrati",
+  "compact.taille.arrears.text": "Esigi le imposte arretrate. I creditori avranno più fiducia nel Tesoro, ma il radicalismo locale crescerà.",
+  "compact.rail.survey": "Rilievi per la ferrovia",
+  "compact.rail.survey.text": "Esamina i possibili tracciati per aumentare la capacità di costruzione. Poi scegli se progettare una linea principale o dare priorità alle merci dirette ai porti.",
+  "compact.rail.trunk": "Progettare una dorsale ferroviaria",
+  "compact.rail.trunk.text": "I distretti stabili devono essere in maggioranza e ospitare oltre metà della popolazione. Il progetto aumenta la capacità di costruzione e la produttività.",
+  "compact.rail.ports": "Trasporto merci verso i porti",
+  "compact.rail.ports.text": "Dai la precedenza ai carichi diretti ai porti per migliorare l’accesso ai mercati."
+}

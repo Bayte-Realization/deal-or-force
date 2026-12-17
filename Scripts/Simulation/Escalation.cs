@@ -82,6 +82,7 @@ public sealed partial class Defines
     /// <summary>How long a shared border has to be shooting before a border war can come of it, the chance of one a week after that, and how long it is fought before the ceasefire.</summary>
     public int BorderWarAfterDays { get; set; } = 60;
     public float BorderWarChancePerWeek { get; set; } = 0.025f;
+    public float FrontierCrisisRestraint { get; set; }
     /// <summary>How strong a side has to be, against the other and the friends behind it, to open a border war.</summary>
     public float BorderWarStrengthRatio { get; set; } = 0.6f;
     public int BorderWarDays { get; set; } = 45;
@@ -1084,6 +1085,19 @@ public static class Escalation
 
     // -------------------------------------------------------------------- border wars
 
+    // Only the decision to start another dispute is affected. A government
+    // under pressure can still defend its land, honour a pact or negotiate.
+    internal static float FrontierInitiative(Campaign c, Nation n, bool alreadyFighting)
+    {
+        var restraint = M.Clamp01(c.Defines.FrontierCrisisRestraint);
+        if (restraint == 0f || !EstateCouncil.PreIndustrial(c)) return 1f;
+        var arrears = M.Clamp01((n.PaymentArrears + n.DebtArrears) / MathF.Max(1e-8f, n.Gdp / 52f));
+        var unrest = M.Clamp01((.55f - n.Stability) / .30f);
+        var pressure = MathF.Max(arrears, unrest);
+        if (alreadyFighting) pressure = MathF.Max(pressure, .75f);
+        return 1f - restraint * pressure;
+    }
+
     /// <summary>
     /// What a border that has been shooting for months turns into when one side decides to
     /// settle a point with an army: a few weeks of real war between the two of them, and then a
@@ -1101,7 +1115,9 @@ public static class Escalation
         if (relation.TruceUntil > c.ElapsedDays || relation.Stance == DiplomaticStance.Allied ||
             relation.NonAggressionPact || relation.TalksUntilDay > c.ElapsedDays) return;
         if (a.AnswersTo(b.Id) || b.AnswersTo(a.Id) || a.Movement is not null || b.Movement is not null) return;
-        if (Roll(c.Seed, relation.A, relation.B, c.ElapsedDays, 0x60D) >= defines.BorderWarChancePerWeek * days / 7f) return;
+        var roll = Roll(c.Seed, relation.A, relation.B, c.ElapsedDays, 0x60D);
+        var chance = defines.BorderWarChancePerWeek * days / 7f;
+        if (roll >= chance) return;
         // Finished border wars are the cooldown. They stay on the full record.
         foreach (var past in c.Wars)
             if (past.Limited && past.Ended && c.ElapsedDays - past.EndedDay < defines.BorderWarCooldownDays &&
@@ -1125,8 +1141,14 @@ public static class Escalation
         // A player starts its own wars; and nobody opens a second front while a big war of its own is on.
         if (attacker.IsHuman) return;
         var fighting = Warfare.LiveWars(c);
+        var alreadyFighting = false;
         for (var index = 0; index < fighting.Count; index++)
-            if (fighting[index].Intensity >= 1 && fighting[index].Involves(attacker.Id)) return;
+        {
+            if (!fighting[index].Involves(attacker.Id)) continue;
+            if (fighting[index].Intensity >= 1) return;
+            alreadyFighting = true;
+        }
+        if (roll >= chance * FrontierInitiative(c, attacker, alreadyFighting)) return;
 
         var claimed = BorderRegion(c, attacker, defender);
         var war = CampaignDiplomacy.DeclareWar(c, attacker.Id, defender.Id, claimed, "border_war",

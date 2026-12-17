@@ -1,0 +1,20 @@
+{
+  "named_loan.no_contract": "呢筆貸款已經唔再有效。",
+  "named_loan.no_lender": "未揀選債權人。",
+  "named_loan.paid": "款項已經付畀揀選嘅債權人。",
+  "named_loan.quote": "即時收取 {0}，每星期還 {2}，為期 {3} 個星期，總共還 {1}。最高可借 {4}。",
+  "named_loan.repay": "償還部分貸款",
+  "named_loan.repay_all": "還清呢筆貸款",
+  "named_loan.repay_amount": "還款額唔可以超過尚欠餘額，亦唔可以超過可用現金。",
+  "named_loan.request": "按呢啲條款申請",
+  "named_loan.search": "搵國家或運動",
+  "named_loan.sent_host": "已送交主機。主機處理之後，庫房同合約就會更新。",
+  "named_loan.separate": "直接向國家或運動嘅庫房借款。呢啲合約同主權債券、債務寬免係分開嘅；每星期還款同違約都按發展貸款規則處理。",
+  "named_loan.signed": "貸款合約已簽妥。款項來自揀選嘅債權人嘅庫房。",
+  "named_loan.terms_changed": "簽約前報價有變。請睇返更新後嘅條款。",
+  "named_loan.title": "直接貸款",
+  "named_loan.trust": "呢個國家對我方嘅好感度至少要有 +20，而且唔可以係我方嘅對手。",
+  "named_loan.units": "金額以十億為單位。0.001 = 一百萬。",
+  "named_loan.war": "同我方交戰嘅債權人唔會借錢畀我方。",
+  "named_loan.weeks": "{0} 個星期"
+}

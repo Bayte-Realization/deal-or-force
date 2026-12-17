@@ -3,11 +3,80 @@ using System.Linq;
 
 namespace DealOrForce.Simulation;
 
-/// <summary>
-/// Full-annexation rules and post-treaty force cleanup for <see cref="PeaceConference"/>.
-/// </summary>
+public sealed partial class Defines
+{
+    /// <summary>A limited pre-industrial frontier dispute cannot dissolve a state.</summary>
+    public bool PreIndustrialBorderWarPreserveLastRegion { get; set; } = true;
+    public float FrontierIndemnityCashLimit { get; set; } = 0.25f;
+
+    /// <summary>Maximum relief from the nationwide cost of one local frontier dispute.</summary>
+    public float FrontierStabilityRelief { get; set; }
+}
+
+/// <summary>Territorial limits and post-treaty force cleanup for <see cref="PeaceConference"/>.</summary>
 internal static class PeaceAnnexation
 {
+    internal static bool LimitedFrontier(Campaign c, StrategicWar war) =>
+        war is { Limited: true, CivilConflict: false, Justification: "border_war" } &&
+        EstateCouncil.PreIndustrial(c) && c.Defines.PreIndustrialBorderWarPreserveLastRegion;
+
+    // A flat modern minimum can exceed an early country's entire yearly output.
+    // Preview and execution use the same price, reassessed at the time of signing.
+    internal static float Indemnity(Campaign c, StrategicWar war, Nation payer, float share, float minimum = .10f)
+    {
+        if (payer is null) return 0f;
+        var cash = System.MathF.Max(0f, payer.Treasury);
+        if (!LimitedFrontier(c, war))
+            return System.MathF.Min(cash, System.MathF.Max(minimum, payer.Gdp * share));
+        var ceiling = cash * M.Clamp01(c.Defines.FrontierIndemnityCashLimit);
+        return System.MathF.Min(ceiling, System.MathF.Max(0f, payer.Gdp * share));
+    }
+
+    // Apply after rounding and pocket cleanup. A single occupied province can otherwise
+    // become the entire war goal, even when it is someone's only inhabited region.
+    internal static bool KeepLastRegion(Campaign c, StrategicWar war, HashSet<int> transfers)
+    {
+        if (transfers.Count == 0 || !LimitedFrontier(c, war) || c.ProvinceMap is not { } map) return false;
+        var owners = new HashSet<int>();
+        foreach (var p in transfers)
+            if (p > 0 && p <= map.ProvinceCount) owners.Add(map.ProvinceToNation[p]);
+
+        var before = transfers.Count;
+        foreach (var id in owners)
+        {
+            var owner = c.NationByMapIndex(id);
+            if (owner is null || !war.Involves(owner.Id)) continue;
+            ScenarioState reserve = null;
+            var keepsLand = false;
+            var keepsPeople = false;
+            foreach (var region in c.StatesOf(owner))
+            {
+                var ceded = false;
+                foreach (var p in map.ProvincesOfState(region.MapIndex))
+                {
+                    if (map.ProvinceToNation[p] != id || map.IsWater(p) || c.DestroyedProvinces.Contains(p)) continue;
+                    if (transfers.Contains(p)) ceded = true;
+                    else
+                    {
+                        keepsLand = true;
+                        if (region.Population > 0) keepsPeople = true;
+                    }
+                }
+                if (keepsPeople) break;
+                if (ceded && (reserve is null || Priority(region).CompareTo(Priority(reserve)) > 0)) reserve = region;
+            }
+            if (keepsPeople || reserve is null || (keepsLand && reserve.Population <= 0)) continue;
+            foreach (var p in map.ProvincesOfState(reserve.MapIndex))
+                if (map.ProvinceToNation[p] == id) transfers.Remove(p);
+
+            // A populated capital comes first, then the largest inhabited region.
+            // Break ties independently of offer and scenario ordering.
+            (bool, bool, long, int) Priority(ScenarioState s) =>
+                (s.Population > 0, s.MapIndex == owner.CapitalStateMapIndex, s.Population, -s.MapIndex);
+        }
+        return transfers.Count != before;
+    }
+
     /// <summary>
     /// Checks whether an AI-vs-AI peace demand should be blocked because an enemy insurgent
     /// still fights on without ground. Human proposers and collapsed/totally-occupied wars

@@ -1,4 +1,5 @@
 {
   "mobile.army.move_or_attack": "Muovi o attacca",
-  "mobile.army.tap_target": "Tocca la meta · Annulla"
+  "mobile.army.tap_target": "Tocca la meta · Annulla",
+  "army.point_target_desktop": "Fai clic su una provincia / Annulla (Esc)"
 }

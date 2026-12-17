@@ -355,6 +355,14 @@ public static class SupportCore
     /// <summary>Deep strike: a weekly salvo at a chosen target behind the line (LongRangeStrikes).</summary>
     public const string MissionStrike = "strike";
 
+    public static bool HasEnabledType(Campaign campaign)
+    {
+        if (campaign is null || !campaign.FeatureEnabled("long_range_forces")) return false;
+        foreach (var type in SupportTypeCatalog.All)
+            if (Enabled(campaign, type)) return true;
+        return false;
+    }
+
     public static bool Enabled(Campaign campaign, SupportTypeDefinition type) => type is not null &&
         campaign is not null && campaign.FeatureEnabled("long_range_forces") &&
         campaign.FeatureEnabled(MechanicFeatures.Of(type.Kind)) &&

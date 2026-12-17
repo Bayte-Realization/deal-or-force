@@ -18,12 +18,20 @@ public static class AgendaWorkspace
         var result = new List<Entry>();
         if (c is null || nation is null) return result;
         query = (query ?? "").Trim();
-        void Add(string id, string name, string description, Status state, string reason)
+        int readyChapters = 0, pendingChapters = 0;
+        void Add(string id, string name, string description, Status state, string reason, bool chapter = false)
         {
             if (!Matches(filter, state)) return;
             bool Has(string text) => (text ?? "").Contains(query, StringComparison.OrdinalIgnoreCase);
             if (query.Length > 0 && !Has(id) && !Has(Loc.Get(name)) && !Has(Loc.Get(description))) return;
-            result.Add(new(id, name, description, state, reason));
+            var row = new Entry(id, name, description, state, reason);
+            // Put a short-lived opportunity where it can be found on a phone.
+            // Keep the relative order of each group, all filters and all IDs.
+            if (chapter && state == Status.Ready)
+                result.Insert(readyChapters++, row);
+            else if (chapter && state == Status.Blocked)
+                result.Insert(readyChapters + pendingChapters++, row);
+            else result.Add(row);
         }
         switch (section)
         {
@@ -34,7 +42,7 @@ public static class AgendaWorkspace
                     var reason = DecisionCatalog.BlockReason(c, nation, d);
                     bool done = d.Chapter is not null && nation.DecisionAvailableDay.ContainsKey(d.Id);
                     Add(d.Id, d.Name, d.Description, done ? Status.Completed :
-                        reason.Length == 0 ? Status.Ready : Status.Blocked, reason);
+                        reason.Length == 0 ? Status.Ready : Status.Blocked, reason, d.Chapter is not null);
                 }
                 break;
             case Section.Promises when c.FeatureEnabled("government_promises"):

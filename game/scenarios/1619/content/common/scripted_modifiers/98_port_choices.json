@@ -1,0 +1,41 @@
+{
+  "ai_h1619_wisselbank_ledger": {
+    "base": 1.53,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_credit_confidence": 0.55
+        },
+        "add": 0.22
+      }
+    ]
+  },
+  "ai_h1619_wisselbank_assay": {
+    "base": 1.27,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_credit_confidence": 0.55
+        },
+        "add": 0.5
+      },
+      {
+        "trigger": {
+          "min_debt_ratio": 0.45
+        },
+        "add": 0.18
+      }
+    ]
+  },
+  "ai_h1619_wisselbank_bills": {
+    "base": 1.32,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_market_access": 0.6
+        },
+        "add": 0.34
+      }
+    ]
+  }
+}

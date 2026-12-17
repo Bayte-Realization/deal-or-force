@@ -729,7 +729,8 @@ internal static class ConsoleWorldCommands
         if (text.Length > 0)
         {
             if (!player.GovernmentSetsKeyRate)
-                return "The bank is independent and will not print for you. `keyrate seize` first.";
+                return HistoricalFinance.UsesMint(campaign) ? Loc.Get("mint.delegated") + " · keyrate seize" :
+                    "The bank is independent and will not print for you. `keyrate seize` first.";
             var wanted = 0f;
             if (text is not ("off" or "stop" or "0") &&
                 !float.TryParse(text.TrimEnd('%'), NumberStyles.Float, CultureInfo.InvariantCulture, out wanted))
@@ -739,6 +740,8 @@ internal static class ConsoleWorldCommands
             campaign.Commands.ApplyAll(campaign);
         }
 
+        if (HistoricalFinance.UsesMint(campaign))
+            return CentralBank.MintReading(campaign, player);
         if (!player.GovernmentSetsKeyRate)
             return $"The bank is independent; nothing is being printed. The ceiling, if you took " +
                    $"it, would be {CentralBank.EmissionRange():P0} of output a year.";

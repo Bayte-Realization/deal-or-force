@@ -1,0 +1,8 @@
+# name latitude longitude camera-distance
+# Levant: country, internal borders and Mediterranean coast in a common area.
+levant-62 33.6 38.5 6.2
+levant-72 33.6 38.5 7.2
+levant-82 33.6 38.5 8.2
+levant-86 33.6 38.5 8.6
+levant-90 33.6 38.5 9.0
+levant-96 33.6 38.5 9.6

@@ -1,0 +1,5 @@
+{
+  "era.country_knowledge": "本国发展阶段 · {0}   /   世界 · {1}",
+  "era.cost_multiplier": "时代对研究成本的影响 ×{0}，尚未计入知识传播折扣",
+  "era.advance_marker": "迈向「{0}」的进度 · {1}/{2}   ·   此项发现 +{3}"
+}

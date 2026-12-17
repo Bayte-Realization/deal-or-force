@@ -1,0 +1,5 @@
+{
+  "collapse.wave.review": "Prossima verifica tra {0} giorni. Segnali nazionali {1} su {2} necessari. Regioni a rischio {3}.",
+  "collapse.wave.rules": "Le ondate si fermano al {2:P0} di stabilità o se alla verifica i segnali sono insufficienti o non ci sono regioni a rischio. Occorre almeno il {0:P0} di pressione separatista o il {1:P0} di radicalismo. Conciliazione e autonomia aiutano solo se la situazione migliora.",
+  "collapse.wave.inspect": "Esamina {0}"
+}

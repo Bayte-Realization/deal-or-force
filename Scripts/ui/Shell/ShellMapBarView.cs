@@ -109,7 +109,7 @@ internal sealed partial class ShellMapBarView
         };
         _bar.AddThemeStyleboxOverride("panel",
             _ctx.NineSlice("plate_umber_9s", 14, 8, 6, 8, 8, "shell.plate_bottom", "shell.border", 3));
-        _ctx.Root.AddChild(_bar);
+        _ctx.LayersRoot.AddChild(_bar);
         ChromePlateArt.AttachSurfaceTexture(_bar, "blueprint", 0.26f);
 
         _medallionRow = new HBoxContainer
@@ -226,7 +226,7 @@ internal sealed partial class ShellMapBarView
                 _popover.AcceptEvent();
             }
         };
-        _ctx.Root.AddChild(_popover);
+        _ctx.LayersRoot.AddChild(_popover);
 
         var rootCol = new VBoxContainer { ClipContents = true };
         rootCol.AddThemeConstantOverride("separation", 8);

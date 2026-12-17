@@ -11,6 +11,44 @@ internal static class AuthoredRegimeFlagTests
     {
         SpriteCatalog.Load(); FlagCatalog.ResetCatalog(); FlagDesignCatalog.ResetCatalog();
         var c = Campaign.CreateBootstrap(1206); var rng = c.Random.State;
+        const string commonwealth = "polish_lithuanian";
+        const string plain = "flag_formable_polish_lithuanian";
+        const string crowned = "flag_formable_polish_lithuanian_crowned";
+        var banner = SpriteCatalog.ActiveDesign(plain);
+        Check(banner is not null && banner.Emblems.Count == 0, "formed Commonwealth replaces the placeholder with a plain triband");
+        var flag = banner.Render(36);
+        (byte R, byte G, byte B) Pixel(int x, int y)
+        {
+            var i = (y * flag.Width + x) * 4;
+            return (flag.Pixels[i], flag.Pixels[i + 1], flag.Pixels[i + 2]);
+        }
+        Check(Pixel(flag.Width / 2, 6) == (208, 0, 0) && Pixel(flag.Width / 2, 18) == (255, 255, 255) &&
+              Pixel(flag.Width / 2, 30) == (208, 0, 0), "the Commonwealth paints red / true white / red");
+        foreach (var tag in new[] { "POL", "LTU" })
+        {
+            var founder = c.NationByTag(tag);
+            var unformed = FlagCatalog.Resolve(c, founder);
+            var republic = founder.FlagPoliticsPreview("parliamentary_republic", "liberalism");
+            Check(FlagCatalog.ResolveFormationPreview(c, republic, commonwealth) == plain, tag + " previews the plain Commonwealth");
+            republic.FormedNationId = commonwealth;
+            Check(FlagCatalog.Resolve(c, republic) == plain, tag + " flies the same plain Commonwealth after formation");
+            foreach (var (government, ideology) in new[] {
+                         ("constitutional_monarchy", "conservatism"), ("absolute_monarchy", "traditionalism") })
+            {
+                var royal = founder.FlagPoliticsPreview(government, ideology);
+                Check(FlagCatalog.ResolveFormationPreview(c, royal, commonwealth) == crowned,
+                    tag + " previews sourced crowned artwork under " + government);
+                royal.FormedNationId = commonwealth;
+                Check(FlagCatalog.Resolve(c, royal) == crowned, tag + " flies the crowned variant after formation");
+            }
+            Check(FlagCatalog.Resolve(c, founder) == unformed, tag + " retains its own original flag");
+        }
+        Check(SpriteCatalog.TextureOf(crowned) == "res://game/gfx/flags/flag_pol_absolute_monarchy.png",
+            "the crowned variant uses the existing credited texture without duplication");
+        var historical = new Campaign(1619) { ScenarioId = "1619", HistoryFolder = "1619", OwnWorld = true };
+        var historicalFounder = new Nation { Id = 0, Tag = "LTU", Government = "constitutional_monarchy", Ideology = "conservatism" };
+        Check(FlagCatalog.ResolveFormationPreview(historical, historicalFounder, commonwealth) == crowned,
+            "early-era fallback still uses the formed Commonwealth's explicit royal variant");
         var afghan = c.NationByTag("AFG");
         Check(FlagCatalog.Resolve(c, afghan) == "flag_afg_theocratic_rule", "2024 Taliban government actually flies the white banner");
         Check(SpriteCatalog.TextureOf(FlagCatalog.Resolve(c, afghan)).EndsWith("flag_afg_theocratic_rule.png", StringComparison.Ordinal),

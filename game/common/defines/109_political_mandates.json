@@ -16,6 +16,8 @@
   "MandateSurplusShare": 0.65,
   "MandateDebtCushion": 0.0015,
   "MandateJobsWeight": 1.50,
+  "JobsExamplesEnabled": true,
+  "JobsExampleLifetimeDays": 730,
   "DebtExamplesEnabled": true,
   "DebtExampleLifetimeDays": 730,
   "DebtExamplePeriodDays": 28,

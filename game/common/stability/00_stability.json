@@ -76,6 +76,10 @@
   // actually comes apart.
   "approach": 0.10,
 
+  // Downturns during mass politics close 5.5% of the remaining gap each week.
+  // Recovery still uses the full approach; early eras keep HistoricalStabilityLossRate.
+  "decline_rate": 0.55,
+
   // The most that how a country is being governed can be worth, either way, and how much
   // of it is given back each week. Bounded on purpose: a cabinet should be able to steady a
   // country, not to make it permanently unfallable - and a bad decade should be something a
@@ -85,6 +89,6 @@
 
   "imperial_overstretch": 0.18,
 
-  "floor": 0.05,
+  "floor": 0.0,
   "ceiling": 0.98
 }

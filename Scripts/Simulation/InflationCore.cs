@@ -254,7 +254,7 @@ public static class InflationCore
         if (fromPolicy != 0f)
         {
             target += fromPolicy;
-            into?.Add(Loc.Get("The policy rate"), fromPolicy);
+            into?.Add(Loc.Get(HistoricalFinance.UsesMint(campaign) ? "mint.rate" : "The policy rate"), fromPolicy);
         }
 
         // And what it costs to have set that rate yourself. Only when the government holds
@@ -265,18 +265,18 @@ public static class InflationCore
         // They are different decisions with different prices and a player has to be able to
         // tell them apart in the breakdown: the rate buys growth and costs prices, the press
         // buys solvency and costs the currency.
-        var fromEmission = CentralBank.EmissionCost(nation);
+        var fromEmission = CentralBank.EmissionCost(nation, campaign);
         if (fromEmission != 0f)
         {
             target += fromEmission;
-            into?.Add(Loc.Get("Money printed to order"), fromEmission);
+            into?.Add(Loc.Get(HistoricalFinance.UsesMint(campaign) ? "mint.debase" : "Money printed to order"), fromEmission);
         }
 
         var fromCredibility = CentralBank.CredibilityCost(nation, atWar);
         if (fromCredibility > 0f)
         {
             target += fromCredibility;
-            into?.Add(Loc.Get("The bank is not independent"), fromCredibility);
+            into?.Add(Loc.Get(HistoricalFinance.UsesMint(campaign) ? "mint.cheap" : "The bank is not independent"), fromCredibility);
         }
 
         // Settle takes the figure the screen will show, not the difference: it records the
@@ -306,7 +306,7 @@ public static class InflationCore
         // before anybody reprices anything - and because printing shrinks the debt, which is
         // itself one of the things prices answer to. That is the trade in one line: the debt
         // term falls, the emission term rises by more.
-        CentralBank.RunThePress(nation, weeklyOutput);
+        CentralBank.RunThePress(nation, weeklyOutput, campaign);
 
         // Only a country somebody is looking at gets its reasons written down, for the same
         // reason the budget does: composing seven labels for two hundred and sixty cabinets

@@ -1,0 +1,20 @@
+{
+  "named_loan.no_contract": "Bu kredi artık açık değil.",
+  "named_loan.no_lender": "Borç veren seçilmedi.",
+  "named_loan.paid": "Ödeme seçilen borç verene yapıldı.",
+  "named_loan.quote": "Şimdi {0} al. {3} hafta boyunca haftada {2}, toplamda {1} geri öde. Azami kredi tutarı: {4}.",
+  "named_loan.repay": "Kısmi ödeme yap",
+  "named_loan.repay_all": "Kredinin tamamını öde",
+  "named_loan.repay_amount": "Ödeme, kalan borcu da mevcut nakdi de aşmamalı.",
+  "named_loan.request": "Bu koşullarla kredi iste",
+  "named_loan.search": "Ülke veya hareket ara",
+  "named_loan.sent_host": "İstek oturum sahibine gönderildi. Oturum sahibi isteği işleyince hazine ve sözleşme güncellenecek.",
+  "named_loan.separate": "Bir ülkenin veya hareketin kendi hazinesinden doğrudan borç al. Bu sözleşmeler devlet tahvillerinden ve borç hafifletmeden ayrıdır. Haftalık geri ödemeler ve temerrüt, kalkınma kredisi kurallarına tabidir.",
+  "named_loan.signed": "Kredi sözleşmesi imzalandı. Para, seçilen borç verenin hazinesinden geldi.",
+  "named_loan.terms_changed": "Teklif imzalanmadan önce değişti. Güncellenen koşulları incele.",
+  "named_loan.title": "Doğrudan krediler",
+  "named_loan.trust": "Bu ülkenin bize yönelik görüş değeri en az +20 olmalı ve ülke rakibimiz olmamalı.",
+  "named_loan.units": "Tutar milyar cinsindendir. 0,001 = 1 milyon.",
+  "named_loan.war": "Bizimle savaş hâlindeki bir taraf bize borç vermez.",
+  "named_loan.weeks": "{0} hafta"
+}

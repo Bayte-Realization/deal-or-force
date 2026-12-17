@@ -103,9 +103,15 @@ public sealed partial class GlobePresentation
     private CounterSketch CounterSketchForSnapshot(int nationMapIndex, string nationTag, string colorHex, string templateId,
         out Texture2D cached)
     {
-        if (_nationByMapIndex.TryGetValue(nationMapIndex, out var nation) && nation is not null)
-            return CounterSketchOf(nation, templateId, out cached);
         var tag = nationTag ?? "";
+        _nationByMapIndex.TryGetValue(nationMapIndex, out var nation);
+        // A newly formed country may not be in the older map lookup yet. The snapshot
+        // still identifies its exact flag, including a provisional regional banner.
+        if (tag.Length > 0 && _flagsThisSync.TryGetValue(tag, out var flag) &&
+            flag.Texture is not null && IsInstanceValid(flag.Texture))
+            return SketchCounter(nationMapIndex, colorHex, "flag_" + tag.ToLowerInvariant(), flag.Id,
+                templateId, nation, out cached, flag.Texture);
+        if (nation is not null) return CounterSketchOf(nation, templateId, out cached);
         var flagTex = tag.Length > 0 ? DealOrForceGame.FlagTextureFor(tag) : null;
         return SketchCounter(nationMapIndex, colorHex, "flag_" + tag.ToLowerInvariant(), flagTex?.GetInstanceId() ?? 0,
             templateId, null, out cached);

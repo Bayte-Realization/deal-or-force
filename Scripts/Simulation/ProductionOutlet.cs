@@ -303,7 +303,7 @@ public static class ProductionOutlet
         if (d is null || d.SupplyResponseElasticity <= 0f) return 1f;
         var basePrice = CommodityCatalog.Get(quote.Commodity).BasePrice;
         if (basePrice <= 0f || quote.Price <= 0f || !float.IsFinite(quote.Price)) return 1f;
-        var factor = MathF.Pow(quote.Price / basePrice, d.SupplyResponseElasticity);
+        var factor = StableMath.Pow(quote.Price / basePrice, d.SupplyResponseElasticity);
         return float.IsFinite(factor)
             ? M.Clamp(factor, MathF.Min(1f, d.SupplyResponseMinimum), MathF.Max(1f, d.SupplyResponseMaximum))
             : 1f;

@@ -1,0 +1,18 @@
+{
+  "compact.signatures": "城鎮和至少一個其他等級的支持度都須達到{0}。",
+  "compact.votes": "穩定度達到{0}的地區，按地區數和人口計算都須過半。\n{4} 地區  {1}/{2}   ·   {5} 人口  {3}",
+  "compact.vistula.roll": "維斯瓦河上的糧船",
+  "compact.vistula.roll.text": "駁船把糧食運到格但斯克，各個碼頭卻有不同的量法。先登記各地的量制，90天後再由各等級商議統一標準。",
+  "compact.vistula.charter": "統一糧食量制",
+  "compact.vistula.charter.text": "前往格但斯克的糧船沿途都用同一標準計量。減輕賦稅、穩定物價，有助於爭取城鎮的支持。",
+  "compact.vistula.brokers": "交給經紀人秤重",
+  "compact.vistula.brokers.text": "沿用舊制。請當地經紀人來疏解排隊人潮更省錢，但賣家必須接受他們算出的數目。",
+  "compact.health.survey": "教區用水報告",
+  "compact.health.survey.text": "讓各教區標出公共水泵和污水溢流的地點。60天後，決定由國庫出資興辦哪些工程。",
+  "compact.health.works": "興建供水與排水設施",
+  "compact.health.works.text": "撥款給地方議會，鋪設水管、修築排水溝。計畫需要小地區和大城市共同支持。",
+  "compact.health.visits": "逐戶走訪",
+  "compact.health.visits.text": "聘人挨家走訪，回報居民的燃眉之急。各戶能更快得到救濟，但排水設施仍舊如故。",
+  "compact.until": "決策截止日 · {0}",
+  "compact.closes": "選擇後將無法執行「{0}」"
+}

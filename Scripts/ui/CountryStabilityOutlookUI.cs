@@ -55,6 +55,21 @@ public partial class DealOrForceGame
         card.TooltipText = Ui.Tip(explanation + "\n\n" + string.Join("\n", outlook.Drivers.Entries.Select(entry =>
             Loc.Format("{0}: {1:+0.0;-0.0;0.0} pp", Loc.Get(entry.Source), entry.Value * 100f) +
             (IsOverstretch(entry) && outlook.OverstretchNote.Length > 0 ? "\n    " + outlook.OverstretchNote : ""))));
+        rows.AddChild(Text(Loc.Format("Next stability review: {0:+0.0;-0.0;0.0} pp",
+            outlook.NextReviewChange * 100f), 14, outlook.Tone, "OutlookNextReview"));
+        var shownWorld = _campaign;
+        if (MayRespondToCrisis(shownWorld, nation) && shownWorld.FeatureEnabled("domestic_crises") &&
+            MechanicFeatures.ScreenEnabled(shownWorld, "Laws"))
+        {
+            var response = ActionButton("Open crisis response", () =>
+            {
+                if (!ReferenceEquals(_campaign, shownWorld) || !MayRespondToCrisis(shownWorld, nation)) return;
+                OpenScreen("Laws");
+                if (_policyLayer is { Visible: true } && _policyTab != "Crises") SelectPolicyTab("Crises");
+            }, 0, 30);
+            response.Name = "OutlookCrisisResponse";
+            rows.AddChild(response);
+        }
         AddOutlookCalculation(rows, nation, outlook, explanation);
         _countryCardRows.AddChild(card);
     }

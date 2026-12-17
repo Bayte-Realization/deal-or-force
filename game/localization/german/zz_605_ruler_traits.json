@@ -1,0 +1,23 @@
+{
+  "ruler.early.reformer": "Gesetzesreformer",
+  "ruler.early.reformer.help": "Überarbeitet alte Gesetze, prüft die Steuerlisten und fördert die Gelehrsamkeit.",
+  "ruler.early.hawk": "Kriegsbefürworter",
+  "ruler.early.hawk.help": "Ruft zum Krieg auf und schart Freiwillige um die Fahnen.",
+  "ruler.early.industrialist": "Förderer des Handwerks",
+  "ruler.early.industrialist.help": "Unterstützt Werkstätten und beschleunigt Bauvorhaben.",
+  "ruler.early.diplomat": "Geschickter Gesandter",
+  "ruler.early.diplomat.help": "Gewinnt in Verhandlungen das Vertrauen von Händlern und Geldgebern.",
+  "ruler.early.populist": "Stimme des Volkes",
+  "ruler.early.populist.help": "Spricht auf öffentlichen Plätzen und versammelt die Miliz.",
+  "ruler.early.iron_hand": "Strenger Herrscher",
+  "ruler.early.iron_hand.help": "Sorgt für Ordnung, lässt neuen Ideen aber wenig Raum.",
+  "ruler.early.technocrat": "Schatzmeister",
+  "ruler.early.technocrat.help": "Überwacht die Steuereinnahmen, verhandelt mit Geldgebern und fördert Gelehrte.",
+  "ruler.early.veteran_commander": "Erfahrener Feldherr",
+  "ruler.early.veteran_commander.help": "Sichert den Nachschub und stellt nach der Schlacht die Ordnung wieder her.",
+  "ruler.early.welfare_architect": "Fürsprecher der Armen",
+  "ruler.early.welfare_architect.help": "Lindert die Not und hilft Familien beim Wiederaufbau.",
+  "ruler.early.ideologue": "Unbeirrbarer Verfechter",
+  "ruler.early.ideologue.help": "Eint seine Anhänger für eine Sache, selbst auf Kosten des Handels.",
+  "ruler.trait.deputy": "Der Regierungschef beeinflusst die Entscheidungen der KI. Die folgenden Effekte gelten nur im Amt des Staatsoberhaupts."
+}

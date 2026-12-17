@@ -1,0 +1,20 @@
+{
+  "named_loan.no_contract": "Questo prestito non è più attivo.",
+  "named_loan.no_lender": "Nessun creditore selezionato.",
+  "named_loan.paid": "Pagamento effettuato al creditore selezionato.",
+  "named_loan.quote": "Ricevi subito {0}. Restituisci {1} in totale, a rate di {2} alla settimana per {3} settimane. Importo massimo del prestito: {4}.",
+  "named_loan.repay": "Rimborsa un importo",
+  "named_loan.repay_all": "Estingui il prestito",
+  "named_loan.repay_amount": "Il pagamento non può superare né il saldo residuo né i fondi disponibili.",
+  "named_loan.request": "Richiedi il prestito a queste condizioni",
+  "named_loan.search": "Cerca un paese o un movimento",
+  "named_loan.sent_host": "Richiesta inviata all’host. La tesoreria e il contratto saranno aggiornati quando l’host la elaborerà.",
+  "named_loan.separate": "Prendi in prestito direttamente dalla tesoreria di un paese o di un movimento. Questi contratti sono distinti dai titoli di Stato e dalla riduzione del debito. I rimborsi settimanali e le insolvenze seguono le regole dei prestiti per lo sviluppo.",
+  "named_loan.signed": "Contratto firmato. Il denaro proviene dalla tesoreria del creditore selezionato.",
+  "named_loan.terms_changed": "L’offerta è cambiata prima della firma. Controlla le nuove condizioni.",
+  "named_loan.title": "Prestiti diretti",
+  "named_loan.trust": "Questo paese deve avere un’opinione di almeno +20 nei nostri confronti e non essere un rivale.",
+  "named_loan.units": "Importo in miliardi. 0,001 = 1 milione.",
+  "named_loan.war": "Un creditore in guerra con noi non ci concederà prestiti.",
+  "named_loan.weeks": "{0} sett."
+}

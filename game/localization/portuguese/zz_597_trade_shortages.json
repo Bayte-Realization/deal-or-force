@@ -1,0 +1,4 @@
+{
+  "trade.shortage.jump": "Escassez {0}/{1} · {2} {3}  ›",
+  "trade.shortage.tip": "Abrir as instruções desta mercadoria. A porcentagem indica a demanda atendida. Toque novamente para ver a próxima escassez, começando pela mais grave."
+}

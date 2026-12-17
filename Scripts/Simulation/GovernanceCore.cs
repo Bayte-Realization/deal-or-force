@@ -132,7 +132,7 @@ public sealed partial class Campaign
             cause ?? (wantsGovernment ? RegimeCause.Reform : RegimeCause.CourseChange), nation.Id);
         if (refusal.Length > 0) return false;
         nation.PoliticsChangedDay = ElapsedDays;
-        nation.Stability = M.Clamp(nation.Stability - cost, 0.05f, 0.98f);
+        nation.Stability = M.Clamp(nation.Stability - cost, 0f, 0.98f);
         foreach (var state in StatesOf(nation))
             state.Radicalism = M.Clamp01(state.Radicalism + cost * 0.5f);
 

@@ -91,12 +91,12 @@ internal static class ShellCountryAuditCardsView
         var showNuc = a.NuclearEraActive && (a.DeterrentTier > 0 || a.GlobalDefconLevel <= 3);
         if (!hasRank && !showNuc && a.ActiveCrises.Count == 0) return;
 
-        var badge = a.DeterrentTier > 0
+        var badge = showNuc && a.DeterrentTier > 0
             ? $"DEFCON {a.OwnNuclearPosture}"
-            : hasRank ? $"№ {a.RankBreakdown.OverallRank}" : $"DEFCON {a.GlobalDefconLevel}";
-        var badgeTok = (a.DeterrentTier > 0 && a.OwnNuclearPosture <= 2) || a.GlobalDefconLevel <= 2
+            : hasRank ? $"№ {a.RankBreakdown.OverallRank}" : showNuc ? $"DEFCON {a.GlobalDefconLevel}" : "";
+        var badgeTok = showNuc && ((a.DeterrentTier > 0 && a.OwnNuclearPosture <= 2) || a.GlobalDefconLevel <= 2)
             ? "shell.state.negative_text"
-            : a.DeterrentTier > 0 ? "shell.state.warning_text" : "shell.brass_hi";
+            : showNuc && a.DeterrentTier > 0 ? "shell.state.warning_text" : "shell.brass_hi";
 
         var card = ShellCountryDossierView.MakeSectionCard(
             ctx, root, "ShellOverviewStrategicPostureCard", "icon_victory",

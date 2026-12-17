@@ -349,7 +349,8 @@ public static class NationalAmbitions
                 if (def.WeeklyXp != 0f)
                 {
                     nation.ArmyExperience = MathF.Min(500f, nation.ArmyExperience + def.WeeklyXp);
-                    nation.AirExperience = MathF.Min(500f, nation.AirExperience + def.WeeklyXp * 0.5f);
+                    if (campaign.FeatureEnabled("aviation"))
+                        nation.AirExperience = MathF.Min(500f, nation.AirExperience + def.WeeklyXp * 0.5f);
                     nation.NavalExperience = MathF.Min(500f, nation.NavalExperience + def.WeeklyXp * 0.5f);
                 }
                 if (def.WeeklyRadicalism != 0f && states.Length > 0)
@@ -561,7 +562,8 @@ public static class NationalAmbitions
         if (def.RewardXp > 0f)
         {
             nation.ArmyExperience = MathF.Min(500f, nation.ArmyExperience + def.RewardXp);
-            nation.AirExperience = MathF.Min(500f, nation.AirExperience + def.RewardXp * 0.5f);
+            if (campaign.FeatureEnabled("aviation"))
+                nation.AirExperience = MathF.Min(500f, nation.AirExperience + def.RewardXp * 0.5f);
             nation.NavalExperience = MathF.Min(500f, nation.NavalExperience + def.RewardXp * 0.5f);
         }
         campaign.Chronicle.Record(campaign, "golden_era_started", nation.Id, subject: def.Name, isPublic: true);
@@ -730,7 +732,8 @@ public sealed class ExecuteCabinetDirectiveCommand : ICampaignCommand
         if (def.InstantXp != 0f)
         {
             nation.ArmyExperience = MathF.Min(500f, nation.ArmyExperience + def.InstantXp);
-            nation.AirExperience = MathF.Min(500f, nation.AirExperience + def.InstantXp * 0.5f);
+            if (campaign.FeatureEnabled("aviation"))
+                nation.AirExperience = MathF.Min(500f, nation.AirExperience + def.InstantXp * 0.5f);
             nation.NavalExperience = MathF.Min(500f, nation.NavalExperience + def.InstantXp * 0.5f);
         }
         if (def.NeighborOpinion != 0f)

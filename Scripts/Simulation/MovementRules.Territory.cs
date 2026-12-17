@@ -70,11 +70,19 @@ public static partial class MovementRules
             var token = _garrisonStampToken;
 
             Array.Fill(_garrisonOwnerByState, -1, 0, needed);
+            // Index zero uses a linear nation search. Resolve it once per build,
+            // including worlds where a nation actually has that index.
+            int? zeroOwnerId = null;
             for (var i = 0; i < states.Count; i++)
             {
                 var st = states[i];
-                if ((uint)st.MapIndex < (uint)needed)
-                    _garrisonOwnerByState[st.MapIndex] = campaign.NationByMapIndex(st.NationMapIndex)?.Id ?? -1;
+                if ((uint)st.MapIndex >= (uint)needed) continue;
+                if (st.NationMapIndex == 0)
+                {
+                    zeroOwnerId ??= campaign.NationByMapIndex(0)?.Id ?? -1;
+                    _garrisonOwnerByState[st.MapIndex] = zeroOwnerId.Value;
+                }
+                else _garrisonOwnerByState[st.MapIndex] = campaign.NationByMapIndex(st.NationMapIndex)?.Id ?? -1;
             }
 
             var provinceToState = topology.ProvinceToState;

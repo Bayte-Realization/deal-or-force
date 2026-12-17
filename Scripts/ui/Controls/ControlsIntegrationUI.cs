@@ -518,6 +518,9 @@ public partial class DealOrForceGame
     private void OnAltProvinceSplitCommanded(GlobePick pick)
     {
         if (_campaign?.Player is null || !_hudLayer.Visible || _selectedArmies.Count == 0) return;
+        if (!CanOrderFromStrip() || _armyStripMode != ArmyStripMode.Direct || StripPointArmed) return;
+        var source = _campaign;
+        var commander = _campaign.Player;
         var controllable = _selectedArmies
             .Where(a => a is not null && ArmyInteraction.CanSelect(_campaign, a))
             .ToList();
@@ -534,15 +537,55 @@ public partial class DealOrForceGame
         var mouse = GetViewport().GetMousePosition();
         _splitMovePopup.OpenAt(mouse, pick.ProvinceId, provinceName, totalDivs, (targetProvId, wantedDivs) =>
         {
-            var res = ArmySelectionRules.ExecuteSplitMove(_campaign, _campaign.Player.Id, controllable,
-                targetProvId, wantedDivs, Input.IsKeyPressed(Key.Shift), Input.IsKeyPressed(Key.Ctrl));
-            if (!string.IsNullOrEmpty(res.Refusal))
+            if (!ReferenceEquals(source, _campaign) || !ReferenceEquals(commander, _campaign.Player) ||
+                !CanOrderFromStrip() || _armyStripMode != ArmyStripMode.Direct || StripPointArmed ||
+                !_selectedArmies.SequenceEqual(controllable) ||
+                controllable.Any(a => !ArmyInteraction.CanSelect(_campaign, a) || !_campaign.Armies.Contains(a))) return;
+            var append = Input.IsKeyPressed(Key.Shift);
+            var support = Input.IsKeyPressed(Key.Ctrl);
+            SplitMoveResult? submitted = null;
+            string refusal = null;
+            // Resolve the actual detachment at confirmation, under the same world
+            // write as dispatch. The source can move or lose access with the popup up.
+            CommitImmediateCampaignWrite(c =>
             {
-                SetArmyFeedback(res.Refusal);
+                c.FinishStep();
+                if (c.SimulationFault.Length > 0) return;
+                if (c.Commands.Count > 0) c.Commands.ApplyAll(c);
+                if (!ReferenceEquals(source, c) || !ReferenceEquals(commander, c.Player) || c.ObserverMode ||
+                    controllable.Any(a => !ArmyInteraction.CanSelect(c, a) || !c.Armies.Contains(a))) return;
+                submitted = ArmySelectionRules.ExecuteSplitMove(c, commander.Id, controllable,
+                    targetProvId, wantedDivs, append, support);
+                refusal = submitted.Value.Refusal;
+                if (string.IsNullOrEmpty(refusal) && submitted.Value.MovedDivisions == 0 &&
+                    submitted.Value.Outcomes.Count != 0)
+                    refusal = MoveResultSummary(submitted.Value.Outcomes, pick, append);
+            }, refreshHud: false);
+            if (!string.IsNullOrEmpty(refusal))
+            {
+                SetArmyFeedback(refusal);
                 PlayStrategicCue("ui_error");
                 return;
             }
+            if (submitted is not { } res) return;
+            if (IsNetworkClient)
+            {
+                SetArmyFeedback(Tr("Order sent to the host. Awaiting confirmation."));
+                return;
+            }
 
+            // MovingArmyIds describes the attempted split, even when the map
+            // refused a destination. Aggregate outcomes cannot identify just
+            // the successful units in a mixed result, so keep the old selection.
+            if (res.Outcomes.Count == 0 || res.Outcomes.Keys.Any(result =>
+                result is not (ArmyMoveResult.Issued or ArmyMoveResult.AttackIssued or
+                    ArmyMoveResult.QueuedAfterBattle or ArmyMoveResult.WithdrawnAndMoving)))
+            {
+                SetArmyFeedback(MoveResultSummary(res.Outcomes, pick, append));
+                PlayStrategicCue("ui_error");
+                Refresh();
+                return;
+            }
             var movedArmies = res.MovingArmyIds
                 .Select(id => _campaign.Armies.Find(a => a.Id == id))
                 .Where(a => a is not null)
@@ -555,7 +598,7 @@ public partial class DealOrForceGame
                 _globe.SelectArmies(_selectedArmies.Select(a => a.Id));
                 ShowSelectedArmies();
             }
-            SetArmyFeedback(Loc.Format("Dispatched {0} div. toward {1}", res.MovedDivisions, provinceName));
+            SetArmyFeedback(MoveResultSummary(res.Outcomes, pick, append));
             PlayStrategicCue("army_move");
             Refresh();
         });
@@ -780,7 +823,7 @@ public partial class DealOrForceGame
 
     private bool ExecuteEmergencyHaltAllArmies()
     {
-        if (_campaign?.Player is null) return false;
+        if (!MayIssueArmyUiOrder()) return true;
         var cmd = new HaltAllPlayerMovementsCommand { IssuerId = _campaign.Player.Id };
         _campaign.Commands.Enqueue(cmd);
         _campaign.Commands.ApplyAll(_campaign);

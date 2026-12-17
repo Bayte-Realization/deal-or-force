@@ -444,9 +444,9 @@ public sealed class OrderHullsCommand : ICampaignCommand
             var bill = StrategicStockpiles.HullMaterialBill(Count, Mode);
             StrategicStockpiles.ConsumeBill(campaign, nation, bill);
             if (Mode == MobilisationMode.RapidCallUp)
-                nation.Stability = M.Clamp(nation.Stability - 0.0015f * Count, 0.05f, 1f);
+                nation.Stability = M.Clamp(nation.Stability - 0.0015f * Count, 0f, 1f);
             else if (Mode == MobilisationMode.TotalMobilisation)
-                nation.Stability = M.Clamp(nation.Stability - 0.003f * Count, 0.05f, 1f);
+                nation.Stability = M.Clamp(nation.Stability - 0.003f * Count, 0f, 1f);
         }
         if (Count > 0 && Mode > fleet.HullOrderMode) fleet.HullOrderMode = Mode;
         fleet.HullsOrdered = Math.Clamp(fleet.HullsOrdered + Count, 0, 2000);
@@ -504,7 +504,7 @@ public sealed class CommissionNewFleetCommand : ICampaignCommand
         var bill = StrategicStockpiles.HullMaterialBill(atOnce, Mode);
         StrategicStockpiles.ConsumeBill(campaign, nation, bill);
         if (Mode == MobilisationMode.TotalMobilisation)
-            nation.Stability = M.Clamp(nation.Stability - 0.003f * Hulls, 0.05f, 1f);
+            nation.Stability = M.Clamp(nation.Stability - 0.003f * Hulls, 0f, 1f);
 
         SeaLanes.TryHarbourPoint(map, portProvince, out var lat, out var lon);
         var nextId = campaign.Fleets.Count == 0 ? 1 : campaign.Fleets.Max(f => f.Id) + 1;

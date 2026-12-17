@@ -668,8 +668,7 @@ public static class LongCampaign
             kept.Add(entry);
         }
         if (kept.Count == c.DormantRelations.Count) { kept.Clear(); return; }
-        c.DormantRelations.Clear();
-        foreach (var entry in kept) c.DormantRelations.Add(entry.Key, entry.Value);
+        c.DormantOrder.Compact(c.DormantRelations, kept);
         kept.Clear();
         if (report.RelationsDropped + report.EmptyRelationsDropped >= 128 || c.DormantRelations.Count == 0)
             c.DormantRelations.TrimExcess();

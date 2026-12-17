@@ -39,6 +39,8 @@ public partial class ExportVerification
                 var panel = game.FindChild(panelName, true, false) as Control;
                 var stamp = kind + "-" + language + "-" + sample.Width + "-" + sample.Scale.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
                 CheckFits(panel, "readable " + stamp);
+                if (kind == "Ultimatum")
+                    Check(game.VerificationPicksAttached(dialog), "all ultimatum pickers belong to the current document " + stamp);
                 var text = panel.FindChildren("*", "Control", true, false).OfType<Control>()
                     .Where(c => c is Label or Button or LineEdit).ToArray();
                 var actualPixelsPerUnit = GetWindow().Size.Y / GetViewport().GetVisibleRect().Size.Y;
@@ -125,6 +127,9 @@ public partial class ExportVerification
 
 public partial class DealOrForceGame
 {
+    internal bool VerificationPicksAttached(Control dialog) =>
+        dialog is not null && _ultimatumPicks.Values.All(pick => pick.ItemCount > 0 && dialog.IsAncestorOf(pick));
+
     internal void VerificationOpenDecisionDocument(string kind, int target)
     {
         var nation = _campaign.NationById(target);

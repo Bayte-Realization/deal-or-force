@@ -1,0 +1,3 @@
+# Original vector artwork carries the source SHA recorded in CREDITS.md.
+flag_pal_court_1619.svg -text -diff
+flag_nog_court_1619.svg -text whitespace=cr-at-eol

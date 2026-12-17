@@ -65,6 +65,13 @@ public sealed class BudgetLine
 
     /// <summary>One sentence under the slider. Also a key.</summary>
     public string Description = "";
+    public string HistoricalName = "";
+    public string HistoricalDescription = "";
+
+    public string NameFor(Campaign campaign) => HistoricalName.Length > 0 && HistoricalFinance.UsesEarlyBudget(campaign)
+        ? HistoricalName : Name;
+    public string DescriptionFor(Campaign campaign) => HistoricalDescription.Length > 0 && HistoricalFinance.UsesEarlyBudget(campaign)
+        ? HistoricalDescription : Description;
 
     public BudgetSide Side;
 
@@ -398,6 +405,10 @@ public static class BudgetCore
         }
 
         var line = existing?.Copy() ?? new BudgetLine { Id = id.Trim(), Name = id.Trim() };
+        // A mod replacing a caption or explanation owns it in all eras unless
+        // the same document also supplies a separate historical translation.
+        if (existing != null && element.TryGetProperty("name", out _)) line.HistoricalName = "";
+        if (existing != null && element.TryGetProperty("description", out _)) line.HistoricalDescription = "";
         line.Side = side;
         var factors = new List<int>(line.Factors);
         var weights = new List<float>(line.Weights);
@@ -413,6 +424,12 @@ public static class BudgetCore
                     break;
                 case "description" when field.Value.ValueKind == JsonValueKind.String:
                     line.Description = field.Value.GetString() ?? "";
+                    break;
+                case "historical_name" when field.Value.ValueKind == JsonValueKind.String:
+                    line.HistoricalName = field.Value.GetString() ?? "";
+                    break;
+                case "historical_description" when field.Value.ValueKind == JsonValueKind.String:
+                    line.HistoricalDescription = field.Value.GetString() ?? "";
                     break;
                 case "basis" when field.Value.ValueKind == JsonValueKind.String:
                     line.Basis = (field.Value.GetString() ?? "output").Trim().ToLowerInvariant();
@@ -842,7 +859,7 @@ public static class BudgetCore
     /// and sixty cabinets nobody is reading was, when the budget had eight lines, fifty
     /// thousand sentences a simulated year written for an empty room.
     /// </summary>
-    public static void Itemise(Nation nation, float weeklyOutput, bool atWar)
+    public static void Itemise(Nation nation, float weeklyOutput, bool atWar, Campaign campaign = null)
     {
         if (nation is null) return;
         Span<float> slots = stackalloc float[SlotCount];
@@ -855,7 +872,7 @@ public static class BudgetCore
             var amount = AmountFromSlots(nation, line, weeklyOutput, compliance, slots);
             var sign = line.Side == BudgetSide.Expense ? -1f : 1f;
             if (line.Side == BudgetSide.Revenue) revenue += amount;
-            nation.Budget.Add(Label(nation, line), sign * amount);
+            nation.Budget.Add(Label(nation, line, campaign), sign * amount);
         }
         var penalty = IncomePenalties.Share(nation) * MathF.Max(0f, revenue);
         if (penalty > 0f) nation.Budget.Add(Loc.Get("Income penalties"), -penalty);
@@ -866,9 +883,10 @@ public static class BudgetCore
     /// government chose. Both halves come out of the localisation table, so translating
     /// the budget is translating rows rather than editing the tick.
     /// </summary>
-    public static string Label(Nation nation, BudgetLine line)
+    public static string Label(Nation nation, BudgetLine line, Campaign campaign = null)
     {
-        var name = Loc.Get(line.Name);
+        var name = Loc.Get(line.NameFor(campaign));
+        if (line.IsDebtInterest && HistoricalFinance.UsesEarlyBudget(campaign)) return name;
         if (!line.PlayerSet) return name;
         return Loc.Format("{0} at {1}", name, RateOf(nation, line).ToString("P0",
             System.Globalization.CultureInfo.CurrentCulture));

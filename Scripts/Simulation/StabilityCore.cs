@@ -41,7 +41,7 @@ namespace DealOrForce.Simulation;
 ///  + Социальная память (SocialMemory / институты и ожидания)
 ///           │
 ///           ▼
-///  Target = Clamp(Target, Floor (0.05), Ceiling (0.98))
+///  Target = Clamp(Target, Floor (0.00), Ceiling (0.98))
 ///  Недельный дрейф: Stability += (Target - Stability) * Approach (0.10)
 ///
 /// ═══════════════════════════════════════════════════════════════════════════════
@@ -99,6 +99,8 @@ public sealed class StabilityWeights
 
     /// <summary>How much of the gap to its target a country closes in a week.</summary>
     public float Approach = 0.10f;
+    /// <summary>Modern declines close only this share of the normal weekly recovery rate.</summary>
+    public float DeclineRate = 0.55f;
 
     /// <summary>
     /// The most that how a country is being governed can be worth, either way, and how much
@@ -111,7 +113,7 @@ public sealed class StabilityWeights
     /// <summary>Cost to national stability per point of imperial overstretch.</summary>
     public float ImperialOverstretch = 0.18f;
 
-    public float Floor = 0.05f;
+    public float Floor = 0f;
     public float Ceiling = 0.98f;
 }
 
@@ -157,6 +159,7 @@ public static class StabilityCore
                 case "war_support": Weights.WarSupport = value; break;
                 case "war_ally_share": Weights.WarAllyShare = value; break;
                 case "approach": Weights.Approach = value; break;
+                case "decline_rate": Weights.DeclineRate = value; break;
                 case "governance_limit": Weights.GovernanceLimit = value; break;
                 case "governance_decay": Weights.GovernanceDecay = value; break;
                 case "imperial_overstretch": Weights.ImperialOverstretch = value; break;
@@ -207,6 +210,16 @@ public static class StabilityCore
         return control.OccupiedShare;
     }
 
+    /// <summary>The exact weekly step used by the economy and the read-only country outlook.</summary>
+    internal static float NextReview(Campaign c, Nation n, float target)
+    {
+        var rate = EstateCouncil.Approach(c, n, target);
+        var next = M.Lerp(n.Stability, target, rate);
+        // An exponential approach to 0 must not leave the simulation permanently
+        // above it by a rounding remainder. A modded freeze (zero rate) still freezes.
+        return rate > 0f && target == 0f && next < .00005f ? 0f : next;
+    }
+
     // Scratch, rebuilt on the way in and never read between calls.
     private static readonly Dictionary<int, RegionControl> Tally = new();
 
@@ -232,15 +245,20 @@ public static class StabilityCore
 
         var capitalStability = -1f;
         double weighted = 0;
+        double occupiedPeople = 0;
+        var localRelief = EstateCouncil.PreIndustrial(campaign)
+            ? M.Clamp01(campaign.Defines.FrontierStabilityRelief) : 0f;
         long people = 0;
         foreach (var state in campaign.StatesOf(nation.MapIndex))
         {
             // One walk of the map a day for the whole world, shared with everything that asks.
-            var settled = RegionStability(nation, state,
-                ControlTally.World(campaign, nation.MapIndex, state.MapIndex), campaign.Defines, campaign.ElapsedDays);
+            var control = ControlTally.World(campaign, nation.MapIndex, state.MapIndex);
+            var settled = RegionStability(nation, state, control, campaign.Defines, campaign.ElapsedDays);
             if (updateState) state.Stability = settled;
             if (state.MapIndex == nation.CapitalStateMapIndex) capitalStability = settled;
             if (state.Population <= 0) continue;
+            if (localRelief > 0f && control.Held < control.Provinces)
+                occupiedPeople += control.OccupiedShare * (double)state.Population;
             weighted += settled * (double)state.Population;
             people += state.Population;
         }
@@ -257,17 +275,28 @@ public static class StabilityCore
         // it is in is someone else's: the United States joined each of its allies' wars and paid
         // for each as if its own homeland were the front, and fell from 0.75 to 0.12 in ten years
         // of other people's wars.
-        var atWar = false;
+        StrategicWar firstWar = null;
         var stake = 0f;
         var live = Warfare.LiveWars(campaign);
         for (var index = 0; index < live.Count; index++)
         {
             var war = live[index];
             if (!war.Involves(nation.Id)) continue;
-            atWar = true;
+            if (firstWar is null) firstWar = war;
+            else localRelief = 0f;
             stake = Math.Max(stake, war.AttackerId == nation.Id || war.DefenderId == nation.Id ? 1f : M.Clamp01(weights.WarAllyShare));
         }
-        var warCost = atWar ? weights.War * stake + (1f - nation.WarSupport) * weights.WarSupport : 0f;
+        var warCost = firstWar != null ? weights.War * stake + (1f - nation.WarSupport) * weights.WarSupport : 0f;
+        // A single short dispute has a smaller national impact. Local occupation
+        // still weighs in full on each region. After a year, at 10% exposed
+        // population, or when the government moves, the normal cost applies.
+        if (localRelief > 0f && people > 0 && nation.GovernmentSeatProvinceId <= 0 &&
+            firstWar is { Limited: true, CivilConflict: false, Justification: "border_war" })
+        {
+            var duration = M.Clamp01((campaign.ElapsedDays - firstWar.StartedDay) / 365f);
+            var exposure = M.Clamp01((float)(10d * occupiedPeople / people));
+            warCost *= 1f - localRelief * (1f - duration) * (1f - exposure);
+        }
 
         var overstretch = Overstretch(campaign, nation);
         if (updateState) nation.ImperialOverstretch = overstretch;
@@ -277,6 +306,8 @@ public static class StabilityCore
 
         var memory = SocialMemory.StabilityEffect(campaign, nation);
         var target = geography - warCost - overstretchCost - relocationCost + nation.StabilityBias + nation.StabilityGovernance + memory;
+        var consent = EstateCouncil.Active(campaign) ? EstateCouncil.Read(nation).Effect(campaign) : 0f;
+        if (consent != 0f) target += consent;
 
         if (drivers is not null)
         {
@@ -287,6 +318,7 @@ public static class StabilityCore
             if (overstretchCost > 0f) drivers.Add(Loc.Get("Imperial overstretch"), -overstretchCost);
             if (relocationCost > 0f) drivers.Add(Loc.Get("Wartime government relocation"), -relocationCost);
             drivers.Add("What this country is, beyond its conditions", nation.StabilityBias);
+            if (consent != 0f) drivers.Add(Loc.Get("court.consent"), consent);
             if (MathF.Abs(nation.StabilityGovernance) > 0.0005f)
                 drivers.Add("How it has been governed lately", nation.StabilityGovernance);
             if (MathF.Abs(memory) > 0.0005f)
@@ -324,6 +356,9 @@ public static class StabilityCore
     {
         if (campaign is null || nation is null) return 0f;
         var strainedStates = 0f;
+        // Local discontent in an established realm scales with the fraction
+        // of people affected. Foreign land and excess subjects retain their full weight.
+        var historical = EstateCouncil.BeforeMassPolitics(campaign);
         foreach (var state in campaign.StatesOf(nation.MapIndex))
         {
             if (state is null || state.Unclaimed) continue;
@@ -332,7 +367,10 @@ public static class StabilityCore
                 strainedStates += ConquestAcceptance.StrainWeight(campaign, state, nation);
             else if (campaign.ElapsedDays > 0 && state.MapIndex != nation.CapitalStateMapIndex &&
                      state.PoliticalDivergence >= 0.50f)
-                strainedStates += 0.5f;
+                strainedStates += historical
+                    ? MathF.Min(.5f, 10f * Math.Max(0L, state.Population) / Math.Max(1L, nation.Population)) *
+                      M.Clamp01((state.PoliticalDivergence - .5f) / .30f)
+                    : .5f;
         }
         if (campaign.ElapsedDays > 0)
         {

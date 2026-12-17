@@ -1,0 +1,17 @@
+{
+  "estates.joint": "Riscuotere insieme ai ceti",
+  "estates.joint.text": "Serve il consenso di entrambi i ceti. Il controllo comune rassicura i creditori e riduce i disordini. L’appalto è escluso.",
+  "estates.farm": "Appaltare la riscossione",
+  "estates.farm.text": "Gli appaltatori versano un anticipo senza voto. Crescono i disordini e cala la fiducia dei creditori. Si rinuncia alla riscossione comune.",
+  "estates.stops": "Aprire stazioni locali",
+  "estates.stops.text": "Ogni regione abitata ha un voto. Una maggioranza per le stazioni al posto degli scali merci migliora l’accesso al mercato e il tenore di vita. La linea statale richiede meno stabilità.",
+  "estates.freight": "Costruire scali merci",
+  "estates.freight.text": "Risparmiate senza consultare i distretti. Aumentano produttività e disordini locali. Le stazioni locali sono escluse.",
+  "estates.towns": "Città {0} · imposta {1}, limite {2}",
+  "estates.land": "Proprietari {0} · stabilità {1}, serve {2} o una verifica",
+  "estates.audit": "Proprietari ✓ · conti aperti alla verifica",
+  "estates.districts": "Distretti favorevoli {0}/{1} · necessari {2}\nStabilità locale ≥ {3}",
+  "estates.backed": "Con la linea statale la soglia è scesa rispetto al valore iniziale di {0}.",
+  "estates.empty": "Nessun distretto abitato può votare.",
+  "estates.refused": "Consenso negato. Cambiate le condizioni o scegliete l’alternativa."
+}

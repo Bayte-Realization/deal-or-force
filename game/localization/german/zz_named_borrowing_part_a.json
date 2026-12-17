@@ -1,0 +1,19 @@
+{
+  "named_loan.amount": "Gib einen Betrag über null und höchstens {0} ein.",
+  "named_loan.busy": "Die Kampagne verarbeitet gerade einen Vorgang. Ändere die Auswahl oder öffne dieses Fenster erneut, um die Ansicht zu aktualisieren.",
+  "named_loan.cash": "Für dieses Darlehen stehen weder liquide Mittel noch freier Kreditspielraum zur Verfügung.",
+  "named_loan.confirm_repay": "{0} an diesen Gläubiger zahlen? Drücke dieselbe Schaltfläche erneut, um zu bestätigen.",
+  "named_loan.contract": "Restschuld: {0}. Nächste reguläre Rate: {1}. Wochen ohne Zahlung: {2} / {3}.",
+  "named_loan.country": "Land: {0}",
+  "named_loan.debtor_default": "Bei einem staatlichen Zahlungsausfall oder einer Umschuldung gewährt uns der Gläubiger kein Darlehen.",
+  "named_loan.designated": "Eine Bewegung, die wir als terroristisch eingestuft haben, leiht uns kein Geld.",
+  "named_loan.disabled": "Neue Direktkredite sind in dieser Kampagne deaktiviert.",
+  "named_loan.existing": "Zwischen beiden Seiten besteht bereits ein noch nicht getilgter Entwicklungskredit.",
+  "named_loan.human_lender": "Ein von einem Spieler gesteuerter Gläubiger muss zustimmen. Hier kannst du derzeit nur bei der KI ein Darlehen beantragen.",
+  "named_loan.invalid_party": "Wähle einen anderen aktiven Gläubiger.",
+  "named_loan.invalid_term": "Wähle eine der angebotenen Laufzeiten.",
+  "named_loan.lender_default": "Dieses Land kann bei einem staatlichen Zahlungsausfall oder einer Umschuldung kein Darlehen gewähren.",
+  "named_loan.max": "Höchstbetrag verwenden",
+  "named_loan.movement": "Bewegung: {0}",
+  "named_loan.movement_trust": "Die Bewegung muss von uns anerkannt sein oder uns gegenüber einen Meinungswert von mindestens +20 haben."
+}

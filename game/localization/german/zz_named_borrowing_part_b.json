@@ -1,0 +1,20 @@
+{
+  "named_loan.no_contract": "Dieser Kredit läuft nicht mehr.",
+  "named_loan.no_lender": "Kein Kreditgeber ausgewählt.",
+  "named_loan.paid": "Die Zahlung ging an den ausgewählten Kreditgeber.",
+  "named_loan.quote": "Du erhältst jetzt {0}. Du zahlst in {3} Wochen insgesamt {1} zurück, davon {2} pro Woche. Höchstbetrag: {4}.",
+  "named_loan.repay": "Teilbetrag zurückzahlen",
+  "named_loan.repay_all": "Kredit vollständig tilgen",
+  "named_loan.repay_amount": "Die Zahlung darf weder die Restschuld noch die verfügbaren Mittel übersteigen.",
+  "named_loan.request": "Zu diesen Konditionen beantragen",
+  "named_loan.search": "Land oder Bewegung suchen",
+  "named_loan.sent_host": "Anfrage an den Host gesendet. Staatskasse und Vertrag werden aktualisiert, sobald der Host sie verarbeitet.",
+  "named_loan.separate": "Leihe Geld direkt aus der Kasse eines Landes oder einer Bewegung. Diese Verträge sind von Staatsanleihen und Schuldenerlass getrennt. Wöchentliche Raten und Zahlungsausfälle werden nach den Regeln für Entwicklungskredite behandelt.",
+  "named_loan.signed": "Kreditvertrag abgeschlossen. Das Geld stammt aus der Kasse des ausgewählten Kreditgebers.",
+  "named_loan.terms_changed": "Das Angebot hat sich vor Vertragsabschluss geändert. Prüfe die aktualisierten Konditionen.",
+  "named_loan.title": "Direktkredite",
+  "named_loan.trust": "Dieses Land braucht uns gegenüber einen Meinungswert von mindestens +20 und darf kein Rivale sein.",
+  "named_loan.units": "Betrag in Milliarden. 0,001 = 1 Million.",
+  "named_loan.war": "Ein Kreditgeber, der mit uns im Krieg liegt, leiht uns nichts.",
+  "named_loan.weeks": "{0} Wo."
+}

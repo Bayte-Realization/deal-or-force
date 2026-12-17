@@ -47,6 +47,10 @@ public partial class DealOrForceGame
         public CheckButton Switch;
         public Label Effect;
         public Button Reset;
+        public TradeSettingDefinition Definition;
+        public WorkspaceAppearance Appearance;
+        public float PaintedValue;
+        public bool Live, Editable;
     }
 
     private VBoxContainer _tradeInstructionRows;
@@ -68,7 +72,12 @@ public partial class DealOrForceGame
     private VBoxContainer _tradeReviewRows;
     private Label _tradeReviewEmpty;
     private readonly List<Commodity> _tradeGoodOrder = new();
+    private Commodity[] _tradePickerGoods;
+    private int _tradePickerRevision = -1;
+    private Func<string, string, string> _tradePickerAdapter;
     private readonly List<string> _tradePartnerOrder = new();
+    private int _tradePartnerRevision = -1;
+    private readonly List<TradeReviewRow> _tradeReviewItems = new();
     private readonly Dictionary<string, TradeControl> _tradeControls = new(StringComparer.Ordinal);
     private bool _updatingTradeInstructions;
 
@@ -159,57 +168,72 @@ public partial class DealOrForceGame
         card.AddChild(_tradeReviewEmpty);
     }
 
-    /// <summary>Re-list what is in force. Cheap: a country has tens of these, not thousands.</summary>
-    private void RefreshTradeReview(Nation nation)
+    private sealed class TradeReviewRow
+    {
+        public HBoxContainer Row;
+        public Label What, Reads;
+        public Button Drop;
+        public string Key;
+        public Nation Owner;
+    }
+
+    private TradeReviewRow BuildTradeReviewRow()
+    {
+        var item = new TradeReviewRow
+        {
+            Row = new HBoxContainer(),
+            What = Fixed(Title("", 11, Ui.Colour("text.body_soft"))),
+            Reads = Fixed(Title("", 11, Ui.Colour("text.bright")), 120)
+        };
+        item.Row.AddThemeConstantOverride("separation", 8);
+        item.What.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        item.What.MouseFilter = MouseFilterEnum.Stop;
+        item.Reads.HorizontalAlignment = HorizontalAlignment.Right;
+        item.Reads.MouseFilter = MouseFilterEnum.Stop;
+        item.Drop = ActionButton("×", () =>
+        {
+            if (ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player != item.Owner || item.Owner is null) return;
+            item.Owner.TradeSettings.Remove(item.Key);
+            RefreshTradeInstructions();
+        }, 24, 20);
+        item.Row.AddChild(item.What);
+        item.Row.AddChild(item.Reads);
+        item.Row.AddChild(item.Drop);
+        _tradeReviewRows.AddChild(item.Row);
+        return item;
+    }
+
+    // Keep controls and their signals across slider changes, rebinding the current
+    // owner and setting even if a different country now occupies the same slot.
+    private void RefreshTradeReview(Nation nation, bool observing)
     {
         if (_tradeReviewRows is null) return;
-        foreach (var child in _tradeReviewRows.GetChildren()) child.QueueFree();
-
         var listed = 0;
-        foreach (var (key, value) in nation.TradeSettings.OrderBy(entry => entry.Key, StringComparer.Ordinal))
+        var settings = nation.TradeSettings;
+        foreach (var (key, value) in settings.Count == 0
+                     ? Enumerable.Empty<KeyValuePair<string, float>>()
+                     : settings.OrderBy(entry => entry.Key, StringComparer.Ordinal))
         {
             var setting = TradeDesk.SettingOf(key);
             var definition = setting.Length == 0 ? null : TradeDesk.Of(setting);
             if (definition is null) continue;
 
-            var row = new HBoxContainer();
-            row.AddThemeConstantOverride("separation", 8);
-            _tradeReviewRows.AddChild(row);
-
-            // The sentence a row's own control writes under itself - "Our claim weighs 2.25x
-            // when the world is short of it." - is the wrong shape for a list. It is written
-            // in data, a mod can make it any length at all, and a list column is a column:
-            // set it right-aligned in a fixed width and a long sentence is clipped from its
-            // own left edge, which reads as a caption that begins mid-word. So the column
-            // carries the figure, the way every other value column in the game does, and the
-            // sentence is one hover away on either half of the row.
-            var said = TradeDesk.Reading(definition, value, TradeValueText(definition, value));
-
-            var what = Fixed(Title(TradeDesk.Describe(nation, key), 11, Ui.Colour("text.body_soft")));
-            what.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            what.MouseFilter = MouseFilterEnum.Stop;
-            what.TooltipText = Ui.Tip(said);
-            row.AddChild(what);
-
-            var reads = Fixed(Title(TradeValueText(definition, value), 11,
-                Ui.Colour("text.bright")), 120);
-            reads.HorizontalAlignment = HorizontalAlignment.Right;
-            reads.MouseFilter = MouseFilterEnum.Stop;
-            reads.TooltipText = Ui.Tip(said);
-            row.AddChild(reads);
-
-            var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
-            var captured = key;
-            var drop = ActionButton("×", () =>
-            {
-                if (ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player is null) return;
-                nation.TradeSettings.Remove(captured);
-                RefreshTradeInstructions();
-            }, 24, 20);
-            drop.Disabled = observing;
-            drop.TooltipText = Ui.Tip(Tr("Withdraw this instruction."));
-            row.AddChild(drop);
-            listed++;
+            if (listed == _tradeReviewItems.Count) _tradeReviewItems.Add(BuildTradeReviewRow());
+            var item = _tradeReviewItems[listed++];
+            item.Key = key;
+            item.Owner = nation;
+            item.Row.Visible = true;
+            var reading = TradeValueText(definition, value);
+            item.What.Text = TradeDesk.Describe(nation, key);
+            item.Reads.Text = reading;
+            item.What.TooltipText = item.Reads.TooltipText = Ui.Tip(TradeDesk.Reading(definition, value, reading));
+            item.Drop.Disabled = observing || nation != _campaign.Player;
+            item.Drop.TooltipText = Ui.Tip(Tr("Withdraw this instruction."));
+        }
+        for (var index = listed; index < _tradeReviewItems.Count; index++)
+        {
+            _tradeReviewItems[index].Owner = null;
+            _tradeReviewItems[index].Row.Visible = false;
         }
 
         _tradeReviewEmpty.Text = listed > 0
@@ -443,7 +467,10 @@ public partial class DealOrForceGame
 
     private void OnTradeInstructionChanged(string setting, double value)
     {
-        if (_updatingTradeInstructions || ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player is null) return;
+        if (_updatingTradeInstructions) return;
+        // A rejected or rounded command must also put the thumb back where it belongs.
+        if (_tradeControls.TryGetValue(setting, out var changed)) changed.Definition = null;
+        if (ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player is null) return;
         var definition = TradeDesk.Of(setting);
         if (definition is null) return;
 
@@ -491,7 +518,12 @@ public partial class DealOrForceGame
     private void RefreshTradeInstructions()
     {
         if (_tradeInstructionRows is null || InspectedTradeNation() is not { } player) return;
-        var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
+        BindTradeInstructions(player, ObserverUiRules.IsObserving(_campaign, _observerMode));
+    }
+
+    private void BindTradeInstructions(Nation player, bool observing)
+    {
+        var appearance = CurrentWorkspaceAppearance;
         _updatingTradeInstructions = true;
         try
         {
@@ -508,20 +540,22 @@ public partial class DealOrForceGame
                 _tradeDelegated.SetPressedNoSignal(held);
                 _tradeDelegated.Text = StaffSwitchCaption(_campaign, held, StaffPortfolio(Delegation.Trade));
             }
-            RefreshTradeReview(player);
+            RefreshTradeReview(player, observing);
 
             FillGoodPicker();
             FillPartnerPicker(player);
+            if (_tradeGoodPicker.Selected < 0 && _tradeGoodOrder.Count > 0) _tradeGoodPicker.Selected = 0;
+            if (_tradePartnerPicker.Selected < 0 && _tradePartnerOrder.Count > 0) _tradePartnerPicker.Selected = 0;
 
             var commodity = SelectedTradeGood();
+            MarkSelectedTradeGood(commodity);
             var partner = SelectedTradePartner();
             var goodInForce = 0;
             var partnerInForce = 0;
 
             if (_tradeGoodMark is not null)
             {
-                _tradeGoodMark.Texture = Art("icon_" + GoodIcon(commodity),
-                    $"res://game/gfx/interface/icons/icon_{GoodIcon(commodity)}.png");
+                _tradeGoodMark.Texture = TradeIcon(commodity);
                 _tradeGoodMark.Modulate = ArtColour("icon_" + GoodIcon(commodity), "icon.commodity");
             }
             SetFlag(_tradePartnerFlag, partner, 20);
@@ -538,6 +572,12 @@ public partial class DealOrForceGame
                 var inForce = live && TradeDesk.InForce(definition, value);
                 if (inForce) { if (aboutPartner) partnerInForce++; else goodInForce++; }
 
+                // Instructions are sparse. Even another country usually has most
+                // defaults, so count them but leave identical controls untouched.
+                if (ReferenceEquals(control.Definition, definition) && control.PaintedValue == value &&
+                    control.Live == live && control.Editable == editable && control.Appearance == appearance)
+                    continue;
+
                 if (control.Slider is not null)
                 {
                     control.Slider.MinValue = definition.Minimum;
@@ -548,7 +588,7 @@ public partial class DealOrForceGame
                 }
                 if (control.Switch is not null)
                 {
-                    control.Switch.ButtonPressed = value >= (definition.Minimum + definition.Maximum) * 0.5f;
+                    control.Switch.SetPressedNoSignal(value >= (definition.Minimum + definition.Maximum) * 0.5f);
                     control.Switch.Disabled = !editable;
                 }
 
@@ -568,6 +608,11 @@ public partial class DealOrForceGame
                 control.Value.AddThemeColorOverride("font_color",
                     Ui.Colour(inForce ? "text.accent" : "text.faint"));
                 control.Row.Modulate = new Color(1, 1, 1, live ? 1f : 0.45f);
+                control.Definition = definition;
+                control.PaintedValue = value;
+                control.Live = live;
+                control.Editable = editable;
+                control.Appearance = appearance;
             }
 
             RefreshTradeGoodReading(player, commodity);
@@ -637,28 +682,32 @@ public partial class DealOrForceGame
 
     private void FillGoodPicker()
     {
-        // Already built: the list is right, but its words may not be. A dropdown item carries
-        // no key for the language refresh to find, so the text is re-set here instead.
-        if (_tradeGoodPicker.ItemCount == CommodityCatalog.All.Count() && _tradeGoodOrder.Count > 0)
+        var goods = CommodityCatalog.Snapshot.AllGoods;
+        if (ReferenceEquals(_tradePickerGoods, goods) && _tradeGoodPicker.ItemCount == goods.Length)
         {
+            if (_tradePickerRevision == Loc.Revision && ReferenceEquals(_tradePickerAdapter, Loc.TextAdapter)) return;
             for (var index = 0; index < _tradeGoodOrder.Count; index++)
             {
                 var wanted = Tr(CommodityCatalog.Get(_tradeGoodOrder[index]).Name);
                 if (_tradeGoodPicker.GetItemText(index) != wanted)
                     _tradeGoodPicker.SetItemText(index, wanted);
             }
-            return;
         }
-        var chosen = _tradeGoodPicker.Selected;
-        _tradeGoodPicker.Clear();
-        _tradeGoodOrder.Clear();
-        foreach (var commodity in CommodityCatalog.All)
+        else
         {
-            _tradeGoodOrder.Add(commodity);
-            _tradeGoodPicker.AddItem(Tr(CommodityCatalog.Get(commodity).Name));
+            var selection = _tradeGoodPicker.Selected >= 0 ? Array.IndexOf(goods, SelectedTradeGood()) : 0;
+            _tradeGoodPicker.Clear();
+            _tradeGoodOrder.Clear();
+            foreach (var commodity in goods)
+            {
+                _tradeGoodOrder.Add(commodity);
+                _tradeGoodPicker.AddItem(Tr(CommodityCatalog.Get(commodity).Name));
+            }
+            if (goods.Length > 0) _tradeGoodPicker.Selected = Math.Max(0, selection);
+            _tradePickerGoods = goods;
         }
-        if (_tradeGoodPicker.ItemCount > 0)
-            _tradeGoodPicker.Selected = Math.Clamp(chosen, 0, _tradeGoodPicker.ItemCount - 1);
+        _tradePickerRevision = Loc.Revision;
+        _tradePickerAdapter = Loc.TextAdapter;
     }
 
     /// <summary>
@@ -668,20 +717,22 @@ public partial class DealOrForceGame
     /// </summary>
     private void FillPartnerPicker(Nation player)
     {
-        var wanted = new List<(string Tag, float Value)>();
+        if (player.TradePartners.Count == 0 && player.TradeSettings.Count == 0 &&
+            _tradePartnerOrder.Count == 0) return;
+        var wanted = new List<(string Tag, float Value, Nation Country)>(player.TradePartners.Count);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (partnerId, value) in player.TradePartners)
         {
             var partner = _campaign.NationById(partnerId);
             if (partner is null || !seen.Add(partner.Tag)) continue;
-            wanted.Add((partner.Tag, value));
+            wanted.Add((partner.Tag, value, partner));
         }
         foreach (var key in player.TradeSettings.Keys)
         {
             if (!key.StartsWith("partner/", StringComparison.Ordinal)) continue;
             var tag = key.Split('/', StringSplitOptions.RemoveEmptyEntries).Skip(1).FirstOrDefault();
             if (tag is null || !seen.Add(tag)) continue;
-            wanted.Add((tag, 0f));
+            wanted.Add((tag, 0f, null));
         }
         wanted.Sort((left, right) =>
         {
@@ -689,17 +740,18 @@ public partial class DealOrForceGame
             return order != 0 ? order : string.CompareOrdinal(left.Tag, right.Tag);
         });
 
-        if (_tradePartnerOrder.SequenceEqual(wanted.Select(entry => entry.Tag))) return;
-        var chosen = _tradePartnerPicker.Selected;
+        if (_tradePartnerRevision == Loc.Revision && _tradePartnerOrder.SequenceEqual(wanted.Select(entry => entry.Tag))) return;
+        var chosen = SelectedTradePartner();
         _tradePartnerPicker.Clear();
         _tradePartnerOrder.Clear();
-        foreach (var (tag, _) in wanted)
+        foreach (var (tag, _, country) in wanted)
         {
             _tradePartnerOrder.Add(tag);
-            var partner = _campaign.Nations.Find(candidate => candidate.Tag == tag);
+            var partner = country ?? _campaign.Nations.Find(candidate => candidate.Tag == tag);
             _tradePartnerPicker.AddItem(partner is null ? tag : $"{tag}  {partner.DisplayName}");
         }
         if (_tradePartnerPicker.ItemCount > 0)
-            _tradePartnerPicker.Selected = Math.Clamp(chosen, 0, _tradePartnerPicker.ItemCount - 1);
+            _tradePartnerPicker.Selected = Math.Max(0, _tradePartnerOrder.IndexOf(chosen));
+        _tradePartnerRevision = Loc.Revision;
     }
 }

@@ -98,10 +98,51 @@ public static partial class PoliticalMandates
             choices[^1] = new PoliticalMandateChoice(Debt, Loc.Get("debt_example.adopt"), detail, reason,
                 source.Id, example.PublishedDay);
         }
+        float rate = Read(c, n, Jobs);
+        if (ShareJobs(c) && TargetFor(c.Defines, Jobs, rate, out var jobsTarget))
+        {
+            var offer = EmploymentOffer(c, n, rate, jobsTarget);
+            if (offer.Example is { } proof)
+            {
+                var plan = offer.Plan;
+                var reason = !Affordable(c, party) ? Loc.Get("mandate.cost")
+                    : offer.Covered ? Loc.Get("jobs_example.covered")
+                    : plan.Region is null ? Loc.Get("jobs_example.refusal") : "";
+                var detail = Loc.Format("jobs_example.offer", offer.Source.DisplayName,
+                    Percent(proof.Before), Percent(proof.After), JobSiteName(proof.Kind));
+                if (plan.Region is not null)
+                    detail += "\n" + Loc.Format("jobs_example.plan", plan.Region.DisplayName, Fmt.Money(plan.Cost),
+                        Percent(jobsTarget), Points(Price(c)));
+                Array.Resize(ref choices, choices.Length + 1);
+                choices[^1] = new PoliticalMandateChoice(Jobs, Loc.Get("jobs_example.adopt"), detail, reason,
+                    offer.Source.Id, proof.PublishedDay);
+            }
+        }
         return choices;
     }
 
+    private static string JobSiteName(string id) =>
+        BuildingCatalog.TryParse(id, out var kind) && BuildingCatalog.Contains(kind)
+            ? Loc.Get(BuildingCatalog.Get(kind).Name) : id;
+
     public static string ExampleSummary(Campaign c, Nation n, bool own)
+    {
+        var summary = DebtSummary(c, n, own);
+        if (!ShareJobs(c)) return summary;
+        var pledge = PoliticalCareers.Mandate(c, n);
+        if (pledge is { Active: true, JobsAudit.SourceId: >= 0 } &&
+            c.NationById(pledge.JobsAudit.SourceId) is { } source)
+            summary += "\n" + Loc.Format("jobs_example.active", source.DisplayName,
+                JobSiteName(pledge.JobsAudit.ImportedKind));
+        if (PublishedEmployment(c, n) is { } proof)
+            summary += "\n" + Loc.Format("jobs_example.published", JobSiteName(proof.Kind),
+                c.StateByMapIndex(proof.Region).DisplayName, Points(proof.LocalGain), proof.Adopted);
+        else if (own && pledge is { Goal: Jobs })
+            summary += "\n" + Loc.Get("jobs_example.proof");
+        return summary;
+    }
+
+    private static string DebtSummary(Campaign c, Nation n, bool own)
     {
         if (!ShareExamples(c)) return "";
         var m = PoliticalCareers.Mandate(c, n);

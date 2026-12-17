@@ -1,0 +1,17 @@
+{
+  "court.title": "Corte y estamentos",
+  "court.land": "Terratenientes",
+  "court.clergy": "Clero",
+  "court.towns": "Ciudades",
+  "court.consent": "Acuerdo estamental",
+  "court.help": "Los terratenientes piden impuestos bajos y pagos puntuales. El clero apoya la beneficencia y las escuelas. Las ciudades buscan impuestos bajos y precios estables. El valor mediano influye en la estabilidad.",
+  "court.retainers": "Séquito armado",
+  "court.popular": "Apoyo popular",
+  "court.petition": "Peticionarios",
+  "court.dissent": "Protesta",
+  "court.revolt": "Rebelión abierta",
+  "court.risk": "El apoyo y la respuesta de las autoridades condicionan el riesgo de rebelión.",
+  "court.local": "Apoyo local",
+  "court.risk_week": "Riesgo semanal de rebelión",
+  "court.compact": "Las buenas relaciones, el nivel de vida y la exención temporal del tributo alivian la presión. La cifra se refiere a rebeliones espontáneas. Una integración forzosa puede provocar una ruptura inmediata."
+}

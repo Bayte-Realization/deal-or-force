@@ -24,7 +24,16 @@ public partial class DealOrForceGame
     private int _lawRegion, _policyBuiltDay = -1;
     private Button _policyEnact;
     private readonly Dictionary<string, (Button Button, Label Status)> _policyChoices = new();
+    private readonly Dictionary<string, Button> _policyCategoryButtons = new();
     private readonly Dictionary<string, Label> _policyFigures = new();
+
+    // The unfiltered national page compares two immutable law definitions. The
+    // treasury, authority, cooldown, country name and adoption state live outside
+    // that document, in the figures and the always refreshed reform bar.
+    private sealed record NationalPolicyPage(IReadOnlyList<PoliticalPolicy> Categories,
+        PoliticalPolicy Selected, PoliticalPolicy InForce, int Language, Func<string, string, string> Adapter);
+    private NationalPolicyPage _nationalPolicyPage;
+    private void InvalidateNationalPolicyPage() => _nationalPolicyPage = null;
 
     private bool PolicyIsAgenda => _policyTab == "Agendas";
     private string PolicyScope => _policyTab == "Regional" ? "region" : _policyTab == "Foreign" ? "foreign" : "nation";
@@ -98,6 +107,15 @@ public partial class DealOrForceGame
         BuildPolicyReformBar(rows);
         _policyWorkspaceFeedback = Title("", 12, Ui.Colour("text.body_soft"));
         _policyWorkspaceFeedback.Name = "PolicyFeedback"; _policyWorkspaceFeedback.Visible = false; rows.AddChild(_policyWorkspaceFeedback);
+        InterfaceScale.Changed += InvalidateNationalPolicyPage;
+        InterfaceSkin.Changed += InvalidateNationalPolicyPage;
+        SpriteCatalog.Changed += InvalidateNationalPolicyPage;
+        _policyLayer.TreeExiting += () =>
+        {
+            InterfaceScale.Changed -= InvalidateNationalPolicyPage;
+            InterfaceSkin.Changed -= InvalidateNationalPolicyPage;
+            SpriteCatalog.Changed -= InvalidateNationalPolicyPage;
+        };
     }
 
     private static VBoxContainer PolicyColumn(Control parent, string name, bool expand)
@@ -128,6 +146,67 @@ public partial class DealOrForceGame
         }
     }
 
+    // Build behind the opaque loading screen without opening a workspace, changing
+    // focus or touching campaign commands. A cancelled pass leaves a normal cold open.
+    private IEnumerable<int> PreparePolicyOpening()
+    {
+        if (!_isLoading || _campaign is not { IsPaused: true, Player: not null } ||
+            _policyTab != "National" || _policyLayer is { Visible: true }) yield break;
+        EnsureScreen("policy", BuildPolicyWorkspace);
+        if (_policySearch.Text.Length != 0 || _policyCategory.Length != 0 || _policySelected.Length != 0 ||
+            InspectedPolicyNation() is null) yield break;
+        var savedDay = _policyBuiltDay;
+        var savedCheck = _policyReformNextCheck;
+        var savedConfirmation = _policyConfirmation;
+        try
+        {
+            _policyLayer.Show();
+            RebuildPolicyList(categoriesOnly: true);
+            // If map loading ends between steps, the buttons are still reusable.
+            if (_policyCategoryButtons.Count > 0)
+                _nationalPolicyPage = new NationalPolicyPage(PoliticalPolicyCatalog.NationalCategories,
+                    null, null, Loc.Revision, Loc.TextAdapter);
+            yield return 0;
+            ShowPolicyOptions();
+            RefreshPolicyWorkspace(contentRebuilt: true);
+            yield return 0;
+        }
+        finally
+        {
+            if (IsInstanceValid(_policyLayer)) _policyLayer.Hide();
+            _policyCategory = _policySelected = "";
+            _policyConfirmation = savedConfirmation;
+            _policyReformNextCheck = savedCheck;
+            _policyBuiltDay = savedDay;
+        }
+    }
+
+    private static bool NationalCatalogMatches(NationalPolicyPage page) =>
+        page.Language == Loc.Revision && ReferenceEquals(page.Adapter, Loc.TextAdapter) &&
+        ReferenceEquals(page.Categories, PoliticalPolicyCatalog.NationalCategories);
+
+    private static bool NationalLawMatches(Nation nation, NationalPolicyPage page) =>
+        page.Selected is not null && ReferenceEquals(page.InForce, PoliticalPolicies.Effective(nation, page.Selected));
+
+    private bool ReopenNationalPolicyPage()
+    {
+        if (_policyTab != "National" || _policySearch.Text.Length != 0 || _nationalPolicyPage is not { } page ||
+            InspectedPolicyNation() is not { } nation || !NationalCatalogMatches(page)) return false;
+        // A new country may start under a different law. Preserve the categories,
+        // but let the normal picker resolve the default against the actual nation.
+        var sameLaw = NationalLawMatches(nation, page);
+        if (_policySelected.Length == 0 && _policyCategory.Length == 0)
+        {
+            _policyCategory = page.Categories[0].Category;
+            if (sameLaw) _policySelected = page.Selected.Id;
+        }
+        if (!sameLaw) { ShowPolicyOptions(); return true; }
+        if (_policySelected != page.Selected.Id || _policyCategory != page.Selected.Category) return false;
+        _policyConfirmation = "";
+        RefreshPolicyReformBar(force: true);
+        return true;
+    }
+
     private void ShowPoliticalPolicies()
     {
         EnsureScreen("policy", BuildPolicyWorkspace);
@@ -137,8 +216,13 @@ public partial class DealOrForceGame
         RaiseWorkspaceLayer(_policyLayer);
         _policyWorkspaceFeedback.Text = "";
         _policyWorkspaceFeedback.Visible = false;
-        foreach (var (id, button) in _policyTabs) StyleButton(button, id == _policyTab);
-        BuildPolicyTarget(); RebuildPolicyList(); _policyBuiltDay = -1; RefreshPolicyWorkspace();
+        if (!ReopenNationalPolicyPage())
+        {
+            foreach (var (id, button) in _policyTabs) StyleButton(button, id == _policyTab);
+            BuildPolicyTarget();
+            RebuildPolicyList();
+        }
+        RefreshPolicyWorkspace(contentRebuilt: true);
         Ui.FocusInputIfDesktop(_policySearch); UpdateScreenButtons();
     }
 
@@ -158,11 +242,11 @@ public partial class DealOrForceGame
         // Do not render laws underneath a tab labelled Doctrines.
         if (tab == "Doctrines") { ClosePolicyWorkspace(); OpenArmyDoctrinePage(); return; }
         _policyTab = tab; _policyCategory = ""; _policySelected = ""; _policySearch.Text = "";
-        _policyWorkspaceFeedback.Visible = false; _policyBuiltDay = -1;
+        _policyWorkspaceFeedback.Visible = false;
         _policyReformBar.Visible = tab is not ("Course" or "Crises" or "Doctrines");
         foreach (var (id, button) in _policyTabs) StyleButton(button, id == tab);
         _policyOptionsScroll.ScrollVertical = 0;
-        BuildPolicyTarget(); RebuildPolicyList(); RefreshPolicyWorkspace();
+        BuildPolicyTarget(); RebuildPolicyList(); RefreshPolicyWorkspace(contentRebuilt: true);
     }
 
     private Nation InspectedPolicyNation() =>
@@ -201,9 +285,24 @@ public partial class DealOrForceGame
     private IEnumerable<PoliticalPolicy> WorkspacePolicies() => PolicyIsAgenda ? PoliticalPolicyCatalog.AllAgendas :
         PoliticalPolicyCatalog.AllLaws.Where(p => p.Scope == PolicyScope);
 
-    private void RebuildPolicyList()
+    private void SelectPolicyCategory(string category)
+    {
+        if (_policyCategory != category)
+        {
+            if (_policyCategoryButtons.TryGetValue(_policyCategory, out var previous)) StyleButton(previous, false);
+            StyleButton(_policyCategoryButtons[category], true);
+        }
+        _policyCategory = category;
+        _policySelected = "";
+        _policyOptionsScroll.ScrollVertical = 0;
+        ShowPolicyOptions();
+    }
+
+    private void RebuildPolicyList(bool categoriesOnly = false)
     {
         if (_policyLayer is not { Visible: true } || InspectedPolicyNation() is null) return;
+        InvalidateNationalPolicyPage();
+        _policyCategoryButtons.Clear();
         ClearPolicyRows(_policyList);
         if (_policyTab == "Crises")
         {
@@ -218,23 +317,27 @@ public partial class DealOrForceGame
             ShowPolicyOptions(); return;
         }
         var query = _policySearch.Text.Trim();
-        var groups = WorkspacePolicies().GroupBy(p => p.Category).Where(g => query.Length == 0 ||
-            Tr(g.Key).Contains(query, StringComparison.OrdinalIgnoreCase) ||
-            g.Any(p => Tr(p.Name).Contains(query, StringComparison.OrdinalIgnoreCase) || p.Id.Contains(query, StringComparison.OrdinalIgnoreCase))).ToArray();
-        if (!groups.Any(g => g.Key == _policyCategory)) { _policyCategory = groups.FirstOrDefault()?.Key ?? ""; _policySelected = ""; }
-        foreach (var group in groups)
+        var categories = _policyTab == "National" && query.Length == 0
+            ? PoliticalPolicyCatalog.NationalCategories
+            : WorkspacePolicies().GroupBy(p => p.Category).Where(g => query.Length == 0 ||
+                Tr(g.Key).Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                g.Any(p => Tr(p.Name).Contains(query, StringComparison.OrdinalIgnoreCase) || p.Id.Contains(query, StringComparison.OrdinalIgnoreCase)))
+                .Select(g => g.First()).ToArray();
+        if (!categories.Any(p => p.Category == _policyCategory)) { _policyCategory = categories.FirstOrDefault()?.Category ?? ""; _policySelected = ""; }
+        foreach (var category in categories)
         {
-            var key = group.Key;
-            var button = ActionButton(key, () => { _policyCategory = key; _policySelected = ""; _policyOptionsScroll.ScrollVertical = 0; RebuildPolicyList(); }, 0, 38,
-                key == _policyCategory, "res://game/gfx/interface/icons/icon_" + group.First().Icon + ".png");
-            button.Name = "PolicyCategory_" + group.First().Id; button.Alignment = HorizontalAlignment.Left;
+            var key = category.Category;
+            var button = ActionButton(key, () => SelectPolicyCategory(key), 0, 38,
+                key == _policyCategory, "res://game/gfx/interface/icons/icon_" + category.Icon + ".png");
+            _policyCategoryButtons[key] = button;
+            button.Name = "PolicyCategory_" + category.Id; button.Alignment = HorizontalAlignment.Left;
             button.ClipText = true; button.TooltipText = Ui.Tip(Tr(key)); _policyList.AddChild(button);
         }
-        if (groups.Length == 0) _policyList.AddChild(Title("No matching policies", 13, Ui.Colour("text.caption")));
-        ShowPolicyOptions();
+        if (categories.Count == 0) _policyList.AddChild(Title("No matching policies", 13, Ui.Colour("text.caption")));
+        if (!categoriesOnly) ShowPolicyOptions();
     }
 
-    private void RefreshPolicyWorkspace()
+    private void RefreshPolicyWorkspace(bool contentRebuilt = false)
     {
         if (_policyLayer is not { Visible: true }) return;
         if (InspectedPolicyNation() is not { } n) { ClosePolicyWorkspace(); return; }
@@ -251,9 +354,20 @@ public partial class DealOrForceGame
         // action live without destroying focused controls or the comparison being read.
         RefreshPolicyReformBar();
         if (_policyPixelHeight != GetWindow().Size.Y || _policyPixelWidth != GetWindow().Size.X) FitPolicyTypography();
+        // A change of day affects the figures and the reform terms but does not
+        // change the comparison unless a different law took effect.
+        if (!contentRebuilt && _policyTab == "National" && _nationalPolicyPage is { } page)
+        {
+            if (!NationalCatalogMatches(page)) RebuildPolicyList();
+            else if (!NationalLawMatches(n, page)) ShowPolicyOptions();
+            _policyBuiltDay = _campaign.ElapsedDays;
+            return;
+        }
         // Do not tear down focused controls on every simulation frame.
         if (_policyBuiltDay == _campaign.ElapsedDays) return;
         _policyBuiltDay = _campaign.ElapsedDays;
+        // Opening a tab or adopting a law already built today's rows, preview and typography.
+        if (contentRebuilt) return;
         if (_policyTab == "Crises") { ShowDomesticCrisisWorkspace(); FitPolicyTypography(); return; }
         if (_policyTab == "Course")
         {

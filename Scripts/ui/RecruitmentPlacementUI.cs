@@ -18,7 +18,8 @@ public partial class DealOrForceGame
     private void BeginRecruitmentPlacement(string templateId, int count, MobilisationMode mode)
     {
         if (_campaign?.Player is not { IsHuman: true } player || !RecruitmentSystem.Enabled(_campaign) ||
-            !UnitTypeCatalog.All.Any(template => template.Id == templateId)) return;
+            !UnitTypeCatalog.All.Any(template => template.Id == templateId) ||
+            !RecruitmentSystem.IsTemplateAvailable(_campaign, player, templateId)) return;
         CancelConstructionPlacement(); CancelRecruitmentPlacement();
         _recruitmentLayer?.Hide();
         // Recruitment may have been opened from a top-bar shortcut over a workspace.
@@ -88,6 +89,12 @@ public partial class DealOrForceGame
         if (_placingRecruitmentTemplate is null || _recruitmentPlacementPreview is null || _campaign?.MidStep == true) return;
         if (_campaign?.Player is not { IsHuman: true } player || player.Id != _placingRecruitmentIssuer)
         { CancelRecruitmentPlacement(); return; }
+        if (!RecruitmentSystem.IsTemplateAvailable(_campaign, player, _placingRecruitmentTemplate))
+        {
+            _recruitmentPlacementFeedback.Text = RecruitmentSystem.TemplateRefusal(_campaign, player, _placingRecruitmentTemplate);
+            _recruitmentPlacementPreview.Text = _recruitmentPlacementTerms.Text = "";
+            return;
+        }
         var template = UnitTypeCatalog.Get(_placingRecruitmentTemplate);
         var count = _placingRecruitmentCount; var mode = _placingRecruitmentMode;
         _recruitmentPlacementHeading.Text = Loc.Format("Place recruitment: {0}", Tr(template.Name));
@@ -104,7 +111,7 @@ public partial class DealOrForceGame
             preview = state.DisplayName + "\n" + (refusal.Length == 0 ? Tr("Click to begin training here") : Tr(refusal));
             if (state.NationMapIndex == player.MapIndex)
             {
-                var bill = StrategicStockpiles.DivisionMaterialBill(template, count, mode);
+                var bill = RecruitmentSystem.MaterialBill(_campaign, template, count, mode);
                 var materials = string.Join("\n", bill.Select(item => Loc.Format("Depot {0}: need {1:0.#}, have {2:0.#}",
                     Tr(item.Key), item.Value, StrategicStockpiles.Peek(_campaign, player, item.Key))));
                 preview += "\n\n" + Loc.Format("Regional batch limit: {0}\nMissing depot stock procurement: {1}\n{2}",

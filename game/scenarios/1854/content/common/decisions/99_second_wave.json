@@ -1,0 +1,97 @@
+{
+  "h1854_rail_survey": {
+    "name": "compact.rail.survey",
+    "description": "compact.rail.survey.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "from": "1870-01-01",
+        "until": "1878-12-31",
+        "trigger": {
+          "tags": [
+            "JPN"
+          ],
+          "is_movement": false
+        }
+      },
+      "seat": "tokyo_jpn"
+    },
+    "cooldown_days": 3660,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0001,
+    "resource_costs": {
+      "political_points": 4
+    },
+    "effects": {
+      "construction_capacity": 0.005
+    },
+    "ai_will_do": "ai_h1854_rail_survey"
+  },
+  "h1854_rail_trunk": {
+    "name": "compact.rail.trunk",
+    "description": "compact.rail.trunk.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "from": "1870-01-01",
+        "until": "1879-12-31",
+        "trigger": {
+          "tags": [
+            "JPN"
+          ],
+          "is_movement": false
+        }
+      },
+      "seat": "tokyo_jpn",
+      "after": "h1854_rail_survey",
+      "wait_days": 60,
+      "excludes": "h1854_rail_ports",
+      "mandate": {
+        "kind": "double_majority",
+        "threshold": 0.5
+      }
+    },
+    "cooldown_days": 3660,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0015,
+    "resource_costs": {
+      "political_points": 10
+    },
+    "effects": {
+      "construction_capacity": 0.015,
+      "productivity": 0.006
+    },
+    "ai_will_do": "ai_h1854_rail_trunk"
+  },
+  "h1854_rail_ports": {
+    "name": "compact.rail.ports",
+    "description": "compact.rail.ports.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "from": "1870-01-01",
+        "until": "1879-12-31",
+        "trigger": {
+          "tags": [
+            "JPN"
+          ],
+          "is_movement": false
+        }
+      },
+      "seat": "tokyo_jpn",
+      "after": "h1854_rail_survey",
+      "wait_days": 60,
+      "excludes": "h1854_rail_trunk"
+    },
+    "cooldown_days": 3660,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.00035,
+    "resource_costs": {
+      "political_points": 5
+    },
+    "effects": {
+      "market_access": 0.009
+    },
+    "ai_will_do": "ai_h1854_rail_ports"
+  }
+}

@@ -354,7 +354,7 @@ public static class WorldSituations
         }
 
         // Nation's geopolitical weight scales smoothly with log-GDP so both mid-powers and superpowers matter.
-        var powerWeight = M.Clamp(4f + MathF.Log10(MathF.Max(10f, n.Gdp)) * 3.5f, 5f, 22f);
+        var powerWeight = M.Clamp(4f + StableMath.Log10(MathF.Max(10f, n.Gdp)) * 3.5f, 5f, 22f);
         inst.LastActionDayByNation[n.Id] = c.ElapsedDays;
         inst.LastUpdateDay = c.ElapsedDays;
 
@@ -374,7 +374,7 @@ public static class WorldSituations
                 inst.ParticipantStances[n.Id] = SituationStance.Stabilizer;
                 inst.StabilizerWeight += powerWeight;
                 inst.Intensity = M.Clamp(inst.Intensity - (inst.SummitConvened ? 12f : 9f), 0f, 100f);
-                n.Stability = M.Clamp(n.Stability + 0.01f, 0.10f, 0.98f);
+                n.Stability = M.Clamp(n.Stability + 0.01f, 0f, 0.98f);
                 break;
 
             case SituationActionKind.ExploitStrategicLeverage:

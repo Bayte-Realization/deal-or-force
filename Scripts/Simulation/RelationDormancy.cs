@@ -324,15 +324,19 @@ public static class RelationDormancy
         {
             if (checkBudget && i % RelationsPerBudgetCheck == 0 && Campaign.StageOverdue()) yield return 0;
             var (key, drop) = movingPairs[i];
-            if (!c.Relations.Remove(key, out var relation)) continue;
+            if (!c.ActiveOrder.Remove(c.Relations, key, out var relation)) continue;
             c.RelationTableRevision++;
             c.RelationMoveRevision++;
             DiplomaticOutreach.NoteMissionTable(c, relation, -1);
             if (relation.Stance == DiplomaticStance.Allied || relation.GuaranteeByA || relation.GuaranteeByB) c.NoteAllianceChange();
             // Drop completely inert neutral rows instead of archiving empty defaults forever.
-            if (drop) continue;
+            if (drop)
+            {
+                MovementAi.NoteDroppedRelation(c, key, relation);
+                continue;
+            }
             relation.Dormant = true;
-            c.DormantRelations[key] = relation;
+            c.DormantOrder.Insert(c.DormantRelations, key, relation);
         }
         movingPairs.Clear();
         entries.Clear();
@@ -372,9 +376,7 @@ public static class RelationDormancy
                 // Compact the live table in original order so a saved and a running world
                 // insert future relations the same way. The table is never yielded empty.
                 entries.AddRange(c.DormantRelations);
-                c.DormantRelations.Clear();
-                for (var i = 0; i < entries.Count; i++)
-                    c.DormantRelations.Add(entries[i].Key, entries[i].Value);
+                c.DormantOrder.Compact(c.DormantRelations, entries);
                 entries.Clear();
                 MovementAi.ForgetRelationIndex(c);
             }
@@ -409,9 +411,9 @@ public static class RelationDormancy
     /// <summary>Back into the daily table.</summary>
     internal static DiplomaticRelation Wake(Campaign c, long key)
     {
-        if (!c.DormantRelations.Remove(key, out var relation)) return null;
+        if (!c.DormantOrder.Remove(c.DormantRelations, key, out var relation)) return null;
         relation.Dormant = false;
-        c.Relations[key] = relation;
+        c.ActiveOrder.Insert(c.Relations, key, relation);
         c.RelationTableRevision++;
         c.RelationMoveRevision++;
         c.RelationInsertSink?.Add(relation);

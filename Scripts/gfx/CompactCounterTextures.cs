@@ -102,7 +102,10 @@ public sealed partial class GlobePresentation
     /// <summary>Keep only cards that this reconciliation left on an army marker.</summary>
     private void PruneArmyCounterTextureCaches()
     {
-        if (_armyCounterTextures.Count <= 1024) return;
+        // A small cache can still retain an entire discarded country's cards.
+        // Skip the scan only when there are enough live stacks to use all of it.
+        if (_armyCounterTextures.Count == 0 ||
+            (_armyCounterTextures.Count <= 1024 && _armyCounterTextures.Count <= _armyStacks.Count)) return;
         _liveArmyCounterTextureIds.Clear();
         foreach (var marker in _armyStacks.Values)
             if (marker.FullPlateTexture is not null)

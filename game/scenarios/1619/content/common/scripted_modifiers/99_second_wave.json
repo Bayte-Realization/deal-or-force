@@ -1,0 +1,35 @@
+{
+  "ai_h1619_taille_roll": {
+    "base": 1.6,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_stability": 0.55
+        },
+        "add": 0.24
+      }
+    ]
+  },
+  "ai_h1619_taille_accord": {
+    "base": 1.38,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_stability": 0.55
+        },
+        "add": 0.18
+      }
+    ]
+  },
+  "ai_h1619_taille_arrears": {
+    "base": 1.16,
+    "modifiers": [
+      {
+        "trigger": {
+          "min_debt_ratio": 0.28
+        },
+        "add": 0.47
+      }
+    ]
+  }
+}

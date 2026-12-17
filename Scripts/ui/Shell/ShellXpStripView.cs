@@ -72,7 +72,7 @@ internal sealed class ShellXpStripView
         };
         _strip.AddThemeStyleboxOverride("panel",
             _ctx.NineSlice("well_recessed_9s", 10, 2, 0, 2, 0, "shell.well_top", "shell.border", 2));
-        _ctx.Root.AddChild(_strip);
+        _ctx.NavigationRoot.AddChild(_strip);
         _ctx.AttachPlateFrame(_strip, "shell.brass_dim", "shell.border_width", 1.1f, 1.0f, 3.0f);
 
         var row = new HBoxContainer { Name = "ShellXpRow", MouseFilter = Control.MouseFilterEnum.Pass };
@@ -278,7 +278,7 @@ internal sealed class ShellXpStripView
             _ctx.PlayCue?.Invoke("ui_select");
             _ctx.ShowPauseMenu?.Invoke();
         };
-        _ctx.Root.AddChild(_observerBadge);
+        _ctx.NavigationRoot.AddChild(_observerBadge);
 
         var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
         row.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -368,6 +368,12 @@ internal sealed class ShellXpStripView
         if (watchingWorld) return;
 
         var hs = _ctx.HudSnapshot is { Version: > 0 } snap && snap.PlayerId == player.Id ? snap : null;
+        var aviation = hs?.AviationEnabled ?? world.FeatureEnabled("aviation");
+        if (_cells[1].Box.Visible != aviation)
+        {
+            _cells[1].Box.Visible = aviation;
+            _hasFullSig = false;
+        }
 
         var day = hs?.ElapsedDays ?? world.ElapsedDays;
         var warRev = hs?.WarRevision ?? world.WarRevision;
@@ -395,7 +401,7 @@ internal sealed class ShellXpStripView
                 else if (a.Training) drilling++;
             }
             flying = 0;
-            for (var i = 0; i < world.SupportFormations.Count; i++)
+            for (var i = 0; aviation && i < world.SupportFormations.Count; i++)
             {
                 var f = world.SupportFormations[i];
                 if (f.NationId == player.Id && f.Strength > 0.05f &&
@@ -435,9 +441,10 @@ internal sealed class ShellXpStripView
             "shell.xp.army_title", "shell.xp.army_sources_fmt", engaged, drilling,
             "shell.xp.army_unlocks", compact);
 
-        UpdateXpCell(_cells[1], world, player, airXp, airDaily,
-            "shell.xp.air_title", "shell.xp.air_sources_fmt", flying, -1,
-            "shell.xp.air_unlocks", compact);
+        if (aviation)
+            UpdateXpCell(_cells[1], world, player, airXp, airDaily,
+                "shell.xp.air_title", "shell.xp.air_sources_fmt", flying, -1,
+                "shell.xp.air_unlocks", compact);
 
         UpdateXpCell(_cells[2], world, player, navyXp, navyDaily,
             "shell.xp.navy_title", "shell.xp.navy_sources_fmt", atSea, -1,

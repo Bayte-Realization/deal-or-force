@@ -264,7 +264,9 @@ public static class TradeTermsLifecycle
         return false;
     }
 
-    public static IEnumerable<int> TickStages(Campaign c)
+    public static IEnumerable<int> TickStages(Campaign c) => TickStages(c, null);
+
+    internal static IEnumerable<int> TickStages(Campaign c, IEnumerable<DiplomaticRelation> candidates)
     {
         if (c is null) yield break;
         var day = c.ElapsedDays;
@@ -272,7 +274,7 @@ public static class TradeTermsLifecycle
         var notice = Math.Clamp(c.Defines.TradeRenewalNoticeDays, 0, 365);
         List<(DiplomaticRelation Relation, Act Act)> acts = null;
         var scanned = 0;
-        foreach (var r in c.Relations.Values)
+        foreach (var r in candidates ?? c.Relations.Values)
         {
             if (++scanned % 1024 == 0) yield return 0;
             if (!r.TradeAgreement && r.Trade is null) continue;

@@ -80,7 +80,8 @@ public static class BuildingRules
     {
         if (c?.HistoricalEra is { Continuous: true })
         {
-            string reason = Availability.Refusal(c, n, Availability.Buildings, kind.ToString());
+            // Data-defined buildings have numeric enum values but named catalogue entries.
+            string reason = Availability.Refusal(c, n, Availability.Buildings, BuildingCatalog.IdOf(kind));
             if (reason.Length > 0) return reason;
         }
         if (Rules.Count == 0 || !Rules.TryGetValue(Key(BuildingCatalog.IdOf(kind)), out var rule)) return "";

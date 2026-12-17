@@ -36,6 +36,27 @@ public static partial class PoliticalCareers
                  example.After < 0 || example.LargestShare is <= 0 or > 1 ||
                  !float.IsFinite(example.Before + example.After + example.LargestShare)))
                 throw new InvalidDataException("Invalid public debt example.");
+            if (roster.Mandate?.JobsAudit is { } jobs &&
+                (roster.Mandate.Goal != "jobs" || jobs.SourceId < -1 || jobs.ImportedKind is null ||
+                 jobs.Kind is null || jobs.StateId is null || jobs.FinishedDay < -1 ||
+                 jobs.SourceId == -1 && (jobs.SourceDay != -1 || jobs.ImportedDay != -1 ||
+                     jobs.ImportedKind.Length != 0 || jobs.Redirected) ||
+                 jobs.SourceId >= 0 && (jobs.SourceId == nation || jobs.SourceDay < 0 ||
+                     jobs.SourceDay > jobs.ImportedDay || jobs.ImportedDay < roster.Mandate.StartDay ||
+                     jobs.ImportedDay >= roster.Mandate.DueDay || jobs.ImportedKind.Length == 0) ||
+                 jobs.FinishedDay >= 0 && (jobs.FinishedDay <= roster.Mandate.StartDay ||
+                     jobs.FinishedDay >= roster.Mandate.DueDay || jobs.Region <= 0 ||
+                     jobs.Level <= 0 || jobs.Kind.Length == 0) ||
+                 !float.IsFinite(jobs.Before + jobs.Employed + jobs.OtherJobs) ||
+                 jobs.Before is < 0 or >= 1 || jobs.Employed < 0 || jobs.OtherJobs < 0))
+                throw new InvalidDataException("Invalid employment project audit.");
+            if (roster.Mandate?.JobsExample is { } shared &&
+                (shared.PublishedDay < 0 || shared.Adopted < 0 || shared.StateId is null ||
+                 shared.Region <= 0 || shared.Level <= 0 || string.IsNullOrEmpty(shared.Kind) ||
+                 !float.IsFinite(shared.Before + shared.After + shared.LocalGain) ||
+                 shared.Before <= shared.After || shared.Before > 1 || shared.After < 0 ||
+                 shared.LocalGain is <= 0 or > 1))
+                throw new InvalidDataException("Invalid public employment example.");
             if (roster.Regional is { } desk)
             {
                 if (desk.Regions is null || desk.Current is { } a &&
@@ -101,6 +122,11 @@ public static partial class CampaignFingerprint
         Mix(ref hash, d.DebtExamplePeriodDays);
         MixFloat(ref hash, d.DebtExampleMinPaidShare);
         MixFloat(ref hash, d.DebtExampleMaxPayment);
+        if (d.JobsExamplesEnabled)
+        {
+            MixText(ref hash, "jobs_examples");
+            Mix(ref hash, d.JobsExampleLifetimeDays);
+        }
         Mix(ref hash, rosters.Count);
         foreach (var nation in c.Nations)
         {

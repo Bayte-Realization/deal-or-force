@@ -208,7 +208,7 @@ public static partial class EconomySystem
 
         if (nation.IsHuman)
         {
-            BudgetCore.Itemise(nation, weeklyOutput, atWar);
+            BudgetCore.Itemise(nation, weeklyOutput, atWar, campaign);
             nation.Budget.Settle(fiscalBalance, Loc.Get("rounding"));
         }
 
@@ -270,6 +270,15 @@ public static partial class EconomySystem
 
     private static bool HasDomesticOutputBase(Campaign campaign, ScenarioState[] states)
     {
+        // A temporary loss of productive regions shrinks weekly VA, not the
+        // price of the output. Recalibrating here would multiply the value
+        // of the returned regions when their administration changes back.
+        if (campaign.Defines.PreserveOccupiedOutputScale)
+        {
+            foreach (var state in states)
+                if (HeldRegions.Administered(campaign, state)) return false;
+            return states.Length != 0;
+        }
         foreach (var state in states)
             if (!HeldRegions.Administered(campaign, state)) return true;
         return false;
@@ -500,7 +509,7 @@ public static partial class EconomySystem
         var securityStability = p.Cabinet.Stability + p.Government.Stability + p.Ideology.Stability + p.Mismatch;
         var limit = StabilityCore.Weights.GovernanceLimit;
         var governance = nation.StabilityGovernance + securityStability + p.BudgetStability;
-        governance -= governance * M.Clamp01(StabilityCore.Weights.GovernanceDecay);
+        governance = EstateCouncil.Governance(campaign, governance);
         nation.StabilityGovernance = M.Clamp(governance, -limit, limit);
 
         if (p.AtWar || nation.Stability < 0.42f || nation.DebtCondition >= DebtCondition.Default)
@@ -510,7 +519,7 @@ public static partial class EconomySystem
         else if (nation.StabilityBias < -0.10f)
             nation.StabilityBias = -0.10f + (nation.StabilityBias + 0.10f) * 0.999f;
         var settledStability = StabilityCore.Target(campaign, nation, nation.IsHuman ? nation.StabilityDrivers : null);
-        nation.Stability = M.Lerp(nation.Stability, settledStability, M.Clamp01(StabilityCore.Weights.Approach));
+        nation.Stability = StabilityCore.NextReview(campaign, nation, settledStability);
 
         var focusWarSupport = p.Cabinet.WarSupport + p.Government.WarSupport + p.Ideology.WarSupport;
         var settledWarSupport = M.Clamp01(nation.WarSupport + focusWarSupport);

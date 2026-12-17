@@ -167,12 +167,13 @@ public partial class DealOrForceGame
 
             var lib = subject.LibertyDesire;
             var want = SubjectSystem.LibertyDesireOf(_campaign, subject);
+            var compact = SubjectConsent.Active(_campaign);
             var libCol = lib >= 0.70f ? "state.negative" : lib >= 0.40f ? "state.warning" : "state.positive";
 
             stack.AddChild(BuildGrandStrategyMetricsGrid(
                 ("Population", Fmt.People(subject.Population), "text.bright", ""),
                 ("GDP", Fmt.Money(subject.Gdp), "text.bright", ""),
-                ("Liberty desire", $"{lib:P0} (target {want:P0})", libCol, Tr("At 100% the subject breaks free; above 65% it may sabotage tribute or rebel.")),
+                ("Liberty desire", $"{lib:P0} (target {want:P0})", libCol, compact ? Tr("court.compact") : Tr("At 100% the subject breaks free; above 65% it may sabotage tribute or rebel.")),
                 ("Weekly tribute", Fmt.Money(subject.TributePaidWeekly), "state.positive", ""),
                 ("Integration", subject.SubjectIntegrating ? $"{subject.SubjectIntegrationProgress:P0} (active)" : $"{subject.SubjectIntegrationProgress:P0}",
                     subject.SubjectIntegrating ? "text.accent" : "text.body_soft",
@@ -180,6 +181,16 @@ public partial class DealOrForceGame
                 ("Stability", Fmt.Percent(subject.Stability), subject.Stability < 0.35f ? "state.negative" : "text.bright", "")
             ));
 
+            if (compact)
+            {
+                var risk = SubjectConsent.WeeklyRisk(_campaign, player, subject);
+                stack.AddChild(BuildGrandStrategyMetricsGrid(
+                    ("court.local", Fmt.Percent(SubjectConsent.Local(_campaign, player, subject)), "text.bright", Tr("court.compact")),
+                    ("court.risk_week", Fmt.Percent(risk), risk > 0f ? "state.warning" : "state.positive", Tr("court.compact"))));
+                var explanation = Title(Tr("court.compact"), 13, Ui.Colour("text.body_soft"));
+                explanation.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                stack.AddChild(explanation);
+            }
             if (subject.SubjectConspiring)
             {
                 var peers = SubjectInteractions.ConspiringSubjectsOf(_campaign, player)
@@ -245,7 +256,7 @@ public partial class DealOrForceGame
                 "Install loyal cabinet",
                 "Replace their ruler and align their politics with ours (+10% integration, -10% liberty desire).");
             AddSubjectActionButton(hardFlow, captured, SubjectInteractionKind.SiphonTreasury,
-                Simulation.Loc.Format("Siphon treasury (+{0})", Fmt.Money(SubjectInteractions.SiphonGain(captured))),
+                Simulation.Loc.Format("Siphon treasury (+{0})", Fmt.Money(SubjectInteractions.SiphonGain(_campaign, captured))),
                 "Extract emergency funds from their treasury (+20% liberty desire).");
             AddSubjectActionButton(hardFlow, captured, SubjectInteractionKind.DraftLevies,
                 Simulation.Loc.Format("Conscript colonial levies (+{0:N0})", (long)SubjectInteractions.LevyGain(captured)),
@@ -611,8 +622,11 @@ public partial class DealOrForceGame
         if (string.IsNullOrEmpty(_releaseCulture) && topCultures.Count > 0)
             _releaseCulture = topCultures[0];
 
-        var topFaiths = faithTallies.OrderByDescending(p => p.Value).Select(p => p.Key).Take(5).ToList();
+        var topFaiths = faithTallies.OrderByDescending(p => p.Value)
+            .Select(p => StateIdentity.FoundingFaith(_campaign, p.Key))
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(5).ToList();
         if (!topFaiths.Contains(StateIdentity.SecularChoice)) topFaiths.Add(StateIdentity.SecularChoice);
+        _releaseReligion = StateIdentity.FoundingFaith(_campaign, _releaseReligion);
         if (string.IsNullOrEmpty(_releaseReligion) && topFaiths.Count > 0)
             _releaseReligion = topFaiths[0];
 
@@ -1019,7 +1033,7 @@ public partial class DealOrForceGame
         }, "Custom country name (or blank for default)...");
         cosRow.AddChild(_customCountryNameInput);
 
-        _customCountryFlagPicker = new OptionButton { CustomMinimumSize = new Vector2(220, 32) };
+        _customCountryFlagPicker = new OptionButton { Name = "CustomCountryFlagPicker", CustomMinimumSize = new Vector2(220, 32) };
         var flagChoices = AvailableFlagOverridesFor(nation);
         var fIdx = 0;
         foreach (var (sprite, label) in flagChoices)
@@ -1050,6 +1064,7 @@ public partial class DealOrForceGame
             RefreshStateAffairs();
             Refresh();
         }, 160, 32, true);
+        applyCosBtn.Name = "ApplyCountryCosmetics";
         cosRow.AddChild(applyCosBtn);
 
         var resetCosBtn = ActionButton(Tr("Reset to default"), () =>
@@ -1067,6 +1082,7 @@ public partial class DealOrForceGame
             RefreshStateAffairs();
             Refresh();
         }, 150, 32);
+        resetCosBtn.Name = "ResetCountryCosmetics";
         cosRow.AddChild(resetCosBtn);
     }
 
@@ -1085,12 +1101,21 @@ public partial class DealOrForceGame
         col.AddChild(Title($"{Tr(leader.Title).ToUpperInvariant()} · {Simulation.Loc.Format("{0} YRS", leader.Age)}", 10, Ui.Colour("text.caption")));
         col.AddChild(Title(leader.Name, 16, Ui.Colour("text.bright")));
         var trait = Rulers.TraitOf(leader.TraitId);
-        col.AddChild(Title(Tr(leader.TraitName), 12, Ui.Colour("text.accent")));
-        if (trait is not null && trait.Modifiers.Count > 0)
+        var caption = Title(Tr(leader.TraitName), 12, Ui.Colour("text.accent"));
+        if (trait is not null) caption.TooltipText = Ui.Tip(Tr(trait.DescriptionFor(_campaign)));
+        col.AddChild(caption);
+        if (leader.IsHeadOfState && Rulers.StateModifierTrait(nation) is { Modifiers.Count: > 0 } source)
         {
-            var mods = string.Join(" · ", trait.Modifiers.Select(kv =>
-                $"{Tr(NationalModifiers.Of(kv.Key)?.Name ?? kv.Key)} {kv.Value:+0.#%;-0.#%;0%}"));
-            col.AddChild(Title(mods, 11, Ui.Colour("state.positive")));
+            var mods = string.Join(" · ", NationalModifiers.Lines(source.Modifiers));
+            if (source != trait) mods = Tr(source.NameFor(_campaign)) + Simulation.Loc.Colon + mods;
+            col.AddChild(Title(mods, 11, Ui.Colour("text.body_soft")));
+        }
+        else if (!leader.IsHeadOfState && trait is not null)
+        {
+            var note = Title(Tr("ruler.trait.deputy") + "\n" + string.Join(" · ", NationalModifiers.Lines(trait.Modifiers)),
+                11, Ui.Colour("text.body_soft"));
+            note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            col.AddChild(note);
         }
         return card;
     }
@@ -1108,6 +1133,8 @@ public partial class DealOrForceGame
                 list.Add((sprite, label));
         }
 
+        if (tag == "rus" && _campaign?.HistoryFolder == "1619")
+            Offer("flag_moscow_shuisky_standard", Tr("flag.shuisky_standard"));
         Offer($"flag_{tag}", $"{nation.Tag} · {Tr("Standard flag")}");
         foreach (var ideo in IdeologyCatalog.All)
             Offer($"flag_{tag}_{ideo.Id}", $"{nation.Tag} · {Tr(ideo.Name)}");

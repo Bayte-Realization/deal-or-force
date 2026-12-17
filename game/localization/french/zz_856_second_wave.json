@@ -1,0 +1,14 @@
+{
+  "compact.taille.roll": "Les arriérés de la taille",
+  "compact.taille.roll.text": "Des foyers disparus figurent encore au rôle de la taille. Comparer les rôles aux registres paroissiaux. Dans 90 jours, il faudra fixer les sommes à réclamer aux provinces.",
+  "compact.taille.accord": "Négocier avec les provinces",
+  "compact.taille.accord.text": "Accorder aux communautés des échéances à leur portée en échange de versements réguliers. Un accord entre les villes et au moins un autre ordre pourrait apaiser les provinces.",
+  "compact.taille.arrears": "Recouvrer les arriérés",
+  "compact.taille.arrears.text": "Envoyer aux collecteurs des mandats pour la totalité des sommes dues. Les créanciers reprendront confiance dans le Trésor, mais la colère gagnera les villages.",
+  "compact.rail.survey": "Tracer le chemin de fer",
+  "compact.rail.survey.text": "Les ingénieurs ont repéré les rivières, les cols et les quais encombrés. Leur donner 60 jours pour comparer le coût des ponts et des accès aux ports.",
+  "compact.rail.trunk": "Privilégier la grande ligne",
+  "compact.rail.trunk.text": "Préparer un tracé entre les grandes villes. Il faut l’accord de la majorité des districts représentant plus de la moitié de la population. Les autres industries profiteront du savoir-faire acquis.",
+  "compact.rail.ports": "Desservir les quais",
+  "compact.rail.ports.text": "Relier d’abord les entrepôts des ports aux marchés voisins. La grande ligne attendra, mais les cargaisons quitteront les quais plus vite."
+}

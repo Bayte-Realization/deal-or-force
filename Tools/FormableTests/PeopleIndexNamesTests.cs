@@ -157,6 +157,15 @@ static class PeopleIndexNamesTests
         Set(18, "Kurd");
         Set(states.Length - 1);
         Verify("grow at the front, reinsert in the middle and remove the last region");
+
+        // A whole worker batch with known names. Revisit an earlier row and
+        // immediately repeat it, both in sorted and unsorted first-seen order.
+        for (var i = 0; i < states.Length; i++)
+        {
+            if ((i & 1) == 0) Set(i, "arab", "kurd", "kurd", "zaza", "arab", "arab");
+            else Set(i, "zaza", "kurd", "kurd", "arab", "zaza", "zaza");
+        }
+        Verify("adjacent groups and repeated rows in a full patch batch");
     }
 
     static void CountsAgree(Campaign campaign, string label)

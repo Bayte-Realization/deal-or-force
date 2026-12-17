@@ -208,11 +208,20 @@ public static class EraAuditTests
         var second = periods.Rows.Last(r => r.NationId == released.Id);
         Check(second.Number == 2 && second.StartKind == "restoration" && second.EndDay is null,
             "a return across windows opens a second period for the same ID");
+        var w6 = EraAudit.Begin(rack, w5);
+        rack.Chronicle.Record(rack, "culture_union", released.Id, seceded.Id);
+        EraAudit.ObserveDay(rack, w6);
         AdvanceDay();
         TransferAllStates(rack, released, unionWinner);
         periods.Observe(rack, w5, w5.ChronicleEntries.Count);
         Check(second.EndKind == "unknown" && second.PartnerId == -1 && periods.ActiveCount == start + 1,
             "a previous reintegration is never inferred as a cause of a later disappearance");
+        rack.Chronicle.Record(rack, "regime_change", unionWinner.Id, released.Id);
+        EraAudit.ObserveDay(rack, w6);
+        var (_, mixed) = EraAudit.ClassifyCountryChanges(rack, w6);
+        Check(mixed.Any(e => e.NationId == released.Id && e.Direction == "lost" &&
+            e.Cause == "civil_war_reintegration" && e.RelatedTag == unionWinner.Tag),
+            "a later change of regime supersedes an earlier union in the same year");
     }
 
     private static void CheckSaveBreakdown()

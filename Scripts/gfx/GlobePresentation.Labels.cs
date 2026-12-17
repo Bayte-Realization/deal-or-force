@@ -1,17 +1,17 @@
-using static DealOrForce.TerritoryLabelLayout;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using Godot;
-using DealOrForce.Simulation;
-using SourceEarthData = DealOrForce.Simulation.WorldMapSource;
-
-namespace DealOrForce;
-
-public sealed partial class GlobePresentation
-{
+using static DealOrForce.TerritoryLabelLayout;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using DealOrForce.Simulation;
+using SourceEarthData = DealOrForce.Simulation.WorldMapSource;
+
+namespace DealOrForce;
+
+public sealed partial class GlobePresentation
+{
     private readonly List<(int MapIndex, Node3D Node, Vector3 Normal, int Cells)> _countryLabels = new();
     private readonly List<(Label3D Node, float Latitude, float Longitude, Basis SurfaceBasis, float FlatRotation, float FootprintRadius)> _countryGlyphs = new();
     /// <summary>The size the country letters are drawn at on the flat map, against their full size; negative until applied.</summary>
@@ -19,6 +19,7 @@ public sealed partial class GlobePresentation
     private readonly Dictionary<int, Node3D> _countryLabelGroups = new();
     private Node3D _countryLabelRoot = null!;
     private Dictionary<int, TerritoryLabelAnchor> _lastLabelAnchors;
+    private const int MinimumCountryLabelCells = 80;
     private readonly Dictionary<int, string> _lastLabelNames = new();
 
     /// <summary>
@@ -27,6 +28,9 @@ public sealed partial class GlobePresentation
     /// asks for the names again on every frame until it gets them.
     /// </summary>
     private long _labelNamesStamp = -1;
+    // Clock-only snapshots share this array. A changed political name produces
+    // a new array even when the map, game date and language are unchanged.
+    private NationSnapshot[] _checkedLabelNations;
     private int _countryFontRevision = -1;
     private int _mapFontRevision = PresentationFonts.Revision;
 
@@ -69,20 +73,26 @@ public sealed partial class GlobePresentation
         if (_lastLabelAnchors is null) return;
         var stamp = Simulation.CountryNames.SpellingStamp;
         var snap = _campaign?.RenderSnapshot;
-        if (snap is { Version: > 0 } && snap.Nations.Length > 0 && _labelNamesStamp == stamp &&
-            _countryFontRevision == PresentationFonts.Revision)
+        if (snap is { Version: > 0 } && snap.Nations.Length > 0 && snap.NamesStamp == stamp)
         {
-            var changed = false;
-            for (var i = 0; i < snap.Nations.Length; i++)
+            var changed = _countryFontRevision != PresentationFonts.Revision;
+            if (!changed && _labelNamesStamp == stamp && ReferenceEquals(_checkedLabelNations, snap.Nations)) return;
+            for (var i = 0; !changed && i < snap.Nations.Length; i++)
             {
                 var n = snap.Nations[i];
-                if (_lastLabelNames.TryGetValue(n.MapIndex, out var oldName) && n.MapName != oldName)
+                if (_lastLabelAnchors.TryGetValue(n.MapIndex, out var anchor) && anchor.Cells >= MinimumCountryLabelCells &&
+                    (!_lastLabelNames.TryGetValue(n.MapIndex, out var oldName) || n.MapName != oldName))
                 {
                     changed = true;
                     break;
                 }
             }
-            if (!changed) return;
+            // Only the published rows need to be current. The previous labels
+            // may still belong to an older language or placement job.
+            if (changed) BuildCountryLabels(_lastLabelAnchors, CopyLabelNames(snap.Nations), stamp);
+            _labelNamesStamp = stamp;
+            _checkedLabelNations = snap.Nations;
+            return;
         }
         // A busy world refuses the read; KeepCountryNamesInSpelling asks again next frame while
         // the stamp is behind. On 2 December this was the one attempt after a change of language,
@@ -100,7 +110,11 @@ public sealed partial class GlobePresentation
                 { BuildCountryLabels(_lastLabelAnchors); return; }
             _labelNamesStamp = stamp;
         }
-        finally { _campaign?.ExitRead(); }
+        finally
+        {
+            _campaign?.ExitRead();
+            _checkedLabelNations = snap?.Nations;
+        }
     }
 
     /// <summary>
@@ -109,7 +123,7 @@ public sealed partial class GlobePresentation
     /// A change of language used to ask once. That one ask could be refused by a world in mid-step,
     /// or a placement already under way could land afterwards with the names of a snapshot taken
     /// before the change; either way a paused campaign kept the old names. Costs one comparison of
-    /// two numbers while nothing changed.
+    /// two numbers and an array reference while nothing changed.
     /// </summary>
     private void KeepCountryNamesInSpelling()
     {
@@ -124,11 +138,25 @@ public sealed partial class GlobePresentation
             QueueRedraw();
         }
         if (_lastLabelAnchors is null || _labelTask is not null || _deferredLabelAnchors is not null) return;
-        if ((_labelNamesStamp == Simulation.CountryNames.SpellingStamp && _countryFontRevision == revision) ||
+        if ((_labelNamesStamp == Simulation.CountryNames.SpellingStamp && _countryFontRevision == revision &&
+             ReferenceEquals(_checkedLabelNations, _campaign?.RenderSnapshot?.Nations)) ||
             !IsInstanceValid(_countryLabelRoot)) return;
+        // While the worker is publishing, let a stale snapshot catch up
+        // before asking for a fenced read. Pausing or changing language
+        // explicitly still has a live path, even if the date never advances.
+        var snapshot = _campaign?.RenderSnapshot;
+        if (snapshot is { IsPaused: false, Speed: >= 7 } &&
+            snapshot.NamesStamp != Simulation.CountryNames.SpellingStamp)
+        {
+            var now = Time.GetTicksMsec();
+            if (_staleNamesSince == 0) _staleNamesSince = now;
+            if (now - _staleNamesSince < 120) return;
+        }
+        _staleNamesSince = 0;
         RefreshCountryNames();
     }
 
+    private ulong _staleNamesSince;
     public void RefreshCountryTagDisplay()
     {
         if (_lastLabelAnchors is null) return;
@@ -152,6 +180,16 @@ public sealed partial class GlobePresentation
     private long _deferredLabelNamesStamp = -1;
     private long _labelTaskNamesStamp = -1;
 
+    private static NationLabelSnapshot[] CopyLabelNames(NationSnapshot[] rows)
+    {
+        var names = new NationLabelSnapshot[rows.Length];
+        for (var i = 0; i < rows.Length; i++)
+        {
+            var n = rows[i];
+            names[i] = new NationLabelSnapshot(n.MapIndex, n.Tag, n.MapName);
+        }
+        return names;
+    }
     private void RefreshCountryLabelPlacement()
     {
         if (_deferredLabelAnchors is { } deferredAnchors && _labelTask is null)
@@ -190,21 +228,18 @@ public sealed partial class GlobePresentation
             // (otherwise clone under the step-boundary fence), plus a lightweight nation label array
             // so the worker and post-build pass never dereference live Campaign/Nation state.
             var renderSnap = campaign.RenderSnapshot;
-            var snapshot = renderSnap.Version > 0 && renderSnap.OwnerRevision == campaign.MapRevision &&
+            var currentOwners = renderSnap.Version > 0 && renderSnap.OwnerRevision == campaign.OwnershipRevision;
+            var snapshot = currentOwners &&
                            renderSnap.ProvinceOwner.Length == owners.Length
                 ? renderSnap.ProvinceOwner
                 : (ushort[])owners.Clone();
             NationLabelSnapshot[] nationSnap;
             long namesStamp;
-            if (renderSnap.Version > 0 && renderSnap.Nations.Length > 0)
+            if (currentOwners && renderSnap.Nations.Length == campaign.Nations.Count &&
+                renderSnap.NamesStamp == Simulation.CountryNames.SpellingStamp)
             {
                 namesStamp = renderSnap.NamesStamp;
-                nationSnap = new NationLabelSnapshot[renderSnap.Nations.Length];
-                for (var i = 0; i < renderSnap.Nations.Length; i++)
-                {
-                    var n = renderSnap.Nations[i];
-                    nationSnap[i] = new NationLabelSnapshot(n.MapIndex, n.Tag, n.MapName);
-                }
+                nationSnap = CopyLabelNames(renderSnap.Nations);
             }
             else
             {
@@ -307,6 +342,8 @@ public sealed partial class GlobePresentation
         if (!IsInstanceValid(_countryLabelRoot)) return;
         var initialBuild = _lastLabelAnchors is null;
         _lastLabelAnchors = anchors;
+        // A background placement may have just applied an older set of names.
+        _checkedLabelNations = null;
         _lastLabelNames.Clear();
         _countryLabels.Clear();
         _countryGlyphs.Clear();
@@ -339,7 +376,7 @@ public sealed partial class GlobePresentation
 
         foreach (var (mapIndex, anchor) in anchors)
         {
-            if (anchor.Cells < 80) continue;
+            if (anchor.Cells < MinimumCountryLabelCells) continue;
             string mapName;
             string tag;
             if (nations is not null)
@@ -911,4 +948,4 @@ public sealed partial class GlobePresentation
         return new Vector3(horizontal * Mathf.Sin(lon), Mathf.Sin(lat), horizontal * Mathf.Cos(lon)) * radius;
     }
 
-}
+}

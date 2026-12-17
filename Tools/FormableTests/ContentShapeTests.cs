@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using DealOrForce.Presentation;
 using DealOrForce.Simulation;
 
 /// <summary>
@@ -14,12 +16,15 @@ using DealOrForce.Simulation;
 /// </summary>
 static class ContentShapeTests
 {
+    private const string AtlasTerrain = "atlas_style/" + AppearanceWorkbench.Terrain;
     private static readonly Regex FileNameRule = new(@"^\d{2}_[a-z0-9_]+\.(json|yml|yaml)$", RegexOptions.Compiled);
     private static readonly Regex StateIsoFileRule = new(@"^history/states/[^/]+/[A-Z0-9]{3}\.json$", RegexOptions.Compiled);
     private static readonly Regex SnakeCaseIdRule = new(@"^[a-z0-9_]+(\.[a-z0-9_]+)*$", RegexOptions.Compiled);
     private static readonly Regex EraSkinFileRule = new(@"^skins/[a-z0-9_]+/skin\.json$", RegexOptions.Compiled);
     private static readonly Regex MapPackJsonFileRule = new(@"^maps/[a-z0-9_]+/(map|compiled)\.json$", RegexOptions.Compiled);
     private static readonly Regex TradeModelFileRule = new(@"^gfx/models/trade/[a-z0-9_]+\.json$", RegexOptions.Compiled);
+    private static readonly Regex CrosswalkFileRule = new(@"^common/map_crosswalks/world_standard-(world_compact|world_tactical)\.json\z", RegexOptions.Compiled);
+    private static readonly Regex TagRule = new(@"^[A-Z0-9]{3}\z", RegexOptions.Compiled);
     private static readonly Regex ScenarioContentPrefixRule = new(@"^scenarios/(?:_eras/)?[a-z0-9_]+/content/(.+)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly HashSet<string> SkippedMetaNames = new(StringComparer.OrdinalIgnoreCase)
@@ -39,6 +44,9 @@ static class ContentShapeTests
         "common/defines/107_pockets_partisans.json",
         "common/defines/108_conquest_aftermath.json",
         "common/defines/108_long_range_movement.json",
+        "common/defines/109_political_mandates.json",
+        "common/defines/110_regional_politics.json",
+        "common/defines/111_frontier_peace.json",
         "common/modifiers/49b_diplomatic_acts_extra.json",
         "common/modifiers/49c_ultimatum_terms.json",
         "common/opinion_modifiers/100_kin_statecraft.json",
@@ -161,6 +169,8 @@ static class ContentShapeTests
 
         int gameCount = ScanTree(gameRoot, isTemplateTree: false, acceptedExceptions, violations);
         int templateCount = ScanTree(templatesRoot, isTemplateTree: true, acceptedExceptions, violations);
+        if (!File.Exists(Path.Combine(templatesRoot, AtlasTerrain)))
+            violations.Add($"{AtlasTerrain}: missing terrain overlay from the atlas style example");
         ScanTemplatesCompetitorMentions(templatesRoot, violations);
 
         foreach (var pair in acceptedExceptions.OrderBy(p => p.Key, StringComparer.Ordinal))
@@ -199,7 +209,7 @@ static class ContentShapeTests
 
             count++;
             var content = File.ReadAllText(path);
-            ValidateDataFile(relFromTree, dataRel, isTemplateTree, content, acceptedExceptions, violations);
+            ValidateDataFile(relFromTree, dataRel, isTemplateTree, content, acceptedExceptions, violations, path);
         }
         return count;
     }
@@ -236,7 +246,8 @@ static class ContentShapeTests
         bool isTemplateTree,
         string rawContent,
         Dictionary<string, int> acceptedExceptions,
-        List<string> violations)
+        List<string> violations,
+        string sourcePath = null)
     {
         var fileName = Path.GetFileName(dataRel);
         var category = CategoryOf(dataRel);
@@ -252,7 +263,12 @@ static class ContentShapeTests
                 CountException(acceptedExceptions, "filename:history/states/<TAG>");
             else if (TradeModelFileRule.IsMatch(dataRel))
                 CountException(acceptedExceptions, "filename:gfx/models/trade/<id>.json");
-            else if (!isTemplateTree && LegacyGameFileNames.Contains(dataRel))
+            else if (CrosswalkFileRule.IsMatch(dataRel))
+                CountException(acceptedExceptions, "filename:common/map_crosswalks/<from>-<to>.json");
+            else if (isTemplateTree && relFromTree == AtlasTerrain && dataRel == AppearanceWorkbench.Terrain)
+                CountException(acceptedExceptions, "filename:atlas_style/map_data/terrain_settings.json");
+            else if (!isTemplateTree && LegacyGameFileNames.Contains(dataRel) &&
+                     (category != "common/defines" || dataRel == relFromTree))
                 CountException(acceptedExceptions, "filename:legacy_game");
             else if (isTemplateTree && LegacyTemplateFileNames.Contains(relFromTree))
                 CountException(acceptedExceptions, "filename:legacy_template");
@@ -284,12 +300,68 @@ static class ContentShapeTests
             // 3. No legacy deletion keys ("removed" / "disabled") anywhere; only "remove": bool
             CheckDeletionKeys(relFromTree, root, violations);
 
+            if (isTemplateTree && relFromTree == AtlasTerrain && dataRel == AppearanceWorkbench.Terrain)
+            {
+                // This template demonstrates exactly three of AppearanceWorkbench's terrain dials.
+                // Check the sparse overlay itself: missing values must not silently use the base map.
+                var limits = new Dictionary<string, double>(StringComparer.Ordinal)
+                {
+                    ["relief_shading"] = 2, ["political_opacity"] = 1, ["detail_strength"] = 1
+                };
+                foreach (var field in root.EnumerateObject())
+                {
+                    if (!limits.Remove(field.Name, out var max))
+                        violations.Add($"{relFromTree}: unknown or repeated terrain dial '{field.Name}'");
+                    else if (field.Value.ValueKind != JsonValueKind.Number || !field.Value.TryGetDouble(out var value) ||
+                             !double.IsFinite(value) || value < 0 || value > max)
+                        violations.Add($"{relFromTree}: '{field.Name}' must be a number in 0..{max}");
+                }
+                foreach (var missing in limits.Keys)
+                    violations.Add($"{relFromTree}: missing terrain dial '{missing}'");
+                return;
+            }
+
+            if (category == "common/map_crosswalks")
+            {
+                ValidateCrosswalk(relFromTree, dataRel, root, sourcePath, violations);
+                return;
+            }
+            if (category == "common/starting_technologies")
+            {
+                ValidateStartingTechnologies(relFromTree, root, violations);
+                return;
+            }
+            if (category == "common/availability")
+            {
+                // This catalogue is keyed by kind, even when it contains only one or two kinds.
+                foreach (var group in root.EnumerateObject())
+                {
+                    if (group.Name.StartsWith("//", StringComparison.Ordinal)) continue;
+                    if (!Availability.Kinds.Contains(group.Name, StringComparer.Ordinal) || group.Value.ValueKind != JsonValueKind.Object)
+                    {
+                        violations.Add($"{relFromTree}: invalid availability group '{group.Name}'");
+                        continue;
+                    }
+                    foreach (var item in group.Value.EnumerateObject())
+                        if (!item.Name.StartsWith("//", StringComparison.Ordinal))
+                            new AvailabilityRule().Apply(item.Value, $"{relFromTree}/{group.Name}/{item.Name}", violations);
+                }
+                return;
+            }
+            if (dataRel.StartsWith("gfx/models/harbor_detail/", StringComparison.Ordinal) ||
+                dataRel.StartsWith("gfx/models/trade_detail/", StringComparison.Ordinal))
+                ValidateDetailedModel(relFromTree, dataRel, root, violations);
+
             // 4. Value shape & wrapper & top-level key rules
             var topKeys = new List<(string Name, JsonValueKind Kind)>();
             foreach (var prop in root.EnumerateObject())
             {
                 if (prop.Name.StartsWith("//", StringComparison.Ordinal)) continue;
                 topKeys.Add((prop.Name, prop.Value.ValueKind));
+
+                if (category == "common/defines" && LegacyGameFileNames.Contains(dataRel) &&
+                    prop.Value.ValueKind is not (JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False))
+                    violations.Add($"{relFromTree}: numbered define '{prop.Name}' must be numeric or boolean");
 
                 if (!SnakeCaseIdRule.IsMatch(prop.Name) && !AllowedLegacyKeyTokens.Contains(prop.Name))
                 {
@@ -320,6 +392,103 @@ static class ContentShapeTests
                         violations.Add($"{relFromTree}: disallowed wrapper key '{k}' (use flat id -> object entries)");
                 }
             }
+        }
+    }
+
+    private static void ValidateCrosswalk(string rel, string dataRel, JsonElement root, string sourcePath, List<string> violations)
+    {
+        var match = CrosswalkFileRule.Match(dataRel);
+        const string from = MapCatalog.StandardId;
+        var to = match.Groups[1].Value;
+        var expected = new HashSet<string>(StringComparer.Ordinal)
+            { "format", "from", "to", "inputs_sha256", "tables_sha256", "tables" };
+        if (!match.Success || root.EnumerateObject().Any(p => !expected.Remove(p.Name) || p.Value.ValueKind != JsonValueKind.String) ||
+            expected.Count != 0 || root.GetProperty("format").GetString() != ProvinceCrosswalk.PreparedFormat ||
+            root.GetProperty("from").GetString() != from || root.GetProperty("to").GetString() != to)
+        {
+            violations.Add($"{rel}: expected a prepared crosswalk matching its map pair and format");
+            return;
+        }
+        try
+        {
+            var input = ProvinceCrosswalk.InputDigest(MapProvinceGrid.FilesOf(from), MapProvinceGrid.FilesOf(to));
+            if (root.GetProperty("inputs_sha256").GetString() != Convert.ToHexString(input) ||
+                root.GetProperty("tables_sha256").GetString() != Convert.ToHexString(SHA256.HashData(root.GetProperty("tables").GetBytesFromBase64())))
+                throw new FormatException("crosswalk checksum mismatch");
+            // Use the reader itself: no cache or runtime fallback to a regenerated table.
+            if (sourcePath != null && (!ProvinceCrosswalk.TryPrepared(sourcePath, from, to, input, out var walk) ||
+                !MapCatalog.TryGet(from, out var source) || !MapCatalog.TryGet(to, out var target) ||
+                walk.FromCount != source.CompiledProvinceCount || walk.ToCount != target.CompiledProvinceCount))
+                throw new FormatException("invalid crosswalk table lengths, indices or encoding");
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or FormatException or UnauthorizedAccessException)
+        {
+            violations.Add($"{rel}: {ex.Message}");
+        }
+    }
+
+    private static void ValidateStartingTechnologies(string rel, JsonElement root, List<string> violations)
+    {
+        var tags = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entry in root.EnumerateObject())
+        {
+            if (entry.Name.StartsWith("//", StringComparison.Ordinal)) continue;
+            if (!TagRule.IsMatch(entry.Name) || !tags.Add(entry.Name))
+                violations.Add($"{rel}: expected a unique uppercase country tag, got '{entry.Name}'");
+            // HistoricalProgression uses null to cancel an override and [] to retain just the basics.
+            if (entry.Value.ValueKind == JsonValueKind.Null) continue;
+            if (entry.Value.ValueKind != JsonValueKind.Array)
+            {
+                violations.Add($"{rel}/{entry.Name}: expected an array of technology ids or null");
+                continue;
+            }
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var value in entry.Value.EnumerateArray())
+                if (value.ValueKind != JsonValueKind.String || !SnakeCaseIdRule.IsMatch(value.GetString()) || !ids.Add(value.GetString()))
+                    violations.Add($"{rel}/{entry.Name}: expected unique snake_case technology ids");
+        }
+    }
+
+    private static void ValidateDetailedModel(string rel, string dataRel, JsonElement root, List<string> violations)
+    {
+        try
+        {
+            var harbor = dataRel.StartsWith("gfx/models/harbor_detail/", StringComparison.Ordinal);
+            var period = root.GetProperty("period").GetString();
+            if (period != "sail" && !(harbor && period is "steam" or "container"))
+                throw new FormatException("unknown detail period");
+            if (root.TryGetProperty("enabled", out var enabled) && !enabled.GetBoolean()) return;
+            if (harbor)
+            {
+                HarborArchitecture.Compile(root, detail: true);
+                return;
+            }
+            if (root.GetProperty("role").GetString() != "ship" || string.IsNullOrWhiteSpace(root.GetProperty("name").GetString()) ||
+                !(root.GetProperty("length_m").GetSingle() > 0))
+                throw new FormatException("invalid trade ship metadata");
+            var size = root.GetProperty("positions").GetArrayLength();
+            if (size == 0 || size % 3 != 0) throw new FormatException("invalid vertex count");
+            foreach (var field in new[] { "positions", "normals", "colors" })
+            {
+                var values = root.GetProperty(field);
+                if (values.GetArrayLength() != size) throw new FormatException($"invalid {field} length");
+                foreach (var item in values.EnumerateArray())
+                {
+                    var value = item.GetSingle();
+                    if (!float.IsFinite(value) || (field == "colors" && value is < 0 or > 1))
+                        throw new FormatException($"invalid {field} value");
+                }
+            }
+            var indices = root.GetProperty("indices");
+            int count = indices.GetArrayLength();
+            if (count is < 3 or > 27000 || count % 3 != 0 || root.GetProperty("triangles").GetInt32() != count / 3)
+                throw new FormatException("invalid triangle count");
+            foreach (var index in indices.EnumerateArray())
+                if (!index.TryGetInt32(out int i) || i < 0 || i >= size / 3) throw new FormatException("invalid vertex index");
+        }
+        catch (Exception ex) when (ex is KeyNotFoundException or FormatException or InvalidOperationException or IndexOutOfRangeException or OverflowException)
+        {
+            violations.Add($"{rel}: invalid detailed model: {ex.Message}");
         }
     }
 
@@ -391,6 +560,30 @@ static class ContentShapeTests
         AssertRejects("common/governments/90_scalar.json", "{\"my_gov\":42}", "must be an object");
         AssertRejects("common/governments/90_legacy_del.json", "{\"theocracy\":{\"disabled\":true}}", "forbidden");
         AssertRejects("common/governments/90_legacy_del2.json", "{\"theocracy\":{\"removed\":true}}", "forbidden");
+        AssertAccepts("common/defines/109_political_mandates.json", "{\"PoliticalMandatesEnabled\":true}");
+        AssertRejects("common/defines/109_political_mandates.json", "{\"Unexpected\":[]}", "numeric or boolean");
+        AssertRejects("common/defines/112_unlisted.json", "{\"Option\":1}", "NN_topic");
+        AssertRejects("common/governments/109_unlisted.json", "{\"valid_id\":{}}", "NN_topic");
+        AssertRejects("common/map_crosswalks/world_standard-world_compact.json", "{\"format\":\"DOFXWALK1\"}", "crosswalk");
+        AssertRejects("common/map_crosswalks/world_standard-example.json", "{}", "NN_topic");
+        const string tech = "common/starting_technologies/00_countries.json";
+        AssertAccepts(tech, "{\"BRA\":[\"steam_power\"],\"CAN\":[],\"PER\":null}");
+        AssertRejects(tech, "{\"bra\":[\"steam_power\"]}", "country tag");
+        AssertRejects(tech, "{\"BRA\":\"steam_power\"}", "array");
+        AssertRejects(tech, "{\"BRA\":[42]}", "technology ids");
+        AssertRejects(tech, "{\"BRA\":[\"steam_power\",\"steam_power\"]}", "technology ids");
+        const string availability = "common/availability/20_politics.json";
+        AssertAccepts(availability, "{\"governments\":{\"one_party_state\":{\"from_era\":\"total_war\"}}}");
+        AssertRejects(availability, "{\"items\":{}}", "availability group");
+        AssertRejects(availability, "{\"governments\":{\"republic\":[]}}", "object");
+        AssertRejects("gfx/models/harbor_detail/20_steam.json", "{\"period\":\"steam\",\"palette\":{},\"parts\":[]}", "detailed model");
+        AssertRejects("gfx/models/trade_detail/10_ship.json", "{\"period\":\"sail\",\"role\":\"ship\"}", "detailed model");
+        const string terrain = "{\"relief_shading\":0.73,\"political_opacity\":0.76,\"detail_strength\":0.42}";
+        AssertRejects(AtlasTerrain, terrain.Replace("0.73", "2.1"), "number in", AppearanceWorkbench.Terrain, true);
+        AssertRejects(AtlasTerrain, terrain.Replace("0.76", "true"), "number in", AppearanceWorkbench.Terrain, true);
+        AssertRejects(AtlasTerrain, "{}", "missing terrain dial", AppearanceWorkbench.Terrain, true);
+        AssertRejects(AtlasTerrain, "{\"other\":0}", "unknown or repeated", AppearanceWorkbench.Terrain, true);
+        AssertRejects("other/" + AppearanceWorkbench.Terrain, terrain, "NN_topic", AppearanceWorkbench.Terrain, true);
         AssertAccepts("common/governments/90_good_remove.json", "{\"theocracy\":{\"remove\":true}}");
         AssertAccepts("skins/classic/skin.json", "{\"id\":\"classic\",\"name\":\"Classic\"}");
         AssertAccepts(
@@ -405,10 +598,10 @@ static class ContentShapeTests
         Console.WriteLine("PASS content shape: negative self-tests reject bad filename, bad key, wrapper, scalar, legacy delete");
     }
 
-    private static void AssertRejects(string rel, string json, string expectedFragment, string dataRel = null)
+    private static void AssertRejects(string rel, string json, string expectedFragment, string dataRel = null, bool isTemplateTree = false)
     {
         var violations = new List<string>();
-        ValidateDataFile(rel, dataRel ?? rel, isTemplateTree: false, json, new Dictionary<string, int>(), violations);
+        ValidateDataFile(rel, dataRel ?? rel, isTemplateTree, json, new Dictionary<string, int>(), violations);
         if (!violations.Any(v => v.Contains(expectedFragment, StringComparison.OrdinalIgnoreCase)))
             throw new Exception($"content shape self-test: expected rejection containing '{expectedFragment}' for {rel}, got: {string.Join("; ", violations)}");
     }

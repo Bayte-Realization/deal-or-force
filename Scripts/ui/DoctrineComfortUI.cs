@@ -29,10 +29,11 @@ public partial class DealOrForceGame
         if (_doctrineScreenPanel is null) return changed;
         if (IsNewShellActive)
         {
-            FitNewShellWorkspaceLayer(_doctrineLayer);
+            _shell?.FitWorkspaceLayer(_doctrineLayer, previewOnly: _preparingDoctrineFrame);
         }
         else
         {
+            WindowFit.Release(_doctrineScreenPanel);
             // Restore the authored/modded rectangle first. The translated navigation is a
             // separate physical-pixel rail and can be wider than its reference-resolution box.
             Ui.Place(_doctrineScreenPanel, "modal.doctrines");
@@ -53,22 +54,36 @@ public partial class DealOrForceGame
         return changed;
     }
 
+    private readonly record struct DoctrineTypeSize(float Scale, float Preference, float Heading, float Caption,
+        float Body, float Target, float BookHeight, int Revision, string Language);
+    // Only the retained catalogue and article cards have a fixed subtree. The
+    // right-hand preview and the other tabs may create new labels on every refresh.
+    private readonly Dictionary<Node, DoctrineTypeSize> _doctrineFitted = new();
+
     private void FitDoctrineTypography(Node root)
     {
         var scale = DoctrinePixelScale();
         var preference = InterfaceScale.Applied;
+        var metrics = new DoctrineTypeSize(scale, preference,
+            Ui.Metric("doctrine.minimum_heading_pixels", 20), Ui.Metric("doctrine.minimum_caption_pixels", 12),
+            Ui.Metric("doctrine.minimum_font_pixels", 14), Ui.Metric("doctrine.minimum_target_pixels", 32),
+            Ui.Metric("doctrine.book_height_pixels", 80), TacticalDoctrineCatalog.Revision, Loc.Language);
+        var article = _doctrineTree is not null && root.GetParent() == _doctrineTree;
         Fit(root);
         void Fit(Node node)
         {
             // RefreshDoctrineTree fits each populated card before sizing it.
             if (node == _doctrineTree) return;
+            if (node == _doctrineCatalogueColumn || (article && node == root))
+            {
+                if (_doctrineFitted.TryGetValue(node, out var previous) && previous == metrics) return;
+                _doctrineFitted[node] = metrics;
+            }
             if (node is Control control && control is Label or Button)
             {
                 if (!control.HasMeta("doctrine_base_font")) control.SetMeta("doctrine_base_font", control.GetThemeFontSize("font_size"));
                 var authored = control.GetMeta("doctrine_base_font").AsInt32();
-                var minimum = Ui.Metric(authored >= 20 ? "doctrine.minimum_heading_pixels" :
-                    authored <= 12 ? "doctrine.minimum_caption_pixels" : "doctrine.minimum_font_pixels",
-                    authored >= 20 ? 20 : authored <= 12 ? 12 : 14);
+                var minimum = authored >= 20 ? metrics.Heading : authored <= 12 ? metrics.Caption : metrics.Body;
                 var font = DecisionReadability.FontSize(authored, scale, preference, minimum);
                 if (control.GetThemeFontSize("font_size") != font) control.AddThemeFontSizeOverride("font_size", font);
                 if (control is Label label)
@@ -84,8 +99,9 @@ public partial class DealOrForceGame
                 {
                     if (!control.HasMeta("doctrine_base_height")) control.SetMeta("doctrine_base_height", control.CustomMinimumSize.Y);
                     var height = DecisionReadability.TargetHeight(control.GetMeta("doctrine_base_height").AsSingle(), scale, preference,
-                        Ui.Metric("doctrine.minimum_target_pixels", 32));
-                    if (control.Name.ToString().StartsWith("ScreenBook_", StringComparison.Ordinal)) height = DoctrineUnits(Ui.Metric("doctrine.book_height_pixels", 80));
+                        metrics.Target);
+                    if (control.Name.ToString().StartsWith("ScreenBook_", StringComparison.Ordinal))
+                        height = metrics.BookHeight * MathF.Max(1, preference) / scale;
                     if (MathF.Abs(control.CustomMinimumSize.Y - height) > .1f) control.CustomMinimumSize = new Vector2(control.CustomMinimumSize.X, height);
                 }
             }

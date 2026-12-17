@@ -159,6 +159,5 @@ public partial class DealOrForceGame
             || screen.Contains(_campaignNavigationFilter, StringComparison.OrdinalIgnoreCase);
     }
 
-    private bool NavigationDestinationEnabled(string screen) => MechanicFeatures.ScreenEnabled(_campaign, screen) &&
-        (!string.Equals(screen, "Support", StringComparison.OrdinalIgnoreCase) || SupportTypeCatalog.All.Any(t => SupportCore.Enabled(_campaign, t)));
+    private bool NavigationDestinationEnabled(string screen) => MechanicFeatures.ScreenEnabled(_campaign, screen);
 }

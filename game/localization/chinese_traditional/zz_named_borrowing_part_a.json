@@ -1,0 +1,19 @@
+{
+  "named_loan.amount": "請輸入大於零且不超過 {0} 的金額。",
+  "named_loan.busy": "戰局正在處理，請變更選擇，或關閉後重新開啟以更新。",
+  "named_loan.cash": "沒有可供這筆貸款使用的現金或剩餘信用額度。",
+  "named_loan.confirm_repay": "要向這位債權人償還 {0} 嗎？請再次按下同一個按鈕確認。",
+  "named_loan.contract": "尚欠：{0}。下一期應繳：{1}。逾期未繳：{2}／{3} 週。",
+  "named_loan.country": "國家：{0}",
+  "named_loan.debtor_default": "主權債務違約或重整期間，債權人不會向我方放貸。",
+  "named_loan.designated": "被我方列為恐怖組織的運動不會向我方放貸。",
+  "named_loan.disabled": "此戰局禁止申請新的直接貸款。",
+  "named_loan.existing": "雙方已有一筆尚未還清的開發貸款。",
+  "named_loan.human_lender": "向玩家控制的債權人借款須經對方同意。此畫面目前只能向電腦控制的債權人申請貸款。",
+  "named_loan.invalid_party": "請選擇另一位仍然活躍的債權人。",
+  "named_loan.invalid_term": "請選擇一個可用的還款期限。",
+  "named_loan.lender_default": "該國在主權債務違約或重整期間不能放貸。",
+  "named_loan.max": "使用最高金額",
+  "named_loan.movement": "運動：{0}",
+  "named_loan.movement_trust": "該運動須獲我方承認，或對我方的好感度至少達到 +20。"
+}

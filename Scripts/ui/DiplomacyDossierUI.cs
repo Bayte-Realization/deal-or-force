@@ -119,12 +119,12 @@ public partial class DealOrForceGame
                 _diplomacyLeaderPortraitSlot.AddChild(_diplomacyLeaderBadge);
                 _diplomacyLeaderKey = key;
             }
-            _diplomacyLeaderBadge.TooltipText = Ui.Tip($"{Tr(ruler.Title)}{DealOrForce.Simulation.Loc.Colon}{ruler.Name} ({Simulation.Loc.Format("{0} yrs", ruler.Age)})\n{Tr("Trait")}: {Tr(ruler.TraitName)}");
+            _diplomacyLeaderBadge.TooltipText = Ui.Tip($"{Tr(ruler.Title)}{DealOrForce.Simulation.Loc.Colon}{ruler.DisplayName} ({Simulation.Loc.Format("{0} yrs", ruler.Age)})\n{Tr("Trait")}: {Tr(ruler.TraitName)}");
         }
         _diplomacyDossierName.Text = nation.DisplayName;
         _diplomacyDossierIdentity.Text = Loc.Format("{0} · {1} · {2} · {3}: {4}", nation.Tag,
             Tr(PoliticsCore.GovernmentOf(nation).Name), Tr(PoliticsCore.IdeologyOf(nation).Name),
-            Tr(ruler.Title), ruler.Name);
+            Tr(ruler.Title), ruler.DisplayName);
         _diplomacyDossierFigures.Text = canSee
             ? Loc.Format("{0} people · GDP {1} · stability {2}", Fmt.People(nation.Population), Fmt.Money(nation.Gdp), Fmt.Percent(nation.Stability))
             : Tr("What they have is not known to us.");

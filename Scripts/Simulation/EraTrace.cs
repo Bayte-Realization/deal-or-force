@@ -68,7 +68,9 @@ public static class EraTrace
         }
 
         double people = 0, gdp = 0, literate = 0;
+        var stageOutput = campaign.HistoricalEra is { Continuous: true } ? new double[LateModernEra.StageCount] : null;
         int countries = 0, independent = 0, electing = 0, annexed = 0;
+        var elections = ElectoralPolitics.Enabled(campaign);
         foreach (var nation in campaign.Nations)
         {
             var landed = campaign.HasOwnedLand(nation);
@@ -80,11 +82,14 @@ public static class EraTrace
             if (nation.Movement is not null) continue;
             countries++;
             if (!nation.IsSubject) independent++;
-            if (ElectoralPolitics.Eligible(nation)) electing++;
+            if (elections && ElectoralPolitics.Eligible(nation)) electing++;
             people += nation.Population;
+            if (stageOutput is not null && nation.Population > 0 && float.IsFinite(nation.Gdp) && nation.Gdp > 0)
+                stageOutput[LateModernEra.NationalStage(nation)] += nation.Gdp;
             gdp += nation.Gdp;
             literate += nation.Literacy * (double)nation.Population;
         }
+        if (stageOutput is not null) WriteStages(row, stageOutput);
         double townsfolk = 0, regionPeople = 0;
         foreach (var state in campaign.States)
         {
@@ -135,6 +140,27 @@ public static class EraTrace
         foreach (var (name, pending) in Columns)
             line.Append(' ').Append(name).Append(pending.Length > 0 ? "(" + pending + ")" : "");
         return line.ToString();
+    }
+
+    // GDP-weighted percentiles. Empty economies do not have a median.
+    private static void WriteStages(Dictionary<string, string> row, double[] output)
+    {
+        double total = 0;
+        foreach (var value in output) total += value;
+        if (total <= 0) return;
+        string Percentile(double fraction)
+        {
+            double cumulative = 0;
+            for (int i = 0; i < output.Length; i++)
+            {
+                cumulative += output[i];
+                if (cumulative >= total * fraction) return LateModernEra.StageId(i);
+            }
+            return "-";
+        }
+        row["stage_p10"] = Percentile(.1);
+        row["stage_p50"] = Percentile(.5);
+        row["stage_p90"] = Percentile(.9);
     }
 
     private static string Fixed(double value, int digits) =>

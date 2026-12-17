@@ -464,6 +464,9 @@ public partial class MainMenuScene : Control
         AddChild(chooser);
         chooser.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _scenarioChooser = chooser;
+        // The campaign HUD installs its own drag handler later. Here the card
+        // buttons would otherwise consume a swipe before it reached the list.
+        if (IsMobileOrTouchPlatform) TouchScrollController.EnsureInstalled(chooser);
         _menu.Hide();
         var panel = new PanelContainer { Name = "ScenarioMenuPlate", ClipContents = true };
         var compact = IsMobileOrTouchPlatform || chooser.Size.Y < 835;

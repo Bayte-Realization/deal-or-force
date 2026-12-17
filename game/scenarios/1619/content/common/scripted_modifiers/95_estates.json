@@ -1,0 +1,24 @@
+{
+  "ai_h1619_estates_joint": {
+    "base": 1.28,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_credit_confidence": 0.5
+        },
+        "add": 0.22
+      }
+    ]
+  },
+  "ai_h1619_estates_farm": {
+    "base": 1.12,
+    "modifiers": [
+      {
+        "trigger": {
+          "min_debt_ratio": 0.3
+        },
+        "add": 0.3
+      }
+    ]
+  }
+}

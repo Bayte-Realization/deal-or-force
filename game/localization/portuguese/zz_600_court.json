@@ -1,0 +1,17 @@
+{
+  "court.title": "Corte e estamentos",
+  "court.land": "Proprietários de terras",
+  "court.clergy": "Clero",
+  "court.towns": "Cidades",
+  "court.consent": "Acordo dos estamentos",
+  "court.help": "Os proprietários querem impostos baixos e pagamentos em dia. O clero apoia a caridade e as escolas. As cidades pedem impostos baixos e preços estáveis. A mediana dos três valores influi na estabilidade.",
+  "court.retainers": "Séquito armado",
+  "court.popular": "Apoio popular",
+  "court.petition": "Peticionários",
+  "court.dissent": "Protesto",
+  "court.revolt": "Revolta aberta",
+  "court.risk": "O apoio popular e a reação das autoridades influenciam o risco de revolta.",
+  "court.local": "Apoio local",
+  "court.risk_week": "Risco semanal de revolta",
+  "court.compact": "Boas relações, qualidade de vida e suspensão do tributo reduzem a pressão. O risco se refere a revoltas espontâneas. A integração forçada pode gerar uma ruptura imediata."
+}

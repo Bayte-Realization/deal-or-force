@@ -167,7 +167,7 @@ public static class Statecraft
         }
 
         var lodSnap = AiStatecraft.AcquireDiplomaticLod(campaign);
-        var today = campaign.ElapsedDays;
+        var week = Math.Max(0, campaign.ElapsedDays / 7);
         var tick = 0;
         using var relations = campaign.Relations.Values.GetEnumerator();
         while (true)
@@ -175,6 +175,7 @@ public static class Statecraft
             var yielded = false;
             using (SimProfiler.Measure("  dip:notoriety"))
             {
+                var defence = hasAnyNotorious ? new InternationalOrganizations.DefenceView(campaign) : default;
                 while (relations.MoveNext())
                 {
                     var relation = relations.Current;
@@ -200,15 +201,15 @@ public static class Statecraft
                             }
                             else
                             {
-                                var checkDue = AiStatecraft.IsActiveDiplomacyTier(campaign, a, b, relation,
-                                                   bordersKnown: false, borders: false, lodSnapshot: lodSnap) ||
-                                               AiStatecraft.IsBackgroundSlotDueForWeek(today >= 0 ? today / 7 : 0,
-                                                   relation.A, relation.B);
+                                // The background quarter is due regardless of the diplomatic tier.
+                                var checkDue = AiStatecraft.IsBackgroundSlotDueForWeek(week, relation.A, relation.B) ||
+                                               AiStatecraft.IsActiveDiplomacyTier(campaign, a, b, relation,
+                                                   bordersKnown: false, borders: false, lodSnapshot: lodSnap);
                                 if (checkDue)
                                 {
                                     var notorious = a.Notoriety >= b.Notoriety ? a : b;
                                     var observer = notorious == a ? b : a;
-                                    var concern = OpinionWitnesses.Concern(campaign, observer, notorious, null);
+                                    var concern = OpinionWitnesses.Concern(campaign, observer, notorious, null, 0f, relation, defence);
                                     var scale = M.Clamp(worst / 60f, 0.1f, 1.5f) * MathF.Min(1f, concern);
                                     if (scale < campaign.Defines.WitnessThreshold) OpinionSystem.Forget(campaign, relation, "notoriety");
                                     else OpinionSystem.Remember(campaign, relation, "notoriety", scale);

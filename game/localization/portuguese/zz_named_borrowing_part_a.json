@@ -1,0 +1,19 @@
+{
+  "named_loan.amount": "Informe um valor acima de zero e igual ou inferior a {0}.",
+  "named_loan.busy": "A campanha está ocupada. Mude a seleção ou reabra esta tela para atualizar.",
+  "named_loan.cash": "Não há dinheiro disponível nem margem de crédito para este empréstimo.",
+  "named_loan.confirm_repay": "Pagar {0} a este credor? Pressione o mesmo botão novamente para confirmar.",
+  "named_loan.contract": "Saldo devedor: {0}. Próxima parcela regular: {1}. Semanas sem pagamento: {2} de {3}.",
+  "named_loan.country": "País: {0}",
+  "named_loan.debtor_default": "O credor não nos emprestará durante uma inadimplência soberana ou uma reestruturação da dívida.",
+  "named_loan.designated": "Um movimento que classificamos como terrorista não nos concederá empréstimos.",
+  "named_loan.disabled": "Novos empréstimos diretos estão desativados nesta campanha.",
+  "named_loan.existing": "Já existe um empréstimo de desenvolvimento em aberto entre as duas partes.",
+  "named_loan.human_lender": "Um credor controlado por um jogador precisa dar seu consentimento. Por enquanto, esta tela só permite pedir empréstimos à IA.",
+  "named_loan.invalid_party": "Escolha outro credor ativo.",
+  "named_loan.invalid_term": "Escolha um dos prazos de pagamento oferecidos.",
+  "named_loan.lender_default": "Este país não pode conceder empréstimos durante uma inadimplência soberana ou uma reestruturação da dívida.",
+  "named_loan.max": "Usar o valor máximo",
+  "named_loan.movement": "Movimento: {0}",
+  "named_loan.movement_trust": "Este movimento precisa ser reconhecido por nós ou ter uma opinião de pelo menos +20 a nosso respeito."
+}

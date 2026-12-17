@@ -15,6 +15,7 @@
     }
   },
   "personal_computing": {
+    "stage_weight": 2,
     "name": "Desktop personal computers",
     "description": "Affordable microcomputers on engineering and accounting desks democratize spreadsheets, CAD and software.",
     "category": "industry",
@@ -79,6 +80,7 @@
     }
   },
   "computerized_tax_ledgers": {
+    "stage_weight": 1,
     "name": "Computerized national tax registries",
     "description": "Central taxpayer databases cross-check payrolls, customs manifests and VAT invoices to curb evasion.",
     "category": "society",
@@ -94,6 +96,7 @@
     }
   },
   "satellite_broadcast_links": {
+    "stage_weight": 1,
     "name": "Global satellite news feeds",
     "description": "Direct-to-cable satellite uplinks turn regional crises and diplomacy into instant worldwide broadcasts.",
     "category": "society",
@@ -254,6 +257,7 @@
     }
   },
   "world_wide_web": {
+    "stage_weight": 2,
     "name": "Hypertext web infrastructure",
     "description": "Open web browsers and search directories turn the internet into a universal commercial and knowledge commons.",
     "category": "industry",
@@ -318,6 +322,7 @@
     }
   },
   "electronic_tax_filing": {
+    "stage_weight": 1,
     "name": "Online revenue and customs portals",
     "description": "Digital customs declarations and e-filing speed port clearance while tightening tax compliance.",
     "category": "society",
@@ -349,6 +354,7 @@
     }
   },
   "mobile_cellular_networks": {
+    "stage_weight": 1,
     "name": "Digital cellular telephony",
     "description": "GSM base stations and handheld phones leapfrog fixed copper lines across developing and rural provinces.",
     "category": "society",
@@ -475,6 +481,7 @@
     }
   },
   "cloud_compute_clusters": {
+    "stage_weight": 1,
     "name": "Hyperscale cloud data centres",
     "description": "Elastic server clusters host software platforms, scientific simulations and national digital services at scale.",
     "category": "industry",
@@ -538,6 +545,7 @@
     }
   },
   "broadband_mobile_data": {
+    "stage_weight": 2,
     "name": "Mobile broadband smartphones",
     "description": "High-speed LTE wireless towers turn handheld computers into universal civic and commercial terminals.",
     "category": "society",
@@ -554,6 +562,7 @@
     }
   },
   "biometric_digital_identity": {
+    "stage_weight": 1,
     "name": "Digital public identity systems",
     "description": "Unified encrypted citizen IDs streamline welfare transfers, licensing and tax administration.",
     "category": "society",

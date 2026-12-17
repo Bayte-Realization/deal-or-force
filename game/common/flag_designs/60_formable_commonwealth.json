@@ -1,0 +1,9 @@
+{
+  "flag_designs": {
+    "flag_formable_polish_lithuanian": {
+      "ratio": 1.5,
+      "background": { "pattern": "horizontal", "colours": ["#D00000", "#FFFFFF", "#D00000"], "weights": [1, 1, 1] },
+      "emblems": []
+    }
+  }
+}

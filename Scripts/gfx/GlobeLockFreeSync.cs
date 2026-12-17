@@ -40,6 +40,7 @@ public sealed partial class GlobePresentation
     // One look-up a country and not one a counter: finding a flag makes three strings, and at speed 8
     // every counter at war was asked again ten times a second (about 3 MB/s of garbage on the S22).
     private readonly Dictionary<string, (Texture2D Texture, ulong Id, int State)> _flagsThisSync = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _deferredCounterFlags = new(StringComparer.Ordinal);
 
     /// <summary>What each part of the sync has allocated on the frame thread since it was last read (DiagnosticsUI).</summary>
     internal readonly long[] LockFreeAllocated = new long[6];
@@ -97,7 +98,9 @@ public sealed partial class GlobePresentation
         _firstCounters = _lastLockFreeArmyVersion <= 0;
         _countersLeftToDraw = _firstCounters ? int.MaxValue : atRest ? CountersDrawnAtRest : CountersDrawnPerSync;
         TakePaintedCounters(_countersLeftToDraw);
-        _countersPending = false;
+        // Finish queued work even if its original stack has moved out of sight.
+        _countersPending = _countersBeingPainted.Count != 0;
+        _deferredCounterFlags.Clear();
         if (_flagsThisSync.Count > 1024) _flagsThisSync.Clear();
     }
 
@@ -117,6 +120,12 @@ public sealed partial class GlobePresentation
     /// </summary>
     private Texture2D CounterTextureThisSync(in VisualArmyStack st, string colorHex, ulong flagVisualId, out bool drawn)
     {
+        if (flagVisualId == 0 && _deferredCounterFlags.Contains(st.NationTag))
+        {
+            drawn = false;
+            return _counterOfNation.TryGetValue(st.NationMapIndex, out var previous) && IsInstanceValid(previous)
+                ? previous : PlainCounter(colorHex);
+        }
         var key = (st.NationMapIndex, st.TemplateId ?? "", flagVisualId);
         drawn = true;
         if (_countersBySnapshot.TryGetValue(key, out var known) && IsInstanceValid(known)) return known;
@@ -170,13 +179,19 @@ public sealed partial class GlobePresentation
 
     private (Texture2D Texture, ulong Id) FlagThisSync(string tag)
     {
-        if (tag.Length == 0) return (null, 0);
+        if (tag.Length == 0 || _deferredCounterFlags.Contains(tag)) return (null, 0);
         if (_flagsThisSync.TryGetValue(tag, out var known) &&
             (known.State == _flagsOfHash && known.Texture is not null || _flagAskTicksLeft <= 0))
             return (known.Texture, known.Id);
         var askedAt = System.Diagnostics.Stopwatch.GetTimestamp();
-        var texture = DealOrForceGame.FlagTextureFor(tag);
+        var texture = DealOrForceGame.FlagForCounter(tag, out var pending);
         _flagAskTicksLeft -= System.Diagnostics.Stopwatch.GetTimestamp() - askedAt;
+        if (pending)
+        {
+            _deferredCounterFlags.Add(tag);
+            _countersPending = true;
+            return (null, 0);
+        }
         var id = texture?.GetInstanceId() ?? 0;
         _flagsThisSync[tag] = (texture, id, _flagsOfHash);
         return (texture, id);

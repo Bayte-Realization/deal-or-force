@@ -30,17 +30,17 @@ public partial class DealOrForceGame
     private bool _hudDrawerByKey;
 
     /// <summary>
-    /// The flag on a plain mount at the top left: the country, said in the one way that needs no
-    /// reading, with its world rank under it. The mount's shape is data - the role `flag.plaque` of
-    /// the layout key `hud.flag_mount`, a rounded plaque - so an era overlay can put it on a shield
-    /// or a disc without code; the base game stays out of heraldry.
+    /// The flag and world rank share a layout slot. The badge supplies the flag's own rim.
+    /// A skin can still give the slot a textured mount, shield or disc.
     /// </summary>
     private void BuildFlagMount()
     {
         var mount = new PanelContainer { Name = "CampaignFlagMount" };
         _hudFlagMount = mount;
         _hudLayer.AddChild(mount);
-        ApplyHudFrame(mount);
+        var clear = new StyleBoxEmpty();
+        clear.SetContentMarginAll(1f);
+        mount.AddThemeStyleboxOverride("panel", clear);
         Ui.Place(mount, "hud.flag_mount");
         var margin = Margin(mount, 6, 5);
         var tag = _campaign?.Player?.Tag ?? "";

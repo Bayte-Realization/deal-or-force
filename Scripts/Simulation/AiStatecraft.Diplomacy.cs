@@ -10,6 +10,19 @@ public static partial class AiStatecraft
 {
     // --------------------------------------------------------------- diplomacy ---------
 
+    // Optional split of existing profiler buckets, without extra timers per pair.
+    private static readonly bool ProfileDiplomacyBoundary =
+        string.Equals(Environment.GetEnvironmentVariable("DOF_PROFILE_DIPLOMACY_BOUNDARY"), "1", StringComparison.Ordinal);
+
+
+    private static bool RivalTrigger(Campaign campaign, Nation nation, Nation rival,
+        DiplomaticRelation relation, float opinion) =>
+        rival is not null &&
+        (opinion <= campaign.Defines.AiRivalryThreshold ||
+         (relation is not { Stance: DiplomaticStance.Allied } &&
+          (LostLands.HasClaimedLand(campaign, nation, rival, includeEmptyHomeland: true) ||
+           BorderShape.Grievance(campaign, nation, rival) > 0.25f)));
+
     private static IEnumerable<int> DiplomacyStages(Campaign campaign, Nation nation, DueSlot slot = null,
         HashSet<int> mutatedNations = null, HashSet<long> mutatedPairs = null, bool worldInvalidated = false,
         bool? nationInWar = null, bool? intelligenceEnabled = null, int standingMultiMask = -1)
@@ -54,13 +67,13 @@ public static partial class AiStatecraft
 
         var circleCount = circle.Count;
         var slots = System.Buffers.ArrayPool<WeeklyPairPrecheck>.Shared.Rent(circleCount);
-        var skipFlags = canUseSlot && slot.SkipFriendly.Count == circleCount ? slot.SkipFriendly : null;
+        var usePrechecks = canUseSlot && slot.Prechecks.Count == circleCount;
         try
         {
             using (SimProfiler.Measure("  ai:diplomacy"))
-            using (SimProfiler.Measure("    dip:opinions"))
+            using (SimProfiler.Measure(ProfileDiplomacyBoundary ? "    dip:precheck-batch" : "    dip:opinions"))
             {
-                if (canUseSlot && slot.Prechecks.Count == circleCount)
+                if (usePrechecks)
                 {
                     var borderSet = neighbours as HashSet<int>;
                     for (var i = 0; i < circleCount; i++)
@@ -141,7 +154,7 @@ public static partial class AiStatecraft
                     // pairs was a trip through every enclosing stage and its profiler scopes.
                     if (Campaign.StageOverdue()) yield return 0;
                     using (SimProfiler.Measure("  ai:diplomacy"))
-                    using (SimProfiler.Measure("    dip:opinions"))
+                    using (SimProfiler.Measure(ProfileDiplomacyBoundary ? "    dip:commit-opinion" : "    dip:opinions"))
                     {
                         var assessedDayBefore = other.AssessedDay;
                         var assessedStrengthBefore = other.AssessedStrength;
@@ -185,12 +198,7 @@ public static partial class AiStatecraft
                     var byOpinion = right.Opinion.CompareTo(left.Opinion);
                     return byOpinion != 0 ? byOpinion : left.Friend.Id.CompareTo(right.Friend.Id);
                 });
-            var canConfrontRival = worstRival is not null &&
-                (worstOpinion <= defines.AiRivalryThreshold ||
-                 (worstRivalRelation is not { Stance: DiplomaticStance.Allied } &&
-                  (TerritorialClaims.HoldsOurHomeland(campaign, nation, worstRival) ||
-                   LostLands.HasClaimedLand(campaign, nation, worstRival) ||
-                   BorderShape.Grievance(campaign, nation, worstRival) > 0.25f)));
+            var canConfrontRival = RivalTrigger(campaign, nation, worstRival, worstRivalRelation, worstOpinion);
             var didFriendlyMove = false;
             var tables = TablesOf(campaign);
             var missionScan = tables.MissionScan;
@@ -203,9 +211,9 @@ public static partial class AiStatecraft
                 var (friend, _, ci) = pairs[fi];
                 var friendMutated = (mutatedNations is not null && mutatedNations.Contains(friend.Id)) ||
                                     (mutatedPairs is not null && mutatedPairs.Contains(WeeklyPairKey(nation.Id, friend.Id)));
-                if (skipFlags is not null && slots[ci].Unchanged && !friendMutated)
+                if (usePrechecks && slots[ci].Unchanged && !friendMutated)
                 {
-                    if (skipFlags[ci]) continue;
+                    if (slots[ci].SkipFriendly) continue;
                 }
                 else
                 {
@@ -376,12 +384,7 @@ public static partial class AiStatecraft
         // Left to drift alone, no two countries in the world would ever sign anything.
         using (SimProfiler.Measure("    dip:courting"))
         {
-        var rivalTrigger = worstRival is not null &&
-            (worstOpinion <= defines.AiRivalryThreshold ||
-             (worstRivalRelation is not { Stance: DiplomaticStance.Allied } &&
-              (TerritorialClaims.HoldsOurHomeland(campaign, nation, worstRival) ||
-               LostLands.HasClaimedLand(campaign, nation, worstRival) ||
-               BorderShape.Grievance(campaign, nation, worstRival) > 0.25f)));
+        var rivalTrigger = RivalTrigger(campaign, nation, worstRival, worstRivalRelation, worstOpinion);
         if (rivalTrigger)
         {
             var relation = worstRivalRelation ?? CampaignDiplomacy.Get(campaign, nation.Id, worstRival.Id);

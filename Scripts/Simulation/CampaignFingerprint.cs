@@ -76,8 +76,18 @@ public static partial class CampaignFingerprint
             MixNationSway(nation, ref hash);
         }
 
+        bool historical = campaign.HistoricalEra is { Continuous: true };
         foreach (var state in Ordered(campaign.States, state => state.MapIndex))
+        {
             MixState(state, ref hash);
+            if (historical && (state.ColonistMapIndex != 0 || state.ColonisedDay >= 0))
+            {
+                MixText(ref hash, "historical_colony");
+                Mix(ref hash, state.ColonistMapIndex);
+                MixFloat(ref hash, state.ColonisationProgress);
+                Mix(ref hash, state.ColonisedDay);
+            }
+        }
 
         MixFrontLinesAndArmyGroups(campaign, ref hash);
         MixArmiesAndBattleWithdrawals(campaign, ref hash);

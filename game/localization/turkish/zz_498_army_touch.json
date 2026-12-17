@@ -1,4 +1,5 @@
 {
   "mobile.army.move_or_attack": "İlerle veya saldır",
-  "mobile.army.tap_target": "Hedefe dokun · İptal"
+  "mobile.army.tap_target": "Hedefe dokun · İptal",
+  "army.point_target_desktop": "Bir vilayete tıkla / İptal (Esc)"
 }

@@ -94,13 +94,27 @@ public partial class DealOrForceGame
     }
 
 
-    private static Texture2D FlagTexture(string tag)
+    private static Texture2D FlagTexture(string tag) => ResolveFlagTexture(tag, false, out _);
+
+    // A counter already has a temporary plate and retries on subsequent frames.
+    // Its flag lookup must not join an unfinished file load on the frame thread.
+    internal static Texture2D FlagForCounter(string tag, out bool pending) =>
+        ResolveFlagTexture(tag, true, out pending);
+
+    private static Texture2D ResolveFlagTexture(string tag, bool deferFile, out bool pending)
     {
+        pending = false;
         if (string.IsNullOrWhiteSpace(tag)) return null;
         var sprite = FlagSprite(tag, out var nation);
         if (nation is not null && CampaignFlagTexture(nation) is { } custom) return custom;
         if (nation is not null && FlagCatalog.NeedsRegionalBanner(FlagWorld, nation, sprite))
             return ProvisionalFlag(nation);
+        if (deferFile && !string.IsNullOrEmpty(sprite) && !FlagCache.ContainsKey(sprite) &&
+            SpriteCatalog.ActiveDesign(sprite) is null && QueueFlagFile(sprite))
+        {
+            pending = true;
+            return null;
+        }
         return FlagSpriteTexture(sprite) ?? (nation is null ? null : ProvisionalFlag(nation));
     }
 
@@ -133,8 +147,9 @@ public partial class DealOrForceGame
         var key = tag.ToLowerInvariant();
         var sprite = $"flag_{key}";
         nation = FlagWorld?.NationByTag(tag);
-        var direct = FlagCatalog.DisplayOverride(FlagWorld, nation, sprite, SettingsCatalog.Flag(MovementFlagsSetting));
-        if (direct.Length > 0) return direct;
+        var direct = FlagCatalog.DisplayOverride(FlagWorld, nation, sprite, SettingsCatalog.Flag(MovementFlagsSetting),
+            out var drawRegional);
+        if (direct.Length > 0 || drawRegional) return direct;
         if (nation is null) return sprite;
         var allocated = FlagCatalog.UsesAllocatedFlagTag(nation);
         var country = nation;
@@ -234,10 +249,19 @@ public partial class DealOrForceGame
                 _pendingDesign = System.Threading.Tasks.Task.Run(() => design.Render(BadgeHeight));
                 continue;
             }
-            var path = SpriteCatalog.TextureOf(sprite, $"res://game/gfx/flags/{sprite}.png");
-            if (string.IsNullOrWhiteSpace(path) || !ResourceLoader.Exists(path)) continue;
-            if (ResourceLoader.LoadThreadedRequest(path) == Error.Ok) FlagsLoading[sprite] = path;
+            QueueFlagFile(sprite);
         }
+    }
+
+    private static bool QueueFlagFile(string sprite)
+    {
+        // RequestNextFlags stops at this same bound. Markers retry when a slot opens.
+        if (FlagsLoading.ContainsKey(sprite) || FlagsLoading.Count >= 36) return true;
+        var path = SpriteCatalog.TextureOf(sprite, $"res://game/gfx/flags/{sprite}.png");
+        if (string.IsNullOrWhiteSpace(path) || !ResourceLoader.Exists(path)) return false;
+        if (ResourceLoader.LoadThreadedRequest(path) != Error.Ok) return false;
+        FlagsLoading[sprite] = path;
+        return true;
     }
 
     /// <summary>
@@ -279,6 +303,23 @@ public partial class DealOrForceGame
     private static Texture2D ProvisionalFlag(Nation nation)
     {
         if (nation is null) return null;
+        var world = FlagWorld;
+        if (OpeningBanners.RegionalPeriod(world) is { Length: > 0 } period)
+        {
+            // Release previews have no live country row and bypass FlagSprite.
+            if (!ReferenceEquals(world.NationByTag(nation.Tag), nation) &&
+                OpeningBanners.TryResolve(world, nation, out var art) && art.Length > 0 &&
+                FlagSpriteTexture(art) is { } authored) return authored;
+            var standard = OpeningBanners.Standard(world, nation, period);
+            if (FlagCache.TryGetValue(standard.Key, out var known))
+            {
+                TouchDynamicFlag(standard.Key);
+                return known;
+            }
+            var banner = FlagDesignTexture(standard.Draw(), BadgeHeight);
+            CacheDynamicFlag(standard.Key, banner);
+            return banner;
+        }
         var kind = nation.FoundNameKind;
         var id = nation.FoundNameId?.ToLowerInvariant() ?? "";
         var land = kind == "land" ? id : "";
@@ -598,9 +639,22 @@ public partial class DealOrForceGame
         if (SpriteCatalog.ActiveDesign(sprite) is { } design)
             return FlagCache[sprite] = FlagDesignTexture(design, BadgeHeight);
         var path = SpriteCatalog.TextureOf(sprite, $"res://game/gfx/flags/{sprite}.png");
-        var texture = !string.IsNullOrWhiteSpace(path) && ResourceLoader.Exists(path)
-            ? GD.Load<Texture2D>(path)
-            : null;
+        Texture2D texture = null;
+        if (!string.IsNullOrWhiteSpace(path) && ResourceLoader.Exists(path))
+            texture = GD.Load<Texture2D>(path);
+        else if (path?.StartsWith("res://game/common/flag_pictures/", StringComparison.Ordinal) == true &&
+                 GameDataLoader.FindDataFile("common", "flag_pictures", System.IO.Path.GetFileName(path)) is { } file)
+        {
+            // Loose art is not processed by Godot’s importer. Keep a single set of
+            // mipmaps for the roster, dossier and small flags on the map.
+            using var image = Image.LoadFromFile(file);
+            if (image is not null && !image.IsEmpty())
+            {
+                if (image.GetHeight() >= 128 && !image.HasMipmaps())
+                    image.GenerateMipmaps();
+                texture = ImageTexture.CreateFromImage(image);
+            }
+        }
         FlagCache[sprite] = texture;
         return texture;
     }

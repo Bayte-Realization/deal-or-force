@@ -82,7 +82,9 @@ public sealed partial class LateModernEra
         if (era.NextId.Length != 0)
         {
             var signals = era.Continuous ? era.ObserveHistorical(world) : Observe(world, era.Clock.Index == 0);
+            int previous = era.Clock.Index;
             era.Clock = era.Clock.Step(era.Ladder, day, world.Date.Year, signals, allowForce: true);
+            if (era.Continuous && previous != era.Clock.Index) PartyPolitics.ResumeHistoricalParties(world);
         }
         // Keep blending after the final gate, even though no more observations are needed.
         era.UpdateRates(day);

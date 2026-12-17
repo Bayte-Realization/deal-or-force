@@ -1,0 +1,17 @@
+{
+  "estates.joint": "Compartir la recaudación con los estamentos",
+  "estates.joint.text": "Ambos estamentos deben aprobarla. La supervisión conjunta da confianza a los acreedores y reduce el malestar. Se descarta el arrendamiento.",
+  "estates.farm": "Arrendar la recaudación",
+  "estates.farm.text": "Los recaudadores adelantan dinero sin votación. Aumenta el malestar y cae la confianza de los acreedores. Se descarta la gestión conjunta.",
+  "estates.stops": "Abrir estaciones locales",
+  "estates.stops.text": "Cada región poblada tiene un voto. Una mayoría a favor de estaciones en vez de patios de carga mejora el acceso al mercado y el nivel de vida. La línea pública exige menos estabilidad.",
+  "estates.freight": "Construir patios de carga",
+  "estates.freight.text": "Ahorre sin someter el plan a votación. Aumentarán la productividad y el malestar local. Se descartan las estaciones locales.",
+  "estates.towns": "Ciudades {0} · impuesto {1}, límite {2}",
+  "estates.land": "Terratenientes {0} · estabilidad {1}, se exige {2} o una auditoría",
+  "estates.audit": "Terratenientes ✓ · cuentas abiertas a revisión",
+  "estates.districts": "Distritos a favor {0}/{1} · se necesitan {2}\nEstabilidad local ≥ {3}",
+  "estates.backed": "Con la línea pública baja el umbral inicial de {0}.",
+  "estates.empty": "Ningún distrito poblado puede votar.",
+  "estates.refused": "Falta la aprobación. Cambie las condiciones o elija la alternativa."
+}

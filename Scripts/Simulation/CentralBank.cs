@@ -72,6 +72,8 @@ public sealed class CentralBankRule
     /// reason the mechanic is worth having.
     /// </summary>
     public float EmissionCeiling = 0.15f;
+    // Fraction of the normal ceiling available to an early mint at full confidence.
+    public float MintCapacity = 0.40f;
 
     /// <summary>
     /// Points of inflation per unit of annual output printed in a year.
@@ -176,6 +178,7 @@ public static class CentralBank
                 case "war_tolerance": Rule.WarTolerance = value; break;
                 case "credibility": Rule.Credibility = value; break;
                 case "emission_ceiling": Rule.EmissionCeiling = value; break;
+                case "mint_capacity": Rule.MintCapacity = M.Clamp01(value); break;
                 case "emission_inflation": Rule.EmissionInflation = value; break;
                 case "emission_credibility": Rule.EmissionCredibility = value; break;
                 case "emission_memory_decay": Rule.EmissionMemoryDecay = value; break;
@@ -270,6 +273,26 @@ public static class CentralBank
     /// </summary>
     public static float EmissionRange() => MathF.Max(0f, Rule.EmissionCeiling);
 
+    // Debased coin still needs metal and acceptance. At zero credit confidence
+    // the mint can place half as much coin as at full confidence. The command,
+    // preview and weekly settlement all read the same live limit.
+    public static float EmissionRange(Campaign campaign, Nation nation)
+    {
+        var maximum = EmissionRange();
+        if (!HistoricalFinance.UsesMint(campaign) || nation is null) return maximum;
+        return maximum * Rule.MintCapacity * (.5f + .5f * M.Clamp01(nation.CreditConfidence));
+    }
+
+    internal static float EffectiveEmission(Campaign campaign, Nation nation) =>
+        !nation.GovernmentSetsKeyRate ? 0f : M.Clamp(nation.MoneyPrinting, 0f, EmissionRange(campaign, nation));
+
+    internal static string MintReading(Campaign campaign, Nation nation) =>
+        Loc.Format("mint.limit", Fmt.Percent(nation.CreditConfidence),
+            EmissionRange(campaign, nation).ToString("P2", Loc.Culture)) + "\n" +
+        Loc.Format("mint.effects", Fmt.Money(nation.Gdp / 52f * EffectiveEmission(campaign, nation)),
+            EmissionCost(nation, campaign).ToString("P2", Loc.Culture),
+            (nation.EmissionMemory * Rule.EmissionCredibility).ToString("P2", Loc.Culture));
+
     /// <summary>
     /// Order money printed, as a share of annual output per year. Refused while the bank is
     /// independent, for the same reason the rate is: a government that has not taken the
@@ -279,10 +302,10 @@ public static class CentralBank
     /// reversible decision a player makes in year one; the press is the expensive one it
     /// unlocks, and a player who never took the bank never sees it at all.
     /// </summary>
-    public static void SetEmission(Nation nation, float shareOfOutput)
+    public static void SetEmission(Nation nation, float shareOfOutput, Campaign campaign = null)
     {
         if (nation is null || !nation.GovernmentSetsKeyRate) return;
-        nation.MoneyPrinting = M.Clamp(shareOfOutput, 0f, EmissionRange());
+        nation.MoneyPrinting = M.Clamp(shareOfOutput, 0f, EmissionRange(campaign, nation));
     }
 
     /// <summary>
@@ -293,12 +316,11 @@ public static class CentralBank
     /// not go away when the press stops - <see cref="Nation.EmissionMemory"/> - and that
     /// number is what prices answer to.
     /// </summary>
-    public static void RunThePress(Nation nation, float weeklyOutput)
+    public static void RunThePress(Nation nation, float weeklyOutput, Campaign campaign = null)
     {
         if (nation is null) return;
 
-        if (!nation.GovernmentSetsKeyRate) nation.MoneyPrinting = 0f;
-        var printing = M.Clamp(nation.MoneyPrinting, 0f, EmissionRange());
+        var printing = EffectiveEmission(campaign, nation);
         nation.MoneyPrinting = printing;
 
         { var ledgerBefore = nation.Treasury; if (printing > 0f && weeklyOutput > 0f) nation.Treasury += weeklyOutput * printing; MoneyLedger.Book(nation, MoneyFlow.MoneyPrinting, nation.Treasury - ledgerBefore); }
@@ -313,10 +335,11 @@ public static class CentralBank
     /// What the press is doing to prices this week: the money itself, plus what printing it
     /// did to anybody's confidence that it will stop.
     /// </summary>
-    public static float EmissionCost(Nation nation)
+    public static float EmissionCost(Nation nation, Campaign campaign = null)
     {
         if (nation is null) return 0f;
-        var direct = MathF.Max(0f, nation.MoneyPrinting) * Rule.EmissionInflation;
+        var rate = HistoricalFinance.UsesMint(campaign) ? EffectiveEmission(campaign, nation) : nation.MoneyPrinting;
+        var direct = MathF.Max(0f, rate) * Rule.EmissionInflation;
         var remembered = MathF.Max(0f, nation.EmissionMemory) * Rule.EmissionCredibility;
         return direct + remembered;
     }
@@ -338,7 +361,7 @@ public sealed class SetEmissionCommand : ICampaignCommand
         if (!MechanicFeatures.Allows(campaign, this)) return;
         var nation = campaign?.NationById(IssuerId);
         if (nation is null) return;
-        CentralBank.SetEmission(nation, ShareOfOutput);
+        CentralBank.SetEmission(nation, ShareOfOutput, campaign);
     }
 }
 

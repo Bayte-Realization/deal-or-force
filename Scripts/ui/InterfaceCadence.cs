@@ -59,16 +59,12 @@ public partial class DealOrForceGame
             if (!_campaign.FeatureEnabled("research") && _researchLayer is { Visible: true }) CloseResearchScreen();
             if (!_campaign.FeatureEnabled("politics") && _stateAffairsLayer is { Visible: true }) CloseStateAffairs();
             if (!_campaign.FeatureEnabled("navy") && _fleetPanel is { Visible: true }) SetFleetPanelVisible(false);
-            var supportEnabled = false;
-            foreach (var t in Simulation.SupportTypeCatalog.All)
-            {
-                if (Simulation.SupportCore.Enabled(_campaign, t)) { supportEnabled = true; break; }
-            }
+            if (!Simulation.DefconSystem.Enabled(_campaign) && _defconLayer is { Visible: true }) CloseDefconOverview();
+            var supportEnabled = NavigationDestinationEnabled("Support");
             _cachedSupportEnabled = supportEnabled;
             if (!isNewShell && _screenButtons.TryGetValue("Support", out var supportButton))
             {
-                var wantSupport = supportEnabled &&
-                    Simulation.MechanicFeatures.ScreenEnabled(_campaign, "Support") && NavigationDestinationVisible("Support");
+                var wantSupport = supportEnabled && NavigationDestinationVisible("Support");
                 if (supportButton.Visible != wantSupport) supportButton.Visible = wantSupport;
             }
             if (!supportEnabled && _supportLayer is { Visible: true }) CloseSupportScreen();

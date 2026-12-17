@@ -1,0 +1,5 @@
+{
+  "era.country_knowledge": "Ülkenin gelişimi · {0}   /   Dünya · {1}",
+  "era.cost_multiplier": "Bilgi yayılımı indirimi öncesinde çağa göre araştırma maliyeti ×{0}",
+  "era.advance_marker": "«{0}» çağına ilerleme · {1}/{2}   ·   Bu keşif +{3}"
+}

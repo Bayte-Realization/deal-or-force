@@ -610,11 +610,38 @@ public static class SubjectSystem
         // Against all of which: being small and held by something enormous is an argument.
         var ratio = effectivePop <= 0 ? 1f : M.Clamp01(effectivePop / (float)theirs);
         want -= (1f - ratio) * weights.OverlordStrengthHold;
+        if (SubjectConsent.Active(campaign)) want = SubjectConsent.Adjust(campaign, overlord, subject, want);
         want += subject.SubjectLibertyModifier;
         // Foreign sway (II.3.4): the overlord's stake holds a subject, the rivals' stakes stir it.
         want += ForeignSway.LibertyTerm(campaign, subject, overlord);
 
         return Math.Max(0f, want);
+    }
+
+    internal static bool HistoricalReviews(Campaign c) =>
+        c.Defines.HistoricalSubjectReviewDays > 0 && EstateCouncil.BeforeMassPolitics(c);
+
+    // One review week per overlord per interval. Subjects from a bookmark can
+    // all reach their tenure on the same day. No saved timer or RNG is needed.
+    internal static bool ReviewDue(Campaign c, Nation senior)
+    {
+        long weeks = (c.Defines.HistoricalSubjectReviewDays + 6L) / 7L;
+        return weeks > 0 && c.ElapsedDays / 7 % weeks == (uint)senior.Id % weeks;
+    }
+
+    // AI policy only. The same legal requirements (especially player consent)
+    // still apply to the transaction. A union inherits the junior's debts too.
+    internal static bool CanAbsorb(Campaign c, Nation senior, Nation local, float weeklyCost = 0f)
+    {
+        if (senior.ImperialOverstretch >= c.Defines.AiReleaseOverstretchThreshold ||
+            senior.Stability < .48f || local.SubjectConspiring ||
+            SubjectConsent.Local(c, senior, local) < .48f ||
+            AiFiscalPolicy.AtWar(c, senior) || AiFiscalPolicy.AtWar(c, local)) return false;
+        if (c.FeatureEnabled("public_debt") && (senior.DebtCondition >= DebtCondition.Default ||
+            local.DebtCondition >= DebtCondition.Default ||
+            local.DebtArrears + local.PaymentArrears > MathF.Max(.000001f, local.Gdp * .0000001f))) return false;
+        var fiscal = AiFiscalPolicy.Assess(c, senior, c.Defines.AiTreasuryFloor);
+        return fiscal.CanSpend && fiscal.DiscretionaryCash >= weeklyCost;
     }
 
     /// <summary>The weekday (`ElapsedDays % 7`) tribute, the levy and integration are settled on.</summary>
@@ -647,6 +674,7 @@ public static class SubjectSystem
         var absorbing = new List<Nation>();
 
         var week = weekNow || campaign.ElapsedDays % 7 == WeeklySlot;
+        var reviewed = week && HistoricalReviews(campaign) ? new HashSet<int>() : null;
         // The figures shown are the last week's, so they stand until the next.
         if (week)
             foreach (var nation in campaign.Nations)
@@ -679,6 +707,8 @@ public static class SubjectSystem
             var tribute = !week || subject.SubjectTributeHolidayUntilDay > campaign.ElapsedDays
                 ? 0f
                 : Math.Max(0f, subject.WeeklyTaxIncome) * type.Tribute;
+            if (tribute > 0f && SubjectConsent.Active(campaign))
+                tribute = MathF.Min(tribute, MathF.Max(0f, subject.Treasury));
             if (tribute > 0f)
             {
                 { var ledgerBefore = subject.Treasury; subject.Treasury -= tribute; MoneyLedger.Book(subject, MoneyFlow.Tribute, subject.Treasury - ledgerBefore); }
@@ -702,8 +732,12 @@ public static class SubjectSystem
             }
 
             // And what it thinks about all that.
+            bool review = reviewed is null || (!reviewed.Contains(overlord.Id) && ReviewDue(campaign, overlord));
+            bool integrating = subject.SubjectIntegrating;
             using (SimProfiler.Measure("  sub:week"))
-                SubjectInteractions.TickSubjectWeek(campaign, overlord, subject, week);
+                SubjectInteractions.TickSubjectWeek(campaign, overlord, subject, week, review);
+            if (reviewed is not null && (!subject.IsSubject || !integrating && subject.SubjectIntegrating))
+                reviewed.Add(overlord.Id);
             if (!subject.IsSubject) continue;
             // In its grace period a subject does not start wanting out - and what agitation
             // stirred up settles back towards the kind's own level rather than staying for
@@ -714,6 +748,10 @@ public static class SubjectSystem
                     subject.LibertyDesire = Math.Max(type.LibertyDesire, subject.LibertyDesire - SubjectCatalog.Weights.DriftPerWeek);
                 continue;
             }
+            var compact = SubjectConsent.Active(campaign);
+            if (compact && !week) continue;
+            if (compact && subject.SubjectConspiring && subject.LibertyDesire < .40f &&
+                !SubjectConsent.Ready(campaign, overlord, subject)) subject.SubjectConspiring = false;
             var want = LibertyDesireOf(campaign, subject);
             var weights = SubjectCatalog.Weights;
             var drift = weights.DriftPerWeek * (subject.SubjectConspiring || subject.SubjectForeignBackers.Count > 0 ? 1.6f : 1f);
@@ -729,7 +767,11 @@ public static class SubjectSystem
             // the metropolis" a week before the annexation is signed is not something it can do.
             var bound = subject.SubjectIntegrationProgress >= 0.999f &&
                         !subject.SubjectConspiring && subject.SubjectForeignBackers.Count == 0;
-            if (subject.LibertyDesire >= breakAt && !bound) { leaving.Add(subject); continue; }
+            if (subject.LibertyDesire >= breakAt && !bound && (!compact || want >= breakAt))
+            {
+                leaving.Add(subject);
+                continue;
+            }
 
             // And the other ending. A country steering itself decides this for itself; the
             // rest take the option when they have it and the subject is small enough that
@@ -741,7 +783,13 @@ public static class SubjectSystem
             var wasReleased = subject.ReleasedFromId == overlord.Id || subject.SecededFromId == overlord.Id;
             var sizeCap = wasReleased ? Math.Max(weights.AnnexSizeLimit, 0.55f) : weights.AnnexSizeLimit;
             if (subject.Population > overlord.Population * sizeCap) continue;
-            if (MayAnnexQuiet(campaign, overlord, subject)) absorbing.Add(subject);
+            if (reviewed is not null && (!review || reviewed.Contains(overlord.Id) ||
+                subject.SubjectIntegrating || !CanAbsorb(campaign, overlord, subject))) continue;
+            if (MayAnnexQuiet(campaign, overlord, subject))
+            {
+                absorbing.Add(subject);
+                reviewed?.Add(overlord.Id);
+            }
         }
         yield return 0;
 

@@ -1,0 +1,20 @@
+{
+  "named_loan.no_contract": "这笔贷款已不再有效。",
+  "named_loan.no_lender": "未选择债权人。",
+  "named_loan.paid": "款项已支付给所选债权人。",
+  "named_loan.quote": "立即获得 {0}。每周偿还 {2}，共偿还 {3} 周，总还款额为 {1}。最高可借 {4}。",
+  "named_loan.repay": "偿还部分贷款",
+  "named_loan.repay_all": "结清这笔贷款",
+  "named_loan.repay_amount": "还款额不得超过未偿余额，也不得超过可用现金。",
+  "named_loan.request": "按这些条款申请贷款",
+  "named_loan.search": "查找国家或运动",
+  "named_loan.sent_host": "已发送给主机。主机处理后，国库和合同将随之更新。",
+  "named_loan.separate": "直接向国家或运动的金库借款。此类合同独立于主权债券和债务减免；每周还款和违约按发展贷款规则处理。",
+  "named_loan.signed": "贷款合同已签署。款项来自所选债权人的金库。",
+  "named_loan.terms_changed": "签约前报价发生变化。请查看更新后的条款。",
+  "named_loan.title": "直接贷款",
+  "named_loan.trust": "该国对我方的好感度必须至少为 +20，且不能是我方的对手。",
+  "named_loan.units": "金额以十亿为单位。0.001 = 一百万。",
+  "named_loan.war": "与我方交战的债权人不会向我方提供贷款。",
+  "named_loan.weeks": "{0} 周"
+}

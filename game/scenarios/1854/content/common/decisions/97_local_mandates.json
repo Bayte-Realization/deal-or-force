@@ -1,0 +1,101 @@
+{
+  "h1854_health_survey": {
+    "name": "compact.health.survey",
+    "description": "compact.health.survey.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-07-31",
+        "until": "1862-12-31",
+        "trigger": {
+          "tags": [
+            "GBR"
+          ],
+          "is_movement": false
+        }
+      },
+      "seat": "london_gbr"
+    },
+    "cooldown_days": 3660,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0001,
+    "resource_costs": {
+      "political_points": 4
+    },
+    "effects": {
+      "prestige": 0.5
+    },
+    "ai_will_do": "ai_h1854_health_survey"
+  },
+  "h1854_health_works": {
+    "name": "compact.health.works",
+    "description": "compact.health.works.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-07-31",
+        "until": "1863-12-31",
+        "trigger": {
+          "tags": [
+            "GBR"
+          ],
+          "is_movement": false
+        }
+      },
+      "seat": "london_gbr",
+      "after": "h1854_health_survey",
+      "wait_days": 60,
+      "excludes": "h1854_health_visits",
+      "mandate": {
+        "kind": "double_majority",
+        "threshold": 0.5
+      }
+    },
+    "cooldown_days": 3660,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0015,
+    "resource_costs": {
+      "political_points": 10
+    },
+    "effects": {
+      "state.standard_of_living": 0.006,
+      "construction_capacity": 0.015
+    },
+    "ai_will_do": "ai_h1854_health_works"
+  },
+  "h1854_health_visits": {
+    "name": "compact.health.visits",
+    "description": "compact.health.visits.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-07-31",
+        "until": "1863-12-31",
+        "trigger": {
+          "tags": [
+            "GBR"
+          ],
+          "is_movement": false
+        }
+      },
+      "seat": "london_gbr",
+      "after": "h1854_health_survey",
+      "wait_days": 60,
+      "excludes": "h1854_health_works"
+    },
+    "cooldown_days": 3660,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.00035,
+    "resource_costs": {
+      "political_points": 5
+    },
+    "effects": {
+      "state.standard_of_living": 0.002,
+      "state.radicalism": -0.006
+    },
+    "ai_will_do": "ai_h1854_health_visits"
+  }
+}

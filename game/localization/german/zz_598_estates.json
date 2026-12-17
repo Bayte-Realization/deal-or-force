@@ -1,0 +1,17 @@
+{
+  "estates.joint": "Steuern gemeinsam mit den Ständen erheben",
+  "estates.joint.text": "Beide Stände müssen zustimmen. Gemeinsame Aufsicht stärkt das Vertrauen der Gläubiger und dämpft Unruhen. Eine Steuerpacht entfällt.",
+  "estates.farm": "Steuererhebung verpachten",
+  "estates.farm.text": "Pächter leisten ohne Abstimmung einen Vorschuss. Unruhe wächst, das Vertrauen der Gläubiger sinkt. Die gemeinsame Erhebung entfällt.",
+  "estates.stops": "Ortsbahnhöfe eröffnen",
+  "estates.stops.text": "Jede bewohnte Region hat eine Stimme. Eine Mehrheit für Bahnhöfe statt Güterhöfe verbessert Marktzugang und Lebensstandard. Bei einer Staatsbahn sinkt die nötige Stabilität.",
+  "estates.freight": "Güterhöfe bauen",
+  "estates.freight.text": "Ohne Bezirksvotum sparen Sie Geld. Produktivität und Unruhe steigen. Ortsbahnhöfe entfallen.",
+  "estates.towns": "Städte {0} · Steuer {1}, Grenze {2}",
+  "estates.land": "Grundbesitzer {0} · Stabilität {1}, nötig sind {2} oder eine Prüfung",
+  "estates.audit": "Grundbesitzer ✓ · die Bücher liegen offen",
+  "estates.districts": "Bezirke dafür {0}/{1} · nötig {2}\nStabilität im Bezirk ≥ {3}",
+  "estates.backed": "Die Staatsbahn senkte die Schwelle von {0}.",
+  "estates.empty": "Keine bewohnten Bezirke sind stimmberechtigt.",
+  "estates.refused": "Zustimmung fehlt. Ändern Sie die Bedingungen oder wählen Sie die Alternative."
+}

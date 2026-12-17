@@ -79,8 +79,9 @@ public partial class DealOrForceGame
         Loc.Get(held ? item.On : item.Off) + (Delegation.MayChange(campaign)
             ? "" : "\n" + Loc.Get("This command is disabled in this campaign."));
 
-    internal static string StaffHelp(string portfolio, string tooltip)
+    internal static string StaffHelp(string portfolio, string tooltip, Campaign campaign = null)
     {
+        if (portfolio == Delegation.Budget && HistoricalFinance.UsesMint(campaign)) tooltip = "mint.staff";
         var extra = portfolio switch
         {
             Delegation.Budget => "staff.treasury.detail",
@@ -98,13 +99,14 @@ public partial class DealOrForceGame
     }
 
     // Reading the explanation is separate from changing the country's orders.
-    internal static void AddStaffSwitch(Container parent, CheckButton toggle, string scope, string portfolio, string tooltip)
+    internal static void AddStaffSwitch(Container parent, CheckButton toggle, string scope, string portfolio, string tooltip,
+        Campaign campaign = null)
     {
         var box = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         var line = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         parent.AddChild(box);
         box.AddChild(line);
-        var explanation = StaffHelp(portfolio, tooltip);
+        var explanation = StaffHelp(portfolio, tooltip, campaign);
         toggle.TooltipText = Ui.Tip(explanation);
         toggle.CustomMinimumSize = new Vector2(0, StaffHeight);
         toggle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -122,13 +124,14 @@ public partial class DealOrForceGame
         Label note = null;
         info.Pressed += () =>
         {
+            explanation = StaffHelp(portfolio, tooltip, campaign);
             if (note is null)
             {
                 note = Title(explanation, 12, Ui.Colour("text.body_soft"));
                 note.Name = scope + "Note_" + portfolio;
                 box.AddChild(note);
             }
-            else note.Visible = !note.Visible;
+            else { note.Text = explanation; note.Visible = !note.Visible; }
             StyleButton(info, note.Visible);
         };
     }
@@ -156,7 +159,7 @@ public partial class DealOrForceGame
             toggle.SetPressedNoSignal(held);
             var captured = portfolio;
             toggle.Toggled += delegated => DelegatePortfolio(captured, delegated);
-            AddStaffSwitch(rows, toggle, "StaffPortfolio", portfolio, tooltip);
+            AddStaffSwitch(rows, toggle, "StaffPortfolio", portfolio, tooltip, _campaign);
         }
     }
 

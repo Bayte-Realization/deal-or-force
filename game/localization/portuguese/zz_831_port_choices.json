@@ -1,0 +1,14 @@
+{
+  "early.wisselbank.ledger": "Conferir os livros do Banco de Amsterdã",
+  "early.wisselbank.ledger.text": "Na sede da prefeitura, o Wisselbank troca moedas e mantém as contas dos mercadores. Dê 60 dias para conferir os livros antes de decidir quem contratar.",
+  "early.wisselbank.assay": "Contratar avaliadores de moedas",
+  "early.wisselbank.assay.text": "Os avaliadores verificarão o peso e a pureza das moedas estrangeiras. Os credores terão mais confiança nas contas do banco.",
+  "early.wisselbank.bills": "Contratar escriturários para as letras de câmbio",
+  "early.wisselbank.bills.text": "Os escriturários agilizarão a liquidação das letras de câmbio. Os mercadores terão mais acesso a mercados distantes.",
+  "early.kanagawa.shimoda": "Fazer o inventário de Shimoda",
+  "early.kanagawa.shimoda.text": "Pelo Tratado de Kanagawa, navios americanos podem obter água, carvão e provisões em Shimoda. Use 120 dias para avaliar o que reservar para Hakodate.",
+  "early.kanagawa.supply": "Fazer encomendas aos mercadores locais",
+  "early.kanagawa.supply.text": "Os mercadores reunirão as provisões quando os navios atracarem em Hakodate. Os fornecedores da região ganharão novos clientes.",
+  "early.kanagawa.stores": "Construir armazéns em Hakodate",
+  "early.kanagawa.stores.text": "Guardar carvão e provisões junto ao cais custa mais de início. Os estivadores poderão embarcar mais carga por turno."
+}

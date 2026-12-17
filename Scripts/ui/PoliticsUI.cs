@@ -25,6 +25,7 @@ public partial class DealOrForceGame
     private HFlowContainer _cultureButtons = null!;
     private Label _politicsSummary = null!;
     private Label _politicsFeedback = null!;
+    private Label _governmentHeading, _ideologyHeading;
     private Label _identityFeedback = null!;
     private readonly Dictionary<string, Button> _governmentButtonById = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Button> _ideologyButtonById = new(StringComparer.OrdinalIgnoreCase);
@@ -45,7 +46,13 @@ public partial class DealOrForceGame
         _politicsSummary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         rows.AddChild(_politicsSummary);
 
-        rows.AddChild(RowLabel("FORM OF GOVERNMENT", 11, Ui.Colour("text.caption")));
+        _politicsFeedback = RowLabel("", 12, Ui.Colour("text.accent_dim"));
+        _politicsFeedback.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        rows.AddChild(_politicsFeedback);
+
+        _governmentHeading = RowLabel("", 12, Ui.Colour("text.caption"));
+        _governmentHeading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        rows.AddChild(_governmentHeading);
         _governmentButtons = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _governmentButtons.AddThemeConstantOverride("h_separation", 5);
         _governmentButtons.AddThemeConstantOverride("v_separation", 4);
@@ -59,7 +66,9 @@ public partial class DealOrForceGame
             _governmentButtonById[id] = button;
         }
 
-        rows.AddChild(RowLabel("IDEOLOGY", 11, Ui.Colour("text.caption")));
+        _ideologyHeading = RowLabel("", 12, Ui.Colour("text.caption"));
+        _ideologyHeading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        rows.AddChild(_ideologyHeading);
         _ideologyButtons = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _ideologyButtons.AddThemeConstantOverride("h_separation", 5);
         _ideologyButtons.AddThemeConstantOverride("v_separation", 4);
@@ -77,10 +86,6 @@ public partial class DealOrForceGame
             AddPoliticsOption(_ideologyButtons, button, "ideology:" + id);
             _ideologyButtonById[id] = button;
         }
-
-        _politicsFeedback = RowLabel("", 11, Ui.Colour("text.accent_dim"));
-        _politicsFeedback.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        rows.AddChild(_politicsFeedback);
     }
 
     // What the state says it is, over what its people are. The buttons are the country's own
@@ -229,10 +234,26 @@ public partial class DealOrForceGame
         RefreshStateAffairs();
     }
 
+    // The observer can inspect another country. A mod may also bind the
+    // command separately from the screen. MechanicFeatures.Allows logs
+    // denied orders, so ask the read-only feature queries while drawing.
+    private string PoliticsAccessReason(Nation nation)
+    {
+        if (ObserverUiRules.IsObserving(_campaign, _observerMode)) return Tr("Observer mode");
+        if (nation is null || !ReferenceEquals(nation, _campaign?.Player)) return Tr("Not available yet");
+        if (!_campaign.FeatureEnabled("politics") ||
+            (_campaign.Defines.FeatureCommands.TryGetValue(nameof(ChangePoliticsCommand), out var feature) &&
+             !string.IsNullOrWhiteSpace(feature) && !_campaign.FeatureEnabled(feature)))
+            return Tr("This is disabled by the scenario.");
+        return "";
+    }
+
     private void ChangePolitics(string government, string ideology)
     {
-        if (ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player is null) return;
-        var refusal = PoliticsCore.Refusal(_campaign, _campaign.Player, government, ideology);
+        if (_stateAffairsLayer is not { Visible: true } || _politicsDetailRows is not { Visible: true }) return;
+        var nation = ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true);
+        if (PoliticsAccessReason(nation).Length > 0) return;
+        var refusal = PoliticsCore.Refusal(_campaign, nation, government, ideology);
         if (refusal.Length > 0)
         {
             _politicsFeedback.Text = Tr(refusal);
@@ -240,7 +261,7 @@ public partial class DealOrForceGame
         }
         _campaign.Commands.Enqueue(new ChangePoliticsCommand
         {
-            IssuerId = _campaign.Player.Id,
+            IssuerId = nation.Id,
             Government = government,
             Ideology = ideology
         });
@@ -269,15 +290,28 @@ public partial class DealOrForceGame
         _politicsSummary.Text = summary;
 
         var currentFlag = FlagCatalog.Resolve(_campaign, nation);
+        var access = PoliticsAccessReason(nation);
+        var editable = access.Length == 0;
+        var forms = 0;
+        var courses = 0;
+        string firstForm = null;
         foreach (var (id, button) in _governmentButtonById)
         {
-            ApplyLedgerButtonState(button, string.Equals(id, nation.Government, StringComparison.OrdinalIgnoreCase));
-            RefreshPoliticsOption(nation, button, "government:" + id, id, "", currentFlag);
+            if (!RefreshPoliticsOption(nation, button, "government:" + id, id, "", currentFlag, editable)) continue;
+            firstForm ??= id;
+            forms++;
         }
         foreach (var (id, button) in _ideologyButtonById)
         {
-            ApplyLedgerButtonState(button, string.Equals(id, nation.Ideology, StringComparison.OrdinalIgnoreCase));
-            RefreshPoliticsOption(nation, button, "ideology:" + id, "", id, currentFlag);
+            if (RefreshPoliticsOption(nation, button, "ideology:" + id, "", id, currentFlag, editable)) courses++;
+        }
+        _governmentHeading.Text = $"{Tr("FORM OF GOVERNMENT")}    ·    {Tr("Available")} {forms}";
+        _ideologyHeading.Text = $"{Tr("IDEOLOGY")}    ·    {Tr("Available")} {courses}";
+
+        if (!editable)
+        {
+            _politicsFeedback.Text = access;
+            return;
         }
 
         if (settling > 0)
@@ -286,9 +320,14 @@ public partial class DealOrForceGame
                 "The country is still settling after the last change. {0} day(s) to go.", settling);
             return;
         }
-        // What it would cost from here, priced against the form being left rather than the
-        // one being arrived at - which is why the number moves when the government does.
-        var cost = PoliticsCore.BaseChangeCost * government.ChangeCost;
+        if (firstForm is null)
+        {
+            _politicsFeedback.Text = courses == 0 ? Tr("Not available yet") :
+                $"{Tr("Ideology")} · {Simulation.Loc.Format("Not again for {0} days.", PoliticsCore.ChangeCooldownDays)}";
+            return;
+        }
+        // All changes of form are priced by the regime the country leaves.
+        var cost = PoliticsCore.ChangeCost(nation, firstForm, "");
         _politicsFeedback.Text = Simulation.Loc.Format(
             "Changing the form of government would cost about {0:P0} stability and stir up the regions; " +
             "changing only the ideology costs less. Either way nothing else may change for {1} days.",
@@ -299,7 +338,8 @@ public partial class DealOrForceGame
     {
         var card = new VBoxContainer { CustomMinimumSize = new Vector2(212, 0) };
         card.AddThemeConstantOverride("separation", 4);
-        button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        button.CustomMinimumSize = new Vector2(212, Math.Max(button.CustomMinimumSize.Y, CareersButtonHeight));
         button.Name = "PoliticsOption_" + key.Replace(':', '_');
         card.AddChild(button);
         var row = new HBoxContainer();
@@ -307,28 +347,35 @@ public partial class DealOrForceGame
         var flag = new TextureRect { CustomMinimumSize = new Vector2(38, 25),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered };
         var caption = RowLabel("", 11, Ui.Colour("text.muted"));
+        caption.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(flag); row.AddChild(caption); card.AddChild(row); flow.AddChild(card);
         _politicsPreviews[key] = (flag, caption);
     }
 
-    private void RefreshPoliticsOption(Nation nation, Button button, string key, string government, string ideology, string currentFlag)
+    private bool RefreshPoliticsOption(Nation nation, Button button, string key, string government, string ideology,
+        string currentFlag, bool editable)
     {
         var sprite = FlagCatalog.ResolvePreview(_campaign, nation, government, ideology);
         var preview = _politicsPreviews[key];
         preview.Flag.Texture = FlagSpriteTexture(sprite);
         var unchanged = sprite == currentFlag;
-        var isCurrent = (government.Length > 0 && government == nation.Government) ||
-                        (ideology.Length > 0 && ideology == nation.Ideology);
-        // The card says what this option IS to the country before it says anything about its
-        // flag. "Flag unchanged" is true of the country's own ideology and of half the others.
-        preview.Caption.Text = Tr(isCurrent ? "Current course"
-            : string.IsNullOrEmpty(sprite) ? "No flag available"
+        var current = government.Length > 0
+            ? string.Equals(government, nation.Government, StringComparison.OrdinalIgnoreCase)
+            : string.Equals(ideology, nation.Ideology, StringComparison.OrdinalIgnoreCase);
+        ApplyLedgerButtonState(button, current);
+        var refusal = current ? "" : PoliticsCore.Refusal(_campaign, nation, government, ideology);
+        button.Disabled = !editable || current || refusal.Length > 0;
+
+        // A phone has no hover. Use the same verdict as the command on every
+        // card, without replacing the button's explanation of the option.
+        var flag = Tr(string.IsNullOrEmpty(sprite) ? "No flag available"
             : unchanged ? "Flag unchanged" : "Flag after adoption");
-        preview.Flag.TooltipText = preview.Caption.Text + (sprite.Length > 0 ? "\n" + sprite : "");
-        var current = isCurrent;
-        var refusal = PoliticsCore.Refusal(_campaign, nation, government, ideology);
-        button.Disabled = current || refusal.Length > 0;
-        // Keep the substantive description, with availability on the card's flag row.
-        preview.Caption.TooltipText = current ? Tr("Current policy") : refusal.Length > 0 ? Tr(refusal) : Tr("Flag after adoption");
+        var status = current ? Tr("Current course") : refusal.Length > 0 ? Tr(refusal)
+            : editable ? $"{Tr("Stability")} −{PoliticsCore.ChangeCost(nation, government, ideology):P1}" : "";
+        preview.Caption.Text = status.Length == 0 ? flag : current ? status : status + "\n" + flag;
+        preview.Caption.TooltipText = preview.Caption.Text;
+        preview.Flag.TooltipText = flag + (sprite.Length > 0 ? "\n" + sprite : "");
+        return !button.Disabled;
     }
 }

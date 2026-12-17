@@ -19,6 +19,7 @@ public sealed partial class GlobePresentation
     private bool _mapLookRealistic;
     private bool _mapLookPaper;
     private float _cachedPaperMix = -1f;
+    private float _cachedOrbitalPoliticalInk = -1f;
 
     /// <summary>Reads the mood and fill settings plus the skin, and updates every uniform. Cheap; not per frame.</summary>
     private void ApplyMapLook()
@@ -31,6 +32,7 @@ public sealed partial class GlobePresentation
         var fillTranslucency = MapLook.PoliticalFillTranslucency(MapLook.EffectivePoliticalFill(_mapLookMode));
         // Resend paper_mix immediately: switching to paper sends 1, classic sends 0, realistic/atlas send zoom's.
         _cachedPaperMix = -1f;
+        _cachedOrbitalPoliticalInk = -1f;
         if (IsInstanceValid(_daySun))
             _daySun.LightColor = _mapLookAtlas ? new Color(0.99f, 0.994f, 1.0f) : Colors.White;
         if (IsInstanceValid(_skyEnvironment) && _skyEnvironment.Environment is not null)
@@ -89,6 +91,7 @@ public sealed partial class GlobePresentation
     private void UpdatePaperMix()
     {
         if (_mapLookStyle is null) return;
+
         var paperMix = MapLook.PaperMixForMode(
             _mapLookMode, _flatMap, _flatMap ? _flatZoom : _distance, _mapLookStyle);
         // The two ends are always sent exactly: the shader skips terrain sampling above 0.999.

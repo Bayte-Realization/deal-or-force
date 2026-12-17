@@ -26,8 +26,12 @@ public partial class MainWindow : Window
     private string? _godot;
     private readonly string _enginePath;
 
-    public MainWindow(LauncherCatalog catalog, string? godot)
+    private readonly LaunchSession _launch;
+    private bool _testedPlay;
+
+    internal MainWindow(LauncherCatalog catalog, string? godot, LaunchSession launch)
     {
+        _launch = launch;
         _catalog = catalog;
         _enginePath = Path.Combine(catalog.Profile, "launcher_engine.txt");
         _godot = godot ?? (File.Exists(_enginePath) ? File.ReadAllText(_enginePath).Trim() : Environment.GetEnvironmentVariable("GODOT_NET"));
@@ -449,12 +453,22 @@ public partial class MainWindow : Window
         try { Directory.CreateDirectory(_catalog.Profile); File.WriteAllText(_enginePath, _godot); Status.Text = L.F("Godot chosen: {0}", Path.GetFileName(_godot)); }
         catch (Exception ex) { Report(ex); }
     }
+    internal void CheckPlayButton()
+    {
+        if (!_launch.Check || _testedPlay) return;
+        _testedPlay = true;
+        if (Play.IsEnabled && Play.IsVisible)
+            Play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, Play));
+        if (_game is null) Application.Current.Shutdown(2);
+    }
+
     private async void PlayClick(object sender, RoutedEventArgs e)
     {
         if (_game is { HasExited: false }) return;
         _catalog.Resolve();
         if (_catalog.Packages.Any(p => p.Enabled && p.Owned && !p.Active))
         {
+            if (_launch.Check) return;
             MessageBox.Show(this, L.T("Some enabled items have missing dependencies or a cycle. Enable the dependencies they need, or turn the problem items off."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -464,6 +478,7 @@ public partial class MainWindow : Window
         try
         {
             var info = _catalog.LaunchInfo(_godot, _options);
+            _launch.Configure(info);
             _game = Process.Start(info) ?? throw new InvalidOperationException(L.T("Could not start the game process."));
             Log($"Started {info.FileName} {string.Join(' ', info.ArgumentList)}; PID {_game.Id}; profile {_catalog.SelectionPath}");
             Play.IsEnabled = false; Play.Content = L.T("Game running");
@@ -475,12 +490,14 @@ public partial class MainWindow : Window
             Status.Text = code == 0 ? L.T("The game has closed. You can change the content for the next campaign.")
                 : L.F("The game exited with code {0}. If it keeps happening, write a report on the Help tab.", code);
             Log("Game exited: " + code);
+            if (_launch.Check) Application.Current.Shutdown(code);
         }
         catch (Exception ex) { Play.IsEnabled = true; Play.Content = L.T("Play"); Report(ex); }
     }
     private void Report(Exception ex)
     {
         Log(ex.ToString()); Status.Text = ex.Message;
+        if (_launch.Check) { Application.Current.Shutdown(2); return; }
         MessageBox.Show(this, ex.Message, L.T("Deal or Force — error"), MessageBoxButton.OK, MessageBoxImage.Error);
     }
     private void LogDiscovery()

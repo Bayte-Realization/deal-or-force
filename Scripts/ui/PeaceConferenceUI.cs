@@ -110,6 +110,7 @@ public partial class DealOrForceGame
         rows.AddChild(_peaceBeneficiaryNote);
 
         _peaceBorderNote = Title("", 12, Ui.Colour("text.faint"));
+        _peaceBorderNote.Name = "PeaceBorderNote";
         _peaceBorderNote.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         rows.AddChild(_peaceBorderNote);
 
@@ -194,7 +195,7 @@ public partial class DealOrForceGame
         AddPeaceTerm(terms, "humiliate", "Humiliate them",
             "Read the terms out in public. Three years of lost war support, stability and quiet anger.");
         AddPeaceTerm(terms, "truce", "Ten-year truce",
-            "Neither side may declare on the other for a decade instead of five years.");
+            "Neither side may declare on the other for a decade instead of four years.");
         // A separate peace only: the country leaving turns on its old allies as it goes.
         AddPeaceTerm(terms, "switch_sides", "Change sides",
             "The country leaving joins the other side of this war at once. The allies it leaves become its enemies and will not forget it.");
@@ -576,6 +577,9 @@ public partial class DealOrForceGame
             _peaceLedgerModel = NewPeaceLedger();
         }
         RefreshPeaceTermVisibility();
+        bool limited = PeaceAnnexation.LimitedFrontier(_campaign, _peaceWar);
+        Recaption(_conferenceAnnex, limited ? "peace.frontier.review" : "peace.annex.btn");
+        _conferenceAnnex.TooltipText = Ui.Tip(Tr(limited ? "peace.frontier.rule" : "peace.annex.conference_tip"));
         if (PeaceIsSeparate)
         {
             RefreshSeparatePeaceTable();
@@ -595,7 +599,7 @@ public partial class DealOrForceGame
         _peaceTitle.Text = Simulation.Loc.Format("Peace treaty: {0}", loser?.DisplayName ?? "?");
 
         var budget = _peaceLedgerModel.Budget;
-        var signed = PeaceConference.Round(_campaign, _peaceWar, _peaceDemand);
+        var signed = PeaceConference.Round(_campaign, _peaceWar, _peaceDemand, out bool protectedLastRegion);
         var demandCost = _peaceLedgerModel.DemandCost(signed);
         var offerCredit = _peaceLedgerModel.OfferCredit(signed);
         var cost = _peaceLedgerModel.Cost(signed);
@@ -636,7 +640,19 @@ public partial class DealOrForceGame
         }
 
         // The years Resolve already writes. Reading them does not put the terms.
-        var truce = PeaceConference.TruceLine(_peaceDemand);
+        if (limited)
+        {
+            var explanation = Tr(protectedLastRegion ? "peace.frontier.kept" : "peace.frontier.rule");
+            if (protectedLastRegion && signed.Provinces.Count == 0) _peaceBorderNote.Text = "";
+            if (signed.Reparations && loser is not null)
+            {
+                var cash = PeaceAnnexation.Indemnity(_campaign, _peaceWar, loser, .03f);
+                explanation += " " + Loc.Format("peace.frontier.payment", BudgetBreakdownAdapter.WeeklyMoney(cash, full: true));
+            }
+            _peaceBorderNote.Text = _peaceBorderNote.Text.Length == 0 ? explanation : explanation + "\n" + _peaceBorderNote.Text;
+        }
+        _peaceBorderNote.AddThemeColorOverride("font_color", Ui.Colour(protectedLastRegion ? "text.accent" : "text.faint"));
+        var truce = PeaceConference.TruceLine(signed);
         if (truce.Length > 0)
             _peaceBorderNote.Text = _peaceBorderNote.Text.Length == 0 ? truce : _peaceBorderNote.Text + "\n" + truce;
 
@@ -655,7 +671,7 @@ public partial class DealOrForceGame
         foreach (var (key, button) in _peaceTermButtons)
             StyleButton(button, key switch
             {
-                "reparations" => _peaceDemand.Reparations,
+                "reparations" => signed.Reparations,
                 "trade" => _peaceDemand.TradeConcessions,
                 "demilitarise" => _peaceDemand.Demilitarise,
                 "humiliate" => _peaceDemand.Humiliate,

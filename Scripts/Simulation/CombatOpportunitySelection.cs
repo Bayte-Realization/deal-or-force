@@ -81,10 +81,36 @@ public static partial class Warfare
         // Ask the same selector and cover rule the advance will actually use, not
         // a second optimistic forecast. No arbitrary enemy targets or hidden armies.
         var target = ChooseAssaultTarget(c, c.ProvinceMap, war, army, c.ProvinceController, enemyMaps);
-        if (target <= 0 || !CampaignIntel.CanSeeProvince(c, army.NationId, target)) return -1;
-        foreach (var defender in InProvince(target))
-            if (war.Opposes(army.NationId, defender.NationId) && defender.Divisions >= .1f) return -1;
+        if (!VisibleOpening(c, war, army, target)) return -1;
         return CoverRefuses(c, c.ProvinceMap, war, army, target) ? -1 : target;
+    }
+
+    private static bool VisibleOpening(Campaign c, StrategicWar war, Army army, int target)
+    {
+        if (target <= 0 || !CampaignIntel.CanSeeProvince(c, army.NationId, target)) return false;
+        foreach (var defender in InProvince(target))
+            if (war.Opposes(army.NationId, defender.NationId) && defender.Divisions >= .1f) return false;
+        return true;
+    }
+
+    // Before continuous fronts, a contested cell can win the general ranking
+    // and then fail the early-start check, hiding an available empty neighbour.
+    // Filter only within the existing legal choices. Both the probe and the
+    // actual simulation step must agree, including after the plan is activated.
+    private static void PreferEarlyOpenCells(Campaign c, StrategicWar war, Army army, List<int> cells)
+    {
+        if (!c.Defines.AiStartsUnopposedAdvance || army.SupportOnly ||
+            army.OrderKind is not (ArmyOrder.AdvanceFront or ArmyOrder.Spearhead) ||
+            (!c.EraNorms.Active && c.Date.Year >= 1914) || UsesContinuousFront(c) ||
+            c.NationById(army.NationId) is not { } nation || !Delegation.RunByAi(nation, Delegation.Command) ||
+            !(army.Planning < AiStrategyCatalog.Resolve(c, war, nation).ExecutePlanningThreshold)) return;
+        int kept = 0;
+        for (int i = 0; i < cells.Count; i++)
+        {
+            int cell = cells[i];
+            if (!c.ProvinceMap.IsWater(cell) && VisibleOpening(c, war, army, cell)) cells[kept++] = cell;
+        }
+        if (kept > 0 && kept < cells.Count) cells.RemoveRange(kept, cells.Count - kept);
     }
 
     private static void EnsureCoverCache(Campaign c, StrategicWar war)
@@ -243,6 +269,7 @@ public static partial class Warfare
             }
             if (playable > 0 && playable < candidates.Count)
                 candidates.RemoveRange(playable, candidates.Count - playable);
+            if (playable > 1) PreferEarlyOpenCells(campaign, war, army, candidates);
         }
         // The front AI probes weak sectors and prefers dry crossings. Spearheads
         // accept more terrain risk, while regular advances strongly avoid

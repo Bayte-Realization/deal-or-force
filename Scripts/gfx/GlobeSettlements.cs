@@ -47,6 +47,17 @@ public sealed partial class GlobePresentation
         _cityRoot.AddChild(_settlementBuildings); _cityRoot.AddChild(_settlementRoofs);
     }
 
+    private void HideSettlementModels()
+    {
+        _cityMiniatures.HideAll();
+        if (_settlementBuildings is not null)
+        {
+            _settlementBuildings.Multimesh.VisibleInstanceCount = 0;
+            _settlementRoofs.Multimesh.VisibleInstanceCount = 0;
+        }
+        SettlementCityCount = 0;
+    }
+
     private void UpdateSettlementModels(double delta)
     {
         var sunDir = IsInstanceValid(_daySun) ? _daySun.GlobalBasis.Z.Normalized() : new Vector3(0.35f, 0.55f, 0.75f);

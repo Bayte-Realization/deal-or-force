@@ -34,7 +34,8 @@ public partial class DealOrForceGame
 
         var pace = ResearchSystem.WeeklyPoints(_campaign, nation);
         CardRow(rows, "Research a week", pace.ToString("0.0"),
-            Tr("Research pace depends on the economy, literacy, education, universities, laboratories, stability and previous discoveries."));
+            Tr(Simulation.HistoricalFinance.UsesEarlyBudget(_campaign) ? "levy.learning" :
+                "Research pace depends on the economy, literacy, education, universities, laboratories, stability and previous discoveries."));
         var known = nation.Technologies.Select(id => TechnologyCatalog.Of(id)).Where(technology => technology is not null).ToList();
         CardRow(rows, "Technologies", Simulation.Loc.Format("{0} of {1} known", known.Count, TechnologyCatalog.All.Count),
             known.Count == 0 ? Tr("None yet.") : string.Join("\n", known.Select(technology => Tr(technology.Name))));

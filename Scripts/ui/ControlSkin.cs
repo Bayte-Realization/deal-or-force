@@ -24,15 +24,22 @@ internal static class ControlSkin
     public static void Apply()
     {
         if (_applied) return;
+        var target = ThemeDB.GetDefaultTheme();
+        if (target is null) return;
+        // Setters on the live default theme invalidate every control in the tree.
+        // Prepare the overrides off-tree, then merge them in one operation. Keep
+        // engine defaults and other extensions' unrelated theme entries intact.
+        Ui.Invalidate();
+        using var overrides = new Theme();
+        Build(overrides);
+        target.MergeWith(overrides);
+        int size = Ui.Text(EngineDefaultFontSize);
+        if (target.DefaultFontSize != size) target.DefaultFontSize = size;
         _applied = true;
-        Build(ThemeDB.GetDefaultTheme());
     }
 
     private static void Build(Theme theme)
     {
-        if (theme is null) return;
-        // A caption nobody sized is drawn at the engine's 16; on a phone it follows the phone's scale too.
-        theme.DefaultFontSize = Ui.Text(EngineDefaultFontSize);
         void SetFontSize(string controlType, string metricToken, int fallback) =>
             theme.SetFontSize("font_size", controlType, Ui.Text((int)Ui.Metric(metricToken, fallback)));
         var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;

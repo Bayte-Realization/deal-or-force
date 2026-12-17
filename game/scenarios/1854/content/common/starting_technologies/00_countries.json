@@ -1,0 +1,15 @@
+{
+  "BRA": ["steam_power"],
+  "CAN": ["railways"],
+  "CHL": ["railways"],
+  "EGY": ["steam_power"],
+  "EIC": ["railways"],
+  "ESP": ["railways"],
+  "MEX": ["railways"],
+  "OTT": ["steam_power"],
+  "PER": ["railways"],
+  "QIN": ["state_manufactories"],
+  "RUS": ["railways"],
+  "TSI": ["railways"],
+  "USA": ["railways"]
+}

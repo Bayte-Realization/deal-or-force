@@ -14,12 +14,12 @@ public partial class DealOrForceGame
     private HSlider _recruitmentSlider;
     private Label _recruitmentBatchHeading;
     private Label _recruitmentDetails;
-    private Button _recruitmentSubmit, _recruitmentOnMap;
+    private Button _recruitmentSubmit, _recruitmentOnMap, _recruitmentEverywhere;
     private VBoxContainer _recruitmentQueue;
     private VBoxContainer _recruitmentStockpileHost;
     private readonly Dictionary<string, (Label Caption, Label Value)> _recruitmentDepotLabels = new();
     private HFlowContainer _recruitmentTemplateCards;
-    private HBoxContainer _recruitmentModeButtonsHost;
+    private HFlowContainer _recruitmentModeButtonsHost;
     private VBoxContainer _recruitmentNavalHost;
     private MobilisationMode _recruitmentMode = MobilisationMode.Standard;
     private readonly Dictionary<MobilisationMode, Button> _recruitmentModeButtons = new();
@@ -27,53 +27,153 @@ public partial class DealOrForceGame
     private int _recruitmentViewer = -1;
     private string _recruitmentQueueState = "";
     private bool _updatingRecruitmentCount;
+    private bool _bindingRecruitment;
+    private MobilisationMode? _styledRecruitmentMode;
     private readonly Dictionary<string, (UnitTypeDefinition Template, string Language, float Cost, int Days, bool Selected)>
         _recruitmentCardState = new(StringComparer.Ordinal);
 
+    // Called only under the opaque campaign loading screen. Build a fresh workbench,
+    // then give the actual Army page one frame for text shaping and layout. Showing
+    // this layer directly avoids navigation, placement, focus and campaign commands.
+    private IEnumerable<int> PrepareRecruitmentCatalogue()
+    {
+        if (_recruitmentLayer is { Visible: true } || _campaign?.Player is not { } player) yield break;
+        if (_recruitmentLayer is null) BuildRecruitmentWorkbench();
+        if (UnitTypeCatalog.All.Take(65).Count() > 64 || _campaign.Player != player) yield break;
+        BindRecruitmentTemplates("line_infantry");
+        ShowRecruitmentPage("army", refresh: false);
+        RefreshRecruitmentCatalogue(player);
+        if (_campaign.Player != player || _campaign.StatesOf(player).Length > 256) yield break;
+        BindRecruitmentRegions(player, -1);
+        _bindingRecruitment = true;
+        try
+        {
+            _recruitmentViewer = player.Id;
+            _recruitmentLayer.Show();
+            StyleRecruitmentModes();
+            RefreshRecruitmentQuote();
+            FitRecruitmentWorkbench();
+            yield return 0;
+        }
+        finally
+        {
+            _bindingRecruitment = false;
+            _recruitmentViewer = -1;
+            if (IsInstanceValid(_recruitmentLayer)) _recruitmentLayer.Hide();
+        }
+    }
+
     private void OpenRecruitment(int region = -1, bool preserveSelection = false)
     {
+        using var step = new FrameSeams.Step("recruitment_open");
         if (_campaign?.Player is not { IsHuman: true }) return;
         var templateId = preserveSelection ? RecruitmentTemplateId() : "line_infantry";
         if (preserveSelection && _recruitmentRegion is not null) region = _recruitmentRegion.GetSelectedId();
         CancelRecruitmentPlacement(); CancelConstructionPlacement();
         if (_recruitmentLayer is null) BuildRecruitmentWorkbench();
-        _recruitmentViewer = _campaign.Player.Id;
-        BindRecruitmentTemplates(templateId);
-        _recruitmentRegion.Clear();
-        foreach (var state in _campaign.StatesOf(_campaign.Player).OrderByDescending(s => s.Buildings.GetValueOrDefault(BuildingKind.Barracks)).ThenBy(s => s.Name))
+        // Raising the workspace can synchronously request a refresh of the whole HUD.
+        // Bind all inputs first and publish a single quote for the final selection.
+        _bindingRecruitment = true;
+        try
         {
+            _recruitmentViewer = _campaign.Player.Id;
+            BindRecruitmentTemplates(templateId);
+            BindRecruitmentRegions(_campaign.Player, region);
+            ShowRecruitmentPage("army", refresh: false);
+            if (_recruitmentTemplateSearch.Text.Length > 0)
+            {
+                _recruitmentTemplateSearch.Clear();
+                FilterRecruitmentTemplates();
+            }
+            RaiseWorkspaceLayer(_recruitmentLayer);
+            _recruitmentQueueState = "";
+        }
+        finally { _bindingRecruitment = false; }
+        RefreshRecruitment();
+    }
+
+    private void BindRecruitmentRegions(Nation player, int region)
+    {
+        var states = _campaign.StatesOf(player).OrderByDescending(s => s.Buildings.GetValueOrDefault(BuildingKind.Barracks))
+            .ThenBy(s => s.Name).ToArray();
+        var rebuild = states.Length != _recruitmentRegion.ItemCount;
+        for (var i = 0; !rebuild && i < states.Length; i++)
+            rebuild = _recruitmentRegion.GetItemId(i) != states[i].MapIndex;
+        if (rebuild) _recruitmentRegion.Clear();
+        var selected = 0;
+        for (var i = 0; i < states.Length; i++)
+        {
+            var state = states[i];
             var b = state.Buildings.GetValueOrDefault(BuildingKind.Barracks);
             var label = b > 0 ? Loc.Format("{0} (★ {1} barracks · {2})", state.DisplayName, b, Fmt.People(state.Population)) : $"{state.DisplayName} ({Fmt.People(state.Population)})";
-            _recruitmentRegion.AddItem(label, state.MapIndex);
-            if (state.MapIndex == region) _recruitmentRegion.Select(_recruitmentRegion.ItemCount - 1);
+            if (rebuild) _recruitmentRegion.AddItem(label, state.MapIndex);
+            else if (_recruitmentRegion.GetItemText(i) != label) _recruitmentRegion.SetItemText(i, label);
+            if (state.MapIndex == region) selected = i;
         }
-        ShowRecruitmentPage("army", refresh: false);
-        _recruitmentTemplateSearch.Clear();
-        RaiseWorkspaceLayer(_recruitmentLayer);
-        _recruitmentQueueState = "";
-        RefreshRecruitment();
+        if (states.Length > 0 && _recruitmentRegion.Selected != selected) _recruitmentRegion.Select(selected);
     }
 
     private void BindRecruitmentTemplates(string templateId)
     {
-        _recruitmentTemplates = UnitTypeCatalog.All.OrderBy(t => t.RecruitmentCost).Select(t => t.Id).ToArray();
-        _recruitmentTemplate.Clear();
-        foreach (var id in _recruitmentTemplates) _recruitmentTemplate.AddItem(Tr(UnitTypeCatalog.Get(id).Name));
-        _recruitmentTemplate.Select(Math.Max(0, Array.IndexOf(_recruitmentTemplates, templateId)));
+        var templates = UnitTypeCatalog.All
+            .Where(t => RecruitmentSystem.IsTemplateAvailable(_campaign, _campaign.Player, t.Id))
+            .OrderBy(t => t.RecruitmentCost).Select(t => t.Id).ToArray();
+        if (!_recruitmentTemplates.SequenceEqual(templates))
+        {
+            _recruitmentTemplates = templates;
+            _recruitmentTemplate.Clear();
+            foreach (var id in templates) _recruitmentTemplate.AddItem(Tr(UnitTypeCatalog.Get(id).Name));
+            _recruitmentCardsChanged = true;
+        }
+        else
+        {
+            for (var i = 0; i < templates.Length; i++)
+            {
+                var name = Tr(UnitTypeCatalog.Get(templates[i]).Name);
+                if (_recruitmentTemplate.GetItemText(i) != name) _recruitmentTemplate.SetItemText(i, name);
+            }
+        }
+        var selected = Math.Max(0, Array.IndexOf(templates, templateId));
+        if (templates.Length > 0 && _recruitmentTemplate.Selected != selected) _recruitmentTemplate.Select(selected);
     }
 
     private string RecruitmentTemplateId() => _recruitmentTemplates.Length == 0 ? "" :
         _recruitmentTemplates[Math.Clamp(_recruitmentTemplate?.Selected ?? 0, 0, _recruitmentTemplates.Length - 1)];
 
+    private bool RecruitmentChoiceAvailable() =>
+        _campaign?.Player is { IsHuman: true } player && player.Id == _recruitmentViewer &&
+        _recruitmentTemplates.Length > 0 && RecruitmentSystem.IsTemplateAvailable(_campaign, player, RecruitmentTemplateId());
+
+    // Technologies and mod conditions can change while the catalogue is open.
+    // Rebind only on a membership change, keeping the selected ID whenever it survives.
+    private bool RecruitmentTemplateSetChanged(Nation player)
+    {
+        var available = 0;
+        foreach (var template in UnitTypeCatalog.All)
+        {
+            if (!RecruitmentSystem.IsTemplateAvailable(_campaign, player, template.Id)) continue;
+            if (!_recruitmentCardButtons.ContainsKey(template.Id)) return true;
+            available++;
+        }
+        return available != _recruitmentTemplates.Length;
+    }
+
+    private void StyleRecruitmentModes()
+    {
+        if (_styledRecruitmentMode == _recruitmentMode) return;
+        foreach (var (mode, button) in _recruitmentModeButtons)
+            if (_styledRecruitmentMode is null || mode == _styledRecruitmentMode || mode == _recruitmentMode)
+                StyleButton(button, mode == _recruitmentMode);
+        _styledRecruitmentMode = _recruitmentMode;
+    }
+
     private void RefreshRecruitment()
     {
-        if (_recruitmentLayer is not { Visible: true } || _campaign?.Player is null) return;
+        if (_bindingRecruitment || _recruitmentLayer is not { Visible: true } || _campaign?.Player is null) return;
         var player = _campaign.Player;
         if (player.Id != _recruitmentViewer) { _recruitmentLayer.Hide(); return; }
 
-        // Update mode buttons highlight
-        foreach (var (m, btn) in _recruitmentModeButtons)
-            StyleButton(btn, m == _recruitmentMode);
+        StyleRecruitmentModes();
 
         if (_recruitmentPages["depots"].Visible) RefreshRecruitmentDepots(player);
         if (_recruitmentPages["army"].Visible) RefreshRecruitmentCatalogue(player);
@@ -109,24 +209,38 @@ public partial class DealOrForceGame
         }
     }
 
+    private bool _recruitmentCardsChanged;
+
     private void RefreshRecruitmentCatalogue(Nation player)
     {
-        // A warmed catalogue survives quantity, posture, tab and daily refreshes.
-        var liveTemplates = _recruitmentTemplates.ToHashSet(StringComparer.Ordinal);
-        foreach (var stale in _recruitmentCardButtons.Keys.Where(id => !liveTemplates.Contains(id)).ToArray())
+        if (!_recruitmentCardsChanged && RecruitmentTemplateSetChanged(player))
+            BindRecruitmentTemplates(RecruitmentTemplateId());
+        // Membership and order come from the binding. Prices and training times stay live.
+        if (_recruitmentCardsChanged)
         {
-            var old = _recruitmentCardButtons[stale];
-            _recruitmentCardState.Remove(stale);
-            _recruitmentTemplateCards.RemoveChild(old); old.QueueFree(); _recruitmentCardButtons.Remove(stale);
+            _recruitmentFitDirty = true;
+            _recruitmentCardSize = default;
+            var liveTemplates = _recruitmentTemplates.ToHashSet(StringComparer.Ordinal);
+            foreach (var stale in _recruitmentCardButtons.Keys.Where(id => !liveTemplates.Contains(id)).ToArray())
+            {
+                var old = _recruitmentCardButtons[stale];
+                _recruitmentCardState.Remove(stale);
+                _recruitmentTemplateCards.RemoveChild(old); old.QueueFree(); _recruitmentCardButtons.Remove(stale);
+            }
         }
+        var filterChanged = _recruitmentCardsChanged;
+        var selectedIndex = _recruitmentTemplate.Selected;
+        var language = Loc.Language;
         for (var idx = 0; idx < _recruitmentTemplates.Length; idx++)
         {
             var tmpl = UnitTypeCatalog.Get(_recruitmentTemplates[idx]);
-            var selected = _recruitmentTemplate.Selected == idx;
+            var selected = selectedIndex == idx;
             var days = RecruitmentSystem.TrainingDaysOf(player, tmpl, _recruitmentMode);
-            var unitCost = RecruitmentSystem.CostOf(player, tmpl, _recruitmentMode);
+            var unitCost = RecruitmentSystem.TotalBatchCost(_campaign, player, tmpl, 1, _recruitmentMode, out _);
             var known = _recruitmentCardState.TryGetValue(tmpl.Id, out var previous);
-            var sameTemplate = known && ReferenceEquals(previous.Template, tmpl) && previous.Language == Loc.Language;
+            var sameTemplate = known && ReferenceEquals(previous.Template, tmpl) && previous.Language == language;
+            if (!_recruitmentCardsChanged && sameTemplate && previous.Cost == unitCost &&
+                previous.Days == days && previous.Selected == selected) continue;
             if (!_recruitmentCardButtons.TryGetValue(tmpl.Id, out var cardBtn))
             {
                 var id = tmpl.Id;
@@ -146,10 +260,12 @@ public partial class DealOrForceGame
                     "Stats: Soft attack {0:0.00} · Hard attack {1:0.00} · Defense {2:0.00} · Breakthrough {3:0.00} · Armour {4:0.00} · Speed ×{5:0.00}",
                     tmpl.SoftAttack, tmpl.HardAttack, tmpl.Defense, tmpl.Breakthrough, tmpl.Armour, tmpl.Speed));
             if (!known || previous.Selected != selected) StyleButton(cardBtn, selected);
-            if (cardBtn.GetIndex() != idx) _recruitmentTemplateCards.MoveChild(cardBtn, idx);
-            _recruitmentCardState[tmpl.Id] = (tmpl, Loc.Language, unitCost, days, selected);
+            if (_recruitmentCardsChanged && cardBtn.GetIndex() != idx) _recruitmentTemplateCards.MoveChild(cardBtn, idx);
+            _recruitmentCardState[tmpl.Id] = (tmpl, language, unitCost, days, selected);
+            filterChanged |= !sameTemplate;
         }
-        FilterRecruitmentTemplates();
+        _recruitmentCardsChanged = false;
+        if (filterChanged) FilterRecruitmentTemplates();
     }
 
     // Slider ticks only change the bill. Keep the catalogue, layouts and other tabs out of this path.
@@ -158,13 +274,29 @@ public partial class DealOrForceGame
         if (_recruitmentLayer is not { Visible: true } || _campaign?.Player is not { } player ||
             player.Id != _recruitmentViewer) return;
         var selectedRegionId = _recruitmentRegion.GetSelectedId();
-        var selectedState = _campaign.States.Find(s => s.MapIndex == selectedRegionId);
-        var maxBatch = RecruitmentSystem.MaxDivisionsPerBatch(_campaign, player, selectedState, _recruitmentMode);
         var queueCap = RecruitmentSystem.DynamicQueueCap(_campaign, player, _recruitmentMode);
         var activeBatches = _campaign.Recruitment.Count(o => o.NationId == player.Id);
         _recruitmentPageButtons["queue"].Text = Loc.Format("Training queue ({0}/{1})", activeBatches, queueCap);
         if (!_recruitmentPages["army"].Visible) return;
 
+        if (!RecruitmentChoiceAvailable())
+        {
+            var unavailable = _recruitmentTemplates.Length == 0 ? Tr("No matching formations.") :
+                RecruitmentSystem.TemplateRefusal(_campaign, player, RecruitmentTemplateId());
+            _recruitmentOrderTitle.Text = Tr("Land forces");
+            _recruitmentOrderPrice.Text = _recruitmentBatchHeading.Text = _recruitmentDetails.Text = "";
+            _recruitmentOrderStatus.Text = unavailable;
+            _recruitmentOrderStatus.AddThemeColorOverride("font_color", Ui.Colour("state.warning"));
+            _recruitmentSubmit.TooltipText = Ui.Tip(unavailable);
+            _recruitmentSubmit.Disabled = _recruitmentOnMap.Disabled = _recruitmentEverywhere.Disabled = true;
+            return;
+        }
+        _recruitmentEverywhere.Disabled = false;
+        _recruitmentRegion.TooltipText = _recruitmentRegion.Selected >= 0
+            ? Ui.Tip(_recruitmentRegion.GetItemText(_recruitmentRegion.Selected)) : "";
+
+        var selectedState = _campaign.StateByMapIndex(selectedRegionId);
+        var maxBatch = RecruitmentSystem.MaxDivisionsPerBatch(_campaign, player, selectedState, _recruitmentMode);
         _updatingRecruitmentCount = true;
         _recruitmentCount.MaxValue = maxBatch;
         _recruitmentSlider.MaxValue = maxBatch;
@@ -181,8 +313,8 @@ public partial class DealOrForceGame
         var reason = RecruitmentSystem.Validate(_campaign, player.Id, selectedRegionId, t.Id, count, allowDeficit: false, _recruitmentMode);
         var totalCost = RecruitmentSystem.TotalBatchCost(_campaign, player, t, count, _recruitmentMode, out var surcharge);
         var trainDays = RecruitmentSystem.TrainingDaysOf(player, t, _recruitmentMode);
-        var bill = StrategicStockpiles.DivisionMaterialBill(t, count, _recruitmentMode);
-        var billText = string.Join(" · ", bill.Select(kv =>
+        var bill = RecruitmentSystem.MaterialBill(_campaign, t, count, _recruitmentMode);
+        var billText = string.Join("\n", bill.Select(kv =>
         {
             var have = StrategicStockpiles.Peek(_campaign, player, kv.Key);
             return Loc.Format("{0} {1:0.#} (available {2:0.#})", RecruitmentDepotName(kv.Key), kv.Value, have);
@@ -205,7 +337,7 @@ public partial class DealOrForceGame
             "Available: Treasury {14} · Manpower reserve {15:N0}\n",
             count, Tr(t.Name), count * t.RecruitmentPersonnel, modeNote,
             Fmt.Money(totalCost), trainDays, Fmt.Money(surcharge),
-            billText,
+            billText.Length == 0 ? "—" : "\n" + billText,
             t.SoftAttack, t.HardAttack, t.Defense, t.Breakthrough, t.Armour, t.Speed,
             Fmt.Money(player.Treasury), player.ManpowerReserve);
 
@@ -232,6 +364,7 @@ public partial class DealOrForceGame
             .Select(o => $"{o.Id}:{o.TrainedDays}:{o.Mode}:{RecruitmentSystem.DeploymentProvince(_campaign, o.NationId, o.StateMapIndex)}"));
         if (queueState == _recruitmentQueueState || InterfaceInteractionGuard.Busy(_recruitmentQueue)) return;
         _recruitmentQueueState = queueState;
+        _recruitmentFitDirty = true;
         foreach (var child in _recruitmentQueue.GetChildren()) { _recruitmentQueue.RemoveChild(child); child.QueueFree(); }
         foreach (var order in _campaign.Recruitment.Where(o => o.NationId == player.Id))
         {
@@ -266,6 +399,7 @@ public partial class DealOrForceGame
     private void RefreshRecruitmentNavalSection(Nation player)
     {
         if (_recruitmentNavalHost is null) return;
+        _recruitmentFitDirty = true;
         ClearRuntimeChildren(_recruitmentNavalHost);
 
         var slips = Shipbuilding.Slipways(_campaign, player, _recruitmentMode);

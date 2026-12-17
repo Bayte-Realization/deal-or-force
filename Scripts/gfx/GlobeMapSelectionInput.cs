@@ -25,6 +25,16 @@ public sealed partial class GlobePresentation
 
     internal Func<bool> HasMapPlacementTool { get; set; }
     internal Func<bool> IsMapCovered { get; set; }
+    internal Func<bool> IsDesktopArmyPointOrderArmed { get; set; }
+    internal event Action<GlobePick> DesktopArmyPointTargetPicked;
+
+    internal void CancelArmyTargetPointer()
+    {
+        CancelPendingMapSelection();
+        _gesture.Reset(); // A mouse-up after Escape cannot turn into a map selection.
+        _boxSelecting = _boxRegions = _dragging = false;
+        QueueRedraw();
+    }
 
     internal void CancelPendingMapSelection()
     {
@@ -44,6 +54,19 @@ public sealed partial class GlobePresentation
     private void DispatchPrimaryClick(Vector2 position)
     {
         CancelPendingMapSelection();
+        if (IsDesktopArmyPointOrderArmed?.Invoke() == true)
+        {
+            // This path is reached by a genuine left-click release, not mouse drag.
+            // Misses and blocked reads leave the order armed, never select the terrain.
+            if (IsMapCovered?.Invoke() == true || CountrySelectionOnly || PlanEraseMode ||
+                !TryBeginPriorityActionRead(out var orderWorld, 120)) return;
+            GlobePick target = default;
+            bool found;
+            try { found = TryPick(position, out target, updateSelection: false) && target.ProvinceId > 0; }
+            finally { orderWorld.ExitRead(); }
+            if (found) DesktopArmyPointTargetPicked?.Invoke(target);
+            return;
+        }
         // Placement uses each click to issue an order. A selection can instead be
         // superseded by a newer gesture while the simulation is still stepping.
         var placing = SupportRebaseArmed || HasMapPlacementTool?.Invoke() == true;

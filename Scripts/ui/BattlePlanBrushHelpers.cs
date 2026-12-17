@@ -13,8 +13,7 @@ namespace DealOrForce;
 /// </summary>
 public partial class DealOrForceGame
 {
-    private HBoxContainer _planningBarRow;
-    private ScrollContainer _planningBarScroll;
+    private GridContainer _planningBarRow;
     private Button _planCancelButton;
     private Button _planDoneButton;
     private string _planTransientHint = "";
@@ -56,6 +55,7 @@ public partial class DealOrForceGame
 
     private void OnBorderStrokeCanceled()
     {
+        _planDraftReady = false;
         _borderDraft = null;
         _editingBorderId = -1;
         _drawnProvinces.Clear();
@@ -146,66 +146,8 @@ public partial class DealOrForceGame
     private void BuildPlanningBarControls(VBoxContainer column)
     {
         _planningBar.ClipContents = true;
-        var isTouch = IsTouchPrimaryUi;
-        var height = isTouch ? 40f : Ui.Metric("planning_bar.button_height", 30);
-
-        _planningBarScroll = new ScrollContainer
-        {
-            Name = "PlanningBarScroll",
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Auto,
-            VerticalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            ClipContents = true,
-            CustomMinimumSize = new Vector2(0, height + 4f)
-        };
-        column.AddChild(_planningBarScroll);
-
-        _planningBarRow = new HBoxContainer { Name = "PlanningBarRow" };
-        _planningBarRow.AddThemeConstantOverride("separation", Ui.Gap(4));
-        _planningBarScroll.AddChild(_planningBarRow);
-
-        var wholeFront = ArmyIconButton("Whole front", AssignWholeFront, 0, height, false, "plan_front");
-        wholeFront.Name = "WholeFront";
-        ArmyCommandTip(wholeFront, "Whole front",
-            "One front along every land border with every country at war with you: all wars, their allies and occupied ground. It grows and shrinks by itself as the line moves and as enemies join the war or make peace, and the selection spreads along all of it. Pressing it for another army group adds that group to the same front.");
-        _planningBarRow.AddChild(wholeFront);
-
-        AddPlanningDrawButton(_planningBarRow, "One border", "plan_front", FrontLineKind.Defence, height,
-            "Front on one border", isTouch ? "mobile.plan.one_border_tip" : "plan.pc.one_border_tip");
-        AddPlanningDrawButton(_planningBarRow, "Attack", "plan_attack", FrontLineKind.Offensive, height,
-            "Offensive", isTouch ? "mobile.plan.attack_tip" : "plan.pc.attack_tip");
-        AddPlanningDrawButton(_planningBarRow, "Defend", "plan_fallback", FrontLineKind.Fallback, height,
-            "Defensive line", isTouch ? "mobile.plan.defend_tip" : "plan.pc.defend_tip");
-
-        _planEraserButton = ArmyIconButton("", TogglePlanEraser, isTouch ? 44 : 0, height, false, "plan_erase");
-        ArmyCommandTip(_planEraserButton, "Eraser",
-            isTouch ? "mobile.plan.eraser_tip" : "Click a plan on the map to erase it. An offensive arrow erases only its objective and keeps the front it leaves from.");
-        _planningBarRow.AddChild(_planEraserButton);
-
-        _planningBarRow.AddChild(new VSeparator());
-
-        _planningExecute = ArmyIconButton("Execute", TogglePlanningExecution, 0, height, true, "plan_execute");
-        _planningBarRow.AddChild(_planningExecute);
-
-        var halt = ArmyIconButton("", () => IssueArmyOrder(ArmyOrder.Manual), isTouch ? 44 : 0, height, false, "army_halt");
-        ArmyCommandTip(halt, isTouch ? "Halt" : "Halt (H)", "Stop the selection where it stands, out of any plan.");
-        _planningBarRow.AddChild(halt);
-
-        var clear = ArmyIconButton("", ClearDrawnLine, isTouch ? 44 : 0, height, false, "plan_clear");
-        ArmyCommandTip(clear, "Clear plans", "Delete the plans of the selected divisions and stop their planned movement. Battles already joined go on.");
-        _planningBarRow.AddChild(clear);
-
-        _planDoneButton = ActionButton(Tr("plan.bar.done"), CommitDrawnLine, isTouch ? 74 : 64, height, primary: true);
-        _planDoneButton.Name = "PlanDrawDone";
-        _planDoneButton.TooltipText = Ui.Tip(Tr("plan.bar.done_tip"));
-        _planDoneButton.Visible = false;
-        _planningBarRow.AddChild(_planDoneButton);
-
-        _planCancelButton = ActionButton(Tr("plan.bar.cancel"), CancelBattlePlanDrawing, isTouch ? 82 : 68, height, primary: false);
-        _planCancelButton.Name = "PlanDrawCancel";
-        _planCancelButton.TooltipText = Ui.Tip(Tr("plan.bar.cancel_tip"));
-        _planCancelButton.Visible = false;
-        _planningBarRow.AddChild(_planCancelButton);
+        var isTouch = ArmyPointOrderUsesTouch;
+        var height = isTouch ? 54f : MathF.Max(34, Ui.Metric("planning_bar.button_height", 30));
 
         _drawFeedback = new Label
         {
@@ -216,8 +158,104 @@ public partial class DealOrForceGame
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
         };
         _drawFeedback.AddThemeFontSizeOverride("font_size", Ui.Text(Ui.TypeStep((int)Ui.Metric("planning_bar.hint_font", 11))));
-        _drawFeedback.AddThemeColorOverride("font_color", Ui.Colour("text.muted"));
-        column.AddChild(_drawFeedback);
+        _drawFeedback.AddThemeColorOverride("font_color", Ui.Colour("text.caption"));
+        if (isTouch) _drawFeedback.AddThemeFontSizeOverride("font_size", Ui.Text(15));
+        BuildOrderStrip(column, height);
+        _stripTools = OrderGrid(column, "ArmyAutomatic", 3);
+        AddOrderButton(_stripTools, "army_defend", ArmyOrder.DefendFront, "Front line",
+            "Hold the assigned sector of the front. Entrench, recover, and repel what comes.");
+        AddOrderButton(_stripTools, "army_advance", ArmyOrder.AdvanceFront, "Offensive line",
+            "Push the front forward across its whole width once the plan is ready.");
+        AddOrderButton(_stripTools, "army_spearhead", ArmyOrder.Spearhead, "Spearhead",
+            "Drive at the last selected enemy region, or at the war goal if none was picked.");
+        AddOrderButton(_stripTools, "army_reserve", ArmyOrder.ReserveFront, "Reserve",
+            "Stand behind the contact line, recover faster and reinforce defensive battles nearby.");
+
+        var autoFront = StripButton(_stripTools, "ArmyAutoDeploy", "Auto-deploy", () =>
+        {
+            if (!CanOrderFromStrip() || _armyStripMode != ArmyStripMode.Automatic) return;
+            LeaveArmyOrderMode();
+            AutoDeployFront();
+            RefreshPlanningBar();
+        }, height);
+        ArmyCommandTip(autoFront, "Auto-deploy", "Spread the selection across unique sectors of the active front.");
+
+
+
+        _planningBarRow = OrderGrid(column, "PlanningBarRow", 3);
+        var wholeFront = ArmyIconButton("Whole front", AssignWholeFront, 0, height, false, "plan_front");
+        wholeFront.Name = "WholeFront";
+        ArmyCommandTip(wholeFront, "Whole front",
+            "One front along every land border with every country at war with you: all wars, their allies and occupied ground. It grows and shrinks by itself as the line moves and as enemies join the war or make peace, and the selection spreads along all of it. Pressing it for another army group adds that group to the same front.");
+
+
+        AddPlanningDrawButton(_planningBarRow, "One border", "plan_front", FrontLineKind.Defence, height,
+            "Front on one border", isTouch ? "mobile.plan.one_border_tip" : "plan.pc.one_border_tip");
+        AddPlanningDrawButton(_planningBarRow, "Attack", "plan_attack", FrontLineKind.Offensive, height,
+            "Offensive", isTouch ? "mobile.plan.attack_tip" : "plan.pc.attack_tip");
+        AddPlanningDrawButton(_planningBarRow, "Defend", "plan_fallback", FrontLineKind.Fallback, height,
+            "Defensive line", isTouch ? "mobile.plan.defend_tip" : "plan.pc.defend_tip");
+
+        AddPlanningDrawButton(_planningBarRow, "area to guard", "army_defend", FrontLineKind.AreaDefence, height,
+            "area to guard", "plan.bar.done_tip");
+        _planningBarRow.AddChild(wholeFront);
+        _planEraserButton = ArmyIconButton("Eraser", TogglePlanEraser, isTouch ? 44 : 0, height, false, "plan_erase");
+        ArmyCommandTip(_planEraserButton, "Eraser",
+            isTouch ? "mobile.plan.eraser_tip" : "Click a plan on the map to erase it. An offensive arrow erases only its objective and keeps the front it leaves from.");
+        _planningBarRow.AddChild(_planEraserButton);
+
+
+
+        _planningExecute = ArmyIconButton("Execute", () => SetPlanningExecution(true), 0, height, true, "plan_execute");
+        _planningExecute.Name = "ArmyStripExecute";
+        _planningExecute.FocusMode = FocusModeEnum.All;
+        _planningExecute.ClipText = true;
+        _planningExecute.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _stripEditing.AddChild(_planningExecute);
+        ArmyCommandTip(_planningExecute, "Execute",
+            "Set the selected offensive going: the divisions advance phase by phase and stop after the last objective. Fronts and defensive lines are not affected.");
+        _planningPause = StripButton(_stripEditing, "ArmyStripPause", "army.strip.pause",
+            () => SetPlanningExecution(false), height);
+        ArmyCommandTip(_planningPause, "Executing",
+            "The offensive is under way. Press to hold it: the divisions stop on their front, dig in and build up the plan again.");
+
+        var clear = StripButton(_stripEditing, "ArmyStripClear", "Clear plans", () =>
+        {
+            if (_armyStripMode == ArmyStripMode.Plan && !StripDrawing && CanOrderFromStrip()) ClearDrawnLine();
+        }, height);
+        _stripClear = clear;
+        ArmyCommandTip(clear, "Clear plans", "Delete the plans of the selected divisions and stop their planned movement. Battles already joined go on.");
+
+
+        _planDoneButton = ActionButton(Tr("plan.bar.done"), CommitDrawnLine, isTouch ? 74 : 64, height, primary: true);
+        _planDoneButton.Name = "PlanDrawDone";
+        _planDoneButton.TooltipText = Ui.Tip(Tr("plan.bar.done_tip"));
+        _planDoneButton.Visible = false;
+        _planDoneButton.FocusMode = FocusModeEnum.All;
+        _stripEditing.AddChild(_planDoneButton);
+
+        _planCancelButton = ActionButton(Tr("plan.bar.cancel"), CancelBattlePlanDrawing, isTouch ? 82 : 68, height, primary: false);
+        _planCancelButton.Name = "PlanDrawCancel";
+        _planCancelButton.TooltipText = Ui.Tip(Tr("plan.bar.cancel_tip"));
+        _planCancelButton.Visible = false;
+        _planCancelButton.FocusMode = FocusModeEnum.All;
+        _stripEditing.AddChild(_planCancelButton);
+
+        foreach (var node in _planningBarRow.GetChildren())
+            if (node is Button button) FitToolButton(button, height);
+        FitToolButton(_planningExecute, height);
+        FitToolButton(_planningPause, height);
+        FitToolButton(_planDoneButton, height);
+        FitToolButton(_planCancelButton, height);
+        BuildOrdersDrawerTabs();
+        _planningBar.Resized += QueueOrderDock;
+        _planningBar.MinimumSizeChanged += QueueOrderDock;
+        _planningBar.VisibilityChanged += () =>
+        {
+            if (!_planningBar.Visible) RestoreOrderChrome();
+            if (!_planningBar.Visible && (_armyStripMode != ArmyStripMode.Direct || StripPointArmed))
+                LeaveArmyOrderMode();
+        };
     }
 
     private void AddPlanningDrawButton(
@@ -225,6 +263,8 @@ public partial class DealOrForceGame
     {
         var button = ArmyIconButton(label, () => ToggleDrawing(kind), 92, height, false, icon);
         ArmyCommandTip(button, name, helpKey);
+        button.Name = kind == FrontLineKind.Defence ? "ArmyDrawFront" : "ArmyDraw" + kind;
+        button.FocusMode = FocusModeEnum.All;
         _drawButtons[kind] = button;
         parent.AddChild(button);
     }
@@ -239,23 +279,34 @@ public partial class DealOrForceGame
         }
         if (IsInstanceValid(_planDoneButton))
         {
-            _planDoneButton.Visible = _drawingKind == FrontLineKind.AreaDefence;
-            _planDoneButton.Text = Tr("plan.bar.done");
+            _planDoneButton.Visible = _planDraftReady || _drawingKind == FrontLineKind.AreaDefence;
+            _planDoneButton.Text = Tr("army.strip.accept");
         }
         if (!IsInstanceValid(_drawFeedback)) return;
+        RefreshOrderStripLayout();
+        if (_armyStripMode == ArmyStripMode.Direct) return;
+        if (_armyStripMode is ArmyStripMode.Automatic or ArmyStripMode.More)
+        {
+            _drawFeedback.Text = Tr(_armyStripMode == ArmyStripMode.More ? "army.strip.orders_more" : "army.strip.automatic");
+            _drawFeedback.TooltipText = _drawFeedback.Text;
+            return;
+        }
 
         var hasWarning = !string.IsNullOrEmpty(_planTransientHint);
         if (hasWarning && _borderDraft is null && _offensiveStroke.Count == 0 && _defensiveStroke.Count == 0)
         {
             _drawFeedback.Text = _planTransientHint;
-            _drawFeedback.AddThemeColorOverride("font_color", Ui.Colour("state.warning"));
+            SetStripHintInk("state.warning");
             return;
         }
 
         var touch = IsTouchPrimaryUi;
-        _drawFeedback.Text = ResolveDrawingPromptText(touch);
-        _drawFeedback.AddThemeColorOverride("font_color",
-            Ui.Colour(activeTool ? "text.bright" : "text.muted"));
+        _drawFeedback.Text = _planDraftReady ? Tr("army.strip.draft") + " · " + DrawName(_drawingKind.Value)
+            : activeTool ? ResolveDrawingPromptText(touch)
+            : _activePlans + _preparedPlans == 0 ? Tr("army.strip.plan_hint")
+            : PlanExecutionStatus();
+        _drawFeedback.TooltipText = activeTool ? _drawFeedback.Text : OffensiveStatus();
+        SetStripHintInk(activeTool ? "text.bright" : "text.muted");
     }
 
     private string ResolveDrawingPromptText(bool touch)
@@ -267,7 +318,7 @@ public partial class DealOrForceGame
         if (_drawingKind == FrontLineKind.Defence)
         {
             if (_borderDraft is not null)
-                return Loc.Format(touch ? "mobile.plan.border_dragging" : "plan.pc.border_dragging", _drawnProvinces.Count);
+                return Tr("army.strip.draft") + " · " + DrawName(_drawingKind.Value) + " · " + _drawnProvinces.Count;
             if (!touch && _borderHoverCountry >= 0 && _campaign?.NationById(_borderHoverCountry) is { } neighbour)
                 return Loc.Format("plan.pc.border_hover", neighbour.DisplayName, _drawnProvinces.Count);
             return Tr(touch ? "mobile.plan.border_idle" : "plan.pc.border_idle");
@@ -275,25 +326,20 @@ public partial class DealOrForceGame
         if (_drawingKind == FrontLineKind.Offensive)
         {
             if (touch && _offensiveStroke.Count == 0) return Tr("mobile.plan.offensive_idle");
-            return Loc.Format(touch ? "mobile.plan.offensive_dragging" : "plan.pc.offensive_dragging", _offensiveStroke.Count);
+            return Tr("army.strip.draft") + " · " + DrawName(_drawingKind.Value) + " · " + _offensiveStroke.Count;
         }
         if (_drawingKind == FrontLineKind.Fallback)
         {
             if (touch && _defensiveStroke.Count == 0) return Tr("mobile.plan.fallback_idle");
-            return Loc.Format(touch ? "mobile.plan.fallback_dragging" : "plan.pc.fallback_dragging", _defensiveStroke.Count);
+            return Tr("army.strip.draft") + " · " + DrawName(_drawingKind.Value) + " · " + _defensiveStroke.Count;
         }
-        return touch
-            ? Loc.Format("mobile.plan.area_drawing", DrawName(_drawingKind.Value), _drawnProvinces.Count)
-            : Loc.Format("Drawing a {0} — {1:N0} provinces.", DrawName(_drawingKind.Value), _drawnProvinces.Count) +
-              " " + Tr("Click the same button again to commit.");
+        return DrawName(_drawingKind.Value) + " · " + _drawnProvinces.Count + " · " + Tr("army.strip.accept");
     }
 
     private (float Width, float Height) MeasurePlanningBarDesiredSize()
     {
         var isTouch = IsTouchPrimaryUi;
-        var rowW = _planningBarRow is not null && IsInstanceValid(_planningBarRow)
-            ? _planningBarRow.GetCombinedMinimumSize().X + 22f
-            : 520f;
+        var rowW = _armyStripMode == ArmyStripMode.Direct ? 582f : 610f;
         var minH = _planningBar is not null && IsInstanceValid(_planningBar)
             ? _planningBar.GetCombinedMinimumSize().Y
             : 0f;
@@ -316,20 +362,30 @@ public partial class DealOrForceGame
     private void DockPlanningBarClassic()
     {
         if (!IsInstanceValid(_armyBar) || !IsInstanceValid(_planningBar)) return;
-        var left = _armyBar.OffsetLeft;
+        // ArmyBar positions itself beside this panel. Follow the fixed rail
+        // instead of feeding the previous frame's panel width back into it.
+        var left = _hudNavigationPanel is { Visible: true } rail
+            ? rail.GetGlobalRect().End.X - _hudLayer.GetGlobalRect().Position.X + Ui.Gap(8)
+            : float.IsNaN(_armyBarBaseLeft) ? _armyBar.OffsetLeft : _armyBarBaseLeft;
+        if (_armyPanel is { Visible: true })
+        {
+            // Reserve the right column for dispatches, including reskins with a wider rail.
+            var side = _armyPanel.Size;
+            var top = MathF.Max(112, _armyPanel.Position.Y);
+            _armyPanel.SetAnchorsPreset(LayoutPreset.TopLeft);
+            _armyPanel.Position = new Vector2(left, top);
+            _armyPanel.Size = new Vector2(side.X, MathF.Min(side.Y, _armyBar.Position.Y - top - 8));
+            left = _armyPanel.Position.X + _armyPanel.Size.X + 10;
+        }
         var vpW = _hudLayer?.Size.X > 320f ? _hudLayer.Size.X : GetViewportRect().Size.X;
         var (desiredW, desiredH) = MeasurePlanningBarDesiredSize();
         var maxRight = vpW - 12f;
         if (_mapControlsPanel is { Visible: true } && IsInstanceValid(_mapControlsPanel))
             maxRight = MathF.Min(maxRight, _mapControlsPanel.GetGlobalRect().Position.X - 10f);
         var clampedW = MathF.Max(220f, MathF.Min(desiredW, maxRight - left));
-        _planningBar.OffsetLeft = left;
-        _planningBar.OffsetRight = left + clampedW;
-        var bottom = _armyBar.OffsetTop - 6f;
-        if (bottom < -16f)
-        {
-            _planningBar.OffsetBottom = bottom;
-            _planningBar.OffsetTop = bottom - desiredH;
-        }
+        _planningBar.SetAnchorsPreset(LayoutPreset.TopLeft);
+        _planningBar.Position = new Vector2(left, _armyBar.Position.Y - desiredH - 8);
+        _planningBar.Size = new Vector2(clampedW, desiredH);
+        FitOrderStrip();
     }
 }

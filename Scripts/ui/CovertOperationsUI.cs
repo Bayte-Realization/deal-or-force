@@ -41,6 +41,7 @@ public partial class DealOrForceGame
         var defines = _campaign.Defines;
         foreach (var kind in CovertOperations.All)
         {
+            if (kind.Effect == "coup" && !_campaign.FeatureEraOpen("coups")) continue;
             var aimed = kind.Regional ? region : null;
             var refusal = CovertOperations.Refusal(_campaign, player, foreign, kind, aimed);
             // What would be stolen is named on the button: the player pays to learn something in particular.

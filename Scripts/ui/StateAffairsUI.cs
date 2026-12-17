@@ -50,6 +50,11 @@ public partial class DealOrForceGame
     /// </summary>
     private readonly Dictionary<string, HSlider> _policySliders = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Label> _policyReadings = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Label> _policyCaptions = new(StringComparer.OrdinalIgnoreCase);
+    private Label _spendingGuide;
+    private (string Era, int Revision) _institutionLabels;
+    private const string ModernSpendingGuide = "Everything the state buys. Soldiers, transfers and health are felt this year; roads and " +
+        "laboratories are felt in ten. Hover any row to see what it costs and what it buys.";
     private VBoxContainer _policyRevenueControls = null!;
     private VBoxContainer _policyExpenseControls = null!;
     private Label _policyFeedback = null!;
@@ -124,7 +129,7 @@ public partial class DealOrForceGame
         var treasury = StaffPortfolio(Delegation.Budget);
         _budgetDelegated = new CheckButton { Name = "BudgetMinistry", Text = Tr(treasury.Off) };
         _budgetDelegated.Toggled += OnBudgetDelegationToggled;
-        AddStaffSwitch(rows, _budgetDelegated, "Ministry", Delegation.Budget, treasury.Tooltip);
+        AddStaffSwitch(rows, _budgetDelegated, "Ministry", Delegation.Budget, treasury.Tooltip, _campaign);
         // And what it did with them, beside the levers it moved.
         _treasuryReport = Title("", 12, Ui.Colour("text.accent_dim"));
         _treasuryReport.Name = "TreasuryReport";
@@ -162,7 +167,7 @@ public partial class DealOrForceGame
         {
             _stateStaffHeaderButton.Text = Loc.Format("shell.staff_active_fmt", active, StaffPortfolios.Length);
         }
-        var lang = Loc.Language;
+        var lang = HistoricalFinance.UsesMint(_campaign) ? Loc.Language + "/mint" : Loc.Language;
         if (_stateStaffMask == mask && _stateStaffLang == lang) return;
         ApplyLedgerButtonState(_stateStaffHeaderButton, _stateStaffExpanded);
         _stateStaffRows.Visible = _stateStaffExpanded;
@@ -204,7 +209,7 @@ public partial class DealOrForceGame
             toggle.SetPressedNoSignal(held);
             var captured = portfolio;
             toggle.Toggled += delegated => DelegatePortfolio(captured, delegated);
-            AddStaffSwitch(grid, toggle, "StateStaff", portfolio, tooltip);
+            AddStaffSwitch(grid, toggle, "StateStaff", portfolio, tooltip, _campaign);
         }
     }
 
@@ -215,13 +220,14 @@ public partial class DealOrForceGame
     }
 
     /// <summary>A heading and a sentence saying what the controls under it are for.</summary>
-    private void StateSection(VBoxContainer rows, string heading, string explanation)
+    private Label StateSection(VBoxContainer rows, string heading, string explanation)
     {
         SectionRule(rows, heading);
         var note = Title(explanation, 11, Ui.Colour("text.caption"));
         note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         rows.AddChild(note);
         FoldOnShortCanvas(note);
+        return note;
     }
 
     private void OpenStateAffairs()
@@ -311,7 +317,7 @@ public partial class DealOrForceGame
                 _budgetDelegated.Text = StaffSwitchCaption(_campaign, held, treasury);
                 if (_treasuryReport is not null)
                 {
-                    _treasuryReport.Text = MinistryReports.Treasury(governing);
+                    _treasuryReport.Text = MinistryReports.Treasury(governing, _campaign);
                     _treasuryReport.Visible = _treasuryReport.Text.Length > 0;
                 }
             }
@@ -333,7 +339,7 @@ public partial class DealOrForceGame
             bAnnual,
             dAnnual,
             (nation.ReviewNetMigration >= 0 ? "+" : "−") + Fmt.PeopleExact(Math.Abs(nation.ReviewNetMigration)));
-        _stateAffairsSummary.TooltipText = Ui.Tip(DemographicCycle.Explain(_campaign, nation));
+        _stateAffairsSummary.TooltipText = Ui.Tip(DemographicCycle.Explain(_campaign, nation, vitalStatus));
         var spirits = DescribeModifiers(nation);
         _stateAffairsSummary.Text = string.IsNullOrEmpty(spirits) ? summary : summary + "\n" + spirits;
 
@@ -505,9 +511,8 @@ public partial class DealOrForceGame
         _policyCollection.Visible = false;
         rows.AddChild(_policyCollection);
 
-        StateSection(rows, "SPENDING",
-            "Everything the state buys. Soldiers, transfers and health are felt this year; roads and " +
-            "laboratories are felt in ten. Hover any row to see what it costs and what it buys.");
+        _spendingGuide = StateSection(rows, "SPENDING", ModernSpendingGuide);
+        _institutionLabels = default;
         _policyExpenseControls = new VBoxContainer { Visible = false };
         _policyExpenseControls.AddThemeConstantOverride("separation", 3);
         rows.AddChild(_policyExpenseControls);
@@ -551,7 +556,9 @@ public partial class DealOrForceGame
         };
         var id = line.Id;
         slider.ValueChanged += value => OnPolicyRateChanged(id, value);
-        parent.AddChild(SliderRow(line.Name, slider, out var reading));
+        var row = SliderRow(line.NameFor(_campaign), slider, out var reading);
+        _policyCaptions[id] = row.GetChild<Label>(0);
+        parent.AddChild(row);
         _policySliders[id] = slider;
         _policyReadings[id] = reading;
     }
@@ -575,7 +582,7 @@ public partial class DealOrForceGame
         });
         _campaign.Commands.ApplyAll(_campaign);
         _policyFeedback.Text = Simulation.Loc.Format("{0} set to {1}. The budget updates on the next economic week.",
-            Tr(line?.Name ?? lineId), clamped.ToString("P1", System.Globalization.CultureInfo.CurrentCulture));
+            Tr(line?.NameFor(_campaign) ?? lineId), clamped.ToString("P1", System.Globalization.CultureInfo.CurrentCulture));
         RefreshStateAffairs();
     }
 
@@ -588,6 +595,19 @@ public partial class DealOrForceGame
         if (_policyRevenueControls is null) return;
         _policyRevenueControls.Visible = true;
         _policyExpenseControls.Visible = true;
+        var current = (_campaign?.HistoricalEra?.Id, Loc.Revision);
+        if (_institutionLabels != current)
+        {
+            _institutionLabels = current;
+            _budgetDelegated.TooltipText = Ui.Tip(StaffHelp(Delegation.Budget,
+                StaffPortfolio(Delegation.Budget).Tooltip, _campaign));
+            SetInstitutionCaption(_spendingGuide, HistoricalFinance.UsesEarlyBudget(_campaign)
+                ? "levy.spending" : ModernSpendingGuide, upper: false);
+            foreach (var line in BudgetCore.FiscalLines)
+                if (_policyCaptions.TryGetValue(line.Id, out var label))
+                    SetInstitutionCaption(label, line.NameFor(_campaign));
+            _policyFeedback.Text = "";
+        }
 
         var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
         var atWar = _campaign is not null &&
@@ -609,9 +629,9 @@ public partial class DealOrForceGame
             reading.Text = Simulation.Loc.Format("{0:P1} · {1}", rate, Fmt.Money(amount));
             // Written fresh every refresh rather than once at build time: the whole value of
             // it is that it quotes the country as it is now, and the country changes.
-            var explanation = PolicyTooltip(nation, line);
-            slider.TooltipText = Ui.Tip(explanation);
-            reading.TooltipText = Ui.Tip(explanation);
+            var explanation = PolicyTooltip(nation, line, weeklyOutput, atWar, rate, amount);
+            slider.TooltipText = explanation;
+            reading.TooltipText = explanation;
         }
 
         // What the levies ask for against what arrives. Silent while everything is being

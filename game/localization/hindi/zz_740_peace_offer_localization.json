@@ -1,0 +1,22 @@
+{
+  "peace_offer.title": "शांति प्रस्ताव: {0}",
+  "peace_offer.title_separate": "अलग शांति प्रस्ताव: {0}",
+  "peace_offer.intro": "“{0}” की ओर से शांति प्रस्ताव मिला है।",
+  "peace_offer.legacy": "“{0}” का प्रस्ताव: {1}",
+  "peace_offer.prewar": "युद्ध से पहले की सीमाएँ बहाल करके युद्ध समाप्त करें।",
+  "peace_offer.deadline": "उत्तर के लिए शेष दिन: {0:N0}।",
+  "peace_offer.deadline_queue": "उत्तर के लिए शेष दिन: {0:N0}। अन्य लंबित प्रस्ताव: {1:N0}।",
+  "peace_offer.region_fallback": "क्षेत्र संख्या {0}",
+  "peace_offer.region_part": "क्षेत्र का एक हिस्सा: {0}",
+  "peace_offer.region_more": "अन्य क्षेत्र: {0:N0}",
+  "peace_offer.provinces": "माँगे गए प्रांत: {0:N0}। क्षेत्र: {1}।",
+  "peace_offer.extras": "अतिरिक्त शर्तें: {0}।",
+  "peace_offer.extra_indemnity": "युद्ध क्षतिपूर्ति",
+  "peace_offer.extra_trade": "व्यापारिक रियायतें",
+  "peace_offer.extra_demilitarise": "आपकी सेना का निरस्त्रीकरण",
+  "peace_offer.extra_humiliate": "शर्तों का सार्वजनिक वाचन",
+  "peace_offer.extra_subject": "आपका देश प्रस्तावक पक्ष के अधीन होगा ({0})",
+  "peace_offer.history_refused": "प्रस्ताव अस्वीकार कर दिया गया",
+  "peace_offer.history_expired": "बिना किसी उत्तर के प्रस्ताव की समय-सीमा समाप्त हो गई",
+  "peace_offer.sign_separate_tip": "इन शर्तों को स्वीकार करें। प्रस्ताव में उल्लिखित देश युद्ध से हट जाएगा; उसके सहयोगी लड़ाई जारी रख सकते हैं।"
+}

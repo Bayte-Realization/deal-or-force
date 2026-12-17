@@ -170,7 +170,8 @@ public static class CityMiniatureLayout
         bool[] isCapital,
         Dictionary<int, long> stateUrbanPop,
         ProvinceTopology map,
-        HashSet<int> destroyedProvinces)
+        HashSet<int> destroyedProvinces,
+        long minimumPortPopulation = MinimumUrbanPopulation)
     {
         if (cities is null || anchors is null || map is null || cities.Count == 0 || anchors.Length != cities.Count)
             return Array.Empty<Placement>();
@@ -206,7 +207,7 @@ public static class CityMiniatureLayout
             var people = stateUrbanPop is not null && stateUrbanPop.TryGetValue(stIdx, out var urban)
                 ? (long)(urban / ((rankInState + 1.0) * HarmonicSum(sharing)))
                 : 0L;
-            if (!cap && people < MinimumUrbanPopulation) continue;
+            if (!cap && people < Math.Min(minimumPortPopulation, MinimumUrbanPopulation)) continue;
 
             var seed = HashCity(cities[i].Id);
             var popFactor = Math.Clamp((float)Math.Log10(Math.Max(50_000, people)) - 4.7f, 0f, 2.6f);
@@ -221,6 +222,7 @@ public static class CityMiniatureLayout
 
             var coastal = NearSeaCoast(map, anchor.Latitude, anchor.Longitude, lonScale, out var seaBearing) ||
                           NearSeaCoast(map, placeLat, placeLon, lonScale, out seaBearing);
+            if (!cap && people < (coastal ? minimumPortPopulation : MinimumUrbanPopulation)) continue;
             var kind = cap
                 ? CityMiniatureKind.CapitalMonument
                 : coastal
@@ -316,10 +318,11 @@ public static class CityMiniatureLayout
 
     private static bool NearSeaCoast(ProvinceTopology map, float lat, float lon, float lonScale, out float seaAngle)
     {
-        foreach (var probeDeg in new[] { 0.18f, 0.30f })
+        for (int ring = 0; ring < 3; ring++)
         {
             for (var dir = 0; dir < 16; dir++)
             {
+                var probeDeg = ring == 0 ? 0.12f : ring == 1 ? 0.18f : 0.30f;
                 var angle = dir * (MathF.Tau / 16f);
                 var plat = Math.Clamp(lat + MathF.Sin(angle) * probeDeg, -89.8f, 89.8f);
                 var plon = WrapLon(lon + MathF.Cos(angle) * probeDeg / lonScale);

@@ -284,7 +284,6 @@ public static partial class AiStatecraft
         public readonly HashSet<int> CircleSeen = new();
         public readonly List<InternationalOrganization> CircleOrgs = new(8);
         public readonly List<WeeklyPairPrecheck> Prechecks = new();
-        public readonly List<bool> SkipFriendly = new();
 
         public bool HasWarmaking;
         public readonly List<int> ReachableTargets = new();
@@ -302,7 +301,6 @@ public static partial class AiStatecraft
             CircleSeen.Clear();
             CircleOrgs.Clear();
             Prechecks.Clear();
-            SkipFriendly.Clear();
             HasWarmaking = false;
             ReachableTargets.Clear();
             ReachableSeen.Clear();
@@ -402,10 +400,12 @@ public static partial class AiStatecraft
             tables.EnsureWarSummary(campaign);
 
             var anyWarmaking = false;
+            var anyDiplomacy = false;
             var checkFormables = campaign.FeatureEnabled("formable_nations");
             for (var i = 0; i < dueCount; i++)
             {
                 var e = due[i];
+                anyDiplomacy |= e.DiplomacyDue;
                 _ = NeighboursOf(campaign, e.Nation.MapIndex);
                 if (e.WarmakingDue && !e.IsHuman)
                 {
@@ -430,6 +430,10 @@ public static partial class AiStatecraft
             var intelligenceOn = campaign.FeatureEnabled("intelligence");
             var standingMultiMask = ComputeStandingMultiMask();
             var scanMemory = WeeklyScanOf(campaign);
+            // Until this parallel batch joins, all actors see the same borders,
+            // wars and organisations. The serial commit may change them again.
+            var lod = anyDiplomacy && NormalizeDiplomaticLodMode(defines.AiDiplomacyLodMode) != "full"
+                ? GetLodSnapshot(campaign, fastInTick: true) : null;
             var minHulls = defines.AiInvasionMinimumHulls;
             var reach = defines.AiInvasionSearchDegrees;
             var wantedOverseas = Math.Max(1, defines.AiOverseasTargetsConsidered);
@@ -458,26 +462,23 @@ public static partial class AiStatecraft
                                 var neighbours = NeighboursOf(campaign, nation.MapIndex);
                                 var borderSet = neighbours as HashSet<int>;
                                 var myStrength = M.Max(0.01f, Strength(campaign, nation));
+                                using var batchProbe = ProfileDiplomacyBoundary
+                                    ? SimProfiler.Measure("    dip:precheck-worker") : default;
+                                var cadenceWeeks = lod is null ? 1 : BackgroundCadenceWeeks(campaign, nation, lod);
                                 for (var ci = 0; ci < circleCount; ci++)
                                 {
                                     var partner = slot.Circle[ci];
                                     if (partner is null || partner.Id == nation.Id)
                                     {
                                         slot.Prechecks.Add(new WeeklyPairPrecheck { Unchanged = true });
-                                        slot.SkipFriendly.Add(false);
                                         continue;
                                     }
                                     var borders = borderSet is not null
                                         ? borderSet.Contains(partner.MapIndex)
                                         : neighbours.Contains(partner.MapIndex);
                                     var pre = PrecheckWeeklyPair(campaign, scanMemory, nation, partner, borders, myStrength,
-                                        identityOn, intelligenceOn, standingMultiMask);
+                                        identityOn, intelligenceOn, standingMultiMask, lod, cadenceWeeks);
                                     slot.Prechecks.Add(pre);
-                                    var skipFriendly = pre.Unchanged &&
-                                        pre.Peeked is { Stance: not DiplomaticStance.AtWar } rel &&
-                                        rel.Opinion >= defines.AiFriendshipThreshold &&
-                                        SkipUnchangedFriendly(campaign, nation, partner, borders);
-                                    slot.SkipFriendly.Add(skipFriendly);
                                 }
                             }
                         }

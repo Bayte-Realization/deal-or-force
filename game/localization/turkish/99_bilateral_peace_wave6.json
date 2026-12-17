@@ -23,7 +23,7 @@
   "peace.bilateral.ui.offer_drop_claims": "Savaş hak iddialarından vazgeç",
   "peace.bilateral.ui.offer_drop_claims_tip": "Antlaşma kredisi kazanmak için bildirilmiş toprak savaş hak iddianı resmen geri çek.",
   "peace.bilateral.ui.offer_truce": "On yıllık ateşkesi güvenceye al",
-  "peace.bilateral.ui.offer_truce_tip": "Her iki tarafı da standart beş yıllık ateşkes yerine on yıllık bir barışa bağla.",
+  "peace.bilateral.ui.offer_truce_tip": "Her iki tarafı da standart dört yıllık ateşkes yerine on yıllık bir barışa bağla.",
   "peace.bilateral.ui.no_offerable_regions": "Teklif edilebilecek başkent dışı bölge yok.",
   "peace.bilateral.ui.offer_region_add_tip_fmt": "+{2:0.0} antlaşma kredisi kazanmak için {0} ({1} vilayet) teklif et. Tavizlere eklemek için tıkla.",
   "peace.bilateral.ui.offer_region_remove_tip_fmt": "{0} ({1} vilayet, +{2:0.0} kredi) şu anda teklif ediliyor. Bu tavizi geri çekmek için tıkla."

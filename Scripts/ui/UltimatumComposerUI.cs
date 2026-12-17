@@ -428,20 +428,22 @@ public partial class DealOrForceGame
 
     private void AddSubjectKind(VBoxContainer terms)
     {
+        var kinds = SubjectCatalog.Imposable.OrderBy(type => type.Id, StringComparer.Ordinal).ToArray();
+        if (kinds.Length == 0) return;
         var pick = new OptionButton
         {
             Name = "UltimatumPick_subject_kind", FitToLongestItem = false,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 32)
         };
         var index = 0;
-        foreach (var kind in SubjectCatalog.Imposable.OrderBy(type => type.Id, StringComparer.Ordinal))
+        foreach (var kind in kinds)
         {
             pick.AddItem(Tr(kind.Name));
             pick.SetItemMetadata(index++, kind.Id);
         }
         pick.ItemSelected += _ => RefreshUltimatumComposer();
         _ultimatumPicks["subject_kind"] = pick;
-        if (pick.ItemCount > 0) terms.AddChild(pick);
+        terms.AddChild(pick);
     }
 
     private void AddNationChoice(VBoxContainer terms, Nation target, string id, string caption, string emptyReason,
@@ -449,11 +451,17 @@ public partial class DealOrForceGame
     {
         var choices = nations.Where(nation => nation is not null).GroupBy(nation => nation.Id).Select(group => group.First())
             .OrderBy(nation => nation.DisplayName, StringComparer.Ordinal).ToArray();
+        // A detached OptionButton owns its own popup viewport. For an empty
+        // list the disabled term already explains why the option is unavailable.
+        if (choices.Length == 0)
+        {
+            AddUltimatumTerm(terms, id, caption, emptyReason, true);
+            return;
+        }
         var pick = new OptionButton
         {
             Name = "UltimatumPick_" + id, FitToLongestItem = false,
-            SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 32),
-            Disabled = choices.Length == 0
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 32)
         };
         for (var index = 0; index < choices.Length; index++)
         {
@@ -462,9 +470,9 @@ public partial class DealOrForceGame
         }
         pick.ItemSelected += _ => RefreshUltimatumComposer();
         _ultimatumPicks[id] = pick;
-        var why = choices.Length == 0 ? emptyReason : TermRefusal(target, probe(choices[0].Id));
+        var why = TermRefusal(target, probe(choices[0].Id));
         AddUltimatumTerm(terms, id, caption, why.Length > 0 ? why : caption, why.Length > 0);
-        if (choices.Length > 0) terms.AddChild(pick);
+        terms.AddChild(pick);
     }
 
     private IEnumerable<Nation> AlliesOf(Nation target) =>

@@ -65,6 +65,23 @@ public partial class ExportVerification
             finally { game.VerificationShowcasePan = wasPan; }
         }
         await Capture("new-shell-rest");
+        if (LivingAtlasChrome.Enabled)
+        {
+            var economyRail = game.FindChild("ShellRail_Economy", true, false) as Button;
+            Check(economyRail is { Visible: true } && economyRail.AccessibilityName.Length > 0 &&
+                  economyRail.GetThemeStylebox("hover") is StyleBoxFlat hover && hover.BgColor == LivingAtlasChrome.Hover &&
+                  economyRail.GetThemeStylebox("pressed") is StyleBoxFlat press && press.BgColor == LivingAtlasChrome.Pressed &&
+                  economyRail.GetThemeStylebox("disabled") is StyleBoxFlat inactive && inactive.BgColor == LivingAtlasChrome.Shell,
+                "Living Atlas uses matte independent navigation states without removing the economy control");
+            economyRail?.EmitSignal(BaseButton.SignalName.Pressed);
+            await Wait(.2);
+            Check(game.IsNewShellEconomyOpen && economyRail?.GetThemeStylebox("normal") is StyleBoxFlat active &&
+                  active.BgColor == LivingAtlasChrome.Selected,
+                "Living Atlas opens the real economy screen through the rail and marks the active item");
+            await Capture("living-atlas-economy");
+            economyRail?.EmitSignal(BaseButton.SignalName.Pressed);
+            await Wait(.2);
+        }
 
         var inboxBtn = game.FindChild("ShellDiplomaticInboxButton", true, false) as Button;
         Check(inboxBtn is { Visible: true }, "new shell diplomatic inbox bar is visible in shipped release");

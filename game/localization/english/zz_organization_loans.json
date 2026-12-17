@@ -1,0 +1,19 @@
+{
+  "Organization loans are unavailable in this scenario.": "Organization loans are unavailable in this scenario.",
+  "Only a seated member can request a loan for itself.": "Only a seated member can request a loan for itself.",
+  "Repay the existing common-fund loan before requesting another.": "Repay the existing common-fund loan before requesting another.",
+  "The loan must fit the existing common fund.": "The loan must fit the existing common fund.",
+  "Common-fund loans issued": "Common-fund loans issued",
+  "Principal paid out after an assembly vote.": "Principal paid out after an assembly vote.",
+  "Common-fund loan repayments": "Common-fund loan repayments",
+  "Fixed-term loan payments paid back to the fund.": "Fixed-term loan payments paid back to the fund.",
+  "Liquidation estate": "Liquidation estate",
+  "Common-fund loan: {0} remaining of {1}; next review in {2} days.": "Common-fund loan: {0} remaining of {1}; next review in {2} days.",
+  "This organization is dissolved. Payments on its existing loans go to its liquidation estate.": "This organization is dissolved. Payments on its existing loans go to its liquidation estate.",
+  "Common-fund loan vote": "Common-fund loan vote",
+  "Advance: {0}. Total to repay: {1} over 52 weeks (5% fixed). The borrower must still vote yes.": "Advance: {0}. Total to repay: {1} over 52 weeks (5% fixed). The borrower must still vote yes.",
+  "Proposed grant or own loan · billions of dollars": "Proposed grant or own loan · billions of dollars",
+  "Amount in billions of dollars. A grant or loan is paid from the existing common fund only after approval.": "Amount in billions of dollars. A grant or loan is paid from the existing common fund only after approval.",
+  "Loan for your country: {0} now, {1} to repay over 52 weeks (5% fixed).": "Loan for your country: {0} now, {1} to repay over 52 weeks (5% fixed).",
+  "Request a common-fund loan": "Request a common-fund loan"
+}

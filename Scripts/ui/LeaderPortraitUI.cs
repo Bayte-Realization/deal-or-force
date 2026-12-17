@@ -199,14 +199,18 @@ public partial class DealOrForceGame
         var portrait = BuildLeaderPortraitBadge(stateLeader, nation.Color, compact ? 52 : 64, compact ? 64 : 78);
         var tipLines = new List<string>
         {
-            $"{Tr(stateLeader.Title)}{DealOrForce.Simulation.Loc.Colon}{stateLeader.Name} ({Simulation.Loc.Format("{0} yrs", stateLeader.Age)})",
+            $"{Tr(stateLeader.Title)}{DealOrForce.Simulation.Loc.Colon}{stateLeader.DisplayName} ({Simulation.Loc.Format("{0} yrs", stateLeader.Age)})",
             $"{Tr("Trait")}{DealOrForce.Simulation.Loc.Colon}{Tr(stateLeader.TraitName)}"
         };
         if (stateTrait is not null)
         {
-            if (!string.IsNullOrEmpty(stateTrait.Description)) tipLines.Add(Tr(stateTrait.Description));
-            foreach (var (modKey, modVal) in stateTrait.Modifiers)
-                tipLines.Add($"  {Tr(NationalModifiers.Of(modKey)?.Name ?? modKey)}{DealOrForce.Simulation.Loc.Colon}{modVal:+0.#%;-0.#%;0%}");
+            var description = stateTrait.DescriptionFor(_campaign);
+            if (!string.IsNullOrEmpty(description)) tipLines.Add(Tr(description));
+            if (Rulers.StateModifierTrait(nation) is { } source)
+            {
+                if (source != stateTrait) tipLines.Add(Tr("Modifiers:") + " " + Tr(source.NameFor(_campaign)));
+                foreach (var line in NationalModifiers.Lines(source.Modifiers)) tipLines.Add("  " + line);
+            }
         }
         portrait.TooltipText = Ui.Tip(string.Join("\n", tipLines));
         row.AddChild(portrait);
@@ -222,10 +226,10 @@ public partial class DealOrForceGame
         officeLine.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         info.AddChild(officeLine);
 
-        var nameLine = Title(stateLeader.Name, compact ? 15 : 17, Ui.Colour("text.bright"));
+        var nameLine = Title(stateLeader.DisplayName, compact ? 15 : 17, Ui.Colour("text.bright"));
         nameLine.ClipText = true;
         nameLine.AutowrapMode = TextServer.AutowrapMode.Off;
-        nameLine.TooltipText = stateLeader.Name;
+        nameLine.TooltipText = stateLeader.DisplayName;
         nameLine.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         info.AddChild(nameLine);
 
@@ -242,7 +246,7 @@ public partial class DealOrForceGame
             // Avoid attributing its specific Ottoman title to every early cabinet.
             var office = govLeader.Title == "Grand Vizier" && _campaign.HistoryFolder is ("1619" or "1854") &&
                 nation.Tag != "OTT" ? "Head of government" : govLeader.Title;
-            var hogLine = Title($"{Tr(office)}{DealOrForce.Simulation.Loc.Colon}{govLeader.Name} ({Tr(govLeader.TraitName)})", 11, Ui.Colour("text.body_soft"));
+            var hogLine = Title($"{Tr(office)}{DealOrForce.Simulation.Loc.Colon}{govLeader.DisplayName} ({Tr(govLeader.TraitName)})", 11, Ui.Colour("text.body_soft"));
             hogLine.ClipText = true;
             hogLine.AutowrapMode = TextServer.AutowrapMode.Off;
             hogLine.TooltipText = hogLine.Text;

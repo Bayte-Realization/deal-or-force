@@ -31,6 +31,35 @@ public partial class ExportVerification : Node
         tree.Root.CallDeferred(Node.MethodName.AddChild, probe);
     }
 
+    // Exercise the real viewport scheduling at a deterministic cadence, independently of
+    // the machine running the export check. These are redraw requests, not GPU timings.
+    private void VerifyMenuGlobeCadence(MenuGlobe globe)
+    {
+        var frozen = MenuGlobe.Frozen;
+        using var press = new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true };
+        try
+        {
+            MenuGlobe.Frozen = false;
+            for (var i = 0; i < 180; i++) globe._Process(1d / 60);
+            var baseline = globe.RequestedFrames;
+            for (var i = 0; i < 120; i++) globe._Process(1d / 60);
+            var idle = globe.RequestedFrames - baseline;
+            Check(idle is >= 39 and <= 41, "mobile globe requests 20 redraws/s at idle");
+            globe._GuiInput(press);
+            baseline = globe.RequestedFrames;
+            for (var i = 0; i < 120; i++) globe._Process(1d / 60);
+            var active = globe.RequestedFrames - baseline;
+            Check(active == 120, "dragging the menu globe requests every display frame");
+            GD.Print($"MENU_GLOBE samples=120 idle={idle} dragging={active}");
+        }
+        finally
+        {
+            press.Pressed = false;
+            globe._GuiInput(press);
+            MenuGlobe.Frozen = frozen;
+        }
+    }
+
     public override async void _Ready()
     {
         try
@@ -106,6 +135,12 @@ public partial class ExportVerification : Node
             if (args.Contains("--verify-scenario-menu-only") && HasIsolatedDocuments)
             {
                 var menu = (MainMenuScene)tree.CurrentScene;
+                if (Platform.PlatformProfile.Current?.IsTouchPrimary == true)
+                {
+                    var backdrop = menu.FindChild("MenuGlobeView", true, false)?.GetParent() as MenuGlobe;
+                    Check(backdrop is not null, "mobile menu has a 3D backdrop");
+                    if (backdrop is not null) VerifyMenuGlobeCadence(backdrop);
+                }
                 foreach (var language in new[] { "english", "russian" })
                 foreach (var size in new[] { new Vector2I(1920, 1080), new Vector2I(1280, 720) })
                 {
@@ -152,6 +187,21 @@ public partial class ExportVerification : Node
                         foreach (var name in new[] { "ScenarioMenuPlate", "StartSelectedScenario", "WorkshopActions", "ScenarioBack" })
                             CheckFits(chooser.FindChild(name, true, false) as Control, tag + " " + name);
                         await Capture("scenario-menu-" + tag);
+                        if (way == "ScenariosEditor" && args.Contains("--verify-plates"))
+                        {
+                            foreach (var year in new[] { "2024", "1986", "1854", "1619" })
+                            {
+                                var card = choices.Single(b => b.GetMeta("scenario_id").AsString() == year);
+                                card.EmitSignal(BaseButton.SignalName.Pressed);
+                                await Wait(.28);
+                                var mini = (TextureRect)card.FindChild("ScenarioMiniature", true, false);
+                                var plate = (TextureRect)chooser.FindChild("ScenarioPlate", true, false);
+                                Check(mini.Texture?.GetWidth() == 700 && plate.Texture?.GetWidth() == 1550 &&
+                                    title.Text.Contains(year) && tree.CurrentScene == menu && MainMenuScene.Wanted == MenuIntent.None,
+                                    "local preview and thumbnail, no campaign " + year + " " + tag);
+                                if (year == "1619" || year == "1854") await Capture("plate-" + year + "-" + tag);
+                            }
+                        }
                         ((Button)chooser.FindChild("ScenarioBack", true, false)).EmitSignal(BaseButton.SignalName.Pressed);
                         await Wait(.15);
                         Check(menu.FindChild("ScenarioChooser", true, false) is null && tree.CurrentScene == menu,
@@ -159,13 +209,15 @@ public partial class ExportVerification : Node
                     }
                 }
                 var testStudio = args.Contains("--scenario-open-studio");
-                if (testStudio || args.Contains("--scenario-open-picker"))
+                bool verifyCourt = args.Contains("--verify-court");
+                var bookmark = verifyCourt ? "1619" : "1986";
+                if (testStudio || verifyCourt || args.Contains("--scenario-open-picker"))
                 {
                     ((Button)menu.FindChild("ScenariosEditor", true, false)).EmitSignal(BaseButton.SignalName.Pressed);
                     await Wait(.5);
                     var scenarioCards = menu.FindChild("ScenarioList", true, false).FindChildren("*", "Button", true, false);
                     scenarioCards.OfType<Button>().First(b => b.HasMeta("scenario_id") &&
-                        b.GetMeta("scenario_id").AsString() == "1986").EmitSignal(BaseButton.SignalName.Pressed);
+                        b.GetMeta("scenario_id").AsString() == bookmark).EmitSignal(BaseButton.SignalName.Pressed);
                     await Wait(.15);
                     var targetName = testStudio ? "OpenModContentStudio" : "StartSelectedScenario";
                     ((Button)menu.FindChild(targetName, true, false)).EmitSignal(BaseButton.SignalName.Pressed);
@@ -180,11 +232,76 @@ public partial class ExportVerification : Node
                     }
                     Check(target?.IsVisibleInTree() == true && (testStudio
                         ? tree.CurrentScene == menu && menu.FindChild("FrontWorkshop", true, false) is DealOrForceGame { VerificationWorld: null }
-                        : tree.CurrentScene is DealOrForceGame loadedGame && loadedGame.VerificationWorld.ScenarioId == "1986") &&
+                        : tree.CurrentScene is DealOrForceGame loadedGame && loadedGame.VerificationWorld.ScenarioId == bookmark) &&
                         tree.CurrentScene.FindChild("WorkshopMainMenu", true, false) is null,
-                        "1986 opens the requested destination directly: " + expected);
+                        bookmark + " opens the requested destination directly: " + expected);
                     await Wait(.4);
                     await Capture("scenario-direct-" + expected);
+                    if (verifyCourt && tree.CurrentScene is DealOrForceGame historical)
+                    {
+                        var world = historical.VerificationWorld;
+                        var rus = world.NationByTag("RUS");
+                        var verifyBanners = args.Contains("--verify-court-banners");
+                        if (verifyBanners) await VerifyCourtBannerPicker(historical);
+                        else historical.VerificationPickerSelect(rus);
+                        await Wait(.75);
+                        Check(FlagCatalog.Resolve(world, rus) == "flag_rus_court_1619" &&
+                              DealOrForceGame.FlagTextureFor("RUS") is { } banner && banner.GetWidth() == 624 && banner.GetHeight() == 480,
+                              "Russian court banner resolved in picker");
+                        await Capture("court-picker");
+                        ((Button)target).EmitSignal(BaseButton.SignalName.Pressed);
+                        await Wait(1.5);
+                        if (verifyBanners) await VerifyCourtBannerCampaign(historical);
+                        if (args.Contains("--verify-frontier")) await VerifyFrontier(historical);
+                        historical.OpenPoliticalCareers();
+                        await Wait(.8);
+                        Check(historical.FindChild("EstateSupport", true, false) is Control { } panel && panel.IsVisibleInTree(),
+                            "1619 court is visible from state affairs");
+                        await Capture("court-support");
+                        if (args.Contains("--verify-estate-budget"))
+                        {
+                            var budget = historical.FindChild("CourtBudget", true, false) as Button;
+                            Check(budget?.IsVisibleInTree() == true, "budget accessible from court");
+                            budget?.EmitSignal(BaseButton.SignalName.Pressed);
+                            await Wait(.8);
+                            var strip = tree.Root.FindChild("BudgetEstates", true, false) as HBoxContainer;
+                            var tax = tree.Root.FindChild("ShellEconomyBudgetRate_income_tax", true, false) as HSlider;
+                            Check(strip?.IsVisibleInTree() == true && tax?.IsVisibleInTree() == true &&
+                                tax.Editable && strip.GetChildCount() == 5, "estate preview and tax slider visible");
+                            if (strip is not null && tax is not null)
+                            {
+                                await Capture("court-budget");
+                                var originalTax = world.Player.TaxRate;
+                                var before = strip.GetChild<Label>(3).Text;
+                                var initialRate = tax.Value;
+                                tax.EmitSignal(Slider.SignalName.DragStarted);
+                                tax.Value = .32;
+                                await Wait(.25);
+                                Check(world.Player.TaxRate == originalTax && strip.GetChild<Label>(3).Text != before,
+                                    "draft tax moves consent without applying a policy");
+                                await Capture("court-budget-preview");
+                                tax.Value = initialRate;
+                                tax.EmitSignal(Slider.SignalName.DragEnded, false);
+                                await Wait(.25);
+                                Check(world.Player.TaxRate == originalTax && strip.GetChild<Label>(3).Text == before,
+                                    "returning the slider restores the original verdict");
+                                var tab = tree.Root.FindChild("ShellMonetaryPolicyTab", true, false) as Button;
+                                Check(tab?.IsVisibleInTree() == true, "mint tab visible in budget");
+                                tab?.EmitSignal(BaseButton.SignalName.Pressed);
+                                await Wait(.85);
+                                var section = historical.FindChild("MonetaryPolicySection", true, false) as Control;
+                                var panelRect = ((Control)historical.FindChild("StateAffairsPanel", true, false)).GetGlobalRect();
+                                Check(section?.IsVisibleInTree() == true && panelRect.HasPoint(section.GetGlobalRect().GetCenter())
+                                    && section.GetGlobalRect().Position.Y < panelRect.Position.Y + panelRect.Size.Y * .3f,
+                                    "mint tab scrolls directly to monetary policy");
+                                await Capture("court-mint");
+                                var back = historical.FindChild("MonetaryPolicyBudget", true, false) as Button;
+                                back?.EmitSignal(BaseButton.SignalName.Pressed);
+                                await Wait(.45);
+                                Check(tax.IsVisibleInTree() && world.Player.TaxRate == originalTax, "mint returns to the same budget");
+                            }
+                        }
+                    }
                 }
                 GD.Print($"EXPORT_VERIFY failures={_failures}");
                 ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
@@ -293,6 +410,13 @@ public partial class ExportVerification : Node
                     Check(game.FindChild("NetworkMultiplayer", true, false) is Control { Visible: true },
                         "real cold main-menu multiplayer intent reaches the lobby without a picker null reference");
                 using var _uiShellScope = EnterClassicUiShellAndBeginSession(game);
+                if (developmentProbe && args.Contains("--verify-named-loans-ui-only") && HasIsolatedDocuments)
+                {
+                    await VerifyNamedLoansUi(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
                 if (args.Contains("--verify-map-scaling-only") && HasIsolatedDocuments)
                 {
                     await VerifyMapScaling(game);

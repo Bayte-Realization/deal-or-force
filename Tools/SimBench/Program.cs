@@ -71,6 +71,10 @@ public static class Program
                 return 2;
             }
             campaign = ScenarioLibrary.Create(entry, seed);
+            // Same as the game's generated-world picker. A world file or save
+            // resolves its own map, while a generated campaign defaults to standard.
+            if (mapAt >= 0 && !ctx.Has("--load") && entry.WorldFile.Length == 0)
+                campaign.MapId = MapCatalog.ActiveMapId;
             Console.WriteLine($"  scenario: {entry.Id} ({entry.Name}), history '{campaign.HistoryFolder}', " +
                               $"{(campaign.OwnWorld ? "its own world" : campaign.GeneratedWorld ? "2024's world" : "a world file")}");
         }

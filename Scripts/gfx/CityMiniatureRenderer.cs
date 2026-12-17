@@ -21,6 +21,32 @@ public sealed class CityMiniatureRenderer
     private const float FlatMapHeight = 10f;
     private const float FlatLineZ = 0.0042f;
     private const int KindCount = 3;
+    private const int Harbor = (int)CityMiniatureKind.PortHarbor;
+    private readonly Dictionary<HarborPeriod, ArrayMesh> _harborMeshes = new();
+    private ShaderMaterial _harborMaterial;
+    private readonly Dictionary<HarborPeriod, ArrayMesh> _closeHarbors = new();
+    private const int ClosePortLimit = 8;
+    private MultiMeshInstance3D _closePorts;
+    private readonly List<(int Chunk, int Slot, float Load)> _nearby = new(ClosePortLimit);
+    private Transform3D _lastView;
+    private float _lastFlatZoom;
+    private Vector2 _lastPortViewport;
+    private float _lastPortFov;
+    private bool _refreshClose = true;
+    internal string ShoreReport => _activeBatch?.ShoreReport;
+    internal int ClosePortCount => _nearby.Count;
+    internal bool IsClosePort(int chunk, int slot) => _nearby.Exists(port => port.Chunk == chunk && port.Slot == slot);
+    private IReadOnlyDictionary<int, float> _loads;
+    private bool _cargoDirty;
+    internal CityMiniatureLayout.Placement[] PreparedPlacements => _activeBatch?.AllPlacements ?? Array.Empty<CityMiniatureLayout.Placement>();
+    internal HarborPeriod? PeriodOverride { get; set; }
+    internal HarborPeriod? DisplayedPeriod { get; private set; }
+
+    internal void SetHarborLoads(IReadOnlyDictionary<int, float> loads)
+    {
+        _loads = loads;
+        _cargoDirty = true;
+    }
 
     public readonly record struct FrameInput(
         Node3D Parent,
@@ -45,11 +71,15 @@ public sealed class CityMiniatureRenderer
     private sealed class PreparedBatch
     {
         public ProvinceTopology Map;
+        public string ShoreReport;
         public int Revision;
         public int ReliefKey;
         public CityMiniatureLayout.ObjMeshData[] MeshData;
         public CityMiniatureLayout.Placement[] AllPlacements;
         public ChunkSlice[] Chunks;
+        public List<(int Province, int Chunk, int Slot)> Ports;
+        public Dictionary<HarborPeriod, CityMiniatureLayout.ObjMeshData> CloseHarbors;
+        public Dictionary<HarborPeriod, CityMiniatureLayout.ObjMeshData> Harbors;
     }
 
     private sealed class ChunkSlice
@@ -133,8 +163,10 @@ public sealed class CityMiniatureRenderer
             _visibilityDirty = false;
         }
 
+        UpdateHarbors(PeriodOverride ?? HarborArchitecture.Period(input.Campaign.HistoricalEra?.Id, input.Campaign.Date.Year));
         UpdateShaderUniforms(visibility, input.FlatMap, input.SunDirection);
         CullChunks(in input);
+        UpdateClosePorts(in input);
     }
 
     public bool VisibleFootprintsOnLand(ProvinceTopology map, HashSet<int> destroyed)
@@ -155,9 +187,10 @@ public sealed class CityMiniatureRenderer
         return true;
     }
 
-    private void HideAll()
+    internal void HideAll()
     {
         VisibleInstanceCount = 0;
+        _refreshClose = true;
         if (_root is not null && GodotObject.IsInstanceValid(_root))
             _root.Visible = false;
     }
@@ -166,9 +199,24 @@ public sealed class CityMiniatureRenderer
     {
         if (_root is not null && GodotObject.IsInstanceValid(_root)) return;
         _material = new ShaderMaterial { Shader = new Shader { Code = MiniatureShaderCode } };
+        _harborMaterial = new ShaderMaterial { Shader = new Shader { Code = HarborShaderCode } };
         _root = new Node3D { Name = "CityMiniatures3D", Visible = false };
         parent.AddChild(_root);
 
+        _closePorts = new MultiMeshInstance3D
+        {
+            Name = "HarborDetail",
+            CustomAabb = new Aabb(new Vector3(-120f, -120f, -120f), new Vector3(240f, 240f, 240f)),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            GIMode = GeometryInstance3D.GIModeEnum.Disabled,
+            MaterialOverride = _harborMaterial,
+            Multimesh = new MultiMesh
+            {
+                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true,
+                InstanceCount = ClosePortLimit, VisibleInstanceCount = 0
+            }
+        };
+        _root.AddChild(_closePorts);
         _chunkNodes = new Node3D[CityMiniatureLayout.ChunkCount];
         _batches = new MultiMeshInstance3D[CityMiniatureLayout.ChunkCount, KindCount];
         for (var c = 0; c < CityMiniatureLayout.ChunkCount; c++)
@@ -189,6 +237,7 @@ public sealed class CityMiniatureRenderer
                     {
                         TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
                         UseColors = true,
+                        UseCustomData = k == Harbor,
                         InstanceCount = 0
                     }
                 };
@@ -204,7 +253,9 @@ public sealed class CityMiniatureRenderer
         // Key city/port/capital miniature batches on structural changes (destruction, capital moves,
         // yearly urban growth) rather than MapRevision, which mutates dozens of times per second
         // during wars without moving cities.
-        var rev = HashCode.Combine(
+        var period = HarborArchitecture.Period(input.Campaign.HistoricalEra?.Id, input.Campaign.Date.Year);
+        bool smooth = SettingsCatalog.Flag("map_smoothing");
+        var rev = HashCode.Combine(period, smooth,
             input.Campaign.DestroyedProvinces.Count,
             input.Campaign.CapitalRevision,
             input.Campaign.ElapsedDays / 365);
@@ -212,7 +263,12 @@ public sealed class CityMiniatureRenderer
         if (_buildTask is { IsCompleted: true })
         {
             if (_buildTask.Status == TaskStatus.RanToCompletion && _buildTask.Result is { } ready)
-                UploadBatch(ready, input.FlatMap);
+            {
+                if (ReferenceEquals(ready.Map, map) && ready.Revision == rev && ready.ReliefKey == reliefKey)
+                    UploadBatch(ready, input.FlatMap);
+            }
+            else if (_buildTask.Exception is { } error)
+                GD.PushWarning($"[dof] miniature build: {error.GetBaseException().Message}");
             _buildTask = null;
         }
 
@@ -235,10 +291,11 @@ public sealed class CityMiniatureRenderer
         var needMeshes = _meshes is null;
         string[] objTexts = needMeshes ? ReadObjSources() : null;
         var sampleLift = input.SampleReliefLift;
+        var detailed = Platform.PlatformProfile.Current?.IsMobile != true;
 
         _buildingFor = (map, rev, reliefKey);
         _buildTask = Task.Run(() => BuildWorkerBatch(
-            map, rev, reliefKey, citiesSnap, anchorsSnap, capsSnap, urbanSnap, destroyedSnap, objTexts, sampleLift));
+            map, rev, reliefKey, citiesSnap, anchorsSnap, capsSnap, urbanSnap, destroyedSnap, objTexts, sampleLift, period, detailed, smooth));
     }
 
     private static string[] ReadObjSources()
@@ -270,7 +327,7 @@ public sealed class CityMiniatureRenderer
         Dictionary<int, long> urbanByState,
         HashSet<int> destroyed,
         string[] objTexts,
-        Func<float, float, bool, float> sampleReliefLift)
+        Func<float, float, bool, float> sampleReliefLift, HarborPeriod period, bool detailed, bool smooth)
     {
         CityMiniatureLayout.ObjMeshData[] meshData = null;
         if (objTexts is not null)
@@ -280,11 +337,15 @@ public sealed class CityMiniatureRenderer
                 meshData[k] = CityMiniatureLayout.ParseObj(CityMiniatureLayout.ModelNames[k], objTexts[k]);
         }
 
-        var placements = CityMiniatureLayout.BuildPlacements(cities, anchors, caps, urbanByState, map, destroyed);
+        var placements = CityMiniatureLayout.BuildPlacements(cities, anchors, caps, urbanByState, map, destroyed,
+            HarborArchitecture.MinimumPortPopulation(period));
+        var ports = new List<(int Province, int Chunk, int Slot)>();
+        var portProvinces = new HashSet<int>();
         var perChunk = new List<CityMiniatureLayout.Placement>[CityMiniatureLayout.ChunkCount];
         for (var c = 0; c < CityMiniatureLayout.ChunkCount; c++) perChunk[c] = new List<CityMiniatureLayout.Placement>();
         for (var i = 0; i < placements.Length; i++) perChunk[placements[i].ChunkIndex].Add(placements[i]);
 
+        int dryBefore = 0, dryAfter = 0, inlandBefore = 0, inlandAfter = 0, padsBefore = 0, padsAfter = 0;
         var chunks = new ChunkSlice[CityMiniatureLayout.ChunkCount];
         for (var c = 0; c < CityMiniatureLayout.ChunkCount; c++)
         {
@@ -304,6 +365,22 @@ public sealed class CityMiniatureRenderer
             {
                 var p = list[i];
                 var k = (int)p.Kind;
+                // Placements come in population order. One provincial stop supplies one quay.
+                if (k == Harbor)
+                {
+                    var pid = anchors[p.CityIndex].ProvinceId;
+                    var fit = HarborShore.Fit(map, p, destroyed, out var before, smooth);
+                    dryBefore += 4 - before.WetEnds;
+                    dryAfter += 4 - fit.WetEnds;
+                    if (before.WetEnds != 4) inlandBefore++;
+                    if (fit.WetEnds != 4) inlandAfter++;
+                    padsBefore += 5 - before.DryPads;
+                    padsAfter += 5 - fit.DryPads;
+                    // Placement and all gameplay coordinates stay on the original anchor.
+                    // Only the visual transform follows the measured quay.
+                    p = p with { Latitude = fit.Latitude, Longitude = fit.Longitude, BearingRad = fit.Bearing };
+                    ports.Add((portProvinces.Add(pid) ? pid : 0, c, byKindGlobe[k].Count));
+                }
                 var cb = MathF.Cos(p.BearingRad);
                 var sb = MathF.Sin(p.BearingRad);
 
@@ -320,8 +397,8 @@ public sealed class CityMiniatureRenderer
                 var flatW = p.FootprintDeg * 1.35f * (FlatMapWidth / 360f / p.LongitudeScale);
                 var flatD = p.FootprintDeg * 1.35f * (FlatMapHeight / 180f);
                 var fRot = new Basis(
-                    new Vector3(cb, sb, 0f) * flatW,
-                    new Vector3(-sb, cb, 0f) * flatD,
+                    new Vector3(cb * flatW, sb * flatD, 0f),
+                    new Vector3(-sb * flatW, cb * flatD, 0f),
                     new Vector3(0f, 0f, flatD * 1.15f));
                 var flatLift = sampleReliefLift?.Invoke(p.Latitude, p.Longitude, true) ?? 0f;
                 var fOrigin = new Vector3(p.Longitude / 360f * FlatMapWidth, p.Latitude / 180f * FlatMapHeight, FlatLineZ + flatLift);
@@ -359,6 +436,10 @@ public sealed class CityMiniatureRenderer
             ReliefKey = reliefKey,
             MeshData = meshData,
             AllPlacements = placements,
+            Ports = ports,
+            ShoreReport = $"sites={ports.Count} dry_ends={dryBefore}->{dryAfter} affected={inlandBefore}->{inlandAfter} wet_land_samples={padsBefore}->{padsAfter} smoothing={smooth}",
+            CloseHarbors = objTexts is null || !detailed ? null : HarborArchitecture.Load(message => GD.PushWarning(message), detail: true),
+            Harbors = objTexts is null ? null : HarborArchitecture.Load(message => GD.PushWarning(message)),
             Chunks = chunks
         };
     }
@@ -367,6 +448,11 @@ public sealed class CityMiniatureRenderer
     {
         if (batch.MeshData is not null && _meshes is null)
         {
+            if (batch.CloseHarbors is not null)
+                foreach (var (period, model) in batch.CloseHarbors)
+                    _closeHarbors[period] = BuildGodotMesh(model);
+            foreach (var (period, model) in batch.Harbors)
+                _harborMeshes[period] = BuildGodotMesh(model);
             _meshes = new ArrayMesh[KindCount];
             for (var k = 0; k < KindCount; k++)
                 _meshes[k] = BuildGodotMesh(batch.MeshData[k]);
@@ -382,8 +468,89 @@ public sealed class CityMiniatureRenderer
         _visibilityDirty = false;
     }
 
+    private void UpdateHarbors(HarborPeriod period)
+    {
+        if (DisplayedPeriod != period)
+        {
+            var styled = _harborMeshes.TryGetValue(period, out var port);
+            for (int c = 0; c < CityMiniatureLayout.ChunkCount; c++)
+            {
+                var layer = _batches[c, Harbor];
+                layer.Multimesh.Mesh = styled ? port : _meshes[Harbor];
+                layer.MaterialOverride = styled ? _harborMaterial : _material;
+            }
+            _closePorts.Multimesh.VisibleInstanceCount = 0;
+            _closePorts.Multimesh.Mesh = styled ? _closeHarbors.GetValueOrDefault(period) : null;
+            DisplayedPeriod = period;
+            _cargoDirty = true;
+        }
+        if (!_cargoDirty) return;
+        _cargoDirty = false;
+        _closePorts.Multimesh.VisibleInstanceCount = 0;
+        _nearby.Clear();
+        _refreshClose = true;
+        foreach (var (province, chunk, slot) in _activeBatch.Ports)
+        {
+            float load = _loads is not null && _loads.TryGetValue(province, out var share) ? share : 0f;
+            _batches[chunk, Harbor].Multimesh.SetInstanceCustomData(slot, new Color(load, 0, 0, 0));
+        }
+    }
+
+    // A single, bounded detail layer. The ordinary chunk stays in place. Only the chosen
+    // instances are suppressed there, so distant ports never submit the high-detail mesh.
+    private void UpdateClosePorts(in FrameInput input)
+    {
+        if (_closePorts.Multimesh.Mesh is null || !GodotObject.IsInstanceValid(input.Camera))
+        {
+            _closePorts.Multimesh.VisibleInstanceCount = 0;
+            _cargoDirty = _nearby.Count > 0;
+            return;
+        }
+        bool close = input.FlatMap ? input.FlatZoom < .49f : input.Distance < 5.80f;
+        if (!close && _nearby.Count == 0) return;
+        var view = _root.GlobalTransform.AffineInverse() * input.Camera.GlobalTransform;
+        var viewport = input.Camera.GetViewport().GetVisibleRect().Size;
+        if (!_refreshClose && view.IsEqualApprox(_lastView) && viewport == _lastPortViewport &&
+            input.Camera.Fov == _lastPortFov && (!input.FlatMap || input.FlatZoom == _lastFlatZoom)) return;
+        _lastPortFov = input.Camera.Fov;
+        _lastPortViewport = viewport;
+        _refreshClose = false;
+        _lastView = view;
+        _lastFlatZoom = input.FlatZoom;
+        foreach (var port in _nearby)
+            _batches[port.Chunk, Harbor].Multimesh.SetInstanceCustomData(port.Slot, new Color(port.Load, 0, 0, 0));
+        _nearby.Clear();
+        var layer = _closePorts.Multimesh;
+        if (close)
+        {
+            var localView = view.AffineInverse();
+            float limit = input.FlatMap ? input.FlatZoom : MathF.Tan(input.Camera.Fov * MathF.PI / 360f);
+            float aspect = viewport.Y > 0 ? viewport.X / viewport.Y : 1f;
+            foreach (var (pid, chunk, slot) in _activeBatch.Ports)
+            {
+                var slice = _activeBatch.Chunks[chunk];
+                var transform = (input.FlatMap ? slice.FlatTransforms : slice.GlobeTransforms)[Harbor][slot];
+                if (input.FlatMap) transform.Origin += _chunkNodes[chunk].Position;
+                var point = localView * transform.Origin;
+                if (point.Z >= 0f || (!input.FlatMap && point.Z < -1.05f)) continue;
+                float hh = input.FlatMap ? limit : -point.Z * limit;
+                if (Math.Abs(point.X) > hh * aspect + .015f || Math.Abs(point.Y) > hh + .015f) continue;
+                float load = _loads is not null && _loads.TryGetValue(pid, out var share) ? share : 0f;
+                _batches[chunk, Harbor].Multimesh.SetInstanceCustomData(slot, new Color(load, 1, 0, 0));
+                var i = _nearby.Count;
+                layer.SetInstanceTransform(i, transform);
+                layer.SetInstanceColor(i, slice.Colors[Harbor][slot]);
+                layer.SetInstanceCustomData(i, new Color(load, 0, 0, 0));
+                _nearby.Add((chunk, slot, load));
+                if (_nearby.Count == ClosePortLimit) break;
+            }
+        }
+        layer.VisibleInstanceCount = _nearby.Count;
+    }
+
     private void ApplyProjectionTransforms(PreparedBatch batch, bool flatMap)
     {
+        _cargoDirty = true;
         for (var c = 0; c < CityMiniatureLayout.ChunkCount; c++)
         {
             var slice = batch.Chunks[c];
@@ -399,6 +566,7 @@ public sealed class CityMiniatureRenderer
                 {
                     mm.SetInstanceTransform(i, transforms[i]);
                     mm.SetInstanceColor(i, colors[i]);
+                    if (k == Harbor) mm.SetInstanceCustomData(i, new Color(0, 0, 0, 0));
                 }
             }
         }
@@ -438,6 +606,7 @@ public sealed class CityMiniatureRenderer
         {
             _sentZoomScale = visibility;
             _material.SetShaderParameter(ZoomScaleParam, visibility);
+            _harborMaterial.SetShaderParameter(ZoomScaleParam, visibility);
         }
         if (fresh || flatMap != _sentFlat)
         {
@@ -499,6 +668,23 @@ public sealed class CityMiniatureRenderer
         var h = Mathf.Cos(lat);
         return new Vector3(h * Mathf.Sin(lon), Mathf.Sin(lat), h * Mathf.Cos(lon)) * radius;
     }
+
+    // A color per face, static lighting at map scale. Collapse each empty cargo block
+    // to a point. The trade planner only writes instance data on publication, never every frame.
+    private const string HarborShaderCode = @"shader_type spatial;
+render_mode unshaded, cull_back, depth_draw_opaque;
+uniform float zoom_scale = 1.0;
+varying vec3 paint;
+void vertex() {
+    float occupied = step(COLOR.a, INSTANCE_CUSTOM.x + 0.001) * (1.0 - INSTANCE_CUSTOM.y);
+    float fade = clamp(zoom_scale, 0.0, 1.0);
+    VERTEX *= vec3(sqrt(fade), sqrt(fade), fade) * occupied * 0.57;
+    float light = max(dot(NORMAL, normalize(vec3(-0.45, -0.5, 0.78))), 0.0);
+    paint = COLOR.rgb * (0.32 + light * 0.63) * mix(0.70, 1.0, smoothstep(0.0, 0.24, VERTEX.z));
+}
+void fragment() {
+    ALBEDO = paint;
+}";
 
     private const string MiniatureShaderCode = @"shader_type spatial;
 render_mode cull_back, depth_draw_opaque;

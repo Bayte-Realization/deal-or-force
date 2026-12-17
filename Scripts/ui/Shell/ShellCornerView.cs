@@ -23,12 +23,13 @@ internal sealed class ShellCornerView
     private Button _flagButton;
     private Control _flagInner;
     private TextureRect _flagTexture;
-    private Control _flagEdgeOverlay;
+    private Rect2 _flagPocketRect;
     private Label _rankNumLabel;
     private Label _rankSubLabel;
     private ColorRect _rankActiveUnderline;
     private PanelContainer _flagKbd;
     private StyleBox _flagPocketNormal;
+    private StyleBox _flagPocketPressed;
     private StyleBoxFlat _flagPocketHover;
     private StyleBoxFlat _flagPocketActive;
     private StyleBoxFlat _rankNormalStyle;
@@ -87,16 +88,16 @@ internal sealed class ShellCornerView
         _cellHoverStyle ??= Ui.ChromeBox("shell.plate_hover", 0.80f, "shell.brass_hi", 0.72f, cornerRadius: 2, borderWidth: 1);
         _backdrop = new Control { Name = "ShellLCornerBackdrop", MouseFilter = Control.MouseFilterEnum.Ignore };
         _backdrop.Draw += DrawSeamlessLCorner;
-        _ctx.Root.AddChild(_backdrop);
+        _ctx.NavigationRoot.AddChild(_backdrop);
 
         _topHitBox = new PanelContainer { Name = "ShellTopPlate", MouseFilter = Control.MouseFilterEnum.Stop };
         _topHitBox.AddThemeStyleboxOverride("panel", _emptyStyle);
-        _ctx.Root.AddChild(_topHitBox);
+        _ctx.NavigationRoot.AddChild(_topHitBox);
         ChromePlateArt.AttachSurfaceTexture(_topHitBox, "leather", 0.28f);
 
         _railHitBox = new PanelContainer { Name = "ShellRailPlate", MouseFilter = Control.MouseFilterEnum.Stop };
         _railHitBox.AddThemeStyleboxOverride("panel", _emptyStyle);
-        _ctx.Root.AddChild(_railHitBox);
+        _ctx.NavigationRoot.AddChild(_railHitBox);
         ChromePlateArt.AttachSurfaceTexture(_railHitBox, "leather", 0.28f);
 
         BuildFlagAndRank();
@@ -117,12 +118,11 @@ internal sealed class ShellCornerView
         _flagPocketNormal = _ctx.NineSlice("flag_pocket_9s", 10, 0, 0, 0, 0, "shell.well_top", "shell.border", 2);
         _flagPocketHover = Ui.ChromeBox("shell.plate_hover", 0.90f, "shell.brass_hi", 0.88f, cornerRadius: 3, borderWidth: 1);
         _flagPocketActive = Ui.ChromeBox("shell.well_top", 0.98f, "shell.brass_hi", 1f, cornerRadius: 3, borderWidth: 2);
-        flagBtn.AddThemeStyleboxOverride("normal", _flagPocketNormal);
-        flagBtn.AddThemeStyleboxOverride("hover", _flagPocketHover);
-        flagBtn.AddThemeStyleboxOverride("pressed", _ctx.PressedWellStyle());
-        flagBtn.AddThemeStyleboxOverride("hover_pressed", _ctx.PressedWellStyle());
-        flagBtn.AddThemeStyleboxOverride("focus", _emptyStyle);
-        flagBtn.AddThemeStyleboxOverride("disabled", _flagPocketNormal);
+        _flagPocketPressed = _ctx.PressedWellStyle();
+        // Keep the entire button clickable, including the space beside a narrow banner.
+        foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "focus", "disabled" })
+            flagBtn.AddThemeStyleboxOverride(state, _emptyStyle);
+        flagBtn.Draw += DrawFlagPocket;
         flagBtn.Pressed += () => { _rail.HideHoverTag(); _ctx.PlayCue?.Invoke("shell_plate_tap"); _ctx.ToggleScreen?.Invoke("Nation"); };
         flagBtn.MouseEntered += () =>
         {
@@ -136,7 +136,7 @@ internal sealed class ShellCornerView
             _rail.ShowHoverTag(nationName, "Q", tagSub, tagY, tagX);
         };
         flagBtn.MouseExited += _rail.HideHoverTag;
-        _ctx.Root.AddChild(flagBtn);
+        _ctx.NavigationRoot.AddChild(flagBtn);
         _flagButton = flagBtn;
 
         _flagInner = new Control { Name = "ShellFlagInner", ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -147,25 +147,15 @@ internal sealed class ShellCornerView
         {
             Name = "ShellFlagTexture",
             Material = FlagClothPresentation.Material,
+            TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         _flagInner.AddChild(_flagTexture);
 
-        _flagEdgeOverlay = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
-        _flagEdgeOverlay.Draw += () =>
-        {
-            var sz = _flagEdgeOverlay.Size;
-            if (sz.X <= 2f || sz.Y <= 2f) return;
-            _flagEdgeOverlay.DrawRect(new Rect2(0, 0, sz.X, sz.Y), Ui.Colour("shell.border", 0.88f), filled: false, width: 1f);
-            _flagEdgeOverlay.DrawLine(new Vector2(1, 1), new Vector2(sz.X - 1, 1), Ui.Colour("shell.brass_hi", 0.34f), 1f);
-            _flagEdgeOverlay.DrawLine(new Vector2(1, sz.Y - 1), new Vector2(sz.X - 1, sz.Y - 1), Ui.Colour("shell.border", 0.40f), 1f);
-        };
-        _flagInner.AddChild(_flagEdgeOverlay);
-
         _flagKbd = _ctx.CreateKeycapBadge("Q");
-        _ctx.Root.AddChild(_flagKbd);
+        _ctx.NavigationRoot.AddChild(_flagKbd);
 
         _rankNormalStyle = Ui.ChromeBox("shell.well", 0.72f, "shell.engrave", 0.78f, cornerRadius: 2, borderWidth: 1);
         _rankHoverStyle = Ui.ChromeBox("shell.plate_hover", 0.84f, "shell.brass_hi", 0.86f, cornerRadius: 2, borderWidth: 1);
@@ -189,7 +179,7 @@ internal sealed class ShellCornerView
             }
         };
         _rankHost.TooltipText = Ui.Tip(Loc.Get("World power rank — click to open Country Rankings."));
-        _ctx.Root.AddChild(_rankHost);
+        _ctx.NavigationRoot.AddChild(_rankHost);
 
         var rankInner = new Control { Name = "ShellRankInner", ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore };
         rankInner.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -225,7 +215,7 @@ internal sealed class ShellCornerView
         _cellsBed = new PanelContainer { Name = "ShellCellsBed", ClipContents = true, MouseFilter = Control.MouseFilterEnum.Pass };
         _cellsBed.AddThemeStyleboxOverride("panel",
             _ctx.NineSlice("well_recessed_9s", 12, 2, 0, 2, 0, "shell.well_top", "shell.border", 2));
-        _ctx.Root.AddChild(_cellsBed);
+        _ctx.NavigationRoot.AddChild(_cellsBed);
 
         var row = new HBoxContainer { Name = "ShellStatRow", ClipContents = true };
         row.AddThemeConstantOverride("separation", 0);
@@ -463,9 +453,15 @@ internal sealed class ShellCornerView
         if ((_ctx.IsWatchingWorld?.Invoke() ?? false) || world.Player is null)
         {
             if (_atWar) Layout(_ctx.ResolveViewportProfile(false), false);
-            if (_lastTag != "__WORLD__") { _lastTag = "__WORLD__"; ShellCornerTelemetry.FitWorldCrest(_flagTexture, _ctx.Icon("icon_world"), _flagEdgeOverlay, _profile.FlagWellWidth, _profile.FlagWellHeight, _profile.Compact); }
+            if (_lastTag != "__WORLD__")
+            {
+                _lastTag = "__WORLD__";
+                _lastCountryOpen = false;
+                ShellCornerTelemetry.FitWorldCrest(_flagTexture, _ctx.Icon("icon_world"), _profile.FlagWellWidth, _profile.FlagWellHeight, _profile.Compact);
+                _flagPocketRect = new Rect2(Vector2.Zero, _flagButton.Size);
+                _flagButton.QueueRedraw();
+            }
             if (_rankActiveUnderline.Visible) _rankActiveUnderline.Visible = false;
-            if (_lastCountryOpen == true) { _lastCountryOpen = false; _flagButton.AddThemeStyleboxOverride("normal", _flagPocketNormal); }
             if (Loc.Get("shell.obs.corner") is var watched && _rankNumLabel.Text != watched) _rankNumLabel.Text = watched;
             var summary = ObserverUiRules.ComputeWorldSummary(world);
             var wStamp = (-1, summary.CountryCount, summary.OpenWarCount, summary.LandlessMovementCount, Loc.Language);
@@ -507,7 +503,7 @@ internal sealed class ShellCornerView
         if (_lastCountryOpen != countryOpen)
         {
             _lastCountryOpen = countryOpen;
-            _flagButton.AddThemeStyleboxOverride("normal", countryOpen ? _flagPocketActive : _flagPocketNormal);
+            _flagButton.QueueRedraw();
         }
 
         var (rank, score, rankChanged) = ResolveOverallRank(world, player);
@@ -708,8 +704,36 @@ internal sealed class ShellCornerView
         _rail.SyncKeycapVisibility(vis);
     }
 
-    private void FitNaturalFlag(string tag) =>
-        ShellCornerTelemetry.FitFlagVisual(_flagTexture, _flagEdgeOverlay, _ctx.FlagTexture(tag), tag, _profile);
+    private void FitNaturalFlag(string tag)
+    {
+        _flagPocketRect = ShellCornerTelemetry.FitFlagVisual(_flagTexture, _ctx.FlagTexture(tag), tag, _flagButton.Size);
+        _flagButton.QueueRedraw();
+    }
+
+    private void DrawFlagPocket()
+    {
+        var state = _flagButton.GetDrawMode();
+        if (!_flagPocketRect.HasArea())
+        {
+            // A swallowtail keeps its transparent outline. Use an underline for interaction.
+            if (_flagTexture.Texture is not null && (_lastCountryOpen == true ||
+                state is BaseButton.DrawMode.Hover or BaseButton.DrawMode.Pressed or BaseButton.DrawMode.HoverPressed))
+            {
+                var y = _flagButton.Size.Y - 1f;
+                _flagButton.DrawLine(new Vector2(_flagTexture.Position.X, y),
+                    new Vector2(_flagTexture.Position.X + _flagTexture.Size.X, y), Ui.Colour("shell.brass_hi"), 2f);
+            }
+            return;
+        }
+        var style = state switch
+        {
+            BaseButton.DrawMode.Pressed or BaseButton.DrawMode.HoverPressed => _flagPocketPressed,
+            BaseButton.DrawMode.Hover => _flagPocketHover,
+            BaseButton.DrawMode.Normal when _lastCountryOpen == true => _flagPocketActive,
+            _ => _flagPocketNormal
+        };
+        _flagButton.DrawStyleBox(style, _flagPocketRect);
+    }
 
     private (int Rank, double Score, bool Changed) ResolveOverallRank(Campaign world, Nation player)
     {

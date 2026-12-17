@@ -1,0 +1,5 @@
+{
+  "era.country_knowledge": "Développement du pays · {0}   /   Monde · {1}",
+  "era.cost_multiplier": "Coût de recherche lié à l’époque ×{0} avant la remise de diffusion",
+  "era.advance_marker": "Progrès vers « {0} » · {1}/{2}   ·   Cette découverte +{3}"
+}

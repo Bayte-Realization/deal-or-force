@@ -267,6 +267,10 @@ public enum OrganizationFlow
     Returned = 3,
     /// <summary>Whatever moved the fund that no line above recorded.</summary>
     Other = 4,
+    /// <summary>Principal transferred after an approved assembly loan vote.</summary>
+    LoanDisbursed = 5,
+    /// <summary>Fixed-term common-fund loan repayments received.</summary>
+    LoanRepaid = 6,
 }
 
 public sealed partial class InternationalOrganization

@@ -1,0 +1,13 @@
+{
+  "country.VNS.name": "Новая Испания",
+  "country.VNS.map": "Новая Испания",
+  "country.VNS.name.1619": "Вице-королевство Новая Испания",
+  "country.VPE.name": "Перу",
+  "country.VPE.map": "Перу",
+  "country.VPE.name.1619": "Вице-королевство Перу",
+  "country.GBA.name": "Бразилия",
+  "country.GBA.map": "Бразилия",
+  "country.GBA.name.1619": "Генерал-губернаторство Бразилия",
+  "historical.colony.title": "Колониальная администрация",
+  "historical.colony.description": "Администрация ведёт собственную казну и перечисляет короне часть налогов. Самостоятельно объявлять войну она не может."
+}

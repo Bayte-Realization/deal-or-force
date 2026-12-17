@@ -31,6 +31,7 @@ public static class TradeTermsValue
         public float[] ShortX, SpareX, ShortY, SpareY, SatX, ImportsFromY, ExportsToY, MainOtherShare, BasePrice, Essential;
         public bool[] Strategic;
         public float Turnover, Revenue, Rate, Aversion, LeverageYOverX, Willingness, Needed, Trust;
+        internal float DutyToBudget = 1f;
         internal Campaign Campaign;
     }
 
@@ -123,7 +124,13 @@ public static class TradeTermsValue
             v.SatX[i] = x.Market.TryGetValue(good, out var q) && float.IsFinite(q.Satisfaction) ? M.Clamp01(q.Satisfaction) : 1f;
         }
         v.Turnover = MathF.Max(0.01f, (float.IsFinite(x.ImportValue) ? x.ImportValue : 0f) + (float.IsFinite(x.ExportValue) ? x.ExportValue : 0f));
-        v.Revenue = MathF.Max(0.001f, MathF.Max(0f, x.WeeklyTaxIncome) + MathF.Max(0f, x.WeeklyTariffIncome));
+        // Historical markets quote goods in catalogue units. Compare only the
+        // treasury's actual share of foregone duty with its weekly receipts.
+        // Scale the safety floor too so it cannot eclipse a small country's taxes.
+        v.DutyToBudget = c.HistoricalEra is { Continuous: true }
+            ? c.Defines.MarketTreasuryTradeShare * HistoricalMarkets.TreasuryScale(c, x) : 1f;
+        var revenueFloor = MathF.Max(float.Epsilon, .001f * v.DutyToBudget);
+        v.Revenue = MathF.Max(revenueFloor, MathF.Max(0f, x.WeeklyTaxIncome) + MathF.Max(0f, x.WeeklyTariffIncome));
         v.Rate = MathF.Max(0f, TradePolicyRules.TariffRate(x.TradePolicy));
         v.Aversion = MathF.Max(0f, TradePolicyCatalog.Of(x.TradePolicy).AgreementAversion);
         v.LeverageYOverX = CommodityLeverage.Calculate(c, y, x);
@@ -181,7 +188,7 @@ public static class TradeTermsValue
         shortage *= d.TradeValueShortage;
         // A share of revenue: never more than all of it, so a government with next to no revenue
         // (a ruin, a fixture) counts its customs house lost and not an infinite loss.
-        duty = -d.TradeValueDuty * MathF.Min(1f, duty / v.Revenue);
+        duty = -d.TradeValueDuty * MathF.Min(1f, duty * v.DutyToBudget / v.Revenue);
 
         var ourHalf = terms.CutOf(x, y);
         var goods = terms.GoodsOf(x, y);
@@ -271,6 +278,7 @@ public static class TradeTermsValue
                 Loc.Get(CommodityCatalog.Get(v.Goods[i]).Name), reachable.ToString("0.##"), Fmt.PercentDelta(-priceCut))));
         }
         foreach (var line in lines.OrderByDescending(l => l.Weight).Take(Math.Max(0, max - 2))) yield return line.Text;
+        forgone *= HistoricalMarkets.TreasuryScale(v.Campaign, v.X);
         if (forgone > 0.00001f) yield return Loc.Format("Duty we forgo: about {0} a year", Fmt.Money(forgone));
         if (terms.TryGuaranteeGood(out var good) && terms.GuarantorId == y)
         {

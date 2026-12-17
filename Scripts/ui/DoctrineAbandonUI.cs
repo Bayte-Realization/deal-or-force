@@ -23,9 +23,13 @@ public partial class DealOrForceGame
         return string.Join(';', DoctrineSlots.All.Select(slot =>
         {
             var track = n.TacticalDoctrine.Tracks.GetValueOrDefault(slot);
-            if (track is null) return slot + "=";
+            // Presenting an untouched shelf may materialise its empty track.
+            // This does not change any text or action on the next frame.
+            if (track is null || (track.Branch.Length == 0 && track.Known.Count == 0 &&
+                track.LearningBranch.Length == 0 && track.LearningNode.Length == 0 &&
+                track.Companion is null && track.LastRewriteDay == -9999)) return slot + "=";
             var primary = track.Branch + "/" + string.Join(',', track.Known) + "/" +
-                track.LearningBranch + "/" + track.LearningNode + "/" + track.LearningDoneDay;
+                track.LearningBranch + "/" + track.LearningNode + "/" + track.LearningDoneDay + "/" + track.LastRewriteDay;
             var comp = track.Companion;
             if (comp is null) return slot + "=" + primary;
             return slot + "=" + primary + "|" + comp.Branch + "/" + string.Join(',', comp.Known) + "/" +
@@ -159,7 +163,7 @@ public partial class DealOrForceGame
             DiagnosticLogs.Write("orders", "DOCTRINE_ABANDON_REFUSED branch=" + branchId + " reason=" + command.Refusal);
     }
 
-    private void AddDoctrineCancelButton(HBoxContainer buttons, string branchId, string nodeId)
+    private Button AddDoctrineCancelButton(HBoxContainer buttons, string branchId, string nodeId)
     {
         var cancel = ActionButton("", () => CancelDoctrineStudy(branchId), 0, 28, false);
         cancel.Name = "CancelStudy_" + nodeId;
@@ -167,27 +171,16 @@ public partial class DealOrForceGame
         cancel.ClipText = true;
         cancel.Visible = false;
         buttons.AddChild(cancel);
+        return cancel;
     }
 
-    private void RefreshDoctrineCardButtons(Control row, Nation n, DoctrineBranch branch, DoctrineNode node, bool known, bool learning)
+    private void RefreshDoctrineCardButtons(DoctrineArticleView view, Nation n, DoctrineBranch branch, DoctrineNode node, bool known, bool learning)
     {
-        if (row is null) return;
-        var study = row.GetNodeOrNull<Button>("StudyArticle_" + node.Id);
-        if (study is not null)
-            DoctrineButton(study, n, branch, node, false, known, learning, Loc.Format("Study · {0}", Fmt.Number(node.Cost)));
-        var rush = row.GetNodeOrNull<Button>("RushArticle_" + node.Id);
-        if (rush is not null)
-        {
-            rush.Visible = !learning;
-            if (!learning)
-                DoctrineButton(rush, n, branch, node, true, known, false, Loc.Format("Rush · {0}", Fmt.Number(node.RushCost)));
-        }
-        var cancel = row.GetNodeOrNull<Button>("CancelStudy_" + node.Id);
-        if (cancel is not null)
-        {
-            cancel.Visible = learning;
-            if (learning) ConfigureCancelStudyButton(cancel, n, branch.Id);
-        }
+        DoctrineButton(view.Study, n, branch, node, false, known, learning, view.StudyCaption);
+        view.Rush.Visible = !learning;
+        if (!learning) DoctrineButton(view.Rush, n, branch, node, true, known, false, view.RushCaption);
+        view.Cancel.Visible = learning;
+        if (learning) ConfigureCancelStudyButton(view.Cancel, n, branch.Id);
     }
 
     private void ConfigureCancelStudyButton(Button button, Nation n, string branchId)

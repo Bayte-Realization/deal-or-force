@@ -42,7 +42,7 @@ public partial class DealOrForceGame
             var value = NationalModifiers.Of(nation, key.Id);
             if (value != 0f) totals[key.Id] = value;
         }
-        var sources = NationalModifiers.Sources(nation).ToList();
+        var sources = NationalModifiers.Sources(nation, _campaign).ToList();
         var lines = NationalModifiers.Lines(totals);
         string summary;
         if (lines.Count == 0) summary = Tr("Nothing adds to or takes from the country's numbers.");

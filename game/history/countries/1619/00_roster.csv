@@ -50,7 +50,7 @@ AAC,new,country.AAC,#8c5a44,maastricht_nld,german,catholic,Free Imperial City of
 DOR,new,country.DOR,#786454,dortmund_deu,german,protestant,Free Imperial City of Dortmund,,,
 CHE,2024,country.CHE,#c9403f,zurich_che,swiss_german,protestant,Old Swiss Confederacy,,,
 VLS,new,country.VLS,#b84848,geneva_che,french,catholic,Republic of the Seven Zenden,,,
-ESP,2024,country.ESP,#d9a22e,madrid_esp,spanish,catholic,Spanish Monarchy,CUB;PRI;DOM;HTI;JAM;TTO;MEX;NIC;CRI;PAN;SLV;HND;PER;BOL;ECU;BEL;LUX,,
+ESP,2024,country.ESP,#d9a22e,madrid_esp,spanish,catholic,Spanish Monarchy,BEL;LUX,,
 PRT,2024,country.PRT,#2f6b4f,lisbon_prt,portuguese,catholic,Kingdom of Portugal,CPV;GNB;STP;TLS;MAC,,
 FRA,2024,country.FRA,#4f83c4,paris_fra,french,catholic,Kingdom of France,,,
 ENG,new,country.ENG,#8a2f42,london_gbr,english,protestant,Kingdom of England,,,
@@ -299,3 +299,9 @@ KSM,new,country.KSM,#708558,kisumu_ken,luo,animist,Luo & Luhya Chiefdoms,,,
 SML,new,country.SML,#6b7a68,bogota_col,native_american,animist,Muisca & Llanos Confederation,,,
 CLM,new,country.CLM,#58826b,quito_ecu,native_american,animist,Shuar & Amazonian Confederacies,,,
 GUA,new,country.GUA,#5c7258,asuncion_pry,guarani,animist,Guarani Missions & Chiefdoms,,,
+VNS,new,country.VNS,#d99453,mexico_city_mex,spanish,catholic,Viceroyalty of New Spain,CUB;PRI;DOM;HTI;JAM;TTO;MEX;NIC;CRI;SLV;HND;PHL;GTM;BLZ,,vns_1619
+VPE,new,country.VPE,#bd6651,lima_per,spanish,catholic,Viceroyalty of Peru,PAN;PER;BOL;ECU;COL;VEN;CHL;ARG;PRY,,vpe_1619
+GBA,new,country.GBA,#468065,salvador_bra,portuguese,catholic,Governorate-General of Brazil,BRA,,gba_1619
+BSR,new,country.BSR,#277d80,basra_irq,arab_iraqi,sunni,Eyalet of Basra,,,
+MNN,new,country.MNN,#984764,beirut_lbn,arab_levantine,druze,Ma'nid Emirate,,,
+BTL,new,country.BTL,#b87c34,bitlis_tur,kurdish,sunni,Emirate of Bitlis,,,

@@ -55,7 +55,7 @@ internal sealed class ShellMinimapView
         };
         _panel.AddThemeStyleboxOverride("panel",
             _ctx.NineSlice("plate_brass_9s", 10, 4, 4, 4, 4, "shell.well_top", "shell.brass", 2));
-        _ctx.Root.AddChild(_panel);
+        _ctx.LayersRoot.AddChild(_panel);
         ChromePlateArt.AttachSurfaceTexture(_panel, "blueprint", 0.20f);
 
         _canvas = new Control

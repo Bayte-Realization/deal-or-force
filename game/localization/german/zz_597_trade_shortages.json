@@ -1,0 +1,4 @@
+{
+  "trade.shortage.jump": "Engpass {0}/{1} · {2} {3}  ›",
+  "trade.shortage.tip": "Anweisungen für diese Ware öffnen. Der Prozentwert zeigt den gedeckten Bedarf. Der größte Engpass kommt zuerst. Erneut drücken, um zum nächsten zu wechseln."
+}

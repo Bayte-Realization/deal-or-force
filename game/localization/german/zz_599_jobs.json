@@ -1,0 +1,10 @@
+{
+  "jobs_example.covered": "Laufende Bauprojekte reichen voraussichtlich aus, wenn sie rechtzeitig fertig werden. Ein weiteres Projekt ist derzeit nicht nötig.",
+  "jobs_example.adopt": "Beispiel übernehmen",
+  "jobs_example.offer": "In {0} sank die Arbeitslosigkeit von {1} auf {2}. Nach Abschluss eines Bauprojekts stieg vor Ort die Zahl der Beschäftigten. Art des Projekts — {3}.",
+  "jobs_example.plan": "Möglicher Standort in {0}. Geschätzte Kosten {1}. Ihr Arbeitslosenziel liegt bei {2}. Die Partei setzt {3} Organisationspunkte ein. Sie können selbst bauen oder die Bauleitung delegieren.",
+  "jobs_example.refusal": "Kein Projekt erfüllt nach zwei regionalen Erhebungen die Personal-, Budget- und Zeitvorgaben und trägt so viel zum Ziel bei wie der eigene Plan.",
+  "jobs_example.active": "Vorbild aus {0} — {1}. Bei delegierter Bauleitung prüft das Kabinett erneut das Budget und das örtliche Arbeitskräfteangebot, bevor es dem Projekt Vorrang gibt.",
+  "jobs_example.published": "{0} in {1}. Belegter lokaler Beschäftigungszuwachs von bis zu {2} Prozentpunkten. Nachbarländer haben das Verfahren {3} Mal übernommen.",
+  "jobs_example.proof": "Für ein Beispiel muss das nationale Ziel zweimal erreicht werden. Nach Fertigstellung eines bezahlten Projekts müssen sowohl die Beschäftigungsquote als auch die Zahl der Beschäftigten vor Ort steigen."
+}

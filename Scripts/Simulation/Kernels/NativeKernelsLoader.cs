@@ -44,6 +44,11 @@ public static partial class NativeKernelsLoader
     public const uint CapWideMigration = 1u << 11;
     public const uint CapProductionStage = 1u << 12;
     public const uint CapScenarioTerritories = 1u << 13;
+    public const uint CapCultureCounts = 1u << 14;
+    // Older v1 DLLs use different float trig. They can still evaluate affinity.
+    public const uint CapTradeDistancePrecision = 1u << 15;
+    internal static readonly bool EnableCultureCounts =
+        ReadEnvFlag("DOF_NATIVE_CULTURE_COUNTS", defaultValue: false);
     internal static bool EnableScenarioTerritories { get; set; } =
         ReadEnvFlag("DOF_NATIVE_SCENARIO_TERRITORIES", defaultValue: false);
 
@@ -238,6 +243,9 @@ public static partial class NativeKernelsLoader
             if ((_capabilities & CapScenarioTerritories) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_scenario_territories_v1", out _))
                 _capabilities &= ~CapScenarioTerritories;
+            if ((_capabilities & CapCultureCounts) != 0 &&
+                !NativeLibrary.TryGetExport(handle, "dof_culture_counts_v1", out _))
+                _capabilities &= ~CapCultureCounts;
             _loadedPath = sourceLabel;
             _available = true;
             _diagnostic = viaOsSearch

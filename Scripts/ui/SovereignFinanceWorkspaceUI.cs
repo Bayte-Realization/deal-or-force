@@ -158,6 +158,9 @@ public partial class DealOrForceGame
         FinanceRow(flow, "Funding gap at current limits", "gap", "Current deficit minus cash and remaining credit. This is an estimate, not a guaranteed future settlement.");
         var note = WrappedUltimatumText("Cash is spent first. New borrowing is limited. Unfunded interest becomes debt arrears; other unfunded spending becomes public bills. A surplus services arrears before it builds cash.", 12);
         flow.AddChild(note);
+        var namedLoans = ActionButton("named_loan.title", OpenNamedBorrowing, 0, 36);
+        namedLoans.Name = "FinanceOpenNamedBorrowing";
+        flow.AddChild(namedLoans);
         var actions = FinanceColumn(body, "FinanceManagement", 1.05f);
         FinanceHeading(actions, "MANAGE OBLIGATIONS");
         actions.AddChild(WrappedUltimatumText("Amount in billions of dollars; 0.01 = $10 million. Review the result before confirming.", 12));

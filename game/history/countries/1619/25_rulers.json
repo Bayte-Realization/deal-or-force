@@ -6964,5 +6964,143 @@
         "option": "security_chief"
       }
     }
+  },
+  "VNS": {
+    "head_of_state": "Diego Fernández de Córdoba",
+    "state_age": 40,
+    "state_trait": "technocrat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "VPE": {
+    "head_of_state": "Francisco de Borja y Aragón",
+    "state_age": 41,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "GBA": {
+    "head_of_state": "Luís de Sousa",
+    "state_age": 50,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BSR": {
+    "head_of_state": "Afrasiyab Pasha",
+    "state_age": 50,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MNN": {
+    "head_of_state": "Fakhr al-Din II",
+    "state_age": 46,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "BTL": {
+    "head_of_state": "Administration of Bitlis",
+    "state_age": 45,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   }
 }

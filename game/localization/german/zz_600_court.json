@@ -1,0 +1,17 @@
+{
+  "court.title": "Hof und Stände",
+  "court.land": "Grundbesitzer",
+  "court.clergy": "Geistlichkeit",
+  "court.towns": "Städte",
+  "court.consent": "Zustimmung der Stände",
+  "court.help": "Grundbesitzer wollen geringe Steuern und pünktliche Zahlungen. Die Geistlichkeit fördert Armenhilfe und Schulen. Städte verlangen niedrige Steuern und stabile Preise. Der mittlere der drei Werte beeinflusst die Stabilität.",
+  "court.retainers": "Gefolgschaft",
+  "court.popular": "Rückhalt im Volk",
+  "court.petition": "Bittsteller",
+  "court.dissent": "Widerspruch",
+  "court.revolt": "Offener Aufstand",
+  "court.risk": "Rückhalt und das Handeln der Obrigkeit bestimmen die Aufstandsgefahr.",
+  "court.local": "Rückhalt vor Ort",
+  "court.risk_week": "Aufstandsrisiko pro Woche",
+  "court.compact": "Gute Beziehungen, Wohlstand und Tributaufschub senken den Druck. Die Angabe gilt für spontane Aufstände. Eine erzwungene Eingliederung kann zum sofortigen Bruch führen."
+}

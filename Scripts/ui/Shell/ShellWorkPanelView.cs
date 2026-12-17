@@ -303,6 +303,8 @@ internal sealed class ShellWorkPanelView
         _ctx.RefreshAll?.Invoke();
     }
 
+    private (bool Compact, bool Touch, int Title, int Main, int Detail)? _dockStyle;
+
     public void ApplyDock(ShellLayoutProfile profile, ShellDockGeometry dock)
     {
         var compactChanged = _profile is null || _profile.Compact != profile.Compact || _profile.TouchMode != profile.TouchMode;
@@ -313,10 +315,14 @@ internal sealed class ShellWorkPanelView
 
         var compact = profile.Compact;
         var touch = profile.TouchMode || (DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true);
-        _titleLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 17 : 21));
-        _figMainLabels[0].AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 14 : 16));
-        _figMainLabels[1].AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 13 : 14));
-        _figMainLabels[2].AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 13 : 14));
+        var style = (Compact: compact, Touch: touch, Title: Ui.Text(compact ? 17 : 21),
+            Main: Ui.Text(compact ? 14 : 16), Detail: Ui.Text(compact ? 13 : 14));
+        if (!compactChanged && _dockStyle == style) return;
+        _dockStyle = style;
+        _titleLabel.AddThemeFontSizeOverride("font_size", style.Title);
+        _figMainLabels[0].AddThemeFontSizeOverride("font_size", style.Main);
+        _figMainLabels[1].AddThemeFontSizeOverride("font_size", style.Detail);
+        _figMainLabels[2].AddThemeFontSizeOverride("font_size", style.Detail);
 
         var btnSize = touch ? new Vector2(42, 42) : new Vector2(32, 32);
         var inset = touch ? 9f : 7f;

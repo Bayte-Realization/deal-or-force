@@ -163,6 +163,7 @@ public static partial class RegionalPolitics
             var id = state.MapIndex;
             if (!d.Regions.TryGetValue(id, out var m) || m.StateId != state.Id)
             {
+                if (m is not null) PoliticalMandates.ForgetEmploymentRegion(c, n, id);
                 m = d.Regions[id] = new RegionalMemory { StateId = state.Id };
                 m.Observe(day, Jobs(state));
                 continue;
@@ -190,7 +191,11 @@ public static partial class RegionalPolitics
         List<int> gone = null;
         foreach (var pair in d.Regions)
             if (pair.Value.LastDay != day) (gone ??= new()).Add(pair.Key);
-        if (gone is not null) foreach (var id in gone) d.Regions.Remove(id);
+        if (gone is not null) foreach (var id in gone)
+        {
+            d.Regions.Remove(id);
+            PoliticalMandates.ForgetEmploymentRegion(c, n, id);
+        }
         d.LastSurvey = day;
         if (hardest is null) return;
         var regional = d.Regions[hardest.MapIndex];

@@ -257,6 +257,7 @@ public sealed class ModLoader
         ConfigureOverlayPolicy();
         GameDataLoader.DrainWarnings();
         Loc.ResetCatalog();
+        using var skinBatch = InterfaceSkin.DeferChanges();
         InterfaceSkin.ResetCatalog();
         SpriteCatalog.Load();
         SoundCatalog.Load();

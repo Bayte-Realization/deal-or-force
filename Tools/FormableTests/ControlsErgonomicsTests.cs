@@ -83,6 +83,16 @@ static class ControlsErgonomicsTests
 
         // 2. MapGestureSession: DirectPan scheme vs BoxSelect scheme + 8 px / 120 ms disambiguation
         var g = new MapGestureSession();
+        g.BeginPress(MouseControlScheme.DirectPan, MapPointerButton.Left, 100f, 100f, 900, false, false, false, true);
+        g.Reset();
+        Check(g.ReleaseLeft(100f, 100f, 8f) == LmbReleaseOutcome.None,
+            "Escape resets the pending map gesture, so release neither selects nor orders");
+        foreach (var scheme in new[] { MouseControlScheme.DirectPan, MouseControlScheme.BoxSelect })
+        {
+            g.BeginPress(scheme, MapPointerButton.Left, 100f, 100f, 920, false, false, false, true);
+            Check(g.ReleaseLeft(100f, 100f, 8f) == LmbReleaseOutcome.ClickSelect,
+                "genuine map click reaches the armed order route in " + scheme);
+        }
 
         // DirectPan: LMB drag past 8 px pans
         g.BeginPress(MouseControlScheme.DirectPan, MapPointerButton.Left, 100f, 100f, 1000, false, false, false, true);
@@ -237,6 +247,18 @@ static class ControlsErgonomicsTests
         Check(gatherable.Count == 2, "GatherableIdleArmies finds both idle player divisions able to march to target");
         Check(CampaignFingerprint.Of(campaign) == fpBeforeUi,
             "selection/group/gather queries never mutate CampaignFingerprint");
+
+        var beforeCount = campaign.Armies.Count;
+        var refused = ArmySelectionRules.ExecuteSplitMove(campaign, player.Id, new[] { a1 }, a1.ProvinceId, 3);
+        Check(refused.MovingArmyIds.Count == 0 && refused.MovedDivisions == 0 &&
+              refused.Outcomes.GetValueOrDefault(ArmyMoveResult.AlreadyAtDestination) == 1 &&
+              campaign.Armies.Count == beforeCount && CampaignFingerprint.Of(campaign) == fpBeforeUi,
+            "Alt+RMB on the current province does not split a formation");
+        var invalid = ArmySelectionRules.ExecuteSplitMove(campaign, player.Id, new[] { a1 }, int.MaxValue, 3);
+        Check(invalid.Outcomes.GetValueOrDefault(ArmyMoveResult.InvalidTarget) == 1 &&
+              invalid.MovingArmyIds.Count == 0 && campaign.Armies.Count == beforeCount &&
+              CampaignFingerprint.Of(campaign) == fpBeforeUi,
+            "Alt+RMB with an invalid province preserves the entire selection");
 
         // Alt+RMB split-move: send 3 of 10 divisions from a1 in provA toward provB
         var splitMove = ArmySelectionRules.ExecuteSplitMove(campaign, player.Id, new[] { a1 }, provB, wantedDivisions: 3);

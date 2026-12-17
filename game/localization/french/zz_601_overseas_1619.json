@@ -1,0 +1,13 @@
+{
+  "country.VNS.name": "Nouvelle-Espagne",
+  "country.VNS.map": "Nouvelle-Espagne",
+  "country.VNS.name.1619": "Vice-royauté de Nouvelle-Espagne",
+  "country.VPE.name": "Pérou",
+  "country.VPE.map": "Pérou",
+  "country.VPE.name.1619": "Vice-royauté du Pérou",
+  "country.GBA.name": "Brésil",
+  "country.GBA.map": "Brésil",
+  "country.GBA.name.1619": "Gouvernement général du Brésil",
+  "historical.colony.title": "Administration coloniale",
+  "historical.colony.description": "L’administration gère son propre trésor et verse une part des impôts à la Couronne. Elle ne peut pas déclarer la guerre de sa propre initiative."
+}

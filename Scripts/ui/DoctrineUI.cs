@@ -14,7 +14,7 @@ public partial class DealOrForceGame
         Nation Nation, string Language, string Book, string View,
         string Branch, string Known, string LearningBranch, string LearningNode, int DoneDay,
         string Strategy, float Army, float Air, float Navy, float Political, float RewriteCost,
-        int TacticalRevision, int StrategicRevision, bool TacticalEnabled, bool StrategicEnabled);
+        int TacticalRevision, int StrategicRevision, bool TacticalEnabled, bool StrategicEnabled, bool Aviation);
 
     private DoctrinePresentationState DoctrinePresentation(Nation n) => new(
         n, Loc.Language, _doctrineBook, _doctrineView,
@@ -24,7 +24,7 @@ public partial class DealOrForceGame
         n.StrategicDoctrine.Id, n.ArmyExperience, n.AirExperience, n.NavalExperience, n.PoliticalPoints,
         _campaign.Defines.DoctrineRewritePoliticalCost, TacticalDoctrineCatalog.Revision,
         StrategicDoctrineCatalog.Revision, _campaign.FeatureEnabled("tactical_doctrines"),
-        _campaign.FeatureEnabled("strategic_doctrines"));
+        _campaign.FeatureEnabled("strategic_doctrines"), _campaign.FeatureEnabled("aviation"));
 
     /// <summary>
     /// Executive Doctrine Summary for the narrow Army/Laws Doctrines tab:
@@ -117,7 +117,8 @@ public partial class DealOrForceGame
     {
         TacticalDoctrines.EnsureShelves(n);
         SectionRule(rows, Loc.Get("doctrine.ui.service_shelves_hdr"), Loc.Format("{0} / {1} in force",
-            TacticalDoctrines.Books(n).Count(), TacticalDoctrineCatalog.All.Count()));
+            TacticalDoctrines.Books(n).Count(b => TacticalDoctrines.ShelfEnabled(_campaign, b.Slot)),
+            TacticalDoctrineCatalog.All.Count(b => TacticalDoctrines.ShelfEnabled(_campaign, b.Slot))));
 
         var grid = new GridContainer { Name = "DoctrineServiceShelvesGrid", Columns = 2, ClipContents = true };
         grid.AddThemeConstantOverride("h_separation", 8);
@@ -126,6 +127,7 @@ public partial class DealOrForceGame
 
         foreach (var slot in DoctrineSlots.All)
         {
+            if (!TacticalDoctrines.ShelfEnabled(_campaign, slot)) continue;
             var capturedSlot = slot;
             var track = n.TacticalDoctrine.Track(slot);
             var book = TacticalDoctrines.BookOn(n, slot);
@@ -278,7 +280,9 @@ public partial class DealOrForceGame
     /// article costs, how many of his own are earning for the other two, and what a week of
     /// government adds. The same helpers the top bar uses, so the two cannot drift apart.
     /// </summary>
-    private void CurrencyStrip(VBoxContainer rows, Nation n, bool withPolitical = true, int columns = 0)
+    private readonly Dictionary<string, (Label Head, Label Value, Label Note)> _doctrineCurrencyLabels = new();
+
+    private static Container BuildDoctrineCurrencyGrid(VBoxContainer rows, int columns)
     {
         var strip = new PanelContainer { Name = "DoctrineCurrencies", ClipContents = true };
         strip.AddThemeStyleboxOverride("panel", WarInsetStyle(12, 8));
@@ -298,8 +302,24 @@ public partial class DealOrForceGame
             line = hbox;
         }
         strip.AddChild(line);
+        return line;
+    }
+
+    private void CurrencyStrip(VBoxContainer rows, Nation n, bool withPolitical = true, int columns = 0)
+    {
+        // Only the permanent catalogue owns a retained strip. The strategic and
+        // army pages are independent hosts with a different set of currencies.
+        var retain = rows == _doctrineScreenCurrencies;
+        var line = retain && _doctrineCurrencyLabels.Count != 0 ? null : BuildDoctrineCurrencyGrid(rows, columns);
         void Currency(string icon, string caption, float value, string note)
         {
+            if (retain && _doctrineCurrencyLabels.TryGetValue(icon, out var labels))
+            {
+                labels.Head.Text = Tr(caption);
+                labels.Value.Text = Fmt.Number(value);
+                labels.Note.Text = note;
+                return;
+            }
             var box = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             var head = new HBoxContainer();
             head.AddThemeConstantOverride("separation", 5);
@@ -325,12 +345,26 @@ public partial class DealOrForceGame
             noteLabel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             box.AddChild(noteLabel);
             line.AddChild(box);
+            if (retain) _doctrineCurrencyLabels[icon] = (headLabel, valueLabel, noteLabel);
         }
 
+        if (n is null)
+        {
+            Currency("military", "ARMY XP", 0, "");
+            Currency("air", "AIR XP", 0, "");
+            Currency("navy", "NAVY XP", 0, "");
+            return;
+        }
         var next = NextArticlePrice(n, DoctrineSlots.Ground);
         Currency("military", "ARMY XP", n.ArmyExperience,
             next > 0f ? Loc.Format("next article {0}", Fmt.Number(next)) : Loc.Get("no article open"));
-        Currency("air", "AIR XP", n.AirExperience, Loc.Format("{0} flying", WingsFlying(n.Id)));
+        var aviation = _campaign.FeatureEnabled("aviation");
+        if (retain || aviation)
+        {
+            Currency("air", "AIR XP", n.AirExperience, aviation ? Loc.Format("{0} flying", WingsFlying(n.Id)) : "");
+            if (retain && _doctrineCurrencyLabels["air"].Value.GetParent() is Control airBox)
+                airBox.Visible = aviation;
+        }
         Currency("navy", "NAVY XP", n.NavalExperience, Loc.Format("{0} at sea", ShipsAtSea(n.Id)));
         if (!withPolitical) return;
         var weekly = _campaign.Defines.PoliticalPointsPerWeek +
@@ -490,6 +524,33 @@ public partial class DealOrForceGame
         Refresh();
     }
 
+    private Label[] _doctrinePreviewNumbers;
+    private string _doctrinePreviewLanguage;
+
+    // The empty-shelf layout has no commands or country-specific controls. It can be
+    // laid out under the cover and reused across countries, but never its numbers.
+    private void RefreshDoctrinePreview(Nation n)
+    {
+        var empty = n is null || (_doctrineView != "generals" && StrategicDoctrines.Of(n) is null &&
+            n.TacticalDoctrine.Branch.Length == 0 && n.TacticalDoctrine.LearningNode.Length == 0 &&
+            n.TacticalDoctrine.Tracks.Values.All(t => t.Branch.Length == 0 && t.LearningNode.Length == 0 &&
+                t.Companion is null));
+        if (!empty || _doctrinePreviewNumbers is null || _doctrinePreviewLanguage != Loc.Language)
+        {
+            ClearPolicyRows(_doctrineSide);
+            _doctrinePreviewNumbers = null;
+            if (empty)
+            {
+                _doctrinePreviewLanguage = Loc.Language;
+                ShowDoctrinePreview(null, _doctrineSide);
+            }
+            else if (_doctrineView == "generals") GeneralsSide(_doctrineSide);
+            else ShowDoctrinePreview(n, _doctrineSide);
+        }
+        if (n is not null && _doctrinePreviewNumbers is not null)
+            UpdateDoctrinePreviewNumbers(n, _doctrineSide, _doctrinePreviewNumbers);
+    }
+
     /// <summary>
     /// The right-hand column: what the army is reading, what the state intends, and what buys it.
     /// The figures are live - the same helpers the top bar uses - so this is a page to plan from
@@ -499,11 +560,12 @@ public partial class DealOrForceGame
     {
         var rows = host ?? _policyPreview;
         PolicyHeading(rows, "WHAT THE ARMY IS READING");
-        TacticalDoctrines.EnsureShelves(n);
+        if (n is not null) TacticalDoctrines.EnsureShelves(n);
         foreach (var slot in DoctrineSlots.All)
         {
-            var track = n.TacticalDoctrine.Track(slot);
-            var book = TacticalDoctrines.BookOn(n, slot);
+            if (!TacticalDoctrines.ShelfEnabled(_campaign, slot)) continue;
+            var track = n?.TacticalDoctrine.Track(slot);
+            var book = n is null ? null : TacticalDoctrines.BookOn(n, slot);
             var shelf = Title(Tr(DoctrineSlots.Name(slot)).ToUpperInvariant(), 12, Ui.Colour("text.caption"));
             rows.AddChild(shelf);
             if (book is null)
@@ -539,6 +601,8 @@ public partial class DealOrForceGame
         }
         foreach (var slot in DoctrineSlots.All)
         {
+            if (n is null) break;
+            if (!TacticalDoctrines.ShelfEnabled(_campaign, slot)) continue;
             var track = n.TacticalDoctrine.Track(slot);
             if (track.Companion is { LearningNode.Length: > 0 } extra)
                 AddPreviewStudyRow(rows, n, extra.LearningBranch, extra.LearningNode, extra.LearningDoneDay, accent: false);
@@ -547,7 +611,7 @@ public partial class DealOrForceGame
         }
 
         PolicyHeading(rows, "WHAT THE STATE INTENDS");
-        var course = StrategicDoctrines.Of(n);
+        var course = n is null ? null : StrategicDoctrines.Of(n);
         PolicyText(rows, course is null
             ? Loc.Get("No course chosen: the country fights every war the way it always has.")
             : Tr(course.Name));
@@ -558,25 +622,49 @@ public partial class DealOrForceGame
         }
 
         PolicyHeading(rows, "WHAT BUYS IT");
-        PolicyText(rows, Loc.Format("{0} divisions in the line, {1} on the drill square.",
-            DivisionsEngaged(n.Id), DivisionsDrilling(n.Id)));
-        PolicyText(rows, Loc.Format("{0} wings flying, {1} hulls at sea.",
-            WingsFlying(n.Id), ShipsAtSea(n.Id)));
+        if (n is null)
+        {
+            _doctrinePreviewNumbers = new Label[4];
+            for (var i = 0; i < _doctrinePreviewNumbers.Length; i++)
+            {
+                var label = Title("", 13, Ui.Colour("text.body_soft"));
+                _doctrinePreviewNumbers[i] = label;
+                rows.AddChild(label);
+            }
+            return;
+        }
+        UpdateDoctrinePreviewNumbers(n, rows, null);
+        if (course is { TacticalBias.Length: > 0 } && TacticalDoctrineCatalog.Find(course.TacticalBias) is { } leaning)
+            PolicyText(rows, Loc.Format("The course in force leans on {0}.", Tr(leaning.Name)));
+    }
+
+    private void UpdateDoctrinePreviewNumbers(Nation n, VBoxContainer rows, Label[] retained)
+    {
+        void Write(int index, string text)
+        {
+            if (retained is null) PolicyText(rows, text);
+            else retained[index].Text = text;
+        }
+        var trainingCost = MilitaryExperience.WeeklyTrainingCost(_campaign, n, out var drilling);
+        var activity = Loc.Format("{0} divisions in the line, {1} on the drill square.",
+            DivisionsEngaged(n.Id), drilling);
+        if (_campaign.HistoricalEra is { Continuous: true } && drilling > 0)
+            activity += " · " + Loc.Format("{0}/week", BudgetBreakdownAdapter.WeeklyMoney(-trainingCost, full: true));
+        Write(0, activity);
+        Write(1, _campaign.FeatureEnabled("aviation")
+            ? Loc.Format("{0} wings flying, {1} hulls at sea.", WingsFlying(n.Id), ShipsAtSea(n.Id))
+            : Loc.Format("{0} at sea", ShipsAtSea(n.Id)));
         var next = NextArticlePrice(n);
-        PolicyText(rows, next > 0f
+        Write(2, next > 0f
             ? Loc.Format("Next article open: {0}.", Fmt.Number(next))
             : Loc.Get("Every article open to this book is already written."));
         var weekly = _campaign.Defines.PoliticalPointsPerWeek +
             _campaign.Defines.PoliticalPointsStabilityWeight * n.Stability;
-        PolicyText(rows, Loc.Format("Political credit: {0} a week at this stability.", Fmt.Number(weekly)));
-        if (course is { TacticalBias.Length: > 0 } && TacticalDoctrineCatalog.Find(course.TacticalBias) is { } leaning)
-            PolicyText(rows, Loc.Format("The course in force leans on {0}.", Tr(leaning.Name)));
+        Write(3, Loc.Format("Political credit: {0} a week at this stability.", Fmt.Number(weekly)));
     }
 
     /// <summary>Divisions in the line and on the drill square - the same rules MilitaryExperience uses.</summary>
     private int DivisionsEngaged(int nationId) =>
         _campaign.Armies.Count(army => army.NationId == nationId && army.InBattle);
 
-    private int DivisionsDrilling(int nationId) =>
-        _campaign.Armies.Count(army => army.NationId == nationId && army.Training && !army.InBattle);
 }

@@ -28,6 +28,18 @@ internal static class OutputCalibrationTests
         EconomySystem.ApplyWeeklyGdp(c, n, new[] { state }, .01662f);
         Check(n.OutputScale == before && n.Gdp < .21f, "a recovery cannot turn the residual quote into a windfall");
 
+        c.Defines.PreserveOccupiedOutputScale = true;
+        n.Gdp = 52f;
+        n.OutputScale = 1f;
+        EconomySystem.ApplyWeeklyGdp(c, n, new[] { local, state }, .1f);
+        Check(n.OutputScale == 1f && n.Gdp < 52f, "a partial occupation cannot inflate the price of remaining output");
+        var reduced = n.Gdp;
+        EconomySystem.ApplyWeeklyGdp(c, n, new[] { state, local }, .1f);
+        Check(n.OutputScale == 1f && n.Gdp < reduced, "the guard is independent of region order");
+        n.Gdp = 52f;
+        EconomySystem.ApplyWeeklyGdp(c, n, new[] { local }, .5f);
+        Check(n.OutputScale == 2f, "normal calibration resumes with a complete domestic economy");
+        c.Defines.PreserveOccupiedOutputScale = false;
         n.Gdp = 52f;
         EconomySystem.ApplyWeeklyGdp(c, n, new[] { state, local }, .5f);
         Check(n.OutputScale == 2f && n.Gdp == 52f, "normal calibration survives with a domestic base");

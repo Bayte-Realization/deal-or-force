@@ -520,6 +520,18 @@ public static class MovementAi
     }
 
     /// <summary>
+    /// A discarded pair can be created again with a different opinion. Leave sleeping
+    /// pairs indexed, but release both links and the key on an actual deletion.
+    /// </summary>
+    internal static void NoteDroppedRelation(Campaign campaign, long key, DiplomaticRelation relation)
+    {
+        if (!OpinionIndexes.TryGetValue(campaign, out var index) || !index.Seen.Remove(key)) return;
+        if ((uint)relation.A < (uint)index.ByNation.Length) index.ByNation[relation.A]?.Remove(relation);
+        if ((uint)relation.B < (uint)index.ByNation.Length) index.ByNation[relation.B]?.Remove(relation);
+        if (index.KnownPairCount > 0) index.KnownPairCount--;
+    }
+
+    /// <summary>
     /// Relations were dropped from the campaign's tables (LongCampaign): the index is built again
     /// from the tables the next time it is asked, so it holds no relation the campaign has let go.
     /// </summary>

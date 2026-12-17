@@ -1,0 +1,4 @@
+{
+  "trade.shortage.jump": "Carenze {0}/{1} · {2} {3}  ›",
+  "trade.shortage.tip": "Apri le istruzioni per questo bene. La percentuale indica la domanda soddisfatta. Premi di nuovo per la carenza successiva, a partire dalla più grave."
+}

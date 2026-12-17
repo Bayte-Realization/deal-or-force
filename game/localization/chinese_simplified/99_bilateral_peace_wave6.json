@@ -23,7 +23,7 @@
   "peace.bilateral.ui.offer_drop_claims": "放弃战争宣称",
   "peace.bilateral.ui.offer_drop_claims_tip": "正式撤回既已宣示的领土战争宣称以获取条约额度。",
   "peace.bilateral.ui.offer_truce": "保证十年停战协议",
-  "peace.bilateral.ui.offer_truce_tip": "以十年长期和平约束双方，替代标准的五年停战协议。",
+  "peace.bilateral.ui.offer_truce_tip": "以十年长期和平约束双方，替代标准的四年停战协议。",
   "peace.bilateral.ui.no_offerable_regions": "没有可供让渡的非首都地区。",
   "peace.bilateral.ui.offer_region_add_tip_fmt": "让渡{0}（{1} 个省份）以换取 +{2:0.0} 条约折抵。点击将其列入我方让步。",
   "peace.bilateral.ui.offer_region_remove_tip_fmt": "{0}（{1} 个省份，+{2:0.0} 折抵）目前已列入让步。点击撤回此项让步。"

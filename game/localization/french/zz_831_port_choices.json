@@ -1,0 +1,14 @@
+{
+  "early.wisselbank.ledger": "Vérifier les livres de la Banque d’Amsterdam",
+  "early.wisselbank.ledger.text": "À l’hôtel de ville, la Wisselbank change les monnaies et tient les comptes des marchands. Accordez 60 jours à la vérification avant de choisir qui embaucher.",
+  "early.wisselbank.assay": "Engager des essayeurs de monnaies",
+  "early.wisselbank.assay.text": "Les essayeurs vérifieront le poids et le titre des pièces étrangères. Les créanciers auront davantage confiance dans les comptes de la banque.",
+  "early.wisselbank.bills": "Engager des commis aux lettres de change",
+  "early.wisselbank.bills.text": "Les commis régleront les lettres de change plus vite. Les marchands accéderont plus facilement aux marchés lointains.",
+  "early.kanagawa.shimoda": "Recenser les vivres à Shimoda",
+  "early.kanagawa.shimoda.text": "La convention de Kanagawa autorise les navires américains à prendre eau, charbon et vivres à Shimoda. Évaluez en 120 jours les réserves possibles pour Hakodate.",
+  "early.kanagawa.supply": "Passer commande aux marchands locaux",
+  "early.kanagawa.supply.text": "Les marchands réuniront les provisions à chaque escale à Hakodate. Les fournisseurs locaux y trouveront de nouveaux débouchés.",
+  "early.kanagawa.stores": "Bâtir des entrepôts à Hakodate",
+  "early.kanagawa.stores.text": "Stocker le charbon et les vivres près du quai coûte plus cher au départ. Les dockers pourront charger davantage par journée de travail."
+}

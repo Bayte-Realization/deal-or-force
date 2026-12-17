@@ -38,8 +38,14 @@ internal sealed class ShellDatePlateView
     private Label _defconCap;
     private Label _defconNumLabel;
     private HBoxContainer _lampsRow;
+    private Control _defconDivider;
+    private bool _lampsFit;
+    private bool _tensionCaptionFits;
+    private bool? _defconVisible;
+    private string _worldLanguage;
     private readonly Control[] _defconLamps = new Control[5];
     private TextureRect _tensionGlyph;
+    private Label _tensionCaption;
     private Label _tensionNumLabel;
     private Control _tensionBar;
 
@@ -317,7 +323,7 @@ internal sealed class ShellDatePlateView
             _ctx.PlayCue?.Invoke("ui_select");
             _onToggleWorldPopover?.Invoke();
         };
-        _worldBtn.TooltipText = Ui.Tip(Loc.Get("World nuclear alert (DEFCON) and great-power tension. Threshold notch at 75%."));
+        _defconVisible = null;
         canvas.AddChild(_worldBtn);
 
         var row = new HBoxContainer { ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -398,6 +404,7 @@ internal sealed class ShellDatePlateView
             vr.DrawLine(new Vector2(2, 0), new Vector2(2, vr.Size.Y), Ui.Colour("shell.brass_dim", 0.55f), 1f);
         };
         row.AddChild(vr);
+        _defconDivider = vr;
 
         _tensionGlyph = new TextureRect
         {
@@ -410,6 +417,16 @@ internal sealed class ShellDatePlateView
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         row.AddChild(_tensionGlyph);
+        _tensionCaption = new Label
+        {
+            Visible = false, ClipText = true,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2f,
+            VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        _tensionCaption.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
+        _tensionCaption.AddThemeFontSizeOverride("font_size", Ui.Text(11));
+        _tensionCaption.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
+        row.AddChild(_tensionCaption);
 
         _tensionNumLabel = new Label
         {
@@ -538,7 +555,10 @@ internal sealed class ShellDatePlateView
             _worldRow.AddThemeConstantOverride("separation", touch ? 4 : 5);
         }
         if (_defconCap is not null) _defconCap.Text = touch ? "DEF" : "DEFCON";
-        if (_lampsRow is not null) _lampsRow.Visible = !touch || worldW >= 230f;
+        _lampsFit = !touch || worldW >= 230f;
+        _tensionCaptionFits = worldW >= 196f;
+        _tensionCaption.Visible = _defconVisible == false && _tensionCaptionFits;
+        if (_lampsRow is not null) _lampsRow.Visible = _defconVisible == true && _lampsFit;
         _tensionBar.CustomMinimumSize = new Vector2(touch ? 34f : 40f, 12f);
         _defconNumLabel.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 15 : (compact ? 13 : 16)));
         _tensionNumLabel.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 13 : (compact ? 12 : 14)));
@@ -577,6 +597,20 @@ internal sealed class ShellDatePlateView
         var hud = _ctx.HudSnapshot is { Version: > 0 } hs ? hs : null;
         var day = hud?.ElapsedDays ?? world.ElapsedDays;
         var warRev = hud?.WarRevision ?? world.WarRevision;
+        var showDefcon = hud?.DefconEnabled ?? DefconSystem.Enabled(world);
+        if (_defconVisible != showDefcon || _worldLanguage != Loc.Language)
+        {
+            _defconVisible = showDefcon;
+            _worldLanguage = Loc.Language;
+            _defconCap.Visible = _defconNumLabel.Visible = _defconDivider.Visible = showDefcon;
+            _lampsRow.Visible = showDefcon && _lampsFit;
+            _tensionCaption.Text = Loc.Get("Tension");
+            _tensionCaption.Visible = !showDefcon && _tensionCaptionFits;
+            _worldBtn.TooltipText = Ui.Tip(Loc.Get(showDefcon
+                ? "World nuclear alert (DEFCON) and great-power tension. Threshold notch at 75%."
+                : "How close the great powers are to war with one another. The worst rivalry counts in full, the next two in part. When it runs high, incidents between the blocs become likelier."));
+            _lastDefcon = -1;
+        }
         if (_lastWorldDay != day || _lastWorldWarRev != warRev || _lastDefcon < 0)
         {
             _lastWorldDay = day;

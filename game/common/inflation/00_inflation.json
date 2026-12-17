@@ -59,6 +59,10 @@
     // is well past what any solvent country does and short of what a collapsing one does.
     "emission_ceiling": 0.15,
 
+    // In a continuous preindustrial campaign, the mint issues this share of
+    // the ceiling at full confidence and half this share at zero confidence.
+    "mint_capacity": 0.40,
+
     // Points of inflation per unit of annual output printed, directly. Money that was not
     // earned, chasing goods that were not made.
     "emission_inflation": 0.90,

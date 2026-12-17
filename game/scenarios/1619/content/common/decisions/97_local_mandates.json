@@ -1,0 +1,101 @@
+{
+  "h1619_vistula_roll": {
+    "name": "compact.vistula.roll",
+    "description": "compact.vistula.roll.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1627-12-31",
+        "trigger": {
+          "tags": [
+            "PLC"
+          ],
+          "is_movement": false
+        }
+      },
+      "seat": "gdansk_pol"
+    },
+    "cooldown_days": 3660,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0002,
+    "resource_costs": {
+      "political_points": 4
+    },
+    "effects": {
+      "credit_confidence": 0.004
+    },
+    "ai_will_do": "ai_h1619_vistula_roll"
+  },
+  "h1619_vistula_charter": {
+    "name": "compact.vistula.charter",
+    "description": "compact.vistula.charter.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1628-12-31",
+        "trigger": {
+          "tags": [
+            "PLC"
+          ],
+          "is_movement": false
+        }
+      },
+      "seat": "gdansk_pol",
+      "after": "h1619_vistula_roll",
+      "wait_days": 90,
+      "excludes": "h1619_vistula_brokers",
+      "mandate": {
+        "kind": "town_compact",
+        "threshold": 0.5
+      }
+    },
+    "cooldown_days": 3660,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0011,
+    "resource_costs": {
+      "political_points": 9
+    },
+    "effects": {
+      "market_access": 0.013,
+      "credit_confidence": 0.012
+    },
+    "ai_will_do": "ai_h1619_vistula_charter"
+  },
+  "h1619_vistula_brokers": {
+    "name": "compact.vistula.brokers",
+    "description": "compact.vistula.brokers.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1628-12-31",
+        "trigger": {
+          "tags": [
+            "PLC"
+          ],
+          "is_movement": false
+        }
+      },
+      "seat": "gdansk_pol",
+      "after": "h1619_vistula_roll",
+      "wait_days": 90,
+      "excludes": "h1619_vistula_charter"
+    },
+    "cooldown_days": 3660,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.00025,
+    "resource_costs": {
+      "political_points": 4
+    },
+    "effects": {
+      "market_access": 0.005,
+      "credit_confidence": -0.006
+    },
+    "ai_will_do": "ai_h1619_vistula_brokers"
+  }
+}

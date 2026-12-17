@@ -218,7 +218,12 @@ public static class StatePartition
         for (var province = 1; province <= topology.ProvinceCount; province++)
             if (topology.ProvinceToState[province] == (ushort)state.MapIndex)
                 provinces.Add(province);
+        return RepartitionKnown(campaign, topology, state, provinces, separatePockets, null);
+    }
 
+    private static IReadOnlyList<ScenarioState> RepartitionKnown(Campaign campaign, ProvinceTopology topology,
+        ScenarioState state, List<int> provinces, bool separatePockets, OpeningPartition batch)
+    {
         // A region with no ground left keeps its identity and its zero. Deleting it would
         // break every save, war goal and history entry that names it.
         if (provinces.Count == 0) return Array.Empty<ScenarioState>();
@@ -227,13 +232,7 @@ public static class StatePartition
         if (pieces.Count <= 1)
         {
             // Whole, but possibly under a new flag.
-            var owner = topology.ProvinceToNation[provinces[0]];
-            state.Unclaimed = owner == 0 && !LakeRegions.IsWaterState(state);
-            if (state.NationMapIndex != owner)
-            {
-                state.NationMapIndex = owner;
-                state.NationId = campaign.NationByMapIndex(owner)?.Tag ?? "";
-            }
+            SetWholeOwner(campaign, state, topology.ProvinceToNation[provinces[0]]);
             return Array.Empty<ScenarioState>();
         }
 
@@ -246,7 +245,6 @@ public static class StatePartition
         var parentIndex = pieces.FindIndex(piece => topology.ProvinceToNation[piece[0]] == originalOwner);
         if (parentIndex < 0) parentIndex = 0;
 
-        var total = provinces.Count;
         var parentCentre = Centre(topology, provinces);
         var created = new List<ScenarioState>();
 
@@ -256,8 +254,8 @@ public static class StatePartition
             var piece = pieces[index];
             var share = PeopleShare(campaign, topology, state, piece, provinces);
             var owner = topology.ProvinceToNation[piece[0]];
-            var carved = Carve(campaign, state, piece, share, owner,
-                Unique(campaign, Name(state.Name, Centre(topology, piece), parentCentre, index)));
+            var name = Name(state.Name, Centre(topology, piece), parentCentre, index);
+            var carved = Carve(campaign, state, piece, share, owner, Unique(campaign, name, batch), batch);
             campaign.States.Add(carved);
             created.Add(carved);
         }
@@ -271,9 +269,43 @@ public static class StatePartition
             state.NationId = campaign.NationByMapIndex(parentOwner)?.Tag ?? state.NationId;
         }
 
-        RebindArmies(campaign, topology);
+        if (batch is null) RebindArmies(campaign, topology);
         campaign.InvalidateStateIndex();
         return created;
+    }
+
+    private static void SetWholeOwner(Campaign campaign, ScenarioState state, ushort owner)
+    {
+        state.Unclaimed = owner == 0 && !LakeRegions.IsWaterState(state);
+        if (state.NationMapIndex == owner) return;
+        state.NationMapIndex = owner;
+        state.NationId = campaign.NationByMapIndex(owner)?.Tag ?? "";
+    }
+
+    // Nothing is removed or renamed during one world partition. Reserve each
+    // new name and the lowest available dynamic ID in the original carve order.
+    private sealed class OpeningPartition
+    {
+        private readonly HashSet<int> _used = new();
+        private int _next = FirstDynamicMapIndex;
+        public readonly HashSet<string> Names = new(StringComparer.Ordinal);
+
+        public OpeningPartition(Campaign c)
+        {
+            foreach (var state in c.States)
+            {
+                if (state.MapIndex >= FirstDynamicMapIndex) _used.Add(state.MapIndex);
+                Names.Add(state.Name);
+            }
+        }
+
+        public int NextMapIndex()
+        {
+            while (_next < ushort.MaxValue && _used.Contains(_next)) _next++;
+            if (_next == ushort.MaxValue)
+                throw new InvalidOperationException("Exceeded maximum 16-bit province state map index capacity.");
+            return _next++;
+        }
     }
 
     /// <summary>
@@ -287,7 +319,9 @@ public static class StatePartition
     /// Owner only, without splitting pockets: this is fixing who owns what, not re-deciding
     /// where places are.
     /// </summary>
-    public static int RepartitionWorld(Campaign campaign)
+    public static int RepartitionWorld(Campaign campaign) => RepartitionWorld(campaign, indexed: true);
+
+    internal static int RepartitionWorld(Campaign campaign, bool indexed)
     {
         var topology = campaign?.ProvinceMap;
         if (topology is null) return 0;
@@ -303,6 +337,12 @@ public static class StatePartition
             else if (first != owner) wrong.Add(region);
         }
 
+        // Only a split needs a province list. A whole region changing flag needs
+        // just its first owner. Snapshot the mixed IDs before adding whole ones.
+        var historical = indexed && campaign.OwnWorld &&
+            campaign.ScenarioFlags?.Contains(ScenarioWorld.AuthoritativeProvinces) == true;
+        var divided = historical ? wrong.ToDictionary(id => id, _ => new List<int>()) : null;
+
         // A region can disagree with its ground without being divided at all: Crimea's
         // provinces are Russian in the political map while the region record still said
         // Ukraine, so nothing was there to split and nothing ever corrected it either.
@@ -313,12 +353,36 @@ public static class StatePartition
 
         if (wrong.Count == 0) return 0;
 
-        var created = 0;
-        foreach (var region in wrong)
+        // A malformed map with an orphaned dynamic ID might have that ID
+        // assigned by a preceding cut. Retain the sequential repair for it.
+        int created = 0;
+        if (historical && !owners.Keys.Any(id => id >= FirstDynamicMapIndex && campaign.StateByMapIndex(id) is null))
         {
-            var state = campaign.StateByMapIndex(region);
-            if (state is null) continue;
-            created += Repartition(campaign, state, separatePockets: false).Count;
+            // Carving invalidates both campaign and topology indexes. Gather
+            // each source once before the first cut, in ascending province order.
+            if (divided.Count != 0)
+                for (int p = 1; p <= topology.ProvinceCount; p++)
+                    if (divided.TryGetValue(topology.ProvinceToState[p], out var list)) list.Add(p);
+            var originals = wrong.Select(campaign.StateByMapIndex).ToArray();
+            var batch = divided.Count == 0 ? null : new OpeningPartition(campaign);
+            foreach (var state in originals)
+            {
+                if (state is null) continue;
+                if (!divided.TryGetValue(state.MapIndex, out var provinces))
+                    SetWholeOwner(campaign, state, owners[state.MapIndex]);
+                else
+                    created += RepartitionKnown(campaign, topology, state, provinces, false, batch).Count;
+            }
+            if (created > 0) RebindArmies(campaign, topology);
+        }
+        else
+        {
+            foreach (var region in wrong)
+            {
+                var state = campaign.StateByMapIndex(region);
+                if (state is null) continue;
+                created += Repartition(campaign, state, separatePockets: false).Count;
+            }
         }
         // Invalidate whether or not a region was carved: a region that only changed flag
         // changed nothing about the index, but a region that did is now in the list twice
@@ -329,6 +393,10 @@ public static class StatePartition
     }
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ProvinceTopology, Tuple<int[], long[]>> Weights = new();
+
+    // Cleared together with the partition weights when mods reset or overlay the table.
+    internal static long[] CachedTownspeople(ProvinceTopology map) =>
+        Weights.TryGetValue(map, out var data) ? data.Item2 : null;
 
     /// <summary>
     /// What share of a region's people live in this piece of it: the townspeople by the towns
@@ -814,9 +882,9 @@ public static class StatePartition
     /// does not make the people on one side of it suddenly better read.
     /// </summary>
     private static ScenarioState Carve(Campaign campaign, ScenarioState parent, List<int> piece,
-        float share, ushort owner, string name)
+        float share, ushort owner, string name, OpeningPartition batch = null)
     {
-        var mapIndex = NextMapIndex(campaign);
+        var mapIndex = batch?.NextMapIndex() ?? NextMapIndex(campaign);
         var nation = campaign.NationByMapIndex(owner);
         var carved = new ScenarioState
         {
@@ -929,15 +997,15 @@ public static class StatePartition
     /// player cannot act on two regions with one name. The first keeps the plain name and
     /// the rest are numbered, the way a map legend would do it.
     /// </summary>
-    private static string Unique(Campaign campaign, string name)
+    private static string Unique(Campaign campaign, string name, OpeningPartition batch)
     {
-        if (campaign.States.All(state => !string.Equals(state.Name, name, StringComparison.Ordinal)))
-            return name;
+        bool Available(string value) => batch is not null ? batch.Names.Add(value) :
+            campaign.States.All(state => !string.Equals(state.Name, value, StringComparison.Ordinal));
+        if (Available(name)) return name;
         for (var suffix = 2; suffix < 100; suffix++)
         {
             var candidate = $"{name} {suffix}";
-            if (campaign.States.All(state => !string.Equals(state.Name, candidate, StringComparison.Ordinal)))
-                return candidate;
+            if (Available(candidate)) return candidate;
         }
         return name;
     }

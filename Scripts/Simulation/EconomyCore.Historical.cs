@@ -8,10 +8,10 @@ public static partial class EconomySystem
     // At bootstrap only the modern administrative mesh exists. A full historical
     // partition can move every single region of a country. Its population belongs
     // to the final borders, so perform the allocation once those borders exist.
-    internal static void SettleHistoricalGround(Campaign c, ProvinceTopology map)
+    internal static void SettleHistoricalGround(Campaign c, ProvinceTopology map, long[] partitionTowns = null)
     {
         var written = HistoryDataLoader.StatedRegions(c);
-        var towns = StatePartition.Townspeople(map);
+        var towns = partitionTowns ?? StatePartition.Townspeople(map);
         foreach (var n in c.Nations)
         {
             if (n.Movement is not null || n.Population <= 0) continue;

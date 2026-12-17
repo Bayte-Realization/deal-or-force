@@ -30,7 +30,9 @@ public sealed partial class Defines
     /// <summary>One training division's day of drill, in army experience. Worth more than a day of battle.</summary>
     public float TrainingExperiencePerDivisionDay { get; set; } = 0.05f;
 
-    /// <summary>What one division's week of drill costs. Exercises are cheaper than war and not free.</summary>
+    /// <summary>Weekly drill price. In continuous historical campaigns this is a
+    /// fraction of baseline weekly defence spending per division. Other starts
+    /// retain the original absolute amount per formation.</summary>
     public float TrainingCostPerDivisionWeek { get; set; } = 0.005f;
 
     /// <summary>How many formations an AI government keeps drilling in peace.</summary>
@@ -44,6 +46,13 @@ public sealed partial class Army
     /// training order clears itself the day the division fights: nobody can drill under fire.
     /// </summary>
     public bool Training;
+}
+
+public sealed partial class Campaign
+{
+    // A multi-day step may still be at its first midnight when this pass runs.
+    // Direct subsystem checks supply the end hour without a campaign iterator.
+    internal long TrainingStepStart => _step is null ? Math.Max(0L, ElapsedHours - TickHours) : _stepStartedHours;
 }
 
 /// <summary>
@@ -78,6 +87,7 @@ public static class MilitaryExperience
 
     [ThreadStatic] private static int[] _engagedDenseScratch;
     [ThreadStatic] private static int[] _drillingDenseScratch;
+    [ThreadStatic] private static float[] _drillingSizeScratch;
     [ThreadStatic] private static int[] _flyingDenseScratch;
     [ThreadStatic] private static int[] _atSeaDenseScratch;
     [ThreadStatic] private static Dictionary<int, int> _engagedOverflowScratch;
@@ -97,10 +107,59 @@ public static class MilitaryExperience
         foreach (var _ in TickStages(campaign)) { }
     }
 
+    // Use the ordinary funding rate. Moving the live slider to zero does not
+    // make an active order free. Modded yields and baseline rates still apply.
+    private static float HistoricalUnitPrice(Campaign campaign, Nation nation)
+    {
+        var d = campaign.Defines;
+        var ordinary = BudgetCore.AmountAtRate(nation, BudgetCore.Find("armed_forces"),
+            nation.Gdp / 52f, atWar: false, rate: d.BaselineMilitarySpending);
+        return MathF.Max(0f, ordinary) * MathF.Max(0f, d.TrainingCostPerDivisionWeek);
+    }
+
+    public static float WeeklyTrainingCost(Campaign campaign, Nation nation, out int formations)
+    {
+        formations = 0;
+        float divisions = 0f;
+        foreach (var army in campaign.Armies)
+        {
+            if (army.NationId != nation.Id || !army.Training || army.InBattle) continue;
+            formations++;
+            divisions += MathF.Max(0f, army.Divisions);
+        }
+        return campaign.HistoricalEra is { Continuous: true }
+            ? divisions * HistoricalUnitPrice(campaign, nation)
+            : formations * campaign.Defines.TrainingCostPerDivisionWeek;
+    }
+
+    // Rounding the same small debit every hour can discard much of a week's
+    // bill. Round cumulative shares to representable treasury increments, then
+    // charge their difference. No saved carry or charge for earlier activity.
+    private static float HistoricalCharge(float treasury, float weekly, int start, int hours)
+    {
+        var balance = MathF.Abs(treasury);
+        var increment = MathF.BitIncrement(balance) - balance;
+        if (!(increment > 0f) || !float.IsFinite(increment)) return weekly * (hours / 168f);
+        var units = (double)weekly / increment;
+        var end = start + hours;
+        var before = Math.Round(units * start / 168d);
+        var after = (end / 168) * Math.Round(units) + Math.Round(units * (end % 168) / 168d);
+        return (float)((after - before) * increment);
+    }
+
     /// <summary>The same experience pass, yielded between its tally phases and countries.</summary>
     public static IEnumerable<int> TickStages(Campaign campaign)
     {
         if (campaign is null || campaign.Nations.Count == 0) yield break;
+        var historical = campaign.HistoricalEra is { Continuous: true };
+        if (historical && campaign.IsPaused) yield break;
+        // Historical AI checks the whole week's bill before paying it, including
+        // orders already at the slot limit. A day may contain many short steps.
+        var startHour = historical ? campaign.TrainingStepStart : 0L;
+        var hours = campaign.TickHours;
+        var phase = (int)(startHour % 168);
+        if (historical && (startHour == 0 || phase + hours >= 168))
+            AiTraining(campaign);
         var defines = campaign.Defines;
         var scale = MathF.Max(0f, campaign.TickScale);
 
@@ -112,6 +171,14 @@ public static class MilitaryExperience
 
         var engagedArr = EnsureCountBuffer(ref _engagedDenseScratch, denseLen);
         var drillingArr = EnsureCountBuffer(ref _drillingDenseScratch, denseLen);
+        float[] drillingSize = null;
+        if (historical)
+        {
+            if (_drillingSizeScratch is null || _drillingSizeScratch.Length < denseLen)
+                _drillingSizeScratch = new float[Math.Max(denseLen, 64)];
+            drillingSize = _drillingSizeScratch;
+            Array.Clear(drillingSize, 0, denseLen);
+        }
         var engagedOverflow = _engagedOverflowScratch; engagedOverflow?.Clear();
         var drillingOverflow = _drillingOverflowScratch; drillingOverflow?.Clear();
 
@@ -125,7 +192,11 @@ public static class MilitaryExperience
             if (army.Training)
             {
                 if (army.InBattle) army.Training = false;   // the order yields to the shooting
-                else if ((uint)nid < (uint)denseLen) drillingArr[nid]++;
+                else if ((uint)nid < (uint)denseLen)
+                {
+                    drillingArr[nid]++;
+                    if (drillingSize is not null) drillingSize[nid] += MathF.Max(0f, army.Divisions);
+                }
                 else (drillingOverflow ??= _drillingOverflowScratch = new())[nid] = drillingOverflow.GetValueOrDefault(nid) + 1;
             }
             if (army.InBattle)
@@ -136,8 +207,9 @@ public static class MilitaryExperience
         }
         var flyingArr = EnsureCountBuffer(ref _flyingDenseScratch, denseLen);
         var flyingOverflow = _flyingOverflowScratch; flyingOverflow?.Clear();
+        var aviation = campaign.FeatureEnabled("aviation");
         var formations = campaign.SupportFormations;
-        for (var i = 0; i < formations.Count; i++)
+        for (var i = 0; aviation && i < formations.Count; i++)
         {
             var formation = formations[i];
             if (formation.Strength > 0.05f && !string.IsNullOrEmpty(formation.Mission) &&
@@ -187,7 +259,8 @@ public static class MilitaryExperience
                         drillingArr, engagedArr, flyingArr, atSeaArr,
                         drillingOverflow, engagedOverflow, flyingOverflow, atSeaOverflow,
                         baseline, fundingWeightScaled, peacetime, battleXpScaled, trainXpScaled,
-                        airXpScaled, navalXpScaled, political, perStability, trainCostScaled);
+                        aviation, airXpScaled, navalXpScaled, political, perStability, trainCostScaled,
+                        campaign, drillingSize, phase, hours);
             }, minItems: 256);
         }
         else
@@ -197,12 +270,13 @@ public static class MilitaryExperience
                     drillingArr, engagedArr, flyingArr, atSeaArr,
                     drillingOverflow, engagedOverflow, flyingOverflow, atSeaOverflow,
                     baseline, fundingWeightScaled, peacetime, battleXpScaled, trainXpScaled,
-                    airXpScaled, navalXpScaled, political, perStability, trainCostScaled);
+                    aviation, airXpScaled, navalXpScaled, political, perStability, trainCostScaled,
+                    campaign, drillingSize, phase, hours);
         }
 
         // A week's cabinet business, not a daily one: which governments keep their army sharp.
         if (Campaign.StageOverdue()) yield return 0;
-        if (campaign.ElapsedDays % 7 == 0) AiTraining(campaign);
+        if (!historical && campaign.ElapsedDays % 7 == 0) AiTraining(campaign);
     }
 
     private static void ApplyHourlyCountryExperience(
@@ -211,8 +285,8 @@ public static class MilitaryExperience
         Dictionary<int, int> drillingOverflow, Dictionary<int, int> engagedOverflow,
         Dictionary<int, int> flyingOverflow, Dictionary<int, int> atSeaOverflow,
         float baseline, float fundingWeightScaled, float peacetime, float battleXpScaled,
-        float trainXpScaled, float airXpScaled, float navalXpScaled, float political,
-        float perStability, float trainCostScaled)
+        float trainXpScaled, bool aviation, float airXpScaled, float navalXpScaled, float political,
+        float perStability, float trainCostScaled, Campaign campaign, float[] drillingSize, int phase, int hours)
     {
         var nid = nation.Id;
         var funding = MathF.Max(0f, nation.MilitarySpending / baseline - 1f) * fundingWeightScaled;
@@ -224,15 +298,24 @@ public static class MilitaryExperience
         nation.ArmyExperience += peacetime + funding +
             battle * battleXpScaled * (strategy?.BattleExperience ?? 1f) +
             drills * trainXpScaled * (strategy?.DrillExperience ?? 1f);
-        nation.AirExperience += peacetime +
-            missions * airXpScaled * (strategy?.AirExperience ?? 1f);
+        if (aviation)
+            nation.AirExperience += peacetime +
+                missions * airXpScaled * (strategy?.AirExperience ?? 1f);
         nation.NavalExperience += peacetime +
             hulls * navalXpScaled * (strategy?.NavalExperience ?? 1f);
         nation.PoliticalPoints += political + perStability * M.Clamp01(nation.Stability);
         if (drills > 0)
         {
             var ledgerBefore = nation.Treasury;
-            nation.Treasury -= drills * trainCostScaled;
+            var cost = drills * trainCostScaled;
+            if (drillingSize is not null)
+            {
+                var weekly = (uint)nid < (uint)denseLen
+                    ? drillingSize[nid] * HistoricalUnitPrice(campaign, nation)
+                    : WeeklyTrainingCost(campaign, nation, out _);
+                cost = HistoricalCharge(ledgerBefore, weekly, phase, hours);
+            }
+            nation.Treasury -= cost;
             MoneyLedger.Book(nation, MoneyFlow.Military, nation.Treasury - ledgerBefore);
         }
     }
@@ -345,6 +428,10 @@ public static class MilitaryExperience
                 continue;
             }
             var drilledCount = 0;
+            var historical = campaign.HistoricalEra is { Continuous: true };
+            var unitPrice = historical ? HistoricalUnitPrice(campaign, nation) : 0f;
+            var remaining = historical
+                ? AiFiscalPolicy.Assess(campaign, nation, campaign.Defines.AiTreasuryFloor).DiscretionaryCash : 0f;
             own.Clear();
             if (indexed)
             {
@@ -352,7 +439,11 @@ public static class MilitaryExperience
                 {
                     var army = world.Formations[at];
                     if (army.InBattle) continue;
-                    if (army.Training) drilledCount++;
+                    if (army.Training)
+                    {
+                        if (historical && !Affordable(army)) { army.Training = false; continue; }
+                        drilledCount++;
+                    }
                     else own.Add(army);
                 }
             }
@@ -362,12 +453,16 @@ public static class MilitaryExperience
                 {
                     var army = campaign.Armies[index];
                     if (army.NationId != nation.Id || army.InBattle) continue;
-                    if (army.Training) drilledCount++;
+                    if (army.Training)
+                    {
+                        if (historical && !Affordable(army)) { army.Training = false; continue; }
+                        drilledCount++;
+                    }
                     else own.Add(army);
                 }
             }
             if (limit == 0 || drilledCount >= limit) { own.Clear(); continue; }
-            if (nation.Treasury <= campaign.Defines.AiTreasuryFloor) { own.Clear(); continue; }
+            if (!historical && nation.Treasury <= campaign.Defines.AiTreasuryFloor) { own.Clear(); continue; }
             var room = limit - drilledCount;
             // The least organised divisions first among the country's own formations.
             own.Sort(static (left, right) =>
@@ -375,7 +470,20 @@ public static class MilitaryExperience
                 var cmp = left.Organisation.CompareTo(right.Organisation);
                 return cmp != 0 ? cmp : left.Id.CompareTo(right.Id);
             });
-            for (var index = 0; index < own.Count && room > 0; index++, room--) own[index].Training = true;
+            for (var index = 0; index < own.Count && room > 0; index++)
+            {
+                if (historical && !Affordable(own[index])) continue;
+                own[index].Training = true;
+                room--;
+            }
+
+            bool Affordable(Army army)
+            {
+                var cost = unitPrice * MathF.Max(0f, army.Divisions);
+                if (remaining < cost) return false;
+                remaining -= cost;
+                return true;
+            }
 
             // Put accumulated army experience back into the forces instead of hoarding thousands.
             if (nation.ArmyExperience >= 40f && !ModifierSystem.Has(nation, "intensive_field_course") && nation.Treasury >= 0.1f)

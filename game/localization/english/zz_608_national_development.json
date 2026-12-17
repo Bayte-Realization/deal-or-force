@@ -1,0 +1,5 @@
+{
+  "era.country_knowledge": "National development · {0}   /   World · {1}",
+  "era.cost_multiplier": "Research cost for this era ×{0} before knowledge spreads",
+  "era.advance_marker": "Progress towards {0} · {1}/{2}   ·   This discovery +{3}"
+}

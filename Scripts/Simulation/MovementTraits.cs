@@ -48,6 +48,11 @@ public sealed partial class MovementDefinition
 /// </summary>
 public static class MovementTraits
 {
+    public static string Label(Campaign c, string trait) =>
+        EstateCouncil.BeforeMassPolitics(c) && trait == "armed_wing" ? "court.retainers" :
+        EstateCouncil.BeforeMassPolitics(c) && trait == "mass_movement" ? "court.popular" :
+        "trait." + trait;
+
     public static void Review(Campaign c, Nation movement)
     {
         var state = movement.Movement;
@@ -94,7 +99,7 @@ public static class MovementTraits
             if (basic.Has(trait)) state.LostTraits.Add(trait);
         }
         state.TraitsVersion++;
-        var name = Loc.Get("trait." + trait);
+        var name = Loc.Get(Label(c, trait));
         state.LastReport = Loc.Format(want ? "It has taken on a new character: {0}." : "It is no longer {0}.", name);
         c.Chronicle.Record(c, want ? "movement_trait_gained" : "movement_trait_lost", movement.Id, subject: name);
         c.MarkStrategicChange();

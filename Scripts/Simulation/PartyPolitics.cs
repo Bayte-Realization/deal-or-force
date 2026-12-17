@@ -38,6 +38,9 @@ public sealed partial class Defines
 /// </summary>
 public sealed class PartySystemState
 {
+    // Older builds created parties even in the court era. Keep their saved
+    // identity/history but exclude them from elections, AI and display.
+    internal bool Dormant;
     public bool Initialized;
     public int LastReviewDay = -1;
 
@@ -755,6 +758,7 @@ public static partial class PartyPolitics
         {
             var nation = nations[id];
             if (nation is null || nation.Id != id || nation.Population <= 0 || nation.Movement is not null || c.IsRetired(nation)) continue;
+            if (HistoricalPolitics.Active(c)) RepairHistoricalParties(c, nation);
             var state = nation.Parties;
             // Arrays of another length than the catalogue (a save edited by hand, a mod's leftovers
             // Align could not place) are filled again rather than read past their end.
@@ -781,7 +785,7 @@ public static partial class PartyPolitics
         else Array.Clear(state.Shock);
         if (!PoliticalMood.SharesInto(c, nation, state.Popularity))
             Array.Fill(state.Popularity, 1f / plan.Count);
-        ApplyFloor(state.Popularity, c.Defines.PopularityFloor);
+        ApplyAvailableFloor(c, nation, state, plan);
         state.Initialized = true;
         state.LastReviewDay = c.ElapsedDays;
         // The parties are seeded from the same shares (I.7), with nothing drawn; a country filled
@@ -858,7 +862,7 @@ public static partial class PartyPolitics
             if (foreign) popularity[i] += _dForeign[i];
             shock[i] *= keep;
         }
-        ApplyFloor(popularity, c.Defines.PopularityFloor);
+        ApplyAvailableFloor(c, nation, state, plan);
         state.LastReviewDay = c.ElapsedDays;
         ReviewParties(c, nation, state, plan, rate, reasons: true);
     }
@@ -927,7 +931,8 @@ public static partial class PartyPolitics
         var governing = PoliticalMood.GoverningOf(nation);
         var temperature = MathF.Max(.05f, c.Defines.PoliticalMoodTemperature);
         var falloff = _falloff;
-        for (var i = 0; i < count; i++) falloff[i] = 1f / (temperature * plan.Breadth[i]);
+        for (var i = 0; i < count; i++)
+            falloff[i] = HistoricalPolitics.Allows(c, nation, plan.Ids[i]) ? 1f / (temperature * plan.Breadth[i]) : -1;
         double people = 0;
         var regions = c.StatesOf(nation);
         for (var r = 0; r < regions.Length; r++)
@@ -963,12 +968,42 @@ public static partial class PartyPolitics
         var total = 0f;
         for (var i = 0; i < plan.Count; i++)
         {
+            if (falloff[i] < 0) { appeal[i] = 0; continue; }
             var distance = MathF.Abs(economic - plan.Economic[i]) + MathF.Abs(authority - plan.Authority[i]);
-            var value = MathF.Exp(-distance * falloff[i]);
+            var value = StableMath.Exp(-distance * falloff[i]);
             appeal[i] = value;
             total += value;
         }
         return total;
+    }
+
+    // Keep saved catalogue slots stable. A minimum share belongs only to a
+    // position that can exist here, including when a shock or foreign pull fired.
+    private static void ApplyAvailableFloor(Campaign c, Nation n, PartySystemState state, Plan plan, bool loading = false)
+    {
+        var popularity = state.Popularity;
+        if (!HistoricalPolitics.Active(c))
+        {
+            ApplyFloor(popularity, c.Defines.PopularityFloor);
+            return;
+        }
+        if (popularity is null || popularity.Length != plan.Count) return;
+        Span<int> slots = plan.Count <= 256 ? stackalloc int[plan.Count] : new int[plan.Count];
+        int count = 0;
+        bool changed = false;
+        for (int i = 0; i < plan.Count; i++)
+        {
+            if (HistoricalPolitics.Allows(c, n, plan.Ids[i])) { slots[count++] = i; continue; }
+            changed |= popularity[i] != 0;
+            popularity[i] = 0;
+            if (state.Shock is { } shock && i < shock.Length) shock[i] = 0;
+            if (state.DemandMonths is { } demand && i < demand.Length) demand[i] = 0;
+        }
+        if (loading && !changed) return; // A valid save preserves every float bit.
+        Span<float> legal = count <= 256 ? stackalloc float[count] : new float[count];
+        for (int i = 0; i < count; i++) legal[i] = popularity[slots[i]];
+        ApplyFloor(legal, c.Defines.PopularityFloor);
+        for (int i = 0; i < count; i++) popularity[slots[i]] = legal[i];
     }
 
     /// <summary>
@@ -1016,6 +1051,7 @@ public static partial class PartyPolitics
         {
             var reaction = reactions[r];
             var who = reaction.AtTarget ? target : actor;
+            if (!HistoricalPolitics.Allows(c, who, plan.Ids[reaction.Ideology])) continue;
             if (who?.Parties is not { Initialized: true, Shock: { } shock } || (uint)reaction.Ideology >= (uint)shock.Length)
             {
                 if (who?.Movement is not null) plan.OnMovement[reaction.Slot]++;
@@ -1042,8 +1078,53 @@ public static partial class PartyPolitics
         // A world no review has reached yet (a save from before the parties, one written before the
         // first day) is read back as it was written, with no order: the first pass writes it, and
         // until then the loaded world is the saved one, fingerprint and all.
-        if (c.PartyIdeologyOrder is null && !AnyState(c)) return;
-        Align(c, CurrentPlan());
+        if (c.PartyIdeologyOrder is not null || AnyState(c)) Align(c, CurrentPlan());
+        if (!HistoricalPolitics.Active(c)) return;
+        var plan = CurrentPlan();
+        foreach (var n in c.Nations)
+        {
+            SuspendEarlyInstitutions(c, n);
+            // A legacy bookmark can have the same unavailable form in both fields.
+            // Correcting it is not a change of regime and must not rename a regency.
+            var originalForm = n.Government;
+            RepairHistoricalParties(c, n);
+            if (n.Government != originalForm && n.StartGovernment == originalForm &&
+                n.StartIdeology == n.Ideology && !string.IsNullOrEmpty(originalForm))
+                n.StartGovernment = n.Government;
+            if (n.Parties is { Initialized: true } state) ApplyAvailableFloor(c, n, state, plan, loading: true);
+        }
+    }
+
+    private static void SuspendEarlyInstitutions(Campaign c, Nation n)
+    {
+        // Preserve the record of an old ballot, but a pending handover must not
+        // depose a successor centuries later. The next eligible term starts fresh.
+        if (!c.FeatureEraOpen("elections"))
+        {
+            n.NextElectionDay = -1;
+            if (n.Elections is { } e)
+            {
+                e.Government = "";
+                e.TransferOnDay = e.DisputedUntilDay = -1;
+                e.Winner = e.WinnerPartyId = e.WinnerTrait = "";
+                e.WinnerBirthYear = e.IncumbentTerms = 0;
+            }
+            if (n.Parties is { } state)
+                state.SnapElectionDay = state.CoalitionDeadlineDay = -1;
+        }
+        if (!c.FeatureEraOpen("parliament") && n.Parliament is { } chamber)
+        {
+            chamber.MilitaryBudgetCutActive = chamber.PeaceMandateActive = false;
+            chamber.LastReviewDay = chamber.PeaceMandateDay = -1;
+            NationalModifiers.Invalidate(n);
+        }
+    }
+
+    internal static void ResumeHistoricalParties(Campaign c)
+    {
+        if (c.PartyIdeologyOrder is null || !c.FeatureEraOpen("parties")) return;
+        foreach (var n in c.Nations)
+            if (n.Parties is { Dormant: true }) RepairHistoricalParties(c, n);
     }
 
     private static bool AnyState(Campaign c)
@@ -1146,12 +1227,18 @@ public static partial class PartyPolitics
         var list = new List<(IdeologyDefinition Ideology, float Share)>(IdeologyCatalog.All.Count);
         kept = false;
         if (c is null || nation is null) return list;
-        if (nation.Parties is { Initialized: true, Popularity: { } popularity } && c.PartyIdeologyOrder is { } order &&
+        if (HistoricalPolitics.Active(c))
+        {
+            if (nation.Movement is not null) return MovementIdeologies(c, nation);
+            if (nation.Landless || nation.Population <= 0) return list;
+        }
+        if (nation.Parties is { Dormant: false, Initialized: true, Popularity: { } popularity } && c.PartyIdeologyOrder is { } order &&
             order.Length == popularity.Length)
         {
             kept = true;
             for (var i = 0; i < order.Length; i++)
-                if (IdeologyCatalog.Knows(order[i])) list.Add((IdeologyCatalog.Of(order[i]), popularity[i]));
+                if (IdeologyCatalog.Knows(order[i]) && HistoricalPolitics.Allows(c, nation, order[i]))
+                    list.Add((IdeologyCatalog.Of(order[i]), popularity[i]));
         }
         else
             foreach (var share in PoliticalMood.Shares(c, nation))
@@ -1167,7 +1254,8 @@ public static partial class PartyPolitics
     /// <summary>The kept share of one ideology, or -1 when the country has not been reviewed or the ideology is unknown.</summary>
     public static float PopularityOf(Campaign c, Nation nation, string ideology)
     {
-        if (c?.PartyIdeologyOrder is not { } order || nation?.Parties is not { Initialized: true, Popularity: { } popularity } ||
+        if (!HistoricalPolitics.Allows(c, nation, ideology)) return 0f;
+        if (c?.PartyIdeologyOrder is not { } order || nation?.Parties is not { Dormant: false, Initialized: true, Popularity: { } popularity } ||
             order.Length != popularity.Length) return -1f;
         for (var i = 0; i < order.Length; i++)
             if (string.Equals(order[i], ideology, StringComparison.OrdinalIgnoreCase)) return popularity[i];

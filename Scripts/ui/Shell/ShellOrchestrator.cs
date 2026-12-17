@@ -107,6 +107,7 @@ internal sealed class ShellOrchestrator
 
     public void Build()
     {
+        Context.MountOrderGroups();
         Corner.Build();
         DatePlate.Build();
         TouchModeBar.Build();
@@ -406,7 +407,7 @@ internal sealed class ShellOrchestrator
         if (includeNews) Alerts.DismissNewsCard();
     }
 
-    public void FitWorkspaceLayer(Control layer)
+    public void FitWorkspaceLayer(Control layer, bool previewOnly = false)
     {
         if (layer is not { Visible: true } || Context.Root is null || !GodotObject.IsInstanceValid(Context.Root)) return;
         var profile = CurrentProfile();
@@ -457,7 +458,9 @@ internal sealed class ShellOrchestrator
             // A window that cannot shrink to this room is drawn smaller rather than past the screen. The forces
             // window is placed again in the dock right after this (NewShellUI.FitNewShellSupportPanel) and
             // contained there; containing it here first left it a third of a second past the dock's room.
-            if (key != "hud.support_panel") WindowFit.Contain(panel);
+            // The loading preview borrows the dimensions once. A persistent fit
+            // callback would carry these absolute offsets into the classic HUD.
+            if (!previewOnly && key != "hud.support_panel") WindowFit.Contain(panel);
         }
     }
 

@@ -1,0 +1,35 @@
+{
+  "ai_h1854_rail_survey": {
+    "base": 1.54,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_market_access": 0.65
+        },
+        "add": 0.24
+      }
+    ]
+  },
+  "ai_h1854_rail_trunk": {
+    "base": 1.37,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_debt_ratio": 0.25
+        },
+        "add": 0.18
+      }
+    ]
+  },
+  "ai_h1854_rail_ports": {
+    "base": 1.13,
+    "modifiers": [
+      {
+        "trigger": {
+          "min_debt_ratio": 0.28
+        },
+        "add": 0.47
+      }
+    ]
+  }
+}

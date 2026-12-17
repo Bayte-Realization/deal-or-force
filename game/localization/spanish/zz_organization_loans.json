@@ -1,0 +1,19 @@
+{
+  "Organization loans are unavailable in this scenario.": "Los préstamos de las organizaciones no están disponibles en este escenario.",
+  "Only a seated member can request a loan for itself.": "Solo un miembro con escaño puede solicitar un préstamo para su propio país.",
+  "Repay the existing common-fund loan before requesting another.": "Liquida el préstamo pendiente del fondo común antes de solicitar otro.",
+  "The loan must fit the existing common fund.": "El importe del préstamo no puede superar el saldo disponible del fondo común.",
+  "Common-fund loans issued": "Préstamos concedidos por el fondo común",
+  "Principal paid out after an assembly vote.": "Capital desembolsado tras la aprobación en una votación de la asamblea.",
+  "Common-fund loan repayments": "Reembolsos de préstamos del fondo común",
+  "Fixed-term loan payments paid back to the fund.": "Cuotas de préstamos a plazo fijo devueltas al fondo.",
+  "Liquidation estate": "Patrimonio en liquidación",
+  "Common-fund loan: {0} remaining of {1}; next review in {2} days.": "Préstamo del fondo común: quedan {0} de {1} por pagar; próxima revisión en {2} días.",
+  "This organization is dissolved. Payments on its existing loans go to its liquidation estate.": "Esta organización se ha disuelto. Los pagos de sus préstamos pendientes se abonan a su patrimonio en liquidación.",
+  "Common-fund loan vote": "Votación sobre un préstamo del fondo común",
+  "Advance: {0}. Total to repay: {1} over 52 weeks (5% fixed). The borrower must still vote yes.": "Desembolso: {0}. Total que devolver: {1} a lo largo de 52 semanas (interés fijo del 5 %). El prestatario debe seguir votando a favor.",
+  "Proposed grant or own loan · billions of dollars": "Subvención propuesta o préstamo para el propio país · miles de millones de dólares",
+  "Amount in billions of dollars. A grant or loan is paid from the existing common fund only after approval.": "Importe en miles de millones de dólares. Solo tras su aprobación se abona la subvención o el préstamo con cargo al fondo común existente.",
+  "Loan for your country: {0} now, {1} to repay over 52 weeks (5% fixed).": "Préstamo para tu país: {0} ahora, {1} que devolver a lo largo de 52 semanas (interés fijo del 5 %).",
+  "Request a common-fund loan": "Solicitar un préstamo al fondo común"
+}

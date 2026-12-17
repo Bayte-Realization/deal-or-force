@@ -20,6 +20,17 @@ public static class WindowFit
     private const float Floor = 0.7f;
     private const string RoomMeta = "window_fit_room";
 
+    // A shell change can return a retained panel to a layout with relative
+    // anchors. Pending measurements then have no absolute room to apply.
+    public static void Release(Control panel)
+    {
+        if (!panel.HasMeta(RoomMeta)) return;
+        panel.RemoveMeta(RoomMeta);
+        if (panel.HasMeta(ScaleMeta)) panel.RemoveMeta(ScaleMeta);
+        if (panel.HasMeta(GrownAtMeta)) panel.RemoveMeta(GrownAtMeta);
+        panel.Scale = Vector2.One;
+    }
+
     /// <summary>Keep <paramref name="panel"/>, placed by offsets at its room, inside that room.</summary>
     public static void Contain(Control panel)
     {
@@ -44,7 +55,7 @@ public static class WindowFit
     /// </summary>
     private static void QueueRefit(Control panel)
     {
-        if (!GodotObject.IsInstanceValid(panel) || panel.HasMeta(PendingMeta)) return;
+        if (!GodotObject.IsInstanceValid(panel) || !panel.HasMeta(RoomMeta) || panel.HasMeta(PendingMeta)) return;
         panel.SetMeta(PendingMeta, true);
         Callable.From(() =>
         {

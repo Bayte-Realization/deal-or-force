@@ -33,9 +33,16 @@ public static class RevoltRecovery
 
     /// <summary>Older saves already record a crushed breakaway as negative pressure and a dated peace.
     /// Infer only this evidenced recovery, not ownership changes or new wars. Idempotent on snapshot reload.</summary>
-    internal static void RestoreLegacy(Campaign c)
+    internal static void RestoreLegacy(Campaign c, bool ledgerSaved = false)
     {
-        if (c.Defines.ReintegrationRecoveryDays <= 0) return;
+        if (ledgerSaved || c.Defines.ReintegrationRecoveryDays <= 0) return;
+        // Earlier versions wrote the real clocks without the header marker.
+        // One clock anywhere proves this was already a ledger-aware world.
+        // Inferring more from the current homeland could award districts the
+        // victor had owned long before that war started.
+        foreach (var holder in c.Nations)
+            foreach (var key in holder.DecisionAvailableDay.Keys)
+                if (key.StartsWith(Prefix, StringComparison.Ordinal)) return;
         foreach (var war in c.Wars)
         {
             if (!war.Ended || war.EndedDay < 0 || war.EndedDay > c.ElapsedDays ||

@@ -174,6 +174,7 @@ uniform float realistic_look = 0.0;
 uniform float political_fill_translucency = 0.0;
 // 0 close in, 1 where the map has become paper; worked out from the camera once a frame.
 uniform float paper_mix = 0.0;
+uniform float orbital_political_ink = 0.0;
 // Rendering quality tier: 0 = DesktopHigh, 1 = MobileMedium, 2 = MobileLow (driven by PlatformProfile + QualityProfile).
 uniform float quality_tier = 0.0;
 // Linear colours; the defaults are the design's starting table, the game sets them from the skin.
@@ -327,16 +328,7 @@ float label_claim(vec4 m0, vec4 m1, vec4 m2, vec4 m3, vec2 f) {
     return mix(mix(top.x, top.y, f.x), mix(bottom.x, bottom.y, f.x), f.y);
 }
 
-/// One label's turn in the vote below: its claim is weighed only if it is not already the
-/// leader or the runner-up, which with two labels in a block - nearly every block - means
-/// each is weighed once however many of the sixteen texels it holds.
-void weigh_label(float label, vec4 r0, vec4 r1, vec4 r2, vec4 r3, vec2 f,
-                 inout float best, inout float best_id, inout float second, inout float second_id) {
-    if (abs(label - best_id) < 0.5 || abs(label - second_id) < 0.5) return;
-    float claim = label_claim(same_id(r0, label), same_id(r1, label), same_id(r2, label), same_id(r3, label), f);
-    if (claim > best) { second = best; second_id = best_id; best = claim; best_id = label; }
-    else if (claim > second) { second = claim; second_id = label; }
-}
+// A label is evaluated by resolve_block when it first appears.
 
 /// Boundaries recovered from the four-by-four block of ids around a cell.
 ///
@@ -379,23 +371,34 @@ float resolve_block(vec4 r0, vec4 r1, vec4 r2, vec4 r3, vec2 f, out float near_i
     float best_id = -1.0;
     float second = 0.0;
     float second_id = -1.0;
-    // The cell's own corners first: they are nearly always the two that matter.
-    weigh_label(r1.y, r0, r1, r2, r3, f, best, best_id, second, second_id);
-    weigh_label(r1.z, r0, r1, r2, r3, f, best, best_id, second, second_id);
-    weigh_label(r2.y, r0, r1, r2, r3, f, best, best_id, second, second_id);
-    weigh_label(r2.z, r0, r1, r2, r3, f, best, best_id, second, second_id);
-    weigh_label(r0.x, r0, r1, r2, r3, f, best, best_id, second, second_id);
-    weigh_label(r0.y, r0, r1, r2, r3, f, best, best_id, second, second_id);
-    weigh_label(r0.z, r0, r1, r2, r3, f, best, best_id, second, second_id);
-    weigh_label(r0.w, r0, r1, r2, r3, f, best, best_id, second, second_id);
-    weigh_label(r1.x, r0, r1, r2, r3, f, best, best_id, second, second_id);
-    weigh_label(r1.w, r0, r1, r2, r3, f, best, best_id, second, second_id);
-    weigh_label(r2.x, r0, r1, r2, r3, f, best, best_id, second, second_id);
-    weigh_label(r2.w, r0, r1, r2, r3, f, best, best_id, second, second_id);
-    weigh_label(r3.x, r0, r1, r2, r3, f, best, best_id, second, second_id);
-    weigh_label(r3.y, r0, r1, r2, r3, f, best, best_id, second, second_id);
-    weigh_label(r3.z, r0, r1, r2, r3, f, best, best_id, second, second_id);
-    weigh_label(r3.w, r0, r1, r2, r3, f, best, best_id, second, second_id);
+    // Visit each distinct label once, keeping the old corner-first order even at ties.
+    // A label's claim depends only on the unmodified block and f. If it has already lost
+    // to the top two, later votes cannot put it ahead of either. Reuse its four masks to
+    // retire every occurrence. -1 is outside the unsigned IDs, including the sea (0).
+    vec4 corners = vec4(r1.yz, r2.yz);
+    vec4 upper = r0;
+    vec4 sides = vec4(r1.x, r1.w, r2.x, r2.w);
+    vec4 lower = r3;
+    for (int vote = 0; vote < 16; vote++) {
+        vec4 candidates = corners;
+        if (all(lessThan(candidates, vec4(-0.5)))) candidates = upper;
+        if (all(lessThan(candidates, vec4(-0.5)))) candidates = sides;
+        if (all(lessThan(candidates, vec4(-0.5)))) candidates = lower;
+        if (all(lessThan(candidates, vec4(-0.5)))) break;
+        float label = candidates.x >= 0.0 ? candidates.x : (candidates.y >= 0.0 ? candidates.y :
+            (candidates.z >= 0.0 ? candidates.z : candidates.w));
+        vec4 m0 = same_id(r0, label);
+        vec4 m1 = same_id(r1, label);
+        vec4 m2 = same_id(r2, label);
+        vec4 m3 = same_id(r3, label);
+        float claim = label_claim(m0, m1, m2, m3, f);
+        if (claim > best) { second = best; second_id = best_id; best = claim; best_id = label; }
+        else if (claim > second) { second = claim; second_id = label; }
+        corners = mix(corners, vec4(-1.0), vec4(m1.yz, m2.yz));
+        upper = mix(upper, vec4(-1.0), m0);
+        sides = mix(sides, vec4(-1.0), vec4(m1.x, m1.w, m2.x, m2.w));
+        lower = mix(lower, vec4(-1.0), m3);
+    }
     near_id = best_id;
     other_id = second_id < -0.5 ? best_id : second_id;
     float lead = clamp(best - second, 0.0, 1.0);
@@ -1229,6 +1232,11 @@ void fragment() {
     // On a computer too, once a texel is less than a pixel: the sixteen-cell vote changed nothing that could be
     // seen there and was 4 ms of an RTX 3060's frame, with the two below 8 of 19 (1 December 2026).
     bool smooth_edges = map_smoothing > 0.5 && id_span < (quality_tier > 1.5 ? 1.25 : (quality_tier > 0.5 ? 1.85 : 1.15));
+    // On a half-resolution map the 2x2 vote cuts the stroke off half a cell
+    // from the border. Keep the 4x4 vote for country ink and selection up to
+    // the mobile wander cutoff. Uniform blocks already skipped this work.
+    bool half_res_borders = id_coarse > 1.5 && quality_tier < 1.5 && id_span <= 0.75;
+    bool rebuild_nations = smooth_edges && (!fast_mid_far || half_res_borders);
     float near_nation = 0.0;
     float other_nation = 0.0;
     float nation_reach = 1.5;
@@ -1262,7 +1270,7 @@ void fragment() {
         other_nation = near_nation;
         nation_reach = 0.5;
     } else if (!deep_ocean_fast) {
-        nation_cover = nation_coverage(map_uv, smooth_edges && !fast_mid_far, near_nation, other_nation, nation_reach);
+        nation_cover = nation_coverage(map_uv, rebuild_nations, near_nation, other_nation, nation_reach);
     }
     float nation_aa = id_aa;
     float nation_share = smoothstep(0.5 - nation_aa, 0.5 + nation_aa, nation_cover);
@@ -1304,6 +1312,16 @@ void fragment() {
         float unowned_share = abs(near_nation - 65535.0) < 0.5 ? mix(1.0, nation_share, step(0.5, map_smoothing))
             : (abs(other_nation - 65535.0) < 0.5 ? (1.0 - nation_share) * step(0.5, map_smoothing) : 0.0);
         political.rgb = mix(political.rgb, look_unowned, unowned_share);
+    }
+    // Pull faded map inks back toward their palette only at the global end of the globe.
+    // Keep analytical map colours, flat projection, unowned land and water out of this grade.
+    float orbital_ink = 0.0;
+    if (orbital_political_ink > 0.001 && terrain_mode < 0.5 && map_mode < 0.5 && resource_mode < 0.5 &&
+        political.a > 0.001 && near_nation > 0.5 && near_nation < 65534.5) {
+        orbital_ink = orbital_political_ink;
+        float value = dot(political.rgb, vec3(0.2126, 0.7152, 0.0722));
+        political.rgb = clamp(mix(vec3(value), political.rgb, 1.0 + 0.28 * orbital_ink)
+            * (1.0 - 0.035 * orbital_ink), vec3(0.0), vec3(1.0));
     }
     vec3 water = vec3(0.0);
     float littoral = 0.0;
@@ -1488,10 +1506,25 @@ void fragment() {
     float ground_lit = 1.0;
     float ground_body = 0.0;
     float ground_open = 0.4;
+    // Keep a separate copy of the measured slope light, before any tile grain or spurs.
+    // The packed phone material has no height image. Data overlays and control stripes
+    // keep their original colours, including on the highest ground.
+    float mountain_view = 0.0;
+    float mountain_light = 1.0;
+    float mountain_height = 0.0;
+    if (atlas_look > 0.5 && !fast_mobile && quality_tier < 1.5 && relief_height_ready > 0.5
+            && terrain_mode < 0.5 && map_mode < 0.5 && resource_mode < 0.5 && political.a > 0.001) {
+        mountain_view = smoothstep(0.05, 0.88, province_detail) * (1.0 - paper_mix)
+            * clamp(relief_shading / 0.55, 0.0, 1.0) * (1.0 - max(treaty, max(occupied, leased)));
+    }
     if (ground_look) {
         vec2 light_here = relief_light_at(UV, uv_fwidth);
         float light_span = light_here.y;
         ground_lit = light_here.x * 1.6;
+        if (mountain_view > 0.001) {
+            mountain_light = ground_lit;
+            mountain_height = textureLod(relief_height, vec2(fract(UV.x), clamp(UV.y, 0.001, 0.999)), 0.0).r;
+        }
         // From far away a range is a few pixels wide and the paint is at its thickest: there the forms weigh most.
         if (relief_body > 0.001 && political.a > 0.001)
             ground_body = (relief_body_at(UV, uv_fwidth) - 1.0) * relief_body * mix(1.35, 1.0, province_detail);
@@ -1648,7 +1681,7 @@ void fragment() {
             float ground_cover = mix(open_cover, mix(mix(0.84, 0.72, province_detail), 0.86, paper_mix), ground_band);
             ground_cover = mix(0.90, ground_cover, political_fill_translucency);
             float ground_snow = smoothstep(0.40, 0.60, ground_lum);
-            ground_cover *= 1.0 - mix(0.5, 0.75, province_detail) * ground_snow;
+            ground_cover *= 1.0 - mix(0.5, 0.75, province_detail) * ground_snow * (1.0 - 0.44 * orbital_ink);
             ground_cover = mix(ground_cover, 0.94, max(map_mode * strategic.a, resource_mode * resource.a));
             float ground_rel = clamp(ground_lum / 0.150, 0.45, 1.75);
             ground_open = smoothstep(0.42, 1.24, ground_rel);
@@ -1676,6 +1709,7 @@ void fragment() {
                 ground_light = mix(ground_light, 1.0, paper_mix);
                 colour_cover = mix(colour_cover, look_cover_far, paper_mix);
             }
+            colour_cover = mix(colour_cover, 1.0, 0.20 * orbital_ink);
             vec3 colored_ground = mix(ground, political.rgb * ground_light, colour_cover);
             vec3 land_surface = terrain_mode > 1.5 ? relief_tint : (terrain_mode > 0.5 ? ground : colored_ground);
             base = mix(water, land_surface, political.a);
@@ -1733,6 +1767,7 @@ void fragment() {
                     ? mix(open_terrain_cover, open_paper_cover, paper_mix)
                     : open_terrain_cover;
                 colour_cover = mix(colour_cover, target_open_cover, political_fill_translucency);
+                colour_cover = mix(colour_cover, 1.0, 0.20 * orbital_ink);
                 vec3 crisp_nation = mix(vec3(dot(political.rgb, vec3(0.2126, 0.7152, 0.0722))), political.rgb,
                     mix(1.0, 1.18, political_fill_translucency * (1.0 - paper_mix)));
                 colored_ground = mix(ground, clamp(crisp_nation, vec3(0.0), vec3(1.0)) * ground_light, colour_cover);
@@ -1751,6 +1786,13 @@ void fragment() {
             float lit = dot(relief_normal, atlas_light);
             float valley_ao = clamp(1.0 - slope_mag * 0.20 * (1.0 - smoothstep(0.42, 0.80, elev)) + ridge_convexity * 0.13, 0.68, 1.08);
             float hillshade = clamp((1.0 + (lit - flat_lit) * mix(1.50, 1.76, realistic_look)) * valley_ao, 0.46, 1.50);
+            if (mountain_view > 0.001 && elev > 0.05) {
+                // The four samples used for the normal average away narrow ridgelines.
+                // Keep the summit or valley at the centre, with a soft transition at low elevations.
+                float centre = textureLod(relief_height, UV, 0.0).r;
+                mountain_height = mix(elev, centre, 0.85 * smoothstep(0.05, 0.13, elev));
+            }
+            mountain_light = 1.0 + (hillshade - 1.0) * 0.52;
             float alpine_ridge = smoothstep(0.30, 0.78, elev) * smoothstep(0.08, 0.44, slope_mag) * clamp(lit - flat_lit + 0.20, 0.0, 1.0);
             if (atlas_look > 0.5) {
                 vec3 shaded = base * hillshade;
@@ -1770,6 +1812,26 @@ void fragment() {
                 base = mix(base, base * hillshade + vec3(0.09, 0.095, 0.105) * alpine_ridge,
                     political.a * relief_shading * (terrain_mode > 1.5 ? 1.0 : 0.88));
             }
+        }
+        // The small height image sets broad belts. The much finer baked hillshade
+        // separates sunlit faces from shaded cirques inside each height cell.
+        // Keep the owner's paint strongest where the frontier ink will go down.
+        if (mountain_view > 0.001 && mountain_height > 0.09) {
+            // Work in the same light as the underlying relief. Do not light a
+            // second procedural surface over the measured mountain range.
+            float face = clamp((mountain_light - 1.0) * 2.85, -1.0, 1.0);
+            float latitude = abs(UV.y - 0.5) * 2.0;
+            float snow_line = mix(0.56, 0.24, smoothstep(0.12, 0.76, latitude));
+            float rock = smoothstep(0.09, 0.30, mountain_height);
+            float snow = smoothstep(snow_line - 0.068, snow_line + 0.085, mountain_height + face * 0.048);
+            float interior = mix(1.0, smoothstep(0.5, 3.5, frontier_cells_all), frontier_ready);
+            float wash = mountain_view * political.a * mix(0.50, 1.0, interior)
+                * mix(0.40, 1.0, political_fill_translucency);
+            vec3 stone = mix(vec3(0.043, 0.065, 0.097), vec3(0.52, 0.45, 0.31), 0.38 + face * 0.38);
+            vec3 ice = mix(vec3(0.125, 0.192, 0.285), vec3(0.87, 0.87, 0.82), 0.52 + face * 0.44);
+            base = mix(base, stone, rock * wash * (0.17 + 0.21 * abs(face)));
+            base = mix(base, ice, snow * wash * (0.37 + face * 0.065));
+            snow_surface_mask = max(snow_surface_mask, snow * wash * 0.28);
         }
         if (realistic_look > 0.5 && quality_tier < 1.5 && paper_mix < 0.999 && political.a < 0.999 && swell_fade > 0.001) {
             vec2 wave_p = mix(wave_at, sea_polar_at + warp * 26.0, sea_polar);
@@ -2064,6 +2126,13 @@ void fragment() {
     // - which is what makes it read as a drawn border and not as an artefact of the data.
     float nation_edge_pixels = nation_reach / nation_aa;
     float has_nation_border = step(0.5, abs(near_nation - other_nation)) * step(0.5, near_nation);
+    // In the 2x2 vote, reach tends to 0.5 as the last competing label's weight
+    // goes to zero. Fade the ink before that label drops out, rather than clipping
+    // a still-opaque screen-space stroke to a square cell boundary. Keep the
+    // label mask for border ranking unchanged, and do not alter the raw mode.
+    float nation_stencil_fade = map_smoothing > 0.5 && !rebuild_nations
+        ? 1.0 - smoothstep(0.27, 0.50, nation_reach) : 1.0;
+    float nation_ink_mask = has_nation_border * nation_stencil_fade;
     // From the middle zoom out, where a cell is a pixel or two and the rebuild above is asked at
     // one point a pixel, the frontier is read from the filtered distance field instead: an even
     // stroke where the rebuild gives the raster's staircase. Both say the same thing where they
@@ -2079,6 +2148,7 @@ void fragment() {
         float frontier_near = 1.0 - smoothstep(frontier_reach - 0.3, frontier_reach + 0.3, frontier_cells);
         nation_edge_pixels = mix(nation_edge_pixels, frontier_pixels, frontier_weight);
         has_nation_border = mix(has_nation_border, frontier_near, frontier_weight);
+        nation_ink_mask = mix(nation_ink_mask, frontier_near, frontier_weight);
     }
     float country_edge = 1.0 - smoothstep(border_pixels * 0.85, border_pixels * 2.05, nation_edge_pixels);
     // Off the field the line can be kept to the world view: it is filtered, so it thins rather
@@ -2087,7 +2157,7 @@ void fragment() {
     float far_line = mix(clamp(2.4 - pixel_texels, 0.0, 1.0),
                          clamp(1.15 - (pixel_texels - 1.5) * 0.09, 0.5, 1.0), frontier_weight);
     float rebuild_reach_fade = mix(1.0 - smoothstep(1.15, 1.48, nation_reach), 1.0, frontier_weight);
-    country_edge *= has_nation_border * far_line * rebuild_reach_fade;
+    country_edge *= nation_ink_mask * far_line * rebuild_reach_fade;
     // Where one side is the sea the line is a coast, not a frontier, and the atlas inks it lighter
     // and bluer, so the eye can tell where a state ends from where the land does. The two inks
     // split one stroke; nothing is drawn twice.
@@ -2128,7 +2198,7 @@ void fragment() {
     // Wide cushions extend past the 4x4 block's 1.5-texel reach at regional zoom; use the smooth
     // filtered frontier field when available, or taper cleanly before the block edge on GLES3.
     float cushion_pixels = nation_edge_pixels;
-    float cushion_gate = has_nation_border * (1.0 - smoothstep(1.00, 1.48, nation_reach));
+    float cushion_gate = nation_ink_mask * (1.0 - smoothstep(1.00, 1.48, nation_reach));
     if (frontier_ready > 0.5 && map_smoothing > 0.5) {
         float f_px = max(frontier_cells_all - frontier_offset, 0.0) / id_aa;
         float f_blend = smoothstep(0.55, 1.15, nation_reach);
@@ -2246,7 +2316,7 @@ void fragment() {
     float picked_side = smoothstep(0.5 - side_aa, 0.5 + side_aa, picked_cover);
     float picked_reach = mix(1.0 - smoothstep(0.72, 1.5, nation_reach), 1.0, frontier_weight);
     float highlight_edge = (1.0 - smoothstep(highlight_px - 0.35, highlight_px + 1.05, nation_edge_pixels))
-        * has_nation_border * picked_reach * picked_side * country_hit;
+        * nation_ink_mask * picked_reach * picked_side * country_hit;
     // A line the player drew. Blue holds it, amber takes it, grey falls back to it.
     float plan = round(front.b * 4.0);
     vec3 plan_color = plan < 1.5 ? vec3(0.24, 0.56, 0.96)

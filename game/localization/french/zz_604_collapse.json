@@ -1,0 +1,5 @@
+{
+  "collapse.wave.review": "Prochain examen dans {0} jours. Signes nationaux observés {1} sur {2} requis. Régions menacées {3}.",
+  "collapse.wave.rules": "Les vagues cessent à {2:P0} de stabilité ou si l’examen révèle trop peu de signes ou aucune région menacée. Il faut une pression séparatiste de {0:P0} ou un radicalisme de {1:P0} au minimum. La conciliation et l’autonomie ne comptent que si la situation s’améliore.",
+  "collapse.wave.inspect": "Examiner {0}"
+}

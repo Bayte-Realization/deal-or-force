@@ -420,7 +420,7 @@ public partial class DealOrForceGame
     private void OpenSupportScreen()
     {
         if (_campaign?.Player is null || ObserverUiRules.IsObserving(_campaign, _observerMode) ||
-            !SupportTypeCatalog.All.Any(t => SupportCore.Enabled(_campaign, t)))
+            !NavigationDestinationEnabled("Support"))
             return;
         EnsureScreen("support", BuildSupportScreen);
         EndDrawing();
@@ -457,6 +457,7 @@ public partial class DealOrForceGame
     private void OnSupportPicked(SupportFormation formation)
     {
         if (_campaign?.Player is null || formation.NationId != _campaign.Player.Id || !_hudLayer.Visible) return;
+        if (!NavigationDestinationEnabled("Support") || !SupportCore.Enabled(_campaign, formation.TypeId)) return;
         CancelConstructionPlacement(); CloseFleetPanel();
         var (adding, removing) = (AddingToSelection, RemovingFromSelection);
         if (!adding && !removing) DropArmySelection();

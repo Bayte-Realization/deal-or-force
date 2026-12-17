@@ -23,7 +23,7 @@
   "peace.bilateral.ui.offer_drop_claims": "放棄戰爭領土宣稱",
   "peace.bilateral.ui.offer_drop_claims_tip": "正式撤回已宣告嘅領土戰爭目標，換取和約讓步積分。",
   "peace.bilateral.ui.offer_truce": "保證十年停戰",
-  "peace.bilateral.ui.offer_truce_tip": "將雙方休戰期由標準五年延長鎖定至十年。",
+  "peace.bilateral.ui.offer_truce_tip": "將雙方休戰期由標準四年延長鎖定至十年。",
   "peace.bilateral.ui.no_offerable_regions": "冇非首都地區可以拎出嚟讓步。",
   "peace.bilateral.ui.offer_region_add_tip_fmt": "讓出 {0}（{1} 個省）可換取 +{2:0.0} 條約積分。撳一下加入讓步清單。",
   "peace.bilateral.ui.offer_region_remove_tip_fmt": "{0}（{1} 個省，+{2:0.0} 積分）目前喺讓步清單入面。撳一下撤回呢項讓步。"

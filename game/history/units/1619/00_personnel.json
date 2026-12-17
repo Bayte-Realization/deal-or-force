@@ -204,12 +204,12 @@
     "reserves": 500
   },
   "ESP": {
-    "active": 72500,
-    "reserves": 72500
+    "active": 47500,
+    "reserves": 47500
   },
   "PRT": {
-    "active": 11500,
-    "reserves": 11500
+    "active": 10750,
+    "reserves": 10750
   },
   "FRA": {
     "active": 97500,
@@ -368,8 +368,8 @@
     "reserves": 5750
   },
   "OTT": {
-    "active": 92500,
-    "reserves": 92500
+    "active": 90000,
+    "reserves": 90000
   },
   "IRN": {
     "active": 46000,
@@ -1198,5 +1198,29 @@
   "GUA": {
     "active": 1500,
     "reserves": 1500
+  },
+  "VNS": {
+    "active": 15000,
+    "reserves": 15000
+  },
+  "VPE": {
+    "active": 10000,
+    "reserves": 10000
+  },
+  "GBA": {
+    "active": 750,
+    "reserves": 750
+  },
+  "BSR": {
+    "active": 1000,
+    "reserves": 1000
+  },
+  "MNN": {
+    "active": 1000,
+    "reserves": 1000
+  },
+  "BTL": {
+    "active": 500,
+    "reserves": 500
   }
 }

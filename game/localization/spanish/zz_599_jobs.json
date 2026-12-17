@@ -1,0 +1,10 @@
+{
+  "jobs_example.covered": "Según la previsión, las obras en curso bastarán si terminan a tiempo. De momento no hace falta otro proyecto.",
+  "jobs_example.adopt": "Seguir el ejemplo",
+  "jobs_example.offer": "En {0}, el desempleo bajó del {1} al {2}. Tras finalizar la obra aumentó el número de personas empleadas en la región. Tipo de proyecto — {3}.",
+  "jobs_example.plan": "Posible ubicación en {0}. Coste estimado de {1}. Objetivo de desempleo del {2}. El partido gasta {3} puntos de organización. Puedes dirigir las obras o delegarlas.",
+  "jobs_example.refusal": "Según dos encuestas locales, ningún proyecto cumple los requisitos de personal, presupuesto y plazo con una contribución al objetivo igual a la del plan nacional.",
+  "jobs_example.active": "Ejemplo de {0} — {1}. Si se delegan las obras, el gobierno vuelve a comprobar los fondos y la mano de obra local antes de dar prioridad al proyecto.",
+  "jobs_example.published": "{0} en la región de {1}. Aumento del empleo local respaldado por los datos, hasta {2} puntos porcentuales. Los vecinos han adoptado el método {3} veces.",
+  "jobs_example.proof": "Para publicar un ejemplo, cumple el objetivo nacional en dos controles. Tras finalizar una obra pagada deben aumentar tanto la tasa de empleo local como el número de personas empleadas."
+}

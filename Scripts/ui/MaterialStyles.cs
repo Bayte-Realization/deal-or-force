@@ -125,6 +125,11 @@ internal static class MaterialStyles
     {
         if (control is not (PanelContainer or Panel)) return;
         var role = InterfaceSkin.LayoutMaterial(key);
+        // The badge already frames the flag. Keep the shared flag/rank slot clear,
+        // including on skin reload, unless the skin supplies a shaped or textured mount.
+        if (key == "hud.flag_mount" && role == "flag.plaque" &&
+            InterfaceMaterials.Resolve(role) is { Shape: "rect", Texture.Length: 0 })
+            role = null;
         if (role is null) Undress(control);
         else Dress(control, role);
     }

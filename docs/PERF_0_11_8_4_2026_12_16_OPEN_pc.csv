@@ -1,0 +1,421 @@
+﻿build,layout,pass,screen,sync_ms,draw_ms,allocated_bytes
+C,PC,1,Economy,14.311,25.585,140152
+C,PC,1,Construction,40.424,46.878,557576
+C,PC,1,Diplomacy,25.494,32.671,678504
+C,PC,1,Production,5.091,10.89,54712
+C,PC,1,Research,7.445,11.574,133592
+C,PC,1,Military,12.828,21.387,680272
+C,PC,1,Recruitment,13.602,22.672,3372512
+C,PC,1,Trade,21.11,31.479,545624
+C,PC,1,State_Affairs,10.54,17.134,484528
+C,PC,1,Ledger,15.733,26.244,667728
+C,PC,1,Laws,25.176,34.362,997400
+C,PC,1,Decisions,13.037,18.957,268104
+C,PC,1,Doctrines,47.678,63.462,1943240
+C,PC,1,Situation,17.617,23.251,391400
+C,PC,2,Economy,2.833,8.166,93176
+C,PC,2,Construction,11.157,19.409,555504
+C,PC,2,Diplomacy,8.642,15.646,653576
+C,PC,2,Production,14.92,18.664,17152
+C,PC,2,Research,6.303,9.676,126256
+C,PC,2,Military,5.538,9.701,345968
+C,PC,2,Recruitment,3.628,8.152,99112
+C,PC,2,Trade,3.332,10.914,163216
+C,PC,2,State_Affairs,5.983,10.376,230904
+C,PC,2,Ledger,6.518,12.022,139464
+C,PC,2,Laws,24.541,33.051,718144
+C,PC,2,Decisions,3.01,6.745,164056
+C,PC,2,Doctrines,23.404,32.105,960232
+C,PC,2,Situation,4.171,7.484,85360
+C,PC,3,Economy,11.929,17.528,93136
+C,PC,3,Construction,11.963,20.888,555504
+C,PC,3,Diplomacy,9.899,17.498,633688
+C,PC,3,Production,415.959,420.256,17152
+C,PC,3,Research,6.805,10.601,125976
+C,PC,3,Military,5.376,9.615,336928
+C,PC,3,Recruitment,3.495,7.768,99112
+C,PC,3,Trade,3.272,12.931,164712
+C,PC,3,State_Affairs,6.822,12.334,230816
+C,PC,3,Ledger,3.339,6.932,140000
+C,PC,3,Laws,21.95,31.02,718296
+C,PC,3,Decisions,2.174,5.277,164512
+C,PC,3,Doctrines,0.783,5.446,10864
+C,PC,3,Situation,3.122,5.968,85512
+C,Touch,1,Economy,14.796,28.546,139056
+C,Touch,1,Construction,36.61,41.697,299152
+C,Touch,1,Diplomacy,24.075,30.538,675968
+C,Touch,1,Production,5.848,10.028,43536
+C,Touch,1,Research,9.366,14.761,109280
+C,Touch,1,Military,21.966,27.895,675560
+C,Touch,1,Recruitment,9.664,19.132,271184
+C,Touch,1,Trade,27.637,41.155,545688
+C,Touch,1,State_Affairs,13.541,21.327,434080
+C,Touch,1,Ledger,18.698,33.406,668816
+C,Touch,1,Laws,29.465,37.601,988960
+C,Touch,1,Decisions,17.663,24.422,841216
+C,Touch,1,Doctrines,55.936,79.425,1783896
+C,Touch,1,Situation,38.663,47.542,583104
+C,Touch,2,Economy,3.174,8.432,85408
+C,Touch,2,Construction,6.432,12.954,155952
+C,Touch,2,Diplomacy,7.494,11.708,545744
+C,Touch,2,Production,3.65,6.836,17224
+C,Touch,2,Research,7.935,13.101,101944
+C,Touch,2,Military,5.57,10.065,333832
+C,Touch,2,Recruitment,3.072,6.643,99056
+C,Touch,2,Trade,3.318,11.484,141792
+C,Touch,2,State_Affairs,6.318,11.682,157224
+C,Touch,2,Ledger,3.449,6.539,137584
+C,Touch,2,Laws,15.63,22.406,694440
+C,Touch,2,Decisions,2.241,5.34,125352
+C,Touch,2,Doctrines,20.267,26.946,851096
+C,Touch,2,Situation,3.721,6.796,82360
+C,Touch,3,Economy,11.755,17.348,85368
+C,Touch,3,Construction,5.172,9.825,155952
+C,Touch,3,Diplomacy,7.974,12.854,525920
+C,Touch,3,Production,1.427,5.084,17224
+C,Touch,3,Research,6.406,9.716,101664
+C,Touch,3,Military,6.148,10.729,324448
+C,Touch,3,Recruitment,3.583,7.262,99056
+C,Touch,3,Trade,3.215,10.213,141792
+C,Touch,3,State_Affairs,5.782,10.515,157136
+C,Touch,3,Ledger,7.913,14.731,138120
+C,Touch,3,Laws,14.615,20.997,694440
+C,Touch,3,Decisions,1.894,5.942,125352
+C,Touch,3,Doctrines,0.764,5.532,10992
+C,Touch,3,Situation,3.114,6.224,82360
+E,PC,1,Economy,18.132,30.732,140152
+E,PC,1,Construction,51.486,58.438,560904
+E,PC,1,Diplomacy,32.593,42.723,690264
+E,PC,1,Production,6.809,14.162,54184
+E,PC,1,Research,2.701,10.368,133592
+E,PC,1,Military,17.973,23.822,680896
+E,PC,1,Recruitment,3.038,8.11,16344
+E,PC,1,Trade,6.268,16.793,188952
+E,PC,1,State_Affairs,9.248,18.478,484528
+E,PC,1,Ledger,15.201,28.033,668072
+E,PC,1,Laws,29.97,42.378,996568
+E,PC,1,Decisions,13.366,18.743,268104
+E,PC,1,Doctrines,32.113,53.164,1170744
+E,PC,1,Situation,12.121,21.172,391536
+E,PC,2,Economy,2.973,9.079,93176
+E,PC,2,Construction,13.906,23.94,555504
+E,PC,2,Diplomacy,8.295,14.543,653696
+E,PC,2,Production,2.527,7.085,16320
+E,PC,2,Research,1.626,5.377,126256
+E,PC,2,Military,5.71,9.397,345984
+E,PC,2,Recruitment,1.038,5.315,19120
+E,PC,2,Trade,2.349,1141.129,155376
+E,PC,2,State_Affairs,6.224,10.808,3250592
+E,PC,2,Ledger,2.324,5.695,139464
+E,PC,2,Laws,15.001,22.812,717312
+E,PC,2,Decisions,1.817,5.576,164056
+E,PC,2,Doctrines,12.145,22.664,960232
+E,PC,2,Situation,2.649,8.662,85344
+E,PC,3,Economy,14.062,19.901,93136
+E,PC,3,Construction,15.031,26.754,555504
+E,PC,3,Diplomacy,10.875,18.583,633656
+E,PC,3,Production,10.552,14.558,16320
+E,PC,3,Research,1.943,7.839,125976
+E,PC,3,Military,5.65,10.203,336600
+E,PC,3,Recruitment,1.525,6.659,19120
+E,PC,3,Trade,2.595,13.681,155376
+E,PC,3,State_Affairs,2.253,8.242,230816
+E,PC,3,Ledger,2.201,5.982,140000
+E,PC,3,Laws,13.458,23.566,717312
+E,PC,3,Decisions,1.707,4.62,164056
+E,PC,3,Doctrines,1.039,16.189,10864
+E,PC,3,Situation,1.745,5.777,85344
+E,Touch,1,Economy,21.781,38.918,161424
+E,Touch,1,Construction,44.282,50.13,296152
+E,Touch,1,Diplomacy,39.459,47.253,579568
+E,Touch,1,Production,5.867,16.311,42584
+E,Touch,1,Research,2.89,8.574,109280
+E,Touch,1,Military,20.38,25.737,675616
+E,Touch,1,Recruitment,2.544,12.279,16440
+E,Touch,1,Trade,5.58,14.608,108840
+E,Touch,1,State_Affairs,9.19,16.741,434080
+E,Touch,1,Ledger,19.86,33.017,669728
+E,Touch,1,Laws,29.401,36.482,988416
+E,Touch,1,Decisions,20.875,26.78,282696
+E,Touch,1,Doctrines,48.415,78.374,1091176
+E,Touch,1,Situation,36.882,44.766,583216
+E,Touch,2,Economy,5.367,15.639,85408
+E,Touch,2,Construction,8.235,16.003,155952
+E,Touch,2,Diplomacy,9.84,15.967,545760
+E,Touch,2,Production,20.261,23.627,16392
+E,Touch,2,Research,3.819,16.208,101944
+E,Touch,2,Military,8.552,16.141,333848
+E,Touch,2,Recruitment,2.336,16.292,19064
+E,Touch,2,Trade,4.042,16.162,68792
+E,Touch,2,State_Affairs,4.198,15.194,157224
+E,Touch,2,Ledger,4.701,16.252,137584
+E,Touch,2,Laws,20.111,27.939,693608
+E,Touch,2,Decisions,2.871,16.27,125352
+E,Touch,2,Doctrines,12.437,20.934,851096
+E,Touch,2,Situation,3.299,15.744,82360
+E,Touch,3,Economy,13.437,18.126,85368
+E,Touch,3,Construction,6.951,15.975,155952
+E,Touch,3,Diplomacy,8.422,16.047,525936
+E,Touch,3,Production,11.49,16.131,16392
+E,Touch,3,Research,1.904,15.827,101664
+E,Touch,3,Military,8.914,16.032,325472
+E,Touch,3,Recruitment,2.293,16.239,19064
+E,Touch,3,Trade,3.15,16.217,70136
+E,Touch,3,State_Affairs,2.426,16.299,157136
+E,Touch,3,Ledger,2.684,16.005,138120
+E,Touch,3,Laws,18.128,27.314,693760
+E,Touch,3,Decisions,2.532,15.555,125808
+E,Touch,3,Doctrines,2.173,15.774,10992
+E,Touch,3,Situation,3.462,16.103,82512
+F,PC free,1,Economy,13.673,23.603,140152
+F,PC free,1,Construction,35.89,41.545,557576
+F,PC free,1,Diplomacy,26.413,34.336,691320
+F,PC free,1,Production,5.32,10.897,53880
+F,PC free,1,Research,2.526,7.635,133592
+F,PC free,1,Military,14.1,19.128,680328
+F,PC free,1,Recruitment,2.589,7.593,16344
+F,PC free,1,Trade,5.801,16.362,187608
+F,PC free,1,State_Affairs,8.025,14.843,484672
+F,PC free,1,Ledger,14.05,25.216,667848
+F,PC free,1,Laws,25.084,34.152,996568
+F,PC free,1,Decisions,11.88,16.682,268104
+F,PC free,1,Doctrines,25.161,41.899,1170744
+F,PC free,1,Situation,8.887,15.98,391408
+F,PC free,2,Economy,2.966,15.958,93176
+F,PC free,2,Construction,11.421,18.895,555504
+F,PC free,2,Diplomacy,8.818,16.404,653616
+F,PC free,2,Production,1.192,16.358,16320
+F,PC free,2,Research,1.786,16.317,126256
+F,PC free,2,Military,5.33,16.197,345984
+F,PC free,2,Recruitment,0.892,16.363,19120
+F,PC free,2,Trade,2.272,16.273,155376
+F,PC free,2,State_Affairs,2.633,16.343,230904
+F,PC free,2,Ledger,2.017,16.4,139464
+F,PC free,2,Laws,13.296,20.526,717312
+F,PC free,2,Decisions,1.747,16.399,164056
+F,PC free,2,Doctrines,9.533,16.802,960232
+F,PC free,2,Situation,2.14,16.276,85368
+F,PC free,3,Economy,10.834,16.277,93136
+F,PC free,3,Construction,11.355,19.183,555504
+F,PC free,3,Diplomacy,8.59,16.406,633728
+F,PC free,3,Production,1.173,16.273,16320
+F,PC free,3,Research,1.609,16.361,125976
+F,PC free,3,Military,5.114,15.822,336600
+F,PC free,3,Recruitment,1.232,16.284,19120
+F,PC free,3,Trade,2.812,16.398,155376
+F,PC free,3,State_Affairs,3.602,16.272,230816
+F,PC free,3,Ledger,2.052,16.338,140000
+F,PC free,3,Laws,14.088,21.388,717312
+F,PC free,3,Decisions,1.453,16.289,164056
+F,PC free,3,Doctrines,0.852,16.018,10864
+F,PC free,3,Situation,1.515,16.375,85368
+F,Touch free,1,Economy,14.054,25.6,139056
+F,Touch free,1,Construction,33.059,37.347,296152
+F,Touch free,1,Diplomacy,24.778,31.383,577160
+F,Touch free,1,Production,5.097,16.43,42584
+F,Touch free,1,Research,2.232,8.604,107264
+F,Touch free,1,Military,15.045,19.136,674648
+F,Touch free,1,Recruitment,2.306,12.276,16440
+F,Touch free,1,Trade,4.786,11.724,108840
+F,Touch free,1,State_Affairs,8.917,15.862,433864
+F,Touch free,1,Ledger,14.263,24.156,669504
+F,Touch free,1,Laws,25.014,31.885,988416
+F,Touch free,1,Decisions,15.346,19.547,282696
+F,Touch free,1,Doctrines,28.748,45.605,1090744
+F,Touch free,1,Situation,30.249,36.536,583048
+F,Touch free,2,Economy,2.931,16.258,85408
+F,Touch free,2,Construction,6.315,16.347,155952
+F,Touch free,2,Diplomacy,7.112,16.368,545728
+F,Touch free,2,Production,9.69,16.435,16392
+F,Touch free,2,Research,2.368,16.505,101944
+F,Touch free,2,Military,5.569,16.349,333848
+F,Touch free,2,Recruitment,0.862,16.218,19064
+F,Touch free,2,Trade,2.17,16.26,68792
+F,Touch free,2,State_Affairs,2.614,15.754,157224
+F,Touch free,2,Ledger,2.174,16.203,137584
+F,Touch free,2,Laws,12.605,18.163,693608
+F,Touch free,2,Decisions,1.62,16.425,125352
+F,Touch free,2,Doctrines,8.949,16.275,851096
+F,Touch free,2,Situation,2.047,16.467,82352
+F,Touch free,3,Economy,10.979,16.347,85368
+F,Touch free,3,Construction,5.763,16.436,155952
+F,Touch free,3,Diplomacy,6.7,16.41,525904
+F,Touch free,3,Production,9.95,16.406,16392
+F,Touch free,3,Research,1.621,16.414,101664
+F,Touch free,3,Military,4.993,16.446,324464
+F,Touch free,3,Recruitment,1.234,16.388,19064
+F,Touch free,3,Trade,2.094,16.428,68792
+F,Touch free,3,State_Affairs,2.556,16.176,157136
+F,Touch free,3,Ledger,2.091,16.373,138120
+F,Touch free,3,Laws,22.87,28.487,8781752
+F,Touch free,3,Decisions,1.511,16.299,125352
+F,Touch free,3,Doctrines,0.875,16.293,10992
+F,Touch free,3,Situation,1.759,16.172,82352
+G,PC free,1,Economy,20.86,34.696,140152
+G,PC free,1,Construction,39.731,45.458,557576
+G,PC free,1,Diplomacy,28.605,38.727,689184
+G,PC free,1,Production,5.665,16.196,53880
+G,PC free,1,Research,6.333,20.733,3142864
+G,PC free,1,Military,12.783,17.77,680592
+G,PC free,1,Recruitment,2.987,16.205,16344
+G,PC free,1,Trade,5.692,15.822,187456
+G,PC free,1,State_Affairs,8.359,15.701,484392
+G,PC free,1,Ledger,13.898,24.973,667848
+G,PC free,1,Laws,25.207,35.33,996568
+G,PC free,1,Decisions,12.852,17.461,268104
+G,PC free,1,Doctrines,30.485,46.566,1170312
+G,PC free,1,Situation,8.927,16.065,391392
+G,PC free,2,Economy,3.052,16.406,93176
+G,PC free,2,Construction,13.993,27.216,555504
+G,PC free,2,Diplomacy,8.763,16.434,653544
+G,PC free,2,Production,1.33,16.285,16320
+G,PC free,2,Research,1.934,16.132,126256
+G,PC free,2,Military,7.679,16.08,346248
+G,PC free,2,Recruitment,1.048,16.132,19120
+G,PC free,2,Trade,3.022,15.882,155376
+G,PC free,2,State_Affairs,2.963,16.267,230904
+G,PC free,2,Ledger,2.384,16.205,139464
+G,PC free,2,Laws,31.189,45.039,717312
+G,PC free,2,Decisions,2.078,5.131,164056
+G,PC free,2,Doctrines,18.714,32.021,960232
+G,PC free,2,Situation,2.359,15.96,85352
+G,PC free,3,Economy,12.473,18.995,93136
+G,PC free,3,Construction,12.587,21.621,555504
+G,PC free,3,Diplomacy,8.636,16.129,633656
+G,PC free,3,Production,17.0,20.082,16320
+G,PC free,3,Research,1.66,16.313,125976
+G,PC free,3,Military,5.752,11.034,336864
+G,PC free,3,Recruitment,1.346,7.441,19120
+G,PC free,3,Trade,3.603,16.112,155376
+G,PC free,3,State_Affairs,2.5,16.258,230816
+G,PC free,3,Ledger,2.077,16.171,140000
+G,PC free,3,Laws,14.462,23.108,717312
+G,PC free,3,Decisions,1.516,16.334,164056
+G,PC free,3,Doctrines,0.848,16.293,10864
+G,PC free,3,Situation,2.227,16.107,85352
+G,Touch free,1,Economy,16.41,32.613,139056
+G,Touch free,1,Construction,39.699,44.578,296152
+G,Touch free,1,Diplomacy,27.114,32.773,578280
+G,Touch free,1,Production,5.868,16.115,42584
+G,Touch free,1,Research,3.637,16.266,109280
+G,Touch free,1,Military,17.108,21.494,674912
+G,Touch free,1,Recruitment,2.881,16.275,16440
+G,Touch free,1,Trade,5.459,13.884,108840
+G,Touch free,1,State_Affairs,8.871,15.769,433864
+G,Touch free,1,Ledger,15.47,27.041,669504
+G,Touch free,1,Laws,28.432,36.595,988416
+G,Touch free,1,Decisions,16.408,20.876,282696
+G,Touch free,1,Doctrines,31.982,51.113,1091176
+G,Touch free,1,Situation,30.646,36.646,583048
+G,Touch free,2,Economy,3.673,16.302,85408
+G,Touch free,2,Construction,6.707,16.121,155952
+G,Touch free,2,Diplomacy,7.899,16.241,545728
+G,Touch free,2,Production,1.866,16.291,16392
+G,Touch free,2,Research,2.287,16.313,101944
+G,Touch free,2,Military,6.187,16.119,334112
+G,Touch free,2,Recruitment,1.761,16.381,19064
+G,Touch free,2,Trade,2.678,16.19,68792
+G,Touch free,2,State_Affairs,3.776,16.181,157224
+G,Touch free,2,Ledger,2.479,16.246,137584
+G,Touch free,2,Laws,14.417,23.131,693608
+G,Touch free,2,Decisions,1.757,16.365,125352
+G,Touch free,2,Doctrines,10.09,17.94,851096
+G,Touch free,2,Situation,2.328,16.193,82352
+G,Touch free,3,Economy,11.208,16.262,85368
+G,Touch free,3,Construction,8.097,16.058,155952
+G,Touch free,3,Diplomacy,7.343,16.295,525904
+G,Touch free,3,Production,1.193,16.293,16392
+G,Touch free,3,Research,1.564,16.364,101664
+G,Touch free,3,Military,5.207,16.247,324728
+G,Touch free,3,Recruitment,1.294,16.249,19064
+G,Touch free,3,Trade,2.335,16.238,68792
+G,Touch free,3,State_Affairs,3.149,16.114,157136
+G,Touch free,3,Ledger,2.88,16.21,138120
+G,Touch free,3,Laws,14.312,21.735,693608
+G,Touch free,3,Decisions,2.513,16.336,125352
+G,Touch free,3,Doctrines,1.173,16.25,10992
+G,Touch free,3,Situation,1.894,16.32,82352
+C,PC free,1,Economy,21.619,37.012,140152
+C,PC free,1,Construction,44.937,51.447,557576
+C,PC free,1,Diplomacy,31.454,41.451,679136
+C,PC free,1,Production,7.504,17.831,54712
+C,PC free,1,Research,9.184,14.645,133592
+C,PC free,1,Military,16.784,24.031,680272
+C,PC free,1,Recruitment,14.15,26.99,323864
+C,PC free,1,Trade,37.219,55.215,545688
+C,PC free,1,State_Affairs,13.819,23.482,484672
+C,PC free,1,Ledger,21.038,34.98,667728
+C,PC free,1,Laws,38.365,62.208,997400
+C,PC free,1,Decisions,14.381,21.471,268104
+C,PC free,1,Doctrines,47.004,66.392,1170744
+C,PC free,1,Situation,14.099,136.603,391392
+C,PC free,2,Economy,3.551,15.905,93176
+C,PC free,2,Construction,14.533,25.623,555504
+C,PC free,2,Diplomacy,13.052,21.924,1524192
+C,PC free,2,Production,600.643,605.908,17152
+C,PC free,2,Research,8.156,15.339,126256
+C,PC free,2,Military,7.814,15.827,345968
+C,PC free,2,Recruitment,3.62,14.832,99112
+C,PC free,2,Trade,3.734,13.926,164528
+C,PC free,2,State_Affairs,7.057,15.884,230904
+C,PC free,2,Ledger,3.293,34.181,139464
+C,PC free,2,Laws,14.695,21.92,718144
+C,PC free,2,Decisions,2.352,57.601,164056
+C,PC free,2,Doctrines,19.769,27.023,960232
+C,PC free,2,Situation,3.942,16.128,85352
+C,PC free,3,Economy,10.93,16.276,93136
+C,PC free,3,Construction,10.828,18.428,555504
+C,PC free,3,Diplomacy,8.679,16.428,633688
+C,PC free,3,Production,154.891,158.192,17152
+C,PC free,3,Research,6.814,16.127,125976
+C,PC free,3,Military,5.18,16.168,336584
+C,PC free,3,Recruitment,3.209,16.343,99112
+C,PC free,3,Trade,3.202,16.305,164528
+C,PC free,3,State_Affairs,5.615,16.295,230816
+C,PC free,3,Ledger,3.672,16.44,140000
+C,PC free,3,Laws,15.555,23.446,1953784
+C,PC free,3,Decisions,1.814,16.151,164056
+C,PC free,3,Doctrines,0.933,16.212,10864
+C,PC free,3,Situation,3.581,16.278,85352
+E,PC free,1,Economy,15.871,26.899,140152
+E,PC free,1,Construction,41.735,48.156,558600
+E,PC free,1,Diplomacy,28.238,36.948,3546776
+E,PC free,1,Production,5.979,16.218,53880
+E,PC free,1,Research,2.859,8.123,133592
+E,PC free,1,Military,16.38,22.191,680328
+E,PC free,1,Recruitment,2.703,16.248,16344
+E,PC free,1,Trade,5.672,16.292,188952
+E,PC free,1,State_Affairs,8.252,16.392,484672
+E,PC free,1,Ledger,13.642,25.431,668264
+E,PC free,1,Laws,28.184,38.561,996568
+E,PC free,1,Decisions,13.036,18.038,268104
+E,PC free,1,Doctrines,26.326,41.287,1170744
+E,PC free,1,Situation,8.966,16.105,391544
+E,PC free,2,Economy,2.858,16.171,93176
+E,PC free,2,Construction,11.815,20.359,555504
+E,PC free,2,Diplomacy,8.746,16.024,659272
+E,PC free,2,Production,5.581,16.222,16320
+E,PC free,2,Research,1.625,16.027,128272
+E,PC free,2,Military,6.513,16.062,582312
+E,PC free,2,Recruitment,1.003,16.168,19120
+E,PC free,2,Trade,3.207,15.842,155376
+E,PC free,2,State_Affairs,3.332,16.06,230904
+E,PC free,2,Ledger,2.388,16.047,139464
+E,PC free,2,Laws,16.046,24.541,717312
+E,PC free,2,Decisions,1.992,16.182,164056
+E,PC free,2,Doctrines,11.26,21.281,960232
+E,PC free,2,Situation,2.239,16.211,85352
+E,PC free,3,Economy,11.314,16.313,93136
+E,PC free,3,Construction,13.518,24.255,555504
+E,PC free,3,Diplomacy,8.476,16.563,633616
+E,PC free,3,Production,25.171,28.835,16320
+E,PC free,3,Research,1.716,16.174,125976
+E,PC free,3,Military,5.355,16.206,342192
+E,PC free,3,Recruitment,1.382,16.057,19120
+E,PC free,3,Trade,2.471,16.174,155376
+E,PC free,3,State_Affairs,2.196,16.246,230816
+E,PC free,3,Ledger,2.34,15.966,140000
+E,PC free,3,Laws,13.734,22.13,717312
+E,PC free,3,Decisions,1.381,16.406,164056
+E,PC free,3,Doctrines,0.775,16.312,10864
+E,PC free,3,Situation,1.403,16.157,85352

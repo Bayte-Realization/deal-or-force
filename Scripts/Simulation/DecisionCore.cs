@@ -224,6 +224,7 @@ public static class DecisionCatalog
             if (nation.DecisionAvailableDay.ContainsKey(definition.Id)) return Loc.Get("early.done");
             int days = stage.Wait(campaign, nation);
             if (days > 0) return Loc.Format("early.wait", days);
+            if (!stage.HasConsent(campaign, nation)) return Loc.Get("estates.refused");
         }
         if (nation.DecisionAvailableDay.GetValueOrDefault(definition.Id) > campaign.ElapsedDays)
             return $"Available in {nation.DecisionAvailableDay[definition.Id] - campaign.ElapsedDays} days";
@@ -258,7 +259,8 @@ public static class DecisionCatalog
     /// <summary>Remaining checks after the cabinet already verified feature, cooldown, cash and resources.</summary>
     internal static bool IsBlockedAfterCost(Campaign campaign, Nation nation, DecisionDefinition definition, bool? nationInWar) =>
         (definition.Chapter is { } stage && (!stage.Visible(campaign, nation) ||
-            nation.DecisionAvailableDay.ContainsKey(definition.Id) || stage.Wait(campaign, nation) > 0)) ||
+            nation.DecisionAvailableDay.ContainsKey(definition.Id) || stage.Wait(campaign, nation) > 0 ||
+            !stage.HasConsent(campaign, nation))) ||
         (definition.Kind == DecisionKind.EmergencyMobilisation && !(nationInWar ?? AtWar(campaign, nation))) ||
         (definition.Trigger is { IsEmpty: false } && !definition.Trigger.Matches(campaign, nation));
 

@@ -311,6 +311,9 @@ public static class GrandProjects
         { reason = Loc.Get("gp.refuse.invalid_nation"); return false; }
         var def = GrandProjectCatalog.Find(projectId);
         if (def is null) { reason = Loc.Get("gp.refuse.invalid_project"); return false; }
+        // Check the commission only. An existing contract can still finish after a rules change.
+        reason = Availability.Refusal(c, nation, Availability.GrandProjects, def.Id);
+        if (reason.Length > 0) return false;
         if (state is null) { reason = Loc.Get("gp.refuse.invalid_region"); return false; }
         if (state.NationMapIndex != nation.MapIndex) { reason = Loc.Get("gp.refuse.not_owner"); return false; }
         if (state.WarDamage >= c.Defines.GrandProjectPauseDamageThreshold)

@@ -1,0 +1,23 @@
+{
+  "ruler.early.reformer": "Kanun ıslahatçısı",
+  "ruler.early.reformer.help": "Eski kanunları gözden geçirir, vergi defterlerini denetler ve ilmi destekler.",
+  "ruler.early.hawk": "Savaş yanlısı",
+  "ruler.early.hawk.help": "Savaşa çağırır ve sancak altında asker toplar.",
+  "ruler.early.industrialist": "Zanaatkâr hamisi",
+  "ruler.early.industrialist.help": "Atölyeleri destekler ve inşaatı hızlandırır.",
+  "ruler.early.diplomat": "Usta elçi",
+  "ruler.early.diplomat.help": "Görüşmelerde tüccarların ve borç verenlerin güvenini kazanır.",
+  "ruler.early.populist": "Halkın sesi",
+  "ruler.early.populist.help": "Meydanlarda konuşur ve yerel milisleri toplar.",
+  "ruler.early.iron_hand": "Sert hükümdar",
+  "ruler.early.iron_hand.help": "Düzeni sağlar ama yeni fikirlere pek yer bırakmaz.",
+  "ruler.early.technocrat": "Hazine emini",
+  "ruler.early.technocrat.help": "Vergi tahsilatını denetler, borç verenlerle pazarlık eder ve âlimleri destekler.",
+  "ruler.early.veteran_commander": "Deneyimli komutan",
+  "ruler.early.veteran_commander.help": "Ordunun ikmalini sağlar ve çatışmadan sonra düzeni yeniden kurar.",
+  "ruler.early.welfare_architect": "Yoksulların koruyucusu",
+  "ruler.early.welfare_architect.help": "Muhtaçlara yardım eder ve ailelerin evlerini yeniden kurmalarına destek olur.",
+  "ruler.early.ideologue": "Tavizsiz savunucu",
+  "ruler.early.ideologue.help": "Ticaret zarar görse de taraftarlarını ortak bir dava etrafında toplar.",
+  "ruler.trait.deputy": "Hükümet başkanı yapay zekânın kararlarını etkiler. Aşağıdaki etkiler yalnızca devlet başkanı olarak görev yaparken geçerlidir."
+}

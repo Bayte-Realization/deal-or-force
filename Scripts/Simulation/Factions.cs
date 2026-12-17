@@ -662,9 +662,13 @@ public static class Factions
                 campaign.LocateCapitals(preserveExisting: true);
                 campaign.Chronicle.Record(campaign, "regime_change", participant.Id, parent.Id, place: formerName);
             }
-            else if (participant.SecededFromId >= 0 && war.WinnerId != participant.Id &&
+            // The former parent must actually be on the winning side against
+            // this participant. A neutral country and a ceasefire without a winner
+            // would both answer "not attacking", even in a wholly unrelated war.
+            else if (participant.SecededFromId >= 0 && war.WinnerId >= 0 &&
+                     war.Opposes(war.WinnerId, participant.Id) &&
                      campaign.NationById(participant.SecededFromId) is { } defeatedBy &&
-                     (war.WinnerId == defeatedBy.Id || war.IsAttacking(defeatedBy.Id) == war.IsAttacking(war.WinnerId)))
+                     war.Opposes(defeatedBy.Id, participant.Id))
             {
                 var survivingArmies = campaign.Armies.Count(a => a.NationId == participant.Id && a.Strength > 0.05f);
                 var remainingStates = campaign.StatesOf(participant);

@@ -76,7 +76,7 @@ internal static class ShellCountryDossierView
         var metaTop = ruler.Age > 0 ? $"{titleText} · {Loc.Format("shell.ruler_age_fmt", ruler.Age)}" : titleText;
         col.AddChild(MakeLabel(ctx, metaTop, "shell.sans", 11, "shell.paper_faint", clip: true));
 
-        var nameText = string.IsNullOrWhiteSpace(ruler.Name) ? "—" : ruler.Name;
+        var nameText = string.IsNullOrWhiteSpace(ruler.Name) ? "—" : ruler.DisplayName;
         col.AddChild(MakeLabel(ctx, nameText, "shell.serif_semibold", 16, "shell.paper", clip: true));
 
         var ideology = Loc.Get(PoliticsCore.IdeologyOf(nation).Name);
@@ -86,7 +86,9 @@ internal static class ShellCountryDossierView
         if (!string.IsNullOrWhiteSpace(gov.Name) &&
             !string.Equals(gov.Name, ruler.Name, StringComparison.OrdinalIgnoreCase))
         {
-            var govLine = $"{Loc.Get("Head of government")}{DealOrForce.Simulation.Loc.Colon}{gov.Name}";
+            var office = gov.Title == "Grand Vizier" && world.HistoryFolder is ("1619" or "1854") &&
+                nation.Tag != "OTT" ? "Head of government" : gov.Title;
+            var govLine = $"{Loc.Get(office)}{DealOrForce.Simulation.Loc.Colon}{gov.DisplayName}";
             col.AddChild(MakeLabel(ctx, govLine, "shell.sans", 11, "shell.paper_faint", clip: true));
         }
     }
@@ -185,7 +187,7 @@ internal static class ShellCountryDossierView
                 var countryId = nation.Id;
                 var people = new Button
                 {
-                    Name = "ShellSocietyCareers", Text = Loc.Get("careers.title"),
+                    Name = "ShellSocietyCareers", Text = Loc.Get(EstateCouncil.Title(world)),
                     SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                     CustomMinimumSize = new Vector2(0, 46),
                     AutowrapMode = TextServer.AutowrapMode.WordSmart
@@ -261,8 +263,25 @@ internal static class ShellCountryDossierView
                 faithId = faithTotals.OrderByDescending(x => x.Value).First().Key;
             var primaryFaith = !string.IsNullOrEmpty(faithId) ? DemographyCatalog.ReligionName(faithId) : "—";
             ShellCountryTelemetryView.AddPillCard(ctx, grid, "icon_faith", Loc.Get("shell.dominant_faith"), primaryFaith);
-            ShellCountryTelemetryView.AddPopularityBar(ctx, cabCard, world, nation);
-            ShellCountryTelemetryView.AddPartyRows(ctx, cabCard, world, nation);
+            if (EstateCouncil.Active(world))
+            {
+                var estates = EstateCouncil.Read(nation);
+                var card = MakeSectionCard(ctx, root, "ShellEstateCouncil", "icon_government",
+                    Loc.Get("court.title"), Fmt.Percent(estates.Majority), "shell.brass_hi");
+                void Estate(string key, string icon, float support) =>
+                    AddSocietyMeter(ctx, card, icon, Loc.Get(key), support, Fmt.Percent(support), GoodHighColor(support));
+                Estate("court.land", "icon_nation", estates.Landholders);
+                Estate("court.clergy", "icon_faith", estates.Clergy);
+                Estate("court.towns", "icon_urbanisation", estates.Towns);
+                var explanation = MakeLabel(ctx, Loc.Get("court.help"), "shell.sans", 12, "shell.paper_muted", expand: true);
+                explanation.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                card.AddChild(explanation);
+            }
+            else
+            {
+                ShellCountryTelemetryView.AddPopularityBar(ctx, cabCard, world, nation);
+                ShellCountryTelemetryView.AddPartyRows(ctx, cabCard, world, nation);
+            }
 
             // National demographic composition visual stacked bars (read-only)
             if (totalPop > 0 && cultTotals.Count > 0)
@@ -471,7 +490,7 @@ internal static class ShellCountryDossierView
                 ctx.DelegatePortfolio?.Invoke(captured, delegated);
                 onChanged?.Invoke();
             };
-            DealOrForceGame.AddStaffSwitch(card, toggle, "ShellStaff", portfolio, tooltip);
+            DealOrForceGame.AddStaffSwitch(card, toggle, "ShellStaff", portfolio, tooltip, world);
         }
     }
 

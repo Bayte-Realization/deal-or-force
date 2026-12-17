@@ -912,6 +912,21 @@ public static class PoliticsCore
         RegimeCause cause, int actorId = -1, string partyId = null)
     {
         if (n is null) return "No such country.";
+        if (HistoricalPolitics.Active(c))
+        {
+            if (cause is RegimeCause.CourseChange or RegimeCause.Reform or RegimeCause.Console)
+            {
+                var refusal = HistoricalPolitics.Refusal(c, n, government, ideology);
+                if (refusal.Length > 0) return refusal;
+            }
+            else
+            {
+                // A crisis changes who governs, even when its generic transition
+                // form does not exist in this world yet.
+                government = HistoricalPolitics.Government(c, n, government);
+                ideology = HistoricalPolitics.Ideology(c, n, ideology);
+            }
+        }
         var setsGovernment = !string.IsNullOrEmpty(government) && !string.Equals(government, n.Government, StringComparison.Ordinal);
         var setsIdeology = !string.IsNullOrEmpty(ideology) && !string.Equals(ideology, n.Ideology, StringComparison.Ordinal);
         if (!setsGovernment && !setsIdeology) return "";
@@ -983,6 +998,11 @@ public static class PoliticsCore
         if (!wantsGovernment && !wantsIdeology) return "That is what it already is.";
         if (wantsGovernment && !GovernmentCatalog.Knows(government)) return "No such form of government.";
         if (wantsIdeology && !IdeologyCatalog.Knows(ideology)) return "No such ideology.";
+        if (HistoricalPolitics.Active(campaign))
+        {
+            var historical = HistoricalPolitics.Refusal(campaign, nation, government, ideology);
+            if (historical.Length > 0) return historical;
+        }
 
         var since = campaign.ElapsedDays - nation.PoliticsChangedDay;
         if (since < ChangeCooldownDays)

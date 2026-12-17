@@ -153,6 +153,7 @@ public sealed partial class Campaign
     /// </param>
     public bool StepFor(double milliseconds, double heavyStageMilliseconds = double.PositiveInfinity)
     {
+        if (SimulationFault.Length > 0) return false;
         if (_step is null)
         {
             _stepStartedHours = ElapsedHours;
@@ -164,6 +165,9 @@ public sealed partial class Campaign
     /// <summary>Finish a step in progress, so a save, a snapshot or a command never sees half of one.</summary>
     public void FinishStep()
     {
+        // Saving, resync and command application may try to finish a yielded
+        // step. After a fault that iterator is evidence, not work to resume.
+        if (SimulationFault.Length > 0) return;
         // TickStages applies its initial orders while MoveNext is executing. That is
         // already a stable boundary, and reentering the same iterator would discard it.
         if (_step is not null && !_runningStages) RunStages(_step, double.PositiveInfinity, double.PositiveInfinity);
@@ -196,6 +200,7 @@ public sealed partial class Campaign
         _runningStages = true;
         try
         {
+            var binding = Warfare.BindThread(this);
             while (true)
             {
                 if (ranAny && bounded)
@@ -210,10 +215,10 @@ public sealed partial class Campaign
                         break;
                 }
                 ranAny = true;
-                var stageStarted = heavyBounded ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
-                _stageStarted = heavyBounded ? stageStarted : System.Diagnostics.Stopwatch.GetTimestamp();
+                var stageStarted = bounded ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
+                _stageStarted = stageStarted;
                 _heavyNext = false;
-                Warfare.BindThread(this);
+                if (binding != Warfare.ThreadBindingVersion) binding = Warfare.BindThread(this);
                 if (!stages.MoveNext()) { finished = true; break; }
                 if (bounded && (AccessGate.HasPriorityReaderRequested || AccessGate.IsReaderStarving || AccessGate.HasWriteWaiter)) break;
                 // An unbounded step never takes the heavy break. The ceiling is a second
@@ -743,17 +748,7 @@ public sealed partial class Campaign
             }
             // Offers and requests that nobody answered stop occupying the tie. Both are state
             // that travels in a save, so both have to expire somewhere.
-            using (var guarantees = Guarantee.TickStages(this).GetEnumerator())
-            {
-                while (true)
-                {
-                    bool more;
-                    using (SimProfiler.Measure("diplomatic_offers")) more = guarantees.MoveNext();
-                    if (!more) break;
-                    yield return 0;
-                }
-            }
-            using (var agreements = AgreementSystem.TickStages(this).GetEnumerator())
+            using (var agreements = AgreementSystem.TickWithGuarantees(this).GetEnumerator())
             {
                 while (true)
                 {

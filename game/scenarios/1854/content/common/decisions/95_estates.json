@@ -1,0 +1,80 @@
+{
+  "h1854_districts_stops": {
+    "name": "estates.stops",
+    "description": "estates.stops.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-01-01",
+        "until": "1867-12-31",
+        "trigger": {
+          "tags": [
+            "PRU"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1854_ostbahn_survey",
+      "wait_days": 180,
+      "excludes": "h1854_districts_freight",
+      "consent": {
+        "kind": "districts",
+        "min_stability": 0.55,
+        "backing": "h1854_ostbahn_public",
+        "backed_stability": 0.4
+      }
+    },
+    "cooldown_days": 5114,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0015,
+    "resource_costs": {
+      "political_points": 10
+    },
+    "effects": {
+      "market_access": 0.009,
+      "state.standard_of_living": 0.004
+    },
+    "ai_will_do": "ai_h1854_districts_stops",
+    "trigger": {
+      "min_technology.railways": 1
+    },
+    "unavailable": "early.rail"
+  },
+  "h1854_districts_freight": {
+    "name": "estates.freight",
+    "description": "estates.freight.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-01-01",
+        "until": "1867-12-31",
+        "trigger": {
+          "tags": [
+            "PRU"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1854_ostbahn_survey",
+      "wait_days": 180,
+      "excludes": "h1854_districts_stops"
+    },
+    "cooldown_days": 5114,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0006,
+    "resource_costs": {
+      "political_points": 5
+    },
+    "effects": {
+      "productivity": 0.006,
+      "state.radicalism": 0.004
+    },
+    "ai_will_do": "ai_h1854_districts_freight",
+    "trigger": {
+      "min_technology.railways": 1
+    },
+    "unavailable": "early.rail"
+  }
+}

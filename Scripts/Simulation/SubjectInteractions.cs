@@ -7,6 +7,8 @@ namespace DealOrForce.Simulation;
 
 public sealed partial class Defines
 {
+    // Zero retains the old AI for saves and scenarios that predate the review.
+    public int HistoricalSubjectReviewDays { get; set; }
     public int SubjectInteractionCooldownDays { get; set; } = 60;
     public float SubjectIntegrationDailyBase { get; set; } = 0.0045f;
     public float SubjectIntegrationTreasuryWeeklyShare { get; set; } = 0.002f;
@@ -73,6 +75,7 @@ public static class SubjectInteractions
 
     public static float SubsidyCost(Campaign campaign, Nation subject) =>
         campaign is null || subject is null ? 0f :
+        SubjectConsent.Active(campaign) ? MathF.Max(0f, subject.Gdp) * Math.Clamp(campaign.Defines.SubjectCompactSubsidy, .0001f, 1f) :
         MathF.Max(campaign.Defines.SubjectSoftPacifyCostFloor,
             MathF.Max(0.05f, subject.Gdp) * campaign.Defines.SubjectSoftPacifyCostShare);
 
@@ -82,6 +85,11 @@ public static class SubjectInteractions
 
     public static float SiphonGain(Nation subject) =>
         subject is null ? 0f : MathF.Max(0.05f, MathF.Max(0f, subject.Gdp) * 0.08f);
+
+    public static float SiphonGain(Campaign c, Nation subject) =>
+        SubjectConsent.Active(c) && subject is not null
+            ? MathF.Min(MathF.Max(0f, subject.Gdp) * .08f, MathF.Max(0f, subject.Treasury))
+            : SiphonGain(subject);
 
     public static float LevyGain(Nation subject) =>
         subject is null ? 0f : MathF.Max(1000f, subject.ManpowerReserve * 0.25f);
@@ -122,10 +130,12 @@ public static class SubjectInteractions
     private static void TrySpreadConspiracy(Campaign campaign, Nation overlord, Nation instigated)
     {
         if (campaign is null || overlord is null || instigated is null || !instigated.AnswersTo(overlord.Id)) return;
+        if (!SubjectConsent.Ready(campaign, overlord, instigated)) return;
         if (instigated.LibertyDesire < campaign.Defines.SubjectConspiracyThreshold && !instigated.SubjectIntegrating) return;
         foreach (var peer in campaign.Nations)
         {
-            if (peer.Id == instigated.Id || !peer.AnswersTo(overlord.Id)) continue;
+            if (peer.Id == instigated.Id || !peer.AnswersTo(overlord.Id) ||
+                !SubjectConsent.Ready(campaign, overlord, peer)) continue;
             if (peer.LibertyDesire >= campaign.Defines.SubjectConspiracyThreshold ||
                 (instigated.SubjectIntegrating && peer.LibertyDesire >= 0.32f))
             {
@@ -168,7 +178,7 @@ public static class SubjectInteractions
                 peer.LibertyDesire = M.Clamp01(peer.LibertyDesire + 0.08f);
             }
             TrySpreadConspiracy(campaign, overlord, subject);
-            if (subject.LibertyDesire >= campaign.Defines.SubjectRebellionThreshold)
+            if (subject.LibertyDesire >= campaign.Defines.SubjectRebellionThreshold && SubjectConsent.Ready(campaign, overlord, subject))
             {
                 TriggerSubjectRebellion(campaign, overlord, subject);
                 feedback = Loc.Format("Foreign backing from {0} ignited an independence uprising in {1}!", sponsor.DisplayName, subject.DisplayName);
@@ -203,6 +213,8 @@ public static class SubjectInteractions
         {
             if (peer.Id == subject.Id || !peer.AnswersTo(overlord.Id)) continue;
             if (SubjectCatalog.Of(peer.SubjectType) is { ArmedRebellion: false }) continue;
+            if (SubjectConsent.Active(campaign) && (peer.LibertyDesire < campaign.Defines.SubjectSabotageThreshold ||
+                !SubjectConsent.Ready(campaign, overlord, peer))) continue;
             if ((subject.SubjectConspiring && peer.SubjectConspiring) ||
                 peer.LibertyDesire >= campaign.Defines.SubjectRebellionThreshold * 0.85f)
             {
@@ -312,13 +324,26 @@ public static class SubjectInteractions
     {
         if (campaign is null || overlord is null || subject is null || !subject.AnswersTo(overlord.Id))
             return false;
-        if (subject.SubjectIntegrating || overlord.Treasury < 0.20f) return false;
+        if (subject.SubjectIntegrating) return false;
+        bool historical = SubjectSystem.HistoricalReviews(campaign);
+        if (historical ? !SubjectSystem.ReviewDue(campaign, overlord) : overlord.Treasury < 0.20f) return false;
         if (overlord.ImperialOverstretch >= campaign.Defines.AiReleaseOverstretchThreshold || overlord.Stability < 0.48f)
             return false;
         if (!PeaceShape.Near(campaign, overlord, subject)) return false;
 
         var heldDays = campaign.ElapsedDays - subject.SubjectSinceDay;
         var wasReleased = subject.ReleasedFromId == overlord.Id || subject.SecededFromId == overlord.Id;
+        if (historical)
+        {
+            // Pay to accelerate reunification only where there is an existing
+            // link. Other neighbours may join after serving their full tenure.
+            if (!wasReleased && !TerritorialClaims.HoldsOurHomeland(campaign, overlord, subject) &&
+                (string.IsNullOrEmpty(overlord.DeclaredCulture) ||
+                 !string.Equals(overlord.DeclaredCulture, subject.DeclaredCulture, StringComparison.OrdinalIgnoreCase)))
+                return false;
+            float cost = MathF.Max(0f, subject.Gdp * campaign.Defines.SubjectIntegrationTreasuryWeeklyShare);
+            if (!SubjectSystem.CanAbsorb(campaign, overlord, subject, cost)) return false;
+        }
         if (wasReleased)
             return heldDays >= 180 && subject.LibertyDesire <= 0.65f;
 
@@ -541,7 +566,7 @@ public static class SubjectInteractions
                 }
                 break;
             case SubjectInteractionKind.SiphonTreasury:
-                if (subject.Treasury <= 0.02f && subject.Gdp <= 0.01f)
+                if (SubjectConsent.Active(campaign) ? SiphonGain(campaign, subject) <= 0f : subject.Treasury <= 0.02f && subject.Gdp <= 0.01f)
                 {
                     refusal = Loc.Get("Their treasury has nothing left to extract.");
                     return false;
@@ -740,7 +765,7 @@ public static class SubjectInteractions
 
             case SubjectInteractionKind.SiphonTreasury:
             {
-                var amount = SiphonGain(subject);
+                var amount = SiphonGain(campaign, subject);
                 { var ledgerBefore = subject.Treasury; subject.Treasury -= amount; MoneyLedger.Book(subject, MoneyFlow.Tribute, subject.Treasury - ledgerBefore); }
                 { var ledgerBefore = overlord.Treasury; overlord.Treasury += amount; MoneyLedger.Book(overlord, MoneyFlow.Tribute, overlord.Treasury - ledgerBefore); }
                 subject.SubjectLibertyModifier = MathF.Min(0.85f, subject.SubjectLibertyModifier + 0.18f);
@@ -820,10 +845,17 @@ public static class SubjectInteractions
         campaign.MarkStrategicChange();
     }
 
-    public static void TickSubjectWeek(Campaign campaign, Nation overlord, Nation subject, bool week = true)
+    public static void TickSubjectWeek(Campaign campaign, Nation overlord, Nation subject, bool week = true) =>
+        TickSubjectWeek(campaign, overlord, subject, week, reviewAvailable: true);
+
+    internal static void TickSubjectWeek(Campaign campaign, Nation overlord, Nation subject, bool week,
+        bool reviewAvailable)
     {
         if (campaign is null || overlord is null || subject is null) return;
 
+        // Historical administrations settle relations, budgets and local unrest once a week.
+        var compact = SubjectConsent.Active(campaign);
+        if (compact && !week) return;
         // While a subject administration governs its regions, it actively pacifies local unrest and separatism
         foreach (var state in campaign.StatesOf(subject))
         {
@@ -847,7 +879,7 @@ public static class SubjectInteractions
             TrySpreadConspiracy(campaign, overlord, subject);
 
         // AI overlord begins integrating released or eligible subjects once stable and their regions are pacified
-        if (!overlord.IsHuman && !subject.SubjectIntegrating && WantsToIntegrateSubject(campaign, overlord, subject))
+        if (reviewAvailable && !overlord.IsHuman && !subject.SubjectIntegrating && WantsToIntegrateSubject(campaign, overlord, subject))
             Execute(campaign, overlord, subject, SubjectInteractionKind.ToggleIntegration, out _);
         if (!subject.IsSubject) return;
 
@@ -855,7 +887,12 @@ public static class SubjectInteractions
         // (SubjectSystem.TickStages). The rest of this method is the subject's temper, daily.
         if (subject.SubjectIntegrating && week)
         {
-            if (subject.LibertyDesire > 0.65f || overlord.Treasury < 0f)
+            bool reviewedAi = !overlord.IsHuman && SubjectSystem.HistoricalReviews(campaign);
+            var weeklyCost = MathF.Max(compact ? 0f : 0.01f, subject.Gdp * campaign.Defines.SubjectIntegrationTreasuryWeeklyShare);
+            // A completed file waiting for its review is no longer being paid for.
+            if (reviewedAi && subject.SubjectIntegrationProgress >= 1f) weeklyCost = 0f;
+            if (subject.LibertyDesire > 0.65f || overlord.Treasury < (compact ? weeklyCost : 0f) ||
+                reviewedAi && !SubjectSystem.CanAbsorb(campaign, overlord, subject, weeklyCost))
             {
                 // Integration stalls when the subject is unruly or the overlord is broke
             }
@@ -863,7 +900,6 @@ public static class SubjectInteractions
             {
                 var sizeFactor = M.Clamp(1f / MathF.Max(0.25f, 1f + subject.Population / (float)Math.Max(1L, overlord.Population) * 4f), 0.25f, 1.2f);
                 var weeklyGain = campaign.Defines.SubjectIntegrationDailyBase * 7f * sizeFactor;
-                var weeklyCost = MathF.Max(0.01f, subject.Gdp * campaign.Defines.SubjectIntegrationTreasuryWeeklyShare);
                 { var ledgerBefore = overlord.Treasury; overlord.Treasury -= weeklyCost; MoneyLedger.Book(overlord, MoneyFlow.Tribute, overlord.Treasury - ledgerBefore); }
                 subject.SubjectIntegrationProgress = M.Clamp01(subject.SubjectIntegrationProgress + weeklyGain);
                 var wasReleased = subject.ReleasedFromId == overlord.Id || subject.SecededFromId == overlord.Id;
@@ -878,6 +914,7 @@ public static class SubjectInteractions
                 var wouldRevolt = subject.LibertyDesire >= campaign.Defines.SubjectAnnexationRevoltThreshold ||
                                   (subject.SubjectConspiring && subject.LibertyDesire >= 0.45f);
                 if (subject.SubjectIntegrationProgress >= 1f &&
+                    (!reviewedAi || reviewAvailable && SubjectSystem.ReviewDue(campaign, overlord)) &&
                     (overlord.IsHuman
                         ? !wouldRevolt
                         : subject.Population <= popLimit && PeaceShape.Near(campaign, overlord, subject)) &&
@@ -900,6 +937,7 @@ public static class SubjectInteractions
                 ? MathF.Min(campaign.Defines.SubjectRebellionThreshold, 0.75f)
                 : campaign.Defines.SubjectRebellionThreshold;
             var rebelChance = (subject.SubjectConspiring ? 0.065f : 0.035f) + (isLargeFedVassal ? 0.025f : 0f);
+            if (compact) rebelChance = SubjectConsent.WeeklyRisk(campaign, overlord, subject);
             if (subject.LibertyDesire >= rebelThreshold && roll < rebelChance)
             {
                 TriggerSubjectRebellion(campaign, overlord, subject);
@@ -1066,6 +1104,11 @@ public static class CountryRelease
         if (options.AsSubject && !SubjectCatalog.Knows(options.SubjectType))
         {
             refusal = Loc.Format("Unknown dependency type '{0}'.", options.SubjectType);
+            return false;
+        }
+        if (!StateIdentity.FaithAllowedInEra(campaign, options.Religion))
+        {
+            refusal = StateIdentity.AtheismOpens;
             return false;
         }
         return true;
@@ -1277,7 +1320,7 @@ public static class CountryRelease
         born.Elections = null;
         born.NextElectionDay = -1;
         born.DeclaredCulture = culture ?? "";
-        born.DeclaredReligion = religion ?? "";
+        born.DeclaredReligion = StateIdentity.FoundingFaith(campaign, religion ?? "");
         born.IdentityChangedDay = campaign.ElapsedDays;
         born.SecededFromId = parent.Id;
         born.ReleasedFromId = parent.Id;

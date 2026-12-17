@@ -37,7 +37,11 @@ public static partial class AiStatecraft
         bool protectBalance = !atWar && PoliticalMandates.ProtectBalance(campaign, nation);
         bool correctDeficit = protectBalance && nation.Stability >= defines.AiStabilityConcern &&
             fiscal.WeeklyBalance < -nation.Gdp * .0001f;
-        if (!fiscal.CanSpend || correctDeficit)
+        if (campaign.HistoricalEra is { Continuous: true })
+        {
+            ReviewHistoricalTaxes(campaign, nation, fiscal, atWar, protectBalance, correctDeficit);
+        }
+        else if (!fiscal.CanSpend || correctDeficit)
         {
             // During a price pledge, prefer income tax within its ordinary band.
             bool prices = nation.TaxRate < incomeNeutral + .06f && PoliticalMandates.AvoidConsumptionTax(campaign, nation);
@@ -101,6 +105,66 @@ public static partial class AiStatecraft
         }
 
         using (SimProfiler.Measure("    eco:build")) Build(campaign, nation, atWar);
+    }
+
+    // A treasury can lack cash while its recurring budget is already repairing it.
+    // The usual absolute rebate threshold (10 million per week) can exceed an
+    // early state's entire weekly output. Compare both directions in GDP units.
+    internal static void ReviewHistoricalTaxes(Campaign campaign, Nation nation, AiFiscalAssessment fiscal,
+        bool atWar, bool protectBalance, bool correctDeficit)
+    {
+        var d = campaign.Defines;
+        var output = nation.Gdp / 52f;
+        if (!(output > 0f) || !float.IsFinite(output) || fiscal.Reason == AiFiscalReason.InvalidAccounts) return;
+        // Interest is already in the budget. A new loan is not a recurring
+        // surplus, and cash pledged to projects or deals cannot cover a rebate.
+        var freeCash = nation.Treasury - MathF.Max(0f, nation.DebtIssuedWeekly) -
+            fiscal.Arrears - fiscal.ConstructionPayments - fiscal.DiplomaticPayments;
+        var gap = MathF.Max(0f, nation.Gdp * d.AiTreasuryFloor - freeCash);
+        var contraction = nation.SettledPlanKnown
+            ? MathF.Max(0f, nation.SettledPlanBalance - nation.WeeklyBalance) : 0f;
+        var net = fiscal.WeeklyBalance - contraction;
+        // Restore a depleted reserve over a year. A small band around the
+        // target prevents alternating rises and cuts for tiny plan changes.
+        var margin = output * .005f;
+        var target = gap / 52f;
+        var income = BudgetCore.Find("income_tax");
+        var neutral = income?.Neutral ?? .22f;
+        var vat = BudgetCore.Find("value_added_tax");
+        var corporate = BudgetCore.Find("corporate_tax");
+        if (correctDeficit || net < target - margin &&
+            (!fiscal.CanSpend || freeCash + net * 52f < nation.Gdp * d.AiTreasuryFloor))
+        {
+            bool prices = nation.TaxRate < neutral + .06f && PoliticalMandates.AvoidConsumptionTax(campaign, nation);
+            RaiseTaxes(d, nation, prices ? null : vat, corporate, neutral);
+            return;
+        }
+
+        if (protectBalance || atWar || nation.DebtCondition != DebtCondition.Current ||
+            fiscal.Arrears > 0f || freeCash < 0f || net <= margin) return;
+        // Remove the extraordinary direct levy first, then unwind the market
+        // and merchant levies. Keep the current rate if that step is too large.
+        BudgetLine line;
+        float floor;
+        if (income is not null && nation.TaxRate > neutral)
+            (line, floor) = (income, MathF.Max(neutral, d.AiMinimumTaxRate));
+        else if (vat is not null && BudgetCore.RateOf(nation, vat) > vat.Minimum)
+            (line, floor) = (vat, vat.Minimum);
+        else if (corporate is not null && BudgetCore.RateOf(nation, corporate) > corporate.Minimum)
+            (line, floor) = (corporate, corporate.Minimum);
+        else return;
+        var before = BudgetCore.RateOf(nation, line);
+        var after = MathF.Max(floor, before - d.AiTaxStep);
+        if (after >= before || !line.PlayerSet) return;
+        var hadRate = nation.PolicyRates.ContainsKey(line.Id);
+        BudgetCore.SetRate(nation, line, after);
+        var projected = BudgetCore.Evaluate(nation, output, atWar);
+        var remaining = projected.Balance - contraction;
+        var weeks = Math.Clamp(d.AiFiscalReserveWeeks, 0, 104);
+        if (remaining > MathF.Max(margin, projected.Expenses * .08f) &&
+            remaining * weeks >= gap) return;
+        BudgetCore.SetRate(nation, line, before);
+        if (!hadRate) nation.PolicyRates.Remove(line.Id);
     }
 
     /// <summary>One month's rise, the base broadened before the rate: consumption, income a little past neutral, firms, income.</summary>
@@ -254,6 +318,7 @@ public static partial class AiStatecraft
             BuildingKind.CivilianIndustry;
 
         ScenarioState target = yard;
+        PoliticalMandates.EmploymentAdvice jobsAdvice = default;
         // The production-chain planner already understands recipes, deposits and
         // water access. Let a peaceful economy actually use it.
         int pact = !atWar && !congested && yard is null && nation.EmployedShare >= defines.AiBuildLabourFloor
@@ -267,7 +332,7 @@ public static partial class AiStatecraft
             wanted = BuildingKind.CivilianIndustry;
         }
         else if (!atWar && !congested && yard is null &&
-                 PoliticalMandates.JobsInvestment(campaign, nation, fiscal, out var employer, out var jobsKind))
+                 PoliticalMandates.JobsInvestment(campaign, nation, fiscal, out var employer, out var jobsKind, out jobsAdvice))
         {
             target = employer;
             wanted = jobsKind;
@@ -311,6 +376,8 @@ public static partial class AiStatecraft
         }.Apply(campaign);
         if (campaign.Construction.Count > countBefore)
         {
+            if (jobsAdvice.Selected.Region is not null)
+                PoliticalMandates.RecordEmploymentAdvice(campaign, nation, jobsAdvice, campaign.Construction[^1]);
             running++;
             if (wanted == BuildingKind.Shipyard) buildingShipyard = true;
         }

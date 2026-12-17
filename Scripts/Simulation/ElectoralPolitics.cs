@@ -57,7 +57,7 @@ public static partial class ElectoralPolitics
     private static Dictionary<string, float> _initial;
     public static void ResetCatalog() => _initial = null;
     public static bool Enabled(Campaign c) => c is not null && c.Defines.RulersEnabled &&
-        c.Defines.ElectionsEnabled && c.FeatureEnabled("rulers");
+        c.Defines.ElectionsEnabled && c.FeatureEnabled("rulers") && c.FeatureEraOpen("elections");
     public static bool Eligible(Nation n)
     {
         if (n is null || n.Movement is not null) return false;

@@ -79,14 +79,60 @@ public static partial class CampaignIntel
         }
     }
 
+    // Locate all changes before touching the index. Large transfers and new controllers
+    // can then use the full rebuild, with the original versions and grouping intact.
+    private static bool TryUpdateHeldProvinces(Cache cache, ushort[] controllers)
+    {
+        var previous = cache.HeldCopy;
+        if (previous.Length != controllers.Length) return false;
+        var start = cache.HeldStart;
+        Span<int> changes = stackalloc int[4];
+        var count = 0;
+        for (var p = 1; p < controllers.Length; p++)
+        {
+            p += controllers.AsSpan(p).CommonPrefixLength(previous.AsSpan(p));
+            if (p == controllers.Length) break;
+            if (count == changes.Length || controllers[p] + 1 >= start.Length) return false;
+            changes[count++] = p;
+        }
+
+        // Each controller's slice is ordered by province id. Move the intervening range
+        // once, then fix only the boundaries between the old and new controllers.
+        var provinces = cache.HeldProvinces;
+        foreach (var p in changes[..count])
+        {
+            var old = previous[p];
+            var next = controllers[p];
+            var source = Array.BinarySearch(provinces, start[old], start[old + 1] - start[old], p);
+            var target = ~Array.BinarySearch(provinces, start[next], start[next + 1] - start[next], p);
+            if (old < next)
+            {
+                target--; // Removing the earlier entry moves the insertion point left.
+                Array.Copy(provinces, source + 1, provinces, source, target - source);
+                for (var i = old + 1; i <= next; i++) start[i]--;
+            }
+            else
+            {
+                Array.Copy(provinces, target, provinces, target + 1, source - target);
+                for (var i = next + 1; i <= old; i++) start[i]++;
+            }
+            provinces[target] = p;
+            cache.ControllerVersion[old]++;
+            cache.ControllerVersion[next]++;
+            previous[p] = next;
+        }
+        if (previous.Length != 0) previous[0] = controllers[0]; // Sentinel, never indexed.
+        return true;
+    }
+
     private static ReadOnlySpan<int> ProvincesHeldByLocked(Campaign c, Cache cache, ushort[] controllers, int mapIndex)
     {
         // Only check controller bytes when MapRevision changed, controllers reference changed,
         // or a caller explicitly invoked CampaignIntel.Invalidate(c). Hourly actor-position
-        // refreshes (InvalidateActors) skip the 70 KB SequenceEqual completely.
+        // refreshes (InvalidateActors) skip the controller comparison completely.
         if (cache.HeldManualEpoch != cache.ManualEpoch || cache.HeldRevision != c.MapRevision || !ReferenceEquals(cache.HeldSource, controllers))
         {
-            if (controllers.AsSpan().SequenceEqual(cache.HeldCopy))
+            if (TryUpdateHeldProvinces(cache, controllers))
             {
                 cache.HeldSource = controllers;
                 cache.HeldRevision = c.MapRevision;
@@ -321,7 +367,7 @@ public static partial class CampaignIntel
             RebuildVisionSeedsAndFlood(c, cache, view, map, nativeGraph, viewerId, hasBattles, armyDepth);
             // What agents report and what reconnaissance flights photograph: seen, not seen past.
             IntelNetworks.RevealInto(c, viewerId, view.Reach);
-            AirReconnaissance.RevealInto(c, viewerId, view.Reach);
+            AirReconnaissance.RevealInto(c, viewerId, view.Reach, view);
             StampViewerVision(view, cache, actorSig, intelCount, intelEnabled, hasAirRecon);
             return Publish(view);
         }

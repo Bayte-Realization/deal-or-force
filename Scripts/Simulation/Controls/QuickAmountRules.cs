@@ -169,6 +169,10 @@ public static class QuickAmountRules
         if (template is null)
             return new QuickRecruitQuote(0, 0, 0, 0, 0, 0, 0f, Loc.Get("Choose a valid template."));
 
+        var blocked = RecruitmentSystem.TemplateRefusal(campaign, nation, templateId);
+        if (blocked.Length != 0)
+            return new QuickRecruitQuote(0, 0, 0, 0, 0, 0, 0f, blocked);
+
         var maxBatch = RecruitmentSystem.MaxDivisionsPerBatch(campaign, nation, state, mode);
         var cap = RecruitmentSystem.DynamicQueueCap(campaign, nation, mode);
         var used = campaign.Recruitment.Count(o => o.NationId == nation.Id);
@@ -249,6 +253,9 @@ public static class QuickAmountRules
         if (template is null)
             return new EverywhereRecruitPlan(items, 0, 0f, 0, Loc.Get("Choose a valid template."));
 
+        var blocked = RecruitmentSystem.TemplateRefusal(campaign, nation, templateId);
+        if (blocked.Length != 0) return new EverywhereRecruitPlan(items, 0, 0f, 0, blocked);
+
         var eligible = EligibleRecruitRegions(campaign, nation, regions);
         if (eligible.Count == 0)
             return new EverywhereRecruitPlan(items, 0, 0f, 0, Loc.Get("No eligible training regions."));
@@ -261,6 +268,9 @@ public static class QuickAmountRules
         var projectedDebt = SovereignFinance.Outstanding(nation);
         var debtLimit = MathF.Max(0f, nation.Gdp * campaign.Defines.WarDebtLimitShare);
 
+        // Each admitted region spends part of the same national stockpile.
+        var projection = eligible.Count > 1 && RecruitmentSystem.UsesHistoricalPrices(campaign)
+            ? new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase) : null;
         var totalDivs = 0;
         var totalCost = 0f;
         var totalManpower = 0;
@@ -279,7 +289,7 @@ public static class QuickAmountRules
             for (var c = 1; c <= maxBatch; c++)
             {
                 if (c > maxMan) break;
-                var cost = RecruitmentSystem.TotalBatchCost(campaign, nation, template, c, mode, out _);
+                var cost = RecruitmentSystem.QuoteBatch(campaign, nation, template, c, mode, out _, projection, reserve: false);
                 if (remainingTreasury >= cost)
                 {
                     maxCash = c;
@@ -310,7 +320,7 @@ public static class QuickAmountRules
                 : Math.Clamp(quarterOrCount, 1, regionMax);
             if (count <= 0) continue;
 
-            var finalCost = RecruitmentSystem.TotalBatchCost(campaign, nation, template, count, mode, out _);
+            var finalCost = RecruitmentSystem.QuoteBatch(campaign, nation, template, count, mode, out _, projection, reserve: true);
             var finalMan = template.RecruitmentPersonnel * count;
 
             if (remainingTreasury < finalCost && allowDeficit)

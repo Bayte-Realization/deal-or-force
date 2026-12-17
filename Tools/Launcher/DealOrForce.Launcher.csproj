@@ -3,6 +3,7 @@
   <PropertyGroup>
     <NuGetAudit>false</NuGetAudit>
     <OutputType>WinExe</OutputType>
+    <DefineConstants Condition="'$(DofPersonalQA)' == 'true'">$(DefineConstants);DOF_PERSONAL_QA</DefineConstants>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>

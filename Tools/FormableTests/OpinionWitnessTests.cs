@@ -76,6 +76,7 @@ static class OpinionWitnessTests
 
     public static void Run()
     {
+        SettlementParity();
         Witnesses();
         Notoriety();
         Ceiling();
@@ -83,6 +84,84 @@ static class OpinionWitnessTests
         Apology();
         Aid();
         Mission();
+    }
+
+    static void SettlementParity()
+    {
+        var w = Build();
+        var c = w.C;
+        DomesticCrisesTests.Day(c, 1000);
+        var today = c.ElapsedDays;
+        var rng = c.Random.State;
+        var repeated = new OpinionReason { Id = "shared_border", Scale = 0.125f };
+        var cases = new[]
+        {
+            new OpinionReason { Id = "__removed_opinion__" },
+            new OpinionReason { Id = "ALLIANCE", Scale = 0.625f, Stacks = 2 },
+            new OpinionReason { Id = "denounced", GrantedDay = today - 300, ExpiresDay = today + 1 },
+            new OpinionReason { Id = "denounced", GrantedDay = today - 299, ExpiresDay = today + 1 },
+            new OpinionReason { Id = "denounced", GrantedDay = today - 298, ExpiresDay = today + 1 },
+            new OpinionReason { Id = "alliance", Scale = 0.0001f },
+            new OpinionReason { Id = "alliance", ExpiresDay = today },
+            new OpinionReason { Id = "denounced", Scale = float.NaN },
+            repeated,
+            new OpinionReason { Id = "attacked_a_fellow_member", Scale = 4f },
+            new OpinionReason { Id = "denounced", Scale = float.PositiveInfinity },
+            new OpinionReason { Id = "denounced", Scale = float.NegativeInfinity },
+            new OpinionReason { Id = "denounced", Scale = 0f, ExpiresDay = -1 },
+            repeated,
+            new OpinionReason { Id = "denounced", ExpiresDay = today - 1 }
+        };
+        // Independent two-pass reference: the original removal rules, then the
+        // public, non-pruning explanation in the exact order of the survivors.
+        bool Keep(OpinionReason r)
+        {
+            if (r.ExpiresDay > 0 && r.ExpiresDay <= today) return false;
+            if (OpinionCatalog.Find(r.Id) is not { } item || !float.IsFinite(r.Scale) || item.Opinion == 0f) return false;
+            return !(item.Decays && item.Days > 0 && r.ExpiresDay > 0 && Math.Abs(OpinionSystem.Weight(c, r)) < .05f);
+        }
+        DiplomaticRelation Pair() => new() { A = w.Actor.Id, B = w.Victim.Id, Opinion = 7f };
+        static int Bits(float value) => BitConverter.SingleToInt32Bits(value);
+        Check(!Keep(cases[2]) && Keep(cases[3]) && Keep(cases[4]) && Keep(cases[5]),
+            "fading weight below, at and above 0.05 and a tiny standing weight have distinct retention rules");
+
+        for (var order = -3; order < 2 * cases.Length; order++)
+        {
+            var input = order switch
+            {
+                -3 => Array.Empty<OpinionReason>(),
+                -2 => cases.Where(r => !Keep(r)).ToArray(),
+                -1 => cases.Where(Keep).ToArray(),
+                _ => Enumerable.Range(0, cases.Length).Select(i =>
+                    cases[(order + (order < cases.Length ? i : cases.Length - i)) % cases.Length]).ToArray()
+            };
+            var survivors = input.Where(Keep).ToArray();
+            var reference = Pair();
+            reference.Reasons.AddRange(survivors);
+            OpinionSystem.Explain(c, reference, updateOpinion: true);
+            var actual = Pair();
+            actual.Reasons.AddRange(input);
+            OpinionSystem.Settle(c, actual);
+            var silent = Pair();
+            silent.Reasons.AddRange(input);
+            OpinionSystem.Settle(c, silent, explain: false);
+            var cleanup = Pair();
+            cleanup.Reasons.AddRange(input);
+            OpinionSystem.PruneInertReasons(c, cleanup);
+            var expected = reference.OpinionDrivers;
+            var got = actual.OpinionDrivers;
+            if (!actual.Reasons.SequenceEqual(survivors) || !silent.Reasons.SequenceEqual(survivors) ||
+                !cleanup.Reasons.SequenceEqual(survivors) || cleanup.Opinion != 7f ||
+                Bits(actual.Opinion) != Bits(reference.Opinion) || Bits(silent.Opinion) != Bits(reference.Opinion) ||
+                silent.OpinionDrivers.HasEntries || Bits(got.Total) != Bits(expected.Total) ||
+                !got.Entries.Select(e => (e.Source, Bits(e.Value))).SequenceEqual(expected.Entries.Select(e => (e.Source, Bits(e.Value)))))
+                throw new Exception($"opinion witnesses: settlement parity at permutation {order}");
+        }
+        var preview = Pair();
+        preview.Reasons.AddRange(cases);
+        OpinionSystem.Explain(c, preview);
+        Check(preview.Reasons.SequenceEqual(cases) && preview.Opinion == 7f && c.Random.State == rng,
+            "settlement preserves order, references, score bits, explanation and RNG. Preview retains every reason");
     }
 
     static void Witnesses()

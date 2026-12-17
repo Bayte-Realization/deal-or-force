@@ -53,6 +53,7 @@ public sealed class PopulationSoA
     private readonly List<string> _religions = new() { "" };
     private readonly List<string> _professions = new() { "" };
     private readonly Dictionary<string, ushort> _cultureIndex = new(StringComparer.Ordinal) { [""] = 0 };
+    private IReadOnlyDictionary<string, ushort> _cultureSnapshot;
     private readonly Dictionary<string, ushort> _religionIndex = new(StringComparer.Ordinal) { [""] = 0 };
     private readonly Dictionary<string, ushort> _professionIndex = new(StringComparer.Ordinal) { [""] = 0 };
 
@@ -74,6 +75,9 @@ public sealed class PopulationSoA
     public Span<float> Radicalism => _radicalism.AsSpan(0, _count);
 
     // Direct backing-array spans for pinned native P/Invoke marshaling in Kernels/.
+    // Logical slots are stable through compaction. Only expose the active prefix.
+    internal ReadOnlySpan<int> StateOffsets => _stateOffsets.AsSpan(0, _stateCount);
+    internal ReadOnlySpan<int> StateLengths => _stateCounts.AsSpan(0, _stateCount);
     internal int[] RawStateMapIndex => _stateMapIndex;
     internal ushort[] RawCultureId => _cultureId;
     internal ushort[] RawReligionId => _religionId;
@@ -110,6 +114,18 @@ public sealed class PopulationSoA
     public ushort InternCulture(string value) => Intern(_cultures, _cultureIndex, value);
     public ushort InternReligion(string value) => Intern(_religions, _religionIndex, value);
     public ushort InternProfession(string value) => Intern(_professions, _professionIndex, value);
+
+    // Parallel assimilation reads known names without contending on the interning lock.
+    // IDs only append between table loads. A missing name still goes through InternCulture.
+    internal IReadOnlyDictionary<string, ushort> CaptureCultureIds()
+    {
+        lock (_stringGate)
+        {
+            if (_cultureSnapshot?.Count != _cultureIndex.Count)
+                _cultureSnapshot = new Dictionary<string, ushort>(_cultureIndex, StringComparer.Ordinal);
+            return _cultureSnapshot;
+        }
+    }
 
     public bool TryGetCultureId(string value, out ushort id)
     {
@@ -160,6 +176,7 @@ public sealed class PopulationSoA
     {
         lock (_stringGate)
         {
+            _cultureSnapshot = null;
             LoadTable(_cultures, _cultureIndex, cultures);
             LoadTable(_religions, _religionIndex, religions);
             LoadTable(_professions, _professionIndex, professions);
@@ -1248,4 +1265,37 @@ public sealed class PopulationSoA
         Array.Sort(result, StringComparer.Ordinal);
         return result;
     }
+}
+
+// Reading a clean region must not materialize its list or enroll it for a
+// write-back. A detached or exposed list may hold edits newer than the columns.
+internal readonly ref struct PopulationIdentityRows
+{
+    private readonly PopulationSoA _population;
+    private readonly ReadOnlySpan<PopulationGroup> _list;
+    private readonly int _offset;
+    internal readonly int Count;
+
+    internal PopulationIdentityRows(ScenarioState state)
+    {
+        if (!ScenarioState.SuppressPopulationGroupsJson &&
+            state.TryGetUnexposedSoASlice(out _population, out _offset, out Count))
+        {
+            _list = default;
+            return;
+        }
+        _population = null;
+        _offset = 0;
+        _list = CollectionsMarshal.AsSpan(state.PopulationGroups);
+        Count = _list.Length;
+    }
+
+    internal (long Size, string Culture, string Religion) this[int i] =>
+        (Size(i), Culture(i), Religion(i));
+
+    internal long Size(int i) => _population is not null ? _population.RawSize[_offset + i] : _list[i].Size;
+    internal string Religion(int i) => _population is not null
+        ? _population.GetReligion(_population.RawReligionId[_offset + i]) : _list[i].Religion;
+    internal string Culture(int i) => _population is not null
+        ? _population.GetCulture(_population.RawCultureId[_offset + i]) : _list[i].Culture;
 }

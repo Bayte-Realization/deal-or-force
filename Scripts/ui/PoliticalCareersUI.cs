@@ -22,7 +22,7 @@ public partial class DealOrForceGame
     private Action<PoliticalLeaderView, float, string> _updateCareer;
     private PoliticalLeaderView _visibleCareer;
     private bool _careerMetrics, _careerVotes;
-    private Label _mandateSummary;
+    private Label _mandateSummary, _careersHeading;
     private readonly List<(Button Action, Label Detail, Label Refusal, string Goal, int Source, int Day)> _mandateRows = new();
     private static int CareersButtonHeight => Platform.PlatformProfile.Current?.IsTouchPrimary == true ? 48 : 40;
 
@@ -63,6 +63,7 @@ public partial class DealOrForceGame
             _regionalPoliticsPanel = null;
             ClearChildren(_careersDetails);
         }
+        _refreshEstates = null;
         _careersPanel.Hide();
         if (IsInstanceValid(_stateAffairsMainPanel)) _stateAffairsMainPanel.Show();
         _careersStamp = null;
@@ -86,7 +87,7 @@ public partial class DealOrForceGame
         }, 0, CareersButtonHeight);
         back.Name = "CareersBack";
         head.AddChild(back);
-        var title = Title("careers.title", 20, Ui.Colour("text.bright"));
+        var title = _careersHeading = Title(EstateCouncil.Title(_campaign), 20, Ui.Colour("text.bright"));
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         title.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         head.AddChild(title);
@@ -209,6 +210,7 @@ public partial class DealOrForceGame
                 previous.Enabled == active && previous.Language == Loc.Language && _careersNation == n.Id;
             _careersStamp = stamp;
             _careersNation = n.Id;
+            _careersHeading.Text = Loc.Get(EstateCouncil.Title(c));
             _careersCountryButton.Text = n.DisplayName + "  ▾";
             SetFlag(_careersFlag, n.Tag, 26);
             _careersTabs.Visible = active;
@@ -236,7 +238,7 @@ public partial class DealOrForceGame
             }
             var pending = own && RegionalPolitics.HasPendingAnswer(c, n);
             SetRegionalIndicator(_careersRegionsTab, "regional_ui.title", pending);
-            if (own) SetRegionalIndicator(_stateCareersButton, "careers.title", pending);
+            if (own) SetRegionalIndicator(_stateCareersButton, EstateCouncil.Title(c), pending);
             if (!samePage)
             {
                 _careersMandatesTab.Text = PoliticalMandates.Title;
@@ -295,6 +297,7 @@ public partial class DealOrForceGame
             for (var index = 0; index < choices.Count; index++)
             {
                 var existing = _mandateRows[index];
+                existing.Action.Text = choices[index].Label;
                 existing.Action.Disabled = existing.Refusal.Visible = !string.IsNullOrWhiteSpace(choices[index].Refusal);
                 existing.Refusal.Text = choices[index].Refusal;
                 existing.Detail.Text = choices[index].Detail;

@@ -1,0 +1,23 @@
+{
+  "ruler.early.reformer": "律法改革者",
+  "ruler.early.reformer.help": "修订旧法，核查税册，鼓励治学。",
+  "ruler.early.hawk": "主战派",
+  "ruler.early.hawk.help": "力主开战，号召民众应征入伍。",
+  "ruler.early.industrialist": "工匠的赞助者",
+  "ruler.early.industrialist.help": "扶持作坊，加快营建进度。",
+  "ruler.early.diplomat": "善于交涉的使臣",
+  "ruler.early.diplomat.help": "善于谈判，深得商人和债主信任。",
+  "ruler.early.populist": "民众之声",
+  "ruler.early.populist.help": "在集市上演说，动员乡勇。",
+  "ruler.early.iron_hand": "严厉的统治者",
+  "ruler.early.iron_hand.help": "严守秩序，却难以接纳新思想。",
+  "ruler.early.technocrat": "理财能手",
+  "ruler.early.technocrat.help": "监督征税，与债主议价，资助学者。",
+  "ruler.early.veteran_commander": "久经沙场的统帅",
+  "ruler.early.veteran_commander.help": "保障军需，战后重整队伍。",
+  "ruler.early.welfare_architect": "穷人的庇护者",
+  "ruler.early.welfare_architect.help": "赈济贫民，帮助百姓重建家园。",
+  "ruler.early.ideologue": "信念坚定者",
+  "ruler.early.ideologue.help": "即使有损贸易，也坚持用共同的信念团结追随者。",
+  "ruler.trait.deputy": "政府首脑会影响电脑的决策。以下效果仅在担任国家元首时生效。"
+}

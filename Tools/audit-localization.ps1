@@ -31,7 +31,7 @@
 # Case-sensitive throughout. `Market` and `MARKET` are two different source strings in this game
 # (headings force capitals themselves), and a case-insensitive comparison reported 765 phantom
 # duplicates before this file learned the difference.
-param([switch]$Fail, [string[]]$Language = @(), [string[]]$Complete = @())
+param([switch]$Fail, [string[]]$Language = @(), [string[]]$Complete = @(), [switch]$NoReports)
 
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
@@ -118,9 +118,22 @@ foreach ($folder in $folders) {
             }
         }
     }
-    $missing = if ($id -eq 'english') { 0 } else { @($englishKeys | Where-Object { -not $tables.Rows.ContainsKey($_) }).Count }
+    $descriptorFile = Join-Path $folder.FullName '_language.json'
+    $descriptor = Test-Path -LiteralPath $descriptorFile
+    # The loader allows these legacy table values to come from the language descriptor.
+    # Require the actual field; the presence of a descriptor alone is not translations.
+    $descriptorKeys = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    if ($descriptor) {
+        $legacyFields = @{ native_name = 'language.name'; culture = 'language.culture'; plural = 'language.plural' }
+        foreach ($match in $pair.Matches([IO.File]::ReadAllText($descriptorFile, [Text.Encoding]::UTF8))) {
+            $field = $match.Groups[1].Value
+            if ($legacyFields.ContainsKey($field) -and $match.Groups[2].Value.Trim().Length -gt 0) {
+                [void]$descriptorKeys.Add($legacyFields[$field])
+            }
+        }
+    }
+    $missing = if ($id -eq 'english') { 0 } else { @($englishKeys | Where-Object { -not $tables.Rows.ContainsKey($_) -and -not $descriptorKeys.Contains($_) }).Count }
     $covered = if ($englishKeys.Count -gt 0) { 100.0 * ($englishKeys.Count - $missing) / $englishKeys.Count } else { 100.0 }
-    $descriptor = Test-Path -LiteralPath (Join-Path $folder.FullName '_language.json')
     $conflictCount = $tables.Conflicts.Count
 
     # English is the source: a later English file overriding an earlier one (zz_395 putting
@@ -143,6 +156,7 @@ foreach ($folder in $folders) {
     $allEmpty += $empty
 }
 
+if (-not $NoReports) {
 $logs = Join-Path $project 'tmp_logs'
 New-Item -ItemType Directory -Force -Path $logs | Out-Null
 $allConflicts | Export-Csv -NoTypeInformation -Encoding utf8 -Path (Join-Path $logs 'localization-audit.csv')
@@ -150,6 +164,10 @@ $summary | Export-Csv -NoTypeInformation -Encoding utf8 -Path (Join-Path $logs '
 $allPlaceholders + $allEmpty | Export-Csv -NoTypeInformation -Encoding utf8 -Path (Join-Path $logs 'localization-problems.csv')
 Write-Host ("  English has {0} keys to translate; lists in tmp_logs\localization-audit.csv (translated twice), " -f $englishKeys.Count +
     "localization-problems.csv (placeholders, empty), localization-coverage.csv") -ForegroundColor DarkGray
+
+} else {
+    Write-Host ("  English has {0} keys; reports not written." -f $englishKeys.Count) -ForegroundColor DarkGray
+}
 
 foreach ($row in $allConflicts | Select-Object -First 5) {
     Write-Host ("    {0}: {1}" -f $row.Language, $row.Key) -ForegroundColor DarkGray

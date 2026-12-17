@@ -121,6 +121,8 @@ public static partial class CampaignFingerprint
         MixWorldSituations(campaign, ref hash);
         DiseasesAndDisasters.WriteFingerprint(campaign, ref hash);
         campaign.EraNorms.WriteFingerprint(ref hash);
+        if (campaign.Defines.PreserveOccupiedOutputScale)
+            MixText(ref hash, "preserve_occupied_output_scale");
         if (campaign.HistoricalEra is { } era)
         {
             var clock = era.Clock;
@@ -130,6 +132,31 @@ public static partial class CampaignFingerprint
             Mix(ref hash, clock.LastWeek);
             Mix(ref hash, (int)clock.Met);
             Mix(ref hash, (int)clock.Forced);
+            if (era.Continuous && campaign.Defines.HistoricalSubjectReviewDays > 0)
+            {
+                MixText(ref hash, "historical_subject_review_days");
+                Mix(ref hash, campaign.Defines.HistoricalSubjectReviewDays);
+            }
+            if (era.Continuous && campaign.Defines.HistoricalStabilityLossRate != .50f)
+            {
+                MixText(ref hash, "historical_stability_loss_rate");
+                MixFloat(ref hash, campaign.Defines.HistoricalStabilityLossRate);
+            }
+            if (era.Continuous && campaign.Defines.FrontierCrisisRestraint > 0f)
+            {
+                MixText(ref hash, "frontier_crisis_restraint");
+                MixFloat(ref hash, campaign.Defines.FrontierCrisisRestraint);
+            }
+            if (era.Continuous && campaign.Defines.FrontierStabilityRelief > 0f)
+            {
+                MixText(ref hash, "frontier_stability_relief");
+                MixFloat(ref hash, campaign.Defines.FrontierStabilityRelief);
+            }
+            if (era.Continuous && campaign.Defines.HistoricalStageCatchUpBonus > 0)
+            {
+                MixText(ref hash, "historical_stage_catch_up");
+                MixFloat(ref hash, campaign.Defines.HistoricalStageCatchUpBonus);
+            }
         }
         campaign.Characters.WriteFingerprint(ref hash);
         MixPoliticalCareers(campaign, ref hash);

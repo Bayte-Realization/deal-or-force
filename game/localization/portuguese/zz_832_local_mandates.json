@@ -1,0 +1,18 @@
+{
+  "compact.signatures": "As cidades e pelo menos mais um estamento precisam, cada um, de pelo menos {0} de apoio.",
+  "compact.votes": "Os distritos com estabilidade de pelo menos {0} precisam formar maioria nos dois critérios.\n{4} Distritos  {1}/{2}   ·   {5} População  {3}",
+  "compact.vistula.roll": "Grãos no Vístula",
+  "compact.vistula.roll.text": "As barcaças levam grãos a Gdańsk, mas cada cais usa uma medida própria. Registre as medidas. Em 90 dias, os estamentos poderão discutir um padrão comum.",
+  "compact.vistula.charter": "Uma medida comum para os grãos",
+  "compact.vistula.charter.text": "Use a mesma medida para todas as cargas até Gdańsk. Impostos baixos e preços estáveis ajudarão a conquistar o apoio das cidades.",
+  "compact.vistula.brokers": "Confiar a pesagem aos intermediários",
+  "compact.vistula.brokers.text": "Mantenha as medidas antigas. Os intermediários locais reduzirão as filas a um custo menor, mas os vendedores terão de aceitar seus cálculos.",
+  "compact.health.survey": "Relatórios das paróquias sobre a água",
+  "compact.health.survey.text": "Peça às paróquias que localizem as bombas de água públicas e os esgotos que transbordam. Em 60 dias, decida quais obras o Tesouro vai pagar.",
+  "compact.health.works": "Abastecimento de água e esgoto",
+  "compact.health.works.text": "Financie as tubulações e os esgotos por meio dos conselhos locais. É preciso o apoio dos distritos pequenos e das grandes cidades.",
+  "compact.health.visits": "Visitas de casa em casa",
+  "compact.health.visits.text": "Pague a agentes para visitar as famílias e relatar as necessidades urgentes. A ajuda chegará mais cedo, mas os esgotos continuarão como estão.",
+  "compact.until": "Último dia para decidir · {0}",
+  "compact.closes": "Exclui “{0}”"
+}

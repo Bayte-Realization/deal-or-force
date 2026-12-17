@@ -92,7 +92,11 @@ public static class OpinionWitnesses
     /// <paramref name="tie"/> is any bond the caller knows of that this function cannot see,
     /// such as membership of the organisation the act was against.
     /// </summary>
-    public static float Concern(Campaign c, Nation observer, Nation actor, Nation victim, float tie = 0f)
+    public static float Concern(Campaign c, Nation observer, Nation actor, Nation victim, float tie = 0f) =>
+        Concern(c, observer, actor, victim, tie, null, default);
+
+    internal static float Concern(Campaign c, Nation observer, Nation actor, Nation victim, float tie,
+        DiplomaticRelation actorRelation, InternationalOrganizations.DefenceView defence)
     {
         if (c is null || observer is null || actor is null || observer.Id == actor.Id) return 0f;
         if (victim is not null && victim.Id == observer.Id) return 1f;
@@ -122,11 +126,13 @@ public static class OpinionWitnesses
 
         concern += Proximity(c, observer, actor, victim);
 
-        var withActor = CampaignDiplomacy.Peek(c, observer.Id, actor.Id);
+        var withActor = actorRelation ?? CampaignDiplomacy.Peek(c, observer.Id, actor.Id);
         if (withActor is not null)
         {
             if (withActor.Stance == DiplomaticStance.Allied || observer.AnswersTo(actor.Id) || actor.AnswersTo(observer.Id) ||
-                Contains(InternationalOrganizations.DefencePartners(c, observer.Id), actor.Id))
+                (actorRelation is null
+                    ? InternationalOrganizations.HasDefencePartner(c, observer.Id, actor.Id)
+                    : defence.Contains(observer.Id, actor.Id)))
                 concern += d.WitnessAllyOfActor;
             else if (withActor.Stance == DiplomaticStance.Friendly) concern += d.WitnessFriendOfActor;
             else if (victim is null && withActor.Stance is DiplomaticStance.Rival or DiplomaticStance.AtWar)

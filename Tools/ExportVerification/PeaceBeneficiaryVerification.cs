@@ -8,6 +8,39 @@ namespace DealOrForce;
 
 public partial class ExportVerification
 {
+    private async Task VerifyFrontier(DealOrForceGame game)
+    {
+        var c = game.VerificationWorld;
+        var own = c.Player;
+        var enemy = c.Nations.First(n => n.Id != own.Id && n.Population > 0 &&
+            c.StatesOf(n).Count() == 1 && c.StatesOf(n).Any(s => c.ProvinceMap.ProvincesOfState(s.MapIndex).ToArray()
+                .Any(p => c.ProvinceMap.ProvinceToNation[p] == n.MapIndex && !c.ProvinceMap.IsWater(p))));
+        var war = new StrategicWar { Id = 880041, AttackerId = own.Id, DefenderId = enemy.Id,
+            Limited = true, Justification = "border_war", WarScore = 100, DefenderWarSupport = 0 };
+        c.IsPaused = true;
+        c.Wars.Add(war);
+        var before = CampaignFingerprint.Of(c);
+        game.VerificationOpenPeace(war);
+        await Wait(.45);
+        var review = game.FindChild("ConferenceAnnex", true, false) as Button;
+        var note = game.FindChild("PeaceBorderNote", true, false) as Label;
+        Check(review?.IsVisibleInTree() == true && review.Text == Loc.Get("peace.frontier.review"),
+            "limited settlement shows review instead of promising annexation");
+        review?.EmitSignal(BaseButton.SignalName.Pressed);
+        await Wait(.55);
+        Check(note?.IsVisibleInTree() == true && note.Text.Contains(Loc.Get("peace.frontier.kept")) &&
+              note.Text.Contains(Loc.Format("peace.frontier.payment", BudgetBreakdownAdapter.WeeklyMoney(
+                  PeaceAnnexation.Indemnity(c, war, enemy, .03f), full: true))), "cash substitution is visible before a signature");
+        Check(!war.Ended && before == CampaignFingerprint.Of(c), "frontier preview is read only");
+        await Capture("limited-frontier");
+        war.Limited = false;
+        game.VerificationRefreshPeace();
+        Check(review?.Text == Loc.Get("peace.annex.btn") && !note.Text.Contains(Loc.Get("peace.frontier.kept")),
+            "escalation restores normal conference controls");
+        game.VerificationCloseFrontier();
+        c.Wars.Remove(war);
+    }
+
     private async Task VerifyPeaceBeneficiary(DealOrForceGame game)
     {
         var c = game.VerificationWorld;
@@ -108,6 +141,7 @@ public partial class ExportVerification
 
 public partial class DealOrForceGame
 {
+    internal void VerificationCloseFrontier() => ClosePeaceConference();
     internal void VerificationOpenPeace(StrategicWar war) => OpenPeaceConference(war);
     internal void VerificationRefreshPeace() => RefreshPeaceConference();
     internal PeaceDemand VerificationPeaceDraft => _peaceDemand;

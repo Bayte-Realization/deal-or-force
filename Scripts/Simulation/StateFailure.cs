@@ -30,8 +30,15 @@ public sealed partial class Defines
     public int CollapseMinimumRegions { get; set; } = 4;
     public long CollapseMinimumPopulation { get; set; } = 2_000_000;
     /// <summary>Days between the waves of one collapse, and the most waves it has.</summary>
-    public int CollapseWaveDays { get; set; } = 45;
+    public int CollapseWaveDays { get; set; } = 63;
+    /// <summary>A critically unstable centre can still lose regions on the old, faster schedule.</summary>
+    public float CollapseAcuteStability { get; set; } = 0.05f;
+    public int CollapseAcuteWaveDays { get; set; } = 45;
     public int CollapseMaxWaves { get; set; } = 6;
+    /// <summary>Before mass politics, reassess national and regional causes on each follow-up date.</summary>
+    public bool HistoricalCollapseReview { get; set; } = true;
+    /// <summary>In the modern eras, give the centre the same opportunity to avert subsequent waves.</summary>
+    public bool ModernCollapseReview { get; set; } = true;
     /// <summary>The new sides the first wave makes at once; later waves make one, or two when the state is at the bottom.</summary>
     public int CollapseFirstWaveSides { get; set; } = 2;
     /// <summary>The share of the people it had when the collapse began that the centre is never pushed below.</summary>
@@ -425,11 +432,72 @@ public static class StateFailure
     {
         var d = c.Defines;
         if (Over(c, nation)) { End(c, nation); yield break; }
-        var due = (long)nation.CollapseStartDay + (long)nation.CollapseWaves * Math.Max(1, d.CollapseWaveDays);
-        if (c.ElapsedDays < due) yield break;
+        if (DaysToWave(c, nation) > 0) yield break;
+        // Check at the scheduled review, not every day. One quiet day between
+        // two crises does not buy immunity. Past losses and the original cooldown stand.
+        if (ReviewsWaves(c, nation))
+        {
+            var signs = SignCount(c, nation);
+            if (signs < Math.Max(1, d.CollapseSignsNeeded) || WaveRegions(c, nation).Count == 0)
+            {
+                Count("waves_averted");
+                Log.Add($"day {c.ElapsedDays} COLLAPSE_HALTED {nation.Tag} signs {signs} waves {nation.CollapseWaves}");
+                End(c, nation);
+                c.MarkStrategicChange();
+                yield break;
+            }
+        }
         foreach (var step in WaveStages(c, nation))
             if (step < 0) yield return 0;
         if (Over(c, nation)) End(c, nation);
+    }
+
+    internal static bool ReviewsWaves(Campaign c, Nation nation) =>
+        nation is { CollapseStartDay: >= 0, CollapseWaves: > 0 } && c.Defines.StateCollapses &&
+        (EstateCouncil.BeforeMassPolitics(c) ? c.Defines.HistoricalCollapseReview : c.Defines.ModernCollapseReview);
+
+    internal static long DaysToWave(Campaign c, Nation nation)
+    {
+        var days = Math.Max(1, c.Defines.CollapseWaveDays);
+        if (nation.Stability <= M.Clamp01(c.Defines.CollapseAcuteStability))
+            days = Math.Min(days, Math.Max(1, c.Defines.CollapseAcuteWaveDays));
+        return Math.Max(0L, (long)nation.CollapseStartDay + (long)nation.CollapseWaves * days - c.ElapsedDays);
+    }
+
+    private static long SideCeiling(Defines d, Nation nation)
+    {
+        var basis = Math.Max(nation.Population, nation.CollapseStartPopulation);
+        var ceiling = (long)(basis * (double)d.CollapseSideShareMax);
+        var rump = (long)(nation.CollapseStartPopulation * (double)M.Clamp01(d.CollapseRumpShare));
+        return Math.Min(ceiling, Math.Max(0, nation.Population - rump));
+    }
+
+    // The thresholds already used for a national breakaway. A payment or a
+    // charter changes the conditions over time, never the answer on its own.
+    private static bool UnderPressure(Defines d, ScenarioState s) =>
+        s.SecessionPressure >= d.CollapseNationalPressure || s.Radicalism >= d.CollapseNationalRadicalism;
+
+    /// <summary>Read-only, for the crisis panel and cabinet. Never keep the scratch region list across calls.</summary>
+    internal static (int Count, ScenarioState Priority) WaveRegions(Campaign c, Nation nation, bool affordableOnly = false)
+    {
+        if (!ReviewsWaves(c, nation)) return default;
+        var owned = Breakable(c, nation);
+        if (owned.Count < 2) return default;
+        var ceiling = SideCeiling(c.Defines, nation);
+        var count = 0;
+        ScenarioState priority = null;
+        double best = -1;
+        foreach (var s in owned)
+        {
+            if (s.Population > ceiling || !UnderPressure(c.Defines, s)) continue;
+            count++;
+            if (affordableOnly && !DomesticCrises.CanFundSettlement(c, nation, s)) continue;
+            var score = s.Population * (double)MathF.Max(s.Radicalism, s.SecessionPressure);
+            if (priority is not null && (score < best || score == best && s.MapIndex >= priority.MapIndex)) continue;
+            priority = s;
+            best = score;
+        }
+        return (count, priority);
     }
 
     /// <summary>Whether the collapse has run its course: steadied, spent, or down to its heartland.</summary>
@@ -501,13 +569,20 @@ public static class StateFailure
     {
         var owned = Breakable(c, nation);
         if (owned.Count < 2) return null;
-        var adjacency = Adjacency(c, owned);
         var d = c.Defines;
+        // Filter before building adjacency. A calm region must not become a
+        // bridge or be annexed merely to reach the side's target population.
+        if (nation.CollapseWaves > 1 && ReviewsWaves(c, nation))
+        {
+            var kept = 0;
+            for (int i = 0; i < owned.Count; i++)
+                if (UnderPressure(d, owned[i])) owned[kept++] = owned[i];
+            owned.RemoveRange(kept, owned.Count - kept);
+            if (kept == 0) return null;
+        }
+        var adjacency = Adjacency(c, owned);
         var basis = Math.Max(nation.Population, nation.CollapseStartPopulation);
-        var ceiling = (long)(basis * (double)d.CollapseSideShareMax);
-        // Never past the rump: the centre keeps its heartland whatever the waves take.
-        var rumpFloor = (long)(nation.CollapseStartPopulation * (double)M.Clamp01(d.CollapseRumpShare));
-        ceiling = Math.Min(ceiling, Math.Max(0, nation.Population - rumpFloor));
+        var ceiling = SideCeiling(d, nation);
         if (ceiling <= 0) return null;
 
         var national = NationalGround(c, nation, owned, adjacency, ceiling, out var culture);

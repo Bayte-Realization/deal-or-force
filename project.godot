@@ -19,6 +19,7 @@ curved_lines_2d/fill_in_parent_shape_with_brush=false
 [application]
 
 config/name="Deal or Force"
+config/quit_on_go_back=false
 config/version="0.11.8.4"
 run/main_scene="res://Scenes/MainMenu.tscn"
 config/project_settings_override="user://graphics_override.cfg"

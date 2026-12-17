@@ -510,6 +510,11 @@ public static class ScenarioCatalog
 
         HistoryDataLoader.ApplyBaseCountries(campaign);
         LateModernEra.SeedKnowledge(campaign);
+        // Resolve blocked historical forms before the first economic pass and before
+        // CountryNames remembers the opening regime. A reload uses this same availability rule.
+        if (HistoricalPolitics.Active(campaign))
+            foreach (var nation in campaign.Nations)
+                nation.Government = HistoricalPolitics.Government(campaign, nation, nation.Government);
         phase("history figures");
         SovereignFinance.NormalizeAccounts(campaign);
         phase("finance");

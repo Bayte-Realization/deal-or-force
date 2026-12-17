@@ -35,7 +35,7 @@ public static partial class FlagCatalog
             if (!FlagTagsByCountry.TryAdd(name, tag)) FlagTagsByCountry[name] = "";
     }
 
-    private static string FoundingFlagTag(Nation nation)
+    internal static string FoundingFlagTag(Nation nation)
     {
         if (nation.FoundNameKind is "tag" or "free_tag") return nation.FoundNameId ?? "";
         if (nation.FoundNameKind != "culture") return "";

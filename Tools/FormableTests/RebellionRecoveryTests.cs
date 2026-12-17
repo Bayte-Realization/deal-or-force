@@ -111,6 +111,30 @@ static class RebellionRecoveryTests
 
         // Old saves have no new clock; a dated victory and negative crushed pressure are the evidence.
         parent.DecisionAvailableDay.Remove(RevoltRecovery.Prefix+home.MapIndex);
+        // Annexation returned two regions. The other region's real clock is
+        // evidence for a ledger-aware save, even without the new header flag.
+        fp = CampaignFingerprint.Of(c);
+        RevoltRecovery.RestoreLegacy(c);
+        Check(CampaignFingerprint.Of(c) == fp && RevoltRecovery.DaysLeft(c, parent, home) == 0,
+            "a neighbouring clock is not a mandate to restore the missing one");
+        // Construct a true pre-feature world. Such saves contained no recovery
+        // clock in any country. Leave all unrelated decisions in place.
+        foreach (var holder in c.Nations)
+            foreach (var key in holder.DecisionAvailableDay.Keys.Where(k => k.StartsWith(RevoltRecovery.Prefix, StringComparison.Ordinal)).ToArray())
+                holder.DecisionAvailableDay.Remove(key);
+        var header = SaveSystem.CampaignSave.Capture(c, "");
+        Check(header.ReintegrationRecoverySaved, "captures record a deliberately empty recovery ledger");
+        fp = CampaignFingerprint.Of(c);
+        RevoltRecovery.RestoreLegacy(c, header.ReintegrationRecoverySaved);
+        Check(CampaignFingerprint.Of(c) == fp && RevoltRecovery.DaysLeft(c, parent, home) == 0,
+            "a current save does not invent a recovery period");
+        var otherClock = RevoltRecovery.Prefix + "99001";
+        c.Nations[2].DecisionAvailableDay[otherClock] = c.ElapsedDays + 5;
+        fp = CampaignFingerprint.Of(c);
+        RevoltRecovery.RestoreLegacy(c);
+        Check(CampaignFingerprint.Of(c) == fp && RevoltRecovery.DaysLeft(c, parent, home) == 0,
+            "even unmarked saves with recorded clocks must not infer extra recoveries");
+        c.Nations[2].DecisionAvailableDay.Remove(otherClock);
         RevoltRecovery.RestoreLegacy(c);
         Check(RevoltRecovery.DaysLeft(c,parent,home)==730,"legacy reconquest is recovered from the dated peace and crushed homeland");
         fp=CampaignFingerprint.Of(c); RevoltRecovery.RestoreLegacy(c);

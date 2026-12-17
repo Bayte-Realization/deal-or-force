@@ -12,6 +12,60 @@ public sealed partial class ProvinceVision
     internal int LastIntelCount = -1;
     internal int LastIntelHeldRevision = -1;
     internal bool LastIntelEnabled;
+
+    // The full view is still rebuilt for every active overlay. Only the geographic
+    // calculation for the last exact set of inputs is reusable. The campaign's
+    // existing SyncGate protects this viewer-local scratch; it never owns a map.
+    private sealed class Projection
+    {
+        public int Width, Height;
+        public readonly List<(int Province, int Cell, int RadiusBits)> Origins = new();
+        public readonly List<(int Province, int Cell, byte Value)> Points = new();
+    }
+
+    private Projection _lastProjection;
+
+    internal bool TryReplayProjection(ProvinceTopology map, List<(int Province, float Radius)> origins,
+        List<int> points, byte[] reach)
+    {
+        var last = _lastProjection;
+        if (last is null || last.Width != map.Width || last.Height != map.Height ||
+            last.Origins.Count != origins.Count || last.Points.Count != points.Count) return false;
+        var cells = map.ProvinceCenterCell;
+        for (var i = 0; i < origins.Count; i++)
+        {
+            var (p, radius) = origins[i];
+            var old = last.Origins[i];
+            if (old.Province != p || old.Cell != cells[p] || old.RadiusBits != BitConverter.SingleToInt32Bits(radius))
+                return false;
+        }
+        // The editor can move a centre without replacing the topology. Check the
+        // entire ordered list before writing any bytes, including the last point.
+        for (var i = 0; i < points.Count; i++)
+        {
+            var old = last.Points[i];
+            if (old.Province != points[i] || old.Cell != cells[old.Province]) return false;
+        }
+        foreach (var point in last.Points)
+            reach[point.Province] = point.Value;
+        return true;
+    }
+
+    internal void RememberProjection(ProvinceTopology map, List<(int Province, float Radius)> origins,
+        List<int> points, byte[] reach)
+    {
+        // Bound storage even with large modded maps. Oversized requests still run in full.
+        if (points.Count > 8192 || origins.Count > 256) return;
+        var last = _lastProjection ??= new Projection();
+        last.Width = map.Width;
+        last.Height = map.Height;
+        last.Origins.Clear();
+        last.Points.Clear();
+        var cells = map.ProvinceCenterCell;
+        foreach (var (p, radius) in origins)
+            last.Origins.Add((p, cells[p], BitConverter.SingleToInt32Bits(radius)));
+        foreach (var p in points) last.Points.Add((p, cells[p], reach[p]));
+    }
 }
 
 public static partial class CampaignIntel

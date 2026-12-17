@@ -1,0 +1,92 @@
+{
+  "h1854_kanagawa_shimoda": {
+    "name": "early.kanagawa.shimoda",
+    "description": "early.kanagawa.shimoda.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-03-31",
+        "until": "1854-11-30",
+        "trigger": {
+          "tags": [
+            "JPN"
+          ],
+          "is_movement": false
+        }
+      }
+    },
+    "cooldown_days": 730,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.00015,
+    "resource_costs": {
+      "political_points": 5
+    },
+    "effects": {
+      "prestige": 1
+    },
+    "ai_will_do": "ai_h1854_kanagawa_shimoda"
+  },
+  "h1854_kanagawa_supply": {
+    "name": "early.kanagawa.supply",
+    "description": "early.kanagawa.supply.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-03-31",
+        "until": "1855-12-31",
+        "trigger": {
+          "tags": [
+            "JPN"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1854_kanagawa_shimoda",
+      "wait_days": 120,
+      "excludes": "h1854_kanagawa_stores"
+    },
+    "cooldown_days": 730,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0003,
+    "resource_costs": {
+      "political_points": 8
+    },
+    "effects": {
+      "market_access": 0.005
+    },
+    "ai_will_do": "ai_h1854_kanagawa_supply"
+  },
+  "h1854_kanagawa_stores": {
+    "name": "early.kanagawa.stores",
+    "description": "early.kanagawa.stores.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-03-31",
+        "until": "1855-12-31",
+        "trigger": {
+          "tags": [
+            "JPN"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1854_kanagawa_shimoda",
+      "wait_days": 120,
+      "excludes": "h1854_kanagawa_supply"
+    },
+    "cooldown_days": 730,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.00075,
+    "resource_costs": {
+      "political_points": 7
+    },
+    "effects": {
+      "productivity": 0.004
+    },
+    "ai_will_do": "ai_h1854_kanagawa_stores"
+  }
+}

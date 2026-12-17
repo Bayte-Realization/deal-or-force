@@ -462,6 +462,17 @@ public sealed class SmoothTimePacer
             targetMs * MinTargetFactor,
             targetMs);
         var waitMs = Math.Max(0.0, adjustedTarget - elapsedSinceLastDayMs);
+        // A weekly spike used to slow every ordinary day after it. At top
+        // speed retain the anti-burst floor but budget only a tenth of an
+        // already long day for extra smoothing. Keep a requested floor intact.
+        if (mode == SmoothTimeMode.Adaptive && speed == SpeedMax)
+        {
+            var floor = mobilePacing ? AdaptiveMobileMinDayMs : AdaptiveDesktopMinDayMs;
+            if (double.IsFinite(explicitMinDayIntervalMs)) floor = Math.Max(floor, explicitMinDayIntervalMs);
+            var minimum = Math.Max(floor, targetMs * .5);
+            waitMs = Math.Max(0.0, Math.Max(minimum - elapsedSinceLastDayMs,
+                Math.Min(waitMs, elapsedSinceLastDayMs * .1)));
+        }
         if (waitMs > 0.0) _pacedDebtMs *= MinTargetFactor;
         return waitMs;
     }

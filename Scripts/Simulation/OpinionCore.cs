@@ -34,9 +34,16 @@ public static class OpinionCatalog
     public static IEnumerable<OpinionModifierDefinition> All => Definitions.Values;
 
     public static OpinionModifierDefinition? Find(string id) =>
-        !string.IsNullOrEmpty(id) && Definitions.TryGetValue(id, out var definition)
-            ? definition
-            : null;
+        TryFind(id, out var definition) ? definition : null;
+
+    // Hot loops consume the definition directly instead of wrapping and unwrapping
+    // the whole record for every reason. Keep the same empty-ID and mod semantics.
+    internal static bool TryFind(string id, out OpinionModifierDefinition definition)
+    {
+        if (!string.IsNullOrEmpty(id)) return Definitions.TryGetValue(id, out definition);
+        definition = default;
+        return false;
+    }
 
     public static void ResetCatalog()
     {
@@ -134,14 +141,26 @@ public static class OpinionSystem
     internal static void Remember(Campaign campaign, DiplomaticRelation relation, string id,
         float scale, bool settle)
     {
-        var definition = OpinionCatalog.Find(id);
-        if (definition is null || relation is null) return;
-        var item = definition.Value;
+        if (!OpinionCatalog.TryFind(id, out var item) || relation is null) return;
 
         OpinionReason held = null;
         foreach (var reason in relation.Reasons)
             if (string.Equals(reason.Id, id, StringComparison.OrdinalIgnoreCase)) { held = reason; break; }
+        WriteReason(campaign, relation, item, scale, held, settle);
+    }
 
+    // Only the live commit pass supplies the first matching reason, never a worker's
+    // earlier view of the pair. A null match means this reason must be appended.
+    internal static void RememberStanding(Campaign campaign, DiplomaticRelation relation, string id,
+        float scale, OpinionReason held)
+    {
+        if (OpinionCatalog.TryFind(id, out var item))
+            WriteReason(campaign, relation, item, scale, held, settle: false);
+    }
+
+    private static void WriteReason(Campaign campaign, DiplomaticRelation relation,
+        in OpinionModifierDefinition item, float scale, OpinionReason held, bool settle)
+    {
         // Whether this is the first time it has been held - asked of the list, not of the day.
         // The old test was `GrantedDay == 0`, which is also exactly what "never granted" looks
         // like, so a reason first remembered on the opening day of the campaign carried a
@@ -200,9 +219,7 @@ public static class OpinionSystem
     /// <summary>What one reason is worth today, having faded for as long as it has been held.</summary>
     public static float Weight(Campaign campaign, OpinionReason reason)
     {
-        var definition = OpinionCatalog.Find(reason.Id);
-        if (definition is null) return 0f;
-        return WeightOf(campaign, reason, definition.Value);
+        return OpinionCatalog.TryFind(reason.Id, out var item) ? WeightOf(campaign, reason, item) : 0f;
     }
 
     private static float WeightOf(Campaign campaign, OpinionReason reason, in OpinionModifierDefinition item)
@@ -229,9 +246,8 @@ public static class OpinionSystem
         for (var i = 0; i < relation.Reasons.Count; i++)
         {
             var reason = relation.Reasons[i];
-            var def = OpinionCatalog.Find(reason.Id);
-            if (def is null) continue;
-            var w = WeightOf(campaign, reason, def.Value);
+            if (!OpinionCatalog.TryFind(reason.Id, out var item)) continue;
+            var w = WeightOf(campaign, reason, item);
             if (w < 0f) sum += -w;
         }
         return sum;
@@ -313,57 +329,48 @@ public static class OpinionSystem
     {
         politics = identity = social = claims = geopolitics = 0f;
         if (relation is null) return;
-        PruneInertReasons(campaign, relation);
-        Explain(campaign, relation, true, out politics, out identity, out social, out claims, out geopolitics, explain);
+        Explain(campaign, relation, true, out politics, out identity, out social, out claims, out geopolitics,
+            explain, ReasonPass.Settle);
     }
 
-    internal static void PruneInertReasons(Campaign campaign, DiplomaticRelation relation)
-    {
-        var reasons = relation.Reasons;
-        var today = campaign.ElapsedDays;
-        for (var index = reasons.Count - 1; index >= 0; index--)
-        {
-            var reason = reasons[index];
-            if (reason.ExpiresDay > 0 && reason.ExpiresDay <= today)
-            {
-                reasons.RemoveAt(index);
-                continue;
-            }
-            var definition = OpinionCatalog.Find(reason.Id);
-            if (definition is null || !float.IsFinite(reason.Scale))
-            {
-                reasons.RemoveAt(index);
-                continue;
-            }
-            var item = definition.Value;
-            if (item.Opinion == 0f ||
-                (item.Decays && item.Days > 0 && reason.ExpiresDay > 0 &&
-                 Math.Abs(WeightOf(campaign, reason, item)) < 0.05f))
-                reasons.RemoveAt(index);
-        }
-    }
+    internal static void PruneInertReasons(Campaign campaign, DiplomaticRelation relation) =>
+        ReadReasons(campaign, relation, ReasonPass.PruneOnly, explain: false);
 
     public static void Explain(Campaign campaign, DiplomaticRelation relation, bool updateOpinion = false) =>
-        Explain(campaign, relation, updateOpinion, out _, out _, out _, out _, out _, true);
+        Explain(campaign, relation, updateOpinion, out _, out _, out _, out _, out _, true, ReasonPass.ExplainOnly);
 
-    private static void Explain(Campaign campaign, DiplomaticRelation relation, bool updateOpinion,
-        out float politics, out float declared, out float reputation, out float claims, out float geopolitics,
-        bool explain = true)
+    private enum ReasonPass { ExplainOnly, Settle, PruneOnly }
+
+    // Keep survivors in their original order, including repeated references from saves.
+    // UI explanations never edit the list. Long-campaign cleanup never changes a score.
+    private static (float Total, float Against, float For) ReadReasons(Campaign campaign,
+        DiplomaticRelation relation, ReasonPass pass, bool explain)
     {
-        politics = declared = reputation = claims = geopolitics = 0f;
-        if (relation is null) return;
-        if (explain) relation.OpinionDrivers.Begin("Opinion", "share");
+        var prune = pass != ReasonPass.ExplainOnly;
+        var score = pass != ReasonPass.PruneOnly;
+        var today = prune ? campaign.ElapsedDays : 0;
+        var reasons = relation.Reasons;
+        var kept = 0;
         var total = 0f;
         var witnessedAgainst = 0f;
         var witnessedFor = 0f;
-        for (var index = 0; index < relation.Reasons.Count; index++)
+        for (var index = 0; index < reasons.Count; index++)
         {
-            var reason = relation.Reasons[index];
-            var definition = OpinionCatalog.Find(reason.Id);
-            if (definition is null) continue;
-            var item = definition.Value;
-            var weight = WeightOf(campaign, reason, item);
-            if (Math.Abs(weight) < 0.05f) continue;
+            var reason = reasons[index];
+            if (prune && reason.ExpiresDay > 0 && reason.ExpiresDay <= today) continue;
+            if (!OpinionCatalog.TryFind(reason.Id, out var item)) continue;
+            if (prune && (item.Opinion == 0f || !float.IsFinite(reason.Scale))) continue;
+            var fading = item.Decays && item.Days > 0 && reason.ExpiresDay > 0;
+            var weight = score || fading ? WeightOf(campaign, reason, item) : 0f;
+            var negligible = Math.Abs(weight) < 0.05f;
+            if (prune)
+            {
+                // A tiny standing reason is still held. Only a fading one can expire early.
+                if (fading && negligible) continue;
+                if (kept != index) reasons[kept] = reason;
+                kept++;
+            }
+            if (!score || negligible) continue;
             total += weight;
             if (item.ThirdParty)
             {
@@ -375,6 +382,19 @@ public static class OpinionSystem
                 relation.OpinionDrivers.Add(reason.Stacks > 1 ? $"{name} (x{reason.Stacks})" : name, weight);
             }
         }
+
+        if (prune && kept < reasons.Count) reasons.RemoveRange(kept, reasons.Count - kept);
+        return (total, witnessedAgainst, witnessedFor);
+    }
+
+    private static void Explain(Campaign campaign, DiplomaticRelation relation, bool updateOpinion,
+        out float politics, out float declared, out float reputation, out float claims, out float geopolitics,
+        bool explain, ReasonPass pass)
+    {
+        politics = declared = reputation = claims = geopolitics = 0f;
+        if (relation is null) return;
+        if (explain) relation.OpinionDrivers.Begin("Opinion", "share");
+        var (total, witnessedAgainst, witnessedFor) = ReadReasons(campaign, relation, pass, explain);
 
         // The presence each keeps in the other's country (ForeignSway, II.3.4): one number per pair,
         // written by the sway pass. Added where the batch adds it, to the sum of the reasons before
@@ -573,8 +593,7 @@ public static class OpinionSystem
                 for (var ri = 0; ri < reasons.Count; ri++)
                 {
                     var reason = reasons[ri];
-                    var def = OpinionCatalog.Find(reason.Id);
-                    if (def is null)
+                    if (!OpinionCatalog.TryFind(reason.Id, out var item))
                     {
                         scratch.BaseOpinion[cursor] = 0f;
                         scratch.Stacks[cursor] = reason.Stacks;
@@ -587,7 +606,6 @@ public static class OpinionSystem
                     }
                     else
                     {
-                        var item = def.Value;
                         scratch.BaseOpinion[cursor] = item.Opinion;
                         scratch.Stacks[cursor] = reason.Stacks;
                         scratch.Scale[cursor] = reason.Scale;

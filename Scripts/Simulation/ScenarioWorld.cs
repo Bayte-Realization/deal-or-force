@@ -260,6 +260,37 @@ public static class ScenarioWorldBuilder
 
     private static readonly ConditionalWeakTable<Campaign, Plan> Plans = new();
 
+    private static readonly ConditionalWeakTable<Campaign, Dictionary<string, string>> RosterFlagPins = new();
+
+    // A roster flag is the opening look, not an explicit player override after proclamation.
+    // Saved campaigns do not retain the build plan, so read their own roster once.
+    internal static string OpeningRosterFlag(Campaign campaign, string tag)
+    {
+        if (campaign is null || !campaign.OwnWorld || string.IsNullOrEmpty(tag)) return "";
+        return RosterFlagPins.GetValue(campaign, c =>
+        {
+            var pins = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var roster = Plans.TryGetValue(c, out var plan) ? plan.Roster : null;
+            if (roster is null)
+            {
+                try
+                {
+                    if (ScenarioWorld.Locate(c.ScenarioId) is { } world &&
+                        !string.IsNullOrWhiteSpace(world.Manifest?.Roster) &&
+                        world.PackagePath(world.Manifest.Roster) is { } path && File.Exists(path))
+                        roster = ReadRoster(File.ReadAllText(path), Path.GetFileName(path), null);
+                }
+                catch (IOException) { /* An unavailable roster cannot disprove a custom flag. */ }
+                catch (UnauthorizedAccessException) { }
+            }
+            if (roster is not null)
+                foreach (var row in roster)
+                    if (row.Flag.Length > 0) pins[row.Tag] = row.Flag;
+            return pins;
+        }).GetValueOrDefault(tag, "");
+    }
+
+
     /// <summary>
     /// Read a roster. A header row names the columns; without one the order is the format's. Blank
     /// lines and lines starting with '#' are skipped. Lists inside a cell are separated by ';'.
@@ -479,6 +510,7 @@ public static class ScenarioWorldBuilder
             else roster = ReadRoster(File.ReadAllText(path), Path.GetFileName(path), errors);
         }
         if (roster is not null) plan.Roster = roster;
+        RosterFlagPins.Remove(campaign);
         var merges = ReadMergesFile(world, errors);
 
         // Which countries of the map are gone, and whose their ground becomes.

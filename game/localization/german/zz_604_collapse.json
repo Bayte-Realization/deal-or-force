@@ -1,0 +1,5 @@
+{
+  "collapse.wave.review": "Nächste Prüfung in {0} Tagen. Landesweite Warnzeichen {1} von {2} erforderlichen. Gefährdete Regionen {3}.",
+  "collapse.wave.rules": "Die Wellen enden bei {2:P0} Stabilität oder wenn bei der Prüfung zu wenige Warnzeichen oder keine gefährdeten Regionen mehr vorliegen. Nötig sind mindestens {0:P0} Abspaltungsdruck oder {1:P0} Radikalismus. Aussöhnung und Autonomie helfen nur bei einer tatsächlichen Besserung.",
+  "collapse.wave.inspect": "{0} prüfen"
+}

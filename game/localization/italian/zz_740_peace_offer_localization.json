@@ -1,0 +1,22 @@
+{
+  "peace_offer.title": "Offerta di pace: {0}",
+  "peace_offer.title_separate": "Offerta di pace separata: {0}",
+  "peace_offer.intro": "È arrivata un’offerta di pace da «{0}».",
+  "peace_offer.legacy": "Offerta di «{0}»: {1}",
+  "peace_offer.prewar": "Porre fine alla guerra ripristinando i confini prebellici.",
+  "peace_offer.deadline": "Giorni rimanenti per rispondere: {0:N0}.",
+  "peace_offer.deadline_queue": "Giorni rimanenti per rispondere: {0:N0}. Altre offerte in attesa: {1:N0}.",
+  "peace_offer.region_fallback": "Regione n. {0}",
+  "peace_offer.region_part": "Parte della regione: {0}",
+  "peace_offer.region_more": "Altre regioni: {0:N0}",
+  "peace_offer.provinces": "Province richieste: {0:N0}. Regioni: {1}.",
+  "peace_offer.extras": "Condizioni aggiuntive: {0}.",
+  "peace_offer.extra_indemnity": "riparazioni",
+  "peace_offer.extra_trade": "concessioni commerciali",
+  "peace_offer.extra_demilitarise": "disarmo del tuo esercito",
+  "peace_offer.extra_humiliate": "lettura pubblica delle condizioni",
+  "peace_offer.extra_subject": "il tuo paese diventa soggetto alla parte proponente ({0})",
+  "peace_offer.history_refused": "L’offerta è stata rifiutata",
+  "peace_offer.history_expired": "L’offerta è scaduta senza risposta",
+  "peace_offer.sign_separate_tip": "Accetta queste condizioni. Il paese indicato nell’offerta esce dalla guerra; i suoi alleati possono continuare a combattere."
+}

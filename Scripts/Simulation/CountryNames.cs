@@ -66,7 +66,7 @@ public static class CountryNames
     /// <summary>Reuses resolved names between render snapshots of the same campaign.</summary>
     internal sealed class DisplayNameCache
     {
-        // Resolve(nation, false) reads these mutable fields. Catalog edits and language changes
+        // ForDisplay reads these mutable fields. Catalog edits and language changes
         // clear the entries separately, including rules reached through a founded name recipe.
         private readonly record struct NameInputs(
             string Tag, string Name, string CustomName, string FormableId,
@@ -111,7 +111,7 @@ public static class CountryNames
                 nation.DeclaredReligion, nation.DeclaredCulture, nation.Movement is not null);
             ref var entry = ref _entries[row];
             if (entry.Name is not null && entry.Inputs.Equals(inputs)) return entry.Name;
-            var name = nation.MapName;
+            var name = nation.DisplayName;
             entry = new Entry(inputs, name);
             return name;
         }
@@ -172,11 +172,17 @@ public static class CountryNames
         (string.IsNullOrEmpty(nation.StartGovernment) ||
             nation.StartGovernment == nation.Government && nation.StartIdeology == nation.Ideology);
 
-    internal static string ForMapAndPicker(Nation nation)
+    internal static string ForDisplay(Nation nation)
     {
         var folder = ScenarioHistory.Folder;
-        if (folder is not ("1619" or "1854") || string.IsNullOrEmpty(nation.Tag) || !HasOpeningIdentity(nation) ||
-            !string.IsNullOrWhiteSpace(nation.CustomName)) return nation.DisplayName;
+        if (folder is not ("1619" or "1854") || string.IsNullOrEmpty(nation.Tag) ||
+            !string.IsNullOrWhiteSpace(nation.CustomName)) return Resolve(nation, false);
+        // A change of regime can revoke the opening title even without a specific
+        // translation for the new regime. Build its title from the plain country
+        // name instead of wrapping a new state form around the old dynasty.
+        if (!HasOpeningIdentity(nation))
+            return Resolve(nation, false, useDatedName: !string.IsNullOrEmpty(nation.FormedNationId) ||
+                !string.IsNullOrEmpty(nation.FoundNameKind) || nation.Movement is not null);
 
         var key = $"country.{nation.Tag}.name";
         if (Variants.TryGetValue(nation.Tag, out var variant) &&
@@ -189,10 +195,12 @@ public static class CountryNames
             !string.Equals(nation.Name, nation.Tag, StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(nation.Name, Loc.TextIn(Loc.DefaultLanguage, key), StringComparison.OrdinalIgnoreCase))
             return Loc.Get(nation.Name);
-        return Loc.TryGet(key, out var own) ? own : nation.DisplayName;
+        return Loc.TryGet(key, out var own) ? own : Resolve(nation, false);
     }
 
-    public static string Resolve(Nation nation, bool map)
+    public static string Resolve(Nation nation, bool map) => Resolve(nation, map, useDatedName: true);
+
+    private static string Resolve(Nation nation, bool map, bool useDatedName)
     {
         if (nation is not null && !string.IsNullOrWhiteSpace(nation.CustomName))
             return Loc.Get(nation.CustomName);
@@ -223,7 +231,7 @@ public static class CountryNames
         // No name written for what it has become: the name it had, in the form its new
         // politics give a state - a France gone communist is a People's Republic. Not on the
         // map, where the short name is the label.
-        var plain = Plain(nation, map, identity + role, variant);
+        var plain = Plain(nation, map, identity + role, variant, useDatedName);
         // A name that already says what kind of state it is does not need a second coat of
         // paint: "Republic of United Republic of Tanzania" is the same joke as "ATM machine".
         if (!map && Form(nation) is { Length: > 0 } form && !NationNaming.CarriesStateForm(plain))
@@ -284,14 +292,14 @@ public static class CountryNames
     }
 
     /// <summary>The name with no form of state in it: the country's row, or its own name.</summary>
-    private static string Plain(Nation nation, bool map, string key, string variant)
+    private static string Plain(Nation nation, bool map, string key, string variant, bool useDatedName)
     {
         if (!string.IsNullOrEmpty(variant) && Loc.TryGet(key + "." + variant, out var vText)) return vText;
         // A world of another year calls some countries what they were called then: "country.DEU.name.1986"
         // is West Germany, and 2024's world keeps "country.DEU.name".
-        if (!ScenarioHistory.IsBase && Loc.TryGet(key + "." + ScenarioHistory.Folder, out var thenText)) return thenText;
+        if (useDatedName && !ScenarioHistory.IsBase && Loc.TryGet(key + "." + ScenarioHistory.Folder, out var thenText)) return thenText;
         if (Loc.TryGet(key, out var kText)) return kText;
-        if (map) return Plain(nation, false, key[..^".map".Length] + ".name", variant);
+        if (map) return Plain(nation, false, key[..^".map".Length] + ".name", variant, useDatedName);
         // A proclaimed state whose identity row was never written is still the state its
         // catalogue names. Eighty-one of the eighty-six formables carry a name in their data
         // and no localisation row, and the row's absence used to put the key itself on the
@@ -644,6 +652,9 @@ public static class CountryNames
     public static string Compact(Nation nation)
     {
         if (nation is null) return "";
+        // A tag's generic abbreviation may refer to a different historical state.
+        if (ScenarioHistory.Folder is "1619" or "1854" || !string.IsNullOrWhiteSpace(nation.CustomName) ||
+            !string.IsNullOrEmpty(nation.FoundNameKind)) return nation.DisplayName;
         var identity = Identity(nation);
         return Loc.GetOr(identity + ".short_name", nation.DisplayName);
     }

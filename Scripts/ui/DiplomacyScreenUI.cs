@@ -32,6 +32,7 @@ namespace DealOrForce;
 public partial class DealOrForceGame
 {
     private Control _diplomacyLayer = null!;
+    private Button _diplomacyMyCountry = null!;
     private Label _diplomacySummary = null!;
     private PanelContainer _diplomacyEraBadge = null!;
     private Label _diplomacyEraLabel = null!;
@@ -64,6 +65,7 @@ public partial class DealOrForceGame
     private Button _diplomacyReleaseButton = null!;
     private Button _diplomacyIntegrateButton = null!;
     private int _diplomacySelectedId = -1;
+    private int _diplomacyMarkedId = -1;
     private int _diplomacyPendingWarTarget = -1;
     private int _diplomacyListBuiltDay = int.MinValue;
     private string _diplomacyListSignature = "";
@@ -85,6 +87,10 @@ public partial class DealOrForceGame
     private long _diplomacyIdentityMapRevision = -1;
     private static bool CompactDiplomacy => InterfaceScale.CompactCanvas ||
         DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+    // The loading cover exercises every column once. In play a phone shows just
+    // one column, and the country chosen in the picker can differ from the preview.
+    private bool SingleDiplomacyPane => !_isLoading && Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+    private string _diplomacyActionsKey = "";
     private string _diplomacyMobileBarLanguage = "";
 
     private Campaign _diplomacyIdentityCacheCampaign;
@@ -111,6 +117,10 @@ public partial class DealOrForceGame
         _diplomacyLayer = FullLayer("Diplomacy");
         _diplomacyLayer.Visible = false;
         _hudLayer.AddChild(_diplomacyLayer);
+        _diplomacyLayer.VisibilityChanged += () =>
+        {
+            if (!_diplomacyLayer.Visible) CancelWorkspaceNavigation(_diplomacyLayer);
+        };
 
         var shade = new ColorRect
         {
@@ -133,6 +143,7 @@ public partial class DealOrForceGame
         }, 0, 32,
             iconPath: "res://game/gfx/interface/icons/icon_diplomacy.png");
         ownCountry.Name = "DiplomacyMyCountry";
+        _diplomacyMyCountry = ownCountry;
         ownCountry.TooltipText = Ui.Tip(Tr("Open your own country's diplomacy dossier."));
         _diplomacyInboxButton = ActionButton("Diplomatic inbox", OpenDealInbox, 0, 32);
         _diplomacyInboxButton.Name = "DiplomacyInbox";
@@ -492,9 +503,41 @@ public partial class DealOrForceGame
         _diplomacyMobilePaneButtons[pane] = button;
     }
 
+    private bool _resolveDiplomacyPartner;
+
+    private void NavigateDiplomacy(Action navigate) => NavigateWorkspace(_diplomacyLayer, () =>
+    {
+        ResolveDiplomacyPartner();
+        navigate();
+    });
+
+    private void ResolveDiplomacyPartner()
+    {
+        if (!_resolveDiplomacyPartner) return;
+        _resolveDiplomacyPartner = false;
+        if (_selectedNation is null || _selectedNation.Id == _campaign.Player?.Id)
+            _selectedNation = DiplomacyDefaultPartner() ?? _selectedNation;
+        _diplomacySelectedId = _selectedNation?.Id ?? -1;
+    }
+
     private void SelectDiplomacyMobilePane(DiplomacyMobilePane pane)
     {
         if (pane == DiplomacyMobilePane.Actions && !_diplomacyActionsAvailable) return;
+        if (SingleDiplomacyPane)
+        {
+            NavigateDiplomacy(() =>
+            {
+                _diplomacyMobilePane = pane;
+                if (pane == DiplomacyMobilePane.Actions) _diplomacyActionsKey = "";
+                RefreshDiplomacyScreenLocked();
+                if (pane == DiplomacyMobilePane.List)
+                {
+                    QueueCountryWindow();
+                    FitDiplomacyComfort(full: false);
+                }
+            });
+            return;
+        }
         _diplomacyMobilePane = pane;
         ApplyDiplomacyMobilePaneLayout();
         if (pane == DiplomacyMobilePane.List) QueueCountryWindow();
@@ -506,7 +549,7 @@ public partial class DealOrForceGame
         if (_diplomacyActionRows is not null) _diplomacyActionRows.Visible = available;
         if (!available && _diplomacyMobilePane == DiplomacyMobilePane.Actions)
             _diplomacyMobilePane = DiplomacyMobilePane.Dossier;
-        ApplyDiplomacyMobilePaneLayout();
+        if (_diplomacyFitBatchDepth == 0) ApplyDiplomacyMobilePaneLayout();
     }
 
     private void ApplyDiplomacyMobilePaneLayout()
@@ -514,6 +557,13 @@ public partial class DealOrForceGame
         if (_diplomacyCountryColumn is null || _diplomacyPageColumn is null || _diplomacyActionColumn is null) return;
         if (!IsInstanceValid(_diplomacyCountryColumn) || !IsInstanceValid(_diplomacyPageColumn) || !IsInstanceValid(_diplomacyActionColumn)) return;
         var compact = CompactDiplomacy;
+        if (_resolveDiplomacyPartner)
+        {
+            _diplomacyCountryColumn.Show();
+            _diplomacyPageColumn.Hide();
+            _diplomacyActionColumn.Hide();
+            return;
+        }
         _diplomacyActionTarget.Visible = compact;
         var touch = DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true || compact;
         if (_diplomacyMobilePaneBar is not null && IsInstanceValid(_diplomacyMobilePaneBar))
@@ -611,7 +661,7 @@ public partial class DealOrForceGame
         _diplomacyFilterButtons[filter] = button;
     }
 
-    private void SetDiplomacyFilter(DiplomacyFilter filter)
+    private void SetDiplomacyFilter(DiplomacyFilter filter) => NavigateDiplomacy(() =>
     {
         _diplomacyFilter = filter;
         foreach (var (known, button) in _diplomacyFilterButtons)
@@ -622,11 +672,9 @@ public partial class DealOrForceGame
             _diplomacyDossierPage = "Influence";
             _diplomacyDossierScroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 0);
             _diplomacyPageKey = "";
-            RefreshDiplomacyScreen();
-            return;
         }
-        RebuildDiplomacyList();
-    }
+        RefreshDiplomacyScreenLocked();
+    });
 
     // Making the workspace visible can synchronously ask the shell to refresh every
     // visible panel. Wait for the real partner before building a dossier and its actions.
@@ -646,25 +694,14 @@ public partial class DealOrForceGame
             try { RaiseWorkspaceLayer(_diplomacyLayer); }
             finally { _openingDiplomacy = false; }
             _diplomacyPageKey = "";
+            _diplomacyActionsKey = "";
             _diplomacyListSignature = "";
-            if (_campaign is not null && _campaign.TryEnterRead(50, true))
+            _resolveDiplomacyPartner = true;
+            NavigateDiplomacy(() =>
             {
-                try
-                {
-                    var player = _campaign.Player;
-                    if (_selectedNation is null || (player is not null && _selectedNation.Id == player.Id))
-                        _selectedNation = DiplomacyDefaultPartner() ?? _selectedNation;
-                    _diplomacySelectedId = _selectedNation?.Id ?? -1;
-                    RefreshDiplomacyScreenLocked();
-                    // The first open lays the rows out in the first frame, before the list has a width to wrap
-                    // its text into: once more on the next, with the width known (list item 1, 8 December).
-                    if (!_diplomacySettledOnce) QueueDiplomacyRelayout();
-                }
-                finally
-                {
-                    _campaign.ExitRead();
-                }
-            }
+                RefreshDiplomacyScreenLocked();
+                if (!_diplomacySettledOnce) QueueDiplomacyRelayout();
+            });
         }
         finally
         {
@@ -764,6 +801,7 @@ public partial class DealOrForceGame
         }
         _countries = matches;
         var added = DisplayCountryWindow(refresh: true);
+        _diplomacyMarkedId = _diplomacySelectedId;
         _diplomacySummary.Text = Simulation.Loc.Format("Countries shown: {0:N0}", (float)matches.Length) +
                                  (query.Length > 0 ? " · " + Tr("found by name") : "");
         _diplomacyCountryEmpty.Visible = matches.Length == 0;
@@ -772,10 +810,7 @@ public partial class DealOrForceGame
             FitNegotiationTypography(_diplomacyLayer, full: true);
             QueueDiplomacyRelayout();
         }
-        else if (_diplomacyFitBatchDepth == 0)
-        {
-            FitNegotiationTypography(_diplomacyLayer, full: false);
-        }
+        else FitNegotiationTypography(_diplomacyLayer, full: false);
     }
 
     /// <summary>
@@ -1104,6 +1139,7 @@ public partial class DealOrForceGame
     private void ForceDiplomacyRefresh()
     {
         _diplomacyPageKey = "";
+        _diplomacyActionsKey = "";
         _diplomacyListRevision++;
         _diplomacyIdentityBriefCache.Clear();
         _diplomacyListSignature = "";
@@ -1114,27 +1150,28 @@ public partial class DealOrForceGame
     private void SelectDiplomacyNation(Nation nation)
     {
         if (nation is null) return;
-        // Commit the target and its buttons together. Never enable the previous
-        // country's actions with a new target while the sim owns the world.
-        if (_campaign is null || !_campaign.TryEnterRead(50, true)) return;
-        try
+        NavigateDiplomacy(() =>
         {
+            if (!_campaign.Nations.Contains(nation)) return;
             _selectedNation = nation;
             _diplomacySelectedId = nation.Id;
             _globe.SetMapModeSubject(nation);
             if (CompactDiplomacy) _diplomacyMobilePane = DiplomacyMobilePane.Dossier;
             _diplomacyPageKey = "";
+            _diplomacyActionsKey = "";
             RefreshDiplomacyScreenLocked();
-        }
-        finally { _campaign.ExitRead(); }
+        });
     }
 
     /// <summary>The selected row lit, without rebuilding a list that has not changed.</summary>
     private void MarkDiplomacySelection()
     {
+        if (_diplomacyMarkedId == _diplomacySelectedId) return;
         foreach (var row in _diplomacyRows)
-            if (row.Nation is not null && GodotObject.IsInstanceValid(row.Select))
+            if (row.Nation is { } nation && (nation.Id == _diplomacyMarkedId || nation.Id == _diplomacySelectedId) &&
+                GodotObject.IsInstanceValid(row.Select))
                 StyleDiplomacyCountrySelection(row);
+        _diplomacyMarkedId = _diplomacySelectedId;
     }
 
     /// <summary>The war page for a war, from wherever the war was mentioned.</summary>
@@ -1251,10 +1288,12 @@ public partial class DealOrForceGame
     /// It is rebuilt when the day turns or the country changes rather than on every step: a page
     /// torn down several times a second is a page whose buttons cannot be clicked.
     /// </summary>
-    private void RefreshDiplomacyScreen()
+    private void RefreshDiplomacyScreen(bool periodic = false)
     {
         if (_openingDiplomacy || _diplomacyLayer is null || !_diplomacyLayer.Visible || _campaign is null) return;
-        if (!_campaign.TryEnterRead(50, true)) return;
+        // A passive repaint may miss one HUD cycle: keep the current page rather
+        // than stall a frame while the simulation owns the write side.
+        if (!_campaign.TryEnterRead(periodic ? 0 : 50, requestWindowOnMiss: true)) return;
         try
         {
             RefreshDiplomacyScreenLocked();
@@ -1280,10 +1319,10 @@ public partial class DealOrForceGame
 
     private void RefreshDiplomacyScreenBodyLocked()
     {
+        ResolveDiplomacyPartner();
         var player = _campaign.Player;
         var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
-        if (_diplomacyLayer.FindChild("DiplomacyMyCountry", true, false) is Button ownBtn)
-            ownBtn.Disabled = player is null || WatchingWorld;
+        _diplomacyMyCountry.Disabled = player is null || WatchingWorld;
         if (_diplomacyInboxButton is not null)
             _diplomacyInboxButton.Disabled = observing || player is null;
 
@@ -1304,11 +1343,27 @@ public partial class DealOrForceGame
             _diplomacyEraBadge.TooltipText = Ui.Tip(Simulation.Loc.Format("dyn.ui.era_tip_fmt", eraName));
         }
 
+        // Repainting rows already marks the selected country.
         RebuildDiplomacyListLocked();
         MarkDiplomacySelection();
+        var singlePane = SingleDiplomacyPane;
+        if (singlePane)
+        {
+            var available = player is not null && player.Id != nation.Id && !observing;
+            if (available != _diplomacyActionsAvailable) SetDiplomacyActionsAvailable(available);
+            if (_diplomacyMobilePane == DiplomacyMobilePane.List) return;
+        }
         var relPeek = player is not null && nation.Id != player.Id ? CampaignDiplomacy.Peek(_campaign, player.Id, nation.Id) : null;
         var truceUntil = relPeek?.TruceUntil ?? 0;
         var key = $"{player?.Id ?? -1}|{nation.Id}|{_campaign.ElapsedDays}|{_campaign.WarRevision}|{_campaign.MapRevision}|{truceUntil}|{_diplomacyPendingWarTarget}|{_diplomacyPendingPartitionTarget}|{_diplomacyDossierPage}|{observing}|{Loc.Language}";
+        if (singlePane && _diplomacyMobilePane == DiplomacyMobilePane.Actions)
+        {
+            if (_diplomacyActionsKey == key) return;
+            _diplomacyFitDirty = _diplomacyFitDirtyFull = true;
+            RefreshDiplomacyActions(player, nation);
+            _diplomacyActionsKey = key;
+            return;
+        }
         if (key == _diplomacyPageKey) return;
         _diplomacyPageKey = key;
         _diplomacyFitDirty = true;
@@ -1414,7 +1469,7 @@ public partial class DealOrForceGame
             if (canSee) AddSpiritRows(Field("NATIONAL SPIRITS"), nation);
             var showGovActions = !own && player is not null && !observing;
             SetDiplomacyActionsAvailable(showGovActions);
-            if (showGovActions) RefreshDiplomacyActions(player, nation);
+            if (showGovActions && !singlePane) RefreshDiplomacyActions(player, nation);
             return;
         }
         if (player is null)
@@ -1689,7 +1744,7 @@ public partial class DealOrForceGame
 
             Society();
         }
-        RefreshDiplomacyActions(player, nation);
+        if (!singlePane) RefreshDiplomacyActions(player, nation);
     }
 
     /// <summary>

@@ -225,7 +225,7 @@ public static class CampaignDiplomacy
         // A sleeping relation (RelationDormancy) wakes when anything means to write to it.
         if (campaign.DormantRelations.Count > 0 && RelationDormancy.Wake(campaign, key) is { } woken) return woken;
         relation = new DiplomaticRelation { A = low, B = high };
-        campaign.Relations[key] = relation;
+        campaign.ActiveOrder.Insert(campaign.Relations, key, relation);
         campaign.RelationTableRevision++;
         campaign.RelationCreateRevision++;
         MovementAi.NoteNewRelation(campaign, relation);

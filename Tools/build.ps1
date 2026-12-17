@@ -58,6 +58,7 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot 'PlayerNotices.ps1')
 . (Join-Path $PSScriptRoot 'NativeKernelsForBuild.ps1')
 . (Join-Path $PSScriptRoot 'LinuxBuild.ps1')
+. (Join-Path $PSScriptRoot 'LauncherChecks.ps1')
 $project = Split-Path -Parent $PSScriptRoot
 $linux = $Platform -eq 'linux'
 if ($linux -and -not $PSBoundParameters.ContainsKey('Preset')) { $Preset = 'Linux' }
@@ -636,6 +637,8 @@ Write-BuildInfo -OutputDirectory $out -ProjectRoot $project `
     -Engine (Format-EngineName $engineVersion (Join-Path $project 'DealOrForce.csproj')) `
     -Platform $(if ($linux) { 'linux-x86_64' } else { 'windows-x86_64' }) -Files $manifestFiles `
     -NativeKernels $(if (Test-Path -LiteralPath $shippedKernel -PathType Leaf) { $kernelFile } else { 'none: every kernel runs as C#' })
+
+if (-not $linux) { Assert-LauncherFolder $out }
 
 # ---------------------------------------------------------------- something to send
 if (-not $NoZip) {

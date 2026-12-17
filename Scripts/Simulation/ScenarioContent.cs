@@ -18,6 +18,8 @@ public static class ScenarioContent
 {
     private static IReadOnlyList<string> _folders = Array.Empty<string>();
     private static bool _scenarioDecisions;
+    private static bool _scenarioSubjects;
+    private static bool _scenarioGovernments;
 
     public static IReadOnlyList<string> Folders => _folders;
 
@@ -47,6 +49,11 @@ public static class ScenarioContent
     {
         TechnologyCatalog.ResetCatalog();
         EraSets.ResetCatalog();
+        // The opening roster and a restored party plan must see exactly the
+        // same forms of government, even after another scenario was open.
+        bool governments = _folders.Any(folder => Directory.Exists(Path.Combine(folder, "common", "governments")));
+        if (governments || _scenarioGovernments) GovernmentCatalog.ResetCatalog();
+        _scenarioGovernments = governments;
         Availability.ResetCatalog();
         // The script library owns the AI weights read by decisions. Reset both
         // when entering AND leaving a scenario that contributes these files.
@@ -59,6 +66,11 @@ public static class ScenarioContent
             DecisionCatalog.ResetCatalog();
         }
         _scenarioDecisions = now;
+        // A dependency defined by one bookmark must be available before its
+        // diplomacy is read and must not survive the switch back to another.
+        bool subjects = _folders.Any(folder => Directory.Exists(Path.Combine(folder, "common", "subjects")));
+        if (subjects || _scenarioSubjects) SubjectCatalog.ResetCatalog();
+        _scenarioSubjects = subjects;
     }
 
     /// <summary>

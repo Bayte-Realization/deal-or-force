@@ -53,7 +53,8 @@ public partial class DealOrForceGame
             status.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; rows.AddChild(status);
             _policyChoices[policy.Id] = (button, status);
         }
-        PaintPolicyChoices(current);
+        // ActionButton already styled each new choice with its selection state.
+        PaintPolicyChoices(current, restyle: false);
         RefreshPolicyPreview();
     }
 
@@ -74,12 +75,12 @@ public partial class DealOrForceGame
         _policyPreviewScroll.ScrollVertical = 0; RefreshPolicyPreview();
     }
 
-    private void PaintPolicyChoices(PoliticalPolicy current)
+    private void PaintPolicyChoices(PoliticalPolicy current, bool restyle = true)
     {
         foreach (var (id, row) in _policyChoices)
         {
             var selected = id == _policySelected;
-            StyleButton(row.Button, selected);
+            if (restyle) StyleButton(row.Button, selected);
             row.Status.Text = Tr(current?.Id == id ? "Currently in force" : selected ? "Selected for review" : "Alternative policy");
             row.Status.AddThemeColorOverride("font_color", Ui.Colour(current?.Id == id ? "state.positive" : selected ? "text.accent" : "text.caption"));
         }
@@ -88,6 +89,7 @@ public partial class DealOrForceGame
     private void RefreshPolicyPreview()
     {
         if (_policyPreview is null || InspectedPolicyNation() is not { } n) return;
+        InvalidateNationalPolicyPage();
         if (_policyTab == "Crises") return;
         var scroll = _policyPreviewScroll.ScrollVertical;
         ClearPolicyRows(_policyPreview);
@@ -134,6 +136,9 @@ public partial class DealOrForceGame
         _policyPreviewScroll.ScrollVertical = scroll;
         RefreshPolicyReformBar(true);
         FitPolicyTypography();
+        if (_policyTab == "National" && _policySearch.Text.Length == 0)
+            _nationalPolicyPage = new NationalPolicyPage(PoliticalPolicyCatalog.NationalCategories,
+                p, currentLaw, Loc.Revision, Loc.TextAdapter);
     }
 
     private void ShowPromiseProgress(Nation n)
@@ -174,7 +179,7 @@ public partial class DealOrForceGame
         PlayStrategicCue("policy_changed");
         _policyWorkspaceFeedback.Text = Simulation.Loc.Format("Adopted: {0}.", Tr(p.Name));
         _policyWorkspaceFeedback.Visible = true;
-        ShowPolicyOptions(); _policyBuiltDay = -1; RefreshPolicyWorkspace();
+        ShowPolicyOptions(); RefreshPolicyWorkspace(contentRebuilt: true);
     }
 
     private void PolicyHeading(VBoxContainer rows, string caption)

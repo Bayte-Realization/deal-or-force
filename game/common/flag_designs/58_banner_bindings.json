@@ -1,5 +1,8 @@
 {
   "opening_banners": {
+    "flag_rus_1619": {
+      "art": "flag_rus_court_1619"
+    },
     "flag_gbr_1854": {
       "art": "flag_gbr",
       "legacy": "flag_gbr_absolute_monarchy"
@@ -60,7 +63,8 @@
       "art": "flag_per"
     },
     "flag_pap_1619": {
-      "legacy": "flag_vat"
+      "legacy": "flag_vat",
+      "art": "flag_pap_court_1619"
     },
     "flag_aut_1854": {
       "legacy": "flag_aut_absolute_monarchy",
@@ -125,6 +129,48 @@
     },
     "flag_plc_1619": {
       "art": "flag_pol_absolute_monarchy"
+    },
+    "flag_boh_1619": {
+      "art": "flag_boh_court_1619"
+    },
+    "flag_prt_1619": {
+      "art": "flag_prt_court_1619"
+    },
+    "flag_nap_1619": {
+      "art": "flag_nap_court_1619"
+    },
+    "flag_nog_1619": {
+      "art": "flag_nog_court_1619"
+    },
+    "flag_kzh_1619": {
+      "art": "flag_kzh_court_1619"
+    },
+    "flag_pal_1619": {
+      "art": "flag_pal_court_1619"
+    },
+    "flag_kur_1619": {
+      "art": "flag_kur_court_1619"
+    },
+    "flag_mag_1619": {
+      "art": "flag_mag_court_1619"
+    },
+    "flag_bam_1619": {
+      "art": "flag_bam_court_1619"
+    },
+    "flag_brg_1619": {
+      "art": "flag_brg_court_1619"
+    },
+    "flag_aac_1619": {
+      "art": "flag_aac_court_1619"
+    },
+    "flag_wrt_1619": {
+      "art": "flag_wrt_court_1619"
+    },
+    "flag_frk_1619": {
+      "art": "flag_frk_court_1619"
+    },
+    "flag_lip_1854": {
+      "art": "flag_lip_court_1854"
     }
   },
   "flag_designs": {}

@@ -542,6 +542,7 @@ public partial class DealOrForceGame
             _researchDetails.AddChild(button);
         }
         _researchDetailSpread = Title("", 12, Ui.Colour("text.muted"));
+        _researchDetailSpread.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _researchDetails.AddChild(_researchDetailSpread);
     }
 
@@ -562,7 +563,8 @@ public partial class DealOrForceGame
         var weeks = ResearchWorkspace.Weeks(diffusion.EffectiveCost - points, pace);
         _researchDetailTime.Text = weeks.HasValue ? Loc.Format(Plural.Key(state == ResearchWorkspace.State.Blocked
             ? "Once unlocked: {0} week at this pace." : "About {0} week at this pace.", weeks.Value), weeks.Value) : Tr("No research progress at the current pace.");
-        _researchDetailTime.TooltipText = Ui.Tip(Tr("Research pace depends on the economy, literacy, education, universities, laboratories, stability and previous discoveries."));
+        _researchDetailTime.TooltipText = Ui.Tip(Tr(Simulation.HistoricalFinance.UsesEarlyBudget(_campaign) ? "levy.learning" :
+            "Research pace depends on the economy, literacy, education, universities, laboratories, stability and previous discoveries."));
         _researchStart.Text = Tr(known ? "Researched" : state == ResearchWorkspace.State.Active ? "Researching" : "Start research");
         _researchStart.Disabled = observing || !ResearchWorkspace.CanStart(_campaign, nation, technology);
         StyleButton(_researchStart, !_researchStart.Disabled);
@@ -576,7 +578,21 @@ public partial class DealOrForceGame
             : Loc.Format("Knowledge spread: world {0}, neighbours {1}, partners {2}; total discount {3}.",
                 Fmt.Percent(diffusion.World), Fmt.Percent(diffusion.Neighbours), Fmt.Percent(diffusion.Partners), Fmt.Percent(diffusion.Total));
         if (_campaign.HistoricalEra is { } era)
+        {
             _researchDetailSpread.Text += "\n" + Loc.Format("era.knowledge_rates",
                 era.GlobalFactor.ToString("0.##"), era.PartnerFactor.ToString("0.##"));
+            if (!era.Continuous) return;
+            var stage = LateModernEra.NationalStage(nation);
+            _researchDetailSpread.Text += "\n" + Loc.Format("era.country_knowledge",
+                EraSets.NameOf(LateModernEra.StageId(stage)), EraSets.NameOf(era.Id));
+            if (known) return;
+            var factor = era.ResearchFactor(technology, _campaign.Defines, nation);
+            if (MathF.Abs(factor - 1f) > .0001f)
+                _researchDetailSpread.Text += "\n" + Loc.Format("era.cost_multiplier", factor.ToString("0.###"));
+            var markers = LateModernEra.MarkerProgress(nation, technology);
+            if (markers.Required > markers.Known)
+                _researchDetailSpread.Text += "\n" + Loc.Format("era.advance_marker", EraSets.NameOf(technology.Era),
+                    markers.Known, markers.Required, technology.StageWeight);
+        }
     }
 }

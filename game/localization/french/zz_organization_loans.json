@@ -1,0 +1,19 @@
+{
+  "Organization loans are unavailable in this scenario.": "Les prêts des organisations ne sont pas disponibles dans ce scénario.",
+  "Only a seated member can request a loan for itself.": "Seul un membre disposant d’un siège peut demander un prêt pour son propre pays.",
+  "Repay the existing common-fund loan before requesting another.": "Remboursez d’abord le prêt en cours auprès du fonds commun avant d’en demander un autre.",
+  "The loan must fit the existing common fund.": "Le montant du prêt ne peut pas dépasser les réserves du fonds commun.",
+  "Common-fund loans issued": "Prêts accordés par le fonds commun",
+  "Principal paid out after an assembly vote.": "Capital versé après un vote de l’assemblée.",
+  "Common-fund loan repayments": "Remboursements des prêts du fonds commun",
+  "Fixed-term loan payments paid back to the fund.": "Remboursements des prêts à échéance fixe versés au fonds commun.",
+  "Liquidation estate": "Actif en liquidation",
+  "Common-fund loan: {0} remaining of {1}; next review in {2} days.": "Prêt du fonds commun : il reste {0} à rembourser sur {1} ; prochain examen dans {2} j.",
+  "This organization is dissolved. Payments on its existing loans go to its liquidation estate.": "Cette organisation a été dissoute. Les remboursements de ses prêts en cours sont versés à son actif en liquidation.",
+  "Common-fund loan vote": "Vote sur un prêt du fonds commun",
+  "Advance: {0}. Total to repay: {1} over 52 weeks (5% fixed). The borrower must still vote yes.": "Montant versé : {0}. Total à rembourser : {1} sur 52 semaines (taux fixe de 5 %). L’emprunteur doit toujours voter pour.",
+  "Proposed grant or own loan · billions of dollars": "Subvention proposée ou prêt pour son pays · milliards de dollars",
+  "Amount in billions of dollars. A grant or loan is paid from the existing common fund only after approval.": "Montant en milliards de dollars. Une subvention ou un prêt n’est versé sur le fonds commun existant qu’après approbation.",
+  "Loan for your country: {0} now, {1} to repay over 52 weeks (5% fixed).": "Prêt pour votre pays : {0} dès maintenant, {1} à rembourser sur 52 semaines (taux fixe de 5 %).",
+  "Request a common-fund loan": "Demander un prêt au fonds commun"
+}

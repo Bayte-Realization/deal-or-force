@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using DealOrForce.Simulation;
 using DealOrForce.Rules;
 
@@ -7,6 +8,18 @@ static class AgendaWorkspaceTests
 {
     static void Check(bool ok, string text)
     { if (!ok) throw new Exception("agenda: " + text); Console.WriteLine("PASS agenda: " + text); }
+
+    // Measure only the catalogue loop. Warm the exact same code path and keep
+    // tier transitions and unrelated fixture setup outside the allocation counter.
+    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+    private static long MeasurePagePlans(int total, int pageSize, int page, int count, out int sum)
+    {
+        sum = 0;
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < count; i++)
+            sum += CatalogueWindow.Plan(total, pageSize, page).Count;
+        return GC.GetAllocatedBytesForCurrentThread() - before;
+    }
 
     public static void Run()
     {
@@ -26,11 +39,10 @@ static class AgendaWorkspaceTests
             cases++;
         }
         Check(cases == 729, "729 F# page boundary cases, including int32 overflow and empty catalogues");
-        for (var i = 0; i < 1000; i++) _ = CatalogueWindow.Plan(500, 4, 3);
-        var allocated = GC.GetAllocatedBytesForCurrentThread();
-        var sum = 0;
-        for (var i = 0; i < 10000; i++) sum += CatalogueWindow.Plan(500, 4, 3).Count;
-        Check(sum == 40000 && GC.GetAllocatedBytesForCurrentThread() == allocated, "10000 F# page plans allocate zero bytes");
+        _ = MeasurePagePlans(500, 4, 3, 1000, out _);
+        var allocated = MeasurePagePlans(500, 4, 3, 10000, out var sum);
+        Check(sum == 40000 && allocated == 0,
+            $"10000 F# page plans allocate zero bytes (actual {allocated}, total rows {sum})");
 
         var c = Campaign.CreateBootstrap(20261018); var ntn = c.Player;
         Check(AgendaWorkspace.Entries(null, ntn, AgendaWorkspace.Section.Decisions).Count == 0 &&

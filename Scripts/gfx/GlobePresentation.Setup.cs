@@ -309,6 +309,9 @@ public sealed partial class GlobePresentation
             UseTaa = false
         };
         ConfigureViewportCrispness(isTouchPrimary);
+        // Only the picture is part of the HUD. The render target has its
+        // own coordinate space and cannot contain a screen-space scroll hit.
+        _viewport.SetMeta(TouchScrollController.MapTextureMeta, true);
         var host = new Node { Name = "GlobeViewportHost" };
         AddChild(host);
         host.AddChild(_viewport);
@@ -454,7 +457,9 @@ public sealed partial class GlobePresentation
             effectiveScale = MobileEffectiveRenderScale(effectiveScale);
         RenderScale = effectiveScale;
         WakeGlobeRendering();
-        SetMapSmoothing(_quality.MapSmoothing, remember: false);
+        // The tier supplies the default until the player chooses a map style.
+        // Reapplying quality (including the automatic governor) must respect F3 and Settings.
+        SetMapSmoothing(Simulation.PlayerSettings.Bool("map_smoothing", _quality.MapSmoothing), remember: false);
         var sunShadows = _quality.SunShadows && !isTouchPrimary;
         if (IsInstanceValid(_daySun))
         {

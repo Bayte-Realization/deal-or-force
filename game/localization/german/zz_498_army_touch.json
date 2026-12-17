@@ -1,4 +1,5 @@
 {
   "mobile.army.move_or_attack": "Marsch oder Angriff",
-  "mobile.army.tap_target": "Ziel antippen · Abbrechen"
+  "mobile.army.tap_target": "Ziel antippen · Abbrechen",
+  "army.point_target_desktop": "Provinz anklicken / Abbrechen (Esc)"
 }

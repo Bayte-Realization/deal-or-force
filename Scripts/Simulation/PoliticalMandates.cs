@@ -33,6 +33,10 @@ public sealed class PoliticalMandate
     public int Kept, Broken, Interrupted;
     public DebtAudit Audit;
     public DebtExample Example;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public EmploymentAudit JobsAudit;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public EmploymentExample JobsExample;
     public string LastOutcome = "";
 }
 
@@ -129,19 +133,36 @@ public static partial class PoliticalMandates
         var initial = Read(c, n, goal);
         if (!TargetFor(c.Defines, goal, initial, out var target)) return;
         DebtExample example = null;
+        EmploymentExample jobs = null;
         if (sourceId != -1 || sourceDay != -1)
         {
-            if (goal != Debt || sourceId < 0 || sourceDay < 0 ||
-                ReferenceCabinet(c, n, initial) is not { } source || source.Id != sourceId) return;
-            example = PublicExample(c, source);
-            if (example is null || example.PublishedDay != sourceDay ||
-                !CanImport(c, n, example, target, AiFiscalPolicy.Assess(c, n, c.Defines.AiTreasuryFloor))) return;
+            if (sourceId < 0 || sourceDay < 0) return;
+            if (goal == Debt)
+            {
+                if (ReferenceCabinet(c, n, initial) is not { } source || source.Id != sourceId) return;
+                example = PublicExample(c, source);
+                if (example is null || example.PublishedDay != sourceDay ||
+                    !CanImport(c, n, example, target, AiFiscalPolicy.Assess(c, n, c.Defines.AiTreasuryFloor))) return;
+            }
+            else if (goal == Jobs)
+            {
+                var offer = EmploymentOffer(c, n, initial, target);
+                if (offer.Source?.Id != sourceId || offer.Example.PublishedDay != sourceDay ||
+                    offer.Plan.Region is null) return;
+                jobs = offer.Example;
+            }
+            else return;
         }
         state ??= new PoliticalMandate();
         state.Audit = goal == Debt && ShareExamples(c) ? new DebtAudit
         {
             OpeningPrincipal = n.PublicDebt, OpeningGdp = n.Gdp, SourceId = sourceId, SourceDay = sourceDay,
             Limit = example is null ? 0 : PaymentLimit(c, example), Period = OrderPeriod(c)
+        } : null;
+        state.JobsAudit = goal == Jobs && ShareJobs(c) ? new EmploymentAudit
+        {
+            SourceId = sourceId, SourceDay = sourceDay, ImportedKind = jobs?.Kind ?? "",
+            ImportedDay = jobs is null ? -1 : c.ElapsedDays
         } : null;
         state.Active = true;
         state.Goal = goal;
@@ -156,6 +177,7 @@ public static partial class PoliticalMandates
         state.MetAtReview = false;
         party.Organisation -= Price(c);
         PoliticalCareers.SetMandate(c, n, state);
+        if (jobs is not null && jobs.Adopted < int.MaxValue) jobs.Adopted++;
         if (example is not null)
         {
             if (example.Adopted < int.MaxValue) example.Adopted++;
@@ -202,6 +224,7 @@ public static partial class PoliticalMandates
             {
                 m.Kept++;
                 PublishExample(c, n, m);
+                if (m.Goal == Jobs) PublishEmployment(c, n, m);
             }
             else m.Broken++;
             var change = kept ? M.Clamp01(c.Defines.MandateKeptCohesion) : -M.Clamp01(c.Defines.MandateBrokenCohesion);
@@ -244,6 +267,20 @@ public static partial class PoliticalMandates
             strongest = priority;
         }
         if (chosen is null) return;
+        if (chosen == Jobs && ShareJobs(c))
+        {
+            var rate = Read(c, n, Jobs);
+            if (TargetFor(c.Defines, Jobs, rate, out var target))
+            {
+                var offer = EmploymentOffer(c, n, rate, target);
+                if (offer.Plan.Region is not null)
+                {
+                    new AdoptPoliticalMandateCommand { IssuerId = n.Id, Goal = Jobs,
+                        SourceId = offer.Source.Id, SourceDay = offer.Example.PublishedDay }.Apply(c);
+                    if (PoliticalCareers.Mandate(c, n) is { Active: true }) return;
+                }
+            }
+        }
         if (chosen == Debt && forecastBudget.HasValue &&
             ReferenceCabinet(c, n, Read(c, n, Debt)) is { } source &&
             PublicExample(c, source) is { } record &&
@@ -311,6 +348,36 @@ public static partial class PoliticalMandates
             Mix(ref hash, BitConverter.SingleToInt32Bits(example.Before));
             Mix(ref hash, BitConverter.SingleToInt32Bits(example.After));
             Mix(ref hash, BitConverter.SingleToInt32Bits(example.LargestShare));
+        }
+        if (m.JobsAudit is { } jobs)
+        {
+            Text(ref hash, "jobs_audit");
+            Mix(ref hash, jobs.SourceId);
+            Mix(ref hash, jobs.SourceDay);
+            Mix(ref hash, jobs.ImportedDay);
+            Mix(ref hash, jobs.Redirected ? 1 : 0);
+            Text(ref hash, jobs.ImportedKind);
+            Mix(ref hash, jobs.Region);
+            Text(ref hash, jobs.StateId);
+            Text(ref hash, jobs.Kind);
+            Mix(ref hash, jobs.Level);
+            Mix(ref hash, jobs.FinishedDay);
+            Mix(ref hash, BitConverter.SingleToInt32Bits(jobs.Before));
+            Mix(ref hash, BitConverter.SingleToInt32Bits(jobs.Employed));
+            Mix(ref hash, BitConverter.SingleToInt32Bits(jobs.OtherJobs));
+        }
+        if (m.JobsExample is { } shared)
+        {
+            Text(ref hash, "jobs_example");
+            Mix(ref hash, shared.PublishedDay);
+            Mix(ref hash, shared.Adopted);
+            Mix(ref hash, shared.Region);
+            Text(ref hash, shared.StateId);
+            Text(ref hash, shared.Kind);
+            Mix(ref hash, shared.Level);
+            Mix(ref hash, BitConverter.SingleToInt32Bits(shared.Before));
+            Mix(ref hash, BitConverter.SingleToInt32Bits(shared.After));
+            Mix(ref hash, BitConverter.SingleToInt32Bits(shared.LocalGain));
         }
     }
 }

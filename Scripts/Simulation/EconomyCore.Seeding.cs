@@ -48,7 +48,7 @@ public static partial class EconomySystem
 {
     /// <summary>The living standard an economy of this size per head carries, 0.28 to 0.90.</summary>
     public static float EconomicLiving(Nation nation) =>
-        M.Clamp(0.34f + MathF.Log10(Math.Max(0.1f, nation.Gdp * 1_000_000_000f / Math.Max(1, nation.Population))) * 0.07f, 0.28f, 0.90f);
+        M.Clamp(0.34f + StableMath.Log10(Math.Max(0.1f, nation.Gdp * 1_000_000_000f / Math.Max(1, nation.Population))) * 0.07f, 0.28f, 0.90f);
 
     public static void Seed(Campaign campaign)
     {
@@ -97,7 +97,7 @@ public static partial class EconomySystem
     private static void SeedNationBaseline(Nation nation, float restingInflation)
     {
         nation.Inflation = restingInflation;
-        var developed = M.Clamp(0.42f + MathF.Log10(Math.Max(1f, nation.Gdp)) * 0.10f, 0.32f, 0.98f);
+        var developed = M.Clamp(0.42f + StableMath.Log10(Math.Max(1f, nation.Gdp)) * 0.10f, 0.32f, 0.98f);
         if (!nation.StatedFigures.Contains("literacy")) nation.Literacy = developed;
         nation.LiteracyOffset = developed - nation.Literacy;
         if (!nation.StatedFigures.Contains("standard_of_living"))
@@ -375,6 +375,7 @@ public static partial class EconomySystem
                 : 1f;
         }
 
+        MarketSystem.RevalueHistoricalTrade(campaign);
         LastCalibrationReport = BuildCalibrationReport(campaign);
     }
 
@@ -442,7 +443,9 @@ public static partial class EconomySystem
     /// Only for countries somebody is looking at. Composing seventeen labels for two hundred
     /// and sixty cabinets nobody reads is the cost the weekly tick already refuses to pay.
     /// </summary>
-    public static void Explain(Campaign campaign)
+    public static void Explain(Campaign campaign) => Explain(campaign, restoring: false);
+
+    internal static void Explain(Campaign campaign, bool restoring)
     {
         if (campaign is null) return;
         foreach (var nation in campaign.Nations)
@@ -458,14 +461,19 @@ public static partial class EconomySystem
             }
 
             var weeklyOutput = nation.Gdp / 52f;
-            var budget = BudgetCore.Evaluate(nation, weeklyOutput, atWar);
-            nation.WeeklyTaxIncome = budget.Taxation;
-            nation.WeeklyExpenses = budget.Expenses;
-            nation.WeeklyBalance = budget.Balance;
-            nation.SettledPlanBalance = budget.Balance;
-            nation.SettledPlanKnown = true;
-            nation.SettledRatesSignature = BudgetCore.RatesSignature(nation);
-            BudgetCore.Itemise(nation, weeklyOutput, atWar);
+            // Rebuilding an empty UI breakdown must not settle a second budget. Rates
+            // may have changed since that week, and actual receipts can differ from plan.
+            if (!restoring || !nation.SettledPlanKnown)
+            {
+                var budget = BudgetCore.Evaluate(nation, weeklyOutput, atWar);
+                nation.WeeklyTaxIncome = budget.Taxation;
+                nation.WeeklyExpenses = budget.Expenses;
+                nation.WeeklyBalance = budget.Balance;
+                nation.SettledPlanBalance = budget.Balance;
+                nation.SettledPlanKnown = true;
+                nation.SettledRatesSignature = BudgetCore.RatesSignature(nation);
+            }
+            BudgetCore.Itemise(nation, weeklyOutput, atWar, campaign);
             nation.Budget.Settle(nation.WeeklyBalance, Loc.Get("rounding"));
 
             StabilityCore.Target(campaign, nation, nation.StabilityDrivers);

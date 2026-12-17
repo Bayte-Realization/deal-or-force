@@ -137,7 +137,7 @@ public static partial class ScriptedEffects
             "Annual gross domestic product.");
         NationField("productivity", n => n.Productivity, (n, v) => n.Productivity = v, 0.05f, 8f,
             "Output multiplier; the long-run driver of GDP growth.");
-        NationField("stability", n => n.Stability, (n, v) => n.Stability = v, 0.10f, 0.98f,
+        NationField("stability", n => n.Stability, (n, v) => n.Stability = v, 0f, 0.98f,
             "Domestic political stability, 0-1.");
         NationField("war_support", n => n.WarSupport, (n, v) => n.WarSupport = v, 0f, 1f,
             "Public willingness to sustain a war, 0-1.");

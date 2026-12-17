@@ -115,8 +115,39 @@ public static class IsolatedDepotTests
 
     private static bool Near(float value, float target) => MathF.Abs(value - target) < 0.0005f;
 
+    private static void ChangingRegions()
+    {
+        var c = World(true);
+        var map = c.ProvinceMap;
+        var unit = c.Armies[0];
+        c.Defines.ForwardDepotHeldShare = .6f;
+        unit.ProvinceId = 4;
+        unit.StateMapIndex = 1004;
+        for (var p = 4; p <= 6; p++)
+        {
+            map.ProvinceToState[p] = 1004;
+            map.ProvinceToNation[p] = 101;
+            c.ProvinceController[p] = p == 4 ? (ushort)100 : (ushort)101;
+        }
+        map.InvalidateStateProvinces();
+        Morning(c, 3);
+        Check(unit.SupplySourceStateMapIndex != 1004 && unit.SupplyDistance > 0,
+            "original region counts all three land provinces");
+        map.ProvinceToState[5] = map.ProvinceToState[6] = 1005;
+        map.InvalidateStateProvinces();
+        Morning(c, 6);
+        Check(unit.SupplySourceStateMapIndex == 1004 && unit.SupplyDistance == 0,
+            "in-place split refreshes the denominator on the next trace");
+        map.ProvinceToState[5] = map.ProvinceToState[6] = 1004;
+        map.InvalidateStateProvinces();
+        Morning(c, 9);
+        Check(unit.SupplySourceStateMapIndex != 1004 && unit.SupplyDistance > 0,
+            "reunion restores the previous denominator on the same map object");
+    }
+
     public static void Run()
     {
+        ChangingRegions();
         var c = World(false);
         var a = c.Armies[0];
         var random = c.Random.State;

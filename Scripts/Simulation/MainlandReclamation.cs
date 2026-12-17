@@ -527,7 +527,7 @@ public static class MainlandReclamation
 
             // Immediate shock to rival morale and stability.
             rival.WarSupport = M.Clamp(rival.WarSupport - defines.MainlandLiberationWarSupportHit * 1.35f, 0.05f, 1f);
-            rival.Stability = M.Clamp(rival.Stability - defines.MainlandLiberationStabilityHit * 1.25f, 0.10f, 0.98f);
+            rival.Stability = M.Clamp(rival.Stability - defines.MainlandLiberationStabilityHit * 1.25f, 0f, 0.98f);
             if (rival.DomesticCrisis is not null)
                 rival.DomesticCrisis.CoupPressure = M.Clamp01(rival.DomesticCrisis.CoupPressure + defines.MainlandLiberationCoupPressure);
             SurgeRivalRadicalism(campaign, rival, heldByState, defines.MainlandLiberationRadicalismSurge);
@@ -605,7 +605,7 @@ public static class MainlandReclamation
             var weight = state.MapIndex == rival.CapitalStateMapIndex ? 1.8f
                 : state.Population >= 50_000_000 ? 1.3f : 1.0f;
             rival.WarSupport = M.Clamp(rival.WarSupport - defines.MainlandLiberationWarSupportHit * weight, 0.05f, 1f);
-            rival.Stability = M.Clamp(rival.Stability - defines.MainlandLiberationStabilityHit * weight, 0.10f, 0.98f);
+            rival.Stability = M.Clamp(rival.Stability - defines.MainlandLiberationStabilityHit * weight, 0f, 0.98f);
             if (rival.DomesticCrisis is not null)
                 rival.DomesticCrisis.CoupPressure = M.Clamp01(rival.DomesticCrisis.CoupPressure + defines.MainlandLiberationCoupPressure * weight);
             SurgeRivalRadicalism(campaign, rival, heldByState, defines.MainlandLiberationRadicalismSurge * 0.70f);

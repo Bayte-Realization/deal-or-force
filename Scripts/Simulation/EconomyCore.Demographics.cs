@@ -312,7 +312,7 @@ public static partial class EconomySystem
     {
         if (nation.Urbanisation > 0f) return M.Clamp01(nation.Urbanisation);
         var perHead = nation.Gdp * 1_000_000_000f / Math.Max(1f, nation.Population);
-        return M.Clamp(0.12f + 0.27f * MathF.Log10(Math.Max(300f, perHead) / 300f), 0.10f, 0.90f);
+        return M.Clamp(0.12f + 0.27f * StableMath.Log10(Math.Max(300f, perHead) / 300f), 0.10f, 0.90f);
     }
 
     /// <summary>

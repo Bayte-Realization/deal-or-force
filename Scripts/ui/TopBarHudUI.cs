@@ -264,12 +264,12 @@ public partial class DealOrForceGame
         _identityTag.Text = WatchingWorld
             ? Tr("Observer mode")
             : _observerMode
-                ? Loc.Format("Watching · {0}", string.IsNullOrEmpty(leader.Name) ? Tr("run by the computer") : leader.Name)
+                ? Loc.Format("Watching · {0}", string.IsNullOrEmpty(leader.Name) ? Tr("run by the computer") : leader.DisplayName)
             : !string.IsNullOrEmpty(leader.Name)
-                ? leader.Name
+                ? leader.DisplayName
                 : Tr("player nation");
         if (SettingsCatalog.Flag("show_country_tags")) _identityTag.Text = player.Tag + " · " + _identityTag.Text;
-        _identityTag.TooltipText = _observerMode ? "" : Ui.Tip($"{Tr(leader.Title)}{DealOrForce.Simulation.Loc.Colon}{leader.Name}\n{Tr("Trait")}: {Tr(leader.TraitName)}\n" +
+        _identityTag.TooltipText = _observerMode ? "" : Ui.Tip($"{Tr(leader.Title)}{DealOrForce.Simulation.Loc.Colon}{leader.DisplayName}\n{Tr("Trait")}: {Tr(leader.TraitName)}\n" +
             Loc.Format("Country code (saves and mods): {0}", player.Tag));
         _identity.TooltipText = Ui.Tip(player.DisplayName + "\n" + Loc.Format("Country code (saves and mods): {0}", player.Tag));
         SetFlag(_identityFlag, player.Tag, MountFlagHeight(player.Tag));
@@ -375,9 +375,12 @@ public partial class DealOrForceGame
                 ? Simulation.Loc.Format("next article {0}", Fmt.Number(nextArticle))
                 : Tr("no article open"), 0,
             nextArticle > 0f ? Simulation.Loc.Format("Next: {0}", Fmt.Number(nextArticle)) : Tr("hud.footer.no_article"));
-        WriteStat(_airExperience, Fmt.Number(player.AirExperience),
-            Simulation.Loc.Format("Air experience {0}", Fmt.Number(player.AirExperience)),
-            Simulation.Loc.Format("{0} flying", WingsFlying(player.Id)), 0);
+        var aviation = _campaign.FeatureEnabled("aviation");
+        if (_airExperience?.Box is { } airBox) airBox.Visible = aviation;
+        if (aviation)
+            WriteStat(_airExperience, Fmt.Number(player.AirExperience),
+                Simulation.Loc.Format("Air experience {0}", Fmt.Number(player.AirExperience)),
+                Simulation.Loc.Format("{0} flying", WingsFlying(player.Id)), 0);
         WriteStat(_navyExperience, Fmt.Number(player.NavalExperience),
             Simulation.Loc.Format("Naval experience {0}", Fmt.Number(player.NavalExperience)),
             Simulation.Loc.Format("{0} at sea", ShipsAtSea(player.Id)), 0);
@@ -773,6 +776,11 @@ public partial class DealOrForceGame
     /// <summary>The screen currently open, highlighted in the navigation rail.</summary>
     private void UpdateScreenButtons()
     {
+        if (_screenChangeDepth > 0)
+        {
+            _refreshRailOnReturn = true;
+            return;
+        }
         if (IsNewShellActive)
         {
             if (_newShellBuilt && _shell is not null)

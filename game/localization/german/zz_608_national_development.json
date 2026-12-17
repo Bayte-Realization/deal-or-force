@@ -1,0 +1,5 @@
+{
+  "era.country_knowledge": "Entwicklung des Landes · {0}   /   Welt · {1}",
+  "era.cost_multiplier": "Forschungskosten der Epoche ×{0} vor dem Rabatt durch Wissensverbreitung",
+  "era.advance_marker": "Fortschritt zu „{0}“ · {1}/{2}   ·   Diese Entdeckung +{3}"
+}

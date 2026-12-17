@@ -13,6 +13,7 @@ public partial class ApplicationExit : Node
     private SceneTree _tree;
     private Window _window;
     private bool _previousAutoAccept;
+    private bool _previousBackQuit;
 
     public static ApplicationExit Ensure(Node context)
     {
@@ -24,6 +25,10 @@ public partial class ApplicationExit : Node
         exit._window = tree.Root;
         exit._previousAutoAccept = tree.AutoAcceptQuit;
         tree.AutoAcceptQuit = false;
+        // A window Back request is routed to Escape. Even a host with different
+        // project defaults must let the active interface consume it before quitting.
+        exit._previousBackQuit = tree.QuitOnGoBack;
+        tree.QuitOnGoBack = false;
         exit._window.CloseRequested += exit.WindowCloseRequested;
         exit._window.GoBackRequested += GoBack;
         tree.Root.CallDeferred(Node.MethodName.AddChild, exit);
@@ -106,8 +111,16 @@ public partial class ApplicationExit : Node
         // This node lives under the root, so it leaves the tree only when the tree itself
         // is finalized: after the last presented frame, with the renderer still alive.
         CaptureHookShutdown.ReleaseAfterLastFrame();
-        if (IsInstanceValid(_window)) _window.CloseRequested -= WindowCloseRequested;
-        if (IsInstanceValid(_tree)) _tree.AutoAcceptQuit = _previousAutoAccept;
+        if (IsInstanceValid(_window))
+        {
+            _window.CloseRequested -= WindowCloseRequested;
+            _window.GoBackRequested -= GoBack;
+        }
+        if (IsInstanceValid(_tree))
+        {
+            _tree.AutoAcceptQuit = _previousAutoAccept;
+            _tree.QuitOnGoBack = _previousBackQuit;
+        }
         if (ReferenceEquals(_instance, this)) _instance = null;
     }
 }

@@ -60,7 +60,7 @@ public sealed class CareerEvent
 
 public static partial class PoliticalCareers
 {
-    public static bool Enabled(Campaign c) => c?.PoliticalRosters is not null;
+    public static bool Enabled(Campaign c) => c?.PoliticalRosters is not null && c.FeatureEraOpen("parties");
 
     public static string EnableRefusal(Campaign c, Nation n)
     {
@@ -169,7 +169,7 @@ public static partial class PartyPolitics
 
     internal static void PrepareForCareers(Campaign c, Nation n)
     {
-        if (n.Parties is { Initialized: true }) return;
+        if (!Enabled(c) || n.Parties is { Initialized: true }) return;
         var plan = CurrentPlan();
         if (plan.Count == 0) return;
         Align(c, plan);

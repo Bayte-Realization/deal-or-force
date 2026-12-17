@@ -33,6 +33,7 @@ static class AndroidPlatformTests
         RunTouchZoomAntiDriftAndTapConfigTests();
         RunMultiTouchEdgeCaseTests();
         RunTapModeTests();
+        RunOrderBarHoldTests();
         RunMobileTextAdapterTests();
         RunTouchModeBarAndLazyBootContractTests();
         RunWaveM5AssetCatalogAndWarmupTests();
@@ -520,6 +521,44 @@ static class AndroidPlatformTests
             "CancelAll resets active fingers, state, and inertia");
     }
 
+    private static void RunOrderBarHoldTests()
+    {
+        foreach (var sticky in new[] { false, true })
+        {
+            var machine = new TouchGestureMachine(TouchGestureConfig.Default);
+            machine.PressOrderModeButton();
+            if (sticky) machine.PressOrderModeButton();
+            var mode = sticky ? "Sticky order" : "One-shot order";
+
+            machine.OnTouchDown(0, 300, 240, 1.00);
+            Check(!machine.OnTick(1.55, .05f).HasAnyAction, mode + " waits for a possible late pinch");
+            machine.OnTouchDown(1, 400, 240, 1.56);
+            var zoom = machine.OnTouchMove(1, 480, 240, 1.58);
+            var first = machine.OnTouchUp(sticky ? 1 : 0, sticky ? 480 : 300, 240, 1.60);
+            var last = machine.OnTouchUp(sticky ? 0 : 1, sticky ? 300 : 480, 240, 1.61);
+            Check(zoom.ZoomScaleFactor > 1f && !zoom.LongPressTriggered && !zoom.TapTriggered &&
+                  !first.HasAnyAction && !last.HasAnyAction && machine.ActiveMode == TouchTapMode.Order &&
+                  machine.IsStickyOrder == sticky, mode + " survives both pinch releases without dispatch");
+
+            machine.OnTouchDown(0, 300, 240, 2.00);
+            Check(!machine.OnTick(2.55, .05f).HasAnyAction, mode + " defers a steady hold");
+            var release = machine.OnTouchUp(0, 303, 241, 2.60);
+            Check(release.LongPressTriggered && !release.TapTriggered && Approx(release.LongPressPositionPx.X, 303) &&
+                  machine.ActiveMode == (sticky ? TouchTapMode.Order : TouchTapMode.Select) &&
+                  !machine.OnTick(2.70, .05f).HasAnyAction, mode + " confirms once on release and respects chaining");
+
+            machine.SetTapMode(TouchTapMode.Order);
+            machine.OnTouchDown(0, 300, 240, 3.00);
+            machine.OnTouchMove(0, 311, 240, 3.45);
+            Check(!machine.OnTouchUp(0, 300, 240, 3.60).HasAnyAction && machine.ActiveMode == TouchTapMode.Order,
+                mode + " rejects drift beyond the hold tolerance even after a return to the start");
+            machine.OnTouchDown(0, 300, 240, 4.00);
+            machine.SetTapMode(TouchTapMode.Select);
+            Check(!machine.OnTick(4.55, .05f).HasAnyAction && !machine.OnTouchUp(0, 300, 240, 4.60).HasAnyAction,
+                mode + " cancellation cannot turn a pending hold into a map command");
+        }
+    }
+
     private static void RunTapModeTests()
     {
         var machine = new TouchGestureMachine(TouchGestureConfig.Default);
@@ -558,11 +597,27 @@ static class AndroidPlatformTests
         machine.OnTouchDown(0, 300, 240, 2.41);
         var held = machine.OnTick(2.90, .05f);
         var released = machine.OnTouchUp(0, 300, 240, 2.91);
-        Check(held.LongPressTriggered && !released.LongPressTriggered && !released.TapTriggered &&
-              machine.ActiveMode == TouchTapMode.Select, "Holding the target consumes the shortcut exactly once");
-        machine.SetTapMode(TouchTapMode.Order, singleArmyOrder: true);
+        Check(!held.LongPressTriggered && !released.LongPressTriggered && !released.TapTriggered &&
+              machine.IsSingleArmyOrder, "Army targeting hold cannot fire before release or consume the shortcut");
+        machine.OnTouchDown(0, 300, 240, 2.92);
+        Check(!machine.OnTick(3.43, .05f).LongPressTriggered, "A stationary finger can still start a drag");
+        var drag = machine.OnTouchMove(0, 400, 240, 3.44);
+        var dragEnd = machine.OnTouchUp(0, 400, 240, 3.45);
+        Check(drag.PanDeltaPx.X > 0 && !dragEnd.LongPressTriggered && machine.IsSingleArmyOrder,
+            "Dragging from an armed army order moves the camera without issuing a command");
+        machine.OnTouchDown(0, 300, 240, 3.50);
+        Check(!machine.OnTick(3.99, .05f).LongPressTriggered, "A held finger does not pre-empt a late pinch");
+        machine.OnTouchDown(1, 380, 240, 4.00);
+        var pinch = machine.OnTouchMove(1, 490, 240, 4.03);
+        var pinchUp = machine.OnTouchUp(1, 490, 240, 4.04);
+        var lastUp = machine.OnTouchUp(0, 300, 240, 4.05);
+        Check(pinch.ZoomScaleFactor > 1f && !pinchUp.LongPressTriggered && !lastUp.LongPressTriggered &&
+              !lastUp.TapTriggered && machine.IsSingleArmyOrder, "A late pinch zooms without ordering or selecting when fingers lift");
+        machine.OnTouchDown(0, 300, 240, 4.10);
         machine.SetTapMode(TouchTapMode.Select);
-        Check(!machine.IsSingleArmyOrder, "Cancel clears the army shortcut");
+        var canceled = machine.OnTouchUp(0, 300, 240, 4.11);
+        Check(!machine.IsSingleArmyOrder && !canceled.TapTriggered && !canceled.LongPressTriggered,
+            "Cancel drops the pending touch rather than falling through to map selection");
         machine.PressOrderModeButton();
         Check(machine.IsStickyOrder, "The separate mode bar keeps its chaining preference");
 
@@ -2351,36 +2406,61 @@ static class AndroidPlatformTests
     private static void RunSupportMarkerNoFlickerAndReadabilityTests()
     {
         var root = FindRepoRoot();
-        var supportLayout = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobeSupportLayout.cs"));
-        Check(supportLayout.Contains("AlphaCut=Discard", StringComparison.Ordinal) &&
-              !supportLayout.Contains("AlphaCutMode.Disabled", StringComparison.Ordinal) &&
-              supportLayout.Contains(".72f,.75f,.78f,1f", StringComparison.Ordinal) &&
-              supportLayout.Contains("LayoutPosition", StringComparison.Ordinal) &&
-              supportLayout.Contains("HasLayoutPosition", StringComparison.Ordinal) &&
-              supportLayout.Contains("KeepOrFindSupportOffset", StringComparison.Ordinal),
-            "GlobeSupportLayout eliminates AlphaCut switching flicker, keeps opaque faded tint, and applies layout hysteresis");
-
-        var supportPres = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobeSupportPresentation.cs"));
-        Check(supportPres.Contains("AlphaCutMode.Discard", StringComparison.Ordinal) &&
-              !supportPres.Contains("AlphaCutMode.Disabled", StringComparison.Ordinal) &&
-              supportPres.Contains("RenderPriority = 6", StringComparison.Ordinal) &&
-              supportPres.Contains("NoDepthTest = true", StringComparison.Ordinal) &&
-              supportPres.Contains("FontSize = 40", StringComparison.Ordinal) &&
-              supportPres.Contains("ToNum(marker.Node.GlobalPosition)", StringComparison.Ordinal),
-            "GlobeSupportPresentation uses sorted depth bias, crisp readiness label, and GlobalPosition horizon visibility");
+        // This stand has no Godot renderer. Check the actual property assignments
+        // in each initializer, ignoring full-line comments and layout whitespace.
+        string Code(string name) => string.Concat(File.ReadLines(Path.Combine(root, "Scripts", "gfx", name))
+            .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal))
+            .SelectMany(line => line.Where(ch => !char.IsWhiteSpace(ch))));
+        static string Initializer(string code, string name)
+        {
+            var start = code.IndexOf(name, StringComparison.Ordinal);
+            var end = start < 0 ? -1 : code.IndexOf("};", start, StringComparison.Ordinal);
+            return end < 0 ? "" : code[start..end];
+        }
+        var supportLayout = Code("GlobeSupportLayout.cs");
+        var supportPres = Code("GlobeSupportPresentation.cs");
+        var plate = Initializer(supportPres, "varplate=newSprite3D{");
+        var readiness = Initializer(supportPres, "varreadiness=newLabel3D{");
+        Check(plate.Contains("AlphaCut=SpriteBase3D.AlphaCutMode.OpaquePrepass,") &&
+              supportPres.IndexOf("AlphaCut=", StringComparison.Ordinal) == supportPres.LastIndexOf("AlphaCut=", StringComparison.Ordinal) &&
+              !supportLayout.Contains("AlphaCut=") && !supportPres.Contains("AlphaCutMode.Disabled") &&
+              !supportLayout.Contains("AlphaCutMode.Disabled"),
+            "support cards set one depth prepass material on creation and never switch alpha modes on layout or repaint");
+        Check(supportPres.Contains("CrowdedSupportTint=new(.72f,.75f,.78f,.45f);") &&
+              supportLayout.Contains("m.DisplayFaded=!found;") &&
+              supportLayout.Contains("varmod=found?Colors.White:CrowdedSupportTint;") &&
+              supportLayout.Contains("m.Plate.Modulate=mod;") &&
+              supportPres.Contains("vartargetMod=marker.DisplayFaded?CrowdedSupportTint:Colors.White;") &&
+              supportPres.Contains("marker.Plate.Modulate=targetMod;"),
+            "occupied support cards retain the same 45% tint through selection and repaint, clear cards restore white");
+        Check(supportLayout.Contains("KeepOrFindSupportOffset(m,room.Grow(2),InsideBase,outoffset)") &&
+              supportLayout.Contains("off=m.DisplayOffset;if(off!=Vector2.Zero&&!CounterRoomOccupied(newRect2(grown.Position+off,grown.Size))&&ok(off))returntrue;") &&
+              supportLayout.Contains("m.LayoutPosition=m.Node.Position;") &&
+              supportLayout.Contains("m.HasLayoutPosition=found&&!_flatMap&&offset!=Vector2.Zero;") &&
+              supportPres.Contains("varkeepLayout=!_flatMap&&marker.HasLayoutPosition;") &&
+              supportPres.Contains("varposition=keepLayout?marker.LayoutPosition:SupportPoint("),
+            "support markers retain only free in-province offsets and reproject their globe position");
+        Check(plate.Contains("RenderPriority=6,NoDepthTest=false") &&
+              readiness.Contains("RenderPriority=8,OutlineRenderPriority=7,") && readiness.Contains("NoDepthTest=false") &&
+              readiness.Contains("FontSize=CounterFontSize(40),") &&
+              supportPres.Contains("CounterFontSize(_flatMap&&_flatStrategicCounters?56:40)") &&
+              supportLayout.Contains("FlatLineZ-SupportMarkerDepthBias") &&
+              supportPres.Contains("ToNum(marker.Node.GlobalPosition)") && supportPres.Contains("ToGd(markerNorm).Dot(viewNormal)>horizon"),
+            "support card, outline and label respect terrain depth, ordered priorities, scaled text and the actual horizon");
 
         var battleMap = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "BattleMapPresentation.cs"));
         Check(battleMap.Contains("dy = -4; dy <= 4", StringComparison.Ordinal) &&
               !battleMap.Contains("dy = -7; dy <= 7", StringComparison.Ordinal),
             "BattleMapPresentation packs compact status shield/pips into top header so DivisionCount is unobstructed");
 
-        var unitsMarkers = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobePresentation.UnitsAndMarkers.cs"));
-        var lockFreeSync = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobeLockFreeSync.cs"));
-        Check(unitsMarkers.Contains("FontSize = 44", StringComparison.Ordinal) &&
-              unitsMarkers.Contains("strategic ? 58 : 44", StringComparison.Ordinal) &&
-              lockFreeSync.Contains("FontSize = 44", StringComparison.Ordinal) &&
-              lockFreeSync.Contains("TextureFilter = BaseMaterial3D.TextureFilterEnum.Linear", StringComparison.Ordinal),
-            "Globe army stack counters use 2x supersampled crisp typography (44/58px) and smooth condition bars");
+        var unitsMarkers = Code("GlobePresentation.UnitsAndMarkers.cs");
+        var lockFreeSync = Code("GlobeLockFreeSync.cs");
+        Check(unitsMarkers.Contains("CounterFontSize(intsize)=>Mathf.RoundToInt(size*_counterTextScale);") &&
+              unitsMarkers.Contains("CounterFontSize(strategic?58:44)") &&
+              new[] { unitsMarkers, lockFreeSync }.All(source =>
+                  Initializer(source, "vardivisions=newLabel3D{").Contains("FontSize=CounterFontSize(44),") &&
+                  Initializer(source, "marker.ConditionBars=newSprite3D{").TrimEnd(',').Contains("TextureFilter=BaseMaterial3D.TextureFilterEnum.Linear")),
+            "live and snapshot counters use the shared font scale with 44/58px base sizes and linear condition bars");
 
         var pickerWorld = File.ReadAllText(Path.Combine(root, "Scripts", "ui", "CountryPickerWorldSetupUI.cs"));
         var pickerUi = File.ReadAllText(Path.Combine(root, "Scripts", "ui", "CountrySelectionUI.cs"));

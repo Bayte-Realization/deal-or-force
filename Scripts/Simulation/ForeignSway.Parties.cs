@@ -92,7 +92,7 @@ public static partial class ForeignSway
     private const int ExposureSalt = 0x5B10;
 
     /// <summary>Whether the seam is live: programmes on and the seam's switch on.</summary>
-    public static bool SeamOn(Campaign c) => ProgrammesOn(c) && c.Defines.SwayPartiesEnabled;
+    public static bool SeamOn(Campaign c) => ProgrammesOn(c) && c.Defines.SwayPartiesEnabled && c.FeatureEraOpen("parties");
 
     /// <summary>The bits of the kinds that work through a party.</summary>
     public static int PartyMask()
@@ -115,7 +115,7 @@ public static partial class ForeignSway
     /// <summary>The party of this id in the country, or null.</summary>
     public static Party FindParty(Nation nation, string partyId)
     {
-        if (string.IsNullOrEmpty(partyId) || nation?.Parties?.Parties is not { } parties) return null;
+        if (string.IsNullOrEmpty(partyId) || nation?.Parties is not { Dormant: false, Parties: { } parties }) return null;
         for (var i = 0; i < parties.Count; i++)
             if (string.Equals(parties[i].Id, partyId, StringComparison.Ordinal)) return parties[i];
         return null;
@@ -263,7 +263,7 @@ public static partial class ForeignSway
     public static void PartiesFor(Campaign c, Nation actor, Nation host, SwayProgramme p, List<Party> into)
     {
         into.Clear();
-        if (p is null || !p.BacksParty || host?.Parties?.Parties is not { } parties) return;
+        if (p is null || !p.BacksParty || host?.Parties is not { Dormant: false, Parties: { } parties }) return;
         var held = StakeOf(host, actor?.Id ?? -1);
         var backed = held is not null && (held.Programmes & PartyMask()) != 0 ? held.BackedPartyId : "";
         for (var i = 0; i < parties.Count; i++)
@@ -285,7 +285,8 @@ public static partial class ForeignSway
     public static Party ChooseParty(Campaign c, Nation actor, Nation host, SwayProgramme p, out float closeness)
     {
         closeness = 0f;
-        if (c is null || actor is null || host?.Parties?.Parties is not { Count: > 0 } parties || p is null || !p.BacksParty) return null;
+        if (c is null || actor is null || host?.Parties is not { Dormant: false, Parties: { Count: > 0 } parties } ||
+            p is null || !p.BacksParty) return null;
         var d = c.Defines;
         var creed = PoliticsCore.IdeologyOf(actor);
         var held = StakeOf(host, actor.Id);

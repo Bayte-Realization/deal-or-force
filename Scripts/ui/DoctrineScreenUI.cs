@@ -26,6 +26,13 @@ public partial class DealOrForceGame
     private string _doctrineView = "tactical";
     private int _doctrineScreenDay = -1, _doctrineCourseScrollY, _doctrineCourseScrollNationId = -1;
     private DoctrinePresentationState? _doctrineScreenState;
+    private readonly Dictionary<string, (DoctrineBranch Book, string Language, int Revision, bool Selected,
+        bool Primary, bool Companion, bool Studying, int Written)> _doctrineRowState = new(StringComparer.Ordinal);
+    private int _doctrineShelfRevision = -1;
+    private bool _doctrineShelfPrepared;
+    private string _styledDoctrineView = "tactical";
+    private bool _preparingDoctrineFrame;
+    private bool _openingDoctrineScreen;
 
     private void BuildDoctrineScreen()
     {
@@ -153,16 +160,48 @@ public partial class DealOrForceGame
         _doctrineSide = PolicyColumn(side, "DoctrineSide", true);
     }
 
+    // DoctrineCanvas lives above the HUD but below the opaque loading cover. Use the
+    // existing final presentation frame for layout and glyphs only. No country
+    // selection, navigation, shelf creation, price checks or campaign commands.
+    private IEnumerable<int> PrepareDoctrineFrame()
+    {
+        if (!_isLoading || _loadingCanvas is not { Visible: true } || _doctrineLayer is not { Visible: false } ||
+            _doctrineScreenDay >= 0 || _doctrineView != "tactical" || _doctrineCardSource is not { } book ||
+            _doctrineCards.Count != book.Nodes.Count || _doctrineWindow?.GetParent() != _doctrineCentre ||
+            !ReferenceEquals(TacticalDoctrineCatalog.Find(book.Id), book)) yield break;
+        _preparingDoctrineFrame = true;
+        try
+        {
+            _doctrineLayer.Show();
+            UpdateDoctrineComfortGeometry();
+            foreach (var (id, button) in _doctrineBookButtons)
+                ((Control)button.GetParent()).Visible = TacticalDoctrineCatalog.Find(id)?.Slot == book.Slot;
+            RebuildDoctrineTree(book);
+            RefreshDoctrineTree(null, book);
+            RefreshDoctrinePreview(null);
+            FitDoctrineTypography(_doctrineLayer);
+            yield return 0;
+        }
+        finally
+        {
+            _preparingDoctrineFrame = false;
+            if (IsInstanceValid(_doctrineLayer)) _doctrineLayer.Hide();
+        }
+    }
+
     /// <summary>Opening the book: the world stays behind it, and the map does not take the wheel.</summary>
     private void OpenDoctrineScreen()
     {
+        using var step = new FrameSeams.Step("doctrine_open", "Doctrines");
         if (ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true) is null) return;
         EnsureScreen("doctrine", BuildDoctrineScreen);
         _openScreen = "Doctrines";
         _sidePanel.Visible = false;
         HideMapSelection(true);
         SetArmyPanelVisible(false);
-        RaiseWorkspaceLayer(_doctrineLayer);
+        _openingDoctrineScreen = true;
+        try { RaiseWorkspaceLayer(_doctrineLayer); }
+        finally { _openingDoctrineScreen = false; }
         // Refresh already compares the nation, book, currency balances, revisions,
         // confirmation and geometry. Keep an unchanged tactical tree on reopen.
         if (_doctrineView != "tactical") _doctrineScreenDay = -1;
@@ -191,7 +230,7 @@ public partial class DealOrForceGame
 
     private void RefreshDoctrineScreen()
     {
-        if (_doctrineLayer is not { Visible: true }) return;
+        if (_preparingDoctrineFrame || _openingDoctrineScreen || _doctrineLayer is not { Visible: true }) return;
         if (ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true) is not { } n)
         {
             CloseDoctrineScreen();
@@ -200,10 +239,14 @@ public partial class DealOrForceGame
         var weekly = _campaign.Defines.PoliticalPointsPerWeek +
             _campaign.Defines.PoliticalPointsStabilityWeight * n.Stability;
         var countryName = n.DisplayName;
-        if (_doctrineBook.Length == 0 || TacticalDoctrineCatalog.Find(_doctrineBook) is null)
-            _doctrineBook = n.TacticalDoctrine.Branch.Length > 0
-                ? n.TacticalDoctrine.Branch
-                : TacticalDoctrineCatalog.All.FirstOrDefault()?.Id ?? "";
+        if (TacticalDoctrineCatalog.Find(_doctrineBook) is not { } current ||
+            !TacticalDoctrines.ShelfEnabled(_campaign, current.Slot))
+        {
+            var previous = TacticalDoctrineCatalog.Find(n.TacticalDoctrine.Branch);
+            _doctrineBook = previous is not null && TacticalDoctrines.ShelfEnabled(_campaign, previous.Slot)
+                ? previous.Id
+                : TacticalDoctrineCatalog.All.FirstOrDefault(b => TacticalDoctrines.ShelfEnabled(_campaign, b.Slot))?.Id ?? "";
+        }
         var state = DoctrinePresentation(n);
         var geometryChanged = UpdateDoctrineComfortGeometry();
         if (_doctrineScreenDay == _campaign.ElapsedDays && _doctrineScreenState == state && !geometryChanged &&
@@ -211,31 +254,40 @@ public partial class DealOrForceGame
         _doctrineScreenDay = _campaign.ElapsedDays;
         _doctrineScreenState = state;
         _doctrineSummaryWeekly = weekly; _doctrineSummaryCountryName = countryName;
-        var summary = Loc.Format(
+        var summary = state.Aviation ? Loc.Format(
             "{0} · army {1} · air {2} · navy {3} · political credit {4} ({5}/week)",
             countryName, Fmt.Number(n.ArmyExperience), Fmt.Number(n.AirExperience),
-            Fmt.Number(n.NavalExperience), Fmt.Number(n.PoliticalPoints), Fmt.Number(weekly));
+            Fmt.Number(n.NavalExperience), Fmt.Number(n.PoliticalPoints), Fmt.Number(weekly))
+            : string.Join(" · ", countryName, Loc.Format("Army experience {0}", Fmt.Number(n.ArmyExperience)),
+                Loc.Format("Naval experience {0}", Fmt.Number(n.NavalExperience)),
+                Loc.Format("Political capital {0}", Fmt.Number(n.PoliticalPoints)), Loc.Format("{0}/week", Fmt.Number(weekly)));
         if (summary != _doctrineScreenSummary.Text)
         {
             _doctrineScreenSummary.Text = summary;
             _doctrineScreenSummary.TooltipText = Ui.Tip(summary);
         }
-        StyleButton(_doctrineTacticalView, _doctrineView == "tactical");
-        StyleButton(_doctrineCourseView, _doctrineView == "course");
-        StyleButton(_doctrineGeneralsView, _doctrineView == "generals");
+        if (_styledDoctrineView != _doctrineView)
+        {
+            StyleButton(_doctrineTacticalView, _doctrineView == "tactical");
+            StyleButton(_doctrineCourseView, _doctrineView == "course");
+            StyleButton(_doctrineGeneralsView, _doctrineView == "generals");
+            _styledDoctrineView = _doctrineView;
+        }
 
         var isTactical = _doctrineView == "tactical";
         if (_doctrineServiceTabs is not null) _doctrineServiceTabs.Visible = isTactical;
         if (_doctrineCatalogueColumn is not null) _doctrineCatalogueColumn.Visible = isTactical;
 
         UpdateDoctrineZoomLabel();
-        ClearPolicyRows(_doctrineScreenCurrencies);
         CurrencyStrip(_doctrineScreenCurrencies, n, withPolitical: false, columns: 2);
         RebuildDoctrineBookList(n);
         RefreshDoctrineServices();
 
         CaptureDoctrineCourseScroll(n);
-        ClearPolicyRows(_doctrineCentre);
+        // Keep the entire canvas in the tree on tactical refresh. Detaching
+        // hundreds of controls and putting them back invalidates their layout.
+        if (!isTactical || _doctrineWindow?.GetParent() != _doctrineCentre)
+            ClearPolicyRows(_doctrineCentre);
         if (_doctrineView == "generals")
         {
             var generalsScroll = NewDoctrineScroll("DoctrineGeneralsScroll");
@@ -264,14 +316,12 @@ public partial class DealOrForceGame
             DoctrineTreeWindow(_doctrineCentre);
             if (TacticalDoctrineCatalog.Find(_doctrineBook) is { } book)
             {
-                RebuildDoctrineTree(n, book);
+                RebuildDoctrineTree(book);
                 RefreshDoctrineTree(n, book);
             }
         }
 
-        ClearPolicyRows(_doctrineSide);
-        if (_doctrineView == "generals") GeneralsSide(_doctrineSide);
-        else ShowDoctrinePreview(n, _doctrineSide);
+        RefreshDoctrinePreview(n);
         FitDoctrineTypography(_doctrineLayer);
     }
 
@@ -294,19 +344,45 @@ public partial class DealOrForceGame
         Callable.From(() => { if (IsInstanceValid(courseScroll)) courseScroll.ScrollVertical = savedCourseScrollY; }).CallDeferred();
     }
 
+    // The country may still be loading. Build just the catalogue and its controls,
+    // never call Track/EnsureShelves or select a service on behalf of the player.
+    private IEnumerable<int> PrepareDoctrineCatalogue()
+    {
+        if (_doctrineBookList is null || _doctrineLayer.Visible || _doctrineShelfPrepared) yield break;
+        var books = TacticalDoctrineCatalog.All.Take(65).ToArray();
+        if (books.Length is 0 or > 64) yield break;
+        var slice = System.Diagnostics.Stopwatch.StartNew();
+        foreach (var book in books)
+        {
+            BindDoctrineRow(book, false, false, false, 0);
+            if (slice.Elapsed.TotalMilliseconds < 4) continue;
+            yield return 0;
+            slice.Restart();
+        }
+        CurrencyStrip(_doctrineScreenCurrencies, null, withPolitical: false, columns: 2);
+        FitDoctrineTypography(_doctrineCatalogueColumn);
+        _doctrineShelfPrepared = true;
+        yield return 0;
+    }
+
     /// <summary>The books as a column, shelf by shelf: clear [IN FORCE]/[COMPANION]/[STUDYING] status and X/Y progress.</summary>
     private void RebuildDoctrineBookList(Nation n)
     {
         if (_doctrineBookList is null) return;
-        var books = TacticalDoctrineCatalog.All.ToArray();
-        var live = books.Select(book => book.Id).ToHashSet(StringComparer.Ordinal);
-        foreach (var id in _doctrineBookButtons.Keys.Where(id => !live.Contains(id)).ToArray())
+        var changed = _doctrineShelfRevision != TacticalDoctrineCatalog.Revision;
+        if (changed)
         {
-            var old = _doctrineBookButtons[id].GetParent(); old.GetParent()?.RemoveChild(old);
-            old.QueueFree(); _doctrineBookButtons.Remove(id);
+            var live = TacticalDoctrineCatalog.All.Select(book => book.Id).ToHashSet(StringComparer.Ordinal);
+            foreach (var id in _doctrineBookButtons.Keys.Where(id => !live.Contains(id)).ToArray())
+            {
+                var old = _doctrineBookButtons[id].GetParent(); old.GetParent()?.RemoveChild(old);
+                old.QueueFree(); _doctrineBookButtons.Remove(id);
+                _doctrineRowState.Remove(id);
+            }
         }
         TacticalDoctrines.EnsureShelves(n);
-        foreach (var branch in books)
+        var index = 0;
+        foreach (var branch in TacticalDoctrineCatalog.All)
         {
             var id = branch.Id;
             var shelf = n.TacticalDoctrine.Track(branch.Slot);
@@ -316,37 +392,57 @@ public partial class DealOrForceGame
             var inForce = isPrimary || isCompanion;
             var isStudying = track is not null && string.Equals(track.LearningBranch, id, StringComparison.Ordinal) && track.LearningNode.Length > 0;
             var written = inForce && track is not null ? track.Known.Count : 0;
-            if (!_doctrineBookButtons.TryGetValue(id, out var button))
-            {
-                button = ActionButton("", () => SelectDoctrineBook(id), 0, 46, inForce);
-                var retainedRow = new HBoxContainer { Name = "BookRow_" + id };
-                retainedRow.AddThemeConstantOverride("separation", 6);
-                var retainedEdge = new Panel { Name = "StatusEdge", CustomMinimumSize = new Vector2(4, 0), MouseFilter = MouseFilterEnum.Ignore };
-                retainedRow.AddChild(retainedEdge); retainedRow.AddChild(button);
-                _doctrineBookList.AddChild(retainedRow); _doctrineBookButtons[id] = button;
-            }
+            BindDoctrineRow(branch, isPrimary, isCompanion, isStudying, written);
+            if (changed && _doctrineBookButtons[id].GetParent() is Control row && row.GetIndex() != index)
+                _doctrineBookList.MoveChild(row, index);
+            index++;
+        }
+        _doctrineShelfRevision = TacticalDoctrineCatalog.Revision;
+    }
+
+    private void BindDoctrineRow(DoctrineBranch branch, bool isPrimary, bool isCompanion, bool isStudying, int written)
+    {
+        var id = branch.Id;
+        var selected = id == _doctrineBook;
+        var known = _doctrineRowState.TryGetValue(id, out var previous);
+        var sameBook = known && ReferenceEquals(previous.Book, branch) &&
+            previous.Language == Loc.Language && previous.Revision == TacticalDoctrineCatalog.Revision;
+        var sameStatus = sameBook && previous.Primary == isPrimary && previous.Companion == isCompanion &&
+            previous.Studying == isStudying && previous.Written == written;
+        if (sameStatus && previous.Selected == selected) return;
+        if (!_doctrineBookButtons.TryGetValue(id, out var button))
+        {
+            button = ActionButton("", () => SelectDoctrineBook(id), 0, 46, selected);
             button.Name = "ScreenBook_" + id;
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             button.ClipText = true;
             button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-
+            button.AddThemeFontSizeOverride("font_size", Ui.Text(14));
+            var row = new HBoxContainer { Name = "BookRow_" + id };
+            row.AddThemeConstantOverride("separation", 6);
+            row.AddChild(new Panel { Name = "StatusEdge", CustomMinimumSize = new Vector2(4, 0), MouseFilter = MouseFilterEnum.Ignore });
+            row.AddChild(button);
+            _doctrineBookList.AddChild(row);
+            _doctrineBookButtons[id] = button;
+        }
+        else if (!sameBook || previous.Selected != selected) StyleButton(button, selected);
+        if (!sameBook)
+            button.TooltipText = Ui.Tip(Tr(branch.Name) + "\n" + Tr(branch.Description) + "\n" +
+                Loc.Format("Paid for in {0}.", Loc.Get(TacticalDoctrines.ServiceName(branch.Experience))));
+        if (!sameStatus)
+        {
             var statusTag = isPrimary ? " " + Loc.Get("doctrine.ui.tag_in_force")
                 : isCompanion ? " " + Loc.Get("doctrine.ui.tag_companion")
                 : isStudying ? " " + Loc.Get("doctrine.ui.tag_studying")
                 : "";
             button.Text = Tr(branch.Name) + statusTag + "\n" +
                 Loc.Format("{0} · {1}/{2} articles", Tr(DoctrineSlots.Name(branch.Slot)), written, branch.Nodes.Count);
-            if (!button.HasMeta("doctrine_base_font")) button.AddThemeFontSizeOverride("font_size", Ui.Text(14));
-            button.TooltipText = Ui.Tip(Tr(branch.Name) + "\n" + Tr(branch.Description) + "\n" +
-                Loc.Format("Paid for in {0}.", Loc.Get(TacticalDoctrines.ServiceName(branch.Experience))));
-            StyleButton(button, branch.Id == _doctrineBook);
-
-            var row = button.GetParent() as HBoxContainer;
-            var edge = row.GetNode<Panel>("StatusEdge");
+            var edge = button.GetParent().GetNode<Panel>("StatusEdge");
             var edgeTok = isPrimary ? "text.accent" : (isCompanion || isStudying) ? "state.info" : "surface.line_faint";
             edge.AddThemeStyleboxOverride("panel", Ui.ChromeBox(edgeTok, 1f, edgeTok, 0f, cornerRadius: 1, borderWidth: 0));
-            _doctrineBookList.MoveChild(row, Array.IndexOf(books, branch));
         }
+        _doctrineRowState[id] = (branch, Loc.Language, TacticalDoctrineCatalog.Revision, selected,
+            isPrimary, isCompanion, isStudying, written);
     }
 
     private void DoctrineTreeToolbar(Control rows)
@@ -382,8 +478,11 @@ public partial class DealOrForceGame
             _doctrineToolbar.AddChild(hint);
             EnsureDoctrineToolbarAbandonButton(_doctrineToolbar);
         }
-        if (_doctrineToolbar.GetParent() is { } holder) holder.RemoveChild(_doctrineToolbar);
-        rows.AddChild(_doctrineToolbar);
+        if (_doctrineToolbar.GetParent() != rows)
+        {
+            _doctrineToolbar.GetParent()?.RemoveChild(_doctrineToolbar);
+            rows.AddChild(_doctrineToolbar);
+        }
         if (_doctrineToolbar.GetNodeOrNull<Label>("DoctrineZoomHint") is { } hintLabel)
         {
             hintLabel.Text = TreeViewport.Hint;

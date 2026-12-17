@@ -76,6 +76,47 @@ static class WeeklyDiplomacyScanTests
             "a willingness probe does not insert a relation");
     }
 
+    [TestSuite("--weekly-claim-scan-only", IncludeInDefaultRun = false)]
+    public static void CheckClaimScan()
+    {
+        var c = World(out var a, out var b);
+        var region = new ScenarioState { MapIndex = 41, ParentMapIndex = 40, NationMapIndex = b.MapIndex };
+        c.States.Add(region);
+        var cases = 0;
+        foreach (var population in new[] { 0, 250000 })
+        foreach (var weight in new[] { 0f, .3f })
+        foreach (var parent in new[] { 0, 40 })
+        foreach (var tag in new[] { "none", "claim", "core" })
+        foreach (var home in new[] { 0, 40, 41 })
+        foreach (var renounced in new[] { false, true })
+        foreach (var unclaimed in new[] { false, true })
+        {
+            region.Population = population;
+            c.Defines.TerritorialClaimWeight = weight;
+            region.ParentMapIndex = parent;
+            region.Unclaimed = unclaimed;
+            region.Claims.Clear();
+            region.CoreTags.Clear();
+            if (tag == "claim") region.Claims.Add(a.Tag.ToLowerInvariant());
+            if (tag == "core") region.CoreTags.Add(a.Tag.ToLowerInvariant());
+            c.Homelands.Clear();
+            if (home != 0) c.Homelands[a.Id] = new() { home };
+            a.RenouncedTerritoryOrigins.Clear();
+            if (renounced) a.RenouncedTerritoryOrigins.Add(parent == 0 ? 41 : parent);
+
+            var homeland = tag == "core" || home == 41 || (parent == 40 && home == 40);
+            var expected = !unclaimed && !renounced &&
+                (homeland || (population > 0 && weight > 0f && tag == "claim"));
+            var actual = LostLands.HasClaimedLand(c, a, b, includeEmptyHomeland: true);
+            var separate = TerritorialClaims.HoldsOurHomeland(c, a, b) || LostLands.HasClaimedLand(c, a, b);
+            if (expected != actual || actual != separate)
+                throw new Exception($"Weekly claim mismatch {population}/{weight}/{parent}/{tag}/{home}/{renounced}/{unclaimed}");
+            cases++;
+        }
+        Check(cases == 288, "single diplomatic claim scan covers 288 title combinations");
+        ClaimTermsMatchSeparateScans();
+    }
+
     static void ClaimTermsMatchSeparateScans()
     {
         var c = World(out var a, out var b);

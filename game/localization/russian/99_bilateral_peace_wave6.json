@@ -23,7 +23,7 @@
   "peace.bilateral.ui.offer_drop_claims": "Отказаться от военных претензий",
   "peace.bilateral.ui.offer_drop_claims_tip": "Официально снять заявленную территориальную цель войны ради зачёта уступок.",
   "peace.bilateral.ui.offer_truce": "Гарантировать десятилетнее перемирие",
-  "peace.bilateral.ui.offer_truce_tip": "Закрепить мир на десять лет вместо стандартных пяти.",
+  "peace.bilateral.ui.offer_truce_tip": "Закрепить мир на десять лет вместо стандартных четырёх.",
   "peace.bilateral.ui.no_offerable_regions": "Нет нестоличных регионов, доступных для уступки.",
   "peace.bilateral.ui.offer_region_add_tip_fmt": "Предложить {0} ({1} пров.) за +{2:0.0} зачёта договора. Нажми, чтобы добавить в уступки.",
   "peace.bilateral.ui.offer_region_remove_tip_fmt": "{0} ({1} пров., +{2:0.0} зачёта) включён в уступки. Нажми, чтобы снять предложение."

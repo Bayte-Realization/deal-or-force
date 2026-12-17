@@ -17,14 +17,19 @@ public partial class DealOrForceGame
         rows.AddChild(choices);
         _cabinetDetailButton = DetailButton("StateAffairsCabinet", "CABINET",
             "HEAD OF STATE, CABINET & NATIONAL COSMETICS", true);
-        _politicsDetailButton = DetailButton("StateAffairsPolitics", "POLITICS",
-            "FORM OF GOVERNMENT", false);
-        var people = ActionButton("careers.title", OpenPoliticalCareers, 0, CareersButtonHeight);
+        choices.AddChild(_cabinetDetailButton);
+        var people = ActionButton(EstateCouncil.Title(_campaign), OpenPoliticalCareers, 0, CareersButtonHeight);
         _stateCareersButton = people;
         people.Name = "StateAffairsCareers";
         people.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         people.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         choices.AddChild(people);
+        // The current form and course belong in the overview even before the
+        // player opens the catalogue. Give translated names the full width.
+        _politicsDetailButton = DetailButton("StateAffairsPolitics", "POLITICS",
+            "FORM OF GOVERNMENT", false);
+        _politicsDetailButton.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        rows.AddChild(_politicsDetailButton);
         _cabinetDetailRows = DetailRows();
         _politicsDetailRows = DetailRows();
 
@@ -34,11 +39,10 @@ public partial class DealOrForceGame
             {
                 if ((cabinet ? _cabinetDetailRows : _politicsDetailRows).Visible) CollapseStateDetails();
                 else ShowStateDetails(cabinet);
-            }, 0, 40);
+            }, 0, CareersButtonHeight);
             button.Name = name;
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             button.TooltipText = Ui.Tip(Tr(tip));
-            choices.AddChild(button);
             return button;
         }
 
@@ -57,6 +61,18 @@ public partial class DealOrForceGame
         _cabinetDetailRows.Visible = _politicsDetailRows.Visible = false;
         ApplyLedgerButtonState(_cabinetDetailButton, false);
         ApplyLedgerButtonState(_politicsDetailButton, false);
+        if (_stateAffairsLayer is { Visible: true } &&
+            ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true) is { } nation)
+            RefreshPoliticsEntry(nation);
+    }
+
+    private void RefreshPoliticsEntry(Nation nation)
+    {
+        var government = Tr(PoliticsCore.GovernmentOf(nation).Name);
+        var ideology = Tr(PoliticsCore.IdeologyOf(nation).Name);
+        var arrow = _politicsDetailRows.Visible ? "▾" : "▸";
+        _politicsDetailButton.Text = $"{arrow} {Tr("POLITICS")}    {Tr("Form of government")} — {government}    ·    {Tr("Ideology")} — {ideology}";
+        _politicsDetailButton.TooltipText = Ui.Tip($"{Tr("Form of government")} — {government}\n{Tr("Ideology")} — {ideology}");
     }
 
     private void ShowStateDetails(bool cabinet)
@@ -75,7 +91,8 @@ public partial class DealOrForceGame
 
     private void RefreshStateDetails(Nation nation)
     {
-        SetRegionalIndicator(_stateCareersButton, "careers.title", HasOwnRegionalRequest(nation));
+        RefreshPoliticsEntry(nation);
+        SetRegionalIndicator(_stateCareersButton, EstateCouncil.Title(_campaign), HasOwnRegionalRequest(nation));
         if (_cabinetDetailRows is { Visible: true }) RefreshRulersAndCabinetSection(nation);
         if (_politicsDetailRows is { Visible: true }) RefreshPolitics(nation);
     }

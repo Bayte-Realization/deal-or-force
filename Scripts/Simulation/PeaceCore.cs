@@ -53,7 +53,7 @@ public static class PeaceTermCatalog
             "An armistice on the line: troops stay in the regions they hold, no border moves - a frozen conflict.",
             0f, 62f, 0.45f, 30, 50f),
         [PeaceTerms.WhitePeace] = new(
-            "Pre-war borders and a five-year truce, with no victor or indemnity.",
+            "Pre-war borders and a four-year truce, with no victor or indemnity.",
             5f, 50f, 0.65f, 120, 50f),
         [PeaceTerms.WarReparations] = new(
             "Pre-war borders plus an immediate economy-scaled indemnity.",
@@ -74,7 +74,7 @@ public static class PeaceTermCatalog
             "Unconditional surrender under the current occupation map.",
             100f, 100f, 0f, 0, 0f),
         [PeaceTerms.StatusQuo] = new(
-            "Each side keeps the enemy ground it holds, drawn into a border, and a five-year truce: the peace of a war nobody is winning.",
+            "Each side keeps the enemy ground it holds, drawn into a border, and a four-year truce: the peace of a war nobody is winning.",
             12f, 50f, 0.35f, 365, 50f)
     };
 
@@ -354,7 +354,7 @@ public static class PeaceNegotiation
         foreach (var (holderId, held) in heldBy)
         {
             if (campaign.NationById(holderId) is not { } holder) continue;
-            var tidied = PeaceShape.SettleProvinces(campaign, war, PeaceConference.Tidy(campaign, war, held, holder.MapIndex), holder);
+            var tidied = SettleOccupation(campaign, war, held, holder, out _);
             if (holder.Id == side.Id)
             {
                 if (tidied.Count > 0) return false;
@@ -366,6 +366,34 @@ public static class PeaceNegotiation
             if (map.ProvinceToNation[province] == side.MapIndex && !map.IsWater(province) &&
                 !campaign.DestroyedProvinces.Contains(province) && !lost.Contains(province)) return false;
         return true;
+    }
+
+    private static List<int> SettleOccupation(Campaign campaign, StrategicWar war, List<int> held, Nation holder,
+        out bool reserved)
+    {
+        var regions = PeaceConference.Tidy(campaign, war, held, holder.MapIndex);
+        var settled = PeaceShape.SettleProvinces(campaign, war, regions, holder);
+        reserved = false;
+        if (settled.Count > 0 && PeaceAnnexation.LimitedFrontier(campaign, war))
+        {
+            var allowed = settled.ToHashSet();
+            reserved = PeaceAnnexation.KeepLastRegion(campaign, war, allowed);
+            if (reserved) settled.RemoveAll(p => !allowed.Contains(p));
+        }
+        return settled;
+    }
+
+    private static void PayIndemnity(Campaign campaign, StrategicWar war, Nation payer, Nation receiver, float share)
+    {
+        if (payer is null || receiver is null) return;
+        var payment = PeaceAnnexation.Indemnity(campaign, war, payer, share);
+        var payerBefore = payer.Treasury;
+        payer.Treasury -= payment;
+        MoneyLedger.Book(payer, MoneyFlow.Reparations, payer.Treasury - payerBefore);
+        var receiverBefore = receiver.Treasury;
+        receiver.Treasury += payment;
+        MoneyLedger.Book(receiver, MoneyFlow.Reparations, receiver.Treasury - receiverBefore);
+        war.Reparations = payment;
     }
 
     public static void Resolve(Campaign campaign, StrategicWar war, int proposerId, PeaceTerms terms) =>
@@ -400,14 +428,7 @@ public static class PeaceNegotiation
         {
             var payer = campaign.NationById(war.EnemyLeaderOf(proposerId));
             var receiver = campaign.NationById(proposerId);
-            if (payer is not null && receiver is not null)
-            {
-                var share = terms == PeaceTerms.TradeConcessions ? 0.015f : 0.03f;
-                var payment = MathF.Min(MathF.Max(0f, payer.Treasury), MathF.Max(0.10f, payer.Gdp * share));
-                { var ledgerBefore = payer.Treasury; payer.Treasury -= payment; MoneyLedger.Book(payer, MoneyFlow.Reparations, payer.Treasury - ledgerBefore); }
-                { var ledgerBefore = receiver.Treasury; receiver.Treasury += payment; MoneyLedger.Book(receiver, MoneyFlow.Reparations, receiver.Treasury - ledgerBefore); }
-                war.Reparations = payment;
-            }
+            PayIndemnity(campaign, war, payer, receiver, terms == PeaceTerms.TradeConcessions ? 0.015f : 0.03f);
         }
 
         if (terms == PeaceTerms.TradeConcessions)
@@ -435,6 +456,7 @@ public static class PeaceNegotiation
             if (winner is not null) winner.WarSupport = MathF.Min(1f, winner.WarSupport + 0.04f);
         }
 
+        var borderIndemnity = false;
         // A peace that keeps ground has to keep it properly. Holding a province used to
         // mean occupying it forever while the loser's economy went on counting everyone in
         // it; kept provinces now change owner, and any region the new border runs through
@@ -453,8 +475,13 @@ public static class PeaceNegotiation
             // the winner's real homeland, not just one secured province. No foreign
             // acquisitions, renounced titles or third-party occupations are invented.
             var beaten = terms == PeaceTerms.Capitulate ? campaign.NationById(proposerId) : null;
+            var limited = PeaceAnnexation.LimitedFrontier(campaign, war);
             var recovered = Reintegration.CapitulationGround(campaign, war, beaten, winner);
             var recoveredSet = recovered.ToHashSet();
+            // The pre-existing homeland settlement runs before ordinary occupied ground.
+            // Keep lawful partial recoveries, but do not let either pass erase the last region.
+            if (PeaceAnnexation.KeepLastRegion(campaign, war, recoveredSet))
+                recovered.RemoveAll(p => !recoveredSet.Contains(p));
             if (recovered.Count > 0)
             {
                 foreach (var province in recovered) campaign.SetProvinceController(province, (ushort)winner.MapIndex);
@@ -475,19 +502,17 @@ public static class PeaceNegotiation
                 else campaign.SetProvinceController(pair.Key, pair.Value);
             }
 
+            var reserved = false;
             if (winner is not null && kept.Count > 0)
             {
-                // Rounded to regions before it is applied. These terms take whatever the
-                // front happened to have secured, which is a line drawn by two armies and
-                // not a border anybody would draw on purpose - and every region it cuts in
-                // half becomes a new region that every later war starts from.
-                var tidied = PeaceConference.Tidy(campaign, war, kept, winner.MapIndex);
-                // And settled: joined to the winner, no pocket of the loser cut off (PeaceShape).
-                tidied = PeaceShape.SettleProvinces(campaign, war, tidied, winner);
+                var tidied = SettleOccupation(campaign, war, kept, winner, out reserved);
                 foreach (var province in kept)
                     if (!tidied.Contains(province) && war.OriginalController.TryGetValue(province, out var was))
                         campaign.SetProvinceController(province, was);
                 kept = tidied;
+            }
+            if (winner is not null && kept.Count > 0)
+            {
                 var keptPeople = PeaceTransfers.Before(campaign, kept);
                 var created = StatePartition.Annex(campaign, kept, winner);
                 PeaceTransfers.After(campaign, keptPeople, winner);
@@ -502,7 +527,13 @@ public static class PeaceNegotiation
                         defeatedStates[si].Radicalism = M.Clamp01(defeatedStates[si].Radicalism + 0.06f);
                 }
             }
-            if (terms == PeaceTerms.Capitulate && !war.CivilConflict)
+            if (limited && winner is not null && war.AnnexedProvinces == 0 &&
+                (terms == PeaceTerms.Capitulate || reserved))
+            {
+                PayIndemnity(campaign, war, campaign.NationById(war.EnemyLeaderOf(winnerId)), winner, 0.03f);
+                borderIndemnity = true;
+            }
+            else if (terms == PeaceTerms.Capitulate && !war.CivilConflict)
                 AiStatecraft.ImposeAfterCapitulation(campaign, winner, beaten);
         }
 
@@ -530,7 +561,7 @@ public static class PeaceNegotiation
             foreach (var (holderId, held) in heldBy)
             {
                 var holder = campaign.NationById(holderId);
-                var tidied = PeaceShape.SettleProvinces(campaign, war, PeaceConference.Tidy(campaign, war, held, holder.MapIndex), holder);
+                var tidied = SettleOccupation(campaign, war, held, holder, out _);
                 foreach (var province in held)
                     if (!tidied.Contains(province) && war.OriginalController.TryGetValue(province, out var was))
                         campaign.SetProvinceController(province, was);
@@ -555,7 +586,7 @@ public static class PeaceNegotiation
             : sideScore > 0f ? proposerId : -1;
 
         Factions.SettleCivilWarSurvivors(campaign, war);
-        war.PeaceSummary = terms switch
+        war.PeaceSummary = (borderIndemnity ? PeaceTerms.WarReparations : terms) switch
         {
             PeaceTerms.Ceasefire => "An armistice froze the line: each side keeps the regions it holds, and no border moves.",
             PeaceTerms.WhitePeace => "White peace restored the pre-war control map.",
@@ -575,7 +606,7 @@ public static class PeaceNegotiation
         // Everybody who was fighting everybody. A coalition war ends for all of it at
         // once - that is what makes it one war rather than a folder of them - so every pair
         // across the two sides gets the truce, not just the two that started it.
-        var truceUntil = campaign.ElapsedDays + (terms == PeaceTerms.Ceasefire ? 365 : 365 * 5);
+        var truceUntil = campaign.ElapsedDays + (terms == PeaceTerms.Ceasefire ? 365 : PeaceConference.StandardTruceDays);
         foreach (var attackingId in war.Side(true))
             foreach (var defendingId in war.Side(false))
             {

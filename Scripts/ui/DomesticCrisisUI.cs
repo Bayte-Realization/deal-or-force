@@ -9,13 +9,36 @@ public partial class DealOrForceGame
 {
     private int _crisisSelectedRegion = -1;
     private string _crisisResponseConfirmation = "";
+    private int _crisisConfirmationNation = -1;
+
+    private bool MayRespondToCrisis(Campaign c, Nation n) =>
+        ObserverUiRules.CanIssuePlayerOrders(c, _observerMode) && ReferenceEquals(c.Player, n);
+
+    private void ApplyCrisisOrder(Nation n, ICampaignCommand command)
+    {
+        RunConsoleWrite(c =>
+        {
+            if (!MayRespondToCrisis(c, n)) return;
+            c.Commands.Enqueue(command);
+            c.Commands.ApplyAll(c);
+        });
+        _crisisResponseConfirmation = "";
+        ShowDomesticCrisisWorkspace();
+        Refresh();
+    }
 
     private void ShowDomesticCrisisWorkspace()
     {
         if (ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true) is not { } nation) return;
+        var mayRespond = MayRespondToCrisis(_campaign, nation);
+        if (!mayRespond || nation.Id != _crisisConfirmationNation) _crisisResponseConfirmation = "";
+        _crisisConfirmationNation = nation.Id;
         ClearPolicyRows(_policyList); ClearPolicyRows(_policyOptions); ClearPolicyRows(_policyPreview);
         _policyEnact = null;
         var situation = DomesticCrises.Read(_campaign, nation);
+        var review = StateFailure.ReviewsWaves(_campaign, nation);
+        var pressure = StateFailure.WaveRegions(_campaign, nation);
+        if (review) StateFailureBlock(nation, pressure.Count);
         PolicyHeading(_policyList, "COUNTRY UNDER PRESSURE");
         if (!_campaign.FeatureEnabled("domestic_crises"))
             PolicyText(_policyList, "Institutional crises are disabled in this scenario.", "state.warning");
@@ -55,7 +78,7 @@ public partial class DealOrForceGame
         PolicyText(_policyList, "This is a weekly risk, not a countdown. Low stability, recent coups and defeats raise it. Armed opposition can take only connected governed territory; a foreign office does not grant land.", "text.caption");
         if (civilReason.Length > 0) PolicyText(_policyList, civilReason, "text.body_soft");
         else PolicyText(_policyList, "An outbreak is possible. Restore institutional stability before the next weekly review.", "state.warning");
-        StateFailureBlock(nation);
+        if (!review) StateFailureBlock(nation);
         if (nation.CoupPlotDay >= 0 && MechanicFeatures.SystemEnabled(_campaign, nameof(Coups)))
         {
             PolicyStat(_policyList, "Military plot under way", Loc.Format("{0} / {1} days",
@@ -82,7 +105,11 @@ public partial class DealOrForceGame
         PolicyText(_policyOptions, "Regions are ordered by how hot they are on the unrest map: radicalism, the pull to leave, and a government the region has stopped accepting. Select one to inspect the causes and locate it on the map.");
         if (regions.Length == 0) PolicyText(_policyOptions, "No matching governed regions. Clear the search.");
         if (!situation.Regions.Any(row => row.Region.MapIndex == _crisisSelectedRegion))
-            _crisisSelectedRegion = regions.FirstOrDefault()?.Region.MapIndex ?? -1;
+        {
+            _crisisSelectedRegion = (query.Length == 0 ? pressure.Priority?.MapIndex : null) ??
+                regions.FirstOrDefault()?.Region.MapIndex ?? -1;
+            _crisisResponseConfirmation = "";
+        }
         foreach (var row in regions.Take(maximum))
         {
             var card = new PanelContainer { Name = "CrisisRegion_" + row.Region.MapIndex };
@@ -109,11 +136,28 @@ public partial class DealOrForceGame
             PolicyText(_policyOptions, Loc.Format("Showing {0} of {1}. Search to inspect another region.", maximum, regions.Length));
 
         PolicyHeading(_policyPreview, "RESPOND, DO NOT GUESS");
-        foreach (var action in new[] { "public_dialogue", "institutional_review" }) BuildCrisisResponse(action, nation);
+        if (pressure.Priority is { } urgent)
+        {
+            var pick = ActionButton(Loc.Format("collapse.wave.inspect", urgent.DisplayName), () =>
+            {
+                _crisisSelectedRegion = urgent.MapIndex;
+                _crisisResponseConfirmation = "";
+                ShowDomesticCrisisWorkspace();
+                _policyPreviewScroll.ScrollVertical = 0;
+            }, 0, 34, _crisisSelectedRegion == urgent.MapIndex);
+            pick.Name = "InspectCollapseRegion";
+            pick.TooltipText = Ui.Tip(urgent.DisplayName);
+            _policyPreview.AddChild(pick);
+        }
         var response = nation.DomesticCrisis;
-        if (response is { ResponseId.Length: > 0 } && response.ResponseUntilDay > _campaign.ElapsedDays)
-            PolicyStat(_policyPreview, "Active response", Loc.Format("{0} · {1} days remaining",
-                CrisisResponseName(response.ResponseId), response.ResponseUntilDay - _campaign.ElapsedDays), "agenda");
+        void NationalResponses()
+        {
+            foreach (var action in DomesticCrises.ResponseActions) BuildCrisisResponse(action, nation);
+            if (response is { ResponseId.Length: > 0 } && response.ResponseUntilDay > _campaign.ElapsedDays)
+                PolicyStat(_policyPreview, "Active response", Loc.Format("{0} · {1} days remaining",
+                    CrisisResponseName(response.ResponseId), response.ResponseUntilDay - _campaign.ElapsedDays), "agenda");
+        }
+        if (!review) NationalResponses();
         var selected = situation.Regions.FirstOrDefault(row => row.Region.MapIndex == _crisisSelectedRegion);
         if (selected is not null)
         {
@@ -131,23 +175,14 @@ public partial class DealOrForceGame
             if (runningHere || PoliticalCohorts.UnrestHeat(selected.Region) >= _campaign.Defines.CrisisConciliationHeat
                 || selected.Region.SecessionPressure >= 0.12f)
             {
-                var refusal = DomesticCrises.ConciliationRefusal(_campaign, nation, selected.Region);
+                var refusal = mayRespond ? DomesticCrises.ConciliationRefusal(_campaign, nation, selected.Region) : Tr("obs.ui.action.readonly");
                 PolicyStat(_policyPreview, "Settle this region",
                     Fmt.Money(DomesticCrises.ConciliationCost(_campaign, nation, selected.Region)), "agenda");
                 PolicyText(_policyPreview, "Money for this region alone. While it lasts, the pull to leave, the anger and the political distance cool. The border stays where it is.");
                 var settle = ActionButton(_crisisResponseConfirmation == "settle" ? "Confirm settlement" : "Settle this region", () =>
                 {
                     if (_crisisResponseConfirmation != "settle") { _crisisResponseConfirmation = "settle"; ShowDomesticCrisisWorkspace(); return; }
-                    var issuerId = nation.Id;
-                    var stateMapIndex = selected.Region.MapIndex;
-                    RunConsoleWrite(campaign =>
-                    {
-                        campaign.Commands.Enqueue(new ConciliateRegionCommand { IssuerId = issuerId, StateMapIndex = stateMapIndex });
-                        campaign.Commands.ApplyAll(campaign);
-                    });
-                    _crisisResponseConfirmation = "";
-                    ShowDomesticCrisisWorkspace();
-                    Refresh();
+                    ApplyCrisisOrder(nation, new ConciliateRegionCommand { IssuerId = nation.Id, StateMapIndex = selected.Region.MapIndex });
                 }, 0, 32, _crisisResponseConfirmation == "settle", "res://game/gfx/interface/icons/icon_laws.png");
                 settle.Name = "ConciliateRegion";
                 settle.Disabled = refusal.Length > 0;
@@ -160,10 +195,11 @@ public partial class DealOrForceGame
             // not only in the region's right-click menu.
             var region = selected.Region;
             if (region.MapIndex != nation.CapitalStateMapIndex && !RegionalAutonomy.Autonomous(region) &&
-                (ConquestAcceptance.Unentitled(_campaign, nation, region) || region.Radicalism >= _campaign.Defines.AiAutonomyRadicalism))
+                (ConquestAcceptance.Unentitled(_campaign, nation, region) || region.Radicalism >= _campaign.Defines.AiAutonomyRadicalism ||
+                    review && region.SecessionPressure >= _campaign.Defines.CollapseNationalPressure))
             {
                 var d = _campaign.Defines;
-                var refusal = RegionalAutonomy.Refusal(_campaign, nation, region);
+                var refusal = mayRespond ? RegionalAutonomy.Refusal(_campaign, nation, region) : Tr("obs.ui.action.readonly");
                 PolicyStat(_policyPreview, "Grant autonomy", Simulation.Loc.Format("{0} political points · {1} a week",
                     d.AutonomyPoliticalCost.ToString("0"), Fmt.Money(RegionalAutonomy.WeeklyPrice(_campaign, nation, region))), "agenda");
                 PolicyText(_policyPreview, Simulation.Loc.Format(
@@ -174,16 +210,7 @@ public partial class DealOrForceGame
                 var grant = ActionButton(armed ? Simulation.Loc.Format("Confirm: grant autonomy to {0}", region.DisplayName) : "Grant autonomy", () =>
                 {
                     if (_crisisResponseConfirmation != "autonomy") { _crisisResponseConfirmation = "autonomy"; ShowDomesticCrisisWorkspace(); return; }
-                    var issuerId = nation.Id;
-                    var stateMapIndex = region.MapIndex;
-                    RunConsoleWrite(campaign =>
-                    {
-                        campaign.Commands.Enqueue(new GrantRegionalAutonomyCommand { IssuerId = issuerId, StateMapIndex = stateMapIndex });
-                        campaign.Commands.ApplyAll(campaign);
-                    });
-                    _crisisResponseConfirmation = "";
-                    ShowDomesticCrisisWorkspace();
-                    Refresh();
+                    ApplyCrisisOrder(nation, new GrantRegionalAutonomyCommand { IssuerId = nation.Id, StateMapIndex = region.MapIndex });
                 }, 0, 32, armed, "res://game/gfx/interface/icons/icon_laws.png");
                 grant.Name = "GrantRegionalAutonomy";
                 grant.Disabled = refusal.Length > 0;
@@ -192,6 +219,7 @@ public partial class DealOrForceGame
                 if (refusal.Length > 0) PolicyText(_policyPreview, refusal, "state.warning");
             }
         }
+        if (review) NationalResponses();
         if (response is { LastOutcomeId.Length: > 0 })
             PolicyText(_policyPreview, Loc.Format("Last institutional outcome: {0} · campaign day {1}",
                 Tr(response.LastOutcomeId), response.LastOutcomeDay), "text.caption");
@@ -251,14 +279,24 @@ public partial class DealOrForceGame
     /// the signs of collapse that hold, the weekly chance, a collapse under way, and the three
     /// gauges a revolution needs - a radicalised capital, a full street, a disloyal army.
     /// </summary>
-    private void StateFailureBlock(Nation nation)
+    private void StateFailureBlock(Nation nation, int pressureRegions = -1)
     {
         PolicyHeading(_policyList, "STATE FAILURE");
+        var signs = StateFailure.Signs(_campaign, nation);
         if (nation.CollapseStartDay >= 0)
         {
             PolicyStat(_policyList, "The state is coming apart", Loc.Format("{0} / {1} waves",
                 nation.CollapseWaves, Math.Max(1, _campaign.Defines.CollapseMaxWaves)), "stability");
-            PolicyText(_policyList, "Regions are breaking away in waves. Raise stability to stop the slide.", "state.warning");
+            if (pressureRegions >= 0)
+            {
+                var d = _campaign.Defines;
+                var needed = Math.Max(1, d.CollapseSignsNeeded);
+                PolicyText(_policyList, Loc.Format("collapse.wave.review", StateFailure.DaysToWave(_campaign, nation),
+                    signs.Count, needed, pressureRegions), signs.Count >= needed && pressureRegions > 0 ? "state.warning" : "text.body");
+                PolicyText(_policyList, Loc.Format("collapse.wave.rules", d.CollapseNationalPressure,
+                    d.CollapseNationalRadicalism, d.CollapseRecoveryStability), "text.body");
+            }
+            else PolicyText(_policyList, "Regions are breaking away in waves. Raise stability to stop the slide.", "state.warning");
         }
         else
         {
@@ -266,7 +304,7 @@ public partial class DealOrForceGame
             var refusal = StateFailure.CollapseRefusal(_campaign, nation);
             if (refusal.Length > 0) PolicyText(_policyList, refusal, "text.body_soft");
         }
-        foreach (var sign in StateFailure.Signs(_campaign, nation)) PolicyText(_policyList, sign, "text.body");
+        foreach (var sign in signs) PolicyText(_policyList, sign, "text.body");
         var capital = _campaign.StatesOf(nation).FirstOrDefault(s => s.MapIndex == nation.CapitalStateMapIndex);
         CrisisGauge(_policyList, "Capital radicalism", M.Clamp01(capital?.Radicalism ?? 0f), _campaign.Defines.RevolutionCapitalRadicalism,
             "How radical the capital's own people are. A revolution is made in the capital.", "government");
@@ -294,7 +332,7 @@ public partial class DealOrForceGame
 
     private void BuildCrisisResponse(string action, Nation nation)
     {
-        var reason = DomesticCrises.Refusal(_campaign, nation, action);
+        var reason = MayRespondToCrisis(_campaign, nation) ? DomesticCrises.Refusal(_campaign, nation, action) : Tr("obs.ui.action.readonly");
         var title = CrisisResponseName(action);
         PolicyStat(_policyPreview, title, Fmt.Money(DomesticCrises.Cost(_campaign, nation, action)), "agenda");
         PolicyText(_policyPreview, action == "public_dialogue"
@@ -303,14 +341,7 @@ public partial class DealOrForceGame
         var button = ActionButton(_crisisResponseConfirmation == action ? "Confirm response" : "Review response", () =>
         {
             if (_crisisResponseConfirmation != action) { _crisisResponseConfirmation = action; ShowDomesticCrisisWorkspace(); return; }
-            var issuerId = nation.Id;
-            RunConsoleWrite(campaign =>
-            {
-                campaign.Commands.Enqueue(new StartCrisisResponseCommand { IssuerId = issuerId, ActionId = action });
-                campaign.Commands.ApplyAll(campaign);
-            });
-            _crisisResponseConfirmation = "";
-            ShowDomesticCrisisWorkspace(); Refresh();
+            ApplyCrisisOrder(nation, new StartCrisisResponseCommand { IssuerId = nation.Id, ActionId = action });
         }, 0, 32, _crisisResponseConfirmation == action,
             "res://game/gfx/interface/icons/icon_agenda.png");
         button.Name = "CrisisResponse_" + action; button.Disabled = reason.Length > 0;

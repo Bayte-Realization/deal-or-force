@@ -20,12 +20,16 @@ internal static class StoredPicture
         {
             // Image tells of a picture it cannot read by itself, so the bytes are looked at first.
             var path = stored.LoadPath;
-            if (!string.IsNullOrEmpty(path) && FileAccess.FileExists(path) &&
-                Read(FileAccess.GetFileAsBytes(path), atLeastWide) is { } read)
+            if (FromFile(path, atLeastWide) is { } read)
                 return read;
         }
         return texture.GetImage();
     }
+
+    // The painter receives only a path. GPU readback, if needed, belongs to the frame thread.
+    internal static Image FromFile(string path, int atLeastWide) =>
+        !string.IsNullOrEmpty(path) && FileAccess.FileExists(path)
+            ? Read(FileAccess.GetFileAsBytes(path), atLeastWide) : null;
 
     private static Image Read(byte[] file, int atLeastWide)
     {

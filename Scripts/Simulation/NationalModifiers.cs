@@ -197,7 +197,10 @@ public static class NationalModifiers
     }
 
     /// <summary>Every source of one country's modifiers, with what each adds - for a tooltip.</summary>
-    public static IEnumerable<(string Source, IReadOnlyDictionary<string, float> Modifiers)> Sources(Nation nation)
+    public static IEnumerable<(string Source, IReadOnlyDictionary<string, float> Modifiers)> Sources(Nation nation) =>
+        Sources(nation, null);
+
+    public static IEnumerable<(string Source, IReadOnlyDictionary<string, float> Modifiers)> Sources(Nation nation, Campaign campaign)
     {
         if (nation is null) yield break;
         foreach (var source in NationalCourses.Sources(nation)) yield return source;
@@ -207,7 +210,7 @@ public static class NationalModifiers
         foreach (var source in StrategicDoctrines.Sources(nation)) yield return source;
         foreach (var source in ParliamentaryPolitics.Sources(nation)) yield return source;
         foreach (var source in PoliticalPolicies.Sources(nation)) yield return source;
-        foreach (var source in Rulers.Sources(nation)) yield return source;
+        foreach (var source in Rulers.Sources(nation, campaign)) yield return source;
         foreach (var source in GrandProjects.Sources(nation)) yield return source;
         foreach (var id in nation.Technologies)
             if (TechnologyCatalog.Of(id) is { } technology && technology.Effects.Count > 0)
@@ -378,7 +381,7 @@ public static class NationalModifiers
             var support = OfSlot(nation, SlotWarSupportWeekly);
             var radicalism = OfSlot(nation, SlotRadicalismWeekly);
             var livingWeekly = OfSlot(nation, SlotLivingWeekly);
-            if (stability != 0f) nation.Stability = M.Clamp(nation.Stability + stability / 7f, 0.10f, 0.98f);
+            if (stability != 0f) nation.Stability = M.Clamp(nation.Stability + stability / 7f, EstateCouncil.Floor(campaign), 0.98f);
             if (support != 0f) nation.WarSupport = M.Clamp01(nation.WarSupport + support / 7f);
             if (radicalism == 0f && livingWeekly == 0f) continue;
             var states = campaign.StatesOf(nation);

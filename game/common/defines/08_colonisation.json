@@ -11,6 +11,13 @@
 {
   "ColonisationCostBase": 2.0,
   "ColonisationCostPerProvinceRoot": 0.3,
+  // Continuous historical campaigns only, through the age of imperialism.
+  // A single province costs roughly a week of opening English (1619) or British
+  // (1854) revenues. The AI keeps the same cash reserve as in the modern game.
+  "PreindustrialColonyCostScale": 0.00125,
+  "IndustrialColonyCostScale": 0.005,
+  // 6% per month under the default rules. The ordinary AI chance of zero still disables it.
+  "HistoricalAiColonyChanceScale": 40,
   "ColonisationDaysBase": 180,
   "ColonisationDaysPerProvinceRoot": 4,
   "ColonistsOnFounding": 2000,

@@ -109,7 +109,7 @@ namespace DealOrForce.Simulation.Controls
                 }
 
                 if (item.StabilityDelta != 0f)
-                    nation.Stability = M.Clamp(nation.Stability + item.StabilityDelta, 0.05f, 1f);
+                    nation.Stability = M.Clamp(nation.Stability + item.StabilityDelta, 0f, 1f);
                 if (item.RadicalismDelta != 0f || item.LivingDelta != 0f)
                 {
                     var state = campaign.StateByMapIndex(item.StateMapIndex);

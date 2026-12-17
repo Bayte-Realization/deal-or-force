@@ -56,6 +56,23 @@ static class PopulationCompactionTests
         Check(store.Count == 0 && store.LiveCount == 0 && store.Size.IsEmpty, "empty store releases all live slices");
         CheckGroupWrites();
         CheckWorldCounts();
+        CheckCultureIds();
+    }
+
+    private static void CheckCultureIds()
+    {
+        var store = new PopulationSoA();
+        store.SetStringTables(new[] { "", "A", "a", "A" }, new[] { "" }, new[] { "" });
+        var snapshot = store.CaptureCultureIds();
+        Check(snapshot["A"] == 1 && snapshot["a"] == 2 && ReferenceEquals(snapshot, store.CaptureCultureIds()),
+            "assimilation reuses the first ordinal ID for each spelling");
+        var added = store.InternCulture("B");
+        var next = store.CaptureCultureIds();
+        Check(added == 4 && !snapshot.ContainsKey("B") && next["B"] == added,
+            "adding a culture leaves the active workers' snapshot intact");
+        store.SetStringTables(new[] { "", "B", "a", "A" }, new[] { "" }, new[] { "" });
+        Check(store.CaptureCultureIds()["B"] == 1 && next["B"] == 4,
+            "reloading an equal-sized index refreshes IDs without mutating earlier snapshots");
     }
 
     private static void CheckWorldCounts()

@@ -1,0 +1,18 @@
+{
+  "compact.signatures": "城镇和至少一个其他等级的支持度都须达到{0}。",
+  "compact.votes": "稳定度达到{0}的地区，按地区数和人口计算都须过半。\n{4} 地区  {1}/{2}   ·   {5} 人口  {3}",
+  "compact.vistula.roll": "维斯瓦河上的粮船",
+  "compact.vistula.roll.text": "驳船把粮食运到格但斯克，各个码头却有不同的量法。先登记各地的量制，90天后再由各等级商议统一标准。",
+  "compact.vistula.charter": "统一粮食量制",
+  "compact.vistula.charter.text": "前往格但斯克的粮船沿途都用同一标准计量。减轻赋税、稳定物价，有助于争取城镇的支持。",
+  "compact.vistula.brokers": "交给经纪人称重",
+  "compact.vistula.brokers.text": "沿用旧制。请当地经纪人来疏通队伍更省钱，但卖家必须接受他们算出的数目。",
+  "compact.health.survey": "教区用水报告",
+  "compact.health.survey.text": "让各教区标出公共水泵和污水外溢的地点。60天后，决定由国库出资兴办哪些工程。",
+  "compact.health.works": "修建供水与排水设施",
+  "compact.health.works.text": "拨款给地方议会，铺设水管、修建排水沟。计划需要小地区和大城市共同支持。",
+  "compact.health.visits": "逐户走访",
+  "compact.health.visits.text": "聘人挨家走访，报告居民的燃眉之急。各户能更快得到救济，但排水设施仍旧如故。",
+  "compact.until": "决策截止日 · {0}",
+  "compact.closes": "选择后将无法执行“{0}”"
+}

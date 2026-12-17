@@ -1,0 +1,19 @@
+{
+  "Organization loans are unavailable in this scenario.": "Organisationsdarlehen sind in diesem Szenario nicht verfügbar.",
+  "Only a seated member can request a loan for itself.": "Nur ein Mitglied mit einem Sitz kann für sein eigenes Land ein Darlehen beantragen.",
+  "Repay the existing common-fund loan before requesting another.": "Zahle das laufende Darlehen aus dem Gemeinschaftsfonds zurück, bevor du ein weiteres beantragst.",
+  "The loan must fit the existing common fund.": "Der Darlehensbetrag darf die verfügbaren Mittel des Gemeinschaftsfonds nicht übersteigen.",
+  "Common-fund loans issued": "Ausgezahlte Darlehen aus dem Gemeinschaftsfonds",
+  "Principal paid out after an assembly vote.": "Nach einer Abstimmung der Versammlung ausgezahlter Darlehensbetrag.",
+  "Common-fund loan repayments": "Rückzahlungen an den Gemeinschaftsfonds",
+  "Fixed-term loan payments paid back to the fund.": "Rückzahlungen befristeter Darlehen an den Fonds.",
+  "Liquidation estate": "Liquidationsvermögen",
+  "Common-fund loan: {0} remaining of {1}; next review in {2} days.": "Darlehen aus dem Gemeinschaftsfonds: Noch {0} von {1} offen; nächste Prüfung in {2} Tagen.",
+  "This organization is dissolved. Payments on its existing loans go to its liquidation estate.": "Diese Organisation wurde aufgelöst. Rückzahlungen auf ihre laufenden Darlehen fließen in ihr Liquidationsvermögen.",
+  "Common-fund loan vote": "Abstimmung über ein Darlehen aus dem Gemeinschaftsfonds",
+  "Advance: {0}. Total to repay: {1} over 52 weeks (5% fixed). The borrower must still vote yes.": "Auszahlung: {0}. Insgesamt sind {1} über 52 Wochen zurückzuzahlen (5 % Festzins). Der Kreditnehmer muss weiterhin zustimmen.",
+  "Proposed grant or own loan · billions of dollars": "Beantragter Zuschuss oder Darlehen für das eigene Land · Milliarden Dollar",
+  "Amount in billions of dollars. A grant or loan is paid from the existing common fund only after approval.": "Betrag in Milliarden Dollar. Ein Zuschuss oder Darlehen wird erst nach Genehmigung aus den verfügbaren Mitteln des Gemeinschaftsfonds ausgezahlt.",
+  "Loan for your country: {0} now, {1} to repay over 52 weeks (5% fixed).": "Darlehen für dein Land: sofort {0}, Rückzahlung von {1} über 52 Wochen (5 % Festzins).",
+  "Request a common-fund loan": "Darlehen aus dem Gemeinschaftsfonds beantragen"
+}

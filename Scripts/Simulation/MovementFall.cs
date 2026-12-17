@@ -105,6 +105,16 @@ public sealed partial class Defines
 /// </summary>
 public static class MovementFall
 {
+    // A movement may add a second founding people when its country loses
+    // the last region. Use the same primary set on return whether or not a
+    // saved game was restored in the intervening years.
+    private static void RememberFoundingCultures(Nation nation, MovementState state)
+    {
+        if (nation.FoundedCultures.Count != 0 || state.Peoples.Count == 0) return;
+        nation.FoundedCultures.AddRange(state.Peoples);
+        DemographyCatalog.Declare(nation.Tag, nation.FoundedCultures);
+    }
+
     /// <summary>The id every government in exile is founded under, followed by its tag.</summary>
     internal const string ExilePrefix = "exile_";
 
@@ -537,7 +547,7 @@ public static class MovementFall
         nation.Treasury *= 0.3f;
         nation.Population = 0;
         nation.ManpowerReserve = state.Cadres;
-        if (state.Peoples.Count > 0 && nation.FoundedCultures.Count == 0) nation.FoundedCultures.AddRange(state.Peoples);
+        RememberFoundingCultures(nation, state);
         state.LastReport = Loc.Format("Beaten in the field, it has gone underground in {0}.", seat.DisplayName);
         WentUnderground++;
         campaign.Chronicle.Record(campaign, "went_underground", nation.Id,
@@ -751,7 +761,7 @@ public static class MovementFall
         nation.Treasury *= 0.5f;
         nation.Population = 0;
         nation.ManpowerReserve = state.Cadres;
-        if (state.Peoples.Count > 0 && nation.FoundedCultures.Count == 0) nation.FoundedCultures.AddRange(state.Peoples);
+        RememberFoundingCultures(nation, state);
         state.LastReport = Loc.Format("The government has left the country and carries on from {0}.", refuge.DisplayName);
         Movements.Place(campaign);
         campaign.MarkStrategicChange();

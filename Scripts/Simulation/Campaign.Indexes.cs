@@ -1,6 +1,7 @@
 using System;
 using System.Buffers;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using ZeroAlloc.Collections;
 
@@ -396,13 +397,37 @@ public sealed partial class Campaign
         return null;
     }
 
-    public void AttachProvinceTopology(ProvinceTopology topology)
+    public void AttachProvinceTopology(ProvinceTopology topology) =>
+        AttachProvinceTopologyMeasured(topology, indexed: true, DiagnosticLogs.Enabled
+            ? static line => DiagnosticLogs.Write("system", line) : null);
+
+    // The benchmark can replay the previous partition algorithm on an identical
+    // campaign. The game always uses the indexed path for authoritative maps.
+    internal void AttachProvinceTopologyMeasured(ProvinceTopology topology, bool indexed, Action<string> report)
     {
+        var timings = report is null ? null : new System.Text.StringBuilder(420);
+        var startTicks = Stopwatch.GetTimestamp();
+        var startBytes = GC.GetAllocatedBytesForCurrentThread();
+        var mark = startTicks;
+        var bytes = startBytes;
+        void Phase(string name)
+        {
+            if (timings is null) return;
+            var now = Stopwatch.GetTimestamp();
+            var allocated = GC.GetAllocatedBytesForCurrentThread();
+            timings.Append(FormattableString.Invariant($" {name}_ms={Stopwatch.GetElapsedTime(mark, now).TotalMilliseconds:F2} {name}_kb={(allocated - bytes) / 1024}"));
+            mark = Stopwatch.GetTimestamp();
+            bytes = GC.GetAllocatedBytesForCurrentThread();
+        }
+
         ProvinceMap = topology;
         // Who the scenario gave each region to, and each country's figure, before the map says
-        // who actually holds what (OpeningOccupation). A new world only.
-        var opening = _pendingProvinceController is null && !InitialDeploymentCompleted && ElapsedDays == 0
-            ? new OpeningOccupation(this) : null;
+        // who actually holds what (OpeningOccupation). A historical partition
+        // redistributes the written figures itself and never consumes this copy.
+        var historicalGround = OwnWorld && _pendingProvinceOwner is null &&
+            ScenarioFlags?.Contains(ScenarioWorld.AuthoritativeProvinces) == true;
+        var freshWorld = _pendingProvinceController is null && !InitialDeploymentCompleted && ElapsedDays == 0;
+        var opening = freshWorld && !(indexed && historicalGround) ? new OpeningOccupation(this) : null;
 
         // The political map is data. The raster says where the provinces are; this says who
         // owns them, and a mod that moves one border only has to name that one province.
@@ -419,10 +444,10 @@ public sealed partial class Campaign
         // the ground of the countries it does not have to their heirs, and its own province rows.
         // In a complete historical partition an absent modern country is only
         // a placeholder. Clear inherited gaps before applying the authored table.
-        var historicalGround = OwnWorld && _pendingProvinceOwner is null &&
-            ScenarioFlags?.Contains(ScenarioWorld.AuthoritativeProvinces) == true;
         if (historicalGround) UnclaimedLand.ApplyToGround(this, topology, ProvinceController);
+        Phase("base");
         if (_pendingProvinceOwner is null) ScenarioWorldBuilder.LayOnGround(this, topology, ProvinceController);
+        Phase("ownership");
         // The regions a mod's new countries list for themselves, the more particular word than the political map.
         NewCountries.LayOnGround(this, topology, ProvinceController);
         // Water is nobody's, which the file already says by naming none of it - but the raster
@@ -443,10 +468,12 @@ public sealed partial class Campaign
         // And ground held by arrangement - Baikonur, Guantanamo - from the first look, not the first day.
         LandArrangementSystem.LayOnGround(this, topology, ProvinceController);
         ProvinceOccupation = new float[topology.ProvinceCount + 1];
+        Phase("land");
 
         // A fleet's home port is a province, and provinces only exist once the map is
         // attached. Until then a fleet knows where it is but not what it belongs to.
         FleetHistory.AssignHomePorts(this, keepSaved: _pendingProvinceController is not null);
+        Phase("ports");
         // And every state's church and people from the first look: the State Affairs screen of
         // 1 January showed nothing declared until the first day had ticked, as if each
         // country made its mind up on the morning of the 2nd. A new campaign only - a save
@@ -488,20 +515,38 @@ public sealed partial class Campaign
 
         // What an own world holds on its first morning is its scenario's territories (ScenarioWorld.BookmarkProvinces).
         if (!InitialDeploymentCompleted && ElapsedDays == 0) ScenarioWorldBuilder.RememberTerritories(this, topology);
+        Phase("control");
 
         // Now that the map knows who owns what, make the region list agree with it. Both
         // passes are no-ops on a world that is already consistent, which is what makes them
         // safe to run on a loaded save as well as a new campaign: a save that was written
         // before regions could be split heals here instead of staying wrong for ever.
-        StatePartition.RepartitionWorld(this);
-        StatePartition.Reunify(this);
-        if (historicalGround && opening is not null)
-            EconomySystem.SettleHistoricalGround(this, topology);
+        // Only reuse a table read inside this attach. A topology supplied by
+        // another campaign must still see current townspeople files and mods.
+        bool reuseTowns = indexed && historicalGround && freshWorld && StatePartition.CachedTownspeople(topology) is null;
+        var createdRegions = StatePartition.RepartitionWorld(this, indexed);
+        Phase("partition");
+        var mergedRegions = StatePartition.Reunify(this);
+        Phase("reunify");
+        if (historicalGround && freshWorld)
+            EconomySystem.SettleHistoricalGround(this, topology, reuseTowns ? StatePartition.CachedTownspeople(topology) : null);
         else
             opening?.KeepControlledFigures(this);
+        Phase("settle");
 
         if (savedTopologyMatches && RepairDiminishedRestorationsAfterAttach)
+        {
+            // Population may include people in exile. Only the attached owner
+            // layer proves that a movement has regained sovereign territory.
+            // Control alone cannot revoke diplomatic recognition on load.
+            foreach (var nation in Nations)
+                // Reattaching the map is not another return from exile. Relations
+                // acquired after the previous return must survive until the next tick.
+                if (nation.Movement is { } movement && (movement.Landless || Fallen.Contains(nation.Id)) &&
+                    HasOwnedLand(nation))
+                    MovementRules.SynchroniseTerritory(this, nation);
             FormableRestorations.RepairDiminishedIdentities(this);
+        }
         RepairDiminishedRestorationsAfterAttach = false;
 
         // Where each capital actually stands, and what that makes of the country. Both need
@@ -512,6 +557,7 @@ public sealed partial class Campaign
         // Here and only here: this is where a loaded world meets its map, and nothing that
         // happens later in a campaign should find a placed capital and quietly move it.
         foreach (var nation in Nations) CapitalCore.BindLoaded(this, nation);
+        Phase("capitals");
         // Only ever from the authored world. Whether that has happened is read from the
         // world rather than remembered in a field, because a multiplayer client adopts a
         // campaign it did not create: a flag in memory says "not yet" about a world that was
@@ -540,6 +586,7 @@ public sealed partial class Campaign
                 if (regions.Length > 0) nation.Population = regions.Sum(region => region.Population);
             }
         if (!StabilityCore.IsCalibrated(this)) StabilityCore.Calibrate(this);
+        Phase("calibrate");
 
         // The countries without land: founded on a new world once its regions exist, and put
         // back where their headquarters stand on a loaded one (Movements).
@@ -560,6 +607,7 @@ public sealed partial class Campaign
         // player-visible frame. The load thread is already spending seconds nobody plays in;
         // the compilation moves there. Preparation only - nothing in the world is run.
         JitWarmup.PrepareWeeklyPasses();
+        Phase("institutions");
 
         var attachedRevision = MapRevision;
         MapRevision++;
@@ -589,6 +637,9 @@ public sealed partial class Campaign
             // its own - this block runs for a new world only.
             SupportCore.EnsureInitial(this);
         }
+        Phase("deploy");
+        if (report is not null)
+            report(FormattableString.Invariant($"MAP_ATTACH scenario={ScenarioId} map={MapCatalog.ActiveMapId} day={ElapsedDays} indexed={indexed} historical={historicalGround} created={createdRegions} merged={mergedRegions} total_ms={Stopwatch.GetElapsedTime(startTicks).TotalMilliseconds:F2} total_kb={(GC.GetAllocatedBytesForCurrentThread() - startBytes) / 1024}{timings}"));
         Changed?.Invoke();
     }
 

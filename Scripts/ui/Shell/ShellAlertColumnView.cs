@@ -98,7 +98,7 @@ internal sealed partial class ShellAlertColumnView
         };
         _sheet.AddThemeStyleboxOverride("panel",
             _ctx.NineSlice("plate_umber_9s", 14, 0, 6, 0, 6, "shell.plate_bottom", "shell.border", 3));
-        _ctx.Root.AddChild(_sheet);
+        _ctx.ReportsRoot.AddChild(_sheet);
         ChromePlateArt.AttachSurfaceTexture(_sheet, "laid_paper", 0.26f);
 
         _sheetStack = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
@@ -224,7 +224,7 @@ internal sealed partial class ShellAlertColumnView
                 DismissNewsCard(clearQueue: false); _newsCard.AcceptEvent();
             }
         };
-        _ctx.Root.AddChild(_newsCard);
+        _ctx.ReportsRoot.AddChild(_newsCard);
         if (_ctx.PaperTexture() is { } paperGrain)
         {
             var grain = new TextureRect

@@ -1,5 +1,6 @@
 {
   "railways": {
+    "stage_weight": 2,
     "name": "Railways",
     "description": "Iron tracks and steam locomotives move coal, grain and divisions across continents in days instead of weeks.",
     "category": "industry",
@@ -123,6 +124,7 @@
     }
   },
   "public_education": {
+    "stage_weight": 1,
     "name": "Public primary schooling",
     "description": "Compulsory state schools teach reading, arithmetic and civic history to townsfolk and peasant children alike.",
     "category": "society",
@@ -374,6 +376,7 @@
     }
   },
   "telegraph": {
+    "stage_weight": 1,
     "name": "Electric telegraph",
     "description": "Morse wires strung along railway embankments carry orders, prices and warnings across nations instantaneously.",
     "category": "logistics",
@@ -471,6 +474,7 @@
     }
   },
   "electrification": {
+    "stage_weight": 2,
     "name": "Polyphase power grids",
     "description": "Alternating-current dynamos and transformers replace tangled overhead belt shafts in modern factories.",
     "category": "industry",
@@ -567,6 +571,7 @@
     }
   },
   "telephone_exchanges": {
+    "stage_weight": 1,
     "name": "Urban telephone switchboards",
     "description": "Voice circuits and central exchanges connect banks, ministries and factory floor supervisors instantly.",
     "category": "industry",
@@ -631,6 +636,7 @@
     }
   },
   "research_universities": {
+    "stage_weight": 1,
     "name": "Graduate research laboratories",
     "description": "PhD seminars and dedicated university labs link pure physics and chemistry directly to national industry.",
     "category": "society",
@@ -998,6 +1004,7 @@
     }
   },
   "hydroelectric_dams": {
+    "stage_weight": 1,
     "name": "High-dam hydroelectricity",
     "description": "Massive concrete river dams deliver cheap baseload electricity for aluminum smelters and tool plants.",
     "category": "industry",
@@ -1091,6 +1098,7 @@
     }
   },
   "broadcast_radio_networks": {
+    "stage_weight": 2,
     "name": "National broadcast radio",
     "description": "Vacuum-tube radio transmitters carry speeches, weather bulletins and civic instruction into every home.",
     "category": "society",
@@ -1139,6 +1147,7 @@
     }
   },
   "compulsory_secondary_schools": {
+    "stage_weight": 1,
     "name": "Universal technical schooling",
     "description": "Compulsory secondary mathematics, drafting and chemistry fill factories with skilled technicians.",
     "category": "society",
@@ -1425,6 +1434,7 @@
     }
   },
   "transistor": {
+    "stage_weight": 2,
     "name": "Semiconductor transistors",
     "description": "Solid-state germanium and silicon switches shrink bulky vacuum-tube electronics onto tiny circuit boards.",
     "category": "industry",
@@ -1596,6 +1606,7 @@
     }
   },
   "television_mass_media": {
+    "stage_weight": 1,
     "name": "National television broadcasting",
     "description": "Microwave relay towers bring live national broadcasts into living rooms from coast to coast.",
     "category": "society",
@@ -1628,6 +1639,7 @@
     }
   },
   "higher_education_expansion": {
+    "stage_weight": 1,
     "name": "Mass technical universities",
     "description": "Expanded engineering polytechnics and student stipends multiply the ranks of graduate scientists.",
     "category": "society",

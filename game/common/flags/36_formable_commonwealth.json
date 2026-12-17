@@ -1,0 +1,12 @@
+{
+  "regime_flags": {
+    "formable_polish_lithuanian": [
+      {
+        "requires": { "government": ["absolute_monarchy", "constitutional_monarchy"] },
+        "sprite": "flag_formable_polish_lithuanian_crowned",
+        "kind": "historical-inspired",
+        "source": "Existing CC BY-SA 4.0 artwork by 愛喝奶茶, reused unchanged via flag_pol_absolute_monarchy.png; https://commons.wikimedia.org/wiki/File:Flag_of_the_Polish-Lithuanian_Commonwealth_(2-3).svg"
+      }
+    ]
+  }
+}

@@ -882,7 +882,7 @@ public sealed class CampaignHudSnapshot
         armyExperience: 0f,
         airExperience: 0f,
         navalExperience: 0f,
-        defconLevel: 5,
+        aviationEnabled: false, defconEnabled: false, defconLevel: 5,
         worldTension: 0f,
         playerEngagedArmies: 0,
         playerDrillingArmies: 0,
@@ -931,6 +931,8 @@ public sealed class CampaignHudSnapshot
     public readonly float ArmyExperience;
     public readonly float AirExperience;
     public readonly float NavalExperience;
+    public readonly bool AviationEnabled;
+    public readonly bool DefconEnabled;
     public readonly int DefconLevel;
     public readonly float WorldTension;
     public readonly int PlayerEngagedArmies;
@@ -956,7 +958,7 @@ public sealed class CampaignHudSnapshot
         float reinforcementCapacity, float inflation, float stability,
         float politicalPoints, float ppWeekly, float prestige, float warSupport,
         float armyExperience, float airExperience, float navalExperience,
-        int defconLevel, float worldTension, int playerEngagedArmies,
+        bool aviationEnabled, bool defconEnabled, int defconLevel, float worldTension, int playerEngagedArmies,
         int playerDrillingArmies, int playerFlyingAir, int playerAtSeaFleets,
         int playerIdleArmies, int playerIdleSupport, int playerTotalDivisions,
         int pendingEventCount, int incomingDiplomaticCount, long chronicleLatestSeq,
@@ -996,6 +998,8 @@ public sealed class CampaignHudSnapshot
         ArmyExperience = armyExperience;
         AirExperience = airExperience;
         NavalExperience = navalExperience;
+        AviationEnabled = aviationEnabled;
+        DefconEnabled = defconEnabled;
         DefconLevel = defconLevel;
         WorldTension = worldTension;
         PlayerEngagedArmies = playerEngagedArmies;
@@ -1230,6 +1234,8 @@ public sealed class CampaignHudSnapshot
             armyExperience: player?.ArmyExperience ?? 0f,
             airExperience: player?.AirExperience ?? 0f,
             navalExperience: player?.NavalExperience ?? 0f,
+            aviationEnabled: campaign.FeatureEnabled("aviation"),
+            defconEnabled: DefconSystem.Enabled(campaign),
             defconLevel: Math.Clamp(DefconSystem.CurrentLevel(campaign), 1, 5),
             worldTension: Math.Clamp(WorldWar.Tension(campaign) / 100f, 0f, 1f),
             playerEngagedArmies: engaged,

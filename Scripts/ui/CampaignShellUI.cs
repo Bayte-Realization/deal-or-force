@@ -8,6 +8,57 @@ namespace DealOrForce;
 
 public partial class DealOrForceGame
 {
+    // A long simulation step must neither stall a touch nor drop it. Keep only the
+    // latest navigation request. Country, page and action bindings change together
+    // under one read. Commands and their side effects never enter this queue.
+    private Action _pendingWorkspaceNavigation;
+    private Campaign _pendingWorkspaceWorld;
+    private Control _pendingWorkspaceLayer;
+
+    private void NavigateWorkspace(Control layer, Action navigate)
+    {
+        CancelWorkspaceNavigation();
+        if (_campaign is null || layer is not { Visible: true }) return;
+        if (TryNavigateWorkspace(_campaign, navigate)) return;
+        _pendingWorkspaceLayer = layer;
+        _pendingWorkspaceWorld = _campaign;
+        _pendingWorkspaceNavigation = navigate;
+        GetTree().ProcessFrame += RetryWorkspaceNavigation;
+    }
+
+    private void CancelWorkspaceNavigation(Control layer = null)
+    {
+        if (layer is not null && layer != _pendingWorkspaceLayer) return;
+        if (_pendingWorkspaceNavigation is null) return;
+        if (IsInsideTree()) GetTree().ProcessFrame -= RetryWorkspaceNavigation;
+        _pendingWorkspaceNavigation = null;
+        _pendingWorkspaceWorld = null;
+        _pendingWorkspaceLayer = null;
+    }
+
+    private void RetryWorkspaceNavigation()
+    {
+        if (_pendingWorkspaceWorld is null || _pendingWorkspaceWorld != _campaign ||
+            _pendingWorkspaceLayer is not { Visible: true })
+        {
+            CancelWorkspaceNavigation();
+            return;
+        }
+        TryNavigateWorkspace(_pendingWorkspaceWorld, _pendingWorkspaceNavigation);
+    }
+
+    private bool TryNavigateWorkspace(Campaign world, Action navigate)
+    {
+        if (!world.TryEnterRead(1, true)) return false;
+        try
+        {
+            CancelWorkspaceNavigation();
+            navigate();
+            return true;
+        }
+        finally { world.ExitRead(); }
+    }
+
     private HBoxContainer _dossierTabs;
     private ScrollContainer _dossierScroll;
     private string _dossierScreen = "";
@@ -145,14 +196,17 @@ public partial class DealOrForceGame
               _modPanelsLayer
         })
         {
-            if (other is not null && other != layer) other.Visible = false;
+            if (other is { Visible: true } && other != layer) other.Hide();
         }
         if (layer != _supportLayer && _supportLayer is { Visible: true }) CloseSupportScreen();
         if (layer is null) return;
         layer.Visible = true;
-        layer.MoveToFront();
         if (IsNewShellActive) OnNewShellWorkspaceRaised(layer);
-        else _hudNavigationPanel?.MoveToFront();
+        else
+        {
+            layer.MoveToFront();
+            _hudNavigationPanel?.MoveToFront();
+        }
         FitWorkspaceNavigationInset(layer);
         if (_handbookLayer is { Visible: true }) _handbookLayer.MoveToFront();
     }

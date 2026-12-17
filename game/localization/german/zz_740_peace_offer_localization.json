@@ -1,0 +1,22 @@
+{
+  "peace_offer.title": "Friedensangebot: {0}",
+  "peace_offer.title_separate": "Separatfriedensangebot: {0}",
+  "peace_offer.intro": "Von „{0}“ ist ein Friedensangebot eingegangen.",
+  "peace_offer.legacy": "Angebot von „{0}“: {1}",
+  "peace_offer.prewar": "Den Krieg zu den Grenzen der Vorkriegszeit beenden.",
+  "peace_offer.deadline": "Verbleibende Tage für eine Antwort: {0:N0}.",
+  "peace_offer.deadline_queue": "Verbleibende Tage für eine Antwort: {0:N0}. Weitere offene Angebote: {1:N0}.",
+  "peace_offer.region_fallback": "Region Nr. {0}",
+  "peace_offer.region_part": "Teil der Region: {0}",
+  "peace_offer.region_more": "Weitere Regionen: {0:N0}",
+  "peace_offer.provinces": "Geforderte Provinzen: {0:N0}. Regionen: {1}.",
+  "peace_offer.extras": "Zusätzliche Bedingungen: {0}.",
+  "peace_offer.extra_indemnity": "Reparationen",
+  "peace_offer.extra_trade": "Handelszugeständnisse",
+  "peace_offer.extra_demilitarise": "Entwaffnung deiner Armee",
+  "peace_offer.extra_humiliate": "öffentliche Verlesung der Bedingungen",
+  "peace_offer.extra_subject": "dein Land wird vom Antragsteller abhängig ({0})",
+  "peace_offer.history_refused": "Das Angebot wurde abgelehnt",
+  "peace_offer.history_expired": "Das Angebot ist unbeantwortet verstrichen",
+  "peace_offer.sign_separate_tip": "Diese Bedingungen annehmen. Das im Angebot genannte Land scheidet aus dem Krieg aus; seine Verbündeten können weiterkämpfen."
+}

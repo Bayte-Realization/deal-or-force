@@ -1,0 +1,19 @@
+{
+  "named_loan.amount": "Saisissez un montant supérieur à zéro et inférieur ou égal à {0}.",
+  "named_loan.busy": "La partie est occupée. Changez de sélection ou rouvrez cet écran pour l’actualiser.",
+  "named_loan.cash": "Il n’y a ni liquidités mobilisables ni marge de crédit pour ce prêt.",
+  "named_loan.confirm_repay": "Verser {0} à ce créancier ? Appuyez de nouveau sur le même bouton pour confirmer.",
+  "named_loan.contract": "Reste à rembourser : {0}. Prochaine échéance : {1}. Semaines impayées : {2} sur {3}.",
+  "named_loan.country": "Pays : {0}",
+  "named_loan.debtor_default": "Le créancier ne nous prêtera pas en cas de défaut de paiement souverain ou de restructuration de la dette.",
+  "named_loan.designated": "Un mouvement que nous avons inscrit sur la liste des organisations terroristes ne nous prêtera pas.",
+  "named_loan.disabled": "Les nouveaux prêts directs sont désactivés dans cette partie.",
+  "named_loan.existing": "Un prêt de développement entre les deux parties reste à rembourser.",
+  "named_loan.human_lender": "Un créancier contrôlé par un joueur doit donner son accord. Pour l’instant, cet écran permet seulement d’emprunter auprès de l’IA.",
+  "named_loan.invalid_party": "Choisissez un autre créancier actif.",
+  "named_loan.invalid_term": "Choisissez l’une des durées de remboursement proposées.",
+  "named_loan.lender_default": "Ce pays ne peut pas prêter tant qu’il est en défaut de paiement souverain ou restructure sa dette.",
+  "named_loan.max": "Utiliser le montant maximal",
+  "named_loan.movement": "Mouvement : {0}",
+  "named_loan.movement_trust": "Ce mouvement doit être reconnu par notre pays ou avoir une opinion d’au moins +20 à notre égard."
+}

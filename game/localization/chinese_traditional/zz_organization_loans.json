@@ -1,0 +1,19 @@
+{
+  "Organization loans are unavailable in this scenario.": "本劇本不提供組織貸款。",
+  "Only a seated member can request a loan for itself.": "只有擁有席位的成員才能為本國申請貸款。",
+  "Repay the existing common-fund loan before requesting another.": "請先還清現有的共同基金貸款，再申請新貸款。",
+  "The loan must fit the existing common fund.": "貸款金額不得超過共同基金的現有餘額。",
+  "Common-fund loans issued": "已撥付的共同基金貸款",
+  "Principal paid out after an assembly vote.": "經大會表決通過後撥付的貸款本金。",
+  "Common-fund loan repayments": "共同基金貸款還款",
+  "Fixed-term loan payments paid back to the fund.": "歸還給共同基金的定期貸款款項。",
+  "Liquidation estate": "清算財產",
+  "Common-fund loan: {0} remaining of {1}; next review in {2} days.": "共同基金貸款：總額 {1}，尚欠 {0}；下次審查在 {2} 天後。",
+  "This organization is dissolved. Payments on its existing loans go to its liquidation estate.": "本組織已解散。現有貸款的還款將計入清算財產。",
+  "Common-fund loan vote": "共同基金貸款表決",
+  "Advance: {0}. Total to repay: {1} over 52 weeks (5% fixed). The borrower must still vote yes.": "撥款額：{0}。須在 52 週內償還共計 {1}（固定利率 5%）。借款方仍須投贊成票。",
+  "Proposed grant or own loan · billions of dollars": "擬議補助或本國貸款申請 · 十億美元",
+  "Amount in billions of dollars. A grant or loan is paid from the existing common fund only after approval.": "金額以十億美元計。補助或貸款須經核准後才從現有共同基金中支付。",
+  "Loan for your country: {0} now, {1} to repay over 52 weeks (5% fixed).": "本國貸款：立即取得 {0}，須在 52 週內償還 {1}（固定利率 5%）。",
+  "Request a common-fund loan": "申請共同基金貸款"
+}

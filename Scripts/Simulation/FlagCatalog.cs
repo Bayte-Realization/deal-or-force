@@ -432,6 +432,22 @@ public static partial class FlagCatalog
             ? AllocatedFlagCandidates(campaign, nation)
             : AutomaticCountryVariants(campaign, nation, CollectCandidates(campaign, nation));
 
+    // Keep an explicit player-selected flag. The value copied verbatim from an
+    // opening roster, however, must not cover the flag of a proclaimed state.
+    internal static string CustomFlagForCurrentIdentity(Campaign campaign, Nation nation)
+    {
+        var custom = nation?.CustomFlag?.Trim() ?? "";
+        if (custom.Length == 0 || string.IsNullOrEmpty(nation.FormedNationId) ||
+            !string.IsNullOrWhiteSpace(nation.CustomFlagDesignJson)) return custom;
+        var opening = ScenarioWorldBuilder.OpeningRosterFlag(campaign, nation.Tag);
+        static string SpriteKey(string value)
+        {
+            var key = Slug(value);
+            return key.StartsWith("flag_", StringComparison.Ordinal) ? key : "flag_" + key;
+        }
+        return opening.Length > 0 && SpriteKey(opening) == SpriteKey(custom) ? "" : custom;
+    }
+
     private static List<string> CollectCandidates(Campaign campaign, Nation nation, bool allocated = false)
     {
         var names = new List<string>();
@@ -440,11 +456,9 @@ public static partial class FlagCatalog
         var tag = Slug(nation.Tag);
         if (tag.Length == 0) return names;
 
-        if (!string.IsNullOrWhiteSpace(nation.CustomFlag))
-        {
-            var custom = Slug(nation.CustomFlag);
+        var custom = Slug(CustomFlagForCurrentIdentity(campaign, nation));
+        if (custom.Length > 0)
             names.Add(custom.StartsWith("flag_", StringComparison.Ordinal) ? custom : "flag_" + custom);
-        }
 
         if (!allocated) AddRegimeFlags(campaign, nation, names);
 
@@ -787,7 +801,7 @@ public static partial class FlagCatalog
     /// </summary>
     public static string Resolve(Campaign campaign, Nation nation)
     {
-        if (OpeningBanners.Find(campaign, nation) is { Length: > 0 } banner) return banner;
+        if (OpeningBanners.TryResolve(campaign, nation, out var banner)) return banner;
         foreach (var name in Candidates(campaign, nation))
             if (SpriteCatalog.Has(name)) return name;
         return "";
@@ -796,11 +810,20 @@ public static partial class FlagCatalog
     // Shared by the live UI and the flag audit. The caller caches the remaining
     // political search. Player-created campaign textures still have final priority.
     public static string DisplayOverride(Campaign campaign, Nation nation, string stem, bool showInsignia)
+        => DisplayOverride(campaign, nation, stem, showInsignia, out _);
+
+    internal static string DisplayOverride(Campaign campaign, Nation nation, string stem, bool showInsignia,
+        out bool drawRegional)
     {
-        if (OpeningBanners.Find(campaign, nation) is { Length: > 0 } opening) return opening;
-        if (!string.IsNullOrWhiteSpace(nation?.CustomFlag))
+        drawRegional = false;
+        if (OpeningBanners.TryResolve(campaign, nation, out var opening))
         {
-            var custom = nation.CustomFlag.Trim();
+            drawRegional = opening.Length == 0;
+            return opening;
+        }
+        var custom = CustomFlagForCurrentIdentity(campaign, nation);
+        if (custom.Length > 0)
+        {
             if (SpriteCatalog.Has(custom)) return custom;
             if (SpriteCatalog.Has("flag_" + custom)) return "flag_" + custom;
         }

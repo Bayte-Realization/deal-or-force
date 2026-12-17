@@ -1,0 +1,19 @@
+{
+  "named_loan.amount": "Sıfırdan büyük ve {0} değerini aşmayan bir tutar gir.",
+  "named_loan.busy": "Kampanya şu anda işlem yapıyor. Yenilemek için seçimini değiştir veya bu ekranı yeniden aç.",
+  "named_loan.cash": "Bu kredi için kullanılabilir nakit veya boş kredi limiti yok.",
+  "named_loan.confirm_repay": "Bu alacaklıya {0} ödensin mi? Onaylamak için aynı düğmeye tekrar bas.",
+  "named_loan.contract": "Kalan borç: {0}. Sıradaki düzenli taksit: {1}. Ödeme yapılmayan hafta: {2} / {3}.",
+  "named_loan.country": "Ülke: {0}",
+  "named_loan.debtor_default": "Devlet borcunda temerrüt veya borcun yeniden yapılandırılması sırasında alacaklı bize kredi vermez.",
+  "named_loan.designated": "Terörist ilan ettiğimiz bir hareket bize kredi vermez.",
+  "named_loan.disabled": "Bu kampanyada yeni doğrudan kredi alma seçeneği kapalı.",
+  "named_loan.existing": "İki taraf arasında henüz kapanmamış bir kalkınma kredisi var.",
+  "named_loan.human_lender": "Oyuncunun yönettiği bir alacaklının onayı gerekir. Şu anda bu ekrandan yalnızca yapay zekâya kredi talebi gönderilebilir.",
+  "named_loan.invalid_party": "Başka bir etkin alacaklı seç.",
+  "named_loan.invalid_term": "Sunulan geri ödeme vadelerinden birini seç.",
+  "named_loan.lender_default": "Bu ülke, devlet borcunda temerrüde düşmüşken veya borcunu yeniden yapılandırırken kredi veremez.",
+  "named_loan.max": "En yüksek tutarı kullan",
+  "named_loan.movement": "Hareket: {0}",
+  "named_loan.movement_trust": "Bu hareketi ya tanımış olmalıyız ya da hareketin bize yönelik görüş puanı en az +20 olmalı."
+}

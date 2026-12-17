@@ -334,14 +334,21 @@ public static class StrategicStockpiles
     /// Allows the player to still mobilise by buying missing equipment on the emergency market at a steep price,
     /// while draining whatever is in the depot to zero.
     /// </summary>
-    public static float SurchargeForMissingStockpile(Campaign campaign, Nation nation, Dictionary<string, float> bill, out List<string> shortages)
+    public static float SurchargeForMissingStockpile(Campaign campaign, Nation nation, Dictionary<string, float> bill, out List<string> shortages) =>
+        SurchargeForMissingStockpile(campaign, nation, bill, out shortages, null, false);
+
+    internal static float SurchargeForMissingStockpile(Campaign campaign, Nation nation, Dictionary<string, float> bill,
+        out List<string> shortages, Dictionary<string, float> projection, bool reserve)
     {
         shortages = new List<string>();
         if (campaign is null || nation is null || bill is null) return 0f;
         var surcharge = 0f;
         foreach (var (goodId, needed) in bill)
         {
-            var have = Peek(campaign, nation, goodId);
+            var have = projection is not null && projection.TryGetValue(goodId, out var remaining)
+                ? remaining : Peek(campaign, nation, goodId);
+            if (reserve && projection is not null)
+                projection[goodId] = AfterWithdrawal(have, needed);
             if (have >= needed) continue;
             var missing = needed - have;
             var price = CommodityCatalog.TryParse(goodId, out var comm) && nation.Market.TryGetValue(comm, out var quote) && quote.Price > 0f
@@ -354,6 +361,9 @@ public static class StrategicStockpiles
         return StableMath.Round(surcharge, 3);
     }
 
+    private static float AfterWithdrawal(float have, float needed) =>
+        MathF.Max(0f, StableMath.Round(have - needed, 3));
+
     public static void ConsumeBill(Campaign campaign, Nation nation, Dictionary<string, float> bill)
     {
         if (campaign is null || nation is null || bill is null) return;
@@ -361,7 +371,7 @@ public static class StrategicStockpiles
         foreach (var (goodId, needed) in bill)
         {
             var have = Get(campaign, nation, goodId);
-            nation.Stockpiles[goodId] = MathF.Max(0f, StableMath.Round(have - needed, 3));
+            nation.Stockpiles[goodId] = AfterWithdrawal(have, needed);
         }
     }
 

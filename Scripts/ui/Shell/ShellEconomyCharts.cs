@@ -87,10 +87,10 @@ internal static class ShellEconomyCharts
         r.TreasurySub.Text = Loc.Format("shell.ws.eco.credit_headroom_fmt", Fmt.Money(sheet.NewCredit));
 
         r.FlowVal.Text = BudgetBreakdownAdapter.WeeklyMoney(bal, signed: true);
-        r.FlowVal.AddThemeColorOverride("font_color", Ui.Colour(bal < -0.0005f ? "shell.state.negative_text" : "shell.state.positive"));
+        r.FlowVal.AddThemeColorOverride("font_color", Ui.Colour(bal < 0f ? "shell.state.negative_text" : "shell.state.positive"));
         r.FlowSub.Text = Loc.Format("shell.ws.eco.rev_exp_fmt", Fmt.Money(revTotal), Fmt.Money(expTotal));
-        UpdateMiniGauge(r.FlowFill, r.FlowRest, revTotal / MathF.Max(0.001f, revTotal + expTotal),
-            Ui.Colour(bal < -0.0005f ? "shell.state.negative" : "shell.state.positive"));
+        UpdateMiniGauge(r.FlowFill, r.FlowRest, revTotal > 0f ? revTotal / (revTotal + MathF.Max(0f, expTotal)) : 0f,
+            Ui.Colour(bal < 0f ? "shell.state.negative" : "shell.state.positive"));
 
         r.DebtVal.Text = Fmt.PercentPoints(debtPct);
         r.DebtVal.AddThemeColorOverride("font_color",
@@ -386,17 +386,27 @@ internal static class ShellEconomyCharts
         if (cw <= 24f || ch <= 20f) return;
 
         var sheet = SovereignBalanceSheet.Read(world, n);
-        var limit = -MathF.Max(0.2f, sheet.NewCredit);
+        // A weekly balance cannot reconstruct earlier cash balances: loans, one-off
+        // payments and purchases also move the treasury. Only draw recorded days.
+        const int window = 182;
+        var limit = -sheet.NewCredit;
         var cur = n.Treasury;
-        var bal = n.WeeklyBalance;
-
-        var ptsVal = new float[7];
-        for (var i = 0; i < 7; i++) ptsVal[i] = cur - bal * (6 - i) * 4.3f;
-
-        var hi = MathF.Max(MathF.Max(1f, ptsVal.Max() * 1.15f), cur + 0.5f);
-        var lo = MathF.Min(limit * 1.15f, ptsVal.Min() - 0.3f);
-        float MapY(float v) => padT + (hi - v) / MathF.Max(0.01f, hi - lo) * ch;
-        float MapX(int idx) => padL + (idx / 6f) * cw;
+        var today = world.ElapsedDays;
+        var history = world.History.ForNation(n.Id);
+        int start = history.Count;
+        float high = MathF.Max(0, cur), low = MathF.Min(limit, cur);
+        while (start > 0 && history[start - 1].Day >= today - window)
+        {
+            var sample = history[--start];
+            if (sample.Day >= today) continue;
+            high = MathF.Max(high, sample.Treasury);
+            low = MathF.Min(low, sample.Treasury);
+        }
+        var pad = MathF.Max(1e-9f, (high - low) * .12f);
+        var hi = high + pad;
+        var lo = low - pad;
+        float MapY(float v) => padT + (hi - v) / (hi - lo) * ch;
+        float MapX(int day) => padL + cw * (1f - (today - day) / (float)window);
 
         chart.DrawRect(new Rect2(padL, padT, cw, ch), Ui.Colour("shell.well", 0.45f));
         for (var k = 0; k <= 4; k++)
@@ -408,30 +418,33 @@ internal static class ShellEconomyCharts
         var yZero = Math.Clamp(MapY(0f), padT, padT + ch);
         chart.DrawLine(new Vector2(padL, yZero), new Vector2(padL + cw, yZero), Ui.Colour("shell.paper_faint", 0.8f), 1.2f);
 
-        var yLim = Math.Clamp(MapY(limit), padT, padT + ch);
-        for (var x = padL; x < padL + cw - 4f; x += 10f)
-            chart.DrawLine(new Vector2(x, yLim), new Vector2(MathF.Min(padL + cw, x + 6f), yLim), Ui.Colour("shell.state.negative"), 1.2f);
+        var yLim = MapY(limit);
+        if (sheet.NewCredit > 0)
+            for (var x = padL; x < padL + cw - 4f; x += 10f)
+                chart.DrawLine(new Vector2(x, yLim), new Vector2(MathF.Min(padL + cw, x + 6f), yLim), Ui.Colour("shell.state.negative"), 1.2f);
 
-        var poly = new Vector2[7];
-        for (var i = 0; i < 7; i++) poly[i] = new Vector2(MapX(i), Math.Clamp(MapY(ptsVal[i]), padT, padT + ch));
-
-        var fillPoly = new Vector2[9];
-        for (var i = 0; i < 7; i++) fillPoly[i] = poly[i];
-        fillPoly[7] = new Vector2(poly[6].X, yZero);
-        fillPoly[8] = new Vector2(poly[0].X, yZero);
-        var trendCol = bal < -0.0005f ? Ui.Colour("shell.state.negative_text") : Ui.Colour("shell.state.positive");
-        chart.DrawColoredPolygon(fillPoly, bal < -0.0005f ? Ui.Colour("shell.state.negative", 0.14f) : Ui.Colour("shell.state.positive", 0.14f));
-        chart.DrawPolyline(poly, trendCol, 2.2f, antialiased: true);
-        chart.DrawCircle(poly[0], 3f, Ui.Colour("shell.paper_muted"));
-        chart.DrawCircle(poly[6], 3.8f, Ui.Colour("shell.paper"));
+        var current = new Vector2(MapX(today), MapY(cur));
+        var last = current;
+        for (int i = history.Count - 1; i >= start; i--)
+        {
+            var sample = history[i];
+            if (sample.Day >= today) continue;
+            var point = new Vector2(MapX(sample.Day), MapY(sample.Treasury));
+            var trend = point.Y > last.Y ? "shell.state.positive" :
+                point.Y < last.Y ? "shell.state.negative_text" : "shell.paper_muted";
+            chart.DrawLine(point, last, Ui.Colour(trend), 2.2f, antialiased: true);
+            chart.DrawCircle(point, 2.2f, Ui.Colour("shell.paper_muted"));
+            last = point;
+        }
+        chart.DrawCircle(current, 3.8f, Ui.Colour("shell.paper"));
 
         var tabFont = ctx.Font("shell.sans", tabular: true);
         var faint = Ui.Colour("shell.paper_faint");
         var bright = Ui.Colour("shell.paper");
         chart.DrawString(tabFont, new Vector2(2f, padT + 9f), Fmt.Money(hi), HorizontalAlignment.Right, padL - 6f, 10, faint);
         chart.DrawString(tabFont, new Vector2(2f, Math.Clamp(yZero + 4f, padT + 18f, padT + ch - 2f)), Fmt.Money(0f), HorizontalAlignment.Right, padL - 6f, 10, faint);
-        chart.DrawString(tabFont, new Vector2(padL + cw + 6f, Math.Clamp(poly[6].Y + 4f, padT + 10f, padT + ch)), Fmt.Money(cur), HorizontalAlignment.Left, padR - 8f, 11, bright);
-        if (MathF.Abs(yLim - poly[6].Y) > 13f)
+        chart.DrawString(tabFont, new Vector2(padL + cw + 6f, Math.Clamp(current.Y + 4f, padT + 10f, padT + ch)), Fmt.Money(cur), HorizontalAlignment.Left, padR - 8f, 11, bright);
+        if (sheet.NewCredit > 0 && MathF.Abs(yLim - current.Y) > 13f)
             chart.DrawString(tabFont, new Vector2(padL + cw + 6f, Math.Clamp(yLim + 4f, padT + 10f, padT + ch)), Loc.Get("shell.ws.eco.chart_credit"), HorizontalAlignment.Left, padR - 8f, 10, Ui.Colour("shell.state.negative_text"));
 
         var xY = padT + ch + 13f;
@@ -649,7 +662,7 @@ internal static class ShellEconomyCharts
         var font = ctx.Font("shell.sans");
         var widest = 0f;
         foreach (var line in BudgetCore.FiscalLines)
-            widest = Mathf.Max(widest, font.GetStringSize("▸ " + Loc.Get(line.Name), HorizontalAlignment.Left, -1, Ui.Text(12)).X);
+            widest = Mathf.Max(widest, font.GetStringSize("▸ " + Loc.Get(line.NameFor(ctx.World)), HorizontalAlignment.Left, -1, Ui.Text(12)).X);
         return Mathf.Clamp(Mathf.Ceil(widest + 14f), 116f, 172f);
     }
 }

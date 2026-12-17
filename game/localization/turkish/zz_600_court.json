@@ -1,0 +1,17 @@
+{
+  "court.title": "Saray ve zümreler",
+  "court.land": "Toprak sahipleri",
+  "court.clergy": "Din adamları",
+  "court.towns": "Kentliler",
+  "court.consent": "Zümrelerin rızası",
+  "court.help": "Toprak sahipleri düşük vergi ve düzenli ödeme ister. Din adamları yoksul yardımını ve okulları destekler. Kentliler düşük vergi ve istikrarlı fiyatlar ister. Üç değerin ortancası istikrarı etkiler.",
+  "court.retainers": "Maiyet",
+  "court.popular": "Halk desteği",
+  "court.petition": "Dilekçe verenler",
+  "court.dissent": "İtiraz",
+  "court.revolt": "Açık isyan",
+  "court.risk": "Halkın desteği ve yönetimin tutumu isyan riskini belirler.",
+  "court.local": "Yerel destek",
+  "court.risk_week": "Haftalık isyan riski",
+  "court.compact": "İyi ilişkiler, refah ve haracın ertelenmesi baskıyı azaltır. Oran kendiliğinden çıkan isyanları kapsar. Zorla katılım derhâl kopuşa yol açabilir."
+}

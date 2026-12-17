@@ -1,0 +1,17 @@
+{
+  "court.title": "Cour et ordres",
+  "court.land": "Propriétaires terriens",
+  "court.clergy": "Clergé",
+  "court.towns": "Bourgeoisie",
+  "court.consent": "Accord des ordres",
+  "court.help": "Les propriétaires veulent moins d’impôts et d’impayés. Le clergé défend les secours et les écoles. Les villes demandent des taxes modérées et des prix stables. La valeur médiane influe sur la stabilité.",
+  "court.retainers": "Suite armée",
+  "court.popular": "Soutien populaire",
+  "court.petition": "Pétitionnaires",
+  "court.dissent": "Contestation",
+  "court.revolt": "Révolte ouverte",
+  "court.risk": "Le risque de révolte dépend du soutien et de la réaction des autorités.",
+  "court.local": "Soutien local",
+  "court.risk_week": "Risque hebdomadaire de révolte",
+  "court.compact": "De bonnes relations, le niveau de vie et le sursis de tribut réduisent les tensions. Le risque indiqué concerne une révolte spontanée. Une intégration forcée peut causer une rupture immédiate."
+}

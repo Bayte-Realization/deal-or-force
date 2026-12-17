@@ -1,0 +1,23 @@
+{
+  "ruler.early.reformer": "Reformer of Laws",
+  "ruler.early.reformer.help": "Revises old laws, checks the tax rolls and welcomes new learning.",
+  "ruler.early.hawk": "Partisan of War",
+  "ruler.early.hawk.help": "Calls for war and rallies recruits to the colours.",
+  "ruler.early.industrialist": "Patron of Crafts",
+  "ruler.early.industrialist.help": "Fosters workshops and speeds construction.",
+  "ruler.early.diplomat": "Skilled Envoy",
+  "ruler.early.diplomat.help": "Wins the trust of merchants and lenders through negotiation.",
+  "ruler.early.populist": "Voice of the People",
+  "ruler.early.populist.help": "Speaks in public squares and rallies the local militia.",
+  "ruler.early.iron_hand": "Stern Ruler",
+  "ruler.early.iron_hand.help": "Enforces order but gives new ideas little room.",
+  "ruler.early.technocrat": "Keeper of the Treasury",
+  "ruler.early.technocrat.help": "Oversees tax collection, bargains with lenders and supports scholars.",
+  "ruler.early.veteran_commander": "Seasoned Commander",
+  "ruler.early.veteran_commander.help": "Keeps the ranks supplied and restores order after battle.",
+  "ruler.early.welfare_architect": "Patron of the Poor",
+  "ruler.early.welfare_architect.help": "Provides relief and helps households rebuild.",
+  "ruler.early.ideologue": "Unyielding Partisan",
+  "ruler.early.ideologue.help": "Rallies followers to a cause even at the expense of trade.",
+  "ruler.trait.deputy": "The head of government influences AI decisions. The following effects apply only as head of state."
+}

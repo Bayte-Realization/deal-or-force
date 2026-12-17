@@ -53,8 +53,45 @@ internal static class SimulationProbeReports
         return WriteGoreMaps(ctx.Args[goreAt + 1]);
     }
 
+    // --fingerprint N --trade-check: check every settlement without rounding the
+    // values. Order is significant for routes. Market dictionaries are not ordered.
+    private static void TradePrint(Campaign campaign, int day)
+    {
+        const ulong basis = 14695981039346656037UL;
+        static ulong Mix(ulong hash, int v) => unchecked((hash ^ (uint)v) * 1099511628211UL);
+        static ulong Measure(ulong hash, float v) => Mix(hash, BitConverter.SingleToInt32Bits(v));
+        ulong routes = basis, quotes = basis;
+        int count = 0;
+        foreach (var route in campaign.TradeRoutes)
+        {
+            routes = Mix(routes, route.SellerId);
+            routes = Mix(routes, route.BuyerId);
+            routes = Mix(routes, (int)route.Commodity);
+            routes = Measure(routes, route.Volume);
+            routes = Measure(routes, route.Value);
+        }
+        foreach (var country in campaign.Nations.OrderBy(n => n.Id))
+        foreach (var quote in country.Market.Values.OrderBy(q => (int)q.Commodity))
+        {
+            quotes = Mix(quotes, country.Id);
+            quotes = Mix(quotes, (int)quote.Commodity);
+            quotes = Measure(quotes, quote.Production);
+            quotes = Measure(quotes, quote.Demand);
+            quotes = Measure(quotes, quote.Imports);
+            quotes = Measure(quotes, quote.Exports);
+            quotes = Measure(quotes, quote.Price);
+            quotes = Measure(quotes, quote.Satisfaction);
+            quotes = Measure(quotes, quote.Stock);
+            quotes = Measure(quotes, quote.Outlet);
+            quotes = Measure(quotes, quote.Drawn);
+            quotes = Measure(quotes, quote.Relieved);
+            count++;
+        }
+        Console.WriteLine($"TRADECHECK day={day} settled={campaign.TradeRoutesDay} routes={campaign.TradeRoutes.Count} routeHash={routes:X16} quotes={count} quoteHash={quotes:X16}");
+    }
+
     [SimBenchReport("--fingerprint", SimBenchPhase.PostOpening, Order = 395,
-        Description = "Tick N days and print 64-bit world fingerprint every 30 days")]
+        Description = "Tick N days and print a world fingerprint every 30 days. Add --trade-check for weekly market hashes.")]
     public static int RunFingerprint(SimBenchContext ctx)
     {
         var campaign = ctx.Campaign;
@@ -67,6 +104,9 @@ internal static class SimulationProbeReports
         // Every FINGERPRINT line of this run must equal the line of the same day in the file.
         var expectPath = ctx.Arg("--expect");
         var produced = new List<string>();
+        bool tradeCheck = ctx.Has("--trade-check");
+        int settled = campaign.TradeRoutesDay;
+        if (tradeCheck) TradePrint(campaign, 0);
         var dayZero = $"FINGERPRINT day 0: {CampaignFingerprint.Of(campaign)} " +
                       $"(without the retirement clock {CampaignFingerprint.Of(campaign, longCampaignClock: false)}; " +
                       $"without the popularity of ideologies {CampaignFingerprint.Of(campaign, longCampaignClock: true, parties: false)})";
@@ -80,6 +120,11 @@ internal static class SimulationProbeReports
                 Console.WriteLine($"FINGERPRINT FAIL iteration {day}: actual day {campaign.ElapsedDays}, " +
                                   $"expected {firstDay + day}; {campaign.SimulationFault}");
                 return 1;
+            }
+            if (tradeCheck && (settled != campaign.TradeRoutesDay || day == fingerprintDays))
+            {
+                TradePrint(campaign, day);
+                settled = campaign.TradeRoutesDay;
             }
             if (day % 30 == 0 || day == fingerprintDays)
             {

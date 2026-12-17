@@ -1,0 +1,14 @@
+{
+  "early.wisselbank.ledger": "核對阿姆斯特丹銀行的帳簿",
+  "early.wisselbank.ledger.text": "市政廳裡的匯兌銀行替商人兌換錢幣、管理帳目。給行員60天時間對帳，再決定增聘哪類人手。",
+  "early.wisselbank.assay": "聘用驗幣師",
+  "early.wisselbank.assay.text": "驗幣師會查驗外國錢幣的重量和成色，讓債權人更加信任銀行的帳目。",
+  "early.wisselbank.bills": "增聘匯票結算員",
+  "early.wisselbank.bills.text": "加快匯票結算，方便商人把生意做到更遠的市場。",
+  "early.kanagawa.shimoda": "清點下田港的物資",
+  "early.kanagawa.shimoda.text": "根據《神奈川條約》，美國船隻可在下田補給淡水、煤炭和糧食。用120天查清能為函館備妥多少物資。",
+  "early.kanagawa.supply": "向當地商人訂貨",
+  "early.kanagawa.supply.text": "船隻停靠函館時，由商人籌措補給，讓當地供應商找到新銷路。",
+  "early.kanagawa.stores": "在函館興建倉庫",
+  "early.kanagawa.stores.text": "把煤炭和糧食儲存在碼頭附近，前期花費較高，工人每班卻能裝運更多貨物。"
+}

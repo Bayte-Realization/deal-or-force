@@ -166,7 +166,7 @@
   "Make any country answer to any other. A subject of somebody else is released first. The kinds come from common/subjects.": "使任意国家成为另一国的附庸国；若原已从属于第三国，则先解除原关系。类型来自 common/subjects。",
   "Make one country declare war on another. A truce or a non-aggression pact between them is lifted first; anything else that forbids the war is reported.": "令一国向另一国宣战。两者间的停战或互不侵犯条约会先被解除；其他阻止开战的条件会予以提示。",
   "End any war now, whatever its age, on the terms named: a white peace unless told otherwise. WAR is #ID, a country, or two countries. With capitulate, the country named gives up.": "无论持续多久，按指定条件立即结束任何战争；未指定条件则签无条件和约。WAR 可为 #ID、一国或两国；附带 capitulate 则令指定国家投降。",
-  "Start a truce between two countries at peace, five years unless a number of days is given, or lift one with off.": "为处于和平的两国建立停战（未填天数则默认五年），或加 off 解除停战。",
+  "Start a truce between two countries at peace, four years unless a number of days is given, or lift one with off.": "为处于和平的两国建立停战（未填天数则默认四年），或加 off 解除停战。",
   "Sign or tear up a treaty between any two countries. Guarantee and embargo run from the first country to the second.": "在任意两国之间缔结或撕毁条约。独立保证与禁运均由第一国指向第二国。",
   "Raise N divisions for any country, fully formed, in a region it holds - its capital unless one is named. One to fifty; line infantry unless a template is named.": "在任意国家控制的地区（默认为其首都）为其整编拉起 N 个满员师。数量 1 至 50；未填编制模板时默认线列步兵。",
   "Usage: set FRA stability 80. Fields: {0}.": "用法：set FRA stability 80。可选字段：{0}。",

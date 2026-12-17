@@ -1,0 +1,18 @@
+{
+  "compact.signatures": "Towns and at least one other estate must each reach {0} consent.",
+  "compact.votes": "Districts with stability of at least {0} must represent a majority on both counts.\n{4} Districts  {1}/{2}   ·   {5} Population  {3}",
+  "compact.vistula.roll": "Grain on the Vistula",
+  "compact.vistula.roll.text": "Barges arrive in Gdańsk with grain measured in dozens of local units. Record the measures at the quays. In 90 days the estates can consider a common scale.",
+  "compact.vistula.charter": "A common grain measure",
+  "compact.vistula.charter.text": "Let merchants and estate holders compare every load against a common measure. Lower taxes and steadier prices help win over the towns.",
+  "compact.vistula.brokers": "Leave weighing to the brokers",
+  "compact.vistula.brokers.text": "Keep the old measures. Local brokers can clear the queues for less, but sellers must accept their figures.",
+  "compact.health.survey": "The parish water returns",
+  "compact.health.survey.text": "Ask the parishes to locate shared pumps and overflowing drains. In 60 days decide where the Treasury can help.",
+  "compact.health.works": "Local water and drainage works",
+  "compact.health.works.text": "Fund new pipes and drains through the local boards. The plan needs the backing of both the smaller districts and the great centres of population.",
+  "compact.health.visits": "House-to-house visits",
+  "compact.health.visits.text": "Pay visitors to call at homes and report urgent needs. Relief reaches households sooner, but the drains remain as they are.",
+  "compact.until": "Last day to decide · {0}",
+  "compact.closes": "Rules out “{0}”"
+}

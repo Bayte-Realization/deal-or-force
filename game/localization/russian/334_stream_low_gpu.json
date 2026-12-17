@@ -1,0 +1,4 @@
+{
+  "Streaming: lower GPU load": "Стрим: меньше нагрузки на GPU",
+  "Caps the game at 60 FPS and lightens the map to leave headroom for streaming.": "Ограничивает игру 60 кадрами в секунду и упрощает отрисовку карты, чтобы оставить запас для стрима."
+}

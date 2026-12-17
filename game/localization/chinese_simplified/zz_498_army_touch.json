@@ -1,4 +1,5 @@
 {
   "mobile.army.move_or_attack": "移动或进攻",
-  "mobile.army.tap_target": "点击目标省份 · 取消"
+  "mobile.army.tap_target": "点击目标省份 · 取消",
+  "army.point_target_desktop": "点击一个省份 / 取消（Esc）"
 }

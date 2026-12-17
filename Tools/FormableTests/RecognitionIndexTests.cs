@@ -48,6 +48,19 @@ static class RecognitionIndexTests
               MovementAi.CountryWalks == walked,
             "a changed opinion is read without walking every country");
 
+        var (reuse, claimant) = World();
+        var retired = CampaignDiplomacy.Get(reuse, 2, 4);
+        MovementAi.WarmestRecogniser(reuse, claimant, claimant.Movement);
+        RelationDormancy.Sweep(reuse);
+        Check(CampaignDiplomacy.Peek(reuse, 2, 4) is null, "an inert pair was discarded");
+        reuse.Nations[4].Population = 100;
+        var replacement = CampaignDiplomacy.Get(reuse, 2, 4);
+        replacement.Opinion = 100f;
+        var choice = MovementAi.WarmestRecogniser(reuse, claimant, claimant.Movement);
+        Check(!ReferenceEquals(retired, replacement) && choice.Warmest == 100f &&
+              choice.Asked == reuse.Nations[4] && choice.Asked == Brute(reuse, claimant, claimant.Movement),
+            "recreated pair uses current opinion without a reload or full index rebuild");
+
         var ties = World().Item1;
         var tieMovement = ties.Nations[2];
         CampaignDiplomacy.Get(ties, 2, 3).Opinion = 40f;

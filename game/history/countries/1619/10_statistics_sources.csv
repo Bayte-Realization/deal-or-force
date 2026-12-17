@@ -50,8 +50,8 @@ AAC,historical_maddison_hyde,30000,0.002,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC 
 DOR,historical_maddison_hyde,20000,0.002,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
 CHE,historical_maddison_hyde,950000,0.04,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
 VLS,historical_maddison_hyde,100000,0.004,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
-ESP,historical_maddison_hyde,14500000,0.62,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
-PRT,historical_maddison_hyde,2300000,0.09,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+ESP,scenario_apportionment,9500000,0.43,1619 ESP allocation from the existing Maddison 2023 / HYDE v3.5 game total (CC BY 4.0) - see docs/OVERSEAS_1619_RU.md
+PRT,scenario_apportionment,2150000,0.08,1619 PRT allocation from the existing Maddison 2023 / HYDE v3.5 game total (CC BY 4.0) - see docs/OVERSEAS_1619_RU.md
 FRA,historical_maddison_hyde,19500000,0.82,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
 ENG,historical_maddison_hyde,4600000,0.22,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
 SCO,historical_maddison_hyde,1000000,0.035,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
@@ -91,7 +91,7 @@ SHM,historical_maddison_hyde,350000,0.009,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC
 TRA,historical_maddison_hyde,1100000,0.036,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
 MOL,historical_maddison_hyde,850000,0.025,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
 WAL,historical_maddison_hyde,1150000,0.032,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
-OTT,historical_maddison_hyde,18500000,0.75,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+OTT,scenario_apportionment,18000000,0.73,1619 OTT allocation from existing Maddison 2023 / HYDE v3.5 game total (CC BY 4.0) - gameplay estimate
 IRN,historical_maddison_hyde,9200000,0.34,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
 EGY,historical_maddison_hyde,4200000,0.14,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
 TUN,historical_maddison_hyde,900000,0.028,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
@@ -299,3 +299,9 @@ KSM,historical_maddison_hyde,650000,0.014,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC
 SML,historical_maddison_hyde,250000,0.006,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
 CLM,historical_maddison_hyde,200000,0.005,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
 GUA,historical_maddison_hyde,300000,0.007,Maddison 2023 CC BY 4.0 / HYDE v3.5 CC BY 4.0 / Wikidata CC0
+VNS,scenario_apportionment,3000000,0.11,1619 ESP allocation from the existing Maddison 2023 / HYDE v3.5 game total (CC BY 4.0) - see docs/OVERSEAS_1619_RU.md
+VPE,scenario_apportionment,2000000,0.08,1619 ESP allocation from the existing Maddison 2023 / HYDE v3.5 game total (CC BY 4.0) - see docs/OVERSEAS_1619_RU.md
+GBA,scenario_apportionment,150000,0.01,1619 PRT allocation from the existing Maddison 2023 / HYDE v3.5 game total (CC BY 4.0) - see docs/OVERSEAS_1619_RU.md
+BSR,scenario_apportionment,200000,0.008,1619 OTT allocation from existing Maddison 2023 / HYDE v3.5 game total (CC BY 4.0) - gameplay estimate
+MNN,scenario_apportionment,200000,0.008,1619 OTT allocation from existing Maddison 2023 / HYDE v3.5 game total (CC BY 4.0) - gameplay estimate
+BTL,scenario_apportionment,100000,0.004,1619 OTT allocation from existing Maddison 2023 / HYDE v3.5 game total (CC BY 4.0) - gameplay estimate

@@ -29,6 +29,8 @@ public sealed class SettingDefinition
 
     /// <summary>Toggles.</summary>
     public bool Default;
+    public bool? TouchDefault;
+    public bool ToggleDefault => SettingsCatalog.TouchDevice ? TouchDefault ?? Default : Default;
 
     /// <summary>Choices: the values, and the words shown for them.</summary>
     public readonly List<string> Values = new();
@@ -248,6 +250,14 @@ public static class SettingsCatalog
                 case "order": definition.Order = (int)Number(field.Value, definition.Order); break;
                 case "unit": definition.Unit = Text(field.Value, definition.Unit); break;
                 case "needs_restart": definition.NeedsRestart = Flag(field.Value, definition.NeedsRestart); break;
+                case "touch_default":
+                    definition.TouchDefault = field.Value.ValueKind switch
+                    {
+                        JsonValueKind.True => true,
+                        JsonValueKind.False => false,
+                        _ => null
+                    };
+                    break;
                 case "touch_only": definition.TouchOnly = Flag(field.Value, definition.TouchOnly); break;
                 case "desktop_only": definition.DesktopOnly = Flag(field.Value, definition.DesktopOnly); break;
                 case "step_bands" when field.Value.ValueKind == JsonValueKind.Array:
@@ -431,7 +441,7 @@ public static class SettingsCatalog
         if (definition is { Campaign: true } && campaign is not null)
             campaign.Settings[id] = definition.Kind switch
             {
-                SettingKind.Toggle => definition.Default ? "true" : "false",
+                SettingKind.Toggle => definition.ToggleDefault ? "true" : "false",
                 SettingKind.Slider => definition.DefaultNumber.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
                 _ => definition.DefaultValue
             };
@@ -444,7 +454,7 @@ public static class SettingsCatalog
         var definition = Of(id);
         var player = definition is null
             ? PlayerSettings.Bool(id, false)
-            : PlayerSettings.Bool(id, definition.Default);
+            : PlayerSettings.Bool(id, definition.ToggleDefault);
         var kept = CampaignValue(definition, player ? "true" : "false");
         return kept is null ? player : string.Equals(kept, "true", StringComparison.OrdinalIgnoreCase);
     }

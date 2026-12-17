@@ -1,0 +1,14 @@
+{
+  "early.wisselbank.ledger": "Check the Amsterdam bank’s ledgers",
+  "early.wisselbank.ledger.text": "At the town hall, the Wisselbank exchanges coins and keeps merchants’ accounts. Allow 60 days to check the books, then decide whom to hire.",
+  "early.wisselbank.assay": "Hire coin assayers",
+  "early.wisselbank.assay.text": "Assayers will check the weight and purity of foreign coins. Creditors will have more confidence in the bank’s accounts.",
+  "early.wisselbank.bills": "Hire clerks for bills of exchange",
+  "early.wisselbank.bills.text": "Extra clerks will settle bills faster, helping merchants reach distant markets.",
+  "early.kanagawa.shimoda": "Take stock of supplies at Shimoda",
+  "early.kanagawa.shimoda.text": "Under the Treaty of Kanagawa, American ships can take on water, coal and provisions at Shimoda. Spend 120 days assessing supplies for Hakodate.",
+  "early.kanagawa.supply": "Place orders with local merchants",
+  "early.kanagawa.supply.text": "Merchants will gather supplies as ships call at Hakodate, giving local suppliers a market for their goods.",
+  "early.kanagawa.stores": "Build storehouses at Hakodate",
+  "early.kanagawa.stores.text": "Keeping coal and provisions close to the quay costs more up front. Dockworkers will load more per shift."
+}

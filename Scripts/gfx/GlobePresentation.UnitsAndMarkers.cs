@@ -469,10 +469,15 @@ public sealed partial class GlobePresentation
 
     public void SelectArmies(IEnumerable<int> armyIds)
     {
+        var timing = ArmyPickSample.Current;
+        if (timing is not null) timing.MapStart = Time.GetTicksUsec();
         var selected = armyIds.Where(id => id >= 0).ToHashSet();
+        if (timing is not null) timing.Gather = Time.GetTicksUsec();
         if (selected.Count > 0)
         {
-            if (!TryBeginActionRead(out var campaign)) selected.Clear();
+            var acquired = TryBeginActionRead(out var campaign);
+            if (timing is not null) { timing.Read = Time.GetTicksUsec(); timing.ReadOk = acquired; }
+            if (!acquired) selected.Clear();
             else
             {
                 try
@@ -483,10 +488,12 @@ public sealed partial class GlobePresentation
                 finally { campaign.ExitRead(); }
             }
         }
+        if (timing is not null) timing.Validate = Time.GetTicksUsec();
         _selectedArmyIds.Clear();
         _selectedArmyIds.UnionWith(selected);
         InvalidateFlatCounterDensity();
         _routeFingerprint = int.MinValue;
+        if (timing is not null) timing.Commit = Time.GetTicksUsec();
         foreach (var marker in _armyStacks.Values)
         {
             var node = marker.Node;
@@ -512,6 +519,7 @@ public sealed partial class GlobePresentation
             if (marker.Glow is not null && IsInstanceValid(marker.Glow) && marker.Glow.Visible != chosen)
                 marker.Glow.Visible = chosen;
         }
+        if (timing is not null) timing.Markers = Time.GetTicksUsec();
     }
 
     private void RefreshArmyMarkerVisibility(bool paint = true)

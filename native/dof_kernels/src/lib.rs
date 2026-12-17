@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 mod combat_support;
+mod culture_counts;
 mod diplomacy;
 mod distance;
 mod economy_demo;
@@ -70,9 +71,11 @@ pub extern "C" fn dof_kernels_simd_level() -> u32 {
 ///   bit 11 (2048): PopulationSoA batch, two-level hierarchy, trade/market/combat/diplomacy wide migration
 ///   bit 12 (4096): resident production stage catalog arena & chunk evaluator
 ///   bit 13 (8192): scenario province grouping
+///   bit 14 (16384): population culture counts in logical slot order
+///   bit 15 (32768): trade distances with double trig and float intermediates
 #[no_mangle]
 pub extern "C" fn dof_kernels_capabilities() -> u32 {
-    let mut caps = 1u32 | 2u32 | 4u32 | 8u32 | 64u32 | 128u32 | 256u32 | 512u32 | 1024u32 | 2048u32 | 4096u32 | 8192u32;
+    let mut caps = 1u32 | 2u32 | 4u32 | 8u32 | 64u32 | 128u32 | 256u32 | 512u32 | 1024u32 | 2048u32 | 4096u32 | 8192u32 | 16384u32 | 32768u32;
     let simd = dof_kernels_simd_level();
     if simd == 2 {
         caps |= 16;

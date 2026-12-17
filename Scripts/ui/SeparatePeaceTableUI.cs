@@ -123,13 +123,13 @@ public partial class DealOrForceGame
         _conferenceWhitePeaceButton.Disabled = _separateExitCache.Block.Length > 0;
         _conferenceWhitePeaceButton.TooltipText = Ui.Tip(_separateExitCache.Block.Length > 0
             ? _separateExitCache.Block
-            : Tr("Every occupation between you and them goes back, and a five-year truce.") + "\n" +
+            : Tr("Every occupation between you and them goes back, and a four-year truce.") + "\n" +
               Simulation.Loc.Format("Acceptance {0}%.", _separateExitCache.Acceptance.ToString("0")));
 
         // One ledger for the table (built when it opened or the recipient changed), not one per figure, and
         // the treaty rounded once: the check below hands back the border it priced.
-        var block = SeparatePeace.BlockReason(_campaign, war, _peaceDemand, out var checkedBorder);
-        var signed = checkedBorder ?? PeaceConference.Round(_campaign, war, _peaceDemand);
+        var block = SeparatePeace.BlockReason(_campaign, war, _peaceDemand, out var checkedBorder, out var protectedLastRegion);
+        var signed = checkedBorder ?? PeaceConference.Round(_campaign, war, _peaceDemand, out protectedLastRegion);
         var allowance = SeparatePeace.Allowance(_campaign, war, signed);
         var cost = _peaceLedgerModel.Cost(signed);
         var offerCredit = _peaceLedgerModel.OfferCredit(signed);
@@ -154,6 +154,8 @@ public partial class DealOrForceGame
         // Who receives what, read off the same rule the signature follows (SeparatePeace.Receivers).
         var receivers = SeparatePeace.Receivers(_campaign, war, signed);
         var lines = new List<string>();
+        if (PeaceAnnexation.LimitedFrontier(_campaign, war))
+            lines.Add(Tr(protectedLastRegion ? "peace.frontier.kept" : "peace.frontier.rule"));
         var added = signed.Provinces.Count(province => !_peaceDemand.Provinces.Contains(province));
         var removed = _peaceDemand.Provinces.Count(province => !signed.Provinces.Contains(province));
         if (_peaceDemand.Provinces.Count > 0)
@@ -166,6 +168,7 @@ public partial class DealOrForceGame
         if (SeparatePeace.IsLeader(war, _peaceSeparateMember) && SeparatePeace.Successor(_campaign, war, _peaceSeparateMember) is var next && next >= 0)
             lines.Add(Simulation.Loc.Format("{0} leads the war on.", _campaign.NationById(next)?.DisplayName ?? "?"));
         lines.Add(PeaceConference.TruceLine(_peaceDemand));
+        _peaceBorderNote.AddThemeColorOverride("font_color", Ui.Colour(protectedLastRegion ? "text.accent" : "text.faint"));
         _peaceBorderNote.Text = string.Join("\n", lines.Where(line => line.Length > 0));
 
         if (block.Length == 0) block = PeaceOffers.DeliveryBlockReason(_campaign, war, player, counterparty, _peaceDemand);

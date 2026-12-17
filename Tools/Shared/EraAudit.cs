@@ -841,56 +841,39 @@ public static class EraAudit
     {
         var relatedTag = successor?.Tag ?? "";
         var kindSet = new List<string>();
-        var sawPeacefulUnion = false;
-        var sawReintegration = false;
-        var sawExtinction = false;
-        var sawRegimeChange = false;
-        int unionPartnerId = -1, reintPartnerId = -1;
-
+        // A state may absorb a neighbour, then fall to a domestic rival within
+        // the same annual window. Follow the latest recorded succession event.
+        string cause = null;
+        int partnerId = -1;
         if (logs is not null)
         {
-            for (var i = 0; i < logs.Count; i++)
+            foreach (var e in logs)
             {
-                var e = logs[i];
-                var k = e.Kind ?? "";
-                if (k.Length > 0 && !kindSet.Contains(k)) kindSet.Add(k);
-
-                if (PeacefulUnionKinds.Contains(k) && (e.TargetId == id || e.ActorId == id))
+                var kind = e.Kind ?? "";
+                if (kind.Length > 0 && !kindSet.Contains(kind)) kindSet.Add(kind);
+                if (e.TargetId == id && kind is "regime_change" or "reintegration")
                 {
-                    sawPeacefulUnion = true;
-                    unionPartnerId = e.ActorId == id ? e.TargetId : e.ActorId;
+                    cause = "civil_war_reintegration";
+                    partnerId = e.ActorId;
                 }
-                else if (k == "reintegration" && e.TargetId == id)
+                else if (e.ActorId == id && kind == "demographic_extinction")
                 {
-                    sawReintegration = true;
-                    reintPartnerId = e.ActorId;
+                    cause = "demographic_extinction";
+                    partnerId = -1;
                 }
-                else if (k == "demographic_extinction" && e.ActorId == id)
+                else if ((e.TargetId == id || e.ActorId == id) && PeacefulUnionKinds.Contains(kind))
                 {
-                    sawExtinction = true;
-                }
-                else if (k == "regime_change" && e.TargetId == id)
-                {
-                    sawRegimeChange = true;
-                    reintPartnerId = e.ActorId;
+                    cause = "peaceful_union";
+                    partnerId = e.TargetId == id ? e.ActorId : e.TargetId;
                 }
             }
         }
 
-        var kinds = kindSet.Count > 0 ? string.Join("|", kindSet) : "";
-        if (sawExtinction) return ("demographic_extinction", relatedTag, kinds);
-        if (sawPeacefulUnion)
-        {
-            var partner = unionPartnerId >= 0 ? campaign.NationById(unionPartnerId) : successor;
-            return ("peaceful_union", partner?.Tag ?? relatedTag, kinds);
-        }
-        if (sawReintegration || sawRegimeChange || (nation is not null && nation.RevoltParentId >= 0))
-        {
-            var parent = reintPartnerId >= 0
-                ? campaign.NationById(reintPartnerId)
-                : (nation is not null && nation.RevoltParentId >= 0 ? campaign.NationById(nation.RevoltParentId) : successor);
-            return ("civil_war_reintegration", parent?.Tag ?? relatedTag, kinds);
-        }
+        var kinds = string.Join("|", kindSet);
+        if (cause is not null)
+            return (cause, partnerId < 0 ? relatedTag : campaign.NationById(partnerId)?.Tag ?? relatedTag, kinds);
+        if (nation is not null && nation.RevoltParentId >= 0)
+            return ("civil_war_reintegration", campaign.NationById(nation.RevoltParentId)?.Tag ?? relatedTag, kinds);
 
         var inWar = window.WarBelligerents.Contains(id);
         if (successor is not null && (successor.SecededFromId == id || successor.RevoltParentId == id) && !inWar)

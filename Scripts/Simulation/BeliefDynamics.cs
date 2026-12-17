@@ -99,6 +99,6 @@ public static class BeliefDynamics
             if (!StateIdentity.SameFaith(faith, parent.DeclaredReligion) && DemographyCatalog.Religion(faith) is not null &&
                 (size > support || size == support && string.CompareOrdinal(faith, best) < 0))
             { best = faith; support = size; }
-        return support > total / 2 ? best : "";
+        return support > total / 2 ? StateIdentity.FoundingFaith(campaign, best) : "";
     }
 }

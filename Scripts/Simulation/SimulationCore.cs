@@ -257,10 +257,9 @@ public sealed partial class Nation
     /// player's table - and because a missing row comes back unchanged, a country a mod
     /// invented reads as whatever the mod called it until the mod also translates it.
     /// </summary>
-    public string DisplayName => CountryNames.Resolve(this, false);
-    // Map labels and the country picker can show a bookmark's full historical title
-    // without changing the names used by simulation, saves or the campaign fingerprint.
-    public string MapName => CountryNames.ForMapAndPicker(this);
+    public string DisplayName => CountryNames.ForDisplay(this);
+    // The map and picker show the same current identity as the dossier and HUD.
+    public string MapName => DisplayName;
 
     public string Continent = "";
     public string Region = "";
@@ -394,15 +393,12 @@ public sealed partial class Nation
     public float WeeklyBalance;
 
     /// <summary>
-    /// What the budget at the rates then set gave when the weekly pass settled <see cref="WeeklyBalance"/>,
-    /// and a signature of those rates. Not saved: after a load both are unknown until the next pass.
-    /// The window shows an 'at current rates' figure only when the rates have moved since.
+    /// Last settled budget and its rate signature. The historical cabinet uses the difference
+    /// between the plan and the actual balance until the next weekly settlement. A legacy save
+    /// with no plan keeps SettledPlanKnown false until that settlement.
     /// </summary>
-    [System.Text.Json.Serialization.JsonIgnore]
     public float SettledPlanBalance;
-    [System.Text.Json.Serialization.JsonIgnore]
     public bool SettledPlanKnown;
-    [System.Text.Json.Serialization.JsonIgnore]
     public int SettledRatesSignature;
 
     /// <summary>

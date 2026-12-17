@@ -1,0 +1,19 @@
+{
+  "Organization loans are unavailable in this scenario.": "В этом сценарии займы организаций недоступны.",
+  "Only a seated member can request a loan for itself.": "Запросить заём для себя может только действующий член организации.",
+  "Repay the existing common-fund loan before requesting another.": "Сначала погасите действующий заём из общего фонда.",
+  "The loan must fit the existing common fund.": "Сумма займа не должна превышать доступные средства общего фонда.",
+  "Common-fund loans issued": "Выданные займы из общего фонда",
+  "Principal paid out after an assembly vote.": "Основная сумма, выданная по итогам голосования ассамблеи.",
+  "Common-fund loan repayments": "Возврат займов в общий фонд",
+  "Fixed-term loan payments paid back to the fund.": "Платежи по срочным займам, возвращённые в фонд.",
+  "Liquidation estate": "Ликвидационный фонд",
+  "Common-fund loan: {0} remaining of {1}; next review in {2} days.": "Заём из общего фонда: осталось {0} из {1}; следующая проверка через {2} дн.",
+  "This organization is dissolved. Payments on its existing loans go to its liquidation estate.": "Организация распущена. Выплаты по её действующим займам поступают в ликвидационный фонд.",
+  "Common-fund loan vote": "Голосование по займу из общего фонда",
+  "Advance: {0}. Total to repay: {1} over 52 weeks (5% fixed). The borrower must still vote yes.": "Выдача: {0}. К возврату: {1} за 52 недели (фиксированные 5%). Заёмщик должен проголосовать «за».",
+  "Proposed grant or own loan · billions of dollars": "Предлагаемый грант или заём для своей страны · млрд долларов",
+  "Amount in billions of dollars. A grant or loan is paid from the existing common fund only after approval.": "Сумма в миллиардах долларов. Грант или заём выдаётся из имеющихся средств общего фонда только после одобрения.",
+  "Loan for your country: {0} now, {1} to repay over 52 weeks (5% fixed).": "Заём для вашей страны: {0} при выдаче, {1} к возврату за 52 недели (фиксированные 5%).",
+  "Request a common-fund loan": "Запросить заём из общего фонда"
+}

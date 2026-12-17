@@ -14,12 +14,18 @@ namespace DealOrForce.Tools;
 internal static class PoliticalCareersReport
 {
     [SimBenchReport("--political-careers", SimBenchPhase.PreWarm, Order = 98700,
-        Description = "Political careers, parties, mandates and cost per day. Add control for the same run without activation. Optional --warm <days>, --mandate-outcomes [--mandate-ledger <file.csv>], --without-debt-examples.")]
+        Description = "Political careers, parties, mandates and cost per day. Add control for the same run without activation. Optional --warm <days>, --mandate-outcomes [--mandate-ledger <file.csv>] [--jobs-decisions <file.csv>], --without-debt-examples, --without-jobs-examples.")]
     public static int Run(SimBenchContext ctx)
     {
         var c = ctx.Campaign;
         if (ctx.Has("--without-debt-examples")) c.Defines.DebtExamplesEnabled = false;
+        if (ctx.Has("--without-jobs-examples")) c.Defines.JobsExamplesEnabled = false;
         var ledger = ctx.Arg("--mandate-ledger");
+        var decisions = ctx.Arg("--jobs-decisions");
+        if (ctx.Has("--jobs-decisions") && (!ctx.Has("--mandate-outcomes") ||
+            string.IsNullOrWhiteSpace(decisions) || decisions.StartsWith("--", StringComparison.Ordinal) ||
+            string.Equals(decisions, ledger, StringComparison.OrdinalIgnoreCase)))
+            return Fail("--jobs-decisions needs --mandate-outcomes and a separate CSV path");
         if (ctx.Has("--mandate-ledger") && (!ctx.Has("--mandate-outcomes") ||
             string.IsNullOrWhiteSpace(ledger) || ledger.StartsWith("--", StringComparison.Ordinal)))
             return Fail("--mandate-ledger needs --mandate-outcomes and a CSV path");
@@ -45,7 +51,8 @@ internal static class PoliticalCareersReport
         string scenario = string.IsNullOrEmpty(c.ScenarioId) ? ScenarioHistory.BaseScenarioId : c.ScenarioId;
         Emit($"CAREERS_BEGIN scenario={scenario} seed={c.Seed} mode={(control ? "control" : "on")} mapped={ctx.Mapped} days={ctx.Days} warm={warm} setup_ms={timer.Elapsed.TotalMilliseconds:F3}");
         c.IsPaused = false;
-        var outcomes = ctx.Has("--mandate-outcomes") ? new MandateObserver(c) : null;
+        using var jobsLog = decisions is null ? null : new EmploymentDecisionLog(c, decisions);
+        var outcomes = ctx.Has("--mandate-outcomes") ? new MandateObserver(c, jobsLog) : null;
         if (!Advance(c, warm, outcomes)) return 1;
         int first = c.ElapsedDays;
         var opening = Census(c, "start");
@@ -60,15 +67,24 @@ internal static class PoliticalCareersReport
         var closing = Census(c, "end");
         Compare(opening, closing, first);
         outcomes?.Print(c, ledger);
+        jobsLog?.Print();
         if (outcomes is not null) RegionalTotals(c);
         int examples = 0, adoptions = 0, following = 0;
+        int jobs = 0, borrowed = 0, applying = 0, completed = 0;
         foreach (var country in c.Nations)
         {
             var mandate = PoliticalCareers.Mandate(c, country);
             if (mandate?.Example is { } record) { examples++; adoptions += record.Adopted; }
             if (mandate?.Audit is { SourceId: >= 0 }) following++;
+            if (mandate?.JobsExample is { } project) { jobs++; borrowed += project.Adopted; }
+            if (mandate?.JobsAudit is { SourceId: >= 0 } audit)
+            {
+                applying++;
+                if (audit.FinishedDay >= 0 && audit.Kind == audit.ImportedKind) completed++;
+            }
         }
         Emit($"DEBT_EXAMPLES enabled={c.Defines.DebtExamplesEnabled} published_latest={examples} adoptions_of_latest={adoptions} imported_latest={following}");
+        Emit($"JOBS_EXAMPLES enabled={c.Defines.JobsExamplesEnabled} published_latest={jobs} adoptions_of_latest={borrowed} imported_latest={applying} same_kind_completed_latest={completed}");
         var snapshot = SaveSystem.ExportNetworkSnapshot(c, "");
         long bytes = snapshot.LongLength;
         if (CampaignFingerprint.Of(c) != fingerprint || c.Random.State != rng)

@@ -41,7 +41,7 @@ internal static class ConsoleCheatCommands
             "End any war now, whatever its age, on the terms named: a white peace unless told otherwise. WAR is #ID, a country, or two countries. With capitulate, the country named gives up.",
             a => Settle(world, a), "forcepeace");
         add("truce", "DIPLOMACY", "truce TAG TAG [DAYS|off]",
-            "Start a truce between two countries at peace, five years unless a number of days is given, or lift one with off.",
+            "Start a truce between two countries at peace, four years unless a number of days is given, or lift one with off.",
             a => Truce(world, a));
         add("treaty", "DIPLOMACY", "treaty TAG TAG alliance|pact|trade|guarantee|embargo [off]",
             "Sign or tear up a treaty between any two countries. Guarantee and embargo run from the first country to the second.",
@@ -238,7 +238,7 @@ internal static class ConsoleCheatCommands
         var words = Words(argument);
         if (words.Length < 2) return L("Usage: truce FRA DEU [DAYS|off]");
         var off = words.Length > 2 && words[2].Equals("off", StringComparison.OrdinalIgnoreCase);
-        var days = 365 * 5;
+        var days = PeaceConference.StandardTruceDays;
         if (words.Length > 2 && !off && (!int.TryParse(words[2], out days) || days is < 1 or > 36500))
             return L("Usage: truce FRA DEU [DAYS|off]");
         return world.Write(campaign =>

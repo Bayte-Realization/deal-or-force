@@ -366,8 +366,12 @@ public static partial class SeparatePeace
     /// shapes each receiver's share the way the old standing term did (PeaceShape.SettleProvinces).
     /// What the proposer offers of its own is signed as drawn. Returns a copy.
     /// </summary>
-    public static PeaceDemand Round(Campaign c, StrategicWar war, PeaceDemand demand)
+    public static PeaceDemand Round(Campaign c, StrategicWar war, PeaceDemand demand) =>
+        Round(c, war, demand, out _);
+
+    internal static PeaceDemand Round(Campaign c, StrategicWar war, PeaceDemand demand, out bool protectedLastRegion)
     {
+        protectedLastRegion = false;
         if (demand is null) return null;
         var rounded = PeaceConference.CopyTerms(demand);
         foreach (var province in demand.OfferProvinces) rounded.OfferProvinces.Add(province);
@@ -399,6 +403,8 @@ public static partial class SeparatePeace
             territory = shaped.Where(province => givers.Contains(map.ProvinceToNation[province])).Distinct().OrderBy(p => p).ToList();
         }
         foreach (var province in territory) rounded.Provinces.Add(province);
+        // An empty separate settlement is a valid withdrawal on the old frontier.
+        protectedLastRegion = PeaceAnnexation.KeepLastRegion(c, war, rounded.Provinces);
         return rounded;
     }
 
@@ -465,8 +471,12 @@ public static partial class SeparatePeace
         BlockReason(c, war, demand, out _, checkWillingness);
 
     internal static string BlockReason(Campaign c, StrategicWar war, PeaceDemand demand, out PeaceDemand rounded,
-        bool checkWillingness = true)
+        bool checkWillingness = true) => BlockReason(c, war, demand, out rounded, out _, checkWillingness);
+
+    internal static string BlockReason(Campaign c, StrategicWar war, PeaceDemand demand, out PeaceDemand rounded,
+        out bool protectedLastRegion, bool checkWillingness = true)
     {
+        protectedLastRegion = false;
         rounded = null;
         if (c?.Defines is not { SeparatePeaceEnabled: true }) return Loc.Get("Separate peace is switched off.");
         if (war is null || war.Ended) return Loc.Get("That war is over.");
@@ -514,7 +524,7 @@ public static partial class SeparatePeace
             if (province <= 0 || province > map.ProvinceCount || !givers.Contains(map.ProvinceToNation[province]))
                 return Loc.Get("The demand includes ground that is not theirs to give");
 
-        rounded = Round(c, war, demand);
+        rounded = Round(c, war, demand, out protectedLastRegion);
 
         // Nobody signs away the ground of a person who is not at this table, as no whole-war peace may be
         // settled over a player's head (PeaceOffers.CanAddress).
@@ -809,7 +819,7 @@ public static partial class SeparatePeace
         float Pay(Nation payer, Nation receiver, float share)
         {
             if (payer is null || receiver is null || payer.Id == receiver.Id) return 0f;
-            var payment = MathF.Min(MathF.Max(0f, payer.Treasury), MathF.Max(0.05f, payer.Gdp * share));
+            var payment = PeaceAnnexation.Indemnity(c, war, payer, share, .05f);
             if (payment <= 0f) return 0f;
             { var before = payer.Treasury; payer.Treasury -= payment; MoneyLedger.Book(payer, MoneyFlow.Reparations, payer.Treasury - before); }
             { var before = receiver.Treasury; receiver.Treasury += payment; MoneyLedger.Book(receiver, MoneyFlow.Reparations, receiver.Treasury - before); }
@@ -908,7 +918,7 @@ public static partial class SeparatePeace
         record.SummaryLanguage = Loc.Language;
         war.SeparatePeaces.Add(record);
 
-        var truceDays = rounded.LongTruce || rounded.OfferLongTruce ? 3650 : Math.Max(30, d.SeparatePeaceTruceDays);
+        var truceDays = rounded.LongTruce || rounded.OfferLongTruce ? PeaceConference.LongTruceDays : Math.Max(30, d.SeparatePeaceTruceDays);
         var truceUntil = c.ElapsedDays + truceDays;
         foreach (var leaverId in bloc)
             foreach (var enemyId in enemies)
@@ -1112,7 +1122,7 @@ public static partial class SeparatePeace
             lines.Add(Loc.Format("{0} leads the war on.", c.NationById(next)?.DisplayName ?? "?"));
         lines.Add(rounded.LongTruce || rounded.OfferLongTruce
             ? Loc.Get("This settlement keeps a ten-year truce.")
-            : Loc.Get("This settlement keeps a five-year truce."));
+            : Loc.Get("This settlement keeps a four-year truce."));
         return string.Join("\n", lines);
     }
 }

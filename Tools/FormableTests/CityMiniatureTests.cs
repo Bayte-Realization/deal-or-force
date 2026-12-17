@@ -15,8 +15,57 @@ static class CityMiniatureTests
     private static void Check(bool ok, string label)
     { if (!ok) throw new Exception(label); Console.WriteLine("PASS city miniatures: " + label); }
 
+    private static void HarborPeriods()
+    {
+        var warnings = new List<string>();
+        var styles = HarborArchitecture.Load(warnings.Add);
+        Check(warnings.Count == 0 && styles.Count == 3, "three mod-defined port periods load: " + string.Join(", ", warnings));
+        var closeStyles = HarborArchitecture.Load(warnings.Add, detail: true);
+        Check(warnings.Count == 0 && styles.Keys.All(closeStyles.ContainsKey),
+              "close-view models present in every period: " + string.Join(", ", warnings));
+        Check(HarborArchitecture.Period("absolutism", 1854) == HarborPeriod.Sail &&
+              HarborArchitecture.Period("industrial", 1619) == HarborPeriod.Steam &&
+              HarborArchitecture.Period("globalisation", 1854) == HarborPeriod.Container &&
+              HarborArchitecture.Period(null, 2024) == HarborPeriod.Container,
+              "world progression overrides calendar, with fallback for old campaigns");
+        foreach (var (period, model) in styles)
+        {
+            Check(model.TriangleCount is > 0 and <= 200, period + " single mesh triangle budget");
+            var close = closeStyles[period];
+            Check(close.TriangleCount is > 200 and <= 5000 && close.Normals.All(float.IsFinite) &&
+                  close.Positions.Length == close.Normals.Length && close.Positions.Length == close.TriangleCount * 9 &&
+                  close.ColorsRgba.Length == close.TriangleCount * 12,
+                  period + " detail geometry and budget " + close.TriangleCount);
+            bool valid = true, baseSeen = false, loadSeen = false;
+            for (int i = 0; i < model.TriangleCount; ++i)
+            {
+                System.Numerics.Vector3 At(float[] a, int j) => new(a[j], a[j+1], a[j+2]);
+                int j = i * 9;
+                var origin = At(model.Positions, j);
+                var normal = System.Numerics.Vector3.Cross(At(model.Positions, j+3) - origin, At(model.Positions, j+6) - origin);
+                valid &= System.Numerics.Vector3.Dot(normal, At(model.Normals, j)) < 0;
+                var a = model.ColorsRgba[12*i+3];
+                valid &= a == model.ColorsRgba[12*i+7] && a == model.ColorsRgba[12*i+11];
+                baseSeen |= a == 0; loadSeen |= a > 0;
+            }
+            Check(valid && baseSeen && loadSeen, period + " has outward faces, intact unloaded quay and cargo groups");
+            Check(HarborArchitecture.Matches("wagon", period) == (period != HarborPeriod.Container) &&
+                HarborArchitecture.Matches("", period) == (period == HarborPeriod.Container) &&
+                HarborArchitecture.Matches("all", period), period + " trade vehicle eligibility");
+        }
+        Check(HarborArchitecture.Matches("sail", HarborPeriod.Sail) && !HarborArchitecture.Matches("steam", HarborPeriod.Sail)
+            && HarborArchitecture.Matches("steam", HarborPeriod.Steam) && !HarborArchitecture.Matches("sail", HarborPeriod.Container),
+            "historic vessels cannot leak into other periods");
+        using var malformed = System.Text.Json.JsonDocument.Parse("""{"palette":{"oak":[0,0,1]},"parts":[["box","oak",0,0,0,99,1,1]]}""");
+        bool rejected = false;
+        try { HarborArchitecture.Compile(malformed.RootElement); }
+        catch (FormatException) { rejected = true; }
+        Check(rejected, "refuse geometry that could cover a whole country");
+    }
+
     public static void Run()
     {
+        HarborPeriods();
         var dir = CityMiniatureLayout.ModelsDirectory();
         foreach (var modelName in CityMiniatureLayout.ModelNames)
         {
@@ -135,6 +184,14 @@ static class CityMiniatureTests
             "every placed miniature center and 4 footprint corners stand strictly on land");
 
         // Verify Zipf regional rank prevents 14 small towns in one region from starving its primary city
+        var small = new Dictionary<int, long> { [1] = 100_000 };
+        var early = CityMiniatureLayout.BuildPlacements(cities, anchors, caps, small, map, null,
+            HarborArchitecture.MinimumPortPopulation(HarborPeriod.Sail));
+        Check(early.Any(p => p.CityIndex == 2 && p.Kind == CityMiniatureKind.PortHarbor)
+              && !early.Any(p => p.CityIndex == 1) &&
+              !CityMiniatureLayout.BuildPlacements(cities, anchors, caps, small, map, null).Any(p => p.CityIndex == 2),
+              "small early trading town qualifies without promoting inland settlements");
+
         var denseCities = new List<CityDefinition>();
         for (var i = 0; i < 15; i++)
             denseCities.Add(new CityDefinition { Id = "town_" + i, Name = "Town " + i, Latitude = 48.0f + i * 0.55f, Longitude = 10.0f + (i % 4) * 2.5f });

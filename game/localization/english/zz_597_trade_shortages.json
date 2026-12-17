@@ -1,0 +1,4 @@
+{
+  "trade.shortage.jump": "Shortages {0}/{1} · {2} {3}  ›",
+  "trade.shortage.tip": "Open this good’s instructions. The percentage shows how much demand is met. Press again to visit the next shortage, starting with the lowest supply."
+}

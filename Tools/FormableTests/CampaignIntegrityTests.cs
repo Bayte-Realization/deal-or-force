@@ -23,6 +23,7 @@ static class CampaignIntegrityTests
         CompactDefaults();
         StrictRows();
         SaveProtection();
+        FaultedStepRecovery();
         CivilWarRules();
         CrashEnvelopeReplayRing();
         CrashEnvelopeReportsFailedDumpWithoutRecursing();
@@ -45,6 +46,48 @@ static class CampaignIntegrityTests
         var player = c.Player;
         player.Stability = float.NaN;
         Check(CivilWarOutbreak.Chance(c, player) == 0f, "NaN is not an automatic civil-war lottery win");
+    }
+
+    static void FaultedStepRecovery()
+    {
+        var (world, country, _) = TerritorialRecoveryTests.World();
+        world.ConfigureSinglePlayer(country.Id);
+        var folder = Path.Combine(Path.GetTempPath(), "dof-fault-recovery-" + Guid.NewGuid().ToString("N"));
+        world.Defines.SaveTextFormat = true;
+        SaveSystem.Save(folder, SaveSystem.AutoSlot, world, "fault-recovery");
+        var path = Path.Combine(folder, SaveSystem.AutoSlot + SaveSystem.Extension);
+        var before = File.ReadAllBytes(path);
+        world.IsPaused = false;
+        Check(!world.StepFor(0) && world.MidStep, "fixture pauses a genuine simulation step between stages");
+
+        var completed = 0;
+        world.StepCompleted += _ => completed++;
+        world.BlockSimulation("", new InvalidOperationException(""));
+        Check(world.IsPaused && world.SimulationFault == typeof(InvalidOperationException).FullName,
+            "a blank exception message still latches the simulation fault");
+        world.BlockSimulation("second report");
+        Check(world.SimulationFault == typeof(InvalidOperationException).FullName, "a follow-up reporter cannot replace the first cause");
+
+        world.IsPaused = false;
+        var frozen = CampaignFingerprint.Of(world);
+        var hours = world.ElapsedHours;
+        Check(!world.StepFor(double.PositiveInfinity), "a blocked suspended iterator cannot be resumed by StepFor");
+        world.FinishStep();
+        world.Tick();
+        world.TickDay();
+        Check(world.MidStep && world.ElapsedHours == hours && completed == 0 &&
+              CampaignFingerprint.Of(world) == frozen,
+            "direct ticks and save's finish-step hook leave the suspended world untouched");
+
+        string report = null;
+        try { SaveSystem.Save(folder, SaveSystem.AutoSlot, world, "fault-recovery"); }
+        catch (CampaignIntegrityException failure) { report = failure.DiagnosticPath; }
+        Check(File.Exists(report) && SaveSystem.List(folder).Count == 1 && completed == 0 &&
+              world.ElapsedHours == hours && File.ReadAllBytes(path).SequenceEqual(before),
+            "saving a faulted finite world only creates a diagnostic and preserves the playable autosave byte-for-byte");
+        var loaded = SaveSystem.Load(folder, SaveSystem.AutoSlot, "fault-recovery");
+        Check(loaded.Success && loaded.Campaign.SimulationFault.Length == 0 && !loaded.Campaign.MidStep,
+            "the archive's unchanged save remains a playable recovery point");
     }
 
     static void CompactDefaults()

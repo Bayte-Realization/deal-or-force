@@ -26,6 +26,78 @@ static class CoalitionAdvanceTests
 
     const ushort Atk = 501, Def = 502, Aly = 503;
 
+    [TestSuite("--early-open-cells-only", Order = 3201, IncludeInDefaultRun = false,
+        Description = "Pre-continuous fronts: legal visible empty neighbours, orders and modern parity.")]
+    public static void EarlyOpenCells()
+    {
+        // Two legal neighbours of cell 2. Cell 1 is occupied but wins the
+        // ordinary score as an isolated cell. Empty cell 6 is connected to 4,5.
+        static Campaign Fork(int year, out StrategicWar war, out Army actor)
+        {
+            var c = Fixture(out war, occupied: false);
+            c.Date = new GameDate(year, 1, 1);
+            c.SetPlayer(-1);
+            c.ProvinceMap.Neighbors[4] = new[] { 3, 5, 6 };
+            c.ProvinceMap.Neighbors[6] = new[] { 2, 4, 5 };
+            actor = Unit(c, 10, 0, 2);
+            actor.Planning = 0;
+            actor.PlanActive = false;
+            var other = Unit(c, 20, 2, 1);
+            other.OrderKind = ArmyOrder.DefendFront;
+            other.Divisions = .25f;
+            return c;
+        }
+
+        foreach (var year in new[] { 1620, 1854, 1913, 1914, 1986, 2024 })
+        {
+            var world = Fork(year, out var war, out var actor);
+            var rng = world.Random.State;
+            Check(Warfare.CanStartOpenAdvance(world, war, actor) == (year < 1914),
+                $"mixed neighbours use the expected rule in {year}");
+            Check(!actor.PlanActive && actor.ProvinceId == 2 && actor.MoveProgress == 0 &&
+                world.ProvinceController[6] == Def && world.Random.State == rng, "a probe grants neither movement nor control");
+            FrontPlanner.UpdateAiExecution(world, war);
+            Check(actor.PlanActive == (year < 1914), $"the real plan activation agrees in {year}");
+            if (year != 1620) continue;
+            world.StepOpensNewDay = false;
+            Warfare.Tick(world);
+            Check((war.UnopposedProgress.GetValueOrDefault(6) > 0 || actor.ProvinceId == 6) &&
+                !actor.InBattle && world.ProvinceController[1] == Aly && world.ProvinceMap.ProvinceToNation[6] == Def,
+                "the ordinary simulation step chooses the visible opening and preserves ownership");
+        }
+
+        var c = Fork(1620, out var w, out var a);
+        c.EraNorms.Enable(1914, followCalendar: false);
+        Check(!Warfare.CanStartOpenAdvance(c, w, a), "continuous norms override an early calendar");
+        c = Fork(1620, out w, out a);
+        c.Defines.ArmyVisionDepth = c.Defines.BorderVisionDepth = 0;
+        Check(!CampaignIntel.CanSeeProvince(c, a.NationId, 6) && !Warfare.CanStartOpenAdvance(c, w, a),
+            "an unseen cell is not treated as an opening");
+        c = Fork(1620, out w, out a);
+        a.OrderProvinceId = 1;
+        Check(!Warfare.CanStartOpenAdvance(c, w, a), "the occupied explicit objective is retained");
+        a.OrderProvinceId = -1;
+        a.PlannedRoute.Add(1);
+        Check(!Warfare.CanStartOpenAdvance(c, w, a), "the next planned step is retained");
+        a.PlannedRoute.Clear();
+        a.DirectOrder = true;
+        Check(!Warfare.CanStartOpenAdvance(c, w, a), "manual movement is not reinterpreted");
+        a.DirectOrder = false;
+        a.ReadyDay = c.ElapsedDays + 1;
+        Check(!Warfare.CanStartOpenAdvance(c, w, a), "readiness remains mandatory");
+        a.ReadyDay = 0;
+        c.Defines.AiStartsUnopposedAdvance = false;
+        Check(!Warfare.CanStartOpenAdvance(c, w, a), "the scenario can disable early starts");
+        c = Fork(1620, out w, out a);
+        c.SetProvinceController(6, Atk);
+        Check(!Warfare.CanStartOpenAdvance(c, w, a), "there is no jump to a distant empty cell");
+        c = Fork(1620, out w, out a);
+        var block = Unit(c, 30, 1, 5);
+        block.Divisions = 100;
+        block.OrderKind = ArmyOrder.DefendFront;
+        Check(!Warfare.CanStartOpenAdvance(c, w, a), "an opening refused by the existing cover rule stays unavailable");
+    }
+
     public static void Run()
     {
         // The ally beside an empty enemy province may start an advance into it; the defender

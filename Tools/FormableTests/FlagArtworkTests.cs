@@ -72,6 +72,7 @@ static class FlagArtworkTests
         Movements.Found(campaign);
         MovementBannersKeepTheirIdentity(campaign);
         HistoricalMovementBindings(campaign);
+        ScenarioRosterFlagsDoNotMaskProclamations();
 
         // Countries and movements: what the map draws for each of them today.
         var missing = new List<string>();
@@ -149,6 +150,54 @@ static class FlagArtworkTests
             var definition = FormableNations.Find(id);
             Check(definition is not null, $"the catalogue holds '{id}'");
             Check(Artwork("flag_formable_" + id), $"'{id}' flies its own flag");
+        }
+    }
+
+    internal static void ScenarioRosterFlagsDoNotMaskProclamations()
+    {
+        SpriteCatalog.Load();
+        FlagCatalog.ResetCatalog();
+        var world = new Campaign(1986) { ScenarioId = "1986", HistoryFolder = "1986", OwnWorld = true };
+        var pinned = ScenarioWorldBuilder.OpeningRosterFlag(world, "IRQ");
+        Check(pinned == "irq_one_party_state" && ScenarioWorldBuilder.OpeningRosterFlag(world, "SYR") == "",
+            "actual 1986 roster pins Iraq but not Syria");
+        var iraq = new Nation { Id = 1, Tag = "IRQ", Government = "one_party_state",
+            Ideology = "nationalism", CustomFlag = pinned };
+        Check(FlagCatalog.Resolve(world, iraq) == "flag_irq_one_party_state",
+            "before proclamation Iraq still flies its opening flag");
+        var preview = FlagCatalog.ResolveFormationPreview(world, iraq, "caliphate");
+        Check(preview == "flag_formable_caliphate" && Artwork(preview) &&
+            iraq.CustomFlag == pinned && iraq.FormedNationId == "",
+            "formable card shows Caliphate, never Iraq, without modifying the founder");
+        iraq.FormedNationId = "caliphate";
+        Check(FlagCatalog.DisplayOverride(world, iraq, "flag_irq", false) == "" &&
+            FlagCatalog.Resolve(world, iraq) == preview && iraq.CustomFlag == pinned,
+            "live flag after proclamation matches the card without rewriting the saved sprite");
+        iraq.CustomFlag = "flag_can";
+        Check(FlagCatalog.DisplayOverride(world, iraq, "flag_irq", false) == "flag_can" &&
+            FlagCatalog.Resolve(world, iraq) == "flag_can",
+            "an explicit replacement still wins after proclamation");
+        var syria = new Nation { Id = 2, Tag = "SYR", Government = "one_party_state", Ideology = "nationalism" };
+        Check(FlagCatalog.ResolveFormationPreview(world, syria, "caliphate") == preview,
+            "an unpinned Syrian founder gets the same unique Caliphate asset");
+        iraq.FormedNationId = "";
+        iraq.CustomFlag = pinned;
+        var unpinned = iraq.FlagPoliticsPreview("", "");
+        unpinned.CustomFlag = "";
+        var catalogue = FormableNations.All.Where(d => string.IsNullOrEmpty(d.Restores) &&
+            Artwork("flag_formable_" + d.Id)).ToArray();
+        Check(catalogue.Length > 40 && catalogue.All(d =>
+            FlagCatalog.ResolveFormationPreview(world, iraq, d.Id) == FlagCatalog.ResolveFormationPreview(world, unpinned, d.Id)),
+            "1986 roster pin does not leak into any available authored formable card");
+        foreach (var year in new[] { "1619", "1854" })
+        {
+            var historical = new Campaign(int.Parse(year)) { ScenarioId = year, HistoryFolder = year, OwnWorld = true };
+            var earlyFounder = iraq.FlagPoliticsPreview("", "");
+            earlyFounder.CustomFlag = "";
+            Check(FlagCatalog.ResolveFormationPreview(historical, earlyFounder, "caliphate") == preview,
+                year + " falls back to actual Caliphate art when dated formable art is missing");
+            Check(FlagCatalog.ResolveFormationPreview(historical, earlyFounder, "unlisted_formation_test") == "",
+                year + " requests the regional standard rather than using the founder's default art");
         }
     }
 

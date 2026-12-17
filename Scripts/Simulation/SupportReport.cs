@@ -65,10 +65,10 @@ public static class SupportReport
             using var archiveStream = RecyclableStreams.Get("SupportReport.Zip");
             using (var archive = new ZipArchive(archiveStream, ZipArchiveMode.Create, leaveOpen: true))
             {
-                AddTextEntry(archive, "report.txt", Describe(facts));
                 AddLogs(archive, facts.LogsFolder);
                 AddSettings(archive, facts.SettingsFile);
-                AddNewestSave(archive, facts.SavesFolder, facts.Notes);
+                var saveNote = AddNewestSave(archive, facts.SavesFolder);
+                AddTextEntry(archive, "report.txt", Describe(facts, saveNote));
             }
 
             archiveStream.Position = 0;
@@ -87,7 +87,9 @@ public static class SupportReport
     }
 
     /// <summary>The text file at the root of the report: the part a person reads first.</summary>
-    public static string Describe(Facts facts)
+    public static string Describe(Facts facts) => Describe(facts, "");
+
+    private static string Describe(Facts facts, string saveNote)
     {
         var text = new StringBuilder();
         text.AppendLine("Deal or Force - report");
@@ -114,14 +116,15 @@ public static class SupportReport
         text.AppendLine("logs        " + facts.LogsFolder);
         text.AppendLine("saves       " + facts.SavesFolder);
         text.AppendLine("reports     " + facts.ReportsFolder);
-        if (facts.Notes.Count > 0)
+        if (facts.Notes.Count > 0 || saveNote.Length > 0)
         {
             text.AppendLine();
             text.AppendLine("[notes]");
             foreach (var note in facts.Notes) text.AppendLine("- " + note);
+            if (saveNote.Length > 0) text.AppendLine("- " + saveNote);
         }
         text.AppendLine();
-        text.AppendLine("Attached: the log files, the settings, and the newest save when it is not too large.");
+        text.AppendLine("The report can contain logs, settings, and the most recently modified file in the saves folder. That file is not verified to be from the affected campaign.");
         return text.ToString();
     }
 
@@ -210,20 +213,18 @@ public static class SupportReport
         catch { }
     }
 
-    private static void AddNewestSave(ZipArchive archive, string savesFolder, List<string> notes)
+    private static string AddNewestSave(ZipArchive archive, string savesFolder)
     {
-        if (string.IsNullOrWhiteSpace(savesFolder) || !Directory.Exists(savesFolder)) return;
+        if (string.IsNullOrWhiteSpace(savesFolder) || !Directory.Exists(savesFolder)) return "";
         var files = new DirectoryInfo(savesFolder).GetFiles("*.*");
         var newest = files.AsValueEnumerable()
             .OrderByDescending(static f => f.LastWriteTimeUtc)
             .FirstOrDefault();
-        if (newest is null) return;
+        if (newest is null) return "";
         if (newest.Length > SaveLimitBytes)
-        {
-            notes?.Add($"save {newest.Name} ({newest.Length / (1024 * 1024)} MB) is too large to attach");
-            return;
-        }
+            return "The most recently modified file in the saves folder exceeds the 32 MiB attachment limit and was omitted.";
         try { TryAddFileEntry(archive, newest.FullName, newest.Name); }
         catch { }
+        return "";
     }
 }

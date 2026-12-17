@@ -455,12 +455,32 @@ public static class AgreementSystem
         foreach (var _ in TickStages(campaign)) { }
     }
 
-    /// <summary>The same agreement sweep, yielded between batches of relationships.</summary>
-    public static IEnumerable<int> TickStages(Campaign campaign)
+    // The campaign runs these passes consecutively with no commands in between. Guarantee
+    // expiry only clears request fields. Collect offers AND both forms of trade here, in
+    // ledger order, but wait until every guarantee is settled before expiring any offer.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, List<DiplomaticRelation>>
+        AgreementScratch = new();
+
+    internal static IEnumerable<int> TickWithGuarantees(Campaign campaign)
+    {
+        var candidates = AgreementScratch.GetOrCreateValue(campaign);
+        candidates.Clear();
+        try
+        {
+            foreach (var step in Guarantee.TickStages(campaign, candidates)) yield return step;
+            foreach (var step in TickStages(campaign, candidates)) yield return step;
+        }
+        finally { candidates.Clear(); }
+    }
+
+    /// <summary>Standalone calls review all offers independently of the guarantee pass.</summary>
+    public static IEnumerable<int> TickStages(Campaign campaign) => TickStages(campaign, null);
+
+    private static IEnumerable<int> TickStages(Campaign campaign, IEnumerable<DiplomaticRelation> candidates)
     {
         if (campaign is null) yield break;
         var scanned = 0;
-        foreach (var relation in campaign.Relations.Values)
+        foreach (var relation in candidates ?? campaign.Relations.Values)
         {
             if (++scanned % 512 == 0) yield return 0;
             if (relation.AgreementOfferedBy < 0) continue;
@@ -478,8 +498,14 @@ public static class AgreementSystem
             relation.AgreementOfferedTrade = null;
         }
         // Offers that waited before a player set a standing answer (DealAnswer).
-        foreach (var step in DealAnswer.TickAgreements(campaign)) yield return step;
-        foreach (var step in TradeTermsLifecycle.TickStages(campaign)) yield return step;
+        foreach (var step in DealAnswer.TickAgreements(campaign))
+        {
+            // A standing answer can sign terms or wake another pair. Use the resulting
+            // ledger, including any newly created relationships, after even one answer.
+            candidates = null;
+            yield return step;
+        }
+        foreach (var step in TradeTermsLifecycle.TickStages(campaign, candidates)) yield return step;
     }
 
     /// <summary>What an aid package from this country to that one would be worth, or zero if it cannot be sent.</summary>

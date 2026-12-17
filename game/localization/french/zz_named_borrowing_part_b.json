@@ -1,0 +1,20 @@
+{
+  "named_loan.no_contract": "Ce prêt n’est plus en cours.",
+  "named_loan.no_lender": "Aucun créancier sélectionné.",
+  "named_loan.paid": "Le paiement a été versé au créancier sélectionné.",
+  "named_loan.quote": "Tu reçois {0} maintenant. Tu rembourses {1} au total, à raison de {2} par semaine pendant {3} semaines. Montant maximal du prêt : {4}.",
+  "named_loan.repay": "Rembourser un montant",
+  "named_loan.repay_all": "Solder ce prêt",
+  "named_loan.repay_amount": "Le paiement ne peut dépasser ni le solde restant dû ni les liquidités disponibles.",
+  "named_loan.request": "Demander le prêt à ces conditions",
+  "named_loan.search": "Rechercher un pays ou un mouvement",
+  "named_loan.sent_host": "Demande envoyée à l’hôte. La trésorerie et le contrat seront mis à jour lorsqu’il la traitera.",
+  "named_loan.separate": "Emprunte directement sur la trésorerie d’un pays ou d’un mouvement. Ces prêts sont distincts des obligations souveraines et des mesures d’allègement de la dette. Les remboursements hebdomadaires et le défaut de paiement suivent les règles des prêts au développement.",
+  "named_loan.signed": "Prêt signé. Les fonds proviennent de la trésorerie du créancier sélectionné.",
+  "named_loan.terms_changed": "L’offre a changé avant la signature. Vérifie les nouvelles conditions.",
+  "named_loan.title": "Prêts directs",
+  "named_loan.trust": "Ce pays doit avoir une opinion d’au moins +20 à notre égard et ne pas être un rival.",
+  "named_loan.units": "Montant en milliards. 0,001 = 1 million.",
+  "named_loan.war": "Un créancier en guerre contre nous ne nous prêtera rien.",
+  "named_loan.weeks": "{0} sem."
+}

@@ -61,8 +61,12 @@ public static partial class Warfare
     [ThreadStatic] private static ArmyIndex ActiveIndex;
     private static readonly Dictionary<int, Army> NoArmyById = new();
 
-    private static ArmyIndex UseArmyIndex(Campaign campaign) =>
-        ActiveIndex = ArmyIndexes.GetOrCreateValue(campaign);
+    private static ArmyIndex UseArmyIndex(Campaign campaign)
+    {
+        var index = ArmyIndexes.GetOrCreateValue(campaign);
+        if (!ReferenceEquals(index, ActiveIndex)) ThreadBindingVersion++;
+        return ActiveIndex = index;
+    }
 
     private static ArmyIndex IndexOf(Campaign campaign) =>
         campaign is not null && ArmyIndexes.TryGetValue(campaign, out var index) ? index : null;
@@ -115,21 +119,31 @@ public static partial class Warfare
     [ThreadStatic] private static BattleBuckets ActiveBuckets;
     [ThreadStatic] private static BattleScratch ActiveRows;
 
+    // The iterator can yield thousands of times inside one call to StepFor.
+    // Rebind on entry, or if another campaign changed this thread's scratch
+    // during a nested call. No thread-local reference to the campaign itself.
+    [ThreadStatic] internal static long ThreadBindingVersion;
+
     /// <summary>
     /// A step is resumed chunk by chunk, and a chunk can run on another thread than the one before it
     /// (a save, a command or the console finishes the step on the main thread). The thread-static
     /// boards belong to the thread now stepping, so every resume points them at this campaign again.
     /// </summary>
-    internal static void BindThread(Campaign campaign)
+    internal static long BindThread(Campaign campaign)
     {
         ArmyDisposition.Bind(campaign);
         Attrition.Bind(campaign);
         ActiveIndex = campaign is not null && ArmyIndexes.TryGetValue(campaign, out var index) ? index : null;
         ActiveBuckets = campaign is not null && BattleBoards.TryGetValue(campaign, out var board) ? board : null;
+        return ++ThreadBindingVersion;
     }
 
-    private static void UseBattleBuckets(Campaign campaign) =>
-        ActiveBuckets = BattleBoards.GetOrCreateValue(campaign);
+    private static void UseBattleBuckets(Campaign campaign)
+    {
+        var board = BattleBoards.GetOrCreateValue(campaign);
+        if (!ReferenceEquals(board, ActiveBuckets)) ThreadBindingVersion++;
+        ActiveBuckets = board;
+    }
 
     private static BattleBuckets Board(Campaign campaign) =>
         campaign is not null && BattleBoards.TryGetValue(campaign, out var board) ? board : null;

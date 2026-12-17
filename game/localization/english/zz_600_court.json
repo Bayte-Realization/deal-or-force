@@ -1,0 +1,17 @@
+{
+  "court.title": "Court and estates",
+  "court.land": "Landholders",
+  "court.clergy": "Clergy",
+  "court.towns": "Towns",
+  "court.consent": "Consent of the estates",
+  "court.help": "Landholders want taxes and arrears kept low. Clergy favour relief and schools. Towns want lighter taxes and steady prices. The middle of the three ratings counts towards stability.",
+  "court.retainers": "Retainers",
+  "court.popular": "Popular backing",
+  "court.petition": "Petitioners",
+  "court.dissent": "Dissent",
+  "court.revolt": "Open revolt",
+  "court.risk": "Support and the authorities’ response shape the risk of revolt.",
+  "court.local": "Local consent",
+  "court.risk_week": "Weekly revolt risk",
+  "court.compact": "Good relations, living standards and relief from tribute lower pressure. The weekly risk covers spontaneous uprisings. Forced integration can provoke an immediate break."
+}

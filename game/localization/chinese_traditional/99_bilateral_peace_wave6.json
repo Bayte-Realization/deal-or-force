@@ -23,7 +23,7 @@
   "peace.bilateral.ui.offer_drop_claims": "放棄戰爭宣稱",
   "peace.bilateral.ui.offer_drop_claims_tip": "正式撤銷先前宣告的領土作戰宣稱，以換取和約讓步折抵。",
   "peace.bilateral.ui.offer_truce": "保證十年停戰協議",
-  "peace.bilateral.ui.offer_truce_tip": "將雙方和平效期鎖定為十年，而非標準的五年停戰協議。",
+  "peace.bilateral.ui.offer_truce_tip": "將雙方和平效期鎖定為十年，而非標準的四年停戰協議。",
   "peace.bilateral.ui.no_offerable_regions": "沒有可供讓步的非首都地區。",
   "peace.bilateral.ui.offer_region_add_tip_fmt": "提議割讓{0}（{1} 個省份）可換取 +{2:0.0} 和約折抵。點選以納入讓步清單。",
   "peace.bilateral.ui.offer_region_remove_tip_fmt": "目前已提議割讓{0}（{1} 個省份，+{2:0.0} 折抵）。點選即可撤回此項讓步。"

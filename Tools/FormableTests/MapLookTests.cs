@@ -28,9 +28,22 @@ static class MapLookTests
     {
         Tokens();
         Paper();
+        OrbitalInk();
         Switch();
         ShaderContract();
         CityMiniatureTests.Run();
+    }
+
+    private static void OrbitalInk()
+    {
+        Check(Near(MapLook.OrbitalPoliticalInk(MapLook.RealisticValue, false, 18f, 24f), 0f) &&
+              Near(MapLook.OrbitalPoliticalInk(MapLook.RealisticValue, false, 21f, 24f), .5f) &&
+              Near(MapLook.OrbitalPoliticalInk(MapLook.RealisticValue, false, 24f, 24f), 1f),
+            "orbital ink is smooth and limited to the last six units of globe zoom");
+        Check(Near(MapLook.OrbitalPoliticalInk(MapLook.ClassicValue, false, 24f, 24f), 0f) &&
+              Near(MapLook.OrbitalPoliticalInk(MapLook.AtlasValue, true, 24f, 24f), 0f) &&
+              Near(MapLook.OrbitalPoliticalInk(MapLook.AtlasValue, false, float.NaN, 24f), 0f),
+            "classic, flat and invalid views retain their existing colours");
     }
 
     private static void Tokens()

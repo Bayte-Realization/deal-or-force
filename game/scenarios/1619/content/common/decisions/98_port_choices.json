@@ -1,0 +1,92 @@
+{
+  "h1619_wisselbank_ledger": {
+    "name": "early.wisselbank.ledger",
+    "description": "early.wisselbank.ledger.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1621-12-31",
+        "trigger": {
+          "tags": [
+            "NLD"
+          ],
+          "is_movement": false
+        }
+      }
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.00015,
+    "resource_costs": {
+      "political_points": 5
+    },
+    "effects": {
+      "credit_confidence": 0.003
+    },
+    "ai_will_do": "ai_h1619_wisselbank_ledger"
+  },
+  "h1619_wisselbank_assay": {
+    "name": "early.wisselbank.assay",
+    "description": "early.wisselbank.assay.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1622-12-31",
+        "trigger": {
+          "tags": [
+            "NLD"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1619_wisselbank_ledger",
+      "wait_days": 60,
+      "excludes": "h1619_wisselbank_bills"
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.00045,
+    "resource_costs": {
+      "political_points": 8
+    },
+    "effects": {
+      "credit_confidence": 0.014
+    },
+    "ai_will_do": "ai_h1619_wisselbank_assay"
+  },
+  "h1619_wisselbank_bills": {
+    "name": "early.wisselbank.bills",
+    "description": "early.wisselbank.bills.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1622-12-31",
+        "trigger": {
+          "tags": [
+            "NLD"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1619_wisselbank_ledger",
+      "wait_days": 60,
+      "excludes": "h1619_wisselbank_assay"
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.00065,
+    "resource_costs": {
+      "political_points": 7
+    },
+    "effects": {
+      "market_access": 0.006
+    },
+    "ai_will_do": "ai_h1619_wisselbank_bills"
+  }
+}

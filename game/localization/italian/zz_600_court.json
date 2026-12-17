@@ -1,0 +1,17 @@
+{
+  "court.title": "Corte e ceti",
+  "court.land": "Proprietari terrieri",
+  "court.clergy": "Clero",
+  "court.towns": "Città",
+  "court.consent": "Consenso dei ceti",
+  "court.help": "I proprietari vogliono imposte contenute e pagamenti puntuali. Il clero sostiene le opere di carità e le scuole. Le città chiedono imposte basse e prezzi stabili. La mediana dei tre valori incide sulla stabilità.",
+  "court.retainers": "Seguito armato",
+  "court.popular": "Sostegno popolare",
+  "court.petition": "Supplicanti",
+  "court.dissent": "Protesta",
+  "court.revolt": "Rivolta aperta",
+  "court.risk": "Il sostegno e la risposta delle autorità determinano il rischio di rivolta.",
+  "court.local": "Consenso locale",
+  "court.risk_week": "Rischio settimanale di rivolta",
+  "court.compact": "Buoni rapporti, benessere e sospensione del tributo riducono la tensione. Il rischio riguarda le rivolte spontanee. Un’integrazione forzata può provocare una rottura immediata."
+}

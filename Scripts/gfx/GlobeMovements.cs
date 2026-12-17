@@ -32,6 +32,11 @@ public sealed partial class GlobePresentation
         private const float LabelLine = 40f, LabelDrop = 80f, RowSink = 130f, PickRadius = 20f;
         internal const int MaxInRow = 3;
         private const int MaxCachedRoundels = 256, MaxRoundelsPerFrame = 3;
+        private static readonly bool TestTouchRoundels =
+            System.Environment.GetEnvironmentVariable("DOF_TEST_TOUCH_ROUNDELS") == "1";
+        private static bool CanDeferEntryArt => TestTouchRoundels ||
+            (!OperatingSystem.IsAndroid() && !OperatingSystem.IsIOS() &&
+             Platform.PlatformProfile.Current?.IsTouchPrimary != true);
         private const double RoundelBudgetMs = 1.5, FastSimSyncSeconds = 0.30, NormalSyncSeconds = 0.12;
 
         private readonly GlobePresentation _globe;
@@ -58,6 +63,9 @@ public sealed partial class GlobePresentation
             public float NameWidth, NameHeight;
             public float Offset, Drop = LabelDrop, Latitude, Longitude;
             public string RoundelKey = "";
+            // The chosen flag is captured under the campaign read lock. A camera-only update
+            // can finish its roundel without looking up any live nation or reading the simulation.
+            public Texture2D WaitingFlag;
             public bool IsStanding = true, RoundelResolved;
         }
 
@@ -134,6 +142,9 @@ public sealed partial class GlobePresentation
             }
             _lastCameraSyncProcessFrame = Engine.GetProcessFrames();
             Spread(camera);
+            if (_globe._campaignEntryFlushActive &&
+                System.Environment.GetEnvironmentVariable("DOF_TRACE_FIRST_FRAMES") == "1")
+                GD.Print($"FIRST_MOVEMENTS markers={_markers.Count} hemisphere={_markers.Count(m => m.Node.Visible)} visible={_entryArtworkInView} waiting={_markers.Count(m => m.WaitingFlag is not null)} unresolved_visible={_entryArtworkMissing}");
         }
 
         private void UpdateSingleMarkerTransform(Marker marker, Camera3D camera, ref bool shown)
@@ -142,13 +153,28 @@ public sealed partial class GlobePresentation
                 ? 1f / Mathf.Tan(Mathf.DegToRad(camera.Fov * 0.5f)) : 1f);
             marker.Node.Position = _globe.PresentationPoint(marker.Latitude, marker.Longitude,
                 GlobePresentation.SurfaceMarkerRadius * 1.002f);
-            if (_globe._flatMap || !IsInstanceValid(camera)) return;
+            if (_globe._flatMap || !IsInstanceValid(camera))
+            {
+                if (shown) FinishVisibleRoundel(marker);
+                return;
+            }
             var worldPos = IsInsideTree() ? ToGlobal(marker.Node.Position) : marker.Node.Position;
             shown = !Simulation.MapOverlaySyncRules.IsBeyondGlobeHorizon(
                         GlobePresentation.ToNum(marker.Node.Position.Normalized()),
                         GlobePresentation.ToNum(camera.GlobalPosition.Normalized()),
                         _globe.CityHorizon()) &&
                     !camera.IsPositionBehind(worldPos);
+        }
+
+        private void FinishVisibleRoundel(Marker marker)
+        {
+            if (marker.WaitingFlag is not { } flag) return;
+            marker.WaitingFlag = null;
+            if (!_roundels.TryGetValue(marker.RoundelKey, out var roundel))
+                _roundels[marker.RoundelKey] = roundel = BuildRoundelTexture(flag);
+            ApplyArtSprite(marker, roundel, marker.Offset);
+            marker.RoundelResolved = true;
+            TrimRoundelCacheIfNeeded();
         }
 
         private static bool Standing(MovementState state) =>
@@ -251,6 +277,7 @@ public sealed partial class GlobePresentation
         private void SyncMarkerRoundel(
             Marker marker, string tag, float offset, bool insignia, Stopwatch budget, ref int builtRoundels)
         {
+            marker.WaitingFlag = null;
             var key = BuildRoundelKey(tag, insignia, out var flag);
             if (marker.RoundelResolved && string.Equals(marker.RoundelKey, key, StringComparison.Ordinal))
             {
@@ -259,6 +286,16 @@ public sealed partial class GlobePresentation
                 return;
             }
             marker.RoundelKey = key;
+            // SyncUnderReadLock will project the markers next. Keep the original frame-zero
+            // entry guarantee for every visible icon, including after a projection switch.
+            if (_globe._campaignEntryFlushActive && !_globe._flatMap && flag is not null &&
+                CanDeferEntryArt &&
+                !_roundels.ContainsKey(key))
+            {
+                marker.WaitingFlag = flag;
+                marker.RoundelResolved = false;
+                return;
+            }
             var ok = TryGetOrBuildRoundel(key, flag, budget, ref builtRoundels, out var roundel);
             ApplyArtSprite(marker, ok ? roundel : null, offset);
             marker.RoundelResolved = ok;
@@ -353,7 +390,7 @@ public sealed partial class GlobePresentation
             for (var i = 0; i < _markers.Count; i++)
             {
                 var marker = _markers[i];
-                if (marker.RoundelResolved || !IsInstanceValid(marker.Node)) continue;
+                if (marker.RoundelResolved || marker.WaitingFlag is not null || !IsInstanceValid(marker.Node)) continue;
                 var key = BuildRoundelKey(marker.Nation.Tag, _insignia, out var flag);
                 marker.RoundelKey = key;
                 if (TryGetOrBuildRoundel(key, flag, budget, ref built, out var roundel)) { ApplyArtSprite(marker, roundel, marker.Offset); marker.RoundelResolved = true; }
@@ -393,12 +430,20 @@ public sealed partial class GlobePresentation
         internal void AddMedallions(List<Rect2> into) => into.AddRange(_medallions);
         internal void AddNames(List<Rect2> into) => into.AddRange(_placed);
 
+        private int _entryArtworkInView;
+        private int _entryArtworkMissing;
+
         private void Spread(Camera3D camera)
         {
+            _entryArtworkInView = _entryArtworkMissing = 0;
             _placed.Clear(); _medallions.Clear();
             if (!IsInstanceValid(camera)) return;
             var up = camera.GlobalBasis.Y.Normalized();
             var named = _globe.ViewDistance <= LabelDistance;
+            // Use the same projected rectangle as the label layout. Warm a generous margin
+            // before a marker scrolls into view, and always draw the flat projection in full.
+            var screen = camera.GetViewport().GetVisibleRect();
+            var nearScreen = screen.Grow(160f);
             foreach (var marker in _markers)
             {
                 if (!IsInstanceValid(marker.Node) || !marker.Node.Visible || marker.Label is null) continue;
@@ -408,11 +453,24 @@ public sealed partial class GlobePresentation
                 var size = FixedWorldScale(camera, at) * marker.Node.Scale.X;
                 var origin = camera.UnprojectPosition(at);
                 var linePixels = MathF.Abs(camera.UnprojectPosition(at + up * (LabelLine * LabelPixelSize * size)).Y - origin.Y);
-                if (linePixels < 0.5f) continue;
+                if (linePixels < 0.5f)
+                {
+                    FinishVisibleRoundel(marker);
+                    continue;
+                }
                 var scale = linePixels / LabelLine;
                 var sprite = scale * PixelSize / LabelPixelSize;
                 var radius = 64f * sprite; var sunk = RowSink * sprite;
-                _medallions.Add(new Rect2(origin.X + marker.Offset * sprite - radius, origin.Y + sunk - radius, radius * 2f, radius * 2f));
+                var room = new Rect2(origin.X + marker.Offset * sprite - radius, origin.Y + sunk - radius, radius * 2f, radius * 2f);
+                _medallions.Add(room);
+                if (marker.WaitingFlag is not null &&
+                    (_globe._flatMap || !screen.HasArea() || nearScreen.Intersects(room, true)))
+                    FinishVisibleRoundel(marker);
+                if (_globe._campaignEntryFlushActive && screen.Intersects(room, true))
+                {
+                    _entryArtworkInView++;
+                    if (!marker.RoundelResolved) _entryArtworkMissing++;
+                }
                 if (!named) continue;
                 var width = marker.NameWidth * scale;
                 var lineHeight = marker.NameHeight;

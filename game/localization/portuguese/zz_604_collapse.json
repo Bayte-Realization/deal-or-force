@@ -1,0 +1,5 @@
+{
+  "collapse.wave.review": "Próxima análise em {0} dias. Sinais nacionais {1} dos {2} necessários. Regiões em risco {3}.",
+  "collapse.wave.rules": "As ondas cessam com {2:P0} de estabilidade ou se a análise indicar poucos sinais ou nenhuma região em risco. É preciso pelo menos {0:P0} de pressão separatista ou {1:P0} de radicalismo. Conciliação e autonomia só ajudam se a situação melhorar.",
+  "collapse.wave.inspect": "Examinar {0}"
+}

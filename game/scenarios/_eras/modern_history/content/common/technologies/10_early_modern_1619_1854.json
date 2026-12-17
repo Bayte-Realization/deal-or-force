@@ -391,6 +391,7 @@
     }
   },
   "state_manufactories": {
+    "stage_weight": 2,
     "name": "Royal manufactories",
     "description": "State-sponsored centralized workshops gather hundreds of weavers and armourers under one roof.",
     "category": "industry",
@@ -497,6 +498,7 @@
     }
   },
   "royal_academies_of_science": {
+    "stage_weight": 1,
     "name": "Royal academies of science",
     "description": "State-endowed fellows publish empirical experiments and award prizes for navigation and optics.",
     "category": "society",
@@ -511,6 +513,7 @@
     }
   },
   "intendant_bureaucracy": {
+    "stage_weight": 1,
     "name": "Provincial intendants",
     "description": "Royally appointed commissioners override local noble immunities to collect revenue and police roads.",
     "category": "society",
@@ -822,6 +825,7 @@
     }
   },
   "steam_power": {
+    "stage_weight": 2,
     "name": "Rotative steam engines",
     "description": "Separate-condenser steam engines turn coal into rotary power anywhere factories can be built.",
     "category": "industry",
@@ -914,6 +918,7 @@
     }
   },
   "constitutional_charters": {
+    "stage_weight": 1,
     "name": "Written constitutional charters",
     "description": "Public budgets and codified rights bind taxation to consent and anchor long-term bond markets.",
     "category": "society",
@@ -994,6 +999,7 @@
     }
   },
   "polytechnic_institutes": {
+    "stage_weight": 1,
     "name": "Polytechnic engineering schools",
     "description": "Competitive academies train civil and military engineers in calculus, mechanics and chemistry.",
     "category": "society",

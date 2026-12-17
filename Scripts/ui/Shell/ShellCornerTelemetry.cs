@@ -212,7 +212,7 @@ internal static class ShellCornerTelemetry
         sb.Append(Loc.Format("shell.aaa.flag_tip_rank_fmt", player.DisplayName, player.Tag, rankText));
         sb.Append('\n').Append(gov).Append(" · ").Append(ideo);
         if (!string.IsNullOrWhiteSpace(ruler.Name))
-            sb.Append('\n').Append(Loc.Get(ruler.Title)).Append(' ').Append(ruler.Name);
+            sb.Append('\n').Append(Loc.Get(ruler.Title)).Append(' ').Append(ruler.DisplayName);
         sb.Append('\n').Append(Loc.Format("shell.aaa.flag_tip_stats_fmt",
             Fmt.People(player.Population), Fmt.Money(player.Gdp)));
         sb.Append('\n').Append(Loc.Format("ui.prestige.flag_tip_fmt",
@@ -253,7 +253,7 @@ internal static class ShellCornerTelemetry
         return res;
     }
 
-    public static void FitWorldCrest(TextureRect flagTex, Texture2D worldIcon, Control edgeOverlay, float wellW, float wellH, bool compact)
+    public static void FitWorldCrest(TextureRect flagTex, Texture2D worldIcon, float wellW, float wellH, bool compact)
     {
         if (flagTex is null) return;
         flagTex.Texture = worldIcon;
@@ -261,7 +261,6 @@ internal static class ShellCornerTelemetry
         var sz = MathF.Min(Math.Max(8f, wellW - pad), Math.Max(8f, wellH - pad));
         flagTex.Position = new Vector2((wellW - sz) * 0.5f, (wellH - sz) * 0.5f);
         flagTex.Size = new Vector2(sz, sz);
-        if (edgeOverlay is not null) edgeOverlay.Visible = false;
     }
 
     public static string BuildWorldFlagTooltip(ObserverWorldSummary world)
@@ -318,6 +317,13 @@ internal static class ShellCornerTelemetry
             new(s, n - nc), new(s - nc, n), new(rw, n), new(rw, b - ch), new(rw - ch, b), new(ox, b)
         };
 
+        if (LivingAtlasChrome.Enabled)
+        {
+            backdrop.DrawColoredPolygon(poly, LivingAtlasChrome.Shell);
+            backdrop.DrawPolyline(CloseRing(poly), LivingAtlasChrome.Divider, 1f, antialiased: true);
+            return;
+        }
+
         var shadowPoly = new Vector2[poly.Length];
         for (var i = 0; i < poly.Length; i++) shadowPoly[i] = poly[i] + new Vector2(1.5f, 4f);
         backdrop.DrawColoredPolygon(shadowPoly, Ui.Colour("shell.border", 0.52f));
@@ -334,19 +340,15 @@ internal static class ShellCornerTelemetry
         backdrop.DrawPolyline(CloseRing(InsetPolygon(poly, compact ? 3.5f : 4.2f)), Ui.Colour("shell.paper", 0.14f), 1.0f, antialiased: true);
     }
 
-    public static void FitFlagVisual(TextureRect flagTex, Control edgeOverlay, Texture2D tex, string tag, ShellLayoutProfile profile)
+    public static Rect2 FitFlagVisual(TextureRect flagTex, Texture2D tex, string tag, Vector2 buttonSize)
     {
+        const float rim = 2f;
         flagTex.Texture = tex;
-        var pad = profile.Compact ? 8f : 10f;
         var fitted = ShellLayout.FitFlag(tex?.GetWidth() ?? 300, tex?.GetHeight() ?? 200,
-            Math.Max(8f, profile.FlagWellWidth - pad), Math.Max(8f, profile.FlagWellHeight - pad), tag);
-        var pos = new Vector2((profile.FlagWellWidth - fitted.Width) * 0.5f, (profile.FlagWellHeight - fitted.Height) * 0.5f);
-        flagTex.Position = pos;
+            buttonSize.X - 2f * rim, buttonSize.Y - 2f * rim, tag);
         flagTex.Size = new Vector2(fitted.Width, fitted.Height);
-        edgeOverlay.Visible = !fitted.CutoutSilhouette;
-        edgeOverlay.Position = pos;
-        edgeOverlay.Size = new Vector2(fitted.Width, fitted.Height);
-        edgeOverlay.QueueRedraw();
+        flagTex.Position = (buttonSize - flagTex.Size) * 0.5f;
+        return fitted.CutoutSilhouette || tex is null ? default : flagTex.GetRect().Grow(rim);
     }
 
     public static void ApplyCellAppearance(

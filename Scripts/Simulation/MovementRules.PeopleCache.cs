@@ -369,10 +369,10 @@ public static partial class MovementRules
                         dirtySlots.Add(i);
                         continue;
                     }
-                    if (st.PopulationGroups.Count == headerGroups[i] && !IsDirtyStateBitSet(dirtyWords, dirtyMax, st.MapIndex))
+                    if (st.PopulationGroupCount == headerGroups[i] && !IsDirtyStateBitSet(dirtyWords, dirtyMax, st.MapIndex))
                         continue;
                     if (StateDemographySignature(cache, st) != cache.StateDemographySigs[i]) dirtySlots.Add(i);
-                    headerGroups[i] = st.PopulationGroups.Count;
+                    headerGroups[i] = st.PopulationGroupCount;
                 }
             }
             else
@@ -447,7 +447,7 @@ public static partial class MovementRules
     {
         if (state is null) return 0UL;
         var sig = DemographyHeader(state);
-        var groups = CollectionsMarshal.AsSpan(state.PopulationGroups);
+        var groups = new PopulationIdentityRows(state);
         // The text's own hash (0 for no name), as before - but for a name the index has
         // already met, taken once and read back by reference, and a group carrying the same
         // string as the group before it does not even reach the table. A string the index
@@ -455,7 +455,7 @@ public static partial class MovementRules
         string lastCulture = null, lastReligion = null;
         uint cultureHash = 0, religionHash = 0;
         var rawHash = cache.RawHash;
-        for (var gi = 0; gi < groups.Length; gi++)
+        for (var gi = 0; gi < groups.Count; gi++)
         {
             var g = groups[gi];
             if (g.Size <= 0) continue;
@@ -676,8 +676,8 @@ public static partial class MovementRules
     {
         long own = 0;
         faithful = 0;
-        var groups = CollectionsMarshal.AsSpan(region.PopulationGroups);
-        for (var i = 0; i < groups.Length; i++)
+        var groups = new PopulationIdentityRows(region);
+        for (var i = 0; i < groups.Count; i++)
         {
             var group = groups[i];
             if (group.Size <= 0) continue;

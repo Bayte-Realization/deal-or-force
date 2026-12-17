@@ -1,0 +1,10 @@
+{
+  "jobs_example.covered": "Se terminano in tempo, i cantieri in corso dovrebbero bastare per raggiungere l’obiettivo. Per ora non servono altre opere.",
+  "jobs_example.adopt": "Segui l’esempio",
+  "jobs_example.offer": "In {0} la disoccupazione è scesa da {1} a {2}. Dopo il completamento dei lavori è cresciuto il numero di occupati nella regione. Tipo di progetto — {3}.",
+  "jobs_example.plan": "Regione possibile — {0}. Costo stimato {1}. Obiettivo di disoccupazione {2}. Il partito spende {3} punti organizzazione. Puoi dirigere i lavori o delegarli.",
+  "jobs_example.refusal": "Secondo due rilevazioni locali, nessun progetto rispetta i vincoli di personale, bilancio e tempo offrendo lo stesso contributo del piano nazionale.",
+  "jobs_example.active": "Esempio di {0} — {1}. In caso di delega, il governo verifica di nuovo i fondi e la manodopera locale prima di dare priorità al progetto.",
+  "jobs_example.published": "{0} nella regione di {1}. Aumento locale dell’occupazione documentato fino a {2} punti percentuali. I paesi vicini hanno adottato il metodo {3} volte.",
+  "jobs_example.proof": "Per pubblicare un esempio, raggiungi l’obiettivo nazionale in due verifiche. Dopo il completamento di un’opera pagata devono crescere sia il tasso di occupazione locale sia il numero di occupati."
+}

@@ -1,0 +1,17 @@
+{
+  "estates.joint": "Confier la collecte aux états et au fisc",
+  "estates.joint.text": "Les deux ordres doivent approuver. Le contrôle conjoint rassure les créanciers et apaise les troubles. Il exclut la ferme fiscale.",
+  "estates.farm": "Affermer les impôts",
+  "estates.farm.text": "Les fermiers versent une avance sans vote. Les troubles augmentent et les créanciers perdent confiance. La collecte conjointe est exclue.",
+  "estates.stops": "Ouvrir des gares locales",
+  "estates.stops.text": "Chaque région peuplée a une voix. Une majorité pour les gares plutôt que les dépôts améliore l’accès au marché et le niveau de vie. Une ligne publique réduit la stabilité requise.",
+  "estates.freight": "Construire des dépôts de fret",
+  "estates.freight.text": "Économisez sans faire voter les districts. La productivité augmente, tout comme les troubles locaux. Les gares locales sont exclues.",
+  "estates.towns": "Villes {0} · impôt {1}, plafond {2}",
+  "estates.land": "Propriétaires {0} · stabilité {1}, il faut {2} ou un audit",
+  "estates.audit": "Propriétaires ✓ · comptes ouverts à la vérification",
+  "estates.districts": "Districts favorables {0}/{1} · requis {2}\nStabilité locale ≥ {3}",
+  "estates.backed": "La ligne publique a abaissé le seuil initial de {0}.",
+  "estates.empty": "Aucun district peuplé ne peut voter.",
+  "estates.refused": "Accord refusé. Modifiez les conditions ou choisissez l’autre solution."
+}

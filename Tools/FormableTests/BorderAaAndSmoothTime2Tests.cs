@@ -40,6 +40,7 @@ public static class BorderAaAndSmoothTime2Tests
 
         VerifyBorderAaShaderContracts(root);
         VerifySubpixelJfaAndMidZoomContracts(root);
+        VerifyBilinearCountryInkStencil(root);
         VerifyMovementLayerPerformanceContracts(root);
         VerifySmoothTime2PacerMathAndPolicies(root);
         VerifySmoothTime2DeterminismParity();
@@ -105,7 +106,7 @@ public static class BorderAaAndSmoothTime2Tests
               shaderSrc.Contains("id_wander_texels * (1.0 - smoothstep(0.8, 2.6, id_span))", StringComparison.Ordinal) &&
               shaderSrc.Contains("float rebuild_reach_fade = mix(1.0 - smoothstep(1.15, 1.48, nation_reach), 1.0, frontier_weight);", StringComparison.Ordinal) &&
               shaderSrc.Contains("float cushion_pixels = nation_edge_pixels;", StringComparison.Ordinal) &&
-              shaderSrc.Contains("float cushion_gate = has_nation_border * (1.0 - smoothstep(1.00, 1.48, nation_reach));", StringComparison.Ordinal) &&
+              shaderSrc.Contains("float cushion_gate = nation_ink_mask * (1.0 - smoothstep(1.00, 1.48, nation_reach));", StringComparison.Ordinal) &&
               shaderSrc.Contains("region_cushion *= 1.0 - smoothstep(1.00, 1.48, region_reach);", StringComparison.Ordinal),
             "globe_map.gdshader blends wide cushions smoothly via frontier_field / GLES3 reach taper with strict edge0 < edge1 smoothsteps");
 
@@ -154,6 +155,40 @@ public static class BorderAaAndSmoothTime2Tests
         var plateSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobePlateRepaint.cs"));
         Check(plateSrc.Contains("5-pass subpixel 1+JFA", StringComparison.Ordinal),
             "GlobePlateRepaint reports 5-pass subpixel 1+JFA GPU frontier summary");
+    }
+
+    private static void VerifyBilinearCountryInkStencil(string root)
+    {
+        var shader = File.ReadAllText(Path.Combine(root, "game", "shaders", "globe_map.gdshader"));
+        var gate = Regex.Match(shader,
+            @"float\s+nation_stencil_fade\s*=\s*map_smoothing\s*>\s*0\.5\s*&&\s*!rebuild_nations\s*\?\s*1\.0\s*-\s*smoothstep\((?<start>[\d.]+),\s*(?<end>[\d.]+),\s*nation_reach\)\s*:\s*1\.0;");
+        Check(gate.Success &&
+              shader.Contains("nation_cover = nation_coverage(map_uv, rebuild_nations", StringComparison.Ordinal) &&
+              shader.Contains("reach = abs(coverage - 0.5);", StringComparison.Ordinal) &&
+              shader.Contains("float nation_ink_mask = has_nation_border * nation_stencil_fade;", StringComparison.Ordinal) &&
+              shader.Contains("nation_ink_mask = mix(nation_ink_mask, frontier_near, frontier_weight);", StringComparison.Ordinal) &&
+              shader.Contains("country_edge *= nation_ink_mask * far_line * rebuild_reach_fade;", StringComparison.Ordinal) &&
+              shader.Contains("float cushion_gate = nation_ink_mask *", StringComparison.Ordinal) &&
+              shader.Contains("* nation_ink_mask * picked_reach * picked_side * country_hit;", StringComparison.Ordinal) &&
+              shader.Contains("float on_country_border = has_nation_border *", StringComparison.Ordinal),
+            "2x2 ink fades without changing border ranks, raw mode, 4x4 reconstruction, or the full frontier field");
+
+        var start = double.Parse(gate.Groups["start"].Value, CultureInfo.InvariantCulture);
+        var end = double.Parse(gate.Groups["end"].Value, CultureInfo.InvariantCulture);
+        static double Smoothstep(double a, double b, double x)
+        {
+            var t = Math.Clamp((x - a) / (b - a), 0.0, 1.0);
+            return t * t * (3.0 - 2.0 * t);
+        }
+        // A straight grid border A|B B: left pair A, right pair B, sweep from
+        // the A/B midpoint towards the next (entirely B) 2x2 block.
+        const double idSpan = 0.60, borderPx = 1.35;
+        double InkBefore(double reach) => 1.0 - Smoothstep(borderPx * 0.85, borderPx * 2.05, reach / idSpan);
+        double InkAfter(double reach) => InkBefore(reach) * (1.0 - Smoothstep(start, end, reach));
+        Check(InkBefore(0.499) > 0.95 && InkAfter(0.499) < 0.001 && InkAfter(0.50) == 0.0 &&
+              InkAfter(0.0) == InkBefore(0.0) && InkAfter(0.22) == InkBefore(0.22) &&
+              InkAfter(0.35) > InkAfter(0.45) && InkAfter(0.45) > InkAfter(0.499),
+            "regional-scale line keeps its centre, but a 2x2 minority that vanishes no longer clips solid ink");
     }
 
     private static void VerifyMovementLayerPerformanceContracts(string root)
@@ -216,6 +251,17 @@ public static class BorderAaAndSmoothTime2Tests
               adaptMobTarget is >= 22.0 and <= 60.0 &&
               cinemaMobTarget is >= 34.0 and <= 95.0,
             $"EMA + jitter tracks weekly spikes cleanly (ema={pacer.EmaWorkMs:0.0}ms, jitter={pacer.EmaJitterMs:0.0}ms, adapt={adaptDeskTarget:0.0}ms, cinema={cinemaDeskTarget:0.0}ms)");
+
+        foreach (var mobile in new[] { false, true })
+        {
+            var busy = new SmoothTimePacer();
+            busy.ObserveStepWork(100.0, openedNewDay: true);
+            var extra = busy.ComputePostDayWaitMs(SmoothTimeMode.Adaptive, 8, mobile, 0, 34.0);
+            Check(extra is >= 0.0 and <= 3.401,
+                $"adaptive speed 8 bounds extra pacing after a busy day (mobile={mobile})");
+            Check(busy.ComputePostDayWaitMs(SmoothTimeMode.Adaptive, 8, mobile, 55, 34.0) >= 21.0,
+                $"explicit day interval keeps priority (mobile={mobile})");
+        }
 
         // Anti-burst check: a 90ms weekly spike must NOT cause the following light 6ms day to fire with 0 wait.
         var waitAfterSpike = pacer.ComputePostDayWaitMs(SmoothTimeMode.Adaptive, 8, false, 0.0, elapsedSinceLastDayMs: 90.0);

@@ -323,7 +323,7 @@ public static class Coups
     /// <summary>The army takes power.</summary>
     public static void Seize(Campaign c, Nation nation, RegimeCause cause = RegimeCause.Coup, int actorId = -1)
     {
-        if (c is null || nation is null) return;
+        if (c is null || nation is null || !c.FeatureEraOpen("coups")) return;
         var catalog = ReadCatalog();
         var defines = c.Defines;
         var before = nation.Government;

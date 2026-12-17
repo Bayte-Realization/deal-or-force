@@ -23,7 +23,7 @@
   "peace.bilateral.ui.offer_drop_claims": "Auf Kriegsansprüche verzichten",
   "peace.bilateral.ui.offer_drop_claims_tip": "Ziehe deinen erklärten territorialen Kriegsanspruch formell zurück, um Vertragsgegenwert zu gewinnen.",
   "peace.bilateral.ui.offer_truce": "Zehnjährigen Waffenstillstand garantieren",
-  "peace.bilateral.ui.offer_truce_tip": "Binde beide Seiten an zehn Jahre Frieden statt an den üblichen fünfjährigen Waffenstillstand.",
+  "peace.bilateral.ui.offer_truce_tip": "Binde beide Seiten an zehn Jahre Frieden statt an den üblichen vierjährigen Waffenstillstand.",
   "peace.bilateral.ui.no_offerable_regions": "Keine Nicht-Hauptstadtregionen zum Anbieten verfügbar.",
   "peace.bilateral.ui.offer_region_add_tip_fmt": "Biete {0} ({1} Provinzen) für +{2:0.0} Vertragsgegenwert an. Klicken, um das Zugeständnis aufzunehmen.",
   "peace.bilateral.ui.offer_region_remove_tip_fmt": "{0} ({1} Provinzen, +{2:0.0} Gegenwert) wird derzeit angeboten. Klicken, um das Zugeständnis zurückzuziehen."

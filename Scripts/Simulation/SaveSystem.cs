@@ -811,9 +811,8 @@ public static partial class SaveSystem
             WorldResourceMigration.Apply(campaign);
             foreach (var n in campaign.Nations) TacticalDoctrines.EnsureShelves(n);
             campaign.RepairDiminishedRestorationsAfterAttach = true;
-            foreach (var n in campaign.Nations)
-                if (n.Movement is not null && campaign.HasOwnedLand(n))
-                    MovementRules.SynchroniseTerritory(campaign, n);
+            // Movement status is reconciled when the saved province owners
+            // have been applied. This early pass only repairs non-movements.
             var returned = MovementFall.ReturnTheLanded(campaign);
             if (returned > 0) DiagnosticLogs.Write("simulation", $"SAVE_REPAIR fallen_with_ground={returned}");
             Factions.SettleDefenselessRebelRemnants(campaign);
@@ -1279,6 +1278,9 @@ public static partial class SaveSystem
         public int Seed;
         public bool ProductionUnitsSaved;
         public bool PrestigeSaved;
+        // A missing entry in a current ledger means no protection. This marker
+        // also distinguishes a legitimately empty ledger from pre-feature saves.
+        public bool ReintegrationRecoverySaved;
         public string ScenarioId = "2024";
         /// <summary>The history folder of a world that is not 2024's (Campaign.HistoryFolder); absent for 2024.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -1335,6 +1337,10 @@ public static partial class SaveSystem
         public CharacterPoolSaveData CharacterPool;
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<int, PoliticalRoster> PoliticalRosters;
+        // The base 2024 scenario reloads current defines instead of storing
+        // ScenarioRules. Missing on pre-exchange careers and when disabled.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? JobsExampleLifetimeDays;
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<SchemaOverrideRecord> SchemaOverrides;
         public bool NoHumanAuthority;
@@ -1412,6 +1418,8 @@ public static partial class SaveSystem
         /// <summary>The political map through the years (MapTimeline.Export). Absent in a save from before it.</summary>
         public byte[] MapTimeline;
         public Dictionary<long, DiplomaticRelation> Relations = new(PairKeyComparer.Instance);
+        public int[] ActiveVacancies;
+        public int[] DormantVacancies;
         public int TradeRoutesDay = -1;
         public List<TradeRoute> TradeRoutes = new();
         [JsonPropertyOrder(1)]
@@ -1450,6 +1458,7 @@ public static partial class SaveSystem
             Seed = campaign.Seed,
             ProductionUnitsSaved = true,
             PrestigeSaved = true,
+            ReintegrationRecoverySaved = true,
             ScenarioId = campaign.ScenarioId,
             HistoryFolder = string.IsNullOrEmpty(campaign.HistoryFolder) || campaign.HistoryFolder == ScenarioHistory.BaseFolder
                 ? null : campaign.HistoryFolder,
@@ -1484,6 +1493,8 @@ public static partial class SaveSystem
             HistoricalEra = campaign.HistoricalEra?.Clock,
             CharacterPool = campaign.Characters.ExportForSave(),
             PoliticalRosters = PoliticalCareers.Capture(campaign),
+            JobsExampleLifetimeDays = campaign.PoliticalRosters is not null && campaign.Defines.JobsExamplesEnabled
+                ? campaign.Defines.JobsExampleLifetimeDays : null,
             SchemaOverrides = campaign.EditorSchema.ExportForSave(),
             NoHumanAuthority = campaign.HumanSeats.Count == 0 && HasNoHumanNation(campaign.Nations),
             Settings = new Dictionary<string, string>(campaign.Settings),
@@ -1567,6 +1578,8 @@ public static partial class SaveSystem
             save.Chronicle = new List<ChronicleEntry>(campaign.Chronicle.Entries);
             save.Chapters = campaign.Chronicle.ExportChapters();
             save.MapTimeline = campaign.MapTimeline.Export();
+            save.ActiveVacancies = campaign.ActiveOrder.Snapshot();
+            save.DormantVacancies = campaign.DormantOrder.Snapshot();
             if (includeRelations) save.Relations = AllRelations(campaign);
             save.TradeRoutesDay = campaign.TradeRoutesDay;
             save.TradeRoutes = CopyTradeRoutes(campaign.TradeRoutes);
@@ -1735,6 +1748,10 @@ public static partial class SaveSystem
             NormalizeAfterRestore(campaign);
             // The era layer of the defines is not in the save: it is worked out again from the restored era state.
             DefinesLayers.AfterLoad(campaign);
+            // RestoreSave also rebuilds host and partner bonuses. It needs the
+            // saved territory, diplomacy and campaign settings before day one.
+            if (GrandProjects is not null || NextGrandProjectId > 0)
+                global::DealOrForce.Simulation.GrandProjects.RestoreSave(campaign, GrandProjects ?? new List<GrandProjectInstance>(), Math.Max(1, NextGrandProjectId));
             return campaign;
         }
 
@@ -1774,8 +1791,6 @@ public static partial class SaveSystem
             // The history this world reads from now on (its rulers, factions, armies): its own, not
             // whichever world this process built last.
             ScenarioHistory.Use(campaign);
-            if (GrandProjects is not null || NextGrandProjectId > 0)
-                global::DealOrForce.Simulation.GrandProjects.RestoreSave(campaign, GrandProjects ?? new List<GrandProjectInstance>(), Math.Max(1, NextGrandProjectId));
             if (WorldSituations is not null || NextSituationId > 0)
                 global::DealOrForce.Simulation.WorldSituations.RestoreSave(campaign, WorldSituations ?? new List<WorldSituationInstance>(), Math.Max(1, NextSituationId));
             return campaign;
@@ -1865,12 +1880,10 @@ public static partial class SaveSystem
             campaign.Chronicle.Restore(Chronicle);
             campaign.Chronicle.RestoreChapters(Chapters);
             campaign.MapTimeline.Restore(MapTimeline);
-            campaign.Relations.Clear();
+            campaign.ActiveOrder.Restore(campaign.Relations, Relations, false, ActiveVacancies);
             campaign.RelationTableRevision++;
             campaign.RelationMoveRevision++;
-            campaign.DormantRelations.Clear();
-            foreach (var entry in Relations)
-                (entry.Value.Dormant ? campaign.DormantRelations : campaign.Relations)[entry.Key] = entry.Value;
+            campaign.DormantOrder.Restore(campaign.DormantRelations, Relations, true, DormantVacancies);
             campaign.RelationTableRevision++;
             campaign.RelationMoveRevision++;
             TradeTermsLifecycle.Normalize(campaign);
@@ -1887,6 +1900,12 @@ public static partial class SaveSystem
             campaign.EraNorms.RestoreFromSave(EraNorms);
             campaign.Characters.RestoreFromSave(CharacterPool);
             PoliticalCareers.Restore(campaign, PoliticalRosters);
+            if (PoliticalRosters is not null)
+            {
+                campaign.Defines.JobsExamplesEnabled = JobsExampleLifetimeDays.HasValue;
+                if (JobsExampleLifetimeDays is int lifetime)
+                    campaign.Defines.JobsExampleLifetimeDays = lifetime;
+            }
             campaign.EditorSchema.RestoreFromSave(SchemaOverrides);
             foreach (var (id, value) in Settings) campaign.Settings[id] = value;
             if (DestroyedProvinces is not null) campaign.DestroyedProvinces.UnionWith(DestroyedProvinces);
@@ -1901,6 +1920,14 @@ public static partial class SaveSystem
             global::DealOrForce.Simulation.ArmsShipmentRequests.Restore(campaign, ArmsShipmentRequests, ArmsShipmentCooldowns, NextArmsShipmentRequestId);
             WarInterventions.Restore(campaign, InterventionRequests, InterventionCooldowns, NextInterventionRequestId);
             campaign.HistoricalEra = LateModernEra.Restore(campaign, HistoricalEra);
+            // Old early saves could inherit modern sanctions on exiled courts.
+            if (EstateCouncil.BeforeMassPolitics(campaign))
+                foreach (var country in campaign.Nations)
+                    if (country.Movement is { DesignatedBy.Count: > 0 } old)
+                    {
+                        old.DesignatedBy.Clear();
+                        old.LastReport = "";
+                    }
             campaign.CivilWarBudget = CivilWarBudget?.Copy(campaign.ElapsedDays) ??
                 CivilWarBudgetState.FromLegacy(campaign);
             if (CivilWarBudget is null) CivilWarOutbreak.RestoreMilitaryCoupMemory(campaign);
@@ -1910,7 +1937,7 @@ public static partial class SaveSystem
         private void NormalizeAfterRestore(Campaign campaign)
         {
             campaign.InvalidateStateIndex();
-            RevoltRecovery.RestoreLegacy(campaign);
+            RevoltRecovery.RestoreLegacy(campaign, ReintegrationRecoverySaved);
             foreach (var loadedNation in campaign.Nations)
                 if (!loadedNation.DebtInitialized) SovereignFinance.NormalizeAccounts(campaign, loadedNation);
 
@@ -1928,7 +1955,7 @@ public static partial class SaveSystem
 
             if (campaign.Nations.AsValueEnumerable().All(static nation => nation.Budget.Title.Length == 0 &&
                 nation.StabilityDrivers.Title.Length == 0))
-                EconomySystem.Explain(campaign);
+                EconomySystem.Explain(campaign, restoring: true);
             BattleMovementOrders.Normalise(campaign);
             TacticalDoctrines.BindHomes(campaign);
             TradeNetwork.FileLoadedRoutes(campaign);

@@ -226,8 +226,14 @@ public static class MapLook
             Math.Clamp(InterfaceSkin.Metric("map.look_selection_width", SelectionWidthDefault), 1f, 2.5f));
     }
 
-    /// <summary>
-    /// How far the map has turned into paper: 0 up to the point where it starts, 1 from the point
+    // Keep the near/mid map and the explicit classic look untouched. Flat already has its own inks.
+    public static float OrbitalPoliticalInk(string mode, bool flat, float cameraDistance, float maximumDistance)
+    {
+        if (flat || mode == ClassicValue || !float.IsFinite(cameraDistance) || maximumDistance <= 18f) return 0f;
+        var t = Math.Clamp((cameraDistance - 18f) / (maximumDistance - 18f), 0f, 1f);
+        return t * t * (3f - 2f * t);
+    }
+
     /// where it is complete, and a smoothstep between. On the globe the measure is the camera's
     /// distance, on the flat map its zoom; both grow as the player pulls back.
     /// </summary>

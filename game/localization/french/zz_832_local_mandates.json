@@ -1,0 +1,18 @@
+{
+  "compact.signatures": "Les villes et au moins un autre ordre doivent chacun donner leur accord à hauteur de {0} ou plus.",
+  "compact.votes": "Les districts dont la stabilité atteint {0} doivent réunir les deux majorités.\n{4} Districts  {1}/{2}   ·   {5} Population  {3}",
+  "compact.vistula.roll": "Le blé de la Vistule",
+  "compact.vistula.roll.text": "Les barges arrivent à Gdańsk et chaque quai a sa propre mesure de grain. Recensez ces mesures. Dans 90 jours, les ordres pourront en débattre.",
+  "compact.vistula.charter": "Une mesure commune pour le grain",
+  "compact.vistula.charter.text": "Comparez les cargaisons à une même mesure jusqu’à Gdańsk. Des impôts légers et des prix stables aideront à rallier les villes.",
+  "compact.vistula.brokers": "Confier la pesée aux courtiers",
+  "compact.vistula.brokers.text": "Gardez les anciennes mesures. Les courtiers locaux réduiront l’attente à moindre coût, mais les vendeurs devront accepter leurs chiffres.",
+  "compact.health.survey": "Les rapports des paroisses sur l’eau",
+  "compact.health.survey.text": "Demandez aux paroisses de recenser les pompes publiques et les égouts qui débordent. Dans 60 jours, décidez quels travaux financer.",
+  "compact.health.works": "Adduction d’eau et assainissement",
+  "compact.health.works.text": "Financez les conduites et les égouts par le biais des conseils locaux. Il faut le soutien des petits districts et des grandes villes.",
+  "compact.health.visits": "Visites à domicile",
+  "compact.health.visits.text": "Payez des agents pour visiter les foyers et recenser les urgences. Les familles seront aidées plus vite, mais les égouts resteront en l’état.",
+  "compact.until": "Décision possible jusqu’au {0}",
+  "compact.closes": "Exclut « {0} »"
+}

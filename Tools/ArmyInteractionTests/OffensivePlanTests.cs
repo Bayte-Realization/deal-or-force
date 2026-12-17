@@ -146,9 +146,18 @@ static class OffensivePlanTests
         c.IsPaused=true;
         Check(line.ActiveOffensivePhase==1,"another fully prepared participant advances while a different division is paused");
         Check(line.ObjectiveSequence.SequenceEqual(new[]{last})&&line.SourceProvinces.SetEquals(goals)&&
-            armies.All(a=>a.PlanActive&&a.OrderProvinceId==last),$"regrouping activates the second phase from the captured first line: phase={line.ActiveOffensivePhase} regroup={line.OffensiveRegroupDay} day={c.ElapsedDays} sources=[{string.Join(',',line.SourceProvinces)}] expected_sources=[{string.Join(',',goals)}] armies={string.Join(';',armies.Select(a=>$"{a.Id}@{a.ProvinceId}->{a.OrderProvinceId} active={a.PlanActive} battle={a.InBattle} ready={a.ReadyDay} org={a.Organisation:F2}"))}");
+            armies[1].PlanActive&&armies[1].OrderProvinceId==last,
+            "shared phase routes the active participant to the new objective");
+        Check(!armies[0].PlanActive&&armies[0].PlannedRoute.Count==0,
+            "shared phase must not resume or route the intentionally paused participant");
         saved=SaveSystem.ImportNetworkSnapshot(SaveSystem.ExportNetworkSnapshot(c,"offensive-tests"),"offensive-tests");
         Check(saved.Campaign.FrontLines.Single().ActiveOffensivePhase==1,"active transition survives save and network snapshot");
+        var savedPaused = saved.Campaign.Armies.Single(a=>a.Id==armies[0].Id);
+        Check(!savedPaused.PlanActive&&savedPaused.PlannedRoute.Count==0,
+            "paused participant survives save and network snapshot without a route");
+        new SetArmyPlanExecutionCommand{IssuerId=rus.Id,ArmyId=armies[0].Id,Active=true}.Apply(c);
+        Check(armies[0].PlanActive&&armies[0].OrderProvinceId==last,
+            "explicit resume routes the paused participant to the current objective");
         for(var day=0;day<120 && armies.Any(a=>a.ProvinceId!=last);day++)
         {
             foreach(var a in armies){a.ReadyDay=0;a.SupplyLevel=1;a.Organisation=1;}

@@ -15,6 +15,10 @@ public partial class DealOrForceGame
     private bool _organizationIndexReady;
     private int _organizationIndexKey;
 
+    private IEnumerable<InternationalOrganization> OrganizationsForViewer() =>
+        InternationalOrganizations.Active(_campaign).Concat(_campaign.Organizations.Where(o =>
+            o.Dissolved && _campaign.Player is { } player && OrganizationLoans.HasDebt(o, player.Id)));
+
     // Membership rows and the unsent form do not depend on dues or the clock.
     // Rebuild only when their displayed identity/order or selection actually changes.
     private void RefreshOrganizationIndex()
@@ -28,7 +32,7 @@ public partial class DealOrForceGame
         hash.Add(politicalCost); hash.Add(_observerMode);
         hash.Add(player is not null && player.PoliticalPoints >= politicalCost);
         hash.Add(player is not null && player.Treasury >= Math.Max(0, _campaign.Defines.OrganizationFoundingDeposit));
-        foreach (var o in InternationalOrganizations.Active(_campaign).OrderBy(o => o.Id))
+        foreach (var o in OrganizationsForViewer().OrderBy(o => o.Id))
         {
             hash.Add(o.Id); hash.Add(InternationalOrganizations.DisplayName(_campaign, o)); hash.Add(o.CharterId);
             foreach (var id in o.Members.OrderByDescending(id => _campaign.NationById(id)?.Gdp ?? 0))
@@ -64,7 +68,7 @@ public partial class DealOrForceGame
         newOrganization.Disabled = observing || player is null;
         _conflictsList.AddChild(newOrganization);
         _conflictsList.AddChild(Caption("INTERNATIONAL ORGANIZATIONS"));
-        var listed = InternationalOrganizations.Active(_campaign)
+        var listed = OrganizationsForViewer()
             .OrderByDescending(o => playerId > 0 && o.Members.Contains(playerId))
             .ThenByDescending(o => o.Members.Count).ThenBy(o => o.Name).ToList();
         // Something is always open on the right: ours, or the largest.
@@ -75,7 +79,7 @@ public partial class DealOrForceGame
             var ours = playerId > 0 && o.Members.Contains(playerId);
             var kind = InternationalOrganizations.Charter(o.CharterId);
             var row = ActionButton(Loc.Format("{0} · {1} members", InternationalOrganizations.DisplayName(_campaign, o), o.Members.Count) +
-                (ours ? "  ·  " + Tr("we are a member") : ""), () => {
+                (o.Dissolved ? "  ·  " + Tr("Liquidation estate") : ours ? "  ·  " + Tr("we are a member") : ""), () => {
                 _selectedOrganization = id; _organizationConfirmation = ""; RefreshConflictsScreen(true);
             }, 0, 38, iconPath: OrganizationIcon(o));
             row.Name = "Organization_" + id; row.ClipText = true;
@@ -161,7 +165,7 @@ public partial class DealOrForceGame
 
     private void ShowOrganizationPage()
     {
-        var o = InternationalOrganizations.Active(_campaign).FirstOrDefault(o => o.Id == _selectedOrganization);
+        var o = OrganizationsForViewer().FirstOrDefault(o => o.Id == _selectedOrganization);
         if (o is null)
         {
             _conflictsPage.AddChild(Title("INTERNATIONAL ORGANIZATIONS", 21, Ui.Colour("text.accent")));
@@ -170,6 +174,20 @@ public partial class DealOrForceGame
         }
         var charter = InternationalOrganizations.Charter(o.CharterId);
         _conflictsPage.AddChild(Title(InternationalOrganizations.DisplayName(_campaign, o), 24, Ui.Colour("text.accent")));
+        if (o.Loans is { Count: > 0 } && _campaign.Player is { } debtor)
+        {
+            foreach (var loan in o.Loans.Where(l => l.BorrowerId == debtor.Id && l.Remaining > 0f))
+                _conflictsPage.AddChild(WrappedUltimatumText(Loc.Format(
+                    "Common-fund loan: {0} remaining of {1}; next review in {2} days.",
+                    Fmt.Money(loan.Remaining), Fmt.Money(loan.Total),
+                    Math.Max(0, loan.NextReviewDay - _campaign.ElapsedDays)), 15));
+        }
+        if (o.Dissolved)
+        {
+            _conflictsPage.AddChild(WrappedUltimatumText(
+                "This organization is dissolved. Payments on its existing loans go to its liquidation estate.", 15));
+            return;
+        }
         _conflictsPage.AddChild(WrappedUltimatumText(Tr(charter.Name) + "\n" + Tr(charter.Description), 15));
         _conflictsPage.AddChild(OrganizationHelp());
         _conflictsPage.AddChild(WrappedUltimatumText(Loc.Format("Common fund: {0} · institutional cohesion: {1}%", Fmt.Money(o.Budget), (o.Cohesion * 100).ToString("0")), 16));
@@ -285,9 +303,14 @@ public partial class DealOrForceGame
                 Tr(m.Kind == "admission" ? "Admission vote" : m.Kind == "sanction" ? "Sanctions vote" :
                    m.Kind == "lift_sanction" ? "Vote to lift sanctions" : m.Kind == "doctrine" ? "Doctrine vote" :
                    m.Kind == "suspend" ? "Suspension vote" : m.Kind == "expel" ? "Expulsion vote" :
-                   m.Kind == "readmit" ? "Vote to restore a seat" : "Common-fund grant"), subjectText,
+                   m.Kind == "readmit" ? "Vote to restore a seat" :
+                    m.Kind == OrganizationLoans.Kind ? "Common-fund loan vote" : "Common-fund grant"), subjectText,
                 Math.Max(0, m.EndsDay - _campaign.ElapsedDays), m.Votes.Count(v => v.Value), o.Members.Count), 15));
             if (m.Kind == "grant") _conflictsPage.AddChild(Title(Fmt.Money(m.Amount), 16, Ui.Colour("text.accent")));
+            if (m.Kind == OrganizationLoans.Kind)
+                _conflictsPage.AddChild(WrappedUltimatumText(Loc.Format(
+                    "Advance: {0}. Total to repay: {1} over 52 weeks (5% fixed). The borrower must still vote yes.",
+                    Fmt.Money(m.Amount), Fmt.Money(OrganizationLoans.Total(m.Amount))), 15));
             foreach (var yes in new[] { true, false })
             {
                 var captured = yes;
@@ -302,10 +325,30 @@ public partial class DealOrForceGame
             var countries = _campaign.Nations.Where(n => InternationalOrganizations.Eligible(_campaign, n)).OrderBy(n => n.DisplayName).ToArray();
             var targets = new OptionButton { Name = "OrganizationMotionTarget", CustomMinimumSize = new(0, 36) };
             foreach (var n in countries) targets.AddItem(n.DisplayName); _conflictsPage.AddChild(targets);
-            _conflictsPage.AddChild(Caption("Proposed grant · billions of dollars"));
+            _conflictsPage.AddChild(Caption("Proposed grant or own loan · billions of dollars"));
             var amount = new SpinBox { Name = "OrganizationGrantAmount", MinValue = 0, MaxValue = o.Budget, Step = .01, CustomMinimumSize = new(0, 36),
-                TooltipText = Ui.Tip(Tr("Grant in billions of dollars. It can only be paid from the existing common fund after the vote.")) };
+                TooltipText = Ui.Tip(Tr("Amount in billions of dollars. A grant or loan is paid from the existing common fund only after approval.")) };
             _conflictsPage.AddChild(amount);
+            if (_campaign.FeatureEnabled("public_debt"))
+            {
+                var loanTerms = WrappedUltimatumText("", 14);
+                void UpdateLoanTerms() => loanTerms.Text = Loc.Format(
+                    "Loan for your country: {0} now, {1} to repay over 52 weeks (5% fixed).",
+                    Fmt.Money((float)amount.Value), Fmt.Money(OrganizationLoans.Total((float)amount.Value)));
+                amount.ValueChanged += _ => UpdateLoanTerms();
+                UpdateLoanTerms();
+                _conflictsPage.AddChild(loanTerms);
+                var requestLoan = ActionButton("Request a common-fund loan", () =>
+                {
+                    var requested = (float)amount.Value;
+                    OrganizationAction(new OrganizationCommand { IssuerId = player.Id, OrganizationId = o.Id,
+                        Action = "propose", Kind = OrganizationLoans.Kind, TargetId = player.Id, Amount = requested },
+                        "loan:" + o.Id + ":" + requested);
+                }, 0, 34, iconPath: Icon("decisions"));
+                requestLoan.Name = "RequestOrganizationLoan";
+                requestLoan.Disabled = observing;
+                _conflictsPage.AddChild(requestLoan);
+            }
             foreach (var kind in new[] { "admission", "grant", "sanction", "lift_sanction", "suspend", "expel", "readmit" })
             {
                 var captured = kind;

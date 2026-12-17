@@ -1,0 +1,14 @@
+{
+  "compact.taille.roll": "核對各地稅冊",
+  "compact.taille.roll.text": "先對清各地嘅稅冊，等債主對國庫更有信心。之後再揀同各省商量稅額，定係追收欠稅。",
+  "compact.taille.accord": "同各省傾好稅額",
+  "compact.taille.accord.text": "爭取城鎮同最少另一個等級支持，傾好每個省要交幾多稅。局勢會穩定啲，地方上嘅激進情緒亦會降溫。",
+  "compact.taille.arrears": "追收欠稅",
+  "compact.taille.arrears.text": "追收拖欠嘅稅款。債主會更加信得過國庫，但地方上嘅激進情緒就會升溫。",
+  "compact.rail.survey": "勘察鐵路走線",
+  "compact.rail.survey.text": "派人勘察沿途地勢，提升施工能力。跟住再揀規劃鐵路幹線，定係先安排貨物運去港口。",
+  "compact.rail.trunk": "規劃鐵路幹線",
+  "compact.rail.trunk.text": "要規劃一條貫通各地嘅幹線，局勢穩定嘅地區按數目同人口計都要過半。施工能力同生產力都會提高。",
+  "compact.rail.ports": "安排貨物運去港口",
+  "compact.rail.ports.text": "優先安排貨物運去港口，等各地嘅貨更容易打入市場。"
+}

@@ -39,6 +39,18 @@ public static class GamePaths
         }
     }
 
+    private static bool PersonalTestProfile
+    {
+        get
+        {
+#if DOF_PERSONAL_QA
+            return OperatingSystem.IsWindows();
+#else
+            return false;
+#endif
+        }
+    }
+
     /// <summary>The engine's own folder, which is where the game lived before this file existed.</summary>
     public static string EngineRoot => ProjectSettings.GlobalizePath("user://");
 
@@ -67,6 +79,8 @@ public static class GamePaths
             if (_resolved) return _folders;
             _resolved = true;
             var verificationDocuments = VerificationDocuments;
+            if (verificationDocuments is null && PersonalTestProfile)
+                verificationDocuments = Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath())!, "TestProfile", "Documents");
             if (verificationDocuments is null && IsMobilePlatform)
             {
                 // Android/iOS always stay inside app-private writable sandbox storage (user://).
@@ -203,7 +217,7 @@ public static class GamePaths
             : Path.Combine(documents, GameFolders.GameFolder);
         // Explicit verification processes own a disposable profile. Never migrate a
         // player's settings, DLC, mods or saves into (or out of) that test profile.
-        if (VerificationDocuments is not null) folders.Prepare();
+        if (VerificationDocuments is not null || PersonalTestProfile) folders.Prepare();
         else folders.Prepare(EngineRoot, legacyDocuments);
 
         // Said out loud once, in the log: which folder the player owns, whether the engine's

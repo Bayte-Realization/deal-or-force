@@ -20,6 +20,8 @@ public partial class ExportVerification
             "quit regression starts with real active audio, not a silent fixture");
         Check(!GetTree().AutoAcceptQuit && !ApplicationExit.Requested,
             "desktop close is owned by the production shutdown path");
+        Check(!GetTree().QuitOnGoBack,
+            "system Back is dispatched to the game instead of automatically quitting");
         if (mode == "crossfade")
         {
             // The menu may still be fading in its first track. Wait for that

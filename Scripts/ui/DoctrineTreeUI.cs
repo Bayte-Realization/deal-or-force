@@ -25,8 +25,8 @@ public partial class DealOrForceGame
     private const string KeepOnRefresh = "keep_on_policy_refresh";
 
     private float DoctrineCardWidth => DoctrineUnits(Ui.Metric("doctrine.card_width_pixels", 380));
-    private float DoctrineCardHeight => DoctrineUnits(MathF.Max(Ui.Metric("doctrine.card_height_pixels", 208),
-        136 + (TacticalDoctrineCatalog.Find(_doctrineBook)?.Nodes.Max(node => node.Modifiers.Count) ?? 0) * 16));
+    private float DoctrineCardHeight(DoctrineBranch branch) => DoctrineUnits(MathF.Max(Ui.Metric("doctrine.card_height_pixels", 208),
+        136 + (branch.Nodes.Count > 0 ? branch.Nodes.Max(node => node.Modifiers.Count) : 0) * 16));
     private const float DoctrineColumnGap = 84;
     private const float DoctrineRowGap = 24;
 
@@ -44,6 +44,22 @@ public partial class DealOrForceGame
     private int _armyDoctrineDay = -1;
     private DoctrinePresentationState? _armyDoctrineState;
     private readonly Dictionary<string, Control> _doctrineCards = new(StringComparer.Ordinal);
+    // Same lifetime as the corresponding card. Keep direct references instead of
+    // rebuilding a dozen node paths per article on the first interaction.
+    private sealed class DoctrineArticleView
+    {
+        public Label State, Title, Price, Badge;
+        public PanelContainer Pill;
+        public Button Study, Rush, Cancel;
+        public readonly List<Label> Effects = new();
+        public string Language, StudyCaption, RushCaption;
+        public string[] Alternatives;
+        public int Revision;
+        public WorkspaceAppearance? UnstartedAppearance;
+    }
+    private readonly Dictionary<string, DoctrineArticleView> _doctrineArticles = new(StringComparer.Ordinal);
+    // Buttons capture a book ID. A mod may reuse article IDs in another book.
+    private DoctrineBranch _doctrineCardSource;
     private OptionButton _doctrineBookSelect;
     private readonly List<string> _doctrineBookIds = new();
 
@@ -99,6 +115,7 @@ public partial class DealOrForceGame
     /// </summary>
     private void DoctrineTreeWindow(Control rows)
     {
+        if (_doctrineWindow?.GetParent() == rows && _doctrineScroll?.GetParent() == _doctrineWindow) return;
         if (_doctrineWindow is null)
         {
             _doctrineWindow = new PanelContainer
@@ -138,6 +155,41 @@ public partial class DealOrForceGame
         _doctrineWindow.AddChild(_doctrineScroll);
     }
 
+    // Prepare the likely book without opening a shelf in the simulation. The
+    // actual country and eligibility are resolved on open, even on a paused day.
+    private IEnumerable<int> PrepareDoctrineCards()
+    {
+        if (_doctrineCentre is null || _doctrineWindow is not null ||
+            !_campaign.FeatureEnabled("tactical_doctrines")) yield break;
+        var book = TacticalDoctrineCatalog.Find(_doctrineBook)
+            ?? TacticalDoctrineCatalog.Find(_campaign.Player?.TacticalDoctrine?.Branch)
+            ?? TacticalDoctrineCatalog.All.FirstOrDefault();
+        if (book is null || book.Nodes.Count is 0 or > 24) yield break;
+        // Fast world creation can interrupt the earlier catalogue pass.
+        foreach (var step in PrepareDoctrineCatalogue()) yield return step;
+
+        DoctrineTreeToolbar(_doctrineCentre);
+        DoctrineTreeWindow(_doctrineCentre);
+        _doctrineCardSource = book;
+        yield return 0;
+        var slice = System.Diagnostics.Stopwatch.StartNew();
+        foreach (var article in book.Nodes)
+        {
+            FitDoctrineTypography(AddDoctrineCard(book, article));
+            if (slice.Elapsed.TotalMilliseconds < 3) continue;
+            yield return 0;
+            slice.Restart();
+        }
+    }
+
+    private Control AddDoctrineCard(DoctrineBranch branch, DoctrineNode article)
+    {
+        var card = DoctrineNodeCard(branch, article);
+        _doctrineTree.AddChild(card);
+        _doctrineCards.Add(article.Id, card);
+        return card;
+    }
+
     /// <summary>Choosing a book is choosing which tree is on the table, so the view starts again.</summary>
     private void SelectDoctrineBook(string id)
     {
@@ -156,17 +208,21 @@ public partial class DealOrForceGame
     /// Lays the book out and builds its cards. Called only when the book or its shape changes: a
     /// tree rebuilt every day would lose the zoom, the scroll and the card being read.
     /// </summary>
-    private void RebuildDoctrineTree(Nation n, DoctrineBranch branch)
+    private void RebuildDoctrineTree(DoctrineBranch branch)
     {
-        var cardSize = new Vector2(DoctrineCardWidth, DoctrineCardHeight);
-        var structure = _doctrineBook + "|" + TacticalDoctrineCatalog.Revision + "|" + Loc.Language + "|" +
+        var cardSize = new Vector2(DoctrineCardWidth, DoctrineCardHeight(branch));
+        var structure = branch.Id + "|" + TacticalDoctrineCatalog.Revision + "|" + Loc.Language + "|" +
             cardSize.X + "x" + cardSize.Y + "|" +
             string.Join(',', branch.Nodes.Select(node => node.Id));
-        if (structure == _doctrineStructure && _doctrineCards.Count == branch.Nodes.Count) return;
+        var sameBook = ReferenceEquals(_doctrineCardSource, branch);
+        if (sameBook && structure == _doctrineStructure && _doctrineCards.Count == branch.Nodes.Count) return;
+        _doctrineCardSource = branch;
         _doctrineStructure = structure;
         foreach (var (id, card) in _doctrineCards.ToArray())
         {
-            if (branch.Find(id) is not null) continue;
+            if (sameBook && branch.Find(id) is not null) continue;
+            _doctrineFitted.Remove(card);
+            _doctrineArticles.Remove(id);
             card.GetParent()?.RemoveChild(card);
             card.QueueFree();
             _doctrineCards.Remove(id);
@@ -177,11 +233,7 @@ public partial class DealOrForceGame
         foreach (var node in branch.Nodes)
         {
             if (!_doctrineCards.TryGetValue(node.Id, out var card))
-            {
-                card = DoctrineNodeCard(branch, node);
-                _doctrineTree.AddChild(card);
-                _doctrineCards[node.Id] = card;
-            }
+                card = AddDoctrineCard(branch, node);
             var (column, row) = layout[node.Id];
             var position = new Vector2(20 + column * (cardSize.X + DoctrineColumnGap),
                 20 + row * (cardSize.Y + DoctrineRowGap));
@@ -193,8 +245,15 @@ public partial class DealOrForceGame
             extent.Y = Math.Max(extent.Y, position.Y + cardSize.Y + 24);
         }
 
-        // The lines run from the right edge of what an article waits for to the left edge of the
-        // article itself, so a book reads in the direction it is learned.
+        _doctrineExtent = extent;
+        _doctrineTree.PivotOffset = Vector2.Zero;
+        _doctrineTree.Scale = Vector2.One * _doctrineZoom;
+        _doctrineViewport.CustomMinimumSize = extent * _doctrineZoom;
+    }
+
+    // Geometry belongs to the book, but a link's colour belongs to the inspected country.
+    private void RefreshDoctrineLinks(Nation n, DoctrineBranch branch, Vector2 cardSize)
+    {
         _doctrineTree.Edges.Clear();
         foreach (var node in branch.Nodes)
             foreach (var need in node.Requires)
@@ -202,12 +261,8 @@ public partial class DealOrForceGame
                     _doctrineCards.TryGetValue(node.Id, out var to))
                     _doctrineTree.Edges.Add((from.Position + new Vector2(cardSize.X, cardSize.Y / 2f),
                         to.Position + new Vector2(0f, cardSize.Y / 2f),
-                        Ui.Colour(TacticalDoctrines.Known(n, node.Id) ? "state.positive"
+                        Ui.Colour(n is not null && TacticalDoctrines.Known(n, branch, node.Id) ? "state.positive"
                             : node.Excludes.Count > 0 ? "state.warning" : "text.muted")));
-        _doctrineExtent = extent;
-        _doctrineTree.PivotOffset = Vector2.Zero;
-        _doctrineTree.Scale = Vector2.One * _doctrineZoom;
-        _doctrineViewport.CustomMinimumSize = extent * _doctrineZoom;
         _doctrineTree.QueueRedraw();
     }
 
@@ -246,29 +301,41 @@ public partial class DealOrForceGame
     /// </summary>
     private void RefreshDoctrineTree(Nation n, DoctrineBranch branch)
     {
-        var cardSize = new Vector2(DoctrineCardWidth, DoctrineCardHeight);
-        var track = TacticalDoctrines.TrackFor(n, branch);
+        var cardSize = new Vector2(DoctrineCardWidth, DoctrineCardHeight(branch));
+        RefreshDoctrineLinks(n, branch, cardSize);
+        // The covered frame has no issuer. It can paint an untouched book without
+        // asking the simulation to initialise any country's doctrine shelves.
+        var appearance = CurrentWorkspaceAppearance;
+        var track = n is null ? null : TacticalDoctrines.TrackFor(n, branch);
         var inForce = track is not null && string.Equals(track.Branch, branch.Id, StringComparison.Ordinal);
         var left = Math.Max(0, track?.LearningDoneDay ?? -1) - _campaign.ElapsedDays;
         foreach (var node in branch.Nodes)
         {
             if (!_doctrineCards.TryGetValue(node.Id, out var card)) continue;
-            var body = card.GetNodeOrNull<Control>("Body");
-            if (body is null) continue;
+            var view = _doctrineArticles[node.Id];
+            if (view.Language != Loc.Language || view.Revision != TacticalDoctrineCatalog.Revision)
+                BindDoctrineArticle(view, card, branch, node);
             var known = inForce && track.Known.Contains(node.Id);
             // The first patient article starts the book only when its study finishes.
             // Its pending branch still has to show Learning immediately, not Not started.
             var learning = string.Equals(track?.LearningBranch, branch.Id, StringComparison.Ordinal) &&
                 string.Equals(track?.LearningNode, node.Id, StringComparison.Ordinal);
-            var missing = node.Requires.Where(need => !inForce || !track.Known.Contains(need))
-                .Select(need => Tr(branch.Find(need)?.Name ?? need)).ToArray();
-            var alternative = node.Excludes.Select(id => Tr(branch.Find(id)?.Name ?? id)).ToArray();
+            // Empty shelves are common on day one. Reuse just the artwork and
+            // status. Affordability and permissions always belong to the live nation.
+            var unstarted = !inForce && !learning && (track?.Branch.Length ?? 0) == 0;
+            if (n is not null && unstarted && view.UnstartedAppearance == appearance)
+            {
+                RefreshDoctrineCardButtons(view, n, branch, node, false, false);
+                FitDoctrineTypography(card);
+                continue;
+            }
+            view.UnstartedAppearance = unstarted ? appearance : null;
+            var missing = inForce ? node.Requires.Where(need => !track.Known.Contains(need))
+                .Select(need => Tr(branch.Find(need)?.Name ?? need)).ToArray() : Array.Empty<string>();
+            var blocked = inForce ? missing.Length != 0 : node.Requires.Count != 0;
+            var alternative = view.Alternatives;
             var excluded = inForce ? node.Excludes.FirstOrDefault(track.Known.Contains) : null;
-            card.TooltipText = Ui.Tip(Tr(node.Description) + (alternative.Length > 0
-                ? "\n\n" + Loc.Format("Alternative to: {0}", string.Join(", ", alternative)) : ""));
-
-            var headerRow = body.GetNodeOrNull<Control>("HeaderRow_" + node.Id);
-            var state = (headerRow ?? body).GetNodeOrNull<Label>("State_" + node.Id);
+            var state = view.State;
             if (state is not null)
             {
                 state.Text = known ? Loc.Get("in force")
@@ -284,13 +351,13 @@ public partial class DealOrForceGame
                     : alternative.Length > 0
                         ? Ui.Tip(Loc.Format("Alternative to: {0}", string.Join(", ", alternative))) : "";
                 state.AddThemeColorOverride("font_color", Ui.Colour(known ? "state.positive"
-                    : learning ? "text.accent" : excluded is not null || missing.Length > 0 ? "state.warning" : "text.caption"));
+                    : learning ? "text.accent" : excluded is not null || blocked ? "state.warning" : "text.caption"));
             }
 
             if (node.Excludes.Count > 0)
             {
-                var subPill = headerRow?.GetNodeOrNull<PanelContainer>("SubDoctrinePill_" + node.Id);
-                var subLbl = subPill?.GetNodeOrNull<Label>("SubDoctrineLabel_" + node.Id);
+                var subPill = view.Pill;
+                var subLbl = view.Badge;
                 var subTok = known ? "state.positive" : excluded is not null ? "surface.line_faint" : "state.warning";
                 var subTextTok = known ? "state.positive" : excluded is not null ? "text.muted" : "state.warning";
                 if (subPill is not null)
@@ -323,36 +390,12 @@ public partial class DealOrForceGame
                     leftBorderWidth: known || learning ? 3 : 1));
             }
 
-            var title = body.GetNodeOrNull<Label>("Title_" + node.Id);
-            if (title is not null)
-            {
-                title.Text = Tr(node.Name);
-                title.SetMeta(LocAppliedMeta, title.Text);
-                title.AddThemeColorOverride("font_color",
-                    Ui.Colour(known ? "state.positive" : learning ? "text.accent" : excluded is not null ? "text.body_soft" : "text.bright"));
-            }
-
-            // A persistent canvas needs its dynamic text recomposed after a language change.
-            var effects = body.GetNodeOrNull<Control>("Effects_" + node.Id);
-            if (effects is not null)
-            {
-                var labels = effects.GetChildren().OfType<Label>().ToArray();
-                var index = 0;
-                foreach (var (key, value) in node.Modifiers)
-                {
-                    if (index >= labels.Length) break;
-                    labels[index++].Text = DoctrineEffectText(key, value);
-                }
-            }
-
-            var price = body.GetNodeOrNull<Label>("Price_" + node.Id);
-            if (price is not null)
-                price.Text = Loc.Format("{0} {1} · {2} days · or {3} at once",
-                    Fmt.Number(node.Cost), Loc.Get(TacticalDoctrines.ServiceName(branch.Experience)),
-                    node.Days, Fmt.Number(node.RushCost));
-
-            var row = body.GetNodeOrNull<Control>("Buttons_" + node.Id);
-            RefreshDoctrineCardButtons(row, n, branch, node, known, learning);
+            view.Title.AddThemeColorOverride("font_color",
+                Ui.Colour(known ? "state.positive" : learning ? "text.accent" : excluded is not null ? "text.body_soft" : "text.bright"));
+            if (n is null)
+                view.Study.Disabled = view.Rush.Disabled = true;
+            else
+                RefreshDoctrineCardButtons(view, n, branch, node, known, learning);
             FitDoctrineTypography(card);
             card.CustomMinimumSize = cardSize;
             card.Size = cardSize;
@@ -375,7 +418,12 @@ public partial class DealOrForceGame
                 ? Loc.Get("War is when the next article is worth more than the money of waiting.")
                 : Loc.Format("The army reads this article for {0} days; it lands by itself once they pass.",
                     node.Days));
-        StyleButton(button, !button.Disabled && rush);
+        // Empty action captions start with a centred icon. Once we bind a
+        // price it must sit beside the icon, even when the action is disabled.
+        var primary = !button.Disabled && rush;
+        if (button.GetMeta("skin_button_primary", false).AsBool() != primary ||
+            (button.Icon is not null && button.IconAlignment != HorizontalAlignment.Left))
+            StyleButton(button, primary);
     }
 
     /// <summary>
@@ -385,6 +433,7 @@ public partial class DealOrForceGame
     /// </summary>
     private Control DoctrineNodeCard(DoctrineBranch branch, DoctrineNode node)
     {
+        var view = new DoctrineArticleView();
         var card = new PanelContainer { Name = "DoctrineNode_" + node.Id };
         card.AddThemeStyleboxOverride("panel", WarInsetStyle(12, 10));
         AtlasSurfaceSkin.Attach(card, AtlasSurfaceSkin.Level.Inset, "surface.inset");
@@ -416,6 +465,8 @@ public partial class DealOrForceGame
             pillLbl.Name = "SubDoctrineLabel_" + node.Id;
             pillLbl.AutowrapMode = TextServer.AutowrapMode.Off;
             pill.AddChild(pillLbl);
+            view.Pill = pill;
+            view.Badge = pillLbl;
             headerRow.AddChild(pill);
         }
 
@@ -445,6 +496,7 @@ public partial class DealOrForceGame
                 Ui.Colour("text.muted")));
             none.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             effects.AddChild(none);
+            view.Effects.Add(none);
         }
         foreach (var (key, value) in node.Modifiers)
         {
@@ -452,6 +504,7 @@ public partial class DealOrForceGame
                 Ui.Colour(NationalModifiers.IsGood(key, value) ? "state.positive" : "state.warning")));
             effectLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             effects.AddChild(effectLabel);
+            view.Effects.Add(effectLabel);
         }
 
         var price = Fixed(Title("", 12, Ui.Colour("text.body")));
@@ -474,6 +527,7 @@ public partial class DealOrForceGame
         // An expanded icon takes the whole button and the label is what a player needs to read:
         // "Study · 12.00" beside a small mark, not a mark filling the place the words were.
         study.ExpandIcon = false;
+        study.IconAlignment = HorizontalAlignment.Left;
         study.AddThemeConstantOverride("icon_max_width", 18);
         buttons.AddChild(study);
         var rush = ActionButton("", () => StudyArticle(branch.Id, node.Id, true), 0, 28, false,
@@ -482,12 +536,38 @@ public partial class DealOrForceGame
         rush.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         rush.ClipText = true;
         rush.ExpandIcon = false;
+        rush.IconAlignment = HorizontalAlignment.Left;
         rush.AddThemeConstantOverride("icon_max_width", 18);
         buttons.AddChild(rush);
-        AddDoctrineCancelButton(buttons, branch.Id, node.Id);
-
-        card.TooltipText = Ui.Tip(Tr(node.Name) + "\n" + Tr(node.Description));
+        view.Cancel = AddDoctrineCancelButton(buttons, branch.Id, node.Id);
+        view.Study = study; view.Rush = rush;
+        view.Title = title; view.State = state; view.Price = price;
+        BindDoctrineArticle(view, card, branch, node);
+        _doctrineArticles[node.Id] = view;
         return card;
+    }
+
+    private static void BindDoctrineArticle(DoctrineArticleView view, Control card, DoctrineBranch branch, DoctrineNode node)
+    {
+        view.UnstartedAppearance = null;
+        if (view.Language is not null)
+        {
+            view.Title.Text = Tr(node.Name);
+            view.Title.SetMeta(LocAppliedMeta, view.Title.Text);
+            var index = 0;
+            foreach (var (key, value) in node.Modifiers)
+                view.Effects[index++].Text = DoctrineEffectText(key, value);
+            if (index == 0) view.Effects[0].Text = Loc.Get("No effects are written for this article.");
+        }
+        view.Alternatives = node.Excludes.Select(id => Tr(branch.Find(id)?.Name ?? id)).ToArray();
+        card.TooltipText = Ui.Tip(Tr(node.Description) + (view.Alternatives.Length > 0
+            ? "\n\n" + Loc.Format("Alternative to: {0}", string.Join(", ", view.Alternatives)) : ""));
+        view.Price.Text = Loc.Format("{0} {1} · {2} days · or {3} at once",
+            Fmt.Number(node.Cost), Loc.Get(TacticalDoctrines.ServiceName(branch.Experience)), node.Days, Fmt.Number(node.RushCost));
+        view.Study.Text = view.StudyCaption = Loc.Format("Study · {0}", Fmt.Number(node.Cost));
+        view.Rush.Text = view.RushCaption = Loc.Format("Rush · {0}", Fmt.Number(node.RushCost));
+        view.Language = Loc.Language;
+        view.Revision = TacticalDoctrineCatalog.Revision;
     }
 
     private static string DoctrineEffectText(string key, float value) =>

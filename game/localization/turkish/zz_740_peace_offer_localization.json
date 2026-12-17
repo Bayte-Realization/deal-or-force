@@ -1,0 +1,22 @@
+{
+  "peace_offer.title": "Barış teklifi: {0}",
+  "peace_offer.title_separate": "Ayrı barış teklifi: {0}",
+  "peace_offer.intro": "“{0}” tarafından bir barış teklifi geldi.",
+  "peace_offer.legacy": "“{0}” tarafının teklifi: {1}",
+  "peace_offer.prewar": "Savaşı savaş öncesindeki sınırlar üzerinden sona erdirmek.",
+  "peace_offer.deadline": "Yanıt için kalan gün: {0:N0}.",
+  "peace_offer.deadline_queue": "Yanıt için kalan gün: {0:N0}. Bekleyen diğer teklifler: {1:N0}.",
+  "peace_offer.region_fallback": "Bölge no. {0}",
+  "peace_offer.region_part": "Bölgenin bir kısmı: {0}",
+  "peace_offer.region_more": "Diğer bölgeler: {0:N0}",
+  "peace_offer.provinces": "Talep edilen vilayet sayısı: {0:N0}. Bölgeler: {1}.",
+  "peace_offer.extras": "Ek şartlar: {0}.",
+  "peace_offer.extra_indemnity": "tazminat",
+  "peace_offer.extra_trade": "ticari tavizler",
+  "peace_offer.extra_demilitarise": "ordunun silahsızlandırılması",
+  "peace_offer.extra_humiliate": "şartların kamuya açık okunması",
+  "peace_offer.extra_subject": "ülkenin teklifi yapan tarafa bağlanması ({0})",
+  "peace_offer.history_refused": "Teklif reddedildi",
+  "peace_offer.history_expired": "Teklifin süresi yanıt alınmadan doldu",
+  "peace_offer.sign_separate_tip": "Bu şartları kabul et. Teklifte adı geçen ülke savaştan çekilir; müttefikleri savaşmaya devam edebilir."
+}

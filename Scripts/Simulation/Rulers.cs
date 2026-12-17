@@ -64,6 +64,12 @@ public sealed class RulerTraitDefinition
     public string Id = "";
     public string Name = "";
     public string Description = "";
+    public string PreindustrialName = "";
+    public string PreindustrialDescription = "";
+    public string NameFor(Campaign campaign) => PreindustrialName.Length > 0 && EstateCouncil.PreIndustrial(campaign)
+        ? PreindustrialName : Name;
+    public string DescriptionFor(Campaign campaign) => PreindustrialDescription.Length > 0 && EstateCouncil.PreIndustrial(campaign)
+        ? PreindustrialDescription : Description;
     public readonly Dictionary<string, float> Modifiers = new(StringComparer.OrdinalIgnoreCase);
     public float Opportunism;
     public float Cunning;
@@ -118,7 +124,12 @@ public readonly record struct LeaderProfile(
     string TraitName,
     int PortraitSeed,
     bool IsHeadOfState,
-    string PortraitId = "");
+    string PortraitId = "")
+{
+    // Keep the original name in saves, portrait keys and character matching.
+    // Resolve only the visible spelling, including for previously saved profiles.
+    public string DisplayName => Loc.Get(Name ?? "");
+}
 
 public static class Rulers
 {
@@ -240,8 +251,15 @@ public static class Rulers
                     Traits[entry.Name] = trait;
                     TraitList.Add(trait);
                 }
-                trait.Name = Text(v, "name", trait.Name);
-                trait.Description = Text(v, "description", trait.Description);
+                var name = Text(v, "name", trait.Name);
+                var description = Text(v, "description", trait.Description);
+                // A mod replacing the ordinary title or description also owns
+                // that text in an early world unless it supplies both variants.
+                trait.PreindustrialName = Text(v, "preindustrial_name", name == trait.Name ? trait.PreindustrialName : "");
+                trait.PreindustrialDescription = Text(v, "preindustrial_description",
+                    description == trait.Description ? trait.PreindustrialDescription : "");
+                trait.Name = name;
+                trait.Description = description;
                 trait.Opportunism = Float(v, "opportunism", trait.Opportunism);
                 trait.Cunning = Float(v, "cunning", trait.Cunning);
                 trait.Foresight = Float(v, "foresight", trait.Foresight);
@@ -383,7 +401,6 @@ public static class Rulers
         if (nation is null) return new LeaderProfile("—", "President", 50, 1974, "reformer", "Institutional Reformer", 0, true);
         var year = campaign?.Date.Year ?? 2024;
         var office = OfficeOf(nation);
-        var title = CustomTitle(nation, office.HeadOfStateTitle, isState: true);
         string name;
         string traitId;
         int birthYear;
@@ -414,7 +431,8 @@ public static class Rulers
         var age = Math.Max(0, year - birthYear);
         var seed = StableHash(name, birthYear);
         var portrait = Authored.TryGetValue(nation.Tag ?? "", out var authoredPhoto) && authoredPhoto.HeadOfState == name ? authoredPhoto.StatePortrait : "";
-        return new LeaderProfile(name, title, age, birthYear, trait?.Id ?? "reformer", trait?.Name ?? "Institutional Reformer", seed, true,
+        var title = CustomTitle(campaign, nation, name, office.HeadOfStateTitle, isState: true);
+        return new LeaderProfile(name, title, age, birthYear, trait?.Id ?? "reformer", trait?.NameFor(campaign) ?? "Institutional Reformer", seed, true,
             OfficeholderEffect.PortraitFor(nation, name, birthYear, portrait));
     }
 
@@ -431,7 +449,6 @@ public static class Rulers
             return HeadOfState(campaign, nation);
         var year = campaign?.Date.Year ?? 2024;
         var office = OfficeOf(nation);
-        var title = CustomTitle(nation, office.HeadOfGovernmentTitle, isState: false);
         string name;
         string traitId;
         int birthYear;
@@ -462,7 +479,8 @@ public static class Rulers
         var age = Math.Max(0, year - birthYear);
         var seed = StableHash(name, birthYear ^ 0x5A5A);
         var portrait = Authored.TryGetValue(nation.Tag ?? "", out var authoredPhoto) && authoredPhoto.HeadOfGovernment == name ? authoredPhoto.GovPortrait : "";
-        return new LeaderProfile(name, title, age, birthYear, trait?.Id ?? "technocrat", trait?.Name ?? "Fiscal Technocrat", seed, false,
+        var title = CustomTitle(campaign, nation, name, office.HeadOfGovernmentTitle, isState: false);
+        return new LeaderProfile(name, title, age, birthYear, trait?.Id ?? "technocrat", trait?.NameFor(campaign) ?? "Fiscal Technocrat", seed, false,
             OfficeholderEffect.PortraitFor(nation, name, birthYear, portrait));
     }
 
@@ -508,16 +526,23 @@ public static class Rulers
         return Math.Max(18, year - MinisterBirthYear(campaign, nation, portfolioId));
     }
 
-    public static void AddTo(Dictionary<string, float> totals, Nation nation)
+    // The modifier on an unrecorded ruler is stable even when the government
+    // changes. The UI must report this source, just as the national sum does.
+    internal static RulerTraitDefinition StateModifierTrait(Nation nation)
     {
-        if (nation is null) return;
         EnsureLoaded();
         var stateTraitId = nation.HeadOfStateTrait;
         if (string.IsNullOrEmpty(stateTraitId) && Authored.TryGetValue(nation.Tag ?? "", out var authored))
             stateTraitId = authored.StateTrait;
         if (string.IsNullOrEmpty(stateTraitId) && TraitList.Count > 0)
             stateTraitId = TraitList[Math.Abs(StableHash(nation.Tag ?? "DEF", 11)) % TraitList.Count].Id;
-        if (TraitOf(stateTraitId) is { Modifiers.Count: > 0 } stateTrait)
+        return TraitOf(stateTraitId);
+    }
+
+    public static void AddTo(Dictionary<string, float> totals, Nation nation)
+    {
+        if (nation is null) return;
+        if (StateModifierTrait(nation) is { Modifiers.Count: > 0 } stateTrait)
             foreach (var (k, v) in stateTrait.Modifiers)
                 totals[k] = totals.GetValueOrDefault(k) + v;
 
@@ -534,20 +559,14 @@ public static class Rulers
             }
     }
 
-    public static IEnumerable<(string Source, IReadOnlyDictionary<string, float> Modifiers)> Sources(Nation nation)
+    public static IEnumerable<(string Source, IReadOnlyDictionary<string, float> Modifiers)> Sources(Nation nation) =>
+        Sources(nation, null);
+
+    public static IEnumerable<(string Source, IReadOnlyDictionary<string, float> Modifiers)> Sources(Nation nation, Campaign campaign)
     {
         if (nation is null) yield break;
-        EnsureLoaded();
-        // An initial ruler has no saved trait id: it is authored, or drawn from the pool on
-        // the first morning. Kept independent of nation.Government so a regime change only
-        // alters GovernmentCatalog modifiers unless the ruler or cabinet actually changes.
-        var stateTraitId = nation.HeadOfStateTrait;
-        if (string.IsNullOrEmpty(stateTraitId) && Authored.TryGetValue(nation.Tag ?? "", out var authored))
-            stateTraitId = authored.StateTrait;
-        if (string.IsNullOrEmpty(stateTraitId) && TraitList.Count > 0)
-            stateTraitId = TraitList[Math.Abs(StableHash(nation.Tag ?? "DEF", 11)) % TraitList.Count].Id;
-        if (TraitOf(stateTraitId) is { Modifiers.Count: > 0 } stateTrait)
-            yield return (stateTrait.Name, stateTrait.Modifiers);
+        if (StateModifierTrait(nation) is { Modifiers.Count: > 0 } stateTrait)
+            yield return (stateTrait.NameFor(campaign), stateTrait.Modifiers);
 
         if (nation.Cabinet.Count > 0)
             foreach (var portfolio in Portfolios)
@@ -752,7 +771,7 @@ public static class Rulers
                 ? portfolio.Options[Math.Abs(StableHash(nation.Tag, gen * 23 + i)) % portfolio.Options.Count]
                 : new CabinetOptionDefinition { Id = "reformer", Name = "Advisor" };
             var seed = StableHash(name, birthYear ^ (i * 0x1357));
-            list.Add(new PoliticianCandidate(i, name, age, birthYear, trait.Id, trait.Name,
+            list.Add(new PoliticianCandidate(i, name, age, birthYear, trait.Id, trait.NameFor(campaign),
                 portfolio.Id, portfolio.Name, opt.Id, opt.Name, seed));
         }
         return list;
@@ -907,9 +926,34 @@ public static class Rulers
         campaign.MarkStrategicChange();
     }
 
-    private static string CustomTitle(Nation nation, string fallback, bool isState)
+    private static string CustomTitle(Campaign campaign, Nation nation, string name, string fallback, bool isState)
     {
         if (nation is null) return fallback;
+        if (campaign?.HistoryFolder == "1619" && nation.Tag == "RUS" && nation.Government == "absolute_monarchy" &&
+            string.IsNullOrEmpty(nation.FormedNationId) && nation.Movement is null)
+        {
+            if (isState && fallback == "Monarch") return "Tsar";
+            if (!isState && fallback == "Grand Vizier")
+            {
+                if (name != "Patriarch Filaret") return "Head of government";
+                // The bookmark lists Filaret from January. Gregorian dates for
+                // release, nomination and enthronement correspond to 1, 22 and
+                // 24 June Julian (patriarchia.ru/person/463, prlib.ru/history/619358).
+                var date = (campaign.Date.Year, campaign.Date.Month, campaign.Date.Day);
+                if (date.CompareTo((1619, 6, 11)) < 0) return "Metropolitan of Rostov (in captivity)";
+                if (date.CompareTo((1619, 7, 2)) < 0) return "Metropolitan of Rostov";
+                return date.CompareTo((1619, 7, 4)) < 0 ? "Patriarch-designate" : "Patriarch of Moscow and All Rus’";
+            }
+        }
+        // The default second office for absolute monarchy comes from the Ottoman
+        // court. Do not assign that office to every other historical monarchy.
+        if (campaign?.HistoricalEra is { Continuous: true } && nation.Movement is null)
+        {
+            if (!isState && fallback == "Grand Vizier" && nation.Tag is not ("OTT" or "IRN" or "MUG"))
+                return "Head of government";
+            if (isState && fallback == "Monarch" && nation.Tag is "FRA" or "ENG" or "SCO" or "PRT" or "PRU")
+                return "King";
+        }
         if (isState && nation.Government is "absolute_monarchy" or "constitutional_monarchy")
         {
             if (nation.Tag is "JPN") return "Emperor";

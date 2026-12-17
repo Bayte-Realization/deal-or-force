@@ -1,0 +1,17 @@
+{
+  "court.title": "宫廷与各阶层",
+  "court.land": "地主",
+  "court.clergy": "教士",
+  "court.towns": "市民",
+  "court.consent": "各阶层的支持",
+  "court.help": "地主希望减税并清偿欠款。教士支持救济和办学。市民期盼低税和物价稳定。三项支持度的中位数影响稳定度。",
+  "court.retainers": "家臣",
+  "court.popular": "民众支持",
+  "court.petition": "请愿者",
+  "court.dissent": "抗议",
+  "court.revolt": "公开叛乱",
+  "court.risk": "民众支持与官府的应对影响叛乱风险。",
+  "court.local": "当地支持度",
+  "court.risk_week": "每周叛乱风险",
+  "court.compact": "改善关系、提高生活水平和暂缓征收贡赋可缓解不满。此处显示自发叛乱的风险。强行合并可能导致立即决裂。"
+}

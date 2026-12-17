@@ -1,0 +1,18 @@
+{
+  "compact.signatures": "Las ciudades y al menos otro estamento deben alcanzar cada uno un apoyo mínimo del {0}.",
+  "compact.votes": "Los distritos con una estabilidad del {0} o más deben sumar ambas mayorías.\n{4} Distritos  {1}/{2}   ·   {5} Población  {3}",
+  "compact.vistula.roll": "Grano en el Vístula",
+  "compact.vistula.roll.text": "Las barcazas llevan grano a Gdansk y cada muelle usa su propia medida. Registra las medidas. En 90 días, los estamentos podrán debatir una medida común.",
+  "compact.vistula.charter": "Una medida común para el grano",
+  "compact.vistula.charter.text": "Mide cada cargamento con la misma unidad hasta Gdansk. Los impuestos bajos y los precios estables ayudarán a ganar el apoyo de las ciudades.",
+  "compact.vistula.brokers": "Confiar el pesaje a los intermediarios",
+  "compact.vistula.brokers.text": "Conserva las antiguas medidas. Los intermediarios locales reducirán las colas por menos dinero, pero los vendedores deberán aceptar sus cálculos.",
+  "compact.health.survey": "Informes parroquiales sobre el agua",
+  "compact.health.survey.text": "Pide a las parroquias que localicen las bombas de agua públicas y los desagües desbordados. En 60 días, decide qué obras pagará el erario.",
+  "compact.health.works": "Abastecimiento de agua y desagües",
+  "compact.health.works.text": "Financia tuberías y desagües a través de las juntas locales. Se necesitan los votos de los distritos pequeños y de las grandes ciudades.",
+  "compact.health.visits": "Visitas casa por casa",
+  "compact.health.visits.text": "Paga a los encargados de visitar los hogares y comunicar las necesidades urgentes. Las familias recibirán ayuda antes, pero los desagües seguirán igual.",
+  "compact.until": "Último día para decidir · {0}",
+  "compact.closes": "Descarta «{0}»"
+}

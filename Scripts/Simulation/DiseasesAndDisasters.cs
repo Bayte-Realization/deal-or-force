@@ -840,7 +840,7 @@ public static class DiseasesAndDisasters
                 inst.DurationDays = Math.Max(14, inst.DurationDays - 14);
                 // Trade-off: mobility curbs reduce near-term commercial receipts and slightly chafe stability.
                 IncomePenalties.Add(c, n, 0.008f, 28, "Quarantine");
-                n.Stability = M.Clamp(n.Stability - 0.005f, 0.05f, 0.99f);
+                n.Stability = M.Clamp(n.Stability - 0.005f, 0f, 0.99f);
                 break;
 
             case HealthResponseAction.MassVaccinationAndMedicalDrive:
@@ -848,12 +848,12 @@ public static class DiseasesAndDisasters
                 inst.Severity = M.Clamp(inst.Severity - drop, 0f, 100f);
                 inst.DurationDays = Math.Max(14, (int)(inst.DurationDays * 0.72f));
                 n.HealthPreparedness = M.Clamp(n.HealthPreparedness + 0.04f, 0.1f, 0.98f);
-                n.Stability = M.Clamp(n.Stability + 0.010f, 0.05f, 0.99f);
+                n.Stability = M.Clamp(n.Stability + 0.010f, 0f, 0.99f);
                 break;
 
             case HealthResponseAction.EmergencyHealthSubsidies:
                 inst.Severity = M.Clamp(inst.Severity - 9f, 0f, 100f);
-                n.Stability = M.Clamp(n.Stability + 0.015f, 0.05f, 0.99f);
+                n.Stability = M.Clamp(n.Stability + 0.015f, 0f, 0.99f);
                 if (state is not null)
                 {
                     state.StandardOfLiving = M.Clamp01(state.StandardOfLiving + 0.012f);
@@ -897,7 +897,7 @@ public static class DiseasesAndDisasters
         {
             case DisasterReliefAction.EmergencyEvacuationAndRescue:
                 inst.Severity = M.Clamp(inst.Severity - 16f, 0f, 100f);
-                n.Stability = M.Clamp(n.Stability + 0.012f, 0.05f, 0.99f);
+                n.Stability = M.Clamp(n.Stability + 0.012f, 0f, 0.99f);
                 break;
 
             case DisasterReliefAction.InfrastructureReconstruction:
@@ -913,7 +913,7 @@ public static class DiseasesAndDisasters
 
             case DisasterReliefAction.StrategicReserveAid:
                 inst.Severity = M.Clamp(inst.Severity - 10f, 0f, 100f);
-                n.Stability = M.Clamp(n.Stability + 0.018f, 0.05f, 0.99f);
+                n.Stability = M.Clamp(n.Stability + 0.018f, 0f, 0.99f);
                 if (state is not null)
                 {
                     state.StandardOfLiving = M.Clamp01(state.StandardOfLiving + 0.015f);
@@ -1135,7 +1135,7 @@ public static class DiseasesAndDisasters
         nation.ActiveHealthCrises.Add(inst);
 
         // Initial outbreak stability & fiscal signal.
-        nation.Stability = M.Clamp(nation.Stability - def.StabilityHit, 0.05f, 0.99f);
+        nation.Stability = M.Clamp(nation.Stability - def.StabilityHit, 0f, 0.99f);
         var initialPenaltyCost = nation.Gdp * def.EconomyCostGdpShare * 0.5f * (startSev / 50f);
         if (initialPenaltyCost > 0.001f)
         {
@@ -1201,7 +1201,7 @@ public static class DiseasesAndDisasters
         if (econLoss > 0.001f)
             IncomePenalties.FromLoss(c, nation, econLoss, Math.Clamp(def.BaseDurationDays, 28, 365), def.Id);
 
-        nation.Stability = M.Clamp(nation.Stability - def.StabilityHit * (0.6f + 0.5f * sevNorm), 0.05f, 0.99f);
+        nation.Stability = M.Clamp(nation.Stability - def.StabilityHit * (0.6f + 0.5f * sevNorm), 0f, 0.99f);
 
         var inst = new NaturalDisasterInstance
         {
@@ -1530,7 +1530,7 @@ public static class DiseasesAndDisasters
 
             // Stability, living standards, and radicalism impacts.
             var stabScale = inst.Response == HealthResponseAction.EmergencyHealthSubsidies ? 0.45f : 1.0f;
-            n.Stability = M.Clamp(n.Stability - def.WeeklyStabilityHit * sevNorm * stabScale, 0.05f, 0.99f);
+            n.Stability = M.Clamp(n.Stability - def.WeeklyStabilityHit * sevNorm * stabScale, 0f, 0.99f);
             if (state is not null)
             {
                 state.Radicalism = M.Clamp01(state.Radicalism + def.WeeklyRadicalismHit * sevNorm * stabScale);
@@ -1617,7 +1617,7 @@ public static class DiseasesAndDisasters
             }
 
             var stabMult = inst.Response == DisasterReliefAction.StrategicReserveAid ? 0.45f : 1.0f;
-            n.Stability = M.Clamp(n.Stability - def.WeeklyStabilityHit * sevNorm * stabMult, 0.05f, 0.99f);
+            n.Stability = M.Clamp(n.Stability - def.WeeklyStabilityHit * sevNorm * stabMult, 0f, 0.99f);
             if (state is not null)
                 state.Radicalism = M.Clamp01(state.Radicalism + def.WeeklyRadicalismHit * sevNorm * stabMult);
 

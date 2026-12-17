@@ -1,0 +1,14 @@
+{
+  "compact.taille.roll": "Vergi defterlerini karşılaştır",
+  "compact.taille.roll.text": "Defterleri karşılaştırarak alacaklıların hazineye güvenini artır. Ardından eyaletlerle anlaşmayı ya da birikmiş vergileri tahsil etmeyi seç.",
+  "compact.taille.accord": "Vergi tutarını eyaletlerle belirle",
+  "compact.taille.accord.text": "Kentlerin ve en az bir başka zümrenin desteğiyle her eyaletin ödeyeceği vergiyi kararlaştır. İstikrar artar, yerel radikalleşme azalır.",
+  "compact.taille.arrears": "Birikmiş vergileri tahsil et",
+  "compact.taille.arrears.text": "Gecikmiş vergileri tahsil et. Alacaklılar hazineye daha çok güvenir, ancak yerel radikalleşme de artar.",
+  "compact.rail.survey": "Demiryolu güzergâhlarını incele",
+  "compact.rail.survey.text": "Olası güzergâhları inceleterek inşaat kapasitesini artır. Sonra bir ana hat planla ya da limanlara yük taşımaya öncelik ver.",
+  "compact.rail.trunk": "Ana demiryolu hattını planla",
+  "compact.rail.trunk.text": "İstikrarlı bölgeler çoğunlukta olmalı ve nüfusun yarısından fazlası bu bölgelerde yaşamalı. Proje inşaat kapasitesini ve verimliliği artırır.",
+  "compact.rail.ports": "Limanlara yük taşımacılığı",
+  "compact.rail.ports.text": "Limanlara giden yüklere öncelik ver. Böylece pazarlara erişim kolaylaşır."
+}

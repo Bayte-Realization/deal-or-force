@@ -1,0 +1,18 @@
+{
+  "compact.signatures": "Die Städte und mindestens ein weiterer Stand müssen jeweils eine Zustimmung von mindestens {0} erreichen.",
+  "compact.votes": "Bezirke mit mindestens {0} Stabilität müssen beide Mehrheiten erreichen.\n{4} Bezirke  {1}/{2}   ·   {5} Bevölkerung  {3}",
+  "compact.vistula.roll": "Getreide auf der Weichsel",
+  "compact.vistula.roll.text": "Die Kähne bringen Getreide nach Danzig. An jedem Kai gilt ein anderes Maß. Erfasst die Maße. In 90 Tagen können die Stände über ein gemeinsames Maß beraten.",
+  "compact.vistula.charter": "Ein gemeinsames Getreidemaß",
+  "compact.vistula.charter.text": "Messt die Ladungen auf dem ganzen Weg nach Danzig nach demselben Maß. Niedrige Abgaben und stabile Preise erleichtern die Zustimmung der Städte.",
+  "compact.vistula.brokers": "Maklern das Wiegen überlassen",
+  "compact.vistula.brokers.text": "Behaltet die alten Maße bei. Die örtlichen Makler bauen die Warteschlangen günstiger ab, doch die Verkäufer müssen ihre Zahlen akzeptieren.",
+  "compact.health.survey": "Berichte der Gemeinden zur Wasserversorgung",
+  "compact.health.survey.text": "Lasst die Gemeinden öffentliche Pumpen und überlaufende Abflüsse erfassen. Entscheidet in 60 Tagen, welche Arbeiten die Staatskasse bezahlt.",
+  "compact.health.works": "Wasserleitungen und Abwasserkanäle",
+  "compact.health.works.text": "Finanziert Leitungen und Abwasserkanäle über die Gemeinderäte. Dafür braucht Ihr die Stimmen kleiner Bezirke und großer Städte.",
+  "compact.health.visits": "Hausbesuche",
+  "compact.health.visits.text": "Bezahlt Helfer, die von Haus zu Haus gehen und dringende Nöte melden. Die Familien erhalten früher Hilfe, doch die Abflüsse bleiben unverändert.",
+  "compact.until": "Letzter Entscheidungstag · {0}",
+  "compact.closes": "Schließt „{0}“ aus"
+}

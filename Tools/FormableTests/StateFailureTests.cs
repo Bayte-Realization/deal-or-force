@@ -21,7 +21,7 @@ static class StateFailureTests
     /// are another people's homeland. The same fixture shape as the coup civil-war test; a
     /// nation's id is its index in the list, so the only country is id 0.
     /// </summary>
-    static Campaign Fixture(float stability, int seed = 20261101)
+    internal static Campaign Fixture(float stability, int seed = 20261101)
     {
         var c = new Campaign(seed) { ScenarioId = "state_failure_fixture" };
         var parent = new Nation { Id = 0, MapIndex = 500, Tag = "TSF", Name = "Test state", Population = 50_000_000,
@@ -65,6 +65,7 @@ static class StateFailureTests
     {
         StableStateHolds();
         FailingStateCascades();
+        ModernCollapseStopsAfterPressureEases();
         RevolutionChangesTheGovernment();
         PieceReturnsToARecoveredCentre();
         FingerprintAndSnapshot();
@@ -86,6 +87,48 @@ static class StateFailureTests
         foreach (var region in c.StatesOf(state)) region.Radicalism = .1f;
         Check(StateFailure.Signs(c, state).Count == 0 && StateFailure.CollapseChance(c, state) == 0f,
             "a weak state with no signs of failure does not collapse either: it has to be earned");
+    }
+
+    static void ModernCollapseStopsAfterPressureEases()
+    {
+        var c = Fixture(.08f);
+        c.HistoryFolder = "2024";
+        c.Defines.Revolutions = false;
+        c.Defines.CollapseReunions = false;
+        var state = c.Nations[0];
+        state.PaymentArrears = 5f;
+        Check(StateFailure.StartCollapse(c, state), "the modern recovery fixture begins with a real breakaway wave");
+        var firstCount = c.Nations.Count;
+        var deadline = state.CollapseStartDay + c.Defines.CollapseWaveDays;
+        Check(!EstateCouncil.BeforeMassPolitics(c) && c.Defines.CollapseWaveDays == 63 && StateFailure.ReviewsWaves(c, state),
+            "a modern crisis gets a nine-week window, not immunity from regional collapse");
+        Check(StateFailure.DaysToWave(c, state) == 63, "an ordinary active collapse gives time to intervene");
+        state.Stability = .03f;
+        Check(StateFailure.DaysToWave(c, state) == 45, "an uncontained collapse below five percent still escalates rapidly");
+        state.Stability = 0f;
+        var cash = state.Treasury;
+        new StartCrisisResponseCommand { IssuerId = state.Id, ActionId = "institutional_review" }.Apply(c);
+        Check(state.DomesticCrisis?.ResponseId == "institutional_review" && state.Treasury < cash,
+            "a still-governed country can pay to start a real recovery programme at zero stability");
+        state.Stability = .08f;
+
+        state.PaymentArrears = 0f;
+        foreach (var war in c.Wars) war.Ended = true;
+        c.MarkWarsChanged();
+        foreach (var region in c.StatesOf(state))
+        {
+            region.Radicalism = .1f;
+            region.SecessionPressure = .05f;
+        }
+
+        Day(c, deadline - 1);
+        StateFailure.Tick(c);
+        Check(state.CollapseStartDay >= 0 && c.Nations.Count == firstCount,
+            "a quiet recovery is evaluated at the scheduled review, not on the first good day");
+        Day(c, deadline);
+        StateFailure.Tick(c);
+        Check(state.CollapseStartDay < 0 && c.Nations.Count == firstCount && state.Stability < c.Defines.CollapseRecoveryStability,
+            "lasting relief can prevent a new wave before national stability has fully recovered");
     }
 
     static void FailingStateCascades()

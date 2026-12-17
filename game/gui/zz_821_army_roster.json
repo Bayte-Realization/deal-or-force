@@ -1,0 +1,18 @@
+{
+  "layout": {
+    "hud.army_panel.touch": {
+      "anchors": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "offsets": [
+        106,
+        90,
+        612,
+        -8
+      ]
+    }
+  }
+}

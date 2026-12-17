@@ -46,6 +46,16 @@ public static partial class NationNaming
             var hasRisingName = !string.IsNullOrEmpty(nation.Name) &&
                 (nation.Name.StartsWith("rising:", StringComparison.Ordinal) || CountryNames.HasRisingRecipe(nation.Name));
             var isUnboundRegion = nation.FoundNameKind == "region" && string.IsNullOrEmpty(nation.FoundNameId);
+            // A live breakaway may already have a complete display name. Its one-level
+            // rising token still names the historical parent for SettleCivilWarSurvivors,
+            // which can differ from the immediate government in SecededFromId.
+            if (hasRisingName && !hasRisingId && !hasRisingBase && nation.SecededFromId >= 0 &&
+                !string.IsNullOrEmpty(nation.FoundedInRevolt) && !nation.NameProclaimed &&
+                !string.IsNullOrEmpty(nation.FoundNameKind) && !string.IsNullOrEmpty(nation.FoundNameId) &&
+                !string.IsNullOrEmpty(nation.FoundNameForm) && !string.IsNullOrWhiteSpace(nation.FoundNameBase) &&
+                !LooksLikeKey(nation.FoundNameBase) &&
+                nation.Name.Split(':') is ["rising", { Length: > 0 }, { Length: > 0 }, { Length: > 0 }])
+                hasRisingName = false;
             if (hasRisingBase || hasRisingId || hasRisingName || isUnboundRegion)
             {
                 var repaired = false;
@@ -115,6 +125,11 @@ public static partial class NationNaming
                     }
                 }
 
+                // A former front can still carry its internal name while its founded
+                // identity is already complete. Re-resolving a valid stored base against
+                // today's atlas can rename it or translate it on each load.
+                var keepBase = !repaired && !hasRisingBase && !hasRisingId &&
+                    !string.IsNullOrWhiteSpace(nation.FoundNameBase) && !LooksLikeKey(nation.FoundNameBase);
                 if (!string.IsNullOrEmpty(nation.FoundNameKind))
                 {
                     if (string.IsNullOrEmpty(nation.FoundNameForm))
@@ -123,7 +138,8 @@ public static partial class NationNaming
                             nation.DeclaredReligion, nation.DeclaredCulture);
                         repaired = true;
                     }
-                    var newBase = CountryNames.SanitizeRisingText(BaseName(campaign, nation));
+                    var newBase = keepBase ? nation.FoundNameBase :
+                        CountryNames.SanitizeRisingText(BaseName(campaign, nation));
                     if (!string.Equals(newBase, nation.FoundNameBase, StringComparison.Ordinal))
                     {
                         nation.FoundNameBase = newBase;
@@ -138,7 +154,8 @@ public static partial class NationNaming
 
                 if (hasRisingName)
                 {
-                    var rendered = !string.IsNullOrEmpty(nation.FoundNameKind) ? Render(campaign, nation, false) : "";
+                    var rendered = !string.IsNullOrEmpty(nation.FoundNameKind)
+                        ? Render(keepBase ? null : campaign, nation, false) : "";
                     var cleanName = !string.IsNullOrWhiteSpace(rendered) && !LooksLikeKey(rendered) &&
                                     !CountryNames.HasRisingRecipe(rendered)
                         ? rendered

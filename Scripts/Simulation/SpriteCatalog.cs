@@ -175,10 +175,24 @@ public static class SpriteCatalog
             if (!loadedFromPrebaked && gfxRoot is not null)
                 LoadTreeInto(gfxRoot, "res://game/gfx", sprites, shaders, null);
 
+            RegisterHistoricalArt(GameDataLoader.DataFolder("common"), sprites);
+
             Volatile.Write(ref _state, new Snapshot(
                 sprites, shaders, baseLoaded: true, dirtyFromOverlay: false, loadedKey: cacheKey));
         }
         if (notify) Changed?.Invoke();
+    }
+
+    // Historical originals are distributed unmodified with the data, even in a phone export.
+    private static void RegisterHistoricalArt(string common, Dictionary<string, Sprite> sprites)
+    {
+        if (string.IsNullOrEmpty(common)) return;
+        var art = Path.Combine(common, "flag_pictures");
+        if (!Directory.Exists(art)) return;
+        foreach (var file in Directory.EnumerateFiles(art, "flag_*.*")
+                     .Where(f => Path.GetExtension(f) is ".jpg" or ".png").Order(StringComparer.Ordinal))
+            sprites[Path.GetFileNameWithoutExtension(file)] = new Sprite(
+                "res://game/common/flag_pictures/" + Path.GetFileName(file), "", 1);
     }
 
     /// <summary>What the engine will load a picture as, from a file name.</summary>
@@ -203,6 +217,7 @@ public static class SpriteCatalog
         var sprites = new Dictionary<string, Sprite>(StringComparer.OrdinalIgnoreCase);
         var shaders = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         LoadTreeInto(gfxDir, "res://game/gfx", sprites, shaders, null);
+        RegisterHistoricalArt(Path.Combine(gameRoot, "common"), sprites);
 
         var parent = Path.GetDirectoryName(target);
         if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);

@@ -20,10 +20,13 @@ fn great_circle(lat_a: f32, lon_a: f32, lat_b: f32, lon_b: f32) -> f32 {
     let phi_b = lat_b * RADIANS;
     let delta_phi = (lat_b - lat_a) * RADIANS;
     let delta_lambda = (lon_b - lon_a) * RADIANS;
-    let sin_dp = (delta_phi * 0.5).sin();
-    let sin_dl = (delta_lambda * 0.5).sin();
-    let haversine = sin_dp * sin_dp + phi_a.cos() * phi_b.cos() * sin_dl * sin_dl;
-    6371.0 * 2.0 * haversine.max(0.0).sqrt().min(1.0).asin()
+    // The managed fallback rounds each trig result to f32 before combining it.
+    let sin_dp = f64::from(delta_phi * 0.5).sin() as f32;
+    let sin_dl = f64::from(delta_lambda * 0.5).sin() as f32;
+    let cos_a = f64::from(phi_a).cos() as f32;
+    let cos_b = f64::from(phi_b).cos() as f32;
+    let haversine = sin_dp * sin_dp + cos_a * cos_b * sin_dl * sin_dl;
+    6371.0 * 2.0 * (f64::from(haversine.max(0.0).sqrt().min(1.0)).asin() as f32)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -642,8 +645,11 @@ pub fn route_matrix_batch(
     }
 
     let cap_k = sellers_per_good.min(s_cnt);
-    let mut ranked_seats: Vec<i32> = Vec::with_capacity(cap_k);
-    let mut ranked_scores: Vec<f32> = Vec::with_capacity(cap_k);
+    const INLINE_K: usize = 8;
+    let mut top = [(0i32, 0f32); INLINE_K];
+    let heap_k = if cap_k <= INLINE_K { 0 } else { cap_k };
+    let mut ranked_seats: Vec<i32> = Vec::with_capacity(heap_k);
+    let mut ranked_scores: Vec<f32> = Vec::with_capacity(heap_k);
     let mut routes_written = 0usize;
 
     for bi in 0..b_cnt {
@@ -664,6 +670,7 @@ pub fn route_matrix_batch(
 
         ranked_seats.clear();
         ranked_scores.clear();
+        let mut used = 0;
 
         for si in 0..s_cnt {
             if seller_cap[si] <= 0.0001f32 || seller_prices[si] > max_price {
@@ -675,6 +682,25 @@ pub fn route_matrix_batch(
             }
             let sc = row_scores[a_col as usize];
             if sc <= 0.0001f32 {
+                continue;
+            }
+
+            if cap_k <= INLINE_K {
+                // Use the same ordering as the heap path and drop the tail when full.
+                let mut pos = 0;
+                while pos < used {
+                    if sc > top[pos].1 || (sc == top[pos].1 && (si as i32) < top[pos].0) {
+                        break;
+                    }
+                    pos += 1;
+                }
+                if pos < cap_k {
+                    used = (used + 1).min(cap_k);
+                    for j in (pos + 1..used).rev() {
+                        top[j] = top[j - 1];
+                    }
+                    top[pos] = (si as i32, sc);
+                }
                 continue;
             }
 
@@ -699,11 +725,12 @@ pub fn route_matrix_batch(
             }
         }
 
-        for r in 0..ranked_seats.len() {
+        let count = if cap_k <= INLINE_K { used } else { ranked_seats.len() };
+        for r in 0..count {
             if def <= 0.0001f32 {
                 break;
             }
-            let si = ranked_seats[r] as usize;
+            let si = if cap_k <= INLINE_K { top[r].0 } else { ranked_seats[r] } as usize;
             let cap = seller_cap[si];
             if cap <= 0.0001f32 {
                 continue;
@@ -811,6 +838,25 @@ mod tests {
                 };
                 assert_eq!(out[idx].to_bits(), expected.to_bits(), "b={b}, s={s}");
             }
+        }
+    }
+
+    #[test]
+    fn route_matrix_keeps_ties_and_replaces_last_at_inline_limit() {
+        let scores = [2.0, 3.0, 1.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 4.0];
+        let order = [9, 1, 0, 3, 4, 5, 6, 7, 8, 2];
+        for k in [0, 1, 7, 8, 9, 10, 11] {
+            let mut sellers = [-1; 10];
+            let mut caps = [1.0; 10];
+            let mut deficit = [10.0];
+            let count = route_matrix_batch(
+                &scores, 10, &[0], &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+                &mut deficit, &[1.0], &mut caps, &[1.0; 10], k,
+                &mut [0.0], &mut [0; 10], &mut sellers, &mut [0.0; 10],
+            ).unwrap();
+            assert_eq!(count, k.min(10));
+            assert_eq!(sellers[..count], order[..count]);
+            assert_eq!(deficit[0].to_bits(), (10.0 - count as f32).to_bits());
         }
     }
 

@@ -457,6 +457,14 @@ public partial class DealOrForceGame
         if (IsInstanceValid(_campaignFaultCanvas)) _campaignFaultCanvas.QueueFree();
     }
 
+    private void OpenCampaignFaultArchive()
+    {
+        // Offer the same selection as the normal archive. The newest slot may
+        // belong to a different campaign, so never select or load one for the player.
+        DismissCampaignFault();
+        ShowSaveLoadInterface();
+    }
+
     private void ShowCampaignFault(string message, string diagnosticPath, string detail)
     {
         if (IsInstanceValid(_campaignFaultCanvas)) return;
@@ -491,24 +499,45 @@ public partial class DealOrForceGame
         var diagLabel = Title(diagnostic, 12, MenuChromeTheme.PaperDim);
         diagLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         wellRows.AddChild(diagLabel);
-        var detailSummary = detail.Length > 240 ? detail[..240] + "…" : detail;
+        // The error log still has the full stack even if a diagnostic snapshot
+        // is missing or the short inline details have to fit a phone.
+        var logFolder = string.IsNullOrEmpty(DiagnosticLogs.DirectoryPath) ? GamePaths.Logs : DiagnosticLogs.DirectoryPath;
+        var errorLog = Path.Combine(logFolder, "errors.log");
+        var errorLogLabel = Title("", 11, MenuChromeTheme.PaperDim);
+        errorLogLabel.Name = "FaultErrorLogPath";
+        errorLogLabel.Text = errorLog;
+        errorLogLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        wellRows.AddChild(errorLogLabel);
+        detail ??= "";
+        var detailSummary = detail.Length > 240 ? detail[..240] + "\u2026" : detail;
         if (!string.IsNullOrEmpty(detailSummary))
         {
             var detailLabel = Title(detailSummary, 12, MenuChromeTheme.Warning);
             detailLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             wellRows.AddChild(detailLabel);
         }
-        var actions = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End };
-        actions.AddThemeConstantOverride("separation", 8);
+        var actions = new HFlowContainer { Alignment = FlowContainer.AlignmentMode.End };
+        actions.AddThemeConstantOverride("h_separation", 8);
+        actions.AddThemeConstantOverride("v_separation", 6);
         rows.AddChild(actions);
+        var copyErrorLog = ActionButton("film.copy_path", () => DisplayServer.ClipboardSet(errorLog), 136, 36);
+        copyErrorLog.Name = "FaultCopyErrorLog";
+        copyErrorLog.AccessibilityName = "errors.log";
+        copyErrorLog.TooltipText = errorLog;
+        MenuChromeTheme.StyleWellButton(copyErrorLog, false, 13);
+        actions.AddChild(copyErrorLog);
         if (!string.IsNullOrEmpty(diagnosticPath))
         {
             var copyBtn = ActionButton("Copy diagnostic path", () => DisplayServer.ClipboardSet(diagnosticPath), 190, 36);
             MenuChromeTheme.StyleWellButton(copyBtn, false, 13);
             actions.AddChild(copyBtn);
         }
-        var closeBtn = ActionButton("Close", DismissCampaignFault, 120, 36, true);
-        MenuChromeTheme.StylePrimaryCta(closeBtn, 14, serif: false);
+        var archiveBtn = ActionButton("Campaign archive", OpenCampaignFaultArchive, 168, 36, true);
+        archiveBtn.Name = "FaultOpenCampaignArchive";
+        MenuChromeTheme.StylePrimaryCta(archiveBtn, 14, serif: false);
+        actions.AddChild(archiveBtn);
+        var closeBtn = ActionButton("Close", DismissCampaignFault, 95, 36);
+        MenuChromeTheme.StyleWellButton(closeBtn, false, 13);
         actions.AddChild(closeBtn);
         GetViewport().GuiGetFocusOwner()?.ReleaseFocus();
         _campaign?.MarkStrategicChange();

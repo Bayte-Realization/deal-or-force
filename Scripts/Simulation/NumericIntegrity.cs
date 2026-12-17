@@ -651,11 +651,14 @@ public sealed partial class Campaign
     /// <summary>A failed, partially executed step must not be resumed as if it succeeded.</summary>
     public void BlockSimulation(string reason, Exception exception = null)
     {
-        SimulationFault = reason ?? "simulation error";
+        // The text is both evidence and the stop latch. An Exception can have an
+        // empty Message; a blank report must never make this world resumable.
+        if (SimulationFault.Length == 0)
+            SimulationFault = !string.IsNullOrWhiteSpace(reason) ? reason
+                : exception?.GetType().FullName ?? "simulation error";
         IsPaused = true;
-        // The exception goes into the envelope when it exists: the diagnostic snapshot quotes
-        // only the message, and a message without a stack is a bug report nobody can act on.
-        CrashEnvelope.Dump(this, exception, reason);
+        // Keep the first cause but attach the actual exception and stack whenever provided.
+        CrashEnvelope.Dump(this, exception, SimulationFault);
         MarkStrategicChange();
     }
 }

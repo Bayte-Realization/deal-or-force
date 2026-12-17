@@ -166,9 +166,18 @@ public partial class ExportVerification
                 "template, posture and map tool choices reserve no money, people or materials: " + caption);
             game.VerificationContinuityView(false, player.CapitalLatitude, player.CapitalLongitude, 5.4f);
             var centre = game.GetViewport().GetVisibleRect().Size * .5f;
-            GetViewport().PushInput(new InputEventMouseMotion { Position = centre }, true); await Wait(.2);
+            var touch = DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+            // The translated placement panel can extend past the viewport centre on
+            // a phone. Keep the gesture on exposed land and pick that exact point.
+            var point = centre;
+            if (touch)
+            {
+                var panelEnd = panel.GetGlobalTransformWithCanvas() * panel.Size;
+                point.X = MathF.Max(centre.X, panelEnd.X + 48f);
+            }
+            GetViewport().PushInput(new InputEventMouseMotion { Position = point }, true); await Wait(.2);
             game.PollRecruitmentPreview();
-            var pick = game.VerificationCentrePick();
+            var pick = game.VerificationRecruitmentPickAt(point);
             var preview = game.FindChild("RecruitmentPlacementPreview", true, false) as Label;
             Check(pick.State is not null && preview is not null && preview.Text.Contains(pick.State.DisplayName),
                 "viewport hover resolves the actual region below the recruitment pointer: " + caption);
@@ -190,19 +199,31 @@ public partial class ExportVerification
 
             // The real pointer gesture exercises the globe's counter suppression and map dispatch.
             game.VerificationContinuityView(false, player.CapitalLatitude, player.CapitalLongitude, 5.4f);
-            GetViewport().PushInput(new InputEventMouseMotion { Position = centre }, true); await Wait(.15);
-            pick = game.VerificationCentrePick();
+            GetViewport().PushInput(new InputEventMouseMotion { Position = point }, true); await Wait(.15);
+            pick = game.VerificationRecruitmentPickAt(point);
             var nextId = c.NextRecruitmentId; var queueCount = c.Recruitment.Count; var armies = c.Armies.Count;
             var manpower = player.ManpowerReserve;
-            GetViewport().PushInput(new InputEventMouseButton { Position = centre, ButtonIndex = MouseButton.Left,
-                ButtonMask = MouseButtonMask.Left, Pressed = true }, true);
-            GetViewport().PushInput(new InputEventMouseButton { Position = centre, ButtonIndex = MouseButton.Left, Pressed = false }, true);
+            if (touch)
+            {
+                Check(pick.State?.NationMapIndex == player.MapIndex &&
+                    !new Rect2(Vector2.Zero, panel.Size).HasPoint(panel.GetGlobalTransformWithCanvas().AffineInverse() * point),
+                    "recruitment tap targets owned land outside the placement panel: " + caption);
+                GetViewport().PushInput(new InputEventScreenTouch { Index = 0, Position = point, Pressed = true }, true);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                GetViewport().PushInput(new InputEventScreenTouch { Index = 0, Position = point, Pressed = false }, true);
+            }
+            else
+            {
+                GetViewport().PushInput(new InputEventMouseButton { Position = centre, ButtonIndex = MouseButton.Left,
+                    ButtonMask = MouseButtonMask.Left, Pressed = true }, true);
+                GetViewport().PushInput(new InputEventMouseButton { Position = centre, ButtonIndex = MouseButton.Left, Pressed = false }, true);
+            }
             await Wait(.3);
             var queued = c.Recruitment.FirstOrDefault(order => order.Id == nextId);
             Check(queued is not null && c.Recruitment.Count == queueCount + 1 && c.NextRecruitmentId == nextId + 1 &&
                 queued.StateMapIndex == pick.State?.MapIndex && queued.TemplateId == templateId && queued.Count == batchSize &&
                 queued.Mode == MobilisationMode.RapidCallUp && c.Armies.Count == armies,
-                "one real map click queues one matching training batch without instant spawning: " + caption);
+                (touch ? "one real map tap" : "one real map click") + " queues one matching training batch without instant spawning: " + caption);
             Check(MathF.Abs(player.Treasury - (treasury - quote)) < .001f &&
                 manpower - player.ManpowerReserve == template.RecruitmentPersonnel * batchSize && player.StockpilesSeeded,
                 "actual map command charges the quoted money, manpower and depot bill: " + caption);
@@ -253,6 +274,11 @@ public partial class ExportVerification
 public partial class DealOrForceGame
 {
     internal void VerificationOpenRecruitmentCatalogue(int region) => OpenRecruitment(region);
+    internal GlobePick VerificationRecruitmentPickAt(Vector2 point)
+    {
+        _globe.VerificationPickAt(point, out var pick);
+        return pick;
+    }
     internal void VerificationBeginRecruitmentTool(string template, int count, MobilisationMode mode) => BeginRecruitmentPlacement(template, count, mode);
     internal void VerificationRecruitmentPick(Nation nation, ScenarioState region) => OnCountryPicked(new GlobePick(nation, region, -1, 0, 0));
     internal bool VerificationRecruitmentPrioritizesRegions => _globe.CountrySelectionOnly;

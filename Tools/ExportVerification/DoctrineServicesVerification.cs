@@ -49,7 +49,11 @@ public partial class ExportVerification
         {
             foreach (var slot in DoctrineSlots.All)
             {
-                var branch = TacticalDoctrineCatalog.OnShelf(slot).First();
+                // New books may sort before the ones with the advanced choice under test.
+                // Every service must still exercise a real choice and its continuation.
+                var branch = TacticalDoctrineCatalog.OnShelf(slot).FirstOrDefault(book =>
+                    book.Nodes.Any(node => node.Id.StartsWith(book.Id + "_adv_", StringComparison.Ordinal) && node.Excludes.Count > 0))
+                    ?? throw new InvalidOperationException($"Missing advanced choice for {slot}");
                 var choice = branch.Nodes.First(node => node.Id.StartsWith(branch.Id + "_adv_", StringComparison.Ordinal) && node.Excludes.Count > 0);
                 var follow = branch.Nodes.Single(node => node.Requires.Contains(choice.Id));
                 n.TacticalDoctrine = new TacticalDoctrineMemory();

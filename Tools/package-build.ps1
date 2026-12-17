@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Archive
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'LauncherChecks.ps1')
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
@@ -78,6 +79,8 @@ function Test-PackageZipContainer {
         $fileEntries = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
         $dirEntries = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
         $expectedExe = "$ExpectedRootPrefix/Deal or Force.exe"
+        $expectedLauncher = "$ExpectedRootPrefix/Deal or Force Launcher.exe"
+        $launcherEntryFound = $false
         $exeEntryFound = $false
 
         foreach ($entry in $archive.Entries) {
@@ -104,6 +107,7 @@ function Test-PackageZipContainer {
             }
             else {
                 [void]$fileEntries.Add($trimmed)
+                if ($trimmed -ceq $expectedLauncher -and $entry.Length -gt 0) { $launcherEntryFound = $true }
                 if ($trimmed.Equals($expectedExe, [StringComparison]::OrdinalIgnoreCase) -and $entry.Length -gt 0) {
                     $exeEntryFound = $true
                 }
@@ -121,6 +125,7 @@ function Test-PackageZipContainer {
                 throw "ZIP container check failed: file entry collides with directory path: $filePath"
             }
         }
+        if (-not $launcherEntryFound) { throw "Required launcher missing from ZIP: $expectedLauncher" }
         if (-not $exeEntryFound) {
             throw "ZIP container check failed: missing non-empty executable entry '$expectedExe'"
         }
@@ -142,6 +147,7 @@ foreach ($target in @($packageFolder, $packageArchive)) {
 if (-not (Test-Path -LiteralPath (Join-Path $packageFolder 'Deal or Force.exe') -PathType Leaf)) {
     throw 'The package has no game executable.'
 }
+Assert-LauncherFolder $packageFolder
 if ([IO.Path]::GetExtension($packageArchive) -ne '.zip' -or (Test-Path -LiteralPath $packageArchive)) {
     throw "Choose a new .zip archive path; existing archives are preserved: $packageArchive"
 }
@@ -164,6 +170,7 @@ try {
             Start-Sleep -Seconds 2
         }
     }
+    Assert-LauncherArchive -Archive $packageTemporary -Source $packageFolder
     # File.Move refuses to overwrite an archive created concurrently by another build.
     [IO.File]::Move($packageTemporary, $packageArchive)
     $packageSize = [math]::Round((Get-Item -LiteralPath $packageArchive).Length / 1MB, 1)

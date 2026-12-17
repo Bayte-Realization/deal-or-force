@@ -20,6 +20,7 @@ public sealed partial class GlobePresentation
     // of the map surface / borders on 16/24-bit mobile depth buffers.
     private const float SupportMarkerDepthBias = .0012f;
     private const float SupportSurfaceDepthFactor = .99975f;
+    private static readonly Color CrowdedSupportTint = new(.72f, .75f, .78f, .45f);
 
     private sealed class SupportMapMarker
     {
@@ -38,8 +39,11 @@ public sealed partial class GlobePresentation
     private MeshInstance3D _supportRangeNode = null!;
     private ArrayMesh _supportRangeMesh = null!;
     private const int SupportPlateCap = 256;
-    private readonly Dictionary<string, (Texture2D Texture, LinkedListNode<string> Node)> _supportPlates = new();
-    private readonly LinkedList<string> _supportPlatesLru = new();
+    private readonly record struct SupportFlag(Nation Owner, Texture2D Texture, ulong VisualId, string FallbackSprite);
+    private readonly record struct SupportPlateKey(string Icon, bool Selected, Color Accent, string NationalColor,
+        ulong FlagId, string FallbackSprite);
+    private readonly Dictionary<SupportPlateKey, (Texture2D Texture, LinkedListNode<SupportPlateKey> Node)> _supportPlates = new();
+    private readonly LinkedList<SupportPlateKey> _supportPlatesLru = new();
     private readonly Dictionary<int, SupportMapMarker> _supportMapMarkers = new();
     private readonly Dictionary<string, Image> _supportCutoutIcons = new();
     private readonly List<(Node3D Node, Vector3 Normal)> _supportVisibility = new();
@@ -242,11 +246,12 @@ public sealed partial class GlobePresentation
         if (ReferenceEquals(_supportMarkedCampaign, _campaign) && fingerprint == _supportRosterFingerprint)
         {
             var moved = false;
+            var flag = default(SupportFlag);
             foreach (var formation in owned)
                 if (_supportMapMarkers.TryGetValue(formation.Id, out var marker))
                 {
                     moved |= MoveSupportMarker(marker, formation);
-                    PaintSupportMarker(marker, formation);
+                    PaintSupportMarkerInPass(marker, formation, ref flag);
                 }
             if (moved)
             {
@@ -270,20 +275,19 @@ public sealed partial class GlobePresentation
         InvalidateFlatCounterDensity();
         foreach (var formation in owned)
         {
-            if (!SupportTypeCatalog.TryGet(formation.TypeId, out var type)) continue;
+            if (!SupportTypeCatalog.TryGet(formation.TypeId, out _)) continue;
             var center = LongRangeMovement.Position(_campaign, formation);
             // Geography is not a collision-avoidance slot: keep the true formation anchor.
             var latitude = center.Latitude;
             var longitude = center.Longitude;
             var node = new Node3D { Name = $"LongRange_{formation.Id}" };
             _supportMarkerRoot.AddChild(node);
-            // The symbol is cut into its frame slot directly so wide sprites cannot overrun the card.
-            var iconPath = SpriteCatalog.TextureOf($"icon_{type.Icon}", $"res://game/gfx/interface/icons/icon_{type.Icon}.png");
+            // Paint once after reconciling the selection below, before laying out the cards.
             var plate = new Sprite3D
             {
-                Texture = SupportPlate(iconPath, nation: _campaign.NationById(formation.NationId)),
                 Name = "SupportCard", Billboard = BaseMaterial3D.BillboardModeEnum.Disabled,
-                AlphaCut = SpriteBase3D.AlphaCutMode.Discard,
+                // Keep one material as the camera moves between clear and crowded bases.
+                AlphaCut = SpriteBase3D.AlphaCutMode.OpaquePrepass,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                 RenderPriority = 6, NoDepthTest = false
@@ -296,7 +300,7 @@ public sealed partial class GlobePresentation
                 RenderPriority = 8, OutlineRenderPriority = 7,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
                 Name = "SupportReadiness", Billboard = BaseMaterial3D.BillboardModeEnum.Disabled,
-                NoDepthTest = true,
+                NoDepthTest = false,
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                 Modulate = new Color(.91f, .95f, .96f)
             };
@@ -310,7 +314,6 @@ public sealed partial class GlobePresentation
             _supportMapMarkers[formation.Id] = marker;
             _supportVisibility.Add((node, normal));
             PlaceSupportMarker(marker);
-            PaintSupportMarker(marker, formation);
         }
         if (!_supportMapMarkers.ContainsKey(_selectedSupportId)) _selectedSupportId = -1;
         _selectedSupportIds.RemoveWhere(id => !_supportMapMarkers.ContainsKey(id));
@@ -346,9 +349,8 @@ public sealed partial class GlobePresentation
     private void PlaceSupportMarker(SupportMapMarker marker)
     {
         marker.HasLayoutPosition = false;
-        marker.Node.Position = _flatMap
-            ? LocalFlatPoint(marker.Latitude, marker.Longitude, FlatMarkerZ - SupportMarkerDepthBias)
-            : LocalSurfacePoint(marker.Latitude, marker.Longitude, SurfaceMarkerRadius * SupportSurfaceDepthFactor);
+        marker.DisplayOffset = Vector2.Zero;
+        marker.Node.Position = SupportPoint(marker.Latitude, marker.Longitude);
         var flatScale = MathF.Max(.00001f, _counterWorldPixel);
         marker.Node.Scale = Vector3.One * (_flatMap ? flatScale * _counterFlatFar : SurfaceCounterWidth(marker.Node, "support"));
         OrientSurfaceCounter(marker.Node, marker.Node.Position.Normalized());
@@ -368,7 +370,30 @@ public sealed partial class GlobePresentation
         marker.Readiness.VerticalAlignment = VerticalAlignment.Center;
     }
 
+    // Resolve the exact flag shown in the country UI first. Enumerating all the
+    // political flag variants is only necessary if that texture is unavailable.
+    private SupportFlag ResolveSupportFlag(Nation owner)
+    {
+        if (owner is null) return default;
+        var texture = DealOrForceGame.FlagTextureFor(owner.Tag);
+        var fallback = "";
+        if (texture is null || !IsInstanceValid(texture))
+        {
+            fallback = FlagSpriteFor(owner);
+            texture = DealOrForceGame.FlagSpriteTexture(fallback);
+            if (texture is not null && !IsInstanceValid(texture)) texture = null;
+        }
+        return new SupportFlag(owner, texture, texture?.GetInstanceId() ?? 0, fallback);
+    }
+
+    // Single-card refreshes (e.g. a change of map detail) get a fresh reading too.
     private void PaintSupportMarker(SupportMapMarker marker, SupportFormation formation)
+    {
+        var flag = default(SupportFlag);
+        PaintSupportMarkerInPass(marker, formation, ref flag);
+    }
+
+    private void PaintSupportMarkerInPass(SupportMapMarker marker, SupportFormation formation, ref SupportFlag flag)
     {
         marker.Formation = formation;
         var moving = formation.Route.Count > 0 || formation.DeployDaysLeft > 0;
@@ -376,17 +401,21 @@ public sealed partial class GlobePresentation
         if (SupportTypeCatalog.TryGet(formation.TypeId, out var type))
         {
             var icon = SpriteCatalog.TextureOf($"icon_{type.Icon}", $"res://game/gfx/interface/icons/icon_{type.Icon}.png");
-            var baseTex = SupportPlate(icon, _selectedSupportIds.Contains(formation.Id),
-                displaced ? Ui.Colour("support.displaced") : SupportArmColour(type.Kind),
-                _campaign.NationById(formation.NationId));
-            var compact = _flatMap && (_flatStrategicCounters || !_selectedSupportIds.Contains(formation.Id));
+            // Selection can be repainted before the next roster sync. Never assume
+            // these markers still belong to the current player or even the same country.
+            var owner = _campaign.NationById(formation.NationId);
+            if (!ReferenceEquals(flag.Owner, owner)) flag = ResolveSupportFlag(owner);
+            var selected = _selectedSupportIds.Contains(formation.Id);
+            var baseTex = SupportPlate(icon, selected,
+                displaced ? Ui.Colour("support.displaced") : SupportArmColour(type.Kind), flag);
+            var compact = _flatMap && (_flatStrategicCounters || !selected);
             var targetTex = compact ? CompactCounterTexture(baseTex, new Rect2I(7, 13, 28, 30)) : baseTex;
             if (!ReferenceEquals(marker.Plate.Texture, targetTex)) marker.Plate.Texture = targetTex;
             marker.Plate.PixelSize = _flatMap
                 ? Math.Clamp(Ui.Metric(compact ? "support.flat_idle_width" : "support.flat_counter_width", compact ? 34f : 64f), 24f, 96f) / targetTex.GetWidth()
                 : 1f / targetTex.GetWidth();
         }
-        var targetMod = marker.DisplayFaded ? new Color(.72f, .75f, .78f, 1f) : Colors.White;
+        var targetMod = marker.DisplayFaded ? CrowdedSupportTint : Colors.White;
         if (marker.Plate.Modulate != targetMod) marker.Plate.Modulate = targetMod;
         var mission = formation.CutOff ? Loc.Get("ISOLATED")
             : formation.Route.Count > 0 ? Loc.Format("→ {0} d", SupportEta(formation))
@@ -417,13 +446,13 @@ public sealed partial class GlobePresentation
 
     private void RefreshSupportMarkerSelection()
     {
-        foreach (var (id, marker) in _supportMapMarkers)
+        var flag = default(SupportFlag);
+        foreach (var marker in _supportMapMarkers.Values)
         {
-            var selected = _selectedSupportIds.Contains(id);
             // Selection changes the frame, not the card's size or click footprint.
             marker.Plate.Scale = Vector3.One;
             marker.Readiness.Scale = marker.Plate.Scale;
-            PaintSupportMarker(marker, marker.Formation);
+            PaintSupportMarkerInPass(marker, marker.Formation, ref flag);
         }
     }
 
@@ -436,9 +465,7 @@ public sealed partial class GlobePresentation
                 else
                 {
                     var keepLayout = !_flatMap && marker.HasLayoutPosition;
-                    var position = keepLayout ? marker.LayoutPosition : (_flatMap
-                        ? LocalFlatPoint(marker.Latitude, marker.Longitude, FlatMarkerZ - SupportMarkerDepthBias)
-                        : LocalSurfacePoint(marker.Latitude, marker.Longitude, SurfaceMarkerRadius * SupportSurfaceDepthFactor));
+                    var position = keepLayout ? marker.LayoutPosition : SupportPoint(marker.Latitude, marker.Longitude);
                     if (_flatMap)
                     {
                         position += new Vector3(marker.DisplayOffset.X, -marker.DisplayOffset.Y, 0f) * (_camera.Size / Math.Max(1f, Size.Y));
@@ -839,11 +866,10 @@ public sealed partial class GlobePresentation
     /// is inside the frame by construction - it used to be a sprite of its own parked over
     /// the card, and a wide drawing simply overran the frame it was meant to sit in.
     /// </summary>
-    private Texture2D SupportPlate(string path, bool selected = false, Color? arm = null, Nation nation = null)
+    private Texture2D SupportPlate(string path, bool selected, Color accent, in SupportFlag flag)
     {
-        var accent = arm ?? Ui.Colour("support.standby");
-        var flagSprite = nation is not null ? FlagSpriteFor(nation) : "";
-        var key = path + "|" + selected + "|" + accent.ToHtml() + "|" + (nation is null ? "" : nation.Color) + "|" + flagSprite + "|" + NationalFlagVisualId(nation);
+        var nation = flag.Owner;
+        var key = new SupportPlateKey(path, selected, accent, nation?.Color, flag.VisualId, flag.FallbackSprite);
         if (_supportPlates.TryGetValue(key, out var cached))
         {
             if (cached.Node != _supportPlatesLru.First)
@@ -922,8 +948,12 @@ public sealed partial class GlobePresentation
         }
 
         // Prominent National Flag badge in the top-left canton (x = 6..34, y = 3.5..15.5).
-        if (!string.IsNullOrWhiteSpace(flagSprite) || nation is not null)
-            PaintFlagChip(data, w, flagSprite, 6f * s, 3.5f * s, 28f * s, 12.5f * s, nation);
+        if (nation is not null)
+        {
+            var chip = flag.Texture is null ? null : FlagChipImage(flag.FallbackSprite, nation, flag.Texture);
+            PaintFlagChip(data, w, chip, national, Ui.Colour("map.counter_rim", .96f),
+                6f * s, 3.5f * s, 28f * s, 12.5f * s);
+        }
         // Long-range support chevron insignia on the top-right header
         var supportGold = new Color(0.96f, 0.88f, 0.52f, 0.95f);
         StrokeLine(data, w, 76f * s, 5.5f * s, 82f * s, 10.5f * s, 1.8f * s, supportGold);

@@ -1,0 +1,15 @@
+{
+  "features": {
+    "parties":           { "from_era": "revolutions" },
+    "elections":         { "from_era": "revolutions" },
+    "parliament":        { "from_era": "revolutions" },
+    "coups":             { "from_era": "revolutions" },
+    "long_range_forces": { "from_era": "total_war" },
+    "aviation":          { "from_era": "total_war" },
+    "air_defence":       { "from_era": "total_war" },
+    "defcon":            { "from_era": "cold_war" },
+    "nuclear_posture":   { "from_era": "cold_war" },
+    "nuclear_strikes":   { "from_era": "cold_war" },
+    "drones":            { "from_era": "late_cold_war" }
+  }
+}

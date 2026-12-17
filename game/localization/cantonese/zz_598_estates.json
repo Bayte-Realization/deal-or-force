@@ -1,0 +1,17 @@
+{
+  "estates.joint": "同兩個階層一齊收稅",
+  "estates.joint.text": "兩個階層都要同意。一齊監察可以加強債權人信心，減少地方不滿。揀咗就唔可以再包稅。",
+  "estates.farm": "將收稅外判",
+  "estates.farm.text": "包稅人唔使投票就會先畀錢。地方不滿會加劇，債權人信心會下降。揀咗就唔可以一齊收稅。",
+  "estates.stops": "開設地方車站",
+  "estates.stops.text": "每個有人住嘅地區各有一票。過半數支持起車站而唔係貨場，就可以改善市場交通同生活水平。政府出資起鐵路，穩定度要求會低啲。",
+  "estates.freight": "興建鐵路貨場",
+  "estates.freight.text": "唔使各區投票就可以慳錢。生產力會提高，地方不滿亦會加劇。揀咗就唔可以再開地方車站。",
+  "estates.towns": "城鎮 {0} · 稅率 {1}，上限 {2}",
+  "estates.land": "地主 {0} · 穩定度 {1}，要達到 {2} 或者准許查數",
+  "estates.audit": "地主 ✓ · 已經准許查數",
+  "estates.districts": "支持地區 {0}/{1} · 要有 {2} 票\n當地穩定度 ≥ {3}",
+  "estates.backed": "政府出資後，門檻由 {0} 調低咗。",
+  "estates.empty": "所有地區都冇居民，未能投票。",
+  "estates.refused": "未獲同意。請改條件或者揀另一個方案。"
+}

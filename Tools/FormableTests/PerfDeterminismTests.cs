@@ -34,6 +34,7 @@ static class PerfDeterminismTests
         TestDensePrimitives();
         TestCampaignDenseIndexes();
         TestProtectorIndexParityAndInvalidation();
+        TestHeldProvinceChanges();
         TestProvinceVisionBorderFloodParity();
         TestTreatyMutationVersionTracking();
         TestMultiSeedThreadParity();
@@ -218,6 +219,51 @@ static class PerfDeterminismTests
         if (a.Id == relAb.A) relAb.GuaranteeByA = false; else relAb.GuaranteeByB = false;
         Check(Statecraft.DefendersOf(c, b) == beforeDef,
             "Direct GuaranteeByA/B=false mutation immediately restores ProtectorIndex");
+    }
+
+    static void TestHeldProvinceChanges()
+    {
+        var c = new Campaign(7);
+        var controllers = new ushort[] { 0, 3, 0, 1, 3, 3, 2, 0, 1, 1, 1, 2, 3 };
+        void Compare(string label)
+        {
+            CampaignIntel.Invalidate(c);
+            bool matches = true;
+            foreach (var owner in new[] { 0, 1, 2, 3, 4, 17, ushort.MaxValue })
+            {
+                var held = CampaignIntel.ProvincesHeldBy(c, controllers, owner);
+                var index = 0;
+                for (var p = 1; p < controllers.Length; p++)
+                {
+                    if (controllers[p] != owner) continue;
+                    if (index >= held.Length || held[index++] != p) matches = false;
+                }
+                if (index != held.Length) matches = false;
+            }
+            Check(matches, "held provinces match an ordered full scan after " + label);
+        }
+
+        Compare("initial grouping");
+        controllers[1] = 0;
+        controllers[^1] = 1;
+        controllers[3] = 3;
+        controllers[8] = 2;
+        Compare("four transfers in both directions");
+        controllers[6] = 3;
+        controllers[8] = 3;
+        controllers[11] = 3;
+        Compare("emptying a controller");
+        controllers[8] = 2;
+        Compare("reoccupying the empty slice");
+        controllers[1] = 2;
+        controllers[^1] = 17;
+        Compare("a new controller after a known one");
+        Array.Fill(controllers, (ushort)1);
+        Compare("a bulk transfer including a changed sentinel");
+        controllers = new ushort[] { 0, ushort.MaxValue, 0, 3 };
+        Compare("replacement with a shorter custom map");
+        controllers[2] = ushort.MaxValue;
+        Compare("transfer to the highest controller id");
     }
 
     static void TestProvinceVisionBorderFloodParity()

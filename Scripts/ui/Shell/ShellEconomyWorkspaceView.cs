@@ -97,6 +97,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         BuildHeader(rootCol);
         _ribbon = ShellEconomyCharts.BuildFiscalSummaryRibbon(_ctx, rootCol);
         _baseStrip = ShellEconomyCharts.BuildBaseMetricsStrip(_ctx, rootCol);
+        BuildEstateStrip(rootCol);
         BuildBody(rootCol);
         BuildFooter(rootCol);
     }
@@ -143,7 +144,7 @@ internal sealed partial class ShellEconomyWorkspaceView
             ("shell.tab_debt", () => { Close(); _ctx.OpenSovereignFinance?.Invoke(); }),
             ("Market", () => { Close(); _ctx.OpenScreen?.Invoke("Trade"); }),
             ("shell.tab_build", () => { Close(); _ctx.OpenConstruction?.Invoke(); }),
-            ("shell.tab_cbank", () => { Close(); _ctx.OpenScreen?.Invoke("State Affairs"); })
+            (HistoricalFinance.BankTab(_ctx.World), () => { Close(); _ctx.OpenMonetaryPolicy?.Invoke(); })
         };
 
         var tabHover = _ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 10, 5, 10, 5);
@@ -167,6 +168,7 @@ internal sealed partial class ShellEconomyWorkspaceView
             b.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); act(); };
             if (i == 0) b.Name = "ShellEconomyBudgetTab";
             if (i == 1) b.Name = "ShellEconomyProductionTab";
+            if (i == 5) b.Name = "ShellMonetaryPolicyTab";
             tabs.AddChild(b);
             _tabButtons[i] = b;
         }
@@ -468,6 +470,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         _layer.QueueFree();
         CancelPreviews();
         _lineNodes.Clear();
+        _budgetInstitutionText = default;
         _focusedLineId = "";
         _budgetNameWidth = 0f;
         _hasEcoSig = false;
@@ -557,6 +560,12 @@ internal sealed partial class ShellEconomyWorkspaceView
             ecoHc.Add(n.WeeklyIntermediateBurn); ecoHc.Add(n.OutputScale);
         }
         ecoHc.Add(_localEcoRev); ecoHc.Add(observer); ecoHc.Add(lang, StringComparer.Ordinal);
+        ecoHc.Add(world.HistoricalEra?.Id); ecoHc.Add(Loc.Revision);
+        if (EstateCouncil.Active(world))
+        {
+            ecoHc.Add(n.PaymentArrears); ecoHc.Add(n.DebtArrears); ecoHc.Add(n.WarSupport);
+            ecoHc.Add(world.Defines.EstateConsentWeight);
+        }
         ecoHc.Add(world.ElapsedDays); ecoHc.Add(world.MapRevision); ecoHc.Add(world.WarRevision);
         foreach (var (_, node) in _lineNodes) ecoHc.Add(BudgetCore.RateOf(n, node.Line));
         var ecoSig = ecoHc.ToHashCode();
@@ -572,7 +581,8 @@ internal sealed partial class ShellEconomyWorkspaceView
 
         _atWar = atWar;
         var reading = BudgetReading.Of(n, weeklyOut, atWar);
-        var breakdown = BudgetBreakdownAdapter.ReadBreakdown(n, atWar, reading);
+        RefreshInstitutionLabels(world);
+        var breakdown = BudgetBreakdownAdapter.ReadBreakdown(n, atWar, reading, world);
         if (_zeroBtn is not null) _zeroBtn.Disabled = observer;
         if (_productionPage)
         {
@@ -590,6 +600,8 @@ internal sealed partial class ShellEconomyWorkspaceView
             ShellEconomyCharts.RefreshTaxEfficiencyBanner(_ctx, _taxEfficiencyBanner, n, weeklyOut, atWar);
         }
 
+        RefreshEstateStrip(n);
+
         // One source for the balance: what the weekly pass settled, as the top panel and the treasury follow; the rows are only the lines the player sets.
         var bal = reading.Balance;
         _revSumLabel.Text = Fmt.Money(reading.Revenue);
@@ -606,7 +618,7 @@ internal sealed partial class ShellEconomyWorkspaceView
 
         var yrCash = n.Treasury + bal * 52f;
         _forecastNoteLabel.Text = Loc.Format("shell.year_budget_forecast_fmt", Fmt.Money(MathF.Max(0f, yrCash)), Fmt.PercentPoints(debtPct), Fmt.PercentPoints(inflPct));
-        _treasuryReportLabel.Text = MinistryReports.Treasury(n);
+        _treasuryReportLabel.Text = MinistryReports.Treasury(n, world);
         _treasuryReportLabel.Visible = _treasuryReportLabel.Text.Length > 0;
         ShellEconomyBreakdownCard.Refresh(_ctx, _breakdownCard, world, n, compact: true, data: breakdown);
 
@@ -617,10 +629,9 @@ internal sealed partial class ShellEconomyWorkspaceView
         ShellEconomyCharts.PopulateSupplyShortages(_ctx, _shortagesBox, n, () => { Close(); _ctx.OpenScreen?.Invoke("Trade"); });
 
         _debtSummaryLabel.Text = $"{Fmt.Money(sheet.Principal)} · {Fmt.PercentPoints(debtPct)} {Loc.Get("GDP")}";
-        var maxRepay = MathF.Max(0f, MathF.Min(sheet.Cash, sheet.Principal));
-        var chosenAmt = maxRepay * ((_selectedQuarter + 1) * 0.25f);
+        var chosenAmt = sheet.RepaymentShare(_selectedQuarter + 1);
         _repayAllBtn.Text = $"{Loc.Get("Repay all we can")} · {Fmt.Money(chosenAmt)}";
-        _repayAllBtn.Disabled = chosenAmt < 0.01f || observer;
+        _repayAllBtn.Disabled = chosenAmt <= 0f || observer || !world.FeatureEnabled("public_debt");
         _repayAmountField.Text = Fmt.Money(chosenAmt);
         _repayPreviewLabel.Text = Loc.Format("shell.after_repay_fmt",
             Fmt.Money(MathF.Max(0f, sheet.Cash - chosenAmt)),
@@ -636,7 +647,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         }
 
         _treasuryChart.TooltipText = Ui.Tip(Loc.Format("shell.ws.eco.chart_tip_fmt",
-            Fmt.Money(n.Treasury), Fmt.MoneyDelta(bal), Fmt.Money(-MathF.Max(0.2f, sheet.NewCredit))));
+            Fmt.Money(n.Treasury), Fmt.MoneyDelta(bal), Fmt.Money(-sheet.NewCredit)));
         if (!_productionPage) _treasuryChart.QueueRedraw();
     }
 
@@ -645,13 +656,14 @@ internal sealed partial class ShellEconomyWorkspaceView
         if (ObserverUiRules.IsObserving(_ctx.World, _ctx.IsObserverMode?.Invoke() ?? false)) return;
         if (_ctx.World?.Player is not { } n) return;
         var sheet = SovereignBalanceSheet.Read(_ctx.World, n);
-        var maxRepay = MathF.Max(0f, MathF.Min(sheet.Cash, sheet.Principal));
-        var amt = MathF.Floor(maxRepay * ((_selectedQuarter + 1) * 0.25f) * 100f) / 100f;
-        if (amt < 0.01f) return;
+        var amt = sheet.RepaymentShare(_selectedQuarter + 1);
+        if (amt <= 0f || !_ctx.World.FeatureEnabled("public_debt")) return;
 
         _ctx.PlayCue?.Invoke("save_complete");
+        var before = n.PublicDebt;
         _ctx.World.Commands.Enqueue(new ManageDebtCommand { IssuerId = n.Id, Action = "repay", Amount = amt });
         _ctx.World.Commands.ApplyAll(_ctx.World);
+        if (n.PublicDebt >= before) { Refresh(); return; }
         EconomySystem.Explain(_ctx.World);
         _feedbackLabel.Visible = true;
         _feedbackLabel.Text = Loc.Get("Financial operation completed. Budget balance excludes bond proceeds and principal repayments.");

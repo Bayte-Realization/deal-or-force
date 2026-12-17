@@ -1,0 +1,16 @@
+{
+  "chartered_company": {
+    "name": "company.form",
+    "description": "company.description",
+    "order": 130,
+    "centralisation": 0.65,
+    "change_cost": 1.2,
+    "party_system": "none",
+    "parliament": false,
+    "max_parties": 4,
+    "amend_share": 0,
+    "may_ban_parties": true,
+    "consent": 0.4,
+    "sway_openness": 0.6
+  }
+}

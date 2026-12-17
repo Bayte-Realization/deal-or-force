@@ -529,7 +529,9 @@ public static class Attrition
             // ArmyRebuildCost (0.18) for a 0.60 division: Albania's staff spent 1.2 of a 1.53 treasury
             // on two divisions in five weeks and its only factory site stopped for the rest of the year.
             var reserve = mayBorrow ? 0f : ConstructionQueue.Bill(campaign, nation, defines.ArmyStaffConstructionReserveWeeks);
-            var price = MathF.Max(defines.ArmyRebuildCost, StaffDivisionCost(campaign, nation) + reserve);
+            if (!RecruitmentSystem.IsTemplateAvailable(campaign, nation, DefaultStaffTemplateId)) continue;
+            var floor = defines.ArmyRebuildCost * RecruitmentSystem.TreasuryScale(campaign, nation);
+            var price = MathF.Max(floor, StaffDivisionCost(campaign, nation) + reserve);
             if (nation.Treasury < price && !mayBorrow) continue;
 
             var home = HomeState(campaign, nation);
@@ -640,10 +642,10 @@ public static class Attrition
 
     /// <summary>Where a country raises troops: the most populous region it still holds.</summary>
     /// <summary>What one division of the staff's template costs this country, as RaiseArmyCommand will charge it.</summary>
-    private static float StaffDivisionCost(Campaign campaign, Nation nation)
+    internal static float StaffDivisionCost(Campaign campaign, Nation nation)
     {
         var template = UnitTypeCatalog.Get(DefaultStaffTemplateId);
-        return template is null ? campaign.Defines.ArmyRebuildCost
+        return template is null ? campaign.Defines.ArmyRebuildCost * RecruitmentSystem.TreasuryScale(campaign, nation)
             : RecruitmentSystem.TotalBatchCost(campaign, nation, template, 1, MobilisationMode.Standard, out _);
     }
 

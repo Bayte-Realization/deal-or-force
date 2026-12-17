@@ -48,7 +48,7 @@ public partial class DealOrForceGame
 
     private void SelectDoctrineService(string slot)
     {
-        if (!DoctrineSlots.Knows(slot)) return;
+        if (!DoctrineSlots.Knows(slot) || !TacticalDoctrines.ShelfEnabled(_campaign, slot)) return;
         if (TacticalDoctrineCatalog.Find(_doctrineBook) is { } current)
             _doctrineLastServiceBook[current.Slot] = current.Id;
         var remembered = TacticalDoctrineCatalog.Find(_doctrineLastServiceBook.GetValueOrDefault(slot, ""));
@@ -71,6 +71,8 @@ public partial class DealOrForceGame
 
         foreach (var (slot, button) in _doctrineServiceButtons)
         {
+            button.Visible = TacticalDoctrines.ShelfEnabled(_campaign, slot);
+            if (!button.Visible) continue;
             StyleButton(button, slot == _doctrineService);
             button.Disabled = !TacticalDoctrineCatalog.OnShelf(slot).Any();
             if (player is null) continue;

@@ -213,6 +213,24 @@ public static class SubjectBlocs
         foreach (var _ in TickAiStages(campaign)) { }
     }
 
+    // CanMerge already checks a shared provincial border. A monthly AI decision
+    // must not use that one edge to circumvent a historical administration's
+    // charter, tenure or distance from its overlord. Explicit orders retain
+    // the ordinary CanMerge checks, including protection of played subjects.
+    internal static bool MayConsolidateAutomatically(Campaign campaign, Nation owner, Nation keep, Nation absorb)
+    {
+        if (!SubjectConsent.Active(campaign)) return true;
+        if (!string.Equals(keep.SubjectType, absorb.SubjectType, StringComparison.OrdinalIgnoreCase) ||
+            SubjectCatalog.Of(absorb.SubjectType) is not { AnnexAfterDays: >= 0 }) return false;
+        var commonCulture = !string.IsNullOrEmpty(keep.DeclaredCulture) && !string.IsNullOrEmpty(absorb.DeclaredCulture)
+            ? string.Equals(keep.DeclaredCulture, absorb.DeclaredCulture, StringComparison.OrdinalIgnoreCase)
+            : PeacefulFormation.CulturalAffinity(keep, absorb) >= 1f;
+        return commonCulture && !SubjectConsent.Ready(campaign, owner, keep) &&
+            !SubjectConsent.Ready(campaign, owner, absorb) &&
+            SubjectSystem.MayAnnex(campaign, owner, keep, out _) &&
+            SubjectSystem.MayAnnex(campaign, owner, absorb, out _);
+    }
+
     /// <summary>Staged monthly subject consolidation and border grants.</summary>
     public static IEnumerable<int> TickAiStages(Campaign campaign)
     {
@@ -263,14 +281,16 @@ public static class SubjectBlocs
             using (SimProfiler.Measure("    sub:bloc_candidates"))
                 pair = Candidates(campaign, owner)
                     .Where(candidate => candidate.Absorb.Population <= candidate.Keep.Population * .60f &&
-                                        candidate.Keep.LibertyDesire < .70f && candidate.Absorb.LibertyDesire < .70f)
+                                        candidate.Keep.LibertyDesire < .70f && candidate.Absorb.LibertyDesire < .70f &&
+                                        MayConsolidateAutomatically(campaign, owner, candidate.Keep, candidate.Absorb))
                     .OrderBy(candidate => candidate.Absorb.Population)
                     .FirstOrDefault();
             if (pair.Keep is not null)
             {
                 yield return 0;
                 using (SimProfiler.Measure("    sub:bloc_merge"))
-                    Merge(campaign, owner, pair.Keep, pair.Absorb, out _);
+                    if (MayConsolidateAutomatically(campaign, owner, pair.Keep, pair.Absorb))
+                        Merge(campaign, owner, pair.Keep, pair.Absorb, out _);
             }
             yield return 0;
         }

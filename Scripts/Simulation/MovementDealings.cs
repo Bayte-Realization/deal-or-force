@@ -82,7 +82,8 @@ public static class MovementDealings
         if (state is null || country is null || country.Movement is not null) yield break;
         yield return Of(state.RecognisedBy.Contains(country.Id) ? "withdraw_recognition" : "recognise");
         yield return Of(state.SponsoredBy.ContainsKey(country.Id) ? "stop_sponsoring" : "sponsor");
-        yield return Of(state.DesignatedBy.Contains(country.Id) ? "lift_designation" : "designate");
+        if (!EstateCouncil.BeforeMassPolitics(campaign))
+            yield return Of(state.DesignatedBy.Contains(country.Id) ? "lift_designation" : "designate");
         yield return Of("crack_down");
         if (CivilIndependence.HasClaim(campaign, movement, country))
             yield return Of(state.ReadyOnDay.GetValueOrDefault(CivilIndependence.ConsentKey(country.Id), -1) >= campaign.ElapsedDays
@@ -234,6 +235,8 @@ public static class MovementDealings
     public static string Refusal(Campaign campaign, Nation country, Nation movement, string action)
     {
         var state = movement?.Movement;
+        if (EstateCouncil.BeforeMassPolitics(campaign) && action is ("designate" or "lift_designation"))
+            return Loc.Get("That is not something a country does to a movement.");
         if (state is null || Of(action) is null) return Loc.Get("That is not something a country does to a movement.");
         if (country is null || country.Movement is not null || campaign.StatesOf(country).Length == 0)
             return Loc.Get("Only a country with ground of its own can do this.");
@@ -382,7 +385,7 @@ public static class MovementDealings
                 var hostsIt = state.Landless && Movements.HostOf(campaign, movement) == country;
                 state.Cadres *= hostsIt ? 0.75f : 0.93f;
                 if (hostsIt) state.Heat = M.Clamp01(state.Heat + 0.3f);
-                country.Stability = M.Clamp(country.Stability - defines.MovementCrackdownStability, 0.1f, 0.98f);
+                country.Stability = M.Clamp(country.Stability - defines.MovementCrackdownStability, EstateCouncil.Floor(campaign), 0.98f);
                 OpinionSystem.Remember(campaign, towards, "cracked_down_on_us");
                 MovementMethods.RememberCrackdown(campaign, state);
                 campaign.Chronicle.Record(campaign, "movement_crackdown", country.Id, movement.Id);
@@ -636,7 +639,7 @@ public static class MovementDealings
                 var threatened = opinion <= -40f || CheckHoldsClaimFast(campaign, country, movement, holderCache, warPairs, ref holdsClaimKnown, ref holdsClaim, out _);
                 if (threatened)
                 {
-                    if (opinion <= -30f && roll < 0.08f && TryDealingAction(campaign, country, movement, "designate", ref acted)) continue;
+                    if (opinion <= -30f && roll < 0.08f && !EstateCouncil.BeforeMassPolitics(campaign) && TryDealingAction(campaign, country, movement, "designate", ref acted)) continue;
                     var following = SumFollowingSupport(campaign, country, state);
                     if (following >= 0.3f && roll < 0.35f && TryDealingAction(campaign, country, movement, "crack_down", ref acted)) continue;
                     continue;

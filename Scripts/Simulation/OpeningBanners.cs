@@ -30,16 +30,176 @@ internal static class OpeningBanners
         }
     }
 
+    // A continuous campaign can outgrow its original workshop collection.
+    // Once the modern stages begin, the ordinary political resolver takes over.
+    internal static string RegionalPeriod(Campaign campaign) => campaign?.HistoryFolder switch
+    {
+        "1619" or "1854" => campaign.HistoricalEra?.Id switch
+        {
+            "confessional" or "absolutism" or "revolutions" => "1619",
+            "industrial" or "imperialism" => "1854",
+            null or "" => campaign.HistoryFolder,
+            _ => ""
+        },
+        _ => ""
+    };
+
+    // True with an empty sprite requests a drawn regional standard. Never pass
+    // that answer to the modern qualifier, movement-insignia or culture lists.
+    internal static bool TryResolve(Campaign campaign, Nation nation, out string sprite)
+    {
+        sprite = "";
+        if (campaign?.HistoryFolder is not ("1619" or "1854") || nation is null ||
+            string.IsNullOrWhiteSpace(nation.Tag)) return false;
+        var branch = !string.IsNullOrEmpty(nation.FoundNameKind) || nation.SecededFromId >= 0 ||
+            nation.ReleasedFromId >= 0 || nation.RevoltParentId >= 0 ||
+            nation.Name?.StartsWith("rising:", StringComparison.Ordinal) == true;
+        if (!branch && (sprite = Find(campaign, nation)).Length > 0) return true;
+        var period = RegionalPeriod(campaign);
+        if (period.Length == 0) return false;
+        var custom = FlagCatalog.CustomFlagForCurrentIdentity(campaign, nation);
+        if (custom.Length > 0)
+        {
+            if (!custom.StartsWith("flag_", StringComparison.OrdinalIgnoreCase)) custom = "flag_" + custom;
+            if (SpriteCatalog.Has(custom)) { sprite = custom; return true; }
+        }
+
+        var stem = "flag_" + FlagCatalog.Slug(nation.Tag);
+        if (string.IsNullOrEmpty(nation.FormedNationId) && FlagCatalog.IsFlagOverride(stem))
+        { sprite = stem; return true; }
+        string Artwork(string key)
+        {
+            var dated = key + "_" + period;
+            if (!string.IsNullOrEmpty(nation.Government) &&
+                Pick(dated + "_" + nation.Government) is { Length: > 0 } government) return government;
+            if (!string.IsNullOrEmpty(nation.Ideology) &&
+                Pick(dated + "_" + nation.Ideology) is { Length: > 0 } ideology) return ideology;
+            return Pick(dated) is { Length: > 0 } art ? art : FlagCatalog.IsFlagOverride(key) ? key : "";
+        }
+
+        // A newly allocated code can coincide with a different state's code.
+        // Bind art to the actual land, faction or founder before reading a tag.
+        if (!string.IsNullOrEmpty(nation.FormedNationId))
+        {
+            var restored = FormableRestorations.RestoredTag(nation.FormedNationId);
+            sprite = Artwork(restored is null ? "flag_formable_" + FlagCatalog.Slug(nation.FormedNationId)
+                : "flag_" + FlagCatalog.Slug(restored));
+            // Try only artwork for the new identity; if none exists, keep the regional standard.
+            if (sprite.Length == 0)
+            {
+                var formable = FlagCatalog.Slug(nation.FormedNationId);
+                var identity = restored is null ? "flag_formable_" + formable : "flag_" + FlagCatalog.Slug(restored);
+                var founderVariant = "flag_" + FlagCatalog.Slug(nation.Tag) + "_" + formable;
+                foreach (var candidate in FlagCatalog.Candidates(campaign, nation))
+                {
+                    if (candidate != identity && !candidate.StartsWith(identity + "_", StringComparison.OrdinalIgnoreCase) &&
+                        candidate != founderVariant && !candidate.StartsWith(founderVariant + "_", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (SpriteCatalog.Has(candidate)) { sprite = candidate; break; }
+                }
+            }
+            return true;
+        }
+        if (!string.IsNullOrEmpty(nation.FactionId) &&
+            (sprite = Artwork("flag_faction_" + FlagCatalog.Slug(nation.FactionId))).Length > 0) return true;
+        if (nation.FoundNameKind is "land" or "region" or "culture" or "direction" &&
+            !string.IsNullOrEmpty(nation.FoundNameId) &&
+            (sprite = Artwork($"flag_{nation.FoundNameKind}_{FlagCatalog.Slug(nation.FoundNameId)}")).Length > 0) return true;
+        if (!branch) sprite = Artwork(stem);
+        else if (FlagCatalog.IsFlagOverride(stem + "_" + period)) sprite = stem + "_" + period;
+        else if (FlagCatalog.FoundingFlagTag(nation) is { Length: > 0 } founder &&
+            !founder.Equals(ParentTag(campaign, nation), StringComparison.OrdinalIgnoreCase))
+            sprite = Artwork("flag_" + FlagCatalog.Slug(founder));
+        return true;
+    }
+
+    private static string ParentTag(Campaign campaign, Nation nation)
+    {
+        var parentId = nation.SecededFromId >= 0 ? nation.SecededFromId :
+            nation.ReleasedFromId >= 0 ? nation.ReleasedFromId : nation.RevoltParentId;
+        if (parentId >= 0 && campaign.NationById(parentId) is { } parent)
+        {
+            // A second secession must not borrow the arms of a foreign nation
+            // merely because its parent's temporary three-letter tag was free.
+            if (FlagCatalog.UsesAllocatedFlagTag(parent)) return FlagCatalog.FoundingFlagTag(parent) ?? "";
+            return parent.Tag;
+        }
+        if (FlagCatalog.CivilWarParentTag(nation) is { Length: > 0 } rising) return rising;
+        if (!string.IsNullOrEmpty(nation.FactionId) && Factions.Of(nation) is { Parent.Length: > 0 } faction)
+            return faction.Parent;
+        return "";
+    }
+
+    // These are fictional cadet banners, not claims about a historical polity.
+    // Use stable founding data, never translated names, game RNG or a moving HQ.
+    internal readonly record struct RegionalStandard(string Period, string Family, string Key)
+    {
+        internal FlagDesign Draw()
+        {
+            uint seed = 2166136261;
+            foreach (var ch in Key) seed = unchecked((seed ^ ch) * 16777619u);
+            if (RegionalHeraldry.Draw(Family, Period, seed) is { } designForHouse) return designForHouse;
+            const string silver = "#fff2ce", gold = "#f4c252", ruby = "#a3202b", pine = "#135441",
+                blue = "#193b73", wine = "#751630", black = "#24212a";
+            var field = (seed % 5) switch { 0 => ruby, 1 => pine, 2 => blue, 3 => wine, _ => black };
+            var metal = (seed & 8) == 0 ? silver : gold;
+            var device = ((seed >> 5) % 4) switch
+            {
+                0 => "stamp_gate", 1 => "stamp_horse", 2 => "stamp_lion", _ => "stamp_peaks"
+            };
+            var design = new FlagDesign { Ratio = Period == "1619" ? 1.32f : 1.5f };
+            void Mark(string shape, string colour, float size, float x = .5f, float y = .5f)
+            {
+                var stamp = shape.StartsWith("stamp_", StringComparison.Ordinal);
+                design.Emblems.Add(new FlagEmblem { Shape = stamp ? "diamond" : shape,
+                    Sprite = stamp && FlagMarks.Find(shape) != null ? shape : "",
+                    Colour = colour, Size = size, X = x, Y = y });
+            }
+            if (Family == "rus") field = (seed & 1) == 0 ? wine : ruby;
+            design.Pattern = (seed & 16) == 0 ? "horizontal" : "vertical";
+            design.Colours = new() { field, metal, field, metal, field };
+            design.Weights = new() { 1, 1, 21, 1, 1 };
+            var source = FlagDesignCatalog.Find($"flag_{Family}_{Period}");
+            if (source?.Emblems.Find(e => e.Sprite.StartsWith("stamp_", StringComparison.Ordinal)) is { } crest)
+                device = crest.Sprite;
+            Mark((seed & 128) == 0 ? "disc" : "diamond", metal, .79f);
+            Mark(device, field, .47f);
+            if (Family == "rus")
+            {
+                Mark("cross", metal, .21f, .12f);
+                Mark("cross", metal, .21f, .88f);
+            }
+            return design;
+        }
+    }
+
+    internal static RegionalStandard Standard(Campaign campaign, Nation nation, string period)
+    {
+        var family = ParentTag(campaign, nation);
+        if (nation.FormedNationId == "british_isles") family = "british_isles";
+        else if (family.Length == 0 && !FlagCatalog.UsesAllocatedFlagTag(nation))
+            family = nation.Tag;
+        family = FlagCatalog.Slug(family);
+        var origin = string.IsNullOrEmpty(nation.FoundNameId) ? nation.FoundNameBase : nation.FoundNameId;
+        var key = $"period|{period}|{family}|{nation.FoundNameKind}|{origin}|{nation.FactionId}|{nation.Movement?.Id}|{nation.FormedNationId}|{nation.Tag}";
+        return new RegionalStandard(period, family, key);
+    }
+
     public static string Find(Campaign campaign, Nation nation)
     {
         if (campaign?.HistoryFolder is not ("1619" or "1854") || nation is null ||
             string.IsNullOrEmpty(nation.Tag) || !string.IsNullOrEmpty(nation.FormedNationId) ||
             !string.IsNullOrEmpty(nation.FoundNameKind) || FlagCatalog.UsesAllocatedFlagTag(nation)) return "";
+        // Historic countries follow the campaign clock. Movements keep their founding art.
+        var period = !FlagCatalog.KeepsNationalIdentity(nation)
+            ? campaign.HistoryFolder : RegionalPeriod(campaign);
+        if (period.Length == 0) return "";
         var stem = "flag_" + nation.Tag.ToLowerInvariant();
-        var dated = stem + "_" + campaign.HistoryFolder;
+        var dated = stem + "_" + period;
         if (!string.IsNullOrWhiteSpace(nation.CustomFlag))
         {
-            var legacy = Bindings.GetValueOrDefault(dated).Legacy;
+            // Only the starting roster can prove that a saved choice was its old default.
+            var legacy = Bindings.GetValueOrDefault(stem + "_" + campaign.HistoryFolder).Legacy;
             var custom = nation.CustomFlag.Trim();
             if (!custom.StartsWith("flag_", StringComparison.OrdinalIgnoreCase)) custom = "flag_" + custom;
             if (!custom.Equals(legacy, StringComparison.OrdinalIgnoreCase) || FlagCatalog.IsFlagOverride(custom))

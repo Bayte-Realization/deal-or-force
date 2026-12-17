@@ -86,8 +86,6 @@ public static class LogisticsSystem
         public int HeldGen;
 
         public int[] LandCountByState = Array.Empty<int>();
-        public int MaxStateMapIndex;
-        public ProvinceTopology LandCounted;
 
         // Per-nation map/basin generational stamps (zero HashSet overhead inside BFS)
         public int[] CorridorStamp = Array.Empty<int>();
@@ -150,7 +148,7 @@ public static class LogisticsSystem
     /// who holds what and whose armies are where, which every trace reads; this keeps what one
     /// trace writes. Its generation stamp is its own, so a scratch that traced another campaign
     /// on the same thread (a test, a bench) carries nothing over: an entry counts only if it
-    /// bears the stamp of the trace now running, and the regions' land count is kept per map.
+    /// bears the stamp of the trace now running, and the land count is rebuilt on the shared board.
     /// </summary>
     [ThreadStatic] private static Scratch _worker;
 
@@ -182,33 +180,6 @@ public static class LogisticsSystem
         if (mapIndex < DenseMapLimit)
             return board.ControlledDense[mapIndex] ?? (IReadOnlyList<int>)Array.Empty<int>();
         return board.ControlledOverflow.TryGetValue((ushort)mapIndex, out var list) ? list : Array.Empty<int>();
-    }
-
-    /// <summary>
-    /// How many land provinces each region has, counted once per map on the campaign's shared
-    /// board. Asked on the stepping thread before the traces are handed out, and only on a day
-    /// a trace would have asked it, so it is counted on the same day it always was: a count
-    /// kept per worker would be taken whenever that worker first traced, and two workers could
-    /// then disagree about the same region.
-    /// </summary>
-    private static void EnsureLandCounted(Campaign campaign, Scratch shared)
-    {
-        var topology = campaign.ProvinceMap;
-        if (ReferenceEquals(shared.LandCounted, topology)) return;
-        var p2s = topology.ProvinceToState;
-        var maxState = 0;
-        for (var p = 1; p <= topology.ProvinceCount; p++)
-            if (p2s[p] > maxState) maxState = p2s[p];
-        if (shared.LandCountByState.Length <= maxState)
-            shared.LandCountByState = new int[maxState + 1];
-        else
-            Array.Clear(shared.LandCountByState, 0, maxState + 1);
-        var landArr = shared.LandCountByState;
-        for (var province = 1; province <= topology.ProvinceCount; province++)
-            if (!topology.IsWater(province))
-                landArr[p2s[province]]++;
-        shared.MaxStateMapIndex = maxState;
-        shared.LandCounted = topology;
     }
 
     /// <summary>How many land provinces of each region the country holds now.</summary>
@@ -295,10 +266,21 @@ public static class LogisticsSystem
         board.ControlledUsedMaps.Clear();
         if (board.ControlledOverflow.Count > 0)
             foreach (var list in board.ControlledOverflow.Values) list.Clear();
+        // State partitions and colonisation change province membership in place.
+        // Count land during the existing scan, including unclaimed provinces.
+        // All workers below must see the same current regional denominators.
+        Array.Clear(board.LandCountByState);
+        var membership = topology.ProvinceToState;
+        var maxStateIndex = 0;
         var scanned = 0;
         for (var province = 1; province <= topology.ProvinceCount; province++)
         {
             if (++scanned % 2048 == 0 && Campaign.StageOverdue()) yield return 0;
+            var state = membership[province];
+            maxStateIndex = Math.Max(maxStateIndex, state);
+            if (state >= board.LandCountByState.Length)
+                Array.Resize(ref board.LandCountByState, Math.Max(state + 1, board.LandCountByState.Length * 2 + 64));
+            if (!topology.IsWater(province)) board.LandCountByState[state]++;
             var map = controllers[province];
             if (map == 0) continue;
             if (map < DenseMapLimit)
@@ -381,7 +363,6 @@ public static class LogisticsSystem
                     : board.ControlledOverflow.GetValueOrDefault((ushort)nMap);
             }
             due.Add((nation, armies, held));
-            if (held is { Count: > 0 }) EnsureLandCounted(campaign, board);
         }
         var sponsorships = board.Level2Sponsorships;
         sponsorships.Clear();
@@ -391,7 +372,6 @@ public static class LogisticsSystem
             for (var i = 0; i < allSponsorships.Count; i++)
                 if (allSponsorships[i].Level >= 2) sponsorships.Add(allSponsorships[i]);
         }
-        var maxStateIndex = board.MaxStateMapIndex;
         // In handfuls, with a seam between them: a late world has three hundred countries in the
         // field, and the whole trace in one piece was a stage of its own on one thread.
         for (var start = 0; start < due.Count; start += TraceHandful)

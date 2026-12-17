@@ -18,12 +18,14 @@ public partial class DealOrForceGame
         ? "mobile.override.peace_frame_tip"
         : "Drag a rectangle: the left button takes everything inside it, the right gives it all back.";
 
+    private Button _conferenceAnnex = null!;
+
     private Button CreatePeaceConferenceAnnexButton()
     {
         var annex = ActionButton(Tr("peace.annex.btn"), AnnexEnemyTerritory, 0, 34);
         annex.Name = "ConferenceAnnex";
         annex.TooltipText = Ui.Tip(Tr("peace.annex.conference_tip"));
-        return annex;
+        return _conferenceAnnex = annex;
     }
 
     /// <summary>Claim every province of the enemy war leader for total annexation (or all enemies on a second click).</summary>
@@ -72,6 +74,22 @@ public partial class DealOrForceGame
 
     private void AddWarQuickAnnexButton(HFlowContainer quick, StrategicWar war, Nation player)
     {
+        // An automatic annexation shortcut must never issue a different treaty.
+        // Show the actual settlement on the map and leave signature to the player.
+        if (PeaceAnnexation.LimitedFrontier(_campaign, war))
+        {
+            var review = ActionButton(Tr("peace.frontier.review"), () =>
+            {
+                if (_observerMode || war.Ended || !war.Involves(_campaign.Player.Id)) return;
+                OpenPeaceConference(war);
+                if (_peaceWar == war && _peaceLayer.Visible) AnnexEnemyTerritory();
+            }, 138, 34);
+            review.Name = "WarQuickAnnex";
+            review.Disabled = _observerMode;
+            review.TooltipText = Ui.Tip(Tr("peace.frontier.rule"));
+            quick.AddChild(review);
+            return;
+        }
         var annexDemand = BuildFullAnnexationDemand(war, player, out var enemyLeader);
         var annexBlocked = _observerMode
             ? Tr("Observer mode cannot issue orders.")
@@ -104,6 +122,7 @@ public partial class DealOrForceGame
     private void ProposeQuickAnnexation(StrategicWar war)
     {
         if (war is null || war.Ended || _campaign?.Player is not { } player || _observerMode) return;
+        if (PeaceAnnexation.LimitedFrontier(_campaign, war)) return;
         var demand = BuildFullAnnexationDemand(war, player, out _);
         var wasEnded = war.Ended;
         var command = WrittenPeaceCommand.From(demand);

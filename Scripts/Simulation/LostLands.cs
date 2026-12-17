@@ -89,19 +89,26 @@ public static class LostLands
     /// judgement: millions of people in it over twelve, at most two and a half - the same scale
     /// as people of ours living across the border.
     /// </summary>
-    internal static bool HasClaimedLand(Campaign campaign, Nation nation, Nation other)
+    internal static bool HasClaimedLand(Campaign campaign, Nation nation, Nation other) =>
+        HasClaimedLand(campaign, nation, other, includeEmptyHomeland: false);
+
+    // Diplomacy recognises an unpopulated homeland too. Ordinary claims still
+    // require both people and positive weight. Check both in one holder scan.
+    internal static bool HasClaimedLand(Campaign campaign, Nation nation, Nation other, bool includeEmptyHomeland)
     {
         if (campaign is null || nation is null || other is null) return false;
         if (other.AnswersTo(nation.Id) || nation.AnswersTo(other.Id)) return false;
         var states = campaign.StatesOf(other);
         if (states.Length == 0) return false;
         var claimWeight = Math.Clamp(campaign.Defines.TerritorialClaimWeight, 0f, 1f);
+        campaign.Homelands.TryGetValue(nation.Id, out var home);
         for (var i = 0; i < states.Length; i++)
         {
             var region = states[i];
-            if (region.Population <= 0) continue;
-            var title = TerritorialClaims.TitleOf(campaign, nation, region);
-            if (title == TerritorialTitle.Homeland || (title == TerritorialTitle.Claim && claimWeight > 0f))
+            if (!includeEmptyHomeland && region.Population <= 0) continue;
+            var title = TerritorialClaims.TitleWithHomelands(nation, region, home);
+            if (title == TerritorialTitle.Homeland ||
+                (title == TerritorialTitle.Claim && region.Population > 0 && claimWeight > 0f))
                 return true;
         }
         return false;
@@ -121,10 +128,11 @@ public static class LostLands
         double people = 0;
         var states = campaign.StatesOf(other);
         var claimWeight = Math.Clamp(campaign.Defines.TerritorialClaimWeight, 0, 1);
+        campaign.Homelands.TryGetValue(nation.Id, out var home);
         for (var i = 0; i < states.Length; i++)
         {
             var region = states[i];
-            var title = TerritorialClaims.TitleOf(campaign, nation, region);
+            var title = TerritorialClaims.TitleWithHomelands(nation, region, home);
             if (title == TerritorialTitle.Homeland)
             {
                 homeland = true;

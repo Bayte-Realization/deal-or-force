@@ -1,0 +1,12 @@
+{
+  "governments": {
+    "chartered_company": {
+      "trigger": {
+        "tags": [
+          "EIC"
+        ],
+        "is_movement": false
+      }
+    }
+  }
+}

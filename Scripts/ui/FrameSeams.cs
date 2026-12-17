@@ -20,6 +20,13 @@ internal static class FrameSeams
     private static int _parts;
     private static long _mapStarted, _partStarted, _drawStarted, _drawEnded;
     private static bool _listening;
+    // Existing release samples stay bounded; opt-in probes extend the same timing to every screen.
+    private static readonly bool TraceAllMenuOpens =
+        string.Equals(System.Environment.GetEnvironmentVariable("DOF_TRACE_MENU_OPEN"), "1", System.StringComparison.Ordinal);
+    internal static string WatchedMenu(string screen) =>
+        !string.IsNullOrEmpty(screen) && (TraceAllMenuOpens || screen is "Trade" or "Diplomacy") ? screen : null;
+    private static readonly System.Collections.Generic.Dictionary<string, int> MenuCounts = new(3);
+    private static (string Screen, long Start, long End, long Bytes) _pendingMenu;
 
     /// <summary>The map's last frame, its drawing and the time from the end of the drawing, in milliseconds.</summary>
     internal static double MapMs { get; private set; }
@@ -34,6 +41,17 @@ internal static class FrameSeams
         {
             _drawEnded = Stopwatch.GetTimestamp();
             DrawMs = Stopwatch.GetElapsedTime(_drawStarted, _drawEnded).TotalMilliseconds;
+            // Report the handler and the subsequent frame even when it was
+            // too short for FRAME_STALL. This is not a display presentation timestamp.
+            if (_pendingMenu.Screen is { } screen)
+            {
+                var sample = _pendingMenu;
+                _pendingMenu = default;
+                MenuCounts.TryGetValue(screen, out var index);
+                MenuCounts[screen] = index + 1;
+                DiagnosticLogs.Write("performance", System.FormattableString.Invariant(
+                    $"MENU_OPEN screen={screen} pass={index} sync_ms={Stopwatch.GetElapsedTime(sample.Start, sample.End).TotalMilliseconds:F3} frame_ms={Stopwatch.GetElapsedTime(sample.Start, _drawEnded).TotalMilliseconds:F3} bytes={sample.Bytes}"));
+            }
         };
     }
 
@@ -58,20 +76,24 @@ internal static class FrameSeams
     /// <summary>One step inside a frame that can be long: named in the log when it took a millisecond or 64 KB.</summary>
     internal readonly struct Step : System.IDisposable
     {
-        private readonly string _name;
+        private readonly string _name, _menu;
         private readonly long _started, _allocated;
 
-        internal Step(string name)
+        internal Step(string name, string menu = null)
         {
             _name = name;
+            _menu = menu;
             _allocated = System.GC.GetAllocatedBytesForCurrentThread();
             _started = Stopwatch.GetTimestamp();
         }
 
         public void Dispose()
         {
-            var spent = Stopwatch.GetElapsedTime(_started).TotalMilliseconds;
+            var end = Stopwatch.GetTimestamp();
+            var spent = Stopwatch.GetElapsedTime(_started, end).TotalMilliseconds;
             var bytes = System.GC.GetAllocatedBytesForCurrentThread() - _allocated;
+            if (_menu is not null && _listening && (!MenuCounts.TryGetValue(_menu, out var count) || count < 2))
+                _pendingMenu = (_menu, _started, end, bytes);
             if (_steps >= StepNames.Length || spent < 1.0 && bytes < 65536) return;
             StepNames[_steps] = _name;
             StepSpent[_steps] = spent;

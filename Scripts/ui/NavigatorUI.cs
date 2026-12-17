@@ -34,7 +34,7 @@ public partial class DealOrForceGame
     private int _navigatorIndex;
 
     /// <summary>What the index is made of: a group, a name, a purpose, and the door it opens.</summary>
-    private sealed record NavigatorEntry(string Group, string Name, string Purpose, Action Open);
+    private sealed record NavigatorEntry(string Group, string Name, string Purpose, Action Open, string Screen = null);
 
     /// <summary>
     /// Every destination, in the order a campaign is usually run through them.
@@ -59,7 +59,7 @@ public partial class DealOrForceGame
 
         new("Military", "Army", "Divisions, their orders, their posture and their supply.", () => OpenScreen("Military")),
         new("Military", "Production", "Two pools, and the conversion between them.", OpenProductionScreen),
-        new("Military", "Long-range forces", "Guns, aircraft and drones that reach from bases.", () => OpenScreen("Support")),
+        new("Military", "Long-range forces", "Guns, aircraft and drones that reach from bases.", () => OpenScreen("Support"), "Support"),
         new("Military", "Recruitment", "Raise, mobilise, commission.", () => OpenRecruitment()),
 
         new("Science", "Research", "The tree, its cost, and what waits behind each node.", OpenResearchScreen),
@@ -173,6 +173,7 @@ public partial class DealOrForceGame
 
         var needle = (_navigatorSearch?.Text ?? "").Trim();
         var matches = NavigatorEntries()
+            .Where(entry => entry.Screen is null || NavigationDestinationEnabled(entry.Screen))
             .Where(entry => needle.Length == 0 ||
                             entry.Name.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
                             entry.Group.Contains(needle, StringComparison.OrdinalIgnoreCase) ||

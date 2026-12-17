@@ -46,7 +46,7 @@ public sealed class OfficeholderEffect
         var traitId = n.CabinetPeople.TryGetValue(role, out var person) ? person?.TraitId ?? "" : authored?.Trait ?? "";
         var trait = Rulers.TraitOf(traitId);
         return new LeaderProfile(name, Rulers.AllPortfolios.FirstOrDefault(p => p.Id == role)?.Name ?? role,
-            Rulers.MinisterPersonAge(c, n, role), born, traitId, trait?.Name ?? "", Rulers.StableHash(name, born), false,
+            Rulers.MinisterPersonAge(c, n, role), born, traitId, trait?.NameFor(c) ?? "", Rulers.StableHash(name, born), false,
             PortraitFor(n, name, born, authored?.Name == name ? authored.Portrait : ""));
     }
 

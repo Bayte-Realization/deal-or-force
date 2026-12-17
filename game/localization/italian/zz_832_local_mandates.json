@@ -1,0 +1,18 @@
+{
+  "compact.signatures": "Il consenso delle città e di almeno un altro ceto deve raggiungere almeno {0} per ciascuno.",
+  "compact.votes": "I distretti con stabilità pari o superiore a {0} devono ottenere entrambe le maggioranze.\n{4} Distretti  {1}/{2}   ·   {5} Popolazione  {3}",
+  "compact.vistula.roll": "Il grano sulla Vistola",
+  "compact.vistula.roll.text": "Le chiatte portano il grano a Danzica, ma ogni molo usa una misura diversa. Registra le misure. Tra 90 giorni i ceti potranno discuterne una comune.",
+  "compact.vistula.charter": "Una misura comune per il grano",
+  "compact.vistula.charter.text": "Usa la stessa misura per tutti i carichi lungo la strada per Danzica. Tasse moderate e prezzi stabili aiuteranno a ottenere il consenso delle città.",
+  "compact.vistula.brokers": "Affidare la pesatura ai mediatori",
+  "compact.vistula.brokers.text": "Mantieni le vecchie misure. I mediatori locali smaltiranno le code con meno spese, ma i venditori dovranno accettare i loro calcoli.",
+  "compact.health.survey": "Rapporti parrocchiali sull’acqua",
+  "compact.health.survey.text": "Chiedi alle parrocchie di censire le pompe pubbliche e gli scarichi che traboccano. Tra 60 giorni decidi quali lavori pagherà l’erario.",
+  "compact.health.works": "Acquedotti e fognature",
+  "compact.health.works.text": "Finanzia tubature e scarichi tramite i consigli locali. Servono i voti dei piccoli distretti e dei grandi centri abitati.",
+  "compact.health.visits": "Visite casa per casa",
+  "compact.health.visits.text": "Paga gli incaricati di visitare le famiglie e riferire le necessità urgenti. Gli aiuti arriveranno prima, ma gli scarichi resteranno come sono.",
+  "compact.until": "Ultimo giorno per decidere · {0}",
+  "compact.closes": "Esclude «{0}»"
+}

@@ -1,0 +1,17 @@
+{
+  "court.title": "宮廷與各階層",
+  "court.land": "地主",
+  "court.clergy": "教士",
+  "court.towns": "市民",
+  "court.consent": "各階層的支持",
+  "court.help": "地主希望減稅並清償欠款。教士支持救濟和辦學。市民期盼低稅和物價穩定。三項支持度的中位數影響穩定度。",
+  "court.retainers": "家臣",
+  "court.popular": "民眾支持",
+  "court.petition": "請願者",
+  "court.dissent": "抗議",
+  "court.revolt": "公開叛亂",
+  "court.risk": "民眾支持與官府的應對影響叛亂風險。",
+  "court.local": "當地支持度",
+  "court.risk_week": "每週叛亂風險",
+  "court.compact": "改善關係、提高生活水準和暫緩徵收貢賦可緩解不滿。此處顯示自發叛亂的風險。強行合併可能導致立即決裂。"
+}

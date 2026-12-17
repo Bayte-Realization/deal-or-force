@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Godot;
+using DealOrForce.Presentation;
 
 namespace DealOrForce;
 
@@ -49,6 +51,7 @@ public sealed partial class GlobePresentation
     {
         public int A, B;
         public bool Sea;
+        public int OriginPort, DestinationPort;
         public int Movers;
         /// <summary>This pair's trade against the world's largest pair, 0..1: the line's weight.</summary>
         public float Share;
@@ -61,6 +64,9 @@ public sealed partial class GlobePresentation
     {
         public string Name = "";
         public bool Ship;
+        public string Period;
+        public bool Active;
+        public float DisplayScale;
         public int Weight = 1;
         public float LengthMetres = 1f;
         public MultiMeshInstance3D Layer;
@@ -123,6 +129,8 @@ void fragment() {
     ALPHA = COLOR.a * core;
 }";
 
+    private HarborPeriod? _trafficPeriod;
+    private readonly Dictionary<int, float> _harborLoads = new();
     private int _shipModelWeightTotal;
     private int _lorryModelWeightTotal;
     private float _tradeQualityTier;
@@ -133,12 +141,19 @@ void fragment() {
         _tradeLaneMaterial?.SetShaderParameter("quality_tier", tier);
     }
 
-    private void RefreshTradeModelWeightTotals()
+    private void RefreshTradeModelWeightTotals(HarborPeriod period)
     {
         _shipModelWeightTotal = 0;
         _lorryModelWeightTotal = 0;
         for (var i = 0; i < _tradeModels.Count; i++)
         {
+            var model = _tradeModels[i];
+            model.Active = HarborArchitecture.Matches(model.Period, period);
+            if (!model.Active)
+            {
+                model.Layer.Multimesh.VisibleInstanceCount = 0;
+                continue;
+            }
             if (_tradeModels[i].Ship) _shipModelWeightTotal += _tradeModels[i].Weight;
             else _lorryModelWeightTotal += _tradeModels[i].Weight;
         }
@@ -166,7 +181,7 @@ void fragment() {
             _tradeRoot.AddChild(model.Layer);
             _tradeModels.Add(model);
         }
-        RefreshTradeModelWeightTotals();
+        _trafficPeriod = null;
         _tradeLaneMesh = new ArrayMesh();
         _tradeLaneArrays.Resize((int)Mesh.ArrayType.Max);
         _tradeLaneMaterial = new ShaderMaterial { Shader = new Shader { Code = TradeLaneShader } };
@@ -210,8 +225,14 @@ void fragment() {
                 var name = root.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : "trade";
                 var length = root.TryGetProperty("length_m", out var l) && l.ValueKind == JsonValueKind.Number ? l.GetSingle() : 1f;
                 var weight = root.TryGetProperty("weight", out var w) && w.ValueKind == JsonValueKind.Number ? Math.Clamp(w.GetInt32(), 1, 100) : 1;
+                var period = root.TryGetProperty("period", out var era) && era.ValueKind == JsonValueKind.String ? era.GetString() : "";
+                // Keep the relative size of the modern fleet. Smaller historic models use
+                // the same visual scale as the other symbols on a strategic map.
+                var visualLength = period switch { "sail" => 210f, "steam" => 240f, "wagon" => 14f, _ => 0f };
                 yield return new TradeModel
                 {
+                    Period = period,
+                    DisplayScale = visualLength > 0f && length > 0f ? Math.Clamp(visualLength / length, 0.1f, 10f) : 1f,
                     Name = name, Ship = !string.Equals(role, "lorry", StringComparison.OrdinalIgnoreCase), Weight = weight,
                     LengthMetres = MathF.Max(1f, length), OwnMaterials = own,
                     Layer = new MultiMeshInstance3D
@@ -231,7 +252,9 @@ void fragment() {
     }
 
     /// <summary>A mesh written out inline: positions, normals and colours per vertex, and triangles.</summary>
-    private static Mesh InlineMesh(JsonElement root)
+    private sealed record TradeGeometry(Vector3[] Points, Vector3[] Normals, Color[] Colors, int[] Indices);
+
+    private static TradeGeometry ParseTradeGeometry(JsonElement root)
     {
         float[] Floats(string key) => root.TryGetProperty(key, out var e) && e.ValueKind == JsonValueKind.Array
             ? e.EnumerateArray().Select(v => v.GetSingle()).ToArray() : Array.Empty<float>();
@@ -241,7 +264,10 @@ void fragment() {
         var indices = root.TryGetProperty("indices", out var ie) && ie.ValueKind == JsonValueKind.Array
             ? ie.EnumerateArray().Select(v => v.GetInt32()).ToArray() : Array.Empty<int>();
         var count = positions.Length / 3;
-        if (count == 0 || normals.Length != positions.Length || colours.Length != positions.Length || indices.Length < 3) return null;
+        if (count == 0 || positions.Length % 3 != 0 || normals.Length != positions.Length ||
+            colours.Length != positions.Length || indices.Length < 3 || indices.Length % 3 != 0 ||
+            indices.Any(i => i < 0 || i >= count) || positions.Any(v => !float.IsFinite(v)) ||
+            normals.Any(v => !float.IsFinite(v)) || colours.Any(v => !float.IsFinite(v))) return null;
         var vertices = new Vector3[count];
         var normalArray = new Vector3[count];
         var colourArray = new Color[count];
@@ -253,6 +279,15 @@ void fragment() {
         }
         // Godot winds front faces clockwise; the exported triangles are anticlockwise.
         for (var i = 0; i + 2 < indices.Length; i += 3) (indices[i + 1], indices[i + 2]) = (indices[i + 2], indices[i + 1]);
+        return new TradeGeometry(vertices, normalArray, colourArray, indices);
+    }
+
+    private static Mesh InlineMesh(JsonElement root) => UploadTradeMesh(ParseTradeGeometry(root));
+
+    private static Mesh UploadTradeMesh(TradeGeometry data)
+    {
+        if (data is null) return null;
+        var (vertices, normalArray, colourArray, indices) = data;
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = vertices;
@@ -319,6 +354,74 @@ void fragment() {
         PlanTradeLanes();
     }
 
+    private const int CloseVesselLimit = 5;
+    private MultiMeshInstance3D _closeSails;
+    private string _detailedSailName;
+    private Task<(string Name, TradeGeometry Data)> _sailGeometry;
+    private bool _sailRequested;
+    private bool _lastCloseSails;
+    private Transform3D _lastSailView;
+    private Vector2 _lastSailViewport;
+    private float _lastSailZoom;
+
+    private static (string Name, TradeGeometry Data) ReadCloseSail()
+    {
+        foreach (var file in Simulation.GameDataLoader.DataFiles("gfx", "models", "trade_detail").Reverse())
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(Simulation.StructuredData.ReadJson(file), Simulation.GameDataLoader.ForgivingJson);
+                var obj = doc.RootElement;
+                if (obj.GetProperty("period").GetString() != "sail") continue;
+                if (obj.TryGetProperty("enabled", out var enabled) && !enabled.GetBoolean()) return default;
+                var data = ParseTradeGeometry(obj);
+                if (data is not null && data.Indices.Length <= 27000)
+                    return (obj.GetProperty("name").GetString(), data);
+            }
+            catch (Exception e) when (e is System.IO.IOException or JsonException or InvalidOperationException or
+                UnauthorizedAccessException or KeyNotFoundException or FormatException or OverflowException)
+            {
+                GD.PushWarning($"[dof] skipping detailed ship {file}: {e.Message}");
+            }
+        }
+        return default;
+    }
+
+    // Only desktop, only on approaching an early merchant lane. Parse off-thread.
+    // The small model keeps moving until the high-detail one can replace it.
+    private void PrepareCloseSail()
+    {
+        if (!_sailRequested)
+        {
+            _sailRequested = true;
+            _sailGeometry = Task.Run(ReadCloseSail);
+        }
+        if (_sailGeometry is not { IsCompleted: true } ready) return;
+        _sailGeometry = null;
+        if (ready.Exception is { } error)
+        {
+            GD.PushWarning($"[dof] close sail model: {error.GetBaseException().Message}");
+            return;
+        }
+        if (ready.IsCanceled || ready.Result.Data is null) return;
+        _detailedSailName = ready.Result.Name;
+        _closeSails = new MultiMeshInstance3D
+        {
+            Name = "MerchantSailsClose",
+            MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = .82f },
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            CustomAabb = new Aabb(new Vector3(-120f, -120f, -120f), new Vector3(240f, 240f, 240f)),
+            Multimesh = new MultiMesh
+            {
+                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+                Mesh = UploadTradeMesh(ready.Result.Data),
+                InstanceCount = CloseVesselLimit, VisibleInstanceCount = 0
+            }
+        };
+        _tradeRoot.AddChild(_closeSails);
+        _lastTradeDrawnZoom = float.NaN;
+    }
+
     private void UpdateTradeTraffic(double delta)
     {
         if (_tradeRoot is null || !IsInstanceValid(_tradeRoot) || _campaign?.ProvinceMap is null) return;
@@ -327,6 +430,8 @@ void fragment() {
         {
             if (IsInstanceValid(_tradeLaneLines)) _tradeLaneLines.Visible = false;
             foreach (var model in _tradeModels) model.Layer.Multimesh.VisibleInstanceCount = 0;
+            if (_closeSails is not null) _closeSails.Multimesh.VisibleInstanceCount = 0;
+            _lastTradeDrawnZoom = float.NaN;
             return;
         }
         if (IsInstanceValid(_tradeLaneLines))
@@ -335,6 +440,8 @@ void fragment() {
             !Simulation.WorldLayers.On("trade_traffic"))
         {
             foreach (var model in _tradeModels) model.Layer.Multimesh.VisibleInstanceCount = 0;
+            if (_closeSails is not null) _closeSails.Multimesh.VisibleInstanceCount = 0;
+            _lastTradeDrawnZoom = float.NaN;
             return;
         }
         // On MobileMedium (quality_tier == 1), halve per-frame trade animation update cadence.
@@ -358,6 +465,31 @@ void fragment() {
         var laneZoom = zoom;
         zoom *= TradeMoverSizeAt(ViewDistance, _flatMap);
 
+        var period = HarborArchitecture.Period(_campaign.HistoricalEra?.Id, _campaign.Date.Year);
+        if (_trafficPeriod != period)
+        {
+            RefreshTradeModelWeightTotals(period);
+            _trafficPeriod = period;
+            _lastTradeDrawnZoom = float.NaN;
+        }
+        bool detailed = period == HarborPeriod.Sail && _tradeQualityTier < .5f &&
+            (_flatMap ? _flatZoom < .49f : _distance < 5.80f) && Platform.PlatformProfile.Current?.IsMobile != true;
+        if (detailed != _lastCloseSails) _lastTradeDrawnZoom = float.NaN;
+        _lastCloseSails = detailed;
+        if (detailed && IsInstanceValid(_camera))
+        {
+            PrepareCloseSail();
+            // The coarse lane scale saturates near the surface. The actual frustum
+            // still changes on a paused pan, zoom or resize.
+            var view = _tradeRoot.GlobalTransform.AffineInverse() * _camera.GlobalTransform;
+            var size = _camera.GetViewport().GetVisibleRect().Size;
+            var projection = _flatMap ? _flatZoom : _camera.Fov;
+            if (!_lastSailView.IsEqualApprox(view) || _lastSailViewport != size || _lastSailZoom != projection)
+                _lastTradeDrawnZoom = float.NaN;
+            _lastSailView = view;
+            _lastSailViewport = size;
+            _lastSailZoom = projection;
+        }
         var localCamNormal = !_flatMap && IsInstanceValid(_camera)
             ? (_tradeRoot.GlobalTransform.Basis.Inverse() * _camera.GlobalPosition.Normalized()).Normalized()
             : Vector3.Back;
@@ -381,6 +513,7 @@ void fragment() {
         else
             Array.Clear(_tradeModelCounts, 0, _tradeModels.Count);
         var counts = _tradeModelCounts;
+        int closeCount = 0;
         if (moverCapPerRoute > 0)
         {
             var flatHalfSpan = _flatMap && IsInstanceValid(_camera) && Size.Y > 1f
@@ -421,11 +554,17 @@ void fragment() {
                     if (!GlobeLineSanity.TrySafeNormalize(ToNum(forward.Cross(up)), out var sideNum)) continue;
                     var side = ToGd(sideNum);
                     // One scale for every ship and one for every lorry: a tanker stays shorter than a box ship.
-                    var scale = GlobeLineSanity.SafeClamp((model.Ship ? ShipDisplayLength / 300f : LorryDisplayLength / 16f) * zoom, 1e-5f, 0.05f, ShipDisplayLength / 300f);
-                    layer.SetInstanceTransform(counts[pick]++, new Transform3D(new Basis(forward, up, side).Scaled(Vector3.One * scale), position));
+                    var scale = TradeMeshScale(model, zoom * model.DisplayScale);
+                    var transform = new Transform3D(new Basis(forward, up, side).Scaled(Vector3.One * scale), position);
+                    if (detailed && _closeSails is not null && IsInstanceValid(_camera) && model.Ship && model.Name == _detailedSailName &&
+                        closeCount < CloseVesselLimit && _camera.IsPositionInFrustum(_tradeRoot.ToGlobal(position)))
+                        _closeSails.Multimesh.SetInstanceTransform(closeCount++, transform);
+                    else
+                        layer.SetInstanceTransform(counts[pick]++, transform);
                 }
             }
         }
+        if (_closeSails is not null) _closeSails.Multimesh.VisibleInstanceCount = closeCount;
         for (var i = 0; i < _tradeModels.Count; i++) _tradeModels[i].Layer.Multimesh.VisibleInstanceCount = counts[i];
         DrawTradeLanes(laneZoom);
     }
@@ -438,12 +577,15 @@ void fragment() {
         var roll = (int)((uint)HashCode.Combine(lane.A, lane.B, mover) % (uint)total);
         for (var i = 0; i < _tradeModels.Count; i++)
         {
-            if (_tradeModels[i].Ship != lane.Sea) continue;
+            if (!_tradeModels[i].Active || _tradeModels[i].Ship != lane.Sea) continue;
             roll -= _tradeModels[i].Weight;
             if (roll < 0) return i;
         }
         return -1;
     }
+
+    private static float TradeMeshScale(TradeModel model, float zoom) =>
+        GlobeLineSanity.SafeClamp((model.Ship ? ShipDisplayLength / 300f : LorryDisplayLength / 16f) * zoom, 1e-5f, 0.05f, ShipDisplayLength / 300f);
 
     private Vector3 _lastTradeCamNormal;
 
@@ -652,6 +794,7 @@ void fragment() {
                 .OrderByDescending(p => p.Value).ThenBy(p => p.Key).Take(TradeRouteLimit).ToList();
             _tradeLanesTop = top.Count > 0 ? top[0].Value : 1f;
             foreach (var (key, value) in top) _tradeLanePending.Enqueue((key.Item1, key.Item2, value));
+            if (_tradeLanePending.Count == 0) PublishTradeLanes();
             // The pass over every country's partners is this frame's work; the lanes start on the next one.
             return;
         }
@@ -666,15 +809,28 @@ void fragment() {
             var (a, b, value) = _tradeLanePending.Dequeue();
             var lane = Lane(a, b, value);
             if (lane is not null) _tradeLanesNext.Add(lane);
-            if (_tradeLanePending.Count == 0)
-            {
-                _tradeLanes.Clear();
-                _tradeLanes.AddRange(_tradeLanesNext);
-                _tradeLanesNext.Clear();
-                _tradeLaneFingerprint = int.MinValue;
-            }
+            if (_tradeLanePending.Count == 0) PublishTradeLanes();
             if (oneLaneOnly || Stopwatch.GetElapsedTime(started).TotalMilliseconds >= TradePlanBudgetMs) break;
         }
+    }
+
+    // Publish only the completed set. A month without routes also clears stale cargo on the quays.
+    private void PublishTradeLanes()
+    {
+        _tradeLanes.Clear();
+        _tradeLanes.AddRange(_tradeLanesNext);
+        _tradeLanesNext.Clear();
+        _tradeLaneFingerprint = int.MinValue;
+        _lastTradeDrawnZoom = float.NaN;
+        _harborLoads.Clear();
+        foreach (var lane in _tradeLanes)
+        {
+            if (!lane.Sea || lane.Share <= 0f) continue;
+            var cargo = MathF.Sqrt(lane.Share);
+            _harborLoads[lane.OriginPort] = Math.Min(1f, _harborLoads.GetValueOrDefault(lane.OriginPort) + cargo);
+            _harborLoads[lane.DestinationPort] = Math.Min(1f, _harborLoads.GetValueOrDefault(lane.DestinationPort) + cargo);
+        }
+        _cityMiniatures.SetHarborLoads(_harborLoads);
     }
 
     private TradeLane Lane(int aId, int bId, float value)
@@ -696,6 +852,8 @@ void fragment() {
         var corners = new List<Vector2> { new(portA.Latitude, portA.Longitude) };
         for (var i = 0; i + 1 < _tradeWaypoints.Count; i += 2) corners.Add(new Vector2(_tradeWaypoints[i], _tradeWaypoints[i + 1]));
         lane.Sea = true;
+        lane.OriginPort = portA.Province;
+        lane.DestinationPort = portB.Province;
         return Shape(lane, corners, water: true) ? Crew(lane, share) : null;
     }
 

@@ -725,11 +725,23 @@ public sealed partial class GlobePresentation
 
     private Vector2 _lastHoverTooltipPos = new(float.NaN, float.NaN);
     private ulong _lastHoverTooltipMsec;
+    private bool _recruitmentCoversMap;
+
+    internal void SetRecruitmentCover(bool visible)
+    {
+        _recruitmentCoversMap = visible;
+        if (!visible) return;
+        // A stationary pointer can still refer to the globe after the
+        // workbench opens. Retire only the globe's persistent/native popup.
+        _cachedHoverTooltip = "";
+        _lastHoverTooltipPos = new Vector2(float.NaN, float.NaN);
+        DismissMapTooltips();
+    }
 
     public override string _GetTooltip(Vector2 atPosition)
     {
         if (LoadingInputBlocked || MediaLibraryInputBlocked || MapLayerDrawerInputBlocked || InterfaceHidden ||
-            Platform.PlatformProfile.Current?.IsMobile == true ||
+            _recruitmentCoversMap || Platform.PlatformProfile.Current?.IsMobile == true ||
             _dragging || _gesture.IsPressed || GlobeViewInMotion || FlatViewInMotion ||
             _touchAdapter is { IsTouchActive: true } ||
             (_lastTouchInputUsec > 0 && (Time.GetTicksUsec() - _lastTouchInputUsec) < 350_000UL))

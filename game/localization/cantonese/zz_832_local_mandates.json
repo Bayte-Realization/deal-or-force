@@ -1,0 +1,18 @@
+{
+  "compact.signatures": "城鎮同最少一個其他等級嘅支持度都要達到{0}。",
+  "compact.votes": "穩定度達到{0}嘅地區，按地區數同人口計都要過半。\n{4} 地區  {1}/{2}   ·   {5} 人口  {3}",
+  "compact.vistula.roll": "維斯瓦河上嘅糧船",
+  "compact.vistula.roll.text": "駁船運糧去格但斯克，每個碼頭都有自己一套量法。先記低各地嘅量法，90日後畀各等級商量點樣統一。",
+  "compact.vistula.charter": "統一量糧標準",
+  "compact.vistula.charter.text": "去格但斯克沿途都用同一套標準量糧。稅收得輕啲，物價穩定啲，就易啲爭取城鎮支持。",
+  "compact.vistula.brokers": "交畀經紀過磅",
+  "compact.vistula.brokers.text": "沿用舊制。搵本地經紀幫手，可以慳錢又縮短條人龍，但賣家就要接受佢哋計出嚟嘅數。",
+  "compact.health.survey": "教區用水報告",
+  "compact.health.survey.text": "叫各教區標出公用水泵同渠水滿瀉嘅地方。60日後再決定邊啲工程由國庫畀錢。",
+  "compact.health.works": "鋪水管同修渠",
+  "compact.health.works.text": "撥款畀地方議會鋪水管同修渠。細區同大城市都要投票支持，計劃先至行得通。",
+  "compact.health.visits": "逐家逐戶探訪",
+  "compact.health.visits.text": "畀錢請人逐戶探訪，報告居民最迫切嘅需要。街坊可以早啲得到援助，但去水渠就維持原狀。",
+  "compact.until": "最後決定日期 · {0}",
+  "compact.closes": "揀咗就唔可以再揀「{0}」"
+}

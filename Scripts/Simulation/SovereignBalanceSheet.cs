@@ -8,6 +8,9 @@ public readonly record struct SovereignBalanceSheet(
     float BudgetBalance, float InterestPerWeek, float RevenuePerWeek,
     float Capacity, float NewCredit, float CreditUsedThisWeek)
 {
+    public float RepaymentShare(int quarters) =>
+        MathF.Max(0f, MathF.Min(Cash, Principal)) * (Math.Clamp(quarters, 0, 4) * .25f);
+
     public float Arrears => InterestArrears + SpendingArrears;
     public float Obligations => Principal + Arrears;
     public float DebtRatio(float gdp) => Principal / MathF.Max(.01f, gdp);

@@ -859,7 +859,7 @@ public static class MarketSystem
     }
 
     /// <summary>Countries <paramref name="from"/> to <paramref name="to"/>: what the week left each of them with.</summary>
-    private static void SettleNations(Campaign campaign, IReadOnlyList<Nation> active, int from, int to,
+    internal static void SettleNations(Campaign campaign, IReadOnlyList<Nation> active, int from, int to,
         NavalOperations.CommerceBatch commerce, CommodityCatalog.SnapshotData catalogSnap)
     {
         var batchCount = to - from;
@@ -977,9 +977,7 @@ public static class MarketSystem
                 MeasureIncome(campaign, nation, buf.RealOutput[ni]);
                 nation.ShortageIndex = buf.ShortageIndex[ni];
                 nation.MarketAccess = buf.MarketAccess[ni];
-                nation.WeeklyTradeBalance = buf.WeeklyTradeBalance[ni];
-                NavalOperations.ApplyCommerceEffects(campaign, nation, null, commerce);
-                nation.WeeklyTariffIncome = buf.WeeklyTariffIncome[ni];
+                SettleTrade(campaign, nation, buf.WeeklyTradeBalance[ni], buf.WeeklyTariffIncome[ni], commerce);
             }
             KernelTelemetry.EndApply(KernelId.MarketClearNations, tApplyClear);
         }
@@ -1045,12 +1043,37 @@ public static class MarketSystem
 
         nation.ShortageIndex = weight <= 0f ? 0f : M.Clamp01(shortages / weight);
         nation.MarketAccess = 1f - nation.ShortageIndex;
-        nation.WeeklyTradeBalance = trade * marketTradeShare;
+        SettleTrade(campaign, nation, trade * marketTradeShare, tariffs * marketTradeShare, commerce);
+    }
 
-        // What the enemy's navy takes off the sea lanes, and what one's own escorts
-        // keep. This is where a fleet stops being scenery and becomes money.
+    private static void SettleTrade(Campaign campaign, Nation nation, float trade, float tariffs,
+        NavalOperations.CommerceBatch commerce)
+    {
+        var scale = HistoricalMarkets.TreasuryScale(campaign, nation);
+        nation.WeeklyTradeBalance = trade * scale;
+        // Shipping losses are already a share of GDP. Apply them after conversion.
         NavalOperations.ApplyCommerceEffects(campaign, nation, null, commerce);
-        nation.WeeklyTariffIncome = tariffs * marketTradeShare;
+        nation.WeeklyTariffIncome = tariffs * scale;
+    }
+
+    // Prime must establish prices and quantities before output can be calibrated.
+    // Reprice only the two treasury flows from those same quotes, without running
+    // the market or changing stocks a second time.
+    internal static void RevalueHistoricalTrade(Campaign campaign)
+    {
+        if (campaign.HistoricalEra is not { Continuous: true }) return;
+        var commerce = NavalOperations.BeginCommerceBatch(campaign);
+        var share = campaign.Defines.MarketTreasuryTradeShare;
+        foreach (var nation in campaign.ActiveNations)
+        {
+            float trade = 0f, tariffs = 0f;
+            foreach (var quote in nation.Market.Values)
+            {
+                trade += (quote.Exports - quote.Imports) * quote.Price;
+                tariffs += DutyOf(nation, quote);
+            }
+            SettleTrade(campaign, nation, trade * share, tariffs * share, commerce);
+        }
     }
 
     /// <summary>
@@ -1540,7 +1563,7 @@ public static class MarketSystem
         var deepening = staffed / availableWorkers / (reference * headroom);
         if (!float.IsFinite(deepening) || deepening <= 1f) return 1f;
         var share = M.Clamp01(campaign.Defines.CapitalDeepeningShare);
-        return M.Clamp(MathF.Pow(deepening, share - 1f), 0.1f, 1f);
+        return M.Clamp(StableMath.Pow(deepening, share - 1f), 0.1f, 1f);
     }
 
     private static void MeasureIncome(Campaign campaign, Nation nation, float real)
@@ -1551,7 +1574,7 @@ public static class MarketSystem
         if (!float.IsFinite(perHead) || perHead <= 0f) return;
         if (nation.IncomeBaseline <= 0f) { nation.IncomeBaseline = perHead; nation.IncomeFactor = 1f; return; }
         var d = campaign.Defines;
-        var factor = MathF.Pow(perHead / nation.IncomeBaseline, MathF.Max(0f, d.IncomeDemandElasticity));
+        var factor = StableMath.Pow(perHead / nation.IncomeBaseline, MathF.Max(0f, d.IncomeDemandElasticity));
         if (float.IsFinite(factor))
             nation.IncomeFactor = M.Clamp(factor, MathF.Max(0.01f, d.IncomeFactorMinimum), MathF.Max(1f, d.IncomeFactorMaximum));
     }

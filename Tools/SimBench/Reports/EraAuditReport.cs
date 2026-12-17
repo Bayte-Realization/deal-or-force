@@ -28,7 +28,7 @@ internal static class EraAuditReport
     };
 
     [SimBenchReport("--era-audit", SimBenchPhase.PostOpening, Order = 98990,
-        Description = "ERA_TRACE, GDP, era signals, country ledger and saves. Optional --era-audit-watch ESH,ENG for weekly accounts and --check-economy for economic checks.")]
+        Description = "ERA_TRACE, GDP, era signals, country ledger and saves. --era-audit-out <prefix> includes crisis episodes and yearly population in crisis. Add --era-audit-wars for daily ownership changes, settlements and survival. Optional --era-audit-watch ESH,ENG for weekly accounts and --check-economy for economic checks.")]
     public static int Run(SimBenchContext ctx)
     {
         var campaign = ctx.Campaign;
@@ -44,6 +44,14 @@ internal static class EraAuditReport
         var scenarioName = string.IsNullOrEmpty(campaign.ScenarioId) ? ScenarioHistory.BaseScenarioId : campaign.ScenarioId;
         var outPrefix = ctx.Arg("--era-audit-out");
         var periods = string.IsNullOrWhiteSpace(outPrefix) ? null : new EraAudit.CountryPeriods(campaign);
+        var auditWars = ctx.Has("--era-audit-wars");
+        if (auditWars && (periods is null || campaign.ProvinceMap is null))
+        {
+            Console.Error.WriteLine("--era-audit-wars requires a province map and --era-audit-out <prefix>.");
+            return 1;
+        }
+        var wars = auditWars ? new EraWarAudit(campaign) : null;
+        var crises = periods is null ? null : new EraCrisisAudit(campaign);
         var watch = new HashSet<string>((ctx.Arg("--era-audit-watch") ?? "").Split(',',
             StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), StringComparer.OrdinalIgnoreCase);
         void WatchOutput()
@@ -61,7 +69,7 @@ internal static class EraAuditReport
                     if (HeldRegions.Administered(campaign, state)) administered++;
                 }
                 Console.WriteLine(FormattableString.Invariant(
-                    $"ERA_WATCH day={campaign.ElapsedDays} tag={n.Tag} id={n.Id} war={war} regions={regions.Length} held={held} pop={n.Population} gdp={n.Gdp:R} output_scale={n.OutputScale:R} weekly_va={n.WeeklyCommodityValueAdded + n.WeeklyServicesValueAdded:R} administered={administered} goods={n.WeeklyCommodityValueAdded:R} services={n.WeeklyServicesValueAdded:R}"));
+                    $"ERA_WATCH day={campaign.ElapsedDays} tag={n.Tag} id={n.Id} war={war} regions={regions.Length} held={held} pop={n.Population} gdp={n.Gdp:R} output_scale={n.OutputScale:R} weekly_va={n.WeeklyCommodityValueAdded + n.WeeklyServicesValueAdded:R} administered={administered} goods={n.WeeklyCommodityValueAdded:R} services={n.WeeklyServicesValueAdded:R} stability={n.Stability:R} target={StabilityCore.Preview(campaign,n):R} governance={n.StabilityGovernance:R} inflation={n.Inflation:R} tax={n.TaxRate:R} debt={n.DebtCondition} arrears={n.PaymentArrears:R} treasury={n.Treasury:R} standard={n.StandardOfLiving:R} strain={n.ImperialOverstretch:R} liberty={n.LibertyDesire:R}"));
             }
         }
         var saveEveryYears = ParsePositiveInt(ctx.Arg("--era-audit-save-every"), 1);
@@ -130,6 +138,8 @@ internal static class EraAuditReport
             var firstEntry = auditWindow.ChronicleEntries.Count;
             EraAudit.ObserveDay(campaign, auditWindow);
             periods?.Observe(campaign, auditWindow, firstEntry);
+            crises?.Observe(campaign);
+            wars?.Observe(campaign, auditWindow, firstEntry);
 
             if (day % 7 == 0 && firstMet.Count < TrackedSignals.Length)
                 RecordSignalFirstMet(EraAudit.MeasureGateSignals(campaign), campaign.Date, firstMet);
@@ -140,6 +150,7 @@ internal static class EraAuditReport
 
             year = campaign.Date.Year;
             yearIndex++;
+            crises?.Capture(campaign);
             if (checkEconomy)
             {
                 failures += BenchChecks.Check($"day {campaign.ElapsedDays} GDP is finite and nonnegative", BenchChecks.GdpSane(campaign));
@@ -200,6 +211,8 @@ internal static class EraAuditReport
         {
             WriteCsvBundle(outPrefix, scenarioName, ctx.Seed, traceRows, econRows, gateRows, countrySummaries, countryEvents, saveSectionRows, firstMet, fp);
             WriteCountryPeriods(outPrefix, periods, campaign.ElapsedDays);
+            crises.Write(outPrefix, ctx.Seed);
+            wars?.Write(outPrefix, campaign, periods);
         }
 
         return failures == 0 ? 0 : 1;

@@ -10,6 +10,9 @@ public sealed partial class Defines
     /// <summary>Whether a region held by another country works for the one holding it.</summary>
     public bool HeldRegionsWorkForHolder { get; set; } = true;
 
+    /// <summary>Do not use a partial domestic economy to calibrate the opening GDP.</summary>
+    public bool PreserveOccupiedOutputScale { get; set; }
+
     /// <summary>The share of a region's provinces a country must control for the region to be under its administration.</summary>
     public float HeldRegionControlShare { get; set; } = 0.5f;
 

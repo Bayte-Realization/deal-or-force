@@ -12,6 +12,30 @@ namespace DealOrForce;
 /// </summary>
 public sealed partial class GlobePresentation
 {
+    private static readonly bool TraceMapEntry =
+        System.Environment.GetEnvironmentVariable("DOF_TRACE_FIRST_FRAMES") == "1";
+
+    // Record only timestamps inside the campaign lock. Format and write after leaving it.
+    private sealed class EntryTimings
+    {
+        private readonly System.Collections.Generic.List<(string Name, long Ticks)> _marks = new(24);
+        private readonly long _start = System.Diagnostics.Stopwatch.GetTimestamp();
+        public void Mark(string name) => _marks.Add((name, System.Diagnostics.Stopwatch.GetTimestamp()));
+
+        public void Write()
+        {
+            long last = _start;
+            var line = new System.Text.StringBuilder("FIRST_FRAME_FLUSH");
+            foreach (var (name, ticks) in _marks)
+            {
+                var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(last, ticks);
+                line.Append(FormattableString.Invariant($" {name}_ms={elapsed.TotalMilliseconds:F3}"));
+                last = ticks;
+            }
+            GD.Print(line.ToString());
+        }
+    }
+
     private bool _campaignEntryFlushActive;
     private int _lastLockFreeBattleViewer = -999;
 
@@ -29,6 +53,7 @@ public sealed partial class GlobePresentation
     internal void FlushCampaignEntryVisuals(BackgroundSimRunner simRunner, bool snapCamera = true)
     {
         if (_campaign is null || !_mapApplied || !IsInsideTree()) return;
+        var timings = TraceMapEntry ? new EntryTimings() : null;
         ResetRevisionTrackingIfCampaignChanged(_campaign);
         NewShellVisibleArmyIds = null;
 
@@ -41,6 +66,7 @@ public sealed partial class GlobePresentation
         UpdateShaderZoomAndSurfaceState(0.0);
 
         ResetCampaignEntryVisualGates();
+        timings?.Mark("camera");
 
         _campaignEntryFlushActive = true;
         try
@@ -51,9 +77,14 @@ public sealed partial class GlobePresentation
                 if (presentedVer > 0) simRunner.NotifyVisualFramePresented(presentedVer);
             }
 
+            timings?.Mark("snapshotSync");
             if (_campaign.TryEnterRead(250, requestWindowOnMiss: true))
             {
-                try { FlushCampaignEntryUnderReadLock(_campaign); }
+                try
+                {
+                    timings?.Mark("readLock");
+                    FlushCampaignEntryUnderReadLock(_campaign, timings);
+                }
                 finally { _campaign.ExitRead(); }
             }
         }
@@ -69,6 +100,8 @@ public sealed partial class GlobePresentation
         _lastFencedSyncFrame = Engine.GetProcessFrames();
         QueueRedraw();
         WakeGlobeRendering();
+        timings?.Mark("finish");
+        timings?.Write();
     }
 
     private void SnapCameraToTargetImmediate()
@@ -159,7 +192,7 @@ public sealed partial class GlobePresentation
         _overlayHadValidPose = false;
     }
 
-    private void FlushCampaignEntryUnderReadLock(Simulation.Campaign campaign)
+    private void FlushCampaignEntryUnderReadLock(Simulation.Campaign campaign, EntryTimings timings)
     {
         var fogViewer = FogOfWarActive && campaign.Player is { IsHuman: true } ? campaign.Player.Id : -1;
         _fogViewer = fogViewer;
@@ -171,8 +204,10 @@ public sealed partial class GlobePresentation
         if (FogOfWarActive && campaign.Player is { IsHuman: true } && campaign.ProvinceMap is not null)
             UpdateFogVisibility();
 
+        timings?.Mark("fog");
         if (_controlRevision != campaign.MapRevision)
             RefreshProvinceControllersCore();
+        timings?.Mark("control");
         if (_frontGeometryDirty || _frontWarRevision != campaign.WarRevision ||
             _frontRevision != campaign.MapRevision || _frontPreviewDeferred)
         {
@@ -183,6 +218,7 @@ public sealed partial class GlobePresentation
         }
         if (IsInstanceValid(_frontPreview))
             _frontPreview.Visible = MilitaryMarkersEnabled && _frontMesh.GetSurfaceCount() > 0;
+        timings?.Mark("front");
 
         if (MilitaryMarkersEnabled)
         {
@@ -200,6 +236,7 @@ public sealed partial class GlobePresentation
         }
         RefreshArmyMarkerVisibility();
         SyncBattleMarkerCameraState();
+        timings?.Mark("units");
 
         if (_capitalRevision != campaign.CapitalRevision ||
             _capitalDestroyedCount != campaign.DestroyedProvinces.Count ||
@@ -208,18 +245,22 @@ public sealed partial class GlobePresentation
         UpdateMarkerVisibility(_capitalRoot, _capitalMarkers,
             ViewDistance <= 13.8f && Simulation.WorldLayers.On("capitals"), CityHorizon());
 
+        timings?.Mark("capitals");
         if (MilitaryMarkersEnabled)
             UpdateFleetMarkers();
         var fleetHorizon = _flatMap ? 0f : GlobeRadius / Math.Max(GlobeRadius, _camera.GlobalPosition.Length()) + 0.002f;
         UpdateMarkerVisibility(_fleetRoot, _fleetMarkers,
             MilitaryMarkersEnabled && (_flatMap || ViewDistance <= 13.5f), fleetHorizon);
 
+        timings?.Mark("fleets");
         UpdateCounterScale(force: true);
         _lastCounterScaleFlatMap = _flatMap;
         _lastCounterScaleDistance = ViewDistance;
         _lastCounterScaleFlatZoom = _flatZoom;
 
+        timings?.Mark("scale");
         UpdateSupportPresentation(0.35);
+        timings?.Mark("support");
         if (MilitaryMarkersEnabled)
         {
             UpdateCounterScale(force: true);
@@ -228,31 +269,39 @@ public sealed partial class GlobePresentation
             LayoutSupportCounters();
         }
 
+        timings?.Mark("density");
         UpdateRoutePreview();
         UpdateSeaLiftPreview();
         UpdateSupplyLines();
         UpdateStraitCrossings();
+        timings?.Mark("routes");
 
         var drainGuard = 0;
         while (_deferredLabelAnchors is { } deferred && drainGuard++ < 256)
             BuildCountryLabels(deferred, _deferredLabelNations, _deferredLabelNamesStamp);
         if (_flatMap) UpdateFlatWorldPositions();
 
+        timings?.Mark("countryBuild");
         _cityLastProcessFrame = ulong.MaxValue;
         UpdateCityLabels(5.0, CurrentRenderSnapshot(), allowCampaignRead: true);
         StepCityPinFades(5.0f);
+        timings?.Mark("cityLabels");
         if (CurrentShaderQualityTier() < 0.5f)
             UpdateSettlementModels(1.0);
+        timings?.Mark("models");
 
         _countryVisLastProcessFrame = ulong.MaxValue;
         _countryVisNeedsInitialSync = true;
         UpdateCountryLabelVisibility(5.0, campaign.Player?.MapIndex ?? -1);
+        timings?.Mark("countries");
 
         _regionLastProcessFrame = ulong.MaxValue;
         _regionLastDeltaFrame = ulong.MaxValue;
         UpdateRegionLabels(5.0);
+        timings?.Mark("regions");
 
         _movementLayer?.FlushImmediate(campaign, _camera);
+        timings?.Mark("movement");
 
         if (RegionIconsWanted)
         {
@@ -260,6 +309,7 @@ public sealed partial class GlobePresentation
             KeepRegionIconsVisualSync(5.0);
         }
 
+        timings?.Mark("icons");
         if (_mapMode is not (StrategicMapMode.Political or StrategicMapMode.Terrain or StrategicMapMode.Relief))
             UpdateMapModePaletteIfNeeded();
     }

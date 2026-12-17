@@ -33,7 +33,8 @@ public partial class DealOrForceGame
         }
     }
 
-    private (string Head, string Cabinet, string Government, int Year, int ReviewDay, bool CanInspect) _snapshotKey;
+    private (string Head, string Cabinet, string Government, string CabinetTitle, int Year, int ReviewDay, bool CanInspect, bool Estates) _snapshotKey;
+    private System.Action<EstateCouncil, float, float> _refreshEstates;
 
     // Offices and party standings already in the world remain useful in older
     // saves and before a foreign country's first political review. Never invent
@@ -41,9 +42,17 @@ public partial class DealOrForceGame
     private void ShowCurrentLeadership(Campaign c, Nation n, bool observer, bool samePage)
     {
         bool canInspect = observer || c.Player?.Id == n.Id || CampaignIntel.PlayerCanInspect(c, n.Id);
-        var key = (n.HeadOfStateName, n.HeadOfGovernmentName, n.Government, c.Date.Year,
-            n.Parties?.LastReviewDay ?? -1, canInspect);
-        if (samePage && _snapshotKey == key) return;
+        var key = (n.HeadOfStateName, n.HeadOfGovernmentName, n.Government,
+            n.Movement is null && n.Population > 0 && Rulers.HasDualExecutive(n)
+                ? Rulers.HeadOfGovernment(c, n).Title : "", c.Date.Year,
+            n.Parties?.LastReviewDay ?? -1, canInspect, EstateCouncil.Active(c));
+        if (samePage && _snapshotKey == key && n.Movement is null && n.Population > 0)
+        {
+            if (_refreshEstates is not null)
+                _refreshEstates(EstateCouncil.Read(n), n.Stability, StabilityCore.Preview(c, n));
+            return;
+        }
+        _refreshEstates = null;
         _snapshotKey = key;
         if (samePage) ClearChildren(_careersDetails);
         if (n.Movement is not null || n.Population <= 0)
@@ -60,6 +69,51 @@ public partial class DealOrForceGame
         {
             var cabinet = Rulers.HeadOfGovernment(c, n);
             if (cabinet.Name != state.Name) AddOffice(cabinet, "CareersCurrentExecutive");
+        }
+        if (EstateCouncil.Active(c))
+        {
+            var council = EstateCouncil.Read(n);
+            var estates = CareersCard(_careersDetails);
+            estates.Name = "EstateSupport";
+            var title = CareersText(estates, "", "text.accent", 18);
+            var interests = new HBoxContainer();
+            interests.AddThemeConstantOverride("separation", 20);
+            estates.AddChild(interests);
+            var land = CareerMetric(interests, Loc.Get("court.land"));
+            var clergy = CareerMetric(interests, Loc.Get("court.clergy"));
+            var towns = CareerMetric(interests, Loc.Get("court.towns"));
+            CareersText(estates, Loc.Get("court.help")).AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            var outlook = CareersCard(_careersDetails);
+            CareersText(outlook, Loc.Get("Domestic outlook"), "text.accent", 17);
+            var pair = new HBoxContainer();
+            pair.AddThemeConstantOverride("separation", 20);
+            outlook.AddChild(pair);
+            var current = CareerMetric(pair, Loc.Get("Current stability"));
+            var target = CareerMetric(pair, Loc.Get("Under current conditions"));
+            _refreshEstates = (support, now, expected) =>
+            {
+                title.Text = Loc.Get("court.consent") + "    " + Fmt.Percent(support.Majority);
+                land(support.Landholders);
+                clergy(support.Clergy);
+                towns(support.Towns);
+                current(now);
+                target(expected);
+            };
+            _refreshEstates(council, n.Stability, StabilityCore.Preview(c, n));
+            if (!observer && c.Player?.Id == n.Id && n.IsHuman)
+            {
+                var links = new HBoxContainer();
+                links.AddThemeConstantOverride("separation", 10);
+                outlook.AddChild(links);
+                CareersButton(links, "CourtBudget", "Budget", () => OpenEconomyTab("Budget"));
+                if (c.FeatureEnabled("domestic_crises") && c.FeatureEnabled("laws"))
+                    CareersButton(links, "CourtCrises", "Crises", () =>
+                    {
+                        OpenScreen("Laws");
+                        SelectPolicyTab("Crises");
+                    });
+            }
+            return;
         }
         if (c.Date.Year < 1986 || c.ScenarioId is "1619" or "1854" ||
             !PartyPolitics.CareersAvailable(c) || n.Parties is not { Initialized: true }) return;
@@ -83,7 +137,7 @@ public partial class DealOrForceGame
             var identity = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             row.AddChild(identity);
             CareersText(identity, Loc.Get(holder.Title), "text.accent", 16);
-            CareersText(identity, Loc.Get(holder.Name), "text.bright", 23).Name = id;
+            CareersText(identity, holder.DisplayName, "text.bright", 23).Name = id;
             CareersText(identity, Loc.Format("careers.age", holder.Age) + "   ·   " + Loc.Get(holder.TraitName));
             if (ShellOrchestrator.HasRealLeaderPortrait(holder))
                 row.AddChild(BuildLeaderPortraitBadge(holder, n.Color, 84, 104));

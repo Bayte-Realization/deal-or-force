@@ -83,6 +83,11 @@ public sealed partial class GlobePresentation : SubViewportContainer
     private float _lastCounterScaleFlatZoom = -1f;
     private ulong _fencedTimersAccumFrame = ulong.MaxValue;
     private ulong _lastFencedSyncFrame = ulong.MaxValue;
+    private static readonly bool CoalesceMapReads = System.Environment.GetEnvironmentVariable("DOF_COALESCE_MAP_READS") == "1";
+    private ulong _mapReadMissFrame = ulong.MaxValue;
+    private Simulation.CampaignAccessGate _mapReadMissGate;
+    private bool _routineMapReadMiss;
+    private int _mapReadPairs, _mapReadEligible, _mapReadMerged;
     private ulong _cameraAdvancedFrame = ulong.MaxValue;
     private Simulation.Campaign _syncedCampaign;
     private int _frontWarRevision = -1;
@@ -98,8 +103,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
         var mapBehind = snap is { Version: > 0 } &&
                         (snap.MapRevision > _controlRevision || snap.MapRevision > _frontRevision || snap.WarRevision > _frontWarRevision);
         var housekeepingCap = FencedSyncCap(isMobileOrTouch, fastSim);
-        return !_mapApplied || _controlRevision < 0 || _routeFingerprint == int.MinValue ||
-               _frontGeometryDirty || mapBehind || _sinceLastFencedSync >= housekeepingCap;
+        return MapRebuildPending || mapBehind || _sinceLastFencedSync >= housekeepingCap;
     }
 
     internal static double FencedSyncCap(bool mobileOrTouch, bool fastSim) => !mobileOrTouch ? 0.25 : fastSim ? 0.75 : 0.40;
@@ -111,8 +115,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
         var isMobileOrTouch = Platform.PlatformProfile.Current?.IsTouchPrimary == true ||
                               Platform.PlatformProfile.Current?.IsMobile == true;
         var urgentCap = FencedSyncCap(isMobileOrTouch, fastSim);
-        return !_mapApplied || _controlRevision < 0 || _routeFingerprint == int.MinValue ||
-               _frontGeometryDirty || _sinceLastFencedSync >= urgentCap;
+        return MapRebuildPending || _sinceLastFencedSync >= urgentCap;
     }
 
     internal void SyncWorldVisualsUnderReadLock(Simulation.Campaign fencedCampaign, double delta)
@@ -130,7 +133,26 @@ public sealed partial class GlobePresentation : SubViewportContainer
         _lastFencedSyncFrame = frame;
     }
 
-    private bool TryBeginFrameRead(bool fastSim, out Simulation.Campaign campaign)
+    private bool MapRebuildPending => !_mapApplied || _controlRevision < 0 ||
+                                      _routeFingerprint == int.MinValue || _frontGeometryDirty;
+
+    internal void NoteMapReadMiss(Simulation.Campaign world)
+    {
+        if (!ReferenceEquals(_campaign, world)) return;
+        _mapReadMissGate = world.AccessGate;
+        _routineMapReadMiss = !MapRebuildPending;
+        _mapReadMissFrame = Engine.GetProcessFrames();
+    }
+
+    internal string TakeMapReadCounts()
+    {
+        var counts = $" map_read_merge={(CoalesceMapReads ? 1 : 0)} map_read_pairs={_mapReadPairs}" +
+                     $" map_read_eligible={_mapReadEligible} map_read_merged={_mapReadMerged}";
+        _mapReadPairs = _mapReadEligible = _mapReadMerged = 0;
+        return counts;
+    }
+
+    private bool TryBeginFrameRead(bool fastSim, ulong frame, out Simulation.Campaign campaign)
     {
         campaign = _campaign;
         if (campaign is null) return true;
@@ -138,9 +160,26 @@ public sealed partial class GlobePresentation : SubViewportContainer
         var isMobileOrTouch = Platform.PlatformProfile.Current?.IsTouchPrimary == true ||
                               Platform.PlatformProfile.Current?.IsMobile == true;
         var urgentCap = FencedSyncCap(isMobileOrTouch, fastSim);
-        var wantWindow = !_mapApplied || _controlRevision < 0 || _routeFingerprint == int.MinValue ||
-                         _frontGeometryDirty || _sinceLastFencedSync >= urgentCap;
-        return campaign.TryEnterRead(0, wantWindow);
+        var rebuild = MapRebuildPending;
+        var wantWindow = rebuild || _sinceLastFencedSync >= urgentCap;
+        var gate = campaign.AccessGate;
+        if (!wantWindow || !fastSim || frame != _mapReadMissFrame ||
+            !ReferenceEquals(gate, _mapReadMissGate) || !gate.HasReaderRequested)
+            return campaign.TryEnterRead(0, wantWindow);
+
+        // Two misses in one frame must not look like two missed frames. Count
+        // only failed retries, not reads that succeeded since the parent's miss.
+        var eligible = _routineMapReadMiss && !rebuild && !gate.HasPriorityReaderRequested && !gate.HasWriteWaiter;
+        var merge = CoalesceMapReads && eligible;
+        if (campaign.TryEnterRead(0, requestWindowOnMiss: !merge)) return true;
+        _mapReadPairs++;
+        if (eligible) _mapReadEligible++;
+        if (!merge) return false;
+        // The worker may have closed the original window during this attempt.
+        if (!gate.HasReaderRequested || gate.HasPriorityReaderRequested || gate.HasWriteWaiter)
+            return campaign.TryEnterRead(0, requestWindowOnMiss: true);
+        _mapReadMerged++;
+        return false;
     }
 
     public override void _Notification(int what)
@@ -306,7 +345,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
         AccumulateFencedSyncTimers(delta);
 
         var processFrame = Engine.GetProcessFrames();
-        if (_lastFencedSyncFrame != processFrame && TryBeginFrameRead(fastSim, out var fencedCampaign))
+        if (_lastFencedSyncFrame != processFrame && TryBeginFrameRead(fastSim, processFrame, out var fencedCampaign))
         {
             try
             {
@@ -579,6 +618,8 @@ public sealed partial class GlobePresentation : SubViewportContainer
                 UpdateCityLabels(visualStep);
                 if (CurrentShaderQualityTier() < 0.5f)
                     UpdateSettlementModels(visualStep);
+                else if (SettlementBuildingCount > 0)
+                    HideSettlementModels();
                 break;
             case 3:
                 using (Simulation.SimProfiler.Measure("f:labels"))
@@ -600,7 +641,13 @@ public sealed partial class GlobePresentation : SubViewportContainer
         while (!_mapApplied && !_mapFailureReported && _pendingMapResult is not null)
         {
             var stage = _mapApplyStage;
+            var uploadStart = TraceMapEntry ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
             ApplySinglePoliticalMapStage();
+            if (TraceMapEntry)
+            {
+                var work = System.Diagnostics.Stopwatch.GetElapsedTime(uploadStart);
+                GD.Print(FormattableString.Invariant($"FIRST_MAP_UPLOAD stage={stage} cpu_ms={work.TotalMilliseconds:F3}"));
+            }
             if (!LoadingInputBlocked || _mapApplied || _pendingMapResult is null || stage >= 5)
                 break;
             if (budgetWatch is { ElapsedMilliseconds: >= 12 })

@@ -15,6 +15,8 @@ internal sealed class MandateObserver
     private readonly Dictionary<int, int> _seen = new();
     private readonly Dictionary<int, Pledge> _active = new();
     private readonly List<Pledge> _ledger = new();
+    private readonly Dictionary<string, int> _jobsDecisions = new(StringComparer.Ordinal);
+    private int _jobsPublished, _jobsImported, _jobsLate, _jobsRedirected, _jobsSameKind;
 
     private readonly record struct Accounts(float Debt, float Gdp, float Treasury, AiFiscalAssessment Fiscal)
     {
@@ -30,7 +32,7 @@ internal sealed class MandateObserver
         public int NationId, PersonId, Start, Due, Day, Review;
         public string Tag, Goal, Party, Outcome = "active";
         public float Baseline, Target, LastValue, Price;
-        public bool Carried, Met, PriorMet;
+        public bool Carried, Met, PriorMet, Imported;
         public Accounts Opening, Closing;
         public bool Comparable => !Carried && Opening.Valid && Closing.Valid;
 
@@ -51,8 +53,59 @@ internal sealed class MandateObserver
         }
     }
 
-    public MandateObserver(Campaign c) => Collect(c, initial: true);
+    private readonly EmploymentDecisionLog _projects;
+    public MandateObserver(Campaign c, EmploymentDecisionLog projects = null)
+    {
+        _projects = projects;
+        Collect(c, initial: true);
+    }
     public void Observe(Campaign c) => Collect(c, initial: false);
+
+    // End-of-day diagnosis. An alternative government may have chosen inflation
+    // or debt when the employment plan was viable. Never run a command to test it.
+    private void ObserveEmployment(Campaign c, Nation n, PoliticalMandate m)
+    {
+        if (!c.Defines.JobsExamplesEnabled) return;
+        void Count(string key) => _jobsDecisions[key] = _jobsDecisions.GetValueOrDefault(key) + 1;
+        bool jobs = m.Goal == "jobs";
+        if (m.JobsAudit is { SourceId: >= 0 })
+        {
+            Count("adopted");
+            return;
+        }
+        bool neighbour = false;
+        foreach (var map in CampaignDiplomacy.Neighbours(c, n.MapIndex))
+        {
+            if (c.NationByMapIndex(map) is not { } other || other == n ||
+                PoliticalCareers.Mandate(c, other)?.JobsExample is null) continue;
+            neighbour = true;
+            break;
+        }
+        if (!neighbour) { if (jobs) Count("no_neighbour_publication"); return; }
+        float rate = jobs ? m.Baseline : PoliticalMandates.MeasuredUnemployment(c.StatesOf(n));
+        if (!jobs && !(rate > c.Defines.MandateAiJobs)) { Count("other_goal_low_pressure"); return; }
+        float target = jobs ? m.Target : rate - c.Defines.MandateJobsStep;
+        if (!(target >= 0)) return;
+        var offer = PoliticalMandates.EmploymentOffer(c, n, rate, target);
+        if (!jobs)
+        {
+            Count(offer.Plan.Region is null ? "other_goal_no_plan" : "other_goal_viable");
+            return;
+        }
+        if (offer.Example is null) { Count("unavailable_source"); return; }
+        if (offer.Plan.Region is not null) { Count("viable_after_decision"); return; }
+        var fiscal = AiFiscalPolicy.Assess(c, n, c.Defines.AiBuildTreasuryFloor);
+        int days = m.DueDay - Math.Clamp(c.Defines.PopularityReviewDays, 1, 28) - c.ElapsedDays;
+        var domestic = PoliticalMandates.PlanEmployment(c, n, fiscal, target, days, 30);
+        if (domestic.Region is null)
+        {
+            Count(domestic.Covered ? "already_covered" : !fiscal.CanSpend ? "fiscal_refusal" : "no_domestic_site");
+            return;
+        }
+        if (!BuildingCatalog.TryParse(offer.Example.Kind, out var kind)) return;
+        var local = PoliticalMandates.PlanEmployment(c, n, fiscal, target, days, 30, kind);
+        Count(local.Region is null ? "no_matching_site" : "below_domestic_impact");
+    }
 
     private void Collect(Campaign c, bool initial)
     {
@@ -73,6 +126,14 @@ internal sealed class MandateObserver
                 };
                 _ledger.Add(item);
                 _active.Add(n.Id, item);
+                if (!item.Carried) ObserveEmployment(c, n, m);
+            }
+            if (!item.Imported && m.JobsAudit is { SourceId: >= 0 } advice)
+            {
+                item.Imported = true;
+                _jobsImported++;
+                if (advice.ImportedDay > m.StartDay) _jobsLate++;
+                if (advice.Redirected && advice.ImportedDay > m.StartDay) _jobsRedirected++;
             }
             if (item.Review != m.LastReviewDay)
             {
@@ -82,6 +143,13 @@ internal sealed class MandateObserver
                 item.LastValue = m.LastValue;
             }
             if (m.Active) continue;
+            if (m.Goal == "jobs")
+            {
+                _projects?.Close(n, m);
+                if (m.JobsExample?.PublishedDay == c.ElapsedDays) _jobsPublished++;
+                if (m.JobsAudit is { SourceId: >= 0, FinishedDay: >= 0 } a && a.ImportedKind == a.Kind)
+                    _jobsSameKind++;
+            }
             item.Outcome = m.LastOutcome;
             item.Day = c.ElapsedDays;
             item.Closing = Accounts.Read(c, n);
@@ -98,6 +166,8 @@ internal sealed class MandateObserver
             p.Day = c.ElapsedDays;
         }
         Console.WriteLine($"MANDATE_TRACK observed={_ledger.Count} active={_active.Count} carried={_ledger.Count(p => p.Carried)} includes_warmup=true");
+        Console.WriteLine($"MANDATE_JOBS_FLOW published={_jobsPublished} adopted_total={_jobsImported} adopted_later={_jobsLate} redirected_later={_jobsRedirected} same_kind_closed={_jobsSameKind} " +
+            string.Join(" ", _jobsDecisions.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => $"{p.Key}={p.Value}")));
         foreach (var g in _ledger.Where(p => p.Outcome != "active").GroupBy(p => p.Goal + "_" + p.Outcome).OrderBy(g => g.Key, StringComparer.Ordinal))
             Console.WriteLine($"MANDATE_OUTCOME {g.Key}={g.Count()}");
         foreach (var g in _ledger.GroupBy(p => p.Goal).OrderBy(g => g.Key, StringComparer.Ordinal))

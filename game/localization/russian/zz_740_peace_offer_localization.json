@@ -1,0 +1,22 @@
+{
+  "peace_offer.title": "Мирное предложение: {0}",
+  "peace_offer.title_separate": "Предложение сепаратного мира: {0}",
+  "peace_offer.intro": "Мирное предложение поступило от стороны «{0}».",
+  "peace_offer.legacy": "Предложение стороны «{0}»: {1}",
+  "peace_offer.prewar": "Война завершится с восстановлением довоенных границ.",
+  "peace_offer.deadline": "Дней на ответ: {0:N0}.",
+  "peace_offer.deadline_queue": "Дней на ответ: {0:N0}. Других предложений в очереди: {1:N0}.",
+  "peace_offer.region_fallback": "Регион №{0}",
+  "peace_offer.region_part": "Часть региона: {0}",
+  "peace_offer.region_more": "Другие регионы: {0:N0}",
+  "peace_offer.provinces": "Требуют провинции ({0:N0}) в регионах: {1}.",
+  "peace_offer.extras": "Дополнительные условия: {0}.",
+  "peace_offer.extra_indemnity": "репарации",
+  "peace_offer.extra_trade": "торговые уступки",
+  "peace_offer.extra_demilitarise": "разоружение твоей армии",
+  "peace_offer.extra_humiliate": "публичное оглашение условий",
+  "peace_offer.extra_subject": "подчинение твоей страны инициатору (статус: {0})",
+  "peace_offer.history_refused": "Мирное предложение отклонено",
+  "peace_offer.history_expired": "Срок ответа истёк, мирное предложение осталось без ответа",
+  "peace_offer.sign_separate_tip": "Подписать условия. Указанная в предложении страна выходит из войны, но её союзники могут продолжить боевые действия."
+}

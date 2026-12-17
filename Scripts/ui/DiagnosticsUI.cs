@@ -259,7 +259,8 @@ public partial class DealOrForceGame
         return $"sim_work_ms={DiagnosticLogs.N(now.Work - was.Work)} sim_gate_ms={DiagnosticLogs.N(now.Gate - was.Gate)} " +
                $"sim_reader_ms={DiagnosticLogs.N(now.Reader - was.Reader)} sim_frame_ms={DiagnosticLogs.N(now.Frame - was.Frame)} " +
                $"sim_pace_ms={DiagnosticLogs.N(now.Pace - was.Pace)} sim_snapshot_ms={DiagnosticLogs.N(snapshots.Milliseconds - count.Milliseconds)} " +
-               $"sim_snapshots={snapshots.Count - count.Count} clock_allowance={DiagnosticLogs.N(BigCores.ClockAllowance())} max_fps={Engine.MaxFps}" + CampaignAccessGate.TakeAsks();
+               $"sim_snapshots={snapshots.Count - count.Count} clock_allowance={DiagnosticLogs.N(BigCores.ClockAllowance())} max_fps={Engine.MaxFps}" +
+               _globe?.TakeMapReadCounts() + CampaignAccessGate.TakeAsks();
     }
 
     /// <summary>What each part of the lock-free map sync allocated over the window, and the counters started again.</summary>

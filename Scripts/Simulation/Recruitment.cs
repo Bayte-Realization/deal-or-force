@@ -104,6 +104,17 @@ public static class RecruitmentSystem
         return false;
     }
 
+    // The scenario and mods own the unit rules. Apply them only to new orders, never
+    // to existing armies or batches already admitted by an earlier save.
+    public static bool IsTemplateAvailable(Campaign c, Nation nation, string templateId) =>
+        Availability.Allowed(c, nation, Availability.Units, templateId);
+
+    public static bool IsTemplateAvailable(Campaign c, string templateId) =>
+        IsTemplateAvailable(c, c?.Player, templateId);
+
+    public static string TemplateRefusal(Campaign c, Nation nation, string templateId) =>
+        Availability.Refusal(c, nation, Availability.Units, templateId);
+
     public static string Validate(Campaign c, int issuer, int stateId, string templateId, int count,
         bool allowDeficit = false, MobilisationMode mode = MobilisationMode.Standard)
     {
@@ -119,6 +130,8 @@ public static class RecruitmentSystem
         var maxBatch = MaxDivisionsPerBatch(c, nation, state, mode);
         if (template is null || count < 1 || count > maxBatch)
             return Loc.Format("Choose a valid template and 1–{0} divisions.", maxBatch);
+        var blocked = TemplateRefusal(c, nation, templateId);
+        if (blocked.Length != 0) return blocked;
         if (DeploymentProvince(c, issuer, stateId) <= 0) return "No controlled province in this region.";
 
         var atWar = Fighting(c, issuer);
@@ -163,7 +176,7 @@ public static class RecruitmentSystem
         return "";
     }
 
-    /// <summary>What one division of this template costs this country to raise (recruitment_cost).</summary>
+    /// <summary>Catalogue labour price, before depot purchases and conversion to treasury units.</summary>
     public static float CostOf(Nation nation, UnitTypeDefinition template, MobilisationMode mode = MobilisationMode.Standard)
     {
         var mult = mode switch
@@ -175,9 +188,31 @@ public static class RecruitmentSystem
         return template.RecruitmentCost * NationalModifiers.Factor(nation, "recruitment_cost") * mult;
     }
 
+    // The opening financial units stay in force after an era transition. A modern
+    // bookmark keeps its own costs even if a mod enables a continuous era clock.
+    internal static bool UsesHistoricalPrices(Campaign c) =>
+        c?.HistoryFolder is "1619" or "1854" && c.HistoricalEra is { Continuous: true };
+
+    internal static float TreasuryScale(Campaign c, Nation nation) =>
+        nation is not null && UsesHistoricalPrices(c) ? HistoricalMarkets.TreasuryScale(c, nation) : 1f;
+
+    /// <summary>Physical goods for one new order, shared by both previews, the quote and admission.</summary>
+    public static Dictionary<string, float> MaterialBill(Campaign c, UnitTypeDefinition template, int count,
+        MobilisationMode mode)
+    {
+        var bill = StrategicStockpiles.DivisionMaterialBill(template, count, mode);
+        if (UsesHistoricalPrices(c)) HistoricalMarkets.AdjustRecruitmentBill(c.HistoricalEra, bill);
+        return bill;
+    }
+
     /// <summary>Read-only procurement quote; admission consumes the physical bill in RaiseArmyCommand.</summary>
     public static float TotalBatchCost(Campaign c, Nation nation, UnitTypeDefinition template, int count,
-        MobilisationMode mode, out float stockpileSurcharge)
+        MobilisationMode mode, out float stockpileSurcharge) =>
+        QuoteBatch(c, nation, template, count, mode, out stockpileSurcharge, null, false);
+
+    // A multi-region preview may consume its local projection, never the live depot.
+    internal static float QuoteBatch(Campaign c, Nation nation, UnitTypeDefinition template, int count,
+        MobilisationMode mode, out float stockpileSurcharge, Dictionary<string, float> projection, bool reserve)
     {
         stockpileSurcharge = 0f;
         var baseCost = CostOf(nation, template, mode) * count;
@@ -186,8 +221,11 @@ public static class RecruitmentSystem
             // The depot bill is part of every posture, not a special wartime extra. A country
             // that has no ammunition or vehicles can still raise the division, but it pays
             // the emergency-procurement premium and drains what is physically in the depot.
-            var bill = StrategicStockpiles.DivisionMaterialBill(template, count, mode);
-            stockpileSurcharge = StrategicStockpiles.SurchargeForMissingStockpile(c, nation, bill, out _);
+            var bill = MaterialBill(c, template, count, mode);
+            stockpileSurcharge = StrategicStockpiles.SurchargeForMissingStockpile(c, nation, bill, out _, projection, reserve);
+            var scale = TreasuryScale(c, nation);
+            baseCost *= scale;
+            stockpileSurcharge *= scale;
         }
         return baseCost + stockpileSurcharge;
     }
