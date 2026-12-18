@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using DealOrForce.Modding;
+using DealOrForce.Presentation;
 using DealOrForce.Simulation;
 
 /// <summary>
@@ -75,6 +76,9 @@ static class ModReachTests
         MusicCatalog.Load();
         FontCatalog.Load();
         SpriteCatalog.Load();
+        _ = HarborArchitecture.Load(null);
+        _ = HarborArchitecture.Load(null, detail: true);
+        _ = CityDistricts.Load(true, null);
         ScriptLibrary.ResetCatalog();
         AddressToNation.ResetCatalog();
         CovertOperations.ResetCatalog();
@@ -232,6 +236,7 @@ static class ModReachTests
             Check(unverified.Count == 0,
                 $"every folder in GameDataLoader.Asked is covered, known debt aside: {string.Join(", ", knownDebt)} (missing: {string.Join(", ", unverified)})");
 
+            VerifyCityModelLayers(Path.Combine(temp, "model_layers"));
             VerifyRemoveSemantics(Path.Combine(temp, "remove"));
             VerifyTopLevelDepthRule(Path.Combine(temp, "depth"));
             VerifyApplyPresentationStandalone(Path.Combine(temp, "presentation"));
@@ -248,6 +253,64 @@ static class ModReachTests
     }
 
     private static string Sanitize(string key) => key.Replace('/', '_').Replace('\\', '_');
+
+    // Both harbor readers produce the same vertex format. Test the actual geometry and
+    // a unique colour so the base fallback cannot masquerade as a successful override.
+    private const string ReachHarbor = """
+        {"period":"steam","palette":{"test":[0.271,0.12,0.04]},"parts":[["box","test",0,0,0,0.2,0.1,0.1]]}
+        """;
+    private const string ReachDistrict = """
+        {"period":"sail","kind":"town","palette":["#123456"],
+         "mesh":{"points":[[0,0,0],[0.2,0,0],[0,0.2,0]],"faces":[[0,1,2,0]]}}
+        """;
+    private static bool HasReachHarbor(bool detail)
+    {
+        var models = HarborArchitecture.Load(null, detail);
+        return models.TryGetValue(HarborPeriod.Steam, out var mesh) && mesh.TriangleCount == 12 &&
+               Math.Abs(mesh.ColorsRgba[0] - 0.271f) < 0.00001f;
+    }
+
+    private static bool HasReachDistrict()
+    {
+        var models = CityDistricts.Load(true, null);
+        var key = new CityDistricts.Key(HarborPeriod.Sail, CityMiniatureKind.CityCluster, false);
+        return models.TryGetValue(key, out var mesh) && mesh.TriangleCount == 1 &&
+               Math.Abs(mesh.ColorsRgba[0] - 18f / 255f) < 0.00001f &&
+               !models.ContainsKey(key with { Detail = true });
+    }
+
+    private static void VerifyCityModelLayers(string root)
+    {
+        void Write(string file, string content)
+        {
+            var path = Path.Combine(root, file);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, content);
+        }
+        Write("early/manifest.json", """{"id":"early","enabled":true,"load_order":10}""");
+        Write("late/manifest.json", """{"id":"late","enabled":true,"load_order":20}""");
+        Write("early/gfx/models/harbors/99_old.json", """{"period":"steam","enabled":false}""");
+        Write("late/gfx/models/harbors/00_new.json", ReachHarbor);
+        Write("late/gfx/models/harbors/01_broken.json", """{"period":"steam","parts":[]}""");
+        Write("late/gfx/models/harbor_detail/00_off.json", """{"period":"steam","enabled":false}""");
+        Write("late/gfx/models/districts/00_off.json", """{"period":"sail","kind":"town","enabled":false}""");
+        var loader = new ModLoader();
+        loader.Discover(new[] { root }, new ContentSelection(), includeDlc: false);
+        loader.ApplyPresentation();
+        var warnings = new List<string>();
+        var harbors = HarborArchitecture.Load(warnings.Add);
+        Check(HasReachHarbor(false) && harbors.Count == 3 && warnings.Count == 1 &&
+            warnings[0].Contains("01_broken.json"), "model package order, invalid file named and prior geometry retained");
+        var close = HarborArchitecture.Load(null, detail: true);
+        Check(close.Count == 2 && !close.ContainsKey(HarborPeriod.Steam), "disable the close harbor only");
+        var map = CityDistricts.Load(true, null);
+        var town = new CityDistricts.Key(HarborPeriod.Sail, CityMiniatureKind.CityCluster, false);
+        Check(map.Count == 10 && !map.ContainsKey(town) && !map.ContainsKey(town with { Detail = true }),
+            "district disable clears both meshes");
+        new ModLoader().ApplyPresentation();
+        Check(!HasReachHarbor(false) && HarborArchitecture.Load(null, true).Count == 3 &&
+            CityDistricts.Load(true, null).Count == 12, "turning off the packs restores the base city models");
+    }
 
     private static List<FolderProbe> BuildProbes(
         Campaign bootstrap, int baseRecipeCount, int basePopCountryCount, int baseRegionRuleCount) => new()
@@ -492,6 +555,12 @@ static class ModReachTests
             (_, _, _) => Math.Abs(TerrainCatalog.Water.RiverNearOpacity - 0.41f) < 0.001f),
 
         // --- Presentation & Localization & Scenarios ---
+        new("gfx/models/harbors", "gfx/models/harbors/00_custom.json", ReachHarbor,
+            (_, _, _) => HasReachHarbor(false) && !HasReachHarbor(true), PresentationOnly: true),
+        new("gfx/models/harbor_detail", "gfx/models/harbor_detail/00_custom.json", ReachHarbor,
+            (_, _, _) => HasReachHarbor(true) && !HasReachHarbor(false), PresentationOnly: true),
+        new("gfx/models/districts", "gfx/models/districts/00_custom.json", ReachDistrict,
+            (_, _, _) => HasReachDistrict(), PresentationOnly: true),
         new("interface", "interface/90_reach.json", "{\"colors\":{\"reach.ui.color\":\"#123456\"}}",
             (_, _, _) => InterfaceSkin.Colour("reach.ui.color") == "#123456", PresentationOnly: true),
         new("gui", "gui/90_reach.json", "{\"metrics\":{\"reach.ui.metric\":42.5}}",

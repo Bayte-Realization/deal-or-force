@@ -40,7 +40,7 @@ public static class HarborArchitecture
     public static Dictionary<HarborPeriod, CityMiniatureLayout.ObjMeshData> Load(Action<string> warn, bool detail = false)
     {
         var result = new Dictionary<HarborPeriod, CityMiniatureLayout.ObjMeshData>();
-        foreach (var path in GameDataLoader.DataFiles("gfx", "models", detail ? "harbor_detail" : "harbors"))
+        foreach (var path in GameDataLoader.CityModelFiles(detail ? "harbor_detail" : "harbors"))
         {
             try
             {

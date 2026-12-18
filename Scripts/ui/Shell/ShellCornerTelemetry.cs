@@ -341,7 +341,80 @@ internal static class ShellCornerTelemetry
         return fitted.CutoutSilhouette || tex is null ? default : flagTex.GetRect().Grow(rim);
     }
 
-    public static void ApplyCellAppearance(
+    /// <summary>One readout's controls, displayed values and layout-dependent text fitting.</summary>
+    internal sealed class StatCell
+    {
+        public string Id;
+        public string ScreenMatch;
+        public PanelContainer Box;
+        public TextureRect Icon;
+        public HBoxContainer TopLine;
+        public HBoxContainer BotLine;
+        public Label Figure;
+        public Label Unit;
+        public Label Caption;
+        public Label Delta;
+        public int FigureSize, DeltaSize;
+        public ColorRect StatusRule;
+        public Control SepGroove;
+        public int LastDataSig;
+        public bool HasDataSig;
+        public bool LastActive { get; private set; }
+        private string _lastFig = "", _lastUnit = "", _lastFigColor = "";
+        private string _lastDelta = "", _lastDeltaColor = "", _lastTooltip = "";
+
+        internal void RestoreStyle(ShellContext ctx, StyleBoxEmpty emptyStyle)
+        {
+            Box.AddThemeStyleboxOverride("panel", LastActive ? ctx.PressedWellStyle(underlineBottom: true) : emptyStyle);
+            ShellContext.ApplyIconRelief(Icon, Ui.Colour(LastActive ? "shell.highlight" : "shell.icon"), LastActive ? 0.88f : 0.62f);
+        }
+
+        internal void Update(ShellContext ctx, StyleBoxEmpty emptyStyle, string fig, string unit,
+            string figColorTok, string delta, string deltaColorTok, string tip, bool active)
+        {
+            if (_lastFig != fig || _lastUnit != unit || _lastFigColor != figColorTok ||
+                _lastDelta != delta || _lastDeltaColor != deltaColorTok)
+            {
+                _lastFig = fig;
+                _lastUnit = unit;
+                _lastFigColor = figColorTok;
+                _lastDelta = delta;
+                _lastDeltaColor = deltaColorTok;
+                ApplyCellAppearance(Figure, Unit, Delta, StatusRule, fig, unit, figColorTok, delta, deltaColorTok);
+                FitMoney();
+            }
+            if (_lastTooltip != tip)
+            {
+                _lastTooltip = tip;
+                Box.TooltipText = Ui.Tip(tip);
+            }
+            if (LastActive == active) return;
+            LastActive = active;
+            RestoreStyle(ctx, emptyStyle);
+        }
+
+        // Reserve room for the translated unit before fitting the amount. Use the
+        // allocated cell, since a long label can expand the HBox outside its clip.
+        internal void FitMoney()
+        {
+            if (Id is not ("Treasury" or "GDP") || FigureSize == 0) return;
+            var width = Box.CustomMinimumSize.X - 3f;
+            var suffix = Unit.Text.Length == 0 ? 0f : TopLine.GetThemeConstant("separation") +
+                Unit.GetThemeFont("font").GetStringSize(Unit.Text, HorizontalAlignment.Left, -1, Unit.GetThemeFontSize("font_size")).X;
+            Fit(Figure, FigureSize, width - TopLine.Position.X - suffix);
+            if (Id == "Treasury") Fit(Delta, DeltaSize, width - BotLine.Position.X - 8f);
+
+            static void Fit(Label label, int size, float available)
+            {
+                if (label.Text.Length == 0) return;
+                var font = label.GetThemeFont("font");
+                while (size > 8 && font.GetStringSize(label.Text, HorizontalAlignment.Left, -1, size).X > available) size--;
+                if (size != label.GetThemeFontSize("font_size")) label.AddThemeFontSizeOverride("font_size", size);
+            }
+        }
+    }
+
+    private static void ApplyCellAppearance(
         Label figLbl, Label unitLbl, Label deltaLbl, ColorRect statusRule,
         string fig, string unit, string figColorTok, string delta, string deltaColorTok)
     {

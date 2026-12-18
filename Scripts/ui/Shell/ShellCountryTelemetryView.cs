@@ -294,6 +294,73 @@ internal static class ShellCountryTelemetryView
             col.AddChild(ShellCountryDossierView.MakeLabel(ctx, subValue, "shell.sans", 10, subTok, clip: true, tabular: true));
     }
 
+    internal static void AddCompositionVisual(
+        ShellContext ctx, VBoxContainer parent, List<(string Name, float Share, string Tok)> segments)
+    {
+        var bar = new Control
+        {
+            CustomMinimumSize = new Vector2(0, 10),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        bar.Draw += () =>
+        {
+            var sz = bar.Size;
+            if (sz.X <= 4f) return;
+            bar.DrawRect(new Rect2(0, 0, sz.X, sz.Y), Ui.Colour("shell.well"));
+            var x = 0f;
+            for (var i = 0; i < segments.Count; i++)
+            {
+                var w = MathF.Max(1.5f, sz.X * Math.Clamp(segments[i].Share, 0f, 1f));
+                if (x + w > sz.X) w = sz.X - x;
+                if (w > 0.5f) bar.DrawRect(new Rect2(x, 0, w, sz.Y), Ui.Colour(segments[i].Tok));
+                x += w;
+                if (x >= sz.X) break;
+            }
+            bar.DrawRect(new Rect2(0, 0, sz.X, sz.Y), Ui.Colour("shell.engrave"), filled: false, width: 1f);
+        };
+        parent.AddChild(bar);
+
+        for (var i = 0; i < segments.Count; i++)
+        {
+            var seg = segments[i];
+            var row = new HBoxContainer { ClipContents = true };
+            row.AddThemeConstantOverride("separation", 6);
+            row.AddChild(new ColorRect
+            {
+                CustomMinimumSize = new Vector2(8, 8),
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+                Color = Ui.Colour(seg.Tok),
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            });
+            row.AddChild(ShellCountryDossierView.MakeLabel(ctx, seg.Name, "shell.sans", 11, "shell.paper_muted", clip: true, expand: true));
+            var pct = ShellCountryDossierView.MakeLabel(ctx, $"{seg.Share:P1}", "shell.sans", 11, "shell.paper", tabular: true);
+            pct.HorizontalAlignment = HorizontalAlignment.Right;
+            row.AddChild(pct);
+            parent.AddChild(row);
+        }
+    }
+
+    internal static void AddProgressBar(VBoxContainer parent, float frac01, string colorTok)
+    {
+        var bar = new Control
+        {
+            CustomMinimumSize = new Vector2(0, 6),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        bar.Draw += () =>
+        {
+            var sz = bar.Size;
+            if (sz.X <= 4f) return;
+            bar.DrawRect(new Rect2(0, 0, sz.X, sz.Y), Ui.Colour("shell.well"));
+            var w = sz.X * Math.Clamp(frac01, 0f, 1f);
+            if (w > 0.5f) bar.DrawRect(new Rect2(0, 0, w, sz.Y), Ui.Colour(colorTok));
+            bar.DrawRect(new Rect2(0, 0, sz.X, sz.Y), Ui.Colour("shell.engrave"), filled: false, width: 1f);
+        };
+        parent.AddChild(bar);
+    }
+
     private static void AddAgeStackedBar(
         ShellContext ctx, VBoxContainer parent, (string Name, float Share, string Tok)[] segments)
     {

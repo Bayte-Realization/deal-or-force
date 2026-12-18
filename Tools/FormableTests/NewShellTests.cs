@@ -85,8 +85,17 @@ static class NewShellTests
             Check(FontCatalog.FileOf("shell.serif_semibold").EndsWith("BayteSaybo-SemiBold.ttf", StringComparison.Ordinal) &&
                   FontCatalog.FileOf("ui.display") == FontCatalog.FileOf("shell.serif_semibold"),
                 "Shell and display headings share BayteSaybo SemiBold");
-            Check(FontCatalog.FileOf("shell.sans").Length == 0 && FontCatalog.FileOf("ui.default").Length == 0,
-                "Dense controls keep the system font chain");
+            // Both skins ship the same regular face. If a mod removes it or the file cannot
+            // be loaded, the ordered system family list still has to work in either skin.
+            foreach (var role in new[] { "shell.sans", "ui.default" })
+            {
+                var file = FontCatalog.PhysicalFileOf(role);
+                Check(Path.GetFileName(file) == "BayteSaybo-Regular.ttf" && File.Exists(file),
+                    $"{role} uses the shipped regular face for dense controls");
+                Check(FontCatalog.FamiliesOf(role).SequenceEqual(new[]
+                    { "Segoe UI Variable Text", "Segoe UI", "Noto Sans", "DejaVu Sans", "Arial" }),
+                    $"{role} keeps the ordered system font fallback chain");
+            }
 
             // Verify Blender-baked 9-slice shell frames + paper.jpg + .import sidecars (< 1.5 MB)
             var shellArtDir = Path.Combine(root, "gfx", "interface", "shell");

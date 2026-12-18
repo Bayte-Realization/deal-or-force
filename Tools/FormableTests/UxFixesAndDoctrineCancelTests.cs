@@ -190,13 +190,13 @@ public static class UxFixesAndDoctrineCancelTests
                 var profile = ShellLayout.ForViewport(s.W, s.H, atWar, touchMode: true, s.Sl, s.St, s.Sr, s.Sb);
                 var lp = rects["left_panel"];
                 var pb = rects["planning_bar"];
-                var strip = rects["bottom_strip"];
+                var bottomStrip = rects["bottom_strip"];
                 Check(!lp.Intersects(profile.NewsCard) && !pb.Intersects(profile.NewsCard),
                     $"touch dock {s.Label} war={atWar}: LeftPanel and PlanningBar clear NewsCard");
-                Check(pb.Bottom <= strip.Y - 9.5f,
-                    $"touch dock {s.Label} war={atWar}: PlanningBar clears BottomStrip by >=10px ({strip.Y - pb.Bottom:0.0}px)");
-                Check(lp.Bottom <= strip.Y - 7.5f,
-                    $"touch dock {s.Label} war={atWar}: Army LeftPanel clears BottomStrip ({strip.Y - lp.Bottom:0.0}px)");
+                Check(pb.Bottom <= bottomStrip.Y - 9.5f,
+                    $"touch dock {s.Label} war={atWar}: PlanningBar clears BottomStrip by >=10px ({bottomStrip.Y - pb.Bottom:0.0}px)");
+                Check(lp.Bottom <= bottomStrip.Y - 7.5f,
+                    $"touch dock {s.Label} war={atWar}: Army LeftPanel clears BottomStrip ({bottomStrip.Y - lp.Bottom:0.0}px)");
                 Check(pb.X >= lp.Right + 9.5f,
                     $"touch dock {s.Label} war={atWar}: PlanningBar docks strictly right of Army Panel");
             }
@@ -214,16 +214,37 @@ public static class UxFixesAndDoctrineCancelTests
             }
         }
 
-        // Source contracts for scroll/clip/z-order
+        // The order strip now wraps commands into grids. A clipped single row would
+        // hide the last orders. Exercise both sides of each measured width boundary.
+        foreach (var (width, desktop, touch, tools) in new[]
+        {
+            (320f, 2, 2, 2), (474.5f, 2, 2, 2), (475f, 4, 2, 2), (519.5f, 4, 2, 2),
+            (520f, 4, 2, 3), (539.5f, 4, 2, 3), (540f, 4, 4, 3), (740f, 4, 4, 3)
+        })
+            Check(ShellPlanningDock.OrderColumns(width, false) == (desktop, tools) &&
+                  ShellPlanningDock.OrderColumns(width, true) == (touch, tools),
+                $"planning bar adapts direct orders and tool grids to {width}px on desktop and touch");
+
+        // Source contracts for grid reflow, clipping and z-order
         var armyPanelSrc = ReadText(root, "Scripts/ui/ArmyPanelUI.cs");
         var newShellSrc = ReadText(root, "Scripts/ui/Shell/NewShellUI.cs");
         var helperSrc = ReadText(root, "Scripts/ui/BattlePlanBrushHelpers.cs");
         var ctrlSrc = ReadText(root, "Scripts/ui/Controls/ControlsIntegrationUI.cs");
 
-        Check(helperSrc.Contains("Name = \"PlanningBarScroll\"", StringComparison.Ordinal) &&
-              helperSrc.Contains("HorizontalScrollMode = ScrollContainer.ScrollMode.Auto", StringComparison.Ordinal) &&
-              helperSrc.Contains("_planningBar.ClipContents = true;", StringComparison.Ordinal),
-            "PlanningBar wraps buttons in a horizontal clipped ScrollContainer so narrow viewports never overflow");
+        var strip = ReadText(root, "Scripts/ui/ArmyOrderStripUI.cs");
+        Check(helperSrc.Contains("_planningBar.ClipContents = true;", StringComparison.Ordinal) &&
+              helperSrc.Contains("_planningBarRow = OrderGrid(", StringComparison.Ordinal) &&
+              strip.Contains("new GridContainer", StringComparison.Ordinal) &&
+              strip.Contains("ShellPlanningDock.OrderColumns(_planningBar.Size.X, ArmyPointOrderUsesTouch)", StringComparison.Ordinal) &&
+              strip.Contains("_stripDirect.Columns = columns;", StringComparison.Ordinal) &&
+              strip.Contains("_planningBarRow.Columns = autoColumns;", StringComparison.Ordinal) &&
+              strip.Contains("_stripMore.Columns = autoColumns;", StringComparison.Ordinal) &&
+              strip.Contains("_stripTools.Columns = autoColumns;", StringComparison.Ordinal) &&
+              strip.Contains("button.ClipText = true;", StringComparison.Ordinal) &&
+              strip.Contains("button.CustomMinimumSize = new Vector2(0, height);", StringComparison.Ordinal) &&
+              helperSrc.Contains("FitOrderStrip();", StringComparison.Ordinal) &&
+              newShellSrc.Contains("FitOrderStrip();", StringComparison.Ordinal),
+            "both shells fit the clipped planning bar and wrap all four order grids");
         Check(armyPanelSrc.Contains("ClipTabs = true", StringComparison.Ordinal) &&
               armyPanelSrc.Contains("new HFlowContainer", StringComparison.Ordinal) &&
               armyPanelSrc.Contains("RefreshPlanningBar();", StringComparison.Ordinal),
@@ -370,12 +391,10 @@ public static class UxFixesAndDoctrineCancelTests
             "ShellCornerView wraps _rankActiveUnderline inside plain Control ShellRankInner (never direct child of PanelContainer)");
         Check(cornerSrc.Contains("AnchorTop = 1f, AnchorBottom = 1f, OffsetTop = -2.5f", StringComparison.Ordinal),
             "ShellCornerView anchors _rankActiveUnderline as a bottom 2.5px bar instead of full-rect fill");
-        Check(cornerSrc.Contains("AddThemeStyleboxOverride(\"normal\"", StringComparison.Ordinal) &&
-              cornerSrc.Contains("AddThemeStyleboxOverride(\"hover\"", StringComparison.Ordinal) &&
-              cornerSrc.Contains("AddThemeStyleboxOverride(\"pressed\"", StringComparison.Ordinal) &&
-              cornerSrc.Contains("AddThemeStyleboxOverride(\"hover_pressed\"", StringComparison.Ordinal) &&
-              cornerSrc.Contains("AddThemeStyleboxOverride(\"focus\"", StringComparison.Ordinal) &&
-              cornerSrc.Contains("AddThemeStyleboxOverride(\"disabled\"", StringComparison.Ordinal) &&
+        var flagStates = Regex.Match(cornerSrc,
+            """foreach\s*\(var state in new\[\]\s*\{([^}]+)\}\)\s*flagBtn\.AddThemeStyleboxOverride\(state, _emptyStyle\);""");
+        Check(flagStates.Success && new[] { "normal", "hover", "pressed", "hover_pressed", "focus", "disabled" }
+                  .All(state => flagStates.Groups[1].Value.Contains($"\"{state}\"", StringComparison.Ordinal)) &&
               !cornerSrc.Contains("_flagButton.ButtonPressed", StringComparison.Ordinal),
             "ShellCornerView overrides all 6 flagBtn StyleBox states and never mutates non-toggle ButtonPressed");
 

@@ -26,6 +26,9 @@ public static class Scenario2024GoldenTests
         Console.WriteLine("PASS 2024 golden: " + label);
     }
 
+    // Same generator without the map attachment. Retired 15 December reference: 527268715630846750.
+    internal const ulong UnmappedSeed42Day0 = 7971032748879386497UL;
+
     /// <summary>Seed, then the expected fingerprints on day 0, day 30 and day 365.</summary>
     internal static readonly (int Seed, ulong Day0, ulong Day30, ulong Day365)[] Expected =
     {
@@ -51,8 +54,10 @@ public static class Scenario2024GoldenTests
         // Old 2024 values reproduced at all 28 checkpoints with the original simulation.
         // 15 December 2026, owner-approved: allied control and AI settlements.
         // Both prior yearly runs reproduced. Archive: Tools/SimBench/reference/archive/2026-12-15-services.
-        (1, 14200445907816292623UL, 532285592094072816UL, 8335307138143076935UL),
-        (42, 13823265713059883506UL, 14796443076527986576UL, 8879070775418108489UL),
+        // 18 December 2026. Service pool, household staffing and state evolution. Prior values in
+        // Tools/SimBench/reference/archive/2026-12-18-pre-atlas. Confirmed twice on seeds 1 and 42.
+        (1, 11248835902379050683UL, 13951856868183676446UL, 6297291906749956775UL),
+        (42, 4793084117038086858UL, 12951302391236236447UL, 15760786412934369611UL),
     };
 
     [TestSuite("--scenario-2024-golden-only", Order = 3100, IncludeInDefaultRun = true,

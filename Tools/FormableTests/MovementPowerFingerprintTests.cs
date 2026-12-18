@@ -21,132 +21,21 @@ static class MovementPowerFingerprintTests
 
     static void DefaultCompatibility()
     {
-        // Captured against the merged, unmodified fingerprint before these blocks were
-        // added. These are compatibility guards, not values computed from the repair.
-        //
-        // Re-recorded on 15 October 2026 for the same reason as the living-world golden:
-        // the fingerprint function had already grown (movement rules, autonomous assault
-        // rules and the BTA bridge blocks) while these constants still held the numbers an
-        // earlier world produced. The fixture is hermetic - it builds its own nations and
-        // states and reads no shipped data - so the only thing that can move these values
-        // is CampaignFingerprint.Of itself. Verified neutral for the brain-drain blocks:
-        // both fixtures hold every new field at its legacy default, where they emit no
-        // bytes at all.
-        // Re-recorded again on 15 October 2026, for the same reason as the living-world golden
-        // two files over: the merged tree registers seven more built-in mechanics (seasons,
-        // seasonal_roads, weather, political_cohorts, federal_fracture, intelligence,
-        // world_order_emergency), and the fingerprint deliberately carries the feature id list.
-        // The fixture reads no shipped data, so a moving number here can only be the feature
-        // set or the fingerprint function itself - not a change to the fixture world.
-        //
-        // Re-recorded a third time on 16 October 2026, together with the living-world golden in
-        // ClaudeStateFingerprintTests: the tree grew an eighth built-in mechanic
-        // (`government_promises`) plus four more feature->command bindings, and both tables are
-        // mixed into the hash. All the substantive checks below pass unchanged at the recorded
-        // values. Both checks now name the number they got, because a golden that moves without
-        // telling you the new value costs a rebuild-and-guess cycle every single time.
-        // Re-recorded a fourth time on 16 October 2026, together with the living-world golden in
-        // ClaudeStateFingerprintTests: the tree grew a ninth built-in mechanic (`war_charter`) and
-        // its command binding (`StudyCharterCommand`), and both tables are mixed into the hash on
-        // purpose. The fixture reads no shipped data, so a moving number here can only be the
-        // feature set or the fingerprint function itself - not a change to the fixture world.
-        // Re-recorded a fifth time on 16 October 2026, together with the living-world golden in
-        // ClaudeStateFingerprintTests: the tree renamed a built-in mechanic (`war_charter` ->
-        // `tactical_doctrines`), declared another (`strategic_doctrines`) and bound one more
-        // command (`AdoptStrategicDoctrineCommand`). The feature set and the command tables are
-        // mixed into the hash on purpose. The fixture reads no shipped data, so a moving number
-        // here can only be the feature set or the fingerprint function itself - not a change to
-        // the fixture world.
-        // Re-recorded a sixth time on 18 October 2026: the compiled feature table gained the
-        // two mechanics the shipped data already declared (`union_cohesion` and
-        // `demographic_cycle`). The fixture reads no shipped data, so only the feature set
-        // moved. The substantive checks below still pass at the recorded values.
-        // Re-recorded on 19 October 2026 together with ClaudeStateFingerprintTests:
-        // BuiltIns, FeatureSystems and FeatureCommands added `rulers` and its commands
-        // (`AppointMinisterCommand`, `RecruitPoliticianCommand`, `SubjectInteractionCommand`,
-        // `ReleaseCountryCommand`, `SetNationalCosmeticsCommand`), which CampaignFingerprint
-        // mixes into the hash on purpose; all new nation fields are guarded at their defaults.
-        // Re-recorded on 21 October 2026 together with ClaudeStateFingerprintTests: the system table
-        // maps the new FormableProclamationAi to formable_nations; removing only that entry gives
-        // back 0x8359F0BC7D23DB59 here.
-        // 24 October: isolated differential probes prove that removing crisis_ladder and
-        // the two new crisis-command bindings restores the exact 21 October pair below.
-        // 29 October: land_arrangements, LandArrangementCommand and LandArrangementSystem are
-        // registered; removing exactly those (and the built-in) restores the 24 October pair.
-        // 29 October (KinStatecraft): `KinStatecraft` (FeatureSystems) and
-        // `KinStatecraftCommand` (FeatureCommands) are two more authoritative catalogue
-        // entries. Removing exactly those two from these fixtures restored
-        // 0x7B051756BBBE690C (no movement) and 0x3B53145C88719B80 (empty movement) before
-        // re-recording, so the shift is those two and nothing else.
-        // Pin one current value, not an accumulating allowance of historical goldens.
-        var withoutMovement = CampaignFingerprint.Of(Fixture(movement: false));
-        // 2 November: MergeFleetsCommand and SplitFleetCommand joined the navy feature table.
-        // 10 November: SeaLiftCommand joined it too; removing exactly that binding gives back the
-        // 2 November pair (0x69654ABCA8CA3DF6, 0x22A558E6BC330E2E), checked just below.
-        // 17 November: GrantRegionalAutonomyCommand and RevokeRegionalAutonomyCommand joined the
-        // domestic_crises table (RegionalAutonomy); removing exactly those two gives back the
-        // 10 November pair, checked here, and every older golden below is reached without them.
-        // 27 November: AbandonDoctrineCommand, CancelDoctrineStudyCommand (tactical_doctrines) and
-        // AbandonStrategicDoctrineCommand (strategic_doctrines) joined FeatureCommands; removing
-        // only those three bindings restores the 17 November pair bit-for-bit.
-        foreach (var movement in new[] { false, true })
-        {
-            var withoutCancel = Fixture(movement);
-            WithoutDoctrineCancel(withoutCancel);
-            var before = CampaignFingerprint.Of(withoutCancel);
-            Check(before == (movement ? 0xC43FF99EBDAAA660UL : 0xA49141C29F5C7AACUL),
-                $"removing exactly the three doctrine-cancel bindings restores the 17 November golden: {movement} (got 0x{before:X16})");
-        }
-        foreach (var movement in new[] { false, true })
-        {
-            var withoutAutonomy = Fixture(movement);
-            WithoutDoctrineCancel(withoutAutonomy);
-            WithoutAutonomy(withoutAutonomy);
-            var before = CampaignFingerprint.Of(withoutAutonomy);
-            Check(before == (movement ? 0x568E463C8CB67FFEUL : 0xFA0A897F24B60B66UL),
-                $"removing exactly the two regional autonomy bindings restores the 10 November golden: {movement} (got 0x{before:X16})");
-        }
-        foreach (var movement in new[] { false, true })
-        {
-            var withoutLift = Fixture(movement);
-            WithoutDoctrineCancel(withoutLift);
-            WithoutAutonomy(withoutLift);
-            withoutLift.Defines.FeatureCommands.Remove("SeaLiftCommand");
-            var liftless = CampaignFingerprint.Of(withoutLift);
-            Check(liftless == (movement ? 0x22A558E6BC330E2EUL : 0x69654ABCA8CA3DF6UL),
-                $"removing exactly the SeaLiftCommand binding restores the 2 November golden: {movement} (got 0x{liftless:X16})");
-        }
-        Check(withoutMovement == 0xB2C76577B98407B5UL,
-            $"a world without movement state retains the current catalogue golden fingerprint (got 0x{withoutMovement:X16})");
-        var withMovement = CampaignFingerprint.Of(Fixture());
-        Check(withMovement == 0x0B4956EF17E08929UL,
-            $"an empty legacy movement retains the current presence and militancy fingerprint (got 0x{withMovement:X16})");
-        MechanicFeatures.BuiltIns.Remove("land_arrangements");
-        try
-        {
-        foreach (var movement in new[] { false, true })
-        {
-            var beforeLand = Fixture(movement);
-            WithoutDoctrineCancel(beforeLand);
-            WithoutAutonomy(beforeLand);
-            beforeLand.Defines.Features.Remove("land_arrangements");
-            beforeLand.Defines.FeatureCommands.Remove("LandArrangementCommand");
-            beforeLand.Defines.FeatureCommands.Remove("MergeFleetsCommand"); beforeLand.Defines.FeatureCommands.Remove("SplitFleetCommand");
-            beforeLand.Defines.FeatureCommands.Remove("SeaLiftCommand");
-            beforeLand.Defines.FeatureSystems.Remove("LandArrangementSystem");
-            var beforeLandPrint = CampaignFingerprint.Of(beforeLand);
-            Check(beforeLandPrint == (movement ? 0x6DFF324AB26F9608UL : 0x9FA0DB7DB966B9C4UL),
-                $"removing exactly the land arrangement registrations restores the golden without them: {movement} (got 0x{beforeLandPrint:X16})");
-            var oldMetadata = beforeLand;
-            oldMetadata.Defines.Features.Remove("crisis_ladder");
-            oldMetadata.Defines.FeatureCommands.Remove("MediateCrisisCommand");
-            oldMetadata.Defines.FeatureCommands.Remove("InterveneCrisisCommand");
-            var oldPrint = CampaignFingerprint.Of(oldMetadata);
-            Check(oldPrint == (movement ? 0x616C58CF74279AE1UL : 0x8AE8A8C79C9F227DUL),
-                $"removing exactly the crisis registrations restores the strict legacy movement golden: {movement} (got 0x{oldPrint:X16})");
-        }
-        }
-        finally { MechanicFeatures.BuiltIns.Add("land_arrangements"); }
+        // Independent, strict catalogue chains for a missing movement and an empty one.
+        FingerprintPartsTests.CheckCatalogue(Fixture(movement: false), Check,
+            all:          (0x3E96115B0480E90CUL, 0xB2C76577B98407B5UL),
+            noCancel:     (0x0CB6FAB170FF1215UL, 0xA49141C29F5C7AACUL),
+            noAutonomy:   (0xB0ECED0151A5E167UL, 0xFA0A897F24B60B66UL),
+            noSeaLift:    (0x76BABA519C5A1937UL, 0x69654ABCA8CA3DF6UL),
+            noLand:       (0xE0AC1B12FA10E39DUL, 0x9FA0DB7DB966B9C4UL),
+            noCrisis:     (0x1533B4E3E08574C4UL, 0x8AE8A8C79C9F227DUL));
+        FingerprintPartsTests.CheckCatalogue(Fixture(movement: true), Check,
+            all:          (0xAE769287A2841B80UL, 0x0B4956EF17E08929UL),
+            noCancel:     (0xF80457B21A6C9449UL, 0xC43FF99EBDAAA660UL),
+            noAutonomy:   (0x25222E654B5D744FUL, 0x568E463C8CB67FFEUL),
+            noSeaLift:    (0xFE429EB22442F07FUL, 0x22A558E6BC330E2EUL),
+            noLand:       (0x0C42CC8BE435DC41UL, 0x6DFF324AB26F9608UL),
+            noCrisis:     (0xDE1C0BC33473B108UL, 0x616C58CF74279AE1UL));
         var legacy = JsonSerializer.Deserialize<Defines>("{}");
         Check(CampaignFingerprint.Of(Fixture(false, legacy)) == CampaignFingerprint.Of(Fixture(false)),
             "omitted legacy rules acquire the same compiled defaults, not new thresholds");
@@ -277,18 +166,5 @@ static class MovementPowerFingerprintTests
         c.ConfigureSinglePlayer(0);
         SovereignFinance.NormalizeAccounts(c);
         return c;
-    }
-
-    private static void WithoutDoctrineCancel(Campaign campaign)
-    {
-        campaign.Defines.FeatureCommands.Remove("AbandonDoctrineCommand");
-        campaign.Defines.FeatureCommands.Remove("CancelDoctrineStudyCommand");
-        campaign.Defines.FeatureCommands.Remove("AbandonStrategicDoctrineCommand");
-    }
-
-    private static void WithoutAutonomy(Campaign campaign)
-    {
-        campaign.Defines.FeatureCommands.Remove("GrantRegionalAutonomyCommand");
-        campaign.Defines.FeatureCommands.Remove("RevokeRegionalAutonomyCommand");
     }
 }

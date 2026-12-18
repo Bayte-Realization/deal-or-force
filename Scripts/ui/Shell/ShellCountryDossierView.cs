@@ -135,7 +135,7 @@ internal static class ShellCountryDossierView
                     tech is not null ? Fmt.Pc($"{techName} ({(int)MathF.Round(frac * 100f)}%)") : techName,
                     tech is not null ? "shell.state.info" : "shell.state.warning_text");
                 if (tech is not null)
-                    AddProgressBar(stateCard, frac, "shell.state.info");
+                    ShellCountryTelemetryView.AddProgressBar(stateCard, frac, "shell.state.info");
             }
 
             var warCount = Warfare.OpenWars(world).Count(w => !w.Ended && w.Involves(nation.Id));
@@ -308,7 +308,7 @@ internal static class ShellCountryDossierView
                 var topCult = cultTotals.OrderByDescending(x => x.Value).Take(5)
                     .Select((kv, idx) => (Name: DemographyCatalog.CultureName(kv.Key), Share: (float)(kv.Value / (double)totalPop),
                         Tok: SwatchPalette[idx % SwatchPalette.Length])).ToList();
-                AddCompositionVisual(ctx, cultCard, topCult);
+                ShellCountryTelemetryView.AddCompositionVisual(ctx, cultCard, topCult);
             }
             if (totalPop > 0 && faithTotals.Count > 0)
             {
@@ -317,7 +317,7 @@ internal static class ShellCountryDossierView
                 var topFaith = faithTotals.OrderByDescending(x => x.Value).Take(5)
                     .Select((kv, idx) => (Name: DemographyCatalog.ReligionName(kv.Key), Share: (float)(kv.Value / (double)totalPop),
                         Tok: SwatchPalette[(idx + 1) % SwatchPalette.Length])).ToList();
-                AddCompositionVisual(ctx, faithCard, topFaith);
+                ShellCountryTelemetryView.AddCompositionVisual(ctx, faithCard, topFaith);
             }
         }
         finally { world.ExitRead(); }
@@ -525,73 +525,6 @@ internal static class ShellCountryDossierView
             };
             DealOrForceGame.AddStaffSwitch(card, toggle, "ShellStaff", portfolio, tooltip, ctx.GetCampaign);
         }
-    }
-
-    private static void AddCompositionVisual(
-        ShellContext ctx, VBoxContainer parent, List<(string Name, float Share, string Tok)> segments)
-    {
-        var bar = new Control
-        {
-            CustomMinimumSize = new Vector2(0, 10),
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        bar.Draw += () =>
-        {
-            var sz = bar.Size;
-            if (sz.X <= 4f) return;
-            bar.DrawRect(new Rect2(0, 0, sz.X, sz.Y), Ui.Colour("shell.well"));
-            var x = 0f;
-            for (var i = 0; i < segments.Count; i++)
-            {
-                var w = MathF.Max(1.5f, sz.X * Math.Clamp(segments[i].Share, 0f, 1f));
-                if (x + w > sz.X) w = sz.X - x;
-                if (w > 0.5f) bar.DrawRect(new Rect2(x, 0, w, sz.Y), Ui.Colour(segments[i].Tok));
-                x += w;
-                if (x >= sz.X) break;
-            }
-            bar.DrawRect(new Rect2(0, 0, sz.X, sz.Y), Ui.Colour("shell.engrave"), filled: false, width: 1f);
-        };
-        parent.AddChild(bar);
-
-        for (var i = 0; i < segments.Count; i++)
-        {
-            var seg = segments[i];
-            var row = new HBoxContainer { ClipContents = true };
-            row.AddThemeConstantOverride("separation", 6);
-            row.AddChild(new ColorRect
-            {
-                CustomMinimumSize = new Vector2(8, 8),
-                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-                Color = Ui.Colour(seg.Tok),
-                MouseFilter = Control.MouseFilterEnum.Ignore
-            });
-            row.AddChild(MakeLabel(ctx, seg.Name, "shell.sans", 11, "shell.paper_muted", clip: true, expand: true));
-            var pct = MakeLabel(ctx, $"{seg.Share:P1}", "shell.sans", 11, "shell.paper", tabular: true);
-            pct.HorizontalAlignment = HorizontalAlignment.Right;
-            row.AddChild(pct);
-            parent.AddChild(row);
-        }
-    }
-
-    private static void AddProgressBar(VBoxContainer parent, float frac01, string colorTok)
-    {
-        var bar = new Control
-        {
-            CustomMinimumSize = new Vector2(0, 6),
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        bar.Draw += () =>
-        {
-            var sz = bar.Size;
-            if (sz.X <= 4f) return;
-            bar.DrawRect(new Rect2(0, 0, sz.X, sz.Y), Ui.Colour("shell.well"));
-            var w = sz.X * Math.Clamp(frac01, 0f, 1f);
-            if (w > 0.5f) bar.DrawRect(new Rect2(0, 0, w, sz.Y), Ui.Colour(colorTok));
-            bar.DrawRect(new Rect2(0, 0, sz.X, sz.Y), Ui.Colour("shell.engrave"), filled: false, width: 1f);
-        };
-        parent.AddChild(bar);
     }
 
     internal static VBoxContainer MakeSectionCard(

@@ -1,0 +1,65 @@
+$ErrorActionPreference='Stop'
+[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
+$root=$PSScriptRoot
+Set-Location -LiteralPath $root
+[Environment]::CurrentDirectory=$root
+$env:DOF_CACHE_DIR="$root/ctrl-cache"
+$env:DOF_VERIFICATION_DOCUMENTS="$root/ctrl-docs"
+$env:DOTNET_PROCESSOR_COUNT='4'
+$lib=Join-Path $root 'Tools/FormableTests/bin/Release/net10.0'
+$assembly=[Reflection.Assembly]::LoadFrom((Join-Path $lib 'FormableTests.dll'))
+$flags=[Reflection.BindingFlags]'Static,NonPublic,Public'
+$iflags=[Reflection.BindingFlags]'Instance,NonPublic,Public'
+$campaign=[DealOrForce.Simulation.Campaign]
+$cat=[DealOrForce.Simulation.ScenarioCatalog]
+$fp=[DealOrForce.Simulation.CampaignFingerprint]
+$type=$assembly.GetType("DealOrForce.Simulation.CountryMerges",$true)
+$service=$assembly.GetType("DealOrForce.Simulation.ServicePool",$true)
+$staff=$campaign.GetField("HouseholdStaffingEnabled",$iflags)
+$callback=[Action[string]]{param($phase)}
+$seed=42
+$baseline=$campaign::CreateBootstrap($seed)
+$first=$fp::Of($baseline)
+"REAL $seed $first map=$($baseline.MapId) skin=$($baseline.SkinOverlay)"
+if($first -ne [UInt64]'7971032748879386497'){throw "Unexpected seed42 reference"}
+foreach($pair in @("TT","FF","TF","FT")){
+    $enabled=$pair[0] -eq "T"
+    $c=[DealOrForce.Simulation.Campaign]::new($seed)
+    $staff.SetValue($c,$enabled)
+    $ground=$type.GetMethod('GroundByMapIndex',$flags).Invoke($null,@())
+    $args2=[object[]]@($c,'SRB',$ground,[int]0)
+    $ids=$cat.GetMethod('SeedScenarioCountries',$flags).Invoke($null,$args2)
+    $null=$cat.GetMethod('SeedScenarioRegions',$flags).Invoke($null,[object[]]@($c,$ground,$ids))
+    $null=$cat.GetMethod('ApplyScenarioTopology',$flags).Invoke($null,[object[]]@($c,$args2[3],$callback))
+    $null=$campaign.GetMethod('InvalidateStateIndex',$iflags).Invoke($c,@())
+    $null=$cat.GetMethod('SeedHistoryAndMilitary',$flags).Invoke($null,[object[]]@($c,'SRB',$callback,$false))
+    $null=$cat.GetMethod('CalibrateAndCaptureEconomy',$flags).Invoke($null,[object[]]@($c,$callback))
+    $c.Population.BindAndImportFromStates($c.States)
+    $c.MapId=$baseline.MapId
+    $c.SkinOverlay=$baseline.SkinOverlay
+    $c.Defines.ServicePoolEnabled=$false
+    $before=$fp::Of($c)
+    $cm=$c.Defines.FeatureCommands
+    $snap=@{}
+    foreach($key in @('AbandonDoctrineCommand','CancelDoctrineStudyCommand','AbandonStrategicDoctrineCommand')){$snap[$key]=$cm[$key];$null=$cm.Remove($key)}
+    $removed=$fp::Of($c)
+    foreach($key in $snap.Keys){$cm[$key]=$snap[$key]}
+    $c.Defines.ServicePoolEnabled=$pair[1] -eq "T"
+    $marked=$fp::Of($c)
+    $old=@($c.Nations|ForEach-Object {$_.ManpowerReserve})
+    $null=$service.GetMethod('Start',$flags).Invoke($null,[object[]]@($c))
+    $after=$fp::Of($c)
+    $changed=0
+    for($i=0;$i -lt $old.Count;$i++){if ($old[$i] -ne $c.Nations[$i].ManpowerReserve){$changed++}}
+    "REPLICA staffing=$enabled noPool=$before noDoctrineOrPool=$removed marker=$marked actual=$after reservesChanged=$changed"
+    if($pair -eq "TT" -and $after -ne $first){throw 'Control differs from actual CreateBootstrap'}
+    $issue=''
+    if(![DealOrForce.Simulation.ScenarioWorldCheck]::AttachMap($c,[ref]$issue)){throw $issue}
+    $mapped=$fp::Of($c)
+    foreach($key in $snap.Keys){$null=$cm.Remove($key)}
+    $lifted=$fp::Of($c)
+    foreach($key in $snap.Keys){$cm[$key]=$snap[$key]}
+    "MATRIX $pair unmapped=$after mapped=$mapped minusDoctrine=$lifted"
+    if($pair -eq "TT" -and $mapped -ne [UInt64]'4793084117038086858'){throw 'Actual baseline mismatch'}
+    if($pair -eq "FF" -and ($mapped -ne [UInt64]'13823265713059883506' -or $lifted -ne [UInt64]'2156808936621221367')){throw 'Old baseline mismatch'}
+}

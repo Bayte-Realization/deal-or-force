@@ -1019,7 +1019,7 @@ public static partial class PartyPolitics
     // seats, backing, organisation and support history. Repair only blocked fields.
     private static void RepairHistoricalParties(Campaign c, Nation n)
     {
-        HistoricalPolitics.NormalizeRegime(c, n);
+        PoliticsCore.NormalizeRegime(c, n);
         if (!string.IsNullOrEmpty(n.PreviousIdeology))
             n.PreviousIdeology = HistoricalPolitics.Ideology(c, n, n.PreviousIdeology);
         if (n.Parties is not { } state) return;

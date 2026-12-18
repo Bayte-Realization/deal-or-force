@@ -27,7 +27,7 @@ public static class Scenario1986Tests
 
     /// <summary>2024 on day 0, CreateBootstrap(42): the fingerprint ScenarioPipelineTests records
     /// (moved on 8 December 2026 with the conflicts of 1 January 2024; it was 15476982517201904408, then 15578630980274374763; re-blessed for 0.11.0.0 on 14 December 2026: Value-Added/Services GDP, building scale, KOR taxes, Ganghwa Island, nuclear warheads; was 17587860662808847500 before value-added zero-guard).</summary>
-    private const ulong Base2024Seed42DayZero = 527268715630846750UL;
+    private const ulong Base2024Seed42DayZero = Scenario2024GoldenTests.UnmappedSeed42Day0;
 
     private static void Check(bool ok, string label)
     {
@@ -137,6 +137,9 @@ public static class Scenario1986Tests
         Check(warsaw is not null && warsaw.Members.Contains(sov.Id) && warsaw.Members.Contains(ddr.Id) && warsaw.Members.Contains(csk.Id),
             "the Warsaw Pact stands, with the Union, the GDR and Czechoslovakia");
         Check(SubjectSystem.OverlordOf(campaign, ddr)?.Tag == "SOV", "the GDR is the Union's satellite");
+        var bhutan = campaign.NationByTag("BTN");
+        Check(bhutan is { IsSubject: true, SubjectSinceDay: 0 } && SubjectSystem.OverlordOf(campaign, bhutan)?.Tag == "IND",
+            "the opening treaty gives India no advance credit toward annexing Bhutan");
         var open = campaign.Wars.Where(w => !w.Ended).Select(w => w.Name).ToList();
         Check(open.Contains("Iran-Iraq War") && open.Count >= 3, "the opening wars are 1986's: " + string.Join(", ", open));
         Check(!open.Any(name => name.Contains("Ukrain", StringComparison.OrdinalIgnoreCase)), "the Russo-Ukrainian war is not opened");
@@ -410,10 +413,34 @@ public static class Scenario1986Tests
             "on 26 January the National Resistance Army takes Kampala and Museveni governs Uganda");
         var day30Wars = campaign.Wars.Count(w => !w.Ended);
         Console.WriteLine($"INFO scenario 1986 seed {seed}: {day30Wars} wars open on day 30");
-        // Seventeen with the 1986 order of battle: the governments' real armies overrun the one- or
-        // two-province insurgencies (ETA, the Provisional IRA, the Punjab, Peru, El Salvador, the contras,
-        // the New People's Army) within the month. Keeping them going is the era AI's work, not done yet.
-        Check(day30Wars >= 15, $"the larger wars are still open on day 30 ({day30Wars})");
+        // A raw count of all wars rewarded unrelated new conflicts. Check the original
+        // fronts by identity, including all interstate conflicts. Small insurgencies
+        // may lose their territory and continue as underground movements.
+        Check(campaign.HasOwnedLand(bhutan), "Bhutan retains land after the first subject reviews");
+        var continuing = day0Wars.Where(w => campaign.Wars.Any(current => current.Id == w.Id && !current.Ended)).ToList();
+        foreach (var front in new[] { "Iran-Iraq War", "Chadian-Libyan Conflict", "Western Sahara War",
+                     "Soviet-Afghan War", "Angolan Civil War",
+                     "Mozambican Civil War", "Second Sudanese Civil War", "Eritrean War of Independence" })
+            Check(continuing.Any(w => w.Name == front), $"the original {front} is still open on day 30");
+        // The Cambodian opposition starts on two provinces. A military defeat can
+        // close its front, but a broken history link must not silently erase the war.
+        var cambodia = day0Wars.Single(w => w.Name == "Cambodian-Vietnamese War");
+        Check(continuing.Contains(cambodia) || (cambodia.Ended && cambodia.CivilConflict &&
+              !campaign.HasOwnedLand(campaign.NationById(cambodia.DefenderId))),
+            "the Cambodian front persists unless the insurgents have lost their territory");
+        Check(day0Wars.Where(w => !w.CivilConflict).All(continuing.Contains),
+            "none of the opening interstate wars has ended early");
+        // Lebanon and South Yemen enter from dated history after the opening tick.
+        // Include only active historical fronts or their surviving underground
+        // movements. An unrelated new AI war cannot make up a missing front.
+        var dated = campaign.Wars.Count(w => !w.Ended && w.CivilConflict && !day0Wars.Contains(w) &&
+            (w.Opposes(lbn.Id, lnf.Id) || w.Opposes(ymd.Id, ysp.Id)));
+        var underground = day0Wars.Where(w => !continuing.Contains(w) && w.CivilConflict)
+            .Select(w => campaign.NationById(w.DefenderId))
+            .Where(n => n?.Movement is { Dissolved: false, Landless: true } && !campaign.HasOwnedLand(n))
+            .Distinct().Count();
+        Check(continuing.Count + dated + underground >= 15,
+            $"at least fifteen historical conflicts persist on day 30 ({continuing.Count} opening wars, {dated} dated wars, {underground} underground movements)");
         Check(campaign.Armies.Count(a => a.NationId == sov.Id && InAfghanistan(a)) >= 4, "the Soviet army is still in Afghanistan on day 30");
         var fault = ScenarioWorldCheck.Run(campaign, Math.Max(0, days - 30));
         Check(fault is null, $"seed {seed}: {days} days run without a fault ({(DateTime.UtcNow - started).TotalSeconds:0} s): {fault}");

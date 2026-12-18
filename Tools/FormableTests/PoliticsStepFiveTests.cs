@@ -691,6 +691,9 @@ public static class PoliticsStepFiveTests
     /// crackdowns did, from day 90). The world outside the parties is the same with and without party
     /// life, and with the mandate switch off it is step 4's world, the fingerprints of seed 1 to the bit.
     /// </summary>
+    // Shared with the party-free, four-switch projection in FingerprintPartsTests.
+    internal const ulong StepFourDay30 = 611590460077636056UL;
+
     private static void WorldUntouched()
     {
         var life = Mapped(1);
@@ -722,16 +725,13 @@ public static class PoliticsStepFiveTests
             $"in 150 days of seed 1 the chronicle is full and holds {lines} lines of party life");
         Check(bad.Count == 0, $"the world outside the parties is the same with party life and without it at days 30, 60, 90, 120 and 150 ({string.Join(" | ", bad.Take(3))})");
 
-        // Step 4's numbers (SimBench --fingerprint 365, seed 1, without the popularity of ideologies), with
-        // the mandate read as before. From day 120 the movements count every crackdown of their year
-        // (MovementState.CrackdownDays), which the full chronicle of step 4 had already let go of.
-        // Read again on the merged world (work/cores with the outlet rule and the conflicts of 2024, 8 December
-        // 2026); before the merge they were 2714336462383325198 / 6443308960507690422 / 6323204705972347656.
-        // Berlin in two provinces (8 December 2026) moved them from 16182551455323867221, 369114607666914923, 4475244716000782292.
-        // Bug hunt batches 1-3 merged on 8 December 2026 (Kosovo as KOS, a priced cheque): were 14553655953334052682 / 9785412880530331409 / 1253219665887432522.
-        // Prior 0.10.2.2 values: 2049065369315211656 / 10546713429304994759 / 5293400231097550464.
-        // PortAlpha 0.11.0.0 (14 December 2026): re-blessed after Value-Added/Services GDP, building scale, KOR taxes, Ganghwa Island, nuclear warheads, and JoinWar WarRevision sync.
-        var step4 = new Dictionary<int, ulong> { [30] = 11186556821621607941UL, [60] = 4536816090004610958UL, [90] = 4139484210321701642UL };
+        // Seed 1 with the step-4 switches on the current economy and service rules.
+        // The old whole-world values and the two independent runs are archived in
+        // reference/archive/2026-12-18-pre-atlas. Keep the 150-day paired test above.
+        var step4 = new Dictionary<int, ulong>
+        {
+            [30] = StepFourDay30, [60] = 4940016581482236865UL, [90] = 7336732483805266977UL
+        };
         var before = Mapped(1);
         before.Defines.MandateFromPopularity = false;
         before.Defines.PartyElections = false;
@@ -743,10 +743,12 @@ public static class PoliticsStepFiveTests
         for (var day = 1; day <= 90; day++)
         {
             before.TickDay();
+            if (before.SimulationFault.Length > 0 || before.ElapsedDays != day)
+                throw new Exception($"politics step 5: stopped on day {day}: {before.SimulationFault}");
             if (step4.TryGetValue(day, out var expected) && CampaignFingerprint.Of(before, longCampaignClock: true, parties: false) is var got && got != expected)
                 off.Add($"day {day}: {got} against {expected}");
         }
-        Check(off.Count == 0, $"with MandateFromPopularity, elections from parties and the player's same politics off, the world outside the parties is step 4's at days 30, 60 and 90 ({string.Join(" | ", off)})");
+        Check(off.Count == 0, $"with MandateFromPopularity, elections from parties and the player's same politics off, the world outside the parties matches the step-4 projection at days 30, 60 and 90 ({string.Join(" | ", off)})");
     }
 
     /// <summary>A host, a movement following in two of its regions, and nothing else (as MovementVoiceTests builds it).</summary>

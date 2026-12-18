@@ -932,21 +932,7 @@ public static class PoliticsCore
         if (!setsGovernment && !setsIdeology) return "";
         if (setsGovernment && !GovernmentCatalog.Knows(government)) return "No such form of government.";
         if (setsIdeology && !IdeologyCatalog.Knows(ideology)) return "No such ideology.";
-        if (setsGovernment)
-        {
-            StateEvolution.RecordReform(c, n, government);
-            n.Government = government;
-        }
-        if (setsIdeology)
-        {
-            // A course an election or a coalition changed is remembered for SettledDistance (step 6).
-            if (cause is RegimeCause.Election or RegimeCause.Coalition && c is not null)
-            {
-                n.PreviousIdeology = n.Ideology ?? "";
-                n.PreviousIdeologyDay = c.ElapsedDays;
-            }
-            n.Ideology = ideology;
-        }
+        SetRegime(c, n, cause, setsGovernment ? government : null, setsIdeology ? ideology : null);
         System.Threading.Interlocked.Increment(ref RegimesWritten[(int)cause]);
         // The ruling party follows the regime: found or found anew (step 5 of the parties design).
         // A country with no parties yet (founded today, never reviewed) is left to its first review.
@@ -956,6 +942,33 @@ public static class PoliticsCore
         // Foreign sway (II.3.6): the backers of the new ruling party gain, those of the old one lose.
         if (ForeignSway.ThresholdsOn(c)) ForeignSway.OnRegimeChanged(c, n, rulingBefore, cause);
         return "";
+    }
+
+    // History, saves and periodic party reviews can repair only the country's own
+    // values. No caller-supplied replacement, election, reform or sway transfer.
+    internal static void NormalizeRegime(Campaign c, Nation n) => SetRegime(c, n, cause: null);
+
+    // A validated order supplies only changed fields. A repair has no political
+    // cause and must evaluate ideology against the already repaired government.
+    private static void SetRegime(Campaign c, Nation n, RegimeCause? cause,
+        string government = null, string ideology = null)
+    {
+        var repair = !cause.HasValue;
+        if (repair || government is not null)
+        {
+            if (!repair) StateEvolution.RecordReform(c, n, government);
+            n.Government = repair ? HistoricalPolitics.Government(c, n, n.Government) : government;
+        }
+        if (repair || ideology is not null)
+        {
+            // A course an election or a coalition changed is remembered for SettledDistance (step 6).
+            if (cause is RegimeCause.Election or RegimeCause.Coalition && c is not null)
+            {
+                n.PreviousIdeology = n.Ideology ?? "";
+                n.PreviousIdeologyDay = c.ElapsedDays;
+            }
+            n.Ideology = repair ? HistoricalPolitics.Ideology(c, n, n.Ideology) : ideology;
+        }
     }
 
     /// <summary>

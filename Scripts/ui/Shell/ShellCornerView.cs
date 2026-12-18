@@ -49,33 +49,7 @@ internal sealed class ShellCornerView
     private StyleBoxEmpty _emptyStyle;
     private StyleBoxFlat _cellHoverStyle;
     private readonly List<StrategicWar> _openWarsBuf = new(8);
-    private readonly Dictionary<string, StatCellNodes> _cells = new(StringComparer.Ordinal);
-
-    private sealed class StatCellNodes
-    {
-        public string Id;
-        public string ScreenMatch;
-        public PanelContainer Box;
-        public TextureRect Icon;
-        public HBoxContainer TopLine;
-        public HBoxContainer BotLine;
-        public Label Figure;
-        public Label Unit;
-        public Label Caption;
-        public Label Delta;
-        public int FigureSize, DeltaSize;
-        public ColorRect StatusRule;
-        public Control SepGroove;
-        public string LastFig = "";
-        public string LastUnit = "";
-        public string LastFigColor = "";
-        public string LastDelta = "";
-        public string LastDeltaColor = "";
-        public string LastTooltip = "";
-        public bool LastActive;
-        public int LastDataSig;
-        public bool HasDataSig;
-    }
+    private readonly Dictionary<string, ShellCornerTelemetry.StatCell> _cells = new(StringComparer.Ordinal);
 
     public ShellCornerView(ShellContext ctx)
     {
@@ -247,18 +221,14 @@ internal sealed class ShellCornerView
         _cellHoverStyle ??= Ui.ChromeBox("shell.plate_hover", 0.80f, "shell.brass_hi", 0.72f, cornerRadius: 2, borderWidth: 1);
         box.AddThemeStyleboxOverride("panel", _emptyStyle);
 
-        var cell = new StatCellNodes { Id = id, ScreenMatch = screenMatch, Box = box };
+        var cell = new ShellCornerTelemetry.StatCell { Id = id, ScreenMatch = screenMatch, Box = box };
         box.MouseEntered += () =>
         {
             if (cell.LastActive) return;
             box.AddThemeStyleboxOverride("panel", _cellHoverStyle);
             ShellContext.ApplyIconRelief(cell.Icon, Ui.Colour("shell.highlight"), 0.84f);
         };
-        box.MouseExited += () =>
-        {
-            box.AddThemeStyleboxOverride("panel", cell.LastActive ? _ctx.PressedWellStyle(underlineBottom: true) : _emptyStyle);
-            ShellContext.ApplyIconRelief(cell.Icon, Ui.Colour(cell.LastActive ? "shell.highlight" : "shell.icon"), cell.LastActive ? 0.88f : 0.62f);
-        };
+        box.MouseExited += () => cell.RestoreStyle(_ctx, _emptyStyle);
         box.GuiInput += ev =>
         {
             if (TooltipKeeper.Pressed(ev, box))
@@ -431,7 +401,7 @@ internal sealed class ShellCornerView
             c.Caption.AddThemeFontSizeOverride("font_size", Ui.ChromeText(tight ? 8 : (narrow ? 9 : (compact ? 10 : 11))));
             c.DeltaSize = Ui.ChromeText(tight ? 8 : (narrow ? 9 : (compact ? 10 : 11)));
             c.Delta.AddThemeFontSizeOverride("font_size", c.DeltaSize);
-            FitMoneyCell(c);
+            c.FitMoney();
 
             var isLast = (!atWar && c.Id == "Capital") || (atWar && c.Id == "War");
             c.SepGroove.Visible = !isLast;
@@ -688,43 +658,10 @@ internal sealed class ShellCornerView
         }
     }
 
-    // Reserve room for the translated unit before fitting the amount. Use the
-    // allocated cell, since a long label can expand the HBox outside its clip.
-    private static void FitMoneyCell(StatCellNodes c)
-    {
-        if (c.Id is not ("Treasury" or "GDP") || c.FigureSize == 0) return;
-        var width = c.Box.CustomMinimumSize.X - 3f;
-        var suffix = c.Unit.Text.Length == 0 ? 0f : c.TopLine.GetThemeConstant("separation") +
-            c.Unit.GetThemeFont("font").GetStringSize(c.Unit.Text, HorizontalAlignment.Left, -1, c.Unit.GetThemeFontSize("font_size")).X;
-        Fit(c.Figure, c.FigureSize, width - c.TopLine.Position.X - suffix);
-        if (c.Id == "Treasury") Fit(c.Delta, c.DeltaSize, width - c.BotLine.Position.X - 8f);
-
-        static void Fit(Label label, int size, float available)
-        {
-            if (label.Text.Length == 0) return;
-            var font = label.GetThemeFont("font");
-            while (size > 8 && font.GetStringSize(label.Text, HorizontalAlignment.Left, -1, size).X > available) size--;
-            if (size != label.GetThemeFontSize("font_size")) label.AddThemeFontSizeOverride("font_size", size);
-        }
-    }
-
     private void UpdateCell(string id, string fig, string unit, string figColorTok, string delta, string deltaColorTok, string tip, bool active)
     {
-        if (!_cells.TryGetValue(id, out var c)) return;
-        if (c.LastFig != fig || c.LastUnit != unit || c.LastFigColor != figColorTok || c.LastDelta != delta || c.LastDeltaColor != deltaColorTok)
-        {
-            c.LastFig = fig; c.LastUnit = unit; c.LastFigColor = figColorTok;
-            c.LastDelta = delta; c.LastDeltaColor = deltaColorTok;
-            ShellCornerTelemetry.ApplyCellAppearance(c.Figure, c.Unit, c.Delta, c.StatusRule, fig, unit, figColorTok, delta, deltaColorTok);
-            FitMoneyCell(c);
-        }
-        if (c.LastTooltip != tip) { c.LastTooltip = tip; c.Box.TooltipText = Ui.Tip(tip); }
-        if (c.LastActive != active)
-        {
-            c.LastActive = active;
-            c.Box.AddThemeStyleboxOverride("panel", active ? _ctx.PressedWellStyle(underlineBottom: true) : (_emptyStyle ??= new StyleBoxEmpty()));
-            ShellContext.ApplyIconRelief(c.Icon, Ui.Colour(active ? "shell.highlight" : "shell.icon"), active ? 0.88f : 0.62f);
-        }
+        if (_cells.TryGetValue(id, out var cell))
+            cell.Update(_ctx, _emptyStyle, fig, unit, figColorTok, delta, deltaColorTok, tip, active);
     }
 
     public void SyncKeycapVisibility()

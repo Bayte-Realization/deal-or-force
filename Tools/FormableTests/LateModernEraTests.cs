@@ -109,7 +109,7 @@ public static class LateModernEraTests
         finally { ScenarioHistory.UseBase(); }
         var baseline = Campaign.CreateBootstrap(42);
         Check(baseline.HistoricalEra is null && EraSets.Count == 0, "return to 2024 clears historical rules");
-        Check(CampaignFingerprint.Of(baseline) == 527268715630846750UL, "unchanged 2024 seed 42 opening fingerprint");
+        Check(CampaignFingerprint.Of(baseline) == Scenario2024GoldenTests.UnmappedSeed42Day0, "unchanged 2024 seed 42 opening fingerprint");
     }
 
     private static void CheckRegionalOverrides(Campaign world)

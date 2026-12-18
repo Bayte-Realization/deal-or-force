@@ -185,9 +185,8 @@ public static class ScenarioManifestV2Tests
             var directory = Path.Combine(root, "scenarios", "2024b");
             Directory.CreateDirectory(directory);
             var manifest = Path.Combine(directory, "scenario.json");
-            File.WriteAllText(manifest, "{ \"id\": \"2024b\", \"name\": \"2024 again\", \"history\": \"2024\", \"player_country\": \"SRB\" }");
             var expected = Scenario2024GoldenTests.Expected.First(e => e.Seed == 42);
-            var c = ScenarioCatalog.CreateBaseCampaign(42, manifest);
+            var c = ScenarioPipelineTests.CreateRenamed2024(manifest);
             Check(c.OwnWorld && c.ScenarioId == "2024b", "the copy is a world of its own");
             MapRasterCatalog.ResetCatalog();
             HydrologyCatalog.ResetCatalog();

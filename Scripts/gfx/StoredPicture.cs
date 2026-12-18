@@ -26,13 +26,35 @@ internal static class StoredPicture
         return texture.GetImage();
     }
 
-    // The painter receives only a path. GPU readback, if needed, belongs to the frame thread.
-    internal static Image FromFile(string path, int atLeastWide) =>
-        !string.IsNullOrEmpty(path) && FileAccess.FileExists(path)
-            ? Read(FileAccess.GetFileAsBytes(path), atLeastWide) : null;
+    // Called on the frame thread for synchronous counters. Runtime-drawn images already
+    // have a chip in the CPU cache, and imported files can be read without contacting the GPU.
+    internal static Image CpuOnly(Texture2D texture, int atLeastWide = int.MaxValue) =>
+        texture is null ? null : FromFile((texture as CompressedTexture2D)?.LoadPath,
+            atLeastWide, texture.ResourcePath);
+
+    // Workers receive only paths. A mod may use a different import codec while shipping
+    // the original picture alongside it. Never guess a different country's sprite.
+    internal static Image FromFile(string path, int atLeastWide, string original = null)
+    {
+        if (!string.IsNullOrEmpty(path) && FileAccess.FileExists(path) &&
+            Read(FileAccess.GetFileAsBytes(path), atLeastWide) is { } decoded)
+            return decoded;
+        if (string.IsNullOrEmpty(original) || original == path) return null;
+        var extension = System.IO.Path.GetExtension(original).ToLowerInvariant();
+        if (extension is not (".png" or ".jpg" or ".jpeg" or ".webp" or ".svg" or ".bmp" or ".tga" or ".dds" or ".ktx"))
+            return null;
+        if (!FileAccess.FileExists(original)) return null;
+        return DecodeOwned(Image.LoadFromFile(original));
+    }
+
+    internal static Image DecodeOwned(Image image) =>
+        StoredPictureFile.KeepDecoded(image, image is not null && !image.IsEmpty() &&
+            (!image.IsCompressed() || image.Decompress() == Error.Ok));
 
     private static Image Read(byte[] file, int atLeastWide)
     {
+        if (StoredPictureFile.TryRawPlane(file, out var w, out var h, out var format, out var start, out var size, atLeastWide))
+            return DecodeOwned(Image.CreateFromData(w, h, false, (Image.Format)format, file.AsSpan(start, size)));
         if (!StoredPictureFile.TryFind(file, atLeastWide, out var webp, out var at, out var length)) return null;
         var image = new Image();
         var bytes = file.AsSpan(at, length);

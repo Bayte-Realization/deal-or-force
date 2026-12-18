@@ -25,7 +25,7 @@ public sealed partial class GlobePresentation
         public Color National, Brass, ChipRim;
         public Color? FlagNational;
         public Image Flag, Symbol;
-        public string FlagPath, FlagCacheKey;
+        public string FlagPath, FlagSource, FlagCacheKey;
     }
 
     private readonly ConcurrentQueue<CounterSketch> _countersToPaint = new();
@@ -33,8 +33,6 @@ public sealed partial class GlobePresentation
     private readonly HashSet<(int Nation, string Template)> _countersBeingPainted = new();
     private readonly Dictionary<(int Nation, string Template, ulong Flag), (int Nation, string Template)> _countersAsked = new();
     private readonly Dictionary<string, Texture2D> _plainCounters = new();
-    // Main-thread only. A texture is held just until its imported data has been decoded.
-    private readonly Dictionary<CounterSketch, Texture2D> _flagReadbacks = new();
     private int _counterPainters;
     private static readonly Rect2I ArmySymbolBounds = new(8, 5, 51, 70);
 
@@ -60,12 +58,12 @@ public sealed partial class GlobePresentation
             Symbol = Copied(SymbolArtImage(UnitTypeCatalog.Get(template).CounterSymbol))
         };
         var chipKey = (nation?.Tag ?? flagSprite) + "#" + flagVisualId;
-        if (snapshotFlag is CompressedTexture2D imported && !DrawnFlags.ContainsKey(flagVisualId) &&
+        if (snapshotFlag is CompressedTexture2D imported &&
             !FlagChipImages.ContainsKey(chipKey) && imported.LoadPath is { Length: > 0 } path)
         {
             sketch.FlagPath = path;
+            sketch.FlagSource = imported.ResourcePath;
             sketch.FlagCacheKey = chipKey;
-            _flagReadbacks.Add(sketch, imported);
         }
         else sketch.Flag = Copied(FlagChipImage(flagSprite, nation, snapshotFlag));
         return sketch;
@@ -84,7 +82,6 @@ public sealed partial class GlobePresentation
     {
         if (!_countersBeingPainted.Add(sketch.Key))
         {
-            _flagReadbacks.Remove(sketch);
             sketch.Flag?.Dispose();
             sketch.Symbol?.Dispose();
             return;
@@ -111,14 +108,16 @@ public sealed partial class GlobePresentation
                 {
                     if (sketch.FlagPath is not null)
                     {
-                        using var full = StoredPicture.FromFile(sketch.FlagPath, FlagChipWidth);
+                        using var full = StoredPicture.FromFile(sketch.FlagPath, FlagChipWidth, sketch.FlagSource);
                         if (full is not null) sketch.Flag = FlagChipOf(full);
                     }
-                    if (sketch.FlagPath is null || sketch.Flag is not null) painted = PaintCounter(sketch);
+                    // Even a missing mod picture gets the ordinary national-colour fallback.
+                    // The painter never asks the render thread to fetch pixels from a texture.
+                    painted = PaintCounter(sketch);
                 }
                 catch (Exception e) { GD.PushWarning($"[dof] counter {sketch.Key.Template}: {e.Message}"); }
-                if (sketch.FlagPath is null) sketch.Flag?.Dispose();
-                if (sketch.FlagPath is null || sketch.Flag is not null) sketch.Symbol?.Dispose();
+                if (sketch.FlagPath is null || painted is null) sketch.Flag?.Dispose();
+                sketch.Symbol?.Dispose();
                 _countersPainted.Enqueue((sketch, painted));
             }
         }
@@ -130,25 +129,12 @@ public sealed partial class GlobePresentation
     {
         while (atMost-- > 0 && _countersPainted.TryDequeue(out var done))
         {
-            if (_flagReadbacks.Remove(done.Sketch, out var original))
-            {
-                var sketch = done.Sketch;
-                if (sketch.Flag is null)
-                {
-                    // A mod may use a different compression. Read back once on the frame thread,
-                    // then paint with the same symbol. Never cache the temporary plate as finished.
-                    using var full = IsInstanceValid(original) ? original.GetImage() : null;
-                    if (full is not null && !full.IsEmpty()) sketch.Flag = FlagChipOf(full);
-                    if (sketch.Flag is not null) RememberFlagChipImage(sketch.FlagCacheKey, Copied(sketch.Flag));
-                    sketch.FlagPath = null;
-                    _countersToPaint.Enqueue(sketch);
-                    continue;
-                }
-                RememberFlagChipImage(sketch.FlagCacheKey, sketch.Flag);
-            }
             _countersBeingPainted.Remove(done.Sketch.Key);
             // A failed job is no longer in flight. A still-visible marker can request it again.
             if (done.Painted is null) continue;
+            // Only a successful file decode transfers chip ownership to the frame's CPU cache.
+            if (done.Sketch.FlagPath is not null && done.Sketch.Flag is { } chip)
+                RememberFlagChipImage(done.Sketch.FlagCacheKey, chip);
             using var painted = done.Painted;
             var texture = ImageTexture.CreateFromImage(painted);
             _armyCounterTextures[done.Sketch.Key] = texture;
@@ -178,8 +164,9 @@ public sealed partial class GlobePresentation
     private const int FlagChipImageLimit = 384;
     private static readonly Dictionary<string, Image> FlagChipImages = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Queue<string> FlagChipOrder = new();
-    private static readonly Dictionary<ulong, Image> DrawnFlags = new();
-    private static readonly Queue<ulong> DrawnFlagOrder = new();
+    // A runtime texture has no file to read again after an LRU eviction. Its small CPU
+    // copy lives as long as that texture, without pinning a retired flag or its country.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Texture2D, Image> DrawnFlags = new();
     private static readonly Dictionary<string, Image> SymbolArtImages = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -189,23 +176,22 @@ public sealed partial class GlobePresentation
     internal static void RememberDrawnFlag(Texture2D texture, Image image)
     {
         if (texture is null || image is null || image.IsEmpty()) return;
-        var id = texture.GetInstanceId();
-        if (DrawnFlags.Remove(id, out var replaced)) replaced?.Dispose();
-        else DrawnFlagOrder.Enqueue(id);
-        DrawnFlags[id] = FlagChipOf(image);
-        while (DrawnFlags.Count > FlagChipImageLimit && DrawnFlagOrder.Count > 0)
-            if (DrawnFlags.Remove(DrawnFlagOrder.Dequeue(), out var retired)) retired?.Dispose();
+        var chip = FlagChipOf(image);
+        if (chip is null) return;
+        if (DrawnFlags.TryGetValue(texture, out var replaced)) replaced.Dispose();
+        DrawnFlags.AddOrUpdate(texture, chip);
     }
 
     private static Image FlagChipOf(Image image)
     {
-        var chip = Copied(image);
-        if (chip.IsCompressed()) chip.Decompress();
+        var chip = StoredPicture.DecodeOwned(Copied(image));
+        if (chip is null) return null;
         chip.ClearMipmaps();
         chip.Convert(Image.Format.Rgba8);
         chip.Resize(FlagChipWidth, FlagChipHeight, Image.Interpolation.Trilinear);
         chip.ClearMipmaps();
-        return chip;
+        return StoredPictureFile.KeepDecoded(chip, chip.GetWidth() == FlagChipWidth &&
+            chip.GetHeight() == FlagChipHeight && chip.GetFormat() == Image.Format.Rgba8);
     }
 
     // These are owned CPU copies, not textures borrowed by UI. A changing world must not retain
@@ -224,8 +210,6 @@ public sealed partial class GlobePresentation
     {
         foreach (var image in FlagChipImages.Values) image?.Dispose();
         FlagChipImages.Clear(); FlagChipOrder.Clear();
-        foreach (var image in DrawnFlags.Values) image?.Dispose();
-        DrawnFlags.Clear(); DrawnFlagOrder.Clear();
     }
 
     private static Image FlagChipImage(string sprite, Nation nation, Texture2D snapshotFlag = null)
@@ -233,14 +217,16 @@ public sealed partial class GlobePresentation
         // A seceded regional country's diplomatic flag may be a bespoke provisional
         // banner, not the generic culture sprite FlagCatalog uses as its fallback.
         // Use the exact same final texture as the country UI, including its identity.
-        var nationalFlag = snapshotFlag ?? (nation is null ? null : DealOrForceGame.FlagTextureFor(nation.Tag));
+        var nationalFlag = snapshotFlag ?? (nation is null ? null : DealOrForceGame.FlagTextureFor(nation.Tag))
+            ?? DealOrForceGame.FlagSpriteTexture(sprite);
         var id = nationalFlag?.GetInstanceId() ?? 0;
-        if (id != 0 && DrawnFlags.TryGetValue(id, out var drawn)) return drawn;
-        var cacheKey = nation is null && snapshotFlag is null ? sprite ?? "fallback" : (nation?.Tag ?? sprite) + "#" + id;
+        if (nationalFlag is not null && DrawnFlags.TryGetValue(nationalFlag, out var drawn)) return drawn;
+        var cacheKey = (nation?.Tag ?? sprite) + "#" + id;
         if (FlagChipImages.TryGetValue(cacheKey, out var image) && image is not null && !image.IsEmpty()) return image;
-        using var full = StoredPicture.Of(nationalFlag ?? DealOrForceGame.FlagSpriteTexture(sprite), FlagChipWidth);
+        using var full = StoredPicture.CpuOnly(nationalFlag, FlagChipWidth);
         if (full is null || full.IsEmpty()) return null;
         image = FlagChipOf(full);
+        if (image is null) return null;
         RememberFlagChipImage(cacheKey, image);
         return image;
     }
@@ -254,11 +240,11 @@ public sealed partial class GlobePresentation
         if (string.IsNullOrWhiteSpace(path)) return null;
         if (SymbolArtImages.TryGetValue(path, out var art) && art is not null && !art.IsEmpty()) return art;
         var loose = path.StartsWith("res://", StringComparison.Ordinal) ? ProjectSettings.GlobalizePath(path) : path;
-        if (ResourceLoader.Exists(path)) art = StoredPicture.Of(GD.Load<Texture2D>(path));
-        else if (System.IO.File.Exists(loose)) art = Image.LoadFromFile(loose);
-        if (art is null || art.IsEmpty()) return null;
-        if (art.IsCompressed()) art.Decompress();
+        if (ResourceLoader.Exists(path)) art = StoredPicture.CpuOnly(GD.Load<Texture2D>(path));
+        else if (System.IO.File.Exists(loose)) art = StoredPicture.DecodeOwned(Image.LoadFromFile(loose));
+        if (art is null) return null;
         art.Convert(Image.Format.Rgba8);
+        if (art.GetFormat() != Image.Format.Rgba8) { art.Dispose(); return null; }
         return SymbolArtImages[path] = art;
     }
 }

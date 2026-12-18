@@ -35,7 +35,7 @@ public static class ScenarioPipelineTests
     // Moved on 8 December 2026 (bug hunt, list item 6): Kosovo's politics row is filed under KOS now, not XKX, so it opens with a
     // government and an ideology; the same value as FingerprintPartsTests names. Reverting 20_politics.json brings 3274945665040818386 back (15476982517201904408 is older, before the 2024 conflicts).
     // PortAlpha 0.11.0.0 (14 December 2026): Value-Added/Services GDP, adaptive building scale, KOR taxes, Ganghwa Island, nuclear warheads (zero-guard fix moved 17587860662808847500 -> 14506536813504070092UL; was 15578630980274374763UL).
-    private const ulong Base2024Seed42DayZero = 527268715630846750UL;
+    private const ulong Base2024Seed42DayZero = Scenario2024GoldenTests.UnmappedSeed42Day0;
 
     private static void Check(bool ok, string label)
     {
@@ -153,6 +153,24 @@ public static class ScenarioPipelineTests
         finally { ScenarioHistory.UseBase(); }
     }
 
+    // Copy the scenario rules as well as history. The old hand-written stub omitted
+    // service eligibility and never ran the post-generation initialization in the picker.
+    internal static Campaign CreateRenamed2024(string manifest)
+    {
+        var path = Path.Combine(GameDataLoader.DataFolder("scenarios"), "2024", "scenario.json");
+        var copy = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path),
+            documentOptions: GameDataLoader.ForgivingJson)!.AsObject();
+        copy["id"] = "2024b";
+        copy["name"] = "2024 again";
+        copy["history"] = "2024";
+        File.WriteAllText(manifest, copy.ToJsonString());
+        // Exercise the generator directly, just as CreateBootstrap does. The picker
+        // additionally stamps package-specific presentation metadata on a mod.
+        var campaign = ScenarioCatalog.CreateBaseCampaign(42, manifest);
+        ServicePool.Start(campaign);
+        return campaign;
+    }
+
     /// <summary>
     /// The design's own test of the resolver: 2024 under another id, reading 2024's history, is the
     /// same world but for its name - so nothing in the generator still asks for the id "2024".
@@ -165,8 +183,7 @@ public static class ScenarioPipelineTests
             var directory = Path.Combine(root, "scenarios", "2024b");
             Directory.CreateDirectory(directory);
             var manifest = Path.Combine(directory, "scenario.json");
-            File.WriteAllText(manifest, "{ \"id\": \"2024b\", \"name\": \"2024 again\", \"history\": \"2024\", \"player_country\": \"SRB\" }");
-            var copy = ScenarioCatalog.CreateBaseCampaign(42, manifest);
+            var copy = ScenarioPipelineTests.CreateRenamed2024(manifest);
             Check(copy.OwnWorld && copy.ScenarioId == "2024b" && copy.HistoryFolder == "2024", "a copy of 2024 under id 2024b is a world of its own reading 2024's history");
             Check(ScenarioCatalog.LastWorldErrors.Count == 0, "and builds without a complaint: " + string.Join("; ", ScenarioCatalog.LastWorldErrors));
             Check(copy.Nations.Count == Campaign.CreateBootstrap(42).Nations.Count && copy.Wars.Any(w => w.Name == "Russo-Ukrainian War"),

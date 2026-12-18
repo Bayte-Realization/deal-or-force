@@ -14,7 +14,7 @@ using DealOrForce.Simulation;
 /// historical exceptions, zero tolerance for new unprefixed files / wrappers / non-snake_case ids /
 /// legacy deletion aliases (<c>removed</c>, <c>disabled</c>), plus negative self-tests.
 /// </summary>
-static class ContentShapeTests
+static partial class ContentShapeTests
 {
     private const string AtlasTerrain = "atlas_style/" + AppearanceWorkbench.Terrain;
     private static readonly Regex FileNameRule = new(@"^\d{2}_[a-z0-9_]+\.(json|yml|yaml)$", RegexOptions.Compiled);
@@ -169,6 +169,7 @@ static class ContentShapeTests
 
         int gameCount = ScanTree(gameRoot, isTemplateTree: false, acceptedExceptions, violations);
         int templateCount = ScanTree(templatesRoot, isTemplateTree: true, acceptedExceptions, violations);
+        CheckLayerOrder(gameRoot, templatesRoot, violations);
         if (!File.Exists(Path.Combine(templatesRoot, AtlasTerrain)))
             violations.Add($"{AtlasTerrain}: missing terrain overlay from the atlas style example");
         ScanTemplatesCompetitorMentions(templatesRoot, violations);
@@ -251,9 +252,10 @@ static class ContentShapeTests
     {
         var fileName = Path.GetFileName(dataRel);
         var category = CategoryOf(dataRel);
+        var format = StructuredName(relFromTree, dataRel, isTemplateTree);
 
         // 1. File naming: NN_topic.{json,yml,yaml} (or skins/<id>/skin.json)
-        if (!FileNameRule.IsMatch(fileName))
+        if (!FileNameRule.IsMatch(fileName) && format == NamedFormat.None)
         {
             if (EraSkinFileRule.IsMatch(dataRel))
                 CountException(acceptedExceptions, "filename:skins/<id>/skin.json");
@@ -299,6 +301,7 @@ static class ContentShapeTests
 
             // 3. No legacy deletion keys ("removed" / "disabled") anywhere; only "remove": bool
             CheckDeletionKeys(relFromTree, root, violations);
+            if (format != NamedFormat.None) ValidateNamedFile(relFromTree, root, format, violations);
 
             if (isTemplateTree && relFromTree == AtlasTerrain && dataRel == AppearanceWorkbench.Terrain)
             {
@@ -563,6 +566,7 @@ static class ContentShapeTests
         AssertAccepts("common/defines/109_political_mandates.json", "{\"PoliticalMandatesEnabled\":true}");
         AssertRejects("common/defines/109_political_mandates.json", "{\"Unexpected\":[]}", "numeric or boolean");
         AssertRejects("common/defines/112_unlisted.json", "{\"Option\":1}", "NN_topic");
+        CheckNamedFormats();
         AssertRejects("common/governments/109_unlisted.json", "{\"valid_id\":{}}", "NN_topic");
         AssertRejects("common/map_crosswalks/world_standard-world_compact.json", "{\"format\":\"DOFXWALK1\"}", "crosswalk");
         AssertRejects("common/map_crosswalks/world_standard-example.json", "{}", "NN_topic");

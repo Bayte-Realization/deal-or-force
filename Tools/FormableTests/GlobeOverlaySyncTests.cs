@@ -228,7 +228,56 @@ public static class GlobeOverlaySyncTests
         Check(!DealOrForce.StoredPictureFile.TryFind(Stored(0, 700), 8, out _, out _, out _) && !DealOrForce.StoredPictureFile.TryFind("GST2"u8, 8, out _, out _, out _),
             "a file stored another way is left to the engine");
 
+        var raw = new byte[52 + 6 * 5 * 4 + 8];
+        "GST2"u8.CopyTo(raw);
+        raw[40] = 6; raw[42] = 5; raw[44] = 1; raw[48] = 5;
+        Check(DealOrForce.StoredPictureFile.TryRawPlane(raw, out var w, out var h, out var format, out at, out length)
+              && w == 6 && h == 5 && format == 5 && at == 52 && length == 120,
+            "raw RGBA starts after the header and excludes smaller levels");
+        raw[48] = 17;
+        Check(DealOrForce.StoredPictureFile.TryRawPlane(raw, out _, out _, out _, out _, out length) && length == 32 &&
+              !DealOrForce.StoredPictureFile.TryRawPlane(raw.AsSpan(0, 83), out _, out _, out _, out _, out _),
+            "raw DXT1 needs all four blocks even at a partial edge");
+        raw[48] = 255;
+        Check(!DealOrForce.StoredPictureFile.TryRawPlane(raw, out _, out _, out _, out _, out _) &&
+              !DealOrForce.StoredPictureFile.TryRawPlane(stored, out _, out _, out _, out _, out _),
+            "another codec never masquerades as raw pixels");
+
+        var strip = new byte[52 + 8191];
+        "GST2"u8.CopyTo(strip);
+        strip[41] = 16; strip[42] = 1; strip[44] = 12; strip[48] = 2; // R8, 4096 x 1
+        Check(DealOrForce.StoredPictureFile.TryRawPlane(strip, out w, out h, out _, out at, out length, 96) &&
+              w == 128 && h == 1 && at == 52 + 7936 && length == 128,
+            "a 96px chip skips five raw levels, keeping the short dimension at one");
+        Check(DealOrForce.StoredPictureFile.TryRawPlane(strip.AsSpan(0, 52 + 7936 + 127),
+              out w, out h, out _, out at, out length, 96) && w == 256 && h == 1 &&
+              at == 52 + 7680 && length == 256, "a partial mip falls back to the last complete level");
+        strip[44] = 17;
+        Check(!DealOrForce.StoredPictureFile.TryRawPlane(strip, out _, out _, out _, out _, out _, 96),
+            "an impossible mip count is rejected");
+        var blocks = new byte[52 + 512];
+        "GST2"u8.CopyTo(blocks);
+        blocks[40] = 15; blocks[42] = 13; blocks[44] = 3;
+        foreach (var (kind, first, second) in new[] { (17, 128, 32), (35, 256, 64), (36, 256, 64),
+                     (37, 64, 16), (38, 64, 16), (47, 144, 32), (48, 144, 32) })
+        {
+            blocks[48] = (byte)kind;
+            Check(DealOrForce.StoredPictureFile.TryRawPlane(blocks, out w, out h, out _, out at, out length, 7)
+                  && w == 7 && h == 6 && at == 52 + first && length == second,
+                $"raw format {kind} pads each level independently of its logical dimensions");
+        }
+        var failed = new MemoryStream();
+        using var valid = new MemoryStream();
+        Check(DealOrForce.StoredPictureFile.KeepDecoded(failed, false) is null && !failed.CanRead &&
+              ReferenceEquals(DealOrForce.StoredPictureFile.KeepDecoded(valid, true), valid) && valid.CanRead,
+            "a failed decoder releases the owned picture and returns no cache entry");
+
         var root = FindRepoRoot();
+        var counters = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "CounterPictures.cs"));
+        Check(!counters.Contains("StoredPicture.Of(", StringComparison.Ordinal) &&
+              counters.Contains("StoredPicture.CpuOnly(", StringComparison.Ordinal) &&
+              counters.Contains("StoredPicture.FromFile(", StringComparison.Ordinal),
+            "both synchronous and deferred counters avoid the texture readback fallback");
         foreach (var file in new[] { "CounterPictures.cs", "MilitaryPresentation.cs", "GlobeLockFreeSync.cs", "GlobeMovements.cs" })
             Check(!File.ReadAllText(Path.Combine(root, "Scripts", "gfx", file)).Contains(".GetImage()", StringComparison.Ordinal),
                 $"{file} asks no texture back from the card while the world runs");

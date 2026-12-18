@@ -133,8 +133,15 @@ static class UiWorkspacesTests
         Check(ecoCharts.Contains("ShellEconomyFiscalRibbon", StringComparison.Ordinal) &&
               ecoCharts.Contains("ShellEconomyGrandProjectsCard", StringComparison.Ordinal) &&
               ecoCharts.Contains("ShellEconomyOpenGrandProjectsCta", StringComparison.Ordinal) &&
-              ecoCharts.Contains("DrawColoredPolygon", StringComparison.Ordinal) &&
-              ecoCharts.Contains("DrawString(", StringComparison.Ordinal),
+              ecoCharts.Contains("const int window = 182;", StringComparison.Ordinal) &&
+              ecoCharts.Contains("history = world.History.ForNation(n.Id)", StringComparison.Ordinal) &&
+              ecoCharts.Contains("history[start - 1].Day >= today - window", StringComparison.Ordinal) &&
+              ecoCharts.Contains("MapX(sample.Day), MapY(sample.Treasury)", StringComparison.Ordinal) &&
+              ecoCharts.Contains("chart.DrawLine(point, last, Ui.Colour(trend)", StringComparison.Ordinal) &&
+              ecoCharts.Contains("chart.DrawCircle(current", StringComparison.Ordinal) &&
+              ecoCharts.Contains("chart.DrawString(", StringComparison.Ordinal) &&
+              ecoCharts.Contains("shell.ws.eco.chart_6m", StringComparison.Ordinal) &&
+              ecoCharts.Contains("shell.ws.eco.chart_now", StringComparison.Ordinal),
             "ShellEconomyCharts builds 4-card fiscal summary ribbon, Grand Projects CTA card, supply shortages, and labeled 6-month treasury chart");
 
         // War Ledger contracts
@@ -273,7 +280,10 @@ static class UiWorkspacesTests
         Check(tooltipKeeperSrc.Contains("PlatformProfile.Current?.IsTouchPrimary == true", StringComparison.Ordinal),
             "Wave M4 R2: TooltipKeeper._Process skips tooltips and 60 Hz polling on touch while OnAdded suppresses native popups");
         Check(datePlate.Contains("_defconCap.Text = touch ? \"DEF\" : \"DEFCON\"", StringComparison.Ordinal) &&
-              datePlate.Contains("_lampsRow.Visible = !touch", StringComparison.Ordinal) &&
+              datePlate.Contains("_lampsFit = !touch || worldW >= 230f", StringComparison.Ordinal) &&
+              datePlate.Contains("_lampsRow.Visible = _defconVisible == true && _lampsFit", StringComparison.Ordinal) &&
+              datePlate.Contains("_lampsRow.Visible = showDefcon && _lampsFit", StringComparison.Ordinal) &&
+              datePlate.Contains("_tensionCaption.Visible = _defconVisible == false && _tensionCaptionFits", StringComparison.Ordinal) &&
               datePlate.Contains("touchPipW = Math.Clamp", StringComparison.Ordinal),
             "Wave M4 R2: ShellDatePlateView compacts DEFCON/Tension and sizes speed chevrons strictly inside bounds on touch");
         var ecoChartsSrc = sources["Scripts/ui/Shell/ShellEconomyCharts.cs"];
@@ -511,11 +521,14 @@ static class UiWorkspacesTests
                 $"XpStrip clears both NewsCard and TouchModeBar on Android {w}x{h} safeL={sl}");
         }
 
-        // 3. DoctrineComfortUI respects IsNewShellActive via FitNewShellWorkspaceLayer
+        // 3. Live and preview layouts share the same shell workspace bounds.
         var comfortSrc = File.ReadAllText(Path.Combine(repoRoot, "Scripts", "ui", "DoctrineComfortUI.cs"));
-        Check(comfortSrc.Contains("if (IsNewShellActive)", StringComparison.Ordinal) &&
-              comfortSrc.Contains("FitNewShellWorkspaceLayer(_doctrineLayer);", StringComparison.Ordinal),
-            "DoctrineComfortUI routes Book of War sizing through FitNewShellWorkspaceLayer when IsNewShellActive");
+        var orchSrc = File.ReadAllText(Path.Combine(repoRoot, "Scripts", "ui", "Shell", "ShellOrchestrator.cs"));
+        Check(Regex.IsMatch(comfortSrc, @"if \(IsNewShellActive\)\s*\{\s*_shell\?\.FitWorkspaceLayer\(_doctrineLayer, previewOnly: _preparingDoctrineFrame\);\s*\}\s*else\s*\{\s*WindowFit\.Release\(_doctrineScreenPanel\);") &&
+              orchSrc.Contains("void FitWorkspaceLayer(Control layer, bool previewOnly = false)", StringComparison.Ordinal) &&
+              orchSrc.Contains("profile.FullWorkspace.Right, profile.FullWorkspace.Bottom", StringComparison.Ordinal) &&
+              orchSrc.Contains("if (!previewOnly && key != \"hud.support_panel\") WindowFit.Contain(panel)", StringComparison.Ordinal),
+            "DoctrineComfortUI fits the shell workspace, skips containment for previews and releases it in the legacy layout");
 
         // 4. ShellXpStripView clamps authored skin rects & hides observer badge when width < 60px
         var xpSrc = File.ReadAllText(Path.Combine(repoRoot, "Scripts", "ui", "Shell", "ShellXpStripView.cs"));
@@ -525,7 +538,6 @@ static class UiWorkspacesTests
             "ShellXpStripView clamps authored skin width against NewsCard/TouchModeBar and hides observer badge when narrow");
 
         // 5. ShellOrchestrator FitWorkspaceLayer includes hud.peace_panel and workspace.situation
-        var orchSrc = File.ReadAllText(Path.Combine(repoRoot, "Scripts", "ui", "Shell", "ShellOrchestrator.cs"));
         Check(orchSrc.Contains("\"hud.peace_panel\"", StringComparison.Ordinal) &&
               orchSrc.Contains("\"workspace.situation\"", StringComparison.Ordinal),
             "ShellOrchestrator FitWorkspaceLayer fits hud.peace_panel and workspace.situation inside FullWorkspace");

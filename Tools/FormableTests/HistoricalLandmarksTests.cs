@@ -52,6 +52,7 @@ internal static class HistoricalLandmarksTests
                     Seat("CRK", "bakhchysarai_crk");
                     Seat("MUG", "agra_ind");
                     Seat("TRA", "alba_lulia_rou");
+                    CheckFuldaSeat(world, map);
                     Landmark("Nyiregyhaza", 21.72f, 47.95f, "HAB");
                     // Compact combines these places with land across the frontier.
                     // Do not turn that loss of detail into a historical assertion.
@@ -77,5 +78,44 @@ internal static class HistoricalLandmarksTests
             ModOverlayPolicy.Reset();
             ProvinceOwnership.ResetCatalog();
         }
+    }
+
+    private static void CheckFuldaSeat(Campaign world, string map)
+    {
+        var abbey = world.NationByTag("FUL") ?? throw new InvalidOperationException($"{map}: missing FUL");
+        var grid = world.ProvinceMap;
+        var home = abbey.CapitalProvinceId;
+        var seat = CapitalCore.EffectiveProvinceId(world, abbey);
+        var name = CountryNames.Capital(abbey, world);
+        var fulda = Loc.Get("capital.Fulda");
+        if (home <= 0 || home != seat || grid.ProvinceToNation[home] != abbey.MapIndex ||
+            world.ProvinceController[home] != abbey.MapIndex ||
+            !world.ScenarioTerritories.TryGetValue("FUL", out var original) || !original.Contains(home))
+            throw new InvalidOperationException($"{map}: FUL has no usable opening seat on its own land (#{home}, #{seat})");
+
+        // On Compact the abbey's single province is near Plzeň, hundreds of km
+        // from the abbey. A real city chosen there must keep its own name.
+        if (map == MapCatalog.CompactId)
+        {
+            if (string.IsNullOrWhiteSpace(name) || name == fulda || name == Loc.Get("city.kassel_deu.name") ||
+                CapitalCore.SeatCity(world, abbey) is { } city && name != city.DisplayName)
+                throw new InvalidOperationException($"{map}: FUL mislabels a distant seat #{seat} as {name}");
+        }
+        else
+        {
+            // The nearest owned cell to the abbey is the same on both grids.
+            // This is a government seat, not a city or a transfer of the actual town.
+            var anchor = CityCatalog.AnchorNear(grid, 50.554f, 9.672f, 3, p => grid.ProvinceToNation[p] == abbey.MapIndex);
+            if (anchor.ProvinceId != home || !string.IsNullOrEmpty(abbey.CapitalCityId) ||
+                name != fulda || abbey.CapitalName != "Fulda" ||
+                Math.Abs(abbey.CapitalLatitude - anchor.Latitude) > .0001f ||
+                Math.Abs(abbey.CapitalLongitude - anchor.Longitude) > .0001f)
+                throw new InvalidOperationException($"{map}: FUL expected Fulda, got {name} ({abbey.CapitalCityId}) in #{seat}");
+        }
+        var x = (int)((CapitalCore.EffectiveLongitude(world, abbey) + 180f) / 360f * grid.Width);
+        var y = (int)((90f - CapitalCore.EffectiveLatitude(world, abbey)) / 180f * grid.Height);
+        if (grid.CellToProvince[y * grid.Width + x] != seat)
+            throw new InvalidOperationException($"{map}: FUL marker falls outside its own seat #{seat}");
+        Console.WriteLine($"PASS 1619 {map} FUL seat #{seat} {name} ({abbey.CapitalCityId})");
     }
 }

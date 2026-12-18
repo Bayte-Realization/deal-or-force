@@ -43,7 +43,14 @@
   // Use 2024 as a spatial distribution only. A change of controller transfers
   // residents with the territory; it must not create replacements in the donor.
   "flags": { "inherit_population_weights": true },
-  "defines": { "ServicePoolEnabled": true, "ScenarioWarNegotiationLockDays": 240, "OpeningOccupationKeepsFigure": false },
+  // A treaty predating the campaign grants no progress toward annexation.
+  // Individual history entries may still set tenure_days explicitly.
+  "defines": {
+    "ServicePoolEnabled": true,
+    "ScenarioWarNegotiationLockDays": 240,
+    "OpeningOccupationKeepsFigure": false,
+    "OpeningSubjectTenureDays": 0
+  },
   "exclude_paths": [
     "events/99_wave6g_flashpoints.json",
     "common/movements/40_movements_2024.json",

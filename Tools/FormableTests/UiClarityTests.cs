@@ -582,11 +582,16 @@ static class UiClarityTests
         var ecoSrc = File.ReadAllText(ecoPath);
         var chartsSrc = File.ReadAllText(chartsPath);
         Check(ecoSrc.Contains("ShellEconomyCharts.BuildBaseMetricsStrip", StringComparison.Ordinal) &&
-              ecoSrc.Contains("ShellEconomyCharts.RefreshBaseMetricsStrip", StringComparison.Ordinal) &&
+              ecoSrc.Contains("if (world.Construction[i].NationId == n.Id) runningSites++", StringComparison.Ordinal) &&
+              ecoSrc.Contains("siteSlots = ConstructionCost.Limit(world, n, world.Defines.MaxConstructionProjects)", StringComparison.Ordinal) &&
+              ecoSrc.Contains("ShellEconomyCharts.RefreshBaseMetricsStrip(_baseStrip, world, n, runningSites, siteSlots)", StringComparison.Ordinal) &&
               ecoSrc.Contains("shell.aaa.eco_sub_base_fmt", StringComparison.Ordinal) &&
               chartsSrc.Contains("ShellEconomyBaseStrip", StringComparison.Ordinal) &&
               chartsSrc.Contains("FormatGdpPerCapita", StringComparison.Ordinal) &&
-              chartsSrc.Contains("ConstructionCost.Limit", StringComparison.Ordinal),
+              chartsSrc.Contains("s.BuildVal.Text = $\"{running}/{slots}\"", StringComparison.Ordinal) &&
+              chartsSrc.Contains("ConstructionCost.WorkingSites(world, n)", StringComparison.Ordinal) &&
+              chartsSrc.Contains("ConstructionCost.Pace(world, n)", StringComparison.Ordinal) &&
+              chartsSrc.Contains("running, slots, working, Fmt.Number(pace)", StringComparison.Ordinal),
             "ShellEconomyWorkspaceView + ShellEconomyCharts surface GDP, Population, GDP per Capita, and active Constructions");
 
         // 4. Read-only telemetry simulation & CampaignFingerprint invariance
@@ -949,18 +954,26 @@ static class UiClarityTests
               !pickerSrc.Contains("new Color(", StringComparison.Ordinal),
             $"CountrySelectionUI and CountryPickerDossier ({dossierLines} L < 800) have zero raw Color literals");
 
+        var chrome = ReadRel("Scripts/ui/MenuChromeTheme.cs");
         Check(pickerSrc.Contains("Name = \"PickerResultsFrame\"", StringComparison.Ordinal) &&
               pickerSrc.Contains("Name = \"PickerResultsScroll\"", StringComparison.Ordinal) &&
               pickerSrc.Contains("HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled", StringComparison.Ordinal) &&
               pickerSrc.Contains("margin_right\", 14", StringComparison.Ordinal) &&
               pickerSrc.Contains("query.Length == 0 ? 16 : 24", StringComparison.Ordinal) &&
-              pickerSrc.Contains("touchBtn ? PickerTouchRowHeight : 30", StringComparison.Ordinal) &&
-              pickerSrc.Contains("HorizontalAlignment.Left", StringComparison.Ordinal) &&
-              pickerSrc.Contains("ListFlag(button, nation, 24)", StringComparison.Ordinal) &&
-              pickerSrc.Contains("MenuChromeTheme.SansTabular()", StringComparison.Ordinal) &&
+              pickerSrc.Contains("touch ? PickerTouchRowHeight : PickerRowHeight", StringComparison.Ordinal) &&
+              pickerSrc.Contains("PickerTouchRowHeight = 52f", StringComparison.Ordinal) &&
+              pickerSrc.Contains("PickerRowHeight = 34f", StringComparison.Ordinal) &&
+              pickerSrc.Contains("SetPickerNation(row.Nation, true)", StringComparison.Ordinal) &&
+              pickerSrc.Contains("row.Flag.Texture = PickerFlagTexture(nation.Tag)", StringComparison.Ordinal) &&
+              pickerSrc.Contains("touch ? new Vector2(37, 26) : new Vector2(29, 21)", StringComparison.Ordinal) &&
+              pickerSrc.Contains("TextureRect.StretchModeEnum.KeepAspectCentered", StringComparison.Ordinal) &&
+              Regex.IsMatch(pickerSrc, @"cells\.AddChild\(flag\);\s*var name = Column\(""PickerCountryTitle""") &&
+              pickerSrc.Contains("StyleExistingLabel(label, size, colour, tabular: width > 0)", StringComparison.Ordinal) &&
+              pickerSrc.Contains("Column(\"PickerRank\", touch ? 13 : 12, MenuChromeTheme.BrassHi, touch ? 45 : 40)", StringComparison.Ordinal) &&
+              chrome.Contains("tabular ? SansTabular() : SansBody()", StringComparison.Ordinal) &&
               pickerSrc.Contains("PickerBeginButton", StringComparison.Ordinal) &&
               pickerSrc.Contains("CountryPickerActions", StringComparison.Ordinal),
-            "CountrySelectionUI provides bounded 16/24-row scrollable PickerResultsScroll with >=14px clearance, left-aligned flags, tabular numerals, and touch-safe rows");
+            "CountrySelectionUI rebinds bounded 16/24-row results with 14px clearance, flags before names, tabular ranks and touch-safe rows");
 
         Check(dossierSrc.Contains("PickerCountryName", StringComparison.Ordinal) &&
               dossierSrc.Contains("PickerCountryTier", StringComparison.Ordinal) &&
@@ -981,7 +994,11 @@ static class UiClarityTests
               cornerSrc.Contains("aaa.ui.shell_rank_tip_prestige_fmt", StringComparison.Ordinal) &&
               mapBarSrc.Contains("_medActiveHoverBox", StringComparison.Ordinal) &&
               mapBarSrc.Contains("\"shell.state.positive\"", StringComparison.Ordinal) &&
-              navRailSrc.Contains("ApplyIconRelief(item.Icon", StringComparison.Ordinal) &&
+              navRailSrc.Contains("StyleRailIcon(item.Icon, false, true)", StringComparison.Ordinal) &&
+              navRailSrc.Contains("StyleRailIcon(item.Icon, isActive, false)", StringComparison.Ordinal) &&
+              navRailSrc.Contains("StyleRailIcon(it.Icon, active, false)", StringComparison.Ordinal) &&
+              navRailSrc.Contains("ShellContext.ApplyIconRelief(icon, Ui.Colour(active || hover ?", StringComparison.Ordinal) &&
+              navRailSrc.Contains("active ? LivingAtlasChrome.Accent : hover ? LivingAtlasChrome.Text : LivingAtlasChrome.SecondaryText", StringComparison.Ordinal) &&
               telSrc.Contains("aaa.ui.prestige_delta_up_fmt", StringComparison.Ordinal) &&
               telSrc.Contains("aaa.ui.prestige_delta_down_fmt", StringComparison.Ordinal),
             "ShellCornerView, ShellMapBarView, ShellNavRailView, and ShellCountryTelemetryView implement AAA clarity & contrast upgrades with zero raw Color literals");

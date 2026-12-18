@@ -24,7 +24,7 @@ public static class CityDistricts
     public static Dictionary<Key, MeshData> Load(bool includeDetail, Action<string> warn)
     {
         var result = new Dictionary<Key, MeshData>();
-        foreach (var path in GameDataLoader.DataFiles("gfx", "models", "districts"))
+        foreach (var path in GameDataLoader.CityModelFiles("districts"))
         {
             try
             {

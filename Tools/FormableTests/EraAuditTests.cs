@@ -7,7 +7,7 @@ public static class EraAuditTests
 {
     // Unmapped 2024 bootstrap. Reproduced 14506536813504070092 with the pre-local-staffing
     // service calculation and the same catalogue. See SERVICE_STAFFING_2026_12_15_RU.md.
-    private const ulong Base2024Seed42DayZero = 527268715630846750UL;
+    private const ulong Base2024Seed42DayZero = Scenario2024GoldenTests.UnmappedSeed42Day0;
 
     private static void Check(bool ok, string label)
     {

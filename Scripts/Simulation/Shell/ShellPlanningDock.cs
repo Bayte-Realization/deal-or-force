@@ -26,6 +26,11 @@ public static class ShellPlanningDock
     private const float MinLeftW = 240f;
     private const float MinLeftH = 220f;
 
+    // Available width of the docked bar, after safe areas and adjacent panels.
+    // Touch needs more space per direct order. The other grids share the same tools.
+    public static (int Direct, int Tools) OrderColumns(float width, bool touch) =>
+        (width < (touch ? 540f : 475f) ? 2 : 4, width < 520f ? 2 : 3);
+
     public static ShellDockGeometry ComputeDock(
         ShellLayoutProfile profile,
         bool anyLeftPanelVisible,

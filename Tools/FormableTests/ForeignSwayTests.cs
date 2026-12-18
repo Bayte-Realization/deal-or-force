@@ -414,8 +414,20 @@ public static class ForeignSwayTests
 
     private static void Pass()
     {
-        Check((int)SimulationPass.ForeignSway == 13 && Enum.GetValues<SimulationPass>().Length == 14,
-            "SimulationPass.ForeignSway is the 14th member, appended");
+        // A compiled mod stores the numeric pass ID. Protect the published prefix
+        // (including the later Eras pass) while allowing new IDs at the end.
+        SimulationPass[] published =
+        {
+            SimulationPass.DiplomaticActs, SimulationPass.Logistics, SimulationPass.Warfare,
+            SimulationPass.Construction, SimulationPass.MilitaryOperations, SimulationPass.Economy,
+            SimulationPass.Recruitment, SimulationPass.Opinions, SimulationPass.Research,
+            SimulationPass.AiStatecraft, SimulationPass.Events, SimulationPass.PoliticalMood,
+            SimulationPass.Parties, SimulationPass.ForeignSway, SimulationPass.Eras
+        };
+        var passes = Enum.GetValues<SimulationPass>();
+        Check(passes.Take(published.Length).SequenceEqual(published) &&
+              !passes.Where((pass, index) => (int)pass != index).Any(),
+            "compiled mods keep contiguous pass IDs in their original order, including ForeignSway at 13 and Eras at 14");
         var ticks = StripComments(File.ReadAllText(Path.Combine(FindScriptsRoot(), "Simulation", "Campaign.TickStages.cs")));
         var covert = ticks.IndexOf("CovertOperations.TickStages", StringComparison.Ordinal);
         var sway = ticks.IndexOf("SimulationPass.ForeignSway, ForeignSway.TickStages", StringComparison.Ordinal);

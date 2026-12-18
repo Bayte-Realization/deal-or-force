@@ -99,7 +99,7 @@ public partial class ExportVerification
 
                 var digest = onDisk ? Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant() : "";
                 var pixels = onDisk && HistoricalFlagPixelsMatch(path, texture);
-                Check(pixels, $"{period} {tag} decoded file and actual UI texture have identical full-resolution RGBA pixels");
+                Check(pixels, $"{period} {tag} full-resolution RGBA matches the PNG or its imported alpha edges");
                 if (onDisk) Check(expected.Add(digest), $"unique picture for {period} {tag}");
                 var shot = $"historical-flag-{period}-{tag}";
                 await Capture(shot);
@@ -136,9 +136,19 @@ public partial class ExportVerification
         var required = checked(source.GetWidth() * source.GetHeight() * 4);
         var png = source.GetData();
         var actual = drawn.GetData();
-        var equal = png.Length == required && actual.Length == required && png.AsSpan().SequenceEqual(actual);
+        var exact = png.Length == required && actual.Length == required && png.AsSpan().SequenceEqual(actual);
+        // The texture importer can bleed neighbouring colours into transparent edges.
+        // Recreate that transform on the reference only. Never mask a channel or use
+        // a per-pixel tolerance, and require a byte-for-byte match for loose textures.
+        var equal = exact;
+        if (!exact && texture is CompressedTexture2D && png.Length == required && actual.Length == required)
+        {
+            source.FixAlphaEdges();
+            png = source.GetData();
+            equal = png.AsSpan().SequenceEqual(actual);
+        }
         GD.Print($"FLAG_RGBA name={Path.GetFileName(path)} mipmaps={mipmaps} readback={originalBytes} " +
-            $"expected={required} file={png.Length} displayed={actual.Length} exact={equal}");
+            $"expected={required} file={png.Length} displayed={actual.Length} exact={exact} importedEdges={!exact && equal}");
         if (!equal)
             for (var i = 0; i < Math.Min(png.Length, actual.Length); i++)
                 if (png[i] != actual[i])

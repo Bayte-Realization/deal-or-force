@@ -19,18 +19,10 @@ internal static class HistoricalPolitics
     internal static bool Allows(Campaign c, Nation n, string id) =>
         c is null || Availability.Allowed(c, n, Availability.Ideologies, id);
 
-    // Opening history and a save use the same fallback, without triggering a
-    // change of government, an election or the side effects of a political order.
-    internal static void NormalizeRegime(Campaign c, Nation n)
-    {
-        n.Government = Government(c, n, n.Government);
-        n.Ideology = Ideology(c, n, n.Ideology);
-    }
-
     internal static void NormalizeOpening(Campaign c)
     {
         if (!HasLimits(c)) return;
-        foreach (var n in c.Nations) NormalizeRegime(c, n);
+        foreach (var n in c.Nations) PoliticsCore.NormalizeRegime(c, n);
     }
 
     internal static string Refusal(Campaign c, Nation n, string government, string ideology)

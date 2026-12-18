@@ -48,3 +48,12 @@
 - Saves retain progress towards a title and the era in which a flag was adopted. Older campaigns may lack part of that history. The game uses the available record and does not award credit for unknown years.
 - Some alternate governments still lack dedicated artwork. A country may then retain an existing banner or use a regional design.
 - This is a test release. Long campaigns still need balance checks, especially the survival of smaller states in 1986. Use the same build and mods for a shared campaign.
+
+## Source changes after the Atlas build
+
+- Returning to the main menu could leave the previous campaign in memory. We fixed two causes, including a window resize handler left behind by the diplomacy screen.
+- In new 1986 campaigns, an existing treaty no longer grants ten years of progress towards annexation. This could make Bhutan disappear on the first day. Existing saves keep their original dates.
+- Army counters can now read flags without fetching pixels from the graphics card. When a file contains several sizes, the game selects one suited to the thumbnail. If it cannot decode a mod texture and the original is unavailable, the counter uses the country colour.
+- Mods can now replace harbour models, harbour details and city districts. Disabling a package restores the models from the remaining packages or the base game.
+- Country card labels use the spacing set by the theme. Restoring a valid government and ideology on load triggers neither a reform nor an election.
+- In 1619, the Abbey of Fulda now shows Fulda as its seat on Standard and Tactical maps. Its territory on Compact still lies far from the historical site.

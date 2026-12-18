@@ -47,6 +47,40 @@ public static class GameDataLoader
         return all;
     }
 
+    // Unlike sprite tables these meshes are compiled on the map loader thread, after
+    // ApplyPresentation. Publish one immutable list per category in package order.
+    // Keep only paths, so switching campaigns never retains an old mod or its meshes.
+    private static volatile Dictionary<string, string[]> _cityModelFiles = new(StringComparer.Ordinal);
+
+    internal static void SetCityModelLayers(IEnumerable<(string Root, List<string> Errors)> packages)
+    {
+        var files = new Dictionary<string, List<string>>(StringComparer.Ordinal)
+        {
+            ["harbors"] = new(), ["harbor_detail"] = new(), ["districts"] = new()
+        };
+        foreach (var (root, errors) in packages)
+        foreach (var (category, paths) in files)
+        {
+            var label = "gfx/models/" + category;
+            try
+            {
+                paths.AddRange(TopLevelDataFiles(Path.Combine(root, "gfx", "models", category), label, errors));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                errors.Add($"{label}: {ex.Message}");
+            }
+        }
+        _cityModelFiles = files.ToDictionary(p => p.Key, p => p.Value.ToArray(), StringComparer.Ordinal);
+    }
+
+    internal static IEnumerable<string> CityModelFiles(string category)
+    {
+        var layers = _cityModelFiles;
+        var files = DataFiles("gfx", "models", category);
+        return layers.TryGetValue(category, out var extra) && extra.Length > 0 ? files.Concat(extra) : files;
+    }
+
     private static IReadOnlyList<string> BaseDataFiles(string[] relativeFolder)
     {
         // Порядок только внутри одной категории. Номер 90_... не позволяет файлу

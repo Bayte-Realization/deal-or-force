@@ -190,8 +190,16 @@ static class UiFeaturePassTests
             "ShellWorkPanelView.OpenCountry highlights both player and foreign countries");
         Check(Regex.IsMatch(workPanelCs, @"OpenRegion\([^)]*\)\s*\{[\s\S]{0,220}_ctx\.HighlightNation\?\.Invoke\(-1\);"),
             "ShellWorkPanelView.OpenRegion clears country highlight when switching to region mode");
-        Check(Regex.IsMatch(workPanelCs, @"Close\(\)\s*\{[\s\S]{0,200}DossierMode\.Country[\s\S]{0,60}_ctx\.HighlightNation\?\.Invoke\(-1\);"),
-            "ShellWorkPanelView.Close clears country highlight on close");
+        // Match the transitions in Close itself. An already dismissed dossier can skip the
+        // refresh, but a live dossier must clear its selection before forgetting its mode.
+        var close = Regex.Match(workPanelCs, @"public\s+void\s+Close\(\)\s*\{(?<body>[^{}]*)\}");
+        var statements = Regex.Replace(close.Groups["body"].Value, @"//[^\r\n]*|\s+", "");
+        Check(close.Success && statements.StartsWith(
+                  "if(_mode==DossierMode.None&&!IsVisible&&!_pinned)return;" +
+                  "if(_mode==DossierMode.Region)_ctx.ClearRegionSelection?.Invoke();" +
+                  "if(_mode==DossierMode.Country)_ctx.HighlightNation?.Invoke(-1);" +
+                  "_mode=DossierMode.None;", StringComparison.Ordinal),
+            "ShellWorkPanelView.Close skips only an already closed dossier and clears region or country selection before resetting its mode");
         Check(!mapSelCs.Contains("var foreign = pick.Nation != _campaign.Player;") &&
               mapSelCs.Contains("_globe?.HighlightNation(pick.Nation.MapIndex);") &&
               mapSelCs.Contains("_mapSelectionHighlights = true;"),
@@ -446,9 +454,16 @@ static class UiFeaturePassTests
             Check(!eventUiCs.Contains("AttachEventChoiceLabels") ||
                   !Regex.IsMatch(eventUiCs[eventUiCs.IndexOf("AttachEventChoiceLabels", StringComparison.Ordinal)..], @"new Color\("),
                 "EventUI choice labels use Ui.Colour tokens without raw new Color(...) literals");
-            Check(Regex.Matches(domesticCs, @"RunConsoleWrite\(").Count == 3 &&
-                  !domesticCs.Contains("_campaign.Commands.ApplyAll("),
-                "DomesticCrisisUI replaces all 3 ApplyAll calls with RunConsoleWrite");
+            foreach (var command in new[] { "ConciliateRegionCommand", "GrantRegionalAutonomyCommand", "StartCrisisResponseCommand" })
+                Check(domesticCs.Contains($"ApplyCrisisOrder(nation, new {command} {{ IssuerId = nation.Id,"),
+                    $"DomesticCrisisUI routes {command} through the shared player-order gate");
+            Check(domesticCs.Contains("ObserverUiRules.CanIssuePlayerOrders(c, _observerMode) && ReferenceEquals(c.Player, n)") &&
+                  Regex.IsMatch(domesticCs,
+                      @"void ApplyCrisisOrder\(Nation n, ICampaignCommand command\)\s*\{\s*RunConsoleWrite\(c =>\s*\{\s*" +
+                      @"if \(!MayRespondToCrisis\(c, n\)\) return;\s*c\.Commands\.Enqueue\(command\);\s*c\.Commands\.ApplyAll\(c\);\s*\}\);") &&
+                  Regex.Matches(domesticCs, @"\.Commands\.Enqueue\(").Count == 1 &&
+                  Regex.Matches(domesticCs, @"\.Commands\.ApplyAll\(").Count == 1,
+                "DomesticCrisisUI rechecks ownership inside RunConsoleWrite and queues and applies orders only there");
         }
         finally
         {

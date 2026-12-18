@@ -33,6 +33,7 @@ public static class RegimeWriterTests
         ("HistoryDataLoader.*", "the history files' starting politics"),
         ("ScenarioCatalog.*", "a scenario's starting politics and the defaults it fills in"),
         ("ScenarioWorldBuilder.*", "a scenario's own countries, created with the catalogue defaults"),
+        ("ScenarioMapDraft.NewCountry", "the blank map editor initialises a fresh country before adding it to a draft"),
         ("NewCountries.*", "a mod's new countries, created with the catalogue defaults"),
         ("ModLoader.ApplyNationValue", "a mod's campaign data, laid over a country before play"),
         ("Nation.FlagPoliticsPreview", "a MemberwiseClone that only picks a flag"),
@@ -55,7 +56,23 @@ public static class RegimeWriterTests
     {
         // 1. Compiled simulation: every stfld/ldflda of the two fields, whatever the receiver is called.
         var sites = CompiledWriters();
-        Check(sites.Any(s => s.Site == "PoliticsCore.SetRegime"), "the IL scan sees SetRegime's own writes (it is not blind)");
+        // Both normalisation and validated political orders must use the same
+        // two stores. A second writer hidden in an overload would fail here.
+        Check(SinglePairOfStores("PoliticsCore.SetRegime"),
+            "the IL scan sees one shared store per regime field in SetRegime");
+        var factory = typeof(ScenarioMapDraft).GetMethod("NewCountry", BindingFlags.NonPublic | BindingFlags.Static);
+        Check(factory is { IsPrivate: true } && factory.ReturnType == typeof(Nation) &&
+              factory.GetParameters().All(p => p.ParameterType.IsPrimitive || p.ParameterType == typeof(string)) &&
+              SinglePairOfStores("ScenarioMapDraft.NewCountry"),
+            "the blank-map factory takes only scalar draft data and initialises each field once");
+
+        bool SinglePairOfStores(string site)
+        {
+            var writes = sites.Where(s => s.Site == site).ToArray();
+            return writes.Length == 2 && writes.All(s => s.Op == OpCodes.Stfld.Name) &&
+                   writes.Any(s => s.Field == nameof(Nation.Government)) &&
+                   writes.Any(s => s.Field == nameof(Nation.Ideology));
+        }
         var stray = sites.Where(s => !Allowed(s.Site)).ToList();
         foreach (var s in stray) Console.WriteLine($"  STRAY {s.Site}: {s.Detail}");
         Check(stray.Count == 0, $"no compiled code outside SetRegime and the loaders writes Nation.Government/Ideology ({stray.Count} stray: {string.Join(", ", stray.Select(s => s.Site).Distinct().Take(12))})");
@@ -148,7 +165,7 @@ public static class RegimeWriterTests
     private static readonly OpCode[] OneByte = new OpCode[256];
     private static readonly OpCode[] TwoByte = new OpCode[256];
 
-    private static List<(string Site, string Detail)> CompiledWriters()
+    private static List<(string Site, string Detail, string Op, string Field)> CompiledWriters()
     {
         foreach (var field in typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static))
         {
@@ -162,7 +179,7 @@ public static class RegimeWriterTests
         Type[] types;
         try { types = typeof(Nation).Assembly.GetTypes(); }
         catch (ReflectionTypeLoadException e) { types = e.Types.Where(t => t is not null).ToArray(); }
-        var found = new List<(string, string)>();
+        var found = new List<(string, string, string, string)>();
         const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         foreach (var type in types)
         {
@@ -176,7 +193,10 @@ public static class RegimeWriterTests
                 if (il is null) continue;
                 foreach (var (offset, token, opName) in FieldWrites(il))
                     if (token == government || token == ideology)
-                        found.Add((Site(method), $"{opName} {(token == government ? "Government" : "Ideology")} in {method.DeclaringType?.Name}.{method.Name} at IL_{offset:x4}"));
+                    {
+                        var field = token == government ? nameof(Nation.Government) : nameof(Nation.Ideology);
+                        found.Add((Site(method), $"{opName} {field} in {method.DeclaringType?.Name}.{method.Name} at IL_{offset:x4}", opName, field));
+                    }
             }
         }
         return found;

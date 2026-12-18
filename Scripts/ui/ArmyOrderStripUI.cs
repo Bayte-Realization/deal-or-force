@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using DealOrForce.Simulation;
+using DealOrForce.Simulation.Shell;
 
 namespace DealOrForce;
 
@@ -306,9 +307,8 @@ public partial class DealOrForceGame
     private void FitOrderStrip()
     {
         if (_stripDirect is null || _planningBar.Size.X < 100) return;
-        int columns = _planningBar.Size.X < (ArmyPointOrderUsesTouch ? 540 : 475) ? 2 : 4;
+        var (columns, autoColumns) = ShellPlanningDock.OrderColumns(_planningBar.Size.X, ArmyPointOrderUsesTouch);
         if (_stripDirect.Columns != columns) _stripDirect.Columns = columns;
-        int autoColumns = _planningBar.Size.X < 520f ? 2 : 3;
         if (_stripTools.Columns != autoColumns) _stripTools.Columns = autoColumns;
         if (_stripMore.Columns != autoColumns) _stripMore.Columns = autoColumns;
         if (_planningBarRow.Columns != autoColumns) _planningBarRow.Columns = autoColumns;

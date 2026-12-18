@@ -23,7 +23,7 @@ public static class ScenarioGeneratorTests
     public const string TestWorldId = "test_20_countries";
 
     // PortAlpha 0.11.0.0 (14 December 2026): Value-Added/Services GDP, adaptive building scale, KOR taxes, Ganghwa Island, nuclear warheads (zero-guard fix moved 17587860662808847500 -> 14506536813504070092UL; was 15578630980274374763UL).
-    private const ulong Base2024Seed42DayZero = 527268715630846750UL;
+    private const ulong Base2024Seed42DayZero = Scenario2024GoldenTests.UnmappedSeed42Day0;
 
     private static readonly string[] TestWorldTags =
         { "USA", "MEX", "CUB", "BRA", "GBR", "WEU", "ITA", "RUS", "KAZ", "EGY", "NGA", "COD", "ETH", "ZAF", "TUR", "IND", "CHN", "JPN", "IDN", "AUS" };

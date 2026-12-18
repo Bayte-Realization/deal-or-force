@@ -654,6 +654,7 @@ public partial class DealOrForceGame
                 if (image.GetHeight() >= 128 && !image.HasMipmaps())
                     image.GenerateMipmaps();
                 texture = ImageTexture.CreateFromImage(image);
+                GlobePresentation.RememberDrawnFlag(texture, image);
             }
         }
         FlagCache[sprite] = texture;

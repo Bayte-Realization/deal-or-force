@@ -310,6 +310,7 @@ internal sealed class CountryPickerDossier
         line.AddChild(pair);
         var caption = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
         MenuChromeTheme.StyleExistingLabel(caption, 11, MenuChromeTheme.PaperFaint);
+        caption.AddThemeFontOverride("font", MenuChromeTheme.TrackedCaps());
         pair.AddChild(caption);
         var value = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
         MenuChromeTheme.StyleExistingLabel(value, 16, MenuChromeTheme.Paper, tabular: true);
@@ -319,7 +320,7 @@ internal sealed class CountryPickerDossier
         var action = new Button { Name = $"PickerStat{index}", ToggleMode = true, Flat = true,
             MouseFilter = Control.MouseFilterEnum.Pass, MouseDefaultCursorShape = Control.CursorShape.PointingHand };
         var empty = new StyleBoxEmpty();
-        var highlight = new StyleBoxFlat { BgColor = new Color(MenuChromeTheme.BrassHi, .09f),
+        var highlight = new StyleBoxFlat { BgColor = MenuChromeTheme.BrassHi with { A = .09f },
             BorderColor = MenuChromeTheme.Brass, BorderWidthBottom = 2 };
         action.AddThemeStyleboxOverride("normal", empty);
         action.AddThemeStyleboxOverride("hover", highlight);

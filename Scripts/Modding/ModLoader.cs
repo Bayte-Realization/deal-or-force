@@ -256,6 +256,7 @@ public sealed class ModLoader
     {
         ConfigureOverlayPolicy();
         GameDataLoader.DrainWarnings();
+        GameDataLoader.SetCityModelLayers(_packages.Select(p => (p.PhysicalRoot, p.Errors)));
         Loc.ResetCatalog();
         using var skinBatch = InterfaceSkin.DeferChanges();
         InterfaceSkin.ResetCatalog();
