@@ -26,17 +26,20 @@ internal static class HistoricalLandmarksTests
                 if (!ScenarioWorldCheck.AttachMap(world, out var error)) throw new InvalidOperationException(error);
                 var grid = world.ProvinceMap;
                 int count = 0;
-                foreach (var r in rows.Where(row => row[0] == year))
+                void Landmark(string name, float lon, float lat, string owner, string controller = "")
                 {
-                    var x = (int)((float.Parse(r[2], CultureInfo.InvariantCulture) + 180f) / 360f * grid.Width);
-                    var y = (int)((90f - float.Parse(r[3], CultureInfo.InvariantCulture)) / 180f * grid.Height);
+                    var x = (int)((lon + 180f) / 360f * grid.Width);
+                    var y = (int)((90f - lat) / 180f * grid.Height);
                     var id = grid.CellToProvince[y * grid.Width + x];
-                    var controller = r[5].Length > 0 ? r[5] : r[4];
-                    if (id <= 0 || grid.IsWater(id) || grid.ProvinceToNation[id] != world.NationByTag(r[4])?.MapIndex ||
+                    if (controller.Length == 0) controller = owner;
+                    if (id <= 0 || grid.IsWater(id) || grid.ProvinceToNation[id] != world.NationByTag(owner)?.MapIndex ||
                         world.ProvinceController[id] != world.NationByTag(controller)?.MapIndex)
-                        throw new InvalidOperationException($"{year} {map} {r[1]} #{id} expected {r[4]}/{controller}");
+                        throw new InvalidOperationException($"{year} {map} {name} #{id} expected {owner}/{controller}");
                     ++count;
                 }
+                foreach (var r in rows.Where(row => row[0] == year))
+                    Landmark(r[1], float.Parse(r[2], CultureInfo.InvariantCulture),
+                        float.Parse(r[3], CultureInfo.InvariantCulture), r[4], r[5]);
                 void Seat(string tag, string city)
                 {
                     var country = world.NationByTag(tag);
@@ -44,7 +47,22 @@ internal static class HistoricalLandmarksTests
                         grid.ProvinceToNation[country.CapitalProvinceId] != country.MapIndex)
                         throw new InvalidOperationException($"{year} {map} {tag} expected {city}, got {country?.CapitalCityId}");
                 }
-                if (year == "1619") { Seat("CRK", "bakhchysarai_crk"); Seat("MUG", "agra_ind"); }
+                if (year == "1619")
+                {
+                    Seat("CRK", "bakhchysarai_crk");
+                    Seat("MUG", "agra_ind");
+                    Seat("TRA", "alba_lulia_rou");
+                    Landmark("Nyiregyhaza", 21.72f, 47.95f, "HAB");
+                    // Compact combines these places with land across the frontier.
+                    // Do not turn that loss of detail into a historical assertion.
+                    if (map != MapCatalog.CompactId)
+                    {
+                        Landmark("Debrecen", 21.63f, 47.53f, "TRA");
+                        Landmark("Arad", 21.32f, 46.18f, "OTT");
+                        Landmark("Baia Mare", 23.58f, 47.66f, "HAB");
+                        Landmark("Rovinj", 13.64f, 45.08f, "VNC");
+                    }
+                }
                 if (year == "1854") Seat("RUS", "st_petersburg_rus");
                 if (year == "1986") Seat("SOV", "moscow_rus");
                 if (year == "2024") { Seat("RUS", "moscow_rus"); Seat("UKR", "kyiv_ukr"); }

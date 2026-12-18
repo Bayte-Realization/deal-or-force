@@ -37,7 +37,21 @@ def detached(grid, active):
                        ids=" ".join(map(str, sorted(group))), source=active[first][2])
 
 
-def audit(game, out, points):
+def settlement_gaps(grid, active, areas):
+    """Check land samples only. Bounding boxes never assign political ownership."""
+    for p in sorted(grid.land):
+        tag, controller, source = active.get(p, ("", "", ""))
+        if tag and tag != FREE and controller and controller != FREE:
+            continue
+        x, y = grid.point[p]
+        for area, west, east, south, north in areas:
+            if west <= x <= east and south <= y <= north:
+                yield dict(area=area, province=p, lon=x, lat=y, owner=tag,
+                           controller=controller, source=source)
+                break
+
+
+def audit(game, out, points, areas_path=None):
     game = game.resolve()
     if (game / "game").is_dir():
         game /= "game"
@@ -50,7 +64,18 @@ def audit(game, out, points):
     if not tests or any(r["year"] not in ("1619", "1854") or not r["owner"] for r in tests):
         raise ValueError("Expected historical locations with a year and owner")
     towns = defaultdict(dict)
-    checks, findings = [], []
+    checks, findings, gaps = [], [], []
+    areas = []
+    if areas_path:
+        with areas_path.open(encoding="utf-8-sig", newline="") as stream:
+            for row in csv.DictReader(stream):
+                bounds = tuple(float(row[k]) for k in ("west", "east", "south", "north"))
+                w, e, s, n = bounds
+                if not row["area"] or not (-180 <= w < e <= 180 and -90 <= s < n <= 90):
+                    raise ValueError(f"Invalid settled area: {row}")
+                areas.append((row["area"], *bounds))
+        if not areas:
+            raise ValueError("No settled areas to verify")
     for fmt in FORMATS:
         grid = Raster(game, fmt)
         if fmt == FORMATS[0]:
@@ -59,6 +84,8 @@ def audit(game, out, points):
         for year in ("1619", "1854"):
             manifest = data(game / f"scenarios/{year}/scenario.json")
             active, _ = ownership(game, manifest, grid, walk)
+            if areas:
+                gaps.extend(dict(year=year, map=fmt, **row) for row in settlement_gaps(grid, active, areas))
             findings.extend(dict(year=year, map=fmt, **row) for row in detached(grid, active))
             for name, city in places(game, manifest).items():
                 p = grid.at(city["longitude"], city["latitude"])
@@ -84,7 +111,11 @@ def audit(game, out, points):
     failed = sum(r["status"] == "FAIL" for r in checks)
     print(f"Review only: {len(findings)} detached inland groups, {len(drift)} town/year disagreements.")
     print(f"Landmarks: {len(checks)} checked, {failed} failed.")
-    return int(bool(failed))
+    if areas:
+        table(out / "settlement_gaps.csv", gaps,
+              "year map area province lon lat owner controller source".split())
+        print(f"Settled areas: {len(areas)} zones on both dates and all maps, {len(gaps)} gaps.")
+    return int(bool(failed or gaps))
 
 
 if __name__ == "__main__":
@@ -92,5 +123,7 @@ if __name__ == "__main__":
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--points", type=Path, default=Path(__file__).with_name("landmarks.csv"))
+    parser.add_argument("--areas", type=Path, default=Path(__file__).with_name("settled_areas.csv"),
+                        help="Check all land samples in these reviewed areas for missing owners or controllers")
     args = parser.parse_args()
-    raise SystemExit(audit(args.root, args.out, args.points))
+    raise SystemExit(audit(args.root, args.out, args.points, args.areas))

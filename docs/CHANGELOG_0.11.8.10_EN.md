@@ -19,6 +19,11 @@
 
 ## Map, flags and translations
 
+- Fixed missing ownership in 1619 and 1854 on all three map sizes. In 1619 the shogunate holds Matsuyama and Tsushima, Joseon holds Jeju, and the Ming control the coast around Lianyungang and the mouth of the Yangtze.
+- In 1619 Venice holds Crete, Corfu and the Dalmatian ports. The Ottomans control Lesbos and Chios. Trieste and Rijeka belong to the Habsburgs. We also corrected islands around Britain, along the Norwegian coast and in the Baltic.
+- Alba Iulia is now the capital of Transylvania in 1619. Adjusted the frontier around Debrecen and Arad. Some towns still share a province on smaller maps. The borders apply to new campaigns. Existing saves keep their own territorial history.
+- The Crimean Khanate now bears the Giray dynasty’s tarak tamga. The gold emblem on blue is a reconstruction for the game.
+
 - Fixed titles that were being stacked after a reform. The Grand Duchy of Oldenburg can become the Republic of Oldenburg. The new name uses the short form for the chosen scenario and the appropriate title for the language.
 - Fixed 52 country names that appeared in English in the Russian 1854 campaign. Added historical names, forms of government and explanations of title changes in 12 languages. Countries that share a tag in different scenarios can have different names.
 - Updated labels for Calabar, the Lebanese Salvation Front, Kartli, Kakheti, Kabarda and other countries and movements. Personal names persist when you switch language.
