@@ -1,0 +1,10 @@
+{
+  "Checking map boot cache": "檢查緊地圖快取",
+  "Loading cached river and lake layers": "由快取載入河流同湖泊",
+  "Building river and lake layers": "畫緊河流同湖泊",
+  "Loading province topology": "載入緊省界同各省之間嘅連接",
+  "Computing territory labels": "標示緊各地嘅名",
+  "Checking packed raster cache": "檢查緊快取入面嘅地圖圖層",
+  "Packing political map rasters": "打包緊政治地圖圖層",
+  "Painting strategic map plate": "畫緊戰略地圖"
+}

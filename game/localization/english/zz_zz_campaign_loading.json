@@ -1,0 +1,10 @@
+{
+  "Checking map boot cache": "Checking the map cache",
+  "Loading cached river and lake layers": "Loading cached rivers and lakes",
+  "Building river and lake layers": "Drawing rivers and lakes",
+  "Loading province topology": "Loading province boundaries and links",
+  "Computing territory labels": "Positioning territory names",
+  "Checking packed raster cache": "Checking cached map layers",
+  "Packing political map rasters": "Packing political map layers",
+  "Painting strategic map plate": "Drawing the strategic map"
+}

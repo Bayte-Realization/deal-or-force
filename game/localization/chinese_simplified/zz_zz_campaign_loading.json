@@ -1,0 +1,10 @@
+{
+  "Checking map boot cache": "正在检查地图缓存",
+  "Loading cached river and lake layers": "正在从缓存加载河流与湖泊",
+  "Building river and lake layers": "正在绘制河流与湖泊",
+  "Loading province topology": "正在加载省界和省份间的连接",
+  "Computing territory labels": "正在标注领土名称",
+  "Checking packed raster cache": "正在检查已缓存的地图图层",
+  "Packing political map rasters": "正在打包政治地图图层",
+  "Painting strategic map plate": "正在绘制战略地图"
+}

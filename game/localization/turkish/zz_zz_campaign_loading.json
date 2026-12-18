@@ -1,0 +1,10 @@
+{
+  "Checking map boot cache": "Harita önbelleği denetleniyor",
+  "Loading cached river and lake layers": "Nehirler ve göller önbellekten yükleniyor",
+  "Building river and lake layers": "Nehirler ve göller çiziliyor",
+  "Loading province topology": "Vilayet sınırları ve bağlantıları yükleniyor",
+  "Computing territory labels": "Bölge adları yerleştiriliyor",
+  "Checking packed raster cache": "Kayıtlı harita katmanları denetleniyor",
+  "Packing political map rasters": "Siyasi harita katmanları paketleniyor",
+  "Painting strategic map plate": "Stratejik harita çiziliyor"
+}

@@ -1,0 +1,10 @@
+{
+  "Checking map boot cache": "Verifica della cache della mappa",
+  "Loading cached river and lake layers": "Caricamento di fiumi e laghi dalla cache",
+  "Building river and lake layers": "Disegno di fiumi e laghi",
+  "Loading province topology": "Caricamento di confini e collegamenti provinciali",
+  "Computing territory labels": "Posizionamento dei nomi dei territori",
+  "Checking packed raster cache": "Verifica dei livelli della mappa in cache",
+  "Packing political map rasters": "Compattazione dei livelli della mappa politica",
+  "Painting strategic map plate": "Disegno della mappa strategica"
+}

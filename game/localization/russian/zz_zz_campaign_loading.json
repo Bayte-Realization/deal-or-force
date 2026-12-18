@@ -1,0 +1,10 @@
+{
+  "Checking map boot cache": "Проверка кэша карты",
+  "Loading cached river and lake layers": "Загрузка рек и озёр из кэша",
+  "Building river and lake layers": "Прорисовка рек и озёр",
+  "Loading province topology": "Загрузка границ и связей провинций",
+  "Computing territory labels": "Размещение названий территорий",
+  "Checking packed raster cache": "Проверка сохранённых слоёв карты",
+  "Packing political map rasters": "Упаковка слоёв политической карты",
+  "Painting strategic map plate": "Прорисовка стратегической карты"
+}

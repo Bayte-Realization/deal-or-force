@@ -1,0 +1,10 @@
+{
+  "Checking map boot cache": "正在檢查地圖快取",
+  "Loading cached river and lake layers": "正在從快取載入河流與湖泊",
+  "Building river and lake layers": "正在繪製河流與湖泊",
+  "Loading province topology": "正在載入省界與省份間的連結",
+  "Computing territory labels": "正在標示領土名稱",
+  "Checking packed raster cache": "正在檢查快取中的地圖圖層",
+  "Packing political map rasters": "正在封裝政治地圖圖層",
+  "Painting strategic map plate": "正在繪製戰略地圖"
+}

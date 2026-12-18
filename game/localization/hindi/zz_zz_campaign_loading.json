@@ -1,0 +1,10 @@
+{
+  "Checking map boot cache": "मानचित्र का कैश जाँचा जा रहा है",
+  "Loading cached river and lake layers": "कैश से नदियाँ और झीलें लोड हो रही हैं",
+  "Building river and lake layers": "नदियाँ और झीलें खींची जा रही हैं",
+  "Loading province topology": "प्रांतों की सीमाएँ और संपर्क लोड हो रहे हैं",
+  "Computing territory labels": "क्षेत्रों के नाम जोड़े जा रहे हैं",
+  "Checking packed raster cache": "कैश की परतें जाँची जा रही हैं",
+  "Packing political map rasters": "राजनीतिक मानचित्र की परतें पैक हो रही हैं",
+  "Painting strategic map plate": "रणनीतिक मानचित्र बनाया जा रहा है"
+}
