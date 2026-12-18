@@ -28,6 +28,9 @@ internal sealed class CreditsModalView
     private readonly VBoxContainer _cardsHost;
     private readonly ScrollContainer _scroll;
     private readonly Dictionary<CategoryFilter, Button> _tabButtons = new();
+    private int _localizedRevision;
+    private readonly Action _translateFrame;
+    private readonly Dictionary<CategoryFilter, string> _tabKeys = new();
     private CategoryFilter _activeCategory = CategoryFilter.All;
 
     private CreditsModalView(Control parent, bool isTouch, Action onClose)
@@ -74,17 +77,16 @@ internal sealed class CreditsModalView
         titleCol.AddThemeConstantOverride("separation", 2);
         headerRow.AddChild(titleCol);
 
-        var heading = CreateLabel(Loc.Get("Credits"), isTouch ? 22 : 24, MenuChromeTheme.BrassHi, serif: true);
+        var heading = CreateLabel("", isTouch ? 22 : 24, MenuChromeTheme.BrassHi, serif: true);
         heading.HorizontalAlignment = HorizontalAlignment.Left;
         titleCol.AddChild(heading);
 
-        var sub = CreateLabel(Loc.Get("credits.subtitle"), 12, MenuChromeTheme.PaperDim);
+        var sub = CreateLabel("", 12, MenuChromeTheme.PaperDim);
         sub.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         titleCol.AddChild(sub);
 
         var closeBtn = CreatePillButton("×", () => _onClose?.Invoke(), 40, isTouch ? 40 : 34, primary: false);
         closeBtn.Name = "CreditsCloseButton";
-        closeBtn.TooltipText = Ui.Tip(Loc.Get("Close"));
         headerRow.AddChild(closeBtn);
 
         frame.AddChild(MenuChromeTheme.CreateEngravedRule("CreditsHeaderRule", 2f));
@@ -134,17 +136,27 @@ internal sealed class CreditsModalView
         footer.AddThemeConstantOverride("separation", 12);
         frame.AddChild(footer);
 
-        var noticeRef = CreateLabel(Loc.Get("credits.footer_notices"), 11, MenuChromeTheme.PaperFaint);
+        var noticeRef = CreateLabel("", 11, MenuChromeTheme.PaperFaint);
         noticeRef.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         noticeRef.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         noticeRef.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         footer.AddChild(noticeRef);
 
-        var back = CreatePillButton(Loc.Get("Back"), () => _onClose?.Invoke(), 140, isTouch ? 44 : 40, primary: true);
+        var back = CreatePillButton("", () => _onClose?.Invoke(), 140, isTouch ? 44 : 40, primary: true);
         back.Name = "CreditsBackButton";
         footer.AddChild(back);
 
-        RebuildCards();
+        _translateFrame = () =>
+        {
+            heading.Text = Loc.Get("Credits");
+            sub.Text = Loc.Get("credits.subtitle");
+            closeBtn.TooltipText = Ui.Tip(Loc.Get("Close"));
+            noticeRef.Text = Loc.Get("credits.footer_notices");
+            back.Text = Loc.Get("Back");
+            foreach (var (category, key) in _tabKeys)
+                _tabButtons[category].Text = Loc.Get(key);
+        };
+        RefreshTranslations();
         UpdateTabStates();
         Layout(parent.GetViewportRect().Size);
     }
@@ -152,8 +164,18 @@ internal sealed class CreditsModalView
     public static CreditsModalView Create(Control parent, bool isTouch, Action onClose) =>
         new(parent, isTouch, onClose);
 
+    private void RefreshTranslations()
+    {
+        _translateFrame();
+        RebuildCards();
+        _localizedRevision = Loc.Revision;
+    }
+
     public void Show()
     {
+        // Both menus keep this modal hidden while settings and mod translations change.
+        if (_localizedRevision != Loc.Revision)
+            RefreshTranslations();
         Root.Visible = true;
         Root.MoveToFront();
         Layout(Root.GetViewportRect().Size);
@@ -186,10 +208,11 @@ internal sealed class CreditsModalView
 
     private void AddTabButton(HFlowContainer parent, CategoryFilter category, string key)
     {
-        var btn = CreatePillButton(Loc.Get(key), () => SelectCategory(category), 0, _isTouch ? 38 : 32, primary: false);
+        var btn = CreatePillButton("", () => SelectCategory(category), 0, _isTouch ? 38 : 32, primary: false);
         btn.Name = "CreditsTab_" + category;
         parent.AddChild(btn);
         _tabButtons[category] = btn;
+        _tabKeys[category] = key;
     }
 
     private void SelectCategory(CategoryFilter category)
@@ -392,9 +415,9 @@ internal sealed class CreditsModalView
             col.AddThemeConstantOverride("separation", 3);
             rowPanel.AddChild(col);
 
-            var header = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
-            header.AddThemeConstantOverride("h_separation", 8);
-            header.AddThemeConstantOverride("v_separation", 4);
+            // Allocate the badge first so long library lists wrap within the remaining width.
+            var header = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            header.AddThemeConstantOverride("separation", 8);
             col.AddChild(header);
 
             var nameLbl = CreateLabel(name, 13, MenuChromeTheme.Highlight, serif: false);
