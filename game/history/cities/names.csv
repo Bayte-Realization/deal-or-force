@@ -3,6 +3,7 @@
 # city: id from game/map_data/cities/*.json
 # name: English display name (localized via scenarios/_eras/modern_history/content/localization/*/91_historical_city_names.json)
 # condition: era / ideology / owner condition clauses (semicolon-separated AND)
+# The map uses only rows with both exclusive year bounds, plus their era and owner tests.
 city,name,condition
 mumbai_ind,Bombay,until_era=globalisation
 kolkata_ind,Calcutta,until_era=globalisation
@@ -17,12 +18,12 @@ seoul_kor,Hanseong,until_era=total_war;owner!=JPN
 seoul_kor,Gyeongseong,owner=JPN;until_era=cold_war
 st_petersburg_rus,Petrograd,era=total_war
 st_petersburg_rus,Leningrad,from_era=cold_war;until_era=globalisation;owner_ideology=communism
-volgograd_rus,Tsaritsyn,until_era=cold_war
-volgograd_rus,Stalingrad,era=cold_war;owner_ideology=communism
+volgograd_rus,Tsaritsyn,year_after=1588;year_before=1925;until_era=cold_war
+volgograd_rus,Stalingrad,year_after=1924;year_before=1962;from_era=total_war;until_era=late_cold_war;owner_ideology=communism
 yekaterinburg_rus,Sverdlovsk,from_era=total_war;until_era=globalisation;owner_ideology=communism
 nizhny_novgorod_rus,Gorky,from_era=cold_war;until_era=globalisation;owner_ideology=communism
-samara_rus,Kuybyshev,from_era=cold_war;until_era=globalisation;owner_ideology=communism
-tver_rus,Kalinin,from_era=cold_war;until_era=globalisation;owner_ideology=communism
+samara_rus,Kuybyshev,year_after=1934;year_before=1991;from_era=cold_war;until_era=globalisation;owner_ideology=communism
+tver_rus,Kalinin,year_after=1930;year_before=1990;from_era=cold_war;until_era=globalisation;owner_ideology=communism
 kaliningrad_rus,Königsberg,until_era=cold_war
 perm_rus,Molotov,era=cold_war;owner_ideology=communism
 orenburg_rus,Chkalov,era=cold_war;owner_ideology=communism

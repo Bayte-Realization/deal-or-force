@@ -169,6 +169,28 @@ public sealed partial class GlobePresentation
         }
     }
 
+    private readonly HistoricalMapLettering _historicalLettering = new();
+    private readonly HashSet<int> _dividedRegionLabels = new();
+    private (Campaign World, int Owners, int Layout, string Era) _regionHistoryKey;
+
+    // Run only under an existing campaign read. Unfenced camera updates consume
+    // these presentation snapshots without walking the campaign's state list.
+    private void RefreshMapChronology()
+    {
+        if (_historicalLettering.Refresh(_campaign, _cities, _cityAnchors))
+        {
+            _cityDirty = true;
+            _regionVisSettled = false;
+        }
+        var world = _campaign;
+        if (world is null) return;
+        var key = (world, world.OwnershipRevision, world.RegionLayoutRevision, world.HistoricalEra?.Id);
+        if (_regionHistoryKey == key) return;
+        _regionHistoryKey = key;
+        var wasDivided = _dividedRegionLabels.Count != 0;
+        HistoricalMapLettering.CollectDivided(world, _dividedRegionLabels);
+        if (wasDivided || _dividedRegionLabels.Count != 0) _regionVisSettled = false;
+    }
     private void AdoptRegionLabelAnchors(Dictionary<int, TerritoryLabelLayout.TerritoryLabelAnchor> anchors)
     {
         _regionBuildScratch.Clear();
@@ -180,6 +202,7 @@ public sealed partial class GlobePresentation
         _regionVisSettled = false;
         if (anchors is null || anchors.Count == 0 || _campaign is null) return;
 
+        RefreshMapChronology();
         var stateByMapIndex = new Dictionary<int, ScenarioState>(_campaign.States.Count);
         foreach (var state in _campaign.States) stateByMapIndex[state.MapIndex] = state;
 
@@ -307,6 +330,8 @@ public sealed partial class GlobePresentation
         for (var i = 0; i < _regionFrustumCandidates.Count && used < MaxActiveRegionLabels; i++)
         {
             var item = _regionFrustumCandidates[i];
+            // Its static anchor covers the whole original region, including land under another flag.
+            if (_dividedRegionLabels.Contains(item.State.MapIndex)) continue;
                     var horizonVisible = _flatMap || (rootBasis * item.Normal).Dot(cameraNormal) > horizon;
                     var prev = _regionAlphas.TryGetValue(item.State.MapIndex, out var a) ? a : 0f;
                     if (!horizonVisible && prev <= 0.01f) continue;

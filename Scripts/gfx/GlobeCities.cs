@@ -410,6 +410,7 @@ public sealed partial class GlobePresentation
     private void RebuildCityAndSeatNames()
     {
         RebuildStarNamesCore();
+        RefreshMapChronology();
         _seatLabelSources.Clear();
         // An outgoing pin cannot be replayed as a fading historical caption
         // after its government moved or the scenario changed.
@@ -624,6 +625,7 @@ public sealed partial class GlobePresentation
         if (!IsInsideTree() || !IsInstanceValid(_cityRoot) || !_cityRoot.IsInsideTree() ||
             !IsInstanceValid(_camera) || !_camera.IsInsideTree()) return;
         var frame = Engine.GetProcessFrames();
+        if (allowCampaignRead) RefreshMapChronology();
         if (allowCampaignRead && ((_campaign?.ScenarioId == "1619" && NeedsStarNamesRefresh()) || SeatLabelsChanged()))
         {
             _starNamesBuilt = (-1, -1, 0, -1, "");
@@ -1313,7 +1315,8 @@ public sealed partial class GlobePresentation
         // and only for as long as it is one.
         var capital = IsCapitalNow(index);
         var tierPixels = capital ? pass.CapitalTextPixels : pass.TextPixels;
-        var name = capital && _seatLabelNames.TryGetValue(index, out var seatName) ? seatName : city.DisplayName;
+        var name = capital ? (_seatLabelNames.TryGetValue(index, out var seatName) ? seatName : city.DisplayName)
+            : _historicalLettering.Caption(index) ?? city.DisplayName;
         var textWidth = CityTextWidth(pass.Font, pass.FontSize, name) * tierPixels / pass.FontSize;
         var dot = capital ? pass.CapitalMarkPixels : pass.DotPixels;
         // A capital's star and its ink ring stand on the city: the name is set beyond the ring.

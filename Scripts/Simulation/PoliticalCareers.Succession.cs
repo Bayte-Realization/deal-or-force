@@ -74,7 +74,7 @@ public static partial class PoliticalCareers
         string name = "";
         for (var attempt = 0; attempt < 8; attempt++)
         {
-            name = Rulers.GenerateName(n, serial, false, c.Seed, c);
+            name = Rulers.NewOfficeName(c, n, serial, NewOffice.Candidate);
             var duplicate = false;
             foreach (var person in r.People)
                 if (c.Characters.GetName(person.Index) == name) { duplicate = true; break; }

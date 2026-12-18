@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DealOrForce.Simulation;
+using DealOrForce.Simulation.Shell;
 using Godot;
 
 namespace DealOrForce;
@@ -295,16 +296,16 @@ public partial class DealOrForceGame
         // acts on - and the bare movement of the last seven days only until the first week has closed.
         var balanced = player.Budget.HasEntries;
         if (balanced)
-            WriteStat(_treasury, Fmt.Money(player.Treasury), Fmt.MoneyExact(player.Treasury),
-                Simulation.Loc.Format("{0} a week", Fmt.MoneyDelta(player.WeeklyBalance)),
-                Fmt.Direction(player.WeeklyBalance, 0.005d),
-                Simulation.Loc.Format("{0}/week", Fmt.MoneyDelta(player.WeeklyBalance)));
+            WriteStat(_treasury, Fmt.Money(player.Treasury), HudMoney.Detail(player.Treasury),
+                Simulation.Loc.Format("{0} a week", HudMoney.Change(player.WeeklyBalance)),
+                Fmt.Direction(player.WeeklyBalance, HudMoney.Zero),
+                Simulation.Loc.Format("{0}/week", HudMoney.Change(player.WeeklyBalance)));
         else
-            WriteStat(_treasury, Fmt.Money(player.Treasury), Fmt.MoneyExact(player.Treasury),
-                Fmt.MoneyDelta((float)_treasuryTrend.Delta), Fmt.Direction(_treasuryTrend.Delta, 0.005d));
+            WriteStat(_treasury, Fmt.Money(player.Treasury), HudMoney.Detail(player.Treasury),
+                HudMoney.Change((float)_treasuryTrend.Delta), Fmt.Direction(_treasuryTrend.Delta, HudMoney.Zero));
         RefreshDebtHeadline(player);
-        WriteStat(_gdp, Fmt.Money(player.Gdp), Fmt.MoneyExact(player.Gdp),
-            Fmt.MoneyDelta((float)_gdpTrend.Delta), Fmt.Direction(_gdpTrend.Delta, 0.005d));
+        WriteStat(_gdp, Fmt.Money(player.Gdp), HudMoney.Detail(player.Gdp),
+            HudMoney.Change((float)_gdpTrend.Delta), Fmt.Direction(_gdpTrend.Delta, HudMoney.Zero));
         // One explanation per refresh: this walks the country's vital summary, and the tooltip
         // and the stat line used to ask for it twice on every redraw.
         var popExplain = DemographicCycle.Explain(_campaign, player);
@@ -325,11 +326,11 @@ public partial class DealOrForceGame
         // A stock without its flow is half a number: a treasury that reads the same two
         // weeks running is a very different country depending on which way it is heading.
         WriteStat(_balance,
-            balanced ? Fmt.MoneyDelta(player.WeeklyBalance) : "—",
+            balanced ? HudMoney.Change(player.WeeklyBalance) : "—",
             balanced
-                ? Simulation.Loc.Format("{0} a week", Fmt.MoneyExact(player.WeeklyBalance))
+                ? Simulation.Loc.Format("{0} a week", HudMoney.Detail(player.WeeklyBalance))
                 : Tr("The first economic week has not closed yet."),
-            balanced ? Tr("a week") : "", balanced ? Fmt.Direction(player.WeeklyBalance, 0.005d) : 0);
+            balanced ? Tr("a week") : "", balanced ? Fmt.Direction(player.WeeklyBalance, HudMoney.Zero) : 0);
         if (_stability is not null)
         {
             var rear = player.WarSupport > 0f

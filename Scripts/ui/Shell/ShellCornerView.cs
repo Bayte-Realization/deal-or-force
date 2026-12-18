@@ -62,6 +62,7 @@ internal sealed class ShellCornerView
         public Label Unit;
         public Label Caption;
         public Label Delta;
+        public int FigureSize, DeltaSize;
         public ColorRect StatusRule;
         public Control SepGroove;
         public string LastFig = "";
@@ -415,7 +416,8 @@ internal sealed class ShellCornerView
             c.TopLine.Position = new Vector2(vx, vy);
             c.TopLine.Size = new Vector2(MathF.Max(16f, cellW - vx - (narrow ? 2f : 4f)), compact ? 20f : 26f);
             c.TopLine.AddThemeConstantOverride("separation", tight ? 1 : (narrow ? 2 : 3));
-            c.Figure.AddThemeFontSizeOverride("font_size", Ui.ChromeText(tight ? 11 : (narrow ? 13 : (compact ? 15 : 19))));
+            c.FigureSize = Ui.ChromeText(tight ? 11 : (narrow ? 13 : (compact ? 15 : 19)));
+            c.Figure.AddThemeFontSizeOverride("font_size", c.FigureSize);
             c.Unit.AddThemeFontSizeOverride("font_size", Ui.ChromeText(tight ? 8 : (narrow ? 9 : (compact ? 10 : 12))));
 
             c.BotLine.Position = new Vector2(ix, cy);
@@ -426,7 +428,9 @@ internal sealed class ShellCornerView
             // view it put "Treasury" above the number of countries, and the readout cache then
             // saw nothing to redraw. RefreshResources and RefreshWorldResources own the words.
             c.Caption.AddThemeFontSizeOverride("font_size", Ui.ChromeText(tight ? 8 : (narrow ? 9 : (compact ? 10 : 11))));
-            c.Delta.AddThemeFontSizeOverride("font_size", Ui.ChromeText(tight ? 8 : (narrow ? 9 : (compact ? 10 : 11))));
+            c.DeltaSize = Ui.ChromeText(tight ? 8 : (narrow ? 9 : (compact ? 10 : 11)));
+            c.Delta.AddThemeFontSizeOverride("font_size", c.DeltaSize);
+            FitMoneyCell(c);
 
             var isLast = (!atWar && c.Id == "Capital") || (atWar && c.Id == "War");
             c.SepGroove.Visible = !isLast;
@@ -582,8 +586,7 @@ internal sealed class ShellCornerView
         if (CellDirty("Treasury", HashCode.Combine(trVal, balVal, player.Gdp, dayVal, openScreen == "Economy", lang)))
         {
             var (trFig, trUnit) = ShellCornerTelemetry.SplitMoney(trVal);
-            var balDelta = ShellCornerTelemetry.MoneyDelta(MathF.Abs(balVal));
-            var trDeltaTxt = MathF.Abs(balVal) >= 0.0005f ? (balVal >= 0 ? "▲ " : "▼ ") + balDelta : "";
+            var trDeltaTxt = HudMoney.Change(balVal, arrows: true);
             UpdateCell("Treasury", trFig, trUnit, trVal < 0.05f ? "shell.state.negative_text" : "shell.paper",
                 trDeltaTxt, balVal >= 0 ? "shell.state.positive" : "shell.state.negative",
                 ShellCornerTelemetry.BuildTreasuryTooltip(world, player, trVal, balVal), openScreen == "Economy");
@@ -630,7 +633,7 @@ internal sealed class ShellCornerView
             UpdateCell("Debt", Fmt.Pc($"{(debtRatio * 100f):0.0}%"), "",
                 overdue > 0.0001f ? "shell.state.negative_text" : (debtRatio > 0.85f ? "shell.state.warning_text" : "shell.paper"),
                 overdue > 0.0001f ? "●" : "", "shell.state.negative",
-                $"{Loc.Get("Public debt")}{DealOrForce.Simulation.Loc.Colon}{Fmt.MoneyExact(debt)} ({Fmt.Percent(debtRatio)} {Loc.Get("of GDP")})", false);
+                $"{Loc.Get("Public debt")}{DealOrForce.Simulation.Loc.Colon}{HudMoney.Detail(debt)} ({Fmt.Percent(debtRatio)} {Loc.Get("of GDP")})", false);
 
         var inf = hs?.Inflation ?? player.Inflation;
         if (CellDirty("Inflation", HashCode.Combine((int)MathF.Round(inf * 1000f), touch ? 0 : ShellCornerTelemetry.BreakdownHash(player.InflationDrivers), touch, lang)))
@@ -679,6 +682,26 @@ internal sealed class ShellCornerView
         }
     }
 
+    // Reserve room for the translated unit before fitting the amount. Use the
+    // allocated cell, since a long label can expand the HBox outside its clip.
+    private static void FitMoneyCell(StatCellNodes c)
+    {
+        if (c.Id is not ("Treasury" or "GDP") || c.FigureSize == 0) return;
+        var width = c.Box.CustomMinimumSize.X - 3f;
+        var suffix = c.Unit.Text.Length == 0 ? 0f : c.TopLine.GetThemeConstant("separation") +
+            c.Unit.GetThemeFont("font").GetStringSize(c.Unit.Text, HorizontalAlignment.Left, -1, c.Unit.GetThemeFontSize("font_size")).X;
+        Fit(c.Figure, c.FigureSize, width - c.TopLine.Position.X - suffix);
+        if (c.Id == "Treasury") Fit(c.Delta, c.DeltaSize, width - c.BotLine.Position.X - 8f);
+
+        static void Fit(Label label, int size, float available)
+        {
+            if (label.Text.Length == 0) return;
+            var font = label.GetThemeFont("font");
+            while (size > 8 && font.GetStringSize(label.Text, HorizontalAlignment.Left, -1, size).X > available) size--;
+            if (size != label.GetThemeFontSize("font_size")) label.AddThemeFontSizeOverride("font_size", size);
+        }
+    }
+
     private void UpdateCell(string id, string fig, string unit, string figColorTok, string delta, string deltaColorTok, string tip, bool active)
     {
         if (!_cells.TryGetValue(id, out var c)) return;
@@ -687,6 +710,7 @@ internal sealed class ShellCornerView
             c.LastFig = fig; c.LastUnit = unit; c.LastFigColor = figColorTok;
             c.LastDelta = delta; c.LastDeltaColor = deltaColorTok;
             ShellCornerTelemetry.ApplyCellAppearance(c.Figure, c.Unit, c.Delta, c.StatusRule, fig, unit, figColorTok, delta, deltaColorTok);
+            FitMoneyCell(c);
         }
         if (c.LastTooltip != tip) { c.LastTooltip = tip; c.Box.TooltipText = Ui.Tip(tip); }
         if (c.LastActive != active)

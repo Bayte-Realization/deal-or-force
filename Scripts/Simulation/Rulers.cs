@@ -157,6 +157,7 @@ public static class Rulers
     public static void ResetCatalog()
     {
         PersonNameCatalog.ResetCatalog();
+        SuccessorNames.Reset();
         ElectoralPolitics.ResetCatalog();
         _loaded = false;
         Offices.Clear();
@@ -215,6 +216,7 @@ public static class Rulers
     {
         EnsureLoaded();
         if (root.ValueKind != JsonValueKind.Object) return;
+        SuccessorNames.Merge(root, errors);
         if (root.TryGetProperty("offices", out var offices) && offices.ValueKind == JsonValueKind.Object)
             foreach (var entry in offices.EnumerateObject())
             {
@@ -768,7 +770,7 @@ public static class Rulers
         for (var i = 0; i < count; i++)
         {
             var gen = baseGen + i * 7;
-            var name = GenerateName(nation, gen, isState: false, campaignSeed: campaign?.Seed ?? 0, campaign: campaign);
+            var name = NewOfficeName(campaign, nation, gen, NewOffice.Candidate, cohortYear);
             var traitId = DefaultTraitFor(nation, gen, isState: false);
             var trait = TraitOf(traitId) ?? (TraitList.Count > 0 ? TraitList[0] : new RulerTraitDefinition { Id = traitId, Name = traitId });
             var baseAge = 35 + Math.Abs(StableHash(nation.Tag, gen * 19 + 3)) % 31;
@@ -884,7 +886,7 @@ public static class Rulers
         nation.RulerGeneration++;
         var year = campaign.Date.Year;
         if (reason == "ruler_died") PoliticalCareers.BeforeDeath(campaign, nation, true);
-        nation.HeadOfStateName = GenerateName(nation, nation.RulerGeneration * 2 + 1, isState: true, campaignSeed: campaign.Seed, campaign: campaign);
+        nation.HeadOfStateName = NewOfficeName(campaign, nation, nation.RulerGeneration * 2 + 1, NewOffice.State);
         nation.HeadOfStateTrait = DefaultTraitFor(nation, nation.RulerGeneration * 2 + 1, isState: true);
         var band = OfficeOf(nation).HereditaryState ? AgeBand.Hereditary : AgeBand.HeadOfState;
         nation.HeadOfStateBirthYear = year - AgeAtOffice(nation, band, StableHash(nation.Tag, nation.RulerGeneration * 13 + 7));
@@ -922,7 +924,7 @@ public static class Rulers
         }
         var year = campaign.Date.Year;
         if (reason == "ruler_died") PoliticalCareers.BeforeDeath(campaign, nation, false);
-        nation.HeadOfGovernmentName = GenerateName(nation, nation.RulerGeneration * 2 + 2, isState: false, campaignSeed: campaign.Seed, campaign: campaign);
+        nation.HeadOfGovernmentName = NewOfficeName(campaign, nation, nation.RulerGeneration * 2 + 2, NewOffice.Government);
         nation.HeadOfGovernmentTrait = DefaultTraitFor(nation, nation.RulerGeneration * 2 + 2, isState: false);
         nation.HeadOfGovernmentBirthYear = year - AgeAtOffice(nation, AgeBand.HeadOfGovernment, StableHash(nation.Tag, nation.RulerGeneration * 19 + 5));
         nation.HeadOfGovernmentSinceDay = campaign.ElapsedDays;
@@ -995,7 +997,7 @@ public static class Rulers
             if (nation.Tag is "OMN" or "BRN") return "Sultan";
             if (nation.Tag is "LUX") return "Grand Duke";
         }
-        if (isState && nation.Tag == "VAT") return "Pontiff";
+        if (isState && nation.Tag == "VAT" && nation.Government == "theocracy") return "Pontiff";
         return fallback;
     }
 
@@ -1019,6 +1021,32 @@ public static class Rulers
     public static string GenerateName(Nation nation, int generation, bool isState, int campaignSeed = 0, Campaign campaign = null)
     {
         EnsureLoaded();
+        return NameFromPool(nation, generation, isState, campaignSeed, campaign, null);
+    }
+
+    // Only the creation of a new political identity goes through here. In particular
+    // old saves can resolve an unnamed opening incumbent on every read. Keep that
+    // identity, promotions, generals and individual cabinet appointments on their old paths.
+    internal static string NewOfficeName(Campaign campaign, Nation nation, int generation, NewOffice role,
+        int? cohortYear = null)
+    {
+        EnsureLoaded();
+        var state = role == NewOffice.State;
+        bool? female = null;
+        if (SuccessorNames.Weight(campaign, nation, role, cohortYear) is float weight)
+        {
+            // The save has no gender field for later title lookup. A specific royal
+            // title such as King or Tsar retains its existing succession convention.
+            var crown = state && nation.Government is "absolute_monarchy" or "constitutional_monarchy";
+            if (!crown || CustomTitle(campaign, nation, "", OfficeOf(nation), true) == "Monarch")
+                female = SuccessorNames.Draw(campaign, nation, generation, role, weight);
+        }
+        return NameFromPool(nation, generation, state, campaign?.Seed ?? 0, campaign, female);
+    }
+
+    private static string NameFromPool(Nation nation, int generation, bool isState, int campaignSeed,
+        Campaign campaign, bool? female)
+    {
         var localPool = PersonNameCatalog.PoolFor(nation);
         // A country with no culture of its own that no table knows - a rising, a junta - is
         // named by the people of its capital, not by the English of the "default" pool.
@@ -1026,7 +1054,7 @@ public static class Rulers
         if (ground.Length > 0) localPool = PersonNameCatalog.PoolFor(nation.Tag, ground);
         var monarch = isState && nation?.Government is "absolute_monarchy" or "constitutional_monarchy";
         if (PersonNameCatalog.TryGenerate(nation?.Tag, localPool, generation, campaignSeed,
-            isState ? 17 : 31, out var person, monarch ? false : null))
+            isState ? 17 : 31, out var person, female ?? (monarch ? false : (bool?)null)))
         {
             if (monarch && DynastyCatalog.DynastyOf(nation.Tag) is { Length: > 0 } localHouse)
                 return $"{person.Given} ({Cap(localHouse)})";

@@ -118,6 +118,15 @@ public partial class ExportVerification : Node
                 await VerifyApplicationExit((MainMenuScene)tree.CurrentScene, args);
                 return;
             }
+            if (args.Contains("--verify-kbt-orders"))
+            {
+                var ready = HasIsolatedDocuments && DisplayServer.GetName() != "headless";
+                Check(ready, "KBT orders require isolated DOF_VERIFICATION_DOCUMENTS and a rendered window");
+                if (ready) await VerifyKbtOrders((MainMenuScene)tree.CurrentScene);
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
             if (args.Contains("--verify-unclaimed"))
             {
                 Check(HasIsolatedDocuments, "unclaimed verification uses DOF_VERIFICATION_DOCUMENTS");

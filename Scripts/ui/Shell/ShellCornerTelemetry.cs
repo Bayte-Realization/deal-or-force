@@ -25,29 +25,7 @@ internal static class ShellCornerTelemetry
             HashCode.Combine(player.GovernmentFocus, player.CustomFlagDesignJson is { Length: > 0 } document
                 ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(document) : 0));
 
-    /// <summary>The balance shown beside the treasury: the figure, with its unit where the language writes one with it.</summary>
-    public static string MoneyDelta(float billions)
-    {
-        var (fig, unit) = SplitMoney(billions);
-        return Fmt.MoneyIsLocalised ? fig + " " + unit : fig;
-    }
-
-    public static (string Fig, string Unit) SplitMoney(float billions)
-    {
-        if (Fmt.MoneyIsLocalised)
-        {
-            // The language's own units ("184,8 Md$"): the figure and the unit are the two halves of Fmt.Money.
-            var whole = Fmt.Money(billions);
-            var cut = whole.LastIndexOfAny(new[] { ' ', ' ', ' ' });
-            return cut > 0 ? (whole.Substring(0, cut), whole.Substring(cut + 1)) : (whole, "");
-        }
-        var culture = Loc.Culture;
-        var abs = MathF.Abs(billions);
-        var sign = billions < -0.0001f ? "−" : "";
-        if (abs >= 1000f) return ($"{sign}${(abs / 1000f).ToString("0.0", culture)}", Loc.Get("shell.unit_trillion"));
-        if (abs >= 1f) return ($"{sign}${abs.ToString("0.00", culture)}", Loc.Get("shell.unit_billion"));
-        return ($"{sign}${(abs * 1000f).ToString("0", culture)}", Loc.Get("shell.unit_million"));
-    }
+    public static (string Fig, string Unit) SplitMoney(float billions) => HudMoney.Split(billions);
 
     public static (string Fig, string Unit) SplitPeople(long count)
     {
@@ -170,7 +148,7 @@ internal static class ShellCornerTelemetry
         if (player is null) return "";
         var perCapita = FormatGdpPerCapita(player.Gdp, player.Population);
         var sb = BorrowSb();
-        sb.Append(Loc.Get("GDP")).Append(": ").Append(Fmt.MoneyExact(player.Gdp));
+        sb.Append(Loc.Get("GDP")).Append(": ").Append(HudMoney.Detail(player.Gdp));
         sb.Append('\n').Append(Loc.Get("GDP per head")).Append(": ").Append(perCapita);
         sb.Append('\n').Append(Loc.Format("shell.aaa.tip_weekly_output_fmt", Fmt.Money(player.Gdp / 52f)));
         if (MathF.Abs(growthPct) >= 0.05f)
@@ -374,16 +352,16 @@ internal static class ShellCornerTelemetry
     {
         if (player is null) return "";
         var sb = BorrowSb();
-        sb.Append(Loc.Get("Treasury")).Append(DealOrForce.Simulation.Loc.Colon).Append(Fmt.MoneyExact(treasury));
+        sb.Append(Loc.Get("Treasury")).Append(DealOrForce.Simulation.Loc.Colon).Append(HudMoney.Detail(treasury));
         var data = BudgetBreakdownAdapter.ReadBreakdown(world, player);
         var rev = data.PlannedDiffers ? data.PlannedRevenue : data.SettledRevenue;
         var exp = data.PlannedDiffers ? data.PlannedExpenses : data.SettledExpenses;
         sb.Append('\n').Append(Loc.Get("Income")).Append(DealOrForce.Simulation.Loc.Colon)
-          .Append(Fmt.MoneyExact(rev)).Append('/').Append(Loc.Get("week"));
+          .Append(HudMoney.Detail(rev)).Append('/').Append(Loc.Get("week"));
         sb.Append('\n').Append(Loc.Get("Expenses")).Append(DealOrForce.Simulation.Loc.Colon)
-          .Append(Fmt.MoneyExact(exp)).Append('/').Append(Loc.Get("week"));
+          .Append(HudMoney.Detail(exp)).Append('/').Append(Loc.Get("week"));
         sb.Append('\n').Append(Loc.Get("Balance")).Append(DealOrForce.Simulation.Loc.Colon)
-          .Append(Fmt.MoneyDelta(balance)).Append('/').Append(Loc.Get("week"));
+          .Append(HudMoney.Change(balance)).Append('/').Append(Loc.Get("week"));
         return sb.ToString();
     }
 }

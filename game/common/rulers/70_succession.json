@@ -1,0 +1,45 @@
+// Gameplay weights for new procedural names. These are calibration choices, not census data.
+// A probability is the chance of drawing from the female list for one new person.
+// A country can have two offices. This is not the share of countries led by women.
+// Clock worlds blend from the previous era. A named stage fixes the profile for a scenario.
+// Later common/rulers files can replace a single weight or office. Use {"remove":true}
+// on a named profile, scenario or office entry to restore the previous name generator.
+// A tag-specific office matches only its specified government. Existing, historical and
+// scripted people always keep their names. Gendered crown titles keep their old convention.
+{
+  "successor_names": {
+    "scenarios": {
+      "1619": "clock",
+      "1854": "clock",
+      "1986": "clock",
+      "2024": "multipolar"
+    },
+    "profiles": {
+      "representative_state": {"confessional": 0.0025, "absolutism": 0.0025, "revolutions": 0.003, "industrial": 0.004, "imperialism": 0.006, "total_war": 0.01, "cold_war": 0.018, "late_cold_war": 0.03, "globalisation": 0.045, "multipolar": 0.06},
+      "elected_government": {"confessional": 0.0025, "absolutism": 0.0025, "revolutions": 0.003, "industrial": 0.004, "imperialism": 0.006, "total_war": 0.01, "cold_war": 0.02, "late_cold_war": 0.04, "globalisation": 0.07, "multipolar": 0.1},
+      "elected_executive": {"confessional": 0.0025, "absolutism": 0.0025, "revolutions": 0.003, "industrial": 0.004, "imperialism": 0.006, "total_war": 0.01, "cold_war": 0.02, "late_cold_war": 0.04, "globalisation": 0.08, "multipolar": 0.13},
+      "restricted_executive": {"confessional": 0.001, "absolutism": 0.001, "revolutions": 0.0015, "industrial": 0.002, "imperialism": 0.003, "total_war": 0.005, "cold_war": 0.01, "late_cold_war": 0.015, "globalisation": 0.025, "multipolar": 0.04},
+      "spiritual_office": {"confessional": 0.001, "absolutism": 0.001, "revolutions": 0.001, "industrial": 0.001, "imperialism": 0.001, "total_war": 0.002, "cold_war": 0.003, "late_cold_war": 0.004, "globalisation": 0.005, "multipolar": 0.008},
+      "dynastic_court": {"confessional": 0.015, "absolutism": 0.02, "revolutions": 0.02, "industrial": 0.02, "imperialism": 0.02, "total_war": 0.02, "cold_war": 0.02, "late_cold_war": 0.02, "globalisation": 0.025, "multipolar": 0.03},
+      "constitutional_court": {"confessional": 0.02, "absolutism": 0.025, "revolutions": 0.03, "industrial": 0.03, "imperialism": 0.035, "total_war": 0.04, "cold_war": 0.045, "late_cold_war": 0.05, "globalisation": 0.06, "multipolar": 0.07},
+      "papal_office": {"confessional": 0, "absolutism": 0, "revolutions": 0, "industrial": 0, "imperialism": 0, "total_war": 0, "cold_war": 0, "late_cold_war": 0, "globalisation": 0, "multipolar": 0}
+    },
+    "offices": {
+      "parliamentary_republic": {"head_of_state": "representative_state", "head_of_government": "elected_government", "candidate": "elected_government"},
+      "federation": {"head_of_state": "representative_state", "head_of_government": "elected_government", "candidate": "elected_government"},
+      "presidential_republic": {"head_of_state": "elected_executive", "head_of_government": "elected_government", "candidate": "elected_executive"},
+      "direct_democracy": {"head_of_state": "elected_executive", "head_of_government": "elected_government", "candidate": "elected_executive"},
+      "one_party_state": {"head_of_state": "restricted_executive", "head_of_government": "restricted_executive", "candidate": "restricted_executive"},
+      "military_junta": {"head_of_state": "restricted_executive", "head_of_government": "restricted_executive", "candidate": "restricted_executive"},
+      "technocracy": {"head_of_state": "restricted_executive", "head_of_government": "restricted_executive", "candidate": "restricted_executive"},
+      "provisional_government": {"head_of_state": "restricted_executive", "head_of_government": "restricted_executive", "candidate": "restricted_executive"},
+      "constitutional_monarchy": {"head_of_state": "constitutional_court", "head_of_government": "elected_government", "candidate": "elected_government"},
+      "absolute_monarchy": {"head_of_state": "dynastic_court", "head_of_government": "restricted_executive", "candidate": "restricted_executive"},
+      "theocracy": {"head_of_state": "spiritual_office", "head_of_government": "restricted_executive", "candidate": "restricted_executive"}
+    },
+    "institutions": {
+      "PAP": {"only_government": "theocracy", "head_of_state": "papal_office", "head_of_government": "papal_office", "candidate": "papal_office"},
+      "VAT": {"only_government": "theocracy", "head_of_state": "papal_office", "head_of_government": "papal_office", "candidate": "papal_office"}
+    }
+  }
+}
