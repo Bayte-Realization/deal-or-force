@@ -371,8 +371,11 @@ public static class WarDamage
                          NationalModifiers.FactorSlot(nation, NationalModifiers.SlotReconstructionSpeed) * paid);
     }
 
-    [ThreadStatic] private static List<ScenarioState> _homeDestScratch;
-    [ThreadStatic] private static List<ScenarioState> _abroadDestScratch;
+    // Capture population and the denominator together. Arrive mutates the
+    // receiving region while later groups from the same origin are still moving.
+    private readonly record struct Destination(ScenarioState Region, long Weight);
+    [ThreadStatic] private static List<Destination> _homeDestScratch;
+    [ThreadStatic] private static List<Destination> _abroadDestScratch;
 
     private static void Flee(Campaign campaign, ScenarioState[] states, ScenarioState from, long leaving,
         List<ScenarioState> abroad)
@@ -381,7 +384,7 @@ public static class WarDamage
         leaving = Math.Min(leaving, from.Population / 2);
         var defines = campaign.Defines;
 
-        var homeDest = _homeDestScratch ??= new List<ScenarioState>(16);
+        var homeDest = _homeDestScratch ??= new List<Destination>(16);
         homeDest.Clear();
         long room = 0;
         var safeBelow = defines.WarDamageSafeBelow;
@@ -390,13 +393,13 @@ public static class WarDamage
             var state = states[i];
             if (state != from && state.WarDamage < safeBelow && state.Population > 0)
             {
-                homeDest.Add(state);
+                homeDest.Add(new Destination(state, state.Population));
                 room += state.Population;
             }
         }
         var home = room > 0 ? M.Clamp01(defines.WarDamageRefugeesStayHome) : 0f;
 
-        var abroadDest = _abroadDestScratch ??= new List<ScenarioState>(64);
+        var abroadDest = _abroadDestScratch ??= new List<Destination>(64);
         abroadDest.Clear();
         long roomAbroad = 0;
         for (var i = 0; i < abroad.Count; i++)
@@ -404,7 +407,7 @@ public static class WarDamage
             var state = abroad[i];
             if (state.Population > 0)
             {
-                abroadDest.Add(state);
+                abroadDest.Add(new Destination(state, state.Population));
                 roomAbroad += state.Population;
             }
         }
@@ -425,75 +428,46 @@ public static class WarDamage
             var group = groups[index];
             if (group.Size <= 0) continue;
             var share = (long)Math.Round(leaving * (group.Size / (double)from.Population));
-            share = Math.Min(share, group.Size);
+            share = Math.Min(share, Math.Min(group.Size, leaving - gone));
             if (share <= 0) continue;
-            group.Size -= share;
-            gone += share;
 
-            var settling = (long)(share * home);
-            if (settling > 0 && room > 0)
+            // When the border is closed the foreign share stays at the origin.
+            // No group may lose residents who have no destination.
+            var settling = Math.Min(share, (long)(share * home));
+            var emigrating = roomAbroad > 0 ? share - settling : 0L;
+            var moved = settling + emigrating;
+            if (moved <= 0) continue;
+            group.Size -= moved;
+            gone += moved;
+            if (settling > 0)
             {
                 SpreadFiltered(campaign, homeDest, room, group, settling);
                 from.Displaced[group.Culture] = from.Displaced.GetValueOrDefault(group.Culture) + settling;
             }
-            if (roomAbroad > 0 && share > settling)
-                SpreadFiltered(campaign, abroadDest, roomAbroad, group, share - settling);
+            if (emigrating > 0)
+                SpreadFiltered(campaign, abroadDest, roomAbroad, group, emigrating);
         }
 
-        from.Population = Math.Max(0, from.Population - gone);
+        from.Population -= gone;
         if (gone > 0) MovementRules.MarkPeopleStateDirty(campaign, from);
     }
 
-    /// <summary>Whether there is anywhere at home to go, and how many people already live there.</summary>
-    private static bool Destinations(ScenarioState[] states, ScenarioState from, float safeBelow, out long room)
-    {
-        room = 0;
-        for (var i = 0; i < states.Length; i++)
-        {
-            var state = states[i];
-            if (state != from && state.WarDamage < safeBelow && state.Population > 0)
-                room += state.Population;
-        }
-        return room > 0;
-    }
-
-    /// <summary>Settle these people over pre-filtered regions by how many live in each; rounding goes to the biggest.</summary>
-    private static void SpreadFiltered(Campaign campaign, List<ScenarioState> dests, long room, PopulationGroup like, long people)
-    {
-        long placed = 0;
-        ScenarioState largest = null;
-        var count = dests.Count;
-        var invRoom = room;
-        for (var i = 0; i < count; i++)
-        {
-            var state = dests[i];
-            if (largest is null || state.Population > largest.Population) largest = state;
-            var part = (long)(people * (state.Population / (double)invRoom));
-            if (part <= 0) continue;
-            Arrive(campaign, state, like, part);
-            placed += part;
-        }
-        if (people > placed && largest is not null) Arrive(campaign, largest, like, people - placed);
-    }
-
-    /// <summary>Settle these people over the regions by how many live in each; rounding goes to the biggest.</summary>
-    private static void Spread(Campaign campaign, IReadOnlyList<ScenarioState> states, ScenarioState except, float safeBelow, long room,
+    private static void SpreadFiltered(Campaign campaign, List<Destination> dests, long room,
         PopulationGroup like, long people)
     {
-        long placed = 0;
-        ScenarioState largest = null;
-        var count = states.Count;
-        for (var i = 0; i < count; i++)
+        var remaining = people;
+        var largest = dests[0];
+        for (var i = 0; i < dests.Count && remaining > 0; i++)
         {
-            var state = states[i];
-            if (state == except || state.WarDamage >= safeBelow || state.Population <= 0) continue;
-            if (largest is null || state.Population > largest.Population) largest = state;
-            var part = (long)(people * (state.Population / (double)room));
+            var dest = dests[i];
+            if (dest.Weight > largest.Weight) largest = dest;
+            var part = Math.Min(remaining, (long)(people * (dest.Weight / (double)room)));
             if (part <= 0) continue;
-            Arrive(campaign, state, like, part);
-            placed += part;
+            Arrive(campaign, dest.Region, like, part);
+            remaining -= part;
         }
-        if (people > placed && largest is not null) Arrive(campaign, largest, like, people - placed);
+        // Keep the pre-migration tie order for the rounding remainder.
+        if (remaining > 0) Arrive(campaign, largest.Region, like, remaining);
     }
 
     /// <summary>
