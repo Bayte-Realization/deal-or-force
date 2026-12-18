@@ -13,7 +13,7 @@ namespace DealOrForce;
 public partial class ExportVerification
 {
     // Fresh DOF_VERIFICATION_DOCUMENTS, a rendered window and
-    // -- --verify-build --verify-development --verify-session-soak [--soak-cycles 12] [--soak-reloads 2]
+    // -- --verify-build --verify-development --verify-session-soak [--soak-cycles 12] [--soak-reloads 2] [--soak-return]
     // All timings are in microseconds. The worker stays paused throughout both phases.
     private async Task VerifySessionSoak(string[] args)
     {
@@ -68,6 +68,25 @@ public partial class ExportVerification
             if (!game.HasMethod(method)) throw new InvalidOperationException("SESSION_SOAK lifecycle check was not included");
             var failure = game.Call(method).AsString();
             Check(string.IsNullOrEmpty(failure), $"SESSION_SOAK lifecycle {failure}");
+        }
+        if (args.Contains("--soak-return"))
+        {
+            // A reload inside the game node never exercises the scene change.
+            var scene = new WeakReference(game);
+            var world = new WeakReference(game.VerificationWorld);
+            game.SoakReturnToMenu();
+            game = null;
+            var start = Time.GetTicksUsec();
+            while (GetTree().CurrentScene is not MainMenuScene menu || !menu.IsNodeReady())
+            {
+                if (Time.GetTicksUsec() - start > 120_000_000)
+                    throw new TimeoutException("SESSION_SOAK main menu did not become ready");
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            }
+            await SoakSettle();
+            await SoakCheckpoint("main_menu", 0, new List<WeakReference> { world });
+            Check(!scene.IsAlive, "SESSION_SOAK released the campaign scene on return to the menu");
+            Check(!world.IsAlive, "SESSION_SOAK released the world on return to the menu");
         }
     }
 
@@ -270,6 +289,7 @@ public partial class ExportVerification
 public sealed partial class DealOrForceGame
 {
     internal string SoakSaveRoot => SaveRoot;
+    internal void SoakReturnToMenu() => ReturnToMainMenu();
     internal void SoakToggle(string screen) => ToggleCampaignScreen(screen);
     internal bool SoakVisible(string screen) => CampaignScreen(screen).Open;
 }

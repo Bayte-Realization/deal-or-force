@@ -2,14 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using DealOrForce;
 using DealOrForce.Simulation;
 
 /// <summary>
 /// The ready sets of graphics settings: that every value in them is one the game has, that the two
 /// kinds never touch each other's settings, that a set which is chosen is the set that reads as
-/// chosen, and that both languages name all of them.
+/// chosen, and that every language names all of them.
 /// </summary>
 public static class GraphicsPresetsTests
 {
@@ -38,7 +37,7 @@ public static class GraphicsPresetsTests
             AChosenSetReadsAsChosen();
             TheSuggestionFollowsTheMachine();
             AFirstStartTakesThePhonesSetOnce();
-            BothLanguagesNameThem();
+            AllLanguagesNameThem();
         }
         finally
         {
@@ -148,19 +147,20 @@ public static class GraphicsPresetsTests
         SettingsCatalog.TouchDevice = false;
     }
 
-    private static void BothLanguagesNameThem()
+    private static void AllLanguagesNameThem()
     {
-        var root = AppContext.BaseDirectory;
-        while (root is not null && !File.Exists(Path.Combine(root, "project.godot"))) root = Path.GetDirectoryName(root);
-        foreach (var language in new[] { "english", "russian" })
+        // Presets can be contributed by several tables. Check each locale directly,
+        // without letting the English fallback hide missing translations.
+        var languages = Loc.Languages;
+        Check(languages.Contains("english") && languages.Contains("russian"), "the core languages are loaded");
+        foreach (var language in languages)
         {
-            using var table = JsonDocument.Parse(File.ReadAllText(Path.Combine(root!, "game", "localization", language, "333_graphics_presets.json")));
-            var words = table.RootElement;
+            var words = Loc.Keys(language).ToHashSet(StringComparer.Ordinal);
             foreach (var preset in GraphicsPresets.All)
-                if (!words.TryGetProperty(preset.Name, out _) || !words.TryGetProperty(preset.Description, out _))
+                if (!words.Contains(preset.Name) || !words.Contains(preset.Description))
                     Check(false, $"'{preset.Id}' has no {language} name or description");
             foreach (var setting in new[] { GraphicsPresets.DeviceSetting, GraphicsPresets.LookSetting })
-                if (!words.TryGetProperty(SettingsCatalog.Of(setting).Name, out _) || !words.TryGetProperty(SettingsCatalog.Of(setting).Description, out _))
+                if (!words.Contains(SettingsCatalog.Of(setting).Name) || !words.Contains(SettingsCatalog.Of(setting).Description))
                     Check(false, $"'{setting}' has no {language} words");
             Check(true, $"every set and both choices are named in {language}");
         }

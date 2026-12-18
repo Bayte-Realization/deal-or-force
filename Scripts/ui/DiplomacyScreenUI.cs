@@ -473,16 +473,20 @@ public partial class DealOrForceGame
         _diplomacyFeedback = Title("", 12, Ui.Colour("text.body_soft"));
         _diplomacyFeedback.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         actions.AddChild(_diplomacyFeedback);
-        GetWindow().SizeChanged += () =>
+        // The root window outlives the campaign and must release its resize handler.
+        var window = GetWindow();
+        void FitNegotiationsOnResize()
         {
             if (_diplomacyLayer.Visible) FitNegotiationTypography(_diplomacyLayer);
             if (_peaceLayer is { Visible: true }) FitNegotiationTypography(_peaceWorkspacePanel);
-        };
+        }
+        window.SizeChanged += FitNegotiationsOnResize;
         panel.Resized += () => { if (_diplomacyLayer.Visible) FitDiplomacyComfort(); };
         _hudNavigationPanel.Resized += () => FitWorkspaceNavigationInset(_diplomacyLayer);
         InterfaceScale.Changed += ApplyDiplomacyMobilePaneLayout;
         _diplomacyLayer.TreeExiting += () =>
         {
+            window.SizeChanged -= FitNegotiationsOnResize;
             InterfaceScale.Changed -= ApplyDiplomacyMobilePaneLayout;
             InterfaceScale.Changed -= FitDiplomacySummary;
         };

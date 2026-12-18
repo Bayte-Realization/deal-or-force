@@ -165,15 +165,8 @@ public static class LayoutAudit
             string.Equals(arg, "--layout-audit", StringComparison.OrdinalIgnoreCase));
 
     private static double _sinceLastSweep;
-    private static Func<bool> _suppressWatch;
     private static readonly HashSet<string> Seen = new(StringComparer.Ordinal);
     private static readonly List<string> WatchWarnings = new();
-
-    /// <summary>
-    /// Optional predicate that returns true while the player is actively panning, spinning,
-    /// or fast-forwarding so debug layout walks only run when the screen has settled.
-    /// </summary>
-    public static void SetWatchSuppressed(Func<bool> suppressPredicate) => _suppressWatch = suppressPredicate;
 
     /// <summary>
     /// Findings already announced, keyed by the caption's own text.
@@ -190,11 +183,11 @@ public static class LayoutAudit
     /// nothing at all outside a debug build or while the camera/simulation is busy unless
     /// explicitly opted in via DOF_LAYOUT_AUDIT=1 / --verify-build.
     /// </summary>
-    public static void Watch(Node root, double delta)
+    public static void Watch(Node root, double delta, bool busy = false)
     {
         TouchAudit.Watch(root, delta);
         if (!OS.IsDebugBuild() || root is null) return;
-        if (!EnvAuditEnabled && !VerifyAuditArg && _suppressWatch is not null && _suppressWatch())
+        if (busy && !EnvAuditEnabled && !VerifyAuditArg)
             return;
         _sinceLastSweep += delta;
         if (_sinceLastSweep < WatchInterval) return;

@@ -166,10 +166,6 @@ public partial class DealOrForceGame : Control
         }
         ControlSkin.Apply();
         ApplyDesktopCustomCursors();
-        LayoutAudit.SetWatchSuppressed(() =>
-            (_globe?.IsActivelyPanning ?? false) ||
-            (_globe?.ShowcasePan ?? false) ||
-            (_campaign is { IsPaused: false } && _speed >= 7));
         // A campaign's own options are read from whichever campaign is on screen now - asked
         // each time, so a loaded save or a new scenario is never answered for by the last one.
         Simulation.SettingsCatalog.CurrentCampaign = () => _campaign;
@@ -310,7 +306,9 @@ public partial class DealOrForceGame : Control
         // Before any of the early returns below it: a panel is read while the game is
         // paused, and a caption squeezed to nothing on a paused screen is still squeezed.
         if (DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary != true)
-            LayoutAudit.Watch(this, delta);
+            LayoutAudit.Watch(this, delta, busy:
+                _globe is { IsActivelyPanning: true } or { ShowcasePan: true } ||
+                (_campaign is { IsPaused: false } && _speed >= 7));
         MaintainControlsErgonomics();
         SyncCountryFactsHeight();
         TickNuclearAlert(delta);

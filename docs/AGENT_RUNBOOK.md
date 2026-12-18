@@ -41,6 +41,14 @@ Follow the shared machine rules in [AGENTS.md](../AGENTS.md). Read just the sect
   canvas and touch profile on a PC; `1280x720` for a 16:9 phone) prints `FIT` lines per window: body
   height, squeezed scrolls, controls off the screen (`Tools/ExportVerification/SpaceFitVerification.cs`).
   The release gate checks the same at 175% on a monitor.
+- **Returning to the main menu.** Use a rendered export with a fresh, empty absolute
+  `DOF_VERIFICATION_DOCUMENTS` directory and a separate test profile. Run
+  `-- --verify-build --verify-development --verify-session-soak --soak-cycles 2 --soak-reloads 1 --soak-return`.
+  The probe opens the country panel, staff, economy, research, state affairs and diplomacy.
+  It saves and continues, then takes the pause menu's return path and waits for the main menu.
+  Check both scene and world release messages and `EXPORT_VERIFY failures=0`. Use
+  `--soak-reloads 0` to test only the transition. Collections are forced in this probe only.
+  Weak references show whether the managed objects survived. Measure device memory separately.
 - **`Tools/probe-project.ps1`** builds `tmp\probe_run\`: the real project through junctions with
   only `BootGuard` autoloaded, for the `ExportVerification` probe without Fennara.
 
