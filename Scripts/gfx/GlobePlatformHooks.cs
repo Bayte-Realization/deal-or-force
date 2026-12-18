@@ -17,6 +17,17 @@ public sealed partial class GlobePresentation
     /// <summary>Live multi-touch camera adapter (consumed by mobile Touch-Mode HUD controls).</summary>
     internal TouchCameraAdapter TouchAdapter => _touchAdapter;
 
+    // The terrain shader stays in its mobile tier even on High. Districts use
+    // separate, bounded geometry and remain off by default on a touch device.
+    private bool CanRenderSettlements()
+    {
+        if (CurrentShaderQualityTier() < 0.5f) return true;
+        return PlatformProfile.Current is { IsMobile: true, GraphicsQualityTier: PlatformGraphicsTier.MobileMedium }
+            && _quality is { Order: 0, CityLabels: true } && CurrentShaderQualityTier() < 1.5f
+            && _mapLookMode == Simulation.MapLook.RealisticValue
+            && Simulation.SettingsCatalog.Flag("map_city_models");
+    }
+
     /// <summary>
     /// Map the active platform and runtime quality profile to the uniform <c>quality_tier</c>
     /// contract shared by <c>globe_map.gdshader</c>, <c>CloudShader</c>, <c>MistShader</c>, and

@@ -616,7 +616,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
                 break;
             case 2:
                 UpdateCityLabels(visualStep);
-                if (CurrentShaderQualityTier() < 0.5f)
+                if (CanRenderSettlements())
                     UpdateSettlementModels(visualStep);
                 else if (SettlementBuildingCount > 0)
                     HideSettlementModels();

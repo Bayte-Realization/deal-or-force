@@ -612,10 +612,13 @@ static class MapBootCacheTests
             "GlobePresentation.Setup caps mobile SubViewport long edge at 1600/2400, uses Msaa2X on High and native 1.0f MobileMedium / 0.82f / 0.50f MobileEffectiveRenderScale bounds");
 
         var globeSrc = ReadGlobePresentationAll(scriptsDir);
+        var tierSrc = File.ReadAllText(Path.Combine(scriptsDir, "gfx", "GlobePlatformHooks.cs"));
         Check(globeSrc.Contains("TryReadHydrology(", StringComparison.Ordinal) &&
               globeSrc.Contains("TryWriteHydrology(", StringComparison.Ordinal) &&
-              globeSrc.Contains("CurrentShaderQualityTier() < 0.5f", StringComparison.Ordinal),
-            "GlobePresentation wires hydrology_v2.bin read/write and restricts 3D settlement models to DesktopHigh");
+              tierSrc.Contains("CurrentShaderQualityTier() < 0.5f", StringComparison.Ordinal) &&
+              globeSrc.Contains("CanRenderSettlements()", StringComparison.Ordinal) &&
+              tierSrc.Contains("Order: 0, CityLabels: true", StringComparison.Ordinal),
+            "GlobePresentation wires hydrology_v2.bin read/write and gates settlement models on desktop and opt-in mobile High");
 
         var weatherSrc = File.ReadAllText(Path.Combine(scriptsDir, "gfx", "GlobeWeather.cs"));
         var tradeSrc = File.ReadAllText(Path.Combine(scriptsDir, "gfx", "GlobeTradeTraffic.cs"));

@@ -286,7 +286,7 @@ public sealed partial class GlobePresentation
         UpdateCityLabels(5.0, CurrentRenderSnapshot(), allowCampaignRead: true);
         StepCityPinFades(5.0f);
         timings?.Mark("cityLabels");
-        if (CurrentShaderQualityTier() < 0.5f)
+        if (CanRenderSettlements())
             UpdateSettlementModels(1.0);
         timings?.Mark("models");
 
