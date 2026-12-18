@@ -14,7 +14,7 @@ namespace DealOrForce;
 /// once per map revision, scales footprints and heights on the GPU via shader uniform, and
 /// culls at O(32) chunk granularity on the main thread (zero main-thread city loops).
 /// </summary>
-public sealed class CityMiniatureRenderer
+public sealed partial class CityMiniatureRenderer
 {
     private const float GlobeRadius = 5f;
     private const float FlatMapWidth = 20f;
@@ -75,6 +75,7 @@ public sealed class CityMiniatureRenderer
         public int Revision;
         public int ReliefKey;
         public CityMiniatureLayout.ObjMeshData[] MeshData;
+        public Dictionary<CityDistricts.Key, CityMiniatureLayout.ObjMeshData> Districts;
         public CityMiniatureLayout.Placement[] AllPlacements;
         public ChunkSlice[] Chunks;
         public List<(int Province, int Chunk, int Slot)> Ports;
@@ -167,6 +168,7 @@ public sealed class CityMiniatureRenderer
         UpdateShaderUniforms(visibility, input.FlatMap, input.SunDirection);
         CullChunks(in input);
         UpdateClosePorts(in input);
+        UpdateCloseDistricts(in input);
     }
 
     public bool VisibleFootprintsOnLand(ProvinceTopology map, HashSet<int> destroyed)
@@ -217,6 +219,7 @@ public sealed class CityMiniatureRenderer
             }
         };
         _root.AddChild(_closePorts);
+        PrepareDistricts();
         _chunkNodes = new Node3D[CityMiniatureLayout.ChunkCount];
         _batches = new MultiMeshInstance3D[CityMiniatureLayout.ChunkCount, KindCount];
         for (var c = 0; c < CityMiniatureLayout.ChunkCount; c++)
@@ -229,7 +232,6 @@ public sealed class CityMiniatureRenderer
                 var mmi = new MultiMeshInstance3D
                 {
                     Name = CityMiniatureLayout.ModelNames[k],
-                    CustomAabb = new Aabb(new Vector3(-120f, -120f, -120f), new Vector3(240f, 240f, 240f)),
                     CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                     GIMode = GeometryInstance3D.GIModeEnum.Disabled,
                     MaterialOverride = _material,
@@ -237,7 +239,7 @@ public sealed class CityMiniatureRenderer
                     {
                         TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
                         UseColors = true,
-                        UseCustomData = k == Harbor,
+                        UseCustomData = true,
                         InstanceCount = 0
                     }
                 };
@@ -278,7 +280,16 @@ public sealed class CityMiniatureRenderer
 
         var citiesSnap = input.Cities;
         var anchorsSnap = (CityCatalog.MapAnchor[])input.Anchors.Clone();
-        var capsSnap = input.IsCapital is not null ? (bool[])input.IsCapital.Clone() : Array.Empty<bool>();
+        // A scenario switch can schedule this worker before the label layer
+        // has rebuilt its stars. Snapshot the government's actual seat on the
+        // same revision as the population, not the previous scenario's mask.
+        var capsSnap = new bool[citiesSnap.Count];
+        foreach (var nation in input.Campaign.Nations)
+        {
+            if (CapitalCore.SeatCity(input.Campaign, nation) is not { } seat) continue;
+            int index = CityCatalog.IndexOf(seat.Id);
+            if ((uint)index < (uint)capsSnap.Length) capsSnap[index] = true;
+        }
         var destroyedSnap = input.Campaign.DestroyedProvinces.Count > 0
             ? new HashSet<int>(input.Campaign.DestroyedProvinces)
             : null;
@@ -338,7 +349,7 @@ public sealed class CityMiniatureRenderer
         }
 
         var placements = CityMiniatureLayout.BuildPlacements(cities, anchors, caps, urbanByState, map, destroyed,
-            HarborArchitecture.MinimumPortPopulation(period));
+            HarborArchitecture.MinimumPortPopulation(period), CityDistricts.TownThreshold(period));
         var ports = new List<(int Province, int Chunk, int Slot)>();
         var portProvinces = new HashSet<int>();
         var perChunk = new List<CityMiniatureLayout.Placement>[CityMiniatureLayout.ChunkCount];
@@ -435,6 +446,7 @@ public sealed class CityMiniatureRenderer
             Revision = rev,
             ReliefKey = reliefKey,
             MeshData = meshData,
+            Districts = objTexts is null ? null : CityDistricts.Load(true, message => GD.PushWarning(message)),
             AllPlacements = placements,
             Ports = ports,
             ShoreReport = $"sites={ports.Count} dry_ends={dryBefore}->{dryAfter} affected={inlandBefore}->{inlandAfter} wet_land_samples={padsBefore}->{padsAfter} smoothing={smooth}",
@@ -448,6 +460,8 @@ public sealed class CityMiniatureRenderer
     {
         if (batch.MeshData is not null && _meshes is null)
         {
+            foreach (var (key, data) in batch.Districts)
+                _districts[key] = BuildGodotMesh(data);
             if (batch.CloseHarbors is not null)
                 foreach (var (period, model) in batch.CloseHarbors)
                     _closeHarbors[period] = BuildGodotMesh(model);
@@ -472,6 +486,7 @@ public sealed class CityMiniatureRenderer
     {
         if (DisplayedPeriod != period)
         {
+            SelectDistrictPeriod(period);
             var styled = _harborMeshes.TryGetValue(period, out var port);
             for (int c = 0; c < CityMiniatureLayout.ChunkCount; c++)
             {
@@ -550,7 +565,19 @@ public sealed class CityMiniatureRenderer
 
     private void ApplyProjectionTransforms(PreparedBatch batch, bool flatMap)
     {
+        ResetCloseDistricts();
+        _refreshBlocks = true;
         _cargoDirty = true;
+        // A world-sized override on every batch bypassed the renderer's frustum
+        // culling. Build one local bound per layer on projection/upload only.
+        // Include all periods and the origin so even a shrinking mesh stays inside.
+        Span<Aabb> hulls = stackalloc Aabb[KindCount];
+        for (int k = 0; k < KindCount; k++)
+            hulls[k] = _meshes[k].GetAabb().Expand(Vector3.Zero);
+        foreach (var (key, mesh) in _districts)
+            if (!key.Detail) hulls[(int)key.Kind] = hulls[(int)key.Kind].Merge(mesh.GetAabb());
+        foreach (var mesh in _harborMeshes.Values)
+            hulls[Harbor] = hulls[Harbor].Merge(mesh.GetAabb());
         for (var c = 0; c < CityMiniatureLayout.ChunkCount; c++)
         {
             var slice = batch.Chunks[c];
@@ -562,12 +589,16 @@ public sealed class CityMiniatureRenderer
                 var mm = _batches[c, k].Multimesh;
                 mm.InstanceCount = transforms.Length;
                 mm.VisibleInstanceCount = transforms.Length;
+                if (transforms.Length == 0) continue;
+                var bounds = transforms[0] * hulls[k];
                 for (var i = 0; i < transforms.Length; i++)
                 {
+                    if (i > 0) bounds = bounds.Merge(transforms[i] * hulls[k]);
                     mm.SetInstanceTransform(i, transforms[i]);
                     mm.SetInstanceColor(i, colors[i]);
-                    if (k == Harbor) mm.SetInstanceCustomData(i, new Color(0, 0, 0, 0));
+                    mm.SetInstanceCustomData(i, default);
                 }
+                _batches[c, k].CustomAabb = bounds.Grow(.002f);
             }
         }
     }
@@ -607,6 +638,7 @@ public sealed class CityMiniatureRenderer
             _sentZoomScale = visibility;
             _material.SetShaderParameter(ZoomScaleParam, visibility);
             _harborMaterial.SetShaderParameter(ZoomScaleParam, visibility);
+            _districtMaterial.SetShaderParameter(ZoomScaleParam, visibility);
         }
         if (fresh || flatMap != _sentFlat)
         {

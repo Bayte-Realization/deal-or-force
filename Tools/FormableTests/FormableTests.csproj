@@ -26,7 +26,7 @@
   <ItemGroup><Compile Include="../../Scripts/Presentation/BlockCompression.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/MapColorSpaceShader.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/MapShaderSource.cs" /></ItemGroup>
-  <ItemGroup><Compile Include="../../Scripts/Presentation/MapLabelPriority.cs" /><Compile Include="../../Scripts/Presentation/RiverLabelLayout.cs" /><Compile Include="../../Scripts/Presentation/CityMiniatureLayout.cs" /><Compile Include="../../Scripts/Presentation/HarborArchitecture.cs" /><Compile Include="../../Scripts/Presentation/HarborShore.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../Scripts/Presentation/MapLabelPriority.cs" /><Compile Include="../../Scripts/Presentation/RiverLabelLayout.cs" /><Compile Include="../../Scripts/Presentation/CityMiniatureLayout.cs" /><Compile Include="../../Scripts/Presentation/HarborArchitecture.cs" /><Compile Include="../../Scripts/Presentation/CityDistricts.cs" /><Compile Include="../../Scripts/Presentation/HarborShore.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/MapPanScale.cs" /><Compile Include="../../Scripts/Presentation/TerritoryLabelLayout.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/CameraInertia.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/MotionRenderScale.cs" /></ItemGroup>

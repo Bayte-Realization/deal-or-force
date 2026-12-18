@@ -23,7 +23,8 @@ public partial class ExportVerification
         if (!HasIsolatedDocuments)
             throw new InvalidOperationException("Relief shots store settings: they require an isolated documents profile.");
         var harbors = Array.IndexOf(args, "--verify-harbors") >= 0;
-        if (harbors)
+        var cities = Array.IndexOf(args, "--verify-city-models") >= 0;
+        if (harbors || cities)
         {
             SettingsCatalog.Store(MapLook.Setting, MapLook.RealisticValue);
             SettingsCatalog.Store("city_names", true);
@@ -52,6 +53,11 @@ public partial class ExportVerification
         }
         game.VerificationApplyAtlasStyle();
         game.VerificationRenderWeather = false;
+        if (cities)
+        {
+            await CaptureCityModels(game, label, args);
+            return;
+        }
         if (harbors)
         {
             await CaptureHarbors(game, label);
