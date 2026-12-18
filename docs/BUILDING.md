@@ -9,6 +9,20 @@ checks the shared game/launcher/rules metadata, engine/export settings and curre
 release documentation before export. `SaveSystem.GameVersion` uses `GameBuildInfo`;
 the save format and network protocol are independent of the release label.
 
+### Maintaining What's New
+
+Group changes by topic under one release title in each of
+`docs/CHANGELOG_<version>_EN.md` and `docs/CHANGELOG_<version>_RU.md`.
+When repacking a previous build, run `Copy-PlayerChangelogs` from
+`Tools/PlayerNotices.ps1` to replace both files beside the executable.
+
+Keep internal build IDs in `BUILD_INFO.json` and test history in the development
+log. Batch small fixes into one delivery after testing them together. An Android
+test upgrade can use a new version code without a separate launcher entry.
+Run `Tools/Test-PlayerNotices.ps1` before packaging.
+
+### Windows export
+
 Windows export `product_name` and `file_description` must both be **Deal or Force**.
 `Tools/Test-WindowsExecutableIdentity.ps1 -Executable <game.exe>` checks the actual
 native version resource used by Task Manager; both packaging and runtime verification

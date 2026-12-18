@@ -1,3 +1,28 @@
+# The launcher renders these files verbatim. Check the delivered text, including
+# incremental QA packages where a previous build's notes may still be present.
+function Assert-LauncherReleaseNotes {
+    param([Parameter(Mandatory=$true)][string]$Folder)
+    $title = $null
+    foreach ($name in @('CHANGELOG.md', 'CHANGELOG.ru.md')) {
+        $text = [IO.File]::ReadAllText((Join-Path $Folder $name)).Trim()
+        $headings = [regex]::Matches($text, '(?m)^[ \t]*#{1,6}[ \t]+[^\r\n]+')
+        if (!$headings.Count -or $headings[0].Index -ne 0 -or
+            $headings[0].Value -notmatch '^# Deal or Force \u2014 PortAlpha (\d+(?:\.\d+){2,3})') {
+            throw "$name must begin with the release title."
+        }
+        $version = [regex]::Escape($Matches[1])
+        if ($null -ne $title -and $title -cne $headings[0].Value.Trim()) {
+            throw 'The launcher release titles differ between languages.'
+        }
+        $title = $headings[0].Value.Trim()
+        foreach ($heading in ($headings | Select-Object -Skip 1)) {
+            if ($heading.Value -match '^\s*#\s' -or $heading.Value -match "(?<![\d.])$version(?![\d.])") {
+                throw "$name repeats a release heading. Group fixes by topic and keep build IDs in BUILD_INFO.json."
+            }
+        }
+    }
+}
+
 # Windows build gate. Both executables must be supplied by the same verified package.
 function Assert-LauncherFolder {
     param([Parameter(Mandatory=$true)][string]$Folder)
@@ -35,6 +60,7 @@ function Assert-LauncherFolder {
         throw "The launcher version does not match the game."
     }
     if (Test-Path -LiteralPath (Join-Path $Folder 'TestProfile')) { throw 'Do not ship a used test profile.' }
+    Assert-LauncherReleaseNotes $Folder
 }
 
 function Assert-LauncherArchive {

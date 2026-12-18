@@ -1,31 +1,24 @@
 # Deal or Force — PortAlpha 0.11.8.4
 
-16 December 2026 · Godot 4.8-stable .NET · Android `versionCode` 33 → 34
+## Map and controls
 
-## Four beginnings
+- While placing construction or recruitment orders, you can see where work is underway and how much is waiting. Gold hammers mark building sites and turquoise chevrons mark training. Stripes indicate waiting orders.
+- Markers, prices and training times stay visible on pause. News no longer covers the placement panel. On phones, there is more room to issue orders to multiple divisions.
+- Court and Estates shows your own court. Observers can switch freely between countries.
 
-Start in 1619, 1854, 1986 or 2024. The two early worlds are playable previews. All 300 countries in 1619 and 230 in 1854 have territory on the three map formats. Some small countries use a nearby province on the coarser maps. Early markets, technology access and the first historical decisions now follow the period. Work continues on the long transitions between eras.
+## Historical campaigns
 
-## People, parties and regions
+- Start in 1619, 1854, 1986 or 2024. The 1619 campaign adds states in the Caucasus, pike and shot regiments and early workshops. Retraining takes time and money while preserving experience.
+- In 1854 the Papal States and Sardinia-Piedmont can form Italy, Prussia can form Germany, and Nejd and its neighbours can form Arabia. Check Decisions to see which territories you still need.
+- We revised borders, capitals and flags. Border changes apply to new campaigns. Both early scenarios are still in development.
 
-In modern single player, open State Affairs to follow leaders, coalitions, pledges and local demands. Foreign governments can be inspected without taking control. A cabinet can borrow a neighbour’s debt repayment rule after the neighbour meets its target at two reviews and pays down principal. Choosing the rule authorises payments from uncommitted cash. Check the reserve before agreeing.
+## People and the economy
 
-The construction planner takes completed jobs and available workers into account. Governments wait for actual employment data before making new commitments. A stable economy over several decades is still a balance target.
+- In modern campaigns, track coalitions and regional pledges in State Affairs. Governments consider available workers and the goods a project will produce when choosing what to build.
+- Manpower now accounts for age, soldiers in service and recruits in training. Refugee resettlement no longer adds extra people. If your population already jumped, load a save from before the jump.
+- Countries in a debt crisis can resume negotiations more easily. You can adopt a neighbour’s repayment plan. Check your reserves before agreeing, as payments are automatic.
 
-## The map and workshop
+## Saves and mods
 
-The country picker shows the flag, government, country colour, stability and GDP per person. Select a figure to see its detail. The scenario editor can switch the world being edited. Closing the flag editor returns to the previous workspace.
-
-Historical banners use period-specific artwork or individual interpretations. The Gaza Empire in southern Africa has its own GZE identifier. Existing affected 1854 saves are handled separately from the modern GZA administration.
-
-## Fixes
-
-- The first employment census must complete before a government can claim new jobs.
-- Closing the flag editor returns to the previous map or country sheet.
-- Older 1854 saves keep the Gaza Empire’s territory when moving from GZA to GZE.
-
-## Presentation and performance
-
-BayteSaybo is used throughout the main interface, launcher and map. Font mods can adjust six groups of map labels individually. Language fallback remains available. The flag renderer now skips work outside emblem bounds. The speedup measured for rendering flags does not establish a comparable change in campaign speed.
-
-This is a development milestone in the 0.11 series. The complete historical campaign and Google Play release are still in testing.
+- Restored countries and chosen names now survive loading. We also fixed duplicated titles in country names.
+- Mods can adjust queue marker colours and sizes, map fonts and succession rules. The map editor lets you switch scenarios.

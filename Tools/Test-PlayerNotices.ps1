@@ -1,5 +1,6 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'PlayerNotices.ps1')
+. (Join-Path $PSScriptRoot 'LauncherChecks.ps1')
 $project = Split-Path -Parent $PSScriptRoot
 $testRoot = Join-Path $project ('build/.notice-tests-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $testRoot | Out-Null
@@ -15,11 +16,11 @@ Write-PlayerNotices $project $testRoot
 $path = Join-Path $testRoot 'THIRD_PARTY_NOTICES.md'
 $actual = [IO.File]::ReadAllText($path)
 Assert-Notice ($actual.Contains('© ESA 2010 and UCLouvain')) 'map attribution retained'
-Assert-Notice ($actual.Contains('Keep the original credits and licence links')) 'flag attribution instructions retained'
-Assert-Notice ($actual.Contains('[game/gfx/CREDITS.md](game/gfx/CREDITS.md)')) 'register links resolve from build root'
-Assert-Notice ($actual.Contains([IO.File]::ReadAllText((Join-Path $project 'THIRD_PARTY_NOTICES.md')))) 'reviewed player register retained in full'
+Assert-Notice ($actual.Contains('Distribute that file alongside') -and $actual.Contains('Keep the credited licence on adaptations')) 'flag attribution instructions retained'
+Assert-Notice ($actual.Contains('(game/gfx/CREDITS.md)') -and (Test-Path -LiteralPath (Join-Path $project 'game/gfx/CREDITS.md') -PathType Leaf)) 'register links resolve from build root'
+Assert-Notice ($actual.Trim() -ceq [IO.File]::ReadAllText((Join-Path $project 'game/THIRD_PARTY_NOTICES.md')).Trim()) 'reviewed player register retained in full'
 Assert-Notice (-not $actual.Contains('Roman restoration flags') -and -not $actual.Contains('#original-artwork')) 'internal art briefs and broken anchors are not appended'
-Assert-Notice ($actual.Contains('Blue Marble') -and $actual.Contains('Natural Earth') -and $actual.Contains('Godot is MIT-licensed')) 'remaining third-party notices retained'
+Assert-Notice ($actual.Contains('Blue Marble') -and $actual.Contains('Natural Earth') -and $actual -match '(?s)### Godot Engine [^#]+MIT License') 'remaining third-party notices retained'
 Assert-Notice (-not (Test-Path (Join-Path $testRoot 'licenses'))) 'no licenses directory generated'
 Assert-Notice (-not (Test-Path (Join-Path $testRoot 'docs'))) 'no docs directory generated'
 Assert-Notice (-not $actual.Contains('## godot-luau-script')) 'native adapter notices omitted when adapter absent'
@@ -37,4 +38,43 @@ foreach ($notice in @('LICENSE.txt', 'COPYRIGHT.txt')) {
     Assert-Notice ($actual.Contains([IO.File]::ReadAllText((Join-Path $project "game/extensions/luau/$notice")))) ("opt-in native notice retained: " + $notice)
 }
 Assert-Notice ((Get-FileHash (Join-Path $project 'README.md')).Hash -eq $sourceHash) 'source README unchanged'
+
+# Personal QA may start with a previous export. Copying must replace its notes,
+# and the final folder check must also catch a later prepend or append.
+$version = ([xml](Get-Content -LiteralPath (Join-Path $project 'GameVersion.props') -Raw)).Project.PropertyGroup.Version
+foreach ($file in @('CHANGELOG.md','CHANGELOG.ru.md')) {
+    [IO.File]::WriteAllText((Join-Path $testRoot $file), "## Test R1 · $version")
+}
+Copy-PlayerChangelogs $project $testRoot
+Assert-LauncherReleaseNotes $testRoot
+foreach ($file in @('CHANGELOG.md','CHANGELOG.ru.md')) {
+    $language = if ($file -eq 'CHANGELOG.md') { 'EN' } else { 'RU' }
+    $source = Join-Path $project "docs/CHANGELOG_${version}_$language.md"
+    $destination = Join-Path $testRoot $file
+    Assert-Notice ((Get-FileHash $source).Hash -eq (Get-FileHash $destination).Hash) "$language replaces old notes"
+    $original = [IO.File]::ReadAllText($destination)
+    foreach ($bad in @("## Test R2 · $version`n`n$original", "$original`n`n## Test R3 · $version")) {
+        [IO.File]::WriteAllText($destination, $bad)
+        $blocked = $false
+        try { Assert-LauncherReleaseNotes $testRoot }
+        catch {
+            if ($_.Exception.Message -notlike "$file *") { throw }
+            $blocked = $true
+        }
+        Assert-Notice $blocked "$language blocks stacked build notes"
+    }
+    Copy-PlayerChangelogs $project $testRoot
+}
+$ruPath = Join-Path $testRoot 'CHANGELOG.ru.md'
+$otherRelease = [IO.File]::ReadAllText($ruPath).Replace("PortAlpha $version", "PortAlpha $version-preview")
+[IO.File]::WriteAllText($ruPath, $otherRelease)
+$blocked = $false
+try { Assert-LauncherReleaseNotes $testRoot }
+catch {
+    if ($_.Exception.Message -notlike 'The launcher release titles differ*') { throw }
+    $blocked = $true
+}
+Assert-Notice $blocked 'release title agrees across languages'
+Copy-PlayerChangelogs $project $testRoot
+Assert-LauncherReleaseNotes $testRoot
 Write-Host "Notice packaging checks complete; isolated fixtures: $testRoot"
