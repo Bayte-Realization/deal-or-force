@@ -118,6 +118,14 @@ internal static class ShellCountryDossierView
             var canInspect = isOwn || observing || CampaignIntel.PlayerCanInspect(world, nation.Id);
             if (canInspect)
             {
+                var evolution = StateEvolution.Summary(world, nation);
+                if (!string.IsNullOrWhiteSpace(evolution))
+                {
+                    var note = MakeLabel(ctx, evolution, "shell.sans", 12, "shell.paper_muted", expand: true);
+                    note.Name = "ShellStateEvolutionSummary";
+                    note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                    stateCard.AddChild(note);
+                }
                 ShellCountryOutlookView.AddOverviewStabilityDragRow(ctx, stateCard, world, nation, true);
                 var tech = !string.IsNullOrEmpty(nation.CurrentResearch) ? TechnologyCatalog.Of(nation.CurrentResearch) : null;
                 var techName = tech is not null ? Loc.Get(tech.Name) : Loc.Get("shell.clarity.no_research");

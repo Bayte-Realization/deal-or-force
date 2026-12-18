@@ -1,0 +1,18 @@
+{
+  "opening_banners": {
+    "flag_rus_style_empire": { "art": "flag_rus_absolute_monarchy" },
+    "flag_rus_style_republic": { "art": "flag_rus" },
+    "flag_rus_style_federation": { "art": "flag_rus" },
+    "flag_hab_style_empire": { "art": "flag_aut_absolute_monarchy" },
+    "flag_hab_style_republic": { "art": "flag_aut" },
+    "flag_aut_style_empire": { "art": "flag_aut_absolute_monarchy" },
+    "flag_aut_style_republic": { "art": "flag_aut" },
+    "flag_fra_style_republic": { "art": "flag_fra" },
+    "flag_fra_style_kingdom": { "art": "flag_fra_absolute_monarchy" },
+    "flag_nld_style_kingdom": { "art": "flag_nld_absolute_monarchy" },
+    "flag_nld_style_republic": { "art": "flag_nld_parliamentary_republic" },
+    "flag_gbr_style_republic": { "art": "flag_gbr_parliamentary_republic" },
+    "flag_esp_style_empire": { "art": "flag_esp_absolute_monarchy" }
+  },
+  "flag_designs": {}
+}

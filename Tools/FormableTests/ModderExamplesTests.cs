@@ -111,6 +111,24 @@ static class ModderExamplesTests
                     "template politics registers new government and ideology");
             });
 
+            RunCampaignTemplate(temp, templatesDir, "state_evolution", "example_state_evolution", (world, pkg) =>
+            {
+                Check(pkg.Errors.Count == 0, "template state_evolution loads: " + string.Join(" / ", pkg.Errors));
+                Check(EvolutionCatalog.Find("imperial_reach") is { HoldDays: 1095, MinGrowth: 3, GreatPower: true },
+                    "partial mod preserves requirements");
+                var holland = world.NationByTag("NLD");
+                holland.StartGovernment = "constitutional_monarchy";
+                holland.Government = "presidential_republic";
+                holland.Stability = .7f;
+                StateEvolution.Assess(holland, 1, "", 4, 0, false);
+                Check(holland.Evolution.Pending == "batavian_republic", "political change starts the mod clock");
+                StateEvolution.Assess(holland, 91, "", 4, 0, false);
+                Check(holland.DisplayName == Loc.Get("example.batavian.title") &&
+                    Loc.TextIn("russian", "example.batavian.title") == "Батавская республика" &&
+                    FlagCatalog.Resolve(world, holland) == "flag_nld_parliamentary_republic",
+                    "mod loader applies name, flag and waiting period");
+            });
+
             RunCampaignTemplate(temp, templatesDir, "central_bank", "example_central_bank", (ignored, pkg) =>
             {
                 Check(pkg.Errors.Count == 0, "template central_bank loads without errors");

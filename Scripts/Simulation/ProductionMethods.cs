@@ -261,6 +261,14 @@ public static class ProductionMethods
             refusal = Loc.Get("Production method is unavailable.");
             return false;
         }
+        // A rule governs the next selection, just like literacy and productivity.
+        // ActiveFor deliberately retains accepted choices from earlier saves.
+        var verdict = Availability.Verdict(campaign, nation, Availability.ProductionMethods, method.Id, out var detail);
+        if (verdict != AvailabilityVerdict.None)
+        {
+            refusal = Availability.Describe(verdict, detail);
+            return false;
+        }
         if (method.MinLiteracy > 0f && nation.Literacy + 1e-4f < method.MinLiteracy)
         {
             refusal = Loc.Format("Requires literacy of at least {0}; the country has {1}.", $"{method.MinLiteracy:P0}", $"{nation.Literacy:P0}");

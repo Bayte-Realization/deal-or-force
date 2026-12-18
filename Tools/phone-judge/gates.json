@@ -1,0 +1,17 @@
+{
+  "frame": {
+    "p99_ms_max": 33.4,
+    "worst_ms_below": 50.0
+  },
+  "window": {
+    "min_frames": 120,
+    "max_uncovered_ms": 400
+  },
+  "noise": {
+    "min_repeats": 3,
+    "p99_spread_max": 0.15,
+    "battery_start_max_c": 40.0,
+    "thermal_status_required": 0
+  },
+  "target_fps": 60
+}

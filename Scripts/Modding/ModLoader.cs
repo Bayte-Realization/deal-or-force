@@ -532,6 +532,7 @@ public sealed class ModLoader
         ("editor", () => ScenarioInspectorCatalog.ResetCatalog(), ScenarioInspectorCatalog.Merge),
         ("governance", () => GovernanceEvents.ResetCatalog(), GovernanceEvents.Merge),
         ("formable_nations", () => FormableNations.ResetCatalog(), FormableNations.Merge),
+        ("state_evolution", () => EvolutionCatalog.ResetCatalog(), EvolutionCatalog.Merge),
         ("social_memory", () => SocialIncidentCatalog.ResetCatalog(), SocialIncidentCatalog.Merge),
         ("public_outreach", () => OutreachCatalog.ResetCatalog(), OutreachCatalog.Merge),
         ("alliance_programs", () => AllianceProgramCatalog.ResetCatalog(), AllianceProgramCatalog.Merge),

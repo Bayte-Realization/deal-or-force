@@ -276,7 +276,7 @@ static class FlagArtworkTests
         finally { SpriteCatalog.Load(); }
     }
 
-    private static bool Artwork(string sprite)
+    internal static bool Artwork(string sprite)
     {
         if (string.IsNullOrWhiteSpace(sprite)) return false;
         var texture = SpriteCatalog.TextureOf(sprite);

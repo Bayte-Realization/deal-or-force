@@ -305,11 +305,13 @@ public static class ChronicleChapterTests
         Check(text.Number == 1 && text.Title == "Chapter 1: 2024–2049" && text.Years == "2024–2049",
             "the title is the number of the chapter and its years: " + text.Title);
         Check(text.Lead == "Countries on the map: 4, were 4. People in the world: 14M, were 10M.", "the lead counts the world: " + text.Lead);
+        var cedar = Loc.Get("Cedar");
+        Check(cedar == "Cedar", "the English country label stays Cedar");
         string[] expected =
         {
             "Gained the most ground, in provinces: Alder (+1).",
             "Lost the most ground, in provinces: Birch (−1).",
-            "Gone from the map: Cedar.",
+            $"Gone from the map: {cedar}.",
             "New on the map: Elm.",
             "A larger part of the world economy: Alder (40% → 66.7%).",
             "Wars begun: 3. Ended: 1. Still being fought: 2.",
@@ -355,7 +357,10 @@ public static class ChronicleChapterTests
         var c = World();
         var text = CampaignChronicle.Describe(c, Closed(c));
         Check(text.Title == "Глава 1: 2024–2049", "по-русски глава названа: " + text.Title);
-        Check(text.Lines.Contains("Исчезли с карты: Cedar.") && text.Lines.Contains("Появились на карте: Elm.") &&
+        // The fixture's Cedar is also a translated atlas entry. Elm has no such entry.
+        var cedar = Loc.Get("Cedar");
+        Check(cedar == "Сидар", "по-русски название переведено: " + cedar);
+        Check(text.Lines.Contains($"Исчезли с карты: {cedar}.") && text.Lines.Contains("Появились на карте: Elm.") &&
               text.Lines.Contains("Войн началось: 3. Закончилось: 1. Ещё идёт: 2."),
             "и читается по-русски:\n  " + text.Lead + "\n  " + string.Join("\n  ", text.Lines));
         foreach (var line in text.Lines.Append(text.Lead).Append(text.Title))

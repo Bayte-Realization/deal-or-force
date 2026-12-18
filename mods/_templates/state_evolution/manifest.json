@@ -1,0 +1,9 @@
+{
+  "id": "example_state_evolution",
+  "name": "Example · Batavian Republic",
+  "version": "1.0.0",
+  "supported_game_version": "*",
+  "enabled": false,
+  "load_order": 130,
+  "dependencies": []
+}

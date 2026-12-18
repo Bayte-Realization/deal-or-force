@@ -183,6 +183,16 @@ public static partial class CampaignFingerprint
             MixFloat(ref hash, nation.WeeklyIntermediateBurn);
         }
         MixText(ref hash, nation.StartGovernment); MixText(ref hash, nation.StartIdeology);
+        if (nation.Evolution is { } e)
+        {
+            MixText(ref hash, "state_evolution_v1");
+            Mix(ref hash, e.HomeStates); Mix(ref hash, e.HomeSubjects); Mix(ref hash, e.HomeTechs);
+            Mix(ref hash, e.WasSubject ? 1 : 0); MixText(ref hash, e.OpeningEra); MixText(ref hash, e.Founding);
+            MixText(ref hash, e.Rule); MixText(ref hash, e.Pending); Mix(ref hash, e.Since); Mix(ref hash, e.BelowSince);
+            MixText(ref hash, e.Government); MixText(ref hash, e.Ideology); MixText(ref hash, e.Era);
+            Mix(ref hash, e.Subject ? 1 : 0); Mix(ref hash, e.Great ? 1 : 0);
+            Mix(ref hash, e.States); Mix(ref hash, e.Subjects);
+        }
         if (nation.ActiveProductionMethods is { Count: > 0 } methods)
         {
             MixText(ref hash, "production_methods_v1");

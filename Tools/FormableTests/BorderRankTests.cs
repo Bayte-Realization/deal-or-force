@@ -404,12 +404,36 @@ static class BorderRankTests
 
         Check(full.Contains("float has_nation_border = step(0.5, abs(near_nation - other_nation)) * step(0.5, near_nation);"),
             "full map: a country border is where the holder under the pixel differs from its neighbour's, and nothing else");
-        var nationAt = full[full.IndexOf("float nation_at(vec2 cell, vec2 size) {", StringComparison.Ordinal)..];
-        nationAt = nationAt[..nationAt.IndexOf("\n}", StringComparison.Ordinal)];
-        Check(nationAt.Contains("id_at(province_ids, cell, size)") && nationAt.Contains("nation_of(province)"),
-            "full map: nation_at resolves each pixel's owner from province_ids via province_to_nation_lut + moved province_owner_ids (MapBorders.CurrentHolder)");
-        Check(full.Contains("nation_coverage(map_uv, smooth_edges && !fast_mid_far, near_nation, other_nation, nation_reach)"),
-            "full map: the border's two sides are read through nation_at, not from a baked border layer");
+        var source = Regex.Replace(full, @"/\*[\s\S]*?\*/|//[^\n]*", "");
+        string Body(string signature)
+        {
+            var start = source.IndexOf(signature, StringComparison.Ordinal);
+            var end = start < 0 ? -1 : source.IndexOf("\n}", start, StringComparison.Ordinal);
+            return end < 0 ? "" : source[start..end];
+        }
+        var nationAt = Body("float nation_at(vec2 cell, vec2 size) {");
+        var cached = Body("float nation_at_cached(");
+        Check(nationAt.Contains("id_at(province_ids, cell, size)") && nationAt.Contains("nation_of(province)") &&
+              cached.Contains("float province = id_at(province_ids, cell, size);") &&
+              cached.Contains("if (abs(province - cache_prov) >= 0.5)") &&
+              cached.Contains("cache_nation = nation_of(province);") && cached.Contains("return cache_nation;") &&
+              Body("float nation_of(").Contains("texture(province_to_nation_lut, province_lut_uv(province))"),
+            "full map: both owner samplers resolve province_ids through the current nation table");
+        // The wider vote also runs on half-resolution borders. Trace the actual
+        // cached reads in both paths so an unused nation_at cannot satisfy this check.
+        var coverage = Body("float nation_coverage(");
+        Check(Count(Body("vec4 nation_row_cached("), "nation_at_cached(") == 4 &&
+              coverage.Contains("if (smooth_edges)") && coverage.Contains("return resolve_block(nation_row_cached(") &&
+              Count(coverage, "nation_row_cached(") == 4 && coverage.Contains("f, near_id, other_id, reach);") &&
+              Count(coverage, "nation_at_cached(") == 4 &&
+              coverage.Contains("near_id = f.x < 0.5 ? (f.y < 0.5 ? i00 : i01) : (f.y < 0.5 ? i10 : i11);") &&
+              new[] { "i00", "i10", "i01", "i11" }.All(id =>
+                  coverage.Contains($"float {id} = nation_at_cached(") && coverage.Contains($"other_id = {id};")),
+            "full map: both 4x4 and 2x2 votes take their two sides from the live owner samples");
+        Check(source.Contains("bool half_res_borders = id_coarse > 1.5 && quality_tier < 1.5 && id_span <= 0.75;") &&
+              source.Contains("bool rebuild_nations = smooth_edges && (!fast_mid_far || half_res_borders);") &&
+              source.Contains("nation_cover = nation_coverage(map_uv, rebuild_nations, near_nation, other_nation, nation_reach);"),
+            "full map: the current holder pair drives border coverage with the half-resolution smoothing gate");
 
         Check(!full.Contains("owner_shade") && !full.Contains("owner_paint") && !full.Contains("owner_color("),
             "full map: the per-province owner colour overlay no longer repaints moved land close up");

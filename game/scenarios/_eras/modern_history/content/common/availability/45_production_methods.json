@@ -1,0 +1,12 @@
+{
+  "production_methods": {
+    "pm_civilian_mechanized": { "from_era": "imperialism", "requires_technologies": ["taylorist_assembly_lines"] },
+    "pm_civilian_automated": { "from_era": "late_cold_war", "requires_technologies": ["cnc_robotic_lines"] },
+    "pm_power_gas_turbine": { "from_era": "cold_war", "requires_technologies": ["pipeline_fuel_logistics"] },
+    "pm_power_clean_grid": { "from_era": "multipolar", "requires_technologies": ["utility_solar_and_wind"] },
+    "pm_agri_mechanized": { "from_era": "total_war", "requires_technologies": ["mass_tractor_mechanization"] },
+    "pm_agri_precision": { "from_era": "globalisation", "requires_technologies": ["green_revolution_agronomy", "transistor"] },
+    "pm_extract_deep_drill": { "from_era": "imperialism", "requires_technologies": ["petroleum_refining"] },
+    "pm_extract_autonomous": { "from_era": "globalisation", "requires_technologies": ["cnc_robotic_lines"] }
+  }
+}

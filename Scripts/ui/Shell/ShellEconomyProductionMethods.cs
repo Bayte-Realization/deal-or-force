@@ -62,7 +62,7 @@ internal static class ShellEconomyProductionMethods
         // Another country's methods are read, never switched: a press switches the player's own.
         var observing = (ctx.IsObserverMode?.Invoke() ?? world.ObserverMode) || !ReferenceEquals(nation, world.Player);
         var counts = BuildingCounts(world, nation);
-        var key = Key(nation, counts, observing);
+        var key = Key(world, nation, counts, observing);
         if (rowsBox.HasMeta(KeyMeta) && rowsBox.GetMeta(KeyMeta).AsString() == key) return;
         rowsBox.SetMeta(KeyMeta, key);
         // The heading and the explanation follow a change of language with the rows (the key holds the language).
@@ -237,7 +237,7 @@ internal static class ShellEconomyProductionMethods
     }
 
     /// <summary>Everything a row shows, as one string: when it is the same, nothing is rebuilt.</summary>
-    private static string Key(Nation nation, Dictionary<BuildingKind, int> counts, bool observing)
+    private static string Key(Campaign world, Nation nation, Dictionary<BuildingKind, int> counts, bool observing)
     {
         var key = new StringBuilder();
         key.Append(nation.Id).Append('|').Append(observing).Append('|').Append(Loc.Language)
@@ -245,6 +245,18 @@ internal static class ShellEconomyProductionMethods
         foreach (var (kind, count) in counts) key.Append('|').Append((int)kind).Append(':').Append(count);
         if (nation.ActiveProductionMethods is { } active)
             foreach (var (building, method) in active) key.Append('|').Append(building).Append('=').Append(method);
+        // The displayed reason can change even when no building count or
+        // method selection did. Include the missing technology, date or era.
+        if (Availability.CountOf(Availability.ProductionMethods) > 0)
+        {
+            foreach (var method in ProductionMethods.All)
+            {
+                if (counts.GetValueOrDefault(method.Building) <= 0 ||
+                    Availability.RuleOf(Availability.ProductionMethods, method.Id) is not { } rule) continue;
+                var verdict = Availability.Verdict(world, nation, rule, out var detail);
+                key.Append('|').Append(method.Id).Append(':').Append((int)verdict).Append(':').Append(detail);
+            }
+        }
         return key.ToString();
     }
 

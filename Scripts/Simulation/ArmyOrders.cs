@@ -105,6 +105,7 @@ public sealed class ReturnArmyToPlanCommand : ICampaignCommand
 
     public void Apply(Campaign campaign)
     {
+        Returned = false;
         if (!MechanicFeatures.Allows(campaign, this)) return;
         var army = campaign.Armies.Find(candidate => candidate.Id == ArmyId);
         if (army is null || army.NationId != IssuerId) return;

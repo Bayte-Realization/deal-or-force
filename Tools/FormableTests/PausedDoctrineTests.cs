@@ -221,8 +221,24 @@ static class PausedDoctrineTests
             "normal and rushed tactical buttons use the immediate doctrine dispatcher");
         Check(tree.Contains("string.Equals(track?.LearningBranch, branch.Id, StringComparison.Ordinal)", StringComparison.Ordinal),
             "a first article is shown as learning even before any book is in force");
-        var refresh = tree[tree.IndexOf("private void RefreshDoctrineTree(", StringComparison.Ordinal)..];
-        Check(refresh.Contains("title.Text = Tr(node.Name);", StringComparison.Ordinal),
+        string Method(string signature)
+        {
+            var start = tree.IndexOf(signature, StringComparison.Ordinal);
+            var end = start < 0 ? -1 : tree.IndexOf("\n    }", start, StringComparison.Ordinal);
+            return end < 0 ? "" : tree[start..end];
+        }
+        // The same binder serves initial construction and later language changes.
+        // A call in the constructor alone must not satisfy the paused redraw check.
+        var refresh = Method("private void RefreshDoctrineTree(");
+        var language = refresh.IndexOf("if (view.Language != Loc.Language || view.Revision != TacticalDoctrineCatalog.Revision)", StringComparison.Ordinal);
+        var rebind = refresh.IndexOf("BindDoctrineArticle(view, card, branch, node);", StringComparison.Ordinal);
+        var reuse = refresh.IndexOf("view.UnstartedAppearance == appearance", StringComparison.Ordinal);
+        var bind = Method("private static void BindDoctrineArticle(");
+        var title = bind.IndexOf("view.Title.Text = Tr(node.Name);", StringComparison.Ordinal);
+        Check(language >= 0 && rebind > language && reuse > rebind && title >= 0 &&
+              bind.IndexOf("view.Title.SetMeta(LocAppliedMeta, view.Title.Text);", StringComparison.Ordinal) > title &&
+              bind.IndexOf("view.Language = Loc.Language;", StringComparison.Ordinal) > title &&
+              bind.IndexOf("view.Revision = TacticalDoctrineCatalog.Revision;", StringComparison.Ordinal) > title,
             "persistent article titles follow a language switch during the paused redraw");
         Check(page.Contains("ApplyDoctrineCommand(new AdoptStrategicDoctrineCommand", StringComparison.Ordinal),
             "strategic course buttons use the same immediate dispatcher");

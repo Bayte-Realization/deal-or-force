@@ -313,6 +313,8 @@ static class ModReachTests
             (_, _, _) => SettingsSections.Of("ai")?.Name == "Reach Section"),
         new("common/flags", "common/flags/90_reach.json", "{\"qualifiers\":{\"reach_flag_q\":{\"from\":\"tag\",\"order\":99}}}",
             (_, _, _) => FlagCatalog.All.Any(q => q.Id == "reach_flag_q")),
+        new("common/state_evolution", "common/state_evolution/90_reach.json", """{"rules":{"reach_title":{"style":"republic","hold_days":87}}}""",
+            (_, _, _) => EvolutionCatalog.Find("reach_title") is { Style: "republic", HoldDays: 87 }),
         new("common/flag_designs", "common/flag_designs/90_reach.json", "{\"flag_designs\":{\"flag_reach\":{\"ratio\":1.5,\"background\":{\"pattern\":\"solid\",\"colours\":[\"#112233\"]}}}}",
             (_, _, _) => FlagDesignCatalog.Find("flag_reach") is not null),
         new("common/editor", "common/editor/90_reach.json", "{\"country\":{\"Population\":{\"label\":\"Reach Pop\"}}}",

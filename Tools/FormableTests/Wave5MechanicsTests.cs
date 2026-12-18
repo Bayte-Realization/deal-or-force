@@ -443,10 +443,7 @@ static class Wave5MechanicsTests
                 $"Wave 5H landless movement '{tag}' founded cleanly in 2024 bootstrap");
             var expectedSprite = "flag_" + tag.ToLowerInvariant();
             var resolved = FlagCatalog.Resolve(boot, nation);
-            var tex = SpriteCatalog.TextureOf(resolved);
-            var physical = tex.StartsWith("res://game/", StringComparison.Ordinal)
-                ? Path.Combine(GameDataLoader.DataFolder(), tex["res://game/".Length..]) : tex;
-            Check(resolved == expectedSprite && File.Exists(physical),
+            Check(resolved == expectedSprite && FlagArtworkTests.Artwork(resolved),
                 $"Wave 5H movement '{tag}' flies bespoke banner '{resolved}'");
             Check(!string.IsNullOrWhiteSpace(Loc.TextIn("english", nation.Name)) &&
                   !string.IsNullOrWhiteSpace(Loc.TextIn("russian", nation.Name)),

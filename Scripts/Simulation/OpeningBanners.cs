@@ -67,9 +67,7 @@ internal static class OpeningBanners
         sprite = "";
         if (campaign?.HistoryFolder is not ("1619" or "1854") || nation is null ||
             string.IsNullOrWhiteSpace(nation.Tag)) return false;
-        var branch = !string.IsNullOrEmpty(nation.FoundNameKind) || nation.SecededFromId >= 0 ||
-            nation.ReleasedFromId >= 0 || nation.RevoltParentId >= 0 ||
-            nation.Name?.StartsWith("rising:", StringComparison.Ordinal) == true;
+        var branch = IsBranch(nation);
         if ((!branch || IsRestoredRoster(campaign, nation)) && (sprite = Find(campaign, nation)).Length > 0)
             return true;
         var period = RegionalPeriod(campaign);
@@ -87,10 +85,8 @@ internal static class OpeningBanners
         string Artwork(string key)
         {
             var dated = key + "_" + period;
-            if (!string.IsNullOrEmpty(nation.Government) &&
-                Pick(dated + "_" + nation.Government) is { Length: > 0 } government) return government;
-            if (!string.IsNullOrEmpty(nation.Ideology) &&
-                Pick(dated + "_" + nation.Ideology) is { Length: > 0 } ideology) return ideology;
+            if (FlagCatalog.EvolvedPeriodFlag(campaign, nation, key, period, national: false) is { Length: > 0 } choice)
+                return choice;
             return Pick(dated) is { Length: > 0 } art ? art : FlagCatalog.IsFlagOverride(key) ? key : "";
         }
 
@@ -98,14 +94,12 @@ internal static class OpeningBanners
         // Bind art to the actual land, faction or founder before reading a tag.
         if (!string.IsNullOrEmpty(nation.FormedNationId))
         {
-            var restored = FormableRestorations.RestoredTag(nation.FormedNationId);
-            sprite = Artwork(restored is null ? "flag_formable_" + FlagCatalog.Slug(nation.FormedNationId)
-                : "flag_" + FlagCatalog.Slug(restored));
+            var identity = OtherIdentity(campaign, nation);
+            sprite = Artwork(identity);
             // Try only artwork for the new identity; if none exists, keep the regional standard.
             if (sprite.Length == 0)
             {
                 var formable = FlagCatalog.Slug(nation.FormedNationId);
-                var identity = restored is null ? "flag_formable_" + formable : "flag_" + FlagCatalog.Slug(restored);
                 var founderVariant = "flag_" + FlagCatalog.Slug(nation.Tag) + "_" + formable;
                 foreach (var candidate in FlagCatalog.Candidates(campaign, nation))
                 {
@@ -134,7 +128,7 @@ internal static class OpeningBanners
     {
         var parentId = nation.SecededFromId >= 0 ? nation.SecededFromId :
             nation.ReleasedFromId >= 0 ? nation.ReleasedFromId : nation.RevoltParentId;
-        if (parentId >= 0 && campaign.NationById(parentId) is { } parent)
+        if (parentId >= 0 && campaign?.NationById(parentId) is { } parent)
         {
             // A second secession must not borrow the arms of a foreign nation
             // merely because its parent's temporary three-letter tag was free.
@@ -202,11 +196,36 @@ internal static class OpeningBanners
         return new RegionalStandard(period, family, key);
     }
 
+    private static bool IsBranch(Nation nation) =>
+        !string.IsNullOrEmpty(nation.FoundNameKind) || nation.SecededFromId >= 0 ||
+        nation.ReleasedFromId >= 0 || nation.RevoltParentId >= 0 ||
+        nation.Name?.StartsWith("rising:", StringComparison.Ordinal) == true;
+
+    internal static bool OwnsTag(Campaign campaign, Nation nation) =>
+        string.IsNullOrEmpty(nation.FormedNationId) && (!IsBranch(nation) || IsRestoredRoster(campaign, nation));
+
+    // The title of the founder is not the title of a newly formed state.
+    // A free three-letter tag also does not identify a secession's homeland.
+    internal static string OtherIdentity(Campaign campaign, Nation nation)
+    {
+        if (!string.IsNullOrEmpty(nation.FormedNationId))
+            return FormableRestorations.RestoredTag(nation.FormedNationId) is { } restored
+                ? "flag_" + FlagCatalog.Slug(restored) : "flag_formable_" + FlagCatalog.Slug(nation.FormedNationId);
+        if (!string.IsNullOrEmpty(nation.FactionId)) return "flag_faction_" + FlagCatalog.Slug(nation.FactionId);
+        if (nation.FoundNameKind is "land" or "region" or "culture" or "direction" &&
+            !string.IsNullOrEmpty(nation.FoundNameId))
+            return $"flag_{nation.FoundNameKind}_{FlagCatalog.Slug(nation.FoundNameId)}";
+        if (FlagCatalog.FoundingFlagTag(nation) is { Length: > 0 } founder &&
+            !founder.Equals(ParentTag(campaign, nation), StringComparison.OrdinalIgnoreCase))
+            return "flag_" + FlagCatalog.Slug(founder);
+        return "";
+    }
+
     // CountryRelease reuses the vanished nation, then NationNaming.ApplyTo fills in
     // a new name even for that original row. Match its bookmark territory and live
     // identity, also for political previews. A generated namesake has no such claim.
     private static bool IsRestoredRoster(Campaign campaign, Nation nation) =>
-        nation.ReleasedFromId >= 0 &&
+        campaign is not null && nation.ReleasedFromId >= 0 &&
         campaign.ScenarioTerritories.TryGetValue(nation.Tag, out var home) && home is { Length: > 0 } &&
         campaign.NationByTag(nation.Tag) is { } original && original.Id == nation.Id &&
         original.MapIndex == nation.MapIndex;
@@ -214,38 +233,37 @@ internal static class OpeningBanners
     public static string Find(Campaign campaign, Nation nation)
     {
         if (campaign?.HistoryFolder is not ("1619" or "1854") || nation is null ||
-            string.IsNullOrEmpty(nation.Tag) || !string.IsNullOrEmpty(nation.FormedNationId)) return "";
-        if ((!string.IsNullOrEmpty(nation.FoundNameKind) || FlagCatalog.UsesAllocatedFlagTag(nation)) &&
-            !IsRestoredRoster(campaign, nation)) return "";
+            string.IsNullOrEmpty(nation.Tag) || !OwnsTag(campaign, nation)) return "";
         // Historic countries follow the campaign clock. Movements keep their founding art.
         var period = !FlagCatalog.KeepsNationalIdentity(nation)
             ? campaign.HistoryFolder : RegionalPeriod(campaign);
         if (period.Length == 0) return "";
         var stem = "flag_" + nation.Tag.ToLowerInvariant();
         var dated = stem + "_" + period;
-        if (!string.IsNullOrWhiteSpace(nation.CustomFlag))
-        {
-            // Only the starting roster can prove that a saved choice was its old default.
-            var legacy = Bindings.GetValueOrDefault(stem + "_" + campaign.HistoryFolder).Legacy;
-            var custom = nation.CustomFlag.Trim();
-            if (!custom.StartsWith("flag_", StringComparison.OrdinalIgnoreCase)) custom = "flag_" + custom;
-            if (!custom.Equals(legacy, StringComparison.OrdinalIgnoreCase) || FlagCatalog.IsFlagOverride(custom))
-                return "";
-        }
+        if (FlagCatalog.CustomFlagForCurrentIdentity(campaign, nation).Length != 0) return "";
         // A workshop override belongs to the player. Stock historical artwork
         // is chosen only within the right identity and date, never by tag alone.
         if (FlagCatalog.IsFlagOverride(stem)) return stem;
-        if (nation.Movement is null)
-        {
-            if (!string.IsNullOrEmpty(nation.Government) &&
-                Pick(dated + "_" + nation.Government) is { Length: > 0 } government) return government;
-            if (!string.IsNullOrEmpty(nation.Ideology) &&
-                Pick(dated + "_" + nation.Ideology) is { Length: > 0 } ideology) return ideology;
-        }
+        if (nation.Movement is null && FlagCatalog.EvolvedPeriodFlag(campaign, nation, stem, period) is { Length: > 0 } choice)
+            return choice;
         return Pick(dated);
     }
 
-    private static string Pick(string key)
+    internal static string Legacy(string stem, string period) =>
+        Bindings.GetValueOrDefault(stem + "_" + period).Legacy ?? "";
+
+    // A former political sprite can also have been the collection's national artwork.
+    // Its ideology suffix must not quietly bring that superseded identity back.
+    internal static string SupersededArt(string stem)
+    {
+        var old = Bindings.GetValueOrDefault(stem + "_1619").Art;
+        if (string.IsNullOrEmpty(old) || !old.StartsWith(stem + "_", StringComparison.OrdinalIgnoreCase) ||
+            FlagCatalog.IsFlagOverride(old)) return "";
+        var next = Pick(stem + "_1854");
+        return next.Length > 0 && !old.Equals(next, StringComparison.OrdinalIgnoreCase) ? old : "";
+    }
+
+    internal static string Pick(string key)
     {
         if (Bindings.TryGetValue(key, out var binding) && !string.IsNullOrEmpty(binding.Art))
         {

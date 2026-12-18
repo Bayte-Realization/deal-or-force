@@ -20,6 +20,7 @@ static class StaffReasonTests
         CutOffDoesNotStartAnAttack();
         ReserveFillsAnEmptyPost();
         DirectOrderIsKept();
+        ReturnResultBelongsToThisAttempt();
         ReadingDoesNotChangeTheFingerprint();
         AFedLineNamesTheHub();
     }
@@ -75,6 +76,23 @@ static class StaffReasonTests
         Check(StaffReasons.Explain(c, reserve) == Loc.Get("A free reserve filled the empty post."),
             "the reason says the reserve filled the post: " + StaffReasons.Explain(c, reserve));
         Check(StaffReasons.Label(c, reserve) == Loc.Get("Reserve fill"), "the clipped label is the reserve mark");
+    }
+
+    static void ReturnResultBelongsToThisAttempt()
+    {
+        var c = Bare();
+        var army = Army(1, ArmyOrder.Manual);
+        c.Armies.Add(army);
+        var command = new ReturnArmyToPlanCommand { IssuerId = army.NationId, ArmyId = army.Id };
+        command.Apply(c);
+        Check(command.Returned && army.OrderKind == ArmyOrder.DefendFront, "first return is accepted");
+        army.NationId = 1;
+        army.OrderKind = ArmyOrder.Manual;
+        army.DirectOrder = true;
+        var before = CampaignFingerprint.Of(c);
+        command.Apply(c);
+        Check(!command.Returned && army.DirectOrder && army.OrderKind == ArmyOrder.Manual &&
+            CampaignFingerprint.Of(c) == before, "a refused retry cannot report an earlier success or change a foreign order");
     }
 
     static void DirectOrderIsKept()

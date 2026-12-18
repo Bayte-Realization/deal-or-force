@@ -1,0 +1,59 @@
+{
+  "rules": {
+    "subject": {
+      "condition": "lost_independence", "sovereignty": "subject",
+      "priority": 110, "style": "dependent", "reason": "sovereignty"
+    },
+    "imperial_reach": {
+      "condition": "expansion", "sovereignty": "independent",
+      "governments": ["absolute_monarchy", "constitutional_monarchy"],
+      "min_states": 6, "min_growth": 3, "great_power": true,
+      "min_stability": 0.60, "min_prestige": 50, "hold_days": 730,
+      "priority": 90, "style": "empire", "reason": "power"
+    },
+    "imperial_subjects": {
+      "condition": "expansion", "sovereignty": "independent",
+      "governments": ["absolute_monarchy", "constitutional_monarchy"],
+      "min_subjects": 3, "min_states": 3, "great_power": true,
+      "min_stability": 0.60, "min_prestige": 50, "hold_days": 730,
+      "priority": 89, "style": "empire", "reason": "power"
+    },
+    "republic": {
+      "condition": "changed_government", "governments": ["parliamentary_republic","presidential_republic","direct_democracy"],
+      "priority": 80, "style": "republic", "reason": "government"
+    },
+    "constitutional_crown": {
+      "condition": "changed_government", "governments": ["constitutional_monarchy"],
+      "priority": 80, "style": "constitutional_monarchy", "reason": "government"
+    },
+    "crown": {
+      "condition": "changed_government", "governments": ["absolute_monarchy"],
+      "priority": 80, "style": "kingdom", "reason": "government"
+    },
+    "federal": {
+      "condition": "changed_government", "governments": ["federation"],
+      "priority": 80, "style": "federation", "reason": "government"
+    },
+    "theocratic": {
+      "condition": "changed_government", "governments": ["theocracy"],
+      "priority": 80, "style": "theocracy", "reason": "government"
+    },
+    "sovereignty": {
+      "condition": "gained_independence", "sovereignty": "independent",
+      "priority": 70, "style": "independent", "reason": "sovereignty"
+    },
+    "new_constitution": {
+      "condition": "changed_government", "priority": 60, "style": "political", "reason": "government"
+    },
+    "ideological_change": {
+      "condition": "changed_ideology", "priority": 50, "style": "political", "reason": "government"
+    },
+    "national_administration": {
+      "condition": "new_institutions", "sovereignty": "independent",
+      "governments": ["constitutional_monarchy", "direct_democracy", "parliamentary_republic", "presidential_republic", "federation"],
+      "eras": ["industrial","imperialism","total_war","cold_war","late_cold_war","globalisation","multipolar"],
+      "min_literacy": 0.4, "min_stability": 0.55, "min_technologies": 6, "hold_days": 365,
+      "priority": 20, "style": "national", "reason": "institutions"
+    }
+  }
+}

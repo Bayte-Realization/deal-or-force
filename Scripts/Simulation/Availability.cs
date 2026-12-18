@@ -201,6 +201,7 @@ public static class Availability
     public const string Technologies = "technologies";
     public const string Units = "units";
     public const string Buildings = "buildings";
+    public const string ProductionMethods = "production_methods";
     public const string GrandProjects = "grand_projects";
     public const string Governments = "governments";
     public const string Ideologies = "ideologies";
@@ -212,7 +213,7 @@ public static class Availability
     /// <summary>The kinds a table may name; any other key of a table file is reported.</summary>
     public static readonly IReadOnlyList<string> Kinds = new[]
     {
-        Technologies, Units, Buildings, GrandProjects, Governments, Ideologies, Laws, Charters, Colonisation, Features
+        Technologies, Units, Buildings, ProductionMethods, GrandProjects, Governments, Ideologies, Laws, Charters, Colonisation, Features
     };
 
     private static readonly Dictionary<string, Dictionary<string, AvailabilityRule>> Tables = new(StringComparer.OrdinalIgnoreCase);

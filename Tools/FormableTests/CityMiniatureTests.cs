@@ -202,8 +202,10 @@ static class CityMiniatureTests
         Check(densePlaced.Length is >= 2 and <= 5 && densePlaced.Any(p => p.CityIndex == 0),
             "Zipf regional urban distribution places primary regional cities even when 15 towns share a state (" + densePlaced.Length + " placed)");
 
-        var rendererCode = File.ReadAllText(Path.Combine(GameDataLoader.DataFolder(), "..", "Scripts", "gfx", "CityMiniatureRenderer.cs"));
-        Check(rendererCode.Contains("public sealed class CityMiniatureRenderer") &&
+        var gfx = Path.Combine(GameDataLoader.DataFolder(), "..", "Scripts", "gfx");
+        var parts = Directory.GetFiles(gfx, "CityMiniatureRenderer*.cs");
+        var rendererCode = string.Join(Environment.NewLine, parts.Select(File.ReadAllText));
+        Check(rendererCode.Contains("public sealed partial class CityMiniatureRenderer") &&
               !rendererCode.Contains("partial class GlobePresentation") &&
               rendererCode.Contains("Task.Run(") &&
               !rendererCode.Contains(".Transposed()"),

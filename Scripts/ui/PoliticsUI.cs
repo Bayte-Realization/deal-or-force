@@ -27,6 +27,7 @@ public partial class DealOrForceGame
     private Label _politicsFeedback = null!;
     private Label _governmentHeading, _ideologyHeading;
     private Label _identityFeedback = null!;
+    private Label _stateEvolutionSummary = null!;
     private readonly Dictionary<string, Button> _governmentButtonById = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Button> _ideologyButtonById = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<(string Id, Button Button, bool Religion)> _identityButtons = new();
@@ -100,6 +101,12 @@ public partial class DealOrForceGame
             "declaring a secular state needs nobody's permission. A declaration against the " +
             "majority costs the country's calm.");
 
+        _stateEvolutionSummary = RowLabel("", 12, Ui.Colour("text.body_soft"));
+        _stateEvolutionSummary.Name = "StateEvolutionSummary";
+        _stateEvolutionSummary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _stateEvolutionSummary.Visible = false;
+        rows.AddChild(_stateEvolutionSummary);
+
         rows.AddChild(RowLabel("STATE RELIGION", 11, Ui.Colour("text.caption")));
         _religionButtons = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _religionButtons.AddThemeConstantOverride("h_separation", 5);
@@ -122,10 +129,24 @@ public partial class DealOrForceGame
         if (_religionButtons is null || nation is null) return;
         if (!_campaign.FeatureEnabled("state_identity"))
         {
+            _stateEvolutionSummary.Visible = false;
             _religionButtons.Visible = _cultureButtons.Visible = false;
             return;
         }
         _religionButtons.Visible = _cultureButtons.Visible = true;
+        var world = _campaign;
+        string evolution = "";
+        if (world.TryEnterRead(0, requestWindowOnMiss: false))
+        {
+            try
+            {
+                if (world.Player == nation || CanInspectNation(nation.Id))
+                    evolution = StateEvolution.Summary(world, nation);
+            }
+            finally { world.ExitRead(); }
+        }
+        _stateEvolutionSummary.Text = evolution;
+        _stateEvolutionSummary.Visible = !string.IsNullOrWhiteSpace(evolution);
         RefreshIdentityChoices(nation);
 
         foreach (var (id, button, religion) in _identityButtons)

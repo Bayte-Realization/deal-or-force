@@ -1626,6 +1626,7 @@ public sealed partial class Campaign
                     yield return 0;
                 }
             }
+            using (SimProfiler.Measure("state evolution")) StateEvolution.Tick(this);
         }
         if (tailHours > 0)
         {

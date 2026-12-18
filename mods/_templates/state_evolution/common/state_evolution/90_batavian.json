@@ -1,0 +1,25 @@
+{
+  "rules": {
+    "imperial_reach": {
+      "hold_days": 1095
+    },
+    "batavian_republic": {
+      "style": "batavian",
+      "priority": 200,
+      "reason": "government",
+      "condition": "changed_government",
+      "tags": [
+        "NLD"
+      ],
+      "governments": [
+        "presidential_republic",
+        "parliamentary_republic"
+      ],
+      "sovereignty": "independent",
+      "name_key": "example.batavian.title",
+      "flag": "flag_nld_parliamentary_republic",
+      "min_stability": 0.55,
+      "hold_days": 90
+    }
+  }
+}

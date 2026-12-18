@@ -38,6 +38,7 @@ internal static class FlagWarViewTests
         {
             hash.Add(n.Id); hash.Add(n.Tag); hash.Add(n.CustomFlag); hash.Add(n.Color);
             hash.Add(n.CustomFlagDesignJson);
+            hash.Add(StateEvolution.Current(n)?.Id ?? "");
             hash.Add(n.FoundNameKind); hash.Add(n.FoundNameId); hash.Add(n.FoundedInRevolt);
             hash.Add(n.SecededFromId); hash.Add(n.ReleasedFromId);
             if (regional.Length != 0)

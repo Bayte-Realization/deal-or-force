@@ -72,7 +72,7 @@ public static class CountryNames
             string Tag, string Name, string CustomName, string FormableId,
             string FoundKind, string FoundId, string FoundForm, string FoundBase,
             string Government, string Ideology, string StartGovernment, string StartIdeology,
-            string Religion, string Culture, bool HasMovement, bool HasTakeoverRecipe, bool ExplicitName);
+            string Religion, string Culture, bool HasMovement, bool HasTakeoverRecipe, bool ExplicitName, string EvolutionRule);
 
         private readonly record struct Entry(NameInputs Inputs, string Name);
 
@@ -109,7 +109,7 @@ public static class CountryNames
                 nation.FoundNameKind, nation.FoundNameId, nation.FoundNameForm, nation.FoundNameBase,
                 nation.Government, nation.Ideology, nation.StartGovernment, nation.StartIdeology,
                 nation.DeclaredReligion, nation.DeclaredCulture, nation.Movement is not null,
-                HasTakeoverRecipe(nation), nation.ExplicitCampaignName);
+                HasTakeoverRecipe(nation), nation.ExplicitCampaignName, StateEvolution.Key(nation));
             ref var entry = ref _entries[row];
             if (entry.Name is not null && entry.Inputs.Equals(inputs)) return entry.Name;
             var name = nation.DisplayName;
@@ -173,11 +173,64 @@ public static class CountryNames
         (string.IsNullOrEmpty(nation.StartGovernment) ||
             nation.StartGovernment == nation.Government && nation.StartIdeology == nation.Ideology);
 
+    // Only the presentation name evolves. History, restoration and uniqueness
+    // tests continue to compare the underlying identities.
+    internal static string Evolved(Nation n, EvolutionRule rule)
+    {
+        if (rule is null || n.Movement is not null || !string.IsNullOrWhiteSpace(n.CustomName)) return "";
+        var id = Identity(n);
+        var tagged = !FlagCatalog.UsesAllocatedFlagTag(n) && string.IsNullOrEmpty(n.FoundNameKind);
+        if (Variants.TryGetValue(n.Tag ?? "", out var variant) &&
+            Loc.TryGet(id + ".name." + variant, out var preferred)) return preferred;
+        if (rule.NameKey.Length != 0 && Loc.TryGet(rule.NameKey, out var named)) return named;
+        // While a faction still contests power, its organisation's translated
+        // name is not a territory to prefix with "Republic of".
+        if (!string.IsNullOrEmpty(n.FactionId) && string.IsNullOrEmpty(n.FormedNationId) &&
+            !string.IsNullOrEmpty(n.Name) && !HasOpeningIdentity(n) && !Loc.Has(id + ".name") &&
+            !HasPoliticsOverride(id) && Loc.TryGet(n.Name, out var faction)) return faction;
+        // A formable, restored state or secession must not borrow its founder's
+        // arms or its founder's spelling. Only an explicit row may replace it.
+        if (!tagged && string.IsNullOrEmpty(n.FormedNationId)) return "";
+        var stem = id + ".style.";
+        if (Loc.TextIn(Loc.Language, stem + rule.Style + ".name." + ScenarioHistory.Folder) is { Length: > 0 } dated) return dated;
+        if (Loc.TryGet(stem + rule.Style + ".name", out var exact)) return exact;
+        if (!string.IsNullOrEmpty(n.FormedNationId) || rule.Style == "political") return "";
+
+        var baseKey = stem + "national.name." + ScenarioHistory.Folder;
+        var basis = Loc.TextIn(Loc.Language, baseKey) ?? Loc.TextIn(Loc.Language, stem + "national.name");
+        // Preserve the country's own constitutional wording when supplied.
+        if (rule.Reason == "government" && HasPoliticsOverride(id))
+        {
+            var gov = id + ".government." + n.Government;
+            if (TryRoleKey(gov + ".ideology." + n.Ideology, ".name", variant, false, out var pair)) return pair;
+            if (TryRoleKey(gov, ".name", variant, false, out var constitution)) return constitution;
+        }
+        if (string.IsNullOrEmpty(basis))
+        {
+            basis = Plain(n, true, id + ".map", variant, useDatedName: false);
+            if (string.IsNullOrWhiteSpace(basis) || NationNaming.LooksLikeKey(basis) ||
+                NationNaming.CarriesStateForm(basis) ||
+                NationNaming.CarriesStateForm(Loc.TextIn(Loc.DefaultLanguage, id + ".name"))) return "";
+        }
+        var format = "state.style." + rule.Style;
+        if (Loc.Has(format)) return Loc.Format(format, basis);
+        return "";
+    }
+
     internal static string ForDisplay(Nation nation)
     {
+        if (StateEvolution.Current(nation) is { } rule && Evolved(nation, rule) is { Length: > 0 } display)
+            return display;
         var folder = ScenarioHistory.Folder;
         if (folder is not ("1619" or "1854") || string.IsNullOrEmpty(nation.Tag) ||
-            !string.IsNullOrWhiteSpace(nation.CustomName)) return Resolve(nation, false);
+            !string.IsNullOrWhiteSpace(nation.CustomName))
+        {
+            var title = Resolve(nation, false);
+            // Several movements store a translatable literal instead of a country key.
+            // Keep simulation identities, authored names and prior political choices intact.
+            return string.IsNullOrEmpty(nation.CustomName) && title == nation.Name &&
+                Loc.TryGet(title, out var translated) ? translated : title;
+        }
         // A change of regime can revoke the opening title even without a specific
         // translation for the new regime. Build its title from the plain country
         // name instead of wrapping a new state form around the old dynasty.
@@ -694,6 +747,7 @@ public static class CountryNames
         // A tag's generic abbreviation may refer to a different historical state.
         if (ScenarioHistory.Folder is "1619" or "1854" || !string.IsNullOrWhiteSpace(nation.CustomName) ||
             !string.IsNullOrEmpty(nation.FoundNameKind)) return nation.DisplayName;
+        if (StateEvolution.Current(nation) is not null) return nation.DisplayName;
         var identity = Identity(nation);
         return Loc.GetOr(identity + ".short_name", nation.DisplayName);
     }

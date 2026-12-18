@@ -22,7 +22,7 @@ internal static class ShellCornerTelemetry
     internal static int FlagStamp(Campaign world, Nation player) =>
         HashCode.Combine(OpeningBanners.CollectionStamp(world), player.Tag, player.FormedNationId, player.Ideology,
             player.Government, player.CustomFlag, player.IsSubject ? player.OverlordId : -1,
-            HashCode.Combine(player.GovernmentFocus, player.CustomFlagDesignJson is { Length: > 0 } document
+            HashCode.Combine(StateEvolution.Key(player), EvolutionCatalog.Revision, player.GovernmentFocus, player.CustomFlagDesignJson is { Length: > 0 } document
                 ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(document) : 0));
 
     public static (string Fig, string Unit) SplitMoney(float billions) => HudMoney.Split(billions);

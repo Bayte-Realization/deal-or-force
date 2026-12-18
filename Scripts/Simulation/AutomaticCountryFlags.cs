@@ -69,7 +69,7 @@ public static partial class FlagCatalog
         {
             var nation = nations[ni];
             hash.Add(nation.Id); hash.Add(nation.Tag); hash.Add(nation.CustomFlag); hash.Add(nation.Color);
-            hash.Add(nation.CustomFlagDesignJson);
+            hash.Add(nation.CustomFlagDesignJson); hash.Add(StateEvolution.Key(nation));
             hash.Add(nation.FoundNameKind); hash.Add(nation.FoundNameId); hash.Add(nation.FoundedInRevolt);
             hash.Add(nation.SecededFromId); hash.Add(nation.ReleasedFromId);
             if (regional.Length != 0)

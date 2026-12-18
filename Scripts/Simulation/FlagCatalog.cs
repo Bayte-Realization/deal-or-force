@@ -430,17 +430,37 @@ public static partial class FlagCatalog
     /// the real thing.
     /// </summary>
     public static List<string> Candidates(Campaign campaign, Nation nation)
-        => UsesAllocatedFlagTag(nation)
+    {
+        var names = UsesAllocatedFlagTag(nation)
             ? AllocatedFlagCandidates(campaign, nation)
             : AutomaticCountryVariants(campaign, nation, CollectCandidates(campaign, nation));
+        if (KeepsNationalIdentity(nation) && !string.IsNullOrEmpty(nation.Tag) &&
+            OpeningBanners.RegionalPeriod(campaign).Length == 0)
+            AdvanceFlags(campaign, nation, names);
+        return names;
+    }
 
     // Keep an explicit player-selected flag. The value copied verbatim from an
     // opening roster, however, must not cover the flag of a proclaimed state.
     internal static string CustomFlagForCurrentIdentity(Campaign campaign, Nation nation)
     {
         var custom = nation?.CustomFlag?.Trim() ?? "";
-        if (custom.Length == 0 || string.IsNullOrEmpty(nation.FormedNationId) ||
-            !string.IsNullOrWhiteSpace(nation.CustomFlagDesignJson)) return custom;
+        if (custom.Length == 0 || !string.IsNullOrWhiteSpace(nation.CustomFlagDesignJson)) return custom;
+        if (string.IsNullOrEmpty(nation.FormedNationId))
+        {
+            if (campaign is null || !OpeningBanners.OwnsTag(campaign, nation)) return custom;
+            var sprite = SpriteKey(custom);
+            if (IsFlagOverride(sprite)) return custom;
+            var historical = campaign.HistoryFolder is "1619" or "1854";
+            var legacy = historical && sprite.Equals(OpeningBanners.Legacy("flag_" + Slug(nation.Tag),
+                campaign.HistoryFolder), StringComparison.OrdinalIgnoreCase);
+            if (!legacy && (!KeepsNationalIdentity(nation) || StateEvolution.Style(nation).Length == 0)) return custom;
+            // Rosters store short pins. The picker can explicitly select the full
+            // sprite ID for the same art, and that choice must survive a transition.
+            var pin = ScenarioWorldBuilder.OpeningRosterFlag(campaign, nation.Tag);
+            if (pin.Length == 0) return legacy ? "" : custom;
+            return pin.Equals(custom, StringComparison.OrdinalIgnoreCase) ? "" : custom;
+        }
         var opening = ScenarioWorldBuilder.OpeningRosterFlag(campaign, nation.Tag);
         static string SpriteKey(string value)
         {
@@ -831,6 +851,7 @@ public static partial class FlagCatalog
         var insignia = stem + "_insignia";
         if (!SpriteCatalog.Has(insignia)) return "";
         if (IsFlagOverride(insignia)) return insignia;
+        if (StateEvolution.Style(nation).Length > 0) return "";
         return UsesAllocatedFlagTag(nation) || IsFlagOverride(stem) ? "" : insignia;
     }
 

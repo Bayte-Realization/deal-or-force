@@ -1,0 +1,146 @@
+{
+  "default_level": 0,
+  "spread_days": 180,
+  "regions": {
+    "europe": [
+      "at_", "be_", "bg_", "by_", "ch_", "cz_", "de_", "dk_", "ee_", "es_",
+      "fi_", "fr_", "gb_", "gr_", "hr_", "hu_", "ie_", "is_", "it_", "lt_",
+      "lu_", "lv_", "md_", "me_", "mk_", "mt_", "nl_", "no_", "pl_", "pt_",
+      "ro_", "rs_", "ru_", "se_", "si_", "sk_", "ua_", "al_", "ba_", "xk_",
+      "ad_", "li_", "mc_", "sm_", "va_", "cy_"
+    ],
+    "med_mena": [
+      "tr_", "eg_", "ly_", "tn_", "dz_", "ma_", "sy_", "lb_", "il_", "ps_",
+      "jo_", "iq_", "ir_", "sa_", "ye_", "om_", "ae_", "kw_", "bh_", "qa_",
+      "ge_", "am_", "az_"
+    ],
+    "south_asia": [
+      "in_", "pk_", "bd_", "lk_", "np_", "bt_", "mv_", "af_", "kz_", "uz_",
+      "tm_", "kg_", "tj_"
+    ],
+    "east_se_asia": [
+      "cn_", "jp_", "kr_", "kp_", "tw_", "hk_", "mo_", "mn_", "vn_", "th_",
+      "mm_", "kh_", "la_", "my_", "sg_", "id_", "ph_", "bn_", "tl_"
+    ],
+    "americas_atlantic": [
+      "mx_", "gt_", "hn_", "sv_", "ni_", "cr_", "pa_", "cu_", "ht_", "do_",
+      "jm_", "pr_", "bs_", "tt_", "bb_", "co_", "ve_", "ec_", "pe_", "bo_",
+      "cl_", "ar_", "uy_", "py_", "br_", "gf_", "sr_", "gy_",
+      "us_va", "us_ma", "us_ny", "us_fl", "us_nm", "ca_qc", "ca_ns", "ca_nl"
+    ],
+    "north_america_interior": [
+      "us_", "ca_", "gl_"
+    ],
+    "africa_coasts": [
+      "sn_", "gm_", "gw_", "gn_", "sl_", "lr_", "ci_", "gh_", "tg_", "bj_",
+      "ng_", "ao_", "za_", "mz_", "tz_", "ke_", "so_", "er_", "dj_", "et_",
+      "sd_", "mg_", "cv_", "st_", "mu_", "km_"
+    ],
+    "africa_interior": [
+      "cd_", "cf_", "td_", "ss_", "ug_", "rw_", "bi_", "zm_", "zw_", "mw_",
+      "bw_", "na_", "ml_", "ne_", "bf_", "cm_", "cg_", "ga_", "gq_"
+    ],
+    "australia_west_north": [
+      "au_wa", "au_nt", "au_qld"
+    ],
+    "australia_east_south_pacific": [
+      "au_nsw", "au_vic", "au_sa", "au_tas", "nz_", "pg_", "fj_", "sb_",
+      "vu_", "nc_", "pf_", "ws_", "to_", "ki_", "mh_", "fm_", "pw_", "nr_", "tv_"
+    ]
+  },
+  "circles": {
+    "europe": {
+      "europe": 3,
+      "med_mena": 3,
+      "americas_atlantic": 2,
+      "africa_coasts": 2,
+      "south_asia": 2,
+      "east_se_asia": 1,
+      "north_america_interior": 0,
+      "africa_interior": 0,
+      "australia_west_north": 0,
+      "australia_east_south_pacific": 0
+    },
+    "med_mena": {
+      "med_mena": 3,
+      "europe": 3,
+      "south_asia": 3,
+      "africa_coasts": 2,
+      "east_se_asia": 2,
+      "americas_atlantic": 1,
+      "north_america_interior": 0,
+      "africa_interior": 0,
+      "australia_west_north": 0,
+      "australia_east_south_pacific": 0
+    },
+    "south_asia": {
+      "south_asia": 3,
+      "med_mena": 2,
+      "east_se_asia": 2,
+      "africa_coasts": 2,
+      "europe": 1,
+      "americas_atlantic": 0,
+      "north_america_interior": 0,
+      "africa_interior": 0,
+      "australia_west_north": 0,
+      "australia_east_south_pacific": 0
+    },
+    "east_se_asia": {
+      "east_se_asia": 3,
+      "south_asia": 2,
+      "med_mena": 1,
+      "europe": 1,
+      "americas_atlantic": 0,
+      "north_america_interior": 0,
+      "africa_coasts": 0,
+      "africa_interior": 0,
+      "australia_west_north": 0,
+      "australia_east_south_pacific": 0
+    },
+    "americas_atlantic": {
+      "americas_atlantic": 3,
+      "north_america_interior": 2,
+      "europe": 2,
+      "africa_coasts": 1
+    },
+    "north_america_interior": {
+      "north_america_interior": 2,
+      "americas_atlantic": 2
+    },
+    "africa_coasts": {
+      "africa_coasts": 3,
+      "africa_interior": 2,
+      "med_mena": 2,
+      "europe": 1,
+      "south_asia": 1
+    },
+    "africa_interior": {
+      "africa_interior": 2,
+      "africa_coasts": 2
+    },
+    "australia_west_north": {
+      "australia_west_north": 2,
+      "australia_east_south_pacific": 1
+    },
+    "australia_east_south_pacific": {
+      "australia_east_south_pacific": 2,
+      "australia_west_north": 1
+    }
+  },
+  "tag_overrides": {
+    "NLD": {
+      "east_se_asia": 2,
+      "australia_west_north": 1
+    },
+    "PRT": {
+      "americas_atlantic": 3,
+      "africa_coasts": 3,
+      "south_asia": 3,
+      "east_se_asia": 2
+    },
+    "ESP": {
+      "americas_atlantic": 3,
+      "east_se_asia": 2
+    }
+  }
+}
