@@ -54,6 +54,8 @@ public sealed class RulerOfficeRule
     public bool Dual;
     public string HeadOfStateTitle = "President";
     public string HeadOfGovernmentTitle = "Prime Minister";
+    public string PreindustrialStateTitle = "";
+    public string PreindustrialGovernmentTitle = "";
     public int TermDays = 1460;
     public bool HereditaryState;
     public bool LifeState;
@@ -106,6 +108,7 @@ public sealed class AuthoredRulerEntry
 {
     public string HeadOfState = "";
     public string HeadOfGovernment = "";
+    public string OpeningStateTitle = "";
     public int StateAge = 58;
     public int GovAge = 52;
     public string StateTrait = "";
@@ -228,6 +231,8 @@ public static class Rulers
                     Dual = Flag(v, "dual"),
                     HeadOfStateTitle = Text(v, "head_of_state", "President"),
                     HeadOfGovernmentTitle = Text(v, "head_of_government", "Prime Minister"),
+                    PreindustrialStateTitle = Text(v, "preindustrial_head_of_state", ""),
+                    PreindustrialGovernmentTitle = Text(v, "preindustrial_head_of_government", ""),
                     TermDays = Int(v, "term_days", 1460),
                     HereditaryState = Flag(v, "hereditary_state"),
                     LifeState = Flag(v, "life_state")
@@ -327,9 +332,12 @@ public static class Rulers
             if (entry.Value.ValueKind != JsonValueKind.Object) continue;
             var v = entry.Value;
             Authored.TryGetValue(entry.Name, out var previous);
+            var stateName = Text(v, "head_of_state", previous?.HeadOfState ?? "");
             var authored = new AuthoredRulerEntry
             {
-                HeadOfState = Text(v, "head_of_state", previous?.HeadOfState ?? ""),
+                HeadOfState = stateName,
+                OpeningStateTitle = Text(v, "opening_state_title",
+                    stateName == previous?.HeadOfState ? previous.OpeningStateTitle : ""),
                 HeadOfGovernment = Text(v, "head_of_government", previous?.HeadOfGovernment ?? ""),
                 StateAge = Int(v, "state_age", previous?.StateAge ?? 58),
                 GovAge = Int(v, "gov_age", previous?.GovAge ?? 52),
@@ -431,7 +439,7 @@ public static class Rulers
         var age = Math.Max(0, year - birthYear);
         var seed = StableHash(name, birthYear);
         var portrait = Authored.TryGetValue(nation.Tag ?? "", out var authoredPhoto) && authoredPhoto.HeadOfState == name ? authoredPhoto.StatePortrait : "";
-        var title = CustomTitle(campaign, nation, name, office.HeadOfStateTitle, isState: true);
+        var title = CustomTitle(campaign, nation, name, office, isState: true);
         return new LeaderProfile(name, title, age, birthYear, trait?.Id ?? "reformer", trait?.NameFor(campaign) ?? "Institutional Reformer", seed, true,
             OfficeholderEffect.PortraitFor(nation, name, birthYear, portrait));
     }
@@ -479,7 +487,7 @@ public static class Rulers
         var age = Math.Max(0, year - birthYear);
         var seed = StableHash(name, birthYear ^ 0x5A5A);
         var portrait = Authored.TryGetValue(nation.Tag ?? "", out var authoredPhoto) && authoredPhoto.HeadOfGovernment == name ? authoredPhoto.GovPortrait : "";
-        var title = CustomTitle(campaign, nation, name, office.HeadOfGovernmentTitle, isState: false);
+        var title = CustomTitle(campaign, nation, name, office, isState: false);
         return new LeaderProfile(name, title, age, birthYear, trait?.Id ?? "technocrat", trait?.NameFor(campaign) ?? "Fiscal Technocrat", seed, false,
             OfficeholderEffect.PortraitFor(nation, name, birthYear, portrait));
     }
@@ -926,9 +934,33 @@ public static class Rulers
         campaign.MarkStrategicChange();
     }
 
-    private static string CustomTitle(Campaign campaign, Nation nation, string name, string fallback, bool isState)
+    // The fallback name is generated for play. A historical picker must not
+    // present it as a documented second ruler of the opening country.
+    internal static bool GeneratedOpeningDeputy(Campaign campaign, Nation nation)
     {
+        if (!EstateCouncil.PreIndustrial(campaign) || !CountryNames.HasOpeningIdentity(nation) ||
+            !string.IsNullOrEmpty(nation.HeadOfGovernmentName)) return false;
+        var office = OfficeOf(nation);
+        return office.Dual && office.PreindustrialGovernmentTitle.Length > 0 &&
+            (!Authored.TryGetValue(nation.Tag ?? "", out var opening) || opening.HeadOfGovernment.Length == 0);
+    }
+
+    private static string CustomTitle(Campaign campaign, Nation nation, string name, RulerOfficeRule office, bool isState)
+    {
+        var fallback = isState ? office.HeadOfStateTitle : office.HeadOfGovernmentTitle;
         if (nation is null) return fallback;
+        if (EstateCouncil.PreIndustrial(campaign) && CountryNames.HasOpeningIdentity(nation))
+        {
+            var early = isState ? office.PreindustrialStateTitle : office.PreindustrialGovernmentTitle;
+            if (early.Length > 0)
+            {
+                // A personal title never transfers to a successor or a new polity.
+                if (isState && Authored.TryGetValue(nation.Tag ?? "", out var opening) &&
+                    opening.HeadOfState == name && opening.OpeningStateTitle.Length > 0)
+                    return opening.OpeningStateTitle;
+                return early;
+            }
+        }
         if (campaign?.HistoryFolder == "1619" && nation.Tag == "RUS" && nation.Government == "absolute_monarchy" &&
             string.IsNullOrEmpty(nation.FormedNationId) && nation.Movement is null)
         {

@@ -1,0 +1,20 @@
+{
+  "early.kzy.route": "Conselho sobre os pastos da primavera",
+  "early.kzy.route.text": "Convocar os mirzas para traçar a rota dos rebanhos até o Kuban. Em 60 dias, será preciso decidir como os acampamentos vão dividir o acesso à água.",
+  "early.kzy.turns": "Dar a cada acampamento a sua vez",
+  "early.kzy.turns.text": "Enviar cavaleiros para combinar com cada acampamento a ordem de levar os rebanhos à água. A viagem custa caro, mas evita brigas entre as famílias. Essa escolha exclui a escolta conjunta.",
+  "early.kzy.escort": "Escoltar os rebanhos",
+  "early.kzy.escort.text": "Contratar cavaleiros de algumas famílias influentes. O serviço traz prestígio, mas os acampamentos de fora do acordo podem guardar rancor. O exército não receberá reforços.",
+  "early.kbt.fords": "Os vaus do Terek",
+  "early.kbt.fords.text": "Pedir aos príncipes que indiquem onde seus hóspedes atravessam o rio. Em 45 dias, será preciso decidir como gastar o dinheiro reservado para a estrada.",
+  "early.kbt.approaches": "Reparar os acessos aos vaus",
+  "early.kbt.approaches.text": "Pagar aos trabalhadores locais para reforçar as margens. A obra custa caro, mas a experiência adquirida será útil em construções futuras.",
+  "early.kbt.guests": "Ser fiador dos viajantes",
+  "early.kbt.guests.text": "Os príncipes se comprometem a indenizar os viajantes pelas mercadorias perdidas sob sua proteção. Os mercadores podem confiar mais em sua palavra, mas as casas que assumem o risco estarão menos dispostas a apoiar uma guerra.",
+  "early.mch.council": "A vigia no vale do Mitchik",
+  "early.mch.council.text": "Chamar as aldeias para discutir a vigia noturna. Em 30 dias, será preciso decidir quanto tempo cada família dedicará à guarda das trilhas.",
+  "early.mch.relief": "Pagar por turnos mais curtos",
+  "early.mch.relief.text": "Pagar substitutos na colheita para deixar mais braços na lavoura. As famílias viverão um pouco melhor, mas o apoio à guerra diminuirá.",
+  "early.mch.watch": "Manter a vigia durante a colheita",
+  "early.mch.watch.text": "Pedir a cada aldeia que vigie as trilhas dia e noite. Mais gente apoiará a guerra, mas crescerá o descontentamento das famílias que perdem tempo de trabalho na lavoura."
+}

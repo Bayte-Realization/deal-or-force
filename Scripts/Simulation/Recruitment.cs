@@ -61,6 +61,9 @@ public static class RecruitmentSystem
     /// ceiling. It grows with the region's barracks, the country's barracks and its people;
     /// the real limits are always manpower, treasury and the physical depot bill.
     /// </summary>
+    public static int MaxDivisionsPerBatch(Campaign c, Nation nation, ScenarioState state, MobilisationMode mode, string templateId) =>
+        HistoricalLevy.Is(templateId) ? 1 : MaxDivisionsPerBatch(c, nation, state, mode);
+
     public static int MaxDivisionsPerBatch(Campaign c, Nation nation, ScenarioState state, MobilisationMode mode = MobilisationMode.Standard)
     {
         if (c is null || nation is null) return 1;
@@ -106,14 +109,25 @@ public static class RecruitmentSystem
 
     // The scenario and mods own the unit rules. Apply them only to new orders, never
     // to existing armies or batches already admitted by an earlier save.
+    public static IEnumerable<UnitTypeDefinition> Templates(Campaign c) =>
+        HistoricalLevy.Window(c) ? UnitTypeCatalog.All.Append(HistoricalLevy.Template) : UnitTypeCatalog.All;
+
     public static bool IsTemplateAvailable(Campaign c, Nation nation, string templateId) =>
+        (!HistoricalLevy.Is(templateId) || HistoricalLevy.Eligible(c, nation)) &&
         Availability.Allowed(c, nation, Availability.Units, templateId);
 
     public static bool IsTemplateAvailable(Campaign c, string templateId) =>
         IsTemplateAvailable(c, c?.Player, templateId);
 
-    public static string TemplateRefusal(Campaign c, Nation nation, string templateId) =>
-        Availability.Refusal(c, nation, Availability.Units, templateId);
+    public static string TemplateRefusal(Campaign c, Nation nation, string templateId)
+    {
+        if (HistoricalLevy.Is(templateId))
+        {
+            if (!HistoricalLevy.Eligible(c, nation)) return Loc.Get("levy.unavailable");
+            if (HistoricalLevy.HasOrderOrUnit(c, nation)) return Loc.Get("levy.limit");
+        }
+        return Availability.Refusal(c, nation, Availability.Units, templateId);
+    }
 
     public static string Validate(Campaign c, int issuer, int stateId, string templateId, int count,
         bool allowDeficit = false, MobilisationMode mode = MobilisationMode.Standard)
@@ -123,11 +137,12 @@ public static class RecruitmentSystem
         var nation = c.NationById(issuer);
         var state = c.StateByMapIndex(stateId);
         UnitTypeDefinition template = null;
-        foreach (var candidate in UnitTypeCatalog.All)
+        foreach (var candidate in Templates(c))
             if (candidate.Id == templateId) { template = candidate; break; }
         if (nation is null || c.ProvinceMap is null) return "Campaign map is not ready.";
         if (state is null || state.NationMapIndex != nation.MapIndex) return "Choose an owned training region.";
         var maxBatch = MaxDivisionsPerBatch(c, nation, state, mode);
+        if (HistoricalLevy.Is(templateId) && count != 1) return Loc.Get("levy.limit");
         if (template is null || count < 1 || count > maxBatch)
             return Loc.Format("Choose a valid template and 1–{0} divisions.", maxBatch);
         var blocked = TemplateRefusal(c, nation, templateId);
@@ -202,6 +217,7 @@ public static class RecruitmentSystem
     {
         var bill = StrategicStockpiles.DivisionMaterialBill(template, count, mode);
         if (UsesHistoricalPrices(c)) HistoricalMarkets.AdjustRecruitmentBill(c.HistoricalEra, bill);
+        if (ReferenceEquals(template, HistoricalLevy.Template)) HistoricalLevy.AdjustBill(bill);
         return bill;
     }
 
@@ -375,13 +391,14 @@ public static class RecruitmentSystem
                 MobilisationMode.TotalMobilisation => (0.45f, 0.70f, 0.04f, 0.52f),
                 _ => (0.65f, 0.85f, 0.10f, 0.70f)
             };
+            var levy = HistoricalLevy.Is(order.TemplateId) && order.PersonnelPerDivision == HistoricalLevy.People;
             for (var i = 0; i < order.Count; i++)
                 c.Armies.Add(new Army
                 {
                     Id = id + i, NationId = nation.Id, StateMapIndex = order.StateMapIndex,
-                    ProvinceId = province, Name = $"{serial + i}. {nation.Tag} Division", TemplateId = order.TemplateId,
-                    Divisions = 1, Personnel = order.PersonnelPerDivision, MaxPersonnel = order.PersonnelPerDivision,
-                    Organisation = initOrg, Strength = 1, Equipment = initEquip, Experience = initExp,
+                    ProvinceId = province, Name = levy ? $"1. {nation.Tag} · {HistoricalLevy.People}" : $"{serial + i}. {nation.Tag} Division", TemplateId = order.TemplateId,
+                    Divisions = levy ? HistoricalLevy.People / MilitaryBootstrap.DivisionSize : 1f, Personnel = order.PersonnelPerDivision, MaxPersonnel = order.PersonnelPerDivision,
+                    Organisation = initOrg, Strength = 1, Equipment = levy ? initEquip * HistoricalLevy.Equipment : initEquip, Experience = initExp,
                     Cohesion = initCoh, SupplyLevel = 0.85f, OrderKind = ArmyOrder.Manual, PlanActive = false,
                     Latitude = position.Latitude, Longitude = position.Longitude
                 });

@@ -415,7 +415,8 @@ public static partial class Ultimatum
                 foreach (var army in c.Armies)
                     if (army.NationId == target.Id)
                     {
-                        army.Divisions = MathF.Max(1f, army.Divisions * .5f);
+                        // Disarmament must never promote a tenth-division levy to a full formation.
+                        if (!HistoricalLevy.Is(army.TemplateId)) army.Divisions = MathF.Max(1f, army.Divisions * .5f);
                         army.Equipment = MathF.Min(army.Equipment, .5f);
                         army.Cohesion = MathF.Min(army.Cohesion, .4f);
                     }

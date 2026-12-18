@@ -197,9 +197,14 @@ public partial class DealOrForceGame
         box.AddChild(row);
 
         var portrait = BuildLeaderPortraitBadge(stateLeader, nation.Color, compact ? 52 : 64, compact ? 64 : 78);
+        // A council's age belongs to the representative used by succession,
+        // not to the institution on the opening card.
+        var council = stateLeader.Title == "ruler.early.office.council";
+        var ageText = Simulation.Loc.Format("{0} yrs", stateLeader.Age);
+        var ageNote = council ? Tr("ruler.early.office.delegate") + Simulation.Loc.Colon + ageText : ageText;
         var tipLines = new List<string>
         {
-            $"{Tr(stateLeader.Title)}{DealOrForce.Simulation.Loc.Colon}{stateLeader.DisplayName} ({Simulation.Loc.Format("{0} yrs", stateLeader.Age)})",
+            $"{Tr(stateLeader.Title)}{DealOrForce.Simulation.Loc.Colon}{stateLeader.DisplayName} ({ageNote})",
             $"{Tr("Trait")}{DealOrForce.Simulation.Loc.Colon}{Tr(stateLeader.TraitName)}"
         };
         if (stateTrait is not null)
@@ -219,7 +224,9 @@ public partial class DealOrForceGame
         info.AddThemeConstantOverride("separation", 2);
         row.AddChild(info);
 
-        var officeLine = Title($"{Tr(stateLeader.Title).ToUpperInvariant()} · {Simulation.Loc.Format("{0} YRS", stateLeader.Age)}",
+        var heading = Tr(stateLeader.Title).ToUpperInvariant();
+        if (!council) heading += " · " + Simulation.Loc.Format("{0} YRS", stateLeader.Age);
+        var officeLine = Title(heading,
             10, Ui.Colour("text.caption"));
         officeLine.ClipText = true;
         officeLine.AutowrapMode = TextServer.AutowrapMode.Off;
@@ -246,10 +253,12 @@ public partial class DealOrForceGame
             // Avoid attributing its specific Ottoman title to every early cabinet.
             var office = govLeader.Title == "Grand Vizier" && _campaign.HistoryFolder is ("1619" or "1854") &&
                 nation.Tag != "OTT" ? "Head of government" : govLeader.Title;
-            var hogLine = Title($"{Tr(office)}{DealOrForce.Simulation.Loc.Colon}{govLeader.DisplayName} ({Tr(govLeader.TraitName)})", 11, Ui.Colour("text.body_soft"));
+            var generated = Rulers.GeneratedOpeningDeputy(_campaign, nation);
+            var deputy = generated ? Tr("ruler.early.office.generated") : govLeader.DisplayName;
+            var hogLine = Title($"{Tr(office)}{DealOrForce.Simulation.Loc.Colon}{deputy} ({Tr(govLeader.TraitName)})", 11, Ui.Colour("text.body_soft"));
             hogLine.ClipText = true;
             hogLine.AutowrapMode = TextServer.AutowrapMode.Off;
-            hogLine.TooltipText = hogLine.Text;
+            hogLine.TooltipText = generated ? hogLine.Text + "\n" + govLeader.DisplayName : hogLine.Text;
             hogLine.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             info.AddChild(hogLine);
         }

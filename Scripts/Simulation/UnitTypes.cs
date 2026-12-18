@@ -71,7 +71,7 @@ public static class UnitTypeCatalog
     public static UnitTypeDefinition Get(string id) =>
         id is not null && Definitions.TryGetValue(id, out var definition)
             ? definition
-            : Definitions["line_infantry"];
+            : id == HistoricalLevy.Id ? HistoricalLevy.Template : Definitions["line_infantry"];
 
     public static IEnumerable<UnitTypeDefinition> All => Definitions.Values;
 

@@ -1,0 +1,20 @@
+{
+  "early.kzy.route": "Consejo sobre los pastos de primavera",
+  "early.kzy.route.text": "Convocar a los mirzas para trazar la ruta de los rebaños hacia el Kubán. Dentro de 60 días se decidirá cómo compartirán los campamentos los abrevaderos.",
+  "early.kzy.turns": "Establecer turnos en los abrevaderos",
+  "early.kzy.turns.text": "Enviar jinetes a acordar los turnos con cada campamento. El recorrido es costoso, pero las familias tendrán menos motivos para reñir. Esta opción descarta la escolta conjunta.",
+  "early.kzy.escort": "Escoltar a los rebaños",
+  "early.kzy.escort.text": "Contratar jinetes de algunas familias principales. Su servicio aporta prestigio, aunque los campamentos excluidos del trato podrían guardar rencor. El ejército no recibirá refuerzos.",
+  "early.kbt.fords": "Los vados del Térek",
+  "early.kbt.fords.text": "Pedir a los príncipes que señalen por dónde cruzan el río sus huéspedes. Dentro de 45 días se decidirá cómo gastar el dinero reservado para el camino.",
+  "early.kbt.approaches": "Reparar los accesos a los vados",
+  "early.kbt.approaches.text": "Pagar a las cuadrillas locales para que afiancen las orillas. La obra es cara, pero la experiencia adquirida servirá para futuras construcciones.",
+  "early.kbt.guests": "Avalar a los viajeros",
+  "early.kbt.guests.text": "Que los príncipes prometan indemnizar a los viajeros por las mercancías perdidas bajo su protección. Los mercaderes confiarán más en su palabra, pero las casas que asuman el riesgo serán menos propensas a apoyar una guerra.",
+  "early.mch.council": "La guardia del valle del Michik",
+  "early.mch.council.text": "Convocar a las aldeas para organizar la vigilancia nocturna. Dentro de 30 días se decidirá cuánto tiempo debe dedicar cada familia a vigilar los senderos.",
+  "early.mch.relief": "Pagar los relevos de la guardia",
+  "early.mch.relief.text": "Pagar relevos durante la siega para dejar más brazos en el campo. Las familias vivirán algo mejor, pero disminuirá el apoyo a la guerra.",
+  "early.mch.watch": "Mantener la guardia durante la siega",
+  "early.mch.watch.text": "Pedir a cada aldea que vigile los senderos día y noche. Habrá más partidarios de la guerra, pero crecerá el malestar de las familias que pierdan horas de trabajo en el campo."
+}

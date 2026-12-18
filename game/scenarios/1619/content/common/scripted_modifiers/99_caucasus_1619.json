@@ -1,0 +1,79 @@
+{
+  "ai_h1619_kzy_route": {
+    "base": 1.56
+  },
+  "ai_h1619_kzy_turns": {
+    "base": 1.42,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_stability": 0.6
+        },
+        "add": 0.25
+      }
+    ]
+  },
+  "ai_h1619_kzy_escort": {
+    "base": 1.22,
+    "modifiers": [
+      {
+        "trigger": {
+          "min_debt_ratio": 0.28
+        },
+        "add": 0.34
+      }
+    ]
+  },
+  "ai_h1619_kbt_fords": {
+    "base": 1.56
+  },
+  "ai_h1619_kbt_approaches": {
+    "base": 1.44,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_stability": 0.6
+        },
+        "add": 0.11
+      }
+    ]
+  },
+  "ai_h1619_kbt_guests": {
+    "base": 1.26,
+    "modifiers": [
+      {
+        "trigger": {
+          "min_debt_ratio": 0.28
+        },
+        "add": 0.38
+      }
+    ]
+  },
+  "ai_h1619_mch_council": {
+    "base": 1.56
+  },
+  "ai_h1619_mch_relief": {
+    "base": 1.45,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_stability": 0.6
+        },
+        "add": 0.18
+      }
+    ]
+  },
+  "ai_h1619_mch_watch": {
+    "base": 1.24,
+    "modifiers": [
+      {
+        "trigger": {
+          "use": [
+            "at_war"
+          ]
+        },
+        "add": 0.44
+      }
+    ]
+  }
+}

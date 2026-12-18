@@ -1,0 +1,5 @@
+{
+  "levy.name": "Yerel birlik (1.500 kişi)",
+  "levy.limit": "Her ülke yalnızca bir yerel birlik kurabilir. Eğitimdeki birlik de bu sınıra dahildir.",
+  "levy.unavailable": "Küçük devletler normal yoldan asker alamadıklarında yerel birlik kurabilir."
+}

@@ -205,7 +205,7 @@ public partial class DealOrForceGame
                 _recruitmentOrderStatus.Text = plan.Items.Count > 0
                     ? Simulation.Loc.Format("Done in {0} region(s) ({1}) — Undo (Ctrl+Z)",
                         plan.Items.Count, Simulation.Loc.Format("{0} × {1}", plan.TotalDivisions,
-                            Tr(UnitTypeCatalog.All.FirstOrDefault(t => t.Id == RecruitmentTemplateId())?.Name ?? RecruitmentTemplateId())))
+                            Tr(RecruitmentSystem.Templates(_campaign).FirstOrDefault(t => t.Id == RecruitmentTemplateId())?.Name ?? RecruitmentTemplateId())))
                     : plan.Refusal;
             PlayStrategicCue(plan.Items.Count > 0 ? "ui_select" : "ui_error");
             RefreshRecruitment();

@@ -1,0 +1,5 @@
+{
+  "levy.name": "Local detachment (1,500 troops)",
+  "levy.limit": "Each country may have one local detachment, including any in training.",
+  "levy.unavailable": "Small realms can raise a local detachment when regular recruitment is unavailable."
+}

@@ -1,0 +1,20 @@
+{
+  "early.kzy.route": "Bahar otlakları için danışma",
+  "early.kzy.route.text": "Mirzaları çağırıp sürülerin Kuban’a doğru izleyeceği yolu belirleyin. 60 gün sonra obaların su başlarını nasıl paylaşacağına karar verin.",
+  "early.kzy.turns": "Obalara sulama sırası ver",
+  "early.kzy.turns.text": "Her obayla sulama sırasını kararlaştırmak üzere atlılar gönderin. Bütün obaları dolaşmak masraflıdır ama aileler arasında daha az kavga çıkar. Bu yolu seçerseniz ortak bir muhafız birliği tutamazsınız.",
+  "early.kzy.escort": "Sürülere atlı muhafız tut",
+  "early.kzy.escort.text": "İleri gelen birkaç aileden atlı muhafızlar tutun. Hizmetleri itibar kazandırır, ancak anlaşmanın dışında kalan obalar gücenebilir. Orduya yeni asker katılmaz.",
+  "early.kbt.fords": "Terek’in geçitleri",
+  "early.kbt.fords.text": "Beylerden konuklarının nehri nereden geçtiğini öğrenin. 45 gün sonra yol için ayrılan paranın nereye harcanacağına karar verin.",
+  "early.kbt.approaches": "Geçit yollarını onar",
+  "early.kbt.approaches.text": "Kıyıları sağlamlaştırmaları için yerel ustalara ücret ödeyin. Bu pahalı işte kazanılan deneyim ilerideki inşaatlarda işe yarar.",
+  "early.kbt.guests": "Yolculara kefil ol",
+  "early.kbt.guests.text": "Beyler, korumaları altındayken kaybolan malların bedelini ödemeyi taahhüt etsin. Tüccarların güveni artabilir, ancak riski üstlenen aileler savaşı desteklemeye daha az istekli olur.",
+  "early.mch.council": "Miçik Vadisi’nde nöbet",
+  "early.mch.council.text": "Gece nöbetini görüşmek üzere köylere haber salın. 30 gün sonra her hanenin patikaları korumaya ne kadar zaman ayıracağına karar verin.",
+  "early.mch.relief": "Nöbetleri kısaltmak için yedek tut",
+  "early.mch.relief.text": "Hasat sırasında tarlada daha çok kişi çalışabilsin diye nöbetçilere ücretli yedekler tutun. Ailelerin yaşamı biraz iyileşir, ancak savaşa destek azalır.",
+  "early.mch.watch": "Hasatta da nöbeti sürdür",
+  "early.mch.watch.text": "Her köyden patikaları gece gündüz korumasını isteyin. Savaşa destek artar, ancak tarlada çalışacak zamanı azalan aileler arasında huzursuzluk başlar."
+}

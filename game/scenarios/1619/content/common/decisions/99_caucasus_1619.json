@@ -1,0 +1,240 @@
+{
+  "h1619_kzy_route": {
+    "name": "early.kzy.route",
+    "description": "early.kzy.route.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1620-12-31",
+        "trigger": {
+          "tags": [
+            "KZY"
+          ],
+          "is_movement": false
+        }
+      }
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0005,
+    "ai_will_do": "ai_h1619_kzy_route"
+  },
+  "h1619_kzy_turns": {
+    "name": "early.kzy.turns",
+    "description": "early.kzy.turns.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1621-12-31",
+        "trigger": {
+          "tags": [
+            "KZY"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1619_kzy_route",
+      "wait_days": 60,
+      "excludes": "h1619_kzy_escort"
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0025,
+    "effects": {
+      "stability": 0.016
+    },
+    "ai_will_do": "ai_h1619_kzy_turns"
+  },
+  "h1619_kzy_escort": {
+    "name": "early.kzy.escort",
+    "description": "early.kzy.escort.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1621-12-31",
+        "trigger": {
+          "tags": [
+            "KZY"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1619_kzy_route",
+      "wait_days": 60,
+      "excludes": "h1619_kzy_turns"
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.001,
+    "effects": {
+      "prestige": 2,
+      "state.radicalism": 0.006
+    },
+    "ai_will_do": "ai_h1619_kzy_escort"
+  },
+  "h1619_kbt_fords": {
+    "name": "early.kbt.fords",
+    "description": "early.kbt.fords.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1620-12-31",
+        "trigger": {
+          "tags": [
+            "KBT"
+          ],
+          "is_movement": false
+        }
+      }
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0004,
+    "ai_will_do": "ai_h1619_kbt_fords"
+  },
+  "h1619_kbt_approaches": {
+    "name": "early.kbt.approaches",
+    "description": "early.kbt.approaches.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1621-12-31",
+        "trigger": {
+          "tags": [
+            "KBT"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1619_kbt_fords",
+      "wait_days": 45,
+      "excludes": "h1619_kbt_guests"
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.003,
+    "effects": {
+      "construction_capacity": 0.016
+    },
+    "ai_will_do": "ai_h1619_kbt_approaches"
+  },
+  "h1619_kbt_guests": {
+    "name": "early.kbt.guests",
+    "description": "early.kbt.guests.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1621-12-31",
+        "trigger": {
+          "tags": [
+            "KBT"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1619_kbt_fords",
+      "wait_days": 45,
+      "excludes": "h1619_kbt_approaches"
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.001,
+    "effects": {
+      "credit_confidence": 0.018,
+      "war_support": -0.008
+    },
+    "ai_will_do": "ai_h1619_kbt_guests"
+  },
+  "h1619_mch_council": {
+    "name": "early.mch.council",
+    "description": "early.mch.council.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1620-12-31",
+        "trigger": {
+          "tags": [
+            "MCH"
+          ],
+          "is_movement": false
+        }
+      }
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0004,
+    "ai_will_do": "ai_h1619_mch_council"
+  },
+  "h1619_mch_relief": {
+    "name": "early.mch.relief",
+    "description": "early.mch.relief.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1621-12-31",
+        "trigger": {
+          "tags": [
+            "MCH"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1619_mch_council",
+      "wait_days": 30,
+      "excludes": "h1619_mch_watch"
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.002,
+    "effects": {
+      "state.standard_of_living": 0.012,
+      "war_support": -0.009
+    },
+    "ai_will_do": "ai_h1619_mch_relief"
+  },
+  "h1619_mch_watch": {
+    "name": "early.mch.watch",
+    "description": "early.mch.watch.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1621-12-31",
+        "trigger": {
+          "tags": [
+            "MCH"
+          ],
+          "is_movement": false
+        }
+      },
+      "after": "h1619_mch_council",
+      "wait_days": 30,
+      "excludes": "h1619_mch_relief"
+    },
+    "cooldown_days": 1461,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0007,
+    "effects": {
+      "war_support": 0.021,
+      "state.radicalism": 0.007
+    },
+    "ai_will_do": "ai_h1619_mch_watch"
+  }
+}

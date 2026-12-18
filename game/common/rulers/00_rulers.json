@@ -3,20 +3,26 @@
 // Everything here is data and can be extended or replaced by a mod:
 //   - "offices": which governments have a head of state, a head of government, or one single office,
 //                and what each office is titled.
+//     "preindustrial_head_of_state" and "preindustrial_head_of_government" label opening governments
+//     before industrialisation. They leave terms, succession and the number of offices unchanged.
 //   - "traits":  personality & leadership traits for rulers, with national modifiers and AI temperament shifts.
 //     "preindustrial_name" and "preindustrial_description" change only the displayed text before the industrial stage.
 //   - "portfolios": cabinet minister slots and the candidates available for each slot.
 //   - "names":   cultural name pools used when a new leader or successor is generated.
 {
   "offices": {
-    "parliamentary_republic":  { "dual": true,  "head_of_state": "President",          "head_of_government": "Prime Minister", "term_days": 1460 },
-    "constitutional_monarchy": { "dual": true,  "head_of_state": "Monarch",            "head_of_government": "Prime Minister", "term_days": 1460, "hereditary_state": true },
-    "federation":              { "dual": true,  "head_of_state": "Federal President",  "head_of_government": "Chancellor",     "term_days": 1460 },
+    "parliamentary_republic":  { "dual": true,  "head_of_state": "President",          "head_of_government": "Prime Minister", "term_days": 1460,
+      "preindustrial_head_of_state": "ruler.early.office.magistrate", "preindustrial_head_of_government": "ruler.early.office.minister" },
+    "constitutional_monarchy": { "dual": true,  "head_of_state": "Monarch",            "head_of_government": "Prime Minister", "term_days": 1460, "hereditary_state": true,
+      "preindustrial_head_of_government": "ruler.early.office.minister" },
+    "federation":              { "dual": true,  "head_of_state": "Federal President",  "head_of_government": "Chancellor",     "term_days": 1460,
+      "preindustrial_head_of_state": "ruler.early.office.federation", "preindustrial_head_of_government": "ruler.early.office.deputy" },
     "presidential_republic":   { "dual": false, "head_of_state": "President",          "head_of_government": "Prime Minister", "term_days": 1825 },
     "absolute_monarchy":       { "dual": false, "head_of_state": "Monarch",            "head_of_government": "Grand Vizier",   "term_days": 0,    "hereditary_state": true },
     "one_party_state":         { "dual": false, "head_of_state": "General Secretary",  "head_of_government": "Premier",        "term_days": 3650 },
     "military_junta":          { "dual": false, "head_of_state": "Chairman",           "head_of_government": "Chief of Staff", "term_days": 0 },
-    "theocracy":               { "dual": true,  "head_of_state": "Supreme Leader",     "head_of_government": "President",      "term_days": 1460, "life_state": true },
+    "theocracy":               { "dual": true,  "head_of_state": "Supreme Leader",     "head_of_government": "President",      "term_days": 1460, "life_state": true,
+      "preindustrial_head_of_state": "ruler.early.office.faith", "preindustrial_head_of_government": "ruler.early.office.minister" },
     "technocracy":             { "dual": false, "head_of_state": "Director-General",   "head_of_government": "Chief Coordinator", "term_days": 1825 },
     "direct_democracy":        { "dual": false, "head_of_state": "Federal Council",    "head_of_government": "Chancellor",     "term_days": 365 },
     "provisional_government":  { "dual": false, "head_of_state": "Chairman",           "head_of_government": "Acting Premier", "term_days": 730 }

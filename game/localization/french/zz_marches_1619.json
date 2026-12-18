@@ -1,0 +1,20 @@
+{
+  "early.kzy.route": "Conseil des pâturages de printemps",
+  "early.kzy.route.text": "Réunir les mirzas pour tracer la route des troupeaux vers le Kouban. Dans 60 jours, il faudra décider comment les campements se partageront les points d’eau.",
+  "early.kzy.turns": "Fixer des tours d’abreuvement",
+  "early.kzy.turns.text": "Envoyer des cavaliers convenir d’un ordre de passage avec chaque campement. La tournée coûte cher, mais les familles auront moins de raisons de se quereller. Ce choix exclut une escorte commune.",
+  "early.kzy.escort": "Faire escorter les troupeaux",
+  "early.kzy.escort.text": "Engager les cavaliers de quelques grandes familles. Leur service accroît notre prestige, au risque de froisser les campements écartés de l’accord. Aucun soldat ne rejoindra l’armée.",
+  "early.kbt.fords": "Les gués du Terek",
+  "early.kbt.fords.text": "Demander aux princes d’indiquer les passages qu’empruntent leurs hôtes. Dans 45 jours, il faudra décider de l’emploi des fonds réservés à la route.",
+  "early.kbt.approaches": "Aménager les accès aux gués",
+  "early.kbt.approaches.text": "Payer les gens du pays pour consolider les berges. Ces travaux coûteux formeront des équipes pour les prochains chantiers.",
+  "early.kbt.guests": "Se porter garant des voyageurs",
+  "early.kbt.guests.text": "Que les princes s’engagent à rembourser les marchandises perdues sous leur protection. Les marchands pourraient se fier à leur parole, mais les maisons qui prennent ce risque seront moins enclines à soutenir une guerre.",
+  "early.mch.council": "Le guet dans la vallée du Mitchik",
+  "early.mch.council.text": "Prévenir les villages qu’il faut organiser le guet de nuit. Dans 30 jours, on fixera le temps que chaque foyer consacrera à la garde des sentiers.",
+  "early.mch.relief": "Payer la relève des guetteurs",
+  "early.mch.relief.text": "Payer des remplaçants pendant la moisson pour laisser plus de bras aux champs. Les familles vivront un peu mieux, mais le soutien à la guerre faiblira.",
+  "early.mch.watch": "Maintenir le guet pendant la moisson",
+  "early.mch.watch.text": "Demander à chaque village de garder les sentiers jour et nuit. Davantage de gens soutiendront la guerre, au risque de soulever le mécontentement des familles qui manquent de bras aux champs."
+}

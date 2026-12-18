@@ -18,7 +18,7 @@ public partial class DealOrForceGame
     private void BeginRecruitmentPlacement(string templateId, int count, MobilisationMode mode)
     {
         if (_campaign?.Player is not { IsHuman: true } player || !RecruitmentSystem.Enabled(_campaign) ||
-            !UnitTypeCatalog.All.Any(template => template.Id == templateId) ||
+            !RecruitmentSystem.Templates(_campaign).Any(template => template.Id == templateId) ||
             !RecruitmentSystem.IsTemplateAvailable(_campaign, player, templateId)) return;
         CancelConstructionPlacement(); CancelRecruitmentPlacement();
         _recruitmentLayer?.Hide();
@@ -115,7 +115,7 @@ public partial class DealOrForceGame
                 var materials = string.Join("\n", bill.Select(item => Loc.Format("Depot {0}: need {1:0.#}, have {2:0.#}",
                     Tr(item.Key), item.Value, StrategicStockpiles.Peek(_campaign, player, item.Key))));
                 preview += "\n\n" + Loc.Format("Regional batch limit: {0}\nMissing depot stock procurement: {1}\n{2}",
-                    RecruitmentSystem.MaxDivisionsPerBatch(_campaign, player, state, mode), Fmt.Money(surcharge), materials);
+                    RecruitmentSystem.MaxDivisionsPerBatch(_campaign, player, state, mode, template.Id), Fmt.Money(surcharge), materials);
                 if (mode != MobilisationMode.Standard)
                 {
                     var rapid = mode == MobilisationMode.RapidCallUp;

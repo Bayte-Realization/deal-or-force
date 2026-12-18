@@ -1,0 +1,20 @@
+{
+  "early.kzy.route": "The spring pasture talks",
+  "early.kzy.route.text": "Invite the mirzas to trace a route for the herds towards the Kuban. In 60 days, decide how the camps will share the watering places.",
+  "early.kzy.turns": "Give each camp a turn",
+  "early.kzy.turns.text": "Send riders to agree a watering order with each camp. The rounds are costly, but fewer families will have cause for a quarrel. Choosing this route rules out a joint escort.",
+  "early.kzy.escort": "Put the herds under escort",
+  "early.kzy.escort.text": "Hire a mounted escort from a few leading families. Their service brings prestige, though the camps left out of the bargain may resent it. No troops will join the army.",
+  "early.kbt.fords": "The fords of the Terek",
+  "early.kbt.fords.text": "Ask the princes to name the river crossings their guests use. In 45 days, decide where to spend the money set aside for the road.",
+  "early.kbt.approaches": "Repair the approaches",
+  "early.kbt.approaches.text": "Pay local crews to shore up the banks. This costly work builds up the skills needed for future construction.",
+  "early.kbt.guests": "Stand surety for travellers",
+  "early.kbt.guests.text": "Let the princes pledge compensation for goods lost under their protection. Merchants may trust their word, but the houses that bear the risk will be less inclined to back a war.",
+  "early.mch.council": "A watch for the Michik valley",
+  "early.mch.council.text": "Send word to the villages to discuss the night watch. In 30 days, decide how much time households should give to guarding the paths.",
+  "early.mch.relief": "Pay for shorter shifts",
+  "early.mch.relief.text": "Pay for relief at harvest time so more hands can tend the fields. Families will live a little better, but support for war will fall.",
+  "early.mch.watch": "Keep the watch through harvest",
+  "early.mch.watch.text": "Ask each village to keep the paths under guard day and night. More people will back a fight, at the cost of unrest among the families who lose time in the fields."
+}

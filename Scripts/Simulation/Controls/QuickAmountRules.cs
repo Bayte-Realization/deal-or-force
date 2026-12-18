@@ -165,7 +165,7 @@ public static class QuickAmountRules
         if (RecruitmentSystem.DeploymentProvince(campaign, nation.Id, state.MapIndex) <= 0)
             return new QuickRecruitQuote(0, 0, 0, 0, 0, 0, 0f, Loc.Get("No controlled province in this region."));
 
-        var template = UnitTypeCatalog.All.FirstOrDefault(t => t.Id == templateId);
+        var template = RecruitmentSystem.Templates(campaign).FirstOrDefault(t => t.Id == templateId);
         if (template is null)
             return new QuickRecruitQuote(0, 0, 0, 0, 0, 0, 0f, Loc.Get("Choose a valid template."));
 
@@ -173,7 +173,7 @@ public static class QuickAmountRules
         if (blocked.Length != 0)
             return new QuickRecruitQuote(0, 0, 0, 0, 0, 0, 0f, blocked);
 
-        var maxBatch = RecruitmentSystem.MaxDivisionsPerBatch(campaign, nation, state, mode);
+        var maxBatch = RecruitmentSystem.MaxDivisionsPerBatch(campaign, nation, state, mode, templateId);
         var cap = RecruitmentSystem.DynamicQueueCap(campaign, nation, mode);
         var used = campaign.Recruitment.Count(o => o.NationId == nation.Id);
         var headroom = Math.Max(0, cap - used);
@@ -249,7 +249,7 @@ public static class QuickAmountRules
             return new EverywhereRecruitPlan(items, 0, 0f, 0, Loc.Get("Campaign map is not ready."));
         if (!RecruitmentSystem.Enabled(campaign))
             return new EverywhereRecruitPlan(items, 0, 0f, 0, Loc.Get("Recruitment is disabled in this campaign."));
-        var template = UnitTypeCatalog.All.FirstOrDefault(t => t.Id == templateId);
+        var template = RecruitmentSystem.Templates(campaign).FirstOrDefault(t => t.Id == templateId);
         if (template is null)
             return new EverywhereRecruitPlan(items, 0, 0f, 0, Loc.Get("Choose a valid template."));
 
@@ -283,7 +283,7 @@ public static class QuickAmountRules
                 lastRefusal = Loc.Format("Training capacity reached: {0} batches.", cap);
                 break;
             }
-            var maxBatch = RecruitmentSystem.MaxDivisionsPerBatch(campaign, nation, state, mode);
+            var maxBatch = RecruitmentSystem.MaxDivisionsPerBatch(campaign, nation, state, mode, templateId);
             var maxMan = template.RecruitmentPersonnel <= 0 ? maxBatch : (int)MathF.Floor(Math.Max(0f, remainingManpower) / template.RecruitmentPersonnel);
             var maxCash = 0;
             for (var c = 1; c <= maxBatch; c++)
@@ -333,6 +333,7 @@ public static class QuickAmountRules
             totalDivs += count;
             totalCost += finalCost;
             totalManpower += finalMan;
+            if (HistoricalLevy.Is(templateId)) break;
         }
 
         return new EverywhereRecruitPlan(items, totalDivs, totalCost, totalManpower,

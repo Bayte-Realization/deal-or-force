@@ -1,0 +1,5 @@
+{
+  "levy.name": "Destacamento local (1.500 soldados)",
+  "levy.limit": "Cada país pode ter apenas um destacamento local, mesmo que ainda esteja em treinamento.",
+  "levy.unavailable": "Os pequenos domínios podem formar um destacamento local quando o recrutamento regular não estiver disponível."
+}

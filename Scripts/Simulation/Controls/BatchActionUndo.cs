@@ -346,7 +346,7 @@ namespace DealOrForce.Simulation.Controls
 
                 if (createdItems.Count > 0)
                 {
-                    var template = UnitTypeCatalog.All.FirstOrDefault(t => t.Id == templateId);
+                    var template = RecruitmentSystem.Templates(campaign).FirstOrDefault(t => t.Id == templateId);
                     var unitName = template?.Name ?? templateId;
                     campaign.PendingBatchUndo = new BatchUndoRecord
                     {

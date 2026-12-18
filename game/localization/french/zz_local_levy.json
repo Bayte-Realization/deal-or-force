@@ -1,0 +1,5 @@
+{
+  "levy.name": "Détachement local (1 500 hommes)",
+  "levy.limit": "Chaque pays a droit à un seul détachement local, même s’il est encore en formation.",
+  "levy.unavailable": "Les petits territoires peuvent lever un détachement local lorsque le recrutement ordinaire est impossible."
+}

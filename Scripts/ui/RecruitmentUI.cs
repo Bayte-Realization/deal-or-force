@@ -39,7 +39,7 @@ public partial class DealOrForceGame
     {
         if (_recruitmentLayer is { Visible: true } || _campaign?.Player is not { } player) yield break;
         if (_recruitmentLayer is null) BuildRecruitmentWorkbench();
-        if (UnitTypeCatalog.All.Take(65).Count() > 64 || _campaign.Player != player) yield break;
+        if (RecruitmentSystem.Templates(_campaign).Take(65).Count() > 64 || _campaign.Player != player) yield break;
         BindRecruitmentTemplates("line_infantry");
         ShowRecruitmentPage("army", refresh: false);
         RefreshRecruitmentCatalogue(player);
@@ -115,7 +115,7 @@ public partial class DealOrForceGame
 
     private void BindRecruitmentTemplates(string templateId)
     {
-        var templates = UnitTypeCatalog.All
+        var templates = RecruitmentSystem.Templates(_campaign)
             .Where(t => RecruitmentSystem.IsTemplateAvailable(_campaign, _campaign.Player, t.Id))
             .OrderBy(t => t.RecruitmentCost).Select(t => t.Id).ToArray();
         if (!_recruitmentTemplates.SequenceEqual(templates))
@@ -149,7 +149,7 @@ public partial class DealOrForceGame
     private bool RecruitmentTemplateSetChanged(Nation player)
     {
         var available = 0;
-        foreach (var template in UnitTypeCatalog.All)
+        foreach (var template in RecruitmentSystem.Templates(_campaign))
         {
             if (!RecruitmentSystem.IsTemplateAvailable(_campaign, player, template.Id)) continue;
             if (!_recruitmentCardButtons.ContainsKey(template.Id)) return true;
@@ -296,7 +296,7 @@ public partial class DealOrForceGame
             ? Ui.Tip(_recruitmentRegion.GetItemText(_recruitmentRegion.Selected)) : "";
 
         var selectedState = _campaign.StateByMapIndex(selectedRegionId);
-        var maxBatch = RecruitmentSystem.MaxDivisionsPerBatch(_campaign, player, selectedState, _recruitmentMode);
+        var maxBatch = RecruitmentSystem.MaxDivisionsPerBatch(_campaign, player, selectedState, _recruitmentMode, RecruitmentTemplateId());
         _updatingRecruitmentCount = true;
         _recruitmentCount.MaxValue = maxBatch;
         _recruitmentSlider.MaxValue = maxBatch;

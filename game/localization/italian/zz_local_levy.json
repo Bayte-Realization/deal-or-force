@@ -1,0 +1,5 @@
+{
+  "levy.name": "Distaccamento locale (1.500 uomini)",
+  "levy.limit": "Ogni paese può avere un solo distaccamento locale, anche se ancora in addestramento.",
+  "levy.unavailable": "I piccoli domini possono formare un distaccamento locale quando il reclutamento ordinario non è disponibile."
+}

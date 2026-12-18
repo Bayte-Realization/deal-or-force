@@ -457,6 +457,12 @@ public static class Attrition
             if (++checkedCount % 16 == 0 && Campaign.StageOverdue()) yield return 0;
             var strength = Standing.GetValueOrDefault(nation.Id);
 
+            // A country with no opening army would otherwise learn zero every day and
+            // never visit the ordinary staff recruitment branch below.
+            if (strength <= 0f && nation.Population <= 150_000 && HistoricalLevy.Window(campaign) &&
+                (campaign.ElapsedDays + nation.Id) % Math.Max(1, defines.ArmyRebuildIntervalDays) == 0 &&
+                HistoricalLevy.TryRaise(campaign, nation, HomeState(campaign, nation))) continue;
+
             // What it began with, learned on first sight and never changed after.
             if (nation.FoundingDivisions <= 0f)
             {

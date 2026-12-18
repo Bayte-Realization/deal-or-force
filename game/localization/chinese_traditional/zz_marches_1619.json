@@ -1,0 +1,20 @@
+{
+  "early.kzy.route": "商議春季牧場",
+  "early.kzy.route.text": "請各位米爾扎一同商定趕著畜群前往庫班河的路線。60 天後，再決定各營地如何共用飲水處。",
+  "early.kzy.turns": "各營地輪流飲畜",
+  "early.kzy.turns.text": "派騎手到各營地商定飲畜次序。走遍各營地花費不菲，卻能讓牧戶少起爭執。選擇輪流飲畜，就不能再僱用聯合護衛隊。",
+  "early.kzy.escort": "僱騎手護送畜群",
+  "early.kzy.escort.text": "從幾個顯赫家族僱用騎手護送畜群。他們的效勞會提升威望，但未能參與這筆交易的營地可能心生不滿。這些騎手不會加入軍隊。",
+  "early.kbt.fords": "捷列克河的淺灘",
+  "early.kbt.fords.text": "請王公們指出賓客常用的渡河地點。45 天後，決定如何使用為道路預留的款項。",
+  "early.kbt.approaches": "整修通往淺灘的道路",
+  "early.kbt.approaches.text": "出錢請當地工匠加固河岸。工程雖耗資不菲，工匠們學到的本領卻能用在日後的建設上。",
+  "early.kbt.guests": "為旅人作保",
+  "early.kbt.guests.text": "請王公們承諾賠償在其保護下遺失的貨物。商人或許會更信任他們，但承擔風險的家族也會更不願意支持戰爭。",
+  "early.mch.council": "米奇克河谷的巡守",
+  "early.mch.council.text": "傳話給各村，商議夜間巡守。30 天後，決定各戶該花多少時間守衛山路。",
+  "early.mch.relief": "出錢僱人替班",
+  "early.mch.relief.text": "收割時僱人替班，讓更多人手留在田裡。各戶的生活會略有改善，但對戰爭的支持會下降。",
+  "early.mch.watch": "收割時照常巡守",
+  "early.mch.watch.text": "請各村晝夜守衛山路。會有更多人支持開戰，但耽誤了農活的家庭將心生不滿。"
+}

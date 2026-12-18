@@ -1,0 +1,5 @@
+{
+  "levy.name": "Lokale Truppe (1.500 Mann)",
+  "levy.limit": "Pro Land ist nur eine lokale Truppe erlaubt. Einheiten in Ausbildung zählen mit.",
+  "levy.unavailable": "Kleine Herrschaften können eine lokale Truppe aufstellen, wenn die reguläre Rekrutierung nicht möglich ist."
+}
