@@ -1265,6 +1265,41 @@ public static partial class SaveSystem
     private static string MetaPath(string root, string slot) => Path.Combine(root, slot + ".meta.json");
     private static string SlotTitle(string slot) => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(slot.Replace('_', ' '));
 
+    // Base-world saves inherit the installed defines, not the package's
+    // scenario patch. Keep only the service inputs that affect the fingerprint.
+    internal readonly record struct ServiceRules(
+        float ReferenceWorkingShare, float FitShare, float LocalLevyWorkingLimit,
+        float MajorCeiling, float TotalCeiling, float MajorIntake,
+        float GrowthPerYear, float TotalWarMobilisation, float MobilisationMultiplier)
+    {
+        private static readonly ServiceRules Defaults = From(new Defines());
+
+        internal static ServiceRules? Overrides(Campaign campaign)
+        {
+            // Console pins and the current era are transient, as in non-base saves.
+            var rules = From(DefinesLayers.ForSave(campaign));
+            return rules == Defaults ? null : rules;
+        }
+
+        private static ServiceRules From(Defines d) => new(
+            d.ServiceReferenceWorkingShare, d.ServiceFitShare, d.ServiceLocalLevyWorkingLimit,
+            d.ServiceMajorCeiling, d.ServiceTotalCeiling, d.ServiceMajorIntake,
+            d.ManpowerGrowthPerYear, d.TotalWarMobilisation, d.MobilisationMultiplier);
+
+        internal void Restore(Defines d)
+        {
+            d.ServiceReferenceWorkingShare = ReferenceWorkingShare;
+            d.ServiceFitShare = FitShare;
+            d.ServiceLocalLevyWorkingLimit = LocalLevyWorkingLimit;
+            d.ServiceMajorCeiling = MajorCeiling;
+            d.ServiceTotalCeiling = TotalCeiling;
+            d.ServiceMajorIntake = MajorIntake;
+            d.ManpowerGrowthPerYear = GrowthPerYear;
+            d.TotalWarMobilisation = TotalWarMobilisation;
+            d.MobilisationMultiplier = MobilisationMultiplier;
+        }
+    }
+
     internal sealed class CampaignSave
     {
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -1348,6 +1383,8 @@ public static partial class SaveSystem
         // when the installed 2024 manifest now enables the new service rules.
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? ServicePoolActive;
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ServiceRules? ServicePoolRules;
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<SchemaOverrideRecord> SchemaOverrides;
         public bool NoHumanAuthority;
@@ -1489,6 +1526,7 @@ public static partial class SaveSystem
                 : SaveStringTable.BuildForStates(campaign.States, campaign.Nations),
             ScenarioRules = campaign.ScenarioId != "2024" ? DefinesLayers.ForSave(campaign) : null,
             ServicePoolActive = campaign.ScenarioId == "2024" && ServicePool.Enabled(campaign) ? true : null,
+            ServicePoolRules = campaign.ScenarioId == "2024" ? ServiceRules.Overrides(campaign) : null,
             ScenarioTerritories = new Dictionary<string, int[]>(campaign.ScenarioTerritories),
             Date = campaign.Date,
             ElapsedDays = campaign.ElapsedDays,
@@ -1908,7 +1946,12 @@ public static partial class SaveSystem
             campaign.ScheduledEvents.Clear();
             if (ScheduledEvents is not null) campaign.ScheduledEvents.AddRange(ScheduledEvents.Where(item => item is not null && !string.IsNullOrWhiteSpace(item.EventId)));
             campaign.EraNorms.RestoreFromSave(EraNorms);
-            if (ScenarioRules is null) campaign.Defines.ServicePoolEnabled = ServicePoolActive == true;
+            if (ScenarioRules is null)
+            {
+                campaign.Defines.ServicePoolEnabled = ServicePoolActive == true;
+                // The legacy path also uses the growth and mobilisation coefficients.
+                ServicePoolRules?.Restore(campaign.Defines);
+            }
             campaign.Characters.RestoreFromSave(CharacterPool);
             PoliticalCareers.Restore(campaign, PoliticalRosters);
             if (PoliticalRosters is not null)
