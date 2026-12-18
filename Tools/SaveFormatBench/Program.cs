@@ -239,7 +239,7 @@ internal static class Program
         NationNaming.MigrateLegacy(campaign);
         WorldResourceMigration.Apply(campaign);
         foreach (var n in campaign.Nations) TacticalDoctrines.EnsureShelves(n);
-        campaign.RepairDiminishedRestorationsAfterAttach = true;
+        campaign.RequestDiskMigrations(payload.GameVersion);
         foreach (var n in campaign.Nations)
             if (n.Movement is not null && campaign.HasOwnedLand(n))
                 MovementRules.SynchroniseTerritory(campaign, n);

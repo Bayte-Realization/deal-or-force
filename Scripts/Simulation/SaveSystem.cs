@@ -810,7 +810,7 @@ public static partial class SaveSystem
             NationNaming.MigrateLegacy(campaign);
             WorldResourceMigration.Apply(campaign);
             foreach (var n in campaign.Nations) TacticalDoctrines.EnsureShelves(n);
-            campaign.RepairDiminishedRestorationsAfterAttach = true;
+            campaign.RequestDiskMigrations(payload.GameVersion);
             // Movement status is reconciled when the saved province owners
             // have been applied. This early pass only repairs non-movements.
             var returned = MovementFall.ReturnTheLanded(campaign);

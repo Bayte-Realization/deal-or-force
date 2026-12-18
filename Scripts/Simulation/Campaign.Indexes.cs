@@ -534,7 +534,7 @@ public sealed partial class Campaign
             opening?.KeepControlledFigures(this);
         Phase("settle");
 
-        if (savedTopologyMatches && RepairDiminishedRestorationsAfterAttach)
+        if (savedTopologyMatches && _reconcileMovementsAfterAttach)
         {
             // Population may include people in exile. Only the attached owner
             // layer proves that a movement has regained sovereign territory.
@@ -545,8 +545,10 @@ public sealed partial class Campaign
                 if (nation.Movement is { } movement && (movement.Landless || Fallen.Contains(nation.Id)) &&
                     HasOwnedLand(nation))
                     MovementRules.SynchroniseTerritory(this, nation);
-            FormableRestorations.RepairDiminishedIdentities(this);
         }
+        if (savedTopologyMatches && RepairDiminishedRestorationsAfterAttach)
+            FormableRestorations.RepairDiminishedIdentities(this);
+        _reconcileMovementsAfterAttach = false;
         RepairDiminishedRestorationsAfterAttach = false;
 
         // Where each capital actually stands, and what that makes of the country. Both need
@@ -802,6 +804,17 @@ public sealed partial class Campaign
     internal ushort[] PendingProvinceController => _pendingProvinceController;
     private ushort[] _pendingProvinceOwner;
     private ushort[] _pendingProvinceState;
-    // A disk-load migration request, not campaign state. A network snapshot never sets it.
-    internal bool RepairDiminishedRestorationsAfterAttach;
+    // Only disk loads request these checks. Joining peers keep the host's state.
+    private bool _reconcileMovementsAfterAttach;
+    internal bool RepairDiminishedRestorationsAfterAttach { get; private set; }
+
+    internal void RequestDiskMigrations(string gameVersion)
+    {
+        _reconcileMovementsAfterAttach = true;
+        // The smaller-polity rule shipped during 0.8.1. Later borders cannot tell us
+        // whether a restoration was valid on its proclamation day. The earlier writer
+        // stamped saves with "0.4-migration" regardless of the advertised release.
+        RepairDiminishedRestorationsAfterAttach = gameVersion == "0.4-migration" ||
+            (Version.TryParse(gameVersion, out var saved) && saved <= new Version(0, 8, 1, 0));
+    }
 }

@@ -313,22 +313,57 @@ static class SmallerPolityTests
             new ushort[] { 0, 1, 1, 1, 1, 1, 1 }, heartland: new[] { 1, 2, 3, 4 }, strip: new[] { 5, 6 });
         Vanish(campaign, "PMR", "Transnistria", new[] { 5, 6 });
         BadProclamation(holder);
+        holder.FormedNationDay = campaign.ElapsedDays - 200;
         campaign.ConfigureSinglePlayer(holder.Id);
+        campaign.AttachProvinceTopology(campaign.ProvinceMap.CloneForOverrides());
         var snapshot = SaveSystem.ExportNetworkSnapshot(campaign, "tests");
         var peer = SaveSystem.ImportNetworkSnapshot(snapshot, "tests");
         Check(peer.Success && peer.Campaign.NationById(holder.Id).FormedNationId == "restore_pmr" &&
                 !peer.Campaign.RepairDiminishedRestorationsAfterAttach,
             "joining peers preserve the host's authoritative proclamation and request no local repair");
-        var folder = Path.Combine(Path.GetTempPath(), "dof-smaller-save-" + Guid.NewGuid().ToString("N"));
-        SaveSystem.Save(folder, "fixture", campaign, "tests");
-        var source = File.ReadAllBytes(Path.Combine(folder, "fixture.dofsave"));
-        var disk = SaveSystem.Load(folder, "fixture", "tests");
-        Check(disk.Success && disk.Campaign.RepairDiminishedRestorationsAfterAttach &&
-                disk.Campaign.NationById(holder.Id).FormedNationId == "restore_pmr",
-            "disk loading defers the migration until saved borders are attached");
-        Check(source.SequenceEqual(File.ReadAllBytes(Path.Combine(folder, "fixture.dofsave"))),
-            "loading for the identity repair never writes the source save");
-        Console.WriteLine("Private smaller-polity save fixture: " + folder);
+        // A government that legitimately restored the strip and only later grew
+        // has the same present-day borders as the old erroneous proclamation.
+        // Use the writer version to distinguish the two, including the first
+        // unambiguous release and the 2094 checkpoint from the 0.11.8.4 run.
+        var folder = Directory.CreateTempSubdirectory("dof-smaller-save-");
+        try
+        {
+            CheckDisk("0.4-migration", repair: true);
+            CheckDisk("0.8.1", repair: true);
+            CheckDisk("0.8.2", repair: false);
+            CheckDisk("0.11.8.4", repair: false);
+        }
+        finally { folder.Delete(); }
+
+        void CheckDisk(string version, bool repair)
+        {
+            var path = Path.Combine(folder.FullName, "fixture" + SaveSystem.Extension);
+            try
+            {
+                var payload = SaveSystem.CampaignSave.Capture(campaign, "tests");
+                payload.GameVersion = version;
+                using (var file = File.Open(path, FileMode.CreateNew, FileAccess.ReadWrite))
+                    SaveSystem.WriteBinary(file, payload, null, SaveContainer.BrotliCodec, 1);
+                var source = File.ReadAllBytes(path);
+                var disk = SaveSystem.Load(folder.FullName, "fixture", "tests");
+                Check(disk.Success && disk.Campaign.RepairDiminishedRestorationsAfterAttach == repair &&
+                        disk.Campaign.NationById(holder.Id).FormedNationId == "restore_pmr",
+                    version + " defers only the legacy identity repair until borders are attached");
+                var loaded = disk.Campaign;
+                var beforeAttach = CampaignFingerprint.Of(loaded);
+                loaded.AttachProvinceTopology(campaign.ProvinceMap.CloneForOverrides());
+                var restored = loaded.NationById(holder.Id);
+                Check(!loaded.RepairDiminishedRestorationsAfterAttach && (repair
+                    ? restored.FormedNationId == "" && restored.FormedNationDay == -1 &&
+                      !restored.FormedNationHistory.Contains("restore_pmr") && restored.Name == "Russia"
+                    : restored.FormedNationId == holder.FormedNationId && restored.FormedNationDay == holder.FormedNationDay &&
+                      restored.FormedNationHistory.SequenceEqual(holder.FormedNationHistory) && restored.Name == holder.Name &&
+                      restored.Color == holder.Color && restored.NameProclaimed && CampaignFingerprint.Of(loaded) == beforeAttach),
+                    version + " applies the historical migration once and preserves later proclamations");
+                Check(source.SequenceEqual(File.ReadAllBytes(path)), version + " leaves the source save untouched");
+            }
+            finally { File.Delete(path); }
+        }
     }
 
     static (Campaign Campaign, Nation Holder) World(string tag, string name, long people, ushort[] owners,
@@ -394,11 +429,13 @@ static class SmallerPolityTests
     {
         var neighbors = new int[states.Length][];
         for (var i = 0; i < neighbors.Length; i++) neighbors[i] = Array.Empty<int>();
+        // Disk reload samples raster cells. Map one cell to each fixture province.
+        var cells = Enumerable.Range(1, states.Length - 1).Select(i => (ushort)i).ToArray();
         var topology = (ProvinceTopology)Activator.CreateInstance(
             typeof(ProvinceTopology),
             BindingFlags.Instance | BindingFlags.NonPublic,
             null,
-            new object[] { new ushort[1], states, owners, new int[states.Length], neighbors, 1, Math.Max(1, states.Length - 1) },
+            new object[] { cells, states, owners, new int[states.Length], neighbors, 1, cells.Length },
             null);
         if (topology is null) throw new Exception("the fixture map was not constructed");
         typeof(Campaign).GetProperty(nameof(Campaign.ProvinceMap)).SetValue(campaign, topology);
