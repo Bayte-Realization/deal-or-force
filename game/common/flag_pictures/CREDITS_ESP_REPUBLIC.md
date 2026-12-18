@@ -1,0 +1,5 @@
+# Испания · республиканское знамя промышленной эпохи
+
+[Flag of Spain (1873–1874).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Spain_%281873%E2%80%931874%29.svg) · Ignacio Gavira (original image), B1mbo (modifications), via Wikimedia Commons. [Original SVG](https://upload.wikimedia.org/wikipedia/commons/c/c7/Flag_of_Spain_%281873%E2%80%931874%29.svg). Full page exported to [PNG](flag_esp_republic_1854.png) at 768 × 512 with Inkscape. Colours, shield and aspect ratio preserved. The image is distributed under [Creative Commons Attribution-ShareAlike 2.5 Generic](https://creativecommons.org/licenses/by-sa/2.5/).
+
+В [коллекции 1854 года](../flag_designs/62_spain_republic.json) это альтернативный вариант при установлении парламентской или президентской республики. На старте 1854 года у королевства остаётся другой флаг. Образец взят из истории Первой республики. См. [исследование испанской армии о символике 1873 года](https://ejercito.defensa.gob.es/Galerias/Descarga_pdf/EjercitoTierra/Noticias/2015/04/origen_militar_simbolos_espana.pdf#page=63). Год в названии файла обозначает игровую коллекцию.

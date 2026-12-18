@@ -1612,18 +1612,18 @@
       "background": {
         "pattern": "horizontal",
         "colours": [
-          "#B64C30",
-          "#F9EACA",
-          "#2D5485"
+          "#E64124",
+          "#FFFFFF",
+          "#004BA8"
         ]
       },
       "emblems": [
         {
           "sprite": "stamp_quill",
-          "colour": "#182F52",
+          "colour": "#082044",
           "x": 0.5,
           "y": 0.5,
-          "size": 0.285
+          "size": 0.315
         }
       ]
     },

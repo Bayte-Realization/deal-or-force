@@ -15,7 +15,9 @@ internal static class FlagIdentityContinuityTests
         {
             SpriteCatalog.Load();
             CheckContinuingCourt(Start("1619"));
-            CheckCanada(Start("1854"));
+            var industrial = Start("1854");
+            CheckSpanishRepublic(industrial);
+            CheckCanada(industrial);
         }
         finally
         {
@@ -119,6 +121,7 @@ internal static class FlagIdentityContinuityTests
         Expect(c, rus, shuisky);
         Choose(c, rus, "");
         Expect(c, rus, "flag_rus");
+        CheckSpanishRepublic(c);
         Require(ReferenceEquals(c.NationByTag("PAP"), pap) && c.HistoryFolder == "1619", "changed opening roster");
         stamp = OpeningBanners.CollectionStamp(c);
         c.HistoricalEra = LateModernEra.Restore(c, new EraClock(8, 0, 0, 0, 0));
@@ -127,6 +130,23 @@ internal static class FlagIdentityContinuityTests
         var modern = FlagCatalog.Candidates(c, rus).FirstOrDefault(name => SpriteCatalog.Has(name));
         Require(!string.IsNullOrEmpty(modern) && FlagCatalog.Resolve(c, rus) == modern, "modern political resolver");
         Console.WriteLine("PASS workshop override, manual choice and reset across the 1619/1854/modern collections");
+    }
+
+    private static void CheckSpanishRepublic(Campaign c)
+    {
+        var spain = c.NationByTag("ESP");
+        var before = CampaignFingerprint.Of(c);
+        Expect(c, spain, "flag_esp_absolute_monarchy");
+        foreach (var government in new[] { "parliamentary_republic", "presidential_republic" })
+        {
+            var preview = spain.FlagPoliticsPreview(government, spain.Ideology);
+            Expect(c, preview, "flag_esp_republic_1854");
+            preview.CustomFlag = "flag_fra";
+            Expect(c, preview, "flag_fra");
+        }
+        Expect(c, spain, "flag_esp_absolute_monarchy");
+        Require(before == CampaignFingerprint.Of(c), "Spanish previews changed the campaign");
+        Console.WriteLine($"PASS {c.HistoryFolder} Spanish flags in the industrial era");
     }
 
     private static void CheckCanada(Campaign c)

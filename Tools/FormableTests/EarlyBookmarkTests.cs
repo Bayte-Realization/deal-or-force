@@ -180,8 +180,8 @@ internal static class EarlyBookmarkTests
         // The picker reads MapName for countries and DisplayName for movements.
         // A dated label must not acquire another government prefix.
         var tags = (year == "1619"
-            ? "KBT KZY MCH HAB WAL MOL KTL KAK REM NLD EGY IRN"
-            : "WAL MOL RSG ABL").Split(' ');
+            ? "KBT KZY MCH HAB WAL MOL KTL KAK REM NLD EGY IRN ESP"
+            : "WAL MOL RSG ABL ESP").Split(' ');
         var previous = Loc.Language;
         var before = CampaignFingerprint.Of(c);
         try

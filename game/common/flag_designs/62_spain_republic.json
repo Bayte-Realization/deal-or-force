@@ -1,0 +1,11 @@
+{
+  "opening_banners": {
+    "flag_esp_1854_parliamentary_republic": {
+      "art": "flag_esp_republic_1854"
+    },
+    "flag_esp_1854_presidential_republic": {
+      "art": "flag_esp_republic_1854"
+    }
+  },
+  "flag_designs": {}
+}
