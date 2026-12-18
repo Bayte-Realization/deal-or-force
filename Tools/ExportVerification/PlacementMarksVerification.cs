@@ -124,6 +124,7 @@ public partial class ExportVerification
             captures++;
             GD.Print($"PLACEMENT_SHOT path={path} camera={globe.DirectorViewNow} flat={globe.IsFlatMap} phone={phone} builds={world.Construction.Count} training={world.Recruitment.Count}");
         }
+        string pausedQuote = "";
         async Task<bool> Open(bool recruitment, bool reopen = false)
         {
             if (recruitment)
@@ -131,7 +132,8 @@ public partial class ExportVerification
                 if (!await Tap("ShellStat_Manpower") || !await Tap("RecruitmentCard_" + infantry)) return false;
                 Check(game.VerificationRecruitmentChoice == (infantry, 1, MobilisationMode.Standard),
                     "DEU one standard infantry formation");
-                if (!reopen) await Shot("00-catalogue");
+                if (reopen) pausedQuote = (Find("RecruitmentOrderPrice") as Label)?.Text ?? "";
+                else await Shot("00-catalogue");
                 return await Tap("RecruitmentOnMap");
             }
             if (!await Tap("ShellRail_Economy")) return false;
@@ -461,6 +463,15 @@ public partial class ExportVerification
                     globe.PlacementQueueMarkCount > 0 && globe.DrawnPlacementQueueMarks.Count > 0 &&
                     parked == (world.ElapsedHours, world.Random.State, world.Construction.Count, world.Recruitment.Count),
                     tool + " shows existing orders on a paused partial step with no command or clock advance");
+                if (recruit)
+                {
+                    var heading = Find("RecruitmentPlacementHeading") as Label;
+                    var terms = Find("RecruitmentPlacementTerms") as Label;
+                    Check(!string.IsNullOrWhiteSpace(pausedQuote) && heading?.IsVisibleInTree() == true &&
+                        !string.IsNullOrWhiteSpace(heading.Text) && terms?.IsVisibleInTree() == true &&
+                        terms.Text.Contains(pausedQuote, StringComparison.Ordinal),
+                        "Paused recruitment retains the title and the displayed price, days and personnel");
+                }
                 await Shot("10-paused");
                 await AllianceReviewKey(Key.Escape);
                 await Wait(.35);

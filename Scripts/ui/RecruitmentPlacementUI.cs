@@ -20,6 +20,10 @@ public partial class DealOrForceGame
         if (_campaign?.Player is not { IsHuman: true } player || !RecruitmentSystem.Enabled(_campaign) ||
             !RecruitmentSystem.Templates(_campaign).Any(template => template.Id == templateId) ||
             !RecruitmentSystem.IsTemplateAvailable(_campaign, player, templateId)) return;
+        // A paused clock can stay between stages until the next command. Use the
+        // catalogue quote the player just accepted until a live preview is safe.
+        var quote = IsInstanceValid(_recruitmentOrderPrice) ? _recruitmentOrderPrice.Text : "";
+        var title = Loc.Format("Place recruitment: {0}", RecruitmentName(UnitTypeCatalog.Get(templateId)));
         CancelConstructionPlacement(); CancelRecruitmentPlacement();
         _recruitmentLayer?.Hide();
         // Recruitment may have been opened from a top-bar shortcut over a workspace.
@@ -38,8 +42,11 @@ public partial class DealOrForceGame
         _recruitmentPlacement.Position = new Vector2(120, 148);
         _recruitmentPlacement.Size = new Vector2(620, 420);
         var rows = new VBoxContainer(); rows.AddThemeConstantOverride("separation", 8); _recruitmentPlacement.AddChild(rows);
-        _recruitmentPlacementHeading = Title("", 20, Ui.Colour("text.accent")); rows.AddChild(_recruitmentPlacementHeading);
-        _recruitmentPlacementTerms = WrappedUltimatumText("", 14);
+        _recruitmentPlacementHeading = Title(title, 20, Ui.Colour("text.accent"));
+        _recruitmentPlacementHeading.Name = "RecruitmentPlacementHeading";
+        rows.AddChild(_recruitmentPlacementHeading);
+        _recruitmentPlacementTerms = WrappedUltimatumText(
+            Loc.Format("{0} × {1}", count, RecruitmentPlacementPosture()) + "\n" + quote, 14);
         _recruitmentPlacementTerms.Name = "RecruitmentPlacementTerms"; rows.AddChild(_recruitmentPlacementTerms);
         _recruitmentPlacementFeedback = WrappedUltimatumText(
             "Hover over an owned region to inspect training. Click to queue one batch; Escape or right-click finishes placement.", 14);
