@@ -56,7 +56,7 @@ SWE,2024,country.SWE,#4a6fbf,stockholm_swe,swedish,protestant,Kingdom of Sweden 
 PLC,new,country.PLC,#a64d6b,warsaw_pol,polish,catholic,Polish-Lithuanian Commonwealth (Sigismund III Vasa)
 KUR,new,country.KUR,#6f4c7a,jelgava_lva,latvian,protestant,Duchy of Courland and Semigallia (PLC vassal)
 RUS,2024,country.RUS,#2b6e3f,moscow_rus,russian,orthodox,Tsardom of Russia (Michael I Romanov; Truce of Deulino)
-CRK,new,country.CRK,#4f7a58,simferopol_rus,crimean_tatar,sunni,Crimean Khanate (Ottoman vassal)
+CRK,new,country.CRK,#4f7a58,bakhchysarai_crk,crimean_tatar,sunni,Crimean Khanate (Ottoman vassal)
 NOG,new,country.NOG,#6f854d,atyrau_kaz,tatar,sunni,Nogai Horde
 KTL,new,country.KTL,#8a4b5c,tbilisi_geo,georgian,orthodox,Kingdom of Kartli (Safavid frontier)
 IME,new,country.IME,#6b4b8a,kutaisi_geo,georgian,orthodox,Kingdom of Imereti (western Georgia)

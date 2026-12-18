@@ -130,7 +130,9 @@ internal static class HistoricNameStemsTests
             {
                 Loc.Language = locale;
                 var historical = CountryNames.Of("MOL");
-                Equal(original.DisplayName, historical, locale + " original roster");
+                // Keep the full catalogue title for historical records. The dated picker uses the short place name.
+                Equal(original.DisplayName, stem, locale + " 1619 roster");
+                Equal(original.MapName, stem, locale + " 1619 map");
                 if (locale == "english") Equal(historical, "Principality of Moldavia", "English title retained");
                 if (locale == "russian") Equal(historical, "Молдавское княжество", "Russian title retained");
                 Equal(NationNaming.BaseOf(null, successor), stem, locale + " historic stem");

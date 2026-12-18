@@ -16,7 +16,7 @@ public partial class ExportVerification
     // --verify-build --verify-historical-flags 1854 --verify-build-output DIR
     private async Task VerifyHistoricalFlagPicker(MainMenuScene menu, string period)
     {
-        var tags = period == "1619" ? new[] { "FUL", "HOZ", "SAV", "VLS" } : new[] { "QIN", "IRN", "KOR", "EIC", "TPG", "CAN" };
+        var tags = period == "1619" ? new[] { "FUL", "HOZ", "SAV", "VLS", "WAL", "MOL", "IRN", "OTT", "EGY", "MUG" } : new[] { "QIN", "IRN", "KOR", "EIC", "TPG", "CAN" };
         var language = Loc.Language;
         SettingsCatalog.Store("language", language);
         menu.Call("ApplyMenuSetting", "language");

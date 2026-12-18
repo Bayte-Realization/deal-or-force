@@ -15,6 +15,7 @@ internal static class EarlyBookmarkTests
             var before = c.Nations.ToDictionary(n=>n.Id,n=>n.Population);
             Check(ScenarioCatalog.LastWorldErrors.Count == 0, year + " clean generation");
             Check(ScenarioWorldCheck.AttachMap(c, out _), year + " map attached");
+            CheckOpeningTitles(c, year);
             Check(c.Nations.Where(n=>n.Movement is not null).All(n=>n.Movement.Id.EndsWith("_" + year)),
                 year + " modern organisations excluded");
             var roster = c.Nations.Where(n=>before.ContainsKey(n.Id)).ToList();
@@ -174,6 +175,36 @@ internal static class EarlyBookmarkTests
             "stage percentiles use GDP shares and leave the world intact");
     }
 
+    private static void CheckOpeningTitles(Campaign c, string year)
+    {
+        // The picker reads MapName for countries and DisplayName for movements.
+        // A dated label must not acquire another government prefix.
+        var tags = (year == "1619"
+            ? "KBT KZY MCH HAB WAL MOL KTL KAK REM NLD EGY IRN"
+            : "WAL MOL RSG ABL").Split(' ');
+        var previous = Loc.Language;
+        var before = CampaignFingerprint.Of(c);
+        try
+        {
+            foreach (var language in new[] { "english", "russian", "french", "german", "italian", "portuguese",
+                "spanish", "turkish", "hindi", "chinese_simplified", "chinese_traditional", "cantonese" })
+            {
+                Loc.Language = language;
+                foreach (var tag in tags)
+                {
+                    var n = c.NationByTag(tag);
+                    var key = $"country.{tag}.name.{year}";
+                    var expected = Loc.Get(key);
+                    if (n is null || expected == key || n.DisplayName != expected || n.MapName != expected ||
+                        CountryNames.Compact(n) != expected)
+                        throw new InvalidOperationException($"{language} {key} expected {expected}, got {n?.DisplayName ?? "missing"}");
+                }
+            }
+        }
+        finally { Loc.Language = previous; }
+        Check(CampaignFingerprint.Of(c) == before, year + " dated country titles agree in twelve languages");
+    }
+
     private static void CheckHistoricalNames(Campaign restored)
     {
         // Recreate the two monarchies seen in September 1621 on the disposable
@@ -202,11 +233,11 @@ internal static class EarlyBookmarkTests
         try
         {
             Loc.Language = "english";
-            CheckNames("Ottoman Egypt", "Safavid Empire");
+            CheckNames("Ottoman Egypt", "Safavid Persia");
             Loc.Language = "russian";
-            CheckNames("Османский Египет", "Империя Сефевидов");
+            CheckNames("Османский Египет", "Сефевидская Персия");
             Loc.Language = "english";
-            CheckNames("Ottoman Egypt", "Safavid Empire");
+            CheckNames("Ottoman Egypt", "Safavid Persia");
             egypt.Government = iran.Government = "parliamentary_republic";
             CheckNames("Republic of Egypt", "Republic of Iran");
             egypt.Government = iran.Government = "absolute_monarchy";

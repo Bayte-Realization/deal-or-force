@@ -1,0 +1,14 @@
+map,id,center_lon,center_lat,pixels,old,new
+standard,17473,34.553,46.098,46,UNORG,CRK
+standard,17541,35.188,46.188,2,UNORG,CRK
+standard,17569,35.031,46.094,1,UNORG,CRK
+standard,17772,35.008,45.445,45,UNORG,CRK
+standard,17855,38.495,44.932,117,UNORG,CIR
+standard,17907,39.476,44.88,165,UNORG,CIR
+world_tactical,8547,34.643,46.19,83,UNORG,CRK
+world_tactical,8597,35.188,46.188,2,UNORG,CRK
+world_tactical,8614,35.031,46.094,1,UNORG,CRK
+world_tactical,8881,38.683,44.78,258,UNORG,CIR
+world_tactical,8813,39.82,44.835,185,UNORG,CIR
+world_compact,4685,35.188,46.188,2,UNORG,CRK
+world_compact,4690,35.031,46.094,1,UNORG,CRK
