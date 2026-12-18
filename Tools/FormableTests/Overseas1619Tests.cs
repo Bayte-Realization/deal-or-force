@@ -16,9 +16,13 @@ internal static class Overseas1619Tests
             var c = ScenarioLibrary.Create(ScenarioLibrary.Find("1619"), 42);
             Check(ScenarioWorldCheck.AttachMap(c, out _), "1619 map attached");
             Check(ScenarioCatalog.LastWorldErrors.Count == 0, "valid roster and dependencies");
-            Check(c.Nations.Count(n => n.Movement is null && c.HasOwnedLand(n)) == 306, "306 landed countries");
-            Check(c.Nations.Where(n => n.Movement is null).Sum(n => n.Population) == 601690000L,
-                "same world population");
+            Check(c.Nations.Count(n => n.Movement is null && c.HasOwnedLand(n)) == 309, "309 landed countries");
+            var countries = c.Nations.Where(n => n.Movement is null).ToArray();
+            // The new Caucasus holdings draw residents from previously unclaimed states.
+            Check(countries.Where(n => n.Tag is "KZY" or "KBT" or "MCH").Sum(n => n.Population) == 345_637L,
+                "Caucasus population transferred from unclaimed states");
+            Check(countries.Sum(n => n.Population) == 601_690_000L + 345_637L,
+                "original national population preserved alongside the three new holdings");
             CheckSum(c, new[] { "ESP", "VNS", "VPE" }, 14500000, .62, .0403);
             CheckSum(c, new[] { "PRT", "GBA" }, 2300000, .09, .0059);
             CheckSites(c);

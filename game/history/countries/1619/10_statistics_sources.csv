@@ -305,3 +305,6 @@ GBA,scenario_apportionment,150000,0.01,1619 PRT allocation from the existing Mad
 BSR,scenario_apportionment,200000,0.008,1619 OTT allocation from existing Maddison 2023 / HYDE v3.5 game total (CC BY 4.0) - gameplay estimate
 MNN,scenario_apportionment,200000,0.008,1619 OTT allocation from existing Maddison 2023 / HYDE v3.5 game total (CC BY 4.0) - gameplay estimate
 BTL,scenario_apportionment,100000,0.004,1619 OTT allocation from existing Maddison 2023 / HYDE v3.5 game total (CC BY 4.0) - gameplay estimate
+KZY,scenario_apportionment,89276,0.002232,1619 unclaimed North Caucasus population allocated by standard map terrain and town weights - gameplay estimate
+KBT,scenario_apportionment,133419,0.003335,1619 unclaimed North Caucasus population allocated by standard map terrain and town weights - gameplay estimate
+MCH,scenario_apportionment,122942,0.003074,1619 unclaimed North Caucasus population allocated by standard map terrain and town weights - gameplay estimate

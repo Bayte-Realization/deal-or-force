@@ -260,6 +260,7 @@ public partial class DealOrForceGame
         if (_countryCard is null) return;
         if (_fleetPanel is { Visible: true }) CloseFleetPanel();
 
+        _selectedUnclaimed = null;
         _selectedNation = pick.Nation;
         _selectedState = pick.State;
         _selectedProvinceId = pick.ProvinceId;
@@ -347,6 +348,7 @@ public partial class DealOrForceGame
     /// <summary>Drop the ground selection and its shader tint, not just the cards that describe it.</summary>
     private void ClearRegionSelection()
     {
+        _selectedUnclaimed = null;
         _selectedState = null;
         _selectedProvinceId = -1;
         _globe?.ClearSelection();

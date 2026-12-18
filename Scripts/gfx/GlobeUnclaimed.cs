@@ -1,6 +1,5 @@
 using System;
 using Godot;
-using SourceEarthData = DealOrForce.Simulation.WorldMapSource;
 
 namespace DealOrForce;
 
@@ -47,7 +46,7 @@ public sealed partial class GlobePresentation
         provinceId = -1;
         state = null;
         if (_campaign?.ProvinceMap is not { } map ||
-            !TryLocate(pixel, out _, out _, out var cell, out provinceId) ||
+            !TryLocate(pixel, out _, out _, out _, out provinceId) ||
             provinceId <= 0 || provinceId >= map.ProvinceToState.Length ||
             _campaign.ProvinceController is not { } controllers || controllers[provinceId] != 0)
             return false;
@@ -60,12 +59,10 @@ public sealed partial class GlobePresentation
         }
         if (updateSelection)
         {
-            var regionMapIndex = provinceId > 0 && provinceId < map.ProvinceToState.Length
-                ? map.ProvinceToState[provinceId]
-                : (SourceEarthData.PeekStatesIfLoaded() is { } loadedStates ? loadedStates[cell] : (ushort)0);
-            _globeMaterial.SetShaderParameter("selected_region_id", (float)regionMapIndex);
-            _globeMaterial.SetShaderParameter("selected_province_id", (float)provinceId);
-            _globeMaterial.SetShaderParameter("selection_active", 1f);
+            // The founding order takes the live scenario region, which may contain
+            // only part of an authored region or pieces of several regions.
+            SetSelectionShaderParams(true, state.MapIndex, provinceId);
+            SelectedRegionMembers(state.MapIndex);
         }
         return true;
     }

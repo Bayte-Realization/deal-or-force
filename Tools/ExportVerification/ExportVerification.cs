@@ -118,6 +118,14 @@ public partial class ExportVerification : Node
                 await VerifyApplicationExit((MainMenuScene)tree.CurrentScene, args);
                 return;
             }
+            if (args.Contains("--verify-unclaimed"))
+            {
+                Check(HasIsolatedDocuments, "unclaimed verification uses DOF_VERIFICATION_DOCUMENTS");
+                if (HasIsolatedDocuments) await VerifyUnclaimedLand((MainMenuScene)tree.CurrentScene);
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
             if (args.Contains("--verify-country-outline-only") && HasIsolatedDocuments)
             {
                 await VerifyCountryOutline((MainMenuScene)tree.CurrentScene);

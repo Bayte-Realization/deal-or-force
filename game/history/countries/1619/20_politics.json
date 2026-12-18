@@ -4907,5 +4907,53 @@
       "defense": "quartermaster_general",
       "interior": "security_chief"
     }
+  },
+  "KZY": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "nogai"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "KBT": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "kabardian"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
+  },
+  "MCH": {
+    "government": "federation",
+    "ideology": "traditionalism",
+    "primary_cultures": [
+      "chechen"
+    ],
+    "laws": [
+      "fiscal_balanced"
+    ],
+    "cabinet": {
+      "foreign": "realpolitik_envoy",
+      "economy": "orthodox_treasurer",
+      "defense": "quartermaster_general",
+      "interior": "security_chief"
+    }
   }
 }

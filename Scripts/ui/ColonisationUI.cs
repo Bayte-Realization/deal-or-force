@@ -18,6 +18,15 @@ public partial class DealOrForceGame
         if (_networkLayer is not null && _networkLayer.Visible) return;
         if (_pickerLayer is { Visible: true } || !_hudLayer.Visible) return;
 
+        // The new selection is already in the shader. Retire the previous cards
+        // without clearing the region the player just clicked.
+        HideMapSelection(true);
+        if (IsNewShellActive) CloseNewShellWorkPanel(unpinnedOnly: true);
+        CloseCompactProvincePopover();
+        _globe.HighlightNation(-1);
+        _globe.SetMapModeSubject(null);
+        _globe.SetTradeFocusNation(-1);
+        _globe.ShownCountryId = -1;
         _selectedUnclaimed = state;
         // Nothing that reads a region expects one without an owner, so the region the rest of
         // the interface answers for is left empty rather than pointed at the ice.
@@ -35,6 +44,7 @@ public partial class DealOrForceGame
         _decisionControls.Visible = false;
         _battleDetailControls.Visible = false;
         _militarySpending.Visible = false;
+        _militarySpendingReadout.Visible = false;
         ShowSideFlag(null);
         PrepareDossierTabs("Unclaimed");
         ApplyDossierTab();

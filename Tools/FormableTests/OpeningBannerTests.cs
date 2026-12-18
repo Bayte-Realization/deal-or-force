@@ -19,7 +19,7 @@ internal static class OpeningBannerTests
             using var bindings = JsonDocument.Parse(File.ReadAllText(Path.Combine(
                 GameDataLoader.DataFolder("common"), "flag_designs", "58_banner_bindings.json")), GameDataLoader.ForgivingJson);
             var aliases = bindings.RootElement.GetProperty("opening_banners");
-            Ming(Historical("1619", 311, aliases));
+            Ming(Historical("1619", 314, aliases)); // 309 landed countries and 5 movements
             var c = Historical("1854", 235, aliases);
             var territory = c.ScenarioTerritories["GZE"].Order().ToArray();
             Empire(c, territory, legacy: false);
@@ -70,10 +70,10 @@ internal static class OpeningBannerTests
             if (aliases.TryGetProperty(key, out var item) && item.TryGetProperty("art", out var art))
                 expected = art.GetString();
             Expect(c, n.Tag, expected);
-            if (year == "1619" && n.Tag is "VNS" or "VPE" or "GBA")
+            if (year == "1619" && n.Tag is "VNS" or "VPE" or "GBA" or "KZY" or "KBT" or "MCH")
             {
                 Require(expected == key && SpriteCatalog.TextureOf(key) == $"res://game/common/flag_pictures/{key}.png",
-                    $"{year} missing colonial painting for {n.Tag}");
+                    $"{year} missing dated banner painting for {n.Tag}");
                 continue;
             }
             Require(expected == key ? FlagDesignCatalog.Find(key) != null :

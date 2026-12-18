@@ -20,7 +20,7 @@ public partial class ExportVerification
 
         var ottoman = world.NationByTag("OTT");
         var subjects = SubjectSystem.SubjectsOf(world, ottoman);
-        foreach (var tag in new[] { "BOH", "PAP", "PRT", "NAP", "NOG", "KZH", "BSR", "MNN", "BTL", "RUS" })
+        foreach (var tag in new[] { "BOH", "PAP", "PRT", "NAP", "NOG", "KZH", "BSR", "MNN", "BTL", "KZY", "KBT", "MCH", "RUS" })
         {
             var nation = world.NationByTag(tag);
             var subject = tag is "BSR" or "MNN" or "BTL";
@@ -42,7 +42,8 @@ public partial class ExportVerification
             var resolved = FlagCatalog.Resolve(world, nation);
             var sprite = DealOrForceGame.FlagSpriteFor(tag);
             var texture = DealOrForceGame.FlagTextureFor(tag);
-            var expected = subject ? $"flag_{tag.ToLowerInvariant()}_1619" : $"flag_{tag.ToLowerInvariant()}_court_1619";
+            var historicalMark = subject || tag is "KZY" or "KBT" or "MCH";
+            var expected = historicalMark ? $"flag_{tag.ToLowerInvariant()}_1619" : $"flag_{tag.ToLowerInvariant()}_court_1619";
             Check(!string.IsNullOrEmpty(expected) && resolved == expected && sprite == expected &&
                   texture is not null && (subject || texture.GetHeight() == 480),
                 $"1619 {tag} opening art {sprite}, expected {expected}, {texture?.GetWidth()}x{texture?.GetHeight()} mipmaps={texture?.GetImage()?.HasMipmaps()}");

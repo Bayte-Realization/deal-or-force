@@ -767,7 +767,13 @@ public static class ScenarioWorldBuilder
             if (row.Name.Length > 0) nation.Name = row.Name;
             if (StructuredData.IsHexColour(row.Color)) nation.Color = row.Color;
             else if (row.Color.Length > 0) errors?.Add($"roster:{row.Line}: '{row.Color}' is not a colour (#rrggbb)");
-            if (row.Capital.Length > 0) CapitalCore.Author(nation, row.Capital);
+            // The first pass has already placed a new capital. The scenario may then
+            // name that same site differently (e.g. a mobile court at a map anchor).
+            // A different city or a legacy roster still takes the roster's location.
+            if (row.Capital.Length > 0 && !(row.Source == "new" &&
+                string.Equals(nation.CapitalCityId, row.Capital, StringComparison.OrdinalIgnoreCase) &&
+                CapitalCore.OwnName(nation) is not null))
+                CapitalCore.Author(nation, row.Capital);
             if (row.Flag.Length > 0) nation.CustomFlag = row.Flag;
         }
     }

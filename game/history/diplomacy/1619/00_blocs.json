@@ -467,6 +467,30 @@
       ],
       "opinion": -75,
       "why": "Strait of Malacca supremacy campaigns"
+    },
+    {
+      "between": [
+        "KBT",
+        "NOG"
+      ],
+      "opinion": -35,
+      "why": "Raids by Greater Nogai parties against Kabardian houses"
+    },
+    {
+      "between": [
+        "MCH",
+        "RUS"
+      ],
+      "opinion": -20,
+      "why": "The 1615 Terek expedition against Endirey and its allies"
+    },
+    {
+      "between": [
+        "KZY",
+        "CRK"
+      ],
+      "opinion": -20,
+      "why": "Conflict between the Giray court and Lesser Nogai patrons of Shahin Giray"
     }
   ],
   "friendships": [
@@ -501,6 +525,22 @@
       ],
       "opinion": 55,
       "why": "Portuguese Cochin Malabar alliance"
+    },
+    {
+      "between": [
+        "KBT",
+        "CIR"
+      ],
+      "opinion": 25,
+      "why": "Kinship between Kabardian and other Circassian houses"
+    },
+    {
+      "between": [
+        "KBT",
+        "RUS"
+      ],
+      "opinion": 15,
+      "why": "Terek diplomacy and the 1614 pledges of Kabardian princes"
     }
   ]
 }

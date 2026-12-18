@@ -7102,5 +7102,74 @@
         "option": "security_chief"
       }
     }
+  },
+  "KZY": {
+    "head_of_state": "Mirzas of the Kazy Ulus",
+    "state_age": 41,
+    "state_trait": "veteran_commander",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "KBT": {
+    "head_of_state": "Mudar Alkasov",
+    "state_age": 40,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
+  },
+  "MCH": {
+    "head_of_state": "Elders of the Michik valley",
+    "state_age": 46,
+    "state_trait": "diplomat",
+    "ministers": {
+      "foreign": {
+        "age": 46,
+        "option": "realpolitik_envoy"
+      },
+      "economy": {
+        "age": 48,
+        "option": "orthodox_treasurer"
+      },
+      "defense": {
+        "age": 47,
+        "option": "quartermaster_general"
+      },
+      "interior": {
+        "age": 45,
+        "option": "security_chief"
+      }
+    }
   }
 }

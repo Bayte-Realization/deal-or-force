@@ -1695,6 +1695,7 @@ public partial class DealOrForceGame : Control
 
     private void RefreshSideScreenContents(string screen)
     {
+        if (_selectedUnclaimed is not null) ClearRegionSelection();
         _sideScreenBuiltKey = $"{screen}|{_dossierTab}|{_campaign?.Player?.Id}|" +
             (_campaign is null ? 0 : _campaign.ElapsedDays / SideScreenInterval(screen));
         _openScreen = screen;
@@ -1999,7 +2000,8 @@ public partial class DealOrForceGame : Control
         // A region dossier is the only side panel that owns map ground. Closing it must take
         // the tint off that ground too; every other dossier leaves the map alone, and a panel
         // making way for the movement card keeps the region its actions are aimed at.
-        var closeRegionSelection = dropRegionSelection && _regionControls is { Visible: true };
+        var closeRegionSelection = dropRegionSelection &&
+            (_regionControls is { Visible: true } || _selectedUnclaimed is not null);
         ForgetDossierReturn();
         _sidePanel.Visible = false;
         _globe.SetMapModeSubject(null);
@@ -2027,6 +2029,7 @@ public partial class DealOrForceGame : Control
             SelectNetworkCountry(pick.Nation, false);
             return;
         }
+        _selectedUnclaimed = null;
         _selectedNation = pick.Nation;
         _selectedState = pick.State;
         _selectedProvinceId = pick.ProvinceId;

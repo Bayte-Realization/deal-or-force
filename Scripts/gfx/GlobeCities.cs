@@ -379,6 +379,66 @@ public sealed partial class GlobePresentation
     /// </summary>
     private readonly List<(Node3D Marker, Vector3 Normal, int City, Nation Nation, string CapitalName)> _starNames = new();
     private (int Revision, int Count, ulong First, int LocRevision, string Language) _starNamesBuilt = (-1, -1, 0, -1, "");
+    // In the 1619 bookmark these three city records locate historical seats.
+    // The scenario (or a mod) supplies the seat name. Never rename the city
+    // itself, a temporary seat, or another country's capital on the same spot.
+    private readonly record struct SeatLabelSource(Nation Owner, string Tag, string CityId,
+        string RawName, int Home, int Effective)
+    {
+        internal static SeatLabelSource Read(Campaign c, Nation n) =>
+            new(n, n.Tag, n.CapitalCityId, n.CapitalName, n.CapitalProvinceId,
+                CapitalCore.EffectiveProvinceId(c, n));
+    }
+
+    private readonly List<SeatLabelSource> _seatLabelSources = new(3);
+    private readonly Dictionary<int, string> _seatLabelNames = new(3);
+
+    // Called with the same campaign read fence as RebuildStarNamesCore.
+    private void ReadSeatLabel(Nation nation, string anchor)
+    {
+        var source = SeatLabelSource.Read(_campaign, nation);
+        _seatLabelSources.Add(source);
+        if (source.Home <= 0 || source.Effective != source.Home ||
+            !string.Equals(source.CityId, anchor, StringComparison.OrdinalIgnoreCase) ||
+            CapitalCore.OwnName(nation) is null) return;
+        var index = CityCatalog.IndexOf(anchor);
+        if ((uint)index >= (uint)_cityAnchors.Length || _cityAnchors[index].ProvinceId != source.Home) return;
+        var name = CountryNames.CapitalCityName(nation, _cities[index]);
+        if (!string.IsNullOrWhiteSpace(name)) _seatLabelNames[index] = name;
+    }
+
+    private void RebuildCityAndSeatNames()
+    {
+        RebuildStarNamesCore();
+        _seatLabelSources.Clear();
+        // An outgoing pin cannot be replayed as a fading historical caption
+        // after its government moved or the scenario changed.
+        if (_seatLabelNames.Count != 0)
+            foreach (var pin in _cityPins)
+                if (_seatLabelNames.ContainsKey(pin.TargetKey)) pin.TargetKey = -1;
+        _seatLabelNames.Clear();
+        if (_campaign?.ScenarioId != "1619") return;
+        foreach (var n in _campaign.Nations)
+        {
+            switch (n.Tag)
+            {
+                case "KZY": ReadSeatLabel(n, "stavropol_rus"); break;
+                case "KBT": ReadSeatLabel(n, "mozdok_rus"); break;
+                case "MCH": ReadSeatLabel(n, "grozny_rus"); break;
+            }
+        }
+    }
+
+    // An in-place spelling edit need not move a marker or increment CapitalRevision.
+    private bool SeatLabelsChanged()
+    {
+        if (_seatLabelSources.Count == 0) return false;
+        if (_campaign?.ScenarioId != "1619") return true;
+        foreach (var old in _seatLabelSources)
+            if (SeatLabelSource.Read(_campaign, old.Owner) != old) return true;
+        return false;
+    }
+
     private bool NeedsStarNamesRefresh()
     {
         var first = _capitalMarkers.Count > 0 && IsInstanceValid(_capitalMarkers[0].Node)
@@ -564,6 +624,11 @@ public sealed partial class GlobePresentation
         if (!IsInsideTree() || !IsInstanceValid(_cityRoot) || !_cityRoot.IsInsideTree() ||
             !IsInstanceValid(_camera) || !_camera.IsInsideTree()) return;
         var frame = Engine.GetProcessFrames();
+        if (allowCampaignRead && ((_campaign?.ScenarioId == "1619" && NeedsStarNamesRefresh()) || SeatLabelsChanged()))
+        {
+            _starNamesBuilt = (-1, -1, 0, -1, "");
+            _cityDirty = true;
+        }
         if (_cityLastProcessFrame == frame && !(allowCampaignRead && (_cityDirty || _cityAnchorMap is null || NeedsStarNamesRefresh())))
             return;
         _cityLastProcessFrame = frame;
@@ -1248,7 +1313,7 @@ public sealed partial class GlobePresentation
         // and only for as long as it is one.
         var capital = IsCapitalNow(index);
         var tierPixels = capital ? pass.CapitalTextPixels : pass.TextPixels;
-        var name = city.DisplayName;
+        var name = capital && _seatLabelNames.TryGetValue(index, out var seatName) ? seatName : city.DisplayName;
         var textWidth = CityTextWidth(pass.Font, pass.FontSize, name) * tierPixels / pass.FontSize;
         var dot = capital ? pass.CapitalMarkPixels : pass.DotPixels;
         // A capital's star and its ink ring stand on the city: the name is set beyond the ring.
@@ -1641,7 +1706,7 @@ public sealed partial class GlobePresentation
             try
             {
                 _starNamesBuilt = key;
-                RebuildStarNamesCore();
+                RebuildCityAndSeatNames();
             }
             finally
             {
@@ -1650,7 +1715,7 @@ public sealed partial class GlobePresentation
             return;
         }
         _starNamesBuilt = key;
-        RebuildStarNamesCore();
+        RebuildCityAndSeatNames();
     }
 
     /// <summary>Whether a city is some country's seat of government today.</summary>

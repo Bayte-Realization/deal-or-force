@@ -305,3 +305,6 @@ GBA,new,country.GBA,#468065,salvador_bra,portuguese,catholic,Governorate-General
 BSR,new,country.BSR,#277d80,basra_irq,arab_iraqi,sunni,Eyalet of Basra,,,
 MNN,new,country.MNN,#984764,beirut_lbn,arab_levantine,druze,Ma'nid Emirate,,,
 BTL,new,country.BTL,#b87c34,bitlis_tur,kurdish,sunni,Emirate of Bitlis,,,
+KZY,new,country.KZY,#bb8540,stavropol_rus,nogai,sunni,Lesser Nogai Horde,,,
+KBT,new,country.KBT,#77456d,mozdok_rus,kabardian,sunni,Kabardian domains on the Terek,,,
+MCH,new,country.MCH,#328080,grozny_rus,chechen,sunni,Land of the Michkiz,,,

@@ -1222,5 +1222,17 @@
   "BTL": {
     "active": 500,
     "reserves": 500
+  },
+  "KZY": {
+    "active": 446,
+    "reserves": 447
+  },
+  "KBT": {
+    "active": 667,
+    "reserves": 667
+  },
+  "MCH": {
+    "active": 614,
+    "reserves": 615
   }
 }
