@@ -400,6 +400,10 @@ public partial class DealOrForceGame
                 X = profile.TopPlate.X + 10,
                 W = Math.Clamp(profile.ViewportWidth * .35f, 408, 526)
             };
+        var touchOrders = !modalOpen && UseOrdersDrawers && _planningBar is { Visible: true };
+        var orderRect = touchOrders
+            ? PlaceTouchOrders(profile, ref leftRect, dock.BottomStrip, pbarH, anyLeft)
+            : default;
         PlaceLeftPanelIfVisible(_armyPanel, leftRect); PlaceLeftPanelIfVisible(_sidePanel, leftRect);
         PlaceLeftPanelIfVisible(_fleetPanel, leftRect); PlaceLeftPanelIfVisible(_countryCard, leftRect);
         PlaceLeftPanelIfVisible(_formationBar, leftRect);
@@ -417,8 +421,7 @@ public partial class DealOrForceGame
                 var bottom = Math.Min(dock.BottomStrip.Y, profile.MapBar.Y) - 10f;
                 rect = new ShellRect(rect.X, bottom - rect.H, width, rect.H);
             }
-            if (UseOrdersDrawers)
-                rect = PlaceTouchOrders(profile, leftRect, dock.BottomStrip, pbarH);
+            if (touchOrders) rect = orderRect;
             else rect = rect with { Y = MathF.Min(rect.Y, dock.BottomStrip.Y - pbarH - 8f), H = pbarH };
             _planningBar.SetAnchorsPreset(LayoutPreset.TopLeft);
             _planningBar.Position = new Vector2(rect.X, rect.Y);
@@ -551,7 +554,10 @@ public partial class DealOrForceGame
                           LeftPanelDrifted(_countryCard, profile.LeftPanel.X, profile.Compact, compactRightCap) ||
                           LeftPanelDrifted(_formationBar, profile.LeftPanel.X, profile.Compact, compactRightCap);
         }
-        if (anyLeft != _newShellLastLeftVisible || leftDrifted)
+        if (UseOrdersDrawers && _planningBar is { Visible: true } &&
+            !ReferenceEquals(_touchOrderProfile, _shell.CurrentProfile()))
+            LayoutNewShell();
+        else if (anyLeft != _newShellLastLeftVisible || leftDrifted)
         {
             _newShellLastLeftVisible = anyLeft;
             SyncNewShellLeftAndBottomDock();

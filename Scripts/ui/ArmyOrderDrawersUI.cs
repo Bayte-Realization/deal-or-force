@@ -64,8 +64,11 @@ public partial class DealOrForceGame
         ctx.NavigationRoot.Visible = ctx.ReportsRoot.Visible = ctx.LayersRoot.Visible = ctx.ArmiesRoot.Visible = true;
     }
 
-    private ShellRect PlaceTouchOrders(ShellLayoutProfile profile, ShellRect side, ShellRect strip, float height)
+    private ShellLayoutProfile _touchOrderProfile;
+
+    private ShellRect PlaceTouchOrders(ShellLayoutProfile profile, ref ShellRect side, ShellRect strip, float height, bool hasSide)
     {
+        _touchOrderProfile = profile;
         var ctx = _shell.Context;
         if (_ordersDrawer != OrdersDrawer.Layers && _shell.MapBar.IsPopoverOpen)
             _shell.MapBar.ClosePopover();
@@ -73,24 +76,12 @@ public partial class DealOrForceGame
         ctx.ReportsRoot.Visible = _ordersDrawer == OrdersDrawer.Reports;
         ctx.LayersRoot.Visible = _ordersDrawer == OrdersDrawer.Layers;
         ctx.ArmiesRoot.Visible = _ordersDrawer == OrdersDrawer.Armies;
-        float padding = 10;
-        float left = profile.TopPlate.X + padding;
-        float right = profile.DatePlate.Right;
-        float bottom = profile.MapBar.Bottom;
-        var x = ctx.NavigationRoot.Visible ? side.X : left;
-        var y = ctx.NavigationRoot.Visible ? side.Y : profile.DatePlate.Y;
-        var span = Math.Min(650, profile.TouchModeBar.X - x - padding);
-        if (span < 500)
-        {
-            y = Math.Max(y, profile.DatePlate.Bottom + padding);
-            span = Math.Min(570, right - x);
-        }
+        var placement = ShellPlanningDock.TouchOrders(profile, side, strip, hasSide,
+            ctx.NavigationRoot.Visible, ctx.ReportsRoot.Visible, ctx.LayersRoot.Visible, ctx.ArmiesRoot.Visible,
+            height, _stripHeader.GetCombinedMinimumSize().X + _planningBar.GetThemeStylebox("panel").GetMinimumSize().X);
+        side = placement.Side;
         _orderTabs.Visible = !StripDrawing;
-        if (_orderTabs.Visible)
-        {
-            _orderTabs.Position = new Vector2(x, y);
-            _orderTabs.Size = new Vector2(span, 62);
-        }
+        if (_orderTabs.Visible) ShellContext.PlaceRect(_orderTabs, placement.Tabs);
         if (_paintedDrawer != _ordersDrawer || _paintedLanguage != Simulation.Loc.Language)
         {
             _paintedDrawer = _ordersDrawer;
@@ -105,12 +96,6 @@ public partial class DealOrForceGame
             }
         }
 
-        if (_armyPanel.Visible) left = MathF.Max(left, side.Right + padding);
-        if (ctx.NavigationRoot.Visible) left = side.X;
-        if (ctx.LayersRoot.Visible) right = profile.MapBar.X - padding;
-        if (ctx.ReportsRoot.Visible) right = profile.AlertColumn.X - padding;
-        if (ctx.ArmiesRoot.Visible) bottom = strip.Y - padding;
-        float width = Math.Min(740f, Math.Max(340f, right - left));
-        return new ShellRect(MathF.Round((left + right - width) / 2), bottom - height, width, height);
+        return placement.Orders;
     }
 }

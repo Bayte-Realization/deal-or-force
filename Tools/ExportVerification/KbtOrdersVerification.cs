@@ -61,6 +61,14 @@ public partial class ExportVerification
             await VerifyKbtFords(game, language);
             Check(world.IsPaused && world.ElapsedDays == 0 && world.Player?.Tag == "KBT",
                 "both orders stayed on the first morning in the same country");
+            var funds = world.Player.Treasury;
+            var state = world.Random.State;
+            game.Call("OpenSovereignFinance");
+            await Wait(.5);
+            Check(game.FindChild("FinancePrincipal", true, false) is Control principal &&
+                principal.IsVisibleInTree(), "KBT debt panel displays public debt");
+            Check(world.Random.State == state && world.Player.Treasury == funds, "viewing debt issues no order");
+            await Capture("kbt-balance-" + language);
             return;
         }
         Check(false, "1619 picker and map ready before timeout");

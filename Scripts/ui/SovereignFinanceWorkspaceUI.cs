@@ -122,6 +122,10 @@ public partial class DealOrForceGame
         _sovereignFinanceLayer = FullLayer("SovereignFinanceWorkspace");
         _sovereignFinanceLayer.Visible = false;
         _hudLayer.AddChild(_sovereignFinanceLayer);
+        // Finance opens directly, outside RaiseWorkspaceLayer. Track the hidden layer
+        // before its first show so the map tooltip also retires under a stationary mouse.
+        if (_tooltipWorkspaces.Add(_sovereignFinanceLayer))
+            _sovereignFinanceLayer.VisibilityChanged += RefreshWorkspaceMapCover;
         var shade = new ColorRect { Color = Ui.Colour("surface.overlay"), MouseFilter = MouseFilterEnum.Stop };
         shade.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _sovereignFinanceLayer.AddChild(shade);

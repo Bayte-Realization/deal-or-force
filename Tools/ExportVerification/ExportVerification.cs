@@ -118,6 +118,15 @@ public partial class ExportVerification : Node
                 await VerifyApplicationExit((MainMenuScene)tree.CurrentScene, args);
                 return;
             }
+            if (args.Contains("--verify-mobile-overlap"))
+            {
+                var ready = HasIsolatedDocuments && DisplayServer.GetName() != "headless" && Platform.GodotPlatformBridge.EmulatedPhone;
+                Check(ready, "Mobile overlap requires DOF_VERIFICATION_DOCUMENTS, DOF_EMULATE_PHONE and a rendered window");
+                if (ready) await VerifyMobileOverlap((MainMenuScene)tree.CurrentScene);
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
             if (args.Contains("--verify-kbt-orders"))
             {
                 var ready = HasIsolatedDocuments && DisplayServer.GetName() != "headless";

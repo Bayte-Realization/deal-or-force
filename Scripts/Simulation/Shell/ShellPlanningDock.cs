@@ -67,6 +67,56 @@ public static class ShellPlanningDock
         return new ShellDockGeometry(left, strip, pbar, CompactStripTokens: anyLeftPanelVisible || fullWorkspaceVisible);
     }
 
+    // Touch drawers replace the regular bottom strip. Centre orders on the map
+    // until a visible panel requires a shift. In particular, a province dossier
+    // survives collapsing the army roster and owns its entire footer.
+    public static (ShellRect Side, ShellRect Tabs, ShellRect Orders) TouchOrders(
+        ShellLayoutProfile profile, ShellRect side, ShellRect strip, bool hasSide,
+        bool navigation, bool reports, bool layers, bool armies, float height, float headerWidth)
+    {
+        var left = profile.TopPlate.X + DockGap;
+        var right = profile.DatePlate.Right;
+        var openLeft = hasSide ? side.Right + DockGap : navigation ? side.X : left;
+        var tabX = navigation ? openLeft : left;
+        var tabY = navigation ? side.Y : profile.DatePlate.Y;
+        var tabWidth = MathF.Min(650f, profile.TouchModeBar.X - tabX - DockGap);
+        if (tabWidth < 500f)
+        {
+            tabY = MathF.Max(tabY, profile.DatePlate.Bottom + DockGap);
+            tabX = openLeft;
+            tabWidth = MathF.Min(570f, right - tabX);
+        }
+        var tabs = new ShellRect(tabX, tabY, tabWidth, 62f);
+
+        // The touch strip can grow past its authored 46px height to fit
+        // 44px tags plus frame and safe margins. Reserve the full bottom row.
+        var bottom = armies ? MathF.Min(strip.Y, profile.MapBar.Y) - DockGap : profile.MapBar.Bottom;
+        var limit = reports ? profile.AlertColumn.X - DockGap : layers ? profile.MapBar.X - DockGap : right;
+        var minimum = MathF.Max(340f, headerWidth);
+        // A wide map toolbar can leave too little room for even the header.
+        // Lift the orders above it, reserving the minimap and map-mode flyout.
+        if (layers && limit - openLeft < MathF.Max(540f, minimum))
+        {
+            var above = profile.MapBar.Right - (profile.Compact ? 344f : 412f) - DockGap;
+            if (above - openLeft >= minimum)
+            {
+                limit = above;
+                bottom = profile.MapBar.Y - DockGap;
+            }
+        }
+        if (hasSide && limit - openLeft < minimum)
+        {
+            // On a very narrow safe area let the dossier's scrollable body
+            // give up height. Keep the footer and every order at touch size.
+            side = side with { H = MathF.Min(side.H, MathF.Max(MinLeftH, bottom - height - DockGap - side.Y)) };
+            openLeft = navigation ? side.X : left;
+        }
+        var width = MathF.Min(MathF.Max(740f, minimum), limit - openLeft);
+        var centre = MathF.Round((left + limit - width) * .5f);
+        var x = Math.Clamp(centre, openLeft, MathF.Max(openLeft, limit - width));
+        return (side, tabs, new ShellRect(x, bottom - height, width, height));
+    }
+
     public static ShellRect ResolveLeftPanel(ShellLayoutProfile profile)
     {
         var left = profile.LeftPanel;
