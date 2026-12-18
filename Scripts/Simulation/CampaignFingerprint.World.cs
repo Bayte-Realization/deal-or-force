@@ -121,6 +121,28 @@ public static partial class CampaignFingerprint
         MixWorldSituations(campaign, ref hash);
         DiseasesAndDisasters.WriteFingerprint(campaign, ref hash);
         campaign.EraNorms.WriteFingerprint(ref hash);
+        if (campaign.HouseholdStaffingEnabled)
+            MixText(ref hash, "household_staffing_v1");
+        if (ServicePool.Enabled(campaign))
+        {
+            var service = campaign.Defines;
+            MixText(ref hash, "service_pool_v1");
+            MixFloat(ref hash, service.ServiceReferenceWorkingShare);
+            MixFloat(ref hash, service.ServiceFitShare);
+            MixFloat(ref hash, service.ServiceLocalLevyWorkingLimit);
+            MixFloat(ref hash, service.ServiceMajorCeiling);
+            MixFloat(ref hash, service.ServiceTotalCeiling);
+            MixFloat(ref hash, service.ServiceMajorIntake);
+            MixFloat(ref hash, service.ManpowerGrowthPerYear);
+            MixFloat(ref hash, service.TotalWarMobilisation);
+            MixFloat(ref hash, service.MobilisationMultiplier);
+            foreach (var member in campaign.Nations)
+            {
+                var policy = ServiceEligibility.Policy(member);
+                MixFloat(ref hash, policy?.ServiceCoverage ?? 1f);
+                MixFloat(ref hash, policy?.ServiceIntake ?? 1f);
+            }
+        }
         if (campaign.Defines.PreserveOccupiedOutputScale)
             MixText(ref hash, "preserve_occupied_output_scale");
         if (campaign.HistoricalEra is { } era)

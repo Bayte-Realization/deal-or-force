@@ -114,10 +114,19 @@ public static class ConstructionCost
     /// and over-stacking congestion on top of <see cref="Of(Campaign, Nation, BuildingKind)"/>.
     /// </summary>
     public static float Of(Campaign campaign, Nation nation, ScenarioState state, BuildingKind kind) =>
+        Price(campaign, nation, state, kind, 0);
+
+    // The demolition command refunds the site at its replacement price after
+    // removal. Project the lower congestion charge without touching the map.
+    public static float DemolitionProceeds(Campaign campaign, Nation nation, ScenarioState state, BuildingKind kind) =>
+        state is null || state.Buildings.GetValueOrDefault(kind) <= 0 ? 0f :
+            Price(campaign, nation, state, kind, -1) * campaign.Defines.DemolitionRefund;
+
+    private static float Price(Campaign campaign, Nation nation, ScenarioState state, BuildingKind kind, int countDelta) =>
         BuildingCatalog.Get(kind).Cost * CostScale(campaign) * PriceLevel(campaign, nation) *
         (nation is null ? 1f : NationalModifiers.Factor(nation, "construction_cost")) *
         EconomyValueAdded.EraCostScale(campaign) *
-        EconomyValueAdded.RegionalDevelopmentCostFactor(campaign, nation, state, kind);
+        EconomyValueAdded.RegionalDevelopmentCostFactor(campaign, nation, state, kind, countDelta);
 
     /// <summary>The catalogue price scale (ConstructionCostScale), 1 when unset or not a positive number.</summary>
     public static float CostScale(Campaign campaign)

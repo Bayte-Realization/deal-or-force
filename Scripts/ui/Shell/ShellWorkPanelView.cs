@@ -505,7 +505,7 @@ internal sealed class ShellWorkPanelView
         if (isOwn && !observerMode)
         {
             QueueFooterAction(Loc.Get("Economy"), false, () => { Close(); _ctx.OpenScreen?.Invoke("Economy"); });
-            QueueFooterAction(Loc.Get("shell.btn_recruit"), true, () => { _ctx.OpenRecruitment?.Invoke(); });
+            QueueFooterAction(Loc.Get("shell.btn_recruit"), true, () => _ctx.OpenRecruitment?.Invoke(state.MapIndex));
         }
         else if (owner is not null)
         {

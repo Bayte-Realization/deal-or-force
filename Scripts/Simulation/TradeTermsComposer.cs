@@ -110,14 +110,13 @@ public static class TradeTermsComposer
     {
         ranked.Clear();
         if (candidates.Count == 0) return;
-        var ours = TradeTermsValue.ReadScratchOurs(c, proposer, partner);
-        var theirs = TradeTermsValue.ReadScratchTheirs(c, partner, proposer);
+        using var views = new TradeTermsValue.ScratchPair(c, proposer, partner);
         var grudge = Ultimatum.GrudgePenalty(c, proposer, partner);
         var previousSignable = false;
         for (var i = 0; i < candidates.Count; i++)
         {
-            var mine = TradeTermsValue.Value(ours, candidates[i]);
-            var yours = TradeTermsValue.Value(theirs, candidates[i]) - grudge;
+            var mine = TradeTermsValue.Value(views.Ours, candidates[i]);
+            var yours = TradeTermsValue.Value(views.Theirs, candidates[i]) - grudge;
             // A trial follows its preset in the list, and is put only where the preset itself would
             // be refused: a shorter term is what one asks for after "not for five years".
             var trialNotNeeded = candidates[i].Trial && previousSignable;
@@ -151,15 +150,14 @@ public static class TradeTermsComposer
 
         var secondMine = 0f;
         var secondOrder = 0;
-        var ours = TradeTermsValue.ReadScratchOurs(c, proposer, partner);
-        var theirs = TradeTermsValue.ReadScratchTheirs(c, partner, proposer);
+        using var views = new TradeTermsValue.ScratchPair(c, proposer, partner);
         var grudge = Ultimatum.GrudgePenalty(c, proposer, partner);
         var previousSignable = false;
         for (var i = 0; i < candidates.Count; i++)
         {
             var term = candidates[i];
-            var mine = TradeTermsValue.Value(ours, term);
-            var yours = TradeTermsValue.Value(theirs, term) - grudge;
+            var mine = TradeTermsValue.Value(views.Ours, term);
+            var yours = TradeTermsValue.Value(views.Theirs, term) - grudge;
             var trialNotNeeded = term.Trial && previousSignable;
             if (!term.Trial) previousSignable = yours >= 0f;
             if (trialNotNeeded || mine < 0f || yours < 0f) continue;

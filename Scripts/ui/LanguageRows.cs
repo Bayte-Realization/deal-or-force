@@ -135,7 +135,7 @@ public static class LanguageRows
                 native.AddThemeColorOverride("font_color", lit ? MenuChromeTheme.Paper : MenuChromeTheme.PaperDim);
             }
         }
-        Live.Add((block, Show));
+        DealOrForceGame.WhileInTree(block, () => Live.Add((block, Show)), () => Live.Remove((block, Show)));
         Show();
     }
 

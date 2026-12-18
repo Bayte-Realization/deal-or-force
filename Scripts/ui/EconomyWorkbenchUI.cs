@@ -211,8 +211,10 @@ public partial class DealOrForceGame
         var outputFactor = where is null ? 1f : MarketSystem.RegionOutputFactor(_campaign, player, where);
         foreach (var kind in BuildingCatalog.All)
         {
-            var definition = BuildingCatalog.Get(kind);
-            if (!Tr(definition.Name).Contains(_buildingSearch.Text.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
+            var definition = BuildingEraPresentation.Definition(_campaign, kind);
+            var query = _buildingSearch.Text.Trim();
+            if (!Tr(definition.Name).Contains(query, StringComparison.OrdinalIgnoreCase) &&
+                !Tr(BuildingCatalog.Get(kind).Name).Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
             var rows = WorkbenchCard(_buildingCatalogRows);
             var title = new HBoxContainer();
             title.AddThemeConstantOverride("separation", 7);
@@ -245,8 +247,8 @@ public partial class DealOrForceGame
             // The price, the time, and what the site will draw a week while it is built: the weekly
             // figure is the one a treasury feels.
             var cost = Title(Simulation.Loc.Format("{0} · {1} days · {2} a week",
-                Fmt.Money(ConstructionCost.Of(_campaign, player, kind)), ConstructionCost.ExpectedDays(_campaign, player, kind),
-                Fmt.Money(ConstructionCost.WeeklyPayment(_campaign, player, kind))), 12, Ui.Colour("text.caption"));
+                Fmt.Money(ConstructionCost.Of(_campaign, player, where, kind)), ConstructionCost.ExpectedDays(_campaign, player, kind),
+                Fmt.Money(ConstructionCost.WeeklyPayment(_campaign, player, where, kind))), 12, Ui.Colour("text.caption"));
             cost.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             cost.AutowrapMode = TextServer.AutowrapMode.Off;
             cost.ClipText = true;
@@ -281,7 +283,7 @@ public partial class DealOrForceGame
                 : Simulation.Loc.Format(
                     "Pull one down in {0}. Its contribution goes with it and {1} comes back as scrap.",
                     _selectedState.DisplayName,
-                    Fmt.Money(ConstructionCost.Of(_campaign, player, kind) * _campaign.Defines.DemolitionRefund)));
+                    Fmt.Money(ConstructionCost.DemolitionProceeds(_campaign, player, where, kind))));
             line.AddChild(remove);
 
             var refusal = observing ? Tr("obs.ui.action.readonly") : ConstructionAdmission.Refusal(_campaign, player, hasRegion ? _selectedState : null, kind);
@@ -346,7 +348,7 @@ public partial class DealOrForceGame
             var project = estimate.Project;
             var region = _campaign.States.FirstOrDefault(s => s.MapIndex == project.StateMapIndex);
             var card = WorkbenchCard(_constructionQueueRows);
-            var title = Title(Simulation.Loc.Format("{0} — {1}", Tr(BuildingCatalog.Get(project.Building).Name), region?.DisplayName ?? "—"), 13, Ui.Colour("text.bright"));
+            var title = Title(Simulation.Loc.Format("{0} — {1}", Tr(BuildingEraPresentation.Definition(_campaign, project.Building).Name), region?.DisplayName ?? "—"), 13, Ui.Colour("text.bright"));
             title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             card.AddChild(title);
             var row = new HBoxContainer();

@@ -3,6 +3,13 @@ using System.Collections.Generic;
 
 namespace DealOrForce.Simulation;
 
+public sealed partial class Campaign
+{
+    // New worlds price output in the household staffing model from their first market.
+    // Saves and exported scenarios carry their own choice regardless of the installed rules.
+    internal bool HouseholdStaffingEnabled = true;
+}
+
 public sealed partial class Defines
 {
     /// <summary>When true, GDP converges toward net commodity value-added plus Services/Infrastructure/Knowledge value-added.</summary>
@@ -106,6 +113,11 @@ public static class EconomyValueAdded
     /// Includes a gentle over-stacking congestion surcharge only once existing buildings exceed the regional soft cap.
     /// </summary>
     public static float RegionalDevelopmentCostFactor(Campaign campaign, Nation nation, ScenarioState state, BuildingKind? kind = null)
+        => RegionalDevelopmentCostFactor(campaign, nation, state, kind, 0);
+
+    // Price a proposed change without mutating the installed count or invalidating the market.
+    internal static float RegionalDevelopmentCostFactor(Campaign campaign, Nation nation, ScenarioState state,
+        BuildingKind? kind, int countDelta)
     {
         if (campaign?.Defines is not { AdaptiveBuildingScaleEnabled: true }) return 1f;
 
@@ -139,7 +151,7 @@ public static class EconomyValueAdded
 
         if (kind is { } building)
         {
-            var existing = state.Buildings.GetValueOrDefault(building);
+            var existing = Math.Max(0L, (long)state.Buildings.GetValueOrDefault(building) + countDelta);
             var softCap = RegionBuildingSoftCap(state, building);
             if (existing > softCap)
             {
@@ -158,7 +170,7 @@ public static class EconomyValueAdded
         state.Buildings.GetValueOrDefault(BuildingKind.Infrastructure) + (plusOne == BuildingKind.Infrastructure ? 1 : 0) +
         0.5f * (state.Buildings.GetValueOrDefault(BuildingKind.RailNetwork) + (plusOne == BuildingKind.RailNetwork ? 1 : 0));
 
-    private static float StaffingScale(Campaign campaign, ScenarioState state, BuildingKind? plusOne)
+    internal static float StaffingScale(Campaign campaign, ScenarioState state, BuildingKind? plusOne)
     {
         if (campaign?.Defines is not { AdaptiveBuildingScaleEnabled: true } || state is null) return 1f;
         var era = EraProductivityScale(campaign);
@@ -329,31 +341,54 @@ public static class EconomyValueAdded
         var servicesScale = MathF.Max(0f, d?.ServicesSectorScale ?? 1f);
         if (servicesScale <= 0f) return 0f;
 
-        var staffing = Math.Clamp(nation.EmployedShare > 0f ? nation.EmployedShare : 1f, 0.25f, 1f);
+        var households = MarketSystem.HasHouseholdJobs(campaign, state);
+        var staffing = households ? M.Clamp01(nation.EmployedShare) :
+            Math.Clamp(nation.EmployedShare > 0f ? nation.EmployedShare : 1f, 0.25f, 1f);
         var prod = Math.Clamp(nation.Productivity > 0f ? nation.Productivity : 1f, 0.25f, 4f);
         var eraScale = EraProductivityScale(campaign);
         var worked = campaign is not null ? HeldRegions.WorkedAt(campaign, nation, state) : 1f;
         var warFactor = campaign is not null ? WarDamage.OutputFactor(campaign, nation, state) : 1f;
         var stabilityFactor = 0.85f + 0.15f * M.Clamp01(nation.Stability);
-        var multiplier = staffing * prod * eraScale * worked * warFactor * stabilityFactor * servicesScale;
+        // Preserve the original multiplication order in existing campaigns.
+        var multiplier = (households ? 1f : staffing) * prod * eraScale * worked * warFactor * stabilityFactor * servicesScale;
 
-        // The national production floor can imply more staff than live in this region.
-        // Share local workers across all jobs. Apply only the tighter constraint once.
-        var jobs = MarketSystem.JobsDemanded(state);
-        if (plusOne is { } extra) jobs += BuildingCatalog.Get(extra).Jobs;
-        if (jobs > 0f)
+        var urbanEmployment = 1f;
+        var publicCoverage = staffing;
+        var plantCoverage = staffing;
+        if (households)
         {
-            var demand = jobs * StaffingScale(campaign, state, plusOne);
-            localStaffing = Math.Clamp(MarketSystem.WorkersAvailable(state) / demand, 0f, 1f);
+            var staff = MarketSystem.StaffRegion(campaign, state, plusOne);
+            urbanEmployment = staff.Employment;
+            publicCoverage = staff.ServiceCoverage;
+            plantCoverage = staff.PlantCoverage;
+            localStaffing = plusOne is BuildingKind.University or BuildingKind.Hospital
+                ? publicCoverage : staff.PlantCoverage;
         }
-        var localFactor = localStaffing < staffing ? localStaffing / staffing : 1f;
+        else
+        {
+            // Unreviewed regions and campaigns with household dynamics disabled keep the
+            // pre-existing estimate until a local employment account is available.
+            var jobs = MarketSystem.JobsDemanded(state);
+            if (plusOne is { } extra) jobs += BuildingCatalog.Get(extra).Jobs;
+            if (jobs > 0f)
+            {
+                var demand = jobs * StaffingScale(campaign, state, plusOne);
+                var workers = campaign is { HouseholdStaffingEnabled: false }
+                    ? MarketSystem.LegacyWorkersAvailable(state) : MarketSystem.WorkersAvailable(state);
+                localStaffing = Math.Clamp(workers / demand, 0f, 1f);
+            }
+            plantCoverage = localStaffing < staffing ? localStaffing / staffing : 1f;
+            publicCoverage = plantCoverage;
+        }
         var scale = new BuildingScale(state, d, plusOne);
         float Eff(BuildingKind kind)
         {
             var count = state.Buildings.GetValueOrDefault(kind) + (plusOne == kind ? 1 : 0);
             if (count <= 0) return 0f;
             var units = scale.EffectiveUnits(kind, count);
-            return localFactor < 1f && BuildingCatalog.Get(kind).Jobs > 0f ? units * localFactor : units;
+            if (BuildingCatalog.Get(kind).Jobs <= 0f) return units;
+            var service = kind is BuildingKind.University or BuildingKind.Hospital;
+            return units * (service ? publicCoverage : households ? MathF.Min(staffing, plantCoverage) : plantCoverage);
         }
 
         var lit = M.Clamp01(state.Literacy);
@@ -371,8 +406,10 @@ public static class EconomyValueAdded
             Eff(BuildingKind.Port) * portYield * 0.22f * funding.Infrastructure +
             Eff(BuildingKind.RailNetwork) * 0.25f * funding.Infrastructure;
 
-        // Urban commerce, finance, legal/ownership & local services workforce
-        var urbanWorkforceVa = popM * urban * (0.75f + 0.85f * sol + 0.55f * lit) * 0.90f;
+        // Urban commerce is value generated by the resident workforce. It follows actual
+        // employment, with no second claim on workers for the same activity. Vacancies in
+        // surplus plant change utilization of the plant, not the number of people at work.
+        var urbanWorkforceVa = popM * urban * urbanEmployment * (0.75f + 0.85f * sol + 0.55f * lit) * 0.90f;
 
         return MathF.Max(0f, (civicBuildingsVa + urbanWorkforceVa) * multiplier);
     }

@@ -382,12 +382,12 @@ public partial class DealOrForceGame : Control
                 {
                     var hudSw = System.Diagnostics.Stopwatch.GetTimestamp();
                     var hudAllocated = GC.GetAllocatedBytesForCurrentThread();
-                    MaintainArmyBar(delta);
-                    FlushInterfaceIfDue(delta);
+                    using (FrameSeams.Hud("hud_army")) MaintainArmyBar(delta);
+                    using (FrameSeams.Hud("hud_flush")) FlushInterfaceIfDue(delta);
                     if (_bgHudRefreshDue && _campaign.SimulationFault.Length == 0)
                     {
                         _bgHudRefreshDue = false;
-                        Refresh();
+                        using (FrameSeams.Hud("hud_due")) Refresh();
                     }
                     hudMs = System.Diagnostics.Stopwatch.GetElapsedTime(hudSw).TotalMilliseconds;
                     var shSw = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -856,8 +856,9 @@ public partial class DealOrForceGame : Control
             !IsSystemModalBlockingCampaignInput() &&
             _subjectsModalLayer is not { Visible: true } && _recruitmentLayer is not { Visible: true })
         {
-            if (IsNewShellEconomyOpen) CloseNewShellEconomyWorkspace();
-            else CloseShellTransientPopovers(includeNews: false);
+            // The transient flag includes workspaces. Use the same ordered close chain
+            // as Android Back, including messages or a map popover above a workspace.
+            HandleNewShellEscape();
             GetViewport().SetInputAsHandled();
             return;
         }
@@ -1965,7 +1966,7 @@ public partial class DealOrForceGame : Control
                     armies.Any(army => army.CutOff) ? "state.negative" : "text.bright");
 
                 DetailHeading("MANPOWER");
-                DetailRow("Reserve", Fmt.People(player.ManpowerReserve),
+                DetailRow("Reserve", Fmt.People(ServicePoolText.Free(_campaign, player)),
                     "Men available to replace losses. It refills from population and conscription.");
                 DetailRow("Daily reinforcement", Fmt.People(player.ReinforcementCapacity),
                     "How many can be moved into formations each day. Barracks and military spending raise it.");
@@ -2081,6 +2082,7 @@ public partial class DealOrForceGame : Control
 
     private void TogglePause()
     {
+        using var toggleTiming = FrameSeams.Hud("hud_toggle");
         if (IsNetworkClient)
         {
             _networkHudStatus.Text = Tr("Only the host controls campaign time.");
@@ -2217,6 +2219,7 @@ public partial class DealOrForceGame : Control
     private void Refresh()
     {
         if (_campaign is null) return;
+        using var refreshTiming = FrameSeams.Hud("hud_refresh");
         _bgHudRefreshDue = false;
         if (_simRunner.Campaign is not null && !ReferenceEquals(_simRunner.Campaign, _campaign))
             _simRunner.Stop();
@@ -2239,7 +2242,7 @@ public partial class DealOrForceGame : Control
             }
             return;
         }
-        SyncObserverCommandGate();
+        using (FrameSeams.Hud("hud_observer")) SyncObserverCommandGate();
 
         var player = _campaign.Player;
         if (player is null)
@@ -2252,18 +2255,23 @@ public partial class DealOrForceGame : Control
             else RefreshAlertsOfNobody();
             return;
         }
-        if (_eventLayer is not null || _campaign.PendingEvents.Count > 0)
+        using (FrameSeams.Hud("hud_events"))
         {
-            EnsureScreen("events", BuildEventInterface);
-            RefreshEventInterface();
+            if (_eventLayer is not null || _campaign.PendingEvents.Count > 0)
+            {
+                EnsureScreen("events", BuildEventInterface);
+                RefreshEventInterface();
+            }
+            if (_peaceOfferLayer is not null || PeaceOffers.AwaitingAnswer(_campaign, player.Id).Count > 0)
+            {
+                EnsureScreen("peace_offer", BuildPeaceOfferInterface);
+                RefreshPeaceOfferInterface();
+            }
         }
-        if (_peaceOfferLayer is not null || PeaceOffers.AwaitingAnswer(_campaign, player.Id).Count > 0)
-        {
-            EnsureScreen("peace_offer", BuildPeaceOfferInterface);
-            RefreshPeaceOfferInterface();
-        }
-        if (IsNewShellActive) RefreshNegotiationNotifications(allowShellRefresh: false);
-        if (IsNewShellActive) RefreshNewShell();
+        if (IsNewShellActive)
+            using (FrameSeams.Hud("hud_inbox")) RefreshNegotiationNotifications(allowShellRefresh: false);
+        if (IsNewShellActive)
+            using (FrameSeams.Hud("hud_shell")) RefreshNewShell();
 
         var fastForward = !_campaign.IsPaused && _speed >= 7;
         var refreshPolicy = SmoothTimePacer.MainThreadPolicy(ActiveSmoothTimeMode(), _speed, _isMobileRuntime);
@@ -2294,17 +2302,19 @@ public partial class DealOrForceGame : Control
             _lastNamesMapRev = _campaign.MapRevision;
             _lastNamesOwnerRev = _campaign.OwnershipRevision;
             _lastNamesLang = lang;
-            _globe?.RefreshCountryNames();
+            using (FrameSeams.Hud("hud_names")) _globe?.RefreshCountryNames();
         }
-        RefreshStrategicAudio();
-        RefreshNegotiationNotifications(allowShellRefresh: false);
+        using (FrameSeams.Hud("hud_audio")) RefreshStrategicAudio();
+        using (FrameSeams.Hud("hud_notices")) RefreshNegotiationNotifications(allowShellRefresh: false);
         if (IsNewShellActive)
         {
+            using var alertTiming = FrameSeams.Hud("hud_alerts");
             RefreshNuclearAlert();
             if (_situationLayer is { Visible: true }) RefreshSituationRoom();
         }
         else
         {
+            using var classicTiming = FrameSeams.Hud("hud_classic");
             RefreshWorldStrip();
             RefreshTopBar(player);
             if (fastForward)
@@ -2329,6 +2339,7 @@ public partial class DealOrForceGame : Control
         var heavyModalDue = !fastForward || !_hudThrottle.ShouldThrottle(true, Time.GetTicksMsec());
         if (heavyModalDue)
         {
+            using var panelTiming = FrameSeams.Hud("hud_panels");
             RefreshBattleDossier();
             if (_ledgerLayer is { Visible: true } && !InterfaceInteractionGuard.Busy(_ledgerLayer)) RefreshLedger();
             RefreshRecruitment();

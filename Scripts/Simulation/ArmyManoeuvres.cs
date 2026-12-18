@@ -177,6 +177,11 @@ public sealed class ConsolidateArmiesCommand : ICampaignCommand
             Refusal = "Consolidation needs at least two formations.";
             return;
         }
+        if (chosen.Any(army => army.Refit is not null))
+        {
+            Refusal = Loc.Get("era_army.stale");
+            return;
+        }
         if (chosen.Any(army => army.InBattle))
         {
             Refusal = "A formation in a battle cannot be consolidated out of it.";
@@ -192,7 +197,11 @@ public sealed class ConsolidateArmiesCommand : ICampaignCommand
         // different establishments hold different equipment, and men in another province
         // are not men who can be handed over.
         foreach (var group in chosen
-                     .GroupBy(army => $"{army.TemplateId?.ToLowerInvariant()}@{army.ProvinceId}", StringComparer.Ordinal)
+                     // A converted regiment keeps its old establishment. Mixing
+                     // different sizes under one model would silently lose men.
+                     .GroupBy(army => RecruitmentSystem.UsesHistoricalPrices(campaign)
+                         ? $"{army.TemplateId?.ToLowerInvariant()}@{army.ProvinceId}/{army.MaxPersonnel}"
+                         : $"{army.TemplateId?.ToLowerInvariant()}@{army.ProvinceId}", StringComparer.Ordinal)
                      .Where(group => group.Count() > 1))
         {
             var members = group.OrderByDescending(army => army.Personnel)

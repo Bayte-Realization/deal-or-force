@@ -1,0 +1,17 @@
+{
+  "era_army.pike": "Rgt. de picas y mosquetes",
+  "era_army.line": "Rgt. de infantería de línea",
+  "era_army.rifle": "Brigada de fusileros",
+  "era_army.marine": "Infantería de marina",
+  "era_army.guns": "Artillería de campaña",
+  "era_army.stats": "Ataque {0:0.00} · Defensa {1:0.00} · Velocidad ×{2:0.00} · Suministro ×{3:0.00}",
+  "era_army.refit": "Reequipar",
+  "era_army.change": "{0} → {1} · {2:N0} soldados",
+  "era_army.price": "{0} · {1} días · Sin nuevos reclutas",
+  "era_army.work": "{0}/{1} días · Pagado {2}",
+  "era_army.wait": "El trabajo se pausa en combate, en marcha o sin suministros.",
+  "era_army.need": "No hay fondos suficientes para el reequipamiento.",
+  "era_army.stale": "La oferta ha cambiado. Revisa la formación y el precio.",
+  "era_army.queue": "El reequipamiento está disponible en la cola de instrucción.",
+  "era_army.details": "{0} × {1} · {2:N0} soldados · {3}\nTotal {4} · {5} días · Coste extra por suministros faltantes {6}\nDe los depósitos {7}\n{8}\nTesoro {9} · Reclutas disponibles {10:N0}"
+}

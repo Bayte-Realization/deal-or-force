@@ -98,16 +98,20 @@ public partial class DealOrForceGame
         return allHeld ? "" : Loc.Get("staff.all.detail");
     }
 
+    // A switch can outlive a campaign. Resolve the world when the question
+    // mark is pressed, including after Continue or a change of era.
+    private System.Func<Campaign> _staffCampaignSource;
+    private System.Func<Campaign> StaffCampaignSource => _staffCampaignSource ??= () => _campaign;
+
     // Reading the explanation is separate from changing the country's orders.
     internal static void AddStaffSwitch(Container parent, CheckButton toggle, string scope, string portfolio, string tooltip,
-        Campaign campaign = null)
+        System.Func<Campaign> currentCampaign)
     {
         var box = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         var line = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         parent.AddChild(box);
         box.AddChild(line);
-        var explanation = StaffHelp(portfolio, tooltip, campaign);
-        toggle.TooltipText = Ui.Tip(explanation);
+        toggle.TooltipText = Ui.Tip(StaffHelp(portfolio, tooltip, currentCampaign()));
         toggle.CustomMinimumSize = new Vector2(0, StaffHeight);
         toggle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         toggle.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -124,7 +128,7 @@ public partial class DealOrForceGame
         Label note = null;
         info.Pressed += () =>
         {
-            explanation = StaffHelp(portfolio, tooltip, campaign);
+            var explanation = StaffHelp(portfolio, tooltip, currentCampaign());
             if (note is null)
             {
                 note = Title(explanation, 12, Ui.Colour("text.body_soft"));
@@ -159,7 +163,7 @@ public partial class DealOrForceGame
             toggle.SetPressedNoSignal(held);
             var captured = portfolio;
             toggle.Toggled += delegated => DelegatePortfolio(captured, delegated);
-            AddStaffSwitch(rows, toggle, "StaffPortfolio", portfolio, tooltip, _campaign);
+            AddStaffSwitch(rows, toggle, "StaffPortfolio", portfolio, tooltip, StaffCampaignSource);
         }
     }
 

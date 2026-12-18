@@ -46,18 +46,14 @@ public partial class ExportVerification
         var globe = game.VerificationGlobe;
         var quality = game.VerificationAtlasQuality;
         var labels = globe.CityLabelsEnabled;
-        var counters = globe.MilitaryMarkersEnabled;
+        var weather = game.VerificationRenderWeather;
+        var isolate = args.Contains("--city-models-no-units");
         var paused = world.IsPaused;
         world.IsPaused = true;
         if (world.Player?.Id != rus.Id) world.ConfigureSinglePlayer(rus.Id);
         var fingerprint = CampaignFingerprint.Of(world);
         try
         {
-            if (args.Contains("--city-models-no-units"))
-            {
-                GD.Print("CITY_DIAGNOSTIC military counters hidden for geometry isolation");
-                globe.MilitaryMarkersEnabled = false;
-            }
             game.VerificationAtlasQuality = new QualityProfile();
             globe.CityLabelsEnabled = SettingsCatalog.Flag("city_names");
             game.VerificationApplyAtlasStyle();
@@ -114,7 +110,7 @@ public partial class ExportVerification
                     if (hasDetailLayer) Check(detailed == (view == "near"), $"city {city} {view} detail={detailed}");
                     GD.Print(FormattableString.Invariant($"CITY_MODELS year={year} city={city} kind={site.Kind} view={view} distance={distance:F2} detail={detailed} batches={batches} instances={instances} frontOrigins={inFrame} meshTriangles={triangles} batchTriangles={instances * (long)triangles}"));
                     var key = $"{label}-city-{year}-{city}";
-                    await CaptureCityPixels(game, camera, batch, slot, key + "-" + view);
+                    await CaptureCityPixels(game, camera, batch, slot, key + "-" + view, isolate);
                     if (view != "near") continue;
                     // Same live map, oblique inspection of the selected mesh with the orbit rig untouched.
                     var detail = new Camera3D { Near = .001f, Far = 30f, Fov = 28f, CullMask = camera.CullMask };
@@ -127,7 +123,7 @@ public partial class ExportVerification
                         detail.MakeCurrent();
                         globe.VerificationWakeHarbor();
                         await Wait(first: .12);
-                        await CaptureCityPixels(game, detail, batch, slot, key + "-detail");
+                        await CaptureCityPixels(game, detail, batch, slot, key + "-detail", isolate);
                     }
                     finally
                     {
@@ -142,9 +138,9 @@ public partial class ExportVerification
         finally
         {
             globe.CityLabelsEnabled = labels;
-            globe.MilitaryMarkersEnabled = counters;
             game.VerificationAtlasQuality = quality;
             game.VerificationApplyAtlasStyle();
+            game.VerificationRenderWeather = weather;
             world.IsPaused = paused;
         }
     }
@@ -162,22 +158,47 @@ public partial class ExportVerification
 
     // Hide only the selected instance inside the planet for one comparison. Require its
     // pixels to disappear AND return, so drifting clouds or a changing label can't pass.
-    private async Task CaptureCityPixels(DealOrForceGame game, Camera3D camera, MultiMeshInstance3D batch, int slot, string key)
+    private async Task CaptureCityPixels(DealOrForceGame game, Camera3D camera, MultiMeshInstance3D batch, int slot, string key, bool isolate)
     {
         var globe = game.VerificationGlobe;
         var mm = batch.Multimesh;
         var transform = mm.GetInstanceTransform(slot);
         var position = camera.UnprojectPosition(batch.ToGlobal(transform.Origin));
         var view = camera.GlobalTransform;
-        async Task<Image> Shot()
+        async Task<Image> Shot(string phase)
         {
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             globe.VerificationWakeHarbor();
-            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-            return game.VerificationMapImage();
+            if (!isolate)
+            {
+                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                return game.VerificationMapImage();
+            }
+
+            // The game reapplies MilitaryMarkersEnabled in _Process, even while
+            // paused. Mask the actual counter roots for exactly this draw, after
+            // presentation has positioned them. Never write the campaign flag.
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePreDraw);
+            var roots = globe.VerificationCityCounterRoots();
+            var supportId = globe.VerificationCitySupportAt(camera, position);
+            try
+            {
+                foreach (var (node, _) in roots) node.Visible = false;
+                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                var visible = roots.Count(r => GodotObject.IsInstanceValid(r.Node) && r.Node.IsVisibleInTree());
+                GD.Print($"CITY_ISOLATION shot={key} phase={phase} supportAtCentre={supportId} roots={roots.Length} shownBefore={roots.Count(r => r.WasVisible)} visibleAfterDraw={visible}");
+                Check(roots.Length > 0 && visible == 0, $"city counters isolated {key} {phase}");
+                return game.VerificationMapImage();
+            }
+            finally
+            {
+                foreach (var (node, wasVisible) in roots)
+                    if (GodotObject.IsInstanceValid(node)) node.Visible = wasVisible;
+                globe.VerificationWakeHarbor();
+            }
         }
 
-        using var on = await Shot();
+        using var on = await Shot("on");
         Check(on.SavePng(System.IO.Path.Combine(_captureDirectory, key + ".png")) == Error.Ok, $"city shot {key}");
         var hidden = transform;
         hidden.Origin = Vector3.Zero;
@@ -185,7 +206,7 @@ public partial class ExportVerification
         try
         {
             mm.SetInstanceTransform(slot, hidden);
-            comparison = await Shot();
+            comparison = await Shot("off");
         }
         finally
         {
@@ -193,7 +214,7 @@ public partial class ExportVerification
             globe.VerificationWakeHarbor();
         }
         using var off = comparison;
-        using var restored = await Shot();
+        using var restored = await Shot("restored");
         if (!camera.Current || !view.IsEqualApprox(camera.GlobalTransform) ||
             on.GetSize() != off.GetSize() || on.GetSize() != restored.GetSize())
         {
@@ -228,6 +249,16 @@ public partial class ExportVerification
 
 public sealed partial class GlobePresentation
 {
+    internal (Node3D Node, bool WasVisible)[] VerificationCityCounterRoots() =>
+        new Node3D[] { _armyRoot, _fleetRoot, _battleRoot, _supportMarkerRoot, _supportRangeNode }
+            .Where(node => GodotObject.IsInstanceValid(node))
+            .Select(node => (Node: node, WasVisible: node.Visible)).ToArray();
+
+    // Support plates ("REST") live under LongRangeBases, independently of armies.
+    internal int VerificationCitySupportAt(Camera3D camera, Vector2 pixel) =>
+        camera == _camera && GodotObject.IsInstanceValid(_supportMarkerRoot) &&
+        TryPickSupport(pixel, out var formation) ? formation.Id : -1;
+
     private MultiMeshInstance3D VerificationCityLayer(CityMiniatureKind kind, int chunk)
     {
         var path = chunk < 0

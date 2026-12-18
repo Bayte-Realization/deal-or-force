@@ -1,0 +1,7 @@
+{
+  "placement.queue.key": "Mappa · pieno = in corso, strisce = in coda",
+  "placement.queue.here": "Regione · {0} in corso, {1} in coda",
+  "placement.queue.build": "Cantieri · {0} in corso, {1} in coda",
+  "placement.queue.recruit": "Addestramento · {0} in corso, {1} in coda",
+  "placement.queue.item": "{0} × {1}"
+}

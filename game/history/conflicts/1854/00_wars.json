@@ -9,6 +9,7 @@
       "name": "Crimean War",
       "attacker": "OTT",
       "defender": "RUS",
+      "occupied_subjects": ["MOL", "WAL"],
       "justification": "irredentism",
       "claim": [
         "Crimea"

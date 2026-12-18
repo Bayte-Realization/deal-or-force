@@ -193,6 +193,13 @@ public static partial class CampaignFingerprint
             }
             if (army.InBattle || army.ReadyDay > 0) { MixText(ref hash, "battle_assignment"); Mix(ref hash, army.BattleId); Mix(ref hash, army.ReadyDay); }
             if (army.ContractUntilDay >= 0) { MixText(ref hash, "contract_until"); Mix(ref hash, army.ContractUntilDay); }
+            if (RecruitmentSystem.UsesHistoricalPrices(campaign) && UnitTypeCatalog.Get(army.TemplateId).HistoricalInfantry)
+            { MixText(ref hash, "infantry_model"); MixText(ref hash, army.TemplateId); }
+            if (army.Refit is { } job)
+            {
+                MixText(ref hash, "infantry_refit"); MixText(ref hash, job.From); MixText(ref hash, job.Target);
+                Mix(ref hash, job.Days); Mix(ref hash, job.Worked); Mix(ref hash, job.LastProcessedDay); MixFloat(ref hash, job.Paid);
+            }
             if (army.Training) { MixText(ref hash, "training"); Mix(ref hash, army.Id); }
             if (army.Stance != ArmyStance.Balanced) { MixText(ref hash, "formation_stance"); Mix(ref hash, army.Id); Mix(ref hash, (int)army.Stance); }
             if (army.StaffNote != StaffNote.None) { MixText(ref hash, "staff_note"); Mix(ref hash, army.Id); Mix(ref hash, (int)army.StaffNote); }

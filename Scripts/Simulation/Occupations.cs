@@ -26,6 +26,38 @@ public static class Occupations
 
     private static long Pair(int holder, int owner) => ((long)holder << 32) | (uint)owner;
 
+    // Keep an explicitly authored occupation for the lifetime of the opening
+    // war. Never grant control, restore a lost province or enlist the subject.
+    private static bool OpeningWarHolds(Campaign campaign, Nation owner, Nation holder, int province)
+    {
+        if (!owner.IsSubject || !Enemies.Contains(Pair(holder.Id, owner.OverlordId)) ||
+            !campaign.OwnWorld || !campaign.ScenarioTerritories.TryGetValue(owner.Tag, out var home) ||
+            System.Array.IndexOf(home, province) < 0) return false;
+        var overlord = campaign.NationById(owner.OverlordId);
+        if (overlord is null) return false;
+        var openings = WarBootstrap.Definitions;
+        for (var i = 0; i < openings.Count; i++)
+        {
+            var origin = openings[i];
+            if (origin.OccupiedSubjects.Count == 0) continue;
+            var attacker = campaign.NationByTag(origin.Attacker);
+            var defender = campaign.NationByTag(origin.Defender);
+            if (!(attacker == overlord && defender == holder || attacker == holder && defender == overlord)) continue;
+            for (var j = 0; j < origin.OccupiedSubjects.Count; j++)
+            {
+                if (!string.Equals(origin.OccupiedSubjects[j], owner.Tag, System.StringComparison.OrdinalIgnoreCase)) continue;
+                var wars = Warfare.LiveWars(campaign);
+                for (var k = 0; k < wars.Count; k++)
+                {
+                    var war = wars[k];
+                    if (!war.Ended && war.StartedDay == 0 && war.AttackerId == attacker.Id &&
+                        war.DefenderId == defender.Id && war.Name == origin.Name) return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public static int Tick(Campaign campaign)
     {
         var lifted = 0;
@@ -75,6 +107,7 @@ public static class Occupations
             if (holding is not null)
             {
                 if (Enemies.Contains(Pair(holding.Id, owning.Id))) continue;
+                if (OpeningWarHolds(campaign, owning, holding, province)) continue;
                 // A lease, or troops in without a war: held by arrangement, not by a war.
                 if (LandArrangementSystem.Covers(campaign, province, holding.Id)) continue;
                 if (!written)

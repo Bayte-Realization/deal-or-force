@@ -199,6 +199,9 @@ public partial class DealOrForceGame
         // The clock is left as it is: starting it is the observer's own decision.
         SyncObserverCommandGate();
         ShowObserverHint("");
+        // A focused country search suppresses periodic refreshes. The old
+        // observer page must disappear even when the simulation is paused.
+        RefreshCareersAfterSeatChange();
         Refresh();
         if (IsNewShellActive) RefreshNewShell(force: true);
     }

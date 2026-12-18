@@ -154,6 +154,17 @@ public static class BuildingCatalog
         return Definitions.TryGetValue(kind, out var definition) ? definition : Unknown;
     }
 
+    // A mod's explicit vocabulary takes precedence over period names. The
+    // extra industrial park comes from data and has no built-in enum member.
+    internal static bool HasStockText(BuildingKind kind, BuildingDefinition current)
+    {
+        foreach (var entry in Defaults)
+            if (entry.Key == kind)
+                return current.Name == entry.Value.Name && current.Description == entry.Value.Description;
+        return IdOf(kind) == "IndustrialPark" && current.Name == "Industrial & construction park" &&
+            current.Description == "Integrated contractor yards and machine shops. Greatly expands national construction capacity while producing industrial materials and machinery.";
+    }
+
     public static bool Contains(BuildingKind kind)
     {
         var slots = _slots;

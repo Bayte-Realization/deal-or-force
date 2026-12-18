@@ -5,6 +5,17 @@ it came under. A flag is generally not copyrightable - it is a design, published
 a state - but the particular drawing of one is somebody's work, and this is where
 that is written down.
 
+## Unification flags in the 1854 campaign
+
+The two PNGs below in `game/common/flag_pictures` are unchanged copies of the
+artists' reconstructions on Wikimedia Commons. For the other six flags reused
+from this game, see [the asset register](../common/flag_pictures/CREDITS_UNIFICATIONS.md).
+
+| Game file | Original and author | Terms |
+|---|---|---|
+| `flag_formable_arabian_unification_najd.png` | [Flag of the Second Saudi State](https://commons.wikimedia.org/wiki/File:Flag_of_the_Second_Saudi_State.png), Si.UHGYI, 2019 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `flag_formable_arabian_unification_rashidi.png` | [علم إمارة جبل شمر](https://commons.wikimedia.org/wiki/File:%D8%B9%D9%84%D9%85_%D8%A5%D9%85%D8%A7%D8%B1%D8%A9_%D8%AC%D8%A8%D9%84_%D8%B4%D9%85%D8%B1.png), Iliflx, 2024 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
 <!-- wikimedia-flags -->
 ## Flags from Wikimedia Commons
 

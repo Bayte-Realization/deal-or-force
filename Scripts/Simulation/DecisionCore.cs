@@ -237,6 +237,7 @@ public static class DecisionCatalog
             return string.IsNullOrWhiteSpace(definition.Unavailable)
                 ? "The country is not in a position to do this"
                 : definition.Unavailable;
+        if (NoDraftRoom(campaign, nation, definition)) return Loc.Get("service_pool.full");
         return "";
     }
 
@@ -262,7 +263,22 @@ public static class DecisionCatalog
             nation.DecisionAvailableDay.ContainsKey(definition.Id) || stage.Wait(campaign, nation) > 0 ||
             !stage.HasConsent(campaign, nation))) ||
         (definition.Kind == DecisionKind.EmergencyMobilisation && !(nationInWar ?? AtWar(campaign, nation))) ||
-        (definition.Trigger is { IsEmpty: false } && !definition.Trigger.Matches(campaign, nation));
+        (definition.Trigger is { IsEmpty: false } && !definition.Trigger.Matches(campaign, nation)) ||
+        NoDraftRoom(campaign, nation, definition);
+
+    // The trigger checks for an empty reserve. It cannot see that everyone else may
+    // already be serving. Do not spend money, points or cooldown on an impossible draft.
+    private static bool NoDraftRoom(Campaign campaign, Nation nation, DecisionDefinition definition)
+    {
+        if (definition.Id != "conscription_drive" || !ServicePool.Enabled(campaign) ||
+            nation.Movement is not null || definition.Effect is null)
+            return false;
+        var entries = definition.Effect.Entries;
+        for (var i = 0; i < entries.Count; i++)
+            if (entries[i].Value > 0f && string.Equals(entries[i].Key, "manpower", StringComparison.OrdinalIgnoreCase))
+                return ServicePool.Room(campaign, nation) < 1;
+        return false;
+    }
 
     /// <summary>By hand: Wars.Any(lambda) captures the nation and allocates to say so.</summary>
     private static bool AtWar(Campaign campaign, Nation nation)
@@ -318,20 +334,41 @@ public sealed class TakeDecisionCommand : ICampaignCommand
                 nation.Stability = M.Clamp01(nation.Stability - 0.025f);
                 nation.WarSupport = M.Clamp01(nation.WarSupport + 0.08f);
                 nation.Gdp *= 0.998f;
+                var servicePool = ServicePool.Enabled(campaign);
+                var available = servicePool ? ServicePool.AvailableNow(campaign, nation) : 0f;
                 var armies = campaign.Armies;
                 for (var ai = 0; ai < armies.Count; ai++)
                 {
                     var army = armies[ai];
                     if (army.NationId != nation.Id) continue;
                     army.Organisation = M.Clamp01(army.Organisation + 0.22f);
-                    army.Strength = M.Clamp01(army.Strength + 0.08f);
+                    if (!servicePool) army.Strength = M.Clamp01(army.Strength + 0.08f);
+                    else if (available >= 1f) available -= ReinforceFromReserve(army, nation, available);
                 }
                 break;
         }
 
         // Whatever the decision says in data, on top of whatever its kind does in code.
         // A scripted decision has no kind and this is all of it.
-        item.Effect?.Apply(campaign, nation);
+        item.Effect?.ApplyDecision(campaign, nation);
         campaign.MarkStrategicChange();
+    }
+
+    // Pay only for whole replacements actually admitted. Organisation is a separate
+    // benefit of the decision and does not manufacture soldiers for isolated units.
+    private static int ReinforceFromReserve(Army army, Nation nation, float available)
+    {
+        if (army.InBattle || army.CutOff || army.EmbarkedFleetId >= 0 || army.LentById >= 0 ||
+            army.ContractUntilDay >= 0 || army.Divisions <= 0f || army.SupplyLevel < 0.22f || army.Strength >= 1f) return 0;
+        var complement = army.Divisions * MilitaryBootstrap.DivisionSize;
+        var gap = Math.Max(0, army.MaxPersonnel - army.Personnel);
+        var request = complement * MathF.Min(0.08f, 1f - army.Strength);
+        var sent = (int)MathF.Floor(MathF.Min(available, MathF.Min(gap, request)));
+        if (sent <= 0) return 0;
+        nation.ManpowerReserve -= sent;
+        army.Personnel += sent;
+        army.Strength = M.Clamp01(army.Strength + sent / complement);
+        nation.ReinforcedLastWeek += sent;
+        return sent;
     }
 }

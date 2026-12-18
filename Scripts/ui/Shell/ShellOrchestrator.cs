@@ -280,6 +280,7 @@ internal sealed class ShellOrchestrator
             !fastForward || nowMsec - _lastResourceRefreshMsec >= 125;
         if (resourceDue)
         {
+            using var resourceTiming = FrameSeams.Hud("shell_resources");
             _lastResourceRefreshMsec = nowMsec;
             Corner.RefreshResources(Context.IsWatchingWorld?.Invoke() == true ? null : world.Player);
         }
@@ -299,10 +300,11 @@ internal sealed class ShellOrchestrator
         if (force || worldChanged || identityChanged || hourChanged || pausedChanged || speedChanged)
         {
             _refreshHour = elapsedHours;
-            DatePlate.Refresh();
+            using (FrameSeams.Hud("shell_date")) DatePlate.Refresh();
         }
         if (force || worldChanged || identityChanged || pausedChanged)
         {
+            using var barTiming = FrameSeams.Hud("shell_bars");
             MapBar.Refresh();
             if (_isMobileRuntime || _cachedProfile?.TouchMode == true || TouchModeBar.IsVisible || (Context.IsTouchMode?.Invoke() ?? false))
                 TouchModeBar.Refresh();
@@ -368,31 +370,46 @@ internal sealed class ShellOrchestrator
                 break;
 
             var ready = _pendingHeavy & ~deferredLive;
-            if ((ready & PendingView.Corner) != 0) { _pendingHeavy &= ~PendingView.Corner; Corner.Refresh(); didAny = true; }
-            else if ((ready & PendingView.Strip) != 0) { _pendingHeavy &= ~PendingView.Strip; Strip.Refresh(); didAny = true; }
+            if ((ready & PendingView.Corner) != 0)
+            {
+                _pendingHeavy &= ~PendingView.Corner;
+                using (FrameSeams.Hud("shell_corner")) Corner.Refresh();
+                didAny = true;
+            }
+            else if ((ready & PendingView.Strip) != 0)
+            {
+                _pendingHeavy &= ~PendingView.Strip;
+                using (FrameSeams.Hud("shell_strip")) Strip.Refresh();
+                didAny = true;
+            }
             else if ((ready & PendingView.Alerts) != 0)
             {
                 if (!allowLiveReads && !_modalObscured) { deferredLive |= PendingView.Alerts; continue; }
+                using var alertTiming = FrameSeams.Hud("shell_alerts");
                 _pendingHeavy &= ~PendingView.Alerts; if (!_modalObscured) { Alerts.Refresh(); didAny = true; }
             }
             else if ((ready & PendingView.WorkPanel) != 0)
             {
                 if (!allowLiveReads && WorkPanel.IsVisible) { deferredLive |= PendingView.WorkPanel; continue; }
+                using var workTiming = FrameSeams.Hud("shell_work");
                 _pendingHeavy &= ~PendingView.WorkPanel; if (WorkPanel.IsVisible) { WorkPanel.Refresh(); didAny = true; }
             }
             else if ((ready & PendingView.Economy) != 0)
             {
                 if (!allowLiveReads && EconomyWorkspace.IsVisible) { deferredLive |= PendingView.Economy; continue; }
+                using var economyTiming = FrameSeams.Hud("shell_economy");
                 _pendingHeavy &= ~PendingView.Economy; if (EconomyWorkspace.IsVisible) { EconomyWorkspace.Refresh(); didAny = true; }
             }
             else if ((ready & PendingView.Construction) != 0)
             {
                 if (!allowLiveReads && ConstructionWorkspace.IsVisible) { deferredLive |= PendingView.Construction; continue; }
+                using var constructionTiming = FrameSeams.Hud("shell_construction");
                 _pendingHeavy &= ~PendingView.Construction; if (ConstructionWorkspace.IsVisible) { ConstructionWorkspace.Refresh(); didAny = true; }
             }
             else if ((ready & PendingView.GrandProjects) != 0)
             {
                 if (!allowLiveReads && GrandProjects.IsVisible) { deferredLive |= PendingView.GrandProjects; continue; }
+                using var projectsTiming = FrameSeams.Hud("shell_projects");
                 _pendingHeavy &= ~PendingView.GrandProjects; if (GrandProjects.IsVisible) { GrandProjects.Refresh(); didAny = true; }
             }
             else break;

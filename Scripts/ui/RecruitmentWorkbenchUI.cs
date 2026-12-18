@@ -63,7 +63,7 @@ public partial class DealOrForceGame
         rows.AddChild(tabs);
         var pages = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
         rows.AddChild(pages);
-        foreach (var (id, caption) in new[] { ("army", "Land forces"), ("queue", "Training queue"),
+        foreach (var (id, caption) in new[] { ("army", "Land forces"), ("service", "service_pool.tab"), ("queue", "Training queue"),
                      ("depots", "Strategic depots"), ("navy", "Naval shipyards"), ("contractors", "Military contractors") })
         {
             var pageId = id;
@@ -114,6 +114,10 @@ public partial class DealOrForceGame
         _recruitmentRegion = new OptionButton { Name = "RecruitmentRegion", SizeFlagsHorizontal = SizeFlags.ExpandFill,
             FitToLongestItem = false, ClipText = true };
         form.AddChild(_recruitmentRegion); _recruitmentRegion.ItemSelected += _ => RefreshRecruitmentQuote();
+        _serviceAfter = Title("", 14, Ui.Colour("text.body"));
+        _serviceAfter.Name = "RecruitmentServiceAfter";
+        _serviceAfter.Visible = false;
+        form.AddChild(_serviceAfter);
         _recruitmentBatchHeading = Title("", 12, Ui.Colour("text.caption")); form.AddChild(_recruitmentBatchHeading);
         var quantity = new HBoxContainer(); quantity.AddThemeConstantOverride("separation", 8); form.AddChild(quantity);
         _recruitmentSlider = new HSlider { Name = "RecruitmentBatchSlider", MinValue = 1, MaxValue = 6, Step = 1, Value = 1,
@@ -291,7 +295,7 @@ public partial class DealOrForceGame
         foreach (var (id, button) in _recruitmentCardButtons)
         {
             var show = query.Length == 0 || id.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                Tr(UnitTypeCatalog.Get(id).Name).Contains(query, StringComparison.OrdinalIgnoreCase);
+                RecruitmentName(UnitTypeCatalog.Get(id)).Contains(query, StringComparison.OrdinalIgnoreCase);
             if (button.Visible != show) button.Visible = show;
             found |= show;
         }

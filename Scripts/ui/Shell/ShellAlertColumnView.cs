@@ -19,6 +19,7 @@ internal sealed partial class ShellAlertColumnView
     private readonly ShellInboxBarView _inboxBar;
 
     private PanelContainer _sheet;
+    internal Control PlacementObstacle => _sheet;
     private VBoxContainer _sheetStack;
     private VBoxContainer _alertRows;
     private Control _outlinerTopRule;
@@ -478,7 +479,7 @@ internal sealed partial class ShellAlertColumnView
         _hasSnapHash = true;
         _lastSnapHash = snapHash;
 
-        RebuildAlertRows(snap, world);
+        RebuildAlertRows(snap);
         RebuildOutlinerRows(snap);
 
         // Fit unified sheet height tightly to its actual contents — zero empty hanging box!
@@ -487,11 +488,11 @@ internal sealed partial class ShellAlertColumnView
 
     private bool WorldRunningFast() => !(_ctx.IsPaused?.Invoke() ?? true) && (_ctx.GetSpeed?.Invoke() ?? 1) >= 4;
 
-    private void RebuildAlertRows(ShellAlertSnapshot snap, Campaign world)
+    private void RebuildAlertRows(ShellAlertSnapshot snap)
     {
         foreach (var ch in _alertRows.GetChildren()) { _alertRows.RemoveChild(ch); ch.QueueFree(); }
         EnsureRowStyles();
-        BuildMatterRows(snap, world);
+        BuildMatterRows(snap);
     }
 
     private void RebuildOutlinerRows(ShellAlertSnapshot snap)

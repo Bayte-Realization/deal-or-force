@@ -141,7 +141,8 @@ public partial class DealOrForceGame
             if (currencies.GetParent() != home) currencies.Reparent(home, false);
         }
         FitDoctrineCurrencies();
-        InterfaceScale.Changed += FitDoctrineCurrencies;
+        WhileInTree(_doctrineLayer, () => InterfaceScale.Changed += FitDoctrineCurrencies,
+            () => InterfaceScale.Changed -= FitDoctrineCurrencies);
 
         // Middle: full-width center canvas for tree, 2-column Strategic Courses, or Generals.
         _doctrineCentre = new VBoxContainer

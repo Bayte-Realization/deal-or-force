@@ -34,6 +34,7 @@ public partial class DealOrForceGame
     private void BindConstructionShellContextActions(ShellContext ctx)
     {
         ctx.OpenConstruction = OpenNewShellConstructionWorkspace;
+        ctx.CloseConstruction = CloseNewShellConstructionWorkspace;
         ctx.BeginConstructionPlacement = BeginConstructionPlacement;
         ctx.CancelConstruction = CancelConstruction;
         ctx.QueueConstructionInState = QueueConstructionInState;

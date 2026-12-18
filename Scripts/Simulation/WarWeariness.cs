@@ -112,7 +112,8 @@ public static class WarWeariness
         if (!MechanicFeatures.SystemEnabled(campaign, nameof(WarWeariness))) yield break;
         if (campaign.ElapsedDays == 0 || campaign.ElapsedDays % campaign.Defines.EconomyTickDays != 0) yield break;
         var defines = campaign.Defines;
-        Mobilise(campaign);
+        if (ServicePool.Enabled(campaign)) ServicePool.Mobilise(campaign);
+        else Mobilise(campaign);
         yield return 0;
         // Ending one war asks for the live list again and rebuilds it. This pass keeps the
         // wars it started with. A war that has already ended is not among them, and a quiet
@@ -414,6 +415,7 @@ public static class WarWeariness
     {
         if (campaign is null || nation is null || nation.Movement is not null || nation.Population <= 0) return false;
         if (!Overrun(campaign, nation)) return false;
+        if (ServicePool.Enabled(campaign)) return ServicePool.Room(campaign, nation) > 0;
         var ceiling = nation.Population * campaign.Defines.MobilisationCeilingShare;
         return nation.ManpowerReserve < ceiling;
     }

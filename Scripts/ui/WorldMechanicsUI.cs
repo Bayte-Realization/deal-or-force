@@ -27,7 +27,6 @@ public partial class DealOrForceGame
     private Label _mechanicsNotice;
     private readonly Dictionary<string, Button> _mechanicsTabs = new(StringComparer.OrdinalIgnoreCase);
     private string _mechanicsTab = MechanicsSetsTab;
-    private bool _mechanicsLanguageHooked;
     private OptionButton _pickerMechanicsSelect;
     private Button _mechanicsSaveMod, _mechanicsSaveScenario, _mechanicsDone;
     private Label _mechanicsSubtitle, _mechanicsSaveLine;
@@ -161,17 +160,15 @@ public partial class DealOrForceGame
         MenuChromeTheme.StyleWellButton(_mechanicsSaveScenario, false, 13);
         actions.AddChild(_mechanicsSaveScenario);
 
-        if (!_mechanicsLanguageHooked)
+        void QueueTranslation() => Callable.From(() =>
         {
-            _mechanicsLanguageHooked = true;
-            Loc.LanguageChanged += () => Callable.From(() =>
-            {
-                if (!IsInstanceValid(_mechanicsLayer) || !_mechanicsLayer.Visible) return;
-                if (_mechanicsSubtitle is not null) _mechanicsSubtitle.Text = Tr(_mechanicsFromWorkshop ? MechanicsAuthorSubtitle : MechanicsPlayerSubtitle);
-                RebuildMechanicsTabs();
-                ShowMechanicsTab(_mechanicsTab);
-            }).CallDeferred();
-        }
+            if (!IsInstanceValid(_mechanicsLayer) || !_mechanicsLayer.IsInsideTree() || !_mechanicsLayer.Visible) return;
+            if (_mechanicsSubtitle is not null) _mechanicsSubtitle.Text = Tr(_mechanicsFromWorkshop ? MechanicsAuthorSubtitle : MechanicsPlayerSubtitle);
+            RebuildMechanicsTabs();
+            ShowMechanicsTab(_mechanicsTab);
+        }).CallDeferred();
+        WhileInTree(_mechanicsLayer, () => Loc.LanguageChanged += QueueTranslation,
+            () => Loc.LanguageChanged -= QueueTranslation);
     }
 
     private void ShowWorldMechanics() => ShowWorldMechanics(fromWorkshop: false);

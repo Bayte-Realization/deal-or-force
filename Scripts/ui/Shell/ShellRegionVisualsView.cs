@@ -148,6 +148,15 @@ internal static class ShellRegionVisualsView
 
         if (isOwn && owner is not null)
         {
+            if (ServicePoolText.Active(world, owner))
+            {
+                var pool = ServicePool.Read(world, owner);
+                AddSectionHeader(ctx, bodyRows, Loc.Get("service_pool.eligible"), Fmt.People(pool.Eligible));
+                var share = pool.Available / (float)Math.Max(1L, pool.Eligible);
+                AddMeterRow(ctx, bodyRows, "icon_military", Loc.Get("service_pool.available"),
+                    share, Fmt.People(pool.Available), Ui.Colour("shell.brass_hi"), ServicePoolText.Brief(pool));
+                return;
+            }
             var reserve = Math.Max(0L, owner.ManpowerReserve);
             var denom = Math.Max(1f, owner.Population * 0.06f);
             AddSectionHeader(ctx, bodyRows, Loc.Get("Manpower"), Fmt.People(reserve));
@@ -218,7 +227,8 @@ internal static class ShellRegionVisualsView
         barRow.AddThemeConstantOverride("separation", 0);
         trackWrap.AddChild(barRow);
         var fillRatio = Math.Max(0.01f, clamped);
-        barRow.AddChild(new ColorRect { Color = fillColor, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsStretchRatio = fillRatio, MouseFilter = Control.MouseFilterEnum.Ignore });
+        if (clamped > 0f)
+            barRow.AddChild(new ColorRect { Color = fillColor, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsStretchRatio = fillRatio, MouseFilter = Control.MouseFilterEnum.Ignore });
         barRow.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsStretchRatio = Math.Max(0.001f, 1f - fillRatio), MouseFilter = Control.MouseFilterEnum.Ignore });
 
         var val = MakeLabel(ctx, valueText, "shell.sans", 11, "shell.paper", tabular: true);

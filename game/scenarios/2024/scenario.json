@@ -17,5 +17,6 @@
   "name": "The world in 2024",
   "description": "scenario.brief.2024",
   "player_country": "SRB",
-  "skin": ""
+  "skin": "",
+  "defines": { "ServicePoolEnabled": true }
 }

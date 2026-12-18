@@ -42,7 +42,18 @@ public static class Demobilisation
     /// <summary>One division home: its men to the reserve, nothing counted as lost.</summary>
     public static void StandDown(Campaign campaign, Nation nation, Army army, string reason)
     {
-        nation.ManpowerReserve += army.Personnel * army.Strength * campaign.Defines.ArmyStandDownReturn;
+        if (ServicePool.Enabled(campaign))
+        {
+            if (army.NationId != nation.Id || army.LentById >= 0 || !campaign.Armies.Contains(army)) return;
+            // Combat already removed casualties from Personnel. Losses at sea can reduce
+            // only Strength, so use the smaller of the two survivor counts, never their product.
+            var establishment = MathF.Min(army.MaxPersonnel, army.Divisions * MilitaryBootstrap.DivisionSize);
+            var standing = MathF.Round(MathF.Max(0f, establishment) * M.Clamp01(army.Strength));
+            var survivors = MathF.Min(Math.Max(0, army.Personnel), standing);
+            if (army.ContractUntilDay < 0)
+                nation.ManpowerReserve += survivors * M.Clamp01(campaign.Defines.ArmyStandDownReturn);
+        }
+        else nation.ManpowerReserve += army.Personnel * army.Strength * campaign.Defines.ArmyStandDownReturn;
         var name = army.Name;
         Attrition.Destroy(campaign, army, "stood down", lost: false);
         campaign.Chronicle.Record(campaign, "army_stood_down", nation.Id, subject: name, place: reason, isPublic: false);

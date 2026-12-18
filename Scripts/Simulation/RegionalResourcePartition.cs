@@ -49,5 +49,7 @@ internal static class RegionalResourcePartition
     {
         born.Population = c.StatesOf(born).Sum(s => s.Population);
         parent.Population = c.StatesOf(parent).Sum(s => s.Population);
+        ServicePool.Reconcile(c, parent);
+        ServicePool.Reconcile(c, born);
     }
 }

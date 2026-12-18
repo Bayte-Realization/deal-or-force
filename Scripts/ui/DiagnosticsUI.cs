@@ -83,6 +83,11 @@ public partial class DealOrForceGame
 
     public override void _ExitTree()
     {
+        // Static event publishers outlive the campaign scene. A later scene's
+        // method group is a different delegate and cannot undo these registrations.
+        Simulation.Controls.BatchActionUndo.Changed -= OnBatchUndoChanged;
+        InterfaceSkin.Changed -= OnControlsSkinChanged;
+        if (ReferenceEquals(ActiveControlsHost, this)) ActiveControlsHost = null;
         if (_menuWorkshopExit is not null) return;
         Loc.LanguageChanged -= RefreshHandbookLanguage;
         if (_stepCompletionCampaign is not null)

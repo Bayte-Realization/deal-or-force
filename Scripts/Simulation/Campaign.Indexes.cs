@@ -637,6 +637,7 @@ public sealed partial class Campaign
             // its own - this block runs for a new world only.
             SupportCore.EnsureInitial(this);
         }
+        AiStatecraft.ScheduleSeaGraph(this);
         Phase("deploy");
         if (report is not null)
             report(FormattableString.Invariant($"MAP_ATTACH scenario={ScenarioId} map={MapCatalog.ActiveMapId} day={ElapsedDays} indexed={indexed} historical={historicalGround} created={createdRegions} merged={mergedRegions} total_ms={Stopwatch.GetElapsedTime(startTicks).TotalMilliseconds:F2} total_kb={(GC.GetAllocatedBytesForCurrentThread() - startBytes) / 1024}{timings}"));

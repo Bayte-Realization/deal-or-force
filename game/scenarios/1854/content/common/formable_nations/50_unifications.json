@@ -1,0 +1,63 @@
+// The 1854 bookmark owns these routes. The founder keeps its tag, offices and laws.
+// required_tags uses the bookmark after the point corrections, not present-day boundaries.
+// mandate_tags selects only the components that need an individual minimum. Without it
+// all required_tags keep the usual floor. mandate_regions names parts of required_regions.
+// Named regions include the pieces cut off them when borders change.
+{
+  // The northern regions belong to Austria at the start. Do not claim the entire empire.
+  "italian_unification": {
+    "name": "Italy",
+    "description": "formable.italian_unification.description",
+    "eligible_tags": ["SAR", "TSI", "PAP", "TUS", "MOD", "PRM", "SMR"],
+    "required_tags": ["SAR", "TSI", "PAP", "TUS", "MOD", "PRM"],
+    "required_regions": ["it_bs", "it_ve", "it_ud"],
+    "colour": "#328b65",
+    "required_share": 0.8,
+    "minimum_component_share": 0.5,
+    "minimum_stability": 0.45,
+    "gdp_cost_share": 0.01,
+    "governance_gain": 0.03,
+    "productivity_gain": 0.01,
+    "peaceful_accession": true,
+    "subject_integration": true,
+    "ai_foundation": true
+  },
+  // Prussia includes its eastern holdings. Austria, Liechtenstein and Luxembourg are separate.
+  "german_unification": {
+    "name": "Germany",
+    "description": "formable.german_unification.description",
+    "eligible_tags": ["PRU", "BAV", "HAN", "SAX", "WUR", "BAD", "HES", "HEK", "HEH", "SXW", "SXE", "SXC", "SXA", "MEK", "MKS", "OLD", "BRU", "NAS", "ANH", "SWB", "REU", "WLD", "LIP", "SHL", "HOL", "HAM", "BRE", "LUB", "FFM"],
+    "required_tags": ["PRU", "BAV", "HAN", "SAX", "WUR", "BAD", "HES", "HEK", "HEH", "SXW", "SXE", "SXC", "SXA", "MEK", "MKS", "OLD", "BRU", "NAS", "ANH", "SWB", "REU", "WLD", "LIP", "SHL", "HOL", "HAM", "BRE", "LUB", "FFM"],
+    "mandate_tags": ["PRU", "BAV", "HAN", "SAX", "WUR", "BAD"],
+    "colour": "#626a78",
+    "required_share": 0.8,
+    "minimum_component_share": 0.5,
+    "minimum_stability": 0.45,
+    "gdp_cost_share": 0.01,
+    "governance_gain": 0.03,
+    "productivity_gain": 0.01,
+    "peaceful_accession": true,
+    "subject_integration": true,
+    "ai_foundation": true
+  },
+  // The homeland spans the central peninsula and Hejaz. The emirate at Ha'il may lead,
+  // but its lands beyond the peninsula are not a condition of Arabian unity.
+  "arabian_unification": {
+    "name": "Arabia",
+    "description": "formable.arabian_unification.description",
+    "eligible_tags": ["SAU", "JAB", "ASL", "BHR", "OMN", "TRM", "ZAY", "LAJ", "HDR", "MHR"],
+    "required_tags": ["SAU", "ASL"],
+    "required_regions": ["sa_01", "sa_02", "sa_03", "sa_04", "sa_05", "sa_06", "sa_07", "sa_08", "sa_09", "sa_10", "sa_12", "sa_14"],
+    "mandate_regions": ["sa_01", "sa_06", "sa_14", "sa_02", "sa_03"],
+    "colour": "#357348",
+    "required_share": 0.8,
+    "minimum_component_share": 0.5,
+    "minimum_stability": 0.45,
+    "gdp_cost_share": 0.01,
+    "governance_gain": 0.03,
+    "productivity_gain": 0.01,
+    "peaceful_accession": true,
+    "subject_integration": true,
+    "ai_foundation": true
+  }
+}

@@ -110,9 +110,11 @@ public static class RecruitmentSystem
     // The scenario and mods own the unit rules. Apply them only to new orders, never
     // to existing armies or batches already admitted by an earlier save.
     public static IEnumerable<UnitTypeDefinition> Templates(Campaign c) =>
-        HistoricalLevy.Window(c) ? UnitTypeCatalog.All.Append(HistoricalLevy.Template) : UnitTypeCatalog.All;
+        HistoricalLevy.Window(c) ? UnitTypeCatalog.ForRecruitment(c).Append(HistoricalLevy.Template) :
+        UnitTypeCatalog.ForRecruitment(c);
 
     public static bool IsTemplateAvailable(Campaign c, Nation nation, string templateId) =>
+        HistoricalInfantry.Offered(c, templateId) &&
         (!HistoricalLevy.Is(templateId) || HistoricalLevy.Eligible(c, nation)) &&
         Availability.Allowed(c, nation, Availability.Units, templateId);
 
@@ -121,6 +123,7 @@ public static class RecruitmentSystem
 
     public static string TemplateRefusal(Campaign c, Nation nation, string templateId)
     {
+        if (!HistoricalInfantry.Offered(c, templateId)) return Loc.Get("era_army.stale");
         if (HistoricalLevy.Is(templateId))
         {
             if (!HistoricalLevy.Eligible(c, nation)) return Loc.Get("levy.unavailable");
@@ -130,7 +133,13 @@ public static class RecruitmentSystem
     }
 
     public static string Validate(Campaign c, int issuer, int stateId, string templateId, int count,
-        bool allowDeficit = false, MobilisationMode mode = MobilisationMode.Standard)
+        bool allowDeficit = false, MobilisationMode mode = MobilisationMode.Standard) =>
+        ValidatePreview(c, issuer, stateId, templateId, count, allowDeficit, mode, null);
+
+    // Reuse a single census for every count considered by the quantity slider.
+    // Commands always call Validate above, which reads the actual roster.
+    internal static string ValidatePreview(Campaign c, int issuer, int stateId, string templateId, int count,
+        bool allowDeficit, MobilisationMode mode, float? available)
     {
         if (c is null) return "Campaign map is not ready.";
         if (!Enabled(c)) return Loc.Get("Recruitment is disabled in this campaign.");
@@ -152,14 +161,17 @@ public static class RecruitmentSystem
         var atWar = Fighting(c, issuer);
         var cap = DynamicQueueCap(c, nation, mode);
         var activeForIssuer = 0;
-        var queuedDivisions = 0;
+        var queuedDivisions = 0f;
+        var historical = UsesHistoricalPrices(c);
         var orders = c.Recruitment;
         for (var i = 0; i < orders.Count; i++)
         {
             if (orders[i].NationId == issuer)
             {
                 activeForIssuer++;
-                queuedDivisions += orders[i].Count;
+                queuedDivisions += orders[i].Count * (historical
+                ? HistoricalInfantry.Weight(UnitTypeCatalog.Get(orders[i].TemplateId), orders[i].PersonnelPerDivision)
+                : 1f);
             }
         }
         if (activeForIssuer >= cap)
@@ -172,7 +184,7 @@ public static class RecruitmentSystem
             var armies = c.Armies;
             for (var i = 0; i < armies.Count; i++)
                 if (armies[i].NationId == issuer) standing += armies[i].Divisions;
-            if (standing + queuedDivisions + count > limit)
+            if (standing + queuedDivisions + count * HistoricalInfantry.Weight(template, template.RecruitmentPersonnel) > limit)
                 return Loc.Format("Peacetime force limit reached: {0} divisions.", (int)MathF.Ceiling(limit));
         }
 
@@ -186,7 +198,7 @@ public static class RecruitmentSystem
             if (!atWar || cost - nation.Treasury > WartimeCredit(c, nation))
                 return "Wartime recruitment credit limit reached.";
         }
-        if (nation.ManpowerReserve < template.RecruitmentPersonnel * count) return "Insufficient manpower reserve.";
+        if ((available ?? ServicePool.AvailableNow(c, nation)) < template.RecruitmentPersonnel * count) return "Insufficient manpower reserve.";
         return "";
     }
 
@@ -225,7 +237,11 @@ public static class RecruitmentSystem
         MobilisationMode mode)
     {
         var bill = StrategicStockpiles.DivisionMaterialBill(template, count, mode);
-        if (UsesHistoricalPrices(c)) HistoricalMarkets.AdjustRecruitmentBill(c.HistoricalEra, bill);
+        if (UsesHistoricalPrices(c))
+        {
+            HistoricalMarkets.AdjustRecruitmentBill(c.HistoricalEra, bill);
+            HistoricalInfantry.AdjustBill(c, template, bill);
+        }
         if (ReferenceEquals(template, HistoricalLevy.Template)) HistoricalLevy.AdjustBill(bill);
         return bill;
     }
@@ -350,7 +366,7 @@ public static class RecruitmentSystem
             for (var ai = 0; ai < armies.Count; ai++)
             {
                 var army = armies[ai];
-                if (army.NationId != nation.Id || army.InBattle || army.AssignedWarId >= 0 || army.FrontLineId >= 0) continue;
+                if (army.NationId != nation.Id || army.Refit is not null || army.InBattle || army.AssignedWarId >= 0 || army.FrontLineId >= 0) continue;
                 if (army.PlanActive && (army.OrderProvinceId >= 0 || army.Route.Count > 0 || army.PlannedRoute.Count > 0)) continue;
                 if (weakestIdle is null || army.Power < weakestIdle.Power) weakestIdle = army;
             }
@@ -366,6 +382,7 @@ public static class RecruitmentSystem
     {
         if (!MechanicFeatures.SystemEnabled(c, nameof(RecruitmentSystem))) yield break;
         DemobilizePeacetimeSurplus(c);
+        HistoricalInfantry.Tick(c);
         if (c.Recruitment.Count == 0) yield break;
         var orders = TickOrdersScratches.GetOrCreateValue(c).Orders;
         orders.Clear();
@@ -401,12 +418,17 @@ public static class RecruitmentSystem
                 _ => (0.65f, 0.85f, 0.10f, 0.70f)
             };
             var levy = HistoricalLevy.Is(order.TemplateId) && order.PersonnelPerDivision == HistoricalLevy.People;
+            var model = UnitTypeCatalog.Get(order.TemplateId);
             for (var i = 0; i < order.Count; i++)
                 c.Armies.Add(new Army
                 {
                     Id = id + i, NationId = nation.Id, StateMapIndex = order.StateMapIndex,
-                    ProvinceId = province, Name = levy ? $"1. {nation.Tag} · {HistoricalLevy.People}" : $"{serial + i}. {nation.Tag} Division", TemplateId = order.TemplateId,
-                    Divisions = levy ? HistoricalLevy.People / MilitaryBootstrap.DivisionSize : 1f, Personnel = order.PersonnelPerDivision, MaxPersonnel = order.PersonnelPerDivision,
+                    ProvinceId = province, Name = levy || model.HistoricalInfantry
+                        ? $"{serial + i}. {nation.Tag} · {order.PersonnelPerDivision}" : $"{serial + i}. {nation.Tag} Division",
+                    TemplateId = order.TemplateId,
+                    Divisions = levy ? HistoricalLevy.People / MilitaryBootstrap.DivisionSize :
+                        HistoricalInfantry.Weight(model, order.PersonnelPerDivision),
+                    Personnel = order.PersonnelPerDivision, MaxPersonnel = order.PersonnelPerDivision,
                     Organisation = initOrg, Strength = 1, Equipment = levy ? initEquip * HistoricalLevy.Equipment : initEquip, Experience = initExp,
                     Cohesion = initCoh, SupplyLevel = 0.85f, OrderKind = ArmyOrder.Manual, PlanActive = false,
                     Latitude = position.Latitude, Longitude = position.Longitude

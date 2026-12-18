@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 
 namespace DealOrForce.Simulation;
@@ -61,6 +62,12 @@ public sealed record UnitTypeDefinition(
     public float RecruitmentCost { get; init; } = 0.60f;
     public int TrainingDays { get; init; } = 60;
     public int RecruitmentPersonnel { get; init; } = 15000;
+    // A nonempty era opts a template into the regular infantry succession.
+    // The ordinary line_infantry is the endpoint and stays a normal modern unit.
+    public string InfantryEra { get; init; } = "";
+    public int RefitDays { get; init; } = 28;
+    public float RefitShare { get; init; } = .4f;
+    public bool HistoricalInfantry => InfantryEra.Length != 0 && Id != "line_infantry";
 }
 
 /// <summary>Paradox-style common/units catalogue consumed by simulation and rendering.</summary>
@@ -73,7 +80,14 @@ public static class UnitTypeCatalog
             ? definition
             : id == HistoricalLevy.Id ? HistoricalLevy.Template : Definitions["line_infantry"];
 
-    public static IEnumerable<UnitTypeDefinition> All => Definitions.Values;
+    // Do not leak era-only models into modern games, generic spawners or console defaults.
+    private static UnitTypeDefinition[] _ordinary = Ordinary();
+    private static UnitTypeDefinition[] Ordinary() =>
+        Definitions.Values.Where(t => !t.HistoricalInfantry).ToArray();
+    public static IEnumerable<UnitTypeDefinition> All => _ordinary;
+    internal static IEnumerable<UnitTypeDefinition> ForRecruitment(Campaign c) =>
+        RecruitmentSystem.UsesHistoricalPrices(c) ? Definitions.Values : All;
+    internal static Dictionary<string, UnitTypeDefinition>.ValueCollection AllModels => Definitions.Values;
 
     /// <summary>
     /// Layer one JSON object over a template. Every field is optional, so a mod that only
@@ -85,12 +99,14 @@ public static class UnitTypeCatalog
         if (GameDataLoader.IsRemoved(value, $"common/units:{id}"))
         {
             Definitions.Remove(id);
+            _ordinary = Ordinary();
             return true;
         }
         var current = Definitions.TryGetValue(id, out var existing) ? existing : Fallback(id);
         var next = Read(id, value, current);
         if (next is null) return false;
         Definitions[id] = next;
+        _ordinary = Ordinary();
         return true;
     }
 
@@ -112,6 +128,7 @@ public static class UnitTypeCatalog
             CombatWidth = combatWidth ?? current.CombatWidth,
             SupplyUse = supplyUse ?? current.SupplyUse
         };
+        _ordinary = Ordinary();
         return true;
     }
 
@@ -177,6 +194,9 @@ public static class UnitTypeCatalog
             Organisation = organisation,
             Recovery = MathF.Max(0.05f, Number("recovery", current.Recovery)),
             RecruitmentCost = Math.Clamp(Number("recruitment_cost", current.RecruitmentCost), 0.01f, 1000f),
+            InfantryEra = Text("infantry_era", current.InfantryEra),
+            RefitDays = (int)Math.Clamp(Number("refit_days", current.RefitDays), 1f, 3650f),
+            RefitShare = Math.Clamp(Number("refit_share", current.RefitShare), .01f, 1f),
             TrainingDays = (int)Math.Clamp(Number("training_days", current.TrainingDays), 1, 3650),
             RecruitmentPersonnel = (int)Math.Clamp(Number("recruitment_personnel", current.RecruitmentPersonnel), 100, 100000),
             Amphibious = Math.Clamp(Number("amphibious", current.Amphibious), 0f, 1f)

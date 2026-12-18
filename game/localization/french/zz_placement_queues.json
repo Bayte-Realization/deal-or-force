@@ -1,0 +1,7 @@
+{
+  "placement.queue.key": "Carte · plein = en cours, hachuré = en attente",
+  "placement.queue.here": "Région · {0} en cours, {1} en attente",
+  "placement.queue.build": "Chantiers · {0} en cours, {1} en attente",
+  "placement.queue.recruit": "Instruction · {0} en cours, {1} en attente",
+  "placement.queue.item": "{0} × {1}"
+}

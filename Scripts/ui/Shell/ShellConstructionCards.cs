@@ -106,7 +106,7 @@ internal static class ShellConstructionCards
         int standingHere, int standingNation, (string Text, string Summary) outlook,
         bool observer, bool isTouch, ConstructionCardActions actions)
     {
-        var def = BuildingCatalog.Get(kind);
+        var def = BuildingEraPresentation.Definition(world, kind);
         var id = BuildingCatalog.IdOf(kind);
         var card = new PanelContainer
         {
@@ -162,9 +162,9 @@ internal static class ShellConstructionCards
         badge.AddThemeColorOverride("font_color", Ui.Colour(standingHere > 0 ? "shell.brass_hi" : "shell.paper_faint"));
         top.AddChild(badge);
 
-        var cost = ConstructionCost.Of(world, nation, kind);
+        var cost = ConstructionCost.Of(world, nation, targetState, kind);
         var days = ConstructionCost.ExpectedDays(world, nation, kind);
-        var weekly = ConstructionCost.WeeklyPayment(world, nation, kind);
+        var weekly = ConstructionCost.WeeklyPayment(world, nation, targetState, kind);
         var costLbl = new Label
         {
             Text = Loc.Format("shell.ws.build.cost_line_fmt", Fmt.Money(cost), days, Fmt.Money(weekly)),
@@ -259,7 +259,7 @@ internal static class ShellConstructionCards
         var canDemolish = !observer && standingHere > 0 && targetState is not null;
         var demolishTip = observer ? Loc.Get("obs.ui.action.readonly")
             : !canDemolish ? Loc.Get("shell.ws.build.demolish_none")
-            : Loc.Format("shell.ws.build.demolish_tip_fmt", targetState.DisplayName, Fmt.Money(cost * world.Defines.DemolitionRefund));
+            : Loc.Format("shell.ws.build.demolish_tip_fmt", targetState.DisplayName, Fmt.Money(ConstructionCost.DemolitionProceeds(world, nation, targetState, kind)));
         var demBtn = CreateSmallActionBtn(ctx, "ShellDemolishOne_" + id, "−", isTouch ? 40 : 34, btnH, !canDemolish,
             demolishTip, () => actions.DemolishOne(kind));
         row.AddChild(demBtn);
@@ -270,7 +270,7 @@ internal static class ShellConstructionCards
         bool observer, bool isTouch, Action<ScenarioState> onFocusRegion, Action<int> onCancel)
     {
         var project = estimate.Project;
-        var def = BuildingCatalog.Get(project.Building);
+        var def = BuildingEraPresentation.Definition(world, project.Building);
         var card = new PanelContainer
         {
             Name = "ShellQueueCard_" + project.Id,

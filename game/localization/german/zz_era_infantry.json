@@ -1,0 +1,17 @@
+{
+  "era_army.pike": "Piken- und Musketenregiment",
+  "era_army.line": "Linieninfanterieregiment",
+  "era_army.rifle": "Schützenbrigade",
+  "era_army.marine": "Marineinfanterie",
+  "era_army.guns": "Feldartillerietrain",
+  "era_army.stats": "Angriff {0:0.00} · Abwehr {1:0.00} · Tempo ×{2:0.00} · Nachschub ×{3:0.00}",
+  "era_army.refit": "Umrüsten",
+  "era_army.change": "{0} → {1} · {2:N0} Mann",
+  "era_army.price": "{0} · {1} Tage · Keine Rekruten nötig",
+  "era_army.work": "{0}/{1} Tage · Bezahlt {2}",
+  "era_army.wait": "Im Kampf, auf dem Marsch oder ohne Nachschub ruht die Umrüstung.",
+  "era_army.need": "Zu wenig Geld in der Staatskasse für die Umrüstung.",
+  "era_army.stale": "Angebot geändert. Verband und Preis prüfen.",
+  "era_army.queue": "Die Umrüstung ist in der Ausbildungswarteschlange verfügbar.",
+  "era_army.details": "{0} × {1} · {2:N0} Mann · {3}\nGesamt {4} · {5} Tage · Zukauf fehlender Vorräte {6}\nAus Depots {7}\n{8}\nStaatskasse {9} · Verfügbare Rekruten {10:N0}"
+}

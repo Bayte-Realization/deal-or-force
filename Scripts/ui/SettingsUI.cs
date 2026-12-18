@@ -30,7 +30,6 @@ public partial class DealOrForceGame
     private SettingsContents _settingsContents;
     private Button _settingsReset;
     private bool _settingsNeedRestart;
-    private bool _settingsLanguageHooked;
 
     private void BuildSettingsInterface()
     {
@@ -164,11 +163,8 @@ public partial class DealOrForceGame
         folderLine.Visible = !touch;
         folderRow.AddChild(folderLine);
 
-        if (!_settingsLanguageHooked)
-        {
-            _settingsLanguageHooked = true;
-            Simulation.Loc.LanguageChanged += OnSettingsLanguageChanged;
-        }
+        WhileInTree(_settingsLayer, () => Simulation.Loc.LanguageChanged += OnSettingsLanguageChanged,
+            () => Simulation.Loc.LanguageChanged -= OnSettingsLanguageChanged);
     }
     // The phone's single footer row of the settings screen, in canvas pixels: 28 dp on the S22.
     private const float SettingsTouchFooterHeight = 56f;

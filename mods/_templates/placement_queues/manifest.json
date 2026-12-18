@@ -1,0 +1,9 @@
+{
+  "id": "example_placement_queues",
+  "name": "Clear queues · Заметные очереди",
+  "version": "1.0.0",
+  "supported_game_version": "*",
+  "enabled": false,
+  "load_order": 205,
+  "dependencies": []
+}

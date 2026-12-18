@@ -1,0 +1,7 @@
+{
+  "placement.queue.key": "Mapa · liso = en curso, rayado = en cola",
+  "placement.queue.here": "Región · {0} en curso, {1} en cola",
+  "placement.queue.build": "Obras · {0} en curso, {1} en cola",
+  "placement.queue.recruit": "Instrucción · {0} en curso, {1} en cola",
+  "placement.queue.item": "{0} × {1}"
+}

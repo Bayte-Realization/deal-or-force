@@ -27,11 +27,11 @@ internal static class ConstructionRoiHelper
 
         // The simulation's own estimator (net value-added after intermediate burn, services, upkeep,
         // diminishing returns and adaptive staffing) is the only formula; this class only words it.
-        var def = BuildingCatalog.Get(kind);
+        var def = BuildingEraPresentation.Definition(world, kind);
         var target = state ?? world.StatesOf(nation).FirstOrDefault(s => !LakeRegions.IsWaterState(s));
         var roi = ConstructionRoiEstimate.Evaluate(world, nation, target, kind);
         var cost = MathF.Max(0.001f, target is not null ? roi.ConstructionCost : ConstructionCost.Of(world, nation, kind));
-        var jobsCount = target is not null ? roi.JobsCreatedPeople : (long)MathF.Max(0f, def.Jobs * 1_000_000f);
+        var jobsCount = target is not null ? roi.JobsCreatedPeople : 0L;
         var netWeekly = float.IsFinite(roi.WeeklyValueAddedDelta) ? roi.WeeklyValueAddedDelta : 0f;
         var bottleneck = roi.HasBottleneck ? roi.BottleneckNote : "";
 
@@ -44,7 +44,7 @@ internal static class ConstructionRoiHelper
                 ? Loc.Format("ui.build.roi.compact_fmt", Fmt.Money(netWeekly), Fmt.Number(paybackYears, "0.0"))
                 : Loc.Format("ui.build.roi.compact_warn_fmt", Fmt.Money(netWeekly), Fmt.Number(paybackYears, "0.0"), bottleneck);
             var tip = Loc.Format("ui.build.roi.tip_fmt",
-                Fmt.MoneyExact(netWeekly), Fmt.Percent(roiPct), Fmt.Number(paybackYears, "0.0"),
+                Fmt.Money(netWeekly), Fmt.Percent(roiPct), Fmt.Number(paybackYears, "0.0"),
                 jobsCount > 0 ? Fmt.People(jobsCount) : Loc.Get("none"))
                 + (string.IsNullOrEmpty(bottleneck) ? "" : "\n" + bottleneck);
             return new RoiSummary(true, netWeekly, roiPct, paybackYears, jobsCount, bottleneck, compact, tip);

@@ -250,7 +250,10 @@ public partial class DealOrForceGame
         _gdpTrend.Sample(day, player.Gdp);
         _populationTrend.Sample(day, player.Population);
         _stabilityTrend.Sample(day, player.Stability);
-        _manpowerTrend.Sample(day, player.ManpowerReserve);
+        var service = ServicePoolText.Active(_campaign, player);
+        var pool = service ? ServicePool.Read(_campaign, player) : default;
+        var reserve = service ? pool.Available : player.ManpowerReserve;
+        _manpowerTrend.Sample(day, reserve);
         if (IsNewShellActive) return;
 
         _identity.Text = CountryNames.Compact(player);
@@ -355,14 +358,15 @@ public partial class DealOrForceGame
             WriteStat(_stability, Fmt.Percent(player.Stability),
                 Simulation.Loc.Format("Stability {0:P1}", player.Stability),
                 support, 0, Simulation.Loc.Format("War sup. {0}", Fmt.Percent(player.WarSupport)));
-        var drafted = _manpowerTrend.Delta;
+        var drafted = service ? (pool.HasWeek ? pool.WeeklyChange : 0L) : _manpowerTrend.Delta;
+        var reserveTip = service ? ServicePoolText.Brief(pool) : Fmt.PeopleExact((long)reserve);
         var replacements = Simulation.Loc.Format("{0}/day", Fmt.People(player.ReinforcementCapacity));
         if (Math.Abs(drafted) >= 1d)
-            WriteStat(_manpower, Fmt.People(player.ManpowerReserve), Fmt.PeopleExact((long)player.ManpowerReserve),
+            WriteStat(_manpower, Fmt.People(reserve), reserveTip,
                 Simulation.Loc.Format("{0} a week", Fmt.PeopleDelta(drafted)) + " · " + replacements,
                 Fmt.Direction(drafted, 1d), Simulation.Loc.Format("{0}/week", Fmt.PeopleDelta(drafted)));
         else
-            WriteStat(_manpower, Fmt.People(player.ManpowerReserve), Fmt.PeopleExact((long)player.ManpowerReserve),
+            WriteStat(_manpower, Fmt.People(reserve), reserveTip,
                 replacements, 0);
 
         // The four currencies the doctrines are paid in. A stock without its flow is half a
@@ -413,7 +417,7 @@ public partial class DealOrForceGame
         _population?.Spark?.Push(day, player.Population);
         if (balanced) _balance?.Spark?.Push(day, player.WeeklyBalance);
         _stability?.Spark?.Push(day, player.Stability);
-        _manpower?.Spark?.Push(day, player.ManpowerReserve);
+        _manpower?.Spark?.Push(day, reserve);
         _inflation?.Spark?.Push(day, player.Inflation);
         _politicalPoints?.Spark?.Push(day, player.PoliticalPoints);
         _publicDebt?.Spark?.Push(day, SovereignFinance.Outstanding(player));
@@ -421,7 +425,7 @@ public partial class DealOrForceGame
         else WriteMovementTopBar(player);
         // After the modes have borrowed their places: a figure saying something else has no state,
         // and a borrowed figure has to stand on the plate whatever the data put there.
-        PaintResourceStates(player);
+        PaintResourceStates(player, reserve);
         ArrangeResourcePlate();
         if (_hudFlagMount is not null) _hudFlagMount.Visible = !IsNewShellActive && _identityFlag is { Visible: true };
         foreach (var stat in _hudStats) FitHudStat(stat);

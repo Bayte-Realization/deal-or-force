@@ -43,7 +43,7 @@
   // Use 2024 as a spatial distribution only. A change of controller transfers
   // residents with the territory; it must not create replacements in the donor.
   "flags": { "inherit_population_weights": true },
-  "defines": { "ScenarioWarNegotiationLockDays": 240, "OpeningOccupationKeepsFigure": false },
+  "defines": { "ServicePoolEnabled": true, "ScenarioWarNegotiationLockDays": 240, "OpeningOccupationKeepsFigure": false },
   "exclude_paths": [
     "events/99_wave6g_flashpoints.json",
     "common/movements/40_movements_2024.json",

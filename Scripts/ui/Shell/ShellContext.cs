@@ -88,7 +88,7 @@ internal sealed class ShellContext
     public Action OpenSovereignFinance { get; set; }
     public Action OpenMonetaryPolicy { get; set; }
     public Action<int> OpenCountryRankings { get; set; }
-    public Action OpenRecruitment { get; set; }
+    public Action<int> OpenRecruitment { get; set; }
     public Action ToggleNavigator { get; set; }
     public Action FocusOwnCapital { get; set; }
     public Action<float, float, float> FocusLatLon { get; set; }
@@ -116,6 +116,7 @@ internal sealed class ShellContext
     public Action OpenDoctrineScreen { get; set; }
     public Action<Nation> OpenDiplomacyFor { get; set; }
     public Action OpenOrganizations { get; set; }
+    public Action OpenFormableNations { get; set; }
     public Action<Nation> OpenPeaceConferenceFor { get; set; }
     public Action<Nation> OpenWarDeclarationFor { get; set; }
     public Action<Nation> OpenUltimatumFor { get; set; }
@@ -133,6 +134,7 @@ internal sealed class ShellContext
     /// <summary>A panel beside the map: a dossier, an army, a popover of the shell.</summary>
     public Func<bool> IsSidePanelOpen { get; set; }
     public Action OpenConstruction { get; set; }
+    public Action CloseConstruction { get; set; }
     public Action<BuildingKind> BeginConstructionPlacement { get; set; }
     public Action<int> CancelConstruction { get; set; }
     public Action<int, BuildingKind, int> QueueConstructionInState { get; set; }

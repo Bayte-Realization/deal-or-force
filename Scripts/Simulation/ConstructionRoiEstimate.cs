@@ -45,7 +45,7 @@ public static class ConstructionRoiEstimate
         var makes = new List<(Commodity Good, float Amount)>();
         var uses = new List<(Commodity Good, float Amount)>();
         var needs = new List<Commodity>();
-        var marginalGrossCommodity = ProductionChains.Marginal(nation, state, kind, outputFactor, makes, uses, needs);
+        var marginalGrossCommodity = BuildingEraPresentation.Marginal(campaign, nation, state, kind, outputFactor, makes, uses, needs);
         var marginalIntermediateBurn = ProductionChains.MarginalIntermediateBurn(nation, state, kind, outputFactor);
 
         var beforeGross = MathF.Max(0f, state.RegionalOutputValue);
@@ -129,7 +129,7 @@ public static class ConstructionRoiEstimate
             }
         }
         if (scarceGood is { } missing && worstSat < 0.72f)
-            return Loc.Format("roi.bottleneck.input_shortage", Loc.Get(CommodityCatalog.Get(missing).Name));
+            return Loc.Format("roi.bottleneck.input_shortage", BuildingEraPresentation.GoodName(campaign, missing));
 
         if (jobsCreated > 0f && (localStaffing < 0.72f || nation.EmployedShare is > 0f and < 0.72f))
             return Loc.Get("roi.bottleneck.labour_shortage");

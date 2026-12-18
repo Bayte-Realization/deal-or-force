@@ -31,6 +31,13 @@ public sealed record FormableNation(string Id, string Name, string Description, 
     /// <summary>Regions by id, for a state whose ground the scenario writes under other
     /// countries' tags - a Kurdistan of Erbil, Duhok and Sulaymaniyah.</summary>
     public string[] RequiredRegions { get; init; } = Array.Empty<string>();
+    /// <summary>Optional subset of RequiredTags with a separate floor. An empty set
+    /// keeps the original per-tag rule. All tags still contribute to the total.</summary>
+    public string[] MandateTags { get; init; } = Array.Empty<string>();
+    /// <summary>Named RequiredRegions with a separate minimum, including their split-off parts.</summary>
+    public string[] MandateRegions { get; init; } = Array.Empty<string>();
+    internal bool RequiresMandate(string tag) =>
+        MandateTags.Length == 0 || FormableNations.ContainsIgnoreCase(MandateTags, tag);
     public string[] Supersedes { get; init; } = Array.Empty<string>();
     /// <summary>
     /// The share of the foundation territory the founders must hold, as Victoria 3 asks for
@@ -240,6 +247,8 @@ public static class FormableNations
                     RequiredReligionGroups = Ids("required_religion_groups", old?.RequiredReligionGroups),
                     MinimumReligionShare = Number("minimum_religion_share", old?.MinimumReligionShare ?? .5f),
                     RequiredRegions = Ids("required_regions", old?.RequiredRegions),
+                    MandateTags = Tags("mandate_tags", old?.MandateTags),
+                    MandateRegions = Ids("mandate_regions", old?.MandateRegions),
                     Supersedes = Ids("supersedes", old?.Supersedes),
                     RequiredShare = Number("required_share", old?.RequiredShare ?? -1f),
                     MinimumComponentShare = Number("minimum_component_share", old?.MinimumComponentShare ?? .5f),
@@ -255,6 +264,9 @@ public static class FormableNations
                 if (string.IsNullOrWhiteSpace(d.Id) || string.IsNullOrWhiteSpace(d.Name) || (d.EligibleTags.Length == 0 && d.EligibleCultures.Length == 0 && d.EligibleCultureGroups.Length == 0 && d.EligibleReligions.Length == 0) || (d.RequiredTags.Length == 0 && d.RequiredProvinces.Length == 0 && d.RequiredRegions.Length == 0) ||
                     d.RequiredProvinces.Any(p => p <= 0) || new[] { d.MinimumStability, d.CostShare, d.GovernanceGain, d.ProductivityGain, d.MinimumReligionShare, d.MinimumComponentShare }.Any(v => !float.IsFinite(v) || v < 0 || v > 1))
                     throw new FormatException("empty eligibility/territory or values outside 0..1");
+                if (d.MandateTags.Any(tag => !ContainsIgnoreCase(d.RequiredTags, tag)) ||
+                    d.MandateRegions.Any(region => !ContainsIgnoreCase(d.RequiredRegions, region)))
+                    throw new FormatException("mandate_tags and mandate_regions must belong to the foundation territory");
                 if (d.RequiredIdeology.Any(id => !IdeologyCatalog.Knows(id)))
                     throw new FormatException("names an ideology nothing declares");
                 if (d.Supersedes.Contains(d.Id, StringComparer.OrdinalIgnoreCase))
@@ -645,6 +657,46 @@ public static class FormableNations
         return false;
     }
 
+    // All three verdicts (player, AI and the fast readiness check) consume the
+    // same regional floor. A split region retains the parent mandate even when
+    // its original capital and a detached part now have different owners.
+    private static bool RegionalMandates(Campaign campaign, FormableNation d,
+        HashSet<int> partners, Dictionary<int, bool> participation = null,
+        List<FormationRequirement> requirements = null)
+    {
+        if (d.MandateRegions.Length == 0 || d.MinimumComponentShare <= 0f || d.Restores.Length != 0) return true;
+        var map = campaign.ProvinceMap;
+        var controllers = campaign.ProvinceController;
+        var all = true;
+        var ground = PeacefulFormation.RegionProvinces(campaign, d);
+        foreach (var id in d.MandateRegions)
+        {
+            var region = campaign.States.Find(state => string.Equals(state.Id, id, StringComparison.OrdinalIgnoreCase));
+            var total = 0;
+            var secured = 0;
+            if (map is not null && region is not null)
+                foreach (var p in ground)
+                {
+                    if (p <= 0 || p > map.ProvinceCount || map.WaterByProvince[p]) continue;
+                    var state = map.ProvinceToState[p];
+                    if (state != region.MapIndex && campaign.StateByMapIndex(state)?.ParentMapIndex != region.MapIndex)
+                        continue;
+                    total++;
+                    var owner = map.ProvinceToNation[p];
+                    if (owner == 0 || controllers is null || p >= controllers.Length || controllers[p] != owner) continue;
+                    if (partners is not null ? partners.Contains(owner) :
+                        participation.TryGetValue(owner, out var included) && included) secured++;
+                }
+            var needed = Math.Max(1, (int)MathF.Ceiling(total * d.MinimumComponentShare));
+            var met = secured >= needed;
+            if (!met && requirements is null) return false;
+            all &= met;
+            requirements?.Add(new(Loc.Format("Founding component {0} secured: {1}/{2}",
+                region?.DisplayName ?? id, secured, needed), met));
+        }
+        return all;
+    }
+
     internal static bool EvaluateCanForm(Campaign campaign, Nation nation, FormableNation d, out float cost,
         HashSet<int> cachedIdentity = null)
     {
@@ -715,6 +767,7 @@ public static class FormableNations
         if (d.MinimumComponentShare > 0f && string.IsNullOrEmpty(d.Restores))
             for (var i = 0; i < d.RequiredTags.Length; i++)
             {
+                if (!d.RequiresMandate(d.RequiredTags[i])) continue;
                 var authored = FormableRestorations.Authored(campaign, d.RequiredTags[i]);
                 var compLen = 0;
                 var compSecured = 0;
@@ -736,7 +789,7 @@ public static class FormableNations
             : campaign.Defines.FormableRequiredShare;
         var requiredCount = landCount <= 1 ? landCount
             : Math.Clamp((int)MathF.Ceiling(landCount * Math.Clamp(heldShare, 0.05f, 1f)), 1, landCount);
-        if (owned < requiredCount) return false;
+        if (owned < requiredCount || !RegionalMandates(campaign, d, partners)) return false;
         return !SmallerThanCountry(campaign, nation, d, cachedIdentity);
     }
 
@@ -799,6 +852,7 @@ public static class FormableNations
         if (d.MinimumComponentShare > 0f && string.IsNullOrEmpty(d.Restores))
             foreach (var tag in d.RequiredTags)
             {
+                if (!d.RequiresMandate(tag)) continue;
                 var component = FormableRestorations.Authored(campaign, tag)
                     .Where(p => map is not null && p > 0 && p <= map.ProvinceCount && !map.WaterByProvince[p]).ToArray();
                 var secured = component.Count(Held);
@@ -806,6 +860,7 @@ public static class FormableNations
                 requirements.Add(new(Loc.Format("Founding component {0} secured: {1}/{2}", tag, secured, needed),
                     component.Length > 0 && secured >= needed));
             }
+        RegionalMandates(campaign, d, partners, requirements: requirements);
         // Most of it, not all of it: every formable used to demand each last province, so one
         // island or one rebel-held valley kept a union from ever being proclaimed. The share is
         // the formable's own (required_share), or the defaults.
@@ -926,6 +981,7 @@ public static class FormableNations
             var water = map.WaterByProvince;
             foreach (var tag in d.RequiredTags)
             {
+                if (!d.RequiresMandate(tag)) continue;
                 var raw = FormableRestorations.Authored(campaign, tag);
                 var total = 0;
                 var secured = 0;
@@ -942,7 +998,7 @@ public static class FormableNations
                 if (total == 0 || secured < needed) return false;
             }
         }
-        return true;
+        return RegionalMandates(campaign, d, null, participants);
     }
 
     [ThreadStatic] private static Dictionary<int, bool> _canFormPartners;

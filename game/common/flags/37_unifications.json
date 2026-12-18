@@ -1,0 +1,58 @@
+{
+  "regime_flags": {
+    "formable_italian_unification": [
+      {
+        "requires": {
+          "tag": "PAP",
+          "government": "theocracy"
+        },
+        "sprite": "flag_formable_italian_unification_papal"
+      },
+      {
+        "requires": {
+          "tag": "SAR",
+          "government": [
+            "absolute_monarchy",
+            "constitutional_monarchy"
+          ]
+        },
+        "sprite": "flag_formable_italian_unification_savoy"
+      }
+    ],
+    "formable_german_unification": [
+      {
+        "requires": {
+          "tag": "PRU",
+          "government": [
+            "absolute_monarchy",
+            "constitutional_monarchy"
+          ]
+        },
+        "sprite": "flag_formable_german_unification_imperial"
+      }
+    ],
+    "formable_arabian_unification": [
+      {
+        "requires": {
+          "tag": "JAB",
+          "government": [
+            "absolute_monarchy",
+            "constitutional_monarchy",
+            "theocracy"
+          ]
+        },
+        "sprite": "flag_formable_arabian_unification_rashidi"
+      },
+      {
+        "requires": {
+          "government": [
+            "absolute_monarchy",
+            "constitutional_monarchy",
+            "theocracy"
+          ]
+        },
+        "sprite": "flag_formable_arabian_unification_najd"
+      }
+    ]
+  }
+}

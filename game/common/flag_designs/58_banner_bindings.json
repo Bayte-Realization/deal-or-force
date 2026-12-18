@@ -1,5 +1,23 @@
 {
   "opening_banners": {
+    "flag_tpg_1854": {
+      "art": "flag_tpg_court_1854"
+    },
+    "flag_vls_1619": {
+      "art": "flag_vls_court_1619"
+    },
+    "flag_sav_1619": {
+      "art": "flag_sav_court_1619"
+    },
+    "flag_kor_1854": {
+      "art": "flag_kor_court_1854"
+    },
+    "flag_hoz_1619": {
+      "art": "flag_hoz_court_1619"
+    },
+    "flag_ful_1619": {
+      "art": "flag_ful_court_1619"
+    },
     "flag_rus_1619": {
       "art": "flag_rus_court_1619"
     },
@@ -89,18 +107,22 @@
       "art": "flag_ita_theocratic_rule"
     },
     "flag_irn_1854": {
+      "art": "flag_irn_court_1854",
       "legacy": "flag_irn_absolute_monarchy"
     },
     "flag_afg_1854": {
       "legacy": "flag_afg_absolute_monarchy"
     },
     "flag_qin_1854": {
+      "art": "flag_qin_court_1854",
       "legacy": "flag_chn_absolute_monarchy"
     },
     "flag_eic_1854": {
+      "art": "flag_eic_court_1854",
       "legacy": "flag_gbr"
     },
     "flag_can_1854": {
+      "art": "flag_can_court_1854",
       "legacy": "flag_can"
     },
     "flag_bra_1854": {

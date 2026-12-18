@@ -751,6 +751,7 @@ public sealed partial class GlobePresentation
     public override string _GetTooltip(Vector2 atPosition)
     {
         if (LoadingInputBlocked || MediaLibraryInputBlocked || MapLayerDrawerInputBlocked || InterfaceHidden ||
+            (PlacementQueueMarkCount > 0 && CanDrawPlacementMarks()) ||
             _recruitmentCoversMap || _workspaceCoversMap || Platform.PlatformProfile.Current?.IsMobile == true ||
             _dragging || _gesture.IsPressed || GlobeViewInMotion || FlatViewInMotion ||
             _touchAdapter is { IsTouchActive: true } ||

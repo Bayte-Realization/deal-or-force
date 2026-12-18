@@ -1,0 +1,7 @@
+{
+  "placement.queue.key": "On map · solid = active, stripes = waiting",
+  "placement.queue.here": "In this region · {0} active, {1} waiting",
+  "placement.queue.build": "Construction · {0} active, {1} waiting",
+  "placement.queue.recruit": "Training · {0} active, {1} waiting",
+  "placement.queue.item": "{0} × {1}"
+}

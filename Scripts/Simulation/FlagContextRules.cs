@@ -37,11 +37,23 @@ public static partial class FlagCatalog
         }
     }
 
-    private static List<string> ApplyContextRules(Campaign c, Nation n, List<string> names)
+    private static List<string> ApplyContextRules(Campaign c, Nation n, List<string> names,
+        string tag, int familyStart, int familyEnd)
     {
+        var culture = ValueOf("culture", c, n);
+        // Iterate backwards so original candidate positions remain valid while
+        // applying the existing culture/tag constraints before redirection.
         for (var i = names.Count-1; i >= 0; i--)
         {
             var name = names[i];
+            if ((GenericCultures.TryGetValue(name, out var cultures) && cultures.Length > 0 &&
+                 !cultures.Contains(culture, StringComparer.OrdinalIgnoreCase)) ||
+                (GenericTags.TryGetValue(name, out var tags) && tags.Length > 0 &&
+                 !tags.Contains(tag, StringComparer.OrdinalIgnoreCase)))
+            {
+                names.RemoveAt(i);
+                continue;
+            }
             var stableIdentity = PreferCountryBase && KeepsNationalIdentity(n) &&
                 (name == "flag_" + Slug(n.Tag) || name == "flag_formable_" + Slug(n.FormedNationId) ||
                  name == "flag_" + Slug(n.Tag) + "_" + Slug(n.FormedNationId));
@@ -56,7 +68,10 @@ public static partial class FlagCatalog
                 name = rule.Otherwise;
                 if (name.Length == 0) break;
             }
-            if (!resolved || name.Length == 0) names.RemoveAt(i); else names[i] = name;
+            if (!resolved || name.Length == 0 ||
+                (i >= familyStart && i < familyEnd && IsLegacyCulturalTemplate(name)))
+                names.RemoveAt(i);
+            else names[i] = name;
         }
         return names;
     }

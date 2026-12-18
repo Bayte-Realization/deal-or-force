@@ -13,6 +13,11 @@ public partial class ExportVerification
 {
     private async Task VerifyConstructionPlacement(DealOrForceGame game)
     {
+        if (OS.GetCmdlineUserArgs().Contains("--verify-construction-escape"))
+        {
+            await VerifyConstructionEscape(game);
+            return;
+        }
         var c = game.VerificationWorld; c.IsPaused = true;
         var player = c.NationByTag("RUS"); c.ConfigureSinglePlayer(player.Id); player.Treasury = 1000;
         var own = c.StatesOf(player).First(s => !LakeRegions.IsWaterState(s));

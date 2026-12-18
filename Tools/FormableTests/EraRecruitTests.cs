@@ -76,7 +76,9 @@ internal static class EraRecruitTests
         var random = c.Random.State;
         var count = c.Recruitment.Count;
         var next = c.NextRecruitmentId;
-        Require(RecruitmentSystem.IsTemplateAvailable(c, n, "line_infantry"), "line infantry remains available");
+        var regular = HistoricalInfantry.Current(c);
+        Require(regular.HistoricalInfantry && RecruitmentSystem.IsTemplateAvailable(c, n, regular.Id),
+            "regular infantry remains available in its historical model");
         foreach (var (unit, _, _) in Vehicles)
         {
             var reason = RecruitmentSystem.TemplateRefusal(c, n, unit);
@@ -145,7 +147,8 @@ internal static class EraRecruitTests
 
     private static void CheckPrice(Campaign c, bool historical)
     {
-        const string id = "line_infantry";
+        var id = HistoricalInfantry.Current(c).Id;
+        Require(historical ? id != "line_infantry" : id == "line_infantry", "expected period infantry");
         var n = c.Player;
         var state = QuickAmountRules.EligibleRecruitRegions(c, n).First();
         var template = UnitTypeCatalog.Get(id);
@@ -207,7 +210,7 @@ internal static class EraRecruitTests
 
     private static void CheckRegions(Campaign c)
     {
-        const string id = "line_infantry";
+        var id = HistoricalInfantry.Current(c).Id;
         const MobilisationMode mode = MobilisationMode.Standard;
         var n = c.Player;
         var regions = QuickAmountRules.EligibleRecruitRegions(c, n, preferBarracks: false).Take(2).ToArray();

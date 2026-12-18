@@ -33,6 +33,8 @@ internal sealed partial class ShellAlertColumnView
 
     private static void HashRow(ShellAlertEntry row, ref HashCode hc)
     {
+        hc.Add(row.Id); hc.Add(row.TargetId); hc.Add(row.Route); hc.Add(row.RouteKind);
+        hc.Add(row.IsNextHint); hc.Add(row.Snoozable); hc.Add(row.Summary);
         hc.Add(row.TopicKey); hc.Add(row.Title); hc.Add(row.Why); hc.Add(row.IsViewed); hc.Add(row.DeadlineLabel); hc.Add(row.Severity);
     }
 
@@ -45,6 +47,10 @@ internal sealed partial class ShellAlertColumnView
         _mattersObserving = observing;
         var seat = observing || player is null ? _mattersSeat : player.Id;
         if (ReferenceEquals(world, _mattersWorld) && seat == _mattersSeat) return;
+        // The text of a restored alert can be identical to its predecessor
+        // while its destination and the day to snooze from belong to a new world.
+        _hasPreSnapHash = false;
+        _hasSnapHash = false;
         _mattersWorld = world;
         _mattersSeat = observing || player is null ? int.MinValue : player.Id;
         _snoozes.Clear();
@@ -81,12 +87,12 @@ internal sealed partial class ShellAlertColumnView
         return MathF.Min(rows * RestRowHeight, MathF.Max(RestRowHeight * 2f, column - above - below));
     }
 
-    private void BuildMatterRows(ShellAlertSnapshot snap, Campaign world)
+    private void BuildMatterRows(ShellAlertSnapshot snap)
     {
         for (var i = 0; i < snap.Alerts.Count; i++)
         {
             if (i > 0) AddMatterRule(i);
-            _alertRows.AddChild(MatterRow(snap.Alerts[i], world, withWhy: true));
+            _alertRows.AddChild(MatterRow(snap.Alerts[i], withWhy: true));
         }
         if (!HasMoreRow(snap)) { _moreOpen = false; return; }
         if (snap.Alerts.Count > 0) AddMatterRule(snap.Alerts.Count);
@@ -103,7 +109,7 @@ internal sealed partial class ShellAlertColumnView
         var list = new VBoxContainer { Name = "ShellMattersRestRows", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         list.AddThemeConstantOverride("separation", 0);
         scroll.AddChild(list);
-        for (var i = 0; i < snap.Rest.Count; i++) list.AddChild(MatterRow(snap.Rest[i], world, withWhy: false));
+        for (var i = 0; i < snap.Rest.Count; i++) list.AddChild(MatterRow(snap.Rest[i], withWhy: false));
         if (HiddenCount > 0) list.AddChild(HiddenRow());
     }
 
@@ -118,16 +124,21 @@ internal sealed partial class ShellAlertColumnView
     }
 
     /// <summary>One matter: bar, tick, icon, title and deadline, and under them - on the sheet's own three - why it counts now.</summary>
-    private Button MatterRow(ShellAlertEntry item, Campaign world, bool withWhy)
+    private Button MatterRow(ShellAlertEntry item, bool withWhy)
     {
         var compact = _profile?.Compact ?? false;
         var rowH = withWhy ? MatterRowHeight : RestRowHeight;
         var why = string.IsNullOrEmpty(item.Why) ? item.Summary : item.Why;
         var btn = MakeRowButton(withWhy ? "ShellMatter_" + SafeName(item.Id) : "ShellMatterRest_" + SafeName(item.Id), rowH);
-        btn.Pressed += () => FollowMatter(item);
+        btn.Pressed += () =>
+        {
+            if (btn.IsInsideTree() && ReferenceEquals(_mattersWorld, _ctx.World)) FollowMatter(item);
+        };
         btn.GuiInput += ev =>
         {
             if (ev is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } || !item.Snoozable) return;
+            var world = _ctx.World;
+            if (world is null || !btn.IsInsideTree() || !ReferenceEquals(world, _mattersWorld)) return;
             _snoozes.Hide(new CampaignAlert(item.Id, CampaignAlertGroup.Should, item.Title, item.Summary, item.Route, item.TargetId), world.ElapsedDays, 7);
             _localMutationRev++;
             Refresh();

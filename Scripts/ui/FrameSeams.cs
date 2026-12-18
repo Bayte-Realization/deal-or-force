@@ -73,6 +73,12 @@ internal static class FrameSeams
         _partStarted = now;
     }
 
+    // HUD children appear next to their enclosing step. Durations overlap.
+    // With tracing off the default struct skips both clocks and allocation counters.
+    private static readonly bool TraceHud =
+        string.Equals(System.Environment.GetEnvironmentVariable("DOF_TRACE_HUD"), "1", System.StringComparison.Ordinal);
+    internal static Step Hud(string name) => TraceHud ? new Step(name) : default;
+
     /// <summary>One step inside a frame that can be long: named in the log when it took a millisecond or 64 KB.</summary>
     internal readonly struct Step : System.IDisposable
     {
@@ -89,6 +95,7 @@ internal static class FrameSeams
 
         public void Dispose()
         {
+            if (_name is null) return;
             var end = Stopwatch.GetTimestamp();
             var spent = Stopwatch.GetElapsedTime(_started, end).TotalMilliseconds;
             var bytes = System.GC.GetAllocatedBytesForCurrentThread() - _allocated;

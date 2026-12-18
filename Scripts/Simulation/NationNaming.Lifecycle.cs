@@ -187,7 +187,7 @@ public static partial class NationNaming
             // the recipe: the side, anchored on the country it was a side of.
             if (nation.FoundNameKind == "region" &&
                 FindStateById(campaign, nation.FoundNameId) is { } oldRegion &&
-                CompassDirection(RegionNames.Resolve(oldRegion)) is { Length: > 0 } oldCompass &&
+                LegacyRegionDirection(oldRegion) is { Length: > 0 } oldCompass &&
                 campaign.NationById(nation.ReleasedFromId) is { } oldParent)
             {
                 var parentIdentity = IdentitySource(oldParent);
@@ -281,6 +281,15 @@ public static partial class NationNaming
                 return true;
         }
         return false;
+    }
+
+    private static string LegacyRegionDirection(ScenarioState region)
+    {
+        // A saved recipe must not depend on the language used to load it. The
+        // base catalogue (including mod overrides) may say "East Province"
+        // while the same name is a single compound word in another language.
+        var name = Loc.TextIn(Loc.DefaultLanguage, "region." + region.Id + ".name");
+        return CompassDirection(StripAdministrativeSuffix(string.IsNullOrWhiteSpace(name) ? region.Name : name));
     }
 
     private static readonly (string Prefix, string Direction)[] LegacyDirections =

@@ -1,0 +1,7 @@
+{
+  "placement.queue.key": "地图 · 实色表示进行中，条纹表示排队中",
+  "placement.queue.here": "本地区 · 进行中 {0}，排队中 {1}",
+  "placement.queue.build": "建设 · 施工中 {0}，排队中 {1}",
+  "placement.queue.recruit": "部队 · 训练中 {0}，排队中 {1}",
+  "placement.queue.item": "{0} × {1}"
+}

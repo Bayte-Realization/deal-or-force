@@ -384,28 +384,49 @@ public static partial class AiStatecraft
         public bool SelfAllConnected;
     }
 
+    // Append each edge once, in exactly the original order. Growing parallel
+    // lists and copying their contents on publication allocated tens of MB on
+    // the opening map. Each block stays below the large-object threshold.
+    private sealed class StaticSeaLinks
+    {
+        private const int BlockLength = 8192;
+        private readonly List<(int A, int B)[]> _blocks = new();
+        private (int A, int B)[] _tail = Array.Empty<(int, int)>();
+        private int _used;
+
+        internal int BlockCount => _blocks.Count;
+        internal ReadOnlySpan<(int A, int B)> Block(int index) =>
+            index == _blocks.Count - 1 ? _tail.AsSpan(0, _used) : _blocks[index];
+
+        internal void Add(int a, int b)
+        {
+            if (_used == _tail.Length)
+            {
+                _tail = new (int, int)[_blocks.Count == 0 ? 128 : BlockLength];
+                _blocks.Add(_tail);
+                _used = 0;
+            }
+            _tail[_used++] = (a, b);
+        }
+    }
+
     private sealed class StaticSeaGraph
     {
         public readonly int ThresholdBits;
         public readonly int HarbourCount;
         public readonly int[] Provinces;
         public readonly StaticSeaCell[] Cells;
-        public readonly int[] InteriorCellA;
-        public readonly int[] InteriorCellB;
-        public readonly int[] BoundaryHarbourA;
-        public readonly int[] BoundaryHarbourB;
+        public readonly StaticSeaLinks Interior, Boundary;
 
         public StaticSeaGraph(int thresholdBits, int harbourCount, int[] provinces, StaticSeaCell[] cells,
-            int[] interiorCellA, int[] interiorCellB, int[] boundaryHarbourA, int[] boundaryHarbourB)
+            StaticSeaLinks interior, StaticSeaLinks boundary)
         {
             ThresholdBits = thresholdBits;
             HarbourCount = harbourCount;
             Provinces = provinces;
             Cells = cells;
-            InteriorCellA = interiorCellA;
-            InteriorCellB = interiorCellB;
-            BoundaryHarbourA = boundaryHarbourA;
-            BoundaryHarbourB = boundaryHarbourB;
+            Interior = interior;
+            Boundary = boundary;
         }
     }
 
@@ -522,6 +543,25 @@ public static partial class AiStatecraft
         MathF.Max(1f, MathF.Max(campaign.Defines?.AiInvasionSearchDegrees ?? 15f,
             (campaign.Defines?.WitnessNearKm ?? 1500f) / 111.32f));
 
+    // The attachment may be on the UI thread. Only queue the pure geometry
+    // from a sea that already exists. Ownership, diplomacy and country selection
+    // are read on the simulation thread as before, at the actual time of use.
+    internal static void ScheduleSeaGraph(Campaign campaign)
+    {
+        var source = SeaLanes.PublishedHarbours(campaign.ProvinceMap);
+        if (source is null) return;
+        var threshold = ComputeSeaZoneThreshold(campaign);
+        _ = System.Threading.Tasks.Task.Run(() =>
+        {
+            try { GetStaticSeaGraph(source(), threshold); }
+            catch (Exception ex)
+            {
+                // A failed construction publishes nothing. Normal lookup retries.
+                DiagnosticLogs.Write("simulation", "SEA_GRAPH_PREPARE " + ex.Message);
+            }
+        });
+    }
+
     private static StaticSeaGraph GetStaticSeaGraph(SeaLanes.HarbourTable harbours, float seaThreshold)
     {
         var thresholdBits = BitConverter.SingleToInt32Bits(seaThreshold);
@@ -568,7 +608,7 @@ public static partial class AiStatecraft
         {
             var smallProvs = h == 1 ? new[] { entries[0].Province } : Array.Empty<int>();
             return new StaticSeaGraph(thresholdBits, h, smallProvs, Array.Empty<StaticSeaCell>(),
-                Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>());
+                new StaticSeaLinks(), new StaticSeaLinks());
         }
 
         entries.Sort(static (left, right) =>
@@ -642,10 +682,8 @@ public static partial class AiStatecraft
         });
 
         var cCount = cells.Length;
-        var interiorA = new List<int>(cCount * 8);
-        var interiorB = new List<int>(cCount * 8);
-        var boundaryA = new List<int>(Math.Max(64, h * 4));
-        var boundaryB = new List<int>(Math.Max(64, h * 4));
+        var interior = new StaticSeaLinks();
+        var boundary = new StaticSeaLinks();
 
         var threshLow = MathF.Max(0f, seaThreshold - 1e-3f);
         var threshHigh = seaThreshold + 1e-3f;
@@ -696,8 +734,7 @@ public static partial class AiStatecraft
                             c1.SelfAllConnected = true;
                         else
                         {
-                            interiorA.Add(i);
-                            interiorB.Add(j);
+                            interior.Add(i, j);
                         }
                         continue;
                     }
@@ -712,16 +749,14 @@ public static partial class AiStatecraft
                     {
                         if (NavalOperations.Distance(latP, lonP, lats[q], lons[q]) <= seaThreshold)
                         {
-                            boundaryA.Add(p);
-                            boundaryB.Add(q);
+                            boundary.Add(p, q);
                         }
                     }
                 }
             }
         }
 
-        return new StaticSeaGraph(thresholdBits, h, provinces, cells,
-            interiorA.ToArray(), interiorB.ToArray(), boundaryA.ToArray(), boundaryB.ToArray());
+        return new StaticSeaGraph(thresholdBits, h, provinces, cells, interior, boundary);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -941,14 +976,11 @@ public static partial class AiStatecraft
         }
         cellOwnerStart[cCount] = cellOwnerWrite;
 
-        var interiorA = graph.InteriorCellA;
-        var interiorB = graph.InteriorCellB;
-        for (var p = 0; p < interiorA.Length; p++)
+        for (var block = 0; block < graph.Interior.BlockCount; block++)
+        foreach (var (c1, c2) in graph.Interior.Block(block))
         {
-            var c1 = interiorA[p];
             var s1 = cellSingle[c1];
             if (s1 == -1) continue;
-            var c2 = interiorB[p];
             var s2 = cellSingle[c2];
             if (s2 == -1) continue;
 
@@ -994,13 +1026,12 @@ public static partial class AiStatecraft
             }
         }
 
-        var boundaryA = graph.BoundaryHarbourA;
-        var boundaryB = graph.BoundaryHarbourB;
-        for (var e = 0; e < boundaryA.Length; e++)
+        for (var block = 0; block < graph.Boundary.BlockCount; block++)
+        foreach (var (a, b) in graph.Boundary.Block(block))
         {
-            var u = curDense[boundaryA[e]];
+            var u = curDense[a];
             if (u < 0) continue;
-            var v = curDense[boundaryB[e]];
+            var v = curDense[b];
             if (v < 0 || u == v) continue;
             RecordSeaZonePair(u, v, liveCount, denseNationIds, seen, pairs);
         }

@@ -195,16 +195,50 @@ public static partial class AiStatecraft
         var defines = campaign.Defines;
         var starts = Math.Max(1, (int)MathF.Round(ConstructionCost.Size(campaign, nation) / 2f));
         var limit = ConstructionCost.Limit(campaign, nation, defines.AiMaxConcurrentProjects);
-        var running = -1;
-        var buildingShipyard = false;
-        var congested = false;
+        AiBuilder.Pipeline pending = null;
+        ScenarioState supplyDepot = null;
         ScenarioState[] states = null;
 
         for (var i = 0; i < starts; i++)
         {
-            if (!BuildOne(campaign, nation, atWar, i, limit, ref running, ref buildingShipyard, ref congested, ref states))
+            if (!BuildOne(campaign, nation, atWar, i, limit, ref pending, ref supplyDepot, ref states))
                 return;
         }
+    }
+
+    // Throughput belongs to the source region, not to the biggest city at home.
+    // A cut-off formation or an expedition supplied by a foreign hub cannot be
+    // rescued by building a road at a random domestic site.
+    private static ScenarioState ConstrainedDepot(Campaign c, Nation n, AiBuilder.Pipeline pending)
+    {
+        if (c.Defines.SupplyPerInfrastructure <= 0f) return null;
+        ScenarioState best = null;
+        var worst = .75f;
+        foreach (var army in c.Armies)
+        {
+            if (army.NationId != n.Id || army.CutOff || army.SupplyDistance < 0 ||
+                army.SupplySourceStateMapIndex < 0 || !(army.SupplyCongestion < worst)) continue;
+            var state = c.StateByMapIndex(army.SupplySourceStateMapIndex);
+            if (state is null || state.NationMapIndex != n.MapIndex || LakeRegions.IsWaterState(state) ||
+                pending.Has(state.MapIndex, BuildingKind.Infrastructure)) continue;
+            best = state;
+            worst = army.SupplyCongestion;
+        }
+        return best is not null && BuildingRules.Refusal(c, n, BuildingKind.Infrastructure).Length == 0 &&
+            Waterfront.Refusal(c, best.MapIndex, BuildingKind.Infrastructure).Length == 0 ? best : null;
+    }
+
+    // Existing sites are saturated. A civilian factory here is a contractor,
+    // not a speculative response to unemployment. Wait for one to open before
+    // committing to another, and respect the scenario's physical site ceiling.
+    private static bool NeedsContractor(Campaign c, Nation n, AiBuilder.Pipeline pending, int limit)
+    {
+        var d = c.Defines;
+        if (!d.ConstructionSitesInParallel || d.ConstructionSitesPerCivilianIndustry <= 0f ||
+            pending.Count == 0 || pending.Has(BuildingKind.CivilianIndustry)) return false;
+        var working = ConstructionCost.WorkingSites(c, n);
+        return pending.Count >= working && working < Math.Min(limit, d.ConstructionSitesMax) &&
+            BuildingRules.Refusal(c, n, BuildingKind.CivilianIndustry).Length == 0;
     }
 
     /// <summary>
@@ -246,42 +280,22 @@ public static partial class AiStatecraft
     };
 
     private static bool BuildOne(Campaign campaign, Nation nation, bool atWar, int slot,
-        int limit, ref int running, ref bool buildingShipyard, ref bool congested, ref ScenarioState[] states)
+        int limit, ref AiBuilder.Pipeline pending, ref ScenarioState supplyDepot, ref ScenarioState[] states)
     {
         var defines = campaign.Defines;
         var fiscal = AiFiscalPolicy.Assess(campaign, nation, defines.AiBuildTreasuryFloor);
         if (!fiscal.CanSpend) { Count(ConstructionFiscalKey(fiscal.Reason)); return false; }
 
-        if (running < 0)
+        if (pending is null)
         {
-            running = 0;
-            buildingShipyard = false;
-            var construction = campaign.Construction;
-            for (var ci = 0; ci < construction.Count; ci++)
-            {
-                var project = construction[ci];
-                if (project.NationId != nation.Id) continue;
-                running++;
-                if (project.Building == BuildingKind.Shipyard) buildingShipyard = true;
-            }
-            if (running >= limit) { Count("construction_sites_full"); return false; }
-
+            pending = AiBuilder.Pending(campaign, nation);
+            if (pending.Count >= limit) { Count("construction_sites_full"); return false; }
             states = campaign.StatesOf(nation);
             if (states.Length == 0) return false;
-
-            congested = false;
-            var armies = campaign.Armies;
-            for (var ai = 0; ai < armies.Count; ai++)
-            {
-                var army = armies[ai];
-                if (army.NationId == nation.Id && army.SupplyCongestion < 0.75f) { congested = true; break; }
-            }
+            supplyDepot = ConstrainedDepot(campaign, nation, pending);
         }
-        else
-        {
-            if (running >= limit) { Count("construction_sites_full"); return false; }
-            if (states.Length == 0) return false;
-        }
+        else if (pending.Count >= limit) { Count("construction_sites_full"); return false; }
+        var congested = supplyDepot is not null;
 
         // A poor country's needs are schools and fields, but not only: one project in three goes
         // to them and the rest to what makes it richer. Answering every month with a university
@@ -291,11 +305,11 @@ public static partial class AiStatecraft
         var mature = nation.Literacy >= .72f && nation.StandardOfLiving >= .55f;
         // A country at war builds guns while it is short of them, and otherwise what it would
         // build at peace.
-        var armsTurn = atWar && AiBuilder.ShortOfArms(campaign, nation);
+        var armsTurn = atWar && !pending.Has(BuildingKind.ArmsIndustry) && AiBuilder.ShortOfArms(campaign, nation);
         // A navy waiting on its slipways gets a yard, one at a time and on some months, on the
         // coast that serves it best. The fleet of 2024 was all the yards a country ever had.
         ScenarioState yard = null;
-        if (!congested && !armsTurn && !buildingShipyard && (campaign.ElapsedDays / 30 + slot) % 4 == 2 && Shipbuilding.YardsShort(campaign, nation))
+        if (!congested && !armsTurn && !pending.Has(BuildingKind.Shipyard) && (campaign.ElapsedDays / 30 + slot) % 4 == 2 && Shipbuilding.YardsShort(campaign, nation))
         {
             var bestYard = 0f;
             for (var si = 0; si < states.Length; si++)
@@ -314,10 +328,13 @@ public static partial class AiStatecraft
             armsTurn ? BuildingKind.ArmsIndustry :
             yard is not null ? BuildingKind.Shipyard :
             !mature && needsTurn && nation.Literacy < 0.72f ? BuildingKind.University :
-            !mature && needsTurn && nation.StandardOfLiving < 0.55f ? BuildingKind.Agriculture :
+            !mature && needsTurn && nation.StandardOfLiving < 0.55f && !pending.Has(BuildingKind.Agriculture) &&
+                (!nation.Market.TryGetValue(Commodity.Food, out var food) ||
+                (food.Demand > .05f && food.Satisfaction < defines.AiBuildShortage)) ? BuildingKind.Agriculture :
             BuildingKind.CivilianIndustry;
 
-        ScenarioState target = yard;
+        ScenarioState target = supplyDepot ?? yard;
+        var contractor = false;
         PoliticalMandates.EmploymentAdvice jobsAdvice = default;
         // The production-chain planner already understands recipes, deposits and
         // water access. Let a peaceful economy actually use it.
@@ -337,13 +354,17 @@ public static partial class AiStatecraft
             target = employer;
             wanted = jobsKind;
         }
-        else if (yard is null && !congested && !armsTurn && (mature || !needsTurn))
-            AiBuilder.Choose(campaign, nation, states, out wanted, out target);
+        else if (target is null && wanted == BuildingKind.CivilianIndustry)
+        {
+            contractor = NeedsContractor(campaign, nation, pending, limit) &&
+                AiFiscalPolicy.CanStartProject(campaign, nation, wanted, fiscal);
+            if (!contractor) AiBuilder.Choose(campaign, nation, states, pending, out wanted, out target);
+        }
         // A factory with nobody to work it makes nothing but a thinner spread of the workers the
         // others had: France tripled its civilian industry with 45 million jobs for 38 million
         // workers, and its output per head rose two thirds in ten years by moving them from the
         // fields. Short of hands, a country builds for what it lacks and otherwise waits.
-        if (target is null && wanted == BuildingKind.CivilianIndustry && nation.EmployedShare < defines.AiBuildLabourFloor)
+        if (target is null && wanted == BuildingKind.CivilianIndustry && !contractor && nation.EmployedShare < defines.AiBuildLabourFloor)
         { Count("construction_labour_short"); return false; }
 
         // Put a generic priority where there is most to gain. A specialized market
@@ -355,6 +376,8 @@ public static partial class AiStatecraft
             for (var si = 0; si < states.Length; si++)
             {
                 var state = states[si];
+                if (pending.Has(state.MapIndex, wanted) || LakeRegions.IsWaterState(state) ||
+                    Waterfront.Refusal(campaign, state.MapIndex, wanted).Length > 0) continue;
                 var already = state.Buildings.GetValueOrDefault(wanted);
                 var score = state.Population / 1_000_000f - already * defines.AiBuildSaturation;
                 if (jobs > 0f) score += jobs * (1f - M.Clamp01(state.EmploymentTarget)) * (state.Population / 1_000_000f);
@@ -374,13 +397,15 @@ public static partial class AiStatecraft
             StateMapIndex = target.MapIndex,
             Building = wanted
         }.Apply(campaign);
-        if (campaign.Construction.Count > countBefore)
+        if (campaign.Construction.Count == countBefore)
         {
-            if (jobsAdvice.Selected.Region is not null)
-                PoliticalMandates.RecordEmploymentAdvice(campaign, nation, jobsAdvice, campaign.Construction[^1]);
-            running++;
-            if (wanted == BuildingKind.Shipyard) buildingShipyard = true;
+            Count("construction_refused");
+            return false;
         }
+        pending.Add(campaign.Construction[^1]);
+        if (target == supplyDepot) supplyDepot = null;
+        if (jobsAdvice.Selected.Region is not null)
+            PoliticalMandates.RecordEmploymentAdvice(campaign, nation, jobsAdvice, campaign.Construction[^1]);
         Count(ConstructionStartedKey(wanted));
         return true;
     }

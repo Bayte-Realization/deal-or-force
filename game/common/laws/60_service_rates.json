@@ -1,0 +1,10 @@
+{
+  "service_professional": { "service_coverage": 1.00, "service_intake": 1.00 },
+  "service_contract":     { "service_coverage": 0.85, "service_intake": 0.95 },
+  "service_elite":        { "service_coverage": 0.65, "service_intake": 0.80 },
+  "service_cadre":        { "service_coverage": 0.75, "service_intake": 0.90 },
+  "service_selective":    { "service_coverage": 1.15, "service_intake": 1.08 },
+  "service_reserve":      { "service_coverage": 1.25, "service_intake": 1.15 },
+  "service_mass":         { "service_coverage": 1.50, "service_intake": 1.25 },
+  "service_total_levy":   { "service_coverage": 1.80, "service_intake": 1.45 }
+}

@@ -22,14 +22,22 @@ public partial class DealOrForceGame
     private Action<PoliticalLeaderView, float, string> _updateCareer;
     private PoliticalLeaderView _visibleCareer;
     private bool _careerMetrics, _careerVotes;
-    private Label _mandateSummary, _careersHeading;
+    private Label _mandateSummary, _careersHeading, _careersCountryName;
     private readonly List<(Button Action, Label Detail, Label Refusal, string Goal, int Source, int Day)> _mandateRows = new();
     private static int CareersButtonHeight => Platform.PlatformProfile.Current?.IsTouchPrimary == true ? 48 : 40;
+
+    // Intel and diplomatic access do not grant the seat's internal workspace.
+    // A missing player during a seat handover is not itself an observer grant.
+    private static bool CareersObserver(Campaign c, bool uiObserver) =>
+        c is not null && (uiObserver || c.ObserverMode);
+
+    internal static bool MayReadPoliticalCareers(Campaign c, bool uiObserver, int nationId) =>
+        c is not null && nationId >= 0 && (CareersObserver(c, uiObserver) || c.Player?.Id == nationId);
 
     internal void OpenPoliticalCareers()
     {
         if (_campaign is null) return;
-        var nation = ObserverUiRules.IsObserving(_campaign, _observerMode)
+        var nation = CareersObserver(_campaign, _observerMode)
             ? ObserverUiRules.ResolveInspectedNation(_campaign, _observerWatched ?? _selectedNation, preferLanded: true)
             : _campaign.Player;
         if (nation is not null) OpenCareersFor(nation.Id);
@@ -37,7 +45,7 @@ public partial class DealOrForceGame
 
     private void OpenCareersFor(int nationId)
     {
-        if (_campaign is null || !_campaign.FeatureEnabled("politics")) return;
+        if (!MayReadPoliticalCareers(_campaign, _observerMode, nationId) || !_campaign.FeatureEnabled("politics")) return;
         if (_stateAffairsLayer is not { Visible: true }) OpenScreen("State Affairs");
         if (_stateAffairsLayer is not { Visible: true }) return;
         if (!IsInstanceValid(_careersPanel) || _careersPanel.GetParent() != _stateAffairsLayer) BuildPoliticalCareers();
@@ -46,11 +54,36 @@ public partial class DealOrForceGame
         // This panel is created after State Affairs was raised, so the first
         // workspace layout could only measure the parent, not the dossier.
         FitWorkspaceNavigationInset(_stateAffairsLayer);
+        ResetCareersCountry(nationId);
+        RefreshPoliticalCareers();
+    }
+
+    // Conceal the previous page synchronously, even if the worker has the
+    // campaign read lock. A later refresh will populate only the new subject.
+    private void ResetCareersCountry(int nationId)
+    {
         _careersNation = nationId;
         _careersPerson = -1;
         _careersTab = CareersTab.Leaders;
+        _careersStamp = null;
         _careersSearch.Hide();
-        RedrawCareers();
+        if (_careersSearch.GetChildCount() != 0) ClearChildren(_careersSearch);
+        _careersCountryButton.Hide();
+        _careersCountryButton.Disabled = true;
+        _careersCountryName.Hide();
+        _careersFlag.Hide();
+        _careersTabs.Hide();
+        _careersBody.Hide();
+        _careersScroll.ScrollVertical = 0;
+        _refreshEstates = null;
+    }
+
+    private void RefreshCareersAfterSeatChange()
+    {
+        if (_stateAffairsLayer is not { Visible: true } || !IsInstanceValid(_careersPanel) ||
+            (!_careersPanel.Visible && _leaveRegionalPreview is null)) return;
+        EndRegionalPreview();
+        RefreshPoliticalCareers();
     }
 
     private void HidePoliticalCareers()
@@ -95,6 +128,10 @@ public partial class DealOrForceGame
         _careersFlag.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         head.AddChild(_careersFlag);
         _careersCountryButton = CareersButton(head, "CareersCountry", "", ToggleCareersCountryPicker);
+        _careersCountryName = CareersText(head, "", "text.bright", 17);
+        _careersCountryName.Name = "CareersCountryName";
+        _careersCountryName.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _careersCountryName.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var close = ActionButton("×", CloseStateAffairs, 44, CareersButtonHeight);
         close.Name = "CareersClose";
         head.AddChild(close);
@@ -190,16 +227,23 @@ public partial class DealOrForceGame
     private void RefreshPoliticalCareers()
     {
         var c = _campaign;
-        if (c is null || !_careersPanel.Visible || _careersSearch.Visible) return;
+        if (!_careersPanel.Visible) return;
+        var observer = CareersObserver(c, _observerMode);
+        if (c is null || (!observer && c.Player is null)) { HidePoliticalCareers(); return; }
+        if ((_careersStamp is { } old && (old.World != c || old.Observer != observer)) ||
+            (!observer && (_careersSearch.Visible || _careersNation != c.Player.Id)))
+            ResetCareersCountry(c.Player?.Id ?? -1);
+        if (_careersSearch.Visible) return;
         // Never block a running simulation while the player scrolls. A missed window
         // is retried by the next State Affairs refresh with the previous page intact.
         if (!c.TryEnterRead(_careersStamp is null ? 16 : 0, true)) return;
         try
         {
-            var observer = ObserverUiRules.IsObserving(c, _observerMode);
-            var n = c.NationById(_careersNation);
-            if (n is null || c.Fallen.Contains(n.Id)) n = c.Player;
-            if (n is null) { HidePoliticalCareers(); return; }
+            var n = observer ? c.NationById(_careersNation) : c.Player;
+            if (n is null || c.Fallen.Contains(n.Id)) n = observer
+                ? ObserverUiRules.ResolveInspectedNation(c, _observerWatched, preferLanded: true) : c.Player;
+            if (n is null || !MayReadPoliticalCareers(c, _observerMode, n.Id))
+            { HidePoliticalCareers(); return; }
             var active = c.Date.Year >= 1986 && c.ScenarioId is not ("1619" or "1854") &&
                 c.PoliticalRosters is { } rosters && rosters.TryGetValue(n.Id, out var roster) &&
                 roster.People.Count > 0;
@@ -211,8 +255,14 @@ public partial class DealOrForceGame
             _careersStamp = stamp;
             _careersNation = n.Id;
             _careersHeading.Text = Loc.Get(EstateCouncil.Title(c));
-            _careersCountryButton.Text = n.DisplayName + "  ▾";
+            _careersCountryButton.Text = observer ? n.DisplayName + "  ▾" : "";
+            _careersCountryButton.Disabled = !observer;
+            _careersCountryButton.Visible = observer;
+            _careersCountryName.Text = observer ? "" : n.DisplayName;
+            _careersCountryName.Visible = !observer;
+            _careersFlag.Show();
             SetFlag(_careersFlag, n.Tag, 26);
+            _careersBody.Show();
             _careersTabs.Visible = active;
             _careersList.Visible = active && _careersTab == CareersTab.Leaders;
             _careersScroll.Show();
@@ -533,9 +583,11 @@ public partial class DealOrForceGame
     // Only the query and its first few hits produce controls, even in a very large world.
     private void ToggleCareersCountryPicker()
     {
-        if (_careersSearch.Visible) { _careersSearch.Hide(); RedrawCareers(); return; }
         var c = _campaign;
-        if (c is null || !c.TryEnterRead(16, true)) return;
+        if (!CareersObserver(c, _observerMode) || !_careersPanel.IsVisibleInTree() ||
+            _careersStamp is not { Observer: true } view || view.World != c) return;
+        if (_careersSearch.Visible) { _careersSearch.Hide(); RedrawCareers(); return; }
+        if (!c.TryEnterRead(16, true)) return;
         List<(string Caption, int Id)> countries = new();
         try
         {
@@ -572,6 +624,7 @@ public partial class DealOrForceGame
 
         void ListCountries()
         {
+            if (_campaign != c || !CareersObserver(c, _observerMode) || !_careersSearch.Visible) return;
             ClearChildren(hits);
             int matches = 0;
             var query = search.Text.Trim();
@@ -580,7 +633,11 @@ public partial class DealOrForceGame
                 if (!country.Caption.Contains(query, StringComparison.CurrentCultureIgnoreCase)) continue;
                 if (matches++ / pageSize != page) continue;
                 CareersButton(hits, "CareersNation" + country.Id, country.Caption,
-                    () => OpenCareersFor(country.Id), _careersNation == country.Id);
+                    () =>
+                    {
+                        if (_campaign == c && CareersObserver(c, _observerMode) && _careersSearch.Visible)
+                            OpenCareersFor(country.Id);
+                    }, _careersNation == country.Id);
             }
             scroll.ScrollVertical = 0;
             previous.Disabled = page == 0;

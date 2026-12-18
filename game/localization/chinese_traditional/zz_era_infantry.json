@@ -1,0 +1,17 @@
+{
+  "era_army.pike": "長槍火槍混編團",
+  "era_army.line": "線列步兵團",
+  "era_army.rifle": "步槍兵旅",
+  "era_army.marine": "海軍陸戰隊",
+  "era_army.guns": "野戰砲兵縱隊",
+  "era_army.stats": "攻擊 {0:0.00} · 防禦 {1:0.00} · 速度 ×{2:0.00} · 補給 ×{3:0.00}",
+  "era_army.refit": "步兵換裝",
+  "era_army.change": "{0} → {1} · {2:N0} 人",
+  "era_army.price": "{0} · {1} 天 · 無須新兵",
+  "era_army.work": "{0}/{1} 天 · 已付 {2}",
+  "era_army.wait": "戰鬥、行軍或補給中斷時暫停換裝。",
+  "era_army.need": "國庫資金不足，無法換裝。",
+  "era_army.stale": "報價已變動，請核對部隊和費用。",
+  "era_army.queue": "可在訓練佇列中安排換裝。",
+  "era_army.details": "{0} × {1} · {2:N0} 人 · {3}\n合計 {4} · {5} 天 · 補購短缺物資費用 {6}\n倉庫調撥 {7}\n{8}\n國庫 {9} · 可徵召人數 {10:N0}"
+}

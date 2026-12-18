@@ -1121,7 +1121,8 @@ public static class Escalation
             var nation = c.NationById(id);
             if (nation is null || nation.Movement is not null) continue;
             ModifierSystem.Grant(c, nation, modifier, days * 2);
-            if (!totalWar) continue;
+            // The service pool settles every war together in the weekly military review.
+            if (!totalWar || ServicePool.Enabled(c)) continue;
             // The call-up of a total war, up to the ceiling everyone has.
             var ceiling = nation.Population * defines.MobilisationCeilingShare * 1.5f;
             if (nation.ManpowerReserve < ceiling)

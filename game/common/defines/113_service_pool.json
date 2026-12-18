@@ -1,0 +1,6 @@
+{
+  "ServicePoolEnabled": false,
+  "ServiceMajorCeiling": 1.15,
+  "ServiceTotalCeiling": 1.50,
+  "ServiceMajorIntake": 1.5
+}

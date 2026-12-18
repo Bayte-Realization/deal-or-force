@@ -129,7 +129,7 @@ public partial class DealOrForceGame
         var treasury = StaffPortfolio(Delegation.Budget);
         _budgetDelegated = new CheckButton { Name = "BudgetMinistry", Text = Tr(treasury.Off) };
         _budgetDelegated.Toggled += OnBudgetDelegationToggled;
-        AddStaffSwitch(rows, _budgetDelegated, "Ministry", Delegation.Budget, treasury.Tooltip, _campaign);
+        AddStaffSwitch(rows, _budgetDelegated, "Ministry", Delegation.Budget, treasury.Tooltip, StaffCampaignSource);
         // And what it did with them, beside the levers it moved.
         _treasuryReport = Title("", 12, Ui.Colour("text.accent_dim"));
         _treasuryReport.Name = "TreasuryReport";
@@ -209,7 +209,7 @@ public partial class DealOrForceGame
             toggle.SetPressedNoSignal(held);
             var captured = portfolio;
             toggle.Toggled += delegated => DelegatePortfolio(captured, delegated);
-            AddStaffSwitch(grid, toggle, "StateStaff", portfolio, tooltip, _campaign);
+            AddStaffSwitch(grid, toggle, "StateStaff", portfolio, tooltip, StaffCampaignSource);
         }
     }
 

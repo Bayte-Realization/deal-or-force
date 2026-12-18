@@ -1277,6 +1277,9 @@ public static partial class SaveSystem
         public int ProvinceCount;
         public int Seed;
         public bool ProductionUnitsSaved;
+        // An absent marker preserves the production units in which an existing economy was priced.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool HouseholdStaffingEnabled;
         public bool PrestigeSaved;
         // A missing entry in a current ledger means no protection. This marker
         // also distinguishes a legitimately empty ledger from pre-feature saves.
@@ -1341,6 +1344,10 @@ public static partial class SaveSystem
         // ScenarioRules. Missing on pre-exchange careers and when disabled.
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? JobsExampleLifetimeDays;
+        // Base-world saves do not carry ScenarioRules. Missing means legacy, even
+        // when the installed 2024 manifest now enables the new service rules.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? ServicePoolActive;
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<SchemaOverrideRecord> SchemaOverrides;
         public bool NoHumanAuthority;
@@ -1457,6 +1464,7 @@ public static partial class SaveSystem
             ProvinceCount = campaign.ProvinceMap?.ProvinceCount ?? Math.Max(0, (campaign.ProvinceController?.Length ?? 1) - 1),
             Seed = campaign.Seed,
             ProductionUnitsSaved = true,
+            HouseholdStaffingEnabled = campaign.HouseholdStaffingEnabled,
             PrestigeSaved = true,
             ReintegrationRecoverySaved = true,
             ScenarioId = campaign.ScenarioId,
@@ -1480,6 +1488,7 @@ public static partial class SaveSystem
                 ? campaign.Population.BuildSaveStringTable(campaign.Nations)
                 : SaveStringTable.BuildForStates(campaign.States, campaign.Nations),
             ScenarioRules = campaign.ScenarioId != "2024" ? DefinesLayers.ForSave(campaign) : null,
+            ServicePoolActive = campaign.ScenarioId == "2024" && ServicePool.Enabled(campaign) ? true : null,
             ScenarioTerritories = new Dictionary<string, int[]>(campaign.ScenarioTerritories),
             Date = campaign.Date,
             ElapsedDays = campaign.ElapsedDays,
@@ -1775,6 +1784,7 @@ public static partial class SaveSystem
         {
             var campaign = new Campaign(Seed, ScenarioRules)
             {
+                HouseholdStaffingEnabled = HouseholdStaffingEnabled,
                 ScenarioId = ScenarioId,
                 HistoryFolder = string.IsNullOrWhiteSpace(HistoryFolder) ? ScenarioHistory.BaseFolder : HistoryFolder,
                 OwnWorld = OwnWorld,
@@ -1898,6 +1908,7 @@ public static partial class SaveSystem
             campaign.ScheduledEvents.Clear();
             if (ScheduledEvents is not null) campaign.ScheduledEvents.AddRange(ScheduledEvents.Where(item => item is not null && !string.IsNullOrWhiteSpace(item.EventId)));
             campaign.EraNorms.RestoreFromSave(EraNorms);
+            if (ScenarioRules is null) campaign.Defines.ServicePoolEnabled = ServicePoolActive == true;
             campaign.Characters.RestoreFromSave(CharacterPool);
             PoliticalCareers.Restore(campaign, PoliticalRosters);
             if (PoliticalRosters is not null)

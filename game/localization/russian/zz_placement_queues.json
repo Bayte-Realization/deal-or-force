@@ -1,0 +1,7 @@
+{
+  "placement.queue.key": "На карте · сплошное — в работе, штрихи — очередь",
+  "placement.queue.here": "В регионе · в работе {0}, в очереди {1}",
+  "placement.queue.build": "Стройки · в работе {0}, в очереди {1}",
+  "placement.queue.recruit": "Формирования · учатся {0}, ждут {1}",
+  "placement.queue.item": "{0} × {1}"
+}

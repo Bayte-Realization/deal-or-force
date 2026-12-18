@@ -1,0 +1,30 @@
+{
+  // In continuous 1619 and 1854 games the newest infantry_era on the active
+  // era ladder supplies the standard infantry model. National availability rules
+  // still apply. Clearing the line_infantry marker opts out of this progression.
+  // refit_share is the fraction of a new target's labour and material bill
+  // for the same establishment. refit_days is the target's workshop time.
+  "pike_and_shot": {
+    "name": "era_army.pike", "counter_symbol": "infantry", "infantry_era": "confessional", "combat_width": 20,
+    "recruitment_personnel": 3000, "training_days": 42, "recruitment_cost": 0.12,
+    "soft_attack": 0.85, "hard_attack": 0.04, "defense": 0.99, "breakthrough": 0.42,
+    "speed": 0.90, "supply_use": 0.86, "piercing": 0.08
+  },
+  "musket_line": {
+    "name": "era_army.line", "counter_symbol": "infantry", "infantry_era": "revolutions", "combat_width": 20,
+    "recruitment_personnel": 4500, "training_days": 48, "recruitment_cost": 0.18,
+    "refit_days": 24, "refit_share": 0.35,
+    "soft_attack": 0.92, "hard_attack": 0.07, "defense": 1.03, "breakthrough": 0.47,
+    "speed": 0.95, "supply_use": 0.91, "piercing": 0.14
+  },
+  "rifle_infantry": {
+    "name": "era_army.rifle", "counter_symbol": "infantry", "infantry_era": "industrial", "combat_width": 20,
+    "recruitment_personnel": 6000, "training_days": 54, "recruitment_cost": 0.24,
+    "refit_days": 32, "refit_share": 0.40,
+    "soft_attack": 0.99, "hard_attack": 0.12, "defense": 1.08, "breakthrough": 0.52,
+    "speed": 1.00, "supply_use": 0.97, "piercing": 0.24
+  },
+  "line_infantry": {
+    "infantry_era": "total_war", "refit_days": 42, "refit_share": 0.50
+  }
+}

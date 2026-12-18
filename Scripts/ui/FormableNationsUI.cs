@@ -12,6 +12,16 @@ public partial class DealOrForceGame
     private bool _peacefulFormablesOnly;
     private string _formableOnMap = "";
 
+    private void OpenPlayerFormations()
+    {
+        if (_campaign?.Player is not { IsHuman: true } || ObserverUiRules.IsObserving(_campaign, _observerMode) ||
+            !AtlasHasTab("Formables") || !Simulation.MechanicFeatures.ScreenEnabled(_campaign, "Decisions")) return;
+        _formationSearch = _formationConfirmation = "";
+        _showAllFormables = _peacefulFormablesOnly = false;
+        OpenScreen("Decisions");
+        if (_dossierScreen == "Decisions") SelectDossierTab("Formables");
+    }
+
     private void ShowFormableNations()
     {
         _sideBody.Text = Tr("A shared state needs territory, a stable government and a founding mandate. Partners may join by treaty; a proclamation never grants unowned land.");
@@ -84,6 +94,8 @@ public partial class DealOrForceGame
              d.Id.Contains(term, System.StringComparison.OrdinalIgnoreCase) || d.RequiredTags.Any(t => t.Contains(term, System.StringComparison.OrdinalIgnoreCase))))
             .Select(d => (Definition: d, Status: FormableNations.Evaluate(_campaign, nation, d)))
             .OrderByDescending(entry => entry.Status.CanForm)
+            .ThenByDescending(entry => entry.Status.Total > 0
+                ? entry.Status.Owned / (double)entry.Status.Total : 0d)
             .ThenBy(entry => Simulation.Loc.Get(entry.Definition.Name)).ToArray();
         cards.AddChild(Title(Simulation.Loc.Format("Foundations shown: {0}", definitions.Length), 12, Ui.Colour("text.body_soft")));
         if (definitions.Length == 0)
@@ -188,7 +200,7 @@ public partial class DealOrForceGame
             onMap.Name = "FormableOnMap_" + d.Id;
             Tip(onMap, "Paint the foundation territory on the map in your colour, as the new state would stand.");
             card.AddChild(onMap);
-            if (d.PeacefulAccession && FormableNations.Eligible(nation, d) && FormableNations.CompatibleProclamation(nation, d))
+            if (d.PeacefulAccession && FormableNations.Eligible(_campaign, nation, d) && FormableNations.CompatibleProclamation(nation, d))
                 AddFormationPartners(card, nation, d);
             // Successful technical checks are not UI content. Failed checks remain explicit.
             for (var i = 0; i < status.Requirements.Length; i++)
@@ -201,7 +213,7 @@ public partial class DealOrForceGame
             card.AddChild(Title(Simulation.Loc.Format("One-off: governance +{0:P0} (cap {2:P0}); productivity +{1:0.000}. Institutions retained; flag follows the new identity.",
                 d.GovernanceGain, d.ProductivityGain, StabilityCore.Weights.GovernanceLimit), 12, Ui.Colour("text.body_soft")));
             var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
-            if (!FormableNations.Eligible(nation, d)) continue; // Encyclopedia cards have no fake action.
+            if (!FormableNations.Eligible(_campaign, nation, d)) continue; // Encyclopedia cards have no fake action.
             if (!status.CanForm || observing) _formationConfirmation = _formationConfirmation == d.Id ? "" : _formationConfirmation;
             var confirming = !observing && _formationConfirmation == d.Id;
             var button = ActionButton(confirming ? "Confirm proclamation" : "Proclaim state", () =>

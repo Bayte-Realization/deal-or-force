@@ -128,10 +128,53 @@ internal static class HistoricalLevyTests
             Check(Order(1, home.MapIndex).FailureReason.Length > 0 && n.Treasury == cash && n.ManpowerReserve == reserve &&
                 c.Random.State == rng, n.Tag + " no credit or draws on refusal");
 
+        if (ServicePool.Enabled(c))
+        {
+            if (n.Tag == "KBT")
+                Check(ServicePool.AvailableNow(c, n) >= HistoricalLevy.People,
+                    "KBT can field its levy on the opening service law");
+            else
+            {
+                var levy = HistoricalLevy.People;
+                var policy = PoliticalPolicyCatalog.Find("service_reserve");
+                var prior = ServicePool.AvailableNow(c, n);
+                Check(prior < levy && QuickAmountRules.EvaluateRecruitmentCap(c, n, home, Id).MaxByManpower == 0 &&
+                    Order(1, home.MapIndex).FailureReason.Length > 0 && n.ManpowerReserve == reserve &&
+                    n.Treasury == cash && c.Random.State == rng,
+                    n.Tag + " cannot assemble a levy under the opening law");
+                var ready = PoliticalPolicies.CanAdopt(c, n, policy, "", 0, false, out var why);
+                Check(ready, n.Tag + " can reform from opening cash " + why);
+                new AdoptPoliticalPolicyCommand { IssuerId = n.Id, PolicyId = policy.Id }.Apply(c);
+                Check(PoliticalPolicies.Effective(n, policy)?.Id == policy.Id &&
+                    n.Treasury == cash - n.Gdp * policy.CostShare && n.ManpowerReserve == reserve &&
+                    ServiceEligibility.Evaluate(c, n).Eligible >= levy,
+                    n.Tag + " paid law opens places but issues no people");
+                // Advance the actual weekly manpower flow, without completing any queued orders.
+                for (int w = 0; w < 520 && ServicePool.AvailableNow(c, n) < levy; ++w)
+                {
+                    Advance(c, 7);
+                    ServicePool.Mobilise(c);
+                }
+                Check(ServicePool.AvailableNow(c, n) >= levy, n.Tag + " replenishes by its own weekly intake");
+                reserve = n.ManpowerReserve;
+                price = RecruitmentSystem.TotalBatchCost(c, n, template, 1, Normal, out _);
+                days = RecruitmentSystem.TrainingDaysOf(n, template);
+                rng = c.Random.State;
+            }
+        }
+
         // Synthetic savings allow the admission path to run. No claim about time to accumulate them.
         n.ManpowerReserve = 20000;
         n.Treasury = 1f;
-        Check(!RecruitmentSystem.IsTemplateAvailable(c, n, Id), "ordinary affordable alternative takes priority");
+        if (ServicePool.Enabled(c))
+        {
+            Check(RecruitmentSystem.IsTemplateAvailable(c, n, Id),
+                n.Tag + " an excess legacy reserve cannot manufacture an ordinary alternative");
+            c.Defines.ServicePoolEnabled = false;
+            try { Check(!RecruitmentSystem.IsTemplateAvailable(c, n, Id), "legacy affordable alternative takes priority"); }
+            finally { c.Defines.ServicePoolEnabled = true; }
+        }
+        else Check(!RecruitmentSystem.IsTemplateAvailable(c, n, Id), "ordinary affordable alternative takes priority");
         n.ManpowerReserve = reserve;
         n.Treasury = cash = price * 10;
         var bill = RecruitmentSystem.MaterialBill(c, template, 1, Normal);

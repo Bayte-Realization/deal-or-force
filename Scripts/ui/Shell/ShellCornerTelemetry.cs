@@ -156,18 +156,28 @@ internal static class ShellCornerTelemetry
         return sb.ToString();
     }
 
-    public static string BuildManpowerTooltip(Campaign world, Nation player)
+    public static string BuildManpowerTooltip(Campaign world, Nation player, ServiceSnapshot? preview = null)
     {
         if (player is null) return "";
         var sb = BorrowSb();
-        sb.Append(Loc.Get("Manpower")).Append(": ").Append(Fmt.PeopleExact(player.ManpowerReserve));
+        var service = ServicePoolText.Active(world, player);
+        var pool = service ? preview ?? ServicePool.Read(world, player) : default;
+        var free = service ? pool.Available : player.ManpowerReserve;
+        if (service)
+        {
+            sb.Append(ServicePoolText.Brief(pool));
+            if (pool.HasWeek) sb.Append('\n').Append(Loc.Format("service_pool.net", ServicePoolText.Signed(pool.WeeklyChange)));
+        }
+        else sb.Append(Loc.Get("Manpower")).Append(": ").Append(Fmt.PeopleExact(free));
         if (player.ReinforcementCapacity > 0)
             sb.Append('\n').Append(Loc.Format("shell.clarity.reinf_rate_fmt", Fmt.People(player.ReinforcementCapacity)));
         var share = player.Population > 0
-            ? Math.Clamp(player.ManpowerReserve / (float)player.Population, 0f, 1f)
+            ? Math.Clamp(free / (float)player.Population, 0f, 1f)
             : 0f;
         sb.Append('\n').Append(Loc.Format("shell.aaa.tip_manpower_share_fmt", Fmt.Percent(share)));
-        if (world is not null)
+        if (service)
+            sb.Append('\n').Append(Loc.Format("shell.aaa.tip_manpower_forces_fmt", (int)MathF.Ceiling(pool.Divisions), pool.Batches));
+        else if (world is not null)
         {
             var divs = 0f;
             for (var i = 0; i < world.Armies.Count; i++)

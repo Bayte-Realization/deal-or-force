@@ -33,9 +33,10 @@ internal static class HistoricalLevy
     {
         if (n is null || n.Movement is not null || n.Population is <= 0 or > 150_000 || !Window(c)) return false;
         // An affordable regular or mod formation takes priority. Compare the same live depot prices.
-        foreach (var t in UnitTypeCatalog.All)
+        var available = ServicePool.AvailableNow(c, n);
+        foreach (var t in UnitTypeCatalog.ForRecruitment(c))
         {
-            if (t.RecruitmentPersonnel > n.ManpowerReserve ||
+            if (t.RecruitmentPersonnel > available ||
                 !RecruitmentSystem.IsTemplateAvailable(c, n, t.Id)) continue;
             if (n.Treasury >= RecruitmentSystem.TotalBatchCost(c, n, t, 1, MobilisationMode.Standard, out _))
                 return false;
@@ -68,7 +69,7 @@ internal static class HistoricalLevy
     {
         if (home < 0 || !Delegation.ComputerRuns(n, Delegation.Army) || !RecruitmentSystem.Enabled(c) ||
             (n.IsHuman && !n.Delegated.Contains(Delegation.Army)) ||
-            n.ManpowerReserve < People || !RecruitmentSystem.IsTemplateAvailable(c, n, Id) ||
+            ServicePool.AvailableNow(c, n) < People || !RecruitmentSystem.IsTemplateAvailable(c, n, Id) ||
             c.Recruitment.Any(o => o.NationId == n.Id) || c.Armies.Any(a => a.NationId == n.Id)) return false;
         var price = RecruitmentSystem.TotalBatchCost(c, n, Template, 1, MobilisationMode.Standard, out _);
         var reserve = ConstructionQueue.Bill(c, n, c.Defines.ArmyStaffConstructionReserveWeeks);

@@ -40,7 +40,7 @@ public partial class DealOrForceGame
         if (_recruitmentLayer is { Visible: true } || _campaign?.Player is not { } player) yield break;
         if (_recruitmentLayer is null) BuildRecruitmentWorkbench();
         if (RecruitmentSystem.Templates(_campaign).Take(65).Count() > 64 || _campaign.Player != player) yield break;
-        BindRecruitmentTemplates("line_infantry");
+        BindRecruitmentTemplates(HistoricalInfantry.Current(_campaign).Id);
         ShowRecruitmentPage("army", refresh: false);
         RefreshRecruitmentCatalogue(player);
         if (_campaign.Player != player || _campaign.StatesOf(player).Length > 256) yield break;
@@ -67,7 +67,7 @@ public partial class DealOrForceGame
     {
         using var step = new FrameSeams.Step("recruitment_open");
         if (_campaign?.Player is not { IsHuman: true }) return;
-        var templateId = preserveSelection ? RecruitmentTemplateId() : "line_infantry";
+        var templateId = preserveSelection ? RecruitmentTemplateId() : HistoricalInfantry.Current(_campaign).Id;
         if (preserveSelection && _recruitmentRegion is not null) region = _recruitmentRegion.GetSelectedId();
         CancelRecruitmentPlacement(); CancelConstructionPlacement();
         if (_recruitmentLayer is null) BuildRecruitmentWorkbench();
@@ -113,6 +113,106 @@ public partial class DealOrForceGame
         if (states.Length > 0 && _recruitmentRegion.Selected != selected) _recruitmentRegion.Select(selected);
     }
 
+    private string RecruitmentName(UnitTypeDefinition t)
+    {
+        if (HistoricalInfantry.Current(_campaign).HistoricalInfantry)
+        {
+            if (t.Id == "marine_brigade" && t.Name == "Marine brigade") return Tr("era_army.marine");
+            if (t.Id == "artillery_corps" && t.Name == "Artillery corps") return Tr("era_army.guns");
+        }
+        return Tr(t.Name);
+    }
+
+    private static string EarlyRecruitmentStats(UnitTypeDefinition t) =>
+        Loc.Format("era_army.stats", t.SoftAttack * t.Attack, t.Defense, t.Speed, t.SupplyUse);
+
+    private bool _infantryRefitAvailable;
+    private int _infantrySelection = -1;
+    private Label _infantrySummary;
+    private Button _infantryOrder;
+    private ReequipInfantryCommand _infantryOffer;
+
+    // Keep a single picker and quote even for a large standing army. Prices,
+    // condition and progress change without rebuilding the list of formations.
+    private void BuildInfantryPicker(Nation player, List<Army> candidates)
+    {
+        _infantrySummary = null;
+        _infantryOrder = null;
+        _infantryOffer = null;
+        if (candidates is not { Count: > 0 }) return;
+        var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        panel.AddThemeStyleboxOverride("panel", WarInsetStyle(12, 8));
+        _recruitmentQueue.AddChild(panel);
+        var row = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        panel.AddChild(row);
+        row.AddChild(Title("era_army.refit", 14, Ui.Colour("text.body")));
+        var picker = new OptionButton { Name = "InfantryRefitArmy", FitToLongestItem = false,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var selection = 0;
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            var a = candidates[i];
+            if (a.Id == _infantrySelection) selection = i;
+            picker.AddItem((a.Refit is null ? "" : "↻ ") + a.Name, a.Id);
+        }
+        picker.Select(selection);
+        _infantrySelection = candidates[selection].Id;
+        picker.ItemSelected += index =>
+        {
+            _infantrySelection = picker.GetItemId((int)index);
+            RefreshInfantryOffer(player);
+        };
+        row.AddChild(picker);
+        _infantrySummary = Title("", 13, Ui.Colour("text.body_soft"));
+        _infantrySummary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        row.AddChild(_infantrySummary);
+        _infantryOrder = ActionButton("era_army.refit", () =>
+        {
+            if (_infantryOffer is not { } order || _campaign.Player?.Id != order.IssuerId) return;
+            CommitImmediateCampaignCommand(order, refreshHud: true, wakeGlobe: true);
+            _recruitmentQueueState = "";
+            RefreshRecruitment();
+            if (order.FailureReason.Length > 0 && _infantrySummary is not null)
+                _infantrySummary.Text += "\n" + order.FailureReason;
+        }, 190, 32);
+        row.AddChild(_infantryOrder);
+    }
+
+    private void RefreshInfantryOffer(Nation player)
+    {
+        if (_infantrySummary is null || _infantryOrder is null) return;
+        _infantryOffer = null;
+        _infantryOrder.Disabled = true;
+        var army = _campaign.Armies.Find(a => a.Id == _infantrySelection && a.NationId == player.Id);
+        if (army is null) { _infantrySummary.Text = Tr("era_army.stale"); return; }
+        var job = army.Refit;
+        var target = job is null ? HistoricalInfantry.Current(_campaign) : UnitTypeCatalog.Get(job.Target);
+        var details = Loc.Format("era_army.change", RecruitmentName(UnitTypeCatalog.Get(army.TemplateId)),
+            RecruitmentName(target), army.Personnel) + "\n";
+        _infantryOrder.Visible = job is null;
+        if (job is not null)
+            details += Loc.Format("era_army.work", job.Worked, job.Days, Fmt.Money(job.Paid));
+        else if (HistoricalInfantry.Eligible(_campaign, player, army, target))
+        {
+            var cost = HistoricalInfantry.Quote(_campaign, player, army, target, out var bill);
+            details += Loc.Format("era_army.price", Fmt.Money(cost), target.RefitDays) + "\n" +
+                string.Join(" · ", bill.Select(k => $"{RecruitmentDepotName(k.Key)} {k.Value:0.###}"));
+            if (player.Treasury < cost) details += "\n" + Tr("era_army.need");
+            else if (HistoricalInfantry.CanWork(army) && player.IsHuman)
+            {
+                _infantryOffer = new ReequipInfantryCommand
+                {
+                    IssuerId = player.Id, ArmyId = army.Id, ExpectedTemplateId = army.TemplateId,
+                    TargetTemplateId = target.Id, ExpectedCost = cost, ExpectedDays = target.RefitDays
+                };
+                _infantryOrder.Disabled = false;
+            }
+        }
+        else details += Tr("era_army.stale");
+        if (job is null || !HistoricalInfantry.CanWork(army)) details += "\n" + Tr("era_army.wait");
+        _infantrySummary.Text = details;
+    }
+
     private void BindRecruitmentTemplates(string templateId)
     {
         var templates = RecruitmentSystem.Templates(_campaign)
@@ -122,18 +222,19 @@ public partial class DealOrForceGame
         {
             _recruitmentTemplates = templates;
             _recruitmentTemplate.Clear();
-            foreach (var id in templates) _recruitmentTemplate.AddItem(Tr(UnitTypeCatalog.Get(id).Name));
+            foreach (var id in templates) _recruitmentTemplate.AddItem(RecruitmentName(UnitTypeCatalog.Get(id)));
             _recruitmentCardsChanged = true;
         }
         else
         {
             for (var i = 0; i < templates.Length; i++)
             {
-                var name = Tr(UnitTypeCatalog.Get(templates[i]).Name);
+                var name = RecruitmentName(UnitTypeCatalog.Get(templates[i]));
                 if (_recruitmentTemplate.GetItemText(i) != name) _recruitmentTemplate.SetItemText(i, name);
             }
         }
-        var selected = Math.Max(0, Array.IndexOf(templates, templateId));
+        var selected = Array.IndexOf(templates, templateId);
+        if (selected < 0) selected = Math.Max(0, Array.IndexOf(templates, HistoricalInfantry.Current(_campaign).Id));
         if (templates.Length > 0 && _recruitmentTemplate.Selected != selected) _recruitmentTemplate.Select(selected);
     }
 
@@ -230,7 +331,12 @@ public partial class DealOrForceGame
         }
         var filterChanged = _recruitmentCardsChanged;
         var selectedIndex = _recruitmentTemplate.Selected;
-        var language = Loc.Language;
+        var infantry = HistoricalInfantry.Current(_campaign);
+        var early = infantry.HistoricalInfantry;
+        _infantryRefitAvailable = RecruitmentSystem.UsesHistoricalPrices(_campaign) &&
+            _campaign.Armies.Any(a => a.NationId == player.Id &&
+                (a.Refit is not null || HistoricalInfantry.Eligible(_campaign, player, a, infantry)));
+        var language = early ? Loc.Language + ":" + infantry.Id : Loc.Language;
         for (var idx = 0; idx < _recruitmentTemplates.Length; idx++)
         {
             var tmpl = UnitTypeCatalog.Get(_recruitmentTemplates[idx]);
@@ -254,11 +360,11 @@ public partial class DealOrForceGame
                 _recruitmentCardButtons[id] = cardBtn; _recruitmentTemplateCards.AddChild(cardBtn);
             }
             if (!sameTemplate || previous.Cost != unitCost || previous.Days != days)
-                cardBtn.Text = $"{CounterGlyph(tmpl.CounterSymbol)} {Tr(tmpl.Name)}\n" + Loc.Format("{0} · {1} training days", Fmt.Money(unitCost), days);
+                cardBtn.Text = $"{CounterGlyph(tmpl.CounterSymbol)} {RecruitmentName(tmpl)}\n" + Loc.Format("{0} · {1} training days", Fmt.Money(unitCost), days);
             if (!sameTemplate)
-                cardBtn.TooltipText = Ui.Tip(Tr(tmpl.Name) + "\n" + Loc.Format(
+                cardBtn.TooltipText = Ui.Tip(RecruitmentName(tmpl) + "\n" + (early ? EarlyRecruitmentStats(tmpl) : Loc.Format(
                     "Stats: Soft attack {0:0.00} · Hard attack {1:0.00} · Defense {2:0.00} · Breakthrough {3:0.00} · Armour {4:0.00} · Speed ×{5:0.00}",
-                    tmpl.SoftAttack, tmpl.HardAttack, tmpl.Defense, tmpl.Breakthrough, tmpl.Armour, tmpl.Speed));
+                    tmpl.SoftAttack, tmpl.HardAttack, tmpl.Defense, tmpl.Breakthrough, tmpl.Armour, tmpl.Speed)));
             if (!known || previous.Selected != selected) StyleButton(cardBtn, selected);
             if (_recruitmentCardsChanged && cardBtn.GetIndex() != idx) _recruitmentTemplateCards.MoveChild(cardBtn, idx);
             _recruitmentCardState[tmpl.Id] = (tmpl, language, unitCost, days, selected);
@@ -274,13 +380,19 @@ public partial class DealOrForceGame
         if (_recruitmentLayer is not { Visible: true } || _campaign?.Player is not { } player ||
             player.Id != _recruitmentViewer) return;
         var selectedRegionId = _recruitmentRegion.GetSelectedId();
+        var service = ServicePoolText.Active(_campaign, player);
+        _recruitmentPageButtons["service"].Visible = service;
+        if (!service && _recruitmentPage == "service") ShowRecruitmentPage("army", refresh: false);
+        var pool = service ? ServicePool.Read(_campaign, player) : default;
+        if (_recruitmentPage == "service") RefreshServicePage(player, pool);
         var queueCap = RecruitmentSystem.DynamicQueueCap(_campaign, player, _recruitmentMode);
-        var activeBatches = _campaign.Recruitment.Count(o => o.NationId == player.Id);
+        var activeBatches = service ? pool.Batches : _campaign.Recruitment.Count(o => o.NationId == player.Id);
         _recruitmentPageButtons["queue"].Text = Loc.Format("Training queue ({0}/{1})", activeBatches, queueCap);
         if (!_recruitmentPages["army"].Visible) return;
 
         if (!RecruitmentChoiceAvailable())
         {
+            _serviceAfter.Visible = false;
             var unavailable = _recruitmentTemplates.Length == 0 ? Tr("No matching formations.") :
                 RecruitmentSystem.TemplateRefusal(_campaign, player, RecruitmentTemplateId());
             _recruitmentOrderTitle.Text = Tr("Land forces");
@@ -310,6 +422,13 @@ public partial class DealOrForceGame
 
         var t = UnitTypeCatalog.Get(RecruitmentTemplateId());
         var count = (int)_recruitmentCount.Value;
+        _serviceAfter.Visible = service;
+        if (service)
+        {
+            var required = (long)t.RecruitmentPersonnel * count;
+            _serviceAfter.Text = ServicePoolText.AfterOrder(pool.Available, required);
+            _serviceAfter.AddThemeColorOverride("font_color", Ui.Colour(required > pool.Available ? "state.warning" : "text.body"));
+        }
         var reason = RecruitmentSystem.Validate(_campaign, player.Id, selectedRegionId, t.Id, count, allowDeficit: false, _recruitmentMode);
         var totalCost = RecruitmentSystem.TotalBatchCost(_campaign, player, t, count, _recruitmentMode, out var surcharge);
         var trainDays = RecruitmentSystem.TrainingDaysOf(player, t, _recruitmentMode);
@@ -329,19 +448,24 @@ public partial class DealOrForceGame
             _ => Tr("Standard peacetime/wartime cadre training (no stability penalty)")
         };
 
-        _recruitmentDetails.Text = Simulation.Loc.Format(
+        _recruitmentDetails.Text = HistoricalInfantry.Current(_campaign).HistoricalInfantry
+            ? Loc.Format("era_army.details", count, RecruitmentName(t), count * t.RecruitmentPersonnel, modeNote,
+                Fmt.Money(totalCost), trainDays, Fmt.Money(surcharge), billText.Length == 0 ? "—" : "\n" + billText,
+                EarlyRecruitmentStats(t), Fmt.Money(player.Treasury), service ? pool.Available : player.ManpowerReserve)
+            : Simulation.Loc.Format(
             "{0} × {1} · {2:N0} personnel · {3}\n" +
             "Total cost: {4} ({5} days) · Surcharge for missing depot stock: {6}\n" +
             "Depot draw: {7}\n" +
             "Stats: Soft attack {8:0.00} · Hard attack {9:0.00} · Defense {10:0.00} · Breakthrough {11:0.00} · Armour {12:0.00} · Speed ×{13:0.00}\n" +
             "Available: Treasury {14} · Manpower reserve {15:N0}\n",
-            count, Tr(t.Name), count * t.RecruitmentPersonnel, modeNote,
+            count, RecruitmentName(t), count * t.RecruitmentPersonnel, modeNote,
             Fmt.Money(totalCost), trainDays, Fmt.Money(surcharge),
             billText.Length == 0 ? "—" : "\n" + billText,
             t.SoftAttack, t.HardAttack, t.Defense, t.Breakthrough, t.Armour, t.Speed,
-            Fmt.Money(player.Treasury), player.ManpowerReserve);
+            Fmt.Money(player.Treasury), service ? pool.Available : player.ManpowerReserve);
 
-        _recruitmentOrderTitle.Text = Loc.Format("{0} × {1}", count, Tr(t.Name));
+        if (_infantryRefitAvailable) _recruitmentDetails.Text += "\n" + Tr("era_army.queue");
+        _recruitmentOrderTitle.Text = Loc.Format("{0} × {1}", count, RecruitmentName(t));
         _recruitmentOrderPrice.Text = Loc.Format("{0} · {1} days · {2:N0} recruits", Fmt.Money(totalCost), trainDays, count * t.RecruitmentPersonnel);
         _recruitmentOrderStatus.Text = reason.Length == 0 ? Tr("Ready to begin training.") : Tr(reason);
         _recruitmentOrderStatus.AddThemeColorOverride("font_color", Ui.Colour(reason.Length == 0 ? "state.positive" : "state.warning"));
@@ -362,10 +486,22 @@ public partial class DealOrForceGame
     {
         var queueState = _recruitmentViewer + ":" + string.Join(";", _campaign.Recruitment.Where(o => o.NationId == _recruitmentViewer)
             .Select(o => $"{o.Id}:{o.TrainedDays}:{o.Mode}:{RecruitmentSystem.DeploymentProvince(_campaign, o.NationId, o.StateMapIndex)}"));
-        if (queueState == _recruitmentQueueState || InterfaceInteractionGuard.Busy(_recruitmentQueue)) return;
+        if (InterfaceInteractionGuard.Busy(_recruitmentQueue)) return;
+        List<Army> candidates = null;
+        if (RecruitmentSystem.UsesHistoricalPrices(_campaign))
+        {
+            var target = HistoricalInfantry.Current(_campaign);
+            candidates = _campaign.Armies.Where(a => a.NationId == player.Id &&
+                (a.Refit is not null || HistoricalInfantry.Eligible(_campaign, player, a, target))).ToList();
+            queueState += "|" + Loc.Language + "|" + target.Id + "|" +
+                string.Join(";", candidates.Select(a => $"{a.Id}:{a.Name}:{a.Refit?.Target}"));
+        }
+        if (queueState == _recruitmentQueueState) { RefreshInfantryOffer(player); return; }
         _recruitmentQueueState = queueState;
         _recruitmentFitDirty = true;
         foreach (var child in _recruitmentQueue.GetChildren()) { _recruitmentQueue.RemoveChild(child); child.QueueFree(); }
+        BuildInfantryPicker(player, candidates);
+        RefreshInfantryOffer(player);
         foreach (var order in _campaign.Recruitment.Where(o => o.NationId == player.Id))
         {
             var block = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -379,7 +515,7 @@ public partial class DealOrForceGame
             var paused = RecruitmentSystem.DeploymentProvince(_campaign, order.NationId, order.StateMapIndex) <= 0;
             var modeBadge = order.Mode == MobilisationMode.TotalMobilisation ? " · " + Tr("Emergency mobilisation") :
                             order.Mode == MobilisationMode.RapidCallUp ? " · " + Tr("Rapid call-up") : "";
-            row.AddChild(Title($"{order.Count} × {Tr(UnitTypeCatalog.Get(order.TemplateId).Name)}{modeBadge} — {state?.DisplayName}\n" +
+            row.AddChild(Title($"{order.Count} × {RecruitmentName(UnitTypeCatalog.Get(order.TemplateId))}{modeBadge} — {state?.DisplayName}\n" +
                 Loc.Format("{0}/{1} training days", order.TrainedDays, order.DurationDays) + " · " +
                 Tr(paused ? "Training paused: region unavailable" : "Training in progress"), 13, Ui.Colour("text.body_soft")));
             row.AddChild(new ProgressBar { MaxValue = Math.Max(1, order.DurationDays), Value = order.TrainedDays, CustomMinimumSize = new Vector2(0, 14) });

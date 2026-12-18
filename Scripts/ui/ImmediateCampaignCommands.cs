@@ -118,7 +118,7 @@ public partial class DealOrForceGame
         if (hs.Version <= 0 ||
             hs.PlayerId != player.Id ||
             MathF.Abs(hs.Treasury - player.Treasury) > 1e-6f ||
-            MathF.Abs(hs.ManpowerReserve - player.ManpowerReserve) > 1e-4f ||
+            MathF.Abs(hs.RegisteredManpower - player.ManpowerReserve) > 1e-4f ||
             MathF.Abs(hs.PoliticalPoints - player.PoliticalPoints) > 1e-5f ||
             hs.ElapsedDays != _campaign.ElapsedDays ||
             hs.MapRevision != _campaign.MapRevision ||

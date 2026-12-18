@@ -173,7 +173,7 @@ public partial class DealOrForceGame
     /// thresholds are written in. The weekly balance is judged as a year of it, so its
     /// thresholds read as the deficit a finance minister would quote (a share of GDP a year).
     /// </summary>
-    private double? ResourceReading(string stat, Nation player) => stat switch
+    private double? ResourceReading(string stat, Nation player, float available) => stat switch
     {
         "TREASURY" => player.Treasury,
         "DEBT" => SovereignFinance.Outstanding(player),
@@ -182,7 +182,7 @@ public partial class DealOrForceGame
         "INFLATION" => player.Inflation,
         "POPULATION" => player.Population,
         "STABILITY" => player.Stability,
-        "MANPOWER" => player.ManpowerReserve,
+        "MANPOWER" => available,
         "ARMY XP" => player.ArmyExperience,
         "AIR XP" => player.AirExperience,
         "NAVY XP" => player.NavalExperience,
@@ -197,13 +197,13 @@ public partial class DealOrForceGame
     /// no state. While an observer or a movement has borrowed the bar, nothing is judged: the
     /// places say something else then.
     /// </summary>
-    private void PaintResourceStates(Nation player)
+    private void PaintResourceStates(Nation player, float available = 0f)
     {
         foreach (var stat in _hudStats)
         {
             if (stat?.Box is null || !GodotObject.IsInstanceValid(stat.Box)) continue;
             var state = HudResourcePlate.State.None;
-            if (!_topBarShowsMovement && player is not null && ResourceReading(stat.CountryCaption, player) is { } value)
+            if (!_topBarShowsMovement && player is not null && ResourceReading(stat.CountryCaption, player, available) is { } value)
                 state = HudResourcePlate.StateOf(stat.CountryCaption, value, player.Gdp, player.Population);
             stat.State = state;
             var token = HudResourcePlate.Token(state);

@@ -44,6 +44,7 @@ public partial class DealOrForceGame
         _recruitmentPlacementFeedback = WrappedUltimatumText(
             "Hover over an owned region to inspect training. Click to queue one batch; Escape or right-click finishes placement.", 14);
         _recruitmentPlacementFeedback.Name = "RecruitmentPlacementFeedback";
+        AttachPlacementLegend(rows);
         var scroll = new ScrollContainer { Name = "RecruitmentPreviewScroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 90) };
         rows.AddChild(scroll);
@@ -62,12 +63,14 @@ public partial class DealOrForceGame
         _recruitmentPlacement.AddChild(new DecisionDialogLayout { Panel = _recruitmentPlacement, PreservePlacement = true,
             PlacementHeight = 420, AvoidLeft = _hudNavigationPanel, AvoidTop = _hudTopPanel });
         _recruitmentPlacement.AddChild(new RecruitmentPreviewPoll { Name = "RecruitmentPreviewPoll", Game = this });
+        SyncPlacementMarks(true, force: true);
         RefreshRecruitmentPlacementPreview(null);
         GetViewport().GuiReleaseFocus();
     }
 
     private void CancelRecruitmentPlacement()
     {
+        if (_placingRecruitmentTemplate is not null) ClearPlacementMarks();
         if (_placingRecruitmentTemplate is not null && _globe is not null)
             _globe.CountrySelectionOnly = _recruitmentSelectionWasCountryOnly;
         _placingRecruitmentTemplate = null; _recruitmentPointer = null;
@@ -97,10 +100,10 @@ public partial class DealOrForceGame
         }
         var template = UnitTypeCatalog.Get(_placingRecruitmentTemplate);
         var count = _placingRecruitmentCount; var mode = _placingRecruitmentMode;
-        _recruitmentPlacementHeading.Text = Loc.Format("Place recruitment: {0}", Tr(template.Name));
+        _recruitmentPlacementHeading.Text = Loc.Format("Place recruitment: {0}", RecruitmentName(template));
         var cost = RecruitmentSystem.TotalBatchCost(_campaign, player, template, count, mode, out var surcharge);
         var terms = Loc.Format("{0} × {1} · {2}\nPay now: {3} · {4:N0} recruits · {5} training days\nTraining batches {6}/{7}",
-            count, Tr(template.Name), RecruitmentPlacementPosture(), Fmt.Money(cost), template.RecruitmentPersonnel * count,
+            count, RecruitmentName(template), RecruitmentPlacementPosture(), Fmt.Money(cost), template.RecruitmentPersonnel * count,
             RecruitmentSystem.TrainingDaysOf(player, template, mode), _campaign.Recruitment.Count(order => order.NationId == player.Id),
             RecruitmentSystem.DynamicQueueCap(_campaign, player, mode));
         if (_recruitmentPlacementTerms.Text != terms) _recruitmentPlacementTerms.Text = terms;
@@ -108,9 +111,12 @@ public partial class DealOrForceGame
         if (state is not null)
         {
             var refusal = RecruitmentSystem.Validate(_campaign, player.Id, state.MapIndex, template.Id, count, mode: mode);
-            preview = state.DisplayName + "\n" + (refusal.Length == 0 ? Tr("Click to begin training here") : Tr(refusal));
+            preview = state.DisplayName + PlacementAtRegion(state.MapIndex, true) + "\n" + (refusal.Length == 0 ? Tr("Click to begin training here") : Tr(refusal));
             if (state.NationMapIndex == player.MapIndex)
             {
+                if (ServicePoolText.Active(_campaign, player))
+                    preview += "\n" + ServicePoolText.AfterOrder(ServicePool.Read(_campaign, player).Available,
+                        (long)template.RecruitmentPersonnel * count);
                 var bill = RecruitmentSystem.MaterialBill(_campaign, template, count, mode);
                 var materials = string.Join("\n", bill.Select(item => Loc.Format("Depot {0}: need {1:0.#}, have {2:0.#}",
                     Tr(item.Key), item.Value, StrategicStockpiles.Peek(_campaign, player, item.Key))));
@@ -130,6 +136,7 @@ public partial class DealOrForceGame
 
     internal void PollRecruitmentPreview()
     {
+        if (_placingRecruitmentTemplate is not null) SyncPlacementMarks(true);
         if (_placingRecruitmentTemplate is null || !IsInstanceValid(_recruitmentPlacement) || !_recruitmentPlacement.IsVisibleInTree() || _campaign?.MidStep == true) return;
         var hovered = GetViewport().GuiGetHoveredControl();
         if (hovered is not null && hovered != _globe && !_globe.IsAncestorOf(hovered)) return;
@@ -164,9 +171,10 @@ public partial class DealOrForceGame
             order.StateMapIndex == pick.State.MapIndex && order.TemplateId == _placingRecruitmentTemplate);
         _recruitmentPlacementFeedback.Text = queued is not null
             ? Loc.Format("Training queued in {0}: {1} × {2}, paid {3}, {4} training days. Click another region or finish placement.",
-                pick.State.DisplayName, queued.Count, Tr(UnitTypeCatalog.Get(queued.TemplateId).Name), Fmt.Money(queued.PaidCost), queued.DurationDays)
+                pick.State.DisplayName, queued.Count, RecruitmentName(UnitTypeCatalog.Get(queued.TemplateId)), Fmt.Money(queued.PaidCost), queued.DurationDays)
             : command.FailureReason.Length > 0 ? Tr(command.FailureReason)
             : Tr("Recruitment order submitted. The host will validate this training region.");
+        SyncPlacementMarks(true, force: true);
         _recruitmentQueueState = "";
         RefreshRecruitmentPlacementPreview(pick.State);
         PlayStrategicCue(queued is not null || command.FailureReason.Length == 0 ? "ui_select" : "ui_error");

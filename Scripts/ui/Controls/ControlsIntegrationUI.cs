@@ -991,11 +991,14 @@ public partial class DealOrForceGame
 
         _quickRecruitTemplatePicker.Clear();
         var selectTemplateIdx = 0;
-        var allTemplates = UnitTypeCatalog.All.ToArray();
+        var allTemplates = RecruitmentSystem.Templates(_campaign)
+            .Where(t => RecruitmentSystem.IsTemplateAvailable(_campaign, _campaign.Player, t.Id)).ToArray();
+        if (string.IsNullOrEmpty(templateId) || templateId == HistoricalInfantry.Regular)
+            templateId = HistoricalInfantry.Current(_campaign).Id;
         for (var i = 0; i < allTemplates.Length; i++)
         {
             var t = allTemplates[i];
-            _quickRecruitTemplatePicker.AddItem(Tr(t.Name), i);
+            _quickRecruitTemplatePicker.AddItem(RecruitmentName(t), i);
             _quickRecruitTemplatePicker.SetItemMetadata(i, t.Id);
             if (!string.IsNullOrEmpty(templateId) && string.Equals(t.Id, templateId, StringComparison.OrdinalIgnoreCase))
                 selectTemplateIdx = i;
@@ -1029,11 +1032,12 @@ public partial class DealOrForceGame
         var tplIdx = Math.Max(0, _quickRecruitTemplatePicker.Selected);
         var templateId = _quickRecruitTemplatePicker.ItemCount > 0
             ? _quickRecruitTemplatePicker.GetItemMetadata(tplIdx).AsString()
-            : UnitTypeCatalog.All.FirstOrDefault()?.Id ?? "";
+            : "";
         var mode = (MobilisationMode)Math.Clamp(_quickRecruitModePicker.Selected, 0, 2);
-        var template = UnitTypeCatalog.All.FirstOrDefault(t => t.Id == templateId);
+        var template = RecruitmentSystem.Templates(_campaign).FirstOrDefault(t => t.Id == templateId);
 
         var quote = QuickAmountRules.EvaluateRecruitmentCap(_campaign, player, state, templateId, mode);
+        var available = ServicePoolText.Free(_campaign, player);
         var everyPlan = QuickAmountRules.PlanEverywhereRecruitment(_campaign, player, null, templateId, mode,
             Math.Max(1, _quickRecruitWidget.CurrentIntValue), isQuarter: false);
 
@@ -1041,7 +1045,7 @@ public partial class DealOrForceGame
         var initial = quote.MaxDivisions > 0 ? Math.Clamp(_quickRecruitWidget.CurrentIntValue, 1, quote.MaxDivisions) : 1;
 
         _quickRecruitWidget.Configure(
-            title: Loc.Format("Quick recruit {0}", Tr(template?.Name ?? templateId)),
+            title: Loc.Format("Quick recruit {0}", template is null ? templateId : RecruitmentName(template)),
             min: quote.MaxDivisions > 0 ? 1 : 0,
             max: maxCap,
             step: 1,
@@ -1055,7 +1059,7 @@ public partial class DealOrForceGame
                 var cost = RecruitmentSystem.TotalBatchCost(_campaign, player, template, count, mode, out _);
                 var manpower = (template?.RecruitmentPersonnel ?? 0) * count;
                 return Loc.Format("After this: manpower {0}, cash {1}",
-                    Fmt.People(MathF.Max(0f, player.ManpowerReserve - manpower)),
+                    Fmt.People(MathF.Max(0f, available - manpower)),
                     Fmt.Money(player.Treasury - cost));
             },
             onApply: quote.MaxDivisions <= 0 ? null : val =>

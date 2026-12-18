@@ -132,7 +132,7 @@ public partial class DealOrForceGame
         ctx.OpenSovereignFinance = OpenSovereignFinance;
         ctx.OpenMonetaryPolicy = OpenMonetaryPolicy;
         ctx.OpenCountryRankings = OpenCountryRankings;
-        ctx.OpenRecruitment = () => OpenRecruitment();
+        ctx.OpenRecruitment = region => OpenRecruitment(region);
         ctx.ToggleNavigator = ToggleNavigator;
         ctx.FocusOwnCapital = FocusOwnCapital;
         ctx.FocusLatLon = (lat, lon, dist) => _globe?.FocusOn(lat, lon, dist);
@@ -167,6 +167,7 @@ public partial class DealOrForceGame
             _globe?.SetMapModeSubject(nation);
             OpenScreen("Diplomacy");
         };
+        ctx.OpenFormableNations = OpenPlayerFormations;
         ctx.OpenOrganizations = () => { _conflictTab = 4; OpenScreen("Conflicts"); };
         ctx.OpenPeaceConferenceFor = OpenDiplomaticPeace;
         ctx.OpenWarDeclarationFor = nation => { if (nation is not null) OpenWarDeclaration(nation, -1); };

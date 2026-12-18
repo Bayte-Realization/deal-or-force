@@ -369,7 +369,19 @@ public static class ProxyWars
                 ? StrategicStockpiles.Ship(c, sponsor, client, defines.ProxyShipmentShare * (s.Level - 1), days)
                 : 0f;
             if (s.Level >= 3)
-                client.ManpowerReserve += MathF.Min(defines.ProxyVolunteersCap, sponsor.Population * defines.ProxyVolunteerShare) * days / 7f;
+            {
+                var requested = MathF.Min(defines.ProxyVolunteersCap, sponsor.Population * defines.ProxyVolunteerShare) * days / 7f;
+                if (!ServicePool.Enabled(c)) client.ManpowerReserve += requested;
+                else if (requested > 0f && sponsor.Id != client.Id)
+                {
+                    // A second client can only receive volunteers still available after the first.
+                    var sent = MathF.Min(requested, ServicePool.AvailableNow(c, sponsor));
+                    if (sent <= 0f) continue;
+                    var before = sponsor.ManpowerReserve;
+                    sponsor.ManpowerReserve -= sent;
+                    client.ManpowerReserve += before - sponsor.ManpowerReserve;
+                }
+            }
         }
 
         foreach (var (clientId, value) in arms) Equip(c, clientId, value);

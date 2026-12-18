@@ -18,6 +18,28 @@ namespace DealOrForce;
 /// </summary>
 public partial class DealOrForceGame
 {
+    // A descendant also exits when its parent is freed. The descendant itself need
+    // not be queued for deletion. Reparenting disconnects and reconnects once.
+    internal static void WhileInTree(Node view, Action subscribe, Action unsubscribe)
+    {
+        bool attached = false;
+        void Enter()
+        {
+            if (attached) return;
+            attached = true;
+            subscribe();
+        }
+        void Leave()
+        {
+            if (!attached) return;
+            attached = false;
+            unsubscribe();
+        }
+        view.TreeEntered += Enter;
+        view.TreeExiting += Leave;
+        if (view.IsInsideTree()) Enter();
+    }
+
     /// <summary>
     /// The new shell's style kit for every window: its own when the shell is up, a standalone one
     /// otherwise (the classic HUD, the screens built before the shell). The kit is only textures,
@@ -123,8 +145,7 @@ public partial class DealOrForceGame
             note.TooltipText = compact ? note.Text : "";
         }
         Fit();
-        InterfaceScale.Changed += Fit;
-        note.TreeExiting += () => { if (note.IsQueuedForDeletion()) InterfaceScale.Changed -= Fit; };
+        WhileInTree(note, () => InterfaceScale.Changed += Fit, () => InterfaceScale.Changed -= Fit);
     }
 
     /// <summary>
@@ -169,8 +190,7 @@ public partial class DealOrForceGame
             var fit = new HeaderFit(header, line, words, title, subtitle);
             Fits.AddOrUpdate(header, fit);
             void Refit() { if (GodotObject.IsInstanceValid(fit._header)) fit.Queue(); }
-            InterfaceScale.Changed += Refit;
-            header.TreeExiting += () => { if (fit._header.IsQueuedForDeletion()) InterfaceScale.Changed -= Refit; };
+            WhileInTree(header, () => InterfaceScale.Changed += Refit, () => InterfaceScale.Changed -= Refit);
             // The head's width decides whether the tabs fit beside the title: measured after each layout.
             header.Resized += Refit;
             fit.Fit();

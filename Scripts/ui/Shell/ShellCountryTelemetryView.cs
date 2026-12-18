@@ -64,11 +64,12 @@ internal static class ShellCountryTelemetryView
         var reinfSub = nation.ReinforcementCapacity > 0
             ? Loc.Format("shell.aaa.reinf_short_fmt", Fmt.People(nation.ReinforcementCapacity))
             : "";
-        var manTip = $"{Loc.Get("Manpower")}{DealOrForce.Simulation.Loc.Colon}{Fmt.PeopleExact(nation.ManpowerReserve)}" +
+        var free = ServicePoolText.Free(world, nation);
+        var manTip = $"{Loc.Get("Manpower")}{DealOrForce.Simulation.Loc.Colon}{Fmt.PeopleExact(free)}" +
             (nation.ReinforcementCapacity > 0
                 ? $"\n{Loc.Format("shell.clarity.reinf_rate_fmt", Fmt.People(nation.ReinforcementCapacity))}"
                 : "");
-        AddPillCard(ctx, grid, "icon_manpower", Loc.Get("Manpower"), Fmt.People(nation.ManpowerReserve),
+        AddPillCard(ctx, grid, "icon_manpower", Loc.Get("Manpower"), Fmt.People(free),
             "shell.paper", reinfSub, "shell.state.positive", manTip);
 
         var (divs, hulls, wings) = CountArmedForces(world, nation.Id);

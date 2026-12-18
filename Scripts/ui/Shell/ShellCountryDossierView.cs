@@ -182,7 +182,10 @@ internal static class ShellCountryDossierView
         try
         {
             var root = CreatePaddedRoot(bodyRows, "ShellSocietyPaddedRoot");
-            if (ctx.OpenPoliticalCareers is not null && world.FeatureEnabled("politics"))
+            bool MayReadCareers() => DealOrForceGame.MayReadPoliticalCareers(
+                world, ctx.IsObserverMode?.Invoke() ?? false, nation.Id);
+            var internalAffairs = MayReadCareers();
+            if (internalAffairs && ctx.OpenPoliticalCareers is not null && world.FeatureEnabled("politics"))
             {
                 var countryId = nation.Id;
                 var people = new Button
@@ -193,7 +196,12 @@ internal static class ShellCountryDossierView
                     AutowrapMode = TextServer.AutowrapMode.WordSmart
                 };
                 DealOrForceGame.StyleButton(people, false);
-                people.Pressed += () => { ctx.PlayCue?.Invoke("ui_select"); ctx.OpenPoliticalCareers(countryId); };
+                people.Pressed += () =>
+                {
+                    if (ctx.World != world || !MayReadCareers()) return;
+                    ctx.PlayCue?.Invoke("ui_select");
+                    ctx.OpenPoliticalCareers(countryId);
+                };
                 root.AddChild(people);
             }
             ShellCountryTelemetryView.AddSocietyDemographyCard(ctx, root, world, nation);
@@ -263,7 +271,8 @@ internal static class ShellCountryDossierView
                 faithId = faithTotals.OrderByDescending(x => x.Value).First().Key;
             var primaryFaith = !string.IsNullOrEmpty(faithId) ? DemographyCatalog.ReligionName(faithId) : "—";
             ShellCountryTelemetryView.AddPillCard(ctx, grid, "icon_faith", Loc.Get("shell.dominant_faith"), primaryFaith);
-            if (EstateCouncil.Active(world))
+            var hasEstates = EstateCouncil.Active(world);
+            if (hasEstates && internalAffairs)
             {
                 var estates = EstateCouncil.Read(nation);
                 var card = MakeSectionCard(ctx, root, "ShellEstateCouncil", "icon_government",
@@ -277,7 +286,7 @@ internal static class ShellCountryDossierView
                 explanation.AutowrapMode = TextServer.AutowrapMode.WordSmart;
                 card.AddChild(explanation);
             }
-            else
+            else if (!hasEstates)
             {
                 ShellCountryTelemetryView.AddPopularityBar(ctx, cabCard, world, nation);
                 ShellCountryTelemetryView.AddPartyRows(ctx, cabCard, world, nation);
@@ -313,6 +322,22 @@ internal static class ShellCountryDossierView
         try
         {
             var root = CreatePaddedRoot(bodyRows, "ShellDecisionsPaddedRoot");
+            // Proclamations have their own conditions. They are reachable even with no ready decree.
+            if (nation.Id == world.Player?.Id && nation.IsHuman && ctx.OpenFormableNations != null &&
+                CampaignUiCatalog.For("Decisions").Tabs.Any(t => t.Id == "Formables") &&
+                MechanicFeatures.ScreenEnabled(world, "Decisions"))
+            {
+                var foundations = new Button
+                {
+                    Name = "ShellOpenFormables", Text = Loc.Get("Formable nations"),
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                    CustomMinimumSize = new Vector2(0, 44),
+                    AutowrapMode = TextServer.AutowrapMode.WordSmart
+                };
+                DealOrForceGame.StyleButton(foundations, false);
+                foundations.Pressed += () => { ctx.PlayCue?.Invoke("ui_select"); ctx.OpenFormableNations?.Invoke(); };
+                root.AddChild(foundations);
+            }
             var ppWeekly = world.Defines.PoliticalPointsPerWeek +
                 world.Defines.PoliticalPointsStabilityWeight * Math.Clamp(nation.Stability, 0f, 1f);
             var ready = new List<DecisionDefinition>();
@@ -490,7 +515,7 @@ internal static class ShellCountryDossierView
                 ctx.DelegatePortfolio?.Invoke(captured, delegated);
                 onChanged?.Invoke();
             };
-            DealOrForceGame.AddStaffSwitch(card, toggle, "ShellStaff", portfolio, tooltip, world);
+            DealOrForceGame.AddStaffSwitch(card, toggle, "ShellStaff", portfolio, tooltip, ctx.GetCampaign);
         }
     }
 

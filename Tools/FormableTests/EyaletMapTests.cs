@@ -118,7 +118,7 @@ internal static class EyaletMapTests
         {
             foreach (var tag in EarlierClients) Client(tag);
         }
-        Holds(year == "1854" ? "UNORG" : "IRN", m.Mazandaran);
+        Holds("IRN", m.Mazandaran);
         Holds("IRN", m.WestCaspian);
         // Compact represents Pskov and Velikiye Luki with the same province.
         Holds("RUS", [m.Pskov, m.VelikiyeLuki, m.Vyazma, m.Bryansk]);

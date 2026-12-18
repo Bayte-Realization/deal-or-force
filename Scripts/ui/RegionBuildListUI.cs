@@ -154,9 +154,9 @@ public partial class DealOrForceGame
         var running = _campaign.Construction.Count(project => project.NationId == player.Id);
         var limit = ConstructionCost.Limit(_campaign, player, _campaign.Defines.MaxConstructionProjects);
         var outputFactor = MarketSystem.RegionOutputFactor(_campaign, player, state);
-        foreach (var kind in BuildingCatalog.All.OrderBy(kind => Tr(BuildingCatalog.Get(kind).Name), StringComparer.CurrentCulture))
+        foreach (var kind in BuildingCatalog.All.OrderBy(kind => Tr(BuildingEraPresentation.Definition(_campaign, kind).Name), StringComparer.CurrentCulture))
         {
-            var definition = BuildingCatalog.Get(kind);
+            var definition = BuildingEraPresentation.Definition(_campaign, kind);
             var built = state.Buildings.GetValueOrDefault(kind);
             var underway = _campaign.Construction.Count(project => project.StateMapIndex == state.MapIndex && project.Building == kind);
 
@@ -198,7 +198,7 @@ public partial class DealOrForceGame
             row.AddChild(batch);
 
             var tip = Tr(definition.Name) + "\n" + Simulation.Loc.Get(definition.Description) + "\n\n" +
-                      Simulation.Loc.Format("Costs {0} and takes {1} days.", Fmt.Money(ConstructionCost.Of(_campaign, player, kind)), ConstructionCost.ExpectedDays(_campaign, player, kind)) +
+                      Simulation.Loc.Format("Costs {0} and takes {1} days.", Fmt.Money(ConstructionCost.Of(_campaign, player, state, kind)), ConstructionCost.ExpectedDays(_campaign, player, kind)) +
                       "\n" + Simulation.Loc.Format("In this region: {0} built, {1} under way.", built, underway);
             var effects = BuildingEffects(state, kind, outputFactor).Text;
             if (effects.Length > 0) tip += "\n\n" + effects;
@@ -250,23 +250,24 @@ public partial class DealOrForceGame
     /// would make money, or why a refinery and a smelter were different things. Now every line
     /// is a number the simulation itself uses, asked of the code that uses it rather than copied:
     ///
-    ///   - goods made and burned a week, from ProductionChains.Marginal - every recipe worked out
+    ///   - weekly goods, after historical market opening - every recipe worked out
     ///     with and without the building, at this week's staffing, prices and supply, so a mine
     ///     names what lies under this region and a smelter with no power makes less;
     ///   - the goods it cannot work without but does not buy (a recipe's needs);
-    ///   - the jobs it asks for (BuildingDefinition.Jobs, which MarketSystem staffs the plant from);
+    ///   - labour needed in the selected region and period;
     ///   - what its output is worth a year at this country's GDP scale, against its inputs;
     ///   - its special effect - supply, recruitment, research, deaths, trade reach, slipways -
     ///     from the same constants and helpers the systems that apply them read;
     ///   - and construction capacity, said for what it is: the speed every site of the country
-    ///     works at (ConstructionCost.Pace), with diminishing returns. There is no GDP line of its
-    ///     own: GDP is what the country sells, so the output line is the building's GDP.
+    ///     works at (ConstructionCost.Pace), with diminishing returns. Gross sales are
+    ///     distinct from the net contribution estimated by ConstructionRoiEstimate.
     /// </summary>
     private BuildingOutlookText BuildingEffects(ScenarioState state, BuildingKind kind, float? outputFactor = null)
     {
-        var player = _campaign?.Player;
+        var player = state is not null && _campaign is not null && ObserverUiRules.IsObserving(_campaign, _observerMode)
+            ? _campaign.NationByMapIndex(state.NationMapIndex) : _campaign?.Player;
         if (player is null || state is null) return new BuildingOutlookText("", "");
-        var definition = BuildingCatalog.Get(kind);
+        var definition = BuildingEraPresentation.Definition(_campaign, kind);
         var defines = _campaign.Defines;
         var culture = CultureInfo.CurrentCulture;
         var yield = Waterfront.Yield(_campaign, state.MapIndex, kind);
@@ -279,46 +280,51 @@ public partial class DealOrForceGame
         string Points(float share) => (share * 100f).ToString("+0.#;-0.#;0", culture) + "%";
         string Amount(float value) => Fmt.Number(value, value >= 10f ? "0" : value >= 1f ? "0.#" : "0.##");
         string Goods(IEnumerable<(Commodity Good, float Amount)> goods, int most) =>
-            string.Join(", ", goods.Take(most).Select(entry => Tr(CommodityCatalog.Get(entry.Good).Name) + " " + Amount(entry.Amount)));
+            string.Join(", ", goods.Take(most).Select(entry => BuildingEraPresentation.GoodName(_campaign, entry.Good) + " " + Amount(entry.Amount)));
 
         // ---- goods ------------------------------------------------------------------------
-        ProductionChains.Marginal(player, state, kind, factor, _buildingMakes, _buildingUses, _buildingNeeds);
+        var transition = BuildingEraPresentation.Transition(_campaign, kind);
+        if (_campaign.HistoricalEra is { Continuous: true })
+        {
+            var verdict = Availability.Verdict(_campaign, player, Availability.Buildings, BuildingCatalog.IdOf(kind), out var detail);
+            if (verdict == AvailabilityVerdict.NotYetEra)
+                transition = Availability.Describe(verdict, detail);
+            else if (verdict == AvailabilityVerdict.NeedsTechnology)
+                transition = Simulation.Loc.Format("works.opens", Simulation.Loc.Get(TechnologyCatalog.Of(detail)?.Name ?? detail));
+        }
+        if (transition.Length > 0) { summary.Add(transition); lines.Add("  " + transition); }
+        var worth = BuildingEraPresentation.Marginal(_campaign, player, state, kind, factor, _buildingMakes, _buildingUses, _buildingNeeds);
         if (_buildingMakes.Count > 0)
         {
             Add("Makes a week", Goods(_buildingMakes, 6));
-            summary.Add(string.Join(", ", _buildingMakes.Take(3).Select(entry => Tr(CommodityCatalog.Get(entry.Good).Name))));
+            summary.Add(string.Join(", ", _buildingMakes.Take(3).Select(entry => BuildingEraPresentation.GoodName(_campaign, entry.Good))));
         }
         else if (kind == BuildingKind.ExtractionIndustry)
             Say("Nothing lies under this region to dig up.");
         if (_buildingUses.Count > 0) Add("Uses a week", Goods(_buildingUses, 6));
         if (_buildingNeeds.Count > 0)
-            Add("Slows without", string.Join(", ", _buildingNeeds.Select(good => Tr(CommodityCatalog.Get(good).Name))));
+            Add("Slows without", string.Join(", ", _buildingNeeds.Select(good => BuildingEraPresentation.GoodName(_campaign, good))));
 
         // ---- people and money -------------------------------------------------------------
         if (definition.Jobs > 0f)
         {
-            Add("Jobs", Fmt.People(definition.Jobs * 1_000_000f));
-            summary.Add(Simulation.Loc.Format("{0} jobs", Fmt.People(definition.Jobs * 1_000_000f)));
+            var jobs = BuildingEraPresentation.Jobs(_campaign, player, state, kind);
+            Add("works.jobs", Fmt.People(jobs));
+            summary.Add(Simulation.Loc.Format("{0} jobs", Fmt.People(jobs)));
         }
         else Add("Jobs", Simulation.Loc.Get("none"));
         if (player.EmployedShare < 0.995f && definition.Jobs > 0f)
             Add("Jobs the country can fill", Fmt.Percent(player.EmployedShare));
-        // At this country's GDP scale: the market value of a week's output, annualised and
-        // calibrated the way EconomySystem turns the market into GDP.
-        var scale = player.OutputScale > 0f ? player.OutputScale : 1f;
-        var worth = 0f;
-        foreach (var (good, amount) in _buildingMakes)
-            if (player.Market.TryGetValue(good, out var quote)) worth += amount * MathF.Max(0f, quote.Price);
+        var scale = player.OutputScale > 0f && float.IsFinite(player.OutputScale) ? player.OutputScale : 1f;
         var cost = 0f;
         foreach (var (good, amount) in _buildingUses)
             if (player.Market.TryGetValue(good, out var quote)) cost += amount * MathF.Max(0f, quote.Price);
-        // GDP is the market value of what the country sells (MarketSystem's gross output), so
-        // this is the building's lasting share of GDP while its goods find buyers - there is no
-        // separate GDP step on completion any more.
-        if (worth > 0f)
-            Add("Output a year, counted in GDP", cost > 0f
-                ? Simulation.Loc.Format("{0}, inputs {1}", Fmt.Money(worth * 52f * scale), Fmt.Money(cost * 52f * scale))
-                : Fmt.Money(worth * 52f * scale));
+        if (worth > 0f) Add("works.gross", Fmt.Money(worth * 52f * scale));
+        if (cost > 0f) Add("works.inputs", Fmt.Money(cost * 52f * scale));
+        var existing = state.Buildings.GetValueOrDefault(kind);
+        var upkeep = EconomyValueAdded.BuildingWeeklyUpkeepOutputUnits(_campaign, player, state, kind, existing + 1)
+            - EconomyValueAdded.BuildingWeeklyUpkeepOutputUnits(_campaign, player, state, kind, existing);
+        if (upkeep > 0f) Add("works.upkeep", Fmt.Money(upkeep * scale));
 
         // ---- what it does besides goods --------------------------------------------------
         switch (kind)

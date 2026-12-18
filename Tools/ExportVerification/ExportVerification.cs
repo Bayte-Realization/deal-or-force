@@ -64,6 +64,22 @@ public partial class ExportVerification : Node
     {
         try
         {
+            // Bypass release checks and the tour so the first campaign tick has not been exercised.
+            var firstPlayArgs = OS.GetCmdlineUserArgs();
+            if (firstPlayArgs.Contains("--verify-session-soak"))
+            {
+                await VerifySessionSoak(firstPlayArgs);
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
+            if (firstPlayArgs.Contains("--verify-first-play"))
+            {
+                await VerifyFirstPlay(firstPlayArgs);
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
             AudioServer.SetBusMute(0, true);
             var pureRule = Rules.AssaultRules.Assess(true, true, true, true, false, 0, 0, 1, 1, .16f, .20f);
             Check(pureRule.Ready && typeof(Rules.AssaultRules).Assembly.GetName().Name == "DealOrForce.Rules",
@@ -123,6 +139,38 @@ public partial class ExportVerification : Node
                 var ready = HasIsolatedDocuments && DisplayServer.GetName() != "headless" && Platform.GodotPlatformBridge.EmulatedPhone;
                 Check(ready, "Mobile overlap requires DOF_VERIFICATION_DOCUMENTS, DOF_EMULATE_PHONE and a rendered window");
                 if (ready) await VerifyMobileOverlap((MainMenuScene)tree.CurrentScene);
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
+            if (args.Contains("--verify-placement-marks"))
+            {
+                var ready = HasIsolatedDocuments && DisplayServer.GetName() != "headless" &&
+                    !string.IsNullOrWhiteSpace(_captureDirectory);
+                Check(ready, "Placement marks require isolated documents, a rendered window and --verify-build-output");
+                if (ready) await VerifyPlacementMarks((MainMenuScene)tree.CurrentScene);
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
+            if (args.Contains("--verify-portugal-play"))
+            {
+                var ready = HasIsolatedDocuments && DisplayServer.GetName() != "headless" &&
+                    !string.IsNullOrWhiteSpace(_captureDirectory);
+                Check(ready, "Portugal play requires isolated documents, a rendered window and --verify-build-output");
+                if (ready) await VerifyPortugalPlay((MainMenuScene)tree.CurrentScene);
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
+            if (args.Contains("--verify-historical-flags"))
+            {
+                var at = Array.IndexOf(args, "--verify-historical-flags");
+                var period = at + 1 < args.Length ? args[at + 1] : "";
+                var ready = period is "1619" or "1854" && HasIsolatedDocuments &&
+                    DisplayServer.GetName() != "headless" && !string.IsNullOrWhiteSpace(_captureDirectory);
+                Check(ready, "historical flags need 1619 or 1854, isolated documents, a rendered window and --verify-build-output");
+                if (ready) await VerifyHistoricalFlagPicker((MainMenuScene)tree.CurrentScene, period);
                 GD.Print($"EXPORT_VERIFY failures={_failures}");
                 ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                 return;
@@ -397,7 +445,12 @@ public partial class ExportVerification : Node
             if (args.Contains("--verify-observer-saved-world-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("Observer saved-world verification writes and loads a save: it requires an isolated documents profile.");
             if (args.Contains("--verify-release-0530-only")) MainMenuScene.Wanted = MenuIntent.Multiplayer;
-            Check(tree.ChangeSceneToFile("res://Scenes/Main.tscn") == Error.Ok, "campaign scene opens from the pack");
+            var atlas1854 = args.Contains("--verify-atlas-1854-only");
+            var form1854 = args.Contains("--verify-formations-1854-only");
+            if (atlas1854 || form1854)
+                await OpenAtlas1854((MainMenuScene)tree.CurrentScene, args);
+            else
+                Check(tree.ChangeSceneToFile("res://Scenes/Main.tscn") == Error.Ok, "campaign scene opens from the pack");
             // How long the world may take to appear before the gate calls it a hang.
             //
             // Measured on a loaded developer machine: 285 seconds to "political map now holds
@@ -435,7 +488,7 @@ public partial class ExportVerification : Node
                 if (args.Contains("--verify-release-0530-only"))
                     Check(game.FindChild("NetworkMultiplayer", true, false) is Control { Visible: true },
                         "real cold main-menu multiplayer intent reaches the lobby without a picker null reference");
-                using var _uiShellScope = EnterClassicUiShellAndBeginSession(game);
+                using var _uiShellScope = atlas1854 || form1854 ? null : EnterClassicUiShellAndBeginSession(game);
                 if (developmentProbe && args.Contains("--verify-named-loans-ui-only") && HasIsolatedDocuments)
                 {
                     await VerifyNamedLoansUi(game);
@@ -446,6 +499,20 @@ public partial class ExportVerification : Node
                 if (args.Contains("--verify-map-scaling-only") && HasIsolatedDocuments)
                 {
                     await VerifyMapScaling(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (form1854)
+                {
+                    await VerifyFormations1854(game, args);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (atlas1854)
+                {
+                    await VerifyAtlas1854(game, args);
                     GD.Print($"EXPORT_VERIFY failures={_failures}");
                     ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                     return;

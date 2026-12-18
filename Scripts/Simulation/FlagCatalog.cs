@@ -158,6 +158,7 @@ public static partial class FlagCatalog
         GenericCultures.Clear();
         GenericTags.Clear();
         ContextRules.Clear();
+        LegacyCulturalPaths.Clear();
         RegimeFlags.Clear();
         ResetAutomaticVariantArtCache();
         ReloadFlagIdentities();
@@ -182,6 +183,7 @@ public static partial class FlagCatalog
     {
         if (root.ValueKind != JsonValueKind.Object) return;
         MergeContextRules(root, errors);
+        MergeLegacyCulturalTemplates(root, errors);
         MergeRegimeFlags(root, errors);
         if (root.TryGetProperty("prefer_country_base", out var countryBase) &&
             countryBase.ValueKind is JsonValueKind.True or JsonValueKind.False)
@@ -631,20 +633,18 @@ public static partial class FlagCatalog
             if (Fits(campaign, nation, civilParent)) names.Add("flag_" + civilParent);
             else if (Otherwise.TryGetValue(civilParent, out var alternative)) names.Add(alternative);
         }
+        // Keep the origin of each candidate through context redirections.
+        // Explicit sprite selections and regime rules are outside this range.
+        var familyStart = names.Count;
         foreach (var source in Fallbacks)
             if (civilParent.Length == 0 || source != "culture") Family(names, source, campaign, nation, live, combined);
+        var familyEnd = names.Count;
 
         // Last of all, for a country whose own flag no longer fits and which nothing else
         // answered for: better the wrong flag than a grey rectangle, and a player can see
         // that nothing has been drawn for this yet.
         if (!ownFlagStillFits) names.Add($"flag_{tag}");
-        // A specific historical emblem is not a universal ideology. Empty lists lift a mod's restriction.
-        var culture = ValueOf("culture", campaign, nation);
-        names.RemoveAll(name => GenericCultures.TryGetValue(name, out var accepted) && accepted.Length > 0 &&
-            !accepted.Contains(culture, StringComparer.OrdinalIgnoreCase));
-        names.RemoveAll(name => GenericTags.TryGetValue(name, out var accepted) && accepted.Length > 0 &&
-            !accepted.Contains(tag, StringComparer.OrdinalIgnoreCase));
-        return ApplyContextRules(campaign, nation, names);
+        return ApplyContextRules(campaign, nation, names, tag, familyStart, familyEnd);
     }
 
     public static string CivilWarParentTag(Nation nation)

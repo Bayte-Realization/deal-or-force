@@ -871,7 +871,7 @@ public sealed class CampaignHudSnapshot
         publicDebt: 0f,
         debtArrears: 0f,
         paymentArrears: 0f,
-        manpowerReserve: 0f,
+        manpowerReserve: 0f, registeredManpower: 0f,
         reinforcementCapacity: 0f,
         inflation: 0f,
         stability: 0f,
@@ -921,6 +921,7 @@ public sealed class CampaignHudSnapshot
     public readonly float DebtArrears;
     public readonly float PaymentArrears;
     public readonly float ManpowerReserve;
+    public readonly float RegisteredManpower;
     public readonly float ReinforcementCapacity;
     public readonly float Inflation;
     public readonly float Stability;
@@ -954,7 +955,7 @@ public sealed class CampaignHudSnapshot
         int ownershipRevision, int playerId, string playerTag, bool playerResearchEmpty,
         bool supportScreenEnabled, float treasury, float weeklyBalance, float gdp,
         long population, long reviewNetPop, int regionCount, float publicDebt,
-        float debtArrears, float paymentArrears, float manpowerReserve,
+        float debtArrears, float paymentArrears, float manpowerReserve, float registeredManpower,
         float reinforcementCapacity, float inflation, float stability,
         float politicalPoints, float ppWeekly, float prestige, float warSupport,
         float armyExperience, float airExperience, float navalExperience,
@@ -988,6 +989,7 @@ public sealed class CampaignHudSnapshot
         DebtArrears = debtArrears;
         PaymentArrears = paymentArrears;
         ManpowerReserve = manpowerReserve;
+        RegisteredManpower = registeredManpower;
         ReinforcementCapacity = reinforcementCapacity;
         Inflation = inflation;
         Stability = stability;
@@ -1223,7 +1225,9 @@ public sealed class CampaignHudSnapshot
             publicDebt: player is null ? 0f : SovereignFinance.Outstanding(player),
             debtArrears: player?.DebtArrears ?? 0f,
             paymentArrears: player?.PaymentArrears ?? 0f,
-            manpowerReserve: player?.ManpowerReserve ?? 0f,
+            manpowerReserve: ServicePool.Enabled(campaign) && player is { Movement: null }
+                ? ServicePool.Read(campaign, player).Available : player?.ManpowerReserve ?? 0f,
+            registeredManpower: player?.ManpowerReserve ?? 0f,
             reinforcementCapacity: player?.ReinforcementCapacity ?? 0f,
             inflation: player?.Inflation ?? 0f,
             stability: player?.Stability ?? 0f,

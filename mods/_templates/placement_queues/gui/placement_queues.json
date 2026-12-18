@@ -1,0 +1,14 @@
+{
+  "colors": {
+    "map.placement_plate": "#101522",
+    "map.placement_build": "#FFDB63",
+    "map.placement_recruit": "#8BE9FF",
+    "map.placement_wait": "#F0E7FF"
+  },
+  "metrics": {
+    "map.placement_font": 18,
+    "map.placement_touch_font": 20,
+    "map.placement_spacing": 7,
+    "map.placement_progress": 4
+  }
+}

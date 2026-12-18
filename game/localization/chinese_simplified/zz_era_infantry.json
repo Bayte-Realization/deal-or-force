@@ -1,0 +1,17 @@
+{
+  "era_army.pike": "长枪火枪混编团",
+  "era_army.line": "线列步兵团",
+  "era_army.rifle": "步枪兵旅",
+  "era_army.marine": "海军陆战队",
+  "era_army.guns": "野战炮兵纵队",
+  "era_army.stats": "攻击 {0:0.00} · 防御 {1:0.00} · 速度 ×{2:0.00} · 补给 ×{3:0.00}",
+  "era_army.refit": "步兵换装",
+  "era_army.change": "{0} → {1} · {2:N0} 人",
+  "era_army.price": "{0} · {1} 天 · 无需新兵",
+  "era_army.work": "{0}/{1} 天 · 已付 {2}",
+  "era_army.wait": "战斗、行军或补给中断时暂停换装。",
+  "era_army.need": "国库资金不足，无法换装。",
+  "era_army.stale": "报价已变，请核对部队和费用。",
+  "era_army.queue": "可在训练队列中安排换装。",
+  "era_army.details": "{0} × {1} · {2:N0} 人 · {3}\n合计 {4} · {5} 天 · 补购短缺物资费用 {6}\n仓库调拨 {7}\n{8}\n国库 {9} · 可征召人数 {10:N0}"
+}

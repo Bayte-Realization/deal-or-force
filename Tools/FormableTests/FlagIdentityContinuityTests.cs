@@ -137,11 +137,11 @@ internal static class FlagIdentityContinuityTests
         var britain = c.NationByTag("GBR");
         canadian.ReleasedFromId = canadian.SecededFromId = canadian.RevoltParentId = britain.Id;
         var before = CampaignFingerprint.Of(c);
-        Expect(c, canadian, "flag_can_1854");
+        Expect(c, canadian, "flag_can_court_1854");
         canadian.CustomFlag = "flag_fra";
         Expect(c, canadian, "flag_fra");
         canadian.CustomFlag = "";
-        Expect(c, canadian, "flag_can_1854");
+        Expect(c, canadian, "flag_can_court_1854");
         Require(before == CampaignFingerprint.Of(c), "preview changed the campaign");
         Console.WriteLine("PASS 1854 reactivated Canadian identity does not inherit the modern maple leaf");
     }

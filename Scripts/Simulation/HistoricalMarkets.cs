@@ -66,9 +66,15 @@ internal static class HistoricalMarkets
 
     private static void Compile(CommodityCatalog.SnapshotData catalogue)
     {
+        _schedule = BuildSchedule();
+        _catalogue = catalogue;
+    }
+
+    private static Shift[] BuildSchedule()
+    {
         var shifts = new List<Shift>(Rules.Count);
         var ladder = EraSets.LadderOf(EraSets.DefaultSetId);
-        if (ladder is null) return;
+        if (ladder is null) return Array.Empty<Shift>();
         foreach (var rule in Rules.Values)
         {
             int index = EraSets.IndexOf(ladder, rule.Start);
@@ -78,12 +84,64 @@ internal static class HistoricalMarkets
             float relative = CommodityCatalog.Get(good).BasePrice / CommodityCatalog.Get(earlier).BasePrice;
             if (float.IsFinite(relative) && relative > 0) shifts.Add(new(good, index, earlier, relative * rule.Share));
         }
-        _schedule = shifts.ToArray();
-        _catalogue = catalogue;
+        return shifts.ToArray();
     }
 
     private static float OpenShare(LateModernEra era, int start) =>
         era.Clock.Index < start ? 0f : era.Clock.Index > start ? 1f : era.Transition;
+
+    // A marginal construction order sees the same open share as Apply. Work
+    // exclusively on caller-owned scratch lists, never on a live market quote.
+    internal static float Project(LateModernEra era, Nation nation, float gross,
+        List<(Commodity Good, float Amount)> makes, List<(Commodity Good, float Amount)> uses,
+        List<Commodity> needs)
+    {
+        var shifts = ReferenceEquals(CommodityCatalog.Snapshot, _catalogue) ? _schedule : BuildSchedule();
+        foreach (var shift in shifts)
+        {
+            float open = OpenShare(era, shift.Start);
+            if (open >= 1f || !nation.Market.TryGetValue(shift.Good, out var quote) ||
+                !nation.Market.ContainsKey(shift.Substitute)) continue;
+            // Substitute demand carries some spending. It never creates substitute output.
+            gross -= Scale(makes, shift.Good, open) * MathF.Max(0f, quote.Price);
+            var redirected = Scale(uses, shift.Good, open) * shift.Value;
+            if (redirected != 0f) Add(uses, shift.Substitute, redirected);
+            if (!needs.Contains(shift.Good)) continue;
+            if (open <= 0f) needs.Remove(shift.Good);
+            if (shift.Value > 0f && !needs.Contains(shift.Substitute)) needs.Add(shift.Substitute);
+        }
+        makes.RemoveAll(item => item.Amount <= 0.005f);
+        uses.RemoveAll(item => item.Amount <= 0.005f);
+        makes.Sort((a, b) => b.Amount.CompareTo(a.Amount));
+        uses.Sort((a, b) => b.Amount.CompareTo(a.Amount));
+        for (var i = needs.Count - 1; i >= 0; i--)
+            foreach (var item in uses)
+                if (item.Good == needs[i]) { needs.RemoveAt(i); break; }
+        return MathF.Max(0f, gross);
+
+        static float Scale(List<(Commodity Good, float Amount)> entries, Commodity good, float share)
+        {
+            for (var i = 0; i < entries.Count; i++)
+            {
+                var old = entries[i];
+                if (old.Good != good) continue;
+                entries[i] = (good, old.Amount * share);
+                return old.Amount * (1f - share);
+            }
+            return 0f;
+        }
+
+        static void Add(List<(Commodity Good, float Amount)> entries, Commodity good, float amount)
+        {
+            for (var i = 0; i < entries.Count; i++)
+                if (entries[i].Good == good)
+                {
+                    entries[i] = (good, entries[i].Amount + amount);
+                    return;
+                }
+            entries.Add((good, amount));
+        }
+    }
 
     // Apply the same opening curve to new orders. Substitution already takes place
     // in the market below. Do not invent a depot for a market-only good such as Energy.

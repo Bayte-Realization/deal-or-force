@@ -538,7 +538,8 @@ public static class Attrition
             // ArmyRebuildCost (0.18) for a 0.60 division: Albania's staff spent 1.2 of a 1.53 treasury
             // on two divisions in five weeks and its only factory site stopped for the rest of the year.
             var reserve = urgent ? 0f : ConstructionQueue.Bill(campaign, nation, defines.ArmyStaffConstructionReserveWeeks);
-            if (!RecruitmentSystem.IsTemplateAvailable(campaign, nation, DefaultStaffTemplateId)) continue;
+            var staffTemplate = HistoricalInfantry.Current(campaign);
+            if (!RecruitmentSystem.IsTemplateAvailable(campaign, nation, staffTemplate.Id)) continue;
             var floor = defines.ArmyRebuildCost * RecruitmentSystem.TreasuryScale(campaign, nation);
             var price = MathF.Max(floor, StaffDivisionCost(campaign, nation) + reserve);
             if (nation.Treasury < price && !mayBorrow) continue;
@@ -550,7 +551,7 @@ public static class Attrition
                 : 1;
             for (var raise = 0; raise < raises; raise++)
             {
-                if (nation.ManpowerReserve < MilitaryBootstrap.DivisionSize) break;
+                if (nation.ManpowerReserve < staffTemplate.RecruitmentPersonnel) break;
                 // The reserve that refills the formations already in the field is not spent on new ones.
                 if (!WarWeariness.MayRaise(campaign, nation)) break;
                 if (nation.Treasury < price && !mayBorrow) break;
@@ -560,6 +561,7 @@ public static class Attrition
                 {
                     IssuerId = nation.Id,
                     StateMapIndex = home,
+                    TemplateId = staffTemplate.Id,
                     Divisions = 1f,
                     AllowDeficit = mayBorrow
                 };
@@ -571,7 +573,7 @@ public static class Attrition
                     campaign.Chronicle.Record(campaign, "army_raised_by_staff", nation.Id,
                         subject: Fmt.Money(MathF.Max(0f, paidFrom - nation.Treasury)),
                         place: campaign.StateByMapIndex(home)?.Name ?? "", isPublic: false);
-                strength += 1f;
+                strength += HistoricalInfantry.Weight(staffTemplate, staffTemplate.RecruitmentPersonnel);
             }
             Standing[nation.Id] = strength;
         }
@@ -648,13 +650,11 @@ public static class Attrition
         return false;
     }
 
-    private static readonly string DefaultStaffTemplateId = new RaiseArmyCommand().TemplateId;
-
     /// <summary>Where a country raises troops: the most populous region it still holds.</summary>
     /// <summary>What one division of the staff's template costs this country, as RaiseArmyCommand will charge it.</summary>
     internal static float StaffDivisionCost(Campaign campaign, Nation nation)
     {
-        var template = UnitTypeCatalog.Get(DefaultStaffTemplateId);
+        var template = HistoricalInfantry.Current(campaign);
         return template is null ? campaign.Defines.ArmyRebuildCost * RecruitmentSystem.TreasuryScale(campaign, nation)
             : RecruitmentSystem.TotalBatchCost(campaign, nation, template, 1, MobilisationMode.Standard, out _);
     }

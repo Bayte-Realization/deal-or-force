@@ -1,0 +1,7 @@
+{
+  "placement.queue.key": "मानचित्र · ठोस रंग = जारी, धारियाँ = प्रतीक्षा",
+  "placement.queue.here": "इस क्षेत्र में · {0} जारी, {1} प्रतीक्षा में",
+  "placement.queue.build": "निर्माण · {0} जारी, {1} प्रतीक्षा में",
+  "placement.queue.recruit": "प्रशिक्षण · {0} जारी, {1} प्रतीक्षा में",
+  "placement.queue.item": "{0} × {1}"
+}

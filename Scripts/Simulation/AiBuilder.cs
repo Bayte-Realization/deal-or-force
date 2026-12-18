@@ -55,14 +55,80 @@ public static class AiBuilder
     [ThreadStatic] private static List<Commodity> _makes;
     [ThreadStatic] private static List<Commodity> _uses;
     [ThreadStatic] private static List<(Commodity Good, float Weight)> _shortages;
-    [ThreadStatic] private static List<(BuildingKind Kind, int Goods)> _candidates;
+    [ThreadStatic] private static Dictionary<Commodity, List<Producer>> _producers;
+    [ThreadStatic] private static int _catalogue;
+    [ThreadStatic] private static Pipeline _pipeline;
 
     private static List<Commodity> Makes => _makes ??= new();
     private static List<Commodity> Uses => _uses ??= new();
     private static List<(Commodity Good, float Weight)> Shortages => _shortages ??= new();
-    private static List<(BuildingKind Kind, int Goods)> Candidates => _candidates ??= new();
+    private readonly record struct Producer(BuildingKind Kind, int Goods, bool AlsoConsumes);
+
+    // The recipe catalogue is common to every country. Rebuild this index on a
+    // catalogue reload, but evaluate availability for the actual country below.
+    private static Dictionary<Commodity, List<Producer>> Producers()
+    {
+        int version = ProductionChains.CatalogVersion;
+        if (_producers is not null && _catalogue == version) return _producers;
+        var index = new Dictionary<Commodity, List<Producer>>();
+        foreach (var building in BuildingCatalog.All)
+        {
+            ProductionChains.RolesOf(building, Makes, Uses);
+            foreach (var good in Makes)
+            {
+                if (!index.TryGetValue(good, out var producers)) index[good] = producers = new();
+                producers.Add(new(building, Makes.Count, Uses.Contains(good)));
+            }
+        }
+        foreach (var list in index.Values)
+            list.Sort((a, b) => a.Goods != b.Goods ? a.Goods.CompareTo(b.Goods) : a.Kind.CompareTo(b.Kind));
+        _catalogue = version;
+        return _producers = index;
+    }
+
+    // Scratch lives only for one cabinet review. A project does not produce
+    // anything yet, but it does answer the same request at the same location.
+    internal sealed class Pipeline
+    {
+        private readonly HashSet<(int Region, BuildingKind Kind)> _sites = new();
+        private readonly HashSet<BuildingKind> _kinds = new();
+        internal int Count { get; private set; }
+        internal bool Has(BuildingKind kind) => _kinds.Contains(kind);
+        internal bool Has(int region, BuildingKind kind) => _sites.Contains((region, kind));
+        internal void Reset()
+        {
+            _sites.Clear();
+            _kinds.Clear();
+            Count = 0;
+        }
+        internal void Add(ConstructionProject project)
+        {
+            _sites.Add((project.StateMapIndex, project.Building));
+            _kinds.Add(project.Building);
+            Count++;
+        }
+    }
+
+    internal static Pipeline Pending(Campaign campaign, Nation nation)
+    {
+        var pipeline = _pipeline ??= new();
+        pipeline.Reset();
+        if (AiStatecraft.TryGetConstructionForNation(campaign, nation.Id, out var local))
+        {
+            if (local is not null)
+                foreach (var p in local) pipeline.Add(p);
+        }
+        else
+            foreach (var p in campaign.Construction)
+                if (p.NationId == nation.Id) pipeline.Add(p);
+        return pipeline;
+    }
 
     public static bool Choose(Campaign campaign, Nation nation, ScenarioState[] states,
+        out BuildingKind kind, out ScenarioState where) =>
+        Choose(campaign, nation, states, Pending(campaign, nation), out kind, out where);
+
+    internal static bool Choose(Campaign campaign, Nation nation, ScenarioState[] states, Pipeline pending,
         out BuildingKind kind, out ScenarioState where)
     {
         kind = BuildingKind.CivilianIndustry;
@@ -82,6 +148,7 @@ public static class AiBuilder
         if (Shortages.Count == 0) return false;
         Shortages.Sort((a, b) => b.Weight != a.Weight ? b.Weight.CompareTo(a.Weight) : a.Good.CompareTo(b.Good));
 
+        var producers = Producers();
         var considered = Math.Min(Shortages.Count, Math.Max(1, defines.AiBuildShortagesConsidered));
         for (var index = 0; index < considered; index++)
         {
@@ -90,21 +157,17 @@ public static class AiBuilder
             // Of the buildings that make it, the specialist first: a power plant for energy
             // rather than a mine whose coal might become some, an electronics plant for
             // electronics rather than the civilian industry that makes a little of everything.
-            Candidates.Clear();
-            foreach (var building in BuildingCatalog.All)
+            if (!producers.TryGetValue(good, out var choices)) continue;
+            foreach (var (candidate, _, alsoConsumes) in choices)
             {
-                if (BuildingRules.Refusal(campaign, nation, building).Length > 0) continue;
-                ProductionChains.RolesOf(building, Makes, Uses);
-                if (Makes.Contains(good)) Candidates.Add((building, Makes.Count));
-            }
-            Candidates.Sort((a, b) => a.Goods != b.Goods ? a.Goods.CompareTo(b.Goods) : a.Kind.CompareTo(b.Kind));
-
-            foreach (var (candidate, _) in Candidates)
-            {
+                if (nation.EmployedShare < defines.AiBuildLabourFloor && pending.Has(candidate)) continue;
+                if (BuildingRules.Refusal(campaign, nation, candidate).Length > 0) continue;
                 var target = candidate == BuildingKind.ExtractionIndustry
-                    ? RichestFor(campaign, states, good)
-                    : Biggest(campaign, states, candidate);
+                    ? RichestFor(campaign, states, good, pending)
+                    : Biggest(campaign, states, candidate, good, alsoConsumes, pending);
                 if (target is null) continue;
+                if (alsoConsumes && !(ProductionChains.ShortageRelief(campaign, nation, target, candidate, good) > 0d))
+                    continue;
                 kind = candidate;
                 where = target;
                 Chosen[kind] = Chosen.GetValueOrDefault(kind) + 1;
@@ -147,7 +210,7 @@ public static class AiBuilder
     }
 
     /// <summary>The region whose deposit of this good is richest for the mines it already has.</summary>
-    private static ScenarioState RichestFor(Campaign campaign, ScenarioState[] states, Commodity good)
+    private static ScenarioState RichestFor(Campaign campaign, ScenarioState[] states, Commodity good, Pipeline pending)
     {
         ScenarioState best = null;
         var bestScore = 0f;
@@ -155,6 +218,7 @@ public static class AiBuilder
         {
             var deposit = state.ResourceDeposits.GetValueOrDefault(good);
             if (deposit < campaign.Defines.AiMineDeposit) continue;
+            if (pending.Has(state.MapIndex, BuildingKind.ExtractionIndustry) || LakeRegions.IsWaterState(state)) continue;
             if (Waterfront.Refusal(campaign, state.MapIndex, BuildingKind.ExtractionIndustry).Length > 0) continue;
             var score = deposit / (1f + state.Buildings.GetValueOrDefault(BuildingKind.ExtractionIndustry));
             if (score <= bestScore) continue;
@@ -165,15 +229,22 @@ public static class AiBuilder
     }
 
     /// <summary>The biggest region with fewest of these, where the building may stand at all.</summary>
-    private static ScenarioState Biggest(Campaign campaign, ScenarioState[] states, BuildingKind kind)
+    private static ScenarioState Biggest(Campaign campaign, ScenarioState[] states, BuildingKind kind,
+        Commodity good, bool alsoConsumes, Pipeline pending)
     {
         ScenarioState best = null;
         var bestScore = float.MinValue;
+        var bestDeposit = 0f;
         foreach (var state in states)
         {
+            if (pending.Has(state.MapIndex, kind) || LakeRegions.IsWaterState(state)) continue;
             if (Waterfront.Refusal(campaign, state.MapIndex, kind).Length > 0) continue;
+            // A grain farm can consume more grain than it grows. Test relief at
+            // the strongest local deposit before falling back to another good.
+            var deposit = alsoConsumes ? state.ResourceDeposits.GetValueOrDefault(good) : 0f;
             var score = state.Population / 1_000_000f - state.Buildings.GetValueOrDefault(kind) * campaign.Defines.AiBuildSaturation;
-            if (score <= bestScore) continue;
+            if (deposit < bestDeposit || (deposit == bestDeposit && score <= bestScore)) continue;
+            bestDeposit = deposit;
             bestScore = score;
             best = state;
         }

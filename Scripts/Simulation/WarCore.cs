@@ -348,7 +348,12 @@ public static class WarNames
 public static class WarBootstrap
 {
     public sealed record OpeningWar(string Name, string Attacker, string Defender, string Justification,
-        IReadOnlyList<string> Claim, IReadOnlyList<string> Memories, float? FrontShare);
+        IReadOnlyList<string> Claim, IReadOnlyList<string> Memories, float? FrontShare)
+    {
+        // A non-belligerent subject can open under occupation by its overlord's enemy.
+        // The province table still decides which ground is actually occupied.
+        public IReadOnlyList<string> OccupiedSubjects { get; init; } = Array.Empty<string>();
+    }
 
     private static List<OpeningWar> _wars;
     private static string _warsKey;
@@ -386,7 +391,7 @@ public static class WarBootstrap
                                    front.TryGetSingle(out var value) ? M.Clamp01(value) : null;
                     var justification = Text("justification");
                     wars.Add(new OpeningWar(Text("name"), attacker, defender, justification.Length > 0 ? justification : "scenario",
-                        Texts("claim"), Texts("memories"), share));
+                        Texts("claim"), Texts("memories"), share) { OccupiedSubjects = Texts("occupied_subjects") });
                 }
             }
         return wars;

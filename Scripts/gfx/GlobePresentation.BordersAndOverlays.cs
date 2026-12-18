@@ -195,6 +195,7 @@ public sealed partial class GlobePresentation
         DrawSeaLiftBadges();
         DrawFlatCounterLeaders();
         DrawBattleReadouts();
+        if (PlacementQueueMarkCount != 0) DrawPlacementQueueMarks();
         if (!_boxSelecting) return;
         var rect = RectFromPoints(_boxStart, _boxCurrent);
         DrawRect(rect, new Color(0.91f, 0.77f, 0.31f, 0.12f), true);

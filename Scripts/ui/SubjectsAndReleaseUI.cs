@@ -1135,7 +1135,9 @@ public partial class DealOrForceGame
         var tag = nation.Tag.ToLowerInvariant();
         void Offer(string sprite, string label)
         {
-            if (list.Any(x => string.Equals(x.Item1, sprite, StringComparison.OrdinalIgnoreCase))) return;
+            // Explicit saved choices are appended separately by the caller.
+            if (FlagCatalog.IsLegacyCulturalTemplate(sprite) ||
+                list.Any(x => string.Equals(x.Item1, sprite, StringComparison.OrdinalIgnoreCase))) return;
             var path = SpriteCatalog.TextureOf(sprite, $"res://game/gfx/flags/{sprite}.png");
             if (SpriteCatalog.Has(sprite) || ResourceLoader.Exists(path))
                 list.Add((sprite, label));

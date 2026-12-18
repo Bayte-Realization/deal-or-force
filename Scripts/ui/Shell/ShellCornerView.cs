@@ -44,6 +44,7 @@ internal sealed class ShellCornerView
     private (Campaign World, int Week, int Rev, int WarRev, int PlayerId, string Lang, int Rank, double Score) _rankCache;
     private (Campaign World, int NationId, int SampleDay, float SampleGdp, float GrowthPct) _gdpSample;
     private (int PlayerId, float Treasury, float Balance, float Manpower, int Day, int ArmiesCount, bool Observer, string Language, string Screen)? _resourceReadout;
+    private bool _reserveTipPending;
     private (int PlayerId, int Rank, int Prestige, int Day, string Lang) _flagTipStamp;
     private StyleBoxEmpty _emptyStyle;
     private StyleBoxFlat _cellHoverStyle;
@@ -228,7 +229,7 @@ internal sealed class ShellCornerView
         AddStatCell(row, "Debt", "SovereignFinance", "icon_coins", "shell.cap_debt", () => _ctx.OpenSovereignFinance?.Invoke());
         AddStatCell(row, "Inflation", "State Affairs", "icon_inflation", "Inflation", () => _ctx.ToggleScreen?.Invoke("Economy"));
         AddStatCell(row, "Stability", "Laws", "icon_stability", "Stability", () => _ctx.ToggleScreen?.Invoke("Laws"));
-        AddStatCell(row, "Manpower", "Military", "icon_manpower", "shell.cap_manpower", () => _ctx.OpenRecruitment?.Invoke());
+        AddStatCell(row, "Manpower", "Military", "icon_manpower", "shell.cap_manpower", () => _ctx.OpenRecruitment?.Invoke(-1));
         AddStatCell(row, "Capital", "State Affairs", "icon_shell_capital", "shell.cap_polweight", () => _ctx.ToggleScreen?.Invoke("State Affairs"));
         AddStatCell(row, "War", "Wars", "icon_wars", "shell.cap_war", () => _ctx.OpenWarLedger?.Invoke());
     }
@@ -575,13 +576,18 @@ internal sealed class ShellCornerView
         var observer = _ctx.IsObserverMode?.Invoke() ?? (hs?.ObserverMode ?? (world?.ObserverMode ?? false));
         var trVal = hs?.Treasury ?? player.Treasury;
         var balVal = hs?.WeeklyBalance ?? player.WeeklyBalance;
-        var manVal = hs?.ManpowerReserve ?? player.ManpowerReserve;
+        var canRead = _ctx.CanReadCampaignLive?.Invoke() ?? true;
+        if (hs is null && !canRead) return;
+        ServiceSnapshot? reserve = hs is null && ServicePoolText.Active(world, player) ? ServicePool.Read(world, player) : null;
+        var manVal = hs?.ManpowerReserve ?? (reserve.HasValue ? reserve.Value.Available : player.ManpowerReserve);
         var dayVal = hs?.ElapsedDays ?? (world?.ElapsedDays ?? -1);
         var armyCnt = hs?.PlayerTotalDivisions ?? (world?.Armies.Count ?? 0);
         var lang = Loc.Language;
         var readout = (player.Id, trVal, balVal, manVal, dayVal, armyCnt, observer, lang, openScreen);
-        if (_resourceReadout is { } previous && previous.Equals(readout)) return;
+        if (_resourceReadout is { } previous && previous.Equals(readout) && !(canRead && _reserveTipPending)) return;
+        // A snapshot-only pass can update the number. Let the next fenced read fill its breakdown.
         _resourceReadout = readout;
+        _reserveTipPending = !canRead;
 
         if (CellDirty("Treasury", HashCode.Combine(trVal, balVal, player.Gdp, dayVal, openScreen == "Economy", lang)))
         {
@@ -591,11 +597,11 @@ internal sealed class ShellCornerView
                 trDeltaTxt, balVal >= 0 ? "shell.state.positive" : "shell.state.negative",
                 ShellCornerTelemetry.BuildTreasuryTooltip(world, player, trVal, balVal), openScreen == "Economy");
         }
-        if (CellDirty("Manpower", HashCode.Combine(manVal, hs?.ReinforcementCapacity ?? player.ReinforcementCapacity, armyCnt, dayVal, openScreen == "Military", lang)))
+        if (CellDirty("Manpower", HashCode.Combine(manVal, hs?.ReinforcementCapacity ?? player.ReinforcementCapacity, armyCnt, dayVal, openScreen == "Military", lang, canRead)))
         {
             var (manFig, manUnit) = ShellCornerTelemetry.SplitPeople((long)Math.Max(0, manVal));
             UpdateCell("Manpower", manFig, manUnit, "shell.paper", "", "shell.state.positive",
-                ShellCornerTelemetry.BuildManpowerTooltip(world, player), openScreen == "Military");
+                canRead ? ShellCornerTelemetry.BuildManpowerTooltip(world, player, reserve) : Fmt.PeopleExact(manVal), openScreen == "Military");
         }
         if (world is not null) _xpStrip.Refresh(world, player);
     }

@@ -430,7 +430,12 @@ public static partial class ScriptedEffects
             return this;
         }
 
-        public void Apply(Campaign campaign, Nation nation)
+        public void Apply(Campaign campaign, Nation nation) => ApplyCore(campaign, nation, callUp: false);
+
+        internal void ApplyDecision(Campaign campaign, Nation nation) =>
+            ApplyCore(campaign, nation, callUp: ServicePool.Enabled(campaign) && nation?.Movement is null);
+
+        private void ApplyCore(Campaign campaign, Nation nation, bool callUp)
         {
             if (nation is null) return;
             foreach (var id in _revokes) ModifierSystem.Revoke(nation, id);
@@ -521,6 +526,13 @@ public static partial class ScriptedEffects
 
                 if (field.SetNation is not null)
                 {
+                    // A decision's positive draft competes for the same people as the weekly intake.
+                    // Transfers, costs, absolute mod overrides and unrelated events keep their semantics.
+                    if (callUp && field.Name == "manpower" && operation == Operation.Add && entry.Value > 0f)
+                    {
+                        ServicePool.CallUp(campaign, nation, entry.Value);
+                        continue;
+                    }
                     var before = field.GetNation(nation);
                     var after = Combine(before, entry.Value, operation, field);
                     field.SetNation(nation, after);

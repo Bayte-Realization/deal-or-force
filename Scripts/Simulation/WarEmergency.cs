@@ -322,19 +322,20 @@ public static class WarEmergency
     private static int RaiseEmergency(Campaign campaign, Nation nation)
     {
         if (RaisedToday.Contains(nation.Id) || !Delegation.ComputerRuns(nation, Delegation.Army)) return 0;
-        if (nation.ManpowerReserve < MilitaryBootstrap.DivisionSize) return 0;
+        var staffTemplate = HistoricalInfantry.Current(campaign);
+        if (nation.ManpowerReserve < staffTemplate.RecruitmentPersonnel) return 0;
         var home = EmergencyHome(campaign, nation);
         if (home < 0) return 0;
         var budget = Math.Max(0, campaign.Defines.WarEmergencyRaisesPerDay);
         var raised = 0;
         for (var index = 0; index < budget; index++)
         {
-            if (nation.ManpowerReserve < MilitaryBootstrap.DivisionSize) break;
+            if (nation.ManpowerReserve < staffTemplate.RecruitmentPersonnel) break;
             // An emergency raises the men a country can spare, not the ones that refill its line.
             if (!WarWeariness.MayRaise(campaign, nation)) break;
             var command = new RaiseArmyCommand
             {
-                IssuerId = nation.Id, StateMapIndex = home, Divisions = 1f,
+                IssuerId = nation.Id, StateMapIndex = home, TemplateId = staffTemplate.Id, Divisions = 1f,
                 // Delegated field command does not authorise borrowing for a player.
                 AllowDeficit = !nation.IsHuman
             };

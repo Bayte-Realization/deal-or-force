@@ -589,10 +589,11 @@ public sealed class RaiseArmyCommand : ICampaignCommand
             return;
         }
         var count = (int)Divisions;
-        FailureReason = RecruitmentSystem.Validate(campaign, IssuerId, StateMapIndex, TemplateId, count,
+        var modelId = HistoricalInfantry.OrderId(campaign, nation, TemplateId);
+        FailureReason = RecruitmentSystem.Validate(campaign, IssuerId, StateMapIndex, modelId, count,
             AllowDeficit, Mode);
         if (FailureReason.Length > 0) return;
-        var template = UnitTypeCatalog.Get(TemplateId);
+        var template = UnitTypeCatalog.Get(modelId);
         var cost = RecruitmentSystem.TotalBatchCost(campaign, nation, template, count, Mode, out _);
         // Validate has checked the whole bill, including credit and manpower.
         // No yield or intervening order can spend the allowance between validation
@@ -635,7 +636,7 @@ public sealed class RaiseArmyCommand : ICampaignCommand
         campaign.Recruitment.Add(new RecruitmentOrder
         {
             Id = campaign.NextRecruitmentId++,
-            NationId = IssuerId, StateMapIndex = StateMapIndex, TemplateId = TemplateId,
+            NationId = IssuerId, StateMapIndex = StateMapIndex, TemplateId = modelId,
             Count = count, PersonnelPerDivision = template.RecruitmentPersonnel,
             PaidCost = cost, DurationDays = RecruitmentSystem.TrainingDaysOf(nation, template, Mode),
             LastProcessedDay = campaign.ElapsedDays, Mode = Mode
@@ -657,7 +658,7 @@ public sealed class SplitArmyCommand : ICampaignCommand
     {
         if (!MechanicFeatures.Allows(campaign, this)) return;
         var army = campaign.Armies.Find(candidate => candidate.Id == ArmyId);
-        if (army is null || army.NationId != IssuerId || army.InBattle || army.Divisions < 2f) return;
+        if (army is null || army.NationId != IssuerId || army.Refit is not null || army.InBattle || army.Divisions < 2f) return;
         var detached = DetachDivisions > 0f
             ? MathF.Floor(DetachDivisions * 2f) / 2f
             : MathF.Floor(army.Divisions * 2f) / 4f;
@@ -1767,6 +1768,7 @@ public static class MilitaryBootstrap
         campaign.ArmyGroups.Clear();
         var nextId = 0;
         var nextGroupId = 1;
+        var infantry = HistoricalInfantry.Current(campaign);
 
         foreach (var nation in campaign.Nations)
         {
@@ -1800,6 +1802,12 @@ public static class MilitaryBootstrap
                 var angle = index * (MathF.PI * 2f / Math.Max(1, divisionCount));
                 var ring = divisionCount <= 1 ? 0f : 0.18f + 0.025f * (index % 4);
                 var templateId = UnitTypeCatalog.InitialTemplate(nation, index, personnel);
+                // Keep every opening soldier and group, but do not seed unavailable
+                // modern kit in a new early campaign. No save/load migration here.
+                if (infantry.HistoricalInfantry && (templateId == HistoricalInfantry.Regular ||
+                    !RecruitmentSystem.IsTemplateAvailable(campaign, nation, templateId)) &&
+                    RecruitmentSystem.IsTemplateAvailable(campaign, nation, infantry.Id))
+                    templateId = infantry.Id;
                 var variation = (nation.MapIndex * 97 + index * 37) & 255;
                 campaign.Armies.Add(new Army
                 {
@@ -1816,7 +1824,7 @@ public static class MilitaryBootstrap
                     Equipment = 0.72f + variation % 25 / 100f,
                     Cohesion = 0.68f + variation % 23 / 100f,
                     Recon = templateId == "motorized_corps" ? 0.68f : 0.28f + variation % 16 / 100f,
-                    Engineers = templateId == "line_infantry" ? 0.52f : 0.34f,
+                    Engineers = templateId == infantry.Id || templateId == "line_infantry" ? 0.52f : 0.34f,
                     Artillery = templateId == "armored_corps" ? 0.70f : 0.38f + variation % 18 / 100f,
                     Latitude = nation.CapitalLatitude + MathF.Sin(angle) * ring,
                     Longitude = nation.CapitalLongitude + MathF.Cos(angle) * ring

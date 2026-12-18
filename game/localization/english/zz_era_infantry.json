@@ -1,0 +1,17 @@
+{
+  "era_army.pike": "Pike and shot regiment",
+  "era_army.line": "Line infantry regiment",
+  "era_army.rifle": "Rifle infantry brigade",
+  "era_army.marine": "Naval infantry",
+  "era_army.guns": "Field artillery train",
+  "era_army.stats": "Attack {0:0.00} · Defence {1:0.00} · Speed ×{2:0.00} · Supply ×{3:0.00}",
+  "era_army.refit": "Re-equip infantry",
+  "era_army.change": "{0} → {1} · {2:N0} personnel",
+  "era_army.price": "{0} · {1} days · No new recruits",
+  "era_army.work": "{0}/{1} days · Paid {2}",
+  "era_army.wait": "Work pauses in combat, on the move or without supply.",
+  "era_army.need": "Insufficient treasury for re-equipment.",
+  "era_army.stale": "This offer has changed. Check the formation and price.",
+  "era_army.queue": "Re-equipment is available in the training queue.",
+  "era_army.details": "{0} × {1} · {2:N0} personnel · {3}\nTotal {4} · {5} days · Surcharge for missing supplies {6}\nFrom depots {7}\n{8}\nTreasury {9} · Available recruits {10:N0}"
+}

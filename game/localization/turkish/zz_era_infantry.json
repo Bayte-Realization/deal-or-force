@@ -1,0 +1,17 @@
+{
+  "era_army.pike": "Mızrak ve tüfek alayı",
+  "era_army.line": "Hat piyade alayı",
+  "era_army.rifle": "Tüfekçi tugayı",
+  "era_army.marine": "Deniz piyadeleri",
+  "era_army.guns": "Sahra topçu kolu",
+  "era_army.stats": "Saldırı {0:0.00} · Savunma {1:0.00} · Hız ×{2:0.00} · İkmal ×{3:0.00}",
+  "era_army.refit": "Yeniden donat",
+  "era_army.change": "{0} → {1} · {2:N0} asker",
+  "era_army.price": "{0} · {1} gün · Yeni asker gerekmez",
+  "era_army.work": "{0}/{1} gün · Ödenen {2}",
+  "era_army.wait": "Çatışmada, yürüyüşte veya ikmal yoksa çalışma durur.",
+  "era_army.need": "Hazinede yeniden donatım için yeterli para yok.",
+  "era_army.stale": "Teklif değişti. Birliği ve fiyatı kontrol et.",
+  "era_army.queue": "Eğitim kuyruğundan yeniden donatım yapılabilir.",
+  "era_army.details": "{0} × {1} · {2:N0} asker · {3}\nToplam {4} · {5} gün · Eksik malzeme ek ücreti {6}\nDepolardan {7}\n{8}\nHazine {9} · Hazır acemi askerler {10:N0}"
+}

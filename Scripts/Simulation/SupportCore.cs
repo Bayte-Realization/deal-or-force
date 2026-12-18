@@ -1674,7 +1674,7 @@ public static class SupportCore
         }
         if (activeOrders >= Math.Max(1, campaign.Defines.SupportTrainingSlots)) return "Training capacity reached.";
         if (nation.Treasury < CostOf(nation, type)) return "Insufficient treasury.";
-        if (nation.ManpowerReserve < type.Personnel) return "Insufficient manpower reserve.";
+        if (ServicePool.AvailableNow(campaign, nation) < type.Personnel) return "Insufficient manpower reserve.";
         return "";
     }
 }

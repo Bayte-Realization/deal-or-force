@@ -1,0 +1,7 @@
+{
+  "placement.queue.key": "Karte · einfarbig = aktiv, schraffiert = wartend",
+  "placement.queue.here": "In dieser Region · {0} aktiv, {1} wartend",
+  "placement.queue.build": "Bau · {0} aktiv, {1} wartend",
+  "placement.queue.recruit": "Ausbildung · {0} aktiv, {1} wartend",
+  "placement.queue.item": "{0} × {1}"
+}

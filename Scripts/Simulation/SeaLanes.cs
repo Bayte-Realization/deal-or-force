@@ -446,27 +446,42 @@ public static class SeaLanes
             Prepare(map, null);
             // By the sea's own pixel table: another map, or the same map with a passage cut,
             // is another array and gets its own.
-            if (HarbourTables.TryGetValue(_harbourPixel, out var table)) return table;
-            var provinces = new List<int>(_coastal.Length);
-            foreach (var province in _coastal)
-                if (province > 0 && province < _harbourPixel.Length && _harbourPixel[province] >= 0) provinces.Add(province);
-            table = new HarbourTable
-            {
-                Province = provinces.ToArray(),
-                Latitude = new float[provinces.Count],
-                Longitude = new float[provinces.Count],
-                Basin = new int[provinces.Count]
-            };
-            for (var index = 0; index < provinces.Count; index++)
-            {
-                var province = provinces[index];
-                (table.Latitude[index], table.Longitude[index]) = PixelCentre(_harbourPixel[province]);
-                var node = _harbourNode[province];
-                table.Basin[index] = node >= 0 ? _nodeBasin[node] : -1;
-            }
-            HarbourTables.Add(_harbourPixel, table);
-            return table;
+            return TableOf(_harbours);
         }
+    }
+
+    // Capture the immutable arrays, never the active campaign or the mutable
+    // sea builder. A changed map or passage receives a different pixel table.
+    internal static Func<HarbourTable> PublishedHarbours(ProvinceTopology map)
+    {
+        var ready = HarboursOf(map);
+        if (ready is null || ready.Coastal.Length < 2) return null;
+        return () => TableOf(ready);
+    }
+
+    private static HarbourTable TableOf(HarbourSnapshot ready)
+    {
+        if (HarbourTables.TryGetValue(ready.HarbourPixel, out var known)) return known;
+        var provinces = new List<int>(ready.Coastal.Length);
+        foreach (var province in ready.Coastal)
+            if (province > 0 && province < ready.HarbourPixel.Length && ready.HarbourPixel[province] >= 0)
+                provinces.Add(province);
+        var table = new HarbourTable
+        {
+            Province = provinces.ToArray(),
+            Latitude = new float[provinces.Count],
+            Longitude = new float[provinces.Count],
+            Basin = new int[provinces.Count]
+        };
+        for (var index = 0; index < provinces.Count; index++)
+        {
+            var province = provinces[index];
+            (table.Latitude[index], table.Longitude[index]) =
+                PixelCentre(ready.HarbourPixel[province], ready.RasterWidth, ready.RasterHeight);
+            table.Basin[index] = ready.HarbourBasin(province);
+        }
+        // A foreground request racing this preparation must see the same key.
+        return HarbourTables.GetValue(ready.HarbourPixel, _ => table);
     }
 
     /// <summary>Every province with a harbour, in id order.</summary>

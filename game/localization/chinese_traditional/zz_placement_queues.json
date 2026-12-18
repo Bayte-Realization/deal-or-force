@@ -1,0 +1,7 @@
+{
+  "placement.queue.key": "地圖 · 實色表示進行中，條紋表示排隊中",
+  "placement.queue.here": "本地區 · 進行中 {0}，排隊中 {1}",
+  "placement.queue.build": "建設 · 施工中 {0}，排隊中 {1}",
+  "placement.queue.recruit": "部隊 · 訓練中 {0}，排隊中 {1}",
+  "placement.queue.item": "{0} × {1}"
+}

@@ -58,6 +58,7 @@ public static class Desertion
     {
         if (campaign is null || campaign.ElapsedDays <= 0 || campaign.ElapsedDays % 7 != 3) yield break;
         var defines = campaign.Defines;
+        var servicePool = ServicePool.Enabled(campaign);
         LostThisWeek.Clear();
         Strength.Clear();
         var scanned = 0;
@@ -80,6 +81,7 @@ public static class Desertion
             if (army.CutOff && army.PocketStores == 0f && army.DaysCutOff >= defines.SupplyCutoffDays)
                 rate = MathF.Min(defines.DesertionCapWeekly, rate + MathF.Max(0f, defines.PocketHungerDesertionWeekly));
             var men = (int)MathF.Floor(army.Personnel * rate);
+            if (servicePool) men = Math.Min(army.Personnel, men);
             if (men <= 0) continue;
             var complement = army.Divisions * MilitaryBootstrap.DivisionSize;
             army.Personnel -= men;
@@ -87,12 +89,21 @@ public static class Desertion
             LostThisWeek[nation.Id] = LostThisWeek.GetValueOrDefault(nation.Id) + men;
 
             var enemy = campaign.NationById(war.EnemyLeaderOf(nation.Id));
-            var toEnemy = enemy is null ? 0f : ShareToEnemy(campaign, war, nation, enemy) * men;
+            var share = enemy is null ? 0f : ShareToEnemy(campaign, war, nation, enemy);
+            var toEnemy = (servicePool ? M.Clamp01(share) : share) * men;
             if (enemy is not null) enemy.ManpowerReserve += toEnemy;
             Deserted += men;
             Recruited += toEnemy;
-            nation.ManpowerReserve += (men - toEnemy) * defines.DesertionHomeReturn;
-            WarLosses.Record(war, nation.Id, 0f, 0f, men);
+            var home = servicePool ? M.Clamp01(defines.DesertionHomeReturn) : defines.DesertionHomeReturn;
+            // The pool counts loaned troops against their sender and excludes hired units.
+            var origin = !servicePool ? nation :
+                army.ContractUntilDay >= 0 ? null : army.LentById >= 0 ? campaign.NationById(army.LentById) : nation;
+            if (origin is not null) origin.ManpowerReserve += (men - toEnemy) * home;
+            if (!servicePool) WarLosses.Record(war, nation.Id, 0f, 0f, men);
+            // Preserve the side's losses for war score. None of these men is a POW:
+            // they enlisted on the other side, returned to reserve, or went home as civilians.
+            else if (war.IsAttacking(nation.Id)) war.AttackerLosses += men;
+            else war.DefenderLosses += men;
         }
         yield return 0;
         foreach (var (nationId, lost) in LostThisWeek)

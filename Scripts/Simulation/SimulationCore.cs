@@ -879,7 +879,19 @@ public sealed partial class Campaign
     {
         var campaign = ScenarioCatalog.CreateBaseCampaign(seed, "", startSwitches);
         campaign.MapId = MapCatalog.ActiveMapId;
-        campaign.SkinOverlay = ScenarioLibrary.SkinOf(campaign.ScenarioId, scenarioRoots);
+        var entry = ScenarioLibrary.Discover(scenarioRoots ?? Array.Empty<string>(), null)
+            .FirstOrDefault(e => string.Equals(e.Id, campaign.ScenarioId, StringComparison.OrdinalIgnoreCase));
+        campaign.SkinOverlay = entry?.Skin ?? "";
+        // The direct 2024 start shares the chosen scenario's opt-in. A replacement
+        // manifest without this key retains legacy recruiting.
+        if (entry?.Manifest is { DefinesJson.Length: > 0 } manifest)
+        {
+            using var rules = System.Text.Json.JsonDocument.Parse(manifest.DefinesJson, GameDataLoader.ForgivingJson);
+            if (rules.RootElement.TryGetProperty(nameof(Defines.ServicePoolEnabled), out var active) &&
+                active.ValueKind is System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False)
+                campaign.Defines.ServicePoolEnabled = active.GetBoolean();
+        }
+        ServicePool.Start(campaign);
         return campaign;
     }
 }

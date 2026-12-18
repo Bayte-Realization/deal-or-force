@@ -1,0 +1,7 @@
+{
+  "placement.queue.key": "Haritada · düz renk = aktif, çizgili = sırada",
+  "placement.queue.here": "Bu bölgede · {0} aktif, {1} sırada",
+  "placement.queue.build": "İnşaat · {0} aktif, {1} sırada",
+  "placement.queue.recruit": "Eğitim · {0} aktif, {1} sırada",
+  "placement.queue.item": "{0} × {1}"
+}

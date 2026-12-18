@@ -127,11 +127,11 @@ internal sealed class ShellConstructionWorkspaceView
 
         var tabSpecs = new (string Key, Action Act)[]
         {
-            ("Budget", () => { Close(); _ctx.OpenScreen?.Invoke("Economy"); }),
-            ("shell.tab_debt", () => { Close(); _ctx.OpenSovereignFinance?.Invoke(); }),
-            ("Market", () => { Close(); _ctx.OpenScreen?.Invoke("Trade"); }),
+            ("Budget", () => { RequestClose(); _ctx.OpenScreen?.Invoke("Economy"); }),
+            ("shell.tab_debt", () => { RequestClose(); _ctx.OpenSovereignFinance?.Invoke(); }),
+            ("Market", () => { RequestClose(); _ctx.OpenScreen?.Invoke("Trade"); }),
             ("shell.tab_build", () => { }),
-            (HistoricalFinance.BankTab(_ctx.World), () => { Close(); _ctx.OpenMonetaryPolicy?.Invoke(); })
+            (HistoricalFinance.BankTab(_ctx.World), () => { RequestClose(); _ctx.OpenMonetaryPolicy?.Invoke(); })
         };
 
         var tabHover = _ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 10, 5, 10, 5);
@@ -191,7 +191,7 @@ internal sealed class ShellConstructionWorkspaceView
         _closeBtn.AddThemeStyleboxOverride("normal", _ctx.BorderedBox("shell.well", "shell.engrave", 1, 2, 0, 0, 0, 0));
         _closeBtn.AddThemeStyleboxOverride("hover", _ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 0, 0, 0, 0));
         _closeBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
-        _closeBtn.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); Close(); };
+        _closeBtn.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); RequestClose(); };
         head.AddChild(_closeBtn);
     }
 
@@ -357,6 +357,12 @@ internal sealed class ShellConstructionWorkspaceView
         _layer.MoveToFront();
         _hasSig = false;
         Refresh();
+    }
+
+    private void RequestClose()
+    {
+        if (_ctx.CloseConstruction is { } close) close();
+        else Close();
     }
 
     public void Close()
@@ -530,7 +536,7 @@ internal sealed class ShellConstructionWorkspaceView
         var outputFactor = target is null ? 1f : MarketSystem.RegionOutputFactor(world, n, target);
         var isTouch = IsTouch();
         var actions = new ConstructionCardActions(
-            PlaceOnMap: kind => { Close(); _ctx.BeginConstructionPlacement?.Invoke(kind); },
+            PlaceOnMap: kind => { RequestClose(); _ctx.BeginConstructionPlacement?.Invoke(kind); },
             BuildOne: kind => { if (target is not null) { _ctx.QueueConstructionInState?.Invoke(target.MapIndex, kind, 1); _localRev++; Refresh(); } },
             BuildThree: kind => { if (target is not null) { _ctx.QueueConstructionInState?.Invoke(target.MapIndex, kind, 3); _localRev++; Refresh(); } },
             DemolishOne: kind => { if (target is not null) { _ctx.DemolishBuildingInState?.Invoke(target.MapIndex, kind); _localRev++; Refresh(); } });
@@ -540,12 +546,13 @@ internal sealed class ShellConstructionWorkspaceView
         {
             if (_activeCategory != ConstructionCategory.All && ShellConstructionCards.CategoryOf(kind) != _activeCategory)
                 continue;
-            var def = BuildingCatalog.Get(kind);
+            var def = BuildingEraPresentation.Definition(world, kind);
             var outlook = target is not null && _ctx.PreviewBuildingEffects is not null
                 ? _ctx.PreviewBuildingEffects(target, kind, outputFactor)
                 : (Text: "", Summary: "");
             if (query.Length > 0 &&
                 !Loc.Get(def.Name).Contains(query, StringComparison.OrdinalIgnoreCase) &&
+                !Loc.Get(BuildingCatalog.Get(kind).Name).Contains(query, StringComparison.OrdinalIgnoreCase) &&
                 !outlook.Summary.Contains(query, StringComparison.OrdinalIgnoreCase) &&
                 !Loc.Get(def.Description).Contains(query, StringComparison.OrdinalIgnoreCase))
                 continue;

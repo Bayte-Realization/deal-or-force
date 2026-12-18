@@ -46,11 +46,43 @@ public static class TradeTermsValue
 
     [ThreadStatic] private static EvalScratch _scratch;
 
-    internal static View ReadScratchOurs(Campaign c, Nation x, Nation y) =>
-        ReadInto(c, x, y, (_scratch ??= new EvalScratch()).Ours);
+    // A worker can outlive every campaign it scores. Keep the reusable
+    // numerical arrays, not its most recent world or either country's graph.
+    private static void Release(View view)
+    {
+        view.Campaign = null;
+        view.X = null;
+        view.Y = null;
+    }
 
-    internal static View ReadScratchTheirs(Campaign c, Nation x, Nation y) =>
-        ReadInto(c, x, y, (_scratch ??= new EvalScratch()).Theirs);
+    internal readonly ref struct ScratchPair
+    {
+        internal readonly View Ours;
+        internal readonly View Theirs;
+
+        internal ScratchPair(Campaign c, Nation proposer, Nation partner)
+        {
+            var scratch = _scratch ??= new EvalScratch();
+            Ours = scratch.Ours;
+            Theirs = scratch.Theirs;
+            try
+            {
+                ReadInto(c, proposer, partner, Ours);
+                ReadInto(c, partner, proposer, Theirs);
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
+        }
+
+        public void Dispose()
+        {
+            Release(Ours);
+            Release(Theirs);
+        }
+    }
 
     public static View Read(Campaign c, Nation x, Nation y) =>
         ReadInto(c, x, y, new View());
@@ -152,7 +184,9 @@ public static class TradeTermsValue
     public static float For(Campaign c, Nation x, Nation y, TradeTerms terms, Breakdown why = null)
     {
         if (c is null || x is null || y is null || terms is null) return 0f;
-        return Value(ReadInto(c, x, y, (_scratch ??= new EvalScratch()).Single), terms, why);
+        var single = (_scratch ??= new EvalScratch()).Single;
+        try { return Value(ReadInto(c, x, y, single), terms, why); }
+        finally { Release(single); }
     }
 
     public static float Value(View v, TradeTerms terms, Breakdown why = null)

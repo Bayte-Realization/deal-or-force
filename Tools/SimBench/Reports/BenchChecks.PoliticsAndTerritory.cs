@@ -1263,7 +1263,9 @@ internal static partial class BenchChecks
         };
         DemographyCatalog.Declare("ZZZ", new[] { "chechen" });
         var borrowed = FlagCatalog.Resolve(campaign, invented);
-        if (borrowed != "flag_culture_chechen_communism")
+        // The small workshop mock-up remains addressable, but a newly
+        // founded country automatically uses the sourced cultural artwork.
+        if (borrowed != "flag_culture_chechen")
             return $"a country founded by Chechens resolved to '{borrowed}' rather than their flag";
 
         // And the same people, having decided something, may fly something else again.

@@ -156,6 +156,7 @@ public static class ScenarioLibrary
         }
 
         if (pendingPolitics) HistoricalPolitics.NormalizeOpening(campaign);
+        ServicePool.Start(campaign);
         return campaign;
     }
 

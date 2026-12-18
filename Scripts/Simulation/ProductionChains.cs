@@ -722,7 +722,8 @@ public static class ProductionChains
     /// it makes, at this week's prices.
     /// </summary>
     public static float Marginal(Nation nation, ScenarioState state, BuildingKind kind, float outputFactor,
-        List<(Commodity Good, float Amount)> makes, List<(Commodity Good, float Amount)> uses, List<Commodity> needs)
+        List<(Commodity Good, float Amount)> makes, List<(Commodity Good, float Amount)> uses, List<Commodity> needs,
+        bool unfiltered = false)
     {
         makes.Clear();
         uses.Clear();
@@ -760,6 +761,8 @@ public static class ProductionChains
                 if (MathF.Abs(used) > 1e-5f) Accumulate(uses, recipe.Good, used);
             }
         }
+        // Era previews apply their own units and restrictions before formatting the rows.
+        if (unfiltered) return value;
         makes.RemoveAll(entry => entry.Amount <= 0.005f);
         uses.RemoveAll(entry => entry.Amount <= 0.005f);
         makes.Sort((a, b) => b.Amount.CompareTo(a.Amount));
@@ -806,6 +809,32 @@ public static class ProductionChains
             burn += units * price;
         }
         return MathF.Max(0f, burn);
+    }
+
+    // The builder must distinguish producing a good from relieving its shortage.
+    // Compare the same two regional states as Marginal, before UI rounding or its
+    // 0.005 display cutoff. No quote, recipe or regional data is written.
+    internal static double ShortageRelief(Campaign campaign, Nation nation, ScenarioState state,
+        BuildingKind kind, Commodity good)
+    {
+        if (!nation.Market.TryGetValue(good, out var quote)) return 0;
+        var factor = MarketSystem.RegionOutputFactor(campaign, nation, state);
+        var slots = SlotsBuffer();
+        double Balance(BuildingKind? extra)
+        {
+            FillRegion(slots, nation, state, factor, extra);
+            double balance = 0;
+            foreach (var recipe in Regional)
+            {
+                if (recipe.Good != good) continue;
+                if (recipe.Output.Length != 0)
+                    balance += OutputOf(recipe, nation, quote, slots, campaign.Defines);
+                if (recipe.Demand.Length != 0)
+                    balance -= MathF.Max(0f, recipe.Sum(recipe.Demand, slots));
+            }
+            return balance;
+        }
+        return Balance(kind) - Balance(null);
     }
 
     private static void Accumulate(List<(Commodity Good, float Amount)> list, Commodity good, float amount)

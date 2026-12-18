@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace DealOrForce.Simulation;
@@ -592,11 +593,13 @@ public static partial class NationNaming
         do
         {
             changed = false;
-            foreach (var (prefix, cut) in FormPrefixes)
+            if (HistoricalNouns.TryGetValue(current, out var noun))
+                return noun;
+            foreach (var prefix in FormPrefixes)
             {
                 if (current.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 {
-                    var inner = current[cut..].Trim();
+                    var inner = current[prefix.Length..].Trim();
                     if (inner.Length > 0 && inner.Length <= 64)
                     {
                         current = inner;
@@ -604,6 +607,16 @@ public static partial class NationNaming
                         break;
                     }
                 }
+            }
+            if (changed) continue;
+            foreach (var suffix in HistoricalSuffixes)
+            {
+                if (!current.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) continue;
+                var inner = current[..^suffix.Length].Trim();
+                if (inner.Length is 0 or > 64) continue;
+                current = inner;
+                changed = true;
+                break;
             }
         } while (changed);
 
@@ -634,22 +647,55 @@ public static partial class NationNaming
         return current.Trim();
     }
 
-    /// <summary>Every form of state a name can be wrapped in, and how long the wrapper is.</summary>
-    private static readonly (string Prefix, int Cut)[] FormPrefixes =
+    // Only whole names whose Russian adjective cannot be peeled off as a prefix.
+    // These are words, not country identifiers. An override supplying a different
+    // word or a custom name does not inherit the original country's stem.
+    private static readonly Dictionary<string, string> HistoricalNouns = new(StringComparer.OrdinalIgnoreCase)
     {
-        ("Republic of ", 12), ("Kingdom of ", 11), ("Islamic Republic of ", 20),
-        ("Holy State of ", 14), ("People's Republic of ", 21), ("Military Government of ", 22),
-        ("Federation of ", 14), ("Commune of ", 12), ("Technate of ", 12),
-        ("Provisional Government of ", 25), ("Free ", 5), ("Islamic Emirate of ", 19),
-        ("Cossack Host of ", 16), ("Patriarchate of ", 15), ("Military Command of ", 20),
-        ("Provisional Council of ", 23), ("Liberation Front of ", 20), ("Военное Командование ", 21),
-        ("Республика ", 11), ("Королевство ", 12), ("Исламская Республика ", 21),
-        ("Святое Государство ", 19), ("Священное Государство ", 22), ("Народная Республика ", 21),
-        ("Военное Правительство ", 23), ("Федерация ", 11), ("Коммуна ", 9), ("Технат ", 8),
-        ("Вольная ", 7), ("Вольное ", 8), ("Вольный ", 8), ("Исламский Эмират ", 17),
-        ("Всевеликое Войско ", 18), ("Патриархат ", 11), ("Временное Правительство ", 24)
+        ["Молдавское княжество"] = "Молдавия",
+        ["Мегрельское княжество"] = "Мегрелия",
+        ["Савойское герцогство"] = "Савойя",
+        ["Миланское герцогство"] = "Милан",
+        ["Великое герцогство Тосканское"] = "Тоскана",
+        ["Сардинское королевство"] = "Сардиния",
+        ["Неаполитанское королевство"] = "Неаполь",
+        ["Сицилийское королевство"] = "Сицилия"
     };
 
-    /// <summary>The same wrappers as plain phrases, for asking whether a name already has one.</summary>
-    private static readonly string[] FormPhrases = FormPrefixes.Select(pair => pair.Prefix.Trim()).ToArray();
+    // An old save's language need not match the reader's. Word separators are
+    // part of each prefix. French typography can use either apostrophe.
+    private static readonly string[] FormPrefixes =
+    {
+        "Republic of ", "Kingdom of ", "Islamic Republic of ", "Holy State of ",
+        "People's Republic of ", "Military Government of ", "Federation of ",
+        "Commune of ", "Technate of ", "Provisional Government of ", "Free ",
+        "Islamic Emirate of ", "Cossack Host of ", "Patriarchate of ",
+        "Military Command of ", "Provisional Council of ", "Liberation Front of ",
+        "Военное Командование ", "Республика ", "Королевство ", "Исламская Республика ",
+        "Святое Государство ", "Священное Государство ", "Народная Республика ",
+        "Военное Правительство ", "Федерация ", "Коммуна ", "Технат ", "Вольная ",
+        "Вольное ", "Вольный ", "Исламский Эмират ", "Всевеликое Войско ",
+        "Патриархат ", "Временное Правительство ",
+
+        "Principality of ", "Grand Duchy of ", "Duchy of ",
+        "Княжество ", "Великое герцогство ", "Герцогство ",
+        "Principauté de ", "Principauté du ", "Principauté d'", "Principauté d’",
+        "Grand-duché de ", "Duché de ", "Duché d'", "Duché d’",
+        "Fürstentum ", "Großherzogtum ", "Herzogtum ",
+        "Principato di ", "Principato del ", "Granducato di ", "Ducato di ", "Ducato del ",
+        "Principado de ", "Principado da ", "Principado do ",
+        "Gran Ducado de ", "Grão-Ducado da ", "Grão-Ducado de ",
+        "Ducado da ", "Ducado de ", "Ducado do "
+    };
+
+    // Longest first. Never remove a generic "Republic" suffix: it is part of
+    // names such as Central African Republic.
+    private static readonly string[] HistoricalSuffixes =
+    {
+        " Prensliği", " Büyük Dükalığı", " Dükalığı",
+        " रियासत", " ग्रैंड डची", " डची",
+        "大公国", "大公國", "公国", "公國", "侯国", "侯國"
+    };
+
+    private static readonly string[] FormPhrases = FormPrefixes.Select(prefix => prefix.Trim()).ToArray();
 }

@@ -28,6 +28,10 @@ public sealed record PoliticalPolicy
     public string Icon { get; init; } = "government";
     public bool Default { get; init; }
     public bool RequiresWar { get; init; }
+    // Multipliers on the working-age draft ceiling and on the weekly intake.
+    // No effect on legacy campaigns or on training days, prices and equipment.
+    public float ServiceCoverage { get; init; } = 1f;
+    public float ServiceIntake { get; init; } = 1f;
     public float CostShare { get; init; } = .00002f;
     public int CooldownDays { get; init; } = 90;
     public int DurationDays { get; init; } = 180;
@@ -94,6 +98,8 @@ public static class PoliticalPolicyCatalog
                 }
                 d = d with { Name = Text("name", d.Name), Category = Text("category", d.Category),
                     Scope = Text("scope", d.Scope), Description = Text("description", d.Description), Icon = Text("icon", d.Icon),
+                    ServiceCoverage = Number("service_coverage", d.ServiceCoverage, 0, 10),
+                    ServiceIntake = Number("service_intake", d.ServiceIntake, 0, 10),
                     CostShare = Number("cost_share", d.CostShare, 0, .01f), CooldownDays = (int)Number("cooldown_days", d.CooldownDays, 7, 3650),
                     DurationDays = (int)Number("duration_days", d.DurationDays, 28, 3650),
                     Goal = Text("goal", d.Goal), GoalValue = Number("goal_value", d.GoalValue, 0, 4),

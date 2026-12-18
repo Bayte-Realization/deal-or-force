@@ -95,6 +95,8 @@ public sealed partial class GlobePresentation
         UpdateRegionLabels(delta);
 
         KeepRegionIconsVisualSync(delta);
+        if (PlacementQueueMarkCount != 0)
+            SyncPlacementQueueMarks(camMoved || projectionSwitched);
 
         _overlayHadValidPose = true;
         _overlayLastCamTransform = camTransform;

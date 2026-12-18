@@ -180,15 +180,16 @@ public static class QuickAmountRules
         var days = RecruitmentSystem.TrainingDaysOf(nation, template, mode);
         var singleCost = RecruitmentSystem.TotalBatchCost(campaign, nation, template, 1, mode, out _);
 
+        var available = ServicePool.AvailableNow(campaign, nation);
         var maxByManpower = template.RecruitmentPersonnel <= 0
             ? maxBatch
-            : (int)MathF.Floor(Math.Max(0f, nation.ManpowerReserve) / template.RecruitmentPersonnel);
+            : (int)MathF.Floor(Math.Max(0f, available) / template.RecruitmentPersonnel);
 
         var maxByTreasury = 0;
         for (var count = 1; count <= maxBatch; count++)
         {
-            var refusal = RecruitmentSystem.Validate(campaign, nation.Id, state.MapIndex, templateId, count,
-                allowDeficit, mode);
+            var refusal = RecruitmentSystem.ValidatePreview(campaign, nation.Id, state.MapIndex, templateId, count,
+                allowDeficit, mode, available);
             if (refusal.Length == 0)
             {
                 maxByTreasury = count;
@@ -206,7 +207,7 @@ public static class QuickAmountRules
         var refusalReason = headroom <= 0
             ? Loc.Format("Training capacity reached: {0} batches.", cap)
             : maxAllowed <= 0
-                ? RecruitmentSystem.Validate(campaign, nation.Id, state.MapIndex, templateId, 1, allowDeficit, mode)
+                ? RecruitmentSystem.ValidatePreview(campaign, nation.Id, state.MapIndex, templateId, 1, allowDeficit, mode, available)
                 : "";
         return new QuickRecruitQuote(maxAllowed, headroom, maxByTreasury, maxByManpower, maxBatch, days, singleCost, refusalReason);
     }
@@ -263,7 +264,7 @@ public static class QuickAmountRules
         var cap = RecruitmentSystem.DynamicQueueCap(campaign, nation, mode);
         var usedBatches = campaign.Recruitment.Count(o => o.NationId == nation.Id);
         var remainingTreasury = nation.Treasury;
-        var remainingManpower = nation.ManpowerReserve;
+        var remainingManpower = ServicePool.AvailableNow(campaign, nation);
         var atWar = Warfare.LiveWars(campaign).Any(w => w.Involves(nation.Id));
         var remainingCredit = allowDeficit && atWar ? RecruitmentSystem.WartimeCredit(campaign, nation) : 0f;
 
