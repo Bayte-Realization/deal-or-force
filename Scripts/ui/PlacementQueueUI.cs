@@ -9,7 +9,7 @@ public partial class DealOrForceGame
 {
     // One active placement tool at a time. Never retain a Campaign or its orders here.
     private PlacementQueueMark[] _placementMarks = Array.Empty<PlacementQueueMark>();
-    private (long Hour, int Owner, int Version, int Count, int MapRevision, bool Recruitment)? _placementStamp;
+    private (long Hour, int Owner, int Version, int Count, int MapRevision, bool Recruitment, bool PausedStep)? _placementStamp;
     private Label _placementLegend;
 
     private void AttachPlacementLegend(VBoxContainer rows)
@@ -49,11 +49,12 @@ public partial class DealOrForceGame
             }
             return;
         }
-        if (!world.TryEnterRead(0, requestWindowOnMiss: false)) return;
+        if (!world.TryEnterRead(0, requestWindowOnMiss: force || !_placementStamp.HasValue)) return;
         try
         {
-            if (world.MidStep) return;
+            // Check authority even when this frame cannot sample a running step.
             if (world.ObserverMode || world.Player is not { IsHuman: true, IsPlayer: true } owner ||
+                !world.HumanSeats.Contains(owner.Id) ||
                 (recruitment && owner.Id != _placingRecruitmentIssuer) ||
                 (_placementStamp is { } past && owner.Id != past.Owner))
             {
@@ -61,9 +62,15 @@ public partial class DealOrForceGame
                 else CancelConstructionPlacement();
                 return;
             }
+            // A confirmed pause may park the simulation iterator until the next
+            // command. Under the read gate a yielded step has stable orders and
+            // map ownership. Only read their marks here, never finish the day or
+            // evaluate an unfinished market. Refresh again on the next boundary.
+            var pausedStep = world.MidStep;
+            if (pausedStep && (!world.IsPaused || _simulating || world.AccessGate.IsWriterActive)) return;
             var stamp = ((long)world.ElapsedHours, owner.Id,
                 recruitment ? world.NextRecruitmentId : world.Construction.Revision,
-                recruitment ? world.Recruitment.Count : world.Construction.Count, world.MapRevision, recruitment);
+                recruitment ? world.Recruitment.Count : world.Construction.Count, world.MapRevision, recruitment, pausedStep);
             if (!force && _placementStamp == stamp) return;
             _placementMarks = PlacementQueueMark.Snapshot(world, recruitment);
             _placementStamp = stamp;

@@ -124,14 +124,14 @@ public partial class ExportVerification
             captures++;
             GD.Print($"PLACEMENT_SHOT path={path} camera={globe.DirectorViewNow} flat={globe.IsFlatMap} phone={phone} builds={world.Construction.Count} training={world.Recruitment.Count}");
         }
-        async Task<bool> Open(bool recruitment)
+        async Task<bool> Open(bool recruitment, bool reopen = false)
         {
             if (recruitment)
             {
                 if (!await Tap("ShellStat_Manpower") || !await Tap("RecruitmentCard_" + infantry)) return false;
                 Check(game.VerificationRecruitmentChoice == (infantry, 1, MobilisationMode.Standard),
                     "DEU one standard infantry formation");
-                await Shot("00-catalogue");
+                if (!reopen) await Shot("00-catalogue");
                 return await Tap("RecruitmentOnMap");
             }
             if (!await Tap("ShellRail_Economy")) return false;
@@ -142,7 +142,7 @@ public partial class ExportVerification
             for (int i = 0; i < BuildingCatalog.All.Count() + 20 && !Visible(place); i++)
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (Find(place) is { } action) await Reveal(action);
-            await Shot("00-catalogue");
+            if (!reopen) await Shot("00-catalogue");
             return await Tap(place);
         }
         async Task Framed(bool flat)
@@ -434,6 +434,42 @@ public partial class ExportVerification
         var train = world.Recruitment.Count - baselineTrain;
         Check(Safe() && world.Armies.Count == startArmies && build == 4 && train == 3 && captures == 21,
             $"DEU day zero: orders construction={build} infantry={train} screenshots={captures}");
+        // A fast mobile clock can park between stages on pause. The map must
+        // show existing orders before the player queues anything else.
+        if (Safe() && !world.MidStep && !Visible(tool))
+        {
+            world.AccessGate.EnterWrite();
+            try
+            {
+                world.IsPaused = false;
+                world.StepFor(0.001);
+            }
+            finally
+            {
+                world.IsPaused = true;
+                world.AccessGate.ExitWrite();
+            }
+            Check(world.MidStep, "DEU clock parked after first simulation stage");
+            var parked = (world.ElapsedHours, world.Random.State, world.Construction.Count, world.Recruitment.Count);
+            foreach (var recruit in new[] { false, true })
+            {
+                tool = recruit ? "RecruitmentPlacement" : "ConstructionPlacement";
+                if (!await Open(recruit, reopen: true) || !Visible(tool)) { Check(false, "Paused queue tool missing"); break; }
+                await Framed(recruit);
+                await Wait(.4);
+                Check(world.MidStep && world.IsPaused && Visible("PlacementQueueLegend") &&
+                    globe.PlacementQueueMarkCount > 0 && globe.DrawnPlacementQueueMarks.Count > 0 &&
+                    parked == (world.ElapsedHours, world.Random.State, world.Construction.Count, world.Recruitment.Count),
+                    tool + " shows existing orders on a paused partial step with no command or clock advance");
+                await Shot("10-paused");
+                await AllianceReviewKey(Key.Escape);
+                await Wait(.35);
+            }
+            world.AccessGate.EnterWrite();
+            try { world.FinishStep(); }
+            finally { world.AccessGate.ExitWrite(); }
+        }
+        else Check(false, "Paused queue test could not start");
         GD.Print($"PLACEMENT_MARKS language={Loc.Language} canvas={globe.Size} phone={phone} construction={build} infantry={train} captures={captures} failures={_failures}");
     }
 }
