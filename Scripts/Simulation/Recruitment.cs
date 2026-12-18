@@ -177,18 +177,27 @@ public static class RecruitmentSystem
         }
 
         var cost = TotalBatchCost(c, nation, template, count, mode, out _);
+        if (!float.IsFinite(cost) || cost < 0f || !float.IsFinite(nation.Treasury))
+            return "Insufficient treasury.";
         if (!allowDeficit && nation.Treasury < cost)
             return "Insufficient treasury.";
         if (allowDeficit && nation.Treasury < cost)
         {
-            var borrowed = cost - MathF.Max(0, nation.Treasury);
-            var projected = SovereignFinance.Outstanding(nation) + borrowed;
-            var limit = MathF.Max(0, nation.Gdp * c.Defines.WarDebtLimitShare);
-            if (!atWar || !float.IsFinite(projected) || projected > limit)
+            if (!atWar || cost - nation.Treasury > WartimeCredit(c, nation))
                 return "Wartime recruitment credit limit reached.";
         }
         if (nation.ManpowerReserve < template.RecruitmentPersonnel * count) return "Insufficient manpower reserve.";
         return "";
+    }
+
+    // Already at war. A legacy overdraft must be settled separately, never
+    // normalised into extra debt as a side effect of ordering a formation.
+    internal static float WartimeCredit(Campaign c, Nation nation)
+    {
+        if (nation.Treasury < 0f) return 0f;
+        var room = nation.Gdp * c.Defines.WarDebtLimitShare - SovereignFinance.Outstanding(nation);
+        var credit = MathF.Min(room, SovereignFinance.AvailableCredit(c, nation));
+        return float.IsFinite(credit) ? MathF.Max(0f, credit) : 0f;
     }
 
     /// <summary>Catalogue labour price, before depot purchases and conversion to treasury units.</summary>

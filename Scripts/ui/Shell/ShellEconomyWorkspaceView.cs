@@ -40,6 +40,7 @@ internal sealed partial class ShellEconomyWorkspaceView
     private float _meterRevenue, _meterExpenses;
     private Control _balanceMeter;
     private Label _forecastNoteLabel;
+    private Label _fiscalWeek;
     private Label _treasuryReportLabel;
     private ShellEconomyBreakdownCard.CardNodes _breakdownCard;
     private Label _gpCardStatusLabel;
@@ -96,6 +97,7 @@ internal sealed partial class ShellEconomyWorkspaceView
 
         BuildHeader(rootCol);
         _ribbon = ShellEconomyCharts.BuildFiscalSummaryRibbon(_ctx, rootCol);
+        _ribbon.DebtVal.MouseFilter = _ribbon.DebtSub.MouseFilter = Control.MouseFilterEnum.Pass;
         _baseStrip = ShellEconomyCharts.BuildBaseMetricsStrip(_ctx, rootCol);
         BuildEstateStrip(rootCol);
         BuildBody(rootCol);
@@ -308,6 +310,8 @@ internal sealed partial class ShellEconomyWorkspaceView
         _balanceMeter = new Control { CustomMinimumSize = new Vector2(0, 10) };
         _balanceMeter.Draw += () => ShellEconomyCharts.DrawBalanceMeter(_balanceMeter, _meterRevenue, _meterExpenses);
         rightCol.AddChild(_balanceMeter);
+        _fiscalWeek = StatementLabel(rightCol, "shell.paper");
+        _fiscalWeek.Name = "ShellFiscalWeek";
 
         _forecastNoteLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _forecastNoteLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
@@ -517,7 +521,13 @@ internal sealed partial class ShellEconomyWorkspaceView
 
     public void Refresh()
     {
-        if (!IsVisible || _ctx.World is not { } world) return;
+        if (!IsVisible || _ctx.World is not { } world || !world.TryEnterRead(0)) return;
+        try { RefreshEconomyLocked(world); }
+        finally { world.ExitRead(); }
+    }
+
+    private void RefreshEconomyLocked(Campaign world)
+    {
         var observer = ObserverUiRules.IsObserving(_ctx.World, _ctx.IsObserverMode?.Invoke() ?? false);
         var n = ObserverUiRules.ResolveInspectedNation(_ctx.World, _ctx.GetSelectedNation?.Invoke(), preferLanded: true);
         if (n is null) return;
@@ -554,6 +564,9 @@ internal sealed partial class ShellEconomyWorkspaceView
         ecoHc.Add(atWar); ecoHc.Add(runningSites); ecoHc.Add(siteSlots); ecoHc.Add(gpActive); ecoHc.Add(gpDone);
         ecoHc.Add(_selectedQuarter); ecoHc.Add(_productionPage);
         ecoHc.Add(n.WeeklyExpenses); ecoHc.Add(n.WeeklyTaxIncome);
+        ecoHc.Add(n.DebtInterestWeekly); ecoHc.Add(n.DebtArrears); ecoHc.Add(n.PaymentArrears);
+        ecoHc.Add(n.DebtCondition); ecoHc.Add(n.SettledPlanKnown); ecoHc.Add(n.DebtMechanicActive);
+        ecoHc.Add(world.FeatureEnabled("public_debt")); ecoHc.Add(world.Defines.DebtRestructuringFeeShare);
         if (_productionPage)
         {
             ecoHc.Add(n.WeeklyCommodityValueAdded); ecoHc.Add(n.WeeklyServicesValueAdded);
@@ -563,7 +576,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         ecoHc.Add(world.HistoricalEra?.Id); ecoHc.Add(Loc.Revision);
         if (EstateCouncil.Active(world))
         {
-            ecoHc.Add(n.PaymentArrears); ecoHc.Add(n.DebtArrears); ecoHc.Add(n.WarSupport);
+            ecoHc.Add(n.WarSupport);
             ecoHc.Add(world.Defines.EstateConsentWeight);
         }
         ecoHc.Add(world.ElapsedDays); ecoHc.Add(world.MapRevision); ecoHc.Add(world.WarRevision);
@@ -616,8 +629,11 @@ internal sealed partial class ShellEconomyWorkspaceView
 
         RefreshWeeklyStatement(n, reading);
 
-        var yrCash = n.Treasury + bal * 52f;
-        _forecastNoteLabel.Text = Loc.Format("shell.year_budget_forecast_fmt", Fmt.Money(MathF.Max(0f, yrCash)), Fmt.PercentPoints(debtPct), Fmt.PercentPoints(inflPct));
+        var week = FiscalDiagnostics.Weekly(world, n, includeArrears: true);
+        _fiscalWeek.Text = week;
+        _fiscalWeek.Visible = week.Length > 0;
+        _ribbon.DebtVal.TooltipText = _ribbon.DebtSub.TooltipText = Ui.Tip(week);
+        _forecastNoteLabel.Text = FiscalDiagnostics.Outlook(n.Treasury, bal, debtPct, inflPct);
         _treasuryReportLabel.Text = MinistryReports.Treasury(n, world);
         _treasuryReportLabel.Visible = _treasuryReportLabel.Text.Length > 0;
         ShellEconomyBreakdownCard.Refresh(_ctx, _breakdownCard, world, n, compact: true, data: breakdown);
@@ -647,7 +663,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         }
 
         _treasuryChart.TooltipText = Ui.Tip(Loc.Format("shell.ws.eco.chart_tip_fmt",
-            Fmt.Money(n.Treasury), Fmt.MoneyDelta(bal), Fmt.Money(-sheet.NewCredit)));
+            Fmt.Money(n.Treasury), BudgetBreakdownAdapter.WeeklyMoney(bal, signed: true), Fmt.Money(-sheet.NewCredit)));
         if (!_productionPage) _treasuryChart.QueueRedraw();
     }
 

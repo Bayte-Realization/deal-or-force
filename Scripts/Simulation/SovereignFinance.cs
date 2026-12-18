@@ -65,6 +65,14 @@ public static class SovereignFinance
         foreach (var n in c.Nations) NormalizeAccounts(c, n);
     }
 
+    // The existing one-year interval between agreements also bounds the
+    // negotiated terms. The budget still charges the base policy rate.
+    private const int WorkoutDays = 365;
+
+    private static bool InWorkoutYear(Campaign c, Nation n) =>
+        n.DebtRestructuringLastDay >= 0 && c.ElapsedDays >= n.DebtRestructuringLastDay &&
+        c.ElapsedDays - n.DebtRestructuringLastDay < WorkoutDays;
+
     public static void Prepare(Campaign c, Nation n, bool review = true)
     {
         // Explaining the budget to a player (review: false) reads the books as they stand. It
@@ -83,7 +91,7 @@ public static class SovereignFinance
             c.Defines.DebtMaximumSpread,
             out _, out var nextConfidence, out var annualSpread);
         if (review) n.CreditConfidence = nextConfidence;
-        n.DebtSpreadAnnual = annualSpread;
+        n.DebtSpreadAnnual = InWorkoutYear(c, n) ? 0f : annualSpread;
         if (review) n.DebtIssuedWeekly = 0;
     }
 
@@ -98,7 +106,7 @@ public static class SovereignFinance
 
     public static float AvailableCredit(Campaign c, Nation n)
     {
-        if (!c.FeatureEnabled("public_debt") || n.DebtCondition >= DebtCondition.Default) return 0;
+        if (!c.FeatureEnabled("public_debt") || n.DebtCondition >= DebtCondition.Default || InWorkoutYear(c, n)) return 0;
         return EconomyRulesHook.AvailableCredit(
             Capacity(c, n), n.PublicDebt, n.Gdp,
             c.Defines.DebtWeeklyIssueShare, n.DebtIssuedWeekly);
@@ -140,14 +148,40 @@ public static class SovereignFinance
         n.PaymentArrears += unpaid - missedInterest;
         var tolerance = MathF.Max(.000001f, n.Gdp * .0000001f);
         var revenue = MathF.Max(tolerance, n.WeeklyTaxIncome + n.WeeklyTariffIncome);
+        var primaryFlow = balance + n.DebtInterestWeekly;
         if (before == DebtCondition.Restructuring)
         {
             var fee = MathF.Max(0, n.Gdp * c.Defines.DebtRestructuringFeeShare);
-            // Reserve & pay restructuring fee BEFORE PayArrears so arrears sweeps never drain
-            // cash to zero before the workout clock can advance.
-            if (n.Treasury >= fee && balance + interest >= -revenue * .15f)
+            // Settle already deducted the coupon. Restore only the part actually
+            // diverted by a fully funded fee. It is still due, unlike the unpaid
+            // coupon covered by the original standstill. Never defer a primary bill
+            // or borrow to fund negotiations.
+            var displaced = MathF.Max(0f, fee - n.Treasury);
+            // A creditor may postpone a coupon to pay for negotiations only
+            // if the budget could service the restructured principal at the
+            // ordinary rate. Otherwise the same country immediately defaults
+            // and its unpaid coupons compound with each new agreement.
+            var spreadCost = n.PublicDebt * n.DebtSpreadAnnual / 52f;
+            var baseCoupon = MathF.Max(0, n.DebtInterestWeekly - spreadCost);
+            var expectedCoupon = n.PublicDebt > 0f
+                ? baseCoupon * (1f - Math.Clamp(c.Defines.DebtHaircut, 0f, .7f)) *
+                  ((n.PublicDebt + n.DebtArrears + displaced) / n.PublicDebt)
+                : baseCoupon;
+            // A prolonged default above one year's output cannot always be resolved
+            // in a single agreement. A second round still costs the full fee, is
+            // limited by the existing haircut and cannot start for another year.
+            var prolonged = n.DebtCrisisWeeks >= 52 && n.PublicDebt > n.Gdp && n.Gdp > 0;
+            if (displaced == 0f ? primaryFlow >= -revenue * .15f
+                : primaryFlow >= fee && (primaryFlow >= expectedCoupon || prolonged) &&
+                  displaced <= n.DebtInterestWeekly)
             {
-                n.Treasury -= fee;
+                if (displaced > 0f)
+                {
+                    n.DebtArrears += displaced;
+                    MoneyLedger.Book(n, MoneyFlow.BillsDeferred, displaced);
+                    n.Treasury = 0f;
+                }
+                else n.Treasury -= fee;
                 MoneyLedger.Book(n, MoneyFlow.RestructuringFee, -fee);
                 n.DebtRestructuringProgress++;
             }
@@ -161,7 +195,6 @@ public static class SovereignFinance
                 n.PublicDebt = (n.PublicDebt + n.DebtArrears) * (1f - haircut);
                 n.DebtArrears = 0;
                 n.PaymentArrears *= (1f - haircut);
-                if (n.PaymentArrears <= MathF.Max(tolerance, fee * 4f)) n.PaymentArrears = 0;
                 n.DebtMissedWeeks = 0;
                 n.DebtCrisisWeeks = 0;
                 n.CreditConfidence = MathF.Min(n.CreditConfidence, .35f);
@@ -172,10 +205,21 @@ public static class SovereignFinance
         }
         else
         {
-            PayArrears(n, n.Treasury);
-            n.DebtMissedWeeks = n.DebtArrears > tolerance ? n.DebtMissedWeeks + 1 : 0;
+            var overduePaid = PayArrears(n, n.Treasury);
+            var recovery = InWorkoutYear(c, n) && before < DebtCondition.Default;
+            // Do not turn old arrears or a partial coupon into a fresh default
+            // while this week's primary surplus is actually servicing the debt.
+            // Missed amounts stay on the ledger. A new deficit has no protection.
+            var servicing = recovery && primaryFlow > 0f &&
+                (n.DebtInterestWeekly > missedInterest || overduePaid > 0f);
+            // After settling overdue bills, keep up to one week's ordinary
+            // receipts liquid. A recovering country cannot borrow for surprises.
+            // Neither consume its old savings nor repay from a new loan.
+            if (recovery && balance > overduePaid && n.Treasury > revenue)
+                Repay(n, MathF.Min(balance - overduePaid, n.Treasury - revenue));
+            n.DebtMissedWeeks = !servicing && n.DebtArrears > tolerance ? n.DebtMissedWeeks + 1 : 0;
             var crisisNormal = n.DebtArrears + n.PaymentArrears > tolerance;
-            n.DebtCrisisWeeks = crisisNormal ? n.DebtCrisisWeeks + 1 : Math.Max(0, n.DebtCrisisWeeks - 2);
+            n.DebtCrisisWeeks = !servicing && crisisNormal ? n.DebtCrisisWeeks + 1 : Math.Max(0, n.DebtCrisisWeeks - 2);
             var unsustainable = n.PublicDebt > Capacity(c, n) && n.DebtInterestWeekly > revenue * .30f ||
                 n.DebtArrears + n.PaymentArrears > revenue * 4f;
             if (n.DebtCrisisWeeks >= Math.Clamp(c.Defines.DebtInsolvencyWeeks, 4, 104) && unsustainable)
@@ -200,7 +244,7 @@ public static class SovereignFinance
     public static bool StartRestructuring(Campaign c, Nation n)
     {
         if (!c.FeatureEnabled("public_debt") || n.DebtCondition is not (DebtCondition.Default or DebtCondition.Insolvent) ||
-            c.ElapsedDays - n.DebtRestructuringLastDay < 365) return false;
+            c.ElapsedDays - n.DebtRestructuringLastDay < WorkoutDays) return false;
         n.DebtCondition = DebtCondition.Restructuring; n.DebtRestructuringProgress = 0;
         n.CreditConfidence = MathF.Min(n.CreditConfidence, .25f);
         c.Chronicle.Record(c, "debt_negotiations", n.Id);

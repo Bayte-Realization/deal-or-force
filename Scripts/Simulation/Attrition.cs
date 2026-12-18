@@ -528,13 +528,16 @@ public static class Attrition
                 target = MathF.Max(budgetCeiling, MathF.Min(warNeed, overrun ? warNeed : MathF.Max(budgetCeiling, warNeed * 0.75f)));
             }
             if (strength >= target) continue;
-            // At war it borrows for the army it needs, as far as a country at war may.
-            var mayBorrow = (overrun || shortOfFront) && nation.Treasury > -nation.Gdp * defines.WarDebtLimitShare;
+            // The staff can spend a player's cash, but delegating recruitment is
+            // not permission to issue bonds. Emergency defence still takes priority
+            // over the normal construction reserve.
+            var urgent = overrun || shortOfFront;
+            var mayBorrow = urgent && !nation.IsHuman;
             // What a division really costs this country (recruitment_cost and the depot bill), and the
             // weeks of queued construction the builders are owed. The check used to be the flat
             // ArmyRebuildCost (0.18) for a 0.60 division: Albania's staff spent 1.2 of a 1.53 treasury
             // on two divisions in five weeks and its only factory site stopped for the rest of the year.
-            var reserve = mayBorrow ? 0f : ConstructionQueue.Bill(campaign, nation, defines.ArmyStaffConstructionReserveWeeks);
+            var reserve = urgent ? 0f : ConstructionQueue.Bill(campaign, nation, defines.ArmyStaffConstructionReserveWeeks);
             if (!RecruitmentSystem.IsTemplateAvailable(campaign, nation, DefaultStaffTemplateId)) continue;
             var floor = defines.ArmyRebuildCost * RecruitmentSystem.TreasuryScale(campaign, nation);
             var price = MathF.Max(floor, StaffDivisionCost(campaign, nation) + reserve);
@@ -552,6 +555,7 @@ public static class Attrition
                 if (!WarWeariness.MayRaise(campaign, nation)) break;
                 if (nation.Treasury < price && !mayBorrow) break;
                 var paidFrom = nation.Treasury;
+                var queued = campaign.Recruitment.Count;
                 var order = new RaiseArmyCommand
                 {
                     IssuerId = nation.Id,
@@ -560,6 +564,7 @@ public static class Attrition
                     AllowDeficit = mayBorrow
                 };
                 order.Apply(campaign);
+                if (campaign.Recruitment.Count == queued) break;
                 // The staff acting for a player who delegated the army says so, with the bill: a
                 // division raised on the player's money used to leave no line anywhere.
                 if (nation.IsHuman && order.FailureReason.Length == 0)
@@ -568,7 +573,6 @@ public static class Attrition
                         place: campaign.StateByMapIndex(home)?.Name ?? "", isPublic: false);
                 strength += 1f;
             }
-            if (mayBorrow) SovereignFinance.NormalizeAccounts(campaign, nation);
             Standing[nation.Id] = strength;
         }
     }

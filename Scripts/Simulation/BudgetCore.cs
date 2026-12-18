@@ -99,6 +99,8 @@ public sealed class BudgetLine
     /// of it to the treasury emptied every importing country's treasury within half a year.
     /// </summary>
     public float LossYield = float.NaN;
+    public float CrisisLossYield = float.NaN;
+    public float ImportSubsidyOutputShare = float.NaN;
     public float Constant = 1f;
     public int[] Factors = Array.Empty<int>();
     public float[] Weights = Array.Empty<float>();
@@ -437,6 +439,12 @@ public static class BudgetCore
                 case "yield":
                     line.Yield = Number(field.Value, line.Yield);
                     break;
+                case "import_subsidy_output_share":
+                    line.ImportSubsidyOutputShare = Number(field.Value, float.NaN);
+                    break;
+                case "crisis_loss_yield":
+                    line.CrisisLossYield = Number(field.Value, float.NaN);
+                    break;
                 case "loss_yield":
                     line.LossYield = Number(field.Value, line.Yield);
                     break;
@@ -657,7 +665,25 @@ public static class BudgetCore
     }
 
     private static float YieldOf(Nation nation, BudgetLine line, float weeklyOutput) =>
-        !float.IsNaN(line.LossYield) && BasisOf(nation, line, weeklyOutput) < 0f ? line.LossYield : line.Yield;
+        EffectiveYield(nation, line, BasisOf(nation, line, weeklyOutput), weeklyOutput);
+
+    // The trade balance is national. The public budget bears only import
+    // subsidies. Distressed importers can curtail these, at a cost to households.
+    // Mods without an explicit crisis term and all export surpluses are unchanged.
+    internal static float EffectiveYield(Nation nation, BudgetLine line, float basis, float weeklyOutput)
+    {
+        if (!(basis < 0f) || float.IsNaN(line.LossYield)) return line.Yield;
+        var yield = line.LossYield;
+        if (line.Charge != BudgetBasis.TradeBalance) return yield;
+        if (float.IsFinite(line.CrisisLossYield) && nation.DebtMechanicActive &&
+            (nation.DebtCondition >= DebtCondition.Default || nation.PaymentArrears > 0f || nation.DebtArrears > 0f))
+            yield = MathF.Min(yield, MathF.Max(0f, line.CrisisLossYield));
+        // Even a small importer can have a net import bill larger than its
+        // domestic value added. Limit the subsidised base before mod multipliers.
+        if (float.IsFinite(line.ImportSubsidyOutputShare) && weeklyOutput >= 0f)
+            yield = MathF.Min(yield, MathF.Max(0f, line.ImportSubsidyOutputShare) * weeklyOutput / -basis);
+        return yield;
+    }
 
     private static float BasisOf(Nation nation, BudgetLine line, float weeklyOutput) => line.Charge switch
     {
@@ -808,7 +834,7 @@ public static class BudgetCore
             if (isLevy && float.IsNaN(taxEfficiency))
                 taxEfficiency = NationalModifiers.FactorSlot(nation, NationalModifiers.SlotTaxEfficiency);
             var basis = BasisOfCached(nation, line, weeklyOutput, ref debtOutstanding);
-            var yield = !float.IsNaN(line.LossYield) && basis < 0f ? line.LossYield : line.Yield;
+            var yield = EffectiveYield(nation, line, basis, weeklyOutput);
             var rate = RateOf(nation, line);
             var amount = EconomyRulesHook.EvaluateBudgetLineAmount(
                 basis, rate, yield, ScaleOf(line, slots),
@@ -816,6 +842,11 @@ public static class BudgetCore
                 nation.PublicDebt, nation.DebtSpreadAnnual,
                 isLevy, compliance, isLevy ? taxEfficiency : 1f, line.Charge == BudgetBasis.TradeBalance);
 
+            if (line.Charge == BudgetBasis.TradeBalance && basis < 0f && yield < line.LossYield && weeklyOutput > 0f)
+            {
+                var shifted = -basis * (line.LossYield - yield) * rate * ScaleOf(line, slots);
+                living -= .001f * Math.Clamp(shifted / weeklyOutput, 0f, 1f);
+            }
             if (record) perLine[lineIndex] += line.Side == BudgetSide.Expense ? -amount : amount;
             if (line.Side == BudgetSide.Revenue)
             {
@@ -911,7 +942,7 @@ public static class BudgetCore
             if (isLevy && float.IsNaN(taxEfficiency))
                 taxEfficiency = NationalModifiers.FactorSlot(nation, NationalModifiers.SlotTaxEfficiency);
             var basis = BasisOfCached(nation, line, weeklyOutput, ref debtOutstanding);
-            var yield = !float.IsNaN(line.LossYield) && basis < 0f ? line.LossYield : line.Yield;
+            var yield = EffectiveYield(nation, line, basis, weeklyOutput);
             var rate = RateOf(nation, line);
             var amount = EconomyRulesHook.EvaluateBudgetLineAmount(
                 basis, rate, yield, ScaleOf(line, slots),

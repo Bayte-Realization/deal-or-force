@@ -1,0 +1,11 @@
+{
+  "fiscal.week": "扣息前收支差额 {0}\n本周计提利息 {1}\n本周收支差额 {2}",
+  "fiscal.pending": "尚未进行首次周结算。",
+  "fiscal.arrears": "逾期利息 {0} · 其他逾期账款 {1}",
+  "fiscal.workout": "每周谈判费 {0}。争取在扣除利息前实现盈余，并留足现金支付谈判费。",
+  "fiscal.cash": "按当前收支差额估算，52 周后国库将剩余 {0}。",
+  "fiscal.shortfall": "按当前收支差额估算，若无新增融资，52 周内将有 {0} 的资金缺口。",
+  "fiscal.current": "当前债务占 GDP 的 {0} · 通胀率 {1}",
+  "fiscal.interest": "按当前预算估算的利息",
+  "fiscal.plan": "每周预算计划"
+}

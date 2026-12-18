@@ -34,6 +34,8 @@ static class WarEmergencyTests
             "emergency recruitment spends real manpower rather than creating a free unit");
 
         var poor = Fixture(out var poorAttacker, out _);
+        // Empty cash but a legal weekly issue large enough for a full formation.
+        poorAttacker.Gdp = 500f;
         poorAttacker.Treasury = 0f;
         poorAttacker.ManpowerReserve = 200_000;
         var before = poor.Recruitment.Count;
@@ -42,7 +44,7 @@ static class WarEmergencyTests
             "a country defending its own ground may borrow for an emergency formation");
         var paid = poor.Recruitment.Where(order => order.NationId == poorAttacker.Id).Sum(order => order.PaidCost);
         Check(poorAttacker.Treasury == 0f && paid > 0 && MathF.Abs(poorAttacker.PublicDebt - paid) < .00001f,
-            "empty cash is normalised into exactly the paid recruitment debt, not free units");
+            "the emergency loan pays exactly the cost of the new formation");
 
         var denied = new RaiseArmyCommand
         {
@@ -146,7 +148,7 @@ static class WarEmergencyTests
             "an undelegated human retains command of formations and recruitment");
     }
 
-    static Army Unit(Campaign c, int nationId, int province)
+    internal static Army Unit(Campaign c, int nationId, int province)
     {
         var army = new Army
         {
@@ -162,7 +164,7 @@ static class WarEmergencyTests
         return army;
     }
 
-    static Campaign Fixture(out Nation attacker, out Nation defender, int owned = 2, int total = 4)
+    internal static Campaign Fixture(out Nation attacker, out Nation defender, int owned = 2, int total = 4)
     {
         var c = new Campaign(20261018) { ScenarioId = "war_emergency_fixture" };
         attacker = c.AddNation(new Nation

@@ -10,6 +10,7 @@ public partial class DealOrForceGame
     private Control _sovereignFinanceLayer;
     private Label _financeTitle, _financeState, _financeFeedback, _financePreview;
     private Label _financeCash, _financePrincipal, _financeArrears;
+    private Label _financeWeek;
     private readonly Dictionary<string, Label> _financeValues = new();
     private readonly Dictionary<string, ProgressBar> _financeGauges = new();
     private readonly Dictionary<string, Button> _financeActions = new();
@@ -49,6 +50,13 @@ public partial class DealOrForceGame
     private void RefreshDebtHeadline(Nation nation)
     {
         if (_publicDebt is null) return; // Authored UI mods may omit individual metrics.
+        if (_campaign is not { } world || !world.TryEnterRead(0, requestWindowOnMiss: false)) return;
+        try { RefreshDebtHeadlineLocked(world, nation); }
+        finally { world.ExitRead(); }
+    }
+
+    private void RefreshDebtHeadlineLocked(Campaign world, Nation nation)
+    {
         _publicDebt.Box.Visible = nation.Movement is not { Landless: true };
         var principal = SovereignFinance.Outstanding(nation);
         var overdue = nation.DebtArrears + nation.PaymentArrears;
@@ -56,8 +64,11 @@ public partial class DealOrForceGame
             Loc.Format("{0} of GDP", Fmt.Percent(principal / MathF.Max(.01f, nation.Gdp)));
         var explanation = Loc.Format(
             "Principal: {0}\nDebt interest overdue: {1}\nPublic bills overdue: {2}\nState: {3}\nClick or press Enter to manage sovereign finance.",
-            Fmt.MoneyExact(principal), Fmt.MoneyExact(nation.DebtArrears), Fmt.MoneyExact(nation.PaymentArrears),
+            BudgetBreakdownAdapter.WeeklyMoney(principal), BudgetBreakdownAdapter.WeeklyMoney(nation.DebtArrears),
+            BudgetBreakdownAdapter.WeeklyMoney(nation.PaymentArrears),
             Tr(SovereignBalanceSheet.ConditionName(nation.DebtCondition)));
+        var week = FiscalDiagnostics.Weekly(world, nation, includeArrears: false);
+        if (week.Length > 0) explanation = week + "\n" + explanation;
         WriteStat(_publicDebt, Fmt.Money(principal), explanation, caption,
             overdue > .000001f || nation.DebtCondition >= DebtCondition.Default ? -1 : 0,
             overdue > .000001f ? Tr("hud.footer.overdue") : caption);
@@ -142,13 +153,17 @@ public partial class DealOrForceGame
         FinanceRow(balance, "Debt arrears", "interest_arrears", "Unpaid debt interest; persistent missed payments cause default.");
         FinanceRow(balance, "Public payment arrears", "spending_arrears", "Unpaid primary spending. Distinct from contractual debt default.");
         FinanceRow(balance, "Total obligations", "obligations", "Principal and all arrears.");
-        FinanceRow(balance, "Debt service", "interest", "Interest under the current budget and sovereign risk premium, per economic week.");
+        FinanceRow(balance, "fiscal.interest", "interest", "Interest under the current budget and sovereign risk premium, per economic week.");
         FinanceRow(balance, "Interest / revenue", "service", "The share of current government revenue required by debt interest, not a share of GDP.");
         FinanceGauge(balance, "Credit confidence", "confidence");
         FinanceRow(balance, "Risk premium", "spread", "Annual sovereign spread added to the base interest rate.");
         FinanceRow(balance, "Missed interest weeks", "missed", "The default grace clock counts missed interest, not the number of days with an empty treasury.");
         var flow = FinanceColumn(body, "FinanceFlow", 1.1f);
         FinanceHeading(flow, "CASH AND FUNDING");
+        _financeWeek = WrappedUltimatumText("", 13);
+        _financeWeek.Name = "FinanceWeek";
+        flow.AddChild(_financeWeek);
+        FinanceHeading(flow, Tr("fiscal.plan"));
         FinanceRow(flow, "Weekly budget balance", "balance", "Income minus spending including interest; borrowing is financing, not revenue.");
         FinanceRow(flow, "Primary budget balance", "primary", "The budget before debt interest. It shows whether the state can stop adding new obligations.");
         FinanceRow(flow, "Cash runway", "runway", "Weeks of cash at the current deficit, before new borrowing. Policy, war, construction and prices can change it.");
@@ -293,29 +308,44 @@ public partial class DealOrForceGame
 
     private void RefreshSovereignFinanceWorkspace()
     {
-        if (_sovereignFinanceLayer is not { Visible: true } || _campaign?.Player is not { } n) return;
+        if (_sovereignFinanceLayer is not { Visible: true } || _campaign is not { } world || !world.TryEnterRead(0)) return;
+        try { RefreshSovereignFinanceLocked(world); }
+        finally { world.ExitRead(); }
+    }
+
+    private void RefreshSovereignFinanceLocked(Campaign world)
+    {
+        if (world.Player is not { } n) return;
         if (_financeNation != n.Id)
         { _financeNation = n.Id; _financePendingAction = ""; _financeFeedback.Text = ""; }
         var s = SovereignBalanceSheet.Read(_campaign, n);
+        var week = FiscalDiagnostics.Weekly(world, n, includeArrears: false);
+        _financeWeek.Text = week;
+        _financeWeek.Visible = week.Length > 0;
         _financeTitle.Text = Tr("Sovereign finance") + " · " + n.DisplayName;
         _financeTitle.TooltipText = Ui.Tip(_financeTitle.Text);
         _financeState.Text = Tr(SovereignBalanceSheet.ConditionName(n.DebtCondition)) + " · " +
             (_campaign.FeatureEnabled("public_debt") ? Tr("Cash and debt are separate accounts") : Tr("Debt mechanic disabled; saved obligations remain"));
         _financeState.AddThemeColorOverride("font_color", Ui.Colour(n.DebtCondition >= DebtCondition.Default ? "state.negative" : "text.body_soft"));
-        _financeCash.Text = Fmt.Money(s.Cash); _financePrincipal.Text = Fmt.Money(s.Principal); _financeArrears.Text = Fmt.Money(s.Arrears);
+        _financeCash.Text = BudgetBreakdownAdapter.WeeklyMoney(s.Cash);
+        _financePrincipal.Text = BudgetBreakdownAdapter.WeeklyMoney(s.Principal);
+        _financeArrears.Text = BudgetBreakdownAdapter.WeeklyMoney(s.Arrears);
         _financeArrears.AddThemeColorOverride("font_color", Ui.Colour(s.Arrears > 0 ? "state.negative" : "text.bright"));
         FinanceValue("ratio", Fmt.Percent(s.DebtRatio(n.Gdp)));
-        FinanceValue("interest_arrears", Fmt.Money(s.InterestArrears)); FinanceValue("spending_arrears", Fmt.Money(s.SpendingArrears));
-        FinanceValue("obligations", Fmt.Money(s.Obligations)); FinanceValue("interest", Loc.Format("{0} a week", Fmt.Money(s.InterestPerWeek)));
+        FinanceValue("interest_arrears", BudgetBreakdownAdapter.WeeklyMoney(s.InterestArrears));
+        FinanceValue("spending_arrears", BudgetBreakdownAdapter.WeeklyMoney(s.SpendingArrears));
+        FinanceValue("obligations", BudgetBreakdownAdapter.WeeklyMoney(s.Obligations));
+        FinanceValue("interest", Loc.Format("{0} a week", BudgetBreakdownAdapter.WeeklyMoney(s.InterestPerWeek)));
         FinanceValue("service", s.RevenuePerWeek > 0 ? Fmt.Percent(s.ServiceRatio) : Tr("No current revenue"));
         FinanceValue("confidence", Fmt.Percent(n.CreditConfidence)); _financeGauges["confidence"].Value = n.CreditConfidence;
         FinanceValue("spread", Fmt.Percent(n.DebtSpreadAnnual));
         FinanceValue("missed", Loc.Format("{0} / {1} weeks", n.DebtMissedWeeks, _campaign.Defines.DebtDefaultGraceWeeks));
-        FinanceValue("balance", Fmt.MoneyDelta(s.BudgetBalance), s.BudgetBalance < 0 ? "state.negative" : "state.positive");
-        FinanceValue("primary", Fmt.MoneyDelta(s.PrimaryBalance), s.PrimaryBalance < 0 ? "state.negative" : "state.positive");
+        FinanceValue("balance", BudgetBreakdownAdapter.WeeklyMoney(s.BudgetBalance, signed: true), s.BudgetBalance < 0 ? "state.negative" : "state.positive");
+        FinanceValue("primary", BudgetBreakdownAdapter.WeeklyMoney(s.PrimaryBalance, signed: true), s.PrimaryBalance < 0 ? "state.negative" : "state.positive");
         FinanceValue("runway", s.CashRunwayWeeks is { } weeks ? Loc.Format("{0:0.#} weeks", weeks) : Tr("Cash not declining"));
         FinanceValue("capacity", Fmt.Money(s.Capacity)); FinanceValue("credit", Fmt.Money(s.NewCredit));
-        FinanceValue("issued", Fmt.Money(s.CreditUsedThisWeek)); FinanceValue("gap", Fmt.Money(s.FundingGapAtCurrentLimits), s.FundingGapAtCurrentLimits > 0 ? "state.warning" : "text.bright");
+        FinanceValue("issued", BudgetBreakdownAdapter.WeeklyMoney(s.CreditUsedThisWeek));
+        FinanceValue("gap", BudgetBreakdownAdapter.WeeklyMoney(s.FundingGapAtCurrentLimits), s.FundingGapAtCurrentLimits > 0 ? "state.warning" : "text.bright");
         FinanceValue("restructuring", n.DebtCondition == DebtCondition.Restructuring
             ? Loc.Format("{0} / {1} weeks", n.DebtRestructuringProgress, _campaign.Defines.DebtRestructuringWeeks) : "—");
         var amount = (float)_financeAmount.Value;

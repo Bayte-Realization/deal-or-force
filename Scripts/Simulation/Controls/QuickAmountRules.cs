@@ -265,8 +265,7 @@ public static class QuickAmountRules
         var remainingTreasury = nation.Treasury;
         var remainingManpower = nation.ManpowerReserve;
         var atWar = Warfare.LiveWars(campaign).Any(w => w.Involves(nation.Id));
-        var projectedDebt = SovereignFinance.Outstanding(nation);
-        var debtLimit = MathF.Max(0f, nation.Gdp * campaign.Defines.WarDebtLimitShare);
+        var remainingCredit = allowDeficit && atWar ? RecruitmentSystem.WartimeCredit(campaign, nation) : 0f;
 
         // Each admitted region spends part of the same national stockpile.
         var projection = eligible.Count > 1 && RecruitmentSystem.UsesHistoricalPrices(campaign)
@@ -295,14 +294,10 @@ public static class QuickAmountRules
                     maxCash = c;
                     continue;
                 }
-                if (allowDeficit && atWar)
+                if (cost - remainingTreasury <= remainingCredit)
                 {
-                    var borrowed = cost - MathF.Max(0f, remainingTreasury);
-                    if (float.IsFinite(projectedDebt + borrowed) && projectedDebt + borrowed <= debtLimit)
-                    {
-                        maxCash = c;
-                        continue;
-                    }
+                    maxCash = c;
+                    continue;
                 }
                 break;
             }
@@ -323,9 +318,12 @@ public static class QuickAmountRules
             var finalCost = RecruitmentSystem.QuoteBatch(campaign, nation, template, count, mode, out _, projection, reserve: true);
             var finalMan = template.RecruitmentPersonnel * count;
 
-            if (remainingTreasury < finalCost && allowDeficit)
-                projectedDebt += finalCost - MathF.Max(0f, remainingTreasury);
-            remainingTreasury -= finalCost;
+            if (remainingTreasury < finalCost)
+            {
+                remainingCredit -= finalCost - remainingTreasury;
+                remainingTreasury = 0f;
+            }
+            else remainingTreasury -= finalCost;
             remainingManpower -= finalMan;
             usedBatches++;
 

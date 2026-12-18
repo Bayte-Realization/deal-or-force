@@ -1,0 +1,11 @@
+{
+  "fiscal.week": "Saldo antes dos juros {0}\nJuros acumulados na semana {1}\nSaldo semanal {2}",
+  "fiscal.pending": "O primeiro fechamento semanal ainda está pendente.",
+  "fiscal.arrears": "Juros em atraso {0} · Outras contas vencidas {1}",
+  "fiscal.workout": "Custo semanal das negociações {0}. Busque um superávit antes dos juros e reserve dinheiro para cobrir a taxa.",
+  "fiscal.cash": "Com o mesmo saldo, a estimativa de caixa em 52 semanas é de {0}.",
+  "fiscal.shortfall": "Com o mesmo saldo, sem novos financiamentos faltarão {0} ao longo de 52 semanas.",
+  "fiscal.current": "Hoje · Dívida {0} do PIB · Inflação {1}",
+  "fiscal.interest": "Juros previstos no orçamento",
+  "fiscal.plan": "Orçamento semanal previsto"
+}

@@ -88,8 +88,10 @@ internal static class HistoricalFinanceTests
             a.Training = true;
             c.HistoricalEra = null;
             SetHour(360);
+            var nominal = d.TrainingCostPerDivisionWeek / 7f;
+            n.Treasury = 2f * nominal;
             MilitaryExperience.Tick(c);
-            Check(n.Treasury == -d.TrainingCostPerDivisionWeek / 7f, "ordinary starts retain nominal prices");
+            Check(n.Treasury == nominal, "funded ordinary starts retain nominal prices");
         }
         finally { ScenarioHistory.UseBase(); }
     }

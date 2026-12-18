@@ -1,0 +1,11 @@
+{
+  "fiscal.week": "Saldo vor Zinsen {0}\nAngefallene Zinsen {1}\nWochensaldo {2}",
+  "fiscal.pending": "Die erste Wochenabrechnung steht noch aus.",
+  "fiscal.arrears": "Überfällige Zinsen {0} · Sonstige Rückstände {1}",
+  "fiscal.workout": "Wöchentliche Verhandlungsgebühr {0}. Erzielen Sie möglichst einen Überschuss vor Zinsen und halten Sie Geld für die Gebühr bereit.",
+  "fiscal.cash": "Bei gleichem Saldo bleiben in 52 Wochen voraussichtlich {0} in der Kasse.",
+  "fiscal.shortfall": "Bei gleichem Saldo fehlen ohne neue Finanzierung über 52 Wochen {0}.",
+  "fiscal.current": "Aktuell · Schulden {0} des BIP · Inflation {1}",
+  "fiscal.interest": "Zinsen laut Haushaltsplan",
+  "fiscal.plan": "Wochenbudget"
+}

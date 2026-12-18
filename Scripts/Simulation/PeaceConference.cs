@@ -574,6 +574,7 @@ public static class PeaceConference
                 if (!demand.Provinces.Contains(pair.Key) && !demand.OfferProvinces.Contains(pair.Key))
                     campaign.SetProvinceController(pair.Key, pair.Value);
 
+        var offerBalance = demand.OfferProvinces.Count > 0 ? PeaceTransfers.BeforeOffer(campaign, winner) : default;
         HashSet<ushort> cededOwners = null;
         if (demand.Provinces.Count > 0)
         {
@@ -633,7 +634,7 @@ public static class PeaceConference
 
         // ---- Wave 6J Bilateral Offers / Concessions from proposer to opponent
         if (demand.OfferProvinces.Count > 0)
-            StatePartition.Annex(campaign, demand.OfferProvinces, loser, asConquest: false, byConsent: true);
+            PeaceTransfers.TransferOffer(campaign, winner, loser, demand.OfferProvinces, offerBalance);
 
         if (demand.OfferReparations)
         {

@@ -291,6 +291,11 @@ public static class MilitaryExperience
         var nid = nation.Id;
         var funding = MathF.Max(0f, nation.MilitarySpending / baseline - 1f) * fundingWeightScaled;
         var drills = (uint)nid < (uint)denseLen ? drillingArr[nid] : (drillingOverflow?.GetValueOrDefault(nid) ?? 0);
+        // A drill order can survive a handover or a loss of income. At nominal
+        // prices, pause that step's drills and their XP together until cash is
+        // available. Do not clear the order or borrow on the commander's behalf.
+        if (drillingSize is null && drills > 0 && trainCostScaled > 0f &&
+            nation.Treasury < drills * trainCostScaled) drills = 0;
         var battle = (uint)nid < (uint)denseLen ? engagedArr[nid] : (engagedOverflow?.GetValueOrDefault(nid) ?? 0);
         var missions = (uint)nid < (uint)denseLen ? flyingArr[nid] : (flyingOverflow?.GetValueOrDefault(nid) ?? 0);
         var hulls = (uint)nid < (uint)denseLen ? atSeaArr[nid] : (atSeaOverflow?.GetValueOrDefault(nid) ?? 0);

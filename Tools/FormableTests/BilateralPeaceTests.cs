@@ -125,6 +125,56 @@ static class BilateralPeaceTests
         return (c, a, b, war);
     }
 
+    [TestSuite("--bilateral-obligations-only", Order = 3408, IncludeInDefaultRun = true,
+        Description = "Peace offers carry original principal and both kinds of arrears once, independent of proposal direction.")]
+    public static void CheckObligations()
+    {
+        Settle(reverse: false, exchange: false);
+        Settle(reverse: false, exchange: true);
+        Settle(reverse: true, exchange: true);
+        Settle(reverse: false, exchange: true, debts: false);
+        Settle(reverse: false, exchange: false, overdraft: true);
+
+        static void Settle(bool reverse, bool exchange, bool debts = true, bool overdraft = false)
+        {
+            var (c, a, b, war) = BuildWarWorld(20261218, reverse ? -100f : 100f);
+            c.FeatureOverrides["public_debt"] = debts;
+            c.Defines.PeaceWholeRegions = false;
+            a.PublicDebt = overdraft ? 144f : 160f;
+            if (overdraft) a.Treasury = -16f;
+            a.DebtArrears = 48f; a.PaymentArrears = 16f;
+            b.PublicDebt = 480f; b.DebtArrears = 32f; b.PaymentArrears = 96f;
+            var terms = new PeaceDemand { WarId = war.Id, ProposerId = reverse ? b.Id : a.Id };
+            // Both sides have sixteen equal-population regions, despite the cached national
+            // headcounts differing. Two from A and one from B make denominator drift visible.
+            var fromA = new[] { 7504, 7512 }.SelectMany(state => PeaceConference.ProvincesOfState(c.ProvinceMap, state)).ToArray();
+            var fromB = PeaceConference.ProvincesOfState(c.ProvinceMap, 7521);
+            (reverse ? terms.Provinces : terms.OfferProvinces).UnionWith(fromA);
+            if (exchange) (reverse ? terms.OfferProvinces : terms.Provinces).UnionWith(fromB);
+            var label = $"reverse={reverse} exchange={exchange} debt={debts} overdraft={overdraft}";
+            var refusal = PeaceConference.BlockReason(c, war, terms);
+            Check(refusal.Length == 0 && PeaceConference.Resolve(c, war, terms), label + " signed " + refusal);
+            Check(war.Ended && fromA.All(p => c.ProvinceMap.ProvinceToNation[p] == b.MapIndex) &&
+                fromB.All(p => c.ProvinceMap.ProvinceToNation[p] == (exchange ? a.MapIndex : b.MapIndex)),
+                label + " only the agreed border moved");
+            var outA = debts ? 2f / 16f : 0f;
+            var outB = debts && exchange ? 1f / 16f : 0f;
+            void Conserved(float left, float right, float startA, float startB, string account)
+            {
+                var net = startB * outB - startA * outA;
+                Check(left == startA + net && right == startB - net && left + right == startA + startB,
+                    $"{label} {account} {left} / {right}");
+            }
+            Conserved(a.PublicDebt, b.PublicDebt, 160, 480, "principal");
+            Conserved(a.DebtArrears, b.DebtArrears, 48, 32, "interest");
+            Conserved(a.PaymentArrears, b.PaymentArrears, 16, 96, "bills");
+            Check(!overdraft || a.Treasury == 0, "overdraft normalized once");
+            var signed = CampaignFingerprint.Of(c);
+            Check(!PeaceConference.Resolve(c, war, terms) && signed == CampaignFingerprint.Of(c),
+                label + " replay cannot pay twice");
+        }
+    }
+
     private static void RunReceiverValuationTest()
     {
         var (c, a, b, war) = BuildWarWorld(20261215, -10f);

@@ -572,9 +572,8 @@ public sealed class RaiseArmyCommand : ICampaignCommand
     public MobilisationMode Mode { get; init; } = MobilisationMode.Standard;
 
     /// <summary>
-    /// Emergency mobilisation for a country whose treasury cannot pay today. The same
-    /// manpower, training queue and placement rules still apply; only the cash check is
-    /// waived, and the deficit remains on the national balance sheet.
+    /// An explicit request to finance a wartime shortfall within the weekly
+    /// issuance allowance and the wartime debt limit. Off for a player's staff.
     /// </summary>
     public bool AllowDeficit { get; init; }
     public string FailureReason { get; private set; } = "";
@@ -595,7 +594,23 @@ public sealed class RaiseArmyCommand : ICampaignCommand
         if (FailureReason.Length > 0) return;
         var template = UnitTypeCatalog.Get(TemplateId);
         var cost = RecruitmentSystem.TotalBatchCost(campaign, nation, template, count, Mode, out _);
-        { var ledgerBefore = nation.Treasury; nation.Treasury -= cost; MoneyLedger.Book(nation, MoneyFlow.Military, nation.Treasury - ledgerBefore); }
+        // Validate has checked the whole bill, including credit and manpower.
+        // No yield or intervening order can spend the allowance between validation
+        // and this debit. Use the actual loan ledger, never an overdraft.
+        if (nation.Treasury < cost)
+        {
+            var gap = cost - nation.Treasury;
+            var financed = SovereignFinance.Borrow(campaign, nation, gap);
+            System.Diagnostics.Debug.Assert(financed == gap);
+            nation.Treasury = 0f;
+            MoneyLedger.Book(nation, MoneyFlow.Military, -cost);
+        }
+        else
+        {
+            var ledgerBefore = nation.Treasury;
+            nation.Treasury -= cost;
+            MoneyLedger.Book(nation, MoneyFlow.Military, nation.Treasury - ledgerBefore);
+        }
         nation.ManpowerReserve -= template.RecruitmentPersonnel * count;
 
         // Quoting is read-only. Successful admission is where every posture initializes

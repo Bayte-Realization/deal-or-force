@@ -63,16 +63,45 @@ public static class PeaceTransfers
             if (!c.Fallen.Contains(owner.Id))
                 OpinionSystem.Remember(c, CampaignDiplomacy.Get(c, owner.Id, taker.Id), "took_our_land");
             if (!debts) continue;
-            SovereignFinance.NormalizeAccounts(c, owner); SovereignFinance.NormalizeAccounts(c, taker);
-            var debt = MathF.Max(0, owner.PublicDebt) * share;
-            var arrears = MathF.Max(0, owner.DebtArrears) * share;
-            var unpaid = MathF.Max(0, owner.PaymentArrears) * share;
-            owner.PublicDebt -= debt; taker.PublicDebt += debt;
-            owner.DebtArrears -= arrears; taker.DebtArrears += arrears;
-            owner.PaymentArrears -= unpaid; taker.PaymentArrears += unpaid;
-            if (debt + arrears + unpaid > 0.0001f)
-                DiagnosticLogs.Write("simulation",
-                    FormattableString.Invariant($"PEACE_DEBT from={owner.Tag} to={taker.Tag} share={share:0.000} debt={debt:0.###} arrears={arrears + unpaid:0.###} day={c.ElapsedDays}"));
+            MoveDebt(c, owner, taker, share, null);
         }
+    }
+
+    // Only the proposer can offer provinces. Freeze its own liabilities and residents
+    // before resolving any demands, so a two-way exchange cannot send incoming debt back.
+    internal readonly record struct OfferBalance(double Residents, float Principal, float Interest, float Bills);
+
+    internal static OfferBalance BeforeOffer(Campaign c, Nation proposer) =>
+        c.FeatureEnabled("public_debt")
+            ? new OfferBalance(Residents(c, proposer), SovereignFinance.Outstanding(proposer),
+                proposer.DebtArrears, proposer.PaymentArrears)
+            : default;
+
+    private static double Residents(Campaign c, Nation n) => c.StatesOf(n).Sum(s => (double)s.Population);
+
+    internal static void TransferOffer(Campaign c, Nation proposer, Nation receiver,
+        IEnumerable<int> provinces, OfferBalance original)
+    {
+        // Count only residents actually ceded in this leg, including split regions.
+        // A voluntary offer does not add a conquest grievance.
+        var before = original.Residents > 0 ? Residents(c, proposer) : 0d;
+        StatePartition.Annex(c, provinces, receiver, asConquest: false, byConsent: true);
+        if (original.Residents <= 0 || proposer.Id == receiver.Id) return;
+        var share = (float)Math.Clamp((before - Residents(c, proposer)) / original.Residents, 0d, 1d);
+        if (share > .0001f) MoveDebt(c, proposer, receiver, share, original);
+    }
+
+    private static void MoveDebt(Campaign c, Nation owner, Nation taker, float share, OfferBalance? original)
+    {
+        SovereignFinance.NormalizeAccounts(c, owner); SovereignFinance.NormalizeAccounts(c, taker);
+        var debt = MathF.Max(0, original?.Principal ?? owner.PublicDebt) * share;
+        var arrears = MathF.Max(0, original?.Interest ?? owner.DebtArrears) * share;
+        var unpaid = MathF.Max(0, original?.Bills ?? owner.PaymentArrears) * share;
+        owner.PublicDebt -= debt; taker.PublicDebt += debt;
+        owner.DebtArrears -= arrears; taker.DebtArrears += arrears;
+        owner.PaymentArrears -= unpaid; taker.PaymentArrears += unpaid;
+        if (debt + arrears + unpaid > 0.0001f)
+            DiagnosticLogs.Write("simulation",
+                FormattableString.Invariant($"PEACE_DEBT from={owner.Tag} to={taker.Tag} share={share:0.000} debt={debt:0.###} arrears={arrears + unpaid:0.###} day={c.ElapsedDays}"));
     }
 }

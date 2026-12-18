@@ -254,17 +254,23 @@ public static class TreasuryDynamics
             Erode(c, nation);
             SpendDown(c, nation);
             // The country's own alert, on its own army's pay (DefconSystem.WeeklyUpkeep).
-            var alertDrain = DefconSystem.WeeklyUpkeep(c, nation);
-            if (alertDrain > 0f)
-            {
-                { var ledgerBefore = nation.Treasury; nation.Treasury = MathF.Max(0f, nation.Treasury - alertDrain); MoneyLedger.Book(nation, MoneyFlow.AlertUpkeep, nation.Treasury - ledgerBefore); }
-            }
+            ChargeAlertUpkeep(nation, DefconSystem.WeeklyUpkeep(c, nation));
             if (nation.RecessionDepth > 0f && c.ElapsedDays >= nation.RecessionUntilDay) nation.RecessionDepth = 0f;
         }
         yield return 0;
         CreditCycle(c);
         yield return 0;
         UnexpectedBills(c);
+    }
+
+    // Upkeep can consume only available cash. A prior overdraft must reach
+    // NormalizeAccounts intact instead of surfacing as positive alert income.
+    internal static void ChargeAlertUpkeep(Nation nation, float charge)
+    {
+        if (!(charge > 0f) || !(nation.Treasury > 0f)) return;
+        var before = nation.Treasury;
+        nation.Treasury = MathF.Max(0f, before - charge);
+        MoneyLedger.Book(nation, MoneyFlow.AlertUpkeep, nation.Treasury - before);
     }
 
     /// <summary>Reserves lose what inflation takes above what they earn.</summary>

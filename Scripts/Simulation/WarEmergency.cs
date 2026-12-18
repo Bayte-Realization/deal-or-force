@@ -321,7 +321,7 @@ public static class WarEmergency
 
     private static int RaiseEmergency(Campaign campaign, Nation nation)
     {
-        if (RaisedToday.Contains(nation.Id)) return 0;
+        if (RaisedToday.Contains(nation.Id) || !Delegation.ComputerRuns(nation, Delegation.Army)) return 0;
         if (nation.ManpowerReserve < MilitaryBootstrap.DivisionSize) return 0;
         var home = EmergencyHome(campaign, nation);
         if (home < 0) return 0;
@@ -335,21 +335,15 @@ public static class WarEmergency
             var command = new RaiseArmyCommand
             {
                 IssuerId = nation.Id, StateMapIndex = home, Divisions = 1f,
-                // A country defending its own ground does not stop because today's cash
-                // account is empty; the cost stays on the debt, as it does in Attrition.
-                AllowDeficit = true
+                // Delegated field command does not authorise borrowing for a player.
+                AllowDeficit = !nation.IsHuman
             };
+            var queued = campaign.Recruitment.Count;
             command.Apply(campaign);
-            if (command.FailureReason.Length > 0) break;
+            if (campaign.Recruitment.Count == queued) break;
             raised++;
         }
-        if (raised > 0)
-        {
-            RaisedToday.Add(nation.Id);
-            // Deficit spending is borrowing, not a negative cash balance: the same
-            // migration every scripted charge and every weekly review performs.
-            SovereignFinance.NormalizeAccounts(campaign, nation);
-        }
+        if (raised > 0) RaisedToday.Add(nation.Id);
         return raised;
     }
 

@@ -1,0 +1,11 @@
+{
+  "fiscal.week": "Faiz öncesi denge {0}\nTahakkuk eden faiz {1}\nHaftalık denge {2}",
+  "fiscal.pending": "İlk haftalık hesap henüz kapanmadı.",
+  "fiscal.arrears": "Vadesi geçmiş faiz {0} · Diğer gecikmiş ödemeler {1}",
+  "fiscal.workout": "Haftalık müzakere ücreti {0}. Faiz öncesi fazla vermeyi hedefleyin ve ücret için nakit ayırın.",
+  "fiscal.cash": "Denge değişmezse 52 hafta sonra hazinede tahminen {0} kalır.",
+  "fiscal.shortfall": "Denge değişmezse yeni finansman olmadan 52 haftada {0} açık oluşur.",
+  "fiscal.current": "Güncel · Borcun GSYH’ye oranı {0} · Enflasyon {1}",
+  "fiscal.interest": "Bütçede öngörülen faiz",
+  "fiscal.plan": "Haftalık bütçe planı"
+}

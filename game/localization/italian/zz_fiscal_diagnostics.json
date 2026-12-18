@@ -1,0 +1,11 @@
+{
+  "fiscal.week": "Saldo prima degli interessi {0}\nInteressi maturati {1}\nSaldo settimanale {2}",
+  "fiscal.pending": "Il primo consuntivo settimanale è ancora in attesa.",
+  "fiscal.arrears": "Interessi arretrati {0} · Altri pagamenti scaduti {1}",
+  "fiscal.workout": "Costo settimanale dei negoziati {0}. Punta a un avanzo prima degli interessi e accantona il denaro per le spese.",
+  "fiscal.cash": "A saldo invariato, fra 52 settimane si stimano {0} in cassa.",
+  "fiscal.shortfall": "A saldo invariato, senza nuovi finanziamenti mancheranno {0} nell’arco di 52 settimane.",
+  "fiscal.current": "Oggi · Debito {0} del PIL · Inflazione {1}",
+  "fiscal.interest": "Interessi previsti dal bilancio",
+  "fiscal.plan": "Bilancio settimanale previsto"
+}

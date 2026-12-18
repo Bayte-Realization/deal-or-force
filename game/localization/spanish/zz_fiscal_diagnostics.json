@@ -1,0 +1,11 @@
+{
+  "fiscal.week": "Saldo antes de intereses {0}\nIntereses devengados {1}\nSaldo semanal {2}",
+  "fiscal.pending": "El primer cierre semanal está pendiente.",
+  "fiscal.arrears": "Intereses vencidos {0} · Otras facturas impagadas {1}",
+  "fiscal.workout": "Coste semanal de negociar {0}. Procura lograr un superávit antes de intereses y reserva fondos para cubrir este coste.",
+  "fiscal.cash": "Con el mismo saldo, se estiman {0} en el Tesoro dentro de 52 semanas.",
+  "fiscal.shortfall": "Con el mismo saldo, sin nueva financiación faltarán {0} en 52 semanas.",
+  "fiscal.current": "Hoy · Deuda {0} del PIB · Inflación {1}",
+  "fiscal.interest": "Intereses previstos en el presupuesto",
+  "fiscal.plan": "Presupuesto semanal previsto"
+}

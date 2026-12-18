@@ -1,0 +1,11 @@
+{
+  "fiscal.week": "Solde avant intérêts {0}\nIntérêts courus {1}\nSolde de la semaine {2}",
+  "fiscal.pending": "Le premier bilan hebdomadaire est en attente.",
+  "fiscal.arrears": "Intérêts impayés {0} · Autres impayés {1}",
+  "fiscal.workout": "Frais de négociation par semaine {0}. Visez un excédent avant intérêts et réservez de quoi payer les frais.",
+  "fiscal.cash": "À solde constant, la trésorerie est estimée à {0} dans 52 semaines.",
+  "fiscal.shortfall": "À solde constant, il manquera {0} sur 52 semaines sans nouveau financement.",
+  "fiscal.current": "À ce jour · Dette {0} du PIB · Inflation {1}",
+  "fiscal.interest": "Intérêts prévus au budget",
+  "fiscal.plan": "Budget hebdomadaire"
+}

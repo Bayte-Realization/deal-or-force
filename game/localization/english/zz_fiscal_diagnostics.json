@@ -1,0 +1,11 @@
+{
+  "fiscal.week": "Balance before interest {0}\nInterest accrued {1}\nWeekly balance {2}",
+  "fiscal.pending": "The first weekly settlement is pending.",
+  "fiscal.arrears": "Overdue interest {0} · Other unpaid bills {1}",
+  "fiscal.workout": "Weekly negotiation fee {0}. Aim for a surplus before interest and set aside cash for the fee.",
+  "fiscal.cash": "At this balance, estimated cash in 52 weeks is {0}.",
+  "fiscal.shortfall": "At this balance, the 52-week shortfall without new financing is {0}.",
+  "fiscal.current": "Now · Debt {0} of GDP · Inflation {1}",
+  "fiscal.interest": "Interest under the current plan",
+  "fiscal.plan": "Weekly budget plan"
+}
