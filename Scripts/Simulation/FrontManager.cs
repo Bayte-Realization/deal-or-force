@@ -128,6 +128,8 @@ public static class FrontManager
         public readonly HashSet<int> OwnOccupied = new();
         public bool ReservesReady;
         public bool NationIndexActive;
+        public int PassageReads;
+        public readonly MilitaryAccess.RouteRelations PassageRelations = new();
 
         public readonly record struct QuietFrontKey(int WarId, int LineId, int NationId);
 
@@ -236,6 +238,31 @@ public static class FrontManager
         foreach (var list in Active.ArmiesByNation.Values) { list.Clear(); Spare.Push(list); }
         Active.ArmiesByNation.Clear();
         Active.NationIndexActive = false;
+        if (Active.PassageReads >= PassageIndexThreshold) Active.PassageRelations.Clear();
+        Active.PassageReads = 0;
+    }
+
+    // Like support movement, pay for the sparse access index only after four
+    // direct reads. Its rows omit neutral relations but never replace the live
+    // country/war walk or its ordering. RouteRelations falls back to live lookup
+    // if grants, hostility or table sizes change between slices of this look.
+    private const int PassageIndexThreshold = 5;
+
+    internal static void FillStaffPassage(Campaign campaign, int nationId, HashSet<ushort> into)
+    {
+        using var measured = SimProfiler.Measure("      staff:passage");
+        MilitaryAccess.RouteRelations relations = null;
+        if ((uint)nationId < (uint)campaign.Nations.Count &&
+            Boards.TryGetValue(campaign, out var board) && board.NationIndexActive)
+        {
+            if (++board.PassageReads == PassageIndexThreshold)
+            {
+                using var build = SimProfiler.Measure("        staff:passage-index");
+                board.PassageRelations.Rebuild(campaign);
+            }
+            if (board.PassageReads >= PassageIndexThreshold) relations = board.PassageRelations;
+        }
+        MilitaryAccess.FillControllers(campaign, nationId, into, enemies: null, routeRelations: relations);
     }
 
     private static List<Army> NationArmies(Campaign campaign, int nationId) =>
@@ -1469,7 +1496,7 @@ public static class FrontManager
             ReferenceEquals(board.RouteAllowedControllers, campaign.ProvinceController))
             return allowed;
         allowed.Clear();
-        MilitaryAccess.FillControllers(campaign, nation.Id, allowed);
+        FillStaffPassage(campaign, nation.Id, allowed);
         var highest = -1;
         foreach (var controller in allowed) if (controller > highest) highest = controller;
         if (board.RouteAllowedMask.Length < highest + 1)

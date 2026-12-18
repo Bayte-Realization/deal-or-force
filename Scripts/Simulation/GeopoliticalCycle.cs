@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace DealOrForce.Simulation;
 
@@ -101,7 +102,13 @@ public static class GeopoliticalCycle
         return hash;
     }
 
-    internal static uint HashPairEpoch(int seed, Nation a, Nation b, int epoch, int salt)
+    internal static uint HashPairEpoch(int seed, Nation a, Nation b, int epoch, int salt) =>
+        FinishPairEpoch(HashPair(seed, a, b), epoch, salt);
+
+    private static uint FinishPairEpoch(uint hash, int epoch, int salt) =>
+        Fnv1aMixInt(Fnv1aMixInt(hash, epoch), salt);
+
+    private static uint HashPair(int seed, Nation a, Nation b)
     {
         var first = a;
         var second = b;
@@ -123,8 +130,6 @@ public static class GeopoliticalCycle
             hash = Fnv1aMixInt(hash, first?.Id ?? -1);
             hash = Fnv1aMixInt(hash, second?.Id ?? -1);
         }
-        hash = Fnv1aMixInt(hash, epoch);
-        hash = Fnv1aMixInt(hash, salt);
         return hash;
     }
 
@@ -142,7 +147,13 @@ public static class GeopoliticalCycle
     public static float GlobalTensionOffset(Campaign campaign)
     {
         if (campaign is null || campaign.ElapsedDays <= 0) return 0f;
+        return WithWarFeedback(SeededTension(campaign), Warfare.OpenWars(campaign));
+    }
 
+    // Only the date and seed enter the slow waves. Conflict intensity and casualties
+    // are read separately so an intervening war can change the very next review.
+    internal static float SeededTension(Campaign campaign)
+    {
         var days = campaign.ElapsedDays;
         var phaseShift6y = HashToUnit(Fnv1aMixInt(Fnv1aMixInt(Fnv1aInit(), campaign.Seed), 0x0610)) * (2.0 * Math.PI);
         var phase6y = days * (2.0 * Math.PI / 2190.0) + phaseShift6y;
@@ -164,20 +175,28 @@ public static class GeopoliticalCycle
         var tideNext = HashToSigned(Fnv1aMixInt(Fnv1aMixInt(Fnv1aMixInt(Fnv1aInit(), campaign.Seed), decade + 1), nextCentury));
         var decadeTide = M.Lerp(tideNow, tideNext, decadeT) * 0.30f;
 
-        // Feedback from global major conflicts: if the world is engulfed in large-scale wars, global tension rises.
+        return (wave + secondaryWave + macroWave + decadeTide) * 5.2f;
+    }
+
+    internal static float WithWarFeedback(float seeded, List<StrategicWar> wars)
+    {
         var activeMajorWars = 0;
-        foreach (var war in Warfare.OpenWars(campaign))
+        foreach (var war in wars)
         {
-            if (!war.Ended && (war.Intensity >= 1 || war.AttackerLosses + war.DefenderLosses > 50_000))
-                activeMajorWars++;
+            // Four qualifying conflicts already reach the 5-point cap.
+            if (!war.Ended && (war.Intensity >= 1 || war.AttackerLosses + war.DefenderLosses > 50_000)
+                && ++activeMajorWars == 4) break;
         }
         var warFeedback = MathF.Min(5f, activeMajorWars * 1.5f);
 
-        return Math.Clamp((wave + secondaryWave + macroWave + decadeTide) * 5.2f + warFeedback, -8.0f, 10.0f);
+        return Math.Clamp(seeded + warFeedback, -8.0f, 10.0f);
     }
 
     /// <summary>Macro-historical international regime for the current seed, century, decade, and conflict load.</summary>
-    public static GlobalEraRegime CurrentEraRegime(Campaign campaign)
+    public static GlobalEraRegime CurrentEraRegime(Campaign campaign) =>
+        RegimeForOffset(campaign, GlobalTensionOffset(campaign));
+
+    internal static GlobalEraRegime RegimeForOffset(Campaign campaign, float offset)
     {
         if (campaign is null) return GlobalEraRegime.MultipolarConcert;
         var days = Math.Max(0, campaign.ElapsedDays);
@@ -187,7 +206,6 @@ public static class GeopoliticalCycle
         var bucket = (int)(rollHash % 4u);
         if (days <= 0) return (GlobalEraRegime)bucket;
 
-        var offset = GlobalTensionOffset(campaign);
         if (offset >= 4.2f) return bucket % 2 == 0 ? GlobalEraRegime.RevisionistTide : GlobalEraRegime.PostImperialTurbulence;
         if (offset <= -3.5f) return bucket % 2 == 0 ? GlobalEraRegime.MultipolarConcert : GlobalEraRegime.ArmedDetente;
         return (GlobalEraRegime)bucket;
@@ -221,7 +239,10 @@ public static class GeopoliticalCycle
     /// Symmetric seeded bloc affinity / friction drift (-1 .. +1) between two countries over time.
     /// Zero at day 0; rotates smoothly across decades and centuries so multi-century runs yield distinct alliance blocs.
     /// </summary>
-    public static float BilateralRealignmentBias(Campaign campaign, Nation a, Nation b)
+    public static float BilateralRealignmentBias(Campaign campaign, Nation a, Nation b) =>
+        PairBias(campaign, a, b, null);
+
+    internal static float PairBias(Campaign campaign, Nation a, Nation b, GlobalEraRegime? regime)
     {
         if (campaign is null || a is null || b is null || a.Id == b.Id || campaign.ElapsedDays <= 0) return 0f;
 
@@ -230,12 +251,13 @@ public static class GeopoliticalCycle
         var century = CenturyIndex(days);
         var decadeT = Smoothstep((days % DaysPerDecade) / (float)DaysPerDecade);
 
-        var cur = HashToSigned(HashPairEpoch(campaign.Seed, a, b, decade, 0xB10C));
-        var next = HashToSigned(HashPairEpoch(campaign.Seed, a, b, decade + 1, 0xB10C));
+        var pair = HashPair(campaign.Seed, a, b);
+        var cur = HashToSigned(FinishPairEpoch(pair, decade, 0xB10C));
+        var next = HashToSigned(FinishPairEpoch(pair, decade + 1, 0xB10C));
         var decadeBias = M.Lerp(cur, next, decadeT);
-        var centuryBias = HashToSigned(HashPairEpoch(campaign.Seed, a, b, century, 0xCE47));
+        var centuryBias = HashToSigned(FinishPairEpoch(pair, century, 0xCE47));
 
-        var eraShift = CurrentEraRegime(campaign) switch
+        var eraShift = (regime ?? CurrentEraRegime(campaign)) switch
         {
             GlobalEraRegime.MultipolarConcert => 0.12f,
             GlobalEraRegime.ArmedDetente => 0.04f,

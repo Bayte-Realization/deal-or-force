@@ -442,13 +442,10 @@ public static class FrontDisengagement
                 if (own is not null) _routeAllowed.Add((ushort)own.MapIndex);
             }
             else WarCoalition.FillControllers(c, war, war.IsAttacking(nation), _routeAllowed);
-            MilitaryAccess.FillControllers(c, nation, _passage);
-            _friendly.UnionWith(_passage); _routeAllowed.UnionWith(_passage);
-
-            var ownershipRev = c.OwnershipRevision;
-            var routeAllowedHash = HashUShortSet(_routeAllowed);
-            var controllersHash = HashControllersSmall(_controllers);
-            _activeSlot = ObtainRouteSlot(ownershipRev, controllersHash, _routeAllowed.Count, routeAllowedHash);
+            // Most holes are our own land and many battles have no spare force.
+            // No transit rights are needed to reject these cases.
+            _activeSlot?.ClearSearches(_isPooled ? _spareTrees : null);
+            _activeSlot = null;
             var battles = c.Battles;
             for (var bi = 0; bi < battles.Count; bi++)
             {
@@ -504,8 +501,27 @@ public static class FrontDisengagement
             _hole = hole;
         }
 
-        internal bool Safe(int province) => province > 0 && province <= _map.ProvinceCount &&
-            !_map.IsWater(province) && _friendly.Contains(_controllers[province]) && !_unsafe.Contains(province);
+        internal bool PassagePrepared => _activeSlot is not null;
+
+        private void EnsurePassage()
+        {
+            if (PassagePrepared) return;
+            FrontManager.FillStaffPassage(_campaign, _nation, _passage);
+            _friendly.UnionWith(_passage);
+            _routeAllowed.UnionWith(_passage);
+            _activeSlot = ObtainRouteSlot(_campaign.OwnershipRevision, HashControllersSmall(_controllers),
+                _routeAllowed.Count, HashUShortSet(_routeAllowed));
+        }
+
+        internal bool Safe(int province)
+        {
+            if (province <= 0 || province > _map.ProvinceCount || _map.IsWater(province) ||
+                _unsafe.Contains(province)) return false;
+            var controller = _controllers[province];
+            if (_friendly.Contains(controller)) return true;
+            EnsurePassage();
+            return _friendly.Contains(controller);
+        }
 
         internal LandBattle Battle(int id) => _battles.GetValueOrDefault(id);
 
@@ -578,6 +594,7 @@ public static class FrontDisengagement
             // Materialize once for stacked candidates; continue the same forward BFS
             // for the next hole instead of traversing the country from scratch.
             if (_holeRoutes.TryGetValue(from, out var found)) return found;
+            EnsurePassage();
             var slot = _activeSlot;
             if (slot.Components is null)
                 slot.Components = new FriendlyRouteComponents(_map, _controllers, _routeAllowed);

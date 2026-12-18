@@ -13,6 +13,12 @@ static class EndedWarEffectTests
 
     public static void Run()
     {
+        CheckSchedule(staggered: false);
+        CheckSchedule(staggered: true);
+    }
+
+    private static void CheckSchedule(bool staggered)
+    {
         var first = World(91119);
         var second = World(91120);
         var alpha = first.Nations[0];
@@ -23,6 +29,15 @@ static class EndedWarEffectTests
         alpha.WarSupport = gamma.WarSupport = 1f;
         alpha.Gdp = gamma.Gdp = beta.Gdp = 10f;
         first.Defines.SecularCycleEnabled = false;
+        first.Defines.StaggerWeeklyEconomy = staggered;
+        first.Defines.EconomyWeekStaggered = false;
+        // Countries without regions do not run the weekly stability settlement.
+        foreach (var n in first.Nations)
+            first.States.Add(new ScenarioState
+            {
+                Id = "home_" + n.Tag, MapIndex = 100 + n.Id, NationId = n.Tag,
+                NationMapIndex = n.MapIndex, Population = n.Population
+            });
 
         var historical = War(1, "The old war", ended: true, attacker: 0, defender: 2);
         historical.AttackerFront.Add(4);
@@ -76,8 +91,9 @@ static class EndedWarEffectTests
         SetDay(first, 7);
         EconomySystem.Tick(first);
         var peaceBias = 0.12f + (1f - 0.12f) * 0.999f;
-        Check(alpha.StabilityBias == 1f * 0.996f && gamma.StabilityBias == peaceBias,
-            "the economy week still takes the wartime step for the open war, and the peace step for an ended one");
+        // Alpha is slot 0. In staggered weeks Gamma is slot 2 and must wait for day 9.
+        Check(alpha.StabilityBias == 1f * 0.996f && gamma.StabilityBias == (staggered ? 1f : peaceBias),
+            $"day 7 follows the schedule (staggered={staggered}, Alpha={alpha.StabilityBias:R}, Gamma={gamma.StabilityBias:R})");
         Check(historical.AttackerFront.Contains(4) && historical.Intensity == 0 && first.Wars.Contains(historical) &&
               Warfare.LiveWarPasses == passes + 2 && Has(Warfare.LiveWars(first), open) && !Has(Warfare.LiveWars(first), historical),
             "the economy week does not write or revisit the ended war");
@@ -94,6 +110,9 @@ static class EndedWarEffectTests
             "a day that is not a review day does not walk the war record");
 
         SetDay(first, 9);
+        EconomySystem.Tick(first);
+        Check(alpha.StabilityBias == 1f * 0.996f && gamma.StabilityBias == peaceBias,
+            "the economy week still takes the wartime step for the open war, and the peace step for an ended one");
         var defines = first.Defines;
         open.StartedDay = 9 - defines.WarMajorDays;
         open.AttackerLosses = alpha.Population * defines.WarMajorLossShare + 1f;

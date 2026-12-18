@@ -350,6 +350,7 @@ public static class OpinionSystem
         var score = pass != ReasonPass.PruneOnly;
         var today = prune ? campaign.ElapsedDays : 0;
         var reasons = relation.Reasons;
+        if (reasons.Count == 0) return default;
         var kept = 0;
         var total = 0f;
         var witnessedAgainst = 0f;
@@ -567,7 +568,8 @@ public static class OpinionSystem
     private static WorkerBatchScratch _workerScratch;
 
     private static void FlushSettleChunk(Campaign campaign, WorkerBatchScratch scratch,
-        bool imagesEnabled, HashSet<int> greatPowers, TerritorialDisputeIndex disputes, bool useDisputes)
+        bool imagesEnabled, HashSet<int> greatPowers, TerritorialDisputeIndex disputes, bool useDisputes,
+        SettleQueue queue = null)
     {
         var count = scratch.Pairs.Count;
         if (count == 0) return;
@@ -589,6 +591,7 @@ public static class OpinionSystem
             var cursor = 0;
             for (var i = 0; i < count; i++)
             {
+                if (scratch.ReasonCount[i] == 0) continue;
                 var reasons = scratch.Pairs[i].Relation.Reasons;
                 for (var ri = 0; ri < reasons.Count; ri++)
                 {
@@ -677,8 +680,10 @@ public static class OpinionSystem
             scratch.WitnessAgainst[i] = wAgainst;
             scratch.WitnessFor[i] = wFor;
 
-            var leftIdeol = PoliticsCore.IdeologyOf(left);
-            var rightIdeol = PoliticsCore.IdeologyOf(right);
+            // Empty reasons skip the decay work only. Reputation, claims, ideology and
+            // this day's alignment can all move an opinion without any recorded reason.
+            var leftIdeol = queue?.Ideologies[relation.A] ?? PoliticsCore.IdeologyOf(left);
+            var rightIdeol = queue?.Ideologies[relation.B] ?? PoliticsCore.IdeologyOf(right);
             scratch.LeftEcon[i] = leftIdeol.Economic;
             scratch.LeftAuth[i] = leftIdeol.Authority;
             scratch.RightEcon[i] = rightIdeol.Economic;
@@ -688,8 +693,8 @@ public static class OpinionSystem
             if (imagesEnabled)
             {
                 flags |= NativeDiplomacyKernels.PairFlagImagesOn;
-                scratch.EsteemAb[i] = SocialMemory.Esteem(campaign, left, right);
-                scratch.EsteemBa[i] = SocialMemory.Esteem(campaign, right, left);
+                scratch.EsteemAb[i] = SocialMemory.EsteemOf(left, right);
+                scratch.EsteemBa[i] = SocialMemory.EsteemOf(right, left);
             }
             else
             {
@@ -703,7 +708,7 @@ public static class OpinionSystem
 
             if (hasRamp)
             {
-                scratch.BlocBias[i] = GeopoliticalCycle.BilateralRealignmentBias(campaign, left, right);
+                scratch.BlocBias[i] = GeopoliticalCycle.PairBias(campaign, left, right, queue?.Regime);
                 if (greatPowers is not null && greatPowers.Contains(left.Id) && greatPowers.Contains(right.Id))
                     flags |= NativeDiplomacyKernels.PairFlagBothGp;
             }
@@ -767,6 +772,31 @@ public static class OpinionSystem
         public AiStatecraft.DiplomaticLodSnapshot LodSnapshot;
         public TerritorialDisputeIndex Disputes;
         public bool UseDisputes;
+        public GlobalEraRegime? Regime;
+        public IdeologyDefinition[] Ideologies = Array.Empty<IdeologyDefinition>();
+
+        // Only valid from preparation through the synchronous ForRange below. No
+        // assumption about a country's tag, government or wars survives a yield.
+        public void PrepareCountries()
+        {
+            Regime = Campaign.ElapsedDays > 365 ? GeopoliticalCycle.CurrentEraRegime(Campaign) : null;
+            var count = Campaign.Nations.Count;
+            if (Ideologies.Length < count) Ideologies = new IdeologyDefinition[count];
+            else Array.Clear(Ideologies, 0, count);
+            foreach (var relation in Waiting)
+            {
+                Prepare(relation.A);
+                Prepare(relation.B);
+            }
+
+            void Prepare(int id)
+            {
+                if ((uint)id >= (uint)count || Ideologies[id] is not null) return;
+                if (Campaign.NationById(id) is not { } nation) return;
+                SocialMemory.NationKey(nation);
+                Ideologies[id] = PoliticsCore.IdeologyOf(nation);
+            }
+        }
 
         public SettleQueue(Campaign campaign)
         {
@@ -802,11 +832,11 @@ public static class OpinionSystem
 
                     scratch.Pairs.Add((relation, left, right));
                     if (scratch.Pairs.Count >= KernelChunkSize)
-                        FlushSettleChunk(Campaign, scratch, imagesOn, gps, disputes, useDisputes);
+                        FlushSettleChunk(Campaign, scratch, imagesOn, gps, disputes, useDisputes, this);
                 }
 
                 if (scratch.Pairs.Count > 0)
-                    FlushSettleChunk(Campaign, scratch, imagesOn, gps, disputes, useDisputes);
+                    FlushSettleChunk(Campaign, scratch, imagesOn, gps, disputes, useDisputes, this);
             };
         }
     }
@@ -862,11 +892,7 @@ public static class OpinionSystem
         disputes.WarmForTick(campaign);
         queue.Disputes = disputes;
         queue.UseDisputes = disputes.IsActiveFor(campaign);
-        for (var index = 0; index < waiting.Count; index++)
-        {
-            if (campaign.NationById(waiting[index].A) is { } left) SocialMemory.NationKey(left);
-            if (campaign.NationById(waiting[index].B) is { } right) SocialMemory.NationKey(right);
-        }
+        queue.PrepareCountries();
         DeterministicParallel.ForRange(campaign, 0, waiting.Count, queue.SettleRange);
         disputes.EndTick();
         waiting.Clear();

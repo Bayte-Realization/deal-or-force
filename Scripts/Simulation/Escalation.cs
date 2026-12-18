@@ -356,12 +356,16 @@ public static class Escalation
         List<DiplomaticRelation> candidates;
         using (SimProfiler.Measure("escalation")) candidates = Candidates(c);
         if (Campaign.StageOverdue()) yield return 0;
+        var wars = new ReviewWars();
         for (var start = 0; start < candidates.Count; start += 128)
         {
             var end = Math.Min(candidates.Count, start + 128);
             using (SimProfiler.Measure("escalation"))
+            {
+                wars.BeginSlice(c);
                 for (var index = start; index < end; index++)
-                    Review(c, candidates[index], every);
+                    Review(c, candidates[index], every, wars);
+            }
             if (end < candidates.Count && Campaign.StageOverdue()) yield return 0;
         }
         candidates.Clear();
@@ -499,7 +503,47 @@ public static class Escalation
         OpinionSystem.Has(relation, "refused_our_ultimatum") ||
         OpinionSystem.Has(relation, "took_our_land");
 
-    private static void Review(Campaign c, DiplomaticRelation relation, int days)
+    // Candidates are sorted by pair. Several successive reviews usually share A.
+    // Keep only its wars, in live order. The campaign replaces the open-war list
+    // after a declaration, a peace, a changed roster or a directly ended war.
+    internal sealed class ReviewWars
+    {
+        private readonly List<StrategicWar> _involving = new();
+        private List<StrategicWar> _open;
+        private int _first;
+        private float _seeded;
+
+        internal void BeginSlice(Campaign c)
+        {
+            _open = null;
+            _seeded = GeopoliticalCycle.SeededTension(c);
+        }
+
+        internal bool Opposed(Campaign c, int first, int second, out float globalCycle)
+        {
+            var open = Warfare.OpenWars(c);
+            if (!ReferenceEquals(_open, open) || _first != first)
+            {
+                _open = open;
+                _first = first;
+                _involving.Clear();
+                var live = Warfare.LiveWars(c);
+                for (int i = 0; i < live.Count; i++)
+                    if (!live[i].Ended && live[i].Involves(first)) _involving.Add(live[i]);
+            }
+            for (int i = 0; i < _involving.Count; i++)
+            {
+                var war = _involving[i];
+                if (war.Ended || !war.Opposes(first, second)) continue;
+                globalCycle = 0f;
+                return true;
+            }
+            globalCycle = GeopoliticalCycle.WithWarFeedback(_seeded, open);
+            return false;
+        }
+    }
+
+    private static void Review(Campaign c, DiplomaticRelation relation, int days, ReviewWars wars)
     {
         var a = c.NationById(relation.A);
         var b = c.NationById(relation.B);
@@ -514,7 +558,7 @@ public static class Escalation
         if (relation.GrievanceA < 0.01f) relation.GrievanceA = 0f;
         if (relation.GrievanceB < 0.01f) relation.GrievanceB = 0f;
 
-        if (CampaignDiplomacy.AtWar(c, a.Id, b.Id))
+        if (wars.Opposed(c, a.Id, b.Id, out var globalCycle))
         {
             relation.TensionAnchor = -1f;
             relation.Tension = 100f;
@@ -522,11 +566,12 @@ public static class Escalation
             return;
         }
 
-        var globalCycle = GeopoliticalCycle.GlobalTensionOffset(c);
+        var regime = GeopoliticalCycle.RegimeForOffset(c, globalCycle);
+        var realignment = GeopoliticalCycle.PairBias(c, a, b, regime);
         if (relation.TensionAnchor >= 0f)
         {
             relation.TensionBaseline = 0f;
-            relation.TensionBaseline = relation.TensionAnchor - DriversCore(c, relation, a, b, globalCycle).Target;
+            relation.TensionBaseline = relation.TensionAnchor - DriversCore(c, relation, a, b, globalCycle, realignment, out _).Target;
             relation.TensionAnchor = -1f;
         }
         else if (relation.TensionBaseline != 0f)
@@ -535,14 +580,13 @@ public static class Escalation
             if (MathF.Abs(relation.TensionBaseline) < 0.05f) relation.TensionBaseline = 0f;
         }
 
-        var drivers = DriversCore(c, relation, a, b, globalCycle);
+        var drivers = DriversCore(c, relation, a, b, globalCycle, realignment, out var border);
         var rate = drivers.Target > relation.Tension ? defines.TensionRiseRate : defines.TensionFallRate;
         var share = 1f - MathF.Pow(1f - M.Clamp01(rate), days / 7f);
         relation.Tension += (drivers.Target - relation.Tension) * share;
         if (relation.TalksUntilDay > c.ElapsedDays)
             relation.Tension -= defines.TalksTensionPerWeek * days / 7f;
         relation.Tension = M.Clamp(relation.Tension, 0f, 100f);
-        var border = CampaignDiplomacy.SharesLandBorder(c, a.MapIndex, b.MapIndex);
         var facts = QuarrelFacts.Read(c, relation, border, drivers);
         // A step already taken stays on its rung. The weekly drift would walk a rivalry of ten
         // points back under the friction line before the same cause is allowed to climb again.
@@ -566,7 +610,7 @@ public static class Escalation
         SetStage(c, relation, a, b, stage);
 
         if (StageOf(relation) >= TensionStage.Clashes) Clash(c, relation, a, b, border, days);
-        MaybeIncident(c, relation, a, b, border, days);
+        MaybeIncident(c, relation, a, b, border, days, regime, realignment);
         // An incident does not get it past the line either: a crisis that reads 82 is a crisis
         // that says it is about to shoot.
         if (deterred) relation.Tension = MathF.Min(relation.Tension, defines.TensionClashesAt - 0.5f);
@@ -769,10 +813,13 @@ public static class Escalation
         var a = c?.NationById(relation?.A ?? -1);
         var b = c?.NationById(relation?.B ?? -1);
         if (a is null || b is null) return default;
-        return DriversCore(c, relation, a, b, GeopoliticalCycle.GlobalTensionOffset(c));
+        var cycle = GeopoliticalCycle.GlobalTensionOffset(c);
+        var regime = GeopoliticalCycle.RegimeForOffset(c, cycle);
+        return DriversCore(c, relation, a, b, cycle, GeopoliticalCycle.PairBias(c, a, b, regime), out _);
     }
 
-    private static TensionDrivers DriversCore(Campaign c, DiplomaticRelation relation, Nation a, Nation b, float globalCycle)
+    private static TensionDrivers DriversCore(Campaign c, DiplomaticRelation relation, Nation a, Nation b,
+        float globalCycle, float realignment, out bool border)
     {
         var defines = c.Defines;
         var structural = MathF.Max(0f, relation.StructuralTension);
@@ -783,7 +830,7 @@ public static class Escalation
         var proxy = ProxyWars.Opposition(c, a, b) * defines.TensionFromProxy;
         var ideology = PoliticsCore.IdeologicalDistance(a, b) * defines.TensionFromIdeology * (relation.Opinion < 0f ? 1f : 0.3f);
 
-        var border = CampaignDiplomacy.SharesLandBorder(c, a.MapIndex, b.MapIndex);
+        border = CampaignDiplomacy.SharesLandBorder(c, a.MapIndex, b.MapIndex);
         var factor = border ? defines.TensionBorderFactor : defines.TensionDistantFactor;
         if (relation.Stance == DiplomaticStance.Allied) factor *= defines.TensionAllianceFactor;
         if (relation.NonAggressionPact) factor *= defines.TensionPactFactor;
@@ -791,7 +838,7 @@ public static class Escalation
         if (relation.GuaranteeByA || relation.GuaranteeByB) factor *= 0.4f;
         if (a.AnswersTo(b.Id) || b.AnswersTo(a.Id)) factor *= 0.2f;
         // Structural tension is not softened by distance: an armistice line is an armistice line.
-        var bilateralCycle = GeopoliticalCycle.BilateralRealignmentBias(c, a, b) * -5.5f * factor;
+        var bilateralCycle = realignment * -5.5f * factor;
         var straitDrift = 0f;
         if (c.ElapsedDays > 0 &&
             c.Defines.MainlandReclamationEnabled &&
@@ -833,13 +880,14 @@ public static class Escalation
         if (border) ModifierSystem.Grant(c, side, "border_clashes", days * 2);
     }
 
-    private static void MaybeIncident(Campaign c, DiplomaticRelation relation, Nation a, Nation b, bool border, int days)
+    private static void MaybeIncident(Campaign c, DiplomaticRelation relation, Nation a, Nation b, bool border, int days,
+        GlobalEraRegime regime, float realignment)
     {
         var defines = c.Defines;
         var stage = (int)StageOf(relation);
         if (stage <= 0) return;
         var heat = relation.Tension / 100f;
-        var eraScale = GeopoliticalCycle.CurrentEraRegime(c) switch
+        var eraScale = regime switch
         {
             GlobalEraRegime.RevisionistTide => 1.22f,
             GlobalEraRegime.PostImperialTurbulence => 1.18f,
@@ -847,7 +895,6 @@ public static class Escalation
             GlobalEraRegime.ArmedDetente => 0.94f,
             _ => 1f
         };
-        var realignment = GeopoliticalCycle.BilateralRealignmentBias(c, a, b);
         var pairScale = 1f - realignment * 0.25f;
         var chance = defines.IncidentChance * heat * heat * (border ? 1f : 0.4f) * days / 7f * eraScale * pairScale;
         if (Roll(c.Seed, relation.A, relation.B, c.ElapsedDays, 11) >= chance) return;

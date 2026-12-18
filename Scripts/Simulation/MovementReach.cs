@@ -1,17 +1,44 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace DealOrForce.Simulation;
 
 /// <summary>Religious affinity, diplomatic recognition and an actual local following are different things.</summary>
 public static class MovementReach
 {
+    // Centres stay fixed until provinces change regions. Keep the two latitude terms
+    // of Distance with them. The weekly scan still evaluates the exact same float
+    // expression, including Acos at the boundary of the movement's reach.
+    private readonly struct Point
+    {
+        public readonly float Latitude, Longitude;
+        private readonly float _sin, _cos;
+        private const float Radians = MathF.PI / 180f;
+        public static readonly Point Origin = new(0f, 0f);
+
+        public Point(float latitude, float longitude)
+        {
+            Latitude = latitude;
+            Longitude = longitude;
+            var angle = latitude * Radians;
+            _sin = MathF.Sin(angle);
+            _cos = MathF.Cos(angle);
+        }
+
+        public float DistanceTo(Point other)
+        {
+            var cosine = _sin * other._sin + _cos * other._cos * MathF.Cos((Longitude - other.Longitude) * Radians);
+            return 6371f * MathF.Acos(Math.Clamp(cosine, -1f, 1f));
+        }
+    }
+
     private sealed class ReachCache
     {
         public ProvinceTopology Map;
         public int Revision = -1;
-        public readonly Dictionary<int, (float Latitude, float Longitude)> Centres = new();
+        public readonly Dictionary<int, Point> Centres = new();
         /// <summary>Which region each province was in when Centres was worked out.</summary>
         public ushort[] RegionOfProvince = Array.Empty<ushort>();
     }
@@ -19,10 +46,15 @@ public static class MovementReach
     private static readonly ConditionalWeakTable<Campaign, ReachCache> ReachCaches = new();
     [ThreadStatic] private static Dictionary<int, (double Latitude, double X, double Y, int Count)> _centreSums;
 
-    private static (float Latitude, float Longitude) Centre(Campaign campaign, ScenarioState region)
+    private static Point Centre(Campaign campaign, ScenarioState region) =>
+        CentresOf(campaign).GetValueOrDefault(region.MapIndex, Point.Origin);
+
+    private static readonly Dictionary<int, Point> NoMap = new();
+
+    private static Dictionary<int, Point> CentresOf(Campaign campaign)
     {
         var map = campaign.ProvinceMap;
-        if (map is null) return Movements.CentreOf(campaign, region);
+        if (map is null) return NoMap;
         var cache = ReachCaches.GetOrCreateValue(campaign);
         // A region's centre is its provinces averaged, so it moves only when a province changes
         // region. The ownership revision also moves when a region changes country - several
@@ -47,24 +79,13 @@ public static class MovementReach
                     old.Y + Math.Sin(longitude * Math.PI / 180), old.Count + 1);
             }
             foreach (var (id, sum) in sums)
-                cache.Centres[id] = ((float)(sum.Latitude / sum.Count), (float)(Math.Atan2(sum.Y, sum.X) * 180 / Math.PI));
+                cache.Centres[id] = new Point((float)(sum.Latitude / sum.Count), (float)(Math.Atan2(sum.Y, sum.X) * 180 / Math.PI));
         }
-        return cache.Centres.GetValueOrDefault(region.MapIndex);
+        return cache.Centres;
     }
 
     public static bool CanOperate(Campaign campaign, Nation nation, ScenarioState region, MovementDefinition definition,
-        Nation owner = null) => CanOperate(campaign, nation, region, definition, owner, null);
-
-    /// <summary>
-    /// The same question from a caller that asks it of many regions in one breath and changes
-    /// no war while it does: <paramref name="atWarWith"/> is its own memory of which owners the
-    /// movement is at war with, filled here as the owners come up. "At war" walks every live
-    /// war and both sides of each - a microsecond late in a campaign - and the week's support
-    /// drift asked it once per region where once per owner answers: 130 ms of mov:support over
-    /// fourteen late days became 80.
-    /// </summary>
-    internal static bool CanOperate(Campaign campaign, Nation nation, ScenarioState region, MovementDefinition definition,
-        Nation owner, Dictionary<int, bool> atWarWith)
+        Nation owner = null)
     {
         if (campaign is null || nation?.Movement is not { } movement || region is null || definition is null) return false;
         owner ??= MovementRules.OwnerOf(campaign, region);
@@ -75,23 +96,8 @@ public static class MovementReach
         if (MovementDefinition.Listed(definition.Homeland, region.Id) || region.MapIndex == movement.HeadquartersStateMapIndex)
             return true;
 
-        var humanitarian = definition.Has("humanitarian");
-        // Permission can open a distant region. A hostile host closes geographic access for relief too.
-        var permitted = owner is not null && (movement.InvitedBy.Contains(owner.Id) ||
-            movement.SponsoredBy.ContainsKey(owner.Id) || definition.Sponsors.ContainsKey(owner.Tag) ||
-            (humanitarian && movement.RecognisedBy.Contains(owner.Id)));
-        if (owner is not null && (permitted || humanitarian))
-        {
-            var hostile = movement.DesignatedBy.Contains(owner.Id);
-            if (!hostile)
-            {
-                if (atWarWith is null) hostile = CampaignDiplomacy.AtWar(campaign, nation.Id, owner.Id);
-                else if (!atWarWith.TryGetValue(owner.Id, out hostile))
-                    atWarWith[owner.Id] = hostile = CampaignDiplomacy.AtWar(campaign, nation.Id, owner.Id);
-            }
-            if (hostile && humanitarian) return false;
-            if (!hostile && permitted) return true;
-        }
+        if (owner is not null && Permission(campaign, nation, movement, definition, owner, definition.Has("humanitarian")) is bool allowed)
+            return allowed;
 
         var reach = definition.Has("diaspora_lobby") ? definition.DiasporaReachKm : definition.OutreachKm;
         var point = Centre(campaign, region);
@@ -114,7 +120,7 @@ public static class MovementReach
         public bool Built;
         public int Generation = -1;
         public int Count;
-        public (float Latitude, float Longitude)[] Points = Array.Empty<(float, float)>();
+        public Point[] Points = Array.Empty<Point>();
     }
 
     // A changed trait can replace the runtime definition. Its old geography should not keep it alive.
@@ -127,7 +133,7 @@ public static class MovementReach
         if (cached.Built && cached.Generation == generation) return cached;
         var homeland = definition.Homeland;
         var count = homeland?.Count ?? 0;
-        if (cached.Points.Length < count) cached.Points = new (float, float)[count];
+        if (cached.Points.Length < count) cached.Points = new Point[count];
         var written = 0;
         for (var i = 0; i < count; i++)
         {
@@ -148,12 +154,22 @@ public static class MovementReach
     internal sealed class HomelandScan
     {
         private readonly HashSet<int> _origins = new();
+        private readonly HashSet<string> _ids = new(StringComparer.OrdinalIgnoreCase);
         private int _next;
 
         internal void Reset()
         {
             _origins.Clear();
+            _ids.Clear();
             _next = 0;
+        }
+
+        internal bool Listed(List<string> ids, string id)
+        {
+            if (id is null) return false;
+            if (ids.Count < 8) return MovementDefinition.Listed(ids, id);
+            if (_ids.Count == 0) _ids.UnionWith(ids);
+            return _ids.Contains(id);
         }
 
         internal bool IncludesOrigin(Campaign campaign, List<string> ids, int origin)
@@ -177,7 +193,7 @@ public static class MovementReach
         if (campaign is null || nation?.Movement is not { } movement || region is null || definition is null ||
             (own <= 0 && faithful <= 0)) return 0f;
         if (HomelandOnly(movement, definition) && !IsHomeland(campaign, definition, region)) return 0f;
-        return LocalSupportCeiling(campaign, nation, region, definition, own, owner, null);
+        return CanOperate(campaign, nation, region, definition, owner) ? Ceiling(own) : 0f;
     }
 
     // Offices abroad do not extend a local insurgency or a regional charter to the diaspora.
@@ -185,13 +201,102 @@ public static class MovementReach
         movement.Id?.StartsWith(MovementCatalog.UndergroundPrefix, StringComparison.Ordinal) == true ||
         definition.Has("civic_independence");
 
-    // In the weekly pass we already know the region has an audience and qualifies geographically.
-    internal static float LocalSupportCeiling(Campaign campaign, Nation nation, ScenarioState region,
-        MovementDefinition definition, long own, Nation owner, Dictionary<int, bool> atWarWith)
+    // The shared faith supplies a small sympathetic audience, not a territorial mandate.
+    private static float Ceiling(long own) => own > 0 ? MovementRules.MaxSupport : .04f;
+
+    // Permission may open distant territory, hostility can prevent relief altogether.
+    // A null answer means geography decides.
+    private static bool? Permission(Campaign campaign, Nation nation, MovementState movement,
+        MovementDefinition definition, Nation owner, bool humanitarian)
     {
-        if (!CanOperate(campaign, nation, region, definition, owner, atWarWith)) return 0f;
-        // The shared faith supplies a small sympathetic audience, not a territorial mandate.
-        return own > 0 ? MovementRules.MaxSupport : .04f;
+        var permitted = movement.InvitedBy.Contains(owner.Id) || movement.SponsoredBy.ContainsKey(owner.Id) ||
+            definition.Sponsors.ContainsKey(owner.Tag) || (humanitarian && movement.RecognisedBy.Contains(owner.Id));
+        if (!permitted && !humanitarian) return null;
+        var hostile = movement.DesignatedBy.Contains(owner.Id) || CampaignDiplomacy.AtWar(campaign, nation.Id, owner.Id);
+        if (hostile && humanitarian) return false;
+        if (!hostile && permitted) return true;
+        return null;
+    }
+
+    private struct OwnerReview
+    {
+        public bool CheckedPermission, CheckedSupport, Foreign;
+        public bool? Allowed;
+        public float Esteem;
+    }
+
+    [ThreadStatic] private static Dictionary<int, OwnerReview> _reviews;
+
+    // One uninterrupted weekly support walk. No war, sponsor, owner or trait changes
+    // during the walk. The reused table contains only values and is cleared on entry.
+    internal struct SupportScan
+    {
+        private readonly Campaign _campaign;
+        private readonly Nation _nation;
+        private readonly MovementDefinition _definition;
+        private readonly Dictionary<int, OwnerReview> _owners;
+        private readonly HomelandScan _homelands;
+        private readonly bool _humanitarian;
+        private readonly float _reach;
+        private readonly Point _headquarters;
+        private Dictionary<int, Point> _centres;
+        private HomelandCentres _homes;
+
+        internal SupportScan(Campaign campaign, Nation nation, MovementDefinition definition, HomelandScan homelands)
+        {
+            _campaign = campaign;
+            _nation = nation;
+            _definition = definition;
+            _homelands = homelands;
+            _owners = _reviews ??= new Dictionary<int, OwnerReview>();
+            _owners.Clear();
+            _centres = null;
+            _homes = null;
+            _humanitarian = definition.Has("humanitarian");
+            _reach = definition.Has("diaspora_lobby") ? definition.DiasporaReachKm : definition.OutreachKm;
+            _headquarters = nation.Movement is { } m ? new Point(m.HeadquartersLatitude, m.HeadquartersLongitude) : Point.Origin;
+        }
+
+        // The caller already checked audience and homeland-only restrictions. A listed
+        // region and headquarters bypass permission, even in a hostile host country.
+        internal float Review(ScenarioState region, long own, Nation owner, out bool foreign, out float esteem)
+        {
+            foreign = false;
+            esteem = 0f;
+            if (_nation.Movement is not { } movement) return 0f;
+            ref var row = ref CollectionsMarshal.GetValueRefOrAddDefault(_owners, owner?.Id ?? -1, out _);
+            if (owner?.Id != _nation.Id && region.MapIndex != movement.HeadquartersStateMapIndex &&
+                !_homelands.Listed(_definition.Homeland, region.Id))
+            {
+                if (!row.CheckedPermission)
+                {
+                    if (owner is not null)
+                        row.Allowed = Permission(_campaign, _nation, movement, _definition, owner, _humanitarian);
+                    row.CheckedPermission = true;
+                }
+                if (!(row.Allowed ?? WithinReach(region))) return 0f;
+            }
+            if (!row.CheckedSupport)
+            {
+                row.Foreign = owner is not null && owner.Id != _nation.Id && !MovementRules.OwnState(owner, _definition);
+                row.Esteem = SocialMemory.Esteem(_campaign, owner, _nation);
+                row.CheckedSupport = true;
+            }
+            foreign = row.Foreign;
+            esteem = row.Esteem;
+            return Ceiling(own);
+        }
+
+        private bool WithinReach(ScenarioState region)
+        {
+            _centres ??= CentresOf(_campaign);
+            var point = _centres.GetValueOrDefault(region.MapIndex, Point.Origin);
+            if (_headquarters.DistanceTo(point) <= _reach) return true;
+            _homes ??= HomelandCentresOf(_campaign, _definition);
+            for (var i = 0; i < _homes.Count; i++)
+                if (_homes.Points[i].DistanceTo(point) <= _reach) return true;
+            return false;
+        }
     }
 
     /// <summary>Permission to lobby, host an office or provide aid is never permission to found a state.</summary>
@@ -219,7 +324,8 @@ public static class MovementReach
     internal static bool IsHomeland(Campaign c, MovementDefinition definition, ScenarioState region,
         HomelandScan scan = null)
     {
-        if (MovementDefinition.Listed(definition.Homeland, region.Id)) return true;
+        if (scan?.Listed(definition.Homeland, region.Id) ?? MovementDefinition.Listed(definition.Homeland, region.Id))
+            return true;
         var origin = TerritorialClaims.Origin(region);
         if (scan is not null) return scan.IncludesOrigin(c, definition.Homeland, origin);
         foreach (var id in definition.Homeland)

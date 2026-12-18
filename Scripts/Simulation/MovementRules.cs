@@ -231,9 +231,6 @@ public static partial class MovementRules
     internal static Nation OwnerOf(Campaign campaign, ScenarioState region) =>
         region is not null && campaign != null ? campaign.NationByMapIndex(region.NationMapIndex) : null;
 
-    [ThreadStatic] private static Dictionary<int, bool> _ownStateCache;
-    [ThreadStatic] private static Dictionary<int, bool> _atWarWithCache;
-    [ThreadStatic] private static Dictionary<int, float> _esteemCache;
     [ThreadStatic] private static HashSet<int> _liveRegions;
     [ThreadStatic] private static MovementReach.HomelandScan _weeklyHomelands;
     [ThreadStatic] private static List<int> _staleSupport;
@@ -292,16 +289,8 @@ public static partial class MovementRules
         using (SimProfiler.Measure("      mov:people"))
             people = PeopleIn(campaign, definition);
         yield return 0;
-        var ownStateCache = _ownStateCache ??= new Dictionary<int, bool>();
-        ownStateCache.Clear();
         var liveRegions = _liveRegions ??= new HashSet<int>();
         liveRegions.Clear();
-        // Which owners it is at war with, remembered for the walk below: nothing in the walk
-        // declares or ends a war, and the answer is the owner's, not the region's.
-        var atWarWith = _atWarWithCache ??= new Dictionary<int, bool>();
-        atWarWith.Clear();
-        var esteemCache = _esteemCache ??= new Dictionary<int, float>();
-        esteemCache.Clear();
         var isCivicIndependence = definition.Has("civic_independence");
         // The regions where this movement has people, not every region on the map. The
         // support dictionary is sparse, and the people index already knows its own keys.
@@ -310,6 +299,7 @@ public static partial class MovementRules
             var homelands = _weeklyHomelands ??= new MovementReach.HomelandScan();
             homelands.Reset();
             var homelandOnly = MovementReach.HomelandOnly(state, definition);
+            var scan = new MovementReach.SupportScan(campaign, nation, definition, homelands);
             foreach (var (region, known) in people)
             {
                 var own = known.Own;
@@ -319,24 +309,15 @@ public static partial class MovementRules
                 // especially on unclaimed land where the search walks every historical nation.
                 if (homelandOnly && !MovementReach.IsHomeland(campaign, definition, region, homelands)) continue;
                 var owner = OwnerOf(campaign, region);
-                var supportCeiling = MovementReach.LocalSupportCeiling(campaign, nation, region, definition, own, owner, atWarWith);
+                var supportCeiling = scan.Review(region, own, owner, out var foreign, out var rawEsteem);
                 if (supportCeiling <= 0f) continue;
                 liveRegions.Add(region.MapIndex);
                 believers += faithful;
                 var support = state.Support.GetValueOrDefault(region.MapIndex);
-                var foreign = false;
-                if (owner is not null && owner.Id != nation.Id)
-                {
-                    if (!ownStateCache.TryGetValue(owner.Id, out var theirs)) ownStateCache[owner.Id] = theirs = OwnState(owner, definition);
-                    foreign = !theirs;
-                }
                 var foreignRule = foreign ? 0.12f : 0f;
                 var grievance = M.Clamp01(region.Radicalism * 0.6f + (1f - region.Stability) * 0.25f +
                                           region.WarDamage * 0.4f + foreignRule);
                 var civic = isCivicIndependence ? CivilIndependence.AwarenessTarget(campaign, definition, state, region, owner) : 0f;
-                var esteemKey = owner?.Id ?? -1;
-                if (!esteemCache.TryGetValue(esteemKey, out var rawEsteem))
-                    esteemCache[esteemKey] = rawEsteem = SocialMemory.Esteem(campaign, owner, nation);
                 var reputation = rawEsteem * defines.SocialMovementWeight;
                 var target = M.Clamp(MathF.Max(civic, 0.05f + state.Legitimacy * 0.2f + grievance * 0.5f) + reputation, 0f, MathF.Min(.75f, supportCeiling));
                 support += (target - support) * defines.MovementSupportDrift;

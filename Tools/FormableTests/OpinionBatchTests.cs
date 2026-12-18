@@ -1,0 +1,101 @@
+using System;
+using System.Linq;
+using DealOrForce.Simulation;
+
+internal static class OpinionBatchTests
+{
+    const int Day = 73052; // divisible by seven
+    const float Pending = -1234f;
+
+    [TestSuite("--opinion-batch-only", IncludeInDefaultRun = true,
+        Description = "Weekly opinion inputs, empty reasons, mission payments and expiring truces across yields.")]
+    public static void Run()
+    {
+        var c = World();
+        var reference = World();
+        var rng = c.Random.State;
+        var due = reference.Relations.Values.Where(Due).ToArray();
+        Check(due.Length > 256, "fixture crosses the kernel chunk boundary");
+
+        // The direct kernel entry point uses no prepared country table or regime.
+        // Leave the untouched relations in the comparison to detect a changed schedule.
+        for (var pass = 0; pass < 3; pass++)
+        {
+            foreach (var world in new[] { c, reference })
+            {
+                foreach (var relation in world.Relations.Values) relation.Opinion = Pending;
+                world.FeatureOverrides["public_reputation"] = pass != 1;
+                world.Nations[0].Ideology = pass == 1 ? "communism" : "liberalism";
+                SocialMemory.Image(world.Nations[0], SocialMemory.NationKey(world.Nations[7]), true)
+                    .Esteem = pass == 0 ? .8f : -.6f;
+                DomesticCrisesTests.Day(world, Day + (pass == 2 ? 3654 : 0));
+            }
+            OpinionSystem.SettleInBatch(reference, due);
+            Check(OpinionSystem.TickStages(c).Count() == c.Relations.Count / 512, "yield count");
+            foreach (var (key, actual) in c.Relations)
+            {
+                var expected = reference.Relations[key];
+                Check(BitConverter.SingleToInt32Bits(actual.Opinion) == BitConverter.SingleToInt32Bits(expected.Opinion)
+                    && actual.Reasons.Select(x => x.Id).SequenceEqual(expected.Reasons.Select(x => x.Id)),
+                    $"pass {pass}, pair {actual.A}/{actual.B}, {actual.Opinion:R} vs {expected.Opinion:R}");
+            }
+            var empty = CampaignDiplomacy.Peek(c, 0, 7);
+            Check(empty.Reasons.Count == 0 && empty.Opinion != Pending, "empty reasons still score");
+            Check(CampaignDiplomacy.Peek(c, 1, 6).Reasons.Count == 1, "expired reason pruned");
+        }
+
+        // Attach both commitments to existing, off-schedule pairs *after* the scan
+        // has yielded. Neither a count nor a key-set revision reveals the change.
+        using (var stages = OpinionSystem.TickStages(c).GetEnumerator())
+        {
+            Check(stages.MoveNext(), "first pause");
+            var later = c.Relations.Values.Skip(512).Where(r => !Due(r)).Take(2).ToArray();
+            var mission = later[0];
+            var truce = later[1];
+            var sender = c.NationById(mission.B);
+            var before = sender.PoliticalPoints;
+            mission.MissionByB = new DiplomaticMission
+            {
+                StartedDay = c.ElapsedDays - 7, LastPaidDay = c.ElapsedDays - 7, EndsDay = c.ElapsedDays + 21,
+                WeeklyPoliticalCost = 2f, WeeklyCash = .01f, WeeklyOpinion = 1f, OpinionCap = 24f
+            };
+            truce.Stance = DiplomaticStance.Truce;
+            truce.TruceUntil = c.ElapsedDays;
+            truce.Opinion = Pending;
+            while (stages.MoveNext()) { }
+            Check(mission.MissionByB?.PaidWeeks == 1 && sender.PoliticalPoints == before - 2f, "mission paid");
+            Check(truce.Stance == DiplomaticStance.Rival && truce.Opinion != Pending, "expired truce settled");
+            OpinionSystem.Tick(c);
+            Check(mission.MissionByB?.PaidWeeks == 1 && sender.PoliticalPoints == before - 2f, "no double payment");
+        }
+        Check(rng == c.Random.State, "unchanged random stream");
+        Console.WriteLine($"PASS opinion batch: {due.Length} scheduled pairs, 3 passes and live commitments");
+    }
+
+    static Campaign World()
+    {
+        var c = new Campaign(72401);
+        c.Defines.AiDiplomacyLodMode = "full";
+        DomesticCrisesTests.Day(c, Day);
+        for (var i = 0; i < 72; i++)
+            c.AddNation(new Nation
+            {
+                Tag = $"B{i}", Name = $"Country{i}", MapIndex = i + 1,
+                Population = 1_000_000, Gdp = 100, Treasury = 100, PoliticalPoints = 100,
+                Stability = .75f, Ideology = "liberalism", OutputScale = 1
+            });
+        for (var i = 0; i < c.Nations.Count; i++)
+        for (var j = i + 1; j < c.Nations.Count; j++)
+            CampaignDiplomacy.Get(c, i, j);
+        var mixed = CampaignDiplomacy.Get(c, 1, 6);
+        mixed.Reasons.Add(new OpinionReason { Id = "diplomatic_outreach", GrantedDay = Day - 30, ExpiresDay = Day });
+        mixed.Reasons.Add(new OpinionReason { Id = "diplomatic_outreach", GrantedDay = Day });
+        return c;
+    }
+
+    static bool Due(DiplomaticRelation r) => (r.A + r.B) % 7 == 0;
+    static void Check(bool ok, string detail)
+    {
+        if (!ok) throw new Exception("opinion batch: " + detail);
+    }
+}

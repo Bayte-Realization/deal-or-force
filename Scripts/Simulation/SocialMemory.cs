@@ -152,7 +152,7 @@ public static class SocialMemory
         ? EsteemOf(audience, subject) : 0f;
 
     /// <summary>The same number for a caller that has already read the switch and holds both countries.</summary>
-    private static float EsteemOf(Nation audience, Nation subject) =>
+    internal static float EsteemOf(Nation audience, Nation subject) =>
         audience == subject ? subject.DomesticImage?.Esteem ?? 0f : Image(audience, NationKey(subject))?.Esteem ?? 0f;
 
     public static float OpinionEffect(Campaign c, DiplomaticRelation r)
