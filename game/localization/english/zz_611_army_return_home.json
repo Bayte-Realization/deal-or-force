@@ -12,5 +12,7 @@
   "No homeland province under our control.": "No homeland province under our control.",
   "Encircled by an enemy at war: break out or relieve the pocket.": "Encircled by an enemy at war: break out or relieve the pocket.",
   "This formation does not answer to you.": "This formation does not answer to you.",
-  "No route home.": "No route home."
+  "No route home.": "No route home.",
+  "army.strip.return_home": "Return home",
+  "army.return_home.cut_off_status": "Stranded away from the capital in peacetime — use Return home to recall."
 }

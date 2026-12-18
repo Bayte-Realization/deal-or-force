@@ -177,7 +177,7 @@ public partial class DealOrForceGame
     {
         if (_withdrawSelectedButton is not null)
             _withdrawSelectedButton.Disabled = !mine || !divisions.Any(army => army.InBattle);
-        if (_returnHomeButton is not null)
+        if (_returnHomeButton is not null || _stripReturnHome is not null)
         {
             var canReturn = false;
             var anyMarch = false;
@@ -198,12 +198,21 @@ public partial class DealOrForceGame
                         refusal = assess.Refusal;
                 }
             }
-            _returnHomeButton.Disabled = !canReturn;
-            _returnHomeButton.TooltipText = Ui.Tip(canReturn
+            var tip = Ui.Tip(canReturn
                 ? (maxRest > 0
                     ? Simulation.Loc.Format("army.return_home.repatriate_tip", maxRest)
                     : (anyMarch ? Tr("army.return_home.march_tip") : Tr("army.return_home.tip")))
                 : (refusal.Length > 0 ? Tr(refusal) : Tr("army.return_home.tip")));
+            if (_returnHomeButton is not null)
+            {
+                _returnHomeButton.Disabled = !canReturn;
+                _returnHomeButton.TooltipText = tip;
+            }
+            if (_stripReturnHome is not null)
+            {
+                _stripReturnHome.Disabled = !canReturn;
+                _stripReturnHome.TooltipText = tip;
+            }
         }
         var look = (RosterTheme.Revision, Loc.Language, Ui.TooltipMeasure, Ui.Text(Ui.TypeStep(10)),
             Ui.Text(Ui.TypeStep(12)), Ui.Text((int)Ui.Metric("ui.font.button", 12)));

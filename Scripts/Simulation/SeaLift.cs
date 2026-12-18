@@ -196,6 +196,73 @@ public static class SeaLift
         return best;
     }
 
+    /// <summary>
+    /// Cancels or recalls sea lifts whose landing coast became neutral (e.g. peace signed or
+    /// military access revoked) so formations do not march to an embarkation port for 45 days or
+    /// remain stranded at sea.
+    /// </summary>
+    internal static int AbortIllegalLifts(Campaign campaign, IReadOnlySet<int> affectedNationIds = null)
+    {
+        if (campaign?.ProvinceMap is null || campaign.ProvinceController is null || campaign.SeaLifts.Count == 0)
+            return 0;
+        var control = campaign.ProvinceController;
+        var map = campaign.ProvinceMap;
+        var aborted = 0;
+        for (var i = campaign.SeaLifts.Count - 1; i >= 0; i--)
+        {
+            var order = campaign.SeaLifts[i];
+            if (affectedNationIds is not null && !affectedNationIds.Contains(order.NationId)) continue;
+            var landing = order.LandingProvinceId;
+            var walkable = Walkable(campaign, order.NationId);
+            var landingValid = landing > 0 && landing <= map.ProvinceCount && landing < control.Length &&
+                               walkable.Contains(control[landing]);
+            if (landingValid) continue;
+            CancelOrder(campaign, order);
+            campaign.SeaLifts.RemoveAt(i);
+            aborted++;
+        }
+        return aborted;
+    }
+
+    private static void CancelOrder(Campaign campaign, SeaLiftOrder order)
+    {
+        var fleet = campaign.Fleets.Find(candidate => candidate.Id == order.FleetId);
+        if (order.Stage == 0)
+        {
+            foreach (var id in order.ArmyIds)
+            {
+                var army = campaign.Armies.Find(candidate => candidate.Id == id);
+                if (army is null || army.NationId != order.NationId || army.EmbarkedFleetId >= 0 || army.InBattle) continue;
+                if (army.OrderProvinceId == order.PortProvinceId)
+                {
+                    army.Route.Clear();
+                    army.PlannedRoute.Clear();
+                    army.MoveProgress = 0f;
+                    army.OrderProvinceId = army.OrderStateMapIndex = -1;
+                    army.DirectOrder = false;
+                }
+            }
+            if (fleet is not null && fleet.Hulls > 0 && fleet.Carried.Count == 0)
+                NavalOperations.SendHome(campaign, fleet);
+            return;
+        }
+        if (fleet is not null && fleet.Hulls > 0)
+        {
+            if (fleet.Carried.Count > 0)
+            {
+                fleet.HasOrder = false;
+                fleet.TargetProvinceId = -1;
+                if (fleet.Mission == FleetMission.Invasion) fleet.Mission = FleetMission.Patrol;
+                if (NavalInvasion.PutAshore(campaign, fleet, out _) == 0)
+                    NavalOperations.SendHome(campaign, fleet);
+            }
+            else if (fleet.Mission == FleetMission.Invasion)
+            {
+                NavalOperations.SendHome(campaign, fleet);
+            }
+        }
+    }
+
     public static void Tick(Campaign campaign)
     {
         if (campaign is null || campaign.SeaLifts.Count == 0) return;
@@ -229,6 +296,19 @@ public static class SeaLift
             return false;
         }
         if (order.ArmyIds.Count == 0 && fleet.Carried.Count == 0) return false;
+
+        // If the landing shore turned neutral (peace, border change, or revoked access), abort cleanly
+        // instead of waiting out SeaLiftGatherDays or sailing to a refused beach.
+        var control = campaign.ProvinceController;
+        if (control is not null && order.LandingProvinceId > 0 && order.LandingProvinceId < control.Length)
+        {
+            var walkable = Walkable(campaign, order.NationId);
+            if (!walkable.Contains(control[order.LandingProvinceId]))
+            {
+                CancelOrder(campaign, order);
+                return false;
+            }
+        }
 
         if (order.Stage == 0)
         {

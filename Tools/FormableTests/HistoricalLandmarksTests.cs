@@ -53,9 +53,15 @@ internal static class HistoricalLandmarksTests
                     Seat("MUG", "agra_ind");
                     Seat("TRA", "alba_lulia_rou");
                     Seat("PAL", "heidelberg_deu");
+                    Seat("SAX", "dresden_deu");
                     CheckFuldaSeat(world, map);
                     Landmark("Nyiregyhaza", 21.72f, 47.95f, "HAB");
                     Landmark("Heidelberg", 8.69f, 49.40f, "PAL");
+                    Landmark("Dresden", 13.74f, 51.05f, "SAX");
+                    Landmark("Western Plzen (Bohemia)", 12.74f, 49.74f, "BOH");
+                    Landmark("Plzen", 13.38f, 49.75f, "BOH");
+                    Landmark("Champagne (France, no HRE enclave)", 5.32f, 48.45f, "FRA");
+                    Landmark("Friesland (Netherlands, no HRE enclave)", 6.08f, 53.14f, "NLD");
                     Landmark("Gdansk", 18.65f, 54.35f, "PLC");
                     Landmark("Malbork", 19.03f, 54.04f, "PLC");
                     Landmark("Elblag", 19.40f, 54.16f, "PLC");
@@ -111,13 +117,12 @@ internal static class HistoricalLandmarksTests
             !world.ScenarioTerritories.TryGetValue("FUL", out var original) || !original.Contains(home))
             throw new InvalidOperationException($"{map}: FUL has no usable opening seat on its own land (#{home}, #{seat})");
 
-        // On Compact the abbey's single province is near Plzeň, hundreds of km
-        // from the abbey. A real city chosen there must keep its own name.
+        // On Compact FUL now sits in Hesse (Main-Fulda) rather than displaced in Plzeň.
         if (map == MapCatalog.CompactId)
         {
-            if (string.IsNullOrWhiteSpace(name) || name == fulda || name == Loc.Get("city.kassel_deu.name") ||
+            if (string.IsNullOrWhiteSpace(name) ||
                 CapitalCore.SeatCity(world, abbey) is { } city && name != city.DisplayName)
-                throw new InvalidOperationException($"{map}: FUL mislabels a distant seat #{seat} as {name}");
+                throw new InvalidOperationException($"{map}: FUL mislabels its Hesse seat #{seat} as {name}");
         }
         else
         {

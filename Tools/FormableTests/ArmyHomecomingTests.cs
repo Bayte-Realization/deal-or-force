@@ -110,6 +110,50 @@ internal static class ArmyHomecomingTests
             Require(army.ProvinceId == 2 && !army.CutOff && free.Count == 0, $"Expected automatic homecoming to #2, got #{army.ProvinceId}");
             Console.WriteLine("PASS homecoming: automatic peacetime AI homecoming rescues stranded enclave divisions");
         }
+
+        // 6. Immediate post-peace cleanup: signing peace immediately repatriates columns standing on former-enemy
+        //    ground back to capital-connected mainland AND cancels stale manual DirectOrder marches into the former enemy.
+        {
+            var (c, sax, dnk) = BuildStrip(atWar: true);
+            var war = c.Wars[0];
+            var onEnemy = new Army { Id = 6, NationId = sax.Id, Name = "6. SAX Invader", ProvinceId = 5, StateMapIndex = 105, Personnel = 6000, Strength = 1f, Divisions = 1f };
+            var marchingIn = new Army { Id = 7, NationId = sax.Id, Name = "7. SAX Manual", ProvinceId = 2, StateMapIndex = 102, Personnel = 6000, Strength = 1f, Divisions = 1f, DirectOrder = true, OrderProvinceId = 3, OrderStateMapIndex = 103 };
+            marchingIn.Route.Add(3);
+            c.Armies.Add(onEnemy);
+            c.Armies.Add(marchingIn);
+            // Also register a Stage-0 SeaLift targeting former-enemy province #5
+            var liftArmy = new Army { Id = 8, NationId = sax.Id, Name = "8. SAX Marine", ProvinceId = 1, StateMapIndex = 101, Personnel = 6000, Strength = 1f, Divisions = 1f, DirectOrder = true, OrderProvinceId = 2 };
+            liftArmy.Route.Add(2);
+            c.Armies.Add(liftArmy);
+            c.SeaLifts.Add(new SeaLiftOrder { Id = 1, NationId = sax.Id, FleetId = -1, PortProvinceId = 2, LandingProvinceId = 5, TargetProvinceId = 5, Stage = 0, ArmyIds = { 8 } });
+
+            war.StartedDay = -200;
+            PeaceNegotiation.Resolve(c, war, sax.Id, PeaceTerms.WhitePeace, requireAcceptance: false);
+            Require(war.Ended, $"war ended ({war.LastNegotiation})");
+            Require(onEnemy.ProvinceId == 2, $"Expected immediate post-peace repatriation to mainland #2, got #{onEnemy.ProvinceId}");
+            Require(marchingIn.Route.Count == 0 && !marchingIn.DirectOrder && marchingIn.OrderProvinceId < 0,
+                $"Expected stale manual march into former enemy to clear on peace (route={marchingIn.Route.Count}, direct={marchingIn.DirectOrder})");
+            Require(c.SeaLifts.Count == 0 && liftArmy.Route.Count == 0,
+                $"Expected Stage-0 SeaLift to former enemy to abort on peace (lifts={c.SeaLifts.Count}, route={liftArmy.Route.Count})");
+            Console.WriteLine("PASS homecoming: peace immediately repatriates columns, drops stale manual attacks, and aborts obsolete sea lifts");
+        }
+
+        // 7. Revoking military access immediately repatriates the guest's columns off host territory and drops routes into it.
+        {
+            var (c, sax, dnk) = BuildStrip(atWar: false);
+            var rel = CampaignDiplomacy.Get(c, sax.Id, dnk.Id);
+            MilitaryAccess.Set(c, rel, dnk.Id, grant: true);
+            var guest = new Army { Id = 9, NationId = sax.Id, Name = "9. SAX Guest", ProvinceId = 3, StateMapIndex = 103, Personnel = 6000, Strength = 1f, Divisions = 1f };
+            var walker = new Army { Id = 10, NationId = sax.Id, Name = "10. SAX Walker", ProvinceId = 2, StateMapIndex = 102, Personnel = 6000, Strength = 1f, Divisions = 1f, DirectOrder = true, OrderProvinceId = 3 };
+            walker.Route.Add(3);
+            c.Armies.Add(guest);
+            c.Armies.Add(walker);
+
+            MilitaryAccess.Set(c, rel, dnk.Id, grant: false);
+            Require(guest.ProvinceId == 2, $"Expected immediate repatriation on revoked access to #2, got #{guest.ProvinceId}");
+            Require(walker.Route.Count == 0 && !walker.DirectOrder, "Expected route into revoking host to clear immediately");
+            Console.WriteLine("PASS homecoming: revoking military access immediately repatriates guest armies and drops illegal routes");
+        }
     }
 
     private static void Require(bool ok, string detail)

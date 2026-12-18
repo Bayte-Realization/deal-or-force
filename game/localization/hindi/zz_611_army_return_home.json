@@ -12,5 +12,7 @@
   "No homeland province under our control.": "हमारे नियंत्रण में कोई स्वदेशी प्रांत नहीं है।",
   "Encircled by an enemy at war: break out or relieve the pocket.": "युद्धरत शत्रु द्वारा घिरी हुई: घेरा तोड़ें या सहायता पहुँचाएँ।",
   "This formation does not answer to you.": "यह टुकड़ी आपके अधीन नहीं है।",
-  "No route home.": "वापस जाने का कोई मार्ग नहीं।"
+  "No route home.": "वापस जाने का कोई मार्ग नहीं।",
+  "army.strip.return_home": "स्वदेश लौटें",
+  "army.return_home.cut_off_status": "शांतिकाल में राजधानी से कटी हुई — वापस बुलाने के लिए «स्वदेश लौटें» दबाएँ।"
 }

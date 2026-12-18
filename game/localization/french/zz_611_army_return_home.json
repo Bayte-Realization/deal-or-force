@@ -12,5 +12,7 @@
   "No homeland province under our control.": "Aucune province nationale sous notre contrôle.",
   "Encircled by an enemy at war: break out or relieve the pocket.": "Encerclé par un ennemi en guerre : percez ou dégagez la poche.",
   "This formation does not answer to you.": "Cette formation ne dépend pas de vous.",
-  "No route home.": "Aucun chemin de retour."
+  "No route home.": "Aucun chemin de retour.",
+  "army.strip.return_home": "Rentrer au pays",
+  "army.return_home.cut_off_status": "Isolée de la capitale en temps de paix — utilisez « Rentrer au pays » pour la rappeler."
 }

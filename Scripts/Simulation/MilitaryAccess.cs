@@ -296,6 +296,86 @@ public static class MilitaryAccess
         Warfare.InvalidateAccessRoutes(c);
         c.DealInboxRevision++;
         c.MarkStrategicChange();
+        if (!grant)
+        {
+            var guest = r.Other(host);
+            var affected = new HashSet<int> { guest };
+            PostwarArmyOrders.ClearIllegalRoutes(c, affected);
+            SeaLift.AbortIllegalLifts(c, affected);
+            RepatriateNow(c, affected);
+        }
+    }
+
+    /// <summary>
+    /// Immediately repatriates armies standing on neutral ground without access to their nearest
+    /// capital-connected homeland province. Called on peace treaties and revoked access so columns
+    /// do not linger on former-enemy soil while paused or waiting for the next day.
+    /// </summary>
+    internal static int RepatriateNow(Campaign c, IReadOnlySet<int> affectedNationIds = null)
+    {
+        if (c?.ProvinceMap is null || c.ProvinceController is null) return 0;
+        var map = c.ProvinceMap;
+        var controls = c.ProvinceController;
+        var needing = new List<Army>();
+        var homes = new Dictionary<ushort, List<int>>();
+        foreach (var army in c.Armies)
+        {
+            if (affectedNationIds is not null && !affectedNationIds.Contains(army.NationId)) continue;
+            if (!MustReturn(c, army)) continue;
+            if (army.InBattle && HasActiveBattle(c, army.BattleId)) continue;
+            var owner = c.NationById(army.NationId);
+            if (owner is not null && owner.MapIndex > 0 && !homes.ContainsKey((ushort)owner.MapIndex))
+                homes[(ushort)owner.MapIndex] = new List<int>();
+            needing.Add(army);
+        }
+        if (needing.Count == 0) return 0;
+        if (homes.Count > 0)
+        {
+            var provToNation = map.ProvinceToNation;
+            var count = Math.Min(map.ProvinceCount, controls.Length - 1);
+            for (var p = 1; p <= count; p++)
+            {
+                var owner = provToNation[p];
+                if (owner == 0 || controls[p] != owner || map.IsWater(p)) continue;
+                if (homes.TryGetValue(owner, out var list)) list.Add(p);
+            }
+        }
+        var moved = 0;
+        for (var ai = 0; ai < needing.Count; ai++)
+        {
+            if (RepatriateOne(c, map, homes, needing[ai])) moved++;
+        }
+        return moved;
+    }
+
+    private static bool RepatriateOne(Campaign c, ProvinceTopology map, Dictionary<ushort, List<int>> homes, Army army)
+    {
+        var nation = c.NationById(army.NationId);
+        var destination = 0;
+        if (nation is not null && homes.TryGetValue((ushort)nation.MapIndex, out var places) && places.Count > 0)
+        {
+            // Prefer land connected to the capital so repatriated armies do not get dumped
+            // onto an isolated island or enclave (e.g., Funen) while mainland provinces exist.
+            var homeland = HomelandProvinces(c, nation, places);
+            destination = NearestProvince(map, army.ProvinceId, homeland.Count > 0 ? homeland : places, out _);
+        }
+        Provision(army);
+        army.Route.Clear(); army.PlannedRoute.Clear(); army.MoveProgress = 0f;
+        army.OrderProvinceId = army.OrderStateMapIndex = army.ObjectiveStateMapIndex = -1;
+        army.AssignedWarId = army.FrontLineId = -1; army.RedeployTarget = -1;
+        army.DirectOrder = army.SupportOnly = army.PlanActive = false;
+        army.OrderKind = ArmyOrder.Manual; army.OrderRouteSteps = army.OrderStepsCompleted = 0;
+        BattleMovementOrders.Clear(army);
+        foreach (var line in c.FrontLines) line.Posts.Remove(army.Id);
+        if (destination <= 0) return false;
+        army.BattleId = -1; army.ProvinceId = destination;
+        army.StateMapIndex = map.ProvinceToState[destination];
+        (army.Latitude, army.Longitude) = map.CenterOf(destination);
+        army.Entrenchment = army.Planning = 0f;
+        army.ReadyDay = Math.Max(army.ReadyDay, c.ElapsedDays + Math.Max(1, c.Defines.MilitaryRepatriationRestDays));
+        DiagnosticLogs.Write("orders", $"REPATRIATE army={army.Id} nation={nation.Tag} province={destination} rest_until={army.ReadyDay}");
+        c.MarkStrategicChange();
+        return true;
     }
 
     /// <summary>
@@ -351,33 +431,7 @@ public static class MilitaryAccess
             }
         }
         for (var ai = 0; ai < needing.Count; ai++)
-        {
-            var army = needing[ai];
-            var nation = c.NationById(army.NationId);
-            var destination = 0;
-            if (nation is not null && homes.TryGetValue((ushort)nation.MapIndex, out var places) && places.Count > 0)
-            {
-                // Prefer land connected to the capital so repatriated armies do not get dumped
-                // onto an isolated island or enclave (e.g., Funen) while mainland provinces exist.
-                var homeland = HomelandProvinces(c, nation, places);
-                destination = NearestProvince(map, army.ProvinceId, homeland.Count > 0 ? homeland : places, out _);
-            }
-            Provision(army);
-            army.Route.Clear(); army.PlannedRoute.Clear(); army.MoveProgress = 0f;
-            army.OrderProvinceId = army.OrderStateMapIndex = army.ObjectiveStateMapIndex = -1;
-            army.AssignedWarId = army.FrontLineId = -1; army.RedeployTarget = -1;
-            army.DirectOrder = army.SupportOnly = army.PlanActive = false;
-            army.OrderKind = ArmyOrder.Manual; army.OrderRouteSteps = army.OrderStepsCompleted = 0;
-            foreach (var line in c.FrontLines) line.Posts.Remove(army.Id);
-            if (destination <= 0) continue;
-            army.BattleId = -1; army.ProvinceId = destination;
-            army.StateMapIndex = map.ProvinceToState[destination];
-            (army.Latitude, army.Longitude) = map.CenterOf(destination);
-            army.Entrenchment = army.Planning = 0f;
-            army.ReadyDay = Math.Max(army.ReadyDay, c.ElapsedDays + Math.Max(1, c.Defines.MilitaryRepatriationRestDays));
-            DiagnosticLogs.Write("orders", $"REPATRIATE army={army.Id} nation={nation.Tag} province={destination} rest_until={army.ReadyDay}");
-            c.MarkStrategicChange();
-        }
+            RepatriateOne(c, map, homes, needing[ai]);
         needing.Clear();
         if (homes.Count > 0)
         {

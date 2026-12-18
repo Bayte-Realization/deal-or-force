@@ -968,11 +968,7 @@ public static partial class SeparatePeace
             if (!blocSet.Contains(army.NationId)) continue;
             leavingArmies.Add(army.Id);
             if (army.AssignedWarId != war.Id) continue;
-            army.AssignedWarId = -1;
-            army.OrderKind = ArmyOrder.Manual;
-            army.Route.Clear();
-            army.PlannedRoute.Clear();
-            army.MoveProgress = 0f;
+            PostwarArmyOrders.Release(army);
             released.Add(army);
         }
         foreach (var battle in c.Battles.Where(b => b.WarId == war.Id && !b.Ended).ToArray())
@@ -1008,6 +1004,7 @@ public static partial class SeparatePeace
             CapitalCore.Tick(c);
             PeaceAnnexation.DisbandFullyAnnexedForces(c, rounded, cededOwners);
         }
+        PostwarArmyOrders.AfterPeace(c, bloc.Concat(war.Side(true)).Concat(war.Side(false)));
         war.LastNegotiation = record.Summary;
         c.MarkWarsChanged();
         c.MarkStrategicChange();

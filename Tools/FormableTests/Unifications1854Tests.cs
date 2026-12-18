@@ -68,13 +68,23 @@ internal static class Unifications1854Tests
             FormableNations.Merge(patch.RootElement, invalid);
             Require(invalid.Count > 0 && FormableNations.Find(Italy).MandateRegions.Length == 0,
                 "a mod cannot silently require a region outside the defined territory");
-            foreach (var year in new[] { "1986", "2024", "1619" })
+            foreach (var year in new[] { "1986", "2024" })
             {
                 var world = Start(year);
                 foreach (var id in new[] { Italy, Germany, Arabia })
                     Require(FormableNations.Find(world, id) is null, id + " leaked into " + year);
                 Require((FormableNations.Find("german_reunification") is not null) == (year == "1986"),
                     "the old German reunification remains scenario-specific");
+            }
+            // 1619 has its own early-modern unification definitions (SAX/BRG/SAV, not 1854 PRU/SAR).
+            {
+                var world1619 = Start("1619");
+                var g1619 = FormableNations.Find(world1619, Germany);
+                var i1619 = FormableNations.Find(world1619, Italy);
+                Require(g1619 is not null && g1619.EligibleTags.Contains("SAX") && !g1619.EligibleTags.Contains("PRU"),
+                    "1619 uses its own German unification definition rather than 1854's");
+                Require(i1619 is not null && i1619.EligibleTags.Contains("SAV") && !i1619.EligibleTags.Contains("SAR"),
+                    "1619 uses its own Italian unification definition rather than 1854's");
             }
         }
         finally

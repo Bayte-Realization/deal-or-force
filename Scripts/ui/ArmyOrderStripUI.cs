@@ -19,7 +19,7 @@ public partial class DealOrForceGame
     private bool _stripTouchTarget;
     private Label _stripCount;
     private GridContainer _stripDirect, _stripTools, _stripEditing, _stripMore;
-    private Button _stripMoreButton, _stripRoster, _stripBack, _stripHalt, _stripPlan, _stripAuto, _stripClear;
+    private Button _stripMoreButton, _stripRoster, _stripBack, _stripHalt, _stripPlan, _stripAuto, _stripClear, _stripReturnHome;
     private HBoxContainer _stripHeader;
     private bool StripPointArmed => _desktopArmyPointOrderArmed || _stripTouchTarget;
     private bool StripDrawing => _drawingKind.HasValue || _erasingPlans;
@@ -238,6 +238,8 @@ public partial class DealOrForceGame
         Extra("Detach", "detach", DetachSelectedDivisions);
         Extra("Return", "return", ReturnSelectedDivisionsToPlan);
         Extra("Cohesion", "cohesion", CyclePlanCohesion);
+        _stripReturnHome = StripButton(_stripMore, "ArmyStripReturnHome", "army.strip.return_home",
+            () => MoreOrder(ReturnSelectedToHomeland), height);
     }
 
     private void RefreshOrderStripLayout()
@@ -267,6 +269,7 @@ public partial class DealOrForceGame
         _stripAuto.Text = Tr("army.strip.automatic");
         _stripPlan.Text = Tr("army.strip.plan");
         _stripBack.Text = Tr("army.strip.back");
+        if (_stripReturnHome is not null) _stripReturnHome.Text = Tr("army.strip.return_home");
         RefreshArmyTapOrder();
         RefreshOrderAppearance();
     }

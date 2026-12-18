@@ -769,6 +769,7 @@ public static class PeaceConference
 
         CapitalCore.Tick(campaign);
         PeaceAnnexation.DisbandFullyAnnexedForces(campaign, demand, cededOwners);
+        PostwarArmyOrders.AfterPeace(campaign, war.Side(true).Concat(war.Side(false)));
         campaign.MarkMapChanged();
         return true;
     }

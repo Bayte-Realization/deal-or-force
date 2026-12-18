@@ -12,5 +12,7 @@
   "No homeland province under our control.": "Keine kontrollierte Heimatprovinz vorhanden.",
   "Encircled by an enemy at war: break out or relieve the pocket.": "Im Krieg vom Feind eingekesselt: ausbrechen oder Kessel entsetzen.",
   "This formation does not answer to you.": "Dieser Verband untersteht Ihnen nicht.",
-  "No route home.": "Kein Weg nach Hause."
+  "No route home.": "Kein Weg nach Hause.",
+  "army.strip.return_home": "Heimkehren",
+  "army.return_home.cut_off_status": "Im Frieden von der Hauptstadt abgeschnitten — mit „Heimkehren“ zurückholen."
 }

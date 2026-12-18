@@ -12,5 +12,7 @@
   "No homeland province under our control.": "Kontrolümüzde ana toprak ili yok.",
   "Encircled by an enemy at war: break out or relieve the pocket.": "Savaştaki düşman tarafından kuşatıldı: yarma yap veya kuşatmayı kaldır.",
   "This formation does not answer to you.": "Bu birlik sana bağlı değil.",
-  "No route home.": "Eve giden yol yok."
+  "No route home.": "Eve giden yol yok.",
+  "army.strip.return_home": "Yurda dön",
+  "army.return_home.cut_off_status": "Barış zamanında başkentten kopuk — geri çağırmak için «Yurda dön» kullanın."
 }

@@ -12,5 +12,7 @@
   "No homeland province under our control.": "而家冇受控嘅本土省份。",
   "Encircled by an enemy at war: break out or relieve the pocket.": "打緊仗俾敵軍包圍：要突圍或者解圍。",
   "This formation does not answer to you.": "呢支部隊唔歸你管。",
-  "No route home.": "冇路返去。"
+  "No route home.": "冇路返去。",
+  "army.strip.return_home": "返本土",
+  "army.return_home.cut_off_status": "和平時期同首都隔絕 — 按「返本土」召返部隊。"
 }

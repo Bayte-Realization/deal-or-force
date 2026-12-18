@@ -60,9 +60,13 @@ public static class ArmyVocabulary
         // In a pocket: how long the stores last and how far relief is - the two numbers a player
         // needs to choose between holding and breaking out (StrandedGarrisons.PocketLine).
         if (army.CutOff)
+        {
+            if (campaign is not null && ArmyHomecoming.AssessReturn(campaign, army).CanReturn)
+                return Loc.Get("army.return_home.cut_off_status");
             return StrandedGarrisons.PocketLine(campaign, army) is { Length: > 0 } pocket
                 ? pocket
                 : Loc.Get("Cut off from supply; waiting for the pocket to be relieved.");
+        }
         if (army.LentById >= 0 && campaign?.NationById(army.LentById) is { } sponsor)
             return Loc.Format("Volunteers from {0}, fighting under this flag until the war ends.", sponsor.DisplayName);
         if (army.DirectOrder)

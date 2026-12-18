@@ -12,5 +12,7 @@
   "No homeland province under our control.": "Нет подконтрольной родной провинции.",
   "Encircled by an enemy at war: break out or relieve the pocket.": "В окружении врага во время войны: прорывайтесь или снимите блокаду.",
   "This formation does not answer to you.": "Эта дивизия вам не подчиняется.",
-  "No route home.": "Нет пути домой."
+  "No route home.": "Нет пути домой.",
+  "army.strip.return_home": "На родину",
+  "army.return_home.cut_off_status": "Отрезана от столицы в мирное время — нажмите «На родину» для возврата."
 }
