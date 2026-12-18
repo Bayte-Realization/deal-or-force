@@ -43,6 +43,21 @@ function Copy-PlayerChangelogs([string]$ProjectRoot, [string]$OutputDirectory) {
         }
         $sources[$language] = $source
     }
+    # Export only the bilingual player archive, never the development docs directory.
+    $archive = Join-Path $OutputDirectory 'changelogs'
+    $notes = @(Get-ChildItem -LiteralPath (Join-Path $ProjectRoot 'docs') -File -Filter 'CHANGELOG_*.md' |
+        Where-Object { $_.Name -cmatch '^CHANGELOG_0\.(?:10|11)\.\d+\.\d+_(?:EN|RU)\.md$' })
+    foreach ($note in $notes) {
+        $other = if ($note.Name.EndsWith('_RU.md')) { '_EN.md' } else { '_RU.md' }
+        $peer = $note.Name -replace '_(?:EN|RU)\.md$', $other
+        if ($notes.Name -cnotcontains $peer -or [string]::IsNullOrWhiteSpace([IO.File]::ReadAllText($note.FullName))) {
+            throw "Incomplete release history for $($note.Name). Both languages are required."
+        }
+    }
+    New-Item -Path $archive -ItemType Directory -Force | Out-Null
+    foreach ($note in $notes) {
+        Copy-Item -LiteralPath $note.FullName -Destination (Join-Path $archive $note.Name)
+    }
     foreach ($language in $names.Keys) {
         Copy-Item -LiteralPath $sources[$language] -Destination (Join-Path $OutputDirectory $names[$language])
     }

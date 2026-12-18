@@ -179,6 +179,48 @@
     </ControlTemplate></Setter.Value></Setter>
    </Trigger></Style.Triggers>
   </Style>
+  <!-- A standard keyboard-operable selector, in the same slate and brass as the language menu. -->
+  <Style x:Key="ReleaseSelector" TargetType="ComboBox">
+   <Setter Property="Foreground" Value="{StaticResource TextBody}"/>
+   <Setter Property="ItemContainerStyle"><Setter.Value><Style TargetType="ComboBoxItem">
+    <Setter Property="Foreground" Value="{StaticResource TextBody}"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem">
+     <Border x:Name="Row" Background="Transparent" Padding="12,7" CornerRadius="2">
+      <ContentPresenter/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="{StaticResource PrimaryBorder}"/></Trigger>
+      <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Row" Property="Background" Value="#363840"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+   </Style></Setter.Value></Setter>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
+    <Grid>
+     <ToggleButton Focusable="False" ClickMode="Press" Cursor="Hand"
+                   IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+      <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><ContentPresenter/></ControlTemplate></ToggleButton.Template>
+      <Border x:Name="Frame" Background="{StaticResource SurfaceRaised}" BorderBrush="{StaticResource SurfaceLine}" BorderThickness="1" CornerRadius="3" Padding="10,6">
+       <DockPanel>
+        <Path DockPanel.Dock="Right" Data="M0,0 L4,4 8,0 Z" Fill="{StaticResource PrimaryBorder}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+        <TextBlock Text="{Binding SelectedItem.Label, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{StaticResource TextAccent}" FontWeight="SemiBold"/>
+       </DockPanel>
+      </Border>
+     </ToggleButton>
+     <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
+      <Border MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}"
+              Background="#181B21" BorderBrush="#90805F" BorderThickness="1" CornerRadius="3" Padding="4">
+       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="True">
+        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+       </ScrollViewer>
+      </Border>
+     </Popup>
+    </Grid>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#B59C68"/></Trigger>
+     <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource PrimaryBorder}"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
   <Style TargetType="ListBoxItem">
    <Setter Property="Foreground" Value="#F2EFE6"/>
    <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="0"/>
@@ -264,12 +306,18 @@
      <Grid>
      <Grid x:Name="NewsView">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-      <DockPanel x:Name="NewsHeader" Margin="0,0,0,15">
-       <TextBlock x:Name="NewsLanguageNote" DockPanel.Dock="Left" FontWeight="SemiBold" Foreground="{StaticResource PrimaryBorder}" FontSize="13" VerticalAlignment="Center"/>
-       <Path DockPanel.Dock="Right" Fill="{StaticResource PrimaryBorder}" Data="M0,4 L4,0 8,4 4,8 Z" VerticalAlignment="Center"/>
-       <Border Height="1" Margin="14,0,0,0" VerticalAlignment="Center" Background="#726347"/>
-      </DockPanel>
-      <FlowDocumentScrollViewer x:Name="Notes" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" IsToolBarVisible="False" Focusable="True"/>
+      <Grid x:Name="NewsHeader" Margin="0,0,0,15">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <ComboBox x:Name="NewsRelease" Style="{StaticResource ReleaseSelector}" MinWidth="148" MaxDropDownHeight="295"
+                 FlowDirection="LeftToRight" FontSize="14" DisplayMemberPath="Label" TextSearch.TextPath="Label"
+                 AutomationProperties.LabeledBy="{Binding ElementName=NewsTab}" SelectionChanged="ReleaseChanged"/>
+       <DockPanel Grid.Column="1" Margin="14,0,10,0">
+        <TextBlock x:Name="NewsLanguageNote" FontWeight="SemiBold" Foreground="{StaticResource PrimaryBorder}" FontSize="13" VerticalAlignment="Center"/>
+        <Border Height="1" Margin="12,0,0,0" VerticalAlignment="Center" Background="#726347"/>
+       </DockPanel>
+       <Button x:Name="NewsOtherLanguage" Grid.Column="2" Padding="10,5" Click="ChangeNotesLanguage"/>
+      </Grid>
+      <FlowDocumentScrollViewer x:Name="Notes" Grid.Row="1" FlowDirection="LeftToRight" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" IsToolBarVisible="False" Focusable="True"/>
       <TextBlock x:Name="NotesMissing" Grid.Row="1" Style="{StaticResource Note}" Visibility="Collapsed"
                  Text="The list of changes was not found beside the game. It is published with every release on the game's page."/>
      </Grid>

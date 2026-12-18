@@ -293,6 +293,7 @@ public sealed partial class Campaign
     {
         if (nation is null) throw new ArgumentNullException(nameof(nation));
 
+        StateEvolution.RecordFounding(this, nation);
         nation.Id = Nations.Count;
         if (nation.MilitarySpending <= 0f)
             nation.MilitarySpending = Defines.BaselineMilitarySpending;

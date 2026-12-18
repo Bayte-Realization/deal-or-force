@@ -2,107 +2,82 @@
 
 8 December 2026 · Windows x64 and Android · Godot 4.8 RC 2 (.NET 10)
 
-**PortAlpha 0.10.2.0** (Android `versionCode` 29 → 30): peace can be signed as a written treaty; parties,
-elections and coalitions in every country, the player's too; influence abroad that ends in ultimatums, satellites
-and land; the 2024 conflicts of Gaza and Syria; the Draft A look of the interface; twelve languages at 100 per cent,
-the launcher included; a test version of the 1986 scenario; and an engine measured with up to 1,759 countries.
+You can now negotiate a separate peace, build a governing coalition and support a political party abroad. The new 1986 scenario lets you try a Cold War campaign. The 2024 start adds the war in Gaza and thirteen armed movements.
 
 ---
 
-## Peace as a written treaty
+## Separate peace and the cost of a new border
 
-- **A separate peace is a treaty of clauses.** Ground goes to each holder, money changes hands, a country can be
-  made a subject, regions can be released, a leader can leave with a successor named, and a side can change sides.
-  You write the treaty in the peace window and see every clause before you sign it.
-- **The computer writes the same treaties** with the same clauses and the same prices. Two rounds of review fixed
-  the cases where a clause was priced differently for a human seat and for the computer.
-- A cheque to a human seat is now priced like the computer's: a recognised border no longer costs one cent.
+- **Write a treaty clause by clause.** The peace window shows who keeps the land they hold, who pays whom and which regions gain independence. You can make a country a subject, arrange for a leader to step down and name a successor, or have a participant switch sides. You can review every term before signing.
+- The AI drafts treaties using the same clauses and prices. Your war score, the enemy’s war weariness and the length of the war determine how much you can demand. Provinces you hold cost less. The capital and land you have yet to occupy cost more.
+- **Debt follows the land.** If the settlement gives you a quarter of your neighbour’s population, you assume a quarter of its public debt and arrears. Losing territory lowers the former owner’s opinion of the recipient by 45 points for 20 years.
+- After five years, a war ends in a settlement along the front line. Participants receive a warning in the chronicle six months in advance. This applies to wars involving players too.
+- After holding at least half the provinces of a region for 180 days, you can call a referendum. Only the provinces you control vote and change hands. The rest of the region stays with its previous owner. The same waiting period applies to the AI.
 
-## The economy and production
+## Deals, ultimatums and peaceful unions
 
-- **The ministry keeps plants working for export** when the home market is covered. What stays unsold goes into a
-  national stock instead of being thrown away. The same rule serves the player, the computer and the ministry.
-- **The Production window no longer shades the map** behind it.
-- The economy window shows the weekly balance that the top panel shows; the balance meter is a ratio with a marker.
-- Subjects' tribute, levy and integration are settled weekly, not every day.
+- Deals can include a guarantee of independence, recognition of a border, the transfer or release of a subject, or an offer to become a subject. A counterproposal retains the terms of the original offer that are still available.
+- You can demand that another government hand over a subject or renounce its claims on your territory. The AI can make these demands too. It can even demand your entire country. You decide questions of sovereignty yourself in the diplomatic inbox.
+- Fixed the way the AI values cash offers to players. It no longer offers one cent in exchange for giving up territorial claims.
+- **Peaceful unions** are available to neighbours that share a primary culture and to small states that emerged from a split. You can ask to join another country or seek its protection.
+- When countries unite by consent, the treasury, debts, armies, fleets, construction projects, technologies and subjects transfer to the union. A player whose country joins another continues the campaign in the united state. Other players keep their seats.
 
-## 2024: Gaza, armed movements, Syria
+## Parties, elections and coalitions
 
-- **The war in Gaza** is in the 2024 world, with **thirteen armed movements** that fight, receive support and
-  can be talked to.
-- **Idlib and the Turkish-held north of Syria** are under ceasefires: the north is an associated state, not a
-  client at war.
-
-## Parties, elections, coalitions
-
-- **Every ideology has a popularity** that moves with the country's life. **A country has up to six parties**: they
-  are founded, split, merge and dissolve, and each has a name, an ideology and a share of votes.
-- **Elections are held from the parties**: votes, seats, coalitions, the course of the government taken from the
-  coalition, the chamber from the seats, and partners' promises.
-- **A player's country has the same politics** as the computer's. A setting switches it off if you prefer the old
-  way. Every change of regime goes through one door, so a coup, an election and a revolution leave the same traces.
+- The popularity of each ideology changes with conditions in the country. Up to six political parties can operate at once, each with a name, an ideology and a share of the vote. Parties can form, split, merge and dissolve.
+- Elections give parties seats in the chamber. Coalition partners make commitments to each other, and the balance of parties in the coalition shapes government policy.
+- Your country follows the same political rules as AI countries. A setting lets you return to the previous system. The game uses a common set of rules to record changes of government after elections, coups and revolutions.
 
 ## Influence abroad
 
-- **Sway stakes.** A country holds a stake of influence in another; it grows by aid, trade and culture, and shows in
-  the dossier's new Influence block.
-- **Programmes** you can start in another country: culture and media, investment, advisers. Each has a price, a
-  place and a crowding limit, and the computer chooses them by its character.
-- **Support of parties and covert funding** link influence to the new parties: pull of an ideology, exposure and
-  backlash when the funding comes out.
-- **Subjugation and land through influence.** Ultimatums the other side may refuse; the ladder sphere, protectorate,
-  satellite, union; land by sale; a sponsored splinter or a plebiscite. The computer asks only solvent, steady
-  countries, invites a counterweight only against a neighbour and waits a year after a refusal.
+- The Influence section of a country’s dossier shows how much sway each foreign power holds. Aid, trade and cultural ties can increase your share.
+- You can launch a culture and media programme, invest or send advisers. Each programme costs money and takes up a slot. Several powers competing in the same country have limited room to expand. AI governments choose programmes according to their personalities.
+- Supporting a local party strengthens its ideology. Its party card shows the share of support it receives from abroad. Covert funding can be exposed and provoke a backlash.
+- You can bring a country into your sphere of influence, offer it a protectorate or satellite status, or ask it to join a union. Debt and military assistance affect its willingness to accept. The recipient can refuse and can see the consequences in advance. You can also negotiate a land sale, back a breakaway region or seek a plebiscite.
+- When deciding whom to pressure, the AI skips stable countries that are free of heavy debt dependence and civil war. If a land neighbour threatens it, the AI can invite a rival power to counterbalance that neighbour. It waits a year after a rejected invitation.
 
-## The interface, languages and the launcher
+## Two starting dates
 
-- **Draft A style** for the interface: slate panels and brass accents, capitals in titles that follow the language,
-  no letter spacing for Hindi and Chinese.
-- **French is complete** (about 30,000 lines), the Russian text was overhauled in the informal register, and
-  **twelve languages stand at 100 per cent** (Spanish, German, Italian, Portuguese, Turkish, Hindi, Simplified and
-  Traditional Chinese, Cantonese among them), city and region names included.
-- **The launcher speaks every language of the game** and has a language picker with flags; an unknown language is kept.
-- Phone fixes in French: whole phrases, plurals, colons and currency, no-break spaces; diplomacy filters flow
-  instead of clipping.
+- **1 January 1986.** The test scenario has 205 countries with their own borders, leaders, blocs, satellites, wars and period names. The Soviet Union, Czechoslovakia, Yugoslavia, both Germanies and both Yemens are on the map. Standard splits Berlin along the sector boundary, with West Berlin an enclave of the Federal Republic. The game updates older saves to account for the new boundary.
+- Events unfold in Aden and Kampala in January. Civil war breaks out in South Yemen on 13 January. In Uganda, the National Resistance Army takes Kampala on 26 January. Warring factions have territory, allies and forces of their own.
+- **2024.** The base scenario opens with Serbia selected. The war in Gaza is underway. Thirteen armed movements can fight, receive support and negotiate. Ceasefires cover Idlib and Turkish-held northern Syria. The north has associated state status.
 
-## Eras and scenarios
+## Economy and production
 
-- **A scenario brings its own world** (history folder, roster, ownership, defines, overlays); 2024 is unchanged.
-- **A test version of the 1986 scenario** is playable: its countries, borders and wars, names of the time.
-  **Berlin is two provinces** along the sector line and West Berlin is an enclave of the Federal Republic; old saves
-  are carried over.
-- **Groundwork for eras** (not a new mode yet): the 2024 reference set, manifest v2, the scenario generator from rosters,
-  and tables that say what is available in which era; research reads them.
-- **1854 and 1619:** Antigravity's world data (maps, polities, factions, movements, thirteen era norms, name pools for
-  429 cultures). These worlds are not playable yet.
+- Once domestic demand is met, the ministry keeps factories running for export. Unsold goods enter the national stockpile. The rule applies equally to you, AI countries and factories managed by the ministry.
+- Opening Production keeps the map at full brightness. Economy and the top bar now agree on the weekly balance. A marker on the balance gauge shows the ratio. Fixed the inflation and debt-to-GDP displays and rounding to one decimal place for percentage points.
+- The game settles tribute, levies and subject integration once a week.
 
-## Speed
+## Fronts and controls
 
-- **The engine was measured with 1,000 to 1,759 countries** (every region of the 2024 world a country). Loops that
-  grew faster than the country count were indexed, shared caches are read without locks, and tags run past 99 per
-  letter. Results are bit-identical to before.
-- The history of the ledger takes less memory, and technologies are saved as rows of ids.
+- Fronts update as soon as borders change. A whole-border order covers every reachable stretch. Military access through a neutral country no longer extends your front onto its territory.
+- The planning bar identifies gaps in the line. Fronts appear on allied territory, and a corner post between two enemies shows both points of contact.
+- Settings now has twelve sections, a contents list and search. You can adjust AI aggression and willingness to negotiate from 25% to 400%.
+- The console gains 26 commands for inspecting and testing a campaign. Tab completes country and region names. Console help is available in Russian. Multiplayer blocks cheat commands.
 
-## Fixes
+## Interface, languages and launcher
 
-- Fronts follow the map at once; whole-border fronts take every reachable stretch; the planning bar names unheld
-  contact; lines are drawn on allies' ground; a corner post between two enemies draws its edge to both.
-- The diplomacy list sorts correctly on its first open; the console help is in Russian; Kosovo's politics row (`KOS`);
-  a duplicate Houthi ruler; a refusal without a map says why; percent points keep one decimal.
-- Landless nations no longer get stuck in restructuring.
-- Linux x86_64 export and build path, XDG folders and font families are in.
+- The Draft A design pairs slate panels with brass details. Headings follow the capitalisation rules of the selected language. Hindi and Chinese text uses natural letter spacing.
+- This release has full string coverage in twelve languages, including city and region names. The languages are English, Russian, French, Spanish, German, Italian, Portuguese, Turkish, Hindi, Simplified Chinese, Traditional Chinese and Cantonese. The French translation covers about 30,000 lines. The Russian text now uses an informal form of address.
+- The launcher supports the same languages. Its language picker shows flags and preserves a saved language choice even when the launcher cannot identify it.
+- On phones, French text now handles whole phrases, plurals, currency, colons and non-breaking spaces. Diplomacy filters wrap onto the next line.
+- The main menu shows the save date once in your language. Fixed the plural of “week” in Research, the wording of territorial claims in Diplomacy and the sort order the first time you open the country list.
 
-## For modders and tools
+## Fixes and large campaigns
 
-- **Manifest v2:** `era_set`, `era`, a content list, `horizon_days`, norms and known flags; content folders are
-  resolved and validated; defines come from add-ons in list order. Mods may add `common/foreign_sway`.
-- **The fourteenth simulation pass** (foreign sway) joins the passes a code mod can replace or decorate.
-- `Tools/SimBench` gained `--split-regions` and `--sway`; `FormableTests` gained suites for parties, influence, eras,
-  Berlin and the scenario generator.
-- Recorded values of the tests were read again on the merged world; with the new switches off the 2024 day-30 values
-  equal those before.
+- Corrected Kosovo’s political data and a duplicate entry for the Houthi leader. The game explains why a union cannot proceed when the map is unavailable. Landless countries no longer get stuck in restructuring.
+- Performance tests used worlds with 1,000 to 1,759 countries. In the largest test, each region of the 2024 world became a country. Faster lookups and lock-free reads of shared tables reduced the work involved. Country codes can run past 99 per letter. The control calculations matched bit for bit before and after the optimisations.
+- Ledger history takes less memory. Saves store technologies in rows of IDs.
 
-## Known
+## For scenario authors and modders
 
-- The 1986 scenario is a test version; 1854 and 1619 cannot be started yet.
-- Mods that replace passes are still not certified for network games.
+- Scenarios can supply their own history, country roster, ownership tables, simulation settings and overlays. A generator builds scenarios from rosters. Research uses tables that specify what is available in each era.
+- Manifest v2 supports `era_set`, `era`, a content list, `horizon_days`, norms and known flags. The game checks content folders and reads simulation parameters from add-ons in list order. Mods can add languages, settings sections and data in `common/foreign_sway`.
+- Foreign influence is the fourteenth simulation stage that a code mod can replace or extend.
+- `Tools/SimBench` gains `--split-regions` and `--sway`. `FormableTests` adds checks for parties, influence, eras, Berlin and the scenario generator. Reference results were updated after integration. With the new mechanics switched off, the 2024 check on day 30 matched the previous results.
+- The project now supports Linux x86_64 export and builds, XDG folders and Linux font families. This release ships builds for Windows and Android.
+
+## Limitations in this version
+
+- The 1986 scenario is available for testing. The Antigravity team prepared maps, countries, factions, movements, thirteen era norms and name pools for 429 cultures for 1854 and 1619. Those two starts are still unavailable.
+- Multiplayer compatibility remains unverified for mods that replace simulation stages.

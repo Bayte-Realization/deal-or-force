@@ -234,6 +234,12 @@ public sealed partial class Nation
     internal Nation FlagPoliticsPreview(string government, string ideology)
     {
         var preview = (Nation)MemberwiseClone();
+        // The picker can preview a reform before the first daily Remember pass.
+        if (string.IsNullOrEmpty(preview.StartGovernment))
+        {
+            preview.StartGovernment = Government;
+            preview.StartIdeology = Ideology;
+        }
         if (!string.IsNullOrWhiteSpace(government)) preview.Government = government;
         if (!string.IsNullOrWhiteSpace(ideology)) preview.Ideology = ideology;
         return preview;

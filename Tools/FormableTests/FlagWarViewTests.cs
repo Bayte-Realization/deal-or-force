@@ -32,8 +32,7 @@ internal static class FlagWarViewTests
     private static int ReferenceHash(Campaign c)
     {
         var hash = new HashCode();
-        var regional = OpeningBanners.RegionalPeriod(c);
-        hash.Add(regional);
+        hash.Add(OpeningBanners.CollectionStamp(c));
         foreach (var n in c.Nations)
         {
             hash.Add(n.Id); hash.Add(n.Tag); hash.Add(n.CustomFlag); hash.Add(n.Color);
@@ -41,7 +40,9 @@ internal static class FlagWarViewTests
             hash.Add(StateEvolution.Current(n)?.Id ?? "");
             hash.Add(n.FoundNameKind); hash.Add(n.FoundNameId); hash.Add(n.FoundedInRevolt);
             hash.Add(n.SecededFromId); hash.Add(n.ReleasedFromId);
-            if (regional.Length != 0)
+            var period = OpeningBanners.PeriodFor(c, n);
+            hash.Add(period);
+            if (period.Length != 0)
             {
                 hash.Add(n.RevoltParentId); hash.Add(n.FactionId);
                 hash.Add(n.FoundNameBase); hash.Add(n.Movement?.Id);

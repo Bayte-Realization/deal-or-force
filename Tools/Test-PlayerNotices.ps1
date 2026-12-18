@@ -65,6 +65,16 @@ foreach ($file in @('CHANGELOG.md','CHANGELOG.ru.md')) {
     }
     Copy-PlayerChangelogs $project $testRoot
 }
+$history = Join-Path $testRoot 'changelogs'
+foreach ($edition in @('0.10.2.0','0.10.2.1','0.10.2.2','0.11.0.0','0.11.8.4',$version)) {
+    foreach ($lang in @('EN','RU')) {
+        $leaf = "CHANGELOG_${edition}_$lang.md"
+        $from = Join-Path $project "docs/$leaf"
+        $to = Join-Path $history $leaf
+        Assert-Notice ((Get-FileHash -LiteralPath $from).Hash -eq (Get-FileHash -LiteralPath $to).Hash) "whole archive entry $leaf"
+    }
+}
+Assert-Notice (-not (Test-Path -LiteralPath (Join-Path $testRoot 'docs'))) 'release history excludes developer docs'
 $ruPath = Join-Path $testRoot 'CHANGELOG.ru.md'
 $otherRelease = [IO.File]::ReadAllText($ruPath).Replace("PortAlpha $version", "PortAlpha $version-preview")
 [IO.File]::WriteAllText($ruPath, $otherRelease)

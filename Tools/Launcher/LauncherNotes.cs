@@ -91,7 +91,7 @@ public static partial class LauncherNotes
                 EndList();
                 var title = new Paragraph
                 {
-                    FontSize = level == 1 ? 26 : level == 2 ? 20 : 16,
+                    FontSize = level == 1 ? 24 : level == 2 ? 20 : 16,
                     LineHeight = level == 1 ? 33 : level == 2 ? 28 : 23,
                     LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
                     FontWeight = level == 1 ? FontWeights.Normal : FontWeights.SemiBold,

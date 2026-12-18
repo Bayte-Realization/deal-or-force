@@ -15,7 +15,7 @@ public static partial class FlagCatalog
     /// including after a defeated regional country becomes an exiled movement.</summary>
     public static bool NeedsRegionalBanner(Campaign campaign, Nation nation, string sprite)
     {
-        if (nation is not null && OpeningBanners.RegionalPeriod(campaign).Length > 0)
+        if (nation is not null && OpeningBanners.PeriodFor(campaign, nation).Length > 0)
             return string.IsNullOrEmpty(sprite);
         if (!KeepsNationalIdentity(nation) || !string.IsNullOrWhiteSpace(nation.CustomFlag) ||
             !string.IsNullOrWhiteSpace(nation.FormedNationId)) return false;
@@ -62,8 +62,7 @@ public static partial class FlagCatalog
             break;
         }
         var hash = new HashCode();
-        var regional = OpeningBanners.RegionalPeriod(campaign);
-        hash.Add(regional);
+        hash.Add(OpeningBanners.CollectionStamp(campaign));
         var nations = campaign.Nations;
         for (var ni = 0; ni < nations.Count; ni++)
         {
@@ -72,7 +71,9 @@ public static partial class FlagCatalog
             hash.Add(nation.CustomFlagDesignJson); hash.Add(StateEvolution.Key(nation));
             hash.Add(nation.FoundNameKind); hash.Add(nation.FoundNameId); hash.Add(nation.FoundedInRevolt);
             hash.Add(nation.SecededFromId); hash.Add(nation.ReleasedFromId);
-            if (regional.Length != 0)
+            var period = OpeningBanners.PeriodFor(campaign, nation);
+            hash.Add(period);
+            if (period.Length != 0)
             {
                 hash.Add(nation.RevoltParentId); hash.Add(nation.FactionId);
                 hash.Add(nation.FoundNameBase); hash.Add(nation.Movement?.Id);

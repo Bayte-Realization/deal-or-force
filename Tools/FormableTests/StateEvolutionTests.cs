@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text.Json;
 using DealOrForce.Modding;
 using DealOrForce.Simulation;
+using DealOrForce.Simulation.Eras;
 
 internal static class StateEvolutionTests
 {
@@ -125,11 +126,93 @@ internal static class StateEvolutionTests
                 FlagCatalog.Resolve(c, spain) == "flag_nld", "mod rule drives name and art");
             EvolutionCatalog.ResetCatalog();
             Check(spain.DisplayName == "Spain" && FlagCatalog.Resolve(c, spain) != "flag_nld", "mod removal is reversible");
+            CheckContinuity(c);
         }
         finally
         {
             EvolutionCatalog.ResetCatalog();
             Loc.Language = language;
         }
+    }
+
+    private static void CheckContinuity(Campaign c)
+    {
+        var spain = c.NationByTag("ESP");
+        var opening = spain.Government;
+        c.HistoricalEra = LateModernEra.Restore(c, new EraClock(3, 0, 0, 0, 0));
+        StateEvolution.Tick(c);
+        Check(FlagCatalog.Resolve(c, spain) == "flag_esp_traditionalism", "industrial era without a revolution");
+        var errors = new List<string>();
+        void Override(string policy)
+        {
+            using var doc = JsonDocument.Parse(JsonSerializer.Serialize(new
+            {
+                rules = new { test_era = new { priority = 900, style = "trial", tags = new[] { "ESP" }, banner_period = policy } }
+            }));
+            EvolutionCatalog.Merge(doc.RootElement, errors);
+            StateEvolution.Tick(c);
+        }
+        Override("current");
+        Check(errors.Count == 0 && FlagCatalog.Resolve(c, spain) == "flag_esp_absolute_monarchy",
+            "mod can explicitly use the calendar collection");
+        var previous = EvolutionCatalog.Revision;
+        Override("unknown");
+        Check(errors.Count == 1 && EvolutionCatalog.Revision == previous && OpeningBanners.PeriodFor(c, spain) == "1854",
+            "invalid collection policy cannot replace an active rule");
+        EvolutionCatalog.ResetCatalog();
+        Check(PoliticsCore.SetRegime(c, spain, "parliamentary_republic", spain.Ideology, RegimeCause.Reform) == "",
+            "Spanish reform takes effect");
+        // The global clock may advance between the command and the next daily pass.
+        Check(spain.Banner?.AdoptionEra == "industrial" && FlagCatalog.Resolve(c, spain) == "flag_esp_republic_1854",
+            "reform adopts the flag immediately, before the next assessment");
+        c.HistoricalEra = LateModernEra.Restore(c, new EraClock(5, 0, 0, 0, 0));
+        StateEvolution.Tick(c);
+        var before = CampaignFingerprint.Of(c);
+        var load = SaveSystem.ImportNetworkSnapshot(SaveSystem.ExportNetworkSnapshot(c, ""), "");
+        Check(load.Success && ScenarioWorldCheck.AttachMap(load.Campaign, out _) &&
+            before == CampaignFingerprint.Of(load.Campaign), "reform epoch survives save and load");
+        var restored = load.Campaign.NationByTag("ESP");
+        Check(restored.Banner?.AdoptionEra == "industrial" &&
+            FlagCatalog.Resolve(load.Campaign, restored) == "flag_esp_republic_1854",
+            "a later epoch cannot overwrite a republican flag on reload");
+        restored.Movement = new MovementState { Exile = true, Landless = true };
+        StateEvolution.Tick(load.Campaign);
+        Check(restored.Evolution == null && OpeningBanners.PeriodFor(load.Campaign, restored) == "1854" &&
+            FlagCatalog.Resolve(load.Campaign, restored) == "flag_esp_republic_1854",
+            "a government in exile keeps the reform standard without territorial progression");
+        restored.Movement = null;
+        var exiledFingerprint = CampaignFingerprint.Of(load.Campaign);
+        restored.Banner = restored.Banner with { AdoptionEra = "total_war" };
+        Check(CampaignFingerprint.Of(load.Campaign) != exiledFingerprint, "the flag adoption era participates in the fingerprint");
+        restored.Banner = restored.Banner with { AdoptionEra = "industrial" };
+        errors.Clear();
+        Override("founding");
+        Check(errors.Count == 0 && OpeningBanners.PeriodFor(c, spain) == "1619", "mod can request the founding period");
+        EvolutionCatalog.ResetCatalog();
+        Check(PoliticsCore.SetRegime(c, spain, opening, spain.Ideology, RegimeCause.Reform) == "",
+            "Spain restores its monarchy");
+        StateEvolution.Tick(c);
+        Check(spain.Banner?.AdoptionEra == "" && FlagCatalog.Resolve(c, spain) == "flag_esp_traditionalism",
+            "restoration recovers the historical crown");
+        var france = c.NationByTag("FRA");
+        france.StartGovernment = france.StartIdeology = "";
+        france.Banner = null;
+        france.Evolution = null;
+        c.HistoricalEra = LateModernEra.Restore(c, new EraClock(3, 0, 0, 0, 0));
+        var projected = FlagCatalog.ResolvePreview(c, france, "presidential_republic", france.Ideology);
+        var pristine = CampaignFingerprint.Of(c);
+        Check(PoliticsCore.SetRegime(c, france, "no_such_regime", france.Ideology, RegimeCause.Reform).Length > 0 &&
+            CampaignFingerprint.Of(c) == pristine, "rejected government cannot create a flag history");
+        Check(PoliticsCore.SetRegime(c, france, "presidential_republic", france.Ideology, RegimeCause.Reform) == "" &&
+            FlagCatalog.Resolve(c, france) == projected && OpeningBanners.PeriodFor(c, france) == "1854",
+            "pre-first-day reform and preview agree");
+        var legacy = c.NationByTag("PRU") ?? c.NationByTag("HAB");
+        Check(legacy != null, "restoration fixture exists");
+        var originalGovernment = legacy.Government;
+        Check(PoliticsCore.SetRegime(c, legacy, "parliamentary_republic", legacy.Ideology, RegimeCause.Secession) == "",
+            "a restored administration can choose a new government");
+        legacy.StartGovernment = legacy.Government;
+        Check(OpeningBanners.PeriodFor(c, legacy) == "1854" && legacy.Banner?.OriginalGovernment == originalGovernment,
+            "a fresh election baseline cannot erase the flag origin");
     }
 }

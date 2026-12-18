@@ -227,22 +227,82 @@ public sealed class BuildManifest
     }
 }
 
-/// <summary>Where "what's new" for this release is written.</summary>
+/// <summary>Index the filenames once. Only read the release that the player opens.</summary>
 public static class Changelog
 {
-    /// <summary>
-    /// The project keeps one file per release and language in docs/; a delivered build carries
-    /// the same text as CHANGELOG.md / CHANGELOG.ru.md beside the executable. The other
-    /// language is the fallback, so the player reads something rather than nothing.
-    /// </summary>
+    public sealed record Page(string Markdown, bool Russian);
+
+    private static IEnumerable<string> Folders(string root)
+    {
+        if (!File.Exists(Path.Combine(root, "project.godot"))) yield return Path.Combine(root, "changelogs");
+        yield return Path.Combine(root, "docs");
+    }
+
+    public sealed record Release(string Root, string Number, string Label, bool Current)
+    {
+        // The unversioned copies always describe the installed release. Falling back to
+        // either of them for an older entry would put the wrong text under its heading.
+        internal IEnumerable<string> Paths(bool russian)
+        {
+            foreach (var folder in Folders(Root))
+                yield return Path.Combine(folder, $"CHANGELOG_{Number}_{(russian ? "RU" : "EN")}.md");
+            if (Current) yield return Path.Combine(Root, russian ? "CHANGELOG.ru.md" : "CHANGELOG.md");
+        }
+
+        public bool HasLanguage(bool russian) => Paths(russian).Any(File.Exists);
+
+        public Page? Read(bool russian)
+        {
+            foreach (var ru in new[] { russian, !russian })
+            foreach (var path in Paths(ru))
+            {
+                if (!File.Exists(path)) continue;
+                try
+                {
+                    var text = File.ReadAllText(path);
+                    if (!string.IsNullOrWhiteSpace(text)) return new Page(text, ru);
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+            return null;
+        }
+    }
+
+    public static IReadOnlyList<Release> Archive(string root, string current, string suffix)
+    {
+        var versions = new HashSet<Version>();
+        foreach (var folder in Folders(root))
+        {
+            string[] paths;
+            try { paths = Directory.GetFiles(folder, "CHANGELOG_*.md"); }
+            catch (IOException) { continue; } // Older installations may have only the copies at the root.
+            catch (UnauthorizedAccessException) { continue; }
+            foreach (var path in paths)
+            {
+                var parts = Path.GetFileNameWithoutExtension(path).Split('_');
+                if (parts.Length != 3 || parts[2] is not ("RU" or "EN") ||
+                    !Version.TryParse(parts[1], out var version) || version.ToString() != parts[1] ||
+                    version is not { Major: 0, Minor: 10 or 11, Build: >= 0 }) continue;
+                versions.Add(version);
+            }
+        }
+
+        var installed = new Release(root, current, current + suffix, true);
+        var releases = new List<Release>();
+        if (installed.HasLanguage(false) || installed.HasLanguage(true)) releases.Add(installed);
+        foreach (var version in versions.OrderDescending())
+        {
+            var number = version.ToString();
+            if (number != current) releases.Add(new Release(root, number, number, false));
+        }
+        return releases;
+    }
+
     public static string? Find(string root, bool russian, string version)
     {
-        string[] Paths(bool ru) => new[]
-        {
-            Path.Combine(root, "docs", $"CHANGELOG_{version}_{(ru ? "RU" : "EN")}.md"),
-            Path.Combine(root, ru ? "CHANGELOG.ru.md" : "CHANGELOG.md"),
-        };
-        return Paths(russian).Concat(Paths(!russian)).FirstOrDefault(File.Exists);
+        var installed = new Release(root, version, version, true);
+        return installed.Paths(russian).Concat(installed.Paths(!russian)).FirstOrDefault(File.Exists);
     }
 }
 

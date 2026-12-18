@@ -158,7 +158,8 @@ public partial class DealOrForceGame
         // a few months into a war every answer was stale at once, and the first screen with a
         // list of flags on it worked out a hundred and sixty of them again on the frame that
         // opened it - ten seconds for the conflicts screen. A mod reload clears it instead.
-        var situation = key + "|" + StateEvolution.Key(nation) + "|" + (nation.CustomFlag ?? "") + "|" + (nation.Movement?.Landless ?? false) + "|" +
+        var situation = key + "|" + OpeningBanners.CollectionStamp(FlagWorld) + "|" +
+            OpeningBanners.PeriodFor(FlagWorld, nation) + "|" + StateEvolution.Key(nation) + "|" + (nation.CustomFlag ?? "") + "|" + (nation.Movement?.Landless ?? false) + "|" +
             FlagCatalog.CivilWarParentTag(nation) + "|" + (allocated ? nation.FoundNameKind + "|" + nation.FoundNameId : "") + "|" +
             (nation.Movement?.Exile ?? false) + "|" + string.Join("|", FlagCatalog.All.Select(q =>
             FlagCatalog.ValueOf(q.Source, FlagWorld, country)));
@@ -304,7 +305,7 @@ public partial class DealOrForceGame
     {
         if (nation is null) return null;
         var world = FlagWorld;
-        if (OpeningBanners.RegionalPeriod(world) is { Length: > 0 } period)
+        if (OpeningBanners.PeriodFor(world, nation) is { Length: > 0 } period)
         {
             // Release previews have no live country row and bypass FlagSprite.
             if (!ReferenceEquals(world.NationByTag(nation.Tag), nation) &&

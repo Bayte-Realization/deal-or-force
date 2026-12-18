@@ -2,21 +2,21 @@
 
 9 December 2026 · Windows x64 and Android · Godot 4.8 RC 2 (.NET 10)
 
-**PortAlpha 0.10.2.1** (Android `versionCode` 30 → 31) is a hotfix for 0.10.2.0: the 1986 scenario is drawn right on
-the smaller maps, and the settings list scrolls by a finger from the main menu.
+This update fixes borders on the two smaller maps in the 1986 scenario. On phones you can now scroll the list of settings sections from the main menu.
 
 ---
 
-## Fixes
+## Two Germanies at three map scales
 
-- **Scenario ownership follows the map format.** The ownership tables of the 1986, 1854 and 1619 worlds are now
-  translated through the province crosswalk of the chosen map. On the Tactical and Compact maps the 1986 world is
-  drawn right: West Germany with Bonn, the GDR with East Berlin, and West Berlin an enclave. Before, those maps were cut
-  by the Standard map's province numbers.
-- **Settings on a phone:** the section list on the left now scrolls by a finger from the main menu too; before, the
-  buttons took the drag and the list never moved.
+- Each map numbers its provinces differently. On Tactical, West Germany could end up with just seven regions and “Government in exile” as its capital. The game now matches each province on the selected map to the original ownership table. West Germany is governed from Bonn and East Germany from East Berlin.
+- Choose Standard to see the sector boundary in Berlin. West Berlin belongs to the Federal Republic and is surrounded by East German territory. On Tactical and Compact, both sectors share one province. In this version it belongs to East Germany.
+- The same conversion applies to the 1854 and 1619 ownership tables. Scenario authors can define borders once for all three map formats.
 
-## Known
+## Settings on phones
 
-- The 1986 scenario is a test version; 1854 and 1619 cannot be started yet.
-- Mods that replace passes are still not certified for network games.
+- Open Settings from the main menu and swipe the list of sections on the left. Previously, touch scrolling on this list became available only after entering a campaign.
+
+## Limitations in this version
+
+- The 1986 scenario is available for testing. The 1854 and 1619 starts are still unavailable.
+- Multiplayer compatibility remains unverified for mods that replace simulation stages.

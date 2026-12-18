@@ -17,10 +17,12 @@
 
 ## Один раз: шаблоны экспорта
 
-Актуальный выпуск игры: **PortAlpha 0.11.8.4**. Номер должен совпадать в
-`GameVersion.props`, `GameBuildInfo.Version`, `project.godot`, Windows-пресете
-и обоих README/инструкциях сборки; `Tools/Test-ReleaseVersion.ps1` проверяет это до экспорта.
-Версия `SaveSystem.GameVersion` берётся из `GameBuildInfo`.
+Актуальный выпуск игры: **PortAlpha 0.11.8.10-test**. Перед экспортом
+`Tools/Test-ReleaseVersion.ps1` сверяет версии игры, лаунчера и библиотеки правил,
+параметры экспорта и документацию. Сборки, настройки проекта, метаданные экспорта
+и `SaveSystem.GameVersion` используют числовую версию `0.11.8.10`. В меню игры и
+лаунчере к ней добавляется `GameBuildInfo.VersionSuffix`. Формат сохранений
+и сетевой протокол имеют собственные версии.
 Windows-поля `product_name` и `file_description` должны содержать **Deal or Force**.
 `Tools/Test-WindowsExecutableIdentity.ps1 -Executable <game.exe>` проверяет ресурс
 готового `.exe`, из которого диспетчер задач берёт имя. Проверка обязательна при

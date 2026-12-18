@@ -646,12 +646,16 @@ if ($VerifyDoctrines) {
 # Written after every check and before the archive, so the archive carries it. The launcher
 # verifies these hashes (Tools/Launcher/LauncherTools.cs, BuildManifest).
 $version = ([xml](Get-Content -LiteralPath (Join-Path $project 'GameVersion.props') -Raw)).Project.PropertyGroup.Version
+$versionSource = [IO.File]::ReadAllText((Join-Path $project 'Scripts/Simulation/GameBuildInfo.cs'))
+$versionSuffix = [regex]::Match($versionSource, 'public const string VersionSuffix = "([^"]*)"').Groups[1].Value
 $dataName = $assemblies.Directory.Name
 $manifestFiles = @($exeName, 'Deal or Force.pck', "$dataName/DealOrForce.dll", "$dataName/DealOrForce.Rules.dll")
+$manifestFiles += @('CHANGELOG.md', 'CHANGELOG.ru.md')
+$manifestFiles += @(Get-ChildItem -LiteralPath (Join-Path $out 'changelogs') -File | ForEach-Object { "changelogs/$($_.Name)" })
 if (-not $linux) { $manifestFiles += 'Deal or Force Launcher.exe' }
 if (Test-Path -LiteralPath $shippedKernel -PathType Leaf) { $manifestFiles += "$dataName/$kernelFile" }
 Write-BuildInfo -OutputDirectory $out -ProjectRoot $project `
-    -Release $(if ($ReleaseName) { $ReleaseName } else { "PortAlpha $version" }) `
+    -Release $(if ($ReleaseName) { $ReleaseName } else { "PortAlpha $version$versionSuffix" }) `
     -Engine (Format-EngineName $engineVersion (Join-Path $project 'DealOrForce.csproj')) `
     -Platform $(if ($linux) { 'linux-x86_64' } else { 'windows-x86_64' }) -Files $manifestFiles `
     -NativeKernels $(if (Test-Path -LiteralPath $shippedKernel -PathType Leaf) { $kernelFile } else { 'none: every kernel runs as C#' })

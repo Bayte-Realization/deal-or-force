@@ -47,9 +47,8 @@ public static partial class FlagCatalog
 
     private static bool SameInstitutions(Nation n)
     {
-        static bool Crown(string government) => government is "absolute_monarchy" or "constitutional_monarchy";
-        return n.Government == n.StartGovernment && n.Ideology == n.StartIdeology ||
-               Crown(n.Government) && Crown(n.StartGovernment);
+        return StateEvolution.SameRegime(n.StartGovernment, n.Government) &&
+               (n.Ideology == n.StartIdeology || n.Government is "absolute_monarchy" or "constitutional_monarchy");
     }
 
     private static string OwnPoliticalArt(string stem, string qualifier, string superseded)
@@ -112,6 +111,7 @@ public static partial class FlagCatalog
             if (matches && !home) home = SpriteCatalog.Has(key);
         }
         var artwork = EvolutionArtwork(n, stem, style, national);
+        if (artwork.Length == 0) artwork = OpeningBanners.Pick(stem + "_modern_style_" + Slug(style));
         if (artwork.Length > 0) { names.Insert(0, artwork); return; }
 
         // A state that survived into a later century may have no modern asset

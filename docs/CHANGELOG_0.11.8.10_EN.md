@@ -1,0 +1,45 @@
+# Deal or Force — PortAlpha 0.11.8.10-test
+
+18 December 2026 · Windows test build
+
+## A country's history in a single campaign
+
+- Start in 1619 and take France into the industrial era with its monarchy intact. The kingdom keeps its fleurs-de-lis. If it becomes a republic in the same campaign, the tricolour appears on the map. A separate 1854 campaign still opens with the Second French Empire.
+- Each country now has its own flag history. A new era makes different designs available to new governments and newly founded countries. Existing governments retain their standards. A republic established during industrialisation can keep its flag into the age of world wars.
+- Restoring the original government brings back its historical colours. A union or breakaway state draws on its own origins. Reusing an available country code does not give a new state another country's arms.
+- Your chosen name, flag and hand-drawn design still take precedence. Clear a personal choice to return to the country's own history.
+
+## Governments, titles and independence
+
+- Players and the AI follow the same rules. Government, political direction, independence, institutional development and international standing can all affect a name. A country can change its name and keep its flag, or change its flag alone.
+- An independent monarchy can earn an imperial title. It must remain a great power with at least 50 prestige and 60% stability and meet the requirements for two years. The territorial route requires six regions and a gain of at least three. The second route requires at least three regions, three subject countries and an increase in territory or subjects.
+- Falling short before accession interrupts the waiting period. Once the title is earned, a temporary drop in prestige or stability is allowed for up to 90 days. A change of government can end eligibility immediately.
+- From the industrial era onwards, constitutional monarchies, republics and federations may adopt a short national name. New research, literacy, stability and independence all matter.
+- The country overview and state identity panel explain the current title. When a new title is pending, the panel shows the prospective name and the remaining time. Observer and intelligence rules still determine what you can see about another country.
+
+## Map, flags and translations
+
+- Fixed titles that were being stacked after a reform. The Grand Duchy of Oldenburg can become the Republic of Oldenburg. The new name uses the short form for the chosen scenario and the appropriate title for the language.
+- Fixed 52 country names that appeared in English in the Russian 1854 campaign. Added historical names, forms of government and explanations of title changes in 12 languages. Countries that share a tag in different scenarios can have different names.
+- Updated labels for Calabar, the Lebanese Salvation Front, Kartli, Kakheti, Kabarda and other countries and movements. Personal names persist when you switch language.
+- Republican Spain can use a separate industrial-era flag. Fixed a royal coat of arms appearing in a later presidential republic. The kingdom retains its own standard at the 1854 start.
+- The flag in the screen corner, army counters and country panels now reflect changes in the country itself. Regional standards remember the period in which they first appeared.
+
+## Production and armies
+
+- In the 1619 and 1854 campaigns, eight production methods now depend on the era and researched technologies. They cover mechanised and automated factories, gas turbines and clean power, mechanised and precision agriculture, deep drilling and autonomous extraction.
+- Players and the AI face the same restrictions. The panel explains why a method is unavailable. A method already in use in an older save stays active.
+- Fixed the result of a repeated order to return an army to its plan. If the army has changed hands, a previous successful order no longer makes a rejected retry appear successful.
+
+## Launcher and mods
+
+- The What's New tab lets you select releases from 0.10.2.0 onwards and read the complete notes in English and Russian. Changes within each release are grouped together.
+- State evolution rules live in `common/state_evolution`. Set conditions, priority, waiting time, title, flag and the source of historical artwork. A mod can override one field, turn off a rule or add a new one.
+- The Batavian Republic template demonstrates a Dutch name and flag change after a reform and a separate adjustment to the imperial waiting period.
+- Production methods now have a `production_methods` category in `common/availability`.
+
+## Saves and limitations
+
+- Saves retain progress towards a title and the era in which a flag was adopted. Older campaigns may lack part of that history. The game uses the available record and does not award credit for unknown years.
+- Some alternate governments still lack dedicated artwork. A country may then retain an existing banner or use a regional design.
+- This is a test release. Long campaigns still need balance checks, especially the survival of smaller states in 1986. Use the same build and mods for a shared campaign.

@@ -30,19 +30,46 @@ internal static class OpeningBanners
         }
     }
 
-    // A continuous campaign can outgrow its original workshop collection.
-    // Once the modern stages begin, the ordinary political resolver takes over.
-    internal static string RegionalPeriod(Campaign campaign) => campaign?.HistoryFolder switch
+    // The calendar supplies art for new institutions, never a global order to
+    // replace every standard. The empty collection uses the modern resolver.
+    private static string Collection(string era, string fallback) => era switch
     {
-        "1619" or "1854" => campaign.HistoricalEra?.Id switch
-        {
-            "confessional" or "absolutism" or "revolutions" => "1619",
-            "industrial" or "imperialism" => "1854",
-            null or "" => campaign.HistoryFolder,
-            _ => ""
-        },
+        "confessional" or "absolutism" or "revolutions" => "1619",
+        "industrial" or "imperialism" => "1854",
+        null or "" => fallback,
         _ => ""
     };
+
+    internal static string RegionalPeriod(Campaign campaign) =>
+        campaign?.HistoryFolder is "1619" or "1854"
+            ? Collection(campaign.HistoricalEra?.Id, campaign.HistoryFolder) : "";
+
+    internal static string PeriodFor(Campaign campaign, Nation nation)
+    {
+        if (campaign?.HistoryFolder is not ("1619" or "1854") || nation is null) return "";
+        var current = RegionalPeriod(campaign);
+        var founding = nation.FormedNationId ?? "";
+        // A formation preview can be a shallow copy of the founder.
+        var banner = nation.Banner?.Founding == founding ? nation.Banner : null;
+        var memory = nation.Evolution?.Founding == founding ? nation.Evolution : null;
+        if (!FlagCatalog.KeepsNationalIdentity(nation))
+            return Collection(banner?.OriginEra, campaign.HistoryFolder);
+        var origin = OwnsTag(campaign, nation) ? campaign.HistoryFolder :
+            Collection(banner?.OriginEra, Collection(memory?.OpeningEra, current));
+        var policy = StateEvolution.Current(nation)?.BannerPeriod;
+        if (policy == "current") return current;
+        var original = banner?.OriginalGovernment ?? nation.StartGovernment;
+        if (policy == "founding" || string.IsNullOrEmpty(original) ||
+            StateEvolution.SameRegime(original, nation.Government)) return origin;
+
+        // Previews have a different government but share immutable history.
+        // Old saves only know the period of the last political assessment.
+        if (banner != null)
+            return StateEvolution.SameRegime(banner.Government, nation.Government)
+                ? Collection(banner.AdoptionEra, current) : current;
+        return memory != null && StateEvolution.SameRegime(memory.Government, nation.Government)
+            ? Collection(memory.Era, current) : current;
+    }
 
     // A mod can replace a picture or design without changing its sprite ID.
     // Listen only when a presenter first requests a stamp, after catalogue setup.
@@ -58,7 +85,8 @@ internal static class OpeningBanners
     }
 
     internal static int CollectionStamp(Campaign campaign) =>
-        HashCode.Combine(RegionalPeriod(campaign), System.Threading.Volatile.Read(ref ArtRevision.Value));
+        HashCode.Combine(RegionalPeriod(campaign), System.Threading.Volatile.Read(ref ArtRevision.Value),
+            EvolutionCatalog.Revision);
 
     // True with an empty sprite requests a drawn regional standard. Never pass
     // that answer to the modern qualifier, movement-insignia or culture lists.
@@ -70,7 +98,7 @@ internal static class OpeningBanners
         var branch = IsBranch(nation);
         if ((!branch || IsRestoredRoster(campaign, nation)) && (sprite = Find(campaign, nation)).Length > 0)
             return true;
-        var period = RegionalPeriod(campaign);
+        var period = PeriodFor(campaign, nation);
         if (period.Length == 0) return false;
         var custom = FlagCatalog.CustomFlagForCurrentIdentity(campaign, nation);
         if (custom.Length > 0)
@@ -234,9 +262,7 @@ internal static class OpeningBanners
     {
         if (campaign?.HistoryFolder is not ("1619" or "1854") || nation is null ||
             string.IsNullOrEmpty(nation.Tag) || !OwnsTag(campaign, nation)) return "";
-        // Historic countries follow the campaign clock. Movements keep their founding art.
-        var period = !FlagCatalog.KeepsNationalIdentity(nation)
-            ? campaign.HistoryFolder : RegionalPeriod(campaign);
+        var period = PeriodFor(campaign, nation);
         if (period.Length == 0) return "";
         var stem = "flag_" + nation.Tag.ToLowerInvariant();
         var dated = stem + "_" + period;
@@ -244,7 +270,7 @@ internal static class OpeningBanners
         // A workshop override belongs to the player. Stock historical artwork
         // is chosen only within the right identity and date, never by tag alone.
         if (FlagCatalog.IsFlagOverride(stem)) return stem;
-        if (nation.Movement is null && FlagCatalog.EvolvedPeriodFlag(campaign, nation, stem, period) is { Length: > 0 } choice)
+        if (FlagCatalog.KeepsNationalIdentity(nation) && FlagCatalog.EvolvedPeriodFlag(campaign, nation, stem, period) is { Length: > 0 } choice)
             return choice;
         return Pick(dated);
     }

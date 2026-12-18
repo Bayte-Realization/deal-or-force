@@ -932,7 +932,11 @@ public static class PoliticsCore
         if (!setsGovernment && !setsIdeology) return "";
         if (setsGovernment && !GovernmentCatalog.Knows(government)) return "No such form of government.";
         if (setsIdeology && !IdeologyCatalog.Knows(ideology)) return "No such ideology.";
-        if (setsGovernment) n.Government = government;
+        if (setsGovernment)
+        {
+            StateEvolution.RecordReform(c, n, government);
+            n.Government = government;
+        }
         if (setsIdeology)
         {
             // A course an election or a coalition changed is remembered for SettledDistance (step 6).

@@ -11,6 +11,7 @@ internal sealed record EvolutionRule
     public string Id { get; init; } = "";
     public string Style { get; init; } = "";
     public string Flag { get; init; } = "";
+    public string BannerPeriod { get; init; } = "inherit";
     public string NameKey { get; init; } = "";
     public string Reason { get; init; } = "institutions";
     public string Condition { get; init; } = "always";
@@ -247,6 +248,7 @@ internal static class EvolutionCatalog
         {
             Style = Text("style", basis.Style),
             Flag = Text("flag", basis.Flag),
+            BannerPeriod = Text("banner_period", basis.BannerPeriod),
             NameKey = Text("name_key", basis.NameKey),
             Reason = Text("reason", basis.Reason),
             Condition = Text("condition", basis.Condition),
@@ -272,6 +274,8 @@ internal static class EvolutionCatalog
         foreach (var key in fields.Keys) Error(key, "is unknown");
         if (rule.Style.Length == 0 || rule.Style.Any(c => c is not (>= 'a' and <= 'z' or >= '0' and <= '9' or '_')))
             Error("style", "must be a nonempty id using a-z, digits or underscores");
+        if (rule.BannerPeriod is not ("inherit" or "current" or "founding"))
+            Error("banner_period", "must be inherit, current or founding");
         if (rule.Flag.Length != 0 && !FlagDesignCatalog.IsValidId(rule.Flag))
             Error("flag", "must be a sprite id starting with flag_");
         if (rule.Reason is not ("power" or "government" or "sovereignty" or "institutions" or "opening"))

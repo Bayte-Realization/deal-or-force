@@ -16,7 +16,7 @@ internal static class FlagIdentityContinuityTests
             SpriteCatalog.Load();
             CheckContinuingCourt(Start("1619"));
             var industrial = Start("1854");
-            CheckSpanishRepublic(industrial);
+            CheckSpanishRepublic(industrial, "1854", "flag_esp_absolute_monarchy");
             CheckCanada(industrial);
         }
         finally
@@ -34,6 +34,7 @@ internal static class FlagIdentityContinuityTests
         new ModLoader().ApplyCampaignData(world);
         Require(ScenarioWorldCheck.AttachMap(world, out _) &&
             world.HistoryFolder == year && world.HistoricalEra is { Continuous: true }, year + " map and clock");
+        CountryNames.Remember(world);
         return world;
     }
 
@@ -70,9 +71,15 @@ internal static class FlagIdentityContinuityTests
         var pap = c.NationByTag("PAP");
         var fra = c.NationByTag("FRA");
         var rus = c.NationByTag("RUS");
-        Require(pap?.CustomFlag == "vat" && fra != null && rus != null, "PAP legacy opening value");
+        var spain = c.NationByTag("ESP");
+        const string burgundy = "flag_esp_traditionalism";
+        const string republic = "flag_esp_republic_1854";
+        Require(pap?.CustomFlag == "vat" && fra != null && rus != null &&
+            spain?.StartGovernment == "absolute_monarchy", "1619 baseline and PAP legacy opening value");
         Expect(c, pap, court);
         Expect(c, rus, "flag_rus_court_1619");
+        StateEvolution.Assess(spain, 1, "confessional", 1, 0, false);
+        Expect(c, spain, burgundy);
         var map = c.ProvinceMap;
         var home = Enumerable.Range(1, map.ProvinceCount).Where(p => map.ProvinceToNation[p] == pap.MapIndex).ToArray();
         Require(home.Length > 0 && c.ScenarioTerritories.ContainsKey("PAP"), "Papal bookmark provinces");
@@ -116,35 +123,74 @@ internal static class FlagIdentityContinuityTests
         Choose(c, rus, shuisky);
         var stamp = OpeningBanners.CollectionStamp(c);
         c.HistoricalEra = LateModernEra.Restore(c, new EraClock(3, 0, 0, 0, 0));
-        Require(stamp != OpeningBanners.CollectionStamp(c), "industrial collection did not invalidate the visible flag");
-        Expect(c, pap, "flag_ita_theocratic_rule");
+        Require(stamp != OpeningBanners.CollectionStamp(c) && OpeningBanners.RegionalPeriod(c) == "1854",
+            "industrial availability must invalidate the catalogue stamp");
+        Require(OpeningBanners.PeriodFor(c, pap) == "1619" && OpeningBanners.PeriodFor(c, rus) == "1619",
+            "the restored papacy and unchanged Russia keep their original collection");
+        Expect(c, pap, court);
         Expect(c, rus, shuisky);
         Choose(c, rus, "");
-        Expect(c, rus, "flag_rus");
-        CheckSpanishRepublic(c);
+        Expect(c, rus, "flag_rus_court_1619");
+        StateEvolution.Assess(spain, 2, "industrial", 1, 0, false);
+        CheckSpanishRepublic(c, "1619", burgundy);
         Require(ReferenceEquals(c.NationByTag("PAP"), pap) && c.HistoryFolder == "1619", "changed opening roster");
+
+        // The reform is enacted in the industrial era. Subsequent assessments
+        // can update the world clock without buying another change of flag.
+        var projected = FlagCatalog.ResolvePreview(c, spain, "presidential_republic", spain.Ideology);
+        spain.Government = "presidential_republic";
+        StateEvolution.Assess(spain, 3, "industrial", 1, 0, false);
+        Require(projected == republic && OpeningBanners.PeriodFor(c, spain) == "1854",
+            "the republic uses the collection available at the time of reform");
+        Expect(c, spain, projected);
         stamp = OpeningBanners.CollectionStamp(c);
-        c.HistoricalEra = LateModernEra.Restore(c, new EraClock(8, 0, 0, 0, 0));
-        Require(stamp != OpeningBanners.CollectionStamp(c) && !OpeningBanners.TryResolve(c, pap, out _),
-            "modern collection still forced dated art");
-        var modern = FlagCatalog.Candidates(c, rus).FirstOrDefault(name => SpriteCatalog.Has(name));
-        Require(!string.IsNullOrEmpty(modern) && FlagCatalog.Resolve(c, rus) == modern, "modern political resolver");
-        Console.WriteLine("PASS workshop override, manual choice and reset across the 1619/1854/modern collections");
+        foreach (var (index, era) in new[] { (5, "total_war"), (8, "globalisation") })
+        {
+            c.HistoricalEra = LateModernEra.Restore(c, new EraClock(index, 0, 0, 0, 0));
+            Require(c.HistoricalEra.Id == era && stamp != OpeningBanners.CollectionStamp(c) &&
+                OpeningBanners.RegionalPeriod(c) == "", "modern calendar after imperialism: " + era);
+            StateEvolution.Assess(spain, index, era, 1, 0, false);
+            Require(OpeningBanners.PeriodFor(c, spain) == "1854" && OpeningBanners.PeriodFor(c, pap) == "1619" &&
+                OpeningBanners.PeriodFor(c, rus) == "1619", "each country keeps its own banner date in " + era);
+            Expect(c, spain, republic);
+            Expect(c, pap, court);
+            Expect(c, rus, "flag_rus_court_1619");
+        }
+        Choose(c, rus, shuisky);
+        Expect(c, rus, shuisky);
+        Choose(c, rus, "");
+        Expect(c, rus, "flag_rus_court_1619");
+        var before = CampaignFingerprint.Of(c);
+        Require(FlagCatalog.ResolvePreview(c, spain, spain.StartGovernment, spain.StartIdeology) == burgundy &&
+            CampaignFingerprint.Of(c) == before, "restoring the Spanish crown is a read-only preview");
+        Expect(c, spain, republic);
+        spain.Government = spain.StartGovernment;
+        spain.Ideology = spain.StartIdeology;
+        StateEvolution.Assess(spain, 9, "globalisation", 1, 0, false);
+        Require(OpeningBanners.PeriodFor(c, spain) == "1619", "restoring the starting regime restores its date");
+        Expect(c, spain, burgundy);
+        Console.WriteLine("PASS dated restoration, manual reset, industrial republic and subsequent Spanish restoration");
     }
 
-    private static void CheckSpanishRepublic(Campaign c)
+    private static void CheckSpanishRepublic(Campaign c, string period, string crown)
     {
         var spain = c.NationByTag("ESP");
+        Require(spain != null && spain.StartGovernment == spain.Government &&
+            OpeningBanners.PeriodFor(c, spain) == period && OpeningBanners.RegionalPeriod(c) == "1854",
+            "Spain's own crown and available collection in " + c.HistoryFolder);
         var before = CampaignFingerprint.Of(c);
-        Expect(c, spain, "flag_esp_absolute_monarchy");
+        Expect(c, spain, crown);
         foreach (var government in new[] { "parliamentary_republic", "presidential_republic" })
         {
             var preview = spain.FlagPoliticsPreview(government, spain.Ideology);
+            Require(OpeningBanners.PeriodFor(c, preview) == "1854" &&
+                FlagCatalog.ResolvePreview(c, spain, government, spain.Ideology) == "flag_esp_republic_1854",
+                "Spanish reform preview uses industrial art for " + government);
             Expect(c, preview, "flag_esp_republic_1854");
             preview.CustomFlag = "flag_fra";
             Expect(c, preview, "flag_fra");
         }
-        Expect(c, spain, "flag_esp_absolute_monarchy");
+        Expect(c, spain, crown);
         Require(before == CampaignFingerprint.Of(c), "Spanish previews changed the campaign");
         Console.WriteLine($"PASS {c.HistoryFolder} Spanish flags in the industrial era");
     }

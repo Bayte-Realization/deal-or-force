@@ -435,7 +435,7 @@ public static partial class FlagCatalog
             ? AllocatedFlagCandidates(campaign, nation)
             : AutomaticCountryVariants(campaign, nation, CollectCandidates(campaign, nation));
         if (KeepsNationalIdentity(nation) && !string.IsNullOrEmpty(nation.Tag) &&
-            OpeningBanners.RegionalPeriod(campaign).Length == 0)
+            OpeningBanners.PeriodFor(campaign, nation).Length == 0)
             AdvanceFlags(campaign, nation, names);
         return names;
     }

@@ -193,6 +193,13 @@ public static partial class CampaignFingerprint
             Mix(ref hash, e.Subject ? 1 : 0); Mix(ref hash, e.Great ? 1 : 0);
             Mix(ref hash, e.States); Mix(ref hash, e.Subjects);
         }
+        if (nation.Banner is { } banner)
+        {
+            MixText(ref hash, "flag_history_v1");
+            MixText(ref hash, banner.Founding); MixText(ref hash, banner.OriginEra);
+            MixText(ref hash, banner.OriginalGovernment); MixText(ref hash, banner.Government);
+            MixText(ref hash, banner.AdoptionEra);
+        }
         if (nation.ActiveProductionMethods is { Count: > 0 } methods)
         {
             MixText(ref hash, "production_methods_v1");

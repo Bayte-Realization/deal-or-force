@@ -169,6 +169,7 @@ try
     File.WriteAllText(Path.Combine(notes, "docs", "CHANGELOG_9.9_EN.md"), "docs");
     Check(Changelog.Find(notes, false, "9.9") == Path.Combine(notes, "docs", "CHANGELOG_9.9_EN.md"), "The project's notes for this version come first");
     Check(Changelog.Find(Path.Combine(temporary, "nowhere"), false, "9.9") is null, "No notes anywhere: nothing is invented");
+    ArchiveChecks.SwitchReleases(Check, temporary);
 
     // Real PortAlpha release RU & EN changelogs + LauncherNotes FlowDocument rendering on STA thread.
     static string? FindRepoRoot(string? start)
@@ -192,25 +193,19 @@ try
         $"Changelog.Find resolves real English changelog for {version}");
     var ruMarkdown = File.ReadAllText(ruChangelogPath!);
     var enMarkdown = File.ReadAllText(enChangelogPath!);
-    Check(DealOrForce.Simulation.GameBuildInfo.VersionLabel == "PortAlpha " + version,
-        "Shared VersionLabel uses PortAlpha prefix");
-    Check(ruMarkdown.Contains("PortAlpha " + version, StringComparison.Ordinal) &&
-          enMarkdown.Contains("PortAlpha " + version, StringComparison.Ordinal) &&
-          ruMarkdown.Contains("16 декабря 2026", StringComparison.Ordinal) &&
-          enMarkdown.Contains("16 December 2026", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("Godot 4.8-stable", StringComparison.Ordinal) &&
-          enMarkdown.Contains("Godot 4.8-stable", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("`versionCode` 33 → 34", StringComparison.Ordinal) &&
-          enMarkdown.Contains("`versionCode` 33 → 34", StringComparison.Ordinal) &&
-          ruMarkdown.Contains("Исправления", StringComparison.Ordinal) &&
-          enMarkdown.Contains("Fixes", StringComparison.Ordinal),
-        "Both PortAlpha 0.11.8.4 changelogs carry the 16 December 2026 date, the Android version code and the fixes");
+    var releaseLabel = "PortAlpha " + version + DealOrForce.Simulation.GameBuildInfo.VersionSuffix;
+    Check(DealOrForce.Simulation.GameBuildInfo.VersionLabel == releaseLabel &&
+          ruMarkdown.Split('\n')[0].Contains(releaseLabel, StringComparison.Ordinal) &&
+          enMarkdown.Split('\n')[0].Contains(releaseLabel, StringComparison.Ordinal),
+        "Both changelog headings identify the installed PortAlpha release with its suffix");
+    ArchiveChecks.ProjectFiles(Check, repoRoot!);
 
     Exception? staFailure = null;
     var staThread = new Thread(() =>
     {
         try
         {
+            ArchiveChecks.LongDocument(Check);
             var ruDoc = LauncherNotes.Render(ruMarkdown, Brushes.AntiqueWhite, Brushes.WhiteSmoke, Brushes.LightGray, Brushes.SkyBlue);
             var enDoc = LauncherNotes.Render(enMarkdown, Brushes.AntiqueWhite, Brushes.WhiteSmoke, Brushes.LightGray, Brushes.SkyBlue);
             Check(ruDoc.Blocks.Count >= 6 && ruDoc.Blocks.OfType<List>().Any(),

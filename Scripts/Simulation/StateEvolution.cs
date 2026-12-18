@@ -7,7 +7,14 @@ public sealed partial class Nation
 {
     // Old saves enter with no baseline. Never infer past conquest from today's borders.
     public EvolutionMemory Evolution;
+
+    // Kept separately from territory-dependent title progress. Exile, release and
+    // political previews must not erase or mutate a country's flag history.
+    public BannerHistory Banner;
 }
+
+public sealed record BannerHistory(string Founding, string OriginEra, string OriginalGovernment,
+    string Government, string AdoptionEra);
 
 // Only facts and stable ids belong in a save. Text and artwork are resolved on the reader's machine.
 public sealed class EvolutionMemory
@@ -25,6 +32,43 @@ public sealed class EvolutionMemory
 /// <summary>One assessment after the day's transfers. No edits to tags, treaties or the political AI.</summary>
 internal static class StateEvolution
 {
+    // A new constitution under the same crown does not by itself install a republic.
+    internal static bool SameRegime(string a, string b) =>
+        a == b || a is "absolute_monarchy" or "constitutional_monarchy" &&
+                  b is "absolute_monarchy" or "constitutional_monarchy";
+
+    internal static void RecordFounding(Campaign c, Nation n)
+    {
+        if (c.ElapsedDays > 0 && c.HistoryFolder is "1619" or "1854" && n.Banner is null)
+            n.Banner = new(n.FormedNationId ?? "", c.HistoricalEra?.Id ?? "", n.Government, n.Government, "");
+    }
+
+    // Only after validation and before writing the new regime. A vote on the
+    // last day of an era belongs to that era even if the global clock ticks first.
+    internal static void RecordReform(Campaign c, Nation n, string next)
+    {
+        if (c?.HistoryFolder is not ("1619" or "1854") || !ReferenceEquals(c.NationById(n.Id), n) ||
+            string.IsNullOrEmpty(n.Government)) return;
+        if (string.IsNullOrEmpty(n.StartGovernment))
+        {
+            n.StartGovernment = n.Government;
+            n.StartIdeology = n.Ideology ?? "";
+        }
+        RecordBanner(n, next, c.HistoricalEra?.Id ?? "");
+    }
+
+    private static void RecordBanner(Nation n, string government, string era)
+    {
+        var founding = n.FormedNationId ?? "";
+        var previous = n.Banner;
+        if (previous?.Founding != founding) previous = null;
+        if (previous != null && SameRegime(previous.Government, government)) return;
+        var original = previous?.OriginalGovernment ?? n.StartGovernment;
+        if (string.IsNullOrEmpty(original) || previous == null && SameRegime(original, government)) return;
+        var origin = previous?.OriginEra ?? (n.Evolution?.Founding == founding ? n.Evolution.OpeningEra : "");
+        n.Banner = new(founding, origin, original, government, SameRegime(original, government) ? "" : era);
+    }
+
     private static bool Accepts(string[] options, string value)
     {
         foreach (var option in options)
@@ -103,11 +147,13 @@ internal static class StateEvolution
             { n.Evolution = null; continue; }
             var count = c.StatesOf(n).Length;
             if (count < 1) { n.Evolution = null; continue; }
-            Assess(n, c.ElapsedDays, era, count, subjects.GetValueOrDefault(n.Id), powers?.Contains(n.Id) == true);
+            Assess(n, c.ElapsedDays, era, count, subjects.GetValueOrDefault(n.Id), powers?.Contains(n.Id) == true,
+                c.HistoryFolder is "1619" or "1854");
         }
     }
 
-    internal static void Assess(Nation n, int day, string era, int states, int subjects, bool great)
+    internal static void Assess(Nation n, int day, string era, int states, int subjects, bool great,
+        bool historicalBanners = true)
     {
         var e = n.Evolution;
         if (e is null || e.Founding != (n.FormedNationId ?? ""))
@@ -116,6 +162,14 @@ internal static class StateEvolution
                 OpeningEra = era, HomeStates = states, HomeSubjects = subjects,
                 HomeTechs = n.Technologies?.Count ?? 0, WasSubject = n.IsSubject, Founding = n.FormedNationId ?? ""
             };
+        // Old saves only know the last assessment. Imports may also change
+        // government without going through a campaign command.
+        if (historicalBanners)
+        {
+            if (n.Banner != null && n.Banner.Founding != e.Founding) n.Banner = null;
+            RecordBanner(n, n.Government, n.Banner is null && e.Era.Length > 0 &&
+                SameRegime(e.Government, n.Government) ? e.Era : era);
+        }
         e.Era = era;
         e.States = states;
         e.Subjects = subjects;

@@ -224,7 +224,9 @@ internal static class LanguageChecks
 
     private static string FindProject()
     {
-        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)
+        // An isolated --artifacts-path can put the test assembly outside the checkout.
+        foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+        for (var directory = new DirectoryInfo(start); directory != null; directory = directory.Parent)
             if (File.Exists(Path.Combine(directory.FullName, "project.godot")) && Directory.Exists(Path.Combine(directory.FullName, "game", "localization")))
                 return directory.FullName;
         throw new DirectoryNotFoundException("project.godot with game/localization was not found above the tests");

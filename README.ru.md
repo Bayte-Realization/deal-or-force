@@ -6,9 +6,9 @@
 Играть можно за любую страну на карте. Остальными управляет компьютер, и в большинстве действий
 он отдаёт те же команды, что и игрок; [оставшиеся различия](docs/PLAYER_AI_PARITY_2026_11_18_RU.md)
 убираются по одному, и первыми — те, что касаются мира. Второй мир открывается 1 января 1986 года, в последние
-годы холодной войны. Версия **PortAlpha 0.11.8.4**.
+годы холодной войны. Версия **PortAlpha 0.11.8.10-test**.
 
-[![PortAlpha 0.11.8.4](https://img.shields.io/badge/PortAlpha-0.11.8.4-2f6fb3)](docs/CHANGELOG_0.11.8.4_RU.md)
+[![PortAlpha 0.11.8.10-test](https://img.shields.io/badge/PortAlpha-0.11.8.10--test-2f6fb3)](docs/CHANGELOG_0.11.8.10_RU.md)
 [![Движок](https://img.shields.io/badge/Godot-4.8%20.NET-478cbf?logo=godotengine&logoColor=white)](docs/GETTING_STARTED_RU.md)
 [![.NET](https://img.shields.io/badge/.NET-10-512bd4?logo=dotnet&logoColor=white)](docs/GETTING_STARTED_RU.md)
 [![Лицензия](https://img.shields.io/badge/лицензия-GPL--3.0--or--later-3a7f3a)](LICENSE)

@@ -28,6 +28,7 @@ public partial class MainWindow : Window
 
     private readonly LaunchSession _launch;
     private bool _testedPlay;
+    private bool? _notesRussian;
 
     internal MainWindow(LauncherCatalog catalog, string? godot, LaunchSession launch)
     {
@@ -50,6 +51,11 @@ public partial class MainWindow : Window
         foreach (var choice in RendererChoices.Children.OfType<RadioButton>()) choice.IsChecked = (string)choice.Tag == _options.Renderer;
         foreach (var choice in WindowChoices.Children.OfType<RadioButton>()) choice.IsChecked = (string)choice.Tag == _windowMode;
         SafeMap.IsChecked = _options.SafeMap;
+        var archive = Changelog.Archive(_catalog.Root, GameBuildInfo.Version, GameBuildInfo.VersionSuffix);
+        NewsRelease.ItemsSource = archive;
+        NewsRelease.Visibility = archive.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        NewsRelease.IsEnabled = archive.Count > 1;
+        if (archive.Count != 0) NewsRelease.SelectedIndex = 0;
         _loading = false;
         WriteCodeCaptions();
         NewsTab.IsChecked = true;
@@ -95,18 +101,34 @@ public partial class MainWindow : Window
         UpdateStartLine();
     }
 
+    private void ReleaseChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_loading) ShowNotes();
+    }
+
+    // Reading the other translation does not change the language of the game.
+    private void ChangeNotesLanguage(object sender, RoutedEventArgs e)
+    {
+        _notesRussian = !(_notesRussian ?? L.IsRussian);
+        ShowNotes();
+    }
+
     private void ShowNotes()
     {
-        NewsLanguageNote.Text = L.T("Release notes · English");
-        var path = Changelog.Find(_catalog.Root, L.IsRussian, GameBuildInfo.Version);
-        string? text = null;
-        try { if (path is not null) text = File.ReadAllText(path); }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
-        NotesMissing.Visibility = text is null ? Visibility.Visible : Visibility.Collapsed;
-        Notes.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
-        if (text is not null)
-            Notes.Document = LauncherNotes.Render(text, Res("TextAccent"), Res("TextBody"), Res("TextMuted"), Res("StateInfo"));
+        var release = NewsRelease.SelectedItem as Changelog.Release;
+        var page = release?.Read(_notesRussian ?? L.IsRussian);
+        var russian = page?.Russian ?? L.IsRussian;
+        const string caption = "Release notes · English";
+        NewsLanguageNote.Text = russian == L.IsRussian ? L.T("Release notes · English")
+            : L.Rows(russian ? "russian" : "english")?.GetValueOrDefault(caption) ?? caption;
+        NewsOtherLanguage.Content = L.Find(russian ? "english" : "russian")?.NativeName;
+        NewsOtherLanguage.Visibility = page is not null && release!.HasLanguage(!russian)
+            ? Visibility.Visible : Visibility.Collapsed;
+        NotesMissing.Visibility = page is null ? Visibility.Visible : Visibility.Collapsed;
+        Notes.Visibility = page is null ? Visibility.Collapsed : Visibility.Visible;
+        Notes.Document = page is null ? null
+            : LauncherNotes.Render(page.Markdown, Res("TextAccent"), Res("TextBody"), Res("TextMuted"), Res("StateInfo"));
+        if (Notes.Template?.FindName("PART_ContentHost", Notes) is ScrollViewer scroll) scroll.ScrollToTop();
     }
 
     private Brush Res(string key) => (Brush)FindResource(key);
@@ -248,6 +270,7 @@ public partial class MainWindow : Window
         var next = (string)((FrameworkElement)sender).Tag;
         if (L.Find(next) is null) return;
         var remembered = L.Select(_catalog.Profile, next);
+        _notesRussian = null;
         L.Dress(this);
         L.TranslateTree(this);
         WriteCodeCaptions();
