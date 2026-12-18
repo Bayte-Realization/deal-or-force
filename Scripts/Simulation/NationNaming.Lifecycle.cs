@@ -188,6 +188,10 @@ public static partial class NationNaming
             if (nation.FoundNameKind == "region" &&
                 FindStateById(campaign, nation.FoundNameId) is { } oldRegion &&
                 LegacyRegionDirection(oldRegion) is { Length: > 0 } oldCompass &&
+                // A live region recipe can already carry its complete parent-anchored name.
+                // Repair only an absent base or the old unqualified direction itself.
+                (string.IsNullOrWhiteSpace(nation.FoundNameBase) ||
+                 CompassDirection(StripAdministrativeSuffix(nation.FoundNameBase)) == oldCompass) &&
                 campaign.NationById(nation.ReleasedFromId) is { } oldParent)
             {
                 var parentIdentity = IdentitySource(oldParent);

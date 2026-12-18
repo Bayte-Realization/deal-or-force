@@ -140,6 +140,17 @@ internal static class HistoricNameStemsTests
             Id = 3, Tag = "S11", ReleasedFromId = 0,
             FoundNameKind = "region", FoundNameId = "cm_en", FoundNameBase = "Far North"
         };
+        // Checkpoint 2054-01-01. The save contains a valid region recipe
+        // with an existing directional base. The immediate parent differs from the naming anchor.
+        var settled = new Nation
+        {
+            Id = 437, Tag = "N03", Name = "Beti Republic", NameProclaimed = true, NameSettledDay = 10794,
+            FoundNameKind = "region", FoundNameId = "cm_es", FoundNameForm = "republic",
+            FoundNameBase = "East Republic of Nigeria", ReleasedFromId = 402, SecededFromId = 495
+        };
+        campaign.Nations.Add(new Nation { Id = 402, Tag = "N02", Name = "Nigeria", CustomName = "Republic of Nigeria" });
+        campaign.Nations.Add(new Nation { Id = 495, Tag = "BAM", Name = "Beti Republic" });
+        campaign.Nations.Add(settled);
         campaign.Nations.AddRange(new[] { east, named, compound });
         if (NationNaming.MigrateLegacy(campaign) != 1 || NationNaming.MigrateLegacy(campaign) != 0)
             throw new InvalidOperationException(locale + " expected one idempotent regional name repair");
@@ -148,6 +159,9 @@ internal static class HistoricNameStemsTests
         Equal(named.FoundNameKind, "region", locale + " custom recipe intact");
         Equal(named.CustomName, "Amber Hills", locale + " custom name intact");
         Equal(compound.FoundNameKind, "region", locale + " compound region intact");
+        Equal(settled.FoundNameKind, "region", locale + " anchored region kind intact");
+        Equal(settled.FoundNameId, "cm_es", locale + " anchored region ID intact");
+        Equal(settled.FoundNameBase, "East Republic of Nigeria", locale + " anchored base intact");
     }
 
     private static void Equal(string actual, string expected, string context)
