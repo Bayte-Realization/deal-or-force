@@ -57,3 +57,4 @@
 - Mods can now replace harbour models, harbour details and city districts. Disabling a package restores the models from the remaining packages or the base game.
 - Country card labels use the spacing set by the theme. Restoring a valid government and ideology on load triggers neither a reform nor an election.
 - In 1619, the Abbey of Fulda now shows Fulda as its seat on Standard and Tactical maps. Its territory on Compact still lies far from the historical site.
+- The credits now include a Special Thanks section for members of Bayte Realization, followed by privacy information and a support address. Both sections are available from the main menu and during a campaign.
