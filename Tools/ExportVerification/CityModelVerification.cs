@@ -46,12 +46,18 @@ public partial class ExportVerification
         var globe = game.VerificationGlobe;
         var quality = game.VerificationAtlasQuality;
         var labels = globe.CityLabelsEnabled;
+        var counters = globe.MilitaryMarkersEnabled;
         var paused = world.IsPaused;
         world.IsPaused = true;
         if (world.Player?.Id != rus.Id) world.ConfigureSinglePlayer(rus.Id);
         var fingerprint = CampaignFingerprint.Of(world);
         try
         {
+            if (args.Contains("--city-models-no-units"))
+            {
+                GD.Print("CITY_DIAGNOSTIC military counters hidden for geometry isolation");
+                globe.MilitaryMarkersEnabled = false;
+            }
             game.VerificationAtlasQuality = new QualityProfile();
             globe.CityLabelsEnabled = SettingsCatalog.Flag("city_names");
             game.VerificationApplyAtlasStyle();
@@ -136,6 +142,7 @@ public partial class ExportVerification
         finally
         {
             globe.CityLabelsEnabled = labels;
+            globe.MilitaryMarkersEnabled = counters;
             game.VerificationAtlasQuality = quality;
             game.VerificationApplyAtlasStyle();
             world.IsPaused = paused;
