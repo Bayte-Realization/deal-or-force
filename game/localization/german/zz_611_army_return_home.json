@@ -1,0 +1,16 @@
+{
+  "Return home": "Heimkehren",
+  "army.return_home.tip": "Ausgewählte Verbände im Ausland oder auf einer isolierten Enklave in das mit der Hauptstadt verbundene Kernland zurückholen.",
+  "army.return_home.march_tip": "Ausgewählte Verbände über einen offenen Landkorridor nach Hause marschieren lassen.",
+  "army.return_home.repatriate_tip": "Abgeschnittene Verbände in die nächste mit der Hauptstadt verbundene Heimatprovinz zurückführen ({0} Tag(e) Umgruppierung). Bei feindlicher Einkesselung im Krieg gesperrt.",
+  "army.return_home.result": "Auf Heimweg: {0} · zurückgeführt: {1} · blockiert: {2}",
+  "army.return_home.none": "Kein ausgewählter Verband kann derzeit heimkehren.",
+  "Already on land connected to the capital.": "Bereits auf Gebiet mit Verbindung zur Hauptstadt.",
+  "Leave battle before returning home.": "Vor der Heimkehr das Gefecht verlassen.",
+  "Formation is already at sea.": "Verband befindet sich bereits auf See.",
+  "Volunteer divisions return when the war ends.": "Freiwillige kehren nach Kriegsende zurück.",
+  "No homeland province under our control.": "Keine kontrollierte Heimatprovinz vorhanden.",
+  "Encircled by an enemy at war: break out or relieve the pocket.": "Im Krieg vom Feind eingekesselt: ausbrechen oder Kessel entsetzen.",
+  "This formation does not answer to you.": "Dieser Verband untersteht Ihnen nicht.",
+  "No route home.": "Kein Weg nach Hause."
+}

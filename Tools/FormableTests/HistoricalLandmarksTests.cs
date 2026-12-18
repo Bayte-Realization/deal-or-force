@@ -52,8 +52,17 @@ internal static class HistoricalLandmarksTests
                     Seat("CRK", "bakhchysarai_crk");
                     Seat("MUG", "agra_ind");
                     Seat("TRA", "alba_lulia_rou");
+                    Seat("PAL", "heidelberg_deu");
                     CheckFuldaSeat(world, map);
                     Landmark("Nyiregyhaza", 21.72f, 47.95f, "HAB");
+                    Landmark("Heidelberg", 8.69f, 49.40f, "PAL");
+                    Landmark("Gdansk", 18.65f, 54.35f, "PLC");
+                    Landmark("Malbork", 19.03f, 54.04f, "PLC");
+                    Landmark("Elblag", 19.40f, 54.16f, "PLC");
+                    Landmark("Frombork", 19.68f, 54.36f, "PLC");
+                    Landmark("Konigsberg", 20.51f, 54.71f, "BRG");
+                    Landmark("Corte (Corsica)", 9.15f, 42.30f, "GEN");
+                    Landmark("San Ignacio Mini", -55.53f, -27.26f, "GUA");
                     // Compact combines these places with land across the frontier.
                     // Do not turn that loss of detail into a historical assertion.
                     if (map != MapCatalog.CompactId)
@@ -62,9 +71,18 @@ internal static class HistoricalLandmarksTests
                         Landmark("Arad", 21.32f, 46.18f, "OTT");
                         Landmark("Baia Mare", 23.58f, 47.66f, "HAB");
                         Landmark("Rovinj", 13.64f, 45.08f, "VNC");
+                        Landmark("Olsztyn", 20.49f, 53.78f, "PLC");
+                        Landmark("Lidzbark", 20.58f, 54.12f, "PLC");
                     }
+                    if (map == MapCatalog.TacticalId)
+                        Landmark("Klaipeda", 21.14f, 55.71f, "BRG");
                 }
-                if (year == "1854") Seat("RUS", "st_petersburg_rus");
+                if (year == "1854")
+                {
+                    Seat("RUS", "st_petersburg_rus");
+                    Landmark("Benin City", 5.62f, 6.34f, "BNI");
+                    Landmark("Basutoland", 27.84f, -30.00f, "BAS");
+                }
                 if (year == "1986") Seat("SOV", "moscow_rus");
                 if (year == "2024") { Seat("RUS", "moscow_rus"); Seat("UKR", "kyiv_ukr"); }
                 Console.WriteLine($"PASS {year} {map} seats and {count} historical landmarks");

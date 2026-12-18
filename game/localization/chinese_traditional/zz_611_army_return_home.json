@@ -1,0 +1,16 @@
+{
+  "Return home": "返回本土",
+  "army.return_home.tip": "將滯留在國外或孤立飛地上的選中部隊召回與首都相連的本土。",
+  "army.return_home.march_tip": "命令選中部隊沿開放陸路通道行軍返回本土。",
+  "army.return_home.repatriate_tip": "將受困部隊遣返至與首都相連的最近本土省份（需整編 {0} 天才恢復戰備）。戰時遭敵包圍時不可用。",
+  "army.return_home.result": "行軍返鄉：{0} · 已遣返：{1} · 無法返回：{2}",
+  "army.return_home.none": "目前沒有選中部隊可以返回本土。",
+  "Already on land connected to the capital.": "已位於與首都相連的本土上。",
+  "Leave battle before returning home.": "請先撤出戰鬥再返回本土。",
+  "Formation is already at sea.": "部隊已在海上。",
+  "Volunteer divisions return when the war ends.": "志願軍將在戰爭結束後返回。",
+  "No homeland province under our control.": "目前沒有受控的本土省份。",
+  "Encircled by an enemy at war: break out or relieve the pocket.": "戰時遭敵軍包圍：請突圍或解圍。",
+  "This formation does not answer to you.": "該部隊不受你指揮。",
+  "No route home.": "沒有返回本土的路線。"
+}

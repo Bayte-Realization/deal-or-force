@@ -1,0 +1,16 @@
+{
+  "Return home": "Return home",
+  "army.return_home.tip": "Bring selected formations standing abroad or stranded on an isolated enclave back to land connected to the capital.",
+  "army.return_home.march_tip": "Order selected formations to march back to the homeland over an open land corridor.",
+  "army.return_home.repatriate_tip": "Repatriate stranded formations to the nearest homeland province connected to the capital ({0} day(s) of regrouping before combat readiness). Blocked if encircled by an enemy at war.",
+  "army.return_home.result": "Marching home: {0} · repatriated: {1} · unable: {2}",
+  "army.return_home.none": "No selected formation can return home right now.",
+  "Already on land connected to the capital.": "Already on land connected to the capital.",
+  "Leave battle before returning home.": "Leave battle before returning home.",
+  "Formation is already at sea.": "Formation is already at sea.",
+  "Volunteer divisions return when the war ends.": "Volunteer divisions return when the war ends.",
+  "No homeland province under our control.": "No homeland province under our control.",
+  "Encircled by an enemy at war: break out or relieve the pocket.": "Encircled by an enemy at war: break out or relieve the pocket.",
+  "This formation does not answer to you.": "This formation does not answer to you.",
+  "No route home.": "No route home."
+}

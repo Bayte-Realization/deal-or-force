@@ -355,16 +355,13 @@ public static class MilitaryAccess
             var army = needing[ai];
             var nation = c.NationById(army.NationId);
             var destination = 0;
-            var best = float.MaxValue;
-            var origin = map.CenterOf(army.ProvinceId);
-            if (nation is not null && homes.TryGetValue((ushort)nation.MapIndex, out var places))
-                foreach (var p in places)
-                {
-                    var point = map.CenterOf(p);
-                    var distance = NavalOperations.Distance(origin.Latitude, origin.Longitude, point.Latitude, point.Longitude);
-                    if (distance >= best) continue;
-                    best = distance; destination = p;
-                }
+            if (nation is not null && homes.TryGetValue((ushort)nation.MapIndex, out var places) && places.Count > 0)
+            {
+                // Prefer land connected to the capital so repatriated armies do not get dumped
+                // onto an isolated island or enclave (e.g., Funen) while mainland provinces exist.
+                var homeland = HomelandProvinces(c, nation, places);
+                destination = NearestProvince(map, army.ProvinceId, homeland.Count > 0 ? homeland : places, out _);
+            }
             Provision(army);
             army.Route.Clear(); army.PlannedRoute.Clear(); army.MoveProgress = 0f;
             army.OrderProvinceId = army.OrderStateMapIndex = army.ObjectiveStateMapIndex = -1;
@@ -387,6 +384,86 @@ public static class MilitaryAccess
             foreach (var list in homes.Values) { list.Clear(); pool.Push(list); }
             homes.Clear();
         }
+    }
+
+    internal static HashSet<int> HomelandProvinces(Campaign c, Nation nation, IReadOnlyList<int> precomputedOwned = null)
+    {
+        var result = new HashSet<int>();
+        var map = c?.ProvinceMap;
+        var controls = c?.ProvinceController;
+        if (map is null || controls is null || nation is null || nation.MapIndex <= 0) return result;
+        var ownCode = (ushort)nation.MapIndex;
+        var ownedSet = new HashSet<int>();
+        if (precomputedOwned is not null)
+        {
+            for (var i = 0; i < precomputedOwned.Count; i++) ownedSet.Add(precomputedOwned[i]);
+        }
+        else
+        {
+            var provToNation = map.ProvinceToNation;
+            var count = Math.Min(map.ProvinceCount, controls.Length - 1);
+            for (var p = 1; p <= count; p++)
+                if (provToNation[p] == ownCode && controls[p] == ownCode && !map.IsWater(p))
+                    ownedSet.Add(p);
+        }
+        if (ownedSet.Count == 0) return result;
+
+        var capital = CapitalCore.EffectiveProvinceId(c, nation);
+        if (capital > 0 && ownedSet.Contains(capital))
+        {
+            CollectComponent(map, ownedSet, capital, result);
+            return result;
+        }
+
+        // Capital not held: choose the largest owned & controlled connected component (id tie-break).
+        var visited = new HashSet<int>();
+        var scratch = new HashSet<int>();
+        var bestMin = int.MaxValue;
+        foreach (var seed in ownedSet)
+        {
+            if (!visited.Add(seed)) continue;
+            scratch.Clear();
+            CollectComponent(map, ownedSet, seed, scratch);
+            var minId = int.MaxValue;
+            foreach (var p in scratch) { visited.Add(p); if (p < minId) minId = p; }
+            if (scratch.Count > result.Count || (scratch.Count == result.Count && minId < bestMin))
+            {
+                result.Clear();
+                foreach (var p in scratch) result.Add(p);
+                bestMin = minId;
+            }
+        }
+        return result;
+    }
+
+    private static void CollectComponent(ProvinceTopology map, HashSet<int> allowed, int start, HashSet<int> into)
+    {
+        var queue = new Queue<int>();
+        if (!into.Add(start)) return;
+        queue.Enqueue(start);
+        while (queue.Count > 0)
+        {
+            var cur = queue.Dequeue();
+            foreach (var next in map.Neighbors[cur])
+                if (allowed.Contains(next) && into.Add(next))
+                    queue.Enqueue(next);
+        }
+    }
+
+    internal static int NearestProvince(ProvinceTopology map, int originProvinceId, IEnumerable<int> candidates, out float bestDistanceDeg)
+    {
+        var destination = 0;
+        bestDistanceDeg = float.MaxValue;
+        var origin = map.CenterOf(originProvinceId);
+        foreach (var p in candidates)
+        {
+            var point = map.CenterOf(p);
+            var distance = NavalOperations.Distance(origin.Latitude, origin.Longitude, point.Latitude, point.Longitude);
+            if (distance > bestDistanceDeg || (distance == bestDistanceDeg && destination > 0 && p >= destination)) continue;
+            bestDistanceDeg = distance;
+            destination = p;
+        }
+        return destination;
     }
 
     [ThreadStatic] private static List<Army> _repatriationArmies;

@@ -612,6 +612,43 @@ public partial class DealOrForceGame
     private void WithdrawSelectedDivisions()
         => ProcessHaltSelected(true);
 
+    private void ReturnSelectedToHomeland()
+    {
+        if (_campaign?.Player is not { } player) return;
+        var targets = SelectedPlayerDivisions().ToArray();
+        if (targets.Length == 0) return;
+        var marching = 0;
+        var repatriated = 0;
+        var blocked = 0;
+        var alreadyHome = 0;
+        var lastRefusal = "";
+        foreach (var army in targets)
+        {
+            var command = new ReturnArmyHomeCommand { IssuerId = player.Id, ArmyId = army.Id };
+            _campaign.Commands.Enqueue(command);
+            _campaign.Commands.ApplyAll(_campaign);
+            switch (command.Outcome)
+            {
+                case ReturnHomeOutcome.MarchingHome: marching++; break;
+                case ReturnHomeOutcome.Repatriated: repatriated++; break;
+                case ReturnHomeOutcome.AlreadyHome: alreadyHome++; break;
+                default:
+                    blocked++;
+                    if (lastRefusal.Length == 0 && command.Refusal.Length > 0) lastRefusal = command.Refusal;
+                    break;
+            }
+        }
+        ShowSelectedArmies();
+        if (marching == 0 && repatriated == 0)
+        {
+            SetArmyFeedback(lastRefusal.Length > 0
+                ? Tr(lastRefusal)
+                : Tr(alreadyHome > 0 ? ArmyHomecoming.RefusalAlreadyHome : "army.return_home.none"));
+            return;
+        }
+        SetArmyFeedback(Simulation.Loc.Format("army.return_home.result", marching, repatriated, blocked));
+    }
+
     private void CancelSelectedQueuedOrders()
     {
         var cancelled = 0;

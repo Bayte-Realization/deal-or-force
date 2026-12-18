@@ -177,6 +177,34 @@ public partial class DealOrForceGame
     {
         if (_withdrawSelectedButton is not null)
             _withdrawSelectedButton.Disabled = !mine || !divisions.Any(army => army.InBattle);
+        if (_returnHomeButton is not null)
+        {
+            var canReturn = false;
+            var anyMarch = false;
+            var maxRest = 0;
+            string refusal = "";
+            if (mine && _campaign is not null)
+            {
+                foreach (var army in divisions)
+                {
+                    var assess = Simulation.ArmyHomecoming.AssessReturn(_campaign, army);
+                    if (assess.CanReturn)
+                    {
+                        canReturn = true;
+                        if (assess.UsesLandMarch) anyMarch = true;
+                        else if (assess.RestDays > maxRest) maxRest = assess.RestDays;
+                    }
+                    else if (refusal.Length == 0 && assess.Refusal.Length > 0)
+                        refusal = assess.Refusal;
+                }
+            }
+            _returnHomeButton.Disabled = !canReturn;
+            _returnHomeButton.TooltipText = Ui.Tip(canReturn
+                ? (maxRest > 0
+                    ? Simulation.Loc.Format("army.return_home.repatriate_tip", maxRest)
+                    : (anyMarch ? Tr("army.return_home.march_tip") : Tr("army.return_home.tip")))
+                : (refusal.Length > 0 ? Tr(refusal) : Tr("army.return_home.tip")));
+        }
         var look = (RosterTheme.Revision, Loc.Language, Ui.TooltipMeasure, Ui.Text(Ui.TypeStep(10)),
             Ui.Text(Ui.TypeStep(12)), Ui.Text((int)Ui.Metric("ui.font.button", 12)));
         if (_rosterHost != _armyRoster || _rosterLook != look)

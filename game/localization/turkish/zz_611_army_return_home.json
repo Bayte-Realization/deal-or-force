@@ -1,0 +1,16 @@
+{
+  "Return home": "Yurda dön",
+  "army.return_home.tip": "Yurt dışında veya izole bir yerleşimde mahsur kalan birlikleri başkente bağlı ana topraklara geri getir.",
+  "army.return_home.march_tip": "Seçili birliklere açık kara koridorundan yurda yürüyüş emri ver.",
+  "army.return_home.repatriate_tip": "Mahsur kalan birlikleri başkente bağlı en yakın ana toprak iline geri gönder ({0} gün yeniden toplanma). Savaşta kuşatılmışsa engellenir.",
+  "army.return_home.result": "Yürüyen: {0} · yurda dönen: {1} · engellenen: {2}",
+  "army.return_home.none": "Seçili birliklerden hiçbiri şu anda yurda dönemez.",
+  "Already on land connected to the capital.": "Zaten başkente bağlı topraklarda.",
+  "Leave battle before returning home.": "Yurda dönmeden önce savaştan çekil.",
+  "Formation is already at sea.": "Birlik zaten denizde.",
+  "Volunteer divisions return when the war ends.": "Gönüllüler savaş bitince döner.",
+  "No homeland province under our control.": "Kontrolümüzde ana toprak ili yok.",
+  "Encircled by an enemy at war: break out or relieve the pocket.": "Savaştaki düşman tarafından kuşatıldı: yarma yap veya kuşatmayı kaldır.",
+  "This formation does not answer to you.": "Bu birlik sana bağlı değil.",
+  "No route home.": "Eve giden yol yok."
+}

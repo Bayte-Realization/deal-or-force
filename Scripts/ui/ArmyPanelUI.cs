@@ -38,6 +38,7 @@ public partial class DealOrForceGame
     private int _lastRosterClickId = -1;
     private ulong _lastRosterClickMsec;
     private Button _withdrawSelectedButton;
+    private Button _returnHomeButton;
     private VBoxContainer _armyAssaultReadiness;
     private Label _armyAssaultReadinessText;
     private Button _armyDisbandButton;
@@ -271,6 +272,11 @@ public partial class DealOrForceGame
         leaveBattle.Name = "WithdrawSelectedDivisions";
         leaveBattle.TooltipText = Ui.Tip(Tr("Leave battle with the selected divisions. Other participants keep fighting. Losses are not undone."));
         plans.AddChild(leaveBattle);
+        var returnHome = ArmyIconButton("Return home", ReturnSelectedToHomeland, 118, 36, false, "army_withdraw");
+        _returnHomeButton = returnHome;
+        returnHome.Name = "ReturnSelectedToHomeland";
+        returnHome.TooltipText = Ui.Tip(Tr("army.return_home.tip"));
+        plans.AddChild(returnHome);
         _armyNuclearStrikeButton = ActionButton(Tr("ui.nuc.btn.tactical"), OpenTacticalNuclearFromArmyPanel, 134, 36, false);
         _armyNuclearStrikeButton.Name = "ArmyTacticalNuclearStrike";
         _armyNuclearStrikeButton.Visible = false;

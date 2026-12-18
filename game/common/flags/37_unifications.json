@@ -17,12 +17,32 @@
           ]
         },
         "sprite": "flag_formable_italian_unification_savoy"
+      },
+      {
+        "requires": {
+          "tag": "SAV",
+          "government": [
+            "absolute_monarchy",
+            "constitutional_monarchy"
+          ]
+        },
+        "sprite": "flag_formable_italian_unification_savoy"
       }
     ],
     "formable_german_unification": [
       {
         "requires": {
           "tag": "PRU",
+          "government": [
+            "absolute_monarchy",
+            "constitutional_monarchy"
+          ]
+        },
+        "sprite": "flag_formable_german_unification_imperial"
+      },
+      {
+        "requires": {
+          "tag": "BRG",
           "government": [
             "absolute_monarchy",
             "constitutional_monarchy"

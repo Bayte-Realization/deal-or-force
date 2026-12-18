@@ -1,0 +1,16 @@
+{
+  "Return home": "На родину",
+  "army.return_home.tip": "Вернуть выбранные дивизии с чужой земли или отрезанного анклава на родную территорию, связанную со столицей.",
+  "army.return_home.march_tip": "Отправить выбранные дивизии маршем домой по открытому сухопутному коридору.",
+  "army.return_home.repatriate_tip": "Вывести отрезанные дивизии в ближайшую родную провинцию, связанную со столицей ({0} дн. перегруппировки до боеготовности). Недоступно в военном окружении.",
+  "army.return_home.result": "Идут домой: {0} · выведены на родину: {1} · недоступно: {2}",
+  "army.return_home.none": "Ни одна из выбранных дивизий сейчас не может вернуться на родину.",
+  "Already on land connected to the capital.": "Уже на родной земле, связанной со столицей.",
+  "Leave battle before returning home.": "Сначала выйдите из боя.",
+  "Formation is already at sea.": "Дивизия уже в море.",
+  "Volunteer divisions return when the war ends.": "Добровольцы вернутся после окончания войны.",
+  "No homeland province under our control.": "Нет подконтрольной родной провинции.",
+  "Encircled by an enemy at war: break out or relieve the pocket.": "В окружении врага во время войны: прорывайтесь или снимите блокаду.",
+  "This formation does not answer to you.": "Эта дивизия вам не подчиняется.",
+  "No route home.": "Нет пути домой."
+}

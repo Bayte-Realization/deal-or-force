@@ -115,7 +115,7 @@
   "ru_al": { "name": "Altai Republic", "kind": "Republic" },
   "de_sn": { "name": "Saxony", "kind": "State" },
   "de_by": { "name": "Bavaria", "kind": "State" },
-  "cz_pl": { "name": "Plzeň-", "kind": "Region" },
+  "cz_pl": { "name": "Plzeň", "kind": "Region" },
   "cz_jc": { "name": "South Bohemian", "kind": "Region" },
   "lv_101": { "name": "Valka", "kind": "Municipality" },
   "ru_psk": { "name": "Pskov", "kind": "Region" },

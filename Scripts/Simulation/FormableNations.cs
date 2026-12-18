@@ -697,6 +697,11 @@ public static class FormableNations
         return all;
     }
 
+    internal const float MinimumFoundingCost = 0.0005f;
+
+    internal static float FoundingCost(Nation nation, FormableNation d) =>
+        Math.Max(MinimumFoundingCost, nation.Gdp * d.CostShare);
+
     internal static bool EvaluateCanForm(Campaign campaign, Nation nation, FormableNation d, out float cost,
         HashSet<int> cachedIdentity = null)
     {
@@ -711,7 +716,7 @@ public static class FormableNations
         if (map is null || controllers is null) return false;
         if (nation.Population <= 0 || nation.IsSubject || nation.Landless || campaign.Fallen.Contains(nation.Id)) return false;
         if (nation.Stability < d.MinimumStability) return false;
-        cost = Math.Max(.05f, nation.Gdp * d.CostShare);
+        cost = FoundingCost(nation, d);
         if (nation.Treasury < cost) return false;
         if (d.RequiredIdeology.Length > 0 && !d.RequiredIdeology.Contains(nation.Ideology, StringComparer.OrdinalIgnoreCase)) return false;
         if (d.RequiredGovernment.Length > 0 && !d.RequiredGovernment.Contains(nation.Government, StringComparer.OrdinalIgnoreCase)) return false;
@@ -871,7 +876,7 @@ public static class FormableNations
             : Math.Clamp((int)MathF.Ceiling(land.Length * Math.Clamp(heldShare, 0.05f, 1f)), 1, land.Length);
         requirements.Add(new(Loc.Format("Foundation territory secured: {0}/{1}", owned, requiredCount),
             land.Length > 0 && owned >= requiredCount));
-        var cost = Math.Max(.05f, nation.Gdp * d.CostShare);
+        var cost = FoundingCost(nation, d);
         requirements.Add(new(Loc.Get("Treasury covers the founding cost"), nation.Treasury >= cost));
         requirements.Add(string.IsNullOrEmpty(d.Restores)
             ? new(Loc.Get("No other country has proclaimed this state"), !AnyFormedNation(campaign, d.Id))
@@ -923,7 +928,7 @@ public static class FormableNations
             !ContainsIgnoreCase(d.Supersedes, nation.FormedNationId)) return false;
         if (!Eligible(campaign, nation, d)) return false;
         if (!IsAtPeace(campaign, nation.Id)) return false;
-        var cost = Math.Max(.05f, nation.Gdp * d.CostShare);
+        var cost = FoundingCost(nation, d);
         if (nation.Treasury < cost) return false;
         if (d.RequiredIdeology.Length > 0 && !ContainsIgnoreCase(d.RequiredIdeology, nation.Ideology)) return false;
         if (d.RequiredGovernment.Length > 0 && !ContainsIgnoreCase(d.RequiredGovernment, nation.Government)) return false;

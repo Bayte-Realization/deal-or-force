@@ -240,7 +240,7 @@ public static class FormableProclamationAi
             if (!definition.AiFoundation) continue;
             if (!FormableNations.CompatibleProclamation(nation, definition)) continue;
             if (nation.FormedNationHistory.Contains(definition.Id) || nation.Stability < definition.MinimumStability) continue;
-            var estimatedCost = Math.Max(.05f, nation.Gdp * definition.CostShare);
+            var estimatedCost = FormableNations.FoundingCost(nation, definition);
             if (nation.Treasury < estimatedCost || accounts.DiscretionaryCash < estimatedCost) continue;
             if (definition.RequiredIdeology.Length > 0 && !FormableNations.ContainsIgnoreCase(definition.RequiredIdeology, nation.Ideology)) continue;
             if (definition.RequiredGovernment.Length > 0 && !FormableNations.ContainsIgnoreCase(definition.RequiredGovernment, nation.Government)) continue;
@@ -278,7 +278,7 @@ public static class FormableProclamationAi
             nation.UnionCohesion < Math.Max(.6f, settings.UnionCohesionFloor)) return false;
         if (!FormableNations.IsAtPeace(campaign, nation.Id)) return false;
         accounts = AiFiscalPolicy.Assess(campaign, nation, settings.AiFormableTreasuryReserveShare);
-        return accounts.CanSpend && accounts.DiscretionaryCash >= .05f;
+        return accounts.CanSpend && accounts.DiscretionaryCash >= FormableNations.MinimumFoundingCost;
     }
 
     public static void Tick(Campaign campaign)
@@ -342,7 +342,7 @@ public static class FormableProclamationAi
                 if (!definition.AiFoundation) continue;
                 if (!FormableNations.CompatibleProclamation(nation, definition)) continue;
                 if (nation.FormedNationHistory.Contains(definition.Id) || nation.Stability < definition.MinimumStability) continue;
-                var estimatedCost = Math.Max(.05f, nation.Gdp * definition.CostShare);
+                var estimatedCost = FormableNations.FoundingCost(nation, definition);
                 if (nation.Treasury < estimatedCost || accounts.DiscretionaryCash < estimatedCost) continue;
                 if (definition.RequiredIdeology.Length > 0 && !FormableNations.ContainsIgnoreCase(definition.RequiredIdeology, nation.Ideology)) continue;
                 if (definition.RequiredGovernment.Length > 0 && !FormableNations.ContainsIgnoreCase(definition.RequiredGovernment, nation.Government)) continue;

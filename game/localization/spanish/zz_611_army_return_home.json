@@ -1,0 +1,16 @@
+{
+  "Return home": "Volver a casa",
+  "army.return_home.tip": "Devolver las formaciones en el extranjero o aisladas en un enclave al territorio conectado con la capital.",
+  "army.return_home.march_tip": "Ordenar a las formaciones seleccionadas marchar a casa por un corredor terrestre abierto.",
+  "army.return_home.repatriate_tip": "Repatriar las formaciones aisladas a la provincia nacional más cercana conectada con la capital ({0} día(s) de reagrupación). Bloqueado si están cercadas en guerra.",
+  "army.return_home.result": "En marcha: {0} · repatriadas: {1} · bloqueadas: {2}",
+  "army.return_home.none": "Ninguna formación seleccionada puede volver ahora.",
+  "Already on land connected to the capital.": "Ya está en territorio conectado con la capital.",
+  "Leave battle before returning home.": "Sal del combate antes de volver.",
+  "Formation is already at sea.": "La formación ya está en el mar.",
+  "Volunteer divisions return when the war ends.": "Los voluntarios regresan al terminar la guerra.",
+  "No homeland province under our control.": "No hay ninguna provincia nacional bajo nuestro control.",
+  "Encircled by an enemy at war: break out or relieve the pocket.": "Cercada por un enemigo en guerra: rompe el cerco o libera la bolsa.",
+  "This formation does not answer to you.": "Esta formación no responde ante ti.",
+  "No route home.": "Sin ruta de regreso."
+}

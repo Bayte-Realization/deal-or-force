@@ -58,3 +58,8 @@
 - Country card labels use the spacing set by the theme. Restoring a valid government and ideology on load triggers neither a reform nor an election.
 - In 1619, the Abbey of Fulda now shows Fulda as its seat on Standard and Tactical maps. Its territory on Compact still lies far from the historical site.
 - The credits now include a Special Thanks section for members of Bayte Realization, followed by privacy information and a support address. Both sections are available from the main menu and during a campaign.
+- Credits now refresh immediately when the interface language changes without restarting, and long library lists wrap cleanly beside licence badges on narrow screens.
+- Added 1619 unification routes for Germany (eligible for Saxony, Brandenburg-Prussia, Bavaria, the Palatinate and other German states), Italy, Arabia, the British Isles and the Kalmar Union, and adjusted the minimum proclamation cost floor for early-modern economies.
+- Repaired 1619 and 1854 borders across all three map formats: Electoral Palatinate holds Heidelberg, Royal and Ducal Prussia split Gdańsk, Elbląg, Warmia and Klaipėda properly, Genoa holds Corsica, Guarani Missions include San Ignacio with a new mission banner, and misplaced holdings of Bamberg in Mali, Bornu on Bioko and Basutoland in Nigeria are corrected. Removed the stray trailing hyphen in the Plzeň region name.
+- Neutral-ground repatriation now targets land connected to the capital instead of isolated exclaves. Added a Return home order for divisions abroad or stranded on isolated enclaves in peacetime (blocked when encircled by a wartime enemy), along with automatic peacetime return for stranded AI formations.
+- In offline Android builds, the main-menu multiplayer item is clearly marked as PC-only.

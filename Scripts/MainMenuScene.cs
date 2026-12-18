@@ -368,7 +368,15 @@ public partial class MainMenuScene : Control
         ChromePlateArt.ApplyMenuButtonIcon(btnScen, "icon_menu_scenarios");
         ways.AddChild(btnScen);
 
-        var btnMulti = MenuAction("Multiplayer · LAN / IP", () => Enter(MenuIntent.Multiplayer), mainHeight);
+        var offlineAndroid = OS.GetName() == "Android";
+        var btnMulti = offlineAndroid
+            ? MenuAction("Multiplayer · PC only", () => { }, mainHeight)
+            : MenuAction("Multiplayer · LAN / IP", () => Enter(MenuIntent.Multiplayer), mainHeight);
+        if (offlineAndroid)
+        {
+            btnMulti.Disabled = true;
+            btnMulti.TooltipText = Ui.Tip(Loc.Get("menu.multiplayer.android_offline_tip"));
+        }
         ChromePlateArt.ApplyMenuButtonIcon(btnMulti, "icon_menu_multiplayer");
         ways.AddChild(btnMulti);
         if (touch)
