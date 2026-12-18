@@ -16,5 +16,10 @@
   "Wait for the current world update before choosing a training region.": "請等待目前世界更新完成後再選取訓練地區。",
   "Training queued in {0}: {1} × {2}, paid {3}, {4} training days. Click another region or finish placement.": "已在{0}排入訓練：{1} × {2}，已支付 {3}，訓練期 {4} 天。可點選其他地區或結束配置。",
   "Recruitment order submitted. The host will validate this training region.": "徵兵指令已送出。主機將驗證此訓練地區。",
-  "Recruitment is disabled in this campaign.": "本戰役已停用徵兵功能。"
+  "Recruitment is disabled in this campaign.": "本戰役已停用徵兵功能。",
+  "mobile.override.Keep this template, batch size and posture, then click an owned training region on the map.": "沿用目前的範本、批次規模與徵募方式。輕觸符合條件的地區即可下令。",
+  "mobile.override.Hover over an owned region to inspect training. Click to queue one batch; Escape or right-click finishes placement.": "輕觸己方符合條件的地區，即可立即付款並將一批部隊加入訓練佇列。點選「結束佈置」即可離開。",
+  "mobile.override.Move the pointer over the map. Training belongs to a region; completed divisions deploy in a controlled province of that region.": "訓練完成後，各師將部署在所選地區內由你控制的省份。",
+  "mobile.override.Click to begin training here": "每輕觸一次此地區，就會下達一批訓練命令。",
+  "mobile.override.Training queued in {0}: {1} × {2}, paid {3}, {4} training days. Click another region or finish placement.": "{0} · {1} × {2} 已加入訓練佇列。已付 {3} · 訓練需 {4} 天。輕觸地區可再徵募一批，或結束佈置。"
 }

@@ -16,5 +16,10 @@
   "Wait for the current world update before choosing a training region.": "Aguarde a atualização atual do mundo antes de escolher uma região de treinamento.",
   "Training queued in {0}: {1} × {2}, paid {3}, {4} training days. Click another region or finish placement.": "Treinamento enfileirado em {0}: {1} × {2}, pago {3}, {4} dias de treinamento. Clique em outra região ou conclua o posicionamento.",
   "Recruitment order submitted. The host will validate this training region.": "Ordem de recrutamento enviada. O host validará esta região de treinamento.",
-  "Recruitment is disabled in this campaign.": "O recrutamento está desativado nesta campanha."
+  "Recruitment is disabled in this campaign.": "O recrutamento está desativado nesta campanha.",
+  "mobile.override.Keep this template, batch size and posture, then click an owned training region on the map.": "O modelo, o tamanho do lote e o modo de recrutamento serão mantidos. Toque em uma região apta para enviar a ordem.",
+  "mobile.override.Hover over an owned region to inspect training. Click to queue one batch; Escape or right-click finishes placement.": "Toque em uma de suas regiões aptas para pagar um lote e colocá-lo na fila de treinamento. Para sair, toque em “Concluir posicionamento”.",
+  "mobile.override.Move the pointer over the map. Training belongs to a region; completed divisions deploy in a controlled province of that region.": "Após o treinamento, as divisões serão posicionadas em uma província sob seu controle na região escolhida.",
+  "mobile.override.Click to begin training here": "Cada toque nesta região gera um pedido de um lote.",
+  "mobile.override.Training queued in {0}: {1} × {2}, paid {3}, {4} training days. Click another region or finish placement.": "{0} · {1} × {2} na fila. Valor pago {3} · {4} dias de treinamento. Toque em uma região para pedir outro lote ou conclua o posicionamento."
 }

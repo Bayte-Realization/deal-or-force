@@ -16,5 +16,10 @@
   "Wait for the current world update before choosing a training region.": "Bir eğitim bölgesi seçmeden önce mevcut dünya güncellemesinin tamamlanmasını bekle.",
   "Training queued in {0}: {1} × {2}, paid {3}, {4} training days. Click another region or finish placement.": "{0} bölgesinde eğitim sıraya alındı: {1} × {2}, ödenen {3}, {4} eğitim günü. Başka bir bölge seç veya yerleştirmeyi bitir.",
   "Recruitment order submitted. The host will validate this training region.": "Asker alım emri gönderildi. Sunucu bu eğitim bölgesini doğrulayacak.",
-  "Recruitment is disabled in this campaign.": "Bu seferde asker alımı devre dışı."
+  "Recruitment is disabled in this campaign.": "Bu seferde asker alımı devre dışı.",
+  "mobile.override.Keep this template, batch size and posture, then click an owned training region on the map.": "Şablon, parti büyüklüğü ve asker alım biçimi korunur. Emir vermek için uygun bir bölgeye dokun.",
+  "mobile.override.Hover over an owned region to inspect training. Click to queue one batch; Escape or right-click finishes placement.": "Sana ait uygun bir bölgeye dokunduğunda bir partinin ücreti hemen ödenir ve askerler eğitim sırasına girer. Çıkmak için “Yerleştirmeyi bitir”e dokun.",
+  "mobile.override.Move the pointer over the map. Training belongs to a region; completed divisions deploy in a controlled province of that region.": "Eğitimi tamamlayan tümenler, seçtiğin bölgede kontrol ettiğin bir vilayete konuşlanır.",
+  "mobile.override.Click to begin training here": "Bu bölgeye her dokunduğunda bir parti daha sıraya girer.",
+  "mobile.override.Training queued in {0}: {1} × {2}, paid {3}, {4} training days. Click another region or finish placement.": "{0} · {1} × {2} eğitim sırasına alındı. Ödenen tutar {3} · Eğitim süresi {4} gün. Başka bir parti için bir bölgeye dokun veya yerleştirmeyi bitir."
 }

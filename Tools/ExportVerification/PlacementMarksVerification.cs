@@ -409,14 +409,20 @@ public partial class ExportVerification
             await Framed(!recruit);
             await Inspect(recruit ? "08-globe" : "08-flat", recruit, total);
         }
+        // Recreate a dispatch left on screen when the clock is paused. No actual war or order.
+        world.Chronicle.Record(world, "war_started", world.NationByTag("FRA").Id, world.NationByTag("ESP").Id);
+        for (var frame = 0; frame < 20 && !Visible("ShellNewspaperCard"); frame++) await Wait(.1);
+        Check(Visible("ShellNewspaperCard"), "Placement starts with a live dispatch");
         foreach (var recruit in new[] { false, true })
         {
             await Exercise(recruit);
+            Check(!Visible("ShellNewspaperCard"), tool + " keeps dispatch off the placement heading");
             if (!Visible(tool)) break;
             var before = (world.Construction.Count, world.Recruitment.Count, world.NextRecruitmentId, player.Treasury, player.ManpowerReserve);
             await AllianceReviewKey(Key.Escape);
             await Wait(.35);
             await Shot("09-escape");
+            Check(Visible("ShellNewspaperCard"), tool + " restores dispatch on exit");
             var clean = Safe() && !Visible(tool) && !Visible("PlacementQueueLegend") &&
                 !game.VerificationConstructionPrioritizesRegions && globe.PlacementQueueMarkCount == 0 &&
                 globe.DrawnPlacementQueueMarks.Count == 0 && before ==

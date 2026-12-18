@@ -16,5 +16,10 @@
   "Wait for the current world update before choosing a training region.": "प्रशिक्षण क्षेत्र चुनने से पहले वर्तमान विश्व अद्यतन पूरा होने की प्रतीक्षा करें.",
   "Training queued in {0}: {1} × {2}, paid {3}, {4} training days. Click another region or finish placement.": "{0} में प्रशिक्षण कतारबद्ध: {1} × {2}, भुगतान {3}, {4} प्रशिक्षण दिन. किसी अन्य क्षेत्र पर क्लिक करें या स्थान चयन समाप्त करें.",
   "Recruitment order submitted. The host will validate this training region.": "भर्ती आदेश प्रस्तुत किया गया. होस्ट इस प्रशिक्षण क्षेत्र की पुष्टि करेगा.",
-  "Recruitment is disabled in this campaign.": "इस अभियान में भर्ती अक्षम है."
+  "Recruitment is disabled in this campaign.": "इस अभियान में भर्ती अक्षम है.",
+  "mobile.override.Keep this template, batch size and posture, then click an owned training region on the map.": "टेम्पलेट, बैच का आकार और भर्ती का तरीका वही रहेगा। योग्य क्षेत्र पर एक बार टैप करते ही आदेश चला जाएगा।",
+  "mobile.override.Hover over an owned region to inspect training. Click to queue one batch; Escape or right-click finishes placement.": "अपने किसी योग्य क्षेत्र पर टैप करें। एक बैच का भुगतान तुरंत हो जाएगा और वह प्रशिक्षण की कतार में जुड़ जाएगा। बाहर जाने के लिए नीचे दाईं ओर का बटन दबाएँ।",
+  "mobile.override.Move the pointer over the map. Training belongs to a region; completed divisions deploy in a controlled province of that region.": "प्रशिक्षण के बाद डिवीज़न चुने गए क्षेत्र के किसी ऐसे प्रांत में तैनात होंगी जो आपके नियंत्रण में है।",
+  "mobile.override.Click to begin training here": "इस क्षेत्र पर हर टैप से एक बैच की भर्ती का आदेश जाता है।",
+  "mobile.override.Training queued in {0}: {1} × {2}, paid {3}, {4} training days. Click another region or finish placement.": "{0} · {1} × {2} प्रशिक्षण की कतार में। भुगतान {3} · प्रशिक्षण के लिए {4} दिन। अगले बैच के लिए किसी क्षेत्र पर टैप करें या चयन पूरा करें।"
 }

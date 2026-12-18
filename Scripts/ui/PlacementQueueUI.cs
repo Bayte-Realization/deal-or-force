@@ -14,6 +14,8 @@ public partial class DealOrForceGame
 
     private void AttachPlacementLegend(VBoxContainer rows)
     {
+        // Both placement modes enter here, even with no queued orders or while the world is busy.
+        _shell?.Alerts.SetPlacementActive(true);
         _placementLegend = WrappedUltimatumText("", 13);
         _placementLegend.Name = "PlacementQueueLegend";
         _placementLegend.AddThemeColorOverride("font_color", Ui.Colour("text.accent"));
@@ -22,6 +24,7 @@ public partial class DealOrForceGame
 
     private void ClearPlacementMarks()
     {
+        _shell?.Alerts.SetPlacementActive(false);
         _placementStamp = null;
         _placementLegend = null;
         _placementMarks = Array.Empty<PlacementQueueMark>();

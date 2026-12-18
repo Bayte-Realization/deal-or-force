@@ -56,6 +56,7 @@ internal sealed partial class ShellAlertColumnView
     private int _newsDisplayedQueued = -1;
     private bool _newsDisplayedPinned;
     private bool _modalObscured;
+    private bool _placementActive;
     private StyleBoxEmpty _rowEmptyStyle;
     private StyleBoxFlat _rowHoverStyle;
 
@@ -341,6 +342,14 @@ internal sealed partial class ShellAlertColumnView
         _newsDisplayedQueued = -1;
     }
 
+    internal void SetPlacementActive(bool active)
+    {
+        _placementActive = active;
+        // Closing the catalogue can restore the clipping in this same frame.
+        // On exit let the next tick check for another modal before showing it.
+        if (active && _newsCard is { Visible: true }) _newsCard.Visible = false;
+    }
+
     public void SetModalObscured(bool obscured)
     {
         _modalObscured = obscured;
@@ -351,7 +360,7 @@ internal sealed partial class ShellAlertColumnView
             return;
         }
         Refresh();
-        if (_newsPacer.Active is { } cur && _newsCard is not null)
+        if (!_placementActive && _newsPacer.Active is { } cur && _newsCard is not null)
             PresentActiveNews(cur, playAudioCue: false);
     }
 
@@ -613,7 +622,8 @@ internal sealed partial class ShellAlertColumnView
 
     private void StepNewsCardVisuals(double delta)
     {
-        var obscured = _modalObscured || (_ctx.IsAnyModalOpen?.Invoke() ?? false);
+        // Freeze dwell time on both live and snapshot-only ticks. News ingestion and the inbox stay live.
+        var obscured = _placementActive || _modalObscured || (_ctx.IsAnyModalOpen?.Invoke() ?? false);
         if (obscured) { if (_newsCard is { Visible: true }) _newsCard.Visible = false; return; }
         var hovered = _profile?.TouchMode != true && _newsCard is { Visible: true } &&
                       _newsCard.GetViewport() is { } vp && _newsCard.GetGlobalRect().HasPoint(vp.GetMousePosition());
