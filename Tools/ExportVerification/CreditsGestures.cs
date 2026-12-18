@@ -13,6 +13,10 @@ public partial class ExportVerification
         var scroll = menu.FindChild("CreditsScroll", true, false) as ScrollContainer;
         Check(scroll is not null && scroll.IsVisibleInTree(), "credits pane opened");
         if (scroll is null) return;
+        var thanks = scroll.FindChild("CreditsTeamThanks", true, false) as Label;
+        Check(thanks is not null && thanks.IsVisibleInTree() &&
+              thanks.Text == Simulation.Loc.Get("credits.thanks.team") && thanks.Text.Contains("Mirlong"),
+            "credits show the localized Bayte Realization acknowledgements");
         var bar = scroll.GetVScrollBar();
         Check(bar.IsVisibleInTree() && bar.MaxValue > bar.Page, "credits scroll bar remains available");
         await Capture("credits-top");

@@ -222,7 +222,9 @@ internal sealed class CreditsModalView
         if (_activeCategory is CategoryFilter.All or CategoryFilter.StudioAndAi)
         {
             BuildStudioAuthorCard();
+            BuildThanksCard();
             BuildAiCollaborationCard();
+            BuildPrivacyCard();
         }
         if (_activeCategory is CategoryFilter.All or CategoryFilter.EngineAndCode)
         {
@@ -249,6 +251,23 @@ internal sealed class CreditsModalView
 
         AddBodyParagraph(leadRow, Loc.Get("credits.studio.body"));
         AddBodyParagraph(leadRow, Loc.Get("credits.license.body"), MenuChromeTheme.PaperDim);
+    }
+
+    private void BuildThanksCard()
+    {
+        var body = CreateSectionCard(Loc.Get("credits.sec.thanks"), "Bayte Realization", brassAccent: true);
+        var names = CreateLabel(Loc.Get("credits.thanks.team"), 16, MenuChromeTheme.Highlight, serif: true);
+        names.Name = "CreditsTeamThanks";
+        names.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        names.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        body.AddChild(names);
+    }
+
+    private void BuildPrivacyCard()
+    {
+        var body = CreateSectionCard(Loc.Get("credits.sec.privacy"), "", brassAccent: false);
+        AddBodyParagraph(body, Loc.Get("credits.privacy.body"));
+        AddBodyParagraph(body, "bayterealization@gmail.com", MenuChromeTheme.Highlight);
     }
 
     private void BuildAiCollaborationCard()
