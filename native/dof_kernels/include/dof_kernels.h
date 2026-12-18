@@ -360,6 +360,22 @@ int32_t dof_demo_step_cohorts_batch_v1(
     float* out_old,
     float* out_working);
 
+/* Optional symbol. Probe it separately from the standard demographic step. */
+int32_t dof_historical_cohorts_v1(
+    uint32_t count,
+    const float* population,
+    const int64_t* review_births,
+    const int64_t* review_deaths,
+    const float* young_share,
+    const float* old_share,
+    float maturation_annual,
+    float ageing_annual,
+    float mortality_old_weight,
+    float interval,
+    float* out_young,
+    float* out_old,
+    float* out_working);
+
 int32_t dof_demo_aggregate_nations_v1(
     uint32_t nation_count,
     const uint32_t* state_offsets,

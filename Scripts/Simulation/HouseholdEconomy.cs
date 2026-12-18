@@ -391,7 +391,8 @@ public static partial class HouseholdEconomy
         var ageBirthEffect = preAgeBirth * (fertilityFactor - 1f);
         var birth = Math.Clamp(preAgeBirth + ageBirthEffect, 0f, .08f);
 
-        var baseDeath = c.Defines.DemographyDeathBaseAnnual;
+        var earlyMortality = HistoricalPopulation.ExcessMortality(c);
+        var baseDeath = c.Defines.DemographyDeathBaseAnnual + earlyMortality;
         var povertyDeath = (1f - s.StandardOfLiving) * .004f;
         var shortageDeath = scarcity * c.Defines.DemographyShortageDeathAnnual;
         var warDeath = damage * .012f;
@@ -428,7 +429,8 @@ public static partial class HouseholdEconomy
             if (warNestingDrag < -0.0001f) netBreakdown.Add(Loc.Get("Housing devastation & displacement"), warNestingDrag);
             if (peaceBabyBoom > 0.0001f) netBreakdown.Add(Loc.Get("Post-war recovery baby boom"), peaceBabyBoom);
             if (MathF.Abs(ageBirthEffect) > 0.0001f) netBreakdown.Add(Loc.Get("Young cohort share (mothers)"), ageBirthEffect);
-            netBreakdown.Add(Loc.Get("Base mortality"), -baseDeath);
+            netBreakdown.Add(Loc.Get("Base mortality"), -c.Defines.DemographyDeathBaseAnnual);
+            if (earlyMortality > 0f) netBreakdown.Add(Loc.Get("population.period_mortality"), -earlyMortality);
             if (oldAgeDeathEffect > 0.0001f) netBreakdown.Add(Loc.Get("Old-age mortality (aging pyramid)"), -oldAgeDeathEffect);
             if (povertyDeath > 0.0001f) netBreakdown.Add(Loc.Get("Low living standard mortality"), -povertyDeath);
             if (shortageDeath > 0.0001f) netBreakdown.Add(Loc.Get("Food, energy & medicine shortages"), -shortageDeath);
@@ -679,7 +681,7 @@ public static partial class HouseholdEconomy
             c.Defines.ScarcityTolerance,
             c.Defines.DemographyBirthBaseAnnual,
             c.Defines.DemographyLowLiteracyBirthAnnual,
-            c.Defines.DemographyDeathBaseAnnual,
+            c.Defines.DemographyDeathBaseAnnual + HistoricalPopulation.ExcessMortality(c),
             c.Defines.DemographyShortageDeathAnnual,
             c.Defines.DemographyReferenceOldShare,
             c.Defines.DemographyMortalityOldWeight,

@@ -356,9 +356,10 @@ public static class StabilityCore
     {
         if (campaign is null || nation is null) return 0f;
         var strainedStates = 0f;
-        // Local discontent in an established realm scales with the fraction
-        // of people affected. Foreign land and excess subjects retain their full weight.
-        var historical = EstateCouncil.BeforeMassPolitics(campaign);
+        // Keep the same population and severity scale across the historical ladder.
+        // Otherwise 33 small districts at the threshold can exhaust the whole
+        // administration on the day mass politics begins. Standalone rules stay intact.
+        var continuous = campaign.HistoricalEra?.Continuous == true;
         foreach (var state in campaign.StatesOf(nation.MapIndex))
         {
             if (state is null || state.Unclaimed) continue;
@@ -367,7 +368,7 @@ public static class StabilityCore
                 strainedStates += ConquestAcceptance.StrainWeight(campaign, state, nation);
             else if (campaign.ElapsedDays > 0 && state.MapIndex != nation.CapitalStateMapIndex &&
                      state.PoliticalDivergence >= 0.50f)
-                strainedStates += historical
+                strainedStates += continuous
                     ? MathF.Min(.5f, 10f * Math.Max(0L, state.Population) / Math.Max(1L, nation.Population)) *
                       M.Clamp01((state.PoliticalDivergence - .5f) / .30f)
                     : .5f;

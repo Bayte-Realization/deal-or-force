@@ -62,8 +62,18 @@ internal readonly record struct EstateCouncil(float Landholders, float Clergy, f
     internal static float Governance(Campaign c, float value)
     {
         float decay = M.Clamp01(StabilityCore.Weights.GovernanceDecay);
-        if (value < 0 && BeforeMassPolitics(c))
-            decay = MathF.Max(decay, M.Clamp01(c.Defines.HistoricalGrievanceDecay));
+        if (value < 0f)
+        {
+            // Fade only the extra recovery of an earlier era. A bookmark
+            // opening directly in total_war already has a completed transition.
+            if (BeforeMassPolitics(c))
+                decay = MathF.Max(decay, M.Clamp01(c.Defines.HistoricalGrievanceDecay));
+            else if (c?.HistoricalEra is { Continuous: true, Id: "total_war", Transition: < 1f } era)
+            {
+                var previous = MathF.Max(decay, M.Clamp01(c.Defines.HistoricalGrievanceDecay));
+                decay = M.Lerp(previous, decay, era.Transition);
+            }
+        }
         return value - value * decay;
     }
 

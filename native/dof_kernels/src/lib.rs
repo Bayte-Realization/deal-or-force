@@ -6,6 +6,7 @@ mod distance;
 mod economy_demo;
 mod ffi_v2;
 mod graph;
+mod historical_cohorts;
 mod market;
 mod political;
 mod production_stage;

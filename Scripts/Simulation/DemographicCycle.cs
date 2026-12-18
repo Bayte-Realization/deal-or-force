@@ -220,6 +220,8 @@ public static class DemographicCycle
             !MechanicFeatures.OnUnlessOff(campaign, "demographic_cycle")) yield break;
         var defines = campaign.Defines;
         if (!defines.DemographyAgeStructureEnabled) yield break;
+        bool historical = HistoricalPopulation.Active(campaign);
+        DemographyCohortStepper stepCohorts = historical ? HistoricalPopulation.StepCohorts : DemographyRulesHook.StepCohorts;
         var interval = Math.Clamp(defines.EconomyTickDays, 1, 365) / 365f;
         var states = campaign.States;
         var stateCount = states.Count;
@@ -322,7 +324,8 @@ public static class DemographicCycle
 
                 try
                 {
-                    if (active >= 16 && Kernels.NativeEconomyDemoKernels.TryStepCohortsBatch(
+                    if (active >= 16 && (historical
+                        ? Kernels.HistoricalCohortKernels.TryStepCohortsBatch(
                             scratch.Population.AsSpan(0, active),
                             scratch.Births.AsSpan(0, active),
                             scratch.Deaths.AsSpan(0, active),
@@ -334,7 +337,20 @@ public static class DemographicCycle
                             interval,
                             scratch.OutYoung.AsSpan(0, active),
                             scratch.OutOld.AsSpan(0, active),
-                            scratch.OutWorking.AsSpan(0, active)))
+                            scratch.OutWorking.AsSpan(0, active))
+                        : Kernels.NativeEconomyDemoKernels.TryStepCohortsBatch(
+                            scratch.Population.AsSpan(0, active),
+                            scratch.Births.AsSpan(0, active),
+                            scratch.Deaths.AsSpan(0, active),
+                            scratch.Young.AsSpan(0, active),
+                            scratch.Old.AsSpan(0, active),
+                            defines.DemographyMaturationAnnual,
+                            defines.DemographyAgeingAnnual,
+                            defines.DemographyMortalityOldWeight,
+                            interval,
+                            scratch.OutYoung.AsSpan(0, active),
+                            scratch.OutOld.AsSpan(0, active),
+                            scratch.OutWorking.AsSpan(0, active))))
                     {
                         batchAppliedNative = true;
                         var bStates = scratch.States;
@@ -397,7 +413,7 @@ public static class DemographicCycle
                         if (state.Unclaimed || state.Population <= 0 ||
                             state.LastDemographyDay == state.LastHouseholdReviewDay) continue;
                         state.LastDemographyDay = state.LastHouseholdReviewDay;
-                        DemographyRulesHook.StepCohorts(
+                        stepCohorts(
                             state.Population, state.ReviewBirths, state.ReviewDeaths,
                             state.YoungShare, state.OldShare,
                             defines.DemographyMaturationAnnual, defines.DemographyAgeingAnnual,
@@ -423,7 +439,7 @@ public static class DemographicCycle
                         state.LastDemographyDay == state.LastHouseholdReviewDay) continue;
                     state.LastDemographyDay = state.LastHouseholdReviewDay;
                     anyChanged = true;
-                    DemographyRulesHook.StepCohorts(
+                    stepCohorts(
                         state.Population, state.ReviewBirths, state.ReviewDeaths,
                         state.YoungShare, state.OldShare,
                         defines.DemographyMaturationAnnual, defines.DemographyAgeingAnnual,

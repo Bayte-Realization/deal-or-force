@@ -22,6 +22,8 @@
     "uses_ownership_table": false
   },
   "defines": {
+    "HistoricalAgeStructure": true,
+    "HistoricalMortalityAnnual": 0.011,
     "OpeningOccupationKeepsFigure": false,
     "OpeningSubjectTenureDays": 0,
     "HistoricalPioneerCost": 2.0,

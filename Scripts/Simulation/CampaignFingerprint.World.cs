@@ -137,6 +137,11 @@ public static partial class CampaignFingerprint
                 MixText(ref hash, "historical_subject_review_days");
                 Mix(ref hash, campaign.Defines.HistoricalSubjectReviewDays);
             }
+            if (era.Continuous && campaign.Defines.HistoricalAgeStructure)
+            {
+                MixText(ref hash, "historical_cohorts_v1");
+                MixFloat(ref hash, campaign.Defines.HistoricalMortalityAnnual);
+            }
             if (era.Continuous && campaign.Defines.HistoricalStabilityLossRate != .50f)
             {
                 MixText(ref hash, "historical_stability_loss_rate");
