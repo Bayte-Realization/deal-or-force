@@ -352,6 +352,7 @@ public static partial class CampaignFingerprint
 
     private static void MixNationCosmeticsAndRulers(Nation nation, ref ulong hash)
     {
+        if (nation.ExplicitCampaignName && !string.IsNullOrEmpty(nation.CustomName)) MixText(ref hash, "authored_name");
         if (!string.IsNullOrEmpty(nation.CustomName) || !string.IsNullOrEmpty(nation.CustomFlag))
         {
             MixText(ref hash, "national_cosmetics");

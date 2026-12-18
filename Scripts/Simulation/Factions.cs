@@ -484,6 +484,7 @@ public static class Factions
 
         // It is the state now: its name, its seat, its colour, and the peoples it is for.
         var formerName = faction.Name;
+        faction.ExplicitCampaignName = false;
         faction.CustomName = NationNaming.TakeoverName(campaign, faction, parent);
         faction.Name = parent.Name;
         faction.NameProclaimed = true;
@@ -590,6 +591,7 @@ public static class Factions
                         : CountryNames.SanitizeRisingText(parts.Length >= 4 ? parts[3] : participant.Name);
                     participant.Name = parent.Name;
                     participant.NameProclaimed = true;
+                    participant.ExplicitCampaignName = false;
                     participant.CustomName = NationNaming.TakeoverName(campaign, participant, parent);
                     // It is that country now: its name, and its flag in whatever form its politics give it.
                     participant.FoundNameKind = "tag";
@@ -630,6 +632,7 @@ public static class Factions
                      !campaign.HasOwnedLand(parent) && RoseOnHomelandOf(campaign, participant, parent))
             {
                 var formerName = participant.Name;
+                participant.ExplicitCampaignName = false;
                 participant.CustomName = NationNaming.TakeoverName(campaign, participant, parent);
                 participant.Name = parent.Name;
                 participant.NameProclaimed = true;

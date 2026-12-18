@@ -14,6 +14,85 @@ internal static class HistoricNameStemsTests
         FoundNameBase = "Principality of Moldavia", Government = "military_junta", Ideology = "nationalism"
     };
 
+    private static void VerifyUnionTitles()
+    {
+        ScenarioHistory.UseBase();
+        var parent = new Nation
+        {
+            Tag = "RUS", Id = 46, Name = "Union State", FormedNationId = "union_state",
+            Government = "presidential_republic", StartGovernment = "absolute_monarchy"
+        };
+        var victor = new Nation
+        {
+            Tag = "R07", Id = 338, Name = "Union State", CustomName = "Republic of Union State",
+            FoundNameKind = "tag", FoundNameId = "RUS", NameConvention = "auto",
+            NameProclaimed = true, NameSettledDay = 11189, ReleasedFromId = 46, RevoltParentId = 46,
+            Government = "parliamentary_republic", FoundNameForm = "republic"
+        };
+        Loc.Language = "english";
+        var campaign = new Campaign(42);
+        campaign.Nations.Add(parent);
+        campaign.Nations.Add(victor);
+        foreach (var language in new[] { "english", "russian", "french", "german", "italian", "spanish",
+            "portuguese", "turkish", "hindi", "chinese_simplified", "chinese_traditional", "cantonese" })
+        {
+            Loc.Language = language;
+            var expected = Loc.Get("Union State");
+            Equal(victor.MapName, expected, language + " inherited union on map");
+            Equal(victor.DisplayName, expected, language + " inherited union in dossier");
+            Equal(Loc.Get(NationNaming.TakeoverName(campaign, victor, parent)), expected, language + " new takeover");
+            Equal(parent.DisplayName, Loc.GetOr("formable.union_state.name", expected), language + " formed union");
+        }
+        Loc.Language = "english";
+        foreach (var (name, old) in new[] {
+            ("Central African Republic", "Republic of Central African Republic"),
+            ("Amazonian Federation", "Federation of Amazonian Federation"),
+            ("Caspian Basin Federation", "Republic of Caspian Basin Federation") })
+        {
+            victor.NameConvention = name == "Amazonian Federation" ? "historic" : "auto";
+            victor.Name = name;
+            victor.CustomName = old;
+            Equal(victor.MapName, name, old);
+        }
+        victor.CustomName = "Republic of Union State";
+        victor.Name = "Russia";
+        victor.FormedNationId = "restore_rus";
+        victor.FormedNationDay = 23812;
+        var restored = new Nation { Tag = "RUS", Name = "Russia", Government = victor.Government };
+        foreach (var language in new[] { "english", "russian" })
+        {
+            Loc.Language = language;
+            Equal(victor.DisplayName, restored.DisplayName, language + " later restoration supersedes automatic title");
+            Equal(victor.CustomName, "Republic of Union State", "reading leaves the save intact");
+        }
+        Loc.Language = "english";
+        victor.Name = "America";
+        victor.FoundNameId = "USA";
+        victor.FormedNationId = "restore_usa";
+        victor.FormedNationDay = -1;
+        victor.CustomName = "Republic of North Atlantic Continental Union";
+        Equal(victor.DisplayName, new Nation { Tag = "USA", Name = "America", Government = victor.Government }.DisplayName,
+            "undated restoration no longer repeats a former union");
+        victor.Name = "Russia";
+        victor.FoundNameId = "RUS";
+        victor.FormedNationId = "restore_rus";
+        victor.FormedNationDay = 23812;
+        victor.CustomName = "Republic of Union State";
+        victor.ExplicitCampaignName = true;
+        Equal(victor.DisplayName, "Republic of Union State", "explicitly edited takeover");
+        victor.ExplicitCampaignName = false;
+        victor.CustomName = "Golden Union";
+        Equal(victor.DisplayName, "Golden Union", "unrelated name remains");
+        victor.CustomName = "Republic of Union State";
+        victor.ReleasedFromId = victor.RevoltParentId = -1;
+        Equal(victor.DisplayName, victor.CustomName, "no takeover provenance");
+        var fsm = new Nation { Tag = "FSM", Name = "Federated States of Micronesia",
+            StartGovernment = "absolute_monarchy", Government = "federation" };
+        Equal(fsm.DisplayName, "Federated States of Micronesia", "Micronesia");
+        if (NationNaming.IsCompleteTitle("Reunion") || NationNaming.IsCompleteTitle("Unionville"))
+            throw new InvalidOperationException("Title detection needs a whole word");
+    }
+
     [TestSuite("--historic-name-stems-only", Order = 3464, IncludeInDefaultRun = false,
         Description = "Founding titles, historical rosters, saved recipes and custom names in twelve languages")]
     public static void Run()
@@ -24,6 +103,7 @@ internal static class HistoricNameStemsTests
         var inherits = ScenarioHistory.Inherits;
         try
         {
+            VerifyUnionTitles();
             ScenarioHistory.Use("1619");
             var original = new Nation
             {

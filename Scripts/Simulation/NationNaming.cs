@@ -354,7 +354,8 @@ public static partial class NationNaming
         // A name that is itself a republic - "Central African Republic", "Czech Republic",
         // "Республика Дагестан" - was becoming "Republic of Central African Republic".
         var trimmed = name.AsSpan().Trim();
-        if (trimmed.EndsWith(" Republic", StringComparison.OrdinalIgnoreCase) ||
+        if (IsCompleteTitle(name) ||
+            trimmed.EndsWith(" Republic", StringComparison.OrdinalIgnoreCase) ||
             trimmed.StartsWith("Republic ", StringComparison.OrdinalIgnoreCase) ||
             trimmed.Contains("Республика", StringComparison.OrdinalIgnoreCase)) return true;
         var nameSpan = name.AsSpan();
@@ -389,6 +390,35 @@ public static partial class NationNaming
         }
         return false;
     }
+
+    // Distinguish an indivisible title from a prefix we can take off ("Republic of India").
+    // Only whole words count. In particular neither Reunion nor Unionville is a union.
+    internal static bool IsCompleteTitle(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        var title = name.AsSpan().Trim();
+        // Shan State and directional names such as West Shan State are
+        // geographic bases. The word State alone cannot settle this.
+        if (title.Equals("Union State", StringComparison.OrdinalIgnoreCase) ||
+            title.Equals("Союзное государство", StringComparison.OrdinalIgnoreCase)) return true;
+        foreach (var ending in CompleteEndings)
+            if (title.EndsWith(ending, StringComparison.OrdinalIgnoreCase)) return true;
+        foreach (var start in CompleteStarts)
+            if (title.StartsWith(start, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    private static readonly string[] CompleteEndings =
+    {
+        " Union", " Federation", " Confederation", " Commonwealth",
+        " Republic", " Kingdom", " Empire", " союз",
+        " федерация", " конфедерация", " содружество", " республика", " империя", " королевство"
+    };
+    private static readonly string[] CompleteStarts =
+    {
+        "Federated States of ", "United States of ", "United Kingdom of ", "Union of ",
+        "Федеративные Штаты ", "Соединённые Штаты ", "Соединенные Штаты ", "Союз "
+    };
 
     private static readonly string[] StateFormIds =
     {

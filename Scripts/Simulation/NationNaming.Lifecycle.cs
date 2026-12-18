@@ -496,7 +496,13 @@ public static partial class NationNaming
         // The fallen country's base, never its displayed name: a victor that took over the
         // Republic of India calls the state it now holds the Republic of India, not the
         // Republic of Republic of India.
+        // Preserve the catalogue key across languages. A successor can take over
+        // a complete title such as Union State or Central African Republic.
+        if (identity.Kind == "formable" && FormableNations.Find(identity.Id) is { } definition &&
+            IsCompleteTitle(definition.Name)) return definition.Name;
+        if (identity.Kind == "tag" && IsCompleteTitle(fallen.Name) && !fallen.Name.StartsWith("rising:", StringComparison.Ordinal)) return fallen.Name;
         var basis = WithoutFormOfState(SourceName(identity.Kind, identity.Id, fallen.FoundNameBase));
+        if (IsCompleteTitle(basis)) return basis;
         return Loc.Has(key) ? Loc.Format(key, basis) : basis;
     }
 
@@ -679,6 +685,7 @@ public sealed class NameConventionCommand : ICampaignCommand
         nation.FoundNameKind = kind;
         nation.FoundNameId = id;
         nation.CustomName = "";
+        nation.ExplicitCampaignName = false;
         nation.NameSettledDay = -1;
         nation.FoundNameBase = NationNaming.BaseName(campaign, nation);
         campaign.MarkStrategicChange();

@@ -72,7 +72,7 @@ public static class CountryNames
             string Tag, string Name, string CustomName, string FormableId,
             string FoundKind, string FoundId, string FoundForm, string FoundBase,
             string Government, string Ideology, string StartGovernment, string StartIdeology,
-            string Religion, string Culture, bool HasMovement);
+            string Religion, string Culture, bool HasMovement, bool HasTakeoverRecipe, bool ExplicitName);
 
         private readonly record struct Entry(NameInputs Inputs, string Name);
 
@@ -108,7 +108,8 @@ public static class CountryNames
             var inputs = new NameInputs(nation.Tag, nation.Name, nation.CustomName, nation.FormedNationId,
                 nation.FoundNameKind, nation.FoundNameId, nation.FoundNameForm, nation.FoundNameBase,
                 nation.Government, nation.Ideology, nation.StartGovernment, nation.StartIdeology,
-                nation.DeclaredReligion, nation.DeclaredCulture, nation.Movement is not null);
+                nation.DeclaredReligion, nation.DeclaredCulture, nation.Movement is not null,
+                HasTakeoverRecipe(nation), nation.ExplicitCampaignName);
             ref var entry = ref _entries[row];
             if (entry.Name is not null && entry.Inputs.Equals(inputs)) return entry.Name;
             var name = nation.DisplayName;
@@ -200,10 +201,47 @@ public static class CountryNames
 
     public static string Resolve(Nation nation, bool map) => Resolve(nation, map, useDatedName: true);
 
+    // Older civil wars saved the generated label in CustomName. Recognise only
+    // a settled, automatic takeover with the source tag recipe. Never edit a save
+    // or erase a player's name just to repair a map label.
+    private static bool HasTakeoverRecipe(Nation n) =>
+        n.NameProclaimed && n.FoundNameKind == "tag" && !string.IsNullOrEmpty(n.FoundNameId) &&
+        string.IsNullOrEmpty(n.FoundNameBase) && n.NameSettledDay >= 0 &&
+        (n.NameConvention is "" or "auto" or "historic") && (n.ReleasedFromId >= 0 || n.RevoltParentId >= 0);
+
+    private static bool InheritedTitle(Nation n, out string title)
+    {
+        title = "";
+        if (n.ExplicitCampaignName || !HasTakeoverRecipe(n)) return false;
+        var basis = NationNaming.WithoutFormOfState(n.CustomName);
+        if (!NationNaming.IsCompleteTitle(basis)) return false;
+        if (string.Equals(basis, n.Name, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(basis, Loc.Get(n.Name), StringComparison.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrEmpty(n.FormedNationId) || n.FormedNationDay < n.NameSettledDay) title = Loc.Get(n.Name);
+            return true;
+        }
+        // A later proclamation replaced Name but not the old automatic label.
+        // Match a known title rather than discarding arbitrary player text.
+        if (string.IsNullOrEmpty(n.FormedNationId)) return false;
+        // A civil-war restoration can inherit a tag without a proclamation date.
+        if (n.FormedNationDay < n.NameSettledDay &&
+            !(n.FormedNationDay < 0 && string.Equals(FormableRestorations.RestoredTag(n.FormedNationId),
+                n.FoundNameId, StringComparison.OrdinalIgnoreCase))) return false;
+        foreach (var definition in FormableNations.All)
+            if (string.Equals(basis, definition.Name, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(basis, Loc.Get(definition.Name), StringComparison.OrdinalIgnoreCase))
+                return true;
+        return false;
+    }
+
     private static string Resolve(Nation nation, bool map, bool useDatedName)
     {
         if (nation is not null && !string.IsNullOrWhiteSpace(nation.CustomName))
-            return Loc.Get(nation.CustomName);
+        {
+            if (!InheritedTitle(nation, out var title)) return Loc.Get(nation.CustomName);
+            if (title.Length > 0) return title;
+        }
         // A state the campaign founded carries the name its people, ground and politics
         // call for. A proclaimed formable or a restoration still wins over it: the new
         // proclamation is what the country has become, and the name it took at birth is
@@ -234,7 +272,8 @@ public static class CountryNames
         var plain = Plain(nation, map, identity + role, variant, useDatedName);
         // A name that already says what kind of state it is does not need a second coat of
         // paint: "Republic of United Republic of Tanzania" is the same joke as "ATM machine".
-        if (!map && Form(nation) is { Length: > 0 } form && !NationNaming.CarriesStateForm(plain))
+        if (!map && Form(nation) is { Length: > 0 } form && !NationNaming.CarriesStateForm(plain) &&
+            !NationNaming.IsCompleteTitle(Loc.TextIn(Loc.DefaultLanguage, identity + ".name") ?? nation.Name))
             return Loc.Format(form, plain);
         return plain;
     }
@@ -667,6 +706,9 @@ public sealed partial class Nation
     public string StartIdeology = "";
     /// <summary>Optional player or restoration custom name override.</summary>
     public string CustomName = "";
+    // Old files have no provenance bit. Only explicit player edits set it.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ExplicitCampaignName;
     /// <summary>Optional arbitrary flag sprite override (e.g. flag_rus_communism).</summary>
     public string CustomFlag = "";
     /// <summary>One campaign-local flag design in the ordinary flag_designs envelope.</summary>
@@ -736,6 +778,7 @@ public sealed class SetNationalCosmeticsCommand : ICampaignCommand
         // leave the name or flag half-applied. Legacy name/sprite defaults stay resets.
         if (target.CustomName == name && target.CustomFlag == sprite && target.CustomFlagDesignJson == document &&
             target.Color == colour && target.MapColorBeforeOverride == backup) return;
+        if (target.CustomName != name) target.ExplicitCampaignName = name.Length != 0;
         target.CustomName = name;
         target.CustomFlag = sprite;
         target.CustomFlagDesignJson = document;
