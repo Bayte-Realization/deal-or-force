@@ -159,14 +159,7 @@ public partial class DealOrForceGame
         ctx.DelegatePortfolio = (id, value) => SubmitStaffOrders(id, value, refreshShell: false);
         ctx.DelegateAllPortfolios = value => SubmitStaffOrders(null, value, refreshShell: false);
         ctx.OpenDoctrineScreen = OpenDoctrineScreen;
-        ctx.OpenDiplomacyFor = nation =>
-        {
-            if (nation is null) { OpenScreen("Diplomacy"); return; }
-            _selectedNation = nation;
-            _diplomacySelectedId = nation.Id;
-            _globe?.SetMapModeSubject(nation);
-            OpenScreen("Diplomacy");
-        };
+        ctx.OpenDiplomacyFor = nation => OpenDiplomacyScreenFor(nation);
         ctx.OpenFormableNations = OpenPlayerFormations;
         ctx.OpenOrganizations = () => { _conflictTab = 4; OpenScreen("Conflicts"); };
         ctx.OpenPeaceConferenceFor = OpenDiplomaticPeace;

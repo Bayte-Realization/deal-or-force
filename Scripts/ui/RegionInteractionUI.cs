@@ -594,8 +594,7 @@ public partial class DealOrForceGame
     {
         var owner = SelectedRegionOwner();
         if (owner is null) return;
-        _selectedNation = owner;
-        OpenScreen("Diplomacy");
+        OpenDiplomacyScreenFor(owner);
     }
 
     private static string ClassName(SocialClass socialClass) => Simulation.Loc.Get(socialClass switch

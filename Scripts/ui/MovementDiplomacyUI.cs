@@ -25,7 +25,7 @@ public partial class DealOrForceGame
         foreach (var country in countries)
         {
             var selected = country;
-            var button = ActionButton(country.DisplayName, () => { _selectedNation = selected; OpenDiplomacyScreen(); }, 0, 32);
+            var button = ActionButton(country.DisplayName, () => OpenDiplomacyScreenFor(selected, viaOpenScreen: false), 0, 32);
             button.Name = prefix + "Country_" + country.Id;
             button.ClipText = true; button.TooltipText = Ui.Tip(country.DisplayName);
             rows.AddChild(button);

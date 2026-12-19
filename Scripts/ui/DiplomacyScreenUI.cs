@@ -508,12 +508,40 @@ public partial class DealOrForceGame
     }
 
     private bool _resolveDiplomacyPartner;
+    private bool _diplomacyOpenOnDossier;
 
     private void NavigateDiplomacy(Action navigate) => NavigateWorkspace(_diplomacyLayer, () =>
     {
         ResolveDiplomacyPartner();
         navigate();
     });
+
+    /// <summary>
+    /// Opens Diplomacy focused on a specific country. On compact/touch layouts this lands
+    /// directly on that country's dossier instead of resetting to the full country list.
+    /// </summary>
+    private void OpenDiplomacyScreenFor(Nation nation, bool viaOpenScreen = true)
+    {
+        if (nation is null)
+        {
+            if (viaOpenScreen) OpenScreen("Diplomacy");
+            else OpenDiplomacyScreen();
+            return;
+        }
+        _selectedNation = nation;
+        _diplomacySelectedId = nation.Id;
+        _globe?.SetMapModeSubject(nation);
+        _diplomacyOpenOnDossier = true;
+        try
+        {
+            if (viaOpenScreen) OpenScreen("Diplomacy");
+            else OpenDiplomacyScreen();
+        }
+        finally
+        {
+            _diplomacyOpenOnDossier = false;
+        }
+    }
 
     private void ResolveDiplomacyPartner()
     {
@@ -686,11 +714,13 @@ public partial class DealOrForceGame
 
     private void OpenDiplomacyScreen()
     {
+        var openOnDossier = _diplomacyOpenOnDossier;
+        _diplomacyOpenOnDossier = false;
         EnsureScreen("diplomacy", BuildDiplomacyScreen);
         _openScreen = "Diplomacy";
         _sidePanel.Visible = false;
         if (CompactDiplomacy)
-            _diplomacyMobilePane = DiplomacyMobilePane.List;
+            _diplomacyMobilePane = openOnDossier ? DiplomacyMobilePane.Dossier : DiplomacyMobilePane.List;
         BeginDiplomacyFitBatch();
         try
         {
@@ -700,7 +730,7 @@ public partial class DealOrForceGame
             _diplomacyPageKey = "";
             _diplomacyActionsKey = "";
             _diplomacyListSignature = "";
-            _resolveDiplomacyPartner = true;
+            _resolveDiplomacyPartner = !openOnDossier;
             NavigateDiplomacy(() =>
             {
                 RefreshDiplomacyScreenLocked();

@@ -493,8 +493,7 @@ public partial class DealOrForceGame
         // it is listed in: the reader asked "who", and the answer is a dossier.
         if (item.HasNation && _campaign?.NationById(item.NationId) is { } target)
         {
-            SelectDiplomacyNation(target);
-            OpenScreen("Diplomacy");
+            OpenDiplomacyScreenFor(target);
             return;
         }
         OpenScreen(item.Screen);

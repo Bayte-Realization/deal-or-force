@@ -381,8 +381,7 @@ public partial class DealOrForceGame
         // screen that has just changed to name a country without showing where it is has
         // answered a question the player did not ask.
         _globe?.HighlightNation(nation.MapIndex);
-        _selectedNation = nation;
-        OpenScreen("Diplomacy");
+        OpenDiplomacyScreenFor(nation);
     }
 
     private void OnProvinceCommanded(GlobePick pick)

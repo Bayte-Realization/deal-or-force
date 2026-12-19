@@ -387,7 +387,7 @@ public partial class DealOrForceGame
             talks.Disabled = block.Length > 0;
             talks.TooltipText = Ui.Tip(block.Length > 0 ? block : Tr("A round of talks for four months: tension falls every week while it lasts, and they will think a little better of you."));
             _conflictsPage.AddChild(talks);
-            var diplomacy = ActionButton("Open diplomacy", () => { _selectedNation = other; CloseConflictsScreen(); OpenDiplomacyScreen(); }, 0, 34);
+            var diplomacy = ActionButton("Open diplomacy", () => { CloseConflictsScreen(); OpenDiplomacyScreenFor(other, viaOpenScreen: false); }, 0, 34);
             _conflictsPage.AddChild(diplomacy);
         }
         else if (player is not null && !_observerMode) AddThirdPartyCrisisActions(a, b);

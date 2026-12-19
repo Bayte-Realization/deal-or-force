@@ -357,8 +357,7 @@ public partial class DealOrForceGame
             Action("treaty", "Propose a deal", () =>
             {
                 CloseProvinceCard();
-                _selectedNation = foreign;
-                OpenScreen("Diplomacy");
+                OpenDiplomacyScreenFor(foreign);
                 OpenDealComposer(foreign);
             }, dealOk ? "" : Tr(dealRefusal), Tr("Cash, regions and promises, both sides on one table."));
             if (player.IntelNetworks.ContainsKey(foreign.Id))

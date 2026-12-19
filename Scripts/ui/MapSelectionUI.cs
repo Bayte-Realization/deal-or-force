@@ -538,8 +538,7 @@ public partial class DealOrForceGame
 
         var full = ActionButton("Full diplomacy", () =>
         {
-            _selectedNation = nation;
-            OpenScreen("Diplomacy");
+            OpenDiplomacyScreenFor(nation);
         }, 0, 28, false, SpriteCatalog.TextureOf("icon_diplomacy", "res://game/gfx/interface/icons/icon_diplomacy.png"));
         full.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         full.TooltipText = Ui.Tip(player is null
