@@ -130,32 +130,48 @@ internal static class HistoricalLevyTests
 
         if (ServicePool.Enabled(c))
         {
-            if (n.Tag == "KBT")
-                Check(ServicePool.AvailableNow(c, n) >= HistoricalLevy.People,
-                    "KBT can field its levy on the opening service law");
-            else
+            var levy = HistoricalLevy.People;
+            Check(ServicePool.AvailableNow(c, n) >= levy,
+                n.Tag + " has manpower room for its levy on the raised 1619 opening service law");
+            if (n.Tag != "KBT")
             {
-                var levy = HistoricalLevy.People;
+                // Still verify the paid law-reform + weekly muster rule against a smaller polity (<25k pop)
+                // whose 6% opening ceiling starts below one 1,500-man levy.
                 var policy = PoliticalPolicyCatalog.Find("service_reserve");
-                var prior = ServicePool.AvailableNow(c, n);
-                Check(prior < levy && QuickAmountRules.EvaluateRecruitmentCap(c, n, home, Id).MaxByManpower == 0 &&
-                    Order(1, home.MapIndex).FailureReason.Length > 0 && n.ManpowerReserve == reserve &&
-                    n.Treasury == cash && c.Random.State == rng,
-                    n.Tag + " cannot assemble a levy under the opening law");
-                var ready = PoliticalPolicies.CanAdopt(c, n, policy, "", 0, false, out var why);
-                Check(ready, n.Tag + " can reform from opening cash " + why);
-                new AdoptPoliticalPolicyCommand { IssuerId = n.Id, PolicyId = policy.Id }.Apply(c);
-                Check(PoliticalPolicies.Effective(n, policy)?.Id == policy.Id &&
-                    n.Treasury == cash - n.Gdp * policy.CostShare && n.ManpowerReserve == reserve &&
-                    ServiceEligibility.Evaluate(c, n).Eligible >= levy,
-                    n.Tag + " paid law opens places but issues no people");
-                // Advance the actual weekly manpower flow, without completing any queued orders.
-                for (int w = 0; w < 520 && ServicePool.AvailableNow(c, n) < levy; ++w)
+                var slot = PoliticalPolicies.Slot(policy);
+                var oldPop = n.Population;
+                var oldReserve = n.ManpowerReserve;
+                n.Laws.TryGetValue(slot, out var oldLaw);
+                try
                 {
-                    Advance(c, 7);
-                    ServicePool.Mobilise(c);
+                    n.Population = 20_100;
+                    n.ManpowerReserve = 215f;
+                    n.Laws.Remove(slot);
+                    var prior = ServicePool.AvailableNow(c, n);
+                    Check(prior < levy && ServiceEligibility.Evaluate(c, n).Eligible < levy,
+                        n.Tag + " (20.1k probe) cannot assemble a levy under the opening law");
+                    var ready = PoliticalPolicies.CanAdopt(c, n, policy, "", 0, false, out var why);
+                    Check(ready, n.Tag + " (20.1k probe) can reform from opening cash " + why);
+                    var beforeCash = n.Treasury;
+                    new AdoptPoliticalPolicyCommand { IssuerId = n.Id, PolicyId = policy.Id }.Apply(c);
+                    Check(PoliticalPolicies.Effective(n, policy)?.Id == policy.Id &&
+                        n.Treasury == beforeCash - n.Gdp * policy.CostShare && n.ManpowerReserve == 215f &&
+                        ServiceEligibility.Evaluate(c, n).Eligible >= levy,
+                        n.Tag + " (20.1k probe) paid law opens places but issues no people");
+                    for (int w = 0; w < 520 && ServicePool.AvailableNow(c, n) < levy; ++w)
+                    {
+                        Advance(c, 7);
+                        ServicePool.Mobilise(c);
+                    }
+                    Check(ServicePool.AvailableNow(c, n) >= levy, n.Tag + " (20.1k probe) replenishes by weekly intake");
+                    n.Treasury = beforeCash;
                 }
-                Check(ServicePool.AvailableNow(c, n) >= levy, n.Tag + " replenishes by its own weekly intake");
+                finally
+                {
+                    n.Population = oldPop;
+                    n.ManpowerReserve = oldReserve;
+                    if (oldLaw is not null) n.Laws[slot] = oldLaw; else n.Laws.Remove(slot);
+                }
                 reserve = n.ManpowerReserve;
                 price = RecruitmentSystem.TotalBatchCost(c, n, template, 1, Normal, out _);
                 days = RecruitmentSystem.TrainingDaysOf(n, template);
@@ -164,19 +180,33 @@ internal static class HistoricalLevyTests
         }
 
         // Synthetic savings allow the admission path to run. No claim about time to accumulate them.
+        // With 6% early-modern eligibility (1619), a 20.1k polity still cannot field a 3,000-man pike_and_shot
+        // regiment even with an inflated legacy reserve; an 89k+ polity can once it has the cash.
         n.ManpowerReserve = 20000;
         n.Treasury = 1f;
         if (ServicePool.Enabled(c))
         {
-            Check(RecruitmentSystem.IsTemplateAvailable(c, n, Id),
-                n.Tag + " an excess legacy reserve cannot manufacture an ordinary alternative");
-            c.Defines.ServicePoolEnabled = false;
-            try { Check(!RecruitmentSystem.IsTemplateAvailable(c, n, Id), "legacy affordable alternative takes priority"); }
-            finally { c.Defines.ServicePoolEnabled = true; }
+            var oldPop = n.Population;
+            try
+            {
+                n.Population = 20_100;
+                Check(RecruitmentSystem.IsTemplateAvailable(c, n, Id),
+                    n.Tag + " (20.1k probe) an excess legacy reserve cannot manufacture an ordinary alternative");
+                c.Defines.ServicePoolEnabled = false;
+                try { Check(!RecruitmentSystem.IsTemplateAvailable(c, n, Id), "legacy affordable alternative takes priority"); }
+                finally { c.Defines.ServicePoolEnabled = true; }
+            }
+            finally { n.Population = oldPop; }
+            Check(!RecruitmentSystem.IsTemplateAvailable(c, n, Id),
+                n.Tag + " with raised 6% early cap and funding can field ordinary regiment instead of fallback levy");
         }
         else Check(!RecruitmentSystem.IsTemplateAvailable(c, n, Id), "ordinary affordable alternative takes priority");
         n.ManpowerReserve = reserve;
-        n.Treasury = cash = price * 10;
+        var pike = UnitTypeCatalog.All.FirstOrDefault(t => t.Id == "pike_and_shot");
+        var regularPrice = pike is not null
+            ? RecruitmentSystem.TotalBatchCost(c, n, pike, 1, Normal, out _)
+            : price * 10f;
+        n.Treasury = cash = MathF.Min(price * 10f, MathF.Max(price * 1.1f, regularPrice * 0.9f));
         var bill = RecruitmentSystem.MaterialBill(c, template, 1, Normal);
         var before = bill.Keys.ToDictionary(k => k, k => StrategicStockpiles.Peek(c, n, k));
         var plan = QuickAmountRules.PlanEverywhereRecruitment(c, n, regions, Id, Normal, 4, false);

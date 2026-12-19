@@ -235,18 +235,22 @@ public partial class DealOrForceGame
     private void BuildProductionPool(HBoxContainer parent, ProductionPool pool)
     {
         var colour = pool == ProductionPool.Civilian ? "production.civilian" : "production.military";
-        var plate = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var plate = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
         plate.AddThemeStyleboxOverride("panel", ProductionStyle("production.card", "production.border", 10));
         AtlasSurfaceSkin.Attach(plate, AtlasSurfaceSkin.Level.Raised, "production.card");
         parent.AddChild(plate);
-        var rows = new VBoxContainer();
+        var rows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         plate.AddChild(rows);
-        var heading = new HBoxContainer();
+        var heading = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         rows.AddChild(heading);
         heading.AddChild(new TextureRect { Texture = ProductionFactoryIcon(pool), Modulate = Ui.Colour(colour),
             CustomMinimumSize = new Vector2(28, 28), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore });
-        heading.AddChild(ProductionLabel(pool == ProductionPool.Civilian ? "CIVILIAN INDUSTRY" : "MILITARY INDUSTRY", 13, colour));
+        var headingLabel = ProductionLabel(pool == ProductionPool.Civilian ? "CIVILIAN INDUSTRY" : "MILITARY INDUSTRY", 13, colour);
+        headingLabel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        headingLabel.ClipText = true;
+        headingLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        heading.AddChild(headingLabel);
         var card = new ProductionPoolCard();
         var counts = new HBoxContainer();
         rows.AddChild(counts);
@@ -260,6 +264,8 @@ public partial class DealOrForceGame
         card.Usage = ProductionBar(colour, 4);
         rows.AddChild(card.Usage);
         card.Factories = ProductionLabel("", 11, "text.caption");
+        card.Factories.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        card.Factories.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         rows.AddChild(card.Factories);
         _productionPoolCards[pool] = card;
     }
@@ -427,6 +433,8 @@ public partial class DealOrForceGame
         allocation.AddChild(page);
         line.Range = ProductionLabel("", 10, "text.caption");
         line.Range.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        line.Range.ClipText = true;
+        line.Range.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         page.AddChild(line.Range);
         page.AddChild(ProductionLabel("Page", 10, "text.caption"));
         line.PagePicker = new SpinBox { Name = "CapacityPage", MinValue = 1, MaxValue = 1, Step = 1, CustomMinimumSize = new Vector2(62, 24) };
@@ -652,9 +660,8 @@ public partial class DealOrForceGame
                 Simulation.Loc.Format("{0} · supplied {1:P0} · made {2:0.0}, wanted {3:0.0}, bought in {4:0.0}",
                     Simulation.Loc.Get(definition.Name), quote.Satisfaction, quote.Production, quote.Demand, quote.Imports),
                 13, quote.Satisfaction < 0.7f ? Ui.Colour("state.negative") : Ui.Colour("state.warning"));
-            row.AutowrapMode = TextServer.AutowrapMode.Off;
-            row.ClipText = true;
-            row.AutowrapMode = TextServer.AutowrapMode.Off;
+            row.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            row.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             row.TooltipText = Ui.Tip(definition.Description);
             _productionShortageRows.AddChild(row);
         }
@@ -705,7 +712,7 @@ public partial class DealOrForceGame
                 _ => Simulation.Loc.Format("{0}: for home demand · {1:P0} of rating", name, rating)
             };
             var slowed = reason is OutletReason.NoMargin or OutletReason.StockFull;
-            var row = Title(text, 13, slowed ? Ui.Colour("state.warning") : Ui.Colour("text.primary"));
+            var row = Title(text, 13, slowed ? Ui.Colour("state.warning") : Ui.Colour("text.body"));
             // Wrapped, not clipped: on a phone a clipped row loses its reason, and the body scrolls.
             row.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             row.TooltipText = Ui.Tip(text + "\n" + Simulation.Loc.Format("Made {0:0.0}, used at home {1:0.0}, exported {2:0.0}, in stock {3:0.0}.",

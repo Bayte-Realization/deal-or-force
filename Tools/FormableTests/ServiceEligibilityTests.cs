@@ -69,29 +69,48 @@ internal static class ServiceEligibilityTests
     {
         var n = Probe();
         var initial = ServiceEligibility.Evaluate(c, n);
-        Check(initial.WorkingAge == 55_351 && initial.Eligible == 1_071 &&
-            initial.Eligible < HistoricalLevy.People, "early ceiling is a share of population at reference age");
-        SetLaw(n, "service_reserve");
-        var expanded = ServiceEligibility.Evaluate(c, n);
-        Check(expanded.Eligible == HistoricalLevy.People && expanded.IntakeFactor > initial.IntakeFactor &&
-            n.ManpowerReserve == 215f && n.Population == 89_276,
-            "one local levy can be authorised without issuing people");
-        n.LawsActive = false;
-        Check(ServiceEligibility.Evaluate(c, n) == initial, "inactive laws have no effect");
-        n.LawsActive = true;
-        n.WorkingShare = .01f;
-        var small = ServiceEligibility.Evaluate(c, n);
+        Check(initial.WorkingAge == 55_351 && initial.Eligible == 5_356,
+            $"1619 raised base ceiling is 6% at reference age ({initial.Eligible})");
+
+        var tiny = Probe(20_100);
+        var tinyInitial = ServiceEligibility.Evaluate(c, tiny);
+        Check(tinyInitial.WorkingAge == 12_462 && tinyInitial.Eligible < HistoricalLevy.People,
+            $"tiny polity early ceiling starts below one local levy ({tinyInitial.Eligible})");
+        SetLaw(tiny, "service_reserve");
+        var expanded = ServiceEligibility.Evaluate(c, tiny);
+        Check(expanded.Eligible >= HistoricalLevy.People && expanded.IntakeFactor > tinyInitial.IntakeFactor &&
+            tiny.ManpowerReserve == 215f && tiny.Population == 20_100,
+            $"service_reserve expands tiny polity past one levy without issuing people ({expanded.Eligible})");
+        tiny.LawsActive = false;
+        Check(ServiceEligibility.Evaluate(c, tiny) == tinyInitial, "inactive laws have no effect");
+        tiny.LawsActive = true;
+        tiny.WorkingShare = .01f;
+        var small = ServiceEligibility.Evaluate(c, tiny);
         Check(small.Eligible < HistoricalLevy.People && small.Eligible <= ServiceEligibility.FitPopulation(c, small.WorkingAge),
             "no headcount floor above the fit cohort");
         c.Defines.DemographyAgeStructureEnabled = false;
-        Check(ServiceEligibility.Evaluate(c, n) == expanded, "age switch uses the neutral workforce");
+        Check(ServiceEligibility.Evaluate(c, tiny) == expanded, "age switch uses the neutral workforce");
         c.Defines.DemographyAgeStructureEnabled = true;
-        n.WorkingShare = .62f;
-        c.Defines.ServiceLocalLevyWorkingLimit = 0;
-        Check(ServiceEligibility.Evaluate(c, n).Eligible < HistoricalLevy.People, "local exception can be disabled");
-        c.Defines.ServiceLocalLevyWorkingLimit = .05f;
-        n.Population = 0;
-        Check(ServiceEligibility.Evaluate(c, n) == default, "no land population grants no people");
+        tiny.WorkingShare = .62f;
+        // Verify local-levy working limit switch still guards the 1,500 exception when a mod lowers era cap.
+        var levyProbe = Probe(89_276);
+        SetLaw(levyProbe, "service_reserve");
+        c.EraNorms.SetCustomMultiplier(3, 0.2f);
+        try
+        {
+            Check(ServiceEligibility.Evaluate(c, levyProbe).Eligible == HistoricalLevy.People,
+                "local levy exception kicks in under modded low era cap");
+            c.Defines.ServiceLocalLevyWorkingLimit = 0;
+            Check(ServiceEligibility.Evaluate(c, levyProbe).Eligible < HistoricalLevy.People, "local exception can be disabled");
+            c.Defines.ServiceLocalLevyWorkingLimit = .05f;
+        }
+        finally { c.EraNorms.Disable(); }
+        tiny.Population = 0;
+        Check(ServiceEligibility.Evaluate(c, tiny) == default, "no land population grants no people");
+
+        Check(MathF.Abs(EraNormsState.EvaluateAtYear(1619f).ConscriptPopCap - 0.060f) < 1e-6f &&
+              MathF.Abs(EraNormsState.EvaluateAtYear(1854f).ConscriptPopCap - 0.090f) < 1e-6f,
+            "1619 (6.0%) and 1854 (9.0%) era norms raised cleanly below 1914 (12.0%)");
     }
 
     private static void CheckEarlyEraLawsAndMuster(Campaign c)
@@ -118,17 +137,20 @@ internal static class ServiceEligibilityTests
               Availability.Allowed(c, probe, Availability.Laws, mercLaw.Id),
             "1619 offers early-modern estate levy and mercenary charter laws");
 
+        var baseLimits = ServiceEligibility.Evaluate(c, probe);
+        Check(baseLimits.Eligible >= 4_000, $"70k polity base 1619 cap reaches >= 4,000 eligible ({baseLimits.Eligible})");
+
         SetLaw(probe, levyLaw.Id);
         var limits = ServiceEligibility.Evaluate(c, probe);
-        Check(limits.Eligible >= 2_000, $"70k polity under estate levy reaches >= 2,000 eligible ({limits.Eligible})");
+        Check(limits.Eligible >= 10_000, $"70k polity under estate levy reaches >= 10,000 eligible ({limits.Eligible})");
 
         // Verify weekly muster rapidly closes the reserve gap towards eligible headroom in early eras
         c.Nations.Add(probe);
         try
         {
             for (int week = 0; week < 8; week++) ServicePool.Mobilise(c);
-            Check(ServicePool.AvailableNow(c, probe) >= HistoricalLevy.People,
-                $"70k polity musters >= 1,500 available within 8 weeks under estate levy ({ServicePool.AvailableNow(c, probe):0})");
+            Check(ServicePool.AvailableNow(c, probe) >= 3_000f,
+                $"70k polity musters >= 3,000 available (full pike_and_shot) within 8 weeks under estate levy ({ServicePool.AvailableNow(c, probe):0})");
         }
         finally { c.Nations.Remove(probe); }
     }

@@ -127,9 +127,9 @@ public sealed class EraNormsState
     private static readonly EraNormsSnapshot[] Anchors =
     {
         // era_1619 (confessional)
-        new(0.25f, 0.10f, 1.85f, 0.012f, 1.65f, 0.35f, 0.45f, 0.25f, 2.40f, 0.20f, 0.15f, 0.20f, 0.00f),
+        new(0.25f, 0.10f, 1.85f, 0.060f, 1.65f, 0.35f, 0.45f, 0.25f, 2.40f, 0.20f, 0.15f, 0.20f, 0.00f),
         // era_1854 (industrial)
-        new(0.55f, 0.35f, 1.35f, 0.035f, 1.25f, 0.55f, 0.65f, 0.55f, 1.45f, 0.45f, 0.65f, 0.75f, 0.00f),
+        new(0.55f, 0.35f, 1.35f, 0.090f, 1.25f, 0.55f, 0.65f, 0.55f, 1.45f, 0.45f, 0.65f, 0.75f, 0.00f),
         // era_1914 (total_war)
         new(0.85f, 0.90f, 1.95f, 0.120f, 0.95f, 0.80f, 0.85f, 0.80f, 1.05f, 0.80f, 0.95f, 1.05f, 0.00f),
         // era_1946 (cold_war)

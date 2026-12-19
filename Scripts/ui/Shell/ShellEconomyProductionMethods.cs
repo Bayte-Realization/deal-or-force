@@ -127,7 +127,10 @@ internal static class ShellEconomyProductionMethods
             var deltaLbl = new Label
             {
                 Text = Loc.Format("wave6.ui.pm.running_fmt", Loc.Get(active.Name), FormatMethodDeltas(active)),
-                VerticalAlignment = VerticalAlignment.Center
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart
             };
             deltaLbl.AddThemeFontOverride("font", PresentationFonts.Tabular());
             deltaLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));

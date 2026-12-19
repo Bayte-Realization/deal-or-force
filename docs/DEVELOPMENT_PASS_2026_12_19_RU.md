@@ -30,6 +30,10 @@
    - Активные события больше не блокируют клавишу `Esc`: по `Esc` послойно закрываются все остальные панели и открывается меню паузы поверх события (без перекрытия меню паузы окном события).
    - Подтверждён и покрыт тестом round-trip сохранения/загрузки непрожатых событий (`PendingEvents`), а в `BeginSession()` добавлен сброс `_shownEvent = null`, чтобы сохранённое непрожатое событие сразу открывалось после загрузки сейва.
 
+6. **Масштаб окна «Производство» и базовый призыв 1619/1854** (`ProductionScreenUI.cs`, `ShellEconomyProductionMethods.cs`, `EraNormsFoundation.cs`, `95_era_norms.json`, `ServiceEligibilityTests.cs`, `HistoricalLevyTests.cs`):
+   - В `BuildProductionPool` включён перенос строк (`WordSmart`) для `card.Factories`, обрезка/перенос для заголовков карточек, строк дефицита и подписи дельты методов производства: окно больше не сжимается `WindowFit` до `70%` с пустым полем снизу. Заменён несуществующий токен цвета `text.primary` (пурпурный текст строк выпуска) на `text.body`.
+   - Базовый `conscript_pop_cap` поднят в `1619` с `0.012` до `0.060` (×5.0) и в `1854` с `0.035` до `0.090` (×2.57, ниже пика `1914` = `0.120`); нормы `1914–2024` и золотые отпечатки `2024` сохранены побитово.
+
 ## Проверки
 - `FormableTests`: пройдены `--service-eligibility-only` (39), `--historical-levy-only` (51), `--flags-only` (586), `--court-flags-only` (18), `--availability-only` (64), `--peace-annexation-only` (46), `--bilateral-peace-only` (124), `--separate-peace-treaty-only` (88), `--army-homecoming-only` (8, включая round-trip непрожатого события), `--historical-landmarks-only` (15), `--unifications-1854-only` (7), `--unification-flags-only` (6), `--scenario-map-formats-only` (182), `--scenario-1986-only` (134), `--scenario-2024-golden-only` (10, без дрейфа отпечатка), `--ui-clarity-only` (1127), `--controls-ergonomics-only` (67), `--android-platform-only` (407), `--integrity-only` (68).
 - `Tools/audit-localization.ps1`: 100% покрытие по всем 12 языкам.
