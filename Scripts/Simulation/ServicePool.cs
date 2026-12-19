@@ -196,8 +196,18 @@ public static class ServicePool
             var limits = ServiceEligibility.Evaluate(c, n);
             var free = Math.Max(0, Ceiling(c, limits, t.Intensity) - t.Busy);
             var before = Restricted(n.ManpowerReserve, free);
+            var intake = Intake(c, n, limits, t);
+            // When eligible headroom remains unmustered (e.g. after enacting an expanded service law
+            // or rebuilding a small realm's levy in 1619/1854), draw naturally towards the legal cap
+            // rather than waiting years on demographic growth alone.
+            if (c.HistoricalEra is { Continuous: true } && free > before && limits.IntakeFactor > 0f)
+            {
+                var gap = free - before;
+                var muster = gap * 0.08 * Math.Max(0.5, limits.IntakeFactor);
+                if (muster > intake) intake = muster;
+            }
             // Keep fractional accrual in the existing float so a village can accumulate one recruit.
-            n.ManpowerReserve = (float)Math.Min(free, before + Intake(c, n, limits, t));
+            n.ManpowerReserve = (float)Math.Min(free, before + intake);
             long closing = Count(n.ManpowerReserve);
             bool full = b.Reports.TryGetValue(n.Id, out var previous) &&
                 previous.Day + Math.Max(1, c.Defines.EconomyTickDays) == c.ElapsedDays;

@@ -137,8 +137,8 @@ public partial class DealOrForceGame
         RefreshPolicyReformBar(true);
         FitPolicyTypography();
         if (_policyTab == "National" && _policySearch.Text.Length == 0)
-            _nationalPolicyPage = new NationalPolicyPage(PoliticalPolicyCatalog.NationalCategories,
-                p, currentLaw, Loc.Revision, Loc.TextAdapter);
+            _nationalPolicyPage = new NationalPolicyPage(VisibleNationalCategories(InspectedPolicyNation()),
+                p, currentLaw, Loc.Revision, Loc.TextAdapter, CurrentPolicyEraIndex(), Availability.CountOf(Availability.Laws));
     }
 
     private void ShowPromiseProgress(Nation n)

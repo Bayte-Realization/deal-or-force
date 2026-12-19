@@ -31,7 +31,8 @@ public partial class DealOrForceGame
     // treasury, authority, cooldown, country name and adoption state live outside
     // that document, in the figures and the always refreshed reform bar.
     private sealed record NationalPolicyPage(IReadOnlyList<PoliticalPolicy> Categories,
-        PoliticalPolicy Selected, PoliticalPolicy InForce, int Language, Func<string, string, string> Adapter);
+        PoliticalPolicy Selected, PoliticalPolicy InForce, int Language, Func<string, string, string> Adapter,
+        int EraIndex, int LawRulesCount);
     private NationalPolicyPage _nationalPolicyPage;
     private void InvalidateNationalPolicyPage() => _nationalPolicyPage = null;
 
@@ -164,8 +165,8 @@ public partial class DealOrForceGame
             RebuildPolicyList(categoriesOnly: true);
             // If map loading ends between steps, the buttons are still reusable.
             if (_policyCategoryButtons.Count > 0)
-                _nationalPolicyPage = new NationalPolicyPage(PoliticalPolicyCatalog.NationalCategories,
-                    null, null, Loc.Revision, Loc.TextAdapter);
+                _nationalPolicyPage = new NationalPolicyPage(VisibleNationalCategories(InspectedPolicyNation()),
+                    null, null, Loc.Revision, Loc.TextAdapter, CurrentPolicyEraIndex(), Availability.CountOf(Availability.Laws));
             yield return 0;
             ShowPolicyOptions();
             RefreshPolicyWorkspace(contentRebuilt: true);
@@ -181,9 +182,43 @@ public partial class DealOrForceGame
         }
     }
 
-    private static bool NationalCatalogMatches(NationalPolicyPage page) =>
+    private int CurrentPolicyEraIndex() => _campaign is null ? -1 : Availability.WorldEra(_campaign, out _);
+
+    private bool PolicyVisibleInEra(Nation nation, PoliticalPolicy p)
+    {
+        if (PolicyIsAgenda || _campaign is null || nation is null || p is null) return true;
+        if (Availability.Allowed(_campaign, nation, Availability.Laws, p.Id)) return true;
+        // Always keep an already-adopted law visible (e.g., from an older save or era transition).
+        return PoliticalPolicies.Effective(nation, p, _lawTarget, _lawRegion)?.Id == p.Id;
+    }
+
+    private IReadOnlyList<PoliticalPolicy> VisibleNationalCategories(Nation nation)
+    {
+        if (_campaign is null || nation is null || Availability.CountOf(Availability.Laws) == 0)
+            return PoliticalPolicyCatalog.NationalCategories;
+        var list = new List<PoliticalPolicy>();
+        foreach (var group in PoliticalPolicyCatalog.AllLaws.Where(p => p.Scope == "nation").GroupBy(p => p.Category))
+        {
+            var visibleCount = 0;
+            var hasNonDefault = false;
+            PoliticalPolicy first = null;
+            foreach (var p in group)
+            {
+                if (!PolicyVisibleInEra(nation, p)) continue;
+                first ??= p;
+                visibleCount++;
+                if (!p.Default) hasNonDefault = true;
+            }
+            if (first is not null && (visibleCount >= 2 || hasNonDefault))
+                list.Add(first);
+        }
+        return list.Count > 0 ? list.ToArray() : PoliticalPolicyCatalog.NationalCategories;
+    }
+
+    private bool NationalCatalogMatches(NationalPolicyPage page) =>
         page.Language == Loc.Revision && ReferenceEquals(page.Adapter, Loc.TextAdapter) &&
-        ReferenceEquals(page.Categories, PoliticalPolicyCatalog.NationalCategories);
+        page.EraIndex == CurrentPolicyEraIndex() && page.LawRulesCount == Availability.CountOf(Availability.Laws) &&
+        (Availability.CountOf(Availability.Laws) > 0 || ReferenceEquals(page.Categories, PoliticalPolicyCatalog.NationalCategories));
 
     private static bool NationalLawMatches(Nation nation, NationalPolicyPage page) =>
         page.Selected is not null && ReferenceEquals(page.InForce, PoliticalPolicies.Effective(nation, page.Selected));
@@ -282,8 +317,12 @@ public partial class DealOrForceGame
         }
     }
 
-    private IEnumerable<PoliticalPolicy> WorkspacePolicies() => PolicyIsAgenda ? PoliticalPolicyCatalog.AllAgendas :
-        PoliticalPolicyCatalog.AllLaws.Where(p => p.Scope == PolicyScope);
+    private IEnumerable<PoliticalPolicy> WorkspacePolicies()
+    {
+        if (PolicyIsAgenda) return PoliticalPolicyCatalog.AllAgendas;
+        var nation = InspectedPolicyNation();
+        return PoliticalPolicyCatalog.AllLaws.Where(p => p.Scope == PolicyScope && PolicyVisibleInEra(nation, p));
+    }
 
     private void SelectPolicyCategory(string category)
     {
@@ -317,8 +356,9 @@ public partial class DealOrForceGame
             ShowPolicyOptions(); return;
         }
         var query = _policySearch.Text.Trim();
+        var nation = InspectedPolicyNation();
         var categories = _policyTab == "National" && query.Length == 0
-            ? PoliticalPolicyCatalog.NationalCategories
+            ? VisibleNationalCategories(nation)
             : WorkspacePolicies().GroupBy(p => p.Category).Where(g => query.Length == 0 ||
                 Tr(g.Key).Contains(query, StringComparison.OrdinalIgnoreCase) ||
                 g.Any(p => Tr(p.Name).Contains(query, StringComparison.OrdinalIgnoreCase) || p.Id.Contains(query, StringComparison.OrdinalIgnoreCase)))

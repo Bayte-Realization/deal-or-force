@@ -20,6 +20,7 @@ internal static class ServiceEligibilityTests
             Check(ServicePool.Enabled(c), "service rules active");
             CheckPersistence(c);
             CheckLimits(c);
+            CheckEarlyEraLawsAndMuster(c);
             CheckWorkers(c);
             CheckGates(c);
             CheckOverrides(c);
@@ -91,6 +92,45 @@ internal static class ServiceEligibilityTests
         c.Defines.ServiceLocalLevyWorkingLimit = .05f;
         n.Population = 0;
         Check(ServiceEligibility.Evaluate(c, n) == default, "no land population grants no people");
+    }
+
+    private static void CheckEarlyEraLawsAndMuster(Campaign c)
+    {
+        var probe = Probe(70_100);
+        probe.Id = 9999;
+        probe.Treasury = 5f;
+        probe.Gdp = 10f;
+        probe.ManpowerReserve = 827f;
+
+        // Modern anachronistic laws are blocked in 1619 confessional era
+        foreach (var modernId in new[] { "administration_digital", "environment_carbon", "energy_nuclear_renaissance", "pension_funded", "currency_digital", "research_space" })
+        {
+            var law = PoliticalPolicyCatalog.Find(modernId) ?? throw new Exception("Missing law " + modernId);
+            Check(!Availability.Allowed(c, probe, Availability.Laws, modernId) &&
+                  !PoliticalPolicies.CanAdopt(c, probe, law, "", 0, false, out var why) && why.Length > 0,
+                $"1619 blocks modern law {modernId}");
+        }
+
+        // Early-modern service laws are available and give a 70k polity genuine muster headroom & weekly mobilisation
+        var levyLaw = PoliticalPolicyCatalog.Find("service_estate_levy") ?? throw new Exception("Missing service_estate_levy");
+        var mercLaw = PoliticalPolicyCatalog.Find("service_mercenary_charters") ?? throw new Exception("Missing service_mercenary_charters");
+        Check(Availability.Allowed(c, probe, Availability.Laws, levyLaw.Id) &&
+              Availability.Allowed(c, probe, Availability.Laws, mercLaw.Id),
+            "1619 offers early-modern estate levy and mercenary charter laws");
+
+        SetLaw(probe, levyLaw.Id);
+        var limits = ServiceEligibility.Evaluate(c, probe);
+        Check(limits.Eligible >= 2_000, $"70k polity under estate levy reaches >= 2,000 eligible ({limits.Eligible})");
+
+        // Verify weekly muster rapidly closes the reserve gap towards eligible headroom in early eras
+        c.Nations.Add(probe);
+        try
+        {
+            for (int week = 0; week < 8; week++) ServicePool.Mobilise(c);
+            Check(ServicePool.AvailableNow(c, probe) >= HistoricalLevy.People,
+                $"70k polity musters >= 1,500 available within 8 weeks under estate levy ({ServicePool.AvailableNow(c, probe):0})");
+        }
+        finally { c.Nations.Remove(probe); }
     }
 
     private static void CheckWorkers(Campaign c)

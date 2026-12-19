@@ -342,8 +342,10 @@ public partial class DealOrForceGame
             }, 0, InterfaceSkin.Metric("shell.tab_height", 34));
             button.SetMeta("atlas_tab_button", true);
             button.ClipText = true;
-            // Five policy tabs share a narrow dossier; keep Russian labels readable.
-            if (screen == "Laws") button.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.button", 12)));
+            button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            // Three or more tabs share a narrow side dossier; use compact button type so labels fit cleanly.
+            if (screen == "Laws" || tabs.Length >= 3)
+                button.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.button", 12)));
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             StyleButton(button, false);
             Tip(button, tab.Label);

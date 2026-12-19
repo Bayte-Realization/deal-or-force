@@ -20,6 +20,7 @@ public static class ScenarioContent
     private static bool _scenarioDecisions;
     private static bool _scenarioSubjects;
     private static bool _scenarioGovernments;
+    private static bool _scenarioLaws;
 
     public static IReadOnlyList<string> Folders => _folders;
 
@@ -71,6 +72,9 @@ public static class ScenarioContent
         bool subjects = _folders.Any(folder => Directory.Exists(Path.Combine(folder, "common", "subjects")));
         if (subjects || _scenarioSubjects) SubjectCatalog.ResetCatalog();
         _scenarioSubjects = subjects;
+        bool laws = _folders.Any(folder => Directory.Exists(Path.Combine(folder, "common", "laws")));
+        if (laws || _scenarioLaws) PoliticalPolicyCatalog.ResetCatalog();
+        _scenarioLaws = laws;
     }
 
     /// <summary>

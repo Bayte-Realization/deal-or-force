@@ -1027,7 +1027,7 @@
     }
   },
   "STR": {
-    "head_of_state": "Strasbourg Magistrat",
+    "head_of_state": "Strasbourg Council",
     "state_age": 49,
     "state_trait": "diplomat",
     "ministers": {
@@ -1050,7 +1050,7 @@
     }
   },
   "FRK": {
-    "head_of_state": "Frankfurt Rat",
+    "head_of_state": "Frankfurt Council",
     "state_age": 49,
     "state_trait": "industrialist",
     "ministers": {

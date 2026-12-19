@@ -104,6 +104,13 @@ public static class PoliticalPolicies
 
     public static bool CanAdopt(Campaign c, Nation n, PoliticalPolicy p, string target, int region, bool agenda, out string reason)
     {
+        if (!agenda && c is not null && n is not null && p is not null &&
+            !Availability.Allowed(c, n, Availability.Laws, p.Id))
+        {
+            var eraReason = Availability.Refusal(c, n, Availability.Laws, p.Id);
+            reason = eraReason.Length > 0 ? eraReason : Loc.Get("Not available in this era.");
+            return false;
+        }
         var hasNation = n is not null;
         var hasPolicy = p is not null;
         var featureEnabled = c is not null && hasPolicy && c.FeatureEnabled(agenda ? "political_agendas" : "laws");
@@ -255,7 +262,19 @@ public static class PoliticalPolicies
                 n.Ideology == "communism" ? "industry_champions" :
                 n.Ideology == "fascism" ? (IsInWarCached(c, n.Id, ref warChecked, ref inWar) ? "service_total_levy" : "service_reserve") :
                 "education_technical";
-            if (n.LawsActive && PoliticalPolicyCatalog.Find(desired) is { } desiredPolicy &&
+            var desiredPolicy = PoliticalPolicyCatalog.Find(desired);
+            if (desiredPolicy is not null && !Availability.Allowed(c, n, Availability.Laws, desiredPolicy.Id))
+            {
+                // Fall back to era-appropriate policies in early starts (e.g. 1619 / 1854).
+                var fallback = IsInWarCached(c, n.Id, ref warChecked, ref inWar)
+                    ? (PoliticalPolicyCatalog.Find("service_estate_levy") ?? PoliticalPolicyCatalog.Find("service_mass"))
+                    : n.Stability < .50f
+                        ? (PoliticalPolicyCatalog.Find("administration_chancery") ?? PoliticalPolicyCatalog.Find("security_community"))
+                        : PoliticalPolicyCatalog.Find("education_classical");
+                if (fallback is not null && Availability.Allowed(c, n, Availability.Laws, fallback.Id))
+                    desiredPolicy = fallback;
+            }
+            if (n.LawsActive && desiredPolicy is not null &&
                 !string.Equals(Effective(n, desiredPolicy)?.Id, desiredPolicy.Id, StringComparison.Ordinal))
                 Adopt(c, n, desiredPolicy);
             // What a state does about its minorities changes with what it believes, and

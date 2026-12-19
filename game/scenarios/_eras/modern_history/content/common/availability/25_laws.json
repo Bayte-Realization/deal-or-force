@@ -1,0 +1,172 @@
+{
+  // Historical era gating for laws across the modern_history ladder:
+  // confessional (1619) -> absolutism (1685) -> revolutions (1790) -> industrial (1854) ->
+  // imperialism (1885) -> total_war (1914) -> cold_war (1946) -> late_cold_war (1986) ->
+  // globalisation (2000) -> multipolar (2024).
+  // 2024 does not load _eras/modern_history, so baseline 2024 keeps every modern law unchanged.
+  "laws": {
+    // Early-modern laws that phase out as industrial bureaucracy takes over
+    "service_mercenary_charters":        { "from_era": "confessional", "until_era": "industrial" },
+    "service_estate_levy":               { "from_era": "confessional", "until_era": "industrial" },
+    "administration_chancery":           { "from_era": "confessional", "until_era": "revolutions" },
+    "currency_mint_ordinance":           { "from_era": "confessional", "until_era": "industrial" },
+    "environment_royal_forests":         { "from_era": "confessional", "until_era": "industrial" },
+    "welfare_almshouses":                { "from_era": "confessional", "until_era": "industrial" },
+
+    // Administration
+    "administration_federal_compact":    { "from_era": "revolutions" },
+    "administration_merit":              { "from_era": "industrial" },
+    "administration_open_procurement":   { "from_era": "cold_war" },
+    "administration_performance_pay":    { "from_era": "cold_war" },
+    "administration_digital":            { "from_era": "globalisation" },
+
+    // Civil rights
+    "rights_constitutional":             { "from_era": "revolutions" },
+    "rights_association":                { "from_era": "industrial" },
+    "rights_labour_courts":              { "from_era": "industrial" },
+    "rights_oversight":                  { "from_era": "cold_war" },
+    "rights_surveillance":               { "from_era": "cold_war" },
+    "rights_digital":                    { "from_era": "globalisation" },
+
+    // Currency regime
+    "currency_export_peg":               { "from_era": "industrial" },
+    "currency_managed":                  { "from_era": "total_war" },
+    "currency_managed_band":             { "from_era": "cold_war" },
+    "currency_independent_rate":         { "from_era": "cold_war" },
+    "currency_dollarised":               { "from_era": "cold_war" },
+    "currency_digital":                  { "from_era": "multipolar" },
+    "currency_digital_settlement":       { "from_era": "multipolar" },
+
+    // Education
+    "education_patriotic":               { "from_era": "revolutions" },
+    "education_elite_academies":         { "from_era": "absolutism" },
+    "education_technical":               { "from_era": "industrial" },
+    "education_universal":               { "from_era": "industrial" },
+    "education_adult_literacy":          { "from_era": "industrial" },
+    "education_digital":                 { "from_era": "globalisation" },
+
+    // Energy policy (modern hydrocarbon / electric grid / nuclear policy starts in Industrial era)
+    "energy_cheap_hydrocarbons":         { "from_era": "industrial" },
+    "energy_sovereign":                  { "from_era": "industrial" },
+    "energy_diversify":                  { "from_era": "industrial" },
+    "energy_rationing":                  { "from_era": "total_war" },
+    "energy_strategic_refining":         { "from_era": "total_war" },
+    "energy_strategic_reserve":          { "from_era": "cold_war" },
+    "energy_demand_restraint":           { "from_era": "cold_war" },
+    "energy_grid_interconnection":       { "from_era": "cold_war" },
+    "energy_nuclear_renaissance":        { "from_era": "cold_war" },
+    "energy_renewable":                  { "from_era": "globalisation" },
+
+    // Environmental regulation (modern industrial/carbon/nuclear rules gated to their eras)
+    "environment_exemption":             { "from_era": "industrial" },
+    "environment_restoration":           { "from_era": "cold_war" },
+    "environment_nuclear":               { "from_era": "cold_war" },
+    "environment_carbon":                { "from_era": "globalisation" },
+    "environment_carbon_levy":           { "from_era": "globalisation" },
+    "environment_green_transition":      { "from_era": "globalisation" },
+
+    // Fiscal mandate
+    "fiscal_war_bonds":                  { "from_era": "revolutions" },
+    "fiscal_countercyclical_reserve":    { "from_era": "cold_war" },
+    "fiscal_austerity":                  { "from_era": "cold_war" },
+    "fiscal_shadow_economy_amnesty":     { "from_era": "late_cold_war" },
+
+    // Industrial policy
+    "industry_champions":                { "from_era": "industrial" },
+    "industry_import_substitution":      { "from_era": "industrial" },
+    "industry_defense":                  { "from_era": "total_war" },
+    "industry_defense_complex":          { "from_era": "cold_war" },
+    "industry_export_processing_zones":  { "from_era": "cold_war" },
+    "industry_green":                    { "from_era": "globalisation" },
+
+    // Labour regulation
+    "labour_safety_inspectorate":        { "from_era": "industrial" },
+    "labour_union_councils":             { "from_era": "industrial" },
+    "labour_protected":                  { "from_era": "imperialism" },
+    "labour_corporatist":                { "from_era": "total_war" },
+    "labour_cooperatives":               { "from_era": "industrial" },
+    "labour_codetermination":            { "from_era": "cold_war" },
+    "labour_flexible_hours":             { "from_era": "cold_war" },
+    "labour_platform":                   { "from_era": "multipolar" },
+
+    // Migration policy
+    "migration_border_industrialisation": { "from_era": "industrial" },
+    "migration_guest_worker_quotas":     { "from_era": "cold_war" },
+    "migration_skilled":                 { "from_era": "cold_war" },
+    "migration_diaspora":                { "from_era": "cold_war" },
+    "migration_diaspora_return":         { "from_era": "cold_war" },
+    "migration_humanitarian_corridors":  { "from_era": "cold_war" },
+
+    // Military service
+    "service_specialist_corps":          { "from_era": "total_war" },
+    "service_cadre":                     { "from_era": "cold_war" },
+
+    // Nationalities policy
+    "nationalities_regional_federation": { "from_era": "revolutions" },
+    "nationalities_consociational":      { "from_era": "cold_war" },
+    "nationalities_civil_service_quotas": { "from_era": "cold_war" },
+
+    // Pension policy (modern state pensions start with Bismarckian Imperialism era)
+    "pension_state_service":             { "from_era": "imperialism" },
+    "pension_survivor_benefit":          { "from_era": "imperialism" },
+    "pension_minimum":                   { "from_era": "total_war" },
+    "pension_universal":                 { "from_era": "cold_war" },
+    "pension_funded":                    { "from_era": "cold_war" },
+    "pension_indexation_rule":           { "from_era": "cold_war" },
+    "pension_late_retirement":           { "from_era": "cold_war" },
+    "pension_pronatal_family":           { "from_era": "cold_war" },
+    "pension_private":                   { "from_era": "late_cold_war" },
+    "pension_second_pillar":             { "from_era": "late_cold_war" },
+
+    // Public information
+    "media_open_archives":               { "from_era": "revolutions" },
+    "media_community_radio":             { "from_era": "total_war" },
+    "media_public":                      { "from_era": "total_war" },
+    "media_public_broadcaster":          { "from_era": "cold_war" },
+    "media_algorithmic_sovereignty":     { "from_era": "globalisation" },
+    "media_disinformation_register":     { "from_era": "multipolar" },
+
+    // Regional autonomy & development & recovery
+    "regional_assembly_elections":       { "from_era": "revolutions" },
+    "regional_federal":                  { "from_era": "revolutions" },
+    "regional_special_economic_zone":    { "from_era": "cold_war" },
+    "development_corridors":             { "from_era": "industrial" },
+    "development_rural_electrification": { "from_era": "total_war" },
+    "development_zones":                 { "from_era": "cold_war" },
+    "development_broadband":             { "from_era": "globalisation" },
+    "recovery_utility_restoration":      { "from_era": "industrial" },
+    "recovery_housing_blitz":            { "from_era": "total_war" },
+
+    // Research policy
+    "research_standards_institute":      { "from_era": "industrial" },
+    "research_open_universities":        { "from_era": "industrial" },
+    "research_mission_programmes":       { "from_era": "cold_war" },
+    "research_reverse_engineering":      { "from_era": "cold_war" },
+    "research_space":                    { "from_era": "cold_war" },
+    "research_dual_use":                 { "from_era": "late_cold_war" },
+
+    // Security mandate
+    "security_gendarmerie":              { "from_era": "revolutions" },
+    "security_civic_ombudsman":          { "from_era": "cold_war" },
+    "security_cyber_counterintel":       { "from_era": "late_cold_war" },
+    "security_financial_intelligence":   { "from_era": "globalisation" },
+
+    // Social guarantees
+    "welfare_unemployment_insurance":    { "from_era": "imperialism" },
+    "welfare_workfare":                  { "from_era": "total_war" },
+    "welfare_school_meals":              { "from_era": "cold_war" },
+    "welfare_targeted":                  { "from_era": "cold_war" },
+    "welfare_universal":                 { "from_era": "cold_war" },
+    "welfare_universal_child_allowance": { "from_era": "cold_war" },
+
+    // Targeted foreign policy & Trade policy
+    "foreign_detente":                   { "from_era": "cold_war" },
+    "foreign_summit":                    { "from_era": "cold_war" },
+    "foreign_targeted_aid":              { "from_era": "cold_war" },
+    "foreign_targeted_sanctions":        { "from_era": "cold_war" },
+    "trade_customs_bloc":                { "from_era": "industrial" },
+    "trade_standards_union":             { "from_era": "cold_war" },
+    "trade_strategic_export_controls":   { "from_era": "cold_war" },
+    "trade_services":                    { "from_era": "globalisation" }
+  }
+}
