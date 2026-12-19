@@ -541,40 +541,52 @@ public partial class DealOrForceGame
         var panel = TexturedPanel(parent, PanelSurface.Command);
         panel.Name = "FleetPanel";
         panel.Visible = false;
+        panel.ClipContents = true;
         Ui.Place(panel, "hud.fleet_panel");
         _fleetPanel = panel;
 
         var rows = PanelRows(panel, 22, 16, 6);
         rows.ClipContents = true;
 
-        var head = new HBoxContainer { ClipContents = true };
+        var head = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
         head.AddThemeConstantOverride("separation", 8);
         rows.AddChild(head);
         _fleetTitle = Title("Fleet", 19, Ui.Colour("text.accent"));
         _fleetTitle.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _fleetTitle.AutowrapMode = TextServer.AutowrapMode.Off;
         _fleetTitle.ClipText = true;
+        _fleetTitle.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         head.AddChild(_fleetTitle);
         head.AddChild(ActionButton("×", CloseFleetPanel, 32, 28));
+
+        // Scroll everything beneath the pinned header so short/phone viewports never clip
+        // troops, yards, naval mobilisation or the feedback line while keeping × accessible.
+        var body = ScrollingRowsIn(rows, "Fleet");
+        body.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
 
         // The whole width for the line under the name, as the army panel gives its own.
         // Wrapping, and not clipped: a clipped wrapping label asks for no height at all, and
         // the layout audit caught it being given one pixel.
         _fleetSubtitle = Title("", 12, Ui.Colour("text.muted"));
+        _fleetSubtitle.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _fleetSubtitle.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        rows.AddChild(_fleetSubtitle);
+        body.AddChild(_fleetSubtitle);
 
         _fleetCondition = Title("", 13, Ui.Colour("text.body_soft"));
-        rows.AddChild(_fleetCondition);
+        _fleetCondition.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _fleetCondition.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        body.AddChild(_fleetCondition);
 
         _fleetVoyage = Title("", 12, Ui.Colour("text.muted"));
+        _fleetVoyage.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _fleetVoyage.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        rows.AddChild(_fleetVoyage);
+        body.AddChild(_fleetVoyage);
 
         // The whole navy can be handed to the admiralty, the same staff that runs every other
         // country's: it sends fleets out and brings them home to refit, mounts landings in a
         // war across water, and keeps the yards at what the budget allows.
         _fleetAdmiralty = new CheckButton { Name = "NavyMinistry", Text = Tr("Let the admiralty command the navy"),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             CustomMinimumSize = new Vector2(0, StaffHeight), AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _fleetAdmiralty.TooltipText = Ui.Tip(Tr(
             "Hand every fleet to the admiralty - the staff that commands every other country's navy. " +
@@ -583,87 +595,97 @@ public partial class DealOrForceGame
             "and lays down hulls to keep the navy at what the military budget pays for. " +
             "Your own orders still go through, and it takes them over again on its next look. Take it back whenever you like."));
         _fleetAdmiralty.Toggled += OnAdmiraltyToggled;
-        rows.AddChild(_fleetAdmiralty);
+        body.AddChild(_fleetAdmiralty);
 
-        rows.AddChild(Title("MISSION", 11, Ui.Colour("text.caption")));
-        var missions = new VBoxContainer();
+        body.AddChild(Title("MISSION", 11, Ui.Colour("text.caption")));
+        var missions = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         missions.AddThemeConstantOverride("separation", 4);
-        rows.AddChild(missions);
+        body.AddChild(missions);
 
-        var top = new HBoxContainer();
+        var top = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         top.AddThemeConstantOverride("separation", 4);
         missions.AddChild(top);
-        AddMissionButton(top, FleetMission.Anchored, 96);
-        AddMissionButton(top, FleetMission.Patrol, 96);
-        AddMissionButton(top, FleetMission.Escort, 96);
+        AddMissionButton(top, FleetMission.Anchored, 0);
+        AddMissionButton(top, FleetMission.Patrol, 0);
+        AddMissionButton(top, FleetMission.Escort, 0);
 
-        var bottom = new HBoxContainer();
+        var bottom = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         bottom.AddThemeConstantOverride("separation", 4);
         missions.AddChild(bottom);
-        AddMissionButton(bottom, FleetMission.Blockade, 148);
-        AddMissionButton(bottom, FleetMission.Raid, 148);
+        AddMissionButton(bottom, FleetMission.Blockade, 0);
+        AddMissionButton(bottom, FleetMission.Raid, 0);
 
         // Concentrate and detach: a box over several fleets joins them where they lie
         // together; one fleet splits in half, both halves selected (Ctrl+K, Ctrl+X).
-        rows.AddChild(Title("FLEET FORMATION", 11, Ui.Colour("text.caption")));
-        var formation = new HBoxContainer();
+        body.AddChild(Title("FLEET FORMATION", 11, Ui.Colour("text.caption")));
+        var formation = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         formation.AddThemeConstantOverride("separation", 4);
-        rows.AddChild(formation);
-        _fleetMerge = ActionButton("Join fleets", MergeSelectedFleets, 148, 30);
+        body.AddChild(formation);
+        _fleetMerge = FitFleetButton(ActionButton("Join fleets", MergeSelectedFleets, 0, 30));
         _fleetMerge.TooltipText = Ui.Tip(Tr("Join fleets (Ctrl+K)\nFold every selected fleet lying in the same port or within a day's sail into the largest. " +
                                  "Condition is averaged over the hulls. Draw a box over several fleets to select them."));
         formation.AddChild(_fleetMerge);
-        _fleetSplit = ActionButton("Split in half", SplitSelectedFleet, 148, 30);
+        _fleetSplit = FitFleetButton(ActionButton("Split in half", SplitSelectedFleet, 0, 30));
         _fleetSplit.TooltipText = Ui.Tip(Tr("Split in half (Ctrl+X)\nDetach half the hulls as a new squadron in the same place, on the same mission. " +
                                  "Troops aboard and hulls on the slipways stay with this fleet."));
         formation.AddChild(_fleetSplit);
 
-        // Out of the navy: a share of the price back, the slipways cancelled. Asked twice.
-        _fleetDecommission = ActionButton("Decommission", DecommissionSelectedFleet, 148, 30);
+        // Out of the navy on its own full-width row so three 148px buttons never overflow narrow panels.
+        _fleetDecommission = FitFleetButton(ActionButton("Decommission", DecommissionSelectedFleet, 0, 30));
         _fleetDecommission.TooltipText = Ui.Tip(Tr("Decommission\nTake this fleet out of the navy: a share of what its hulls cost comes back and the hulls on its slipways are cancelled. Not in action or with troops aboard. Press twice to confirm."));
-        formation.AddChild(_fleetDecommission);
+        body.AddChild(_fleetDecommission);
 
-        rows.AddChild(Title("TROOPS", 11, Ui.Colour("text.caption")));
-        var cargo = new HBoxContainer();
+        body.AddChild(Title("TROOPS", 11, Ui.Colour("text.caption")));
+        var cargo = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         cargo.AddThemeConstantOverride("separation", 4);
-        rows.AddChild(cargo);
-        var load = ActionButton("Load troops", LoadTroops, 148, 32);
+        body.AddChild(cargo);
+        var load = FitFleetButton(ActionButton("Load troops", LoadTroops, 0, 32));
         load.TooltipText = Ui.Tip(Tr("Load troops\nTake aboard your divisions standing at this fleet's port. " +
                            "What fits is set by the hulls."));
         cargo.AddChild(load);
-        var unload = ActionButton("Put ashore", UnloadTroops, 148, 32);
+        var unload = FitFleetButton(ActionButton("Put ashore", UnloadTroops, 0, 32));
         unload.TooltipText = Ui.Tip(Tr("Put ashore\nLand what the fleet is carrying on the nearest friendly coast."));
         cargo.AddChild(unload);
 
         // The yards. Hulls are laid down for this fleet and join it as they are finished.
-        rows.AddChild(Title("YARDS & NAVAL MOBILISATION", 11, Ui.Colour("text.caption")));
+        body.AddChild(Title("YARDS & NAVAL MOBILISATION", 11, Ui.Colour("text.caption")));
         _fleetYards = Title("", 12, Ui.Colour("text.body_soft"));
+        _fleetYards.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _fleetYards.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        rows.AddChild(_fleetYards);
-        var yards = new HBoxContainer();
+        body.AddChild(_fleetYards);
+        var yards = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         yards.AddThemeConstantOverride("separation", 4);
-        rows.AddChild(yards);
-        _fleetOrderHulls = ActionButton(Simulation.Loc.Format("Lay down {0} hulls", HullsPerOrder),
-            () => OrderHulls(HullsPerOrder), 148, 30);
+        body.AddChild(yards);
+        _fleetOrderHulls = FitFleetButton(ActionButton(Simulation.Loc.Format("Lay down {0} hulls", HullsPerOrder),
+            () => OrderHulls(HullsPerOrder), 0, 30));
         yards.AddChild(_fleetOrderHulls);
-        _fleetCancelHulls = ActionButton("Cancel orders", () => OrderHulls(-_selectedFleet?.HullsOrdered ?? 0), 148, 30);
+        _fleetCancelHulls = FitFleetButton(ActionButton("Cancel orders", () => OrderHulls(-_selectedFleet?.HullsOrdered ?? 0), 0, 30));
         _fleetCancelHulls.TooltipText = Ui.Tip(Tr("Cancel orders\nStop every hull not yet finished for this fleet. What was spent on them is not returned."));
         yards.AddChild(_fleetCancelHulls);
 
-        var rapidYards = new HBoxContainer();
+        var rapidYards = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         rapidYards.AddThemeConstantOverride("separation", 4);
-        rows.AddChild(rapidYards);
-        rapidYards.AddChild(ActionButton("Rapid +15 hulls", () => OrderHullsWithMode(15, MobilisationMode.RapidCallUp), 148, 28));
-        rapidYards.AddChild(ActionButton("Emergency +30 hulls", () => OrderHullsWithMode(30, MobilisationMode.TotalMobilisation), 148, 28, true));
+        body.AddChild(rapidYards);
+        rapidYards.AddChild(FitFleetButton(ActionButton("Rapid +15 hulls", () => OrderHullsWithMode(15, MobilisationMode.RapidCallUp), 0, 28)));
+        rapidYards.AddChild(FitFleetButton(ActionButton("Emergency +30 hulls", () => OrderHullsWithMode(30, MobilisationMode.TotalMobilisation), 0, 28, true)));
 
         _fleetFeedback = Title("", 11, Ui.Colour("text.hint"));
+        _fleetFeedback.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _fleetFeedback.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        rows.AddChild(_fleetFeedback);
+        body.AddChild(_fleetFeedback);
+    }
+
+    private static Button FitFleetButton(Button button)
+    {
+        button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        button.ClipText = true;
+        button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        return button;
     }
 
     private void AddMissionButton(Container parent, FleetMission mission, int width)
     {
-        var button = ActionButton(MissionName(mission), () => IssueFleetMission(mission), width, 32);
+        var button = FitFleetButton(ActionButton(MissionName(mission), () => IssueFleetMission(mission), width, 32));
         button.SetMeta("atlas_tab_button", true);
         StyleButton(button, false);
         button.TooltipText = Ui.Tip(Simulation.Loc.Format("{0}\n{1}", MissionName(mission), MissionHelp(mission)));

@@ -581,9 +581,9 @@ public partial class DealOrForceGame
         }
         if (!StripSelectionMatches())
         {
-            _armyRosterCollapsed = !_armyPanel.Visible && !readingDoctrine && !observing && ArmyPointOrderUsesTouch && IsNewShellActive &&
-                player is { IsHuman: true } && divisions.All(a => a.NationId == player.Id);
-            if (_armyRosterCollapsed) _armyPanel.Visible = false;
+            // Keep the left army control panel open immediately when selecting divisions on Android
+            // as well as desktop; the player can still collapse/re-open it anytime via the Roster button.
+            _armyRosterCollapsed = false;
             LeaveArmyOrderMode();
         }
         if (_armyRosterCollapsed && !readingDoctrine) { RefreshPlanningBar(); return; }
