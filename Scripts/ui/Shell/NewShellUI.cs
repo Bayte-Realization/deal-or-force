@@ -668,8 +668,9 @@ public partial class DealOrForceGame
 
     private bool HandleNewShellEscape()
     {
-        // 1) Mandatory dialogs block Pause.
-        if (_handoverLayer is { Visible: true } || _eventLayer is { Visible: true }) return true;
+        // 1) Mandatory hotseat handover blocks Pause. Campaign events do NOT block Escape:
+        //    Escape still closes every other open panel/modal and opens the pause menu above the event.
+        if (_handoverLayer is { Visible: true }) return true;
 
         // 2) Close topmost system modal if visible.
         if (IsMapFilmOpen) { CloseMapFilm(); return true; }

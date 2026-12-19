@@ -469,7 +469,7 @@ public partial class DealOrForceGame
     {
         if (input is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }) return false;
         if (_handbookLayer is { Visible: true } || _settingsLayer is { Visible: true } || _saveLoadLayer is { Visible: true } ||
-            _pauseMenuLayer is { Visible: true } || _eventLayer is { Visible: true }) return false;
+            _pauseMenuLayer is { Visible: true }) return false;
         // Peace terms the player opened are put down unanswered, as the "Later" button does.
         if (_peaceOfferLayer is { Visible: true })
         { ClosePeaceOffer(); GetViewport().SetInputAsHandled(); return true; }

@@ -160,6 +160,48 @@ internal static class ArmyHomecomingTests
             Require(walker.Route.Count == 0 && !walker.DirectOrder, "Expected route into revoking host to clear immediately");
             Console.WriteLine("PASS homecoming: revoking military access immediately repatriates guest armies and drops illegal routes");
         }
+
+        // 8. Unresolved pending events survive save/load round-trip intact (with options & modifiers) and can be resolved after load.
+        {
+            var (c, sax, _) = BuildStrip(atWar: false);
+            c.ConfigureSinglePlayer(sax.Id);
+            c.PendingEvents.Add(new PendingCampaignEvent
+            {
+                Id = 42,
+                NationId = sax.Id,
+                Title = "Estates petition",
+                Description = "The estates await an answer.",
+                CreatedDay = c.ElapsedDays,
+                ExpiresDay = c.ElapsedDays + 30,
+                Options = new[]
+                {
+                    new CampaignEventOption
+                    {
+                        Title = "Grant petition",
+                        Consequence = "Stability rises.",
+                        Effect = ScriptedEffects.From(("stability", 0.05f)),
+                        Modifiers = new[] { ("civic_reform", 180) }
+                    },
+                    new CampaignEventOption
+                    {
+                        Title = "Refuse",
+                        Consequence = "Treasury preserved."
+                    }
+                }
+            });
+            var blob = SaveSystem.ExportNetworkSnapshot(c, "");
+            var loaded = SaveSystem.ImportNetworkSnapshot(blob, "");
+            Require(loaded.Success && loaded.Campaign is not null, "save/load round-trip succeeded: " + loaded.Warning);
+            var restored = loaded.Campaign.PendingEvents.FirstOrDefault(e => e.Id == 42 && e.NationId == sax.Id);
+            Require(restored is not null && restored.Title == "Estates petition" &&
+                    restored.Options.Length == 2 && restored.Options[0].Title == "Grant petition" &&
+                    restored.Options[0].Modifiers.Length == 1 && restored.Options[0].Modifiers[0].Id == "civic_reform",
+                "unresolved pending event with options and modifiers survives save/load");
+            var resolve = new ResolveCampaignEventCommand { IssuerId = sax.Id, EventId = 42, OptionIndex = 0 };
+            resolve.Apply(loaded.Campaign);
+            Require(loaded.Campaign.PendingEvents.Count == 0, "restored pending event resolves cleanly after loading save");
+            Console.WriteLine("PASS events: unresolved pending event survives save/load and resolves cleanly");
+        }
     }
 
     private static void Require(bool ok, string detail)

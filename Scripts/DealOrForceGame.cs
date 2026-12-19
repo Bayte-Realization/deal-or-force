@@ -851,7 +851,7 @@ public partial class DealOrForceGame : Control
             return;
         }
         if (IsNewShellActive && key.Keycode == Key.Escape && HasOpenShellTransientPopover &&
-            !IsSystemModalBlockingCampaignInput() &&
+            !IsEscapeBlockedBySystemModal() &&
             _subjectsModalLayer is not { Visible: true } && _recruitmentLayer is not { Visible: true })
         {
             // The transient flag includes workspaces. Use the same ordered close chain
@@ -910,7 +910,7 @@ public partial class DealOrForceGame : Control
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (key.Keycode == Key.Escape && !IsSystemModalBlockingCampaignInput() && _recruitmentLayer is { Visible: true })
+        if (key.Keycode == Key.Escape && !IsEscapeBlockedBySystemModal() && _recruitmentLayer is { Visible: true })
         { _recruitmentLayer.Hide(); GetViewport().SetInputAsHandled(); return; }
         if (_developerConsoleLayer is { Visible: true })
         {
@@ -921,13 +921,13 @@ public partial class DealOrForceGame : Control
             }
             return;
         }
-        if (key.Keycode == Key.Escape && !IsSystemModalBlockingCampaignInput() && _researchLayer is { Visible: true })
+        if (key.Keycode == Key.Escape && !IsEscapeBlockedBySystemModal() && _researchLayer is { Visible: true })
         { CloseResearchScreen(); GetViewport().SetInputAsHandled(); return; }
-        if (key.Keycode == Key.Escape && !IsSystemModalBlockingCampaignInput() && _doctrineLayer is { Visible: true })
+        if (key.Keycode == Key.Escape && !IsEscapeBlockedBySystemModal() && _doctrineLayer is { Visible: true })
         { CloseDoctrineScreen(); GetViewport().SetInputAsHandled(); return; }
         // Escape takes back a strike target waiting for its region first, then lets the selected
         // formations go, then closes the panel - one layer a press, the way divisions are let go.
-        if (key.Keycode == Key.Escape && !IsSystemModalBlockingCampaignInput() && _supportLayer is { Visible: true })
+        if (key.Keycode == Key.Escape && !IsEscapeBlockedBySystemModal() && _supportLayer is { Visible: true })
         {
             if (_supportTargetArmed) CancelSupportRebase();
             else if (_supportSelected.Count > 0) ClearSupportMapSelection();
@@ -995,7 +995,7 @@ public partial class DealOrForceGame : Control
         }
         // A brush left down turns the map into a canvas and swallows ordinary clicks, so
         // escape has to reach it before anything else that escape closes.
-        if (key.Keycode == Key.Escape && OrdersVisible && !IsSystemModalBlockingCampaignInput() &&
+        if (key.Keycode == Key.Escape && OrdersVisible && !IsEscapeBlockedBySystemModal() &&
             !EvaluateAnyShellModalOpen() && BackFromArmyOrderMode())
         {
             GetViewport().SetInputAsHandled();
@@ -1027,7 +1027,7 @@ public partial class DealOrForceGame : Control
         // choose the pace before letting go. Not while a system modal is up (time must not
         // start behind it), and not with a modifier held, which belongs to other shortcuts.
         var modalBlocking = IsSystemModalBlockingCampaignInput();
-        if (key.Keycode == Key.Escape && !modalBlocking && !EvaluateAnyShellModalOpen() &&
+        if (key.Keycode == Key.Escape && !IsEscapeBlockedBySystemModal() && !EvaluateAnyShellModalOpen() &&
             CancelArmyPointOrder(includeToolbar: true))
         {
             GetViewport().SetInputAsHandled();
@@ -1069,12 +1069,15 @@ public partial class DealOrForceGame : Control
         _mediaLibraryLayer is { Visible: true };
 
     private bool IsSystemModalBlockingCampaignInput() =>
+        IsEscapeBlockedBySystemModal() || _eventLayer is { Visible: true };
+
+    private bool IsEscapeBlockedBySystemModal() =>
         _pauseMenuLayer is { Visible: true } || _settingsLayer is { Visible: true } ||
         _saveLoadLayer is { Visible: true } || _networkLayer is { Visible: true } ||
         _handoverLayer is { Visible: true } || _pickerLayer is { Visible: true } ||
         _mediaLibraryLayer is { Visible: true } || _handbookLayer is { Visible: true } ||
         _peaceLayer is { Visible: true } || _peaceOfferLayer is { Visible: true } ||
-        _defconLayer is { Visible: true } || _eventLayer is { Visible: true };
+        _defconLayer is { Visible: true };
 
     /// <summary>
     /// Which key was pressed, by where it is rather than by what it types.
@@ -1206,11 +1209,10 @@ public partial class DealOrForceGame : Control
         }
 
         if (!inputEvent.IsActionPressed("ui_cancel")) return;
-        if (!IsSystemModalBlockingCampaignInput() && !EvaluateAnyShellModalOpen() &&
+        if (!IsEscapeBlockedBySystemModal() && !EvaluateAnyShellModalOpen() &&
             BackFromArmyOrderMode())
         { GetViewport().SetInputAsHandled(); return; }
         if (_handoverLayer is { Visible: true }) return;
-        if (_eventLayer is { Visible: true }) return;
 
         // The top window first, and back to whatever opened it: the save list and the settings
         // reached from the pause menu return to it. Neither was in this chain, so Escape went
@@ -1569,6 +1571,7 @@ public partial class DealOrForceGame : Control
         _observerMode = _campaign.HumanSeats.Count == 0 && !_campaign.Nations.Any(n => n.IsHuman);
         if (_pauseMenuLayer is not null) _pauseMenuLayer.Visible = false;
         if (_eventLayer is not null) _eventLayer.Visible = false;
+        _shownEvent = null;
         _menuLayer.Visible = false;
         if (_pickerLayer is not null) _pickerLayer.Visible = false;
         _hudLayer.Visible = true;

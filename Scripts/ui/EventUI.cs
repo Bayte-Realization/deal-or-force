@@ -146,7 +146,7 @@ public partial class DealOrForceGame
                 Math.Clamp(pending.Options.Length * (choiceHeight + 8) - 8, 0, isTouch ? 280 : 256));
             _eventOptionsScroll.ScrollVertical = 0;
             _eventLayer.Visible = true;
-            _eventLayer.MoveToFront();
+            if (!IsGlobeObscuredByFullCoverModal()) _eventLayer.MoveToFront();
             if (newlyShown) PlayStrategicCue("event_alert");
         }
         finally
