@@ -35,6 +35,30 @@ public sealed partial class GlobePresentation
     private GlobePick _touchPlanStartPick;
     private bool _touchPlanHasStartPick;
     private TouchTapMode? _savedTouchModeForPlan;
+    private bool _peaceTwoFingerTracking;
+    private int _peaceFingerA = -1;
+    private int _peaceFingerB = -1;
+    private Vector2 _prevPeaceA;
+    private Vector2 _prevPeaceB;
+    private Vector2 _prevPeaceMid;
+    private float _prevPeaceSpan;
+
+    private bool InPeacePaintMode => PaintMode && !BorderPaintMode && !PlanEraseMode;
+    private bool PeaceTouchPanActive => InPeacePaintMode && (PaintPanMode || _touchAdapter?.ActiveMode == TouchTapMode.Pan);
+    private bool PeaceTouchBoxActive => InPeacePaintMode && (PaintBoxMode || (_touchAdapter?.ActiveMode == TouchTapMode.BoxSelect && ProvincesBoxPainted is not null));
+    private bool PeaceTouchClaims => !InPeacePaintMode || _touchAdapter?.ActiveMode != TouchTapMode.Order;
+
+    /// <summary>Clears any in-flight touch peace stroke/box/two-finger pan tracking when switching conference tools.</summary>
+    public void ResetPeaceTouchState()
+    {
+        CancelInProgressTouchPlanStroke();
+        _touchPlanFingers.Clear();
+        _peaceTwoFingerTracking = false;
+        _peaceFingerA = -1;
+        _peaceFingerB = -1;
+        _touchAdapter?.Cancel();
+        WakeGlobeRendering();
+    }
 
     /// <summary>
     /// Resets transient drawing pointers and suspends/restores single-finger camera pan while
@@ -88,6 +112,7 @@ public sealed partial class GlobePresentation
             if (touch.Canceled)
             {
                 _touchPlanFingers.Remove(touch.Index);
+                if (_touchPlanFingers.Count < 2) _peaceTwoFingerTracking = false;
                 CancelInProgressTouchPlanStroke();
                 return true;
             }
@@ -99,7 +124,14 @@ public sealed partial class GlobePresentation
         if (inputEvent is InputEventScreenDrag drag)
         {
             WakeGlobeRendering();
+            if (PeaceTouchPanActive && !_touchPlanActive && !_paintBoxing && _touchPlanFingers.Count == 0)
+                return false;
             _touchPlanFingers[drag.Index] = drag.Position;
+            if (_touchPlanFingers.Count == 2 && InPeacePaintMode)
+            {
+                UpdatePeaceTwoFingerPan(drag.Index, drag.Position);
+                return false;
+            }
             if (_touchPlanFingers.Count >= 2 || !_touchPlanActive || drag.Index != _touchPlanFingerId)
                 return false;
             return HandleTouchPlanDrag(drag);
@@ -108,8 +140,59 @@ public sealed partial class GlobePresentation
         return false;
     }
 
+    private void BeginPeaceTwoFingerPan()
+    {
+        _peaceTwoFingerTracking = false;
+        if (!InPeacePaintMode || _touchPlanFingers.Count != 2) return;
+        using var it = _touchPlanFingers.GetEnumerator();
+        if (!it.MoveNext()) return;
+        _peaceFingerA = it.Current.Key;
+        _prevPeaceA = it.Current.Value;
+        if (!it.MoveNext()) return;
+        _peaceFingerB = it.Current.Key;
+        _prevPeaceB = it.Current.Value;
+        _prevPeaceMid = (_prevPeaceA + _prevPeaceB) * 0.5f;
+        _prevPeaceSpan = _prevPeaceA.DistanceTo(_prevPeaceB);
+        _peaceTwoFingerTracking = true;
+    }
+
+    private void UpdatePeaceTwoFingerPan(int dragIndex, Vector2 dragPos)
+    {
+        if (!_peaceTwoFingerTracking)
+        {
+            BeginPeaceTwoFingerPan();
+            return;
+        }
+        if (dragIndex != _peaceFingerA && dragIndex != _peaceFingerB) return;
+        var curA = dragIndex == _peaceFingerA ? dragPos : _prevPeaceA;
+        var curB = dragIndex == _peaceFingerB ? dragPos : _prevPeaceB;
+        var dA = curA - _prevPeaceA;
+        var dB = curB - _prevPeaceB;
+        var curMid = (curA + curB) * 0.5f;
+        var curSpan = curA.DistanceTo(curB);
+        var midDelta = curMid - _prevPeaceMid;
+        var spanRatio = _prevPeaceSpan > 1e-3f ? MathF.Abs(curSpan / _prevPeaceSpan - 1f) : 1f;
+        // Parallel 2-finger movement pans smoothly even while Brush or Frame stays armed;
+        // pinching/spreading hands off purely to TouchCameraAdapter zoom without drifting.
+        if (_prevPeaceSpan >= 24f && dA.Dot(dB) > 0f && spanRatio < 0.045f && midDelta.LengthSquared() > 0.25f)
+        {
+            _globeZoomAnchorActive = false;
+            _flatZoomAnchorActive = false;
+            _flatGlide = Vector2.Zero;
+            _orbitGlide = Vector2.Zero;
+            DragCamera(midDelta, recordGlide: false);
+        }
+        _prevPeaceA = curA;
+        _prevPeaceB = curB;
+        _prevPeaceMid = curMid;
+        _prevPeaceSpan = curSpan;
+    }
+
     private bool HandleTouchPlanDown(InputEventScreenTouch touch)
     {
+        if (PeaceTouchPanActive && !_touchPlanActive && !_paintBoxing && _touchPlanFingers.Count == 0)
+            return false;
+
         _touchPlanFingers[touch.Index] = touch.Position;
         if (_touchPlanFingers.Count >= 2)
         {
@@ -120,6 +203,7 @@ public sealed partial class GlobePresentation
                 if (id != touch.Index) { firstId = id; firstPos = pos; break; }
             }
             CancelInProgressTouchPlanStroke();
+            BeginPeaceTwoFingerPan();
             if (firstId >= 0 && _touchAdapter is not null && _touchAdapter.ActiveFingerCount == 0)
             {
                 var synthetic = new InputEventScreenTouch { Index = firstId, Pressed = true, Position = firstPos };
@@ -141,8 +225,21 @@ public sealed partial class GlobePresentation
         if (PlanEraseMode) return true;
         if (PaintMode)
         {
+            var claiming = PeaceTouchClaims;
+            if (PeaceTouchBoxActive)
+            {
+                _paintBoxing = true;
+                _paintBoxClaims = claiming;
+                _boxSelecting = true;
+                _boxRegions = false;
+                _boxStart = touch.Position;
+                _boxCurrent = touch.Position;
+                _dragging = false;
+                QueueRedraw();
+                return true;
+            }
             _painting = true;
-            _paintingClaims = true;
+            _paintingClaims = claiming;
             _lastPaintedProvince = -1;
             Paint(touch.Position);
             return true;
@@ -169,6 +266,12 @@ public sealed partial class GlobePresentation
         if (PlanEraseMode) return true;
         if (PaintMode)
         {
+            if (_paintBoxing)
+            {
+                _boxCurrent = drag.Position;
+                QueueRedraw();
+                return true;
+            }
             Paint(drag.Position);
             return true;
         }
@@ -207,6 +310,7 @@ public sealed partial class GlobePresentation
     private bool HandleTouchPlanUp(InputEventScreenTouch touch)
     {
         _touchPlanFingers.Remove(touch.Index);
+        if (_touchPlanFingers.Count < 2) _peaceTwoFingerTracking = false;
         if (!_touchPlanActive || touch.Index != _touchPlanFingerId)
             return false;
 
@@ -222,6 +326,13 @@ public sealed partial class GlobePresentation
 
         if (PaintMode)
         {
+            if (_paintBoxing)
+            {
+                var claimed = CompletePeaceBox(touch.Position);
+                if (claimed is { Count: > 0 }) ProvincesBoxPainted?.Invoke(claimed, _paintBoxClaims);
+                QueueRedraw();
+                return true;
+            }
             _painting = false;
             _lastPaintedProvince = -1;
             return true;
@@ -245,16 +356,42 @@ public sealed partial class GlobePresentation
         return true;
     }
 
+    private List<int> CompletePeaceBox(Vector2 endPos)
+    {
+        _boxCurrent = endPos;
+        _paintBoxing = false;
+        _boxSelecting = false;
+        _boxRegions = false;
+        var area = RectFromPoints(_boxStart, _boxCurrent);
+        List<int> claimed = null;
+        if (TryBeginActionRead(out var campaign, 150))
+        {
+            try
+            {
+                claimed = area.Size.Length() >= TouchPlanDragThresholdPx ? ProvincesInScreenRect(area) : new List<int>();
+                if (claimed.Count == 0 && TryPick(endPos, out var single, updateSelection: false) && single.ProvinceId > 0)
+                    claimed.Add(single.ProvinceId);
+            }
+            finally { campaign.ExitRead(); }
+        }
+        return claimed;
+    }
+
     private void CancelInProgressTouchPlanStroke()
     {
         var hadStroke = _touchPlanActive || _borderPainting || _painting;
+        var hadBox = _paintBoxing || _boxSelecting;
         _touchPlanActive = false;
         _touchPlanDragging = false;
         _touchPlanFingerId = -1;
         _touchPlanHasStartPick = false;
         _borderPainting = false;
         _painting = false;
+        _paintBoxing = false;
+        _boxSelecting = false;
+        _boxRegions = false;
         _lastPaintedProvince = -1;
+        if (hadBox) QueueRedraw();
         if (hadStroke && BorderPaintMode)
             BorderStrokeCanceled?.Invoke();
     }

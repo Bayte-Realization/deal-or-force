@@ -55,7 +55,7 @@ public sealed partial class GlobePresentation
         // inside it, right gives it back - the same two hands as the brush, so nothing new has
         // to be learned.
         var framing = PaintBoxMode;
-        if (inputEvent is InputEventMouseButton boxButton &&
+        if (!PaintPanMode && inputEvent is InputEventMouseButton boxButton &&
             boxButton.ButtonIndex is MouseButton.Left or MouseButton.Right &&
             (boxButton.ShiftPressed || framing || _paintBoxing))
         {

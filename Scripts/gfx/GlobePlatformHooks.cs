@@ -117,6 +117,8 @@ public sealed partial class GlobePresentation
         {
             _boxSelecting = true;
             _boxRegions = false;
+            _paintBoxing = InPeacePaintMode && ProvincesBoxPainted is not null;
+            _paintBoxClaims = PeaceTouchClaims;
             _dragging = false;
             _flatGlide = Vector2.Zero;
             _orbitGlide = Vector2.Zero;
@@ -129,13 +131,24 @@ public sealed partial class GlobePresentation
             _boxSelecting = false;
             _boxRegions = false;
             _dragging = false;
-            if (!CountrySelectionOnly) DispatchBoxUnitSelection(rect);
+            if (InPeacePaintMode && ProvincesBoxPainted is not null)
+            {
+                _boxStart = rect.Position;
+                var claimed = CompletePeaceBox(rect.End);
+                if (claimed is { Count: > 0 }) ProvincesBoxPainted?.Invoke(claimed, _paintBoxClaims);
+            }
+            else if (!CountrySelectionOnly)
+            {
+                _paintBoxing = false;
+                DispatchBoxUnitSelection(rect);
+            }
             QueueRedraw();
         };
         _touchAdapter.BoxSelectCanceled += () =>
         {
             _boxSelecting = false;
             _boxRegions = false;
+            _paintBoxing = false;
             _dragging = false;
             QueueRedraw();
         };

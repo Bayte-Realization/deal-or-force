@@ -37,7 +37,10 @@ public partial class DealOrForceGame
     private readonly Dictionary<string, Button> _peaceTermButtons = new();
     private Button _peaceBrushButton;
     private Button _peaceFrameButton;
+    private Button _peaceMapButton;
     private bool _peaceFraming;
+    private bool _peaceMapPan;
+    private Platform.TouchTapMode? _peaceSavedTouchMode;
     private PeaceDemand _peaceDemand;
     private PeaceLedger _peaceLedgerModel;
     private Button _conferenceWhitePeaceButton;
@@ -121,12 +124,22 @@ public partial class DealOrForceGame
         var tools = new HBoxContainer();
         tools.AddThemeConstantOverride("separation", 6);
         rows.AddChild(tools);
-        _peaceBrushButton = ActionButton("Brush", () => SetPeaceFraming(false), 120, 32);
+        var isTouchPeace = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        _peaceBrushButton = ActionButton("Brush", () => SetPeaceFraming(false), isTouchPeace ? 0 : 120, isTouchPeace ? 34 : 32);
         Tip(_peaceBrushButton, PeaceBrushTooltip());
+        if (isTouchPeace) _peaceBrushButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         tools.AddChild(_peaceBrushButton);
-        _peaceFrameButton = ActionButton("Frame", () => SetPeaceFraming(true), 120, 32);
+        _peaceFrameButton = ActionButton("Frame", () => SetPeaceFraming(true), isTouchPeace ? 0 : 120, isTouchPeace ? 34 : 32);
         Tip(_peaceFrameButton, PeaceFrameTooltip());
+        if (isTouchPeace) _peaceFrameButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         tools.AddChild(_peaceFrameButton);
+        if (isTouchPeace)
+        {
+            _peaceMapButton = ActionButton("mobile.mode.pan.short", () => SetPeaceMapPan(true), 0, 34);
+            Tip(_peaceMapButton, Tr("mobile.mode.pan.tip"));
+            _peaceMapButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            tools.AddChild(_peaceMapButton);
+        }
 
         var claims = new HBoxContainer();
         claims.AddThemeConstantOverride("separation", 6); rows.AddChild(claims);
@@ -250,9 +263,39 @@ public partial class DealOrForceGame
     private void SetPeaceFraming(bool framing)
     {
         _peaceFraming = framing;
-        if (_globe is not null && _peaceLayer is { Visible: true }) _globe.PaintBoxMode = framing;
-        if (IsInstanceValid(_peaceBrushButton)) StyleButton(_peaceBrushButton, !framing);
-        if (IsInstanceValid(_peaceFrameButton)) StyleButton(_peaceFrameButton, framing);
+        _peaceMapPan = false;
+        if (_globe is not null && _peaceLayer is { Visible: true })
+        {
+            _globe.ResetPeaceTouchState();
+            _globe.PaintPanMode = false;
+            _globe.PaintBoxMode = framing;
+            if (Platform.PlatformProfile.Current?.IsTouchPrimary == true)
+                _globe.TouchAdapter?.SetTapMode(framing ? Platform.TouchTapMode.BoxSelect : Platform.TouchTapMode.Select);
+        }
+        RefreshPeaceToolButtons();
+    }
+
+    private void SetPeaceMapPan(bool panning)
+    {
+        _peaceMapPan = panning;
+        if (_globe is not null && _peaceLayer is { Visible: true })
+        {
+            _globe.ResetPeaceTouchState();
+            _globe.PaintPanMode = panning;
+            _globe.PaintBoxMode = !panning && _peaceFraming;
+            if (Platform.PlatformProfile.Current?.IsTouchPrimary == true)
+                _globe.TouchAdapter?.SetTapMode(panning
+                    ? Platform.TouchTapMode.Pan
+                    : (_peaceFraming ? Platform.TouchTapMode.BoxSelect : Platform.TouchTapMode.Select));
+        }
+        RefreshPeaceToolButtons();
+    }
+
+    private void RefreshPeaceToolButtons()
+    {
+        if (IsInstanceValid(_peaceBrushButton)) StyleButton(_peaceBrushButton, !_peaceMapPan && !_peaceFraming);
+        if (IsInstanceValid(_peaceFrameButton)) StyleButton(_peaceFrameButton, !_peaceMapPan && _peaceFraming);
+        if (IsInstanceValid(_peaceMapButton)) StyleButton(_peaceMapButton, _peaceMapPan);
     }
 
     private void AddPeaceTerm(Container parent, string key, string caption, string help)
@@ -304,8 +347,22 @@ public partial class DealOrForceGame
         _peaceReturnsToWar = _warLedgerLayer is { Visible: true } ? war.Id : -1;
         if (_warLedgerLayer is not null) _warLedgerLayer.Visible = false;
         if (_ledgerLayer is not null) _ledgerLayer.Visible = false;
+        if (Platform.PlatformProfile.Current?.IsTouchPrimary == true && _globe.TouchAdapter is { } adapter)
+        {
+            _peaceSavedTouchMode ??= adapter.ActiveMode;
+            if (adapter.ActiveMode == Platform.TouchTapMode.BoxSelect)
+            {
+                _peaceFraming = true;
+                _peaceMapPan = false;
+            }
+            else if (adapter.ActiveMode == Platform.TouchTapMode.Pan)
+            {
+                _peaceMapPan = true;
+            }
+        }
         _globe.PaintMode = true;
-        SetPeaceFraming(_peaceFraming);
+        if (_peaceMapPan) SetPeaceMapPan(true);
+        else SetPeaceFraming(_peaceFraming);
         RecaptionSubjectTerms();
         _globe.ProvincePainted -= OnProvincePainted;
         _globe.ProvincePainted += OnProvincePainted;
@@ -320,8 +377,16 @@ public partial class DealOrForceGame
     {
         if (_peaceLayer is null) return;
         _peaceLayer.Visible = false;
+        _peaceMapPan = false;
         _globe.PaintMode = false;
         _globe.PaintBoxMode = false;
+        _globe.PaintPanMode = false;
+        _globe.ResetPeaceTouchState();
+        if (_peaceSavedTouchMode is { } restoredMode)
+        {
+            _peaceSavedTouchMode = null;
+            _globe.TouchAdapter?.SetTapMode(restoredMode);
+        }
         _globe.ProvincePainted -= OnProvincePainted;
         _globe.ProvincesBoxPainted -= OnProvincesBoxPainted;
         _globe.ClearPeacePreview();

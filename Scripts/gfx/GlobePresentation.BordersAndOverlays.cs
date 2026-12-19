@@ -84,6 +84,9 @@ public sealed partial class GlobePresentation
     /// </summary>
     public bool PaintBoxMode { get; set; }
 
+    /// <summary>When true during peace-conference paint mode, 1-finger touch drag pans the map instead of claiming provinces.</summary>
+    public bool PaintPanMode { get; set; }
+
     private bool _painting;
     private bool _paintingClaims;
     private int _lastPaintedProvince = -1;
