@@ -1,0 +1,4 @@
+{
+  "peace.err.ally_unoccupied_cost": "敵方主戰國已淪陷，但未戰敗盟友的領土仍需消耗和談分數：要求價值 {0:0}，可用 {1:0}。",
+  "peace.cost.untouched_ally_suffix": "，未受佔領的盟友領土"
+}

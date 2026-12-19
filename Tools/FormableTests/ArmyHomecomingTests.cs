@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DealOrForce.Simulation;
 
 internal static class ArmyHomecomingTests
@@ -57,6 +58,11 @@ internal static class ArmyHomecomingTests
             Require(CampaignFingerprint.Of(c) == hashBefore, "AssessReturn must not mutate campaign fingerprint");
             Require(preview.CanReturn && !preview.UsesLandMarch && preview.DestinationProvinceId == 2 && preview.RestDays >= 3,
                 $"Expected stranded repatriation to #2, got {preview}");
+
+            // Peacetime stranded division raises a clickable CampaignAlert pointing directly at the army.
+            var alerts = CampaignAlerts.Read(c, sax);
+            Require(alerts.Any(a => a.Id == "stranded_divisions" && a.TargetId == army.Id),
+                "Expected stranded_divisions alert targeting the cut-off peacetime division");
 
             var cmd = new ReturnArmyHomeCommand { IssuerId = sax.Id, ArmyId = army.Id };
             cmd.Apply(c);

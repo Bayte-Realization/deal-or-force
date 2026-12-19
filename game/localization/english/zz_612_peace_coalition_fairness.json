@@ -1,0 +1,4 @@
+{
+  "peace.err.ally_unoccupied_cost": "The war leader is occupied, but undefeated ally territory still costs war score: demand is worth {0:0}, war is worth {1:0}.",
+  "peace.cost.untouched_ally_suffix": ", untouched ally territory"
+}

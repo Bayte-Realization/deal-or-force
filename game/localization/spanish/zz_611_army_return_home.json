@@ -14,5 +14,7 @@
   "This formation does not answer to you.": "Esta formación no responde ante ti.",
   "No route home.": "Sin ruta de regreso.",
   "army.strip.return_home": "Volver a casa",
-  "army.return_home.cut_off_status": "Aislada de la capital en tiempos de paz: usa «Volver a casa» para retirarla."
+  "army.return_home.cut_off_status": "Aislada de la capital en tiempos de paz: usa «Volver a casa» para retirarla.",
+  "alert.stranded_divisions.title": "Divisiones aisladas: {0}",
+  "alert.stranded_divisions.body": "Hay formaciones en el extranjero o aisladas en un enclave en tiempos de paz. Haz clic para seleccionarlas y devolverlas a casa."
 }

@@ -1,0 +1,4 @@
+{
+  "peace.err.ally_unoccupied_cost": "Savaş lideri işgal edildi, ancak yenilmemiş müttefik toprakları hâlâ barış puanı gerektirir: talep {0:0}, mevcut {1:0}.",
+  "peace.cost.untouched_ally_suffix": ", dokunulmamış müttefik toprağı"
+}

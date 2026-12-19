@@ -1,0 +1,4 @@
+{
+  "peace.err.ally_unoccupied_cost": "Le chef ennemi est occupé, mais les terres des alliés invaincus coûtent toujours des points de paix : demande {0:0}, disponible {1:0}.",
+  "peace.cost.untouched_ally_suffix": ", territoire allié intact"
+}

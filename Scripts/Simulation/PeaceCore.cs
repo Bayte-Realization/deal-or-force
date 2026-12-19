@@ -635,6 +635,7 @@ public static class PeaceNegotiation
         // A division on the whole front goes back to holding it if another war still has one.
         BorderFronts.ReturnToWholeFronts(campaign, released);
         released.Clear();
+        war.PendingOfferFromId = -1;
         PostwarArmyOrders.AfterPeace(campaign, war.Side(true).Concat(war.Side(false)));
         campaign.MarkMapChanged();
     }

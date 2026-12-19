@@ -66,8 +66,27 @@ public partial class DealOrForceGame
         }
         else
         {
-            foreach (var province in PeaceConference.Claimable(_campaign, _peaceWar, player.Id))
-                _peaceDemand.Provinces.Add(province);
+            // Second click prioritizes other totally occupied enemies before adding undefeated allies
+            // (whose land still costs full warscore).
+            var occupiedAllies = new HashSet<ushort>();
+            foreach (var enemyId in _peaceWar.EnemiesOf(player.Id))
+            {
+                var enemy = _campaign.NationById(enemyId);
+                if (enemy is not null && PeaceNegotiation.IsTotallyOccupiedInWar(_campaign, _peaceWar, enemy))
+                    occupiedAllies.Add((ushort)enemy.MapIndex);
+            }
+            var claimable = PeaceConference.Claimable(_campaign, _peaceWar, player.Id);
+            var addedOccupied = false;
+            foreach (var province in claimable)
+            {
+                if (!occupiedAllies.Contains(_campaign.ProvinceMap.ProvinceToNation[province])) continue;
+                if (_peaceDemand.Provinces.Add(province)) addedOccupied = true;
+            }
+            if (!addedOccupied)
+            {
+                foreach (var province in claimable)
+                    _peaceDemand.Provinces.Add(province);
+            }
         }
         RefreshPeaceConference();
     }

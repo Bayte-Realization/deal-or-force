@@ -658,6 +658,10 @@ public partial class DealOrForceGame
 
         var block = PeaceConference.BlockReason(_campaign, _peaceWar, _peaceDemand);
         if (block.Length == 0) block = PeaceOffers.DeliveryBlockReason(_campaign, _peaceWar, player, loser);
+        var unaffordable = netBalance < 0f && block.Length > 0;
+        _peaceBudget.AddThemeColorOverride("font_color",
+            unaffordable ? Ui.Colour("state.negative") : Ui.Colour("state.positive"));
+        _peaceDemandValue.AddThemeColorOverride("font_color", Ui.Colour(unaffordable ? "state.negative" : "text.bright"));
         _peaceVerdict.Text = block.Length == 0
             ? loser is { IsHuman: true } ? Tr("These terms can be offered; a human player must confirm.")
                 : Simulation.Loc.Format("{0} will sign this.", loser?.DisplayName ?? Tr("Unknown"))
@@ -744,20 +748,27 @@ public partial class DealOrForceGame
         var mine = (ushort)(_campaign.Player?.MapIndex ?? -1);
         // In a separate peace each country of the side keeps what it stands on: "held" is the side's.
         var side = PeaceIsSeparate ? PeaceSideMapIndices() : new HashSet<ushort> { mine };
+        var multiEnemy = !PeaceIsSeparate && _peaceClaimableOwners.Count > 1;
         var groups = signed.Provinces
             .GroupBy(province => (int)topology.ProvinceToState[province])
-            .Select(group => new
+            .Select(group =>
             {
-                State = _campaign.States.Find(state => state.MapIndex == group.Key),
-                MapIndex = group.Key,
-                Claimed = group.Count(),
-                // How much of what is being claimed the claimant is actually standing on.
-                // A demand for ground nobody has reached is not the same demand as a demand
-                // for ground already under occupation, it costs several times as much, and
-                // until now the ledger charged the difference without ever naming it.
-                Held = group.Count(province => side.Contains(_campaign.ProvinceController[province])),
-                Cost = group.Sum(province => _peaceLedgerModel.Price(province).Cost),
-                Total = _peaceLedgerModel.ProvincesPerState.GetValueOrDefault(group.Key)
+                var firstProv = group.First();
+                var ownerNation = _campaign.NationByMapIndex(topology.ProvinceToNation[firstProv]);
+                return new
+                {
+                    State = _campaign.States.Find(state => state.MapIndex == group.Key),
+                    Owner = ownerNation,
+                    MapIndex = group.Key,
+                    Claimed = group.Count(),
+                    // How much of what is being claimed the claimant is actually standing on.
+                    // A demand for ground nobody has reached is not the same demand as a demand
+                    // for ground already under occupation, it costs several times as much, and
+                    // until now the ledger charged the difference without ever naming it.
+                    Held = group.Count(province => side.Contains(_campaign.ProvinceController[province])),
+                    Cost = group.Sum(province => _peaceLedgerModel.Price(province).Cost),
+                    Total = _peaceLedgerModel.ProvincesPerState.GetValueOrDefault(group.Key)
+                };
             })
             .OrderByDescending(entry => entry.Cost)
             .ToList();
@@ -767,10 +778,11 @@ public partial class DealOrForceGame
             var name = entry.State is null
                 ? Simulation.Loc.Format("region {0}", entry.MapIndex)
                 : entry.State.DisplayName;
+            var ownerTag = multiEnemy && entry.Owner is not null ? $" · {entry.Owner.DisplayName}" : "";
             var whole = entry.Total > 0 && entry.Claimed >= entry.Total;
             var unheld = entry.Claimed - entry.Held;
             var row = ActionButton(
-                $"{(whole ? "▣" : "▤")} {name}\n" +
+                $"{(whole ? "▣" : "▤")} {name}{ownerTag}\n" +
                 $"  {entry.Claimed}/{entry.Total} · " + (unheld > 0
                     ? Simulation.Loc.Format("{0} held", entry.Held)
                     : Tr("all held")) +

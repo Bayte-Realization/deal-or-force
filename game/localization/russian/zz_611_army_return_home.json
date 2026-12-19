@@ -14,5 +14,7 @@
   "This formation does not answer to you.": "Эта дивизия вам не подчиняется.",
   "No route home.": "Нет пути домой.",
   "army.strip.return_home": "На родину",
-  "army.return_home.cut_off_status": "Отрезана от столицы в мирное время — нажмите «На родину» для возврата."
+  "army.return_home.cut_off_status": "Отрезана от столицы в мирное время — нажмите «На родину» для возврата.",
+  "alert.stranded_divisions.title": "Отрезанные дивизии: {0}",
+  "alert.stranded_divisions.body": "Дивизии находятся за границей или на изолированном анклаве в мирное время. Нажмите, чтобы выбрать их и вернуть на родину."
 }

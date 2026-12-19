@@ -14,5 +14,7 @@
   "This formation does not answer to you.": "This formation does not answer to you.",
   "No route home.": "No route home.",
   "army.strip.return_home": "Return home",
-  "army.return_home.cut_off_status": "Stranded away from the capital in peacetime — use Return home to recall."
+  "army.return_home.cut_off_status": "Stranded away from the capital in peacetime — use Return home to recall.",
+  "alert.stranded_divisions.title": "Stranded divisions: {0}",
+  "alert.stranded_divisions.body": "Formations are abroad or cut off on an isolated enclave in peacetime. Click to select them and use Return home."
 }

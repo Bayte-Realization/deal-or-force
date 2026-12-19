@@ -654,7 +654,12 @@ public partial class DealOrForceGame
             case CampaignAlertRoute.Personnel: if (MechanicFeatures.ScreenEnabled(_campaign, "State Affairs")) OpenPoliticalAppointments(); break;
             case CampaignAlertRoute.Research: if (_campaign.FeatureEnabled("research")) OpenResearchScreen(); break;
             case CampaignAlertRoute.Doctrine: OpenDoctrineScreen(); break;
-            case CampaignAlertRoute.Army: OpenScreen("Military"); break;
+            case CampaignAlertRoute.Army:
+                if (alert.TargetId >= 0 && _campaign?.Armies.FirstOrDefault(a => a.Id == alert.TargetId && a.NationId == _campaign.Player?.Id) is { } targetArmy)
+                    FocusArmy(targetArmy);
+                else
+                    OpenScreen("Military");
+                break;
             case CampaignAlertRoute.Decisions: OpenScreen("Decisions"); break;
             case CampaignAlertRoute.Battle: OpenFirstPlayerBattle(); break;
             case CampaignAlertRoute.War: OpenWarLedger(); ShowWarLedgerDetail(alert.TargetId); break;

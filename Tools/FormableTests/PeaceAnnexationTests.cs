@@ -21,6 +21,7 @@ static class PeaceAnnexationTests
         RunAiAnnexationWaivedOnCollapseOrTotalOccupationTest();
         RunPostAnnexationUnitCleanupTest();
         RunSeparatePeaceHumanCooldownTest();
+        RunCoalitionAllyTerritoryRequiresWarScoreTest();
         RunUiAndLocalizationContractsTest();
     }
 
@@ -248,6 +249,117 @@ static class PeaceAnnexationTests
         war.RefusedOfferDay = c.ElapsedDays;
         var intervalBlock = PeaceOffers.ToPlayerBlockReason(c, war, false, null, PeaceTerms.WhitePeace);
         Check(intervalBlock == "interval", $"PeaceOffers.ToPlayerBlockReason respects interval after refusal under total occupation (got: '{intervalBlock}')");
+    }
+
+    private static void RunCoalitionAllyTerritoryRequiresWarScoreTest()
+    {
+        // Reproduces the 1619 Saxony vs minor war-leader + Denmark-Norway ally exploit:
+        // Saxony occupies 100% of the minor leader (2 provinces) while Denmark-Norway (8 provinces) is untouched.
+        const int cols = 6, rows = 2, block = 6;
+        int Reg(int col, int row) => 7901 + col + row * cols;
+        var c = new Campaign(20261219) { ScenarioId = "coalition_peace_fixture" };
+        var sax = new Nation { Id = 0, MapIndex = 951, Tag = "SAX", Name = "Saxony", Treasury = 50f, Population = 2_000_000, Gdp = 50f, Stability = 0.7f, WarSupport = 0.8f, IsHuman = true };
+        var minor = new Nation { Id = 1, MapIndex = 952, Tag = "ANH", Name = "Anhalt", Treasury = 5f, Population = 200_000, Gdp = 5f, Stability = 0.6f, WarSupport = 0.7f };
+        var dnk = new Nation { Id = 2, MapIndex = 953, Tag = "DNK", Name = "Denmark-Norway", Treasury = 100f, Population = 4_000_000, Gdp = 120f, Stability = 0.75f, WarSupport = 0.85f };
+        var vassal = new Nation { Id = 3, MapIndex = 954, Tag = "HOL", Name = "Holstein", Treasury = 10f, Population = 300_000, Gdp = 8f, Stability = 0.7f, OverlordId = minor.Id, SubjectType = "vassal" };
+        c.AddNation(sax);
+        c.AddNation(minor);
+        c.AddNation(dnk);
+        c.AddNation(vassal);
+
+        // Columns 0..1 = SAX, col 2 = ANH (2 provinces), cols 3..4 = DNK (4 provinces), col 5 = HOL (vassal of ANH)
+        int OwnerForCol(int col) => col <= 1 ? sax.MapIndex : col == 2 ? minor.MapIndex : col <= 4 ? dnk.MapIndex : vassal.MapIndex;
+        string TagForCol(int col) => col <= 1 ? sax.Tag : col == 2 ? minor.Tag : col <= 4 ? dnk.Tag : vassal.Tag;
+        for (var r = 0; r < rows; r++)
+        for (var col = 0; col < cols; col++)
+        {
+            c.States.Add(new ScenarioState
+            {
+                MapIndex = Reg(col, r),
+                NationMapIndex = OwnerForCol(col),
+                NationId = TagForCol(col),
+                Id = $"cp_{col}_{r}",
+                Name = $"Region {col}-{r}",
+                Population = col is 3 or 4 ? 1_000_000 : 250_000
+            });
+        }
+        var w = cols * block;
+        var h = rows * block;
+        var cells = new ushort[w * h];
+        var owners = new ushort[w * h];
+        for (var y = 0; y < h; y++)
+        for (var x = 0; x < w; x++)
+        {
+            var col = x / block;
+            var row = y / block;
+            cells[y * w + x] = (ushort)Reg(col, row);
+            owners[y * w + x] = (ushort)OwnerForCol(col);
+        }
+        c.AttachProvinceTopology(ProvinceTopology.Build(cells, owners, w, h, _ => false));
+        c.ConfigureSinglePlayer(sax.Id);
+        sax.CapitalStateMapIndex = Reg(0, 0);
+        minor.CapitalStateMapIndex = Reg(2, 0);
+        dnk.CapitalStateMapIndex = Reg(4, 0);
+        vassal.CapitalStateMapIndex = Reg(5, 0);
+
+        var minorProvs = Enumerable.Range(1, c.ProvinceMap.ProvinceCount).Where(p => c.ProvinceMap.ProvinceToNation[p] == (ushort)minor.MapIndex).ToList();
+        var dnkProvs = Enumerable.Range(1, c.ProvinceMap.ProvinceCount).Where(p => c.ProvinceMap.ProvinceToNation[p] == (ushort)dnk.MapIndex).ToList();
+        // Occupy 100% of ANH, 0% of DNK
+        foreach (var p in minorProvs)
+        {
+            c.SetProvinceController(p, (ushort)sax.MapIndex);
+            c.ProvinceOccupation[p] = 1f;
+        }
+        // DNK still has an active field army
+        c.Armies.Add(new Army { Id = 801, NationId = dnk.Id, ProvinceId = dnkProvs[0], Divisions = 6, Strength = 1f, Organisation = 1f });
+
+        var war = new StrategicWar
+        {
+            Id = 77,
+            AttackerId = sax.Id,
+            DefenderId = minor.Id,
+            StartedDay = 0,
+            WarScore = 30f,
+            AttackerWarSupport = 0.8f,
+            DefenderWarSupport = 0.8f
+        };
+        war.DefenderAllies.Add(dnk.Id);
+        c.Wars.Add(war);
+        CampaignDiplomacy.Get(c, sax.Id, minor.Id).Stance = DiplomaticStance.AtWar;
+        CampaignDiplomacy.Get(c, sax.Id, dnk.Id).Stance = DiplomaticStance.AtWar;
+        // Also open a second separate war involving ANH alone against DNK's neighbour (or HOL) to test orphan war cleanup on annexation
+        var orphanWar = new StrategicWar { Id = 78, AttackerId = vassal.Id, DefenderId = minor.Id, StartedDay = 0 };
+        c.Wars.Add(orphanWar);
+        c.MarkWarsChanged();
+
+        Check(PeaceNegotiation.IsTotallyOccupiedInWar(c, war, minor) && !PeaceNegotiation.IsTotallyOccupiedInWar(c, war, dnk),
+            "coalition fixture: minor war leader is 100% occupied while ally DNK is untouched");
+
+        // 1. Demanding ONLY the totally occupied minor leader is allowed
+        var onlyMinor = new PeaceDemand { WarId = war.Id, ProposerId = sax.Id };
+        foreach (var p in minorProvs) onlyMinor.Provinces.Add(p);
+        var costMinorOnly = PeaceConference.DemandCost(c, war, onlyMinor);
+        var blockMinorOnly = PeaceConference.BlockReason(c, war, onlyMinor);
+        Check(blockMinorOnly.Length == 0, $"annexing totally occupied minor war leader alone is allowed (got: '{blockMinorOnly}')");
+
+        // 2. Adding DNK's untouched provinces MUST increase DemandCost (never capped to Budget!)
+        var minorPlusDnk = new PeaceDemand { WarId = war.Id, ProposerId = sax.Id };
+        foreach (var p in minorProvs) minorPlusDnk.Provinces.Add(p);
+        foreach (var p in dnkProvs) minorPlusDnk.Provinces.Add(p);
+        var costWithDnk = PeaceConference.DemandCost(c, war, minorPlusDnk);
+        var budget = PeaceConference.Budget(c, war, sax.Id);
+        Check(costWithDnk > costMinorOnly + 20f && costWithDnk > budget,
+            $"adding untouched ally DNK raises warscore cost well above budget (minorOnly={costMinorOnly:0.0}, withDnk={costWithDnk:0.0}, budget={budget:0.0})");
+
+        // 3. Trying to annex undefeated DNK via total occupation of minor MUST be REFUSED!
+        var blockWithDnk = PeaceConference.BlockReason(c, war, minorPlusDnk);
+        Check(blockWithDnk.Length > 0, $"cannot annex undefeated ally DNK for free by occupying minor leader (got: '{blockWithDnk}')");
+
+        // 4. Signing the valid minor-only annexation releases ANH's vassal and closes orphan war #78
+        Check(PeaceConference.Resolve(c, war, onlyMinor), "minor-only annexation resolves cleanly");
+        Check(!c.HasOwnedLand(minor), "minor leader is fully annexed");
+        Check(!vassal.IsSubject, "vassal of fully annexed overlord is released to independence");
+        Check(orphanWar.Ended, "parallel war where annexed nation was sole defender closes cleanly");
     }
 
     private static void RunUiAndLocalizationContractsTest()

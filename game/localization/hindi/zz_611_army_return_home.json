@@ -14,5 +14,7 @@
   "This formation does not answer to you.": "यह टुकड़ी आपके अधीन नहीं है।",
   "No route home.": "वापस जाने का कोई मार्ग नहीं।",
   "army.strip.return_home": "स्वदेश लौटें",
-  "army.return_home.cut_off_status": "शांतिकाल में राजधानी से कटी हुई — वापस बुलाने के लिए «स्वदेश लौटें» दबाएँ।"
+  "army.return_home.cut_off_status": "शांतिकाल में राजधानी से कटी हुई — वापस बुलाने के लिए «स्वदेश लौटें» दबाएँ।",
+  "alert.stranded_divisions.title": "फंसी हुई टुकड़ियाँ: {0}",
+  "alert.stranded_divisions.body": "शांतिकाल में टुकड़ियाँ विदेश में या अलग-थलग क्षेत्र में हैं। उन्हें चुनने और स्वदेश लौटाने के लिए क्लिक करें।"
 }

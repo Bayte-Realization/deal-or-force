@@ -14,5 +14,7 @@
   "This formation does not answer to you.": "Dieser Verband untersteht Ihnen nicht.",
   "No route home.": "Kein Weg nach Hause.",
   "army.strip.return_home": "Heimkehren",
-  "army.return_home.cut_off_status": "Im Frieden von der Hauptstadt abgeschnitten — mit „Heimkehren“ zurückholen."
+  "army.return_home.cut_off_status": "Im Frieden von der Hauptstadt abgeschnitten — mit „Heimkehren“ zurückholen.",
+  "alert.stranded_divisions.title": "Abgeschnittene Divisionen: {0}",
+  "alert.stranded_divisions.body": "Verbände stehen im Frieden im Ausland oder auf einer isolierten Enklave. Klicken zum Auswählen und Heimkehren."
 }

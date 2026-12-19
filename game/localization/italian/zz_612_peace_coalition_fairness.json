@@ -1,0 +1,4 @@
+{
+  "peace.err.ally_unoccupied_cost": "Il capo nemico è occupato, ma il territorio degli alleati imbattuti costa comunque punti di pace: richiesta {0:0}, disponibile {1:0}.",
+  "peace.cost.untouched_ally_suffix": ", territorio alleato intatto"
+}

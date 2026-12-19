@@ -1,0 +1,4 @@
+{
+  "peace.err.ally_unoccupied_cost": "Der Kriegsführer ist besetzt, doch unbesiegtes Verbündetengebiet kostet weiterhin Kriegspunkte: Forderung {0:0}, verfügbar {1:0}.",
+  "peace.cost.untouched_ally_suffix": ", unberührtes Verbündetengebiet"
+}

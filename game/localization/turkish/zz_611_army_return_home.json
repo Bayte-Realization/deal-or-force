@@ -14,5 +14,7 @@
   "This formation does not answer to you.": "Bu birlik sana bağlı değil.",
   "No route home.": "Eve giden yol yok.",
   "army.strip.return_home": "Yurda dön",
-  "army.return_home.cut_off_status": "Barış zamanında başkentten kopuk — geri çağırmak için «Yurda dön» kullanın."
+  "army.return_home.cut_off_status": "Barış zamanında başkentten kopuk — geri çağırmak için «Yurda dön» kullanın.",
+  "alert.stranded_divisions.title": "Mahsur kalan tümenler: {0}",
+  "alert.stranded_divisions.body": "Birlikler barış zamanında yurt dışında veya izole bir yerleşimde kaldı. Seçip yurda döndürmek için tıklayın."
 }

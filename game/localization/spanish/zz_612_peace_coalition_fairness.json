@@ -1,0 +1,4 @@
+{
+  "peace.err.ally_unoccupied_cost": "El líder enemigo está ocupado, pero el territorio de aliados invictos sigue costando puntos de paz: la demanda vale {0:0}, la guerra vale {1:0}.",
+  "peace.cost.untouched_ally_suffix": ", territorio aliado intacto"
+}

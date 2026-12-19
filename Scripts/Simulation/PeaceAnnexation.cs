@@ -143,6 +143,81 @@ internal static class PeaceAnnexation
                 nation.GovernmentSeatProvinceId = 0;
                 campaign.CapitalRevision++;
             }
+
+            // Release subjects of a fully annexed overlord so they do not stay bound to a dead state.
+            for (var si = 0; si < campaign.Nations.Count; si++)
+            {
+                var sub = campaign.Nations[si];
+                if (sub.Id != nation.Id && sub.AnswersTo(nation.Id))
+                {
+                    SubjectSystem.Release(campaign, sub, broke: false);
+                    cleaned++;
+                }
+            }
+
+            // Remove stale drawn front lines owned by or anchored specifically on the annexed nation.
+            for (var fl = campaign.FrontLines.Count - 1; fl >= 0; fl--)
+            {
+                var line = campaign.FrontLines[fl];
+                if (line.NationId != nation.Id && line.BorderNationId != nation.Id) continue;
+                var lineId = line.Id;
+                for (var ai = 0; ai < campaign.Armies.Count; ai++)
+                    if (campaign.Armies[ai].FrontLineId == lineId) campaign.Armies[ai].FrontLineId = -1;
+                campaign.FrontLines.RemoveAt(fl);
+                cleaned++;
+            }
+
+            // Clear dangling alliances, guarantees, and military access pointing at the annexed nation.
+            foreach (var rel in campaign.Relations.Values)
+            {
+                if (rel.A != nation.Id && rel.B != nation.Id) continue;
+                if (rel.Stance == DiplomaticStance.Allied) { rel.Stance = DiplomaticStance.Neutral; campaign.NoteAllianceChange(); cleaned++; }
+                if (rel.GuaranteeByA || rel.GuaranteeByB) { rel.GuaranteeByA = rel.GuaranteeByB = false; campaign.NoteAllianceChange(); cleaned++; }
+                if (rel.MilitaryAccessByA || rel.MilitaryAccessByB)
+                {
+                    rel.MilitaryAccessByA = rel.MilitaryAccessByB = false;
+                    WarCoalition.InvalidateRoutes(campaign);
+                    Warfare.InvalidateAccessRoutes(campaign);
+                    cleaned++;
+                }
+            }
+
+            // Close any other open war where the annexed nation was the sole belligerent on its side.
+            var closedAnyWar = false;
+            for (var wi = 0; wi < campaign.Wars.Count; wi++)
+            {
+                var other = campaign.Wars[wi];
+                if (other.Ended || !other.Involves(nation.Id)) continue;
+                var onAtt = other.IsAttacking(nation.Id);
+                var ownSide = other.Side(onAtt).Where(id => id != nation.Id && campaign.NationById(id) is { } m && campaign.HasOwnedLand(m)).ToList();
+                if (ownSide.Count == 0)
+                {
+                    other.Ended = true;
+                    other.EndedDay = campaign.ElapsedDays;
+                    other.LastNegotiation = "Enemy annexed";
+                    foreach (var oppId in other.Side(!onAtt))
+                    {
+                        var r = CampaignDiplomacy.Peek(campaign, nation.Id, oppId);
+                        if (r is { Stance: DiplomaticStance.AtWar }) r.Stance = DiplomaticStance.Neutral;
+                    }
+                    for (var bi = 0; bi < campaign.Battles.Count; bi++)
+                        if (campaign.Battles[bi].WarId == other.Id && !campaign.Battles[bi].Ended)
+                            Warfare.EndBattleWithoutVictory(campaign, campaign.Battles[bi], "Enemy annexed");
+                    PostwarArmyOrders.AfterPeace(campaign, other.Side(true).Concat(other.Side(false)));
+                    closedAnyWar = true;
+                    cleaned++;
+                }
+                else
+                {
+                    other.AttackerAllies.Remove(nation.Id);
+                    other.DefenderAllies.Remove(nation.Id);
+                    if (other.AttackerId == nation.Id) other.AttackerId = ownSide[0];
+                    if (other.DefenderId == nation.Id) other.DefenderId = ownSide[0];
+                    closedAnyWar = true;
+                    cleaned++;
+                }
+            }
+            if (closedAnyWar) campaign.MarkWarsChanged();
         }
         if (cleaned > 0) campaign.MarkStrategicChange();
     }

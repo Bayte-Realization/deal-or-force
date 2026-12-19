@@ -1149,6 +1149,9 @@ public sealed partial class Defines
 	/// <summary>Multiplier for ground never taken. A conference is not a land grab.</summary>
 	public float PeaceCostUnheldFactor { get; set; } = 4.5f;
 
+	/// <summary>Extra multiplier on unoccupied provinces of a co-belligerent ally whose own land is largely untouched (&lt;25% occupied).</summary>
+	public float PeaceCostUntouchedAllyFactor { get; set; } = 1.65f;
+
 	/// <summary>
 	/// Multiplier for a province the beneficiary cannot walk to from what it already owns - the
 	/// confetti a map collects when wars are won on points. Priced, not banned: historical islands

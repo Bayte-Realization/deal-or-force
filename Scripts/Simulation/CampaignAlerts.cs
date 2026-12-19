@@ -89,6 +89,27 @@ public static class CampaignAlerts
         if (Warfare.OpenWars(c).Any(w => !w.Ended && w.Involves(n.Id)) && c.Armies.Any(a => a.NationId == n.Id && a.FrontLineId < 0 && a.AssignedWarId < 0 && !a.DirectOrder && !a.Training && !a.InBattle))
             result.Add(new("unassigned_divisions", CampaignAlertGroup.Must, Loc.Get("Unassigned divisions at war"),
                 Loc.Get("Frontline divisions lack sector assignments while the country is at war."), CampaignAlertRoute.Army));
+        if (c.ProvinceMap is not null && c.ProvinceController is { } controls)
+        {
+            var strandedCount = 0;
+            var firstStrandedId = -1;
+            var atWar = Warfare.OpenWars(c).Any(w => !w.Ended && w.Involves(n.Id));
+            foreach (var army in c.Armies)
+            {
+                if (army.NationId != n.Id || army.InBattle || army.EmbarkedFleetId >= 0 || army.LentById >= 0) continue;
+                if (army.ProvinceId <= 0 || army.ProvinceId >= controls.Length) continue;
+                var onForeign = controls[army.ProvinceId] != (ushort)n.MapIndex;
+                if (!army.CutOff && !(onForeign && !atWar)) continue;
+                if (!ArmyHomecoming.AssessReturn(c, army).CanReturn) continue;
+                strandedCount++;
+                if (firstStrandedId < 0) firstStrandedId = army.Id;
+            }
+            if (strandedCount > 0)
+                result.Add(new("stranded_divisions", CampaignAlertGroup.Should,
+                    Loc.Format("alert.stranded_divisions.title", strandedCount),
+                    Loc.Get("alert.stranded_divisions.body"),
+                    CampaignAlertRoute.Army, firstStrandedId));
+        }
         var strained = c.Relations.Values.FirstOrDefault(r => (r.A == n.Id || r.B == n.Id) && r.Stance == DiplomaticStance.Allied && r.AllianceStrainedDays > 0);
         if (strained is not null)
             result.Add(new("alliance_strained", CampaignAlertGroup.Should, Loc.Get("Alliance cohesion strained"),

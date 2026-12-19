@@ -14,5 +14,7 @@
   "This formation does not answer to you.": "呢支部隊唔歸你管。",
   "No route home.": "冇路返去。",
   "army.strip.return_home": "返本土",
-  "army.return_home.cut_off_status": "和平時期同首都隔絕 — 按「返本土」召返部隊。"
+  "army.return_home.cut_off_status": "和平時期同首都隔絕 — 按「返本土」召返部隊。",
+  "alert.stranded_divisions.title": "滯留部隊：{0}",
+  "alert.stranded_divisions.body": "和平時期有部隊留喺外國或者孤立飛地。按呢度揀選佢哋再召返本土。"
 }

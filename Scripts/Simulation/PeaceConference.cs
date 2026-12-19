@@ -370,7 +370,30 @@ public static class PeaceConference
         var beaten = campaign.NationById(beatenId);
         var beatenScore = beaten is null ? 0f : (war.IsAttacking(beatenId) ? war.WarScore : -war.WarScore);
         var beatenTotallyOcc = beaten is not null && PeaceNegotiation.IsTotallyOccupiedInWar(campaign, war, beaten);
-        var forcePeace = campaign.Defines.ForcePeaceOnTotalOccupationOrFullScore && (beatenTotallyOcc || beatenScore <= -99.5f);
+
+        // Total occupation of the war leader alone must NEVER hand over an undefeated ally's
+        // territory (e.g. Denmark-Norway) for free. Force-peace waives the warscore bill only
+        // when the whole coalition hit -100 score OR every enemy nation ceding ground in this
+        // treaty is itself totally occupied.
+        var allTargetedOwnersOccupied = beatenTotallyOcc;
+        if (rounded.Provinces.Count > 0)
+        {
+            allTargetedOwnersOccupied = true;
+            var checkedOwners = new HashSet<ushort>();
+            foreach (var province in rounded.Provinces)
+            {
+                var ownerCode = topology.ProvinceToNation[province];
+                if (!checkedOwners.Add(ownerCode)) continue;
+                var ownerNation = campaign.NationByMapIndex(ownerCode);
+                if (ownerNation is null || !PeaceNegotiation.IsTotallyOccupiedInWar(campaign, war, ownerNation))
+                {
+                    allTargetedOwnersOccupied = false;
+                    break;
+                }
+            }
+        }
+        var forcePeace = campaign.Defines.ForcePeaceOnTotalOccupationOrFullScore &&
+            (beatenScore <= -99.5f || (beatenTotallyOcc && allTargetedOwnersOccupied));
 
         var fieldBlock = PeaceAnnexation.LastGroundFieldBlock(campaign, war, rounded, forcePeace, proposer);
         if (fieldBlock.Length > 0) return fieldBlock;
@@ -411,7 +434,9 @@ public static class PeaceConference
         {
             var ledger = new PeaceLedger(campaign, war, demand.ProposerId, demand.BeneficiaryId);
             if (ledger.NetBalance(rounded, out var cost) < 0f)
-                return Loc.Format("They will not sign: the demand is worth {0:0} and the war is worth {1:0}", cost, ledger.Budget);
+                return beatenTotallyOcc && !allTargetedOwnersOccupied
+                    ? Loc.Format("peace.err.ally_unoccupied_cost", cost, ledger.Budget)
+                    : Loc.Format("They will not sign: the demand is worth {0:0} and the war is worth {1:0}", cost, ledger.Budget);
         }
         approved = rounded;
         return "";
@@ -769,6 +794,7 @@ public static class PeaceConference
 
         CapitalCore.Tick(campaign);
         PeaceAnnexation.DisbandFullyAnnexedForces(campaign, demand, cededOwners);
+        war.PendingOfferFromId = -1;
         PostwarArmyOrders.AfterPeace(campaign, war.Side(true).Concat(war.Side(false)));
         campaign.MarkMapChanged();
         return true;
@@ -1131,6 +1157,11 @@ public sealed partial class PeaceLedger
             var resistance = Resistance;
             cost *= defines.PeaceCostUnheldFactor * (1f + M.Max(0f, defines.PeaceResistanceUnheld) * resistance);
             reason = !explain ? "" : resistance >= 0.5f ? "never taken, and they can still fight for it" : "never taken";
+            if (!_separate && _loser is not null && holder.Id != _loser.Id && AllyOccupiedShare(holder) < 0.25f)
+            {
+                cost *= MathF.Max(1f, defines.PeaceCostUntouchedAllyFactor);
+                if (explain) reason += Loc.Get("peace.cost.untouched_ally_suffix");
+            }
         }
 
         var stateMapIndex = topology.ProvinceToState[province];
@@ -1221,14 +1252,41 @@ public sealed partial class PeaceLedger
         return !TerritorialCoherence.TouchesOwnedGround(campaign, beneficiary, topology.ProvinceToState[province]);
     }
 
+    private Dictionary<int, float> _allyOccupiedShare;
+
+    private float AllyOccupiedShare(Nation holder)
+    {
+        if (holder is null || _campaign?.ProvinceMap is not { } map || _campaign.ProvinceController is not { } controls)
+            return 0f;
+        _allyOccupiedShare ??= new Dictionary<int, float>();
+        if (_allyOccupiedShare.TryGetValue(holder.Id, out var cached)) return cached;
+        var owned = 0;
+        var occupied = 0;
+        var code = (ushort)holder.MapIndex;
+        var count = Math.Min(map.ProvinceCount, controls.Length - 1);
+        for (var p = 1; p <= count; p++)
+        {
+            if (map.ProvinceToNation[p] != code || map.IsWater(p)) continue;
+            owned++;
+            if (controls[p] != code) occupied++;
+        }
+        var share = owned > 0 ? occupied / (float)owned : 0f;
+        _allyOccupiedShare[holder.Id] = share;
+        return share;
+    }
+
     /// <summary>Gross warscore cost of demands before subtracting bilateral offers.</summary>
     public float DemandCost(PeaceDemand demand)
     {
         if (demand is null) return 0f;
         var beneficiary = PeaceConference.Beneficiary(_campaign, demand);
         var defines = _campaign.Defines;
-        var heldBill = 0f;
-        var otherBill = 0f;
+        var topology = _campaign.ProvinceMap;
+        var loserCode = _loser is not null ? (ushort)_loser.MapIndex : (ushort)0;
+        var loserHeldBill = 0f;
+        var loserOtherBill = 0f;
+        var allyHeldBill = 0f;
+        var allyOtherBill = 0f;
         var heldConquest = ContiguousHeld(demand);
         // Region-level price terms are shared within this bill. The same ledger can be
         // reused after a new draft, beneficiary, or change on the map.
@@ -1237,9 +1295,20 @@ public sealed partial class PeaceLedger
         foreach (var province in demand.Provinces)
         {
             var price = Price(province, beneficiary, landTerms, explain: false).Cost;
-            if (heldConquest.Contains(province)) heldBill += price;
-            else otherBill += price;
+            var isLoser = topology is not null && province > 0 && province <= topology.ProvinceCount &&
+                          topology.ProvinceToNation[province] == loserCode;
+            if (heldConquest.Contains(province))
+            {
+                if (isLoser) loserHeldBill += price;
+                else allyHeldBill += price;
+            }
+            else
+            {
+                if (isLoser) loserOtherBill += price;
+                else allyOtherBill += price;
+            }
         }
+        var otherBill = loserOtherBill + allyOtherBill;
         // A country that can still fight gives up a quarter of itself grudgingly and half of
         // itself not at all for ground nobody took from it: past PeaceResistanceShare of its
         // people the price of what was not taken climbs with its resistance. What its enemy
@@ -1249,25 +1318,39 @@ public sealed partial class PeaceLedger
             var taken = PeopleShare(demand);
             var over = taken - M.Clamp01(defines.PeaceResistanceShare);
             if (over > 0f)
-                otherBill *= 1f + Resistance * M.Max(0f, defines.PeaceResistanceShareWeight) * over * 4f;
+            {
+                var scale = 1f + Resistance * M.Max(0f, defines.PeaceResistanceShareWeight) * over * 4f;
+                loserOtherBill *= scale;
+                allyOtherBill *= scale;
+            }
         }
         // Ground the army already holds, joined to the country, has been paid for by the
         // war. Its list price must not be what sends the rest of a finished occupation
         // home. What the army has not taken is still priced in full.
+        var heldBill = loserHeldBill + allyHeldBill;
         var score = _war is null || _proposer is null ? -1f
             : _war.IsAttacking(_proposer.Id) ? _war.WarScore : -_war.WarScore;
         var share = Math.Clamp(_campaign.Defines.AiPeaceBudgetShare, 0.05f, 1f);
         var ceiling = Budget * share;
         if (!_separate && Budget > 0f && score >= 0f && heldBill > ceiling)
-            heldBill = MathF.Max(0.01f, ceiling);
-        var total = heldBill + otherBill;
-        if (!_separate && total > Budget && demand.Provinces.Count > 0 && demand.Subjugate.Length == 0 && !demand.ReleaseRegions &&
+        {
+            var ratio = MathF.Max(0.01f, ceiling) / heldBill;
+            loserHeldBill *= ratio;
+            allyHeldBill *= ratio;
+        }
+        var loserTotal = loserHeldBill + loserOtherBill;
+        var allyTotal = allyHeldBill + allyOtherBill;
+        // Decisive full-annexation budget cap applies ONLY to the beaten war leader's own ground,
+        // NEVER to co-belligerent allies' territory — adding an ally's provinces must always spend
+        // full warscore on top.
+        if (!_separate && loserTotal > Budget && demand.Provinces.Count > 0 && demand.Subjugate.Length == 0 && !demand.ReleaseRegions &&
             _loser is not null && Reintegration.CanAnnexWhole(_campaign, _war, beneficiary, _loser))
         {
             var loserGround = Reintegration.Everything(_campaign, _loser);
             if (loserGround.Count > 0 && loserGround.All(demand.Provinces.Contains))
-                total = MathF.Min(total, Budget);
+                loserTotal = MathF.Min(loserTotal, Budget);
         }
+        var total = loserTotal + allyTotal;
         if (demand.Reparations) total += defines.PeaceCostReparations;
         if (demand.TradeConcessions) total += defines.PeaceCostTradeConcessions;
         if (demand.Demilitarise) total += defines.PeaceCostDemilitarise;

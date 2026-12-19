@@ -14,5 +14,7 @@
   "This formation does not answer to you.": "Cette formation ne dépend pas de vous.",
   "No route home.": "Aucun chemin de retour.",
   "army.strip.return_home": "Rentrer au pays",
-  "army.return_home.cut_off_status": "Isolée de la capitale en temps de paix — utilisez « Rentrer au pays » pour la rappeler."
+  "army.return_home.cut_off_status": "Isolée de la capitale en temps de paix — utilisez « Rentrer au pays » pour la rappeler.",
+  "alert.stranded_divisions.title": "Divisions isolées : {0}",
+  "alert.stranded_divisions.body": "Des formations se trouvent à l’étranger ou sur une enclave isolée en temps de paix. Cliquez pour les sélectionner et les ramener."
 }
