@@ -26,7 +26,11 @@
    - Добавлены 6 векторных геральдических штампов (`stamp_antler`, `stamp_wheel`, `stamp_keys`, `stamp_bull`, `stamp_crozier`, `stamp_griffin`) и полностью переработаны 37 примитивных ромбиково-треугольных флагов Германии, Италии и Европы 1619 года (плюс Гамбург 1854).
    - Исправлены «Frankfurt Rat» → «Frankfurt Council», «Strasbourg Magistrat» → «Strasbourg Council», заглушка «Generated character» → «Назначается при старте» (12 языков) и компактный шрифт с троеточием у вкладок узких панелей (`CampaignShellUI`).
 
+5. **События, `Esc` и загрузки сохранений** (`NewShellUI.cs`, `DealOrForceGame.cs`, `SituationRoomUI.cs`, `EventUI.cs`):
+   - Активные события больше не блокируют клавишу `Esc`: по `Esc` послойно закрываются все остальные панели и открывается меню паузы поверх события (без перекрытия меню паузы окном события).
+   - Подтверждён и покрыт тестом round-trip сохранения/загрузки непрожатых событий (`PendingEvents`), а в `BeginSession()` добавлен сброс `_shownEvent = null`, чтобы сохранённое непрожатое событие сразу открывалось после загрузки сейва.
+
 ## Проверки
-- `FormableTests`: пройдены `--peace-annexation-only` (46), `--bilateral-peace-only` (124), `--separate-peace-treaty-only` (88), `--army-homecoming-only` (7), `--historical-landmarks-only` (15), `--unifications-1854-only` (7), `--unification-flags-only` (6), `--scenario-map-formats-only` (182), `--scenario-1986-only` (134), `--scenario-2024-golden-only` (10, без дрейфа отпечатка), `--ui-clarity-only` (1127), `--controls-ergonomics-only` (67), `--android-platform-only` (407), `--integrity-only` (68).
+- `FormableTests`: пройдены `--service-eligibility-only` (39), `--historical-levy-only` (51), `--flags-only` (586), `--court-flags-only` (18), `--availability-only` (64), `--peace-annexation-only` (46), `--bilateral-peace-only` (124), `--separate-peace-treaty-only` (88), `--army-homecoming-only` (8, включая round-trip непрожатого события), `--historical-landmarks-only` (15), `--unifications-1854-only` (7), `--unification-flags-only` (6), `--scenario-map-formats-only` (182), `--scenario-1986-only` (134), `--scenario-2024-golden-only` (10, без дрейфа отпечатка), `--ui-clarity-only` (1127), `--controls-ergonomics-only` (67), `--android-platform-only` (407), `--integrity-only` (68).
 - `Tools/audit-localization.ps1`: 100% покрытие по всем 12 языкам.
 - Живой тест на Samsung Galaxy S22 (`com.bayterealization.dofcompassq`) и полная верификация Windows PC (`ExportVerification` 344/344 + RU↔EN титры + WPF-лаунчер) + подписанный Google Play AAB (`versionCode=44`).

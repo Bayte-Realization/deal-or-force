@@ -1,6 +1,6 @@
 # Deal or Force — PortAlpha 0.11.8.10-test
 
-18 December 2026 · Windows test build
+19 December 2026 · Windows & Android test build
 
 ## A country's history in a single campaign
 
@@ -56,7 +56,7 @@
 - Army counters can now read flags without fetching pixels from the graphics card. When a file contains several sizes, the game selects one suited to the thumbnail. If it cannot decode a mod texture and the original is unavailable, the counter uses the country colour.
 - Mods can now replace harbour models, harbour details and city districts. Disabling a package restores the models from the remaining packages or the base game.
 - Country card labels use the spacing set by the theme. Restoring a valid government and ideology on load triggers neither a reform nor an election.
-- In 1619, the Abbey of Fulda now shows Fulda as its seat on Standard and Tactical maps. Its territory on Compact still lies far from the historical site.
+- In 1619, the Abbey of Fulda shows Fulda as its seat on Standard and Tactical maps, and its Compact territory has been moved from Plzeň back into Hesse.
 - The credits now include a Special Thanks section for members of Bayte Realization, followed by privacy information and a support address. Both sections are available from the main menu and during a campaign.
 - Credits now refresh immediately when the interface language changes without restarting, and long library lists wrap cleanly beside licence badges on narrow screens.
 - Added 1619 unification routes for Germany (eligible for Saxony, Brandenburg-Prussia, Bavaria, the Palatinate and other German states), Italy, Arabia, the British Isles and the Kalmar Union, and adjusted the minimum proclamation cost floor for early-modern economies.
