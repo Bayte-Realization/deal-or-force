@@ -267,6 +267,14 @@ public static class Attrition
                     army.Organisation - defines.EncircledOrganisationLoss * pressed);
 
             var men = (before - army.Strength) * army.Divisions * MilitaryBootstrap.DivisionSize;
+            if (army.TemplateId == MilitiaCore.TemplateId)
+            {
+                // One militia formation has its own establishment. Round the two endpoints
+                // so hourly steps spend the same headcount as a single daily loss.
+                var drop = MathF.Round(before * army.MaxPersonnel) - MathF.Round(army.Strength * army.MaxPersonnel);
+                men = MathF.Min(army.Personnel, drop);
+                if (men == army.Personnel && men >= 0f) army.Strength = 0f;
+            }
             if (men <= 0f) continue;
             army.Personnel = Math.Max(0, army.Personnel - (int)MathF.Round(men));
             WarLosses.Record(WarLosses.WarOf(campaign, army), army.NationId,
