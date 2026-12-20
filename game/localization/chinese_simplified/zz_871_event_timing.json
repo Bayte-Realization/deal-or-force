@@ -1,5 +1,9 @@
 {
   "Net talent inflow": "人才净流入",
   "Review in {0} d": "{0} 天后",
-  "In {0} days a follow-up may appear if its conditions still hold.": "{0} 天后，若仍满足条件，可能会触发后续事件。"
+  "In {0} days a follow-up may appear if its conditions still hold.": "{0} 天后，若仍满足条件，可能会触发后续事件。",
+  "After {0} d": "最快{0}天",
+  "Era over": "时代已过",
+  "No follow-up. The era “{0}” has ended.": "不会再有后续。“{0}”时代已经结束。",
+  "A follow-up is possible after {0} days, only during “{1}”. An open event delays the check.": "后续事件最早可在{0}天后出现，且仅限于“{1}”时代。若有其他事件待处理，条件检查将推迟。"
 }

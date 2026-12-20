@@ -1,0 +1,5 @@
+// Include secondary production and its input bills together in new worlds.
+// Base campaigns saved before this setting keep the primary chains only.
+{
+  "SecondaryIndustryEnabled": true
+}

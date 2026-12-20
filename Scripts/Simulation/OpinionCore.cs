@@ -512,6 +512,7 @@ public static class OpinionSystem
     private sealed class WorkerBatchScratch
     {
         public readonly List<(DiplomaticRelation Relation, Nation Left, Nation Right)> Pairs = new(KernelChunkSize);
+        public readonly NativeOpinionReview.Pair[] Review = new NativeOpinionReview.Pair[KernelChunkSize];
         public readonly int[] ReasonStart = new int[KernelChunkSize];
         public readonly int[] ReasonCount = new int[KernelChunkSize];
 
@@ -640,10 +641,9 @@ public static class OpinionSystem
                 scratch.OutPrune.AsSpan(0, totalReasons));
         }
 
-        var defines = campaign.Defines;
         var ramp = M.Clamp01((today - 365f) / 1095f);
-        var hasRamp = ramp > 0f;
 
+        var review = queue?.Review;
         var tPackPairs = KernelTelemetry.Begin();
         for (var i = 0; i < count; i++)
         {
@@ -680,14 +680,89 @@ public static class OpinionSystem
             // The pair's sway term (ForeignSway.OpinionTerm) joins the reasons' sum here, as Explain adds it.
             var sway = ForeignSway.OpinionTerm(relation);
             if (sway != 0f) baseSum += sway;
-            scratch.BaseReasonSum[i] = baseSum;
-            scratch.WitnessAgainst[i] = wAgainst;
-            scratch.WitnessFor[i] = wFor;
+            if (review is not null)
+            {
+                ref var row = ref scratch.Review[i];
+                row.A = (uint)left.Id;
+                row.B = (uint)right.Id;
+                row.Ab = imagesEnabled ? SocialMemory.EsteemOf(left, right) : 0f;
+                row.Ba = imagesEnabled ? SocialMemory.EsteemOf(right, left) : 0f;
+                ClaimTerms(campaign, left, right, disputes, useDisputes, out row.Left, out row.Right, out row.Bonus);
+                row.Base = baseSum;
+                row.Against = wAgainst;
+                row.Support = wFor;
+            }
+            else
+            {
+                scratch.BaseReasonSum[i] = baseSum;
+                scratch.WitnessAgainst[i] = wAgainst;
+                scratch.WitnessFor[i] = wFor;
+                PackPair(i);
+            }
+        }
+        KernelTelemetry.EndPack(review is not null ? KernelId.OpinionReview : KernelId.DipScorePairs, tPackPairs);
+        // Keep the original scorer as a fallback. Do not rewind the reason pass:
+        // expired entries have already been pruned exactly once.
+        if (review is null || !review.TryScore(scratch.Review, count, scratch.OutOpinion))
+        {
+            if (review is not null)
+            {
+                review = null;
+                for (int i = 0; i < count; i++)
+                {
+                    ref var row = ref scratch.Review[i];
+                    scratch.BaseReasonSum[i] = row.Base;
+                    scratch.WitnessAgainst[i] = row.Against;
+                    scratch.WitnessFor[i] = row.Support;
+                    PackPair(i);
+                }
+            }
+            var defines = campaign.Defines;
+            NativeDiplomacyKernels.ScorePairs(
+                scratch.LeftEcon.AsSpan(0, count),
+                scratch.LeftAuth.AsSpan(0, count),
+                scratch.RightEcon.AsSpan(0, count),
+                scratch.RightAuth.AsSpan(0, count),
+                scratch.EsteemAb.AsSpan(0, count),
+                scratch.EsteemBa.AsSpan(0, count),
+                scratch.ClaimLeft.AsSpan(0, count),
+                scratch.ClaimRight.AsSpan(0, count),
+                scratch.ClaimBonus.AsSpan(0, count),
+                scratch.BlocBias.AsSpan(0, count),
+                scratch.BaseReasonSum.AsSpan(0, count),
+                scratch.WitnessAgainst.AsSpan(0, count),
+                scratch.WitnessFor.AsSpan(0, count),
+                scratch.IdentityAffinity.AsSpan(0, count),
+                scratch.StrengthRatio.AsSpan(0, count),
+                scratch.FearReach.AsSpan(0, count),
+                scratch.PairFlags.AsSpan(0, count),
+                defines.IdeologyOpinionWeight,
+                defines.SocialOpinionWeight,
+                ramp,
+                defines.ThirdPartyOpinionFloor,
+                defines.ThirdPartyOpinionCeiling,
+                scratch.OutPolitics.AsSpan(0, count),
+                scratch.OutSocial.AsSpan(0, count),
+                scratch.OutClaims.AsSpan(0, count),
+                scratch.OutGeopolitics.AsSpan(0, count),
+                scratch.OutOpinion.AsSpan(0, count),
+                scratch.OutFear.AsSpan(0, count));
+        }
 
+        var tApplyPairs = KernelTelemetry.Begin();
+        for (var i = 0; i < count; i++)
+            scratch.Pairs[i].Relation.Opinion = scratch.OutOpinion[i];
+        KernelTelemetry.EndApply(review is not null ? KernelId.OpinionReview : KernelId.DipScorePairs, tApplyPairs);
+
+        scratch.Pairs.Clear();
+
+        void PackPair(int i)
+        {
+            var (relation, left, right) = scratch.Pairs[i];
             // Empty reasons skip the decay work only. Reputation, claims, ideology and
             // this day's alignment can all move an opinion without any recorded reason.
-            var leftIdeol = queue?.Ideologies[relation.A] ?? PoliticsCore.IdeologyOf(left);
-            var rightIdeol = queue?.Ideologies[relation.B] ?? PoliticsCore.IdeologyOf(right);
+            var leftIdeol = queue?.PreparedIdeology(relation.A) ?? PoliticsCore.IdeologyOf(left);
+            var rightIdeol = queue?.PreparedIdeology(relation.B) ?? PoliticsCore.IdeologyOf(right);
             scratch.LeftEcon[i] = leftIdeol.Economic;
             scratch.LeftAuth[i] = leftIdeol.Authority;
             scratch.RightEcon[i] = rightIdeol.Economic;
@@ -710,7 +785,7 @@ public static class OpinionSystem
                     out scratch.ClaimLeft[i], out scratch.ClaimRight[i], out scratch.ClaimBonus[i]))
                 flags |= NativeDiplomacyKernels.PairFlagClaimOrHome;
 
-            if (hasRamp)
+            if (ramp > 0f)
             {
                 scratch.BlocBias[i] = GeopoliticalCycle.PairBias(campaign, left, right, queue?.Regime);
                 if (greatPowers is not null && greatPowers.Contains(left.Id) && greatPowers.Contains(right.Id))
@@ -726,44 +801,6 @@ public static class OpinionSystem
             scratch.FearReach[i] = 0f;
             scratch.PairFlags[i] = flags;
         }
-        KernelTelemetry.EndPack(KernelId.DipScorePairs, tPackPairs);
-
-        NativeDiplomacyKernels.ScorePairs(
-            scratch.LeftEcon.AsSpan(0, count),
-            scratch.LeftAuth.AsSpan(0, count),
-            scratch.RightEcon.AsSpan(0, count),
-            scratch.RightAuth.AsSpan(0, count),
-            scratch.EsteemAb.AsSpan(0, count),
-            scratch.EsteemBa.AsSpan(0, count),
-            scratch.ClaimLeft.AsSpan(0, count),
-            scratch.ClaimRight.AsSpan(0, count),
-            scratch.ClaimBonus.AsSpan(0, count),
-            scratch.BlocBias.AsSpan(0, count),
-            scratch.BaseReasonSum.AsSpan(0, count),
-            scratch.WitnessAgainst.AsSpan(0, count),
-            scratch.WitnessFor.AsSpan(0, count),
-            scratch.IdentityAffinity.AsSpan(0, count),
-            scratch.StrengthRatio.AsSpan(0, count),
-            scratch.FearReach.AsSpan(0, count),
-            scratch.PairFlags.AsSpan(0, count),
-            defines.IdeologyOpinionWeight,
-            defines.SocialOpinionWeight,
-            ramp,
-            defines.ThirdPartyOpinionFloor,
-            defines.ThirdPartyOpinionCeiling,
-            scratch.OutPolitics.AsSpan(0, count),
-            scratch.OutSocial.AsSpan(0, count),
-            scratch.OutClaims.AsSpan(0, count),
-            scratch.OutGeopolitics.AsSpan(0, count),
-            scratch.OutOpinion.AsSpan(0, count),
-            scratch.OutFear.AsSpan(0, count));
-
-        var tApplyPairs = KernelTelemetry.Begin();
-        for (var i = 0; i < count; i++)
-            scratch.Pairs[i].Relation.Opinion = scratch.OutOpinion[i];
-        KernelTelemetry.EndApply(KernelId.DipScorePairs, tApplyPairs);
-
-        scratch.Pairs.Clear();
     }
 
     private sealed class SettleQueue
@@ -781,10 +818,17 @@ public static class OpinionSystem
 
         // Only valid from preparation through the synchronous ForRange below. No
         // assumption about a country's tag, government or wars survives a yield.
+        private readonly NativeOpinionReview _snapshot = new();
+        public NativeOpinionReview Review;
+        public IdeologyDefinition PreparedIdeology(int id) =>
+            (uint)id < (uint)Campaign.Nations.Count ? Ideologies[id] : null;
+
         public void PrepareCountries()
         {
             Regime = Campaign.ElapsedDays > 365 ? GeopoliticalCycle.CurrentEraRegime(Campaign) : null;
             var count = Campaign.Nations.Count;
+            Review = NativeOpinionReview.UseFor(Campaign.ElapsedDays, Waiting.Count, count) &&
+                _snapshot.Begin(Campaign, Regime) ? _snapshot : null;
             if (Ideologies.Length < count) Ideologies = new IdeologyDefinition[count];
             else Array.Clear(Ideologies, 0, count);
             foreach (var relation in Waiting)
@@ -795,10 +839,14 @@ public static class OpinionSystem
 
             void Prepare(int id)
             {
-                if ((uint)id >= (uint)count || Ideologies[id] is not null) return;
-                if (Campaign.NationById(id) is not { } nation) return;
+                if ((uint)id >= (uint)count) { Review = null; return; }
+                if (Ideologies[id] is not null) return;
+                if (Campaign.NationById(id) is not { } nation) { Review = null; return; }
                 SocialMemory.NationKey(nation);
-                Ideologies[id] = PoliticsCore.IdeologyOf(nation);
+                var ideology = Ideologies[id] = PoliticsCore.IdeologyOf(nation);
+                if (Review is not null && (nation.Id != id ||
+                    !Review.Put(nation, ideology, Regime.HasValue && GreatPowers.Contains(id))))
+                    Review = null;
             }
         }
 
@@ -873,6 +921,20 @@ public static class OpinionSystem
         if (scratch.Pairs.Count > 0) FlushSettleChunk(campaign, scratch, imagesOn, greatPowers, disputes, useDisputes);
         disputes.EndTick();
     }
+
+#if DOF_KERNEL_TELEMETRY
+    // Only SimBench uses this entry point. Exercise the live weekly path with
+    // an independent queue, keeping any suspended campaign scan intact.
+    internal static Action<DiplomaticRelation[]> ReviewProbe(Campaign campaign)
+    {
+        var queue = new SettleQueue(campaign);
+        return rows =>
+        {
+            queue.Waiting.AddRange(rows);
+            SettleWaiting(queue);
+        };
+    }
+#endif
 
     /// <summary>
     /// Settle everything waiting, a relation a worker.

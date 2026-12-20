@@ -17,3 +17,6 @@ codegen-units = 1
 panic = "abort"
 debug = false
 strip = "symbols"
+
+[target.'cfg(all(target_os = "windows", target_arch = "x86_64"))'.dependencies]
+rayon = "=1.12.0"

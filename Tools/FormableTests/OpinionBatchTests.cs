@@ -19,12 +19,19 @@ internal static class OpinionBatchTests
 
         // The direct kernel entry point uses no prepared country table or regime.
         // Leave the untouched relations in the comparison to detect a changed schedule.
-        for (var pass = 0; pass < 3; pass++)
+        for (var pass = 0; pass < 5; pass++)
         {
             foreach (var world in new[] { c, reference })
             {
                 foreach (var relation in world.Relations.Values) relation.Opinion = Pending;
                 world.FeatureOverrides["public_reputation"] = pass != 1;
+                // Change keys and declarations between settlements, including
+                // arbitrary mod tags, then allow a compact snapshot again.
+                world.Nations[7].Tag = pass switch { 2 => "BETA7", 3 => "Б7", _ => "b7" };
+                world.Nations[0].DeclaredCulture = "Français";
+                world.Nations[7].DeclaredCulture = pass == 4 ? "FRANÇAIS" : "Français";
+                world.Nations[0].DeclaredReligion = "sunni";
+                world.Nations[7].DeclaredReligion = pass == 1 ? "catholic" : "SUNNI";
                 world.Nations[0].Ideology = pass == 1 ? "communism" : "liberalism";
                 SocialMemory.Image(world.Nations[0], SocialMemory.NationKey(world.Nations[7]), true)
                     .Esteem = pass == 0 ? .8f : -.6f;
@@ -69,7 +76,7 @@ internal static class OpinionBatchTests
             Check(mission.MissionByB?.PaidWeeks == 1 && sender.PoliticalPoints == before - 2f, "no double payment");
         }
         Check(rng == c.Random.State, "unchanged random stream");
-        Console.WriteLine($"PASS opinion batch: {due.Length} scheduled pairs, 3 passes and live commitments");
+        Console.WriteLine($"PASS opinion batch: {due.Length} scheduled pairs, 5 passes, mod tags and live commitments");
     }
 
     static Campaign World()

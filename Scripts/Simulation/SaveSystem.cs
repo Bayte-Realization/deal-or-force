@@ -1420,6 +1420,8 @@ public static partial class SaveSystem
         // world has no marker, even if the installed game now opts in.
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? ExportMinesActive;
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? SecondaryIndustryActive;
         // Base-world saves do not carry ScenarioRules. Missing means legacy, even
         // when the installed 2024 manifest now enables the new service rules.
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -1566,6 +1568,7 @@ public static partial class SaveSystem
                 ? campaign.Population.BuildSaveStringTable(campaign.Nations)
                 : SaveStringTable.BuildForStates(campaign.States, campaign.Nations),
             ScenarioRules = campaign.ScenarioId != "2024" ? DefinesLayers.ForSave(campaign) : null,
+            SecondaryIndustryActive = campaign.ScenarioId == "2024" && campaign.Defines.SecondaryIndustryEnabled ? true : null,
             ExportMinesActive = campaign.ScenarioId == "2024" && campaign.Defines.AiBuildExportMines ? true : null,
             ServicePoolActive = campaign.ScenarioId == "2024" && ServicePool.Enabled(campaign) ? true : null,
             ServicePoolRules = campaign.ScenarioId == "2024" ? ServiceRules.Overrides(campaign) : null,
@@ -1992,6 +1995,7 @@ public static partial class SaveSystem
             if (ScenarioRules is null)
             {
                 campaign.Defines.AiBuildExportMines = ExportMinesActive == true;
+                campaign.Defines.SecondaryIndustryEnabled = SecondaryIndustryActive == true;
                 campaign.Defines.ServicePoolEnabled = ServicePoolActive == true;
                 // The legacy path also uses the growth and mobilisation coefficients.
                 ServicePoolRules?.Restore(campaign.Defines);

@@ -73,6 +73,7 @@ static class FrontDisengagementPerformanceTests
         Compare("invalid destination is a pure refusal", () => Fixture(false), new[] { 0, 900 }, expectedSuccesses: 0);
         FreshContextAfterMutation();
         RoutingWorkIsShared();
+        ReopenedCorridor();
         FallbackCrowdingRemainsLive();
         UnrelatedArmiesStayOutOfParticipantIndex();
     }
@@ -254,8 +255,10 @@ static class FrontDisengagementPerformanceTests
             out _, ref context, Candidates(c));
         Check(success && BfsCalls() - before == 1,
             "four same-origin candidates perform one actual BFS, not four");
-        Check(context is null && c.Random.State == random,
-            "a successful command discards shared selection facts and consumes no random draw");
+        Check(c.Random.State == random, "a successful command consumes no random draw");
+        CheckRefreshed(c, context, 6);
+        context.Dispose();
+        context = null;
 
         c = Fixture(false, coalition: true);
         c.Battles.Add(new LandBattle { Id = 993, WarId = 9876, ProvinceId = 6 });
@@ -271,10 +274,54 @@ static class FrontDisengagementPerformanceTests
             "repeating an unchanged blocked hole reuses its route without any authoritative mutation");
 
         var other = Fixture(false, coalition: true); before = BfsCalls();
+        random = other.Random.State;
         success = FrontDisengagement.TryCoverHole(other, other.Nations[0], other.Wars[0], null, 5,
             out _, ref context, Candidates(other));
-        Check(success && BfsCalls() - before == 1 && context is null,
+        Check(success && BfsCalls() - before == 1 && other.Random.State == random,
             "another campaign cannot inherit a former world's unsafe provinces or cached route");
+        CheckRefreshed(other, context, 5);
+        context.Dispose();
+    }
+
+    static void CheckRefreshed(Campaign c, FrontDisengagement.SelectionContext context, int hole)
+    {
+        // The staff can reuse a context after detaching a unit. Every fact the next
+        // selection observes must agree with an independent census of the changed world.
+        using var fresh = new FrontDisengagement.SelectionContext(c, c.Wars[0], 0, hole);
+        var battle = c.Battles[0];
+        Check(context is not null && context.Matches(c, c.Wars[0], 0) &&
+            context.Occupied.SetEquals(fresh.Occupied) &&
+            context.Totals(battle, true) == fresh.Totals(battle, true) &&
+            context.Totals(battle, false) == fresh.Totals(battle, false) &&
+            context.Route(2).SequenceEqual(fresh.Route(2)),
+            "detachment refreshes occupancy and both sides' strength and preserves the exact route");
+    }
+
+    static void ReopenedCorridor()
+    {
+        var c = Fixture(false, coalition: true);
+        var hostile = AddUnit(c, 30, 1, 6, 1, .8f, false);
+        FrontDisengagement.SelectionContext context = null;
+        var rng = c.Random.State;
+        bool Send() => FrontDisengagement.TryCoverHole(c, c.Nations[0], c.Wars[0], null, 5,
+            out _, ref context, Candidates(c));
+        try
+        {
+            var before = State(c);
+            Check(!Send() && State(c) == before && !context.Safe(6) && context.Route(2).SequenceEqual(new[] { 6, 5 }),
+                "a hostile unit blocks an otherwise passable allied route");
+            c.Armies.Remove(hostile);
+            Check(!context.Matches(c, c.Wars[0], 0), "the removed unit invalidates the safety census");
+            c.SetProvinceController(6, 501);
+            before = State(c);
+            Check(!Send() && State(c) == before && context.Route(2).Length == 0,
+                "the occupied corridor no longer admits the previous route");
+            c.SetProvinceController(6, 502);
+            Check(Send() && context.Safe(6) && c.Random.State == rng,
+                "restoring allied control releases the route without the vanished hostile unit");
+            CheckRefreshed(c, context, 5);
+        }
+        finally { context?.Dispose(); }
     }
 
     // Frozen baseline from FrontDisengagement.TryCoverHole before the October 21 late-save

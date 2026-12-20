@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DealOrForce.Simulation;
+using DealOrForce.Simulation.Kernels;
 
 /// <summary>
 /// The movement people index knows a culture or a faith by the string object that carries
@@ -105,7 +106,76 @@ static class PeopleIndexNamesTests
         Check(MovementRules.PeopleIndexBuilds(owned) == 3 && MovementRules.PopulationStamp(owned) == stamp, "a day in which nobody changed builds nothing");
 
         MixedPatchesPreserveRows();
+        RegionalSupportMatchesTheWalk();
         Console.WriteLine($"PEOPLE_INDEX_NAMES {_passed} PASS");
+    }
+
+    static void RegionalSupportMatchesTheWalk()
+    {
+        var world = World(own: true);
+        foreach (var region in world.States)
+        {
+            region.Population = 0;
+            region.PopulationGroups.Clear();
+            foreach (var culture in new[] { "Kurd", "KURD", "arab", "assyrian", "zaza", null })
+            {
+                var size = 100L + region.MapIndex + region.PopulationGroups.Count;
+                region.PopulationGroups.Add(new PopulationGroup { Culture = culture, Religion = "sunni", Size = size });
+                region.Population += size;
+            }
+        }
+        var available = NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapMovementPeople);
+        var oldChoice = NativeKernelsLoader.EnableMovementPeople;
+        var oldFallback = NativeKernelsLoader.SimulateUnavailableForTests;
+        try
+        {
+            var rng = world.Random.State;
+            int calls = 0;
+            for (var day = 0; day < 5; day++)
+            {
+                if (day > 0)
+                {
+                    // Same bucket length with a different size, then a change of membership.
+                    var state = world.States[day];
+                    state.PopulationGroups[2].Size += 10;
+                    state.Population += 10;
+                    if (day == 2) state.PopulationGroups[3].Religion = "shia";
+                    if (day == 3) state.PopulationGroups[4].Culture = "newcomer";
+                    MovementRules.MarkPeopleStateDirty(world, state);
+                    Advance(world);
+                }
+                Drain(world);
+                var before = CampaignFingerprint.Of(world);
+                foreach (var own in new[] { Array.Empty<string>(), new[] { "KURD", "kurd", "newcomer" },
+                    new[] { "kurd", "Arab", "zaza", "ASSYRIAN", "", "newcomer" } })
+                {
+                    Dictionary<ScenarioState, (long Own, long Faithful)> Read(bool native)
+                    {
+                        NativeKernelsLoader.EnableMovementPeople = native;
+                        NativeKernelsLoader.SimulateUnavailableForTests = oldFallback || day == 2;
+                        var def = new MovementDefinition { Id = "regional_support" };
+                        def.Peoples.AddRange(own);
+                        def.Faiths.AddRange(new[] { "sunni", "SUNNI", "shia" });
+                        return MovementRules.PeopleIn(world, def);
+                    }
+                    var managed = Read(false);
+                    var selected = Read(true);
+                    if (!managed.SequenceEqual(selected))
+                        throw new Exception("movement support or iteration order differs on day " + day);
+                }
+                var current = world.MovementPeople.SupportKernel?.Calls ?? 0;
+                if (day == 2 && calls != current) throw new Exception("unavailable kernel was called");
+                calls = current;
+                Check(world.Random.State == rng && CampaignFingerprint.Of(world) == before,
+                    "regional support preserves campaign state, ordering and RNG on day " + day);
+            }
+            Check(available ? calls > 0 : calls == 0, "selected support path, native batches=" + calls);
+        }
+        finally
+        {
+            NativeKernelsLoader.EnableMovementPeople = oldChoice;
+            NativeKernelsLoader.SimulateUnavailableForTests = oldFallback;
+        }
     }
 
     static void MixedPatchesPreserveRows()

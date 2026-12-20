@@ -19,6 +19,7 @@ public static partial class MovementRules
         public int OwnershipRevision = int.MinValue;
         public int States = -1;
         public int IndexBuilds;
+        internal Kernels.NativeMovementPeople SupportKernel;
         public readonly Dictionary<MovementDefinition, Dictionary<ScenarioState, (long Own, long Faithful)>> PeopleToday = new();
         public readonly Dictionary<string, List<PopulationGroupAt>> ByCulture = new(StringComparer.OrdinalIgnoreCase);
         public readonly Dictionary<string, Dictionary<ScenarioState, long>> CultureTotals = new(StringComparer.OrdinalIgnoreCase);
@@ -630,6 +631,14 @@ public static partial class MovementRules
         return id;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int IndexedCulture(MovementPeopleCache cache, string raw)
+    {
+        var row = FindRawRow(cache, raw);
+        if (row >= 0 && cache.RawCultureId[row] >= 0) return cache.RawCultureId[row];
+        return cache.CultureIdIgnoreCase.TryGetValue(raw ?? "", out var culture) ? culture.Id : -1;
+    }
+
     private static Dictionary<ScenarioState, (long Own, long Faithful)> CountPeople(Campaign campaign, MovementDefinition definition)
     {
         var cache = campaign.MovementPeople;
@@ -659,6 +668,8 @@ public static partial class MovementRules
             for (var fi = 0; fi < faiths.Length; fi++)
                 if (cache.ByReligionBuckets.TryGetValue(faiths[fi], out var buckets))
                 {
+                    if (buckets.Count >= 128 && Kernels.NativeMovementPeople.Available &&
+                        (cache.SupportKernel ??= new()).TryAdd(cache, buckets, peoples, counted)) continue;
                     var span = CollectionsMarshal.AsSpan(buckets);
                     for (var i = 0; i < span.Length; i++)
                     {

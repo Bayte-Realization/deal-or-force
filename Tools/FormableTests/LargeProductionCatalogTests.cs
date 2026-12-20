@@ -61,7 +61,49 @@ static class LargeProductionCatalogTests
             n.Market[good199].Production = 0;
             ProductionChains.RunRegion(n, new ScenarioState(), 1);
             Check(n.Market[good199].Production == 0, "a region with no buildings or deposits overwrites the last region's used slots with zeros");
+            DepreciationFollowsRecipes(building);
         }
         finally { BuildingCatalog.ResetCatalog(); CommodityCatalog.ResetCatalog(); ProductionChains.ResetCatalog(); }
+        Check(!ProductionChains.ProductiveBuildings(null)[(int)BuildingKind.University],
+            "reset removes the last modded output from the wear pass");
+    }
+
+    private static void DepreciationFollowsRecipes(BuildingKind modded)
+    {
+        static Campaign World(bool secondary)
+        {
+            // One building and a weekly probability of one, independent of the hash.
+            var c = new Campaign(42, new Defines { SecondaryIndustryEnabled = secondary, BuildingDepreciationPerYear = 52f });
+            c.AddNation(new Nation { Id = 1, MapIndex = 1, Tag = "TST", Name = "Test" });
+            c.States.Add(new ScenarioState { Id = "campus", MapIndex = 1, NationMapIndex = 1 });
+            c.InvalidateStateIndex();
+            return c;
+        }
+        static bool Wears(Campaign c, BuildingKind kind)
+        {
+            var buildings = c.States[0].Buildings;
+            buildings.Clear();
+            buildings[kind] = 1;
+            CapitalDepreciation.Week(c);
+            return !buildings.ContainsKey(kind);
+        }
+
+        var legacy = World(false);
+        var current = World(true);
+        const BuildingKind school = BuildingKind.University;
+        Check(Wears(legacy, modded) && Wears(current, BuildingKind.ExtractionIndustry) && !Wears(current, school),
+            "large building IDs and extraction efficiency count, ordinary universities do not");
+        var errors = new List<string>();
+        ProductionChains.Merge("""
+            {"campus_press":{"good":"ConsumerGoods","secondary_industry":true,"byproduct":true,
+              "output":{"raw:University":1}}}
+            """, errors);
+        Check(errors.Count == 0 && Wears(current, school) && !Wears(legacy, school) && Wears(current, school),
+            "a secondary press wears out only in the campaign that runs it");
+        ProductionChains.Merge("""{"campus_press":{"remove":true}}""", errors);
+        Check(errors.Count == 0 && !Wears(current, school), "removing a recipe stops wear immediately");
+        ProductionChains.Merge("""{"campus_press":{"good":"ConsumerGoods","output":{"University":1}}}""", errors);
+        Check(errors.Count == 0 && Wears(legacy, school) && Wears(current, school),
+            "a primary press wears out in either world");
     }
 }

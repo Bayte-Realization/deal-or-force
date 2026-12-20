@@ -1,5 +1,9 @@
 {
   "Net talent inflow": "Net talent inflow",
   "Review in {0} d": "Review in {0} d",
-  "In {0} days a follow-up may appear if its conditions still hold.": "In {0} days a follow-up may appear if its conditions still hold."
+  "In {0} days a follow-up may appear if its conditions still hold.": "In {0} days a follow-up may appear if its conditions still hold.",
+  "After {0} d": "After {0} d",
+  "Era over": "Era over",
+  "No follow-up. The era “{0}” has ended.": "No follow-up. The era “{0}” has ended.",
+  "A follow-up is possible after {0} days, only during “{1}”. An open event delays the check.": "A follow-up is possible after {0} days, only during “{1}”. An open event delays the check."
 }

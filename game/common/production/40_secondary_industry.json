@@ -1,0 +1,46 @@
+// Secondary production. A mill recovers alloy from its industrial feed,
+// a chemical works refines quartz and separates gases. Every line buys
+// inputs through the bills below, per effective unit of the same plant.
+// A zero needs floor shuts the line when that feed is completely missing.
+//
+// Reuse also needs the item being reclaimed. Last week's share delivered
+// scales the return. Even at full supply and the base game's highest price
+// response the return is smaller than the plant's own gross order.
+// "byproduct" keeps the original plant specialization in AI construction.
+// Actual output, purchases and the construction preview include these lines.
+{
+  // Process purchased feedstocks.
+  "air_separation": {"secondary_industry": true, "good": "NobleGases", "output": {"Smelter": 0.045, "ChemicalPlant": 0.023}, "needs": {"Energy": 0.0, "NaturalGas": 0.0}, "byproduct": true},
+  "industrial_quartz": {"secondary_industry": true, "good": "Silica", "output": {"ChemicalPlant": 0.25}, "needs": {"IndustrialMaterials": 0.0, "Energy": 0.0}, "byproduct": true},
+  "synthetic_rubber": {"secondary_industry": true, "good": "Rubber", "output": {"ChemicalPlant": 0.16}, "needs": {"Oil": 0.0, "Energy": 0.0}, "byproduct": true},
+  "gallium_separation": {"secondary_industry": true, "good": "Gallium", "output": {"Smelter": 0.045}, "needs": {"Bauxite": 0.0, "Energy": 0.0, "Chemicals": 0.0}, "byproduct": true},
+  "tin_reclamation": {"secondary_industry": true, "good": "Tin", "output": {"Smelter": 0.06}, "needs": {"IndustrialMaterials": 0.0, "Energy": 0.0}, "byproduct": true},
+  "tool_steel_reclamation": {"secondary_industry": true, "good": "Tungsten", "output": {"Smelter": 0.05}, "needs": {"IndustrialMaterials": 0.0, "Energy": 0.0}, "byproduct": true},
+  "alloy_reclamation": {"secondary_industry": true, "good": "Titanium", "output": {"Smelter": 0.02}, "needs": {"IndustrialMaterials": 0.0, "Energy": 0.0}, "byproduct": true},
+  "catalyst_reclamation": {"secondary_industry": true, "good": "PlatinumMetals", "output": {"Smelter": 0.018}, "needs": {"IndustrialMaterials": 0.0, "Chemicals": 0.0, "Energy": 0.0}, "byproduct": true},
+  "graphite_synthesis": {"secondary_industry": true, "good": "Graphite", "output": {"ChemicalPlant": 0.052}, "needs": {"Coal": 0.0, "Energy": 0.0}, "byproduct": true},
+
+  // Reclaim a fraction of delivered materials and refurbish equipment.
+  "fuel_cycle": {"secondary_industry": true, "good": "NuclearFuel", "output": {"PowerPlant": 0.025}, "needs": {"Uranium": 0.0, "Chemicals": 0.0, "Energy": 0.0, "NuclearFuel": 0.0}, "byproduct": true},
+  "recover_chiptools": {"secondary_industry": true, "good": "ChipTools", "output": {"ElectronicsPlant": 0.015, "SemiconductorFab": 0.014}, "needs": {"PrecisionComponents": 0.0, "Electronics": 0.0, "Machinery": 0.0, "ChipTools": 0.0}, "byproduct": true},
+  "recover_silica": {"secondary_industry": true, "good": "Silica", "output": {"ElectronicsPlant": 0.065, "SemiconductorFab": 0.2}, "needs": {"Chemicals": 0.0, "Energy": 0.0, "Silica": 0.0}, "byproduct": true},
+  "recover_noblegases": {"secondary_industry": true, "good": "NobleGases", "output": {"ElectronicsPlant": 0.006, "SemiconductorFab": 0.018}, "needs": {"Machinery": 0.0, "Energy": 0.0, "NobleGases": 0.0}, "byproduct": true},
+  "recover_tin": {"secondary_industry": true, "good": "Tin", "output": {"ElectronicsPlant": 0.014}, "needs": {"Chemicals": 0.0, "Energy": 0.0, "Tin": 0.0}, "byproduct": true},
+  "recover_gallium": {"secondary_industry": true, "good": "Gallium", "output": {"ElectronicsPlant": 0.004}, "needs": {"Chemicals": 0.0, "Energy": 0.0, "Gallium": 0.0}, "byproduct": true},
+  "recover_lithium": {"secondary_industry": true, "good": "Lithium", "output": {"ElectronicsPlant": 0.04}, "needs": {"Chemicals": 0.0, "Energy": 0.0, "Lithium": 0.0}, "byproduct": true},
+  "recover_cobalt": {"secondary_industry": true, "good": "Cobalt", "output": {"ElectronicsPlant": 0.016}, "needs": {"Chemicals": 0.0, "Energy": 0.0, "Cobalt": 0.0}, "byproduct": true},
+  "recover_tungsten": {"secondary_industry": true, "good": "Tungsten", "output": {"raw:ExtractionIndustry": 0.002}, "needs": {"IndustrialMaterials": 0.0, "Energy": 0.0, "Tungsten": 0.0}, "byproduct": true},
+
+  // Combined purchases for the same production units.
+  "recovery_energy_bill": {"secondary_industry": true, "good": "Energy", "demand": {"Smelter": 0.1594, "ChemicalPlant": 0.1066, "PowerPlant": 0.0125, "ElectronicsPlant": 0.04882, "SemiconductorFab": 0.0504, "raw:ExtractionIndustry": 0.001}},
+  "recovery_naturalgas_bill": {"secondary_industry": true, "good": "NaturalGas", "demand": {"Smelter": 0.01575, "ChemicalPlant": 0.00805}},
+  "recovery_industrialmaterials_bill": {"secondary_industry": true, "good": "IndustrialMaterials", "demand": {"ChemicalPlant": 0.0625, "Smelter": 0.1196, "raw:ExtractionIndustry": 0.0016}},
+  "recovery_oil_bill": {"secondary_industry": true, "good": "Oil", "demand": {"ChemicalPlant": 0.0352}},
+  "recovery_bauxite_bill": {"secondary_industry": true, "good": "Bauxite", "demand": {"Smelter": 0.063}},
+  "recovery_chemicals_bill": {"secondary_industry": true, "good": "Chemicals", "demand": {"Smelter": 0.0324, "PowerPlant": 0.0125, "ElectronicsPlant": 0.04588, "SemiconductorFab": 0.024}},
+  "recovery_coal_bill": {"secondary_industry": true, "good": "Coal", "demand": {"ChemicalPlant": 0.039}},
+  "recovery_uranium_bill": {"secondary_industry": true, "good": "Uranium", "demand": {"PowerPlant": 0.015}},
+  "recovery_precisioncomponents_bill": {"secondary_industry": true, "good": "PrecisionComponents", "demand": {"ElectronicsPlant": 0.00975, "SemiconductorFab": 0.0091}},
+  "recovery_electronics_bill": {"secondary_industry": true, "good": "Electronics", "demand": {"ElectronicsPlant": 0.01125, "SemiconductorFab": 0.0105}},
+  "recovery_machinery_bill": {"secondary_industry": true, "good": "Machinery", "demand": {"ElectronicsPlant": 0.0123, "SemiconductorFab": 0.0152}}
+}

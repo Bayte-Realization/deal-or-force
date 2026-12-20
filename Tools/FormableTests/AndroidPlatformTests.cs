@@ -2463,6 +2463,34 @@ static class AndroidPlatformTests
                 "Continue / LoadLatest resolves legacy save's world_standard prior to globe preload");
             Check(MobileFirstBootDefaults.ResolveBootMapId(MapCatalog.CompactId, loadLatest: false, loadSlot: "ww4_legacy", saveDir) == MapCatalog.StandardId,
                 "Archive LoadSlot resolves target save's world_standard prior to globe preload");
+
+            MobileFirstBootDefaults.ResolveBootMapId(MapCatalog.CompactId, true, null, saveDir, out var latest);
+            MobileFirstBootDefaults.ResolveBootMapId(MapCatalog.CompactId, false, "ww4_legacy", saveDir, out var explicitSlot);
+            MobileFirstBootDefaults.ResolveBootMapId(MapCatalog.CompactId, false, "missing", saveDir, out var missing);
+            Check(latest?.Slot == "ww4_legacy" && explicitSlot?.Slot == latest.Slot && missing is null,
+                "boot metadata identifies the exact selected save and never substitutes a missing slot");
+            Check(MapCatalog.TryGet(MapCatalog.CompactId, out var compact) && compact.CompiledProvinceCount > 0,
+                "Compact has a compiled province count for direct mobile restore");
+            var header = new SaveMetadata { Slot = "sample", MapId = compact.Id, ProvinceCount = compact.CompiledProvinceCount };
+            bool Direct() => MobileFirstBootDefaults.CanRestoreDirectly(header, compact, true, false);
+            Check(Direct() &&
+                !MobileFirstBootDefaults.CanRestoreDirectly(header, compact, false, false) &&
+                !MobileFirstBootDefaults.CanRestoreDirectly(header, compact, true, true) &&
+                !MobileFirstBootDefaults.CanRestoreDirectly(latest, compact, true, false) &&
+                !MobileFirstBootDefaults.CanRestoreDirectly(null, compact, true, false) &&
+                !MobileFirstBootDefaults.CanRestoreDirectly(header, compact with { IsMod = true }, true, false),
+                "only unmodified Android Compact saves qualify for direct restore");
+            header.ProvinceCount++;
+            Check(!Direct(), "a conflicting province count keeps the full map validation route");
+            header.ProvinceCount--;
+            header.ModFingerprint = "test@1";
+            Check(!Direct(), "a save with content dependencies keeps the full mod startup route");
+            header.ModFingerprint = "";
+            header.FormatVersion++;
+            Check(!Direct(), "a newer save header cannot enter direct restore");
+            header.FormatVersion = SaveSystem.FormatVersion;
+            header.MapDataVersion = "unknown";
+            Check(!Direct(), "a mismatched map data version cannot enter direct restore");
         }
         finally
         {

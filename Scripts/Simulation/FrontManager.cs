@@ -168,7 +168,6 @@ public static class FrontManager
         public int[] RoutePrevious = Array.Empty<int>();
         public int[] RouteStamp = Array.Empty<int>();
         public int RouteGeneration;
-        public readonly Queue<int> RouteFrontier = new();
         public readonly List<int> RouteScratch = new();
         public readonly HashSet<ushort> RouteAllowed = new();
         // The same set as a table by controller, rebuilt with it: the route and pocket searches
@@ -1575,18 +1574,17 @@ public static class FrontManager
         var generation = ++board.RouteGeneration;
         var previous = board.RoutePrevious;
         var stamp = board.RouteStamp;
-        var queue = board.RouteFrontier;
         var visited = board.RouteVisited;
         visited.Clear();
-        queue.Clear();
         stamp[startProvince] = generation;
         previous[startProvince] = startProvince;
-        queue.Enqueue(startProvince);
         visited.Add(startProvince);
 
-        while (queue.Count > 0 && stamp[targetProvince] != generation)
+        // The visited list is already in BFS order. Consume it directly, retaining
+        // the entire prefix for component labelling if the destination is unreachable.
+        for (var head = 0; head < visited.Count && stamp[targetProvince] != generation; head++)
         {
-            var current = queue.Dequeue();
+            var current = visited[head];
             var adj = neighbors[current];
             for (var i = 0; i < adj.Length; i++)
             {
@@ -1600,7 +1598,6 @@ public static class FrontManager
                 if (topology.IsWater(next)) continue;
                 stamp[next] = generation;
                 previous[next] = current;
-                queue.Enqueue(next);
                 visited.Add(next);
             }
         }

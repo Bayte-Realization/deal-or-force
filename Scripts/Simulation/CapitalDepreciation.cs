@@ -31,25 +31,15 @@ public sealed partial class Defines
 /// </summary>
 public static class CapitalDepreciation
 {
-    private static readonly List<Commodity> Makes = new();
-    private static readonly List<Commodity> Uses = new();
-    private static readonly Dictionary<BuildingKind, bool> Productive = new();
-
-    private static bool IsProductive(BuildingKind kind)
-    {
-        if (Productive.TryGetValue(kind, out var known)) return known;
-        ProductionChains.RolesOf(kind, Makes, Uses);
-        return Productive[kind] = Makes.Count > 0;
-    }
-
-    private static readonly List<BuildingKind> WornScratch = new();
+    [ThreadStatic] private static List<BuildingKind> _wornScratch;
 
     public static void Week(Campaign campaign)
     {
         var rate = campaign?.Defines.BuildingDepreciationPerYear ?? 0f;
         if (rate <= 0f || !float.IsFinite(rate) || campaign.ElapsedDays % 7 != 0) return;
         var week = campaign.ElapsedDays / 7;
-        var worn = WornScratch;
+        var productive = ProductionChains.ProductiveBuildings(campaign);
+        var worn = _wornScratch ??= new();
         foreach (var state in campaign.States)
         {
             if (state.Buildings.Count == 0) continue;
@@ -58,7 +48,7 @@ public static class CapitalDepreciation
             worn.Clear();
             foreach (var (kind, count) in state.Buildings)
             {
-                if (count <= 0 || !IsProductive(kind)) continue;
+                if (count <= 0 || (uint)kind >= (uint)productive.Length || !productive[(int)kind]) continue;
                 var chance = count * rate / 52f;
                 if (Escalation.Roll(campaign.Seed, state.MapIndex, (int)kind, week, 0xDE9) < chance) worn.Add(kind);
             }

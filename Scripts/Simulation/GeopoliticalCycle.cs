@@ -242,6 +242,15 @@ public static class GeopoliticalCycle
     public static float BilateralRealignmentBias(Campaign campaign, Nation a, Nation b) =>
         PairBias(campaign, a, b, null);
 
+    internal static float RealignmentShift(GlobalEraRegime regime) => regime switch
+    {
+        GlobalEraRegime.MultipolarConcert => 0.12f,
+        GlobalEraRegime.ArmedDetente => 0.04f,
+        GlobalEraRegime.RevisionistTide => -0.10f,
+        GlobalEraRegime.PostImperialTurbulence => -0.14f,
+        _ => 0f
+    };
+
     internal static float PairBias(Campaign campaign, Nation a, Nation b, GlobalEraRegime? regime)
     {
         if (campaign is null || a is null || b is null || a.Id == b.Id || campaign.ElapsedDays <= 0) return 0f;
@@ -257,15 +266,7 @@ public static class GeopoliticalCycle
         var decadeBias = M.Lerp(cur, next, decadeT);
         var centuryBias = HashToSigned(FinishPairEpoch(pair, century, 0xCE47));
 
-        var eraShift = (regime ?? CurrentEraRegime(campaign)) switch
-        {
-            GlobalEraRegime.MultipolarConcert => 0.12f,
-            GlobalEraRegime.ArmedDetente => 0.04f,
-            GlobalEraRegime.RevisionistTide => -0.10f,
-            GlobalEraRegime.PostImperialTurbulence => -0.14f,
-            _ => 0f
-        };
-
+        var eraShift = RealignmentShift(regime ?? CurrentEraRegime(campaign));
         var ramp = MathF.Min(1f, days / 180f);
         return Math.Clamp((decadeBias * 0.68f + centuryBias * 0.32f + eraShift) * ramp, -1f, 1f);
     }

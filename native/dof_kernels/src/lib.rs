@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 mod breakout;
 mod logistics;
+mod movement_people;
 mod combat_support;
 mod alienation;
 mod culture_counts;
+mod cohort_merge;
 mod diplomacy;
 mod distance;
 mod economy_demo;
 mod ffi_v2;
 mod graph;
 mod historical_cohorts;
+mod kindred;
 mod market;
 mod political;
 mod production_stage;
@@ -81,11 +84,19 @@ pub extern "C" fn dof_kernels_simd_level() -> u32 {
 ///   bit 18 (262144): supply network and depot traces on live controllers
 ///   bit 19 (524288): regional state identity and alienation
 ///   bit 20 (1048576): find harbours while labelling navigable waters
+///   bit 22 (4194304): regional movement support by faith and culture
+///   bit 21 (2097152): adjacent regions for diplomatic purchases
+///   bit 24 (16777216): country-indexed opinion review
+///   bit 23 (8388608): assimilation transfers and exact/micro cohort merges
 #[no_mangle]
 pub extern "C" fn dof_kernels_capabilities() -> u32 {
     let mut caps = 1u32 | 2u32 | 4u32 | 8u32 | 64u32 | 128u32 | 256u32 | 512u32 | 1024u32 | 2048u32 | 4096u32 | 8192u32 | 16384u32 | 32768u32 | 65536u32 | 131072u32 | 1048576u32;
     caps |= 1u32 << 18;
     caps |= 1u32 << 19;
+    caps |= 1u32 << 22;
+    caps |= 1u32 << 21;
+    caps |= 1u32 << 24;
+    caps |= 1u32 << 23;
     let simd = dof_kernels_simd_level();
     if simd == 2 {
         caps |= 16;

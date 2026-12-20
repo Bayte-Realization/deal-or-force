@@ -56,8 +56,13 @@ public static class MobileFirstBootDefaults
         string? configuredMapId,
         bool loadLatest,
         string? loadSlot,
-        string? saveRoot)
+        string? saveRoot) =>
+        ResolveBootMapId(configuredMapId, loadLatest, loadSlot, saveRoot, out _);
+
+    internal static string ResolveBootMapId(
+        string? configuredMapId, bool loadLatest, string? loadSlot, string? saveRoot, out SaveMetadata? selected)
     {
+        selected = null;
         if ((loadLatest || !string.IsNullOrWhiteSpace(loadSlot)) && !string.IsNullOrWhiteSpace(saveRoot))
         {
             try
@@ -71,7 +76,10 @@ public static class MobileFirstBootDefaults
                     var saveMapId = MapCatalog.MapIdForProvinceCount(
                         MapCatalog.ResolveSaveMapId(target.MapId, target.ProvinceCount), target.ProvinceCount);
                     if (!string.IsNullOrWhiteSpace(saveMapId) && MapCatalog.IsAvailable(saveMapId))
+                    {
+                        selected = target;
                         return saveMapId;
+                    }
                 }
             }
             catch
@@ -82,4 +90,15 @@ public static class MobileFirstBootDefaults
 
         return configuredMapId ?? "";
     }
+
+    // The built-in Compact stamp supplies the count normally learned from the
+    // temporary campaign. A header only selects the path. SaveSystem.Load still
+    // validates the payload, and the attached raster must match before play.
+    internal static bool CanRestoreDirectly(SaveMetadata? selected, MapPackEntry map, bool android, bool hasMods) =>
+        android && !hasMods &&
+        selected is { ProvinceCount: > 0, FormatVersion: SaveSystem.FormatVersion } &&
+        !string.IsNullOrWhiteSpace(selected.Slot) && string.IsNullOrEmpty(selected.ModFingerprint) &&
+        selected.MapDataVersion == SaveSystem.MapDataVersion &&
+        map is { Id: MapCatalog.CompactId, IsBuiltIn: true, IsMod: false } &&
+        selected.MapId == map.Id && selected.ProvinceCount == map.CompiledProvinceCount;
 }

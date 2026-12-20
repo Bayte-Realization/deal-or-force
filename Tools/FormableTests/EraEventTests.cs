@@ -340,7 +340,8 @@ internal static class EraEventTests
         Check(EventSystem.DealEraEvent(c, c.Player, "bench"), "another opportunity at the inclusive interval");
         EventChains.FollowUp(c, c.Player, chapter.Id, 2);
         EventChains.FollowUp(c, c.Player, chapter.Id, 2);
-        var snapshot = SaveSystem.ImportNetworkSnapshot(SaveSystem.ExportNetworkSnapshot(c, "chapters"), "chapters");
+        var snapshotBytes = SaveSystem.ExportNetworkSnapshot(c, "chapters");
+        var snapshot = SaveSystem.ImportNetworkSnapshot(snapshotBytes, "chapters");
         Check(snapshot.Success, "scheduled chapter: " + snapshot.Warning);
         c = snapshot.Campaign;
         Check(c.ScheduledEvents.Single().Day == 545 && c.ScheduledEvents[0].EventId == chapter.Id, "one saved deadline");
@@ -354,6 +355,28 @@ internal static class EraEventTests
         Check(c.PendingEvents.Single().ExpiresDay == 553 && c.Player.EventMemory["delayed"] == 546, "full window after delay");
         EventSystem.Resolve(c, c.PendingEvents.Single(), 2);
         Check(c.ScheduledEvents.Count == 0, "an answered chapter cannot schedule itself again");
+
+        // A busy desk defers the eligibility check itself. The era can change in the meantime.
+        var waiting = SaveSystem.ImportNetworkSnapshot(snapshotBytes, "chapters");
+        Check(waiting.Success, "restore the blocked chapter: " + waiting.Warning);
+        c = waiting.Campaign;
+        Clock(c, 0);
+        Day(c, 545);
+        EventChains.RaiseDue(c);
+        Clock(c, 1);
+        Check(c.HistoricalEra.HasPassed("CONFESSIONAL") && !c.HistoricalEra.HasPassed(c.HistoricalEra.Id) &&
+              !c.HistoricalEra.HasPassed(c.HistoricalEra.NextId) && !c.HistoricalEra.HasPassed("unknown_mod_era"),
+            "only earlier stages on this clock have passed");
+        EventSystem.Resolve(c, c.PendingEvents.Single(), 0);
+        Day(c, 546);
+        EventChains.RaiseDue(c);
+        Check(c.PendingEvents.Count == 0 && c.ScheduledEvents.Count == 0 && !c.Player.EventMemory.ContainsKey(chapter.Id),
+            "a free desk cannot reopen a chapter from the previous era");
+
+        c.ScenarioMeta = new ScenarioMetadata { EraSet = LateModernEra.SetId, Era = "late_cold_war" };
+        c.HistoricalEra = LateModernEra.Restore(c, new EraClock(1, 0, 0, 0, 0));
+        Check(c.HistoricalEra.HasPassed("late_cold_war") && !c.HistoricalEra.HasPassed("industrial") &&
+              !c.HistoricalEra.HasPassed("globalisation"), "the short ladder uses its own order");
 
         foreach (string mode in new[] { "observer", "AI", "cabinet", "next era" })
         {

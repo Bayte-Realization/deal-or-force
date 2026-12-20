@@ -103,7 +103,7 @@ function Resolve-AndroidNdkBin {
 
 if (-not $SkipTest) {
     Write-Host '== Running native Rust unit tests (cargo test --release) ==' -ForegroundColor Cyan
-    & cargo test --release --manifest-path $manifestPath
+    & cargo test --release --locked --manifest-path $manifestPath
     if ($LASTEXITCODE -ne 0) { throw "cargo test --release failed (exit $LASTEXITCODE)." }
 }
 
@@ -117,7 +117,7 @@ if ($wantWin64) {
         # The C runtime is linked in: Godot and .NET ship without VCRUNTIME140.dll, so a library that
         # imports it loads on a developer's machine and silently not on a player's.
         $env:RUSTFLAGS = '-C target-feature=+crt-static -C llvm-args=-fp-contract=off'
-        & cargo build --release --manifest-path $manifestPath --target x86_64-pc-windows-msvc
+        & cargo build --release --locked --manifest-path $manifestPath --target x86_64-pc-windows-msvc
         if ($LASTEXITCODE -ne 0) { throw "Win64 cargo build failed (exit $LASTEXITCODE)." }
     }
     finally {
@@ -184,7 +184,7 @@ if ($wantLinux) {
     try {
         # Baseline x86-64 with runtime AVX2 dispatch, as on Windows; the soname is the file name.
         $env:RUSTFLAGS = '-C link-arg=-Wl,-soname,libdof_kernels.so -C llvm-args=-fp-contract=off'
-        & cargo build --release --manifest-path $manifestPath --target x86_64-unknown-linux-gnu
+        & cargo build --release --locked --manifest-path $manifestPath --target x86_64-unknown-linux-gnu
         if ($LASTEXITCODE -ne 0) { throw "Linux cargo build failed (exit $LASTEXITCODE)." }
     }
     finally { $env:RUSTFLAGS = $prevRustFlags }
@@ -251,7 +251,7 @@ if ($wantArm64 -or $wantX86_64) {
             # Enforce Android 15/16 16KB ELF PT_LOAD alignment + explicit DT_SONAME + strict IEEE-754 non-FMA parity.
             [Environment]::SetEnvironmentVariable($flagsVar, '-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-soname,libdof_kernels.so -C llvm-args=-fp-contract=off')
 
-            & cargo build --release --manifest-path $manifestPath --target $job.RustTarget
+            & cargo build --release --locked --manifest-path $manifestPath --target $job.RustTarget
             if ($LASTEXITCODE -ne 0) { throw "Android $($job.Abi) cargo build failed (exit $LASTEXITCODE)." }
         }
         finally {

@@ -74,6 +74,11 @@ public static class AllianceSystem
         private readonly Stack<List<Nation>> _pool = new();
         private int _revision = int.MinValue;
         private int _stanceVersion = int.MinValue;
+        private Dictionary<long, DiplomaticRelation> _awakeRef;
+        private int _awakeCount;
+#if DOF_KERNEL_TELEMETRY
+        internal int FullScans, SignedUpdates;
+#endif
         // The sleeping table is only walked again when a row has come or gone; the allied rows in it
         // (a row sleeps only while it is neutral, so there are almost none) are kept between walks.
         private readonly List<DiplomaticRelation> _sleepingAllied = new();
@@ -92,8 +97,41 @@ public static class AllianceSystem
             return _allies.TryGetValue(nation.Id, out var allies) ? allies : EmptyAllies;
         }
 
+        // The only change between the offer and its acceptance must be the
+        // single alliance just signed. Other changes use the regular rebuild.
+        internal void RecordSigned(Campaign campaign, DiplomaticRelation signed)
+        {
+            int version = DiplomaticRelation.AllianceStanceVersion;
+            if (!ReferenceEquals(campaign, _campaign) || signed.Stance != DiplomaticStance.Allied ||
+                campaign.AllianceRevision != unchecked(_revision + 1) || version != unchecked(_stanceVersion + 1) ||
+                !ReferenceEquals(_awakeRef, campaign.Relations) || campaign.Relations.Count < _awakeCount ||
+                !ReferenceEquals(_sleepingRef, campaign.DormantRelations) ||
+                campaign.DormantRelations.Count != _sleepingCount || campaign.RelationMoveRevision != _sleepingMove ||
+                !ReferenceEquals(CampaignDiplomacy.Peek(campaign, signed.A, signed.B, out var awake), signed) || !awake)
+                return;
+            var a = campaign.NationById(signed.A);
+            var b = campaign.NationById(signed.B);
+            if (a is null || b is null || a.Id == b.Id ||
+                (_allies.TryGetValue(a.Id, out var left) && left.Contains(b)) ||
+                (_allies.TryGetValue(b.Id, out var right) && right.Contains(a))) return;
+            AddRow(campaign, signed);
+            _allies[a.Id].Sort(static (x, y) => x.Id.CompareTo(y.Id));
+            _allies[b.Id].Sort(static (x, y) => x.Id.CompareTo(y.Id));
+            _revision = campaign.AllianceRevision;
+            _stanceVersion = version;
+            _awakeCount = campaign.Relations.Count;
+#if DOF_KERNEL_TELEMETRY
+            SignedUpdates++;
+#endif
+        }
+
         private void Rebuild(Campaign campaign, int stanceVersion)
         {
+            _awakeRef = campaign.Relations;
+            _awakeCount = campaign.Relations.Count;
+#if DOF_KERNEL_TELEMETRY
+            FullScans++;
+#endif
             foreach (var list in _allies.Values)
             {
                 list.Clear();

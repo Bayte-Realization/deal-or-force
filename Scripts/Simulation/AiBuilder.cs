@@ -69,14 +69,15 @@ public static partial class AiBuilder
 
     // The recipe catalogue is common to every country. Rebuild this index on a
     // catalogue reload, but evaluate availability for the actual country below.
-    private static Dictionary<Commodity, List<Producer>> Producers()
+    private static Dictionary<Commodity, List<Producer>> Producers(Campaign campaign)
     {
-        int version = ProductionChains.CatalogVersion;
+        bool secondary = ProductionChains.Secondary(campaign);
+        int version = ProductionChains.VersionFor(secondary);
         if (_producers is not null && _catalogue == version) return _producers;
         var index = new Dictionary<Commodity, List<Producer>>();
         foreach (var building in BuildingCatalog.All)
         {
-            ProductionChains.RolesOf(building, Makes, Uses);
+            ProductionChains.RolesOf(building, Makes, Uses, primaryOnly: true, secondary: secondary);
             foreach (var good in Makes)
             {
                 if (!index.TryGetValue(good, out var producers)) index[good] = producers = new();
@@ -159,7 +160,7 @@ public static partial class AiBuilder
         }
         if (Shortages.Count == 0) return false;
 
-        var producers = Producers();
+        var producers = Producers(campaign);
         var considered = Math.Min(Shortages.Count, Math.Max(1, defines.AiBuildShortagesConsidered));
         for (var index = 0; index < considered; index++)
         {
@@ -200,7 +201,7 @@ public static partial class AiBuilder
         var uses = _extraInputs ??= new();
         var needs = _extraNeeds ??= new();
         var factor = MarketSystem.RegionOutputFactor(campaign, nation, state);
-        float gross = ProductionChains.Marginal(nation, state, kind, factor, makes, uses, needs, unfiltered: true);
+        float gross = ProductionChains.Marginal(nation, state, kind, factor, makes, uses, needs, unfiltered: true, secondary: ProductionChains.Secondary(campaign));
         if (campaign.HistoricalEra is { Continuous: true } era)
             HistoricalMarkets.Project(era, nation, gross, makes, uses, needs, unfiltered: true);
         double cost = 0, sales = 0;
@@ -225,7 +226,7 @@ public static partial class AiBuilder
     /// </summary>
     public static bool ShortOfArms(Campaign campaign, Nation nation)
     {
-        ProductionChains.RolesOf(BuildingKind.ArmsIndustry, Makes, Uses);
+        ProductionChains.RolesOf(BuildingKind.ArmsIndustry, Makes, Uses, primaryOnly: true, secondary: ProductionChains.Secondary(campaign));
         foreach (var good in Makes)
             if (nation.Market.TryGetValue(good, out var quote) && quote.Demand > 0.05f &&
                 quote.Satisfaction < campaign.Defines.AiBuildShortage &&

@@ -59,11 +59,11 @@ export RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=-Wl,-soname,libdof_kernels.so"
 
 if [ "$skip_test" -eq 0 ]; then
     echo "== cargo test --release ($target) =="
-    cargo test --release --manifest-path "$crate/Cargo.toml" --target "$target"
+    cargo test --release --locked --manifest-path "$crate/Cargo.toml" --target "$target"
 fi
 
 echo "== cargo build --release --target $target =="
-cargo build --release --manifest-path "$crate/Cargo.toml" --target "$target"
+cargo build --release --locked --manifest-path "$crate/Cargo.toml" --target "$target"
 
 built="$CARGO_TARGET_DIR/$target/release/libdof_kernels.so"
 if [ ! -f "$built" ]; then

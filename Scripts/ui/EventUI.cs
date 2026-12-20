@@ -348,21 +348,39 @@ public partial class DealOrForceGame
     {
         var effects = ScriptedEffects.InlineSummary(campaign, player, option.Effect, option.Modifiers);
         if (option.NextDays <= 0 || string.IsNullOrEmpty(option.Next)) return effects;
-        var later = Loc.Format("Review in {0} d", option.NextDays);
+        var later = EventFollowUpText(campaign, option, compact: true);
         return string.IsNullOrEmpty(effects) ? later : effects + " · " + later;
+    }
+
+    private static string EventFollowUpText(Campaign campaign, CampaignEventOption option, bool compact)
+    {
+        // A mod may link across eras. The gate belongs to the destination, not the open card.
+        var era = EventCatalog.Find(option.Next)?.Era;
+        if (!string.IsNullOrEmpty(era))
+        {
+            var passed = campaign?.HistoricalEra?.HasPassed(era) == true;
+            if (compact) return passed ? Loc.Get("Era over") : Loc.Format("After {0} d", option.NextDays);
+            var name = Loc.GetOr("era." + era, "");
+            if (name.Length > 0)
+                return passed
+                    ? Loc.Format("No follow-up. The era “{0}” has ended.", name)
+                    : Loc.Format("A follow-up is possible after {0} days, only during “{1}”. An open event delays the check.", option.NextDays, name);
+        }
+        return compact
+            ? Loc.Format("Review in {0} d", option.NextDays)
+            : Loc.Format("In {0} days a follow-up may appear if its conditions still hold.", option.NextDays);
     }
 
     private static string OptionTooltip(Campaign campaign, Nation player, CampaignEventOption option)
     {
         var text = Loc.Get(option.Consequence);
-        if (option.NextDays > 0 && !string.IsNullOrEmpty(option.Next))
-            text += "\n" + Loc.Format("In {0} days a follow-up may appear if its conditions still hold.", option.NextDays);
-        if (option.Effect is null && option.Modifiers.Length == 0) return text;
-
         var locked = campaign is not null && campaign.TryEnterRead(50, true);
         if (campaign is not null && !locked) return text;
         try
         {
+            if (option.NextDays > 0 && !string.IsNullOrEmpty(option.Next))
+                text += "\n" + EventFollowUpText(campaign, option, compact: false);
+            if (option.Effect is null && option.Modifiers.Length == 0) return text;
             var effectLines = campaign is not null && player is not null
                 ? ScriptedEffects.PreviewForNation(campaign, player, option.Effect)
                 : ScriptedEffects.Lines(option.Effect);

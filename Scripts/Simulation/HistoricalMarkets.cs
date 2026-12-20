@@ -32,8 +32,18 @@ internal static class HistoricalMarkets
     private readonly record struct Change(string Good, string Start, string Substitute, float Share);
     private readonly record struct Shift(Commodity Good, int Start, Commodity Substitute, float Value);
     private static readonly Dictionary<string, Change> Rules = new(StringComparer.OrdinalIgnoreCase);
-    private static CommodityCatalog.SnapshotData _catalogue;
+    private static volatile CommodityCatalog.SnapshotData _catalogue;
     private static Shift[] _schedule = Array.Empty<Shift>();
+    private static int _lastOpening = -1;
+
+    // A combined operation and its input bills open together. The ordinary
+    // historical projection runs only after the regional GDP has been recorded.
+    internal static bool FullyOpen(LateModernEra era)
+    {
+        var catalogue = CommodityCatalog.Snapshot;
+        if (!ReferenceEquals(catalogue, _catalogue)) Compile(catalogue);
+        return _lastOpening < 0 || OpenShare(era, _lastOpening) >= 1f;
+    }
 
     internal static void Clear()
     {
@@ -66,7 +76,13 @@ internal static class HistoricalMarkets
 
     private static void Compile(CommodityCatalog.SnapshotData catalogue)
     {
-        _schedule = BuildSchedule();
+        // Market workers can arrive together when priming a historical world.
+        // Publish only a complete schedule and threshold before its cache key.
+        var schedule = BuildSchedule();
+        int lastOpening = -1;
+        foreach (var shift in schedule) lastOpening = Math.Max(lastOpening, shift.Start);
+        _schedule = schedule;
+        _lastOpening = lastOpening;
         _catalogue = catalogue;
     }
 

@@ -1,5 +1,9 @@
 {
   "Net talent inflow": "Saldo de talento",
   "Review in {0} d": "En {0} días",
-  "In {0} days a follow-up may appear if its conditions still hold.": "Dentro de {0} días puede haber una continuación si se siguen cumpliendo las condiciones."
+  "In {0} days a follow-up may appear if its conditions still hold.": "Dentro de {0} días puede haber una continuación si se siguen cumpliendo las condiciones.",
+  "After {0} d": "Tras {0} d",
+  "Era over": "Era pasada",
+  "No follow-up. The era “{0}” has ended.": "La historia termina aquí. La era «{0}» ya terminó.",
+  "A follow-up is possible after {0} days, only during “{1}”. An open event delays the check.": "La historia puede continuar tras al menos {0} días, solo durante la era «{1}». Si hay otro evento abierto, la comprobación se aplaza."
 }

@@ -162,6 +162,11 @@ public static class ProductionChains
         /// <summary>Whether this is worked out per region and summed, or once for the country.</summary>
         public bool National;
 
+        // Useful co-products may help pay for a plant without being a reason
+        // to build that plant or changing which producer is the specialist.
+        public bool Byproduct;
+        public bool SecondaryIndustry;
+
         public Term[] Output = Array.Empty<Term>();
         public Term[] Demand = Array.Empty<Term>();
 
@@ -189,6 +194,22 @@ public static class ProductionChains
 
     private static readonly List<Recipe> Regional = new();
     private static readonly List<Recipe> National = new();
+    // Compiled side by side at catalogue load. Saves and simultaneous campaigns
+    // choose a view without changing the recipes of any other world.
+    private static List<Recipe> _primaryRegions = new();
+    private static List<Recipe> Regions(bool secondary) => secondary ? Regional : _primaryRegions;
+    internal static bool Secondary(Campaign campaign) => campaign?.Defines.SecondaryIndustryEnabled == true &&
+        (campaign.HistoricalEra is not { Continuous: true } era || HistoricalMarkets.FullyOpen(era));
+
+    // A week's wear pass holds one read-only view, even if another world uses
+    // different recipes. Publish both views together and never edit them in place.
+    private sealed record ProducerMasks(bool[] Primary, bool[] All);
+    private static ProducerMasks _producerMasks;
+    internal static ReadOnlySpan<bool> ProductiveBuildings(Campaign campaign)
+    {
+        var masks = Volatile.Read(ref _producerMasks);
+        return Secondary(campaign) ? masks.All : masks.Primary;
+    }
 
     /// <summary>Which slots any recipe actually asks about, so the rest are never filled.</summary>
     private static readonly List<int> UsedBuildingsStaffed = new();
@@ -222,19 +243,22 @@ public static class ProductionChains
     /// output - a mine through the efficiency its deposits are dug at - and used when the
     /// building is a factor in its demand, or the good is a need of something it makes.
     /// </summary>
-    public static void RolesOf(BuildingKind kind, List<Commodity> makes, List<Commodity> uses)
+    public static void RolesOf(BuildingKind kind, List<Commodity> makes, List<Commodity> uses) =>
+        RolesOf(kind, makes, uses, primaryOnly: false);
+
+    internal static void RolesOf(BuildingKind kind, List<Commodity> makes, List<Commodity> uses, bool primaryOnly, bool secondary = true)
     {
         makes.Clear();
         uses.Clear();
         var staffed = StaffedSlot(kind);
         var raw = RawSlot(kind);
         var compound = kind == BuildingKind.ExtractionIndustry ? SlotExtractionEfficiency : -1;
-        foreach (var recipes in new[] { Regional, National })
+        foreach (var recipes in new[] { Regions(secondary), National })
             foreach (var recipe in recipes)
             {
                 if (Mentions(recipe.Output, staffed, raw, compound))
                 {
-                    if (!makes.Contains(recipe.Good)) makes.Add(recipe.Good);
+                    if ((!primaryOnly || !recipe.Byproduct) && !makes.Contains(recipe.Good)) makes.Add(recipe.Good);
                     foreach (var need in recipe.Needs)
                         if (!uses.Contains(need.Good)) uses.Add(need.Good);
                 }
@@ -411,6 +435,20 @@ public static class ProductionChains
                 problems.Add($"Production recipe '{id}' scope must be 'region' or 'nation'.");
             else recipe.National = string.Equals(scope.GetString(), "nation", StringComparison.OrdinalIgnoreCase);
         }
+        if (value.TryGetProperty("byproduct", out var secondary))
+        {
+            if (secondary.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                recipe.Byproduct = secondary.GetBoolean();
+            else problems.Add($"Production recipe '{id}' expects a boolean byproduct.");
+        }
+        if (value.TryGetProperty("secondary_industry", out var industry))
+        {
+            if (industry.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                recipe.SecondaryIndustry = industry.GetBoolean();
+            else problems.Add($"Production recipe '{id}' expects a boolean secondary_industry.");
+            if (recipe.SecondaryIndustry && recipe.National)
+                problems.Add($"Production recipe '{id}' must be regional for secondary_industry.");
+        }
         recipe.Output = Terms(id, value, "output", problems);
         recipe.Demand = Terms(id, value, "demand", problems);
         recipe.Needs = Inputs(id, value, "needs", problems);
@@ -571,6 +609,7 @@ public static class ProductionChains
     {
         internal Nation Nation;
         internal int Recipes;
+        internal bool Secondary;
         internal MarketQuote[] Quote = Array.Empty<MarketQuote>();
         /// <summary>Recipe i multiplies its output by Factor[First[i]] .. Factor[First[i + 1] - 1], in that order.</summary>
         internal int[] First = Array.Empty<int>();
@@ -580,12 +619,14 @@ public static class ProductionChains
     [ThreadStatic] private static RegionFactors _regionFactors;
 
     /// <summary>The country's factors for every regional recipe, as this week's quotes stand.</summary>
-    internal static RegionFactors PrepareRegions(Nation nation, Defines defines = null)
+    internal static RegionFactors PrepareRegions(Nation nation, Defines defines = null, bool secondary = true)
     {
         var prepared = _regionFactors ??= new RegionFactors();
         prepared.Nation = null;
         if (nation is null) return prepared;
-        var count = Regional.Count;
+        prepared.Secondary = secondary;
+        var regions = Regions(secondary);
+        var count = regions.Count;
         // Each table by its own length. First has one place more than there are recipes, for
         // the end of the last one, and it is written even when there are none: a catalogue a
         // mod has moved wholly to the country's scope has no regional recipe, and sized
@@ -596,7 +637,7 @@ public static class ProductionChains
         var used = 0;
         for (var index = 0; index < count; index++)
         {
-            var recipe = Regional[index];
+            var recipe = regions[index];
             prepared.First[index] = used;
             if (!nation.Market.TryGetValue(recipe.Good, out var quote)) { prepared.Quote[index] = null; continue; }
             prepared.Quote[index] = quote;
@@ -622,7 +663,8 @@ public static class ProductionChains
     internal static void RunRegion(Nation nation, ScenarioState state, float outputFactor, ProductionAllocation allocation,
         RegionFactors prepared, Defines defines = null)
     {
-        if (Regional.Count == 0) return;
+        var regions = Regions(prepared?.Secondary ?? true);
+        if (regions.Count == 0) return;
         var slots = SlotsBuffer();
         FillRegion(slots, nation, state, outputFactor, null);
 
@@ -646,9 +688,9 @@ public static class ProductionChains
                 civilian * (allocation.ConvertedMilitary / (float)allocation.RawCivilian);
         }
 
-        if (prepared is not null && (!ReferenceEquals(prepared.Nation, nation) || prepared.Recipes != Regional.Count))
+        if (prepared is not null && (!ReferenceEquals(prepared.Nation, nation) || prepared.Recipes != regions.Count))
             prepared = null;
-        var gross = Run(Regional, nation, slots, out var intermediateBurn, allocation, prepared, defines);
+        var gross = Run(regions, nation, slots, out var intermediateBurn, allocation, prepared, defines);
         if (nation is not null && nation.ActiveProductionMethods is { Count: > 0 })
             gross += ProductionMethods.ApplyRegionMethodDeltas(nation, state, outputFactor, defines);
         state.RegionalOutputValue = gross;
@@ -723,7 +765,7 @@ public static class ProductionChains
     /// </summary>
     public static float Marginal(Nation nation, ScenarioState state, BuildingKind kind, float outputFactor,
         List<(Commodity Good, float Amount)> makes, List<(Commodity Good, float Amount)> uses, List<Commodity> needs,
-        bool unfiltered = false)
+        bool unfiltered = false, bool secondary = true)
     {
         makes.Clear();
         uses.Clear();
@@ -736,7 +778,7 @@ public static class ProductionChains
         FillRegion(after, nation, state, outputFactor, kind);
 
         var value = 0f;
-        foreach (var recipe in Regional)
+        foreach (var recipe in Regions(secondary))
         {
             if (!nation.Market.TryGetValue(recipe.Good, out var quote)) continue;
             if (recipe.Output.Length > 0)
@@ -776,15 +818,15 @@ public static class ProductionChains
     /// Weekly market value of intermediate inputs burned by one additional building in this region
     /// (excluding household final demand terms). Strictly read-only for <see cref="ConstructionRoiEstimate"/>.
     /// </summary>
-    public static float MarginalIntermediateBurn(Nation nation, ScenarioState state, BuildingKind kind, float outputFactor)
+    public static float MarginalIntermediateBurn(Nation nation, ScenarioState state, BuildingKind kind, float outputFactor, bool secondary = true)
     {
         if (nation is null || state is null || (int)kind >= BuildingKinds) return 0f;
         var before = new float[SlotCount];
         var after = new float[SlotCount];
         FillRegion(before, nation, state, outputFactor, null);
         FillRegion(after, nation, state, outputFactor, kind);
-        var burnBefore = ComputeIntermediateBurn(Regional, nation, before);
-        var burnAfter = ComputeIntermediateBurn(Regional, nation, after);
+        var burnBefore = ComputeIntermediateBurn(Regions(secondary), nation, before);
+        var burnAfter = ComputeIntermediateBurn(Regions(secondary), nation, after);
         return MathF.Max(0f, burnAfter - burnBefore);
     }
 
@@ -824,7 +866,7 @@ public static class ProductionChains
         {
             FillRegion(slots, nation, state, factor, extra);
             double balance = 0;
-            foreach (var recipe in Regional)
+            foreach (var recipe in Regions(Secondary(campaign)))
             {
                 if (recipe.Good != good) continue;
                 if (recipe.Output.Length != 0)
@@ -875,7 +917,7 @@ public static class ProductionChains
         var militarySlot = StaffedSlot(BuildingKind.ArmsIndustry);
         var militaryBase = applyLines ? slots[militarySlot] : 0f;
         var grossValue = 0f;
-        var regional = ReferenceEquals(recipes, Regional);
+        var regional = !ReferenceEquals(recipes, National);
         intermediateBurn = 0f;
 
         for (var index = 0; index < recipes.Count; index++)
@@ -984,11 +1026,13 @@ public static class ProductionChains
     /// The goods each good's recipes need or fall short of, by good: what its plants buy in, for
     /// the outlet rule's margin. Built once per catalogue, on the market week's single thread.
     /// </summary>
-    internal static Commodity[][] InputsByGood(int size)
+    internal static Commodity[][] InputsByGood(int size, bool secondary = true)
     {
-        if (_inputsByGood is not null && _inputsByGood.Length >= size && _inputsVersion == _catalogVersion) return _inputsByGood;
+        ref var cache = ref (secondary ? ref _inputsByGood : ref _primaryInputs);
+        var existing = Volatile.Read(ref cache);
+        if (existing is not null && existing.Length >= size) return existing;
         var sets = new List<Commodity>[size];
-        foreach (var list in new[] { Regional, National })
+        foreach (var list in new[] { Regions(secondary), National })
             foreach (var recipe in list)
             {
                 var g = (int)recipe.Good;
@@ -999,16 +1043,15 @@ public static class ProductionChains
             }
         var table = new Commodity[size][];
         for (var g = 0; g < size; g++) table[g] = sets[g]?.ToArray() ?? Array.Empty<Commodity>();
-        _inputsByGood = table;
-        _inputsVersion = _catalogVersion;
+        Volatile.Write(ref cache, table);
         return table;
     }
 
     private static Commodity[][] _inputsByGood;
-    private static int _inputsVersion = -1;
+    private static Commodity[][] _primaryInputs;
     private static int _catalogVersion;
     private static readonly object CatalogSync = new();
-    private static CompiledCatalogSnapshot _compiledSnap;
+    private static CompiledCatalogSnapshot _compiledSnap, _primarySnapshot;
 
     internal static int CatalogVersion => Volatile.Read(ref _catalogVersion);
     internal static int CurrentSlotCount => SlotCount;
@@ -1039,24 +1082,50 @@ public static class ProductionChains
     {
         // Writers have already invalidated the old snapshot under CatalogSync.
         // Compile at first use only, so C#-only worlds pay no native catalog cost.
+        _primaryRegions = Regional.FindAll(static r => !r.SecondaryIndustry);
+        var producers = new ProducerMasks(new bool[BuildingKinds], new bool[BuildingKinds]);
+        // Match RolesOf: a staffed or raw output factor counts, as does a mine's
+        // extraction efficiency. Input bills and deposits alone do not make a producer.
+        foreach (var recipes in new[] { Regional, National })
+            foreach (var recipe in recipes)
+                foreach (var term in recipe.Output)
+                    foreach (var slot in term.Factors)
+                    {
+                        int kind;
+                        if (slot == SlotExtractionEfficiency) kind = (int)BuildingKind.ExtractionIndustry;
+                        else if (slot >= FixedSlots && slot < FixedSlots + 2 * BuildingKinds)
+                            kind = (slot - FixedSlots) % BuildingKinds;
+                        else continue;
+                        producers.All[kind] = true;
+                        if (!recipe.SecondaryIndustry) producers.Primary[kind] = true;
+                    }
+        Volatile.Write(ref _producerMasks, producers);
+        Volatile.Write(ref _primarySnapshot, null);
+        Volatile.Write(ref _inputsByGood, null);
+        Volatile.Write(ref _primaryInputs, null);
         Interlocked.Increment(ref _catalogVersion);
     }
 
-    internal static CompiledCatalogSnapshot GetCompiledSnapshot()
+    // Native uploads and construction caches must distinguish the two
+    // views, including when the same worker alternates between worlds.
+    internal static int VersionFor(bool secondary) => secondary ? CatalogVersion : CatalogVersion ^ (1 << 30);
+
+    internal static CompiledCatalogSnapshot GetCompiledSnapshot(bool secondary = true)
     {
-        var snap = Volatile.Read(ref _compiledSnap);
-        if (snap is not null && snap.Version == Volatile.Read(ref _catalogVersion))
+        ref var cache = ref (secondary ? ref _compiledSnap : ref _primarySnapshot);
+        var snap = Volatile.Read(ref cache);
+        if (snap is not null && snap.Version == VersionFor(secondary))
             return snap;
 
         lock (CatalogSync)
         {
-            var ver = Volatile.Read(ref _catalogVersion);
-            snap = _compiledSnap;
+            var ver = VersionFor(secondary);
+            snap = cache;
             if (snap is not null && snap.Version == ver)
                 return snap;
 
-            snap = BuildCompiledSnapshotLocked(ver);
-            Volatile.Write(ref _compiledSnap, snap);
+            snap = BuildCompiledSnapshotLocked(ver, secondary);
+            Volatile.Write(ref cache, snap);
             return snap;
         }
     }
@@ -1086,9 +1155,9 @@ public static class ProductionChains
             nationalList: Array.Empty<Recipe>());
     }
 
-    private static CompiledCatalogSnapshot BuildCompiledSnapshotLocked(int ver) =>
+    private static CompiledCatalogSnapshot BuildCompiledSnapshotLocked(int ver, bool secondary) =>
         BuildCompiledSnapshotFromLists(ver, SlotCount, BuildingKinds, CommodityKinds,
-            UsedBuildingsRaw, UsedBuildingsStaffed, UsedDeposits, Regional, National);
+            UsedBuildingsRaw, UsedBuildingsStaffed, UsedDeposits, Regions(secondary), National);
 
     private static CompiledCatalogSnapshot BuildCompiledSnapshotFromLists(
         int ver, int slotCount, int buildingKinds, int commodityKinds,

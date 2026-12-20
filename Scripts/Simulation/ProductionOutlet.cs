@@ -6,6 +6,9 @@ namespace DealOrForce.Simulation;
 
 public sealed partial class Defines
 {
+    /// <summary>Allow recovery output and the paired intermediate bills when markets are open.</summary>
+    public bool SecondaryIndustryEnabled { get; set; }
+
     /// <summary>
     /// The outlet rule (ProductionOutlet): a plant whose home market is covered keeps working
     /// while what it makes still pays and has somewhere to go - abroad, or into the country's
@@ -184,7 +187,7 @@ public static class ProductionOutlet
                 if (CommodityCatalog.TryParse(id, out var good) && (int)good < week.Unstorable.Length) week.Unstorable[(int)good] = true;
             week.UnstorableList = d.OutletUnstorableGoods;
         }
-        week.Inputs = ProductionChains.InputsByGood(size);
+        week.Inputs = ProductionChains.InputsByGood(size, ProductionChains.Secondary(campaign));
 
         Span<double> paid = size <= 256 ? stackalloc double[size] : new double[size];
         Span<double> bought = size <= 256 ? stackalloc double[size] : new double[size];

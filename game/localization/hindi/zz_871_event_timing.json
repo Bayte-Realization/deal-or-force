@@ -1,5 +1,9 @@
 {
   "Net talent inflow": "कुशल लोगों का शुद्ध आगमन",
   "Review in {0} d": "{0} दिन बाद",
-  "In {0} days a follow-up may appear if its conditions still hold.": "अगर शर्तें अब भी पूरी होती हैं, तो {0} दिन बाद इससे जुड़ी कोई और घटना हो सकती है।"
+  "In {0} days a follow-up may appear if its conditions still hold.": "अगर शर्तें अब भी पूरी होती हैं, तो {0} दिन बाद इससे जुड़ी कोई और घटना हो सकती है।",
+  "After {0} d": "{0} दिन बाद",
+  "Era over": "युग बीता",
+  "No follow-up. The era “{0}” has ended.": "कहानी यहीं समाप्त होती है। “{0}” का युग बीत चुका है।",
+  "A follow-up is possible after {0} days, only during “{1}”. An open event delays the check.": "अगली घटना कम से कम {0} दिन बाद और केवल “{1}” युग में हो सकती है। कोई और घटना खुली हो तो शर्तों की जाँच बाद में होगी।"
 }

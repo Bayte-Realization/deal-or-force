@@ -54,13 +54,31 @@ public static class BuildingEraPresentation
 
     public static float Marginal(Campaign c, Nation nation, ScenarioState state, BuildingKind kind, float factor,
         List<(Commodity Good, float Amount)> makes, List<(Commodity Good, float Amount)> uses,
-        List<Commodity> needs)
+        List<Commodity> needs) => Marginal(c, nation, state, kind, factor, makes, uses, needs, out _);
+
+    internal static float Marginal(Campaign c, Nation nation, ScenarioState state, BuildingKind kind, float factor,
+        List<(Commodity Good, float Amount)> makes, List<(Commodity Good, float Amount)> uses,
+        List<Commodity> needs, out float weeklyInputs)
     {
-        if (c?.HistoricalEra is not { Continuous: true } era || nation is null || state is null)
-            return ProductionChains.Marginal(nation, state, kind, factor, makes, uses, needs);
-        // Price even tiny deltas before applying the ordinary display floor.
-        var gross = ProductionChains.Marginal(nation, state, kind, factor, makes, uses, needs, unfiltered: true);
-        return HistoricalMarkets.Project(era, nation, gross, makes, uses, needs);
+        var gross = ProductionChains.Marginal(nation, state, kind, factor, makes, uses, needs, unfiltered: true, secondary: ProductionChains.Secondary(c));
+        if (c?.HistoricalEra is { Continuous: true } era && nation is not null && state is not null)
+            gross = HistoricalMarkets.Project(era, nation, gross, makes, uses, needs, unfiltered: true);
+
+        // Price the current era's basket before rounding the card's quantities.
+        // For example, a small industrial diamond order can still be expensive.
+        weeklyInputs = 0f;
+        foreach (var (good, amount) in uses)
+            if (amount > 0f && nation.Market.TryGetValue(good, out var quote))
+                weeklyInputs += amount * MathF.Max(0f, quote.Price);
+
+        makes.RemoveAll(item => item.Amount <= 0.005f);
+        uses.RemoveAll(item => item.Amount <= 0.005f);
+        makes.Sort((a, b) => b.Amount.CompareTo(a.Amount));
+        uses.Sort((a, b) => b.Amount.CompareTo(a.Amount));
+        for (int i = needs.Count - 1; i >= 0; i--)
+            foreach (var item in uses)
+                if (item.Good == needs[i]) { needs.RemoveAt(i); break; }
+        return MathF.Max(0f, gross);
     }
 
     public static long Jobs(Campaign c, Nation nation, ScenarioState state, BuildingKind kind) =>

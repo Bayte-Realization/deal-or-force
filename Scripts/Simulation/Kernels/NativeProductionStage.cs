@@ -366,7 +366,7 @@ public static partial class NativeProductionStage
             return false;
         }
 
-        var snap = ProductionChains.GetCompiledSnapshot();
+        var snap = ProductionChains.GetCompiledSnapshot(ProductionChains.Secondary(campaign));
         if (!snap.IsNativeCompatible || snap.RegionalRecipes.Length == 0 && snap.NationalRecipes.Length == 0)
         {
             KernelTelemetry.RecordFallback(KernelId.ProductionStage, KernelFallbackReason.InvalidArgs, 0, stateCount);

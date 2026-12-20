@@ -248,7 +248,8 @@ public static partial class AiStatecraft
             // Ask only when the commitment benefits us and does not duplicate a defence
             // charter. An AI recipient uses the same acceptance score as a player offer;
             // a human recipient keeps their own decision, even when that score is low.
-            AllianceSystem.Propose(campaign, nation, friend, out _);
+            if (AllianceSystem.Propose(campaign, nation, friend, out _))
+                allianceScan?.RecordSigned(campaign, relation);
             Count("alliance_offered");
             return true;
         }
@@ -416,27 +417,17 @@ public static partial class AiStatecraft
         var map = campaign.ProvinceMap;
         // Instance state, reused: this runs for every country with a kindred border, and a
         // fresh HashSet per call was pure garbage for an answer that is consumed immediately.
-        TouchingRegions.Clear();
+        var touching = TouchingRegions;
+        touching.Clear();
         // Only our own ground, and only its edges. The old walk of every province in the world
         // is gone; what is left is the same question asked of the same provinces.
         if (buyer.MapIndex < 0 || buyer.MapIndex > csr.MaxOwner) return false;
         var ownedStart = csr.Offsets[buyer.MapIndex];
         var ownedEnd = csr.Offsets[buyer.MapIndex + 1];
         if (ownedStart >= ownedEnd) return false;
-        var ownedProvinces = csr.Provinces;
-        for (var oi = ownedStart; oi < ownedEnd; oi++)
-        {
-            var province = ownedProvinces[oi];
-            var neighbors = map.Neighbors[province];
-            for (var ni = 0; ni < neighbors.Length; ni++)
-            {
-                var next = neighbors[ni];
-                if (next <= 0 || next > map.ProvinceCount || map.IsWater(next)) continue;
-                if (map.ProvinceToNation[next] == (ushort)buyer.MapIndex) continue;
-                TouchingRegions.Add(map.ProvinceToState[next]);
-            }
-        }
-        if (TouchingRegions.Count == 0) return false;
+        CollectKindredRegions(map, csr.Provinces.AsSpan(ownedStart, ownedEnd - ownedStart),
+            (ushort)buyer.MapIndex, touching);
+        if (touching.Count == 0) return false;
 
         ScenarioState best = null;
         Nation seller = null;
@@ -444,7 +435,7 @@ public static partial class AiStatecraft
         var hasCooldowns = buyer.DecisionAvailableDay.Count > 0;
         var recoveryEnabled = campaign.Defines.AiPrioritisesLostHomeland;
         var kindredShareFloor = campaign.Defines.AiKindredShare;
-        foreach (var region in TouchingRegions)
+        foreach (var region in touching)
         {
             if (geoTables.StateByMapIndex is null || !geoTables.StateByMapIndex.TryGetValue(region, out var state)) continue;
             if (state is null || state.Population <= 0 || state.NationMapIndex == buyer.MapIndex) continue;
@@ -536,6 +527,24 @@ public static partial class AiStatecraft
         sellerId = seller.Id;
         Count("kindred_land");
         return true;
+    }
+
+    internal static void CollectKindredRegions(ProvinceTopology map, ReadOnlySpan<int> owned,
+        ushort buyer, HashSet<int> touching)
+    {
+        if (owned.Length >= 16 && Kernels.NativeProvinceGraph.TryKindredRegions(map, owned, buyer, touching))
+            return;
+        foreach (int province in owned)
+        {
+            var neighbors = map.Neighbors[province];
+            for (var ni = 0; ni < neighbors.Length; ni++)
+            {
+                var next = neighbors[ni];
+                if (next <= 0 || next > map.ProvinceCount || map.IsWater(next)) continue;
+                if (map.ProvinceToNation[next] == buyer) continue;
+                touching.Add(map.ProvinceToState[next]);
+            }
+        }
     }
 
     private static readonly string[] KindredKeys = BuildPrefixedIdKeys("kindred/", 384);

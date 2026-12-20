@@ -66,6 +66,33 @@ internal static class EraBuildingPresentationTests
         }
         else Check(gross == raw && def == original, year + " original basket and definitions");
 
+        // Cost is calculated after the era's substitutions, before the UI's
+        // quantity threshold. The original public preview keeps the same rows.
+        ProductionChains.Marginal(n, region, Works, factor, makes, uses, needs,
+            unfiltered: true, secondary: ProductionChains.Secondary(c));
+        if (c.HistoricalEra is { Continuous: true } era)
+            HistoricalMarkets.Project(era, n, 0f, makes, uses, needs, unfiltered: true);
+        float expectedBill = 0f;
+        foreach (var (good, amount) in uses)
+            if (amount > 0f && n.Market.TryGetValue(good, out var quote))
+                expectedBill += amount * MathF.Max(0f, quote.Price);
+        var card = BuildingEraPresentation.Marginal(c, n, region, Works, factor, makes, uses, needs, out var bill);
+        Check(card == gross && bill == expectedBill && uses.All(x => x.Amount > 0.005f),
+            year + " prices the full current basket before filtering");
+        if (year == "2024")
+        {
+            Check(CommodityCatalog.TryParse("Diamonds", out var diamonds), "diamond feed is defined");
+            var buyer = new Nation();
+            buyer.Market[diamonds] = new MarketQuote { Commodity = diamonds, Price = 10000f };
+            var mine = new ScenarioState { Population = 1_000_000 };
+            BuildingEraPresentation.Marginal(c, buyer, mine, BuildingKind.ExtractionIndustry, 1f,
+                makes, uses, needs, out var mineBill);
+            var charged = ProductionChains.MarginalIntermediateBurn(buyer, mine, BuildingKind.ExtractionIndustry,
+                1f, ProductionChains.Secondary(c));
+            Check(charged > 0f && MathF.Abs(mineBill - charged) < 0.00001f && uses.Count == 0,
+                "an order too small to list still costs its full price");
+        }
+
         var roi = ConstructionRoiEstimate.Evaluate(c, n, region, Works);
         var jobs = BuildingEraPresentation.Jobs(c, n, region, Works);
         Check(roi.JobsCreatedPeople == jobs && jobs > 0, year + " same regional labour " + jobs);

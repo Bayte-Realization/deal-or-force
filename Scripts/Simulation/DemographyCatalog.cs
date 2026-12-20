@@ -303,6 +303,41 @@ public static class DemographyCatalog
         CountryNames.InvalidateDisplayNames();
     }
 
+#if DOF_KERNEL_TELEMETRY
+    // Paired replays run two worlds in one process. A merger in the first
+    // must not grant its new primary cultures to the second in an earlier week.
+    // Declare replaces the list and set, so the snapshot can retain their values.
+    internal sealed class PrimarySnapshot
+    {
+        private readonly Dictionary<string, List<string>> _lists = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, HashSet<string>> _sets = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, string> _first = new(StringComparer.OrdinalIgnoreCase);
+
+        internal PrimarySnapshot() => Capture();
+
+        private static void Copy<T>(Dictionary<string, T> source, Dictionary<string, T> destination)
+        {
+            destination.Clear();
+            foreach (var entry in source) destination.Add(entry.Key, entry.Value);
+        }
+
+        internal void Capture()
+        {
+            Copy(PrimaryByCountry, _lists);
+            Copy(PrimarySetByCountry, _sets);
+            Copy(FirstPrimaryByCountry, _first);
+        }
+
+        internal void Restore()
+        {
+            Copy(_lists, PrimaryByCountry);
+            Copy(_sets, PrimarySetByCountry);
+            Copy(_first, FirstPrimaryByCountry);
+            CountryNames.InvalidateDisplayNames();
+        }
+    }
+#endif
+
     static DemographyCatalog() => ResetCatalog();
 
     public static void ResetCatalog()

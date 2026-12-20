@@ -46,7 +46,7 @@ public static class ConstructionRoiEstimate
         var uses = new List<(Commodity Good, float Amount)>();
         var needs = new List<Commodity>();
         var marginalGrossCommodity = BuildingEraPresentation.Marginal(campaign, nation, state, kind, outputFactor, makes, uses, needs);
-        var marginalIntermediateBurn = ProductionChains.MarginalIntermediateBurn(nation, state, kind, outputFactor);
+        var marginalIntermediateBurn = ProductionChains.MarginalIntermediateBurn(nation, state, kind, outputFactor, ProductionChains.Secondary(campaign));
 
         var beforeGross = MathF.Max(0f, state.RegionalOutputValue);
         var beforeBurn = MathF.Max(0f, state.RegionalIntermediateBurn);

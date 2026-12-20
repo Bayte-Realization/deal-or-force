@@ -45,7 +45,14 @@ public static partial class NativeKernelsLoader
     public const uint CapProductionStage = 1u << 12;
     public const uint CapScenarioTerritories = 1u << 13;
     public const uint CapCultureCounts = 1u << 14;
+    public const uint CapCohortMerge = 1u << 23;
+    internal static bool EnableCohortMerge { get; set; } =
+        ReadEnvFlag("DOF_NATIVE_COHORT_MERGE", defaultValue: false);
     public const uint CapRegionAlienation = 1u << 19;
+    public const uint CapMovementPeople = 1u << 22;
+    internal static bool EnableMovementPeople { get; set; } =
+        ReadEnvFlag("DOF_NATIVE_MOVEMENT_PEOPLE", defaultValue: OperatingSystem.IsWindows() &&
+            RuntimeInformation.ProcessArchitecture == Architecture.X64);
     internal static bool EnableRegionAlienation { get; set; } =
         ReadEnvFlag("DOF_NATIVE_REGION_ALIENATION", defaultValue: OperatingSystem.IsWindows() &&
             RuntimeInformation.ProcessArchitecture == Architecture.X64);
@@ -60,6 +67,13 @@ public static partial class NativeKernelsLoader
             (OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64));
     public const uint CapSeaGraph = 1u << 17;
     public const uint CapHarbours = 1u << 20;
+    public const uint CapOpinionReview = 1u << 24;
+    internal static bool EnableOpinionReview { get; set; } = ReadEnvFlag("DOF_NATIVE_OPINION_REVIEW",
+        defaultValue: OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64);
+    public const uint CapKindredRegions = 1u << 21;
+    internal static bool EnableKindredRegions { get; set; } =
+        ReadEnvFlag("DOF_NATIVE_KINDRED_REGIONS", defaultValue: OperatingSystem.IsWindows() &&
+            RuntimeInformation.ProcessArchitecture == Architecture.X64);
     internal static bool EnableHarbours { get; set; } =
         ReadEnvFlag("DOF_NATIVE_HARBOURS", defaultValue: OperatingSystem.IsWindows() &&
             RuntimeInformation.ProcessArchitecture == Architecture.X64);
@@ -275,12 +289,25 @@ public static partial class NativeKernelsLoader
             if ((_capabilities & CapScenarioTerritories) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_scenario_territories_v1", out _))
                 _capabilities &= ~CapScenarioTerritories;
+            if ((_capabilities & CapCohortMerge) != 0 &&
+                (!NativeLibrary.TryGetExport(handle, "dof_cohort_shift_v1", out _) ||
+                 !NativeLibrary.TryGetExport(handle, "dof_cohort_merge_v1", out _)))
+                _capabilities &= ~CapCohortMerge;
             if ((_capabilities & CapCultureCounts) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_culture_counts_v1", out _))
                 _capabilities &= ~CapCultureCounts;
             if ((_capabilities & CapRegionAlienation) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_region_alienation_v1", out _))
                 _capabilities &= ~CapRegionAlienation;
+            if ((_capabilities & CapMovementPeople) != 0 &&
+                !NativeLibrary.TryGetExport(handle, "dof_movement_support_v1", out _))
+                _capabilities &= ~CapMovementPeople;
+            if ((_capabilities & CapOpinionReview) != 0 &&
+                !NativeLibrary.TryGetExport(handle, "dof_opinion_review_v1", out _))
+                _capabilities &= ~CapOpinionReview;
+            if ((_capabilities & CapKindredRegions) != 0 &&
+                !NativeLibrary.TryGetExport(handle, "dof_graph_kindred_regions_v1", out _))
+                _capabilities &= ~CapKindredRegions;
             if ((_capabilities & CapPocketBreakout) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_graph_breakout_v1", out _))
                 _capabilities &= ~CapPocketBreakout;

@@ -1,5 +1,9 @@
 {
   "Net talent inflow": "Net yetenek göçü",
   "Review in {0} d": "{0} gün sonra",
-  "In {0} days a follow-up may appear if its conditions still hold.": "Koşullar hâlâ geçerliyse {0} gün sonra yeni bir gelişme yaşanabilir."
+  "In {0} days a follow-up may appear if its conditions still hold.": "Koşullar hâlâ geçerliyse {0} gün sonra yeni bir gelişme yaşanabilir.",
+  "After {0} d": "En az {0} g",
+  "Era over": "Çağ bitti",
+  "No follow-up. The era “{0}” has ended.": "Devamı gelmeyecek. “{0}” çağı sona erdi.",
+  "A follow-up is possible after {0} days, only during “{1}”. An open event delays the check.": "Devamı en erken {0} gün sonra, yalnızca “{1}” çağında gelebilir. Başka bir olay açıksa koşullar daha sonra denetlenir."
 }

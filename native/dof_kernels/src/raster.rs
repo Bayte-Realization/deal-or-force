@@ -114,55 +114,57 @@ impl DofRasterBake {
             }
         }
 
-        // Step 1: Initialize frontier distances (0.5f or cap) reading effective holder directly from authored_holders + prov_lut
-        // WITHOUT allocating or writing a separate 33 MB holders[] array!
-        init_distances(
-            &self.authored_holders,
-            &self.cell_to_province,
-            &self.prov_lut,
-            has_override,
-            w,
-            h,
-            cap,
-            &mut self.distance,
-            n_threads,
-        );
-
-        // Step 2 & 3: Exact 2-pass Chamfer (sequential when small/large-cap, exact halo-seeded parallel otherwise).
-        let halo = (cap.ceil() as usize).saturating_add(1);
-        let band_rows_min = halo.saturating_mul(2).saturating_add(16);
-        let use_parallel_chamfer =
-            n_threads > 1 && h >= n_threads.saturating_mul(band_rows_min) && halo <= 128;
-
-        if use_parallel_chamfer {
-            parallel_chamfer(
+        with_frontier_workers(n_threads, w, h, |workers| {
+            // Step 1: Initialize frontier distances (0.5f or cap) reading effective holder directly from authored_holders + prov_lut
+            // WITHOUT allocating or writing a separate 33 MB holders[] array!
+            init_distances(
+                &self.authored_holders,
+                &self.cell_to_province,
+                &self.prov_lut,
+                has_override,
                 w,
                 h,
                 cap,
-                halo,
-                n_threads,
                 &mut self.distance,
-                &mut self.seam_snap,
+                workers,
             );
-        } else {
-            sequential_chamfer(w, h, cap, &mut self.distance);
-        }
 
-        // Step 4 & 5: Gaussian smoothing (if > 0) + fused u8 byte conversion.
-        if smoothing > 0.0 {
-            smooth_and_pack(
-                &mut self.distance,
-                &mut self.across,
-                w,
-                h,
-                cap,
-                smoothing,
-                n_threads,
-                out_bytes,
-            );
-        } else {
-            pack_bytes_only(&self.distance, self.cells, cap, out_bytes, n_threads);
-        }
+            // Step 2 & 3: Exact 2-pass Chamfer (sequential when small/large-cap, exact halo-seeded parallel otherwise).
+            let halo = (cap.ceil() as usize).saturating_add(1);
+            let band_rows_min = halo.saturating_mul(2).saturating_add(16);
+            let use_parallel_chamfer =
+                n_threads > 1 && h >= n_threads.saturating_mul(band_rows_min) && halo <= 128;
+
+            if use_parallel_chamfer {
+                parallel_chamfer(
+                    w,
+                    h,
+                    cap,
+                    halo,
+                    workers,
+                    &mut self.distance,
+                    &mut self.seam_snap,
+                );
+            } else {
+                sequential_chamfer(w, h, cap, &mut self.distance);
+            }
+
+            // Step 4 & 5: Gaussian smoothing (if > 0) + fused u8 byte conversion.
+            if smoothing > 0.0 {
+                smooth_and_pack(
+                    &mut self.distance,
+                    &mut self.across,
+                    w,
+                    h,
+                    cap,
+                    smoothing,
+                    workers,
+                    out_bytes,
+                );
+            } else {
+                pack_bytes_only(&self.distance, self.cells, cap, out_bytes, workers);
+            }
+        });
 
         Ok(())
     }
@@ -454,6 +456,78 @@ impl DofRasterBake {
     }
 }
 
+// Single-use worker team. Every stage joins all its bands before the next
+// stage can read or overwrite the shared scratch buffers.
+pub(crate) trait RasterWorkers {
+    fn count(&self) -> usize;
+    fn dispatch(&self, jobs: usize, task: &(dyn Fn(usize) + Sync));
+}
+
+impl dyn RasterWorkers + '_ {
+    pub(crate) fn bands(&self, len: usize, run: impl Fn(usize, usize, usize) + Sync) {
+        if len == 0 {
+            return;
+        }
+        let chunk = len.div_ceil(self.count());
+        self.dispatch(len.div_ceil(chunk), &|i| {
+            let start = i * chunk;
+            run(i, start, (start + chunk).min(len));
+        });
+    }
+}
+
+struct ScopedThreads(usize);
+
+impl RasterWorkers for ScopedThreads {
+    fn count(&self) -> usize {
+        self.0
+    }
+
+    fn dispatch(&self, jobs: usize, task: &(dyn Fn(usize) + Sync)) {
+        std::thread::scope(|scope| {
+            for i in 0..jobs {
+                scope.spawn(move || task(i));
+            }
+        });
+    }
+}
+
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+impl RasterWorkers for rayon::ThreadPool {
+    fn count(&self) -> usize {
+        self.current_num_threads()
+    }
+
+    fn dispatch(&self, jobs: usize, task: &(dyn Fn(usize) + Sync)) {
+        self.scope(|scope| {
+            for i in 0..jobs {
+                scope.spawn(move |_| task(i));
+            }
+        });
+    }
+}
+
+fn with_frontier_workers(
+    count: usize,
+    _width: usize,
+    _height: usize,
+    mut run: impl FnMut(&dyn RasterWorkers),
+) {
+    // Only the full-size Windows map amortized a pool in the raster benchmark.
+    // build_scoped joins even a partially created team before returning. No
+    // global worker can outlive this call or keep executing an unloaded DLL.
+    #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+    if count >= 12 && _height >= 2880 && _width >= 5760 {
+        let started = rayon::ThreadPoolBuilder::new()
+            .num_threads(count)
+            .build_scoped(|worker| worker.run(), |pool| run(pool));
+        if started.is_ok() {
+            return;
+        }
+    }
+    run(&ScopedThreads(count));
+}
+
 fn resolve_threads(requested: u32, height: usize) -> usize {
     let base = if requested == 0 {
         std::thread::available_parallelism()
@@ -496,50 +570,40 @@ fn init_distances(
     h: usize,
     cap: f32,
     dist: &mut [f32],
-    n_threads: usize,
+    workers: &dyn RasterWorkers,
 ) {
     if !has_override && w >= 4 {
         // Ultra-fast branchless path when no overrides (or pre-resolved map)
-        init_distances_direct(authored, w, h, cap, dist, n_threads);
+        init_distances_direct(authored, w, h, cap, dist, workers);
         return;
     }
 
-    let chunk_rows = h.div_ceil(n_threads);
     let dist_ptr = SyncUnsafePtr(dist.as_mut_ptr());
-    std::thread::scope(|s| {
-        for t in 0..n_threads {
-            let y0 = t * chunk_rows;
-            if y0 >= h {
-                break;
-            }
-            let y1 = ((t + 1) * chunk_rows).min(h);
-            s.spawn(move || {
-                let d_ptr = dist_ptr;
-                for y in y0..y1 {
-                    let row = y * w;
-                    let has_up = y > 0;
-                    let has_down = y + 1 < h;
-                    for x in 0..w {
-                        let cell = row + x;
-                        let here = effective_holder(authored, provs, lut, has_override, cell);
-                        let east_x = if x + 1 == w { 0 } else { x + 1 };
-                        let west_x = if x == 0 { w - 1 } else { x - 1 };
-                        let frontier = effective_holder(authored, provs, lut, has_override, row + east_x)
-                            != here
-                            || effective_holder(authored, provs, lut, has_override, row + west_x)
-                                != here
-                            || (has_up
-                                && effective_holder(authored, provs, lut, has_override, cell - w)
-                                    != here)
-                            || (has_down
-                                && effective_holder(authored, provs, lut, has_override, cell + w)
-                                    != here);
-                        unsafe {
-                            *d_ptr.0.add(cell) = if frontier { 0.5 } else { cap };
-                        }
-                    }
+    workers.bands(h, |_, y0, y1| {
+        let d_ptr = dist_ptr;
+        for y in y0..y1 {
+            let row = y * w;
+            let has_up = y > 0;
+            let has_down = y + 1 < h;
+            for x in 0..w {
+                let cell = row + x;
+                let here = effective_holder(authored, provs, lut, has_override, cell);
+                let east_x = if x + 1 == w { 0 } else { x + 1 };
+                let west_x = if x == 0 { w - 1 } else { x - 1 };
+                let frontier = effective_holder(authored, provs, lut, has_override, row + east_x)
+                    != here
+                    || effective_holder(authored, provs, lut, has_override, row + west_x)
+                        != here
+                    || (has_up
+                        && effective_holder(authored, provs, lut, has_override, cell - w)
+                            != here)
+                    || (has_down
+                        && effective_holder(authored, provs, lut, has_override, cell + w)
+                            != here);
+                unsafe {
+                    *d_ptr.0.add(cell) = if frontier { 0.5 } else { cap };
                 }
-            });
+            }
         }
     });
 }
@@ -550,70 +614,60 @@ fn init_distances_direct(
     h: usize,
     cap: f32,
     dist: &mut [f32],
-    n_threads: usize,
+    workers: &dyn RasterWorkers,
 ) {
-    let chunk_rows = h.div_ceil(n_threads);
     let dist_ptr = SyncUnsafePtr(dist.as_mut_ptr());
-    std::thread::scope(|s| {
-        for t in 0..n_threads {
-            let y0 = t * chunk_rows;
-            if y0 >= h {
-                break;
-            }
-            let y1 = ((t + 1) * chunk_rows).min(h);
-            s.spawn(move || {
-                let d_ptr = dist_ptr;
-                for y in y0..y1 {
-                    let row = y * w;
-                    let r = &authored[row..row + w];
-                    let has_up = y > 0;
-                    let has_down = y + 1 < h;
-                    // Handle x = 0 wrap
-                    {
-                        let here = r[0];
-                        let f = r[1] != here
-                            || r[w - 1] != here
-                            || (has_up && authored[row - w] != here)
-                            || (has_down && authored[row + w] != here);
-                        unsafe {
-                            *d_ptr.0.add(row) = if f { 0.5 } else { cap };
-                        }
-                    }
-                    // Interior 1..w-1 (bounds-check free!)
-                    let up_slice = if has_up {
-                        &authored[row - w..row]
-                    } else {
-                        r
-                    };
-                    let dn_slice = if has_down {
-                        &authored[row + w..row + 2 * w]
-                    } else {
-                        r
-                    };
-                    for x in 1..w - 1 {
-                        let here = unsafe { *r.get_unchecked(x) };
-                        let f = unsafe { *r.get_unchecked(x + 1) } != here
-                            || unsafe { *r.get_unchecked(x - 1) } != here
-                            || (has_up && unsafe { *up_slice.get_unchecked(x) } != here)
-                            || (has_down && unsafe { *dn_slice.get_unchecked(x) } != here);
-                        unsafe {
-                            *d_ptr.0.add(row + x) = if f { 0.5 } else { cap };
-                        }
-                    }
-                    // Handle x = w - 1 wrap
-                    {
-                        let x = w - 1;
-                        let here = r[x];
-                        let f = r[0] != here
-                            || r[x - 1] != here
-                            || (has_up && authored[row - w + x] != here)
-                            || (has_down && authored[row + w + x] != here);
-                        unsafe {
-                            *d_ptr.0.add(row + x) = if f { 0.5 } else { cap };
-                        }
-                    }
+    workers.bands(h, |_, y0, y1| {
+        let d_ptr = dist_ptr;
+        for y in y0..y1 {
+            let row = y * w;
+            let r = &authored[row..row + w];
+            let has_up = y > 0;
+            let has_down = y + 1 < h;
+            // Handle x = 0 wrap
+            {
+                let here = r[0];
+                let f = r[1] != here
+                    || r[w - 1] != here
+                    || (has_up && authored[row - w] != here)
+                    || (has_down && authored[row + w] != here);
+                unsafe {
+                    *d_ptr.0.add(row) = if f { 0.5 } else { cap };
                 }
-            });
+            }
+            // Interior 1..w-1 (bounds-check free!)
+            let up_slice = if has_up {
+                &authored[row - w..row]
+            } else {
+                r
+            };
+            let dn_slice = if has_down {
+                &authored[row + w..row + 2 * w]
+            } else {
+                r
+            };
+            for x in 1..w - 1 {
+                let here = unsafe { *r.get_unchecked(x) };
+                let f = unsafe { *r.get_unchecked(x + 1) } != here
+                    || unsafe { *r.get_unchecked(x - 1) } != here
+                    || (has_up && unsafe { *up_slice.get_unchecked(x) } != here)
+                    || (has_down && unsafe { *dn_slice.get_unchecked(x) } != here);
+                unsafe {
+                    *d_ptr.0.add(row + x) = if f { 0.5 } else { cap };
+                }
+            }
+            // Handle x = w - 1 wrap
+            {
+                let x = w - 1;
+                let here = r[x];
+                let f = r[0] != here
+                    || r[x - 1] != here
+                    || (has_up && authored[row - w + x] != here)
+                    || (has_down && authored[row + w + x] != here);
+                unsafe {
+                    *d_ptr.0.add(row + x) = if f { 0.5 } else { cap };
+                }
+            }
         }
     });
 }
@@ -789,10 +843,11 @@ fn parallel_chamfer(
     h: usize,
     cap: f32,
     halo: usize,
-    n_threads: usize,
+    workers: &dyn RasterWorkers,
     d: &mut [f32],
     seam_snap: &mut Vec<f32>,
 ) {
+    let n_threads = workers.count();
     let chunk_rows = h.div_ceil(n_threads);
     let needed_snap = n_threads * halo * w;
     if seam_snap.len() < needed_snap {
@@ -814,61 +869,52 @@ fn parallel_chamfer(
     let d_ptr = SyncUnsafePtr(d.as_mut_ptr());
     let snap_ptr = SyncConstPtr(seam_snap.as_ptr());
 
-    std::thread::scope(|s| {
-        for t in 0..n_threads {
-            let y0 = t * chunk_rows;
-            if y0 >= h {
-                break;
-            }
-            let y1 = ((t + 1) * chunk_rows).min(h);
-            s.spawn(move || {
-                let dp = d_ptr;
-                let sp = snap_ptr;
-                if t == 0 {
-                    for y in y0..y1 {
-                        let row_slice = unsafe { std::slice::from_raw_parts_mut(dp.0.add(y * w), w) };
-                        let prev_slice = if y == 0 {
-                            None
-                        } else {
-                            Some(unsafe { std::slice::from_raw_parts(dp.0.add((y - 1) * w), w) })
-                        };
-                        chamfer_forward_row(prev_slice, row_slice, w);
-                    }
+    workers.bands(h, |t, y0, y1| {
+        let dp = d_ptr;
+        let sp = snap_ptr;
+        if t == 0 {
+            for y in y0..y1 {
+                let row_slice = unsafe { std::slice::from_raw_parts_mut(dp.0.add(y * w), w) };
+                let prev_slice = if y == 0 {
+                    None
                 } else {
-                    let h_start = y0.saturating_sub(halo);
-                    let h_len = y0 - h_start;
-                    let mut prev_buf = vec![0.0f32; w];
-                    let mut curr_buf = vec![0.0f32; w];
-                    let band_snap = unsafe {
-                        std::slice::from_raw_parts(sp.0.add(t * halo * w), h_len * w)
-                    };
-                    for hi in 0..h_len {
-                        curr_buf.copy_from_slice(&band_snap[hi * w..(hi + 1) * w]);
-                        let prev = if hi == 0 && h_start == 0 {
-                            None
-                        } else if hi == 0 {
-                            // If h_start > 0, row h_start is >= halo+1 away from y0;
-                            // feeding cap for unseen row h_start - 1 still guarantees exact values by y0.
-                            prev_buf.fill(cap);
-                            Some(prev_buf.as_slice())
-                        } else {
-                            Some(prev_buf.as_slice())
-                        };
-                        chamfer_forward_row(prev, &mut curr_buf, w);
-                        std::mem::swap(&mut prev_buf, &mut curr_buf);
-                    }
-                    // prev_buf now holds exact row (y0 - 1) after forward pass!
-                    for y in y0..y1 {
-                        let row_slice = unsafe { std::slice::from_raw_parts_mut(dp.0.add(y * w), w) };
-                        let prev_slice = if y == y0 {
-                            Some(prev_buf.as_slice())
-                        } else {
-                            Some(unsafe { std::slice::from_raw_parts(dp.0.add((y - 1) * w), w) })
-                        };
-                        chamfer_forward_row(prev_slice, row_slice, w);
-                    }
-                }
-            });
+                    Some(unsafe { std::slice::from_raw_parts(dp.0.add((y - 1) * w), w) })
+                };
+                chamfer_forward_row(prev_slice, row_slice, w);
+            }
+        } else {
+            let h_start = y0.saturating_sub(halo);
+            let h_len = y0 - h_start;
+            let mut prev_buf = vec![0.0f32; w];
+            let mut curr_buf = vec![0.0f32; w];
+            let band_snap = unsafe {
+                std::slice::from_raw_parts(sp.0.add(t * halo * w), h_len * w)
+            };
+            for hi in 0..h_len {
+                curr_buf.copy_from_slice(&band_snap[hi * w..(hi + 1) * w]);
+                let prev = if hi == 0 && h_start == 0 {
+                    None
+                } else if hi == 0 {
+                    // If h_start > 0, row h_start is >= halo+1 away from y0;
+                    // feeding cap for unseen row h_start - 1 still guarantees exact values by y0.
+                    prev_buf.fill(cap);
+                    Some(prev_buf.as_slice())
+                } else {
+                    Some(prev_buf.as_slice())
+                };
+                chamfer_forward_row(prev, &mut curr_buf, w);
+                std::mem::swap(&mut prev_buf, &mut curr_buf);
+            }
+            // prev_buf now holds exact row (y0 - 1) after forward pass!
+            for y in y0..y1 {
+                let row_slice = unsafe { std::slice::from_raw_parts_mut(dp.0.add(y * w), w) };
+                let prev_slice = if y == y0 {
+                    Some(prev_buf.as_slice())
+                } else {
+                    Some(unsafe { std::slice::from_raw_parts(dp.0.add((y - 1) * w), w) })
+                };
+                chamfer_forward_row(prev_slice, row_slice, w);
+            }
         }
     });
 
@@ -888,59 +934,50 @@ fn parallel_chamfer(
     }
 
     let snap_ptr_b = SyncConstPtr(seam_snap.as_ptr());
-    std::thread::scope(|s| {
-        for t in 0..n_threads {
-            let y0 = t * chunk_rows;
-            if y0 >= h {
-                break;
-            }
-            let y1 = ((t + 1) * chunk_rows).min(h);
-            s.spawn(move || {
-                let dp = d_ptr;
-                let sp = snap_ptr_b;
-                if y1 == h {
-                    for y in (y0..y1).rev() {
-                        let row_slice = unsafe { std::slice::from_raw_parts_mut(dp.0.add(y * w), w) };
-                        let next_slice = if y + 1 == h {
-                            None
-                        } else {
-                            Some(unsafe { std::slice::from_raw_parts(dp.0.add((y + 1) * w), w) })
-                        };
-                        chamfer_backward_row(next_slice, row_slice, w, cap);
-                    }
+    workers.bands(h, |t, y0, y1| {
+        let dp = d_ptr;
+        let sp = snap_ptr_b;
+        if y1 == h {
+            for y in (y0..y1).rev() {
+                let row_slice = unsafe { std::slice::from_raw_parts_mut(dp.0.add(y * w), w) };
+                let next_slice = if y + 1 == h {
+                    None
                 } else {
-                    let h_end = (y1 + halo).min(h);
-                    let h_len = h_end - y1;
-                    let mut next_buf = vec![0.0f32; w];
-                    let mut curr_buf = vec![0.0f32; w];
-                    let band_snap = unsafe {
-                        std::slice::from_raw_parts(sp.0.add(t * halo * w), h_len * w)
-                    };
-                    for hi in (0..h_len).rev() {
-                        curr_buf.copy_from_slice(&band_snap[hi * w..(hi + 1) * w]);
-                        let next = if hi + 1 == h_len && h_end == h {
-                            None
-                        } else if hi + 1 == h_len {
-                            next_buf.fill(cap);
-                            Some(next_buf.as_slice())
-                        } else {
-                            Some(next_buf.as_slice())
-                        };
-                        chamfer_backward_row(next, &mut curr_buf, w, cap);
-                        std::mem::swap(&mut next_buf, &mut curr_buf);
-                    }
-                    // next_buf now holds exact row y1 after backward pass!
-                    for y in (y0..y1).rev() {
-                        let row_slice = unsafe { std::slice::from_raw_parts_mut(dp.0.add(y * w), w) };
-                        let next_slice = if y + 1 == y1 {
-                            Some(next_buf.as_slice())
-                        } else {
-                            Some(unsafe { std::slice::from_raw_parts(dp.0.add((y + 1) * w), w) })
-                        };
-                        chamfer_backward_row(next_slice, row_slice, w, cap);
-                    }
-                }
-            });
+                    Some(unsafe { std::slice::from_raw_parts(dp.0.add((y + 1) * w), w) })
+                };
+                chamfer_backward_row(next_slice, row_slice, w, cap);
+            }
+        } else {
+            let h_end = (y1 + halo).min(h);
+            let h_len = h_end - y1;
+            let mut next_buf = vec![0.0f32; w];
+            let mut curr_buf = vec![0.0f32; w];
+            let band_snap = unsafe {
+                std::slice::from_raw_parts(sp.0.add(t * halo * w), h_len * w)
+            };
+            for hi in (0..h_len).rev() {
+                curr_buf.copy_from_slice(&band_snap[hi * w..(hi + 1) * w]);
+                let next = if hi + 1 == h_len && h_end == h {
+                    None
+                } else if hi + 1 == h_len {
+                    next_buf.fill(cap);
+                    Some(next_buf.as_slice())
+                } else {
+                    Some(next_buf.as_slice())
+                };
+                chamfer_backward_row(next, &mut curr_buf, w, cap);
+                std::mem::swap(&mut next_buf, &mut curr_buf);
+            }
+            // next_buf now holds exact row y1 after backward pass!
+            for y in (y0..y1).rev() {
+                let row_slice = unsafe { std::slice::from_raw_parts_mut(dp.0.add(y * w), w) };
+                let next_slice = if y + 1 == y1 {
+                    Some(next_buf.as_slice())
+                } else {
+                    Some(unsafe { std::slice::from_raw_parts(dp.0.add((y + 1) * w), w) })
+                };
+                chamfer_backward_row(next_slice, row_slice, w, cap);
+            }
         }
     });
 }
@@ -1219,6 +1256,43 @@ pub fn paint_political_plate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn smallest_frontier_clamps_workers_and_keeps_the_buffer_boundary() {
+        let holder = [1_u16];
+        let mut bake = unsafe { DofRasterBake::from_raw(1, 1, holder.as_ptr(), std::ptr::null()) }
+            .expect("one land cell");
+        for count in [0, 1, 12, 16, u32::MAX] {
+            let mut out = [0, 0x5a];
+            bake.bake_frontier(&[], &[], 20.0, 0.0, count, &mut out).unwrap();
+            assert_eq!(out, [255, 0x5a]);
+        }
+    }
+
+    #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+    #[test]
+    fn frontier_pool_tracks_resolved_threads_and_both_map_dimensions() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        for (count, width, height, pooled) in [
+            (11, 5760, 2880, false),
+            (12, 5759, 2880, false),
+            (16, 5760, 2879, false),
+            (12, 5760, 2880, true),
+            (16, 5760, 2880, true),
+        ] {
+            let visits = [const { AtomicUsize::new(0) }; 73];
+            with_frontier_workers(count, width, height, |workers| {
+                assert_eq!(workers.count(), count);
+                workers.bands(visits.len(), |_, start, end| {
+                    assert_eq!(rayon::current_thread_index().is_some(), pooled);
+                    for cell in &visits[start..end] {
+                        cell.fetch_add(1, Ordering::Relaxed);
+                    }
+                });
+            });
+            assert!(visits.iter().all(|v| v.load(Ordering::Relaxed) == 1));
+        }
+    }
 
     #[test]
     fn pack_province_overlays_handles_moves_null_painted_and_fallback() {

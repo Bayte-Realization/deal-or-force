@@ -1,5 +1,13 @@
 # Deal or Force — PortAlpha 0.11.8.10-test
 
+## 20 December 2026 · Foundries
+
+- In new campaigns, chemical plants produce industrial gases and synthetic rubber. Factories can recover some of the materials they use. These processes require inputs and open when the relevant markets are available. The construction panel includes small purchases in its total even when the short list omits them.
+- Fewer goods ran short in two eight-year trials. Uranium and nuclear fuel supplies remain uneven. Mods can mark secondary recipes and by-products separately. A building no longer wears out on the strength of a recipe unavailable in the current campaign.
+- On Android, opening a compatible Compact save from the menu builds the map once. Other map packs, older formats and campaigns with mods retain the previous loading sequence.
+- Follow-up previews in all twelve languages explain the earliest review date, the required era and whether the opportunity has passed. A decision still on screen can delay the next review.
+- On Windows x64, Rust handles batches of diplomatic purchase candidates, movement supporters and large opinion reviews. A full frontier refresh on large maps can use Rayon with 12–16 workers. Military staff allocate less memory when planning withdrawals. The Rust cohort transfer path is available for comparative tests.
+
 ## 20 December 2026 · Industry
 
 - Each of the ten eras gains four standalone stories and two follow-ups. The decks now contain 182 cards and 377 decisions. Time spent in the current era affects eligibility for 29 cards. Two responses to the same dilemma can lead to different follow-ups.

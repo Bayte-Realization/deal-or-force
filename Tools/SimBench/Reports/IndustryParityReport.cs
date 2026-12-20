@@ -38,13 +38,56 @@ internal static class IndustryParityReport
             NativeKernelsLoader.EnableRegionAlienation = enabled;
         }
 
+        try { return RunPaired(ctx, Select, "INDUSTRY"); }
+        finally
+        {
+            (NativeKernelsLoader.EnableHarbours, NativeKernelsLoader.EnableLogisticsCoasts,
+                NativeKernelsLoader.EnableLogisticsTrace, NativeKernelsLoader.EnableRegionAlienation) = prior;
+        }
+    }
+
+    [SimBenchReport("--simulation-parity", SimBenchPhase.PostOpening, Order = 9391,
+        Description = "DAYS SEED --simulation-parity. Replay the same weeks with the configured diplomacy, movement and cohort kernels off/on.")]
+    public static int Simulation(SimBenchContext ctx)
+    {
+        var kindred = NativeKernelsLoader.EnableKindredRegions;
+        var people = NativeKernelsLoader.EnableMovementPeople;
+        var cohorts = NativeKernelsLoader.EnableCohortMerge;
+        var review = NativeKernelsLoader.EnableOpinionReview;
+        uint requested = (kindred ? NativeKernelsLoader.CapKindredRegions : 0u)
+            | (people ? NativeKernelsLoader.CapMovementPeople : 0u)
+            | (cohorts ? NativeKernelsLoader.CapCohortMerge : 0u)
+            | (review ? NativeKernelsLoader.CapOpinionReview : 0u);
+        if (ctx.Campaign.ProvinceMap == null || requested == 0 || !NativeKernelsLoader.HasCapability(requested))
+        {
+            Console.Error.WriteLine("Requires a province map and the selected Rust modules.");
+            return 2;
+        }
+        Console.WriteLine($"SIMULATION_KERNELS kindred={kindred} people={people} cohorts={cohorts} review={review}");
+        void Select(bool enabled)
+        {
+            NativeKernelsLoader.EnableKindredRegions = enabled && kindred;
+            NativeKernelsLoader.EnableMovementPeople = enabled && people;
+            NativeKernelsLoader.EnableCohortMerge = enabled && cohorts;
+            NativeKernelsLoader.EnableOpinionReview = enabled && review;
+        }
+        try { return RunPaired(ctx, Select, "SIMULATION"); }
+        finally { Select(true); }
+    }
+
+    private static int RunPaired(SimBenchContext ctx, Action<bool> select, string label)
+    {
+        if (ctx.Days < 1) return 2;
+        var map = ctx.Campaign.ProvinceMap!;
+        var original = new DemographyCatalog.PrimarySnapshot();
         var folder = Directory.CreateTempSubdirectory("dof-industry-");
         try
         {
             SaveSystem.Save(folder.FullName, "pair", ctx.Campaign, "bench");
             Campaign Load(bool enabled)
             {
-                Select(enabled);
+                original.Restore();
+                select(enabled);
                 var restored = SaveSystem.Load(folder.FullName, "pair", "bench");
                 var c = restored.Campaign ?? throw new InvalidDataException(restored.Warning);
                 c.AttachProvinceTopology(map.CloneForOverrides());
@@ -52,25 +95,33 @@ internal static class IndustryParityReport
                 return c;
             }
             var a = Load(false);
+            var primaryA = new DemographyCatalog.PrimarySnapshot();
             var b = Load(true);
+            var primaryB = new DemographyCatalog.PrimarySnapshot();
             var off = new List<double>();
             var on = new List<double>();
             var start = a.ElapsedDays;
             void Compare(int day)
             {
+                primaryA.Restore();
                 var left = CampaignFingerprint.Of(a);
+                primaryB.Restore();
                 var right = CampaignFingerprint.Of(b);
                 if (a.ElapsedDays != day || b.ElapsedDays != day || left != right || a.Random.State != b.Random.State)
                     throw new InvalidOperationException($"Mismatch at {day}: {left:X16}/{right:X16}, RNG {a.Random.State}/{b.Random.State}");
             }
-            static double Advance(Campaign c, bool enabled, int days)
+            double Advance(Campaign c, bool enabled, int days)
             {
-                Select(enabled);
+                var primary = ReferenceEquals(c, a) ? primaryA : primaryB;
+                primary.Restore();
+                select(enabled);
                 long before = Stopwatch.GetTimestamp();
                 for (int i = 0; i < days; i++)
                     if (!SimulationReportProgress.TickDay(c, out var problem))
                         throw new InvalidOperationException(problem);
-                return Stopwatch.GetElapsedTime(before).TotalMilliseconds / days;
+                double elapsed = Stopwatch.GetElapsedTime(before).TotalMilliseconds / days;
+                primary.Capture();
+                return elapsed;
             }
 
             Compare(start);
@@ -87,7 +138,7 @@ internal static class IndustryParityReport
                 if (!nativeFirst) on.Add(Advance(b, true, count));
                 measured += count;
                 Compare(start + 14 + measured);
-                Console.WriteLine(FormattableString.Invariant($"INDUSTRY_PAIR day={a.ElapsedDays} n={count} native_first={nativeFirst} off_ms_day={off[^1]:F3} on_ms_day={on[^1]:F3}"));
+                Console.WriteLine(FormattableString.Invariant($"{label}_PAIR day={a.ElapsedDays} n={count} native_first={nativeFirst} off_ms_day={off[^1]:F3} on_ms_day={on[^1]:F3}"));
             }
             static double Median(List<double> list)
             {
@@ -95,13 +146,13 @@ internal static class IndustryParityReport
                 return (list[(list.Count - 1) / 2] + list[list.Count / 2]) / 2.0;
             }
             int wins = off.Zip(on, (x, y) => y < x).Count(faster => faster);
-            Console.WriteLine(FormattableString.Invariant($"INDUSTRY_EQUAL days={measured} checks={on.Count + 2} faster={wins}/{on.Count} median_off={Median(off):F3} median_on={Median(on):F3} fingerprint={CampaignFingerprint.Of(a):X16} rng={a.Random.State}"));
+            primaryA.Restore();
+            Console.WriteLine(FormattableString.Invariant($"{label}_EQUAL days={measured} checks={on.Count + 2} faster={wins}/{on.Count} median_off={Median(off):F3} median_on={Median(on):F3} fingerprint={CampaignFingerprint.Of(a):X16} rng={a.Random.State}"));
             return 0;
         }
         finally
         {
-            (NativeKernelsLoader.EnableHarbours, NativeKernelsLoader.EnableLogisticsCoasts,
-                NativeKernelsLoader.EnableLogisticsTrace, NativeKernelsLoader.EnableRegionAlienation) = prior;
+            original.Restore();
             folder.Delete(recursive: true);
         }
     }

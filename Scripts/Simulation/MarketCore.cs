@@ -1547,7 +1547,7 @@ public static class MarketSystem
         {
             ref readonly var inp = ref chunk.Nations[i];
             var nation = inp.Nation;
-            var factors = ProductionChains.PrepareRegions(nation, defines);
+            var factors = ProductionChains.PrepareRegions(nation, defines, ProductionChains.Secondary(campaign));
             for (var si = inp.StateStart; si < inp.StateEnd; si++)
             {
                 var state = chunk.FlatStates[si];
@@ -1585,7 +1585,7 @@ public static class MarketSystem
         // What the country's quotes say to every one of its regions is asked once, here
         // (ProductionChains.RegionFactors); nothing between here and the last region writes
         // a price or a satisfaction.
-        var factors = ProductionChains.PrepareRegions(nation, defines);
+        var factors = ProductionChains.PrepareRegions(nation, defines, ProductionChains.Secondary(campaign));
         for (var i = 0; i < states.Count; i++)
         {
             var state = states[i];

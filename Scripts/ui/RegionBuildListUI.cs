@@ -293,7 +293,8 @@ public partial class DealOrForceGame
                 transition = Simulation.Loc.Format("works.opens", Simulation.Loc.Get(TechnologyCatalog.Of(detail)?.Name ?? detail));
         }
         if (transition.Length > 0) { summary.Add(transition); lines.Add("  " + transition); }
-        var worth = BuildingEraPresentation.Marginal(_campaign, player, state, kind, factor, _buildingMakes, _buildingUses, _buildingNeeds);
+        var worth = BuildingEraPresentation.Marginal(_campaign, player, state, kind, factor,
+            _buildingMakes, _buildingUses, _buildingNeeds, out var cost);
         if (_buildingMakes.Count > 0)
         {
             Add("Makes a week", Goods(_buildingMakes, 6));
@@ -316,9 +317,6 @@ public partial class DealOrForceGame
         if (player.EmployedShare < 0.995f && definition.Jobs > 0f)
             Add("Jobs the country can fill", Fmt.Percent(player.EmployedShare));
         var scale = player.OutputScale > 0f && float.IsFinite(player.OutputScale) ? player.OutputScale : 1f;
-        var cost = 0f;
-        foreach (var (good, amount) in _buildingUses)
-            if (player.Market.TryGetValue(good, out var quote)) cost += amount * MathF.Max(0f, quote.Price);
         if (worth > 0f) Add("works.gross", Fmt.Money(worth * 52f * scale));
         if (cost > 0f) Add("works.inputs", Fmt.Money(cost * 52f * scale));
         var existing = state.Buildings.GetValueOrDefault(kind);

@@ -171,6 +171,7 @@ public partial class DealOrForceGame : Control
         // each time, so a loaded save or a new scenario is never answered for by the last one.
         Simulation.SettingsCatalog.CurrentCampaign = () => _campaign;
         var workshopBoot = MainMenuScene.Wanted == MenuIntent.Scenarios;
+        var restoredAtBoot = false;
         var loaded = await RunLoadingOperation(workshopBoot ? "Scenarios & workshop" : "Preparing the world", async () =>
         {
             GamePaths.Prepare();
@@ -216,7 +217,8 @@ public partial class DealOrForceGame : Control
             await LoadingPhase("Preparing the interface", 20, fast: true);
             var uiClock = System.Diagnostics.Stopwatch.StartNew();
             var loadSlot = MainMenuScene.Wanted == MenuIntent.LoadSlot ? MainMenuScene.WantedSlot : null;
-            var savedMapPack = Simulation.MobileFirstBootDefaults.ResolveBootMapId(Simulation.SettingsCatalog.Chosen("map_pack"), MainMenuScene.Wanted == MenuIntent.LoadLatest, loadSlot, SaveRoot);
+            var savedMapPack = MobileFirstBootDefaults.ResolveBootMapId(SettingsCatalog.Chosen("map_pack"),
+                MainMenuScene.Wanted == MenuIntent.LoadLatest, loadSlot, SaveRoot, out var selectedSave);
             if (!string.IsNullOrWhiteSpace(savedMapPack))
                 Simulation.MapCatalog.SetActiveMap(savedMapPack);
             BuildInterface();
@@ -225,11 +227,25 @@ public partial class DealOrForceGame : Control
             _globe.PreloadMapAsync();
             var uiMs = uiClock.Elapsed.TotalMilliseconds;
 
-            await LoadingPhase("Creating countries and regions", 30, fast: true);
-            if (!IsInstanceValid(this) || !IsInsideTree()) return;
+            var direct = MobileFirstBootDefaults.CanRestoreDirectly(selectedSave, MapCatalog.ActiveEntry,
+                Platform.PlatformProfile.Current?.IsAndroid == true || Platform.GodotPlatformBridge.EmulatedPhone,
+                ModOverlayPolicy.IsActive || _modLoader.Packages.Count != 0);
+            await LoadingPhase(direct ? "Reading and checking the save" : "Creating countries and regions", 30, fast: true);
+            EnsureLoadingAlive();
             var campaignClock = System.Diagnostics.Stopwatch.StartNew();
-            await StartCampaignAsync();
-            if (!IsInstanceValid(this) || !IsInsideTree()) return;
+            SaveLoadResult restored = default;
+            if (direct)
+            {
+                // There is no playable world to resume if this fails. A dismissal
+                // leaves this entire scene, including a partially attached map.
+                _loadingCanReturn = true;
+                restored = await BindSavedCampaign(selectedSave.Slot, selectedSave.ProvinceCount, atBoot: true);
+            }
+            else
+            {
+                await StartCampaignAsync();
+            }
+            EnsureLoadingAlive();
             var campaignMs = campaignClock.Elapsed.TotalMilliseconds;
             var waterfrontTask = _campaign?.ProvinceMap is not null
                 ? System.Threading.Tasks.Task.Run(() => Simulation.Waterfront.OfRegion(_campaign, 1))
@@ -238,13 +254,23 @@ public partial class DealOrForceGame : Control
             var mapWaitClock = System.Diagnostics.Stopwatch.StartNew();
             await WaitForMapPresentation();
             await waterfrontTask;
+            EnsureLoadingAlive();
             var mapWaitMs = mapWaitClock.Elapsed.TotalMilliseconds;
 
             // Again, now that there is a map to apply them to. Several preferences reach
             // into the globe and the globe refuses them while it is still being built -
             // the projection is the visible one, because SetFlatMap gives up if the camera
             // is not there yet and says nothing about having done so.
-            ApplyAllSettings();
+            if (direct)
+            {
+                if (_campaign.ProvinceMap?.ProvinceCount != selectedSave.ProvinceCount)
+                    throw new InvalidOperationException(Loc.Format(
+                        "This save was made on another map ({0:N0} provinces; this map has {1:N0}). Start a new campaign.",
+                        selectedSave.ProvinceCount, _campaign.ProvinceMap?.ProvinceCount ?? 0));
+                FinishSavedCampaign(restored, atBoot: true);
+                restoredAtBoot = true;
+            }
+            else ApplyAllSettings();
             // The final province raster can be attached during terrain upload.
             // Overlap its managed index with constructing the country picker.
             var geometryTask = MainMenuScene.Wanted == MenuIntent.NewCampaign
@@ -264,15 +290,18 @@ public partial class DealOrForceGame : Control
             GD.Print($"[dof-kernels] available={Simulation.Kernels.NativeKernelsLoader.IsAvailable} abi={Simulation.Kernels.NativeKernelsLoader.AbiVersion} simd={Simulation.Kernels.NativeKernelsLoader.SimdLevel} caps=0x{Simulation.Kernels.NativeKernelsLoader.Capabilities:X} path={Simulation.Kernels.NativeKernelsLoader.LoadedPath}");
             GD.Print($"[dof-boot] total_ms={bootClock.Elapsed.TotalMilliseconds:F0} catalogs_ms={catalogsMs:F0} " +
                      $"ui_ms={uiMs:F0} campaign_ms={campaignMs:F0} map_wait_ms={mapWaitMs:F0}");
-        });
+        }, onFailureDismissed: () => MainMenuScene.ReturnTo(GetTree()));
 
-        // And then go where the player asked to go. After the loading operation, not inside
-        // BuildInterface: the intent can mean "load the last save", and a save cannot be
-        // loaded into a world that has not been created yet - which is exactly what happened
-        // the first time this was called from the interface pass.
-        // A failed boot keeps its error cover. Do not open an intent against a
-        // half-built campaign/UI (the cold multiplayer route used to do exactly that).
-        if (loaded && _startupComplete && IsInsideTree()) OpenWhateverWasAskedFor();
+        // Publish a restored campaign only once the covered frame succeeded.
+        // Until then a background notification must not write a suspend save.
+        if (!loaded || !_startupComplete || !IsInsideTree()) return;
+        if (restoredAtBoot)
+        {
+            MainMenuScene.Wanted = MenuIntent.None;
+            MainMenuScene.WantedSlot = "";
+            _campaignInProgress = true;
+        }
+        else OpenWhateverWasAskedFor();
     }
 
     public override void _Process(double delta)
@@ -1388,13 +1417,7 @@ public partial class DealOrForceGame : Control
         // against the finished globe instead of twice back-to-back.
         if (_startupComplete) ApplyAllSettings();
         BindFlags(_campaign);
-        ConsoleWorldCommands.BindWriteRunner(_campaign, RunConsoleWrite);
-        Simulation.SpriteCatalog.Changed -= ForgetFlags;
-        Simulation.SpriteCatalog.Changed += ForgetFlags;
-        // A flag design saved in the editor, or a mod's designs re-read, changes which flag a
-        // country flies exactly as a new picture would.
-        Simulation.FlagDesignCatalog.Changed -= ForgetFlags;
-        Simulation.FlagDesignCatalog.Changed += ForgetFlags;
+        BindCampaignCommandsAndFlags();
         _campaign.Changed += Refresh;
         _campaign.IsPaused = true;
         _selectedNation = _campaign.Player;
@@ -1403,6 +1426,17 @@ public partial class DealOrForceGame : Control
         _globe.BindCampaign(_campaign);
         ResetStrategicAudioState();
         Refresh();
+    }
+
+    private void BindCampaignCommandsAndFlags()
+    {
+        ConsoleWorldCommands.BindWriteRunner(_campaign, RunConsoleWrite);
+        Simulation.SpriteCatalog.Changed -= ForgetFlags;
+        Simulation.SpriteCatalog.Changed += ForgetFlags;
+        // A flag design saved in the editor, or a mod's designs re-read, changes which flag a
+        // country flies exactly as a new picture would.
+        Simulation.FlagDesignCatalog.Changed -= ForgetFlags;
+        Simulation.FlagDesignCatalog.Changed += ForgetFlags;
     }
 
     private void BuildInterface()

@@ -1,5 +1,9 @@
 {
   "Net talent inflow": "Fachkräftebilanz",
   "Review in {0} d": "In {0} Tagen",
-  "In {0} days a follow-up may appear if its conditions still hold.": "In {0} Tagen kann ein Folgeereignis eintreten, sofern die Bedingungen noch erfüllt sind."
+  "In {0} days a follow-up may appear if its conditions still hold.": "In {0} Tagen kann ein Folgeereignis eintreten, sofern die Bedingungen noch erfüllt sind.",
+  "After {0} d": "Ab {0} Tagen",
+  "Era over": "Epoche vorbei",
+  "No follow-up. The era “{0}” has ended.": "Keine Fortsetzung. Die Epoche „{0}“ ist vorbei.",
+  "A follow-up is possible after {0} days, only during “{1}”. An open event delays the check.": "Eine Fortsetzung ist frühestens nach {0} Tagen in der Epoche „{1}“ möglich. Ein offenes Ereignis verzögert die Prüfung."
 }

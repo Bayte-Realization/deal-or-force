@@ -2152,6 +2152,7 @@ internal static partial class BenchChecks
         // Only campaigns started with this rule consider new mines for export customers.
         // Saved defines that predate the field keep the domestic-only planner.
         [nameof(Defines.AiBuildExportMines)] = (true, false),
+        [nameof(Defines.SecondaryIndustryEnabled)] = (true, false),
         // A late built-in defaults to on. An explicit row also opts into modded SyncDefine bindings.
         [GrandProjectsSwitch] = (true, null),
         // 95_long_campaign.json keeps five years of extinct states and protects small communities

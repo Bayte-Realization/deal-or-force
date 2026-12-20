@@ -364,79 +364,128 @@ fn pair_score_batch_scalar(
     let ramp = clamp01_f32(geopolitics_ramp);
     let floor = m_min_f32(0.0f32, third_party_floor);
     let ceiling = m_max_f32(0.0f32, third_party_ceiling);
-    let has_ideology = ideology_weight > 0.0f32;
-    let has_ramp = ramp > 0.0f32;
-
     for i in start..end {
-        let flags = pair_flags[i];
-        let de = left_econ[i] - right_econ[i];
-        let da = left_auth[i] - right_auth[i];
-        let ideol_dist = clamp01_f32((de * de + da * da).sqrt() / 2.8284f32);
-        let politics = if has_ideology {
-            (0.38f32 - ideol_dist) * ideology_weight
-        } else {
-            0.0f32
-        };
-
-        let social = if (flags & PAIR_FLAG_IMAGES_ON) != 0 {
-            (esteem_ab[i] + esteem_ba[i]) * 0.5f32 * social_weight
-        } else {
-            0.0f32
-        };
-
-        let claims = if (flags & PAIR_FLAG_CLAIM_OR_HOME) != 0 {
-            let wl = claim_left[i];
-            let wr = claim_right[i];
-            let mx = m_max_f32(wl, wr);
-            let mn = m_min_f32(wl, wr);
-            let intensity = clamp01_f32(mx + mn * 0.5f32 + claim_bonus[i]);
-            -(22.0f32 + 13.0f32 * intensity)
-        } else {
-            0.0f32
-        };
-
-        let mut geo = 0.0f32;
-        if has_ramp {
-            geo = bloc_bias[i] * 18.0f32 * ramp;
-            if (flags & PAIR_FLAG_BOTH_GP) != 0 {
-                let gp_dist = if ideol_dist < 1.0f32 { ideol_dist } else { 1.0f32 };
-                geo -= (8.0f32 + 10.0f32 * gp_dist) * ramp;
-            }
-        }
-
-        let mut total = base_reason_sum[i];
-        let wa = witness_against[i];
-        if wa < floor {
-            total += floor - wa;
-        }
-        let wf = witness_for[i];
-        if wf > ceiling {
-            total -= wf - ceiling;
-        }
-        if politics.abs() >= 0.05f32 {
-            total += politics;
-        }
-        let id_aff = identity_affinity[i];
-        if id_aff >= 0.05f32 {
-            total += id_aff;
-        }
-        if social.abs() >= 0.05f32 {
-            total += social;
-        }
-        if claims.abs() >= 0.05f32 {
-            total += claims;
-        }
-        if geo.abs() >= 0.05f32 {
-            total += geo;
-        }
-
+        let (politics, social, claims, geo, total) = score_one(
+            pair_flags[i],
+            left_econ[i],
+            left_auth[i],
+            right_econ[i],
+            right_auth[i],
+            esteem_ab[i],
+            esteem_ba[i],
+            claim_left[i],
+            claim_right[i],
+            claim_bonus[i],
+            bloc_bias[i],
+            base_reason_sum[i],
+            witness_against[i],
+            witness_for[i],
+            identity_affinity[i],
+            ideology_weight,
+            social_weight,
+            ramp,
+            floor,
+            ceiling,
+        );
         out_politics[i] = politics;
         out_social[i] = social;
         out_claims[i] = claims;
         out_geopolitics[i] = geo;
-        out_opinion[i] = clamp_f32(total, -100.0f32, 100.0f32);
+        out_opinion[i] = total;
         out_fear[i] = clamp_f32(strength_ratio[i] - 1.0f32, 0.0f32, 2.0f32) * fear_reach[i];
     }
+}
+
+mod review;
+
+#[inline]
+#[allow(clippy::too_many_arguments)]
+fn score_one(
+    flags: u8,
+    left_econ: f32,
+    left_auth: f32,
+    right_econ: f32,
+    right_auth: f32,
+    esteem_ab: f32,
+    esteem_ba: f32,
+    claim_left: f32,
+    claim_right: f32,
+    claim_bonus: f32,
+    bloc_bias: f32,
+    base_reason_sum: f32,
+    witness_against: f32,
+    witness_for: f32,
+    identity_affinity: f32,
+    ideology_weight: f32,
+    social_weight: f32,
+    ramp: f32,
+    floor: f32,
+    ceiling: f32,
+) -> (f32, f32, f32, f32, f32) {
+    let has_ideology = ideology_weight > 0.0f32;
+    let has_ramp = ramp > 0.0f32;
+
+    let de = left_econ - right_econ;
+    let da = left_auth - right_auth;
+    let ideol_dist = clamp01_f32((de * de + da * da).sqrt() / 2.8284f32);
+    let politics = if has_ideology {
+        (0.38f32 - ideol_dist) * ideology_weight
+    } else {
+        0.0f32
+    };
+
+    let social = if (flags & PAIR_FLAG_IMAGES_ON) != 0 {
+        (esteem_ab + esteem_ba) * 0.5f32 * social_weight
+    } else {
+        0.0f32
+    };
+
+    let claims = if (flags & PAIR_FLAG_CLAIM_OR_HOME) != 0 {
+        let wl = claim_left;
+        let wr = claim_right;
+        let mx = m_max_f32(wl, wr);
+        let mn = m_min_f32(wl, wr);
+        let intensity = clamp01_f32(mx + mn * 0.5f32 + claim_bonus);
+        -(22.0f32 + 13.0f32 * intensity)
+    } else {
+        0.0f32
+    };
+
+    let mut geo = 0.0f32;
+    if has_ramp {
+        geo = bloc_bias * 18.0f32 * ramp;
+        if (flags & PAIR_FLAG_BOTH_GP) != 0 {
+            let gp_dist = if ideol_dist < 1.0f32 { ideol_dist } else { 1.0f32 };
+            geo -= (8.0f32 + 10.0f32 * gp_dist) * ramp;
+        }
+    }
+
+    let mut total = base_reason_sum;
+    let wa = witness_against;
+    if wa < floor {
+        total += floor - wa;
+    }
+    let wf = witness_for;
+    if wf > ceiling {
+        total -= wf - ceiling;
+    }
+    if politics.abs() >= 0.05f32 {
+        total += politics;
+    }
+    let id_aff = identity_affinity;
+    if id_aff >= 0.05f32 {
+        total += id_aff;
+    }
+    if social.abs() >= 0.05f32 {
+        total += social;
+    }
+    if claims.abs() >= 0.05f32 {
+        total += claims;
+    }
+    if geo.abs() >= 0.05f32 {
+        total += geo;
+    }
+    (politics, social, claims, geo, clamp_f32(total, -100.0, 100.0))
 }
 
 #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]

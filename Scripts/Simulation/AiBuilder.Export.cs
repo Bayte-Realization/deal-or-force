@@ -27,7 +27,7 @@ public static partial class AiBuilder
         if (access <= 0f) return null;
         var routes = TradeNetwork.RoutesTouching(c, n.Id);
         if (routes.Count == 0) return null;
-        var producers = Producers();
+        var producers = Producers(c);
         var d = c.Defines;
         var eligible = _exportDemand ??= new();
         eligible.Clear();
@@ -87,7 +87,7 @@ public static partial class AiBuilder
         // Compare weekly quantities. Only the output the buyers can actually
         // import can pay for intermediate goods and the added site's upkeep.
         var factor = MarketSystem.RegionOutputFactor(c, n, site);
-        var burn = ProductionChains.MarginalIntermediateBurn(n, site, mine, factor);
+        var burn = ProductionChains.MarginalIntermediateBurn(n, site, mine, factor, ProductionChains.Secondary(c));
         int count = site.Buildings.GetValueOrDefault(mine);
         var upkeep = EconomyValueAdded.BuildingWeeklyUpkeepOutputUnits(c, n, site, mine, count + 1) -
             EconomyValueAdded.BuildingWeeklyUpkeepOutputUnits(c, n, site, mine, count);

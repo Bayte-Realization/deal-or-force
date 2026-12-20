@@ -883,11 +883,40 @@ public sealed class PopulationSoA
         var span = CollectionsMarshal.AsSpan(list);
         var offset = _stateOffsets[slot];
         var oldCount = _stateCounts[slot];
-        if (span.Length == oldCount && SliceMatchesGroups(offset, span))
-            return false;
-
-        ReplaceStateSliceFromGroups(slot, state.MapIndex, span);
+        if (span.Length == oldCount && SliceMatchesGroups(offset, span)) return false;
+        if (span.Length == oldCount && RefreshNumbers(offset, state.MapIndex, span))
+        {
+            _stateRevisions[slot] = ++_globalRevision;
+            CompactIfHighSlack();
+        }
+        else ReplaceStateSliceFromGroups(slot, state.MapIndex, span);
         state.SetMaterializedRevision(_stateRevisions[slot]);
+        return true;
+    }
+
+    // Most changed lists have the same identities. Validate the entire slice
+    // before writing, keeping canonicalisation and null filtering in the full
+    // replacement path for legacy saves and structural edits.
+    private bool RefreshNumbers(int offset, int map, ReadOnlySpan<PopulationGroup> groups)
+    {
+        if (_cultures.Count != _cultureIndex.Count || _religions.Count != _religionIndex.Count ||
+            _professions.Count != _professionIndex.Count) return false;
+        var cultures = CollectionsMarshal.AsSpan(_cultures);
+        var religions = CollectionsMarshal.AsSpan(_religions);
+        var professions = CollectionsMarshal.AsSpan(_professions);
+        for (int i = 0; i < groups.Length; i++)
+        {
+            int row = offset + i;
+            var g = groups[i];
+            int c = _cultureId[row], r = _religionId[row], p = _professionId[row];
+            if (g is null || (uint)c >= (uint)cultures.Length || (uint)r >= (uint)religions.Length ||
+                (uint)p >= (uint)professions.Length || !ReferenceEquals(cultures[c], g.Culture) ||
+                !ReferenceEquals(religions[r], g.Religion) || !ReferenceEquals(professions[p], g.Profession) ||
+                c != 0 && g.Culture.Length == 0 || r != 0 && g.Religion.Length == 0 || p != 0 && g.Profession.Length == 0)
+                return false;
+        }
+        for (int i = 0; i < groups.Length; i++)
+            WriteNumbers(offset + i, map, groups[i]);
         return true;
     }
 
@@ -961,10 +990,16 @@ public sealed class PopulationSoA
 
     private void WriteRowLocked(int dst, int mapIndex, PopulationGroup g, int prior)
     {
-        _stateMapIndex[dst] = mapIndex;
         _cultureId[dst] = ResolveIdLocked(_cultures, _cultureIndex, g.Culture, prior >= 0 ? _cultureId[prior] : (ushort)0);
         _religionId[dst] = ResolveIdLocked(_religions, _religionIndex, g.Religion, prior >= 0 ? _religionId[prior] : (ushort)0);
         _professionId[dst] = ResolveIdLocked(_professions, _professionIndex, g.Profession, prior >= 0 ? _professionId[prior] : (ushort)0);
+        WriteNumbers(dst, mapIndex, g);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void WriteNumbers(int dst, int mapIndex, PopulationGroup g)
+    {
+        _stateMapIndex[dst] = mapIndex;
         _classAndSector[dst] = PackClassAndSector(g.Class, g.Sector);
         _size[dst] = g.Size;
         _employment[dst] = g.Employment;

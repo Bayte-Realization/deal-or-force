@@ -593,16 +593,28 @@ public partial class DealOrForceGame
         // Gzip and the save graph are plain data. Parsing them off this thread lets the
         // loading plate keep drawing; the campaign is swapped in only after the parse returns.
         var provinces = _campaign?.ProvinceMap?.ProvinceCount ?? _globe?.ProvinceCount ?? 0;
-        var result = await System.Threading.Tasks.Task.Run(() => SaveSystem.Load(SaveRoot, slot, ModFingerprint, provinces));
+        var result = await BindSavedCampaign(slot, provinces, atBoot: false);
+        await WaitForMapPresentation();
+        EnsureLoadingAlive();
+        FinishSavedCampaign(result, atBoot: false);
+    }
+
+    private async System.Threading.Tasks.Task<SaveLoadResult> BindSavedCampaign(string slot, int provinces, bool atBoot)
+    {
+        var root = SaveRoot;
+        var fingerprint = ModFingerprint;
+        var result = await System.Threading.Tasks.Task.Run(() => SaveSystem.Load(root, slot, fingerprint, provinces));
+        EnsureLoadingAlive();
         DiagnosticLogs.Write(result.Success ? "system" : "errors", $"LOAD_RESULT slot={slot} success={result.Success} detail={result.Warning}");
         if (!result.Success)
         {
             if (IsInstanceValid(_saveStatus)) _saveStatus.Text = result.Warning;
             throw new System.InvalidOperationException(result.Warning);
         }
-        await LoadingPhase("Restoring countries, armies and orders", 70);
-        // After replacing the live world, a binding failure is not safe to dismiss.
-        _loadingCanReturn = false;
+        await LoadingPhase("Restoring countries, armies and orders", atBoot ? 40 : 70);
+        // A mid-game failure cannot safely return to the previous world.
+        // Cold entry instead dismisses to the independent front menu.
+        _loadingCanReturn = atBoot;
         if (_campaign is not null) _campaign.Changed -= Refresh;
         _campaign = result.Campaign;
         ApplySkinOverlay();
@@ -637,22 +649,29 @@ public partial class DealOrForceGame
         _leftAtHours = -1;
         // This is somebody's campaign now, so a new game started later has to build a new
         // world rather than carry this one into it.
-        _campaignInProgress = true;
+        _campaignInProgress = !atBoot;
+        if (atBoot) BindCampaignCommandsAndFlags();
 
         RebindCodeMods(fromSave: true);
         // Flags are chosen against the world they fly in; left on the last one, a country born
         // in this one - a secession, a rising - has no flag, only an empty frame.
         BindFlags(_campaign);
         _globe.BindCampaign(_campaign);
-        await WaitForMapPresentation();
+        return result;
+    }
+
+    private void FinishSavedCampaign(SaveLoadResult result, bool atBoot)
+    {
         // Disk loads may contain a lost capital from an older build. Repair only after
         // restoring the political raster, even when paused; network attachment is read-only.
         CapitalCore.Tick(_campaign);
         // The save's own step and autosave, not whatever the player has set since - and for
         // a save written before campaigns kept their options, the player's current ones,
         // which the first read writes into it.
-        foreach (var definition in SettingsCatalog.All)
-            if (definition.Campaign) ApplySetting(definition.Id);
+        if (atBoot) ApplyAllSettings();
+        else
+            foreach (var definition in SettingsCatalog.All)
+                if (definition.Campaign) ApplySetting(definition.Id);
         ResetStrategicAudioState();
         // Any of these may not exist yet: a save continued from the front door never built the
         // country picker, and "Continue" ended on a NullReferenceException at the loading screen.

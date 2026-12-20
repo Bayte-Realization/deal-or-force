@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 using System.Collections.Generic;
 
 namespace DealOrForce.Simulation;
@@ -38,8 +37,8 @@ public static class FrontDisengagement
     }
 
     /// <summary>The caller may reuse read-only battle/position facts within ONE arrangement.
-    /// Orders can change, so fallback retreat crowding is still read live. A detachment
-    /// invalidates this context BEFORE its command is applied.</summary>
+    /// Orders can change, so fallback retreat crowding is still read live. A successful
+    /// detachment refreshes the affected battle and occupancy facts.</summary>
     internal static bool TryCoverHole(Campaign c, Nation nation, StrategicWar war, DrawnFrontLine line,
         int hole, out Army moving, ref SelectionContext context, IReadOnlyList<Army> candidates = null)
     {
@@ -232,9 +231,8 @@ public static class FrontDisengagement
 
             public void ClearSearches(Stack<RouteTree> spareTrees)
             {
-                foreach (var search in Searches.Values)
-                    if (spareTrees is not null) spareTrees.Push(search);
-                    else search.Dispose();
+                if (spareTrees is not null)
+                    foreach (var search in Searches.Values) spareTrees.Push(search);
                 Searches.Clear();
                 SearchOrder.Clear();
             }
@@ -266,38 +264,24 @@ public static class FrontDisengagement
 
         internal readonly record struct RouteInfo(int Offset, int Length, int FirstStep, bool AllSafe);
 
-        private sealed class RouteTree : IDisposable
+        private sealed class RouteTree
         {
-            // One rented array holding [0.._length) = previous and [_length..2*_length) = queue.
-            // Keeps ArrayPool<int>.Shared pressure at 1 array per tree (<= 8 arrays total)
-            // instead of 24 separate bucket entries that overflow the pool and allocate 256 KB each.
-            private int[] _buffer;
-            private int _length;
+            // A withdrawal explores only part of the map. Keep predecessors for discovered
+            // provinces, preserving the queue between targets in this arrangement.
+            private readonly Dictionary<int, int> _previous = new();
+            private readonly Queue<int> _frontier = new();
             private int _origin;
-            private int _head;
-            private int _tail;
-            private bool _reachableOrigin;
 
             internal void Reset(ProvinceTopology map, ushort[] controllers, HashSet<ushort> allowed, int origin)
             {
-                var len = map?.Neighbors?.Length ?? 0;
-                if (_buffer is null || _length != len)
-                {
-                    ReturnBuffers();
-                    _length = len;
-                    if (len > 0) _buffer = ArrayPool<int>.Shared.Rent(len * 2);
-                }
-
                 _origin = origin;
-                _head = 0;
-                _tail = 0;
-                _reachableOrigin = map is not null && controllers is not null && controllers.Length >= _length &&
-                    origin > 0 && origin < _length && !map.IsWater(origin) && allowed.Contains(controllers[origin]);
-                if (!_reachableOrigin) return;
-
-                Array.Clear(_buffer, 0, _length);
-                _buffer[origin] = origin;
-                _buffer[_length + _tail++] = origin;
+                _previous.Clear();
+                _frontier.Clear();
+                var len = map?.Neighbors?.Length ?? 0;
+                if (controllers is null || controllers.Length < len || origin <= 0 || origin >= len ||
+                    map.IsWater(origin) || !allowed.Contains(controllers[origin])) return;
+                _previous[origin] = origin;
+                _frontier.Enqueue(origin);
             }
 
             internal bool TryFind(ProvinceTopology map, ushort[] controllers, HashSet<ushort> allowed, int target,
@@ -305,52 +289,34 @@ public static class FrontDisengagement
             {
                 offset = 0;
                 length = 0;
-                if (!_reachableOrigin || target <= 0 || target >= _length || map.IsWater(target) ||
-                    !allowed.Contains(controllers[target]) || target == _origin)
-                    return false;
+                if (_previous.Count == 0 || target <= 0 || target >= map.Neighbors.Length || map.IsWater(target) ||
+                    !allowed.Contains(controllers[target]) || target == _origin) return false;
 
-                var buffer = _buffer;
-                var len = _length;
-                if (buffer[target] == 0 && _head < _tail)
+                var neighbors = map.Neighbors;
+                var previous = _previous;
+                if (!previous.ContainsKey(target) && _frontier.Count != 0)
                 {
                     using var measured = SimProfiler.Measure("          disengage:bfs");
-                    var neighbors = map.Neighbors;
-                    while (_head < _tail && buffer[target] == 0)
+                    while (_frontier.Count != 0 && !previous.ContainsKey(target))
                     {
-                        var current = buffer[len + _head++];
-                        var adj = neighbors[current];
-                        for (var i = 0; i < adj.Length; i++)
+                        var current = _frontier.Dequeue();
+                        foreach (var next in neighbors[current])
                         {
-                            var next = adj[i];
-                            if (next <= 0 || next >= len || buffer[next] != 0 ||
+                            if (next <= 0 || next >= neighbors.Length || previous.ContainsKey(next) ||
                                 map.IsWater(next) || !allowed.Contains(controllers[next])) continue;
-                            buffer[next] = current;
-                            buffer[len + _tail++] = next;
+                            previous.Add(next, current);
+                            _frontier.Enqueue(next);
                         }
                     }
                 }
-                if (buffer[target] == 0) return false;
+                if (!previous.ContainsKey(target)) return false;
 
-                var count = 0;
-                for (var cursor = target; cursor != _origin; cursor = buffer[cursor]) count++;
                 offset = slab.Count;
-                length = count;
-                for (var i = 0; i < count; i++) slab.Add(0);
-                var write = offset + count;
-                for (var cursor = target; cursor != _origin; cursor = buffer[cursor])
-                    slab[--write] = cursor;
+                for (var cursor = target; cursor != _origin; cursor = previous[cursor]) slab.Add(cursor);
+                length = slab.Count - offset;
+                slab.Reverse(offset, length);
                 return true;
             }
-
-            private void ReturnBuffers()
-            {
-                var buffer = _buffer;
-                _buffer = null;
-                _length = 0;
-                if (buffer is not null) ArrayPool<int>.Shared.Return(buffer);
-            }
-
-            public void Dispose() => ReturnBuffers();
         }
 
         private static long PairKey(int first, int second) => ((long)first << 32) | (uint)second;
@@ -596,9 +562,8 @@ public static class FrontDisengagement
             if (_holeRoutes.TryGetValue(from, out var found)) return found;
             EnsurePassage();
             var slot = _activeSlot;
-            if (slot.Components is null)
-                slot.Components = new FriendlyRouteComponents(_map, _controllers, _routeAllowed);
-            if (!slot.Components.MayReach(from, _hole)) return _holeRoutes[from] = new(0, 0, 0, true);
+            if (slot.Components is not null && !slot.Components.MayReach(from, _hole))
+                return _holeRoutes[from] = new(0, 0, 0, true);
             var searches = slot.Searches;
             var searchOrder = slot.SearchOrder;
             if (!searches.TryGetValue(from, out var tree))
@@ -615,7 +580,12 @@ public static class FrontDisengagement
             }
             if (!tree.TryFind(_map, _controllers, _routeAllowed, _hole, _routeSlab, out var offset, out var length) ||
                 length == 0)
+            {
+                // Pay for a map-wide connectivity filter only after a failed forward search.
+                // A connected component never supplies the route, since edges may be directed.
+                slot.Components ??= new FriendlyRouteComponents(_map, _controllers, _routeAllowed);
                 return _holeRoutes[from] = new(0, 0, 0, true);
+            }
             var firstStep = _routeSlab[offset];
             var allSafe = true;
             for (var i = 0; i < length; i++)
@@ -677,7 +647,6 @@ public static class FrontDisengagement
             {
                 for (var i = 0; i < _routeSlots.Count; i++) _routeSlots[i].Dispose();
                 _routeSlots.Clear();
-                while (_spareTrees.Count > 0) _spareTrees.Pop().Dispose();
             }
             _routeSlab.Clear(); _holeRoutes.Clear(); _retreats.Clear();
             _units.Clear(); _battles.Clear(); _totals.Clear();

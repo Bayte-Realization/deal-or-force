@@ -44,6 +44,15 @@ public sealed partial class LateModernEra
 
     public string Id => Ladder[Clock.Index].Id;
     public string NextId => Clock.Index + 1 < Ladder.Length ? Ladder[Clock.Index + 1].Id : "";
+    // The clock only advances. An id absent from this campaign's ladder is not a past stage.
+    internal bool HasPassed(string id)
+    {
+        var stages = Ladder;
+        for (var i = 0; i < Clock.Index; i++)
+            if (string.Equals(stages[i].Id, id, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
     public int SignalsMet => BitOperations.PopCount(Clock.Met);
     public int ForcedCount => BitOperations.PopCount(Clock.Forced);
     public float Transition { get; private set; }

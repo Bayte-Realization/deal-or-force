@@ -477,6 +477,9 @@ public static class DemographicCycle
         public readonly Dictionary<string, long> PeopleHere = new(StringComparer.OrdinalIgnoreCase);
         public readonly List<PopulationSoA.PendingSoaRow> Appended = new(8);
         public readonly List<int> TargetIndices = new(16);
+        public float[] Rates = new float[Kernels.NativeCohortMerge.MaxRows];
+        public readonly int[] NewSources = new int[Kernels.NativeCohortMerge.MaxRows];
+        public readonly long[] NewSizes = new long[Kernels.NativeCohortMerge.MaxRows];
         public ushort[] WorkCul = new ushort[256];
         public ushort[] WorkRel = new ushort[256];
         public ushort[] WorkPro = new ushort[256];
@@ -690,6 +693,11 @@ public static class DemographicCycle
         float[] emp, float[] wlth, float[] sol, float[] rad,
         int offset, int count, CoalesceScratch scratch)
     {
+        var merged = Kernels.NativeCohortMerge.Merge(cul.AsSpan(offset, count), rel.AsSpan(offset, count),
+            pro.AsSpan(offset, count), cs.AsSpan(offset, count), sizeArr.AsSpan(offset, count),
+            emp.AsSpan(offset, count), wlth.AsSpan(offset, count), sol.AsSpan(offset, count), rad.AsSpan(offset, count));
+        if (merged >= 0) return merged != 0;
+
         var checkMicro = false;
         if (count > 16)
         {
@@ -942,25 +950,29 @@ public static class DemographicCycle
         var hasLastRid = false;
         ushort lastRid = 0;
         var faith = 1f;
-        var targetPrepared = false;
-        var targetIndices = scratch.TargetIndices;
-        var appended = scratch.Appended;
-        var changed = false;
+        // Keep name matching, religion and all policy rules in one place.
+        // -1 marks a destination (including empty groups), 0 an untouched row.
+        if (scratch.Rates.Length < count) scratch.Rates = new float[count];
+        var rates = scratch.Rates;
+        var destination = false;
 
         for (var i = 0; i < count; i++)
         {
             var idx = offset + i;
             var sz = sizeArr[idx];
             var cid = cIds[idx];
-            if (sz <= 0 || cid == 0) continue;
+            if (sz <= 0 || cid == 0)
+            {
+                rates[i] = cid == targetCid || string.Equals(soa.GetCulture(cid), target, StringComparison.OrdinalIgnoreCase) ? -1f : 0f;
+                continue;
+            }
             if (!hasLastCid || cid != lastCid)
             {
                 hasLastCid = true;
                 lastCid = cid;
                 var cName = soa.GetCulture(cid);
-                stays = cid == targetCid ||
-                        string.Equals(cName, target, StringComparison.OrdinalIgnoreCase) ||
-                        (ownerPrimary is not null && ownerPrimary.Contains(cName));
+                destination = cid == targetCid || string.Equals(cName, target, StringComparison.OrdinalIgnoreCase);
+                stays = destination || (ownerPrimary is not null && ownerPrimary.Contains(cName));
                 if (!stays)
                 {
                     var family = DemographyCatalog.Culture(cName)?.Group ?? "";
@@ -970,7 +982,11 @@ public static class DemographicCycle
                     hasKin = HasKinState(campaign, kinTable, owner, cName);
                 }
             }
-            if (stays) continue;
+            if (stays)
+            {
+                rates[i] = destination ? -1f : 0f;
+                continue;
+            }
             var rid = rIds[idx];
             if (!hasLastRid || rid != lastRid)
             {
@@ -979,6 +995,35 @@ public static class DemographicCycle
                 faith = SharesFaith(soa.GetReligion(rid), targetFaiths) ? 1f : 0.4f;
             }
             var rate = annual * interval * kin * faith * size * schooling * calm * (hasKin ? 0.6f : 1f) * policy;
+            rates[i] = rate > 0f ? rate : 0f;
+        }
+
+        var appended = scratch.Appended;
+        var result = Kernels.NativeCohortMerge.Shift(rIds.AsSpan(offset, count), pIds.AsSpan(offset, count),
+            csArr.AsSpan(offset, count), rates, sizeArr.AsSpan(offset, count), scratch.NewSources, scratch.NewSizes);
+        void AddGroup(int idx, long moved) => appended.Add(new PopulationSoA.PendingSoaRow
+        {
+            CultureId = targetCid, ReligionId = rIds[idx], ProfessionId = pIds[idx], ClassAndSector = csArr[idx],
+            Size = moved, Employment = empArr[idx], Wealth = wlthArr[idx],
+            StandardOfLiving = solArr[idx], Radicalism = radArr[idx]
+        });
+        if (result >= 0)
+        {
+            for (int i = 0; i < result - 1; i++)
+                AddGroup(offset + scratch.NewSources[i], scratch.NewSizes[i]);
+            return result != 0;
+        }
+
+        var targetPrepared = false;
+        var targetIndices = scratch.TargetIndices;
+        var changed = false;
+        for (var i = 0; i < count; i++)
+        {
+            var rate = rates[i];
+            if (rate <= 0) continue;
+            var idx = offset + i;
+            var rid = rIds[idx];
+            var sz = sizeArr[idx];
             var moved = Math.Min(sz, (long)Math.Round(sz * (double)rate));
             if (moved <= 0 && rate > 0f && sz <= 10)
                 moved = Math.Min(sz, sz <= 3 ? sz : 1L);
@@ -990,12 +1035,7 @@ public static class DemographicCycle
                 targetPrepared = true;
                 targetIndices.Clear();
                 for (var ci = 0; ci < count; ci++)
-                {
-                    var candIdx = offset + ci;
-                    var ccid = cIds[candIdx];
-                    if (ccid == targetCid || string.Equals(soa.GetCulture(ccid), target, StringComparison.OrdinalIgnoreCase))
-                        targetIndices.Add(candIdx);
-                }
+                    if (rates[ci] == -1f) targetIndices.Add(offset + ci);
             }
 
             var likeCs = csArr[idx];
@@ -1035,18 +1075,7 @@ public static class DemographicCycle
                 spanApp[matchedAppended].Size += moved;
                 continue;
             }
-            appended.Add(new PopulationSoA.PendingSoaRow
-            {
-                CultureId = targetCid,
-                ReligionId = rid,
-                ProfessionId = likePro,
-                ClassAndSector = likeCs,
-                Size = moved,
-                Employment = empArr[idx],
-                Wealth = wlthArr[idx],
-                StandardOfLiving = solArr[idx],
-                Radicalism = radArr[idx]
-            });
+            AddGroup(idx, moved);
         }
         return changed;
     }

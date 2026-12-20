@@ -25,6 +25,27 @@ uint32_t dof_kernels_abi_version(void);
 uint32_t dof_kernels_simd_level(void);
 uint32_t dof_kernels_capabilities(void);
 
+/* Capability bit 21. The owned province ids follow the simulation's scan order.
+ * Map columns have slots entries. Return distinct adjacent region ids in first
+ * encounter order or -1 for invalid inputs. Capacity >= min(slots, 65536).
+ * Inputs are borrowed and may not overlap the writable region buffer. */
+int32_t dof_graph_kindred_regions_v1(const DofProvinceGraph *graph, uint32_t slots,
+    const int32_t *owned, uint32_t count, uint16_t buyer, const uint16_t *owners,
+    const uint16_t *states, const uint8_t *water, const uint8_t *destroyed,
+    uint16_t *regions, uint32_t capacity);
+
+/* Capability bit 23. Borrow rows (1..256) initialized elements per aligned
+ * column until return. Writes must not overlap any other column. -1 rejects
+ * invalid ranges before writing. For shift, -1.0f denotes a target, positive
+ * rates move residents. Return 0 if unchanged or 1 + number of appended
+ * groups, with source indices and sizes in the corresponding output prefix.
+ * Merge returns 0/1 for unchanged/changed without reordering or compacting. */
+int32_t dof_cohort_shift_v1(int32_t rows, const uint16_t *religion, const uint16_t *profession,
+    const uint8_t *class_sector, const float *rates, int64_t *people, int32_t *sources, int64_t *added);
+int32_t dof_cohort_merge_v1(int32_t rows, const uint16_t *culture, const uint16_t *religion,
+    const uint16_t *profession, const uint8_t *class_sector, int64_t *people,
+    float *employment, float *wealth, float *living, float *radicalism);
+
 /* Capability bit 19. Slices use population row offsets, with separate
  * case-folded culture and faith-family classes. A declaration of 0 means
  * no policy, -1 means no match. An all-zero region leaves its score alone.
@@ -87,6 +108,15 @@ DofProvinceGraph* dof_graph_create_v1(
     const float* prov_lon);
 
 void dof_graph_destroy_v1(DofProvinceGraph* graph);
+
+/* Capability bit 22. One ordered list of population groups belonging to a faith.
+ * Same-region rows carry the same first row number. Exclusions contain classes
+ * integers. Both distinct writable arrays have room for rows elements.
+ * Returns count or -1, in which case neither output is used. */
+typedef struct DofMovementGroup { int64_t size; int32_t culture, first; } DofMovementGroup;
+int32_t dof_movement_support_v1(
+    int32_t rows, const DofMovementGroup* groups, int32_t classes, const int32_t* excluded,
+    int32_t generation, int32_t* regions, int64_t* totals);
 
 /* Bit 18. Each graph-sized buffer has slots entries, including slot zero.
  * All writable buffers are distinct. Return the number visited or -1 for
@@ -285,6 +315,27 @@ int32_t dof_trade_compute_affinity_v1(
     uint32_t out_stride);
 
 /* --- Batched Diplomacy / Opinion Scoring Kernels --- */
+
+/* Dense country IDs. Tag is 1..4 upper-case ASCII bytes in big-endian
+ * numeric order, followed by zero padding. Non-overlapping, naturally aligned
+ * buffers. The caller retains ownership and provides count output floats. */
+typedef struct {
+    uint32_t seed;
+    int32_t day;
+    float shift, ideology, social, identity, floor, ceiling;
+} DofOpinionPolicy;
+typedef struct {
+    uint32_t tag;
+    int32_t culture, faith, great;
+    float economy, authority;
+} DofOpinionCountry;
+typedef struct {
+    uint32_t a, b;
+    float ab, ba, left, right, bonus, base, against, support;
+} DofOpinionPair;
+int32_t dof_opinion_review_v1(const DofOpinionPolicy* policy,
+    const DofOpinionCountry* countries, int32_t slots,
+    const DofOpinionPair* pairs, int32_t count, float* scores);
 
 int32_t dof_dip_pair_score_batch_v1(
     uint32_t pair_count,
