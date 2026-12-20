@@ -74,6 +74,7 @@ static class ScenarioModdingTests
             TestOverlayPolicySafetyAndExclude();
             TestHistorical1914Template(templatesDir);
             TestAethelgardTotalConversionAndRoundTrip(templatesDir);
+            TestEraLadderWarnings(gameRoot);
             TestNegativeModValidatorSuite();
             TestMultiModPatchStackingAndStages();
             TestInlineOpInjectReplaceCreate();
@@ -429,6 +430,47 @@ static class ScenarioModdingTests
             Loc.Language = prevLang;
             if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, true);
         }
+    }
+
+    private static void TestEraLadderWarnings(string gameRoot)
+    {
+        string[] ReadLadder(string scenario, string setId)
+        {
+            var file = Path.Combine(gameRoot, "scenarios", scenario, "content", "common", "eras", $"00_{setId}.json");
+            using var doc = JsonDocument.Parse(File.ReadAllText(file), GameDataLoader.ForgivingJson);
+            return doc.RootElement.GetProperty("sets").GetProperty(setId).Deserialize<string[]>();
+        }
+
+        var history = ReadLadder("_eras/modern_history", "modern_history");
+        var late = ReadLadder("1986", "late_modern");
+        var mod = Directory.CreateTempSubdirectory("dof-era-ladders-");
+        try
+        {
+            File.WriteAllText(Path.Combine(mod.FullName, "manifest.json"),
+                """{"id":"era_ladders","name":"Era ladders","version":"1.0","enabled":true}""");
+            var common = mod.CreateSubdirectory("common/eras").FullName;
+            var scenario = mod.CreateSubdirectory("scenarios/probe/content/common/eras").FullName;
+            var primary = Path.Combine(common, "main.json");
+            var nested = Path.Combine(scenario, "local.json");
+            File.WriteAllText(primary, JsonSerializer.Serialize(new { sets = new { modern_history = history, custom = new[] { "one", "two" } } }));
+            File.WriteAllText(nested, JsonSerializer.Serialize(new { sets = new { LATE_MODERN = late.Select(x => $" {x.ToUpperInvariant()} ") } }));
+            var clean = ModValidator.ValidateMod(mod.FullName);
+            Check(clean.IsValid && clean.WarningCount == 0, "both shipped ladders, normalized ids and a custom ladder pass preflight");
+
+            (history[1], history[2]) = (history[2], history[1]);
+            File.WriteAllText(primary, JsonSerializer.Serialize(new { sets = new { modern_history = history, late_modern = late.Append("extra") } }));
+            File.WriteAllText(nested, JsonSerializer.Serialize(new { sets = new { late_modern = late.SkipLast(1) } }));
+            var changed = ModValidator.ValidateMod(mod.FullName);
+            var warnings = changed.Warnings.Where(d => d.Code == "WARN_ERA_LADDER_MISMATCH").ToArray();
+            Check(changed.IsValid && warnings.Length == 3, "each changed built-in ladder warns once and the mod remains valid");
+            Check(warnings.Any(d => d.Path == "sets.modern_history[1]" && d.Message.Contains(history[1]) && d.Message.Contains(history[2])),
+                "reordered stages identify the first mismatch and both ids");
+            Check(warnings.Any(d => d.File == "common/eras/main.json" && d.Path == $"sets.late_modern[{late.Length}]"),
+                "an extra trailing stage is reported at its own index");
+            Check(warnings.Any(d => d.File == "scenarios/probe/content/common/eras/local.json" && d.Path == $"sets.late_modern[{late.Length - 1}]"),
+                "a missing trailing stage is reported in the scenario file");
+        }
+        finally { mod.Delete(recursive: true); }
     }
 
     private static void TestNegativeModValidatorSuite()

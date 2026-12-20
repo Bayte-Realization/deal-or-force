@@ -346,7 +346,11 @@ public static class ModValidator
                 try
                 {
                     var json = StructuredData.ReadJson(file);
-                    using var _ = JsonDocument.Parse(json, GameDataLoader.ForgivingJson);
+                    using var doc = JsonDocument.Parse(json, GameDataLoader.ForgivingJson);
+                    var directory = rel[..rel.LastIndexOf('/')];
+                    if (directory.Equals("common/eras", StringComparison.OrdinalIgnoreCase) ||
+                        (sub == "scenarios" && directory.EndsWith("/common/eras", StringComparison.OrdinalIgnoreCase)))
+                        ValidateEraLadders(doc.RootElement, rel, report);
                 }
                 catch (Exception ex)
                 {
@@ -355,6 +359,32 @@ public static class ModValidator
                         "Validate the file syntax (missing colon, unclosed quote, invalid indentation, or stray comma).");
                 }
             }
+        }
+    }
+
+    private static void ValidateEraLadders(JsonElement root, string file, ModValidationReport report)
+    {
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("sets", out var sets) ||
+            sets.ValueKind != JsonValueKind.Object) return;
+
+        foreach (var set in sets.EnumerateObject())
+        {
+            var stages = LateModernEra.BuiltInStages(set.Name);
+            if (stages.IsEmpty || set.Value.ValueKind != JsonValueKind.Array) continue;
+
+            // Match EraSets.Merge's handling of blank, padded and mixed-case ids without mutating the live catalog.
+            var ids = set.Value.EnumerateArray()
+                .Where(x => x.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(x.GetString()))
+                .Select(x => x.GetString().Trim()).ToArray();
+            int i = 0;
+            while (i < stages.Length && i < ids.Length && string.Equals(stages[i].Id, ids[i], StringComparison.OrdinalIgnoreCase)) i++;
+            if (i == stages.Length && i == ids.Length) continue;
+
+            var expected = i < stages.Length ? stages[i].Id : "<end>";
+            var actual = i < ids.Length ? ids[i] : "<end>";
+            report.Add(ModDiagnosticSeverity.Warning, "WARN_ERA_LADDER_MISMATCH", file, $"sets.{set.Name}[{i}]",
+                $"Stage {i + 1} of '{set.Name}' is '{actual}'. The built-in campaign clock expects '{expected}'. Availability may unlock content in the wrong era.",
+                "Keep the built-in era ids in their original order or use a separate set id for a custom ladder.");
         }
     }
 

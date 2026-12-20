@@ -160,6 +160,14 @@ public sealed partial class LateModernEra
     internal static int StageCount => HistoricalStages.Length;
     internal static string StageId(int stage) => HistoricalStages[stage].Id;
 
+    // Preflight can inspect the clock's actual order without loading a scenario or changing its catalogs.
+    internal static ReadOnlySpan<Gate> BuiltInStages(string setId)
+    {
+        if (string.Equals(setId, EraSets.DefaultSetId, StringComparison.OrdinalIgnoreCase)) return HistoricalStages;
+        if (string.Equals(setId, SetId, StringComparison.OrdinalIgnoreCase)) return Stages;
+        return default;
+    }
+
     internal float ResearchFactor(TechnologyDefinition technology, Defines rules, Nation buyer)
     {
         int target = StageOf(technology), gap = target - Clock.Index;
