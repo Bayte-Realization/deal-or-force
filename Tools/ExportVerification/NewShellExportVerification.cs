@@ -160,7 +160,7 @@ public partial class ExportVerification
                   xpAir is { Visible: true } && xpNavy is { Visible: true },
                 "top-bar XP strip renders Army, Air and Navy XP cells cleanly");
 
-            // 2. Verify Foreign Country Dossier Diplomacy tab renders rich bilateral, flag-only tiles, and zero horizontal overflow
+            // 2. Verify Foreign Country Dossier Diplomacy tab renders labelled country tiles, full counts and working page controls
             var foreign = world.NationByTag("RUS") ?? world.NationByTag("SYR") ?? world.Nations.FirstOrDefault(n => n.Id != world.Player.Id && n.Population > 0);
             if (foreign is not null)
             {
@@ -177,14 +177,65 @@ public partial class ExportVerification
                 var flagTiles = dipContent?.FindChildren("ShellDipFlag_*", "Button", true, false).OfType<Button>().ToArray() ?? Array.Empty<Button>();
                 var panelRight = workPanel?.GetGlobalRect().End.X ?? float.MaxValue;
                 var anyOverflow = flagTiles.Any(t => t.GetGlobalRect().End.X > panelRight + 1f);
-                var flagSizesOk = flagTiles.All(t => t.Size.X <= 46f && t.Size.Y <= 34f && string.IsNullOrEmpty(t.Text));
+                var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+                var flagSizesOk = flagTiles.Length > 0 && flagTiles.All(t =>
+                    t.Size.X is >= 70f and <= 212f && t.Size.Y >= (touch ? 44f : 32f) && t.Size.Y <= 60f);
                 var flagImgsOk = flagTiles.All(t =>
                 {
                     var img = t.FindChild("FlagImg", false, false) as TextureRect;
-                    return img is not null && img.Size.X <= t.Size.X && img.Size.Y <= t.Size.Y && img.Size.X >= 20f && img.Size.Y >= 14f;
+                    var label = t.FindChild("ShellDipCountry", false, false) as Label;
+                    return label is not null && !string.IsNullOrWhiteSpace(label.Text) && label.Size.X >= 20f &&
+                        label.GetGlobalRect().End.X <= t.GetGlobalRect().End.X + 1f &&
+                        img is not null && img.Size.X >= 20f && img.Size.Y >= 14f && img.Size.Y <= t.Size.Y &&
+                        img.GetGlobalRect().End.X <= label.GetGlobalRect().Position.X;
                 });
                 Check(bilateralCard is { Visible: true } && fullBtn is { Visible: true } && !anyOverflow && flagSizesOk && flagImgsOk,
-                    $"foreign country Diplomacy tab renders bilateral card, {flagTiles.Length} compact full-frame flag-only tiles, and zero horizontal overflow");
+                    $"foreign country Diplomacy tab renders bilateral card, {flagTiles.Length} labelled flags with separate readable captions and zero horizontal overflow");
+
+                var sections = dipContent?.FindChildren("ShellDip*", "PanelContainer", true, false)
+                    .OfType<Control>().Where(c => c.Name.ToString() is "ShellDipWarsCard" or "ShellDipBilateralCard" ||
+                        c.Name.ToString().StartsWith("ShellDipGroup_", StringComparison.Ordinal))
+                    .ToArray() ?? Array.Empty<Control>();
+                var missingTitles = sections.Where(c =>
+                {
+                    var title = c.FindChild("ShellDipHeading", true, false) as Label;
+                    return title is null || !title.IsVisibleInTree() || string.IsNullOrWhiteSpace(title.Text) ||
+                        title.GetVisibleLineCount() < 1 || title.VisibleCharacters == 0 ||
+                        title.Size.Y + 1f < title.GetLineHeight() || title.Size.X < 40f ||
+                        title.GetGlobalRect().End.X > c.GetGlobalRect().End.X + 1f;
+                }).Select(c => c.Name.ToString()).ToArray();
+                Check(sections.Length >= 3 && missingTitles.Length == 0,
+                    $"diplomacy headings have a visible line of text in {sections.Length} sections, missing [{string.Join(", ", missingTitles)}]");
+
+                var totalCrises = Escalation.Hottest(world, 25f).Count(r => r.A == foreign.Id || r.B == foreign.Id);
+                var crises = dipContent?.FindChild("ShellDipGroup_Standoffs", true, false) as Control;
+                var displayed = (crises?.FindChild("ShellDipCount", true, false) as Label)?.Text ??
+                    (crises?.FindChild("ShellDipRange", true, false) as Label)?.Text?.Split('/').Last().Trim();
+                Check(totalCrises == 0 ? crises is null : int.TryParse(displayed, out var shown) && shown == totalCrises,
+                    $"dossier reports all {totalCrises} standoffs before paging");
+                var paged = dipContent?.FindChildren("ShellDipGroup_*", "PanelContainer", true, false)
+                    .OfType<Control>().FirstOrDefault(c => c.FindChild("ShellDipNext", true, false) is Button { Disabled: false });
+                if (paged is not null)
+                {
+                    var groupName = paged.Name.ToString();
+                    var firstPage = (paged.FindChild("ShellDipRange", true, false) as Label)?.Text;
+                    var firstCountry = paged.FindChild("ShellDipFlag_*", true, false)?.Name.ToString();
+                    (paged.FindChild("ShellDipNext", true, false) as Button)?.EmitSignal(BaseButton.SignalName.Pressed);
+                    await Wait(.2);
+                    var second = game.FindChild(groupName, true, false) as Control;
+                    var secondPage = (second?.FindChild("ShellDipRange", true, false) as Label)?.Text;
+                    var secondCountry = second?.FindChild("ShellDipFlag_*", true, false)?.Name.ToString();
+                    var previous = second?.FindChild("ShellDipPrevious", true, false) as Button;
+                    Check(previous is { Disabled: false } && !string.IsNullOrEmpty(secondCountry) &&
+                          firstPage != secondPage && firstCountry != secondCountry,
+                        "next page reveals additional diplomatic partners");
+                    previous?.EmitSignal(BaseButton.SignalName.Pressed);
+                    await Wait(.2);
+                    var restored = game.FindChild(groupName, true, false) as Control;
+                    Check(restored?.FindChild("ShellDipFlag_*", true, false)?.Name.ToString() == firstCountry &&
+                          (restored?.FindChild("ShellDipRange", true, false) as Label)?.Text == firstPage,
+                        "previous page restores the diplomatic partner list");
+                }
                 await Capture("new-shell-diplomacy-dossier");
                 game.CloseNewShellWorkPanel(unpinnedOnly: false);
                 await Wait(.15);

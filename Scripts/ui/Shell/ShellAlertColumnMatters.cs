@@ -17,6 +17,8 @@ internal sealed partial class ShellAlertColumnView
     private bool _moreOpen, _mattersObserving;
     private Campaign _mattersWorld;
     private int _mattersSeat = int.MinValue;
+    private float _matterRowsHeight;
+    private ScrollContainer _priorities;
 
     private bool MattersTouch => _profile?.TouchMode ?? false;
     private float MatterRowHeight => MattersTouch ? 54f : _profile?.Compact == true ? 44f : 50f;
@@ -66,36 +68,71 @@ internal sealed partial class ShellAlertColumnView
     /// <summary>The height of everything above the "Watching" row, open list included.</summary>
     private float MattersHeight(ShellAlertSnapshot snap)
     {
-        var height = snap.Alerts.Count * (MatterRowHeight + 4f);
+        var height = _matterRowsHeight;
         if (HasMoreRow(snap)) height += RestRowHeight + 4f;
         return height + (_moreOpen ? RestHeight(snap) : 0f);
     }
 
-    /// <summary>
-    /// How tall the open list may be: its rows, or what the column has left for them - and never
-    /// so little that two of them do not show.
-    /// </summary>
+    private float ColumnHeight(ShellLayoutProfile profile)
+    {
+        var bottom = SettingsCatalog.Flag("ui_shell_minimap") ? ShellLayout.MinimapRect(profile).Y : profile.MapBar.Y;
+        return MathF.Max(72f, MathF.Min(profile.AlertColumn.H, bottom - profile.AlertColumn.Y - 6f));
+    }
+
+    // Keep the two toggles outside the scrolling area. A long translation or larger
+    // phone text can make the priorities taller than the space above the minimap.
+    private void FitPriorities(float columnHeight)
+    {
+        if (_priorities is null) return;
+        var free = columnHeight - _sheet.GetThemeStylebox("panel").GetMinimumSize().Y;
+        foreach (var node in _sheetStack.GetChildren())
+            if (node is Control { Visible: true } child && child != _alertRows)
+                free -= child.GetCombinedMinimumSize().Y;
+        foreach (var node in _alertRows.GetChildren())
+            if (node is Control { Visible: true } child && child != _priorities)
+                free -= child.GetCombinedMinimumSize().Y;
+        _priorities.CustomMinimumSize = new Vector2(0, Math.Clamp(free, 0f, _matterRowsHeight));
+    }
+
+    /// <summary>The open list shares the column with the priorities and Watching.</summary>
     private float RestHeight(ShellAlertSnapshot snap)
     {
         var rows = snap.Rest.Count + (HiddenCount > 0 ? 1 : 0);
         if (rows == 0) return 0f;
         var compact = _profile?.Compact ?? false;
-        var column = _profile?.AlertColumn.H ?? 360f;
+        var column = _profile is null ? 360f : ColumnHeight(_profile);
         var above = (_inboxBar.IsVisible ? ShellInboxBarView.HeightForLayout(compact) : 0f) +
-                    snap.Alerts.Count * (MatterRowHeight + 4f) + RestRowHeight + 4f;
-        var below = 40f + (_outlinerOpen ? 92f : 0f);
-        return MathF.Min(rows * RestRowHeight, MathF.Max(RestRowHeight * 2f, column - above - below));
+                    _matterRowsHeight + RestRowHeight + 4f;
+        var below = 46f + (_outlinerOpen ? 92f : 0f);
+        var minimum = MattersTouch && _outlinerOpen ? RestRowHeight : RestRowHeight * 2f;
+        return MathF.Min(rows * RestRowHeight, MathF.Max(minimum, column - above - below));
     }
 
     private void BuildMatterRows(ShellAlertSnapshot snap)
     {
-        for (var i = 0; i < snap.Alerts.Count; i++)
+        _matterRowsHeight = 0f;
+        _priorities = null;
+        if (snap.Alerts.Count > 0)
         {
-            if (i > 0) AddMatterRule(i);
-            _alertRows.AddChild(MatterRow(snap.Alerts[i], withWhy: true));
+            _priorities = new ScrollContainer
+            {
+                Name = "ShellMatterPriorities", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+                VerticalScrollMode = ScrollContainer.ScrollMode.Auto
+            };
+            _alertRows.AddChild(_priorities);
+            var priorities = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            priorities.AddThemeConstantOverride("separation", 0);
+            _priorities.AddChild(priorities);
+            for (var i = 0; i < snap.Alerts.Count; i++)
+            {
+                if (i > 0) AddMatterRule(priorities, i);
+                var row = MatterRow(snap.Alerts[i], withWhy: true);
+                priorities.AddChild(row);
+            }
+            _matterRowsHeight = priorities.GetCombinedMinimumSize().Y;
         }
         if (!HasMoreRow(snap)) { _moreOpen = false; return; }
-        if (snap.Alerts.Count > 0) AddMatterRule(snap.Alerts.Count);
+        if (snap.Alerts.Count > 0) AddMatterRule(_alertRows, snap.Alerts.Count);
         if (snap.Rest.Count == 0) { _alertRows.AddChild(HiddenRow()); return; }
         _alertRows.AddChild(MoreRow(snap.Rest.Count));
         if (!_moreOpen) return;
@@ -113,22 +150,49 @@ internal sealed partial class ShellAlertColumnView
         if (HiddenCount > 0) list.AddChild(HiddenRow());
     }
 
-    private void AddMatterRule(int seed)
+    private void AddMatterRule(VBoxContainer parent, int seed)
     {
         var compact = _profile?.Compact ?? false;
         var pad = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         pad.AddThemeConstantOverride("margin_left", compact ? 12 : 16);
         pad.AddThemeConstantOverride("margin_right", compact ? 10 : 12);
         pad.AddChild(ShellContext.CreateRuledLine(7 + seed * 3, "shell.ruled_ink", 1.35f, 4f));
-        _alertRows.AddChild(pad);
+        parent.AddChild(pad);
     }
 
-    /// <summary>One matter: bar, tick, icon, title and deadline, and under them - on the sheet's own three - why it counts now.</summary>
+    /// <summary>The title and reason share a left edge. Reading a row changes its mark without moving its text.</summary>
     private Button MatterRow(ShellAlertEntry item, bool withWhy)
     {
         var compact = _profile?.Compact ?? false;
         var rowH = withWhy ? MatterRowHeight : RestRowHeight;
         var why = string.IsNullOrEmpty(item.Why) ? item.Summary : item.Why;
+        var inset = compact ? 8 : 10;
+        var right = compact ? 8 : 12;
+        var gap = compact ? 5 : 7;
+        var iconSize = compact ? 16 : 20;
+        var face = item.IsViewed ? "shell.serif" : "shell.serif_semibold";
+        var titleSize = compact ? 13 : 14;
+        var whySize = compact ? 11 : 13;
+        var deadlineSize = compact ? 11 : 13;
+        var title = MakeLabel(item.Title, face, titleSize,
+            item.IsViewed ? "shell.paper_muted" : "shell.paper", clip: true, expand: true);
+        var reason = withWhy && !string.IsNullOrEmpty(why)
+            ? MakeLabel(why, "shell.sans", whySize, "shell.paper_muted", clip: true, expand: true)
+            : null;
+        if (withWhy && _profile is not null)
+        {
+            // The deadline uses only the title line. Allow for the scrollbar on a short
+            // screen when another list is expanded, without shrinking the player's text.
+            var reserve = _moreOpen || _outlinerOpen ? 16 : 0;
+            var available = _profile.AlertColumn.W - inset - right - 3 - iconSize - 12 - 3 * gap - reserve;
+            var titleWidth = available;
+            if (!string.IsNullOrEmpty(item.DeadlineLabel))
+                titleWidth -= gap + _ctx.Font("shell.sans", true).GetStringSize(item.DeadlineLabel,
+                    fontSize: Ui.Text(deadlineSize)).X;
+            var height = FitMatterText(title, titleWidth);
+            if (reason is not null) height += FitMatterText(reason, available);
+            rowH = MathF.Max(rowH, height + 6f);
+        }
         var btn = MakeRowButton(withWhy ? "ShellMatter_" + SafeName(item.Id) : "ShellMatterRest_" + SafeName(item.Id), rowH);
         btn.Pressed += () =>
         {
@@ -150,10 +214,10 @@ internal sealed partial class ShellAlertColumnView
         btn.AccessibilityName = item.Title + ". " + why;
 
         var h = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, ClipContents = true };
-        h.AddThemeConstantOverride("separation", compact ? 5 : 7);
+        h.AddThemeConstantOverride("separation", gap);
         h.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        h.OffsetLeft = compact ? 4 : 6;
-        h.OffsetRight = compact ? -6 : -8;
+        h.OffsetLeft = inset;
+        h.OffsetRight = -right;
         btn.AddChild(h);
 
         // Crisp 3px severity accent bar along left edge of the row
@@ -162,31 +226,47 @@ internal sealed partial class ShellAlertColumnView
             CustomMinimumSize = new Vector2(3f, rowH - 10f), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             Color = SeverityTint(item.Severity, iconTint: false), MouseFilter = Control.MouseFilterEnum.Ignore
         });
+        h.AddChild(new TextureRect
+        {
+            Texture = _ctx.Icon(ResolveAlertIcon(item)), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(iconSize, iconSize),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, Modulate = SeverityTint(item.Severity, iconTint: true),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        });
 
         var lines = new VBoxContainer
         {
             MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             Alignment = BoxContainer.AlignmentMode.Center, ClipContents = true
         };
-        lines.AddThemeConstantOverride("separation", 0);
+        lines.AddThemeConstantOverride("separation", compact ? 0 : 1);
         h.AddChild(lines);
 
         var head = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        head.AddThemeConstantOverride("separation", compact ? 5 : 7);
+        head.AddThemeConstantOverride("separation", gap);
         lines.AddChild(head);
-        head.AddChild(TickSlot(item.IsViewed, compact));
-        head.AddChild(new TextureRect
-        {
-            Texture = _ctx.Icon(ResolveAlertIcon(item)), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(compact ? 16 : 19, compact ? 16 : 19),
-            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, Modulate = SeverityTint(item.Severity, iconTint: true), MouseFilter = Control.MouseFilterEnum.Ignore
-        });
-        head.AddChild(MakeLabel(item.Title, "shell.serif", compact ? 12 : 14,
-            item.IsViewed ? "shell.paper_muted" : "shell.paper", clip: true, expand: true));
+        head.AddChild(title);
         if (!string.IsNullOrEmpty(item.DeadlineLabel))
-            head.AddChild(MakeLabel(item.DeadlineLabel, "shell.sans", compact ? 11 : 13,
-                item.Severity == ShellAlertSeverity.Critical ? "shell.state.negative_text" : "shell.paper",
+            head.AddChild(MakeLabel(item.DeadlineLabel, "shell.sans", deadlineSize,
+                item.Severity switch
+                {
+                    ShellAlertSeverity.Critical => "shell.state.negative_text",
+                    ShellAlertSeverity.Warning => "shell.state.warning_text",
+                    _ => "shell.paper"
+                },
                 tabular: true, align: HorizontalAlignment.Right));
+        if (reason is not null)
+        {
+            reason.Name = "ShellMatterWhy";
+            lines.AddChild(reason);
+        }
+
+        var marks = new VBoxContainer
+        {
+            Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        marks.AddThemeConstantOverride("separation", 0);
+        h.AddChild(marks);
         var mark = new Label
         {
             Text = item.Severity switch { ShellAlertSeverity.Critical => "●", ShellAlertSeverity.Warning => "▲", _ => "◆" },
@@ -195,32 +275,32 @@ internal sealed partial class ShellAlertColumnView
         };
         mark.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 10 : 11));
         mark.AddThemeColorOverride("font_color", SeverityTint(item.Severity, iconTint: false));
-        head.AddChild(mark);
-
-        if (withWhy && !string.IsNullOrEmpty(why))
-        {
-            var pad = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-            pad.AddThemeConstantOverride("margin_left", compact ? 3 : 4);
-            var line = MakeLabel(why, "shell.sans", compact ? 11 : 12, "shell.paper_muted", clip: true, expand: true);
-            line.Name = "ShellMatterWhy";
-            pad.AddChild(line);
-            lines.AddChild(pad);
-        }
+        marks.AddChild(mark);
+        if (item.IsViewed) marks.AddChild(TickSlot(compact));
         return btn;
     }
 
-    private Control TickSlot(bool viewed, bool compact)
+    private static float FitMatterText(Label label, float width)
     {
-        var slot = new Control { CustomMinimumSize = new Vector2(compact ? 10 : 12, 18), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore };
-        if (!viewed) return slot;
-        var tick = new TextureRect
+        var font = label.GetThemeFont("font");
+        var measured = font.GetStringSize(label.Text, fontSize: label.GetThemeFontSize("font_size"));
+        var height = MathF.Ceiling(measured.Y);
+        if (measured.X <= width - 1f) return height;
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.MaxLinesVisible = 2;
+        label.AddThemeConstantOverride("line_spacing", 0);
+        label.CustomMinimumSize = new Vector2(0, height * 2f);
+        return height * 2f;
+    }
+
+    private Control TickSlot(bool compact)
+    {
+        return new TextureRect
         {
             Texture = _ctx.Icon("icon_shell_tick"), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            CustomMinimumSize = new Vector2(12, compact ? 10 : 12),
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, Modulate = Ui.Colour("shell.tick_ink"), MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        tick.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        slot.AddChild(tick);
-        return slot;
     }
 
     private Button MoreRow(int count) =>
@@ -245,7 +325,7 @@ internal sealed partial class ShellAlertColumnView
         row.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         row.OffsetLeft = 12; row.OffsetRight = -12;
         row.AddChild(MakeLabel(text, "shell.serif_semibold", compact ? 12 : 13, "shell.paper_muted", tabular: true, clip: true, expand: true));
-        if (arrow.Length > 0) row.AddChild(MakeLabel(arrow, "shell.sans", 12, "shell.paper_faint"));
+        if (arrow.Length > 0) row.AddChild(MakeLabel(arrow, "shell.sans", 14, "shell.brass_hi"));
         btn.AddChild(row);
         return btn;
     }

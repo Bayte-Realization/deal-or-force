@@ -69,6 +69,7 @@ internal enum KernelId
     DistanceWithinRange,
     DistancePairwiseMatrix,
     CultureCounts,
+    DemographyCensus,
     CohortShift,
     CohortMerge,
     RegionAlienation,
@@ -80,6 +81,9 @@ internal enum KernelId
     LogisticsDepots,
     SeaGraphBuild,
     OpinionReview,
+    PeaceAnchors,
+    SocialPlan,
+    Passage,
 
     Count
 }
@@ -185,6 +189,7 @@ internal static class KernelTelemetry
         "distance.within_range",
         "distance.pairwise_matrix",
         "demo.culture_counts",
+        "demo.census",
         "demo.shift_cohorts",
         "demo.merge_cohorts",
         "political.region_alienation",
@@ -196,6 +201,9 @@ internal static class KernelTelemetry
         "graph.logistics_depots",
         "graph.sea_build",
         "dip.review",
+        "dip.peace_anchors",
+        "social.plan",
+        "war.passage",
     };
 
     private static readonly string[] ReasonNames =

@@ -864,6 +864,62 @@ public sealed class PopulationSoA
         FlushExposedRange(states, 0, states.Count);
     }
 
+    private enum FlushStatus : byte { Serial, Unchanged, Numbers }
+    [ThreadStatic] private static FlushStatus[] _flushStatus;
+
+    // The store is bound and no region can move during the worker phase. Only
+    // disjoint, identity-preserving rows are written here. Publish revisions,
+    // intern strings, resize and compact on the owner thread in slot order.
+    // Small time-sliced frames keep FlushExposedRange, avoiding a worker
+    // barrier per slice. Only whole-world steps take this path.
+    internal void FlushDemography(Campaign campaign)
+    {
+        var end = Math.Min(_stateCount, campaign.States.Count);
+        if (!_stateExposed.AsSpan(0, end).Contains((byte)1)) return;
+        if (end < 128 || !DeterministicParallel.Enabled(campaign))
+        {
+            FlushExposedStates(campaign.States);
+            return;
+        }
+        var states = campaign.States;
+        if (_flushStatus is null || _flushStatus.Length < _stateCount)
+            _flushStatus = new FlushStatus[_stateCount];
+        var status = _flushStatus;
+        DeterministicParallel.ForRange(campaign, 0, end, (from, to) =>
+        {
+            for (int slot = from; slot < to; slot++)
+            {
+                if (_stateExposed[slot] == 0) continue;
+                status[slot] = FlushStatus.Serial;
+                var state = states[slot];
+                if (state is null || !state.IsBoundToPopulationSoa(this, slot) ||
+                    state.HasDetachedOrStaleGroups(_stateRevisions[slot])) continue;
+                var list = CollectionsMarshal.AsSpan(state.ReadRawListUnchecked());
+                if (list.Length != _stateCounts[slot]) continue;
+                var offset = _stateOffsets[slot];
+                if (SliceMatchesGroups(offset, list, requireKnownIds: true)) status[slot] = FlushStatus.Unchanged;
+                else if (RefreshNumbers(offset, state.MapIndex, list)) status[slot] = FlushStatus.Numbers;
+            }
+        }, minItems: 128);
+        for (int slot = 0; slot < end; slot++)
+        {
+            if (_stateExposed[slot] == 0) continue;
+            if (status[slot] == FlushStatus.Serial) FlushExposedState(slot, states[slot]);
+            else
+            {
+                _stateExposed[slot] = 0;
+                if (status[slot] == FlushStatus.Numbers) CommitNumbers(slot, states[slot]);
+            }
+        }
+    }
+
+    private void CommitNumbers(int slot, ScenarioState state)
+    {
+        _stateRevisions[slot] = ++_globalRevision;
+        CompactIfHighSlack();
+        state.SetMaterializedRevision(_stateRevisions[slot]);
+    }
+
     internal void FlushExposedRange(IReadOnlyList<ScenarioState> states, int first, int endExclusive)
     {
         var limit = Math.Min(_stateCount, Math.Min(endExclusive, states.Count));
@@ -885,12 +941,12 @@ public sealed class PopulationSoA
         var oldCount = _stateCounts[slot];
         if (span.Length == oldCount && SliceMatchesGroups(offset, span)) return false;
         if (span.Length == oldCount && RefreshNumbers(offset, state.MapIndex, span))
+            CommitNumbers(slot, state);
+        else
         {
-            _stateRevisions[slot] = ++_globalRevision;
-            CompactIfHighSlack();
+            ReplaceStateSliceFromGroups(slot, state.MapIndex, span);
+            state.SetMaterializedRevision(_stateRevisions[slot]);
         }
-        else ReplaceStateSliceFromGroups(slot, state.MapIndex, span);
-        state.SetMaterializedRevision(_stateRevisions[slot]);
         return true;
     }
 
@@ -920,7 +976,7 @@ public sealed class PopulationSoA
         return true;
     }
 
-    private bool SliceMatchesGroups(int offset, ReadOnlySpan<PopulationGroup> groups)
+    private bool SliceMatchesGroups(int offset, ReadOnlySpan<PopulationGroup> groups, bool requireKnownIds = false)
     {
         for (var i = 0; i < groups.Length; i++)
         {
@@ -934,6 +990,10 @@ public sealed class PopulationSoA
                 BitConverter.SingleToInt32Bits(_standardOfLiving[idx]) != BitConverter.SingleToInt32Bits(g.StandardOfLiving) ||
                 BitConverter.SingleToInt32Bits(_radicalism[idx]) != BitConverter.SingleToInt32Bits(g.Radicalism))
                 return false;
+            // An earlier structural edit could intern a previously unknown ID.
+            // Recheck those rows in slot order, after that edit has been applied.
+            if (requireKnownIds && (_cultureId[idx] >= _cultures.Count || _religionId[idx] >= _religions.Count ||
+                _professionId[idx] >= _professions.Count)) return false;
             if (!StringMatches(_cultures, _cultureId[idx], g.Culture) ||
                 !StringMatches(_religions, _religionId[idx], g.Religion) ||
                 !StringMatches(_professions, _professionId[idx], g.Profession))

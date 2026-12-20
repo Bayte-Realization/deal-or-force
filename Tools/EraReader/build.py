@@ -16,6 +16,7 @@ DECKS = (
     ("63_early_life", "zz_868_early_life"),
     ("64_industry_and_war", "zz_869_industry_and_war"),
     ("65_connected_world", "zz_870_connected_world"),
+    ("66_era_branches", "zz_873_era_branches"),
 )
 
 

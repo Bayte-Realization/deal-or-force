@@ -377,11 +377,16 @@ public partial class DealOrForceGame
             if (_armyPanel is { Visible: true } && IsInstanceValid(_armyPanel)) _armyPanel.Visible = false;
         }
 
-        var anyLeft = !modalOpen && ((_armyPanel is { Visible: true }) || (_sidePanel is { Visible: true }) ||
+        var legacyLeft = (_armyPanel is { Visible: true }) || (_sidePanel is { Visible: true }) ||
             (_fleetPanel is { Visible: true }) || (_countryCard is { Visible: true }) ||
-            (_formationBar is { Visible: true }) || (_movementPanel is { Visible: true }) || _shell.WorkPanel.IsVisible);
+            (_formationBar is { Visible: true }) || (_movementPanel is { Visible: true });
+        var anyLeft = !modalOpen && (legacyLeft || _shell.WorkPanel.IsVisible);
         var (pbarW, pbarH) = MeasurePlanningBarDesiredSize();
-        var dock = ShellDockRules.ComputeLeftAndBottomDock(profile, anyLeft, modalOpen, pbarW, pbarH);
+        // PlaceTouchOrders and TickNewShell share the original profile by reference.
+        // A pinned dossier must also leave the roster's own bounds intact.
+        var dockProfile = anyLeft && !legacyLeft && profile.TouchMode
+            ? _shell.WorkPanel.TouchDockProfile(profile) : profile;
+        var dock = ShellDockRules.ComputeLeftAndBottomDock(dockProfile, anyLeft, modalOpen, pbarW, pbarH);
         var leftRect = dock.LeftPanel;
         if (!profile.TouchMode && profile.Compact)
             leftRect = leftRect with { W = Math.Max(240f, Math.Min(leftRect.W, Math.Min(profile.NewsCard.X - 12f, profile.AlertColumn.X - 12f) - leftRect.X)) };

@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using DealOrForce.Simulation;
+using DealOrForce.Simulation.Kernels;
 
 /// <summary>
 /// The same advance order over the same holders is the same corridor, and it is not searched again.
@@ -18,6 +20,7 @@ static class AdvanceRouteCacheTests
 
     public static void Run()
     {
+        PassageAcrossCampaigns();
         var first = World(61111, out var controllers);
         var second = World(61112, out _);
         Check(first.Nations[0].Id == 0 && first.NationById(0) == first.Nations[0] &&
@@ -65,6 +68,85 @@ static class AdvanceRouteCacheTests
               !army.PlannedRoute.SequenceEqual(path),
             "a controller change on the corridor walks again: " + string.Join(",", army.PlannedRoute));
         Check(first.Defines.SupplyCutoffDays == 14, "the search does not change the cutoff span");
+    }
+
+    private static void PassageAcrossCampaigns()
+    {
+        static Campaign Countries()
+        {
+            var campaign = ExclaveSupplyTests.Rack();
+            for (int id = campaign.Nations.Count; id < 260; id++)
+                campaign.Nations.Add(new Nation { Id = id, MapIndex = id + 100,
+                    Tag = "X" + (char)('A' + id / 26) + (char)('A' + id % 26), Name = "Host " + id, Population = 1000 });
+            return campaign;
+        }
+
+        var first = Countries();
+        var second = Countries();
+        var original = NativeKernelsLoader.EnablePassage;
+        var before = first.Random.State;
+        var folder = Path.Combine(Path.GetTempPath(), "dof-passage-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            NativeKernelsLoader.EnablePassage = true;
+            var a = CampaignDiplomacy.Get(first, 0, 1);
+            var b = CampaignDiplomacy.Get(second, 0, 1);
+            a.MilitaryAccessByB = true;
+            b.MilitaryAccessByA = true;
+            bool Matches(Campaign c, int guest, params ushort[] expected)
+            {
+                var actual = MilitaryAccess.Controllers(c, guest);
+                if (!actual.SequenceEqual(expected)) return false;
+                if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapPassage)) return true;
+                var direct = new HashSet<ushort>();
+                return NativePassage.Enabled(c) && NativePassage.TryFill(c, guest, c.NationById(guest), direct) &&
+                    direct.SequenceEqual(expected);
+            }
+            Check(Matches(first, 0, 100, 101) && Matches(first, 1, 101) &&
+                  Matches(second, 0, 100) && Matches(second, 1, 100, 101),
+                "two simultaneous campaigns with identical IDs grant passage in opposite directions");
+            a.MilitaryAccessByB = false;
+            b.MilitaryAccessByB = true;
+            Check(Matches(first, 0, 100) && Matches(second, 0, 100, 101),
+                "revocation and a new grant take effect in their own campaign");
+            a.MilitaryAccessByB = true;
+            a.Stance = DiplomaticStance.AtWar;
+            Check(Matches(first, 0, 100), "a hostile relation overrides a directional grant");
+            a.Stance = DiplomaticStance.Neutral;
+            first.Nations[8].SubjectType = "puppet";
+            first.Nations[8].OverlordId = 0;
+            Check(Matches(first, 0, 100, 101, 108) && Matches(first, 8, 100, 108),
+                "nation zero can be a real overlord without claiming unrelated countries");
+            Check(before == first.Random.State, "passage queries do not draw randomness");
+
+            first.Nations[8].SubjectType = "";
+            // Erase both live grants before opening the save. Only its reader can
+            // restore the saved host to the candidate set.
+            Directory.CreateDirectory(folder);
+            SaveSystem.Save(folder, "passage", first, "");
+            a.MilitaryAccessByB = false;
+            b.MilitaryAccessByB = false;
+            b.MilitaryAccessByA = false;
+            var load = SaveSystem.Load(folder, "passage", "");
+            Check(load.Success, "saved passage reopens: " + load.Warning);
+            var restored = load.Campaign;
+            Check(MilitaryAccess.Controllers(restored, 0).Contains(101) &&
+                  !MilitaryAccess.Controllers(first, 0).Contains(101) &&
+                  !MilitaryAccess.Controllers(second, 0).Contains(101),
+                "a restored grant is visible only in the loaded campaign");
+            var expected = MilitaryAccess.Controllers(restored, 0).ToArray();
+            NativeKernelsLoader.EnablePassage = false;
+            Check(MilitaryAccess.Controllers(restored, 0).SequenceEqual(expected),
+                "managed lookup after loading returns the identical ordered map codes");
+            NativeKernelsLoader.EnablePassage = true;
+            CampaignDiplomacy.Get(restored, 0, 1).MilitaryAccessByB = false;
+            Check(!MilitaryAccess.Controllers(restored, 0).Contains(101), "the restored grant can be withdrawn");
+        }
+        finally
+        {
+            NativeKernelsLoader.EnablePassage = original;
+            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        }
     }
 
     static Campaign World(int seed, out ushort[] controllers)

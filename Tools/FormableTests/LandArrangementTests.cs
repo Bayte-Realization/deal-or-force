@@ -68,6 +68,7 @@ static class LandArrangementTests
     public static void Run()
     {
         Leases();
+        ControlAcrossRegions();
         TroopsWithoutWar();
         Republic();
         HeldGround();
@@ -101,6 +102,46 @@ static class LandArrangementTests
             "a tenant told to leave may stay - a presence now, and the world notices");
         Check(Order(c, tenant, "withdraw", 3003).Done && c.LandArrangements.Count == 0 && HeldBy(c, 3003, owner),
             "and may go home, handing the ground back");
+    }
+
+    static void ControlAcrossRegions()
+    {
+        var c = Fixture();
+        var (tenant, owner) = (c.Nations[0], c.Nations[1]);
+        var map = c.ProvinceMap;
+        var before = c.ProvinceController.ToArray();
+        var lease = new LandArrangement
+        {
+            Id = c.NextLandArrangementId++, HolderId = tenant.Id, OwnerId = owner.Id,
+            Regions = { 3004, 3003, 3004 }
+        };
+        c.LandArrangements.Add(lease);
+        LandArrangementSystem.Enforce(c);
+        Check(HeldBy(c, 3003, tenant) && HeldBy(c, 3004, tenant),
+            "a lease takes control of both regions even when one is listed twice");
+
+        var west = FirstProvince(c, 3003);
+        var east = FirstProvince(c, 3004);
+        Hold(c, 3003, owner);
+        Hold(c, 3004, owner);
+        map.WaterByProvince[west] = true;
+        map.DestroyedByProvince[east] = true;
+        LandArrangementSystem.Enforce(c);
+        Check(c.ProvinceController[west] == owner.MapIndex && c.ProvinceController[east] == owner.MapIndex,
+            "water and destroyed provinces keep their controllers");
+
+        // Swap two provinces of the same owner after the membership index was used.
+        map.WaterByProvince[west] = false;
+        map.DestroyedByProvince[east] = false;
+        (map.ProvinceToState[west], map.ProvinceToState[east]) = (map.ProvinceToState[east], map.ProvinceToState[west]);
+        c.InvalidateStateIndex();
+        lease.Regions.RemoveAll(region => region == 3004);
+        Hold(c, 3004, owner);
+        LandArrangementSystem.Enforce(c);
+        Check(HeldBy(c, 3003, tenant) && HeldBy(c, 3004, owner),
+            "a changed lease follows the redrawn border on the next enforcement");
+        LandArrangementSystem.Withdraw(c, lease);
+        Check(c.ProvinceController.SequenceEqual(before), "withdrawal restores the original controllers");
     }
 
     static void TroopsWithoutWar()

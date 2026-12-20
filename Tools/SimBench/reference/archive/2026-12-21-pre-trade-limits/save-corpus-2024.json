@@ -1,0 +1,34 @@
+{
+  "about": "Step E0 old-save replay for the 2024 campaign. Originals remain outside Git. Each SHA-256 checked save is loaded and advanced ten days in a fresh process. The 15 December values and the full original manifest are archived under Tools/SimBench/reference/archive/2026-12-20-pre-industrial-demand. Runtime and data comparisons are recorded there.",
+  "folder": "deal-or-force-tools/save-corpus/2024",
+  "days": 10,
+  "saves": [
+    {
+      "file": "campaign_20261121_170026.bdfsave",
+      "bytes": 18892907,
+      "sha256": "45968ee815bebac8fd5c45cd4df5f21d1ad1b34333c1f2f1031d6aacdc1aba0e",
+      "made": "2026-11-21, legacy .bdfsave",
+      "loaded_day": 38,
+      "fingerprint": "79DF76C7B169C194",
+      "fingerprint_note": "20 December 2026. Archived 953e322d replay 8823A0BFA8AC1640. Before the factory input revision D5112942147A698C. Restoring only the three recipe files reproduced that intermediate result."
+    },
+    {
+      "file": "campaign_20261129_200046.dofsave",
+      "bytes": 24040467,
+      "sha256": "265afb1e33004c11e70876b849dd1771db4ad08975a54610e78dd1d81462377f",
+      "made": "2026-11-29",
+      "loaded_day": 294,
+      "fingerprint": "217D3CF41DCEA71D",
+      "fingerprint_note": "20 December 2026. Archived 953e322d replay 84AC3913EAD85A17. Before the factory input revision B82BC24F7DE28CD7. Restoring only the three recipe files reproduced that intermediate result."
+    },
+    {
+      "file": "campaign_20261201_003009.dofsave",
+      "bytes": 33369734,
+      "sha256": "d3cc4e1e139ad38333401df86d8637e6549a0aac228fcc35d03d00d8f321a0d5",
+      "made": "2026-12-01",
+      "loaded_day": 1865,
+      "fingerprint": "BC9BAF6DF9C5F79F",
+      "fingerprint_note": "20 December 2026. Archived 953e322d replay 0C1DD28596858E28. Before the factory input revision 3ED9FC41E152E06F. Restoring only the three recipe files reproduced that intermediate result."
+    }
+  ]
+}

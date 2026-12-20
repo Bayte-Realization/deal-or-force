@@ -692,7 +692,7 @@ public static class PoliticsStepFiveTests
     /// life, and with the mandate switch off it is step 4's world, the fingerprints of seed 1 to the bit.
     /// </summary>
     // Shared with the party-free, four-switch projection in FingerprintPartsTests.
-    internal const ulong StepFourDay30 = 18192988201423787414UL;
+    internal const ulong StepFourDay30 = 3281754494937499609UL;
 
     private static void WorldUntouched()
     {
@@ -730,7 +730,7 @@ public static class PoliticsStepFiveTests
         // Tools/SimBench/reference/archive/2026-12-20-pre-homecoming. Keep the paired test above.
         var step4 = new Dictionary<int, ulong>
         {
-            [30] = StepFourDay30, [60] = 13503910909437552189UL, [90] = 11660749332336365321UL
+            [30] = StepFourDay30, [60] = 13235111224577534138UL, [90] = 17733156230481509051UL
         };
         var before = Mapped(1);
         before.Defines.MandateFromPopularity = false;

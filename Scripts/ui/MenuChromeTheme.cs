@@ -259,7 +259,8 @@ internal static class MenuChromeTheme
     /// Dresses a panel as an architectural warm-umber plate with restrained chamfered
     /// antique-brass corner trim and prevents cold AtlasPanelFinish overlays from double-drawing.
     /// </summary>
-    internal static void StyleArchitecturalPlate(PanelContainer panel, bool brassCorners = true, int padX = 0, int padY = 0)
+    internal static void StyleArchitecturalPlate(PanelContainer panel, bool brassCorners = true, int padX = 0, int padY = 0,
+        string surface = "slate", float surfaceAlpha = -1f)
     {
         if (panel is null) return;
         panel.SetMeta(MaterialStyles.MaterialMeta, "menu_chrome");
@@ -275,7 +276,7 @@ internal static class MenuChromeTheme
             oldEdge.QueueFree();
         }
         panel.AddThemeStyleboxOverride("panel", ModalPlateBox(padX, padY));
-        ChromePlateArt.AttachSurfaceTexture(panel, "slate");
+        ChromePlateArt.AttachSurfaceTexture(panel, surface, surfaceAlpha);
 
         if (!brassCorners) return;
         if (padX <= 8 && padY <= 8)

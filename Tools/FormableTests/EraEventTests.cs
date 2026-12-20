@@ -45,7 +45,7 @@ internal static class EraEventTests
     static void CheckCards()
     {
         var errors = new List<string>();
-        var files = new[] { "62_era_choices", "63_early_life", "64_industry_and_war", "65_connected_world" };
+        var files = new[] { "62_era_choices", "63_early_life", "64_industry_and_war", "65_connected_world", "66_era_branches" };
         var cards = files.SelectMany(name => EventCatalog.Read(File.ReadAllText(
             GameDataLoader.FindDataFile("events", name + ".json")), errors)).ToArray();
         Check(errors.Count == 0, string.Join(" / ", errors));
@@ -66,8 +66,10 @@ internal static class EraEventTests
             var deck = cards.Where(card => card.Era == era).ToArray();
             var starters = deck.Where(c => c.Weight > 0).ToArray();
             var chapters = deck.Where(c => c.Weight == 0).ToDictionary(c => c.Id);
-            Check(starters.Length >= 14 && chapters.Count >= 4, $"{era} needs fourteen decisions and four chapters");
-            var links = new HashSet<string>();
+            Check(starters.Length >= 15 && chapters.Count >= 6, $"{era} needs fifteen decisions and six chapters");
+            Check(starters.Any(c => c.Options.Count(o => o.Next.Length > 0) >= 2),
+                $"expected a choice between distinct follow-ups in {era}");
+            var links = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var card in deck)
             {
                 Check(card.Id.StartsWith($"era_{era}_", StringComparison.Ordinal) &&
@@ -80,7 +82,7 @@ internal static class EraEventTests
                 {
                     Check(card.Weight > 0 && chapters.ContainsKey(option.Next) && option.NextDays > 0,
                         $"broken link from {card.Id} to {option.Next}");
-                    links.Add(option.Next);
+                    Check(links.Add(option.Next), $"multiple endings lead to the same chapter {option.Next}");
                 }
             }
             Check(links.SetEquals(chapters.Keys), $"unreachable chapter for {era}");

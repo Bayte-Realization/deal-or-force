@@ -50,11 +50,7 @@ public sealed partial class GlobePresentation
         {
             if (marker.Node is null || !IsInstanceValid(marker.Node) || !marker.Node.Visible) continue;
             var pos = ArmyMarkerPosition(marker);
-            if (marker.TargetPosition != pos)
-            {
-                marker.TargetPosition = pos;
-                OrientSurfaceArmyCard(marker);
-            }
+            marker.TargetPosition = pos;
             SizeSurfaceArmyCounter(marker);
             _globeMergeMarkers.Add(marker);
         }

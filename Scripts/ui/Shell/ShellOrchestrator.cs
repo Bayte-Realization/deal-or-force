@@ -214,7 +214,7 @@ internal sealed class ShellOrchestrator
         DatePlate.Layout(profile);
         TouchModeBar.Layout(profile);
         Messages.Layout(profile);
-        Alerts.Layout(profile);
+        Alerts.Layout(WorkPanel.TouchDockProfile(profile));
         AwayCard.Layout(profile);
         MapBar.Layout(profile);
         EconomyWorkspace.Layout(profile);

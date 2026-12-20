@@ -69,8 +69,16 @@ public static class CountryRankings
     [ThreadStatic] private static bool t_inUse;
 
     public static IReadOnlyList<Row> Read(Campaign c, Weights weights, Func<Nation, bool> canInspect = null)
+        => Evaluate(c, weights, canInspect, null).Rows;
+
+    /// <summary>Same ordinal position as Read, or null for an absent or hidden country.</summary>
+    public static int? OverallRank(Campaign c, int nationId, Weights weights, Func<Nation, bool> canInspect = null)
+        => Evaluate(c, weights, canInspect, nationId).Rank;
+
+    private static (IReadOnlyList<Row> Rows, int? Rank) Evaluate(
+        Campaign c, Weights weights, Func<Nation, bool> canInspect, int? rankOnly)
     {
-        if (c is null) return Array.Empty<Row>();
+        if (c is null) return (Array.Empty<Row>(), null);
         var reentrant = t_inUse;
         HashSet<int> groundOwners;
         Dictionary<int, double> power;
@@ -116,7 +124,7 @@ public static class CountryRankings
                     scratch.Add(new ScratchRow(
                         nation.Id,
                         nation.Tag ?? "",
-                        nation.DisplayName ?? "",
+                        rankOnly.HasValue ? "" : nation.DisplayName ?? "",
                         Clean(nation.Gdp),
                         nation.Population,
                         0,
@@ -160,6 +168,22 @@ public static class CountryRankings
                 scratch[i] = item with { Overall = Math.Clamp(overall, 0, 100) };
             }
 
+            // A single position only needs the number of entries preceding it.
+            // Keep the same comparison for tied scores, including ordinal tags.
+            if (rankOnly is int id)
+            {
+                for (var i = 0; i < scratch.Count; i++)
+                {
+                    var target = scratch[i];
+                    if (target.NationId != id) continue;
+                    var rank = 1;
+                    for (var j = 0; j < scratch.Count; j++)
+                        if (CompareScratchOverallDesc(scratch[j], target) < 0) rank++;
+                    return (Array.Empty<Row>(), rank);
+                }
+                return (Array.Empty<Row>(), null);
+            }
+
             scratch.Sort(CompareScratchOverallDesc);
             var result = new Row[scratch.Count];
             for (var i = 0; i < scratch.Count; i++)
@@ -168,7 +192,7 @@ public static class CountryRankings
                 result[i] = new Row(item.NationId, item.Tag, item.Name, i + 1, item.Overall,
                     item.Economy, item.Population, item.FieldPower, item.Technology, item.LivingStandards, item.Prestige);
             }
-            return Array.AsReadOnly(result);
+            return (Array.AsReadOnly(result), null);
         }
         finally
         {

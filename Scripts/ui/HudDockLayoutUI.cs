@@ -48,7 +48,7 @@ public partial class DealOrForceGame
     /// </summary>
     private Button MusicShortcut(float width, float height)
     {
-        var button = ActionButton("Music", OpenSoundtrackLibrary, width, height);
+        var button = MenuActionButton("Music", OpenSoundtrackLibrary, width, height);
         button.Name = "OpenMediaLibrary";
         button.Icon = AtlasSurfaceSkin.MusicGlyph();
         button.SetMeta("atlas_music_button", true);
@@ -56,7 +56,6 @@ public partial class DealOrForceGame
         button.AddThemeConstantOverride("icon_max_width", 20);
         Tip(button, "Soundtrack player: choose a recording, pause or skip. Music continues when this window closes.");
         button.AccessibilityName = Tr("Soundtrack player");
-        StyleButton(button, false);
         return button;
     }
 }

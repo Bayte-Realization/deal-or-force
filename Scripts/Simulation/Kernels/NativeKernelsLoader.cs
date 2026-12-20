@@ -45,6 +45,14 @@ public static partial class NativeKernelsLoader
     public const uint CapProductionStage = 1u << 12;
     public const uint CapScenarioTerritories = 1u << 13;
     public const uint CapCultureCounts = 1u << 14;
+    public const uint CapDemographyCensus = 1u << 25;
+    internal static bool EnableDemographyCensus { get; set; } =
+        ReadEnvFlag("DOF_NATIVE_DEMOGRAPHY_CENSUS", defaultValue: OperatingSystem.IsWindows() &&
+            RuntimeInformation.ProcessArchitecture == Architecture.X64);
+    // Only whole-day steps showed repeatable gains. An explicit 1 also
+    // enables the census in budgeted frames for measurement.
+    internal static readonly bool EnableSlicedDemographyCensus =
+        ReadEnvFlag("DOF_NATIVE_DEMOGRAPHY_CENSUS", defaultValue: false);
     public const uint CapCohortMerge = 1u << 23;
     internal static bool EnableCohortMerge { get; set; } =
         ReadEnvFlag("DOF_NATIVE_COHORT_MERGE", defaultValue: false);
@@ -68,8 +76,18 @@ public static partial class NativeKernelsLoader
     public const uint CapSeaGraph = 1u << 17;
     public const uint CapHarbours = 1u << 20;
     public const uint CapOpinionReview = 1u << 24;
+    public const uint CapSocialPlan = 1u << 29;
+    internal static bool EnableSocialPlan { get; set; } =
+        ReadEnvFlag("DOF_NATIVE_SOCIAL_PLAN", defaultValue: OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64);
     internal static bool EnableOpinionReview { get; set; } = ReadEnvFlag("DOF_NATIVE_OPINION_REVIEW",
         defaultValue: OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64);
+    public const uint CapPeaceAnchors = 1u << 26;
+    internal static bool EnablePeaceAnchors { get; set; } = ReadEnvFlag("DOF_NATIVE_PEACE_ANCHORS",
+        defaultValue: OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64);
+    public const uint CapPassage = 1u << 27;
+    internal static bool EnablePassage { get; set; } =
+        ReadEnvFlag("DOF_NATIVE_PASSAGE", defaultValue: OperatingSystem.IsWindows() &&
+            RuntimeInformation.ProcessArchitecture == Architecture.X64);
     public const uint CapKindredRegions = 1u << 21;
     internal static bool EnableKindredRegions { get; set; } =
         ReadEnvFlag("DOF_NATIVE_KINDRED_REGIONS", defaultValue: OperatingSystem.IsWindows() &&
@@ -293,6 +311,9 @@ public static partial class NativeKernelsLoader
                 (!NativeLibrary.TryGetExport(handle, "dof_cohort_shift_v1", out _) ||
                  !NativeLibrary.TryGetExport(handle, "dof_cohort_merge_v1", out _)))
                 _capabilities &= ~CapCohortMerge;
+            if ((_capabilities & CapDemographyCensus) != 0 &&
+                !NativeLibrary.TryGetExport(handle, "dof_demography_census_v1", out _))
+                _capabilities &= ~CapDemographyCensus;
             if ((_capabilities & CapCultureCounts) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_culture_counts_v1", out _))
                 _capabilities &= ~CapCultureCounts;
@@ -302,12 +323,21 @@ public static partial class NativeKernelsLoader
             if ((_capabilities & CapMovementPeople) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_movement_support_v1", out _))
                 _capabilities &= ~CapMovementPeople;
+            if ((_capabilities & CapSocialPlan) != 0 &&
+                !NativeLibrary.TryGetExport(handle, "dof_social_plan_v1", out _))
+                _capabilities &= ~CapSocialPlan;
             if ((_capabilities & CapOpinionReview) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_opinion_review_v1", out _))
                 _capabilities &= ~CapOpinionReview;
+            if ((_capabilities & CapPassage) != 0 &&
+                !NativeLibrary.TryGetExport(handle, "dof_passage_candidates_v1", out _))
+                _capabilities &= ~CapPassage;
             if ((_capabilities & CapKindredRegions) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_graph_kindred_regions_v1", out _))
                 _capabilities &= ~CapKindredRegions;
+            if ((_capabilities & CapPeaceAnchors) != 0 &&
+                !NativeLibrary.TryGetExport(handle, "dof_peace_anchors_v1", out _))
+                _capabilities &= ~CapPeaceAnchors;
             if ((_capabilities & CapPocketBreakout) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_graph_breakout_v1", out _))
                 _capabilities &= ~CapPocketBreakout;

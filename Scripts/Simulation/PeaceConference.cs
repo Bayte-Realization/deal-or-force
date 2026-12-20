@@ -850,9 +850,8 @@ public static class PeaceConference
         var down = M.Clamp01(defines.PeaceRoundDownShare);
         if (up <= 0f && down <= 0f) return wanted.ToList();
 
-        // Keep the province IDs from this one walk: a large brush can touch dozens of
-        // regions, and scanning the entire world again for each of them stalls the UI.
-        var byRegion = new Dictionary<int, List<int>>();
+        // Province membership is already indexed in ascending province order.
+        // Keep the requested regions in first-encounter order for equal shares.
         var asked = new Dictionary<int, int>();
         var regions = new HashSet<int>();
         foreach (var province in wanted)
@@ -861,15 +860,6 @@ public static class PeaceConference
             regions.Add(region);
             asked[region] = asked.GetValueOrDefault(region) + 1;
         }
-        for (var province = 1; province <= topology.ProvinceCount; province++)
-        {
-            var region = topology.ProvinceToState[province];
-            if (!regions.Contains(region)) continue;
-            if (!byRegion.TryGetValue(region, out var members))
-                byRegion[region] = members = new List<int>();
-            members.Add(province);
-        }
-
         // A region goes whole or it does not go.
         //
         // This is the only rule that actually removes border gore, and the arithmetic says
@@ -884,7 +874,8 @@ public static class PeaceConference
         foreach (var region in regions)
         {
             if (region == 0) continue;
-            var size = byRegion.TryGetValue(region, out var members) ? members.Count : 1;
+            var members = topology.ProvincesOfState(region);
+            var size = members.Length;
             var share = asked.GetValueOrDefault(region) / (float)(size <= 0 ? 1 : size);
             var goal = war is not null && region == war.ClaimedStateMapIndex;
 
@@ -904,15 +895,13 @@ public static class PeaceConference
             {
                 // Whole. Including ground the winner does not stand on: the border follows
                 // the region, which is the entire point, and the alternative is the cut.
-                if (members is not null)
-                    foreach (var province in members) wanted.Add(province);
+                foreach (var province in members) wanted.Add(province);
                 continue;
             }
             if (goal && up <= 0f) continue;  // rounding up is forbidden; leave the goal as drawn
             if (share >= down) continue;     // the middle band, left exactly as it was drawn
 
-            if (members is not null)
-                foreach (var province in members) wanted.Remove(province);
+            foreach (var province in members) wanted.Remove(province);
         }
 
         // Never down to nothing, and never down to a fragment either: a country that won a
@@ -926,14 +915,14 @@ public static class PeaceConference
             foreach (var region in regions)
             {
                 if (region == 0) continue;
-                var size = byRegion.TryGetValue(region, out var members) ? members.Count : 1;
+                var size = topology.ProvincesOfState(region).Length;
                 var share = asked.GetValueOrDefault(region) / (float)(size <= 0 ? 1 : size);
                 if (share <= bestShare) continue;
                 bestShare = share;
                 bestRegion = region;
             }
-            if (bestRegion > 0 && byRegion.TryGetValue(bestRegion, out var bestMembers))
-                foreach (var province in bestMembers) wanted.Add(province);
+            if (bestRegion > 0)
+                foreach (var province in topology.ProvincesOfState(bestRegion)) wanted.Add(province);
         }
 
         return wanted.ToList();

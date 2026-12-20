@@ -250,6 +250,13 @@ public static class FrontManager
     internal static void FillStaffPassage(Campaign campaign, int nationId, HashSet<ushort> into)
     {
         using var measured = SimProfiler.Measure("      staff:passage");
+        // The native candidate walk reads the live access grants. Building
+        // the complete diplomatic index as well would repeat its work.
+        if (Kernels.NativePassage.Enabled(campaign))
+        {
+            MilitaryAccess.FillControllers(campaign, nationId, into);
+            return;
+        }
         MilitaryAccess.RouteRelations relations = null;
         if ((uint)nationId < (uint)campaign.Nations.Count &&
             Boards.TryGetValue(campaign, out var board) && board.NationIndexActive)

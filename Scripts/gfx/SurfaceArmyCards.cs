@@ -7,11 +7,29 @@ public sealed partial class GlobePresentation
 {
     private void OrientSurfaceArmyCard(ArmyStackMarker marker)
     {
-        // +X east, +Y north, +Z out of the map. Every child inherits this
-        // frame, including the selection glow and the transparent status canvas.
-        OrientSurfaceCounter(marker.Node, _flatMap ? marker.Normal : marker.Node.Position.Normalized());
-        marker.OrientedAt = marker.DisplayPosition;
-        marker.OrientedFlat = _flatMap;
+        if (_flatMap) ApplyArmyCounterScale(marker);
+        else SizeSurfaceArmyCounter(marker);
+    }
+
+    // A counter may have been pooled, teleported or snapped while hidden.
+    // Set the entire frame on its parent so the plate, glyphs, bars, glow
+    // and picking quad all agree even if the previous scale was tiny.
+    private void ApplyArmyCounterFrame(ArmyStackMarker marker, float width)
+    {
+        var node = marker.Node;
+        var pose = node.Transform;
+        var position = pose.Origin;
+        if (marker.OrientedFlat != _flatMap || marker.OrientedAt != position)
+        {
+            marker.OrientedFlat = _flatMap;
+            marker.OrientedAt = position;
+            marker.SurfaceFrame = _flatMap || position == Vector3.Zero
+                ? Basis.Identity : new Basis(SurfaceCounterQuaternion(position.Normalized()));
+        }
+        var frame = marker.SurfaceFrame;
+        var desired = new Basis(frame.X * width, frame.Y * width, frame.Z * width);
+        if (pose.Basis != desired)
+            node.Transform = new Transform3D(desired, position);
     }
 
     private void OrientSurfaceCounter(Node3D node, Vector3 normal)
@@ -28,11 +46,7 @@ public sealed partial class GlobePresentation
 
     private void SizeSurfaceArmyCounter(ArmyStackMarker marker)
     {
-        var width = SurfaceCounterWidth(marker.Node);
-        // Camera and position already move smoothly. Derive the scale directly so an
-        // extra reconcile or density pass cannot change it at the same position.
-        if (MathF.Abs(marker.Node.Scale.X - width) > 0.000001f)
-            marker.Node.Scale = Vector3.One * width;
+        ApplyArmyCounterFrame(marker, SurfaceCounterWidth(marker.Node));
     }
 
     private ulong _surfaceCamFrame = ulong.MaxValue;

@@ -371,8 +371,8 @@ internal sealed class ShellCornerView
         var ix = tight ? 3f : (narrow ? 4f : (compact ? 6f : 9f));
         var iy = tight ? 5f : (narrow ? 4f : (compact ? 5f : 6f));
         var vx = tight ? 17f : (narrow ? 20f : (compact ? 28f : 38f));
-        var vy = compact ? 2f : 4f;
-        var cy = compact ? 21f : 31f;
+        var vy = compact ? 1f : 3f;
+        var cy = compact ? 21f : 30f;
 
         var visibleOrder = new[] { "Treasury", "GDP", "Population", "Debt", "Inflation", "Stability", "Manpower", "Capital", "War" };
         for (var i = 0; i < visibleOrder.Length; i++)
@@ -385,23 +385,24 @@ internal sealed class ShellCornerView
             c.Icon.Size = new Vector2(iconSz, iconSz);
 
             c.TopLine.Position = new Vector2(vx, vy);
-            c.TopLine.Size = new Vector2(MathF.Max(16f, cellW - vx - (narrow ? 2f : 4f)), compact ? 20f : 26f);
+            c.TopLine.Size = new Vector2(MathF.Max(16f, cellW - vx - ix), compact ? 20f : 27f);
             c.TopLine.AddThemeConstantOverride("separation", tight ? 1 : (narrow ? 2 : 3));
-            c.FigureSize = Ui.ChromeText(tight ? 11 : (narrow ? 13 : (compact ? 15 : 19)));
+            c.FigureSize = Ui.ChromeText(tight ? 13 : (narrow ? 14 : (compact ? 15 : 20)));
             c.Figure.AddThemeFontSizeOverride("font_size", c.FigureSize);
-            c.Unit.AddThemeFontSizeOverride("font_size", Ui.ChromeText(tight ? 8 : (narrow ? 9 : (compact ? 10 : 12))));
+            c.Unit.AddThemeFontSizeOverride("font_size", Ui.ChromeText(narrow ? 10 : (compact ? 11 : 13)));
 
             c.BotLine.Position = new Vector2(ix, cy);
-            c.BotLine.Size = new Vector2(MathF.Max(16f, cellW - ix - (narrow ? 3f : 5f)), compact ? 15f : 16f);
-            c.BotLine.AddThemeConstantOverride("separation", narrow ? 2 : 4);
+            c.BotLine.Size = new Vector2(MathF.Max(16f, cellW - ix * 2f), compact ? 16f : 20f);
+            c.BotLine.AddThemeConstantOverride("separation", narrow ? 3 : 5);
             // The caption's words are not laid out here. This used to write the country caption
             // back on every layout, from before the corner could show the world: over a world
             // view it put "Treasury" above the number of countries, and the readout cache then
             // saw nothing to redraw. RefreshResources and RefreshWorldResources own the words.
-            c.Caption.AddThemeFontSizeOverride("font_size", Ui.ChromeText(tight ? 8 : (narrow ? 9 : (compact ? 10 : 11))));
-            c.DeltaSize = Ui.ChromeText(tight ? 8 : (narrow ? 9 : (compact ? 10 : 11)));
+            c.CaptionSize = Ui.ChromeText(narrow ? 10 : (compact ? 11 : 12));
+            c.Caption.AddThemeFontSizeOverride("font_size", c.CaptionSize);
+            c.DeltaSize = Ui.ChromeText(narrow ? 10 : (compact ? 11 : 12));
             c.Delta.AddThemeFontSizeOverride("font_size", c.DeltaSize);
-            c.FitMoney();
+            c.FitReadout();
 
             var isLast = (!atWar && c.Id == "Capital") || (atWar && c.Id == "War");
             c.SepGroove.Visible = !isLast;

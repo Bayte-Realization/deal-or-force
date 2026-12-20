@@ -80,6 +80,8 @@ public static class PeaceShape
 
     private sealed class Regions
     {
+        public object Membership;
+        public int RegionSlots = 1;
         public readonly Dictionary<int, HashSet<int>> Next = new();
         public readonly Dictionary<int, List<int>> Provinces = new();
         public readonly HashSet<int> Coastal = new();
@@ -135,11 +137,12 @@ public static class PeaceShape
                     return _built;
                 }
             }
-            var regions = new Regions();
+            var regions = new Regions { Membership = topology.StateMembershipKey };
             for (var province = 1; province <= topology.ProvinceCount; province++)
             {
                 int region = topology.ProvinceToState[province];
                 if (region == 0) continue;
+                if (region >= regions.RegionSlots) regions.RegionSlots = region + 1;
                 if (!regions.Provinces.TryGetValue(region, out var list)) regions.Provinces[region] = list = new List<int>();
                 list.Add(province);
                 if (!regions.Next.ContainsKey(region)) regions.Next[region] = new HashSet<int>();
@@ -198,11 +201,25 @@ public static class PeaceShape
         var occupiedCoasts = _occupiedCoastsScratch ??= new HashSet<int>();
         occupiedCoasts.Clear();
         var coastalProvs = graph.CoastalProvinces;
-        for (var ci = 0; ci < coastalProvs.Count; ci++)
+        // An override can share immutable map geometry while assigning different
+        // regions. A survey must use the same membership as graph.Provinces.
+        var survey = winner is not null && ReferenceEquals(graph.Membership, map.StateMembershipKey)
+            ? Kernels.NativePeaceAnchors.Collect(map, winner.MapIndex, control, occupation,
+                occThreshold, CollectionsMarshal.AsSpan(coastalProvs), graph.RegionSlots)
+            : null;
+        if (survey is not null)
         {
-            var province = coastalProvs[ci];
-            if (control[province] == winner.MapIndex && occupation[province] >= occThreshold)
-                occupiedCoasts.Add(map.ProvinceToState[province]);
+            for (var i = 0; i < survey.SecuredCount; i++)
+                occupiedCoasts.Add(survey.Secured[i]);
+        }
+        else
+        {
+            for (var ci = 0; ci < coastalProvs.Count; ci++)
+            {
+                var province = coastalProvs[ci];
+                if (control[province] == winner.MapIndex && occupation[province] >= occThreshold)
+                    occupiedCoasts.Add(map.ProvinceToState[province]);
+            }
         }
         // Across a strait or a narrow sea, not an ocean. Any secured beach used to anchor a
         // treaty wherever it was, and the treaty then walked inland from it region by region:
@@ -214,16 +231,23 @@ public static class PeaceShape
         if (reach > 0f && occupiedCoasts.Count > 0)
         {
             shores = _shoresScratch ??= new List<(float X, float Y, float Z)>();
-            FillShores(map, graph, winner, shores);
+            if (survey is null) FillShores(map, graph, winner, shores);
+            else
+            {
+                shores.Clear();
+                for (var i = 0; i < survey.ShoreCount; i++)
+                    shores.Add(OnSphere(map, survey.Shores[i]));
+            }
         }
         var nearest = reach > 0f ? MathF.Cos(reach / EarthRadiusKm) : -2f;
         var minOccShare = M.Clamp01(campaign.Defines.PeaceShapeOccupiedShare);
         foreach (var region in occupiedCoasts)
         {
             if (!graph.Provinces.TryGetValue(region, out var provinces)) continue;
-            var held = 0;
-            for (var pi = 0; pi < provinces.Count; pi++)
-                if (control[provinces[pi]] == winner.MapIndex) held++;
+            var held = survey?.Held[region] ?? 0;
+            if (survey is null)
+                for (var pi = 0; pi < provinces.Count; pi++)
+                    if (control[provinces[pi]] == winner.MapIndex) held++;
             if (held / (float)provinces.Count < minOccShare) continue;
             if (shores is not null)
             {
@@ -235,21 +259,28 @@ public static class PeaceShape
             anchors.Add(region);
         }
         var states = campaign.States;
+        if (winner is null) return;
+        campaign.Homelands.TryGetValue(winner.Id, out var home);
         for (var si = 0; si < states.Count; si++)
         {
             var state = states[si];
-            if (TerritorialClaims.TitleOf(campaign, winner, state) == TerritorialTitle.Homeland &&
-                graph.Provinces.TryGetValue(state.MapIndex, out var provs))
+            if (survey is not null)
             {
-                for (var pi = 0; pi < provs.Count; pi++)
-                {
-                    if (control[provs[pi]] == (ushort)winner.MapIndex)
-                    {
-                        anchors.Add(state.MapIndex);
-                        break;
-                    }
-                }
+                // Region zero is absent from Graph, even when it has controlled provinces.
+                if (state is not null && state.MapIndex > 0 && (uint)state.MapIndex < (uint)survey.Held.Length &&
+                    survey.Held[state.MapIndex] > 0 &&
+                    TerritorialClaims.TitleWithHomelands(winner, state, home) == TerritorialTitle.Homeland)
+                    anchors.Add(state.MapIndex);
+                continue;
             }
+            if (TerritorialClaims.TitleWithHomelands(winner, state, home) != TerritorialTitle.Homeland ||
+                !graph.Provinces.TryGetValue(state.MapIndex, out var provs)) continue;
+            for (var pi = 0; pi < provs.Count; pi++)
+                if (control[provs[pi]] == (ushort)winner.MapIndex)
+                {
+                    anchors.Add(state.MapIndex);
+                    break;
+                }
         }
     }
 

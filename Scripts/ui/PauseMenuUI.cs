@@ -12,6 +12,9 @@ public partial class DealOrForceGame
     private PanelContainer _pauseLiveCard = null!;
     private TextureRect _pauseFlagRect = null!;
     private Control _pausePortraitHost = null!;
+    private Control _pausePortraitFrame;
+    private TextureRect _pausePortraitImage;
+    private int _pausePortraitRevision;
     private Label _pauseLeaderTitleName = null!;
     private Label _pauseNationName = null!;
     private Label _pauseDateLabel = null!;
@@ -35,9 +38,12 @@ public partial class DealOrForceGame
         _pauseMenuLayer.AddChild(veil);
         ChromePlateArt.AttachModalBackdrop(veil);
 
-        var panel = TexturedPanel(_pauseMenuLayer, PanelSurface.Modal);
-        MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true);
-        ChromePlateArt.AttachSurfaceTexture(panel, "leather", 0.34f);
+        // This plate has its own finish. The generic panel would create two
+        // overlays just to remove them and replace its slate with leather.
+        var panel = new PanelContainer { ClipContents = true };
+        _pauseMenuLayer.AddChild(panel);
+        MenuChromeTheme.StyleArchitecturalPlate(panel, surface: "leather", surfaceAlpha: 0.34f);
+        panel.VisibilityChanged += () => AnimateArrival(panel);
         Ui.Place(panel, "modal.pause");
         _pausePanel = panel;
 
@@ -158,7 +164,11 @@ public partial class DealOrForceGame
         rows.AddChild(ChromePlateArt.CreateEngravedMedallionDivider("PauseMenuRuleBottom", 1f, 10f));
 
         var leaveRow = PauseTouch ? PauseMenuPair(rows) : null;
-        _leaveButton = PauseWellAction("Return to main menu", () => LeaveConfirmation.ReturnToMainMenu(this, ReturnToMainMenu), PauseTouch ? 0 : 330);
+        _leaveButton = PauseWellAction("Return to main menu", () =>
+        {
+            using var timing = new FrameSeams.Step("pause_exit", "PauseExit");
+            LeaveConfirmation.ReturnToMainMenu(this, ReturnToMainMenu);
+        }, PauseTouch ? 0 : 330);
         _leaveButton.TooltipText = Ui.Tip(Tr("Leave the campaign and go back to the title screen. Nothing is saved on the way out - quick-save first if this campaign is worth keeping."));
         AddPauseAction(rows, leaveRow, _leaveButton);
 
@@ -247,7 +257,7 @@ public partial class DealOrForceGame
 
     private Button PausePrimaryAction(string text, System.Action onPressed)
     {
-        var button = ActionButton(text, onPressed, 330, PauseTouch ? PauseTouchPrimaryHeight : 44, true);
+        var button = MenuActionButton(text, onPressed, 330, PauseTouch ? PauseTouchPrimaryHeight : 44);
         button.ClipText = true;
         button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         MenuChromeTheme.StylePrimaryCta(button, 16, serif: true);
@@ -256,7 +266,7 @@ public partial class DealOrForceGame
 
     private Button PauseWellAction(string text, System.Action onPressed, float width = 330)
     {
-        var button = ActionButton(text, onPressed, width, PauseTouch ? PauseTouchActionHeight : 40);
+        var button = MenuActionButton(text, onPressed, width, PauseTouch ? PauseTouchActionHeight : 40);
         button.ClipText = true;
         button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         MenuChromeTheme.StyleWellButton(button, false, PauseTouch ? 15 : 13);
@@ -316,7 +326,9 @@ public partial class DealOrForceGame
             _pickerLayer is { Visible: true } ||
             _mediaLibraryLayer is { Visible: true })
             return;
-        EnsureScreen("pause_menu", BuildPauseMenu);
+        using var timing = new FrameSeams.Step("pause", "Pause");
+        using (new FrameSeams.Step("pause_build"))
+            EnsureScreen("pause_menu", BuildPauseMenu);
         _leaveButton.Text = Tr("Return to main menu");
         // Only when an enabled mod has a window running for this world.
         if (_pauseModWindows is not null) _pauseModWindows.Visible = HasModPanels;
@@ -335,7 +347,8 @@ public partial class DealOrForceGame
             _pausePanel.OffsetBottom = halfH;
         }
 
-        UpdatePauseLiveCard();
+        using (new FrameSeams.Step("pause_card"))
+            UpdatePauseLiveCard();
         UpdatePauseObserverButton();
         _pauseMenuLayer.Visible = true;
         _pauseMenuLayer.MoveToFront();
@@ -374,6 +387,7 @@ public partial class DealOrForceGame
     private void UpdatePauseLiveCard()
     {
         if (_campaign is null || _pauseLiveCard is null) return;
+        var portraitRevision = ++_pausePortraitRevision;
         var observing = _observerMode || _campaign.ObserverMode;
         if (_campaign.Player is not { } player)
         {
@@ -382,7 +396,7 @@ public partial class DealOrForceGame
             _pauseNationName.Text = Loc.Get("shell.obs.badge_world");
             var summary = ObserverUiRules.ComputeWorldSummary(_campaign);
             _pauseLeaderTitleName.Text = Loc.Format("obs.ui.pause.world_sub_fmt", summary.CountryCount, summary.LandlessMovementCount);
-            foreach (var ch in _pausePortraitHost.GetChildren()) ch.QueueFree();
+            _pausePortraitFrame?.Hide();
             _pauseDateLabel.Text = _campaign.Date.Display();
             _pauseRankBadge.Text = Loc.Get("shell.obs.corner");
             _pauseWarBadge.Text = summary.OpenWarCount > 0
@@ -400,15 +414,14 @@ public partial class DealOrForceGame
         var ruler = Rulers.HeadOfState(_campaign, player);
         _pauseLeaderTitleName.Text = $"{Loc.Get(ruler.Title)} {ruler.DisplayName}";
 
-        foreach (var ch in _pausePortraitHost.GetChildren()) ch.QueueFree();
-        var portrait = BuildLeaderPortraitBadge(ruler, player.Color, 44, 54);
-        _pausePortraitHost.AddChild(portrait);
+        if (PauseTouch && _pausePortraitFrame is null)
+            ShowPausePortraitAfterOpening(ruler, player.Color, portraitRevision);
+        else
+            ShowPausePortrait(ruler, player.Color);
 
         _pauseDateLabel.Text = _campaign.Date.Display();
 
-        var rankRows = CountryRankings.Read(_campaign, CountryRankings.Weights.Default);
-        var rankRow = rankRows.FirstOrDefault(r => r.NationId == player.Id);
-        var rank = rankRow?.OverallRank ?? 1;
+        var rank = CountryRankings.OverallRank(_campaign, player.Id, CountryRankings.Weights.Default) ?? 1;
         _pauseRankBadge.Text = $"№ {rank} {Loc.Get("shell.overall_rank")}";
 
         var openWars = Warfare.OpenWars(_campaign).Count(w => !w.Ended && w.Involves(player.Id));
@@ -417,6 +430,33 @@ public partial class DealOrForceGame
             : Loc.Get("shell.peace_status_badge");
         _pauseWarBadge.AddThemeColorOverride("font_color",
             openWars > 0 ? MenuChromeTheme.Warning : MenuChromeTheme.PaperFaint);
+    }
+
+    private async void ShowPausePortraitAfterOpening(LeaderProfile ruler, string colour, int revision)
+    {
+        // Input can precede ProcessFrame in the same frame. Give the fixed-size
+        // slot and every action a frame on screen before loading the portrait.
+        var tree = GetTree();
+        for (var i = 0; i < 2; i++)
+        {
+            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            if (!IsInstanceValid(this) || !IsInsideTree() || revision != _pausePortraitRevision ||
+                !IsInstanceValid(_pauseMenuLayer) || !_pauseMenuLayer.Visible) return;
+        }
+        ShowPausePortrait(ruler, colour);
+    }
+
+    private void ShowPausePortrait(LeaderProfile ruler, string colour)
+    {
+        using var timing = new FrameSeams.Step("pause_portrait");
+        if (_pausePortraitFrame is null)
+        {
+            _pausePortraitFrame = BuildLeaderPortraitBadge(ruler, colour, 44, 54, out _pausePortraitImage);
+            _pausePortraitHost.AddChild(_pausePortraitFrame);
+            return;
+        }
+        _pausePortraitImage.Texture = LeaderPortraitTexture(ruler, colour);
+        _pausePortraitFrame.Show();
     }
 
     private void OpenPauseCredits()

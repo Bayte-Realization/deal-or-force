@@ -13,6 +13,30 @@ public sealed partial class Defines
 
 public sealed partial class DiplomaticRelation
 {
+    // Only hosts that have a live grant can contribute an otherwise neutral
+    // passage. A weak upper bound also covers loaded and dormant relations.
+    // A different campaign or a replaced object can add an extra candidate,
+    // never a permission: the caller rechecks this campaign's current pair.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DiplomaticRelation, object>
+        PassageGrants = new();
+    private static readonly object PassageMarker = new();
+
+    private void TrackPassageGrant()
+    {
+        if (_militaryAccessByA || _militaryAccessByB) PassageGrants.AddOrUpdate(this, PassageMarker);
+        else PassageGrants.Remove(this);
+    }
+
+    internal static void PossiblePassageHosts(List<int> hosts)
+    {
+        foreach (var pair in PassageGrants)
+        {
+            var relation = pair.Key;
+            if (relation.MilitaryAccessByA) hosts.Add(relation.A);
+            if (relation.MilitaryAccessByB) hosts.Add(relation.B);
+        }
+    }
+
     // A grant by A lets B enter A, not the reverse. Old saves default to no grant.
     private bool _militaryAccessByA;
     private bool _militaryAccessByB;
@@ -23,6 +47,7 @@ public sealed partial class DiplomaticRelation
         {
             if (value == _militaryAccessByA) return;
             _militaryAccessByA = value;
+            TrackPassageGrant();
             System.Threading.Interlocked.Increment(ref _routeAccessMutationVersion);
         }
     }
@@ -33,6 +58,7 @@ public sealed partial class DiplomaticRelation
         {
             if (value == _militaryAccessByB) return;
             _militaryAccessByB = value;
+            TrackPassageGrant();
             System.Threading.Interlocked.Increment(ref _routeAccessMutationVersion);
         }
     }
@@ -164,6 +190,8 @@ public static class MilitaryAccess
         var own = c?.NationById(guest);
         if (own is null) return;
 
+        if (enemies is null && routeRelations is null && presentControllers is null &&
+            Kernels.NativePassage.Enabled(c) && Kernels.NativePassage.TryFill(c, guest, own, allowed)) return;
         var hostile = _controllerHostileIds ??= new HashSet<int>();
         var sameSide = _controllerSameSideIds ??= new HashSet<int>();
         hostile.Clear();

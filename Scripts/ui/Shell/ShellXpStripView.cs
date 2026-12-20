@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using DealOrForce.Simulation;
 using DealOrForce.Simulation.Shell;
 using Godot;
@@ -31,7 +30,7 @@ internal sealed class ShellXpStripView
     private StyleBoxFlat _observerHoverStyle;
     private (bool WatchingWorld, int WatchedId, int PlayerId, bool Compact, string Lang, string Note) _lastObsSig;
     private bool _hasObsSig;
-    private (int PlayerId, int Day, int WarRev, int ArmyDeci, int AirDeci, int NavyDeci, int Engaged, int Drilling, int Flying, int AtSea, bool Compact, string Lang) _lastFullSig;
+    private (int PlayerId, int Day, int WarRev, int ArmyHunds, int AirHunds, int NavyHunds, int Engaged, int Drilling, int Flying, int AtSea, bool Compact, string Lang) _lastFullSig;
     private bool _hasFullSig;
 
     private sealed class XpCellNodes
@@ -40,6 +39,7 @@ internal sealed class ShellXpStripView
         public string Slot;
         public string FallbackScreen;
         public PanelContainer Box;
+        public Control Bed;
         public TextureRect Icon;
         public Label Caption;
         public Label Value;
@@ -49,7 +49,7 @@ internal sealed class ShellXpStripView
         public float FillRatio;
         public bool Ready;
         public bool HasSig;
-        public (int Deci, int DailyHunds, bool Ready, int RatioPct, bool Compact, string Lang) LastCellSig;
+        public (int Hundredths, int DailyHunds, bool Ready, int RatioPct, bool Compact, string Lang) LastCellSig;
         public int LastTipSig;
         public bool HasTipSig;
     }
@@ -115,33 +115,26 @@ internal sealed class ShellXpStripView
         var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         box.AddChild(root);
+        cell.Bed = root;
 
         var capKey = id switch { "Army" => "shell.xp.short.army", "Air" => "shell.xp.short.air", _ => "shell.xp.short.navy" };
-        var line = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
-        line.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        line.OffsetLeft = 3f;
-        line.OffsetTop = 1f;
-        line.OffsetRight = -3f;
-        line.OffsetBottom = -4f;
-        line.AddThemeConstantOverride("separation", 3);
-        root.AddChild(line);
 
         var icon = new TextureRect
         {
             Texture = _ctx.Icon(iconName),
-            CustomMinimumSize = new Vector2(14, 14),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         ShellContext.ApplyIconRelief(icon, Ui.Colour("shell.icon"), 0.55f);
-        line.AddChild(icon);
+        root.AddChild(icon);
         cell.Icon = icon;
 
         var caption = new Label
         {
             Text = Loc.Get(capKey),
+            HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.Off,
             MouseFilter = Control.MouseFilterEnum.Ignore
@@ -149,7 +142,7 @@ internal sealed class ShellXpStripView
         caption.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
         caption.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         caption.SetMeta("shell_xp_cap", capKey);
-        line.AddChild(caption);
+        root.AddChild(caption);
         cell.Caption = caption;
 
         var val = new Label
@@ -162,19 +155,20 @@ internal sealed class ShellXpStripView
         };
         val.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
         val.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
-        line.AddChild(val);
+        root.AddChild(val);
         cell.Value = val;
 
         var rate = new Label
         {
             Text = "",
+            HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.Off,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         rate.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
         rate.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
-        line.AddChild(rate);
+        root.AddChild(rate);
         cell.Rate = rate;
 
         var bar = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -198,7 +192,7 @@ internal sealed class ShellXpStripView
                 bar.DrawRect(new Rect2(0f, 0f, sz.X * ratio, sz.Y), fillCol);
             }
             if (cell.Ready)
-                bar.DrawCircle(new Vector2(sz.X - 2f, -4f), 2.5f, Ui.Colour("shell.state.positive"));
+                bar.DrawCircle(new Vector2(sz.X - 1.5f, sz.Y * .5f), 1.8f, Ui.Colour("shell.paper"));
         };
         root.AddChild(bar);
         cell.ProgressBar = bar;
@@ -223,8 +217,55 @@ internal sealed class ShellXpStripView
             cell.SepGroove = sep;
         }
 
+        root.Resized += () => ArrangeCell(cell);
         parent.AddChild(box);
         return cell;
+    }
+
+    // Centre the icon and branch together beside the two numeric rows. Stack
+    // the branch only in narrow custom skins; the daily gain keeps its column.
+    private static void ArrangeCell(XpCellNodes cell)
+    {
+        var size = cell.Bed.Size;
+        if (size.X < 8f || size.Y < 8f) return;
+        bool compact = size.Y < 37f;
+        float line = (size.Y - 6f) * .5f;
+        float top = line * .5f + (compact ? 1f : 2.5f);
+        float bottom = 1f + line * 1.5f;
+        float center = (top + bottom) * .5f;
+        bool paired = size.X >= (compact ? 88f : 106f);
+        // When aviation is unavailable, centre each remaining group within
+        // its wider hit area rather than stretching it to the dividers.
+        float inset = paired ? MathF.Max(compact ? 4f : 7f,
+            MathF.Round((size.X - (compact ? 84f : 102f)) * .5f)) : 3f;
+        float branch = paired ? (compact ? 27f : 29f) : Math.Clamp(MathF.Round((size.X - 11f) * .4f), 1f, 30f);
+        float icon = paired ? (compact ? 14f : 18f) : Math.Clamp(MathF.Round(line) - 2f, 1f, MathF.Min(13f, branch));
+        float captionX = paired ? inset + icon + (compact ? 2f : 3f) : inset;
+        float right = captionX + branch + (compact ? 3f : 5f);
+        float width = MathF.Max(1f, size.X - right - inset - 2f);
+        cell.Icon.Size = new Vector2(icon, icon);
+        cell.Icon.Position = paired
+            ? new Vector2(inset, MathF.Round(center - icon * .5f))
+            : new Vector2(MathF.Round(inset + (branch - icon) * .5f), 3f);
+        Place(cell.Caption, captionX, paired ? center : bottom, branch, compact ? 11 : 12);
+        Place(cell.Value, right, cell.Rate.Visible ? top : center, width, compact ? 13 : 17);
+        if (cell.Rate.Visible) Place(cell.Rate, right, bottom, width, compact ? 11 : 13);
+
+        static void Place(Label label, float x, float centerY, float available, int wanted)
+        {
+            var font = label.GetThemeFont("font");
+            int px = Ui.ChromeText(wanted);
+            float measured = Measure();
+            while (measured > available && px > 10) { px--; measured = Measure(); }
+            if (label.GetThemeFontSize("font_size") != px) label.AddThemeFontSizeOverride("font_size", px);
+            // A long modded figure must not grow the cell into its neighbour.
+            float width = MathF.Max(available, measured);
+            label.Scale = new Vector2(available / width, 1f);
+            label.Size = new Vector2(width, MathF.Ceiling(font.GetHeight(px)));
+            label.Position = new Vector2(x, MathF.Round(centerY - label.Size.Y * .5f));
+
+            float Measure() => MathF.Ceiling(font.GetStringSize(label.Text, HorizontalAlignment.Left, -1, px).X) + 1f;
+        }
     }
 
     private void BuildObserverBadge()
@@ -282,9 +323,9 @@ internal sealed class ShellXpStripView
 
         var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
         row.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        row.OffsetLeft = 8f;
-        row.OffsetRight = -8f;
-        row.AddThemeConstantOverride("separation", 5);
+        row.OffsetLeft = 5f;
+        row.OffsetRight = -5f;
+        row.AddThemeConstantOverride("separation", 4);
         _observerBadge.AddChild(row);
 
         _observerIcon = new TextureRect
@@ -321,23 +362,10 @@ internal sealed class ShellXpStripView
         var rect = ResolveStripRect(profile);
         ShellContext.PlaceRect(_strip, rect);
 
-        var narrow = rect.W < 252f;
-        var iconSz = compact ? (narrow ? 12f : 14f) : 16f;
-        var capFont = compact ? (narrow ? 9 : 10) : 11;
-        var valFont = compact ? (narrow ? 11 : 12) : 14;
-        var rateFont = compact ? 10 : 11;
         for (var i = 0; i < _cells.Length; i++)
         {
             var c = _cells[i];
-            c.Icon.CustomMinimumSize = new Vector2(iconSz, iconSz);
-            if (c.Caption is not null)
-            {
-                c.Caption.Visible = true;
-                c.Caption.AddThemeFontSizeOverride("font_size", Ui.ChromeText(capFont));
-            }
-            c.Value.AddThemeFontSizeOverride("font_size", Ui.ChromeText(valFont));
-            c.Rate.AddThemeFontSizeOverride("font_size", Ui.ChromeText(rateFont));
-            c.Rate.Visible = !compact;
+            ArrangeCell(c);
             c.ProgressBar.QueueRedraw();
             c.SepGroove?.QueueRedraw();
         }
@@ -353,7 +381,7 @@ internal sealed class ShellXpStripView
         ShellContext.PlaceRect(_observerBadge, new ShellRect(obsX, rect.Y, obsW, rect.H));
         if (!_observerFitsInStrip) _observerBadge.Visible = false;
         _observerIcon.CustomMinimumSize = new Vector2(compact ? 12 : 15, compact ? 12 : 15);
-        _observerLabel.AddThemeFontSizeOverride("font_size", Ui.ChromeText(compact ? 10 : 12));
+        _observerLabel.AddThemeFontSizeOverride("font_size", Ui.ChromeText(compact ? 11 : 13));
         _hasObsSig = false;
     }
 
@@ -419,7 +447,7 @@ internal sealed class ShellXpStripView
 
         var lang = Loc.Language;
         var sig = (player.Id, day, warRev,
-            (int)MathF.Floor(armyXp * 10f), (int)MathF.Floor(airXp * 10f), (int)MathF.Floor(navyXp * 10f),
+            (int)MathF.Round(armyXp * 100f), (int)MathF.Round(airXp * 100f), (int)MathF.Round(navyXp * 100f),
             engaged, drilling, flying, atSea, compact, lang);
         if (_hasFullSig && _lastFullSig.Equals(sig)) return;
         _hasFullSig = true;
@@ -460,36 +488,37 @@ internal sealed class ShellXpStripView
         var nextCost = NextArticlePrice(world, player, cell.Slot);
         var ready = nextCost > 0f && current >= nextCost;
         var ratio = nextCost > 0f ? Math.Clamp(current / nextCost, 0f, 1f) : (current > 0f ? 1f : 0f);
-        var deci = (int)MathF.Round(current * 10f);
+        var hundredths = (int)MathF.Round(current * 100f);
         var dailyHunds = (int)MathF.Round(dailyGain * 100f);
         var ratioPct = (int)(ratio * 100f);
         var lang = Loc.Language;
-        var cellSig = (deci, dailyHunds, ready, ratioPct, compact, lang);
+        var cellSig = (hundredths, dailyHunds, ready, ratioPct, compact, lang);
 
         if (!cell.HasSig || !cell.LastCellSig.Equals(cellSig))
         {
             cell.HasSig = true;
             cell.LastCellSig = cellSig;
             var fig = Fmt.Number(current);
-            var rateTxt = !compact && dailyGain >= 0.005f ? $"+{dailyGain.ToString("0.0#", CultureInfo.InvariantCulture)}" : "";
+            var rateTxt = dailyGain >= 0.005f ? "+" + Fmt.Number(dailyGain) : "";
             if (cell.Caption is not null && cell.Caption.HasMeta("shell_xp_cap"))
             {
                 var capTxt = Loc.Get(cell.Caption.GetMeta("shell_xp_cap").AsString());
                 if (cell.Caption.Text != capTxt) cell.Caption.Text = capTxt;
             }
             if (cell.Value.Text != fig) cell.Value.Text = fig;
-            cell.Value.AddThemeColorOverride("font_color", Ui.Colour(ready ? "shell.state.positive" : "shell.paper"));
+            cell.Value.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
             if (cell.Rate.Text != rateTxt) cell.Rate.Text = rateTxt;
             var showRate = rateTxt.Length > 0;
             if (cell.Rate.Visible != showRate) cell.Rate.Visible = showRate;
             if (showRate)
-                cell.Rate.AddThemeColorOverride("font_color", Ui.Colour(dailyGain > 0.05f ? "shell.state.positive" : "shell.paper_faint"));
+                cell.Rate.AddThemeColorOverride("font_color", Ui.Colour("shell.state.positive"));
+            ArrangeCell(cell);
             cell.FillRatio = ratio;
             cell.Ready = ready;
             cell.ProgressBar.QueueRedraw();
         }
 
-        var tipSig = HashCode.Combine(deci, dailyHunds, ready, (int)MathF.Round(nextCost * 10f), srcA, srcB, lang);
+        var tipSig = HashCode.Combine(hundredths, dailyHunds, ready, (int)MathF.Round(nextCost * 10f), srcA, srcB, lang);
         if (!cell.HasTipSig || cell.LastTipSig != tipSig)
         {
             cell.HasTipSig = true;
@@ -503,9 +532,8 @@ internal sealed class ShellXpStripView
                     ? Loc.Get("shell.xp.doctrine_ready")
                     : Loc.Format("shell.xp.next_doctrine_fmt", Fmt.Number(nextCost));
             var rateFull = Loc.Format("shell.xp.daily_fmt",
-                dailyGain.ToString("0.00", CultureInfo.InvariantCulture),
-                (dailyGain * 7f).ToString("0.0", CultureInfo.InvariantCulture));
-            var tip = $"{title}{DealOrForce.Simulation.Loc.Colon}{current.ToString("0.0", CultureInfo.InvariantCulture)}\n{rateFull}\n{sourcesLine}\n{nextLine}\n{unlocksLine}\n{Loc.Get("shell.xp.click_doctrines")}";
+                Fmt.Number(dailyGain), Fmt.Number(dailyGain * 7f, "0.0"));
+            var tip = $"{title}{DealOrForce.Simulation.Loc.Colon}{Fmt.Number(current)}\n{rateFull}\n{sourcesLine}\n{nextLine}\n{unlocksLine}\n{Loc.Get("shell.xp.click_doctrines")}";
             cell.Box.TooltipText = Ui.Tip(tip);
         }
     }

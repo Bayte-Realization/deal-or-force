@@ -71,6 +71,7 @@ public sealed partial class GlobePresentation
         /// <summary>Where the counter lay when it was last laid along the ground, and in which projection.</summary>
         public Vector3 OrientedAt = new(float.NaN, 0f, 0f);
         public bool OrientedFlat;
+        public Basis SurfaceFrame = Basis.Identity;
         /// <summary>Given to another army, or to the same one elsewhere, in this reading.</summary>
         public bool Rebound;
         public float CachedGeoLat;
@@ -308,6 +309,9 @@ public sealed partial class GlobePresentation
     /// </summary>
     private void UpdateCounterScale(bool force = false)
     {
+        // A projection switch measures cards on both sides of ApplyCamera
+        // within the same frame. Discard the old view before sizing any layer.
+        if (force) _surfaceCamFrame = ulong.MaxValue;
         UpdateCapitalMarkerScale(force);
         if (_flatMap)
         {
@@ -324,7 +328,7 @@ public sealed partial class GlobePresentation
             {
                 if (!IsInstanceValid(marker.Node)) continue;
                 if (force || detailChanged || !marker.LayoutInitialized || !marker.FlatLayout) SizeArmyCounter(marker);
-                marker.Node.Scale = Vector3.One * _counterWorldPixel * _counterFlatFar;
+                else ApplyArmyCounterScale(marker);
                 var targetFont = CounterFontSize(strategic ? 58 : 44);
                 if ((force || detailChanged) && marker.Count.FontSize != targetFont) marker.Count.FontSize = targetFont;
             }
@@ -588,17 +592,45 @@ public sealed partial class GlobePresentation
         if (!MilitaryMarkersEnabled || !IsInstanceValid(_armyRoot) || _divisionTexture is null) return;
 
         _previousArmyPositions.Clear();
-        foreach (var m in _armyStacks.Values)
-            if (m.Stack.Count > 0 && m.Node is not null && IsInstanceValid(m.Node))
-            {
-                for (var i = 0; i < m.Stack.Count; i++)
-                    _previousArmyPositions[m.Stack[i].Id] = m.DisplayPosition;
-            }
-
+        var leavingSnapshot = _lastLockFreeArmyVersion > 0;
         foreach (var marker in _armyStacks.Values)
         {
+            // A snapshot can be drawn before its Army references are hydrated.
+            // Preserve that position by ID before handing the marker back to live data.
+            if (marker.Node is not null && IsInstanceValid(marker.Node))
+            {
+                if (marker.IsLockFreeSynced && marker.LockFreeArmyIds.Count > 0)
+                {
+                    foreach (var id in marker.LockFreeArmyIds)
+                        _previousArmyPositions[id] = marker.DisplayPosition;
+                }
+                else
+                {
+                    foreach (var army in marker.Stack)
+                        _previousArmyPositions[army.Id] = marker.DisplayPosition;
+                }
+            }
+            if (marker.IsLockFreeSynced)
+            {
+                leavingSnapshot = true;
+                marker.IsLockFreeSynced = false;
+                marker.LockFreeArmyIds.Clear();
+                marker.LockFreeDisplayArmyIds.Clear();
+                marker.DisplayStack.Clear();
+                marker.ActualFingerprint = 0;
+                marker.DisplayFingerprint = 0;
+                marker.TintsKnown = false;
+            }
             marker.Seen = false;
             marker.Stack.Clear();
+        }
+        if (leavingSnapshot)
+        {
+            // Even the same published version must rebuild membership on the way back.
+            _lastLockFreeArmyVersion = -1;
+            _hydratedLockFreeArmyVersion = -1;
+            _lockFreeArmyStructureFingerprint = int.MinValue;
+            InvalidateFlatCounterDensity();
         }
 
         RefreshShownNations(campaign);
@@ -752,7 +784,6 @@ public sealed partial class GlobePresentation
             }
             marker.Normal = SurfacePoint(location.Latitude, location.Longitude, 1f);
             OrientSurfaceArmyCard(marker);
-            if (!_flatMap) SizeSurfaceArmyCounter(marker);
             // Diagnostic geography is independent of the rendered position.
             if (CounterNotes && marker.LastMetaProvinceId != lead.ProvinceId &&
                 _campaign.ProvinceMap is { } topology && lead.ProvinceId > 0 &&

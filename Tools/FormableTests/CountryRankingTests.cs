@@ -47,6 +47,7 @@ static class CountryRankingTests
         MembershipAndFog();
         LakeCatalogueIsolation();
         StableTies();
+        SingleNationRank();
         InvalidValues();
         ReadOnlyAndFresh();
     }
@@ -216,11 +217,38 @@ static class CountryRankingTests
         c.Nations.Reverse(); c.States.Reverse(); c.Armies.Reverse();
         var after = CountryRankings.Read(c, Weights.Default);
         Check(before.SequenceEqual(after), "reversed insertion produces identical global ranks");
+        Check(after.All(row => CountryRankings.OverallRank(c, row.NationId, Weights.Default) == row.OverallRank),
+            "single ranks use the same score, tag and nation-id tie breaks after reversing insertion");
         foreach (var metric in Enum.GetValues<Metric>())
             Check(Ids(CountryRankings.Query(after, metric, true)) == "1,2,0" &&
                 Ids(CountryRankings.Query(after, metric, false)) == "1,2,0", metric + " ties remain stable in both directions");
         c.Nations[0].Tag = "aaa";
         Check(Ids(CountryRankings.Read(c, Weights.Default)) == "1,0,2", "tag tie ordering is ordinal, including case");
+    }
+
+    static void SingleNationRank()
+    {
+        var c = World();
+        var other = new Campaign(441, new Defines());
+        Add(other, 2, "SINGLE", gdp: 1);
+        var before = CampaignFingerprint.Of(c);
+        var rng = c.Random.State;
+        Check(CountryRankings.OverallRank(c, 2, Weights.Default) == 3 &&
+              CountryRankings.OverallRank(other, 2, Weights.Default) == 1 &&
+              CountryRankings.OverallRank(c, 2, Weights.Default) == 3,
+            "one country's rank is read from the current world, even when nation IDs are reused");
+        Check(CountryRankings.OverallRank(other, 0, Weights.Default) is null &&
+              CountryRankings.OverallRank(null, 2, Weights.Default) is null &&
+              CountryRankings.OverallRank(c, 2, Weights.Default, n => n.Id != 2) is null,
+            "absent and hidden nations have no rank");
+        var custom = new Weights(7, 12, 17, 61, 3);
+        var visible = CountryRankings.Read(c, custom, n => n.Id != 0);
+        Check(visible.All(row => CountryRankings.OverallRank(c, row.NationId, custom, n => n.Id != 0) == row.OverallRank),
+            "single ranks respect inspection before normalization and use the requested weights");
+        Check(CountryRankings.OverallRank(c, 2, Weights.Default,
+                  n => CountryRankings.OverallRank(other, 2, Weights.Default) == 1) == 3 &&
+              CampaignFingerprint.Of(c) == before && c.Random.State == rng,
+            "a nested inspection keeps both rank calculations separate and leaves the world unchanged");
     }
 
     static void InvalidValues()

@@ -5,10 +5,10 @@
 #[repr(C)]
 #[derive(Default, Copy, Clone, Debug, PartialEq, Eq)]
 pub struct CultureCount {
-    people: i64,
-    largest: i64,
-    slot: i32,
-    reserved: i32,
+    pub(crate) people: i64,
+    pub(crate) largest: i64,
+    pub(crate) slot: i32,
+    pub(crate) reserved: i32,
 }
 
 fn census(

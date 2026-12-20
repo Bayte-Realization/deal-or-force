@@ -914,9 +914,7 @@ public static class TradeNetwork
             // What is left after the country has kept back whatever it told itself to
             // keep. At a reserve of one nothing leaves, whatever anybody offers, which is
             // what "do not export food while my own people are short" has to mean.
-            var capacity = (quote.Production - quote.Demand) *
-                           expAccess *
-                           (1f - M.Clamp01(TradeDesk.ForGood(nation, commodity, TradeDesk.ExportReserve)));
+            var capacity = Exportable(quote, expAccess, TradeDesk.ForGood(nation, commodity, TradeDesk.ExportReserve));
             if (PoolTraceSink is not null && quote.Production > quote.Demand) buf.SurplusOfAllSellers += quote.Production - quote.Demand;
             if (capacity <= 0.0001f) continue;
             // A full, ordered shortlist rejects most candidates at its last place.
@@ -973,12 +971,7 @@ public static class TradeNetwork
             var ceil = (uint)nation.Id < (uint)ceilById.Length
                 ? ceilById[nation.Id]
                 : Ceiling(campaign, nation, work);
-            var shortfall = (quote.Demand - quote.Production) *
-                            impAccess *
-                            ceil *
-                            // A country that has capped its imports of this good goes short
-                            // on purpose rather than depend on anybody for the rest.
-                            M.Clamp01(TradeDesk.ForGood(nation, commodity, TradeDesk.ImportCeiling));
+            var shortfall = Importable(quote, impAccess, ceil, TradeDesk.ForGood(nation, commodity, TradeDesk.ImportCeiling));
             // What a guarantee already brought is not sought again, and does not weigh in the ration.
             if (buf.GuaranteedTake.Count > 0) shortfall -= buf.GuaranteedTake.GetValueOrDefault(nation.Id);
             if (shortfall <= 0.0001f) continue;
@@ -1001,7 +994,7 @@ public static class TradeNetwork
         var impById = work.ImportAccessById;
         var expById = work.ExportAccessById;
         var ceilById = work.CeilingById;
-        var defconMult = work.GlobalTradeMultiplier;
+        var defconMult = M.Clamp01(work.GlobalTradeMultiplier);
         var sellerCount = buf.SellerIds.Count;
         var dense = work.NationByIdDense;
         var nQuotes = buf.NationQuotes;
@@ -1035,10 +1028,7 @@ public static class TradeNetwork
                 ? ceilById[buyer.Id]
                 : Ceiling(campaign, buyer, work);
             var deskCeil = M.Clamp01(TradeDesk.ForGood(buyer, commodity, TradeDesk.ImportCeiling));
-            var deficit = (buyerQuote.Demand - buyerQuote.Production) *
-                          impAccess *
-                          ceil *
-                          deskCeil;
+            var deficit = Importable(buyerQuote, impAccess, ceil, deskCeil);
             if (buf.GuaranteedTake.Count > 0) deficit -= buf.GuaranteedTake.GetValueOrDefault(buyer.Id);
             if (deficit <= 0.0001f) continue;
             var trace = !needTrace ? null : new BuyerTrace
@@ -1177,10 +1167,11 @@ public static class TradeNetwork
             // Whatever no friend would sell. It arrives anyway, thinly and dearly.
             deficit = MathF.Max(0f, unrationed - (askedFromSellers - deficit));
             if (deficit <= 0.0001f) { if (trace is not null) BuyerTraceSink?.Invoke(trace); continue; }
-            buyerQuote.Imports += deficit * GreyMarketAccess * campaign.Defines.WorldMarketAccess;
+            var grey = M.Clamp(deficit * GreyMarketAccess * campaign.Defines.WorldMarketAccess, 0f, deficit);
+            buyerQuote.Imports += grey;
             if (trace is not null)
             {
-                trace.GreyImported = deficit * GreyMarketAccess * campaign.Defines.WorldMarketAccess;
+                trace.GreyImported = grey;
                 BuyerTraceSink?.Invoke(trace);
             }
         }
@@ -1296,13 +1287,14 @@ public static class TradeNetwork
     {
         var trading = CollectionsMarshal.AsSpan(work.TradingNations);
         var impById = work.ImportAccessById;
-        var greyScale = GreyMarketAccess * campaign.Defines.WorldMarketAccess;
+        var greyScale = M.Clamp01(GreyMarketAccess * campaign.Defines.WorldMarketAccess);
         for (var i = 0; i < trading.Length; i++)
         {
             var nation = trading[i];
             if (!nation.Market.TryGetValue(commodity, out var quote)) continue;
             var imp = (uint)nation.Id < (uint)impById.Length ? impById[nation.Id] : TradePolicyRules.ImportAccess(nation.TradePolicy);
-            var deficit = (quote.Demand - quote.Production) * imp;
+            var deficit = Importable(quote, imp, Ceiling(campaign, nation, work),
+                TradeDesk.ForGood(nation, commodity, TradeDesk.ImportCeiling)) - quote.Imports;
             if (deficit <= 0.0001f) continue;
             quote.Imports += deficit * greyScale;
         }
@@ -1535,15 +1527,12 @@ public static class TradeNetwork
             if (relation is null || relation.Stance == DiplomaticStance.AtWar || relation.EmbargoByA || relation.EmbargoByB ||
                 TradeDesk.Forbidden(buyer, seller, commodity)) continue;
             var guarantorShort = sellerQuote.Production < sellerQuote.Demand;
-            var capacity = MathF.Max(0f, (sellerQuote.Production - sellerQuote.Demand) *
-                           TradePolicyRules.ExportAccess(seller.TradePolicy) *
-                           (1f - M.Clamp01(TradeDesk.ForGood(seller, commodity, TradeDesk.ExportReserve))));
+            var capacity = Exportable(sellerQuote, TradePolicyRules.ExportAccess(seller.TradePolicy),
+                TradeDesk.ForGood(seller, commodity, TradeDesk.ExportReserve));
             var promised = M.Clamp01(terms.GuaranteeShare) * capacity;
-            var need = (buyerQuote.Demand - buyerQuote.Production) *
-                       TradePolicyRules.ImportAccess(buyer.TradePolicy) *
-                       Ceiling(campaign, buyer, work) *
-                       M.Clamp01(TradeDesk.ForGood(buyer, commodity, TradeDesk.ImportCeiling)) -
-                       buf.GuaranteedTake.GetValueOrDefault(receiverId);
+            var need = Importable(buyerQuote, TradePolicyRules.ImportAccess(buyer.TradePolicy),
+                Ceiling(campaign, buyer, work), TradeDesk.ForGood(buyer, commodity, TradeDesk.ImportCeiling))
+                - buf.GuaranteedTake.GetValueOrDefault(receiverId);
             var owed = MathF.Min(promised, need);
             if (!float.IsFinite(owed) || owed <= 0.0001f)
             {
@@ -1583,6 +1572,18 @@ public static class TradeNetwork
         M.Clamp(campaign.Defines.WorldMarketAccess * reach /
                 MathF.Max(0.05f, campaign.Defines.ImportReachReference), 0.30f, 1.05f);
 
+    // Access above one can improve a partner's rank or compensate for
+    // difficult transport. It cannot turn domestic consumption into exports
+    // or put an order above the buyer's share of the actual shortfall.
+    internal static float Exportable(MarketQuote quote, float access, float reserve) =>
+        MathF.Max(0f, quote.Production - quote.Demand) * M.Clamp01(access) * (1f - M.Clamp01(reserve));
+
+    internal static float Importable(MarketQuote quote, float access, float ceiling, float limit)
+    {
+        float gap = MathF.Max(0f, quote.Demand - quote.Production);
+        return MathF.Min(gap, gap * access * ceiling) * M.Clamp01(limit);
+    }
+
     // A planning decision can fall between loading a campaign and the next
     // weekly clearing. Reconstruct reach from current states, not transient work.
     internal static float AdditionalImportRoom(Campaign c, Nation buyer, MarketQuote quote)
@@ -1602,7 +1603,7 @@ public static class TradeNetwork
             if (count > 0) ports += count * Waterfront.Yield(c, state.MapIndex, BuildingKind.Port);
         }
         var ceiling = ImportCeiling(c, TransportReach(buyer, states.Length, infra, ports, rails));
-        return MathF.Max(0f, MathF.Min(missing, missing * access * ceiling * cap) - quote.Imports);
+        return MathF.Max(0f, Importable(quote, access, ceiling, cap) - quote.Imports);
     }
 
     private static float TransportReach(Nation nation, int states, int infra, float ports, int rails) =>

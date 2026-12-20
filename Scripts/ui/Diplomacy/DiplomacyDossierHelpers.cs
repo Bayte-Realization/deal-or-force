@@ -130,10 +130,14 @@ internal static class DiplomacyDossierHelpers
         if (bodyRows.FindChild("ShellDipContent", true, false) is not VBoxContainer dipContent) return;
         var era = GeopoliticalCycle.CurrentEraRegime(world);
         var eraName = Loc.Get(EraDisplayKey(era));
+        var eraTip = Loc.Format("dyn.ui.era_tip_fmt", eraName);
+        var eraColor = EraShellColorToken(era);
+        var separateEra = Ui.Text(12) > 12 || ctx.IsTouchMode?.Invoke() == true;
         var card = ShellCountryDossierView.MakeSectionCard(ctx, dipContent, "ShellDipDynamismCard", "icon_world",
-            Loc.Get("dyn.ui.global_era_label"), eraName, EraShellColorToken(era));
+            Loc.Get("dyn.ui.global_era_label"), separateEra ? null : eraName, eraColor);
         if (card.GetParent<Control>() is { } panel)
-            panel.TooltipText = Ui.Tip(Loc.Format("dyn.ui.era_tip_fmt", eraName));
+            panel.TooltipText = Ui.Tip(eraTip);
+        if (separateEra) AddNote(eraName, eraColor, eraTip);
         if (isOwn || world.Player is not { } player || player.Id == nation.Id) return;
 
         void AddNote(string text, string tok, string tip)

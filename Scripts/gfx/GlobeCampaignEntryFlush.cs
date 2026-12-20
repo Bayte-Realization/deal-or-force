@@ -319,12 +319,7 @@ public sealed partial class GlobePresentation
         foreach (var marker in _armyStacks.Values)
         {
             if (marker.Node is null || !IsInstanceValid(marker.Node) || !marker.CachedGeoValid) continue;
-            var pos = ArmyMarkerPositionFromCachedGeo(marker);
-            marker.TargetPosition = pos;
-            marker.DisplayPosition = pos;
-            marker.Node.Position = pos;
-            marker.HasPendingArrivalGlide = false;
-            marker.MotionSettled = true;
+            SnapArmyCounter(marker, ArmyMarkerPositionFromCachedGeo(marker));
         }
     }
 

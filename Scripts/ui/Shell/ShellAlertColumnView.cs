@@ -37,7 +37,9 @@ internal sealed partial class ShellAlertColumnView
 
     // Torn-edge Newspaper Clipping Card (paper.jpg + newspaper_card_9s)
     private PanelContainer _newsCard;
+    private BoxContainer _newsCaption;
     private Label _newsKickerLabel;
+    private Label _newsDateLabel;
     private Label _newsQueueLabel;
     private TextureRect _newsPinIcon;
     private Label _newsPinText;
@@ -185,11 +187,11 @@ internal sealed partial class ShellAlertColumnView
         };
         row.AddChild(eyeIcon);
 
-        _outlinerCountLabel = MakeLabel(Loc.Get("Watching"), "shell.serif_semibold", 13, "shell.paper_muted", tabular: true, expand: true);
+        _outlinerCountLabel = MakeLabel(Loc.Get("Watching"), "shell.serif_semibold", 13, "shell.paper_muted", tabular: true, clip: true, expand: true);
         row.AddChild(_outlinerCountLabel);
         _outlinerKbd = _ctx.CreateKeycapBadge("J");
         row.AddChild(_outlinerKbd);
-        _outlinerArrowLabel = MakeLabel("▸", "shell.sans", 12, "shell.paper_faint");
+        _outlinerArrowLabel = MakeLabel("▸", "shell.sans", 14, "shell.brass_hi");
         row.AddChild(_outlinerArrowLabel);
 
         _outlinerScroll = new ScrollContainer { Name = "ShellOutlinerScroll", Visible = false, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, VerticalScrollMode = ScrollContainer.ScrollMode.Auto };
@@ -214,7 +216,7 @@ internal sealed partial class ShellAlertColumnView
             TooltipText = Ui.Tip(Loc.Get("shell.news_card_tip")), ZIndex = 20
         };
         _newsCard.AddThemeStyleboxOverride("panel",
-            _ctx.NineSlice("newspaper_card_9s", 16, 14, 10, 16, 12, "shell.news_paper", "shell.paper_tag_edge", 2));
+            _ctx.NineSlice("newspaper_card_9s", 16, 18, 9, 18, 16, "shell.news_paper", "shell.paper_tag_edge", 2));
         _newsCard.GuiInput += ev =>
         {
             if (TooltipKeeper.Pressed(ev, _newsCard))
@@ -242,14 +244,32 @@ internal sealed partial class ShellAlertColumnView
         col.AddThemeConstantOverride("separation", 3);
         _newsCard.AddChild(col);
 
-        var kickRow = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+        var kickRow = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass, ClipContents = true };
         kickRow.AddThemeConstantOverride("separation", 6);
         col.AddChild(kickRow);
 
-        _newsKickerLabel = MakeLabel(Loc.Get("Dispatch"), "shell.sans", 11, "shell.ink_faint", clip: true, expand: true);
-        kickRow.AddChild(_newsKickerLabel);
+        _newsCaption = new BoxContainer
+        {
+            MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        kickRow.AddChild(_newsCaption);
+        _newsKickerLabel = MakeLabel(Loc.Get("Dispatch"), "shell.serif_semibold", 14, "shell.ink", clip: true, expand: true);
+        _newsCaption.AddChild(_newsKickerLabel);
 
-        _newsQueueLabel = MakeLabel("", "shell.sans", 11, "shell.ink_faint", tabular: true);
+        _newsDateLabel = MakeLabel("", "shell.sans", 12, "shell.ink_muted",
+            tabular: true, align: HorizontalAlignment.Right, clip: true, expand: true);
+        _newsDateLabel.SizeFlagsStretchRatio = 1.08f;
+        _newsCaption.AddChild(_newsDateLabel);
+
+        _newsQueueLabel = MakeLabel("", "shell.serif_semibold", 13, "shell.ink",
+            tabular: true, align: HorizontalAlignment.Center);
+        var queueTag = new StyleBoxFlat
+        {
+            BgColor = Ui.Colour("shell.ink", 0.10f), ContentMarginLeft = 5, ContentMarginRight = 5
+        };
+        queueTag.SetCornerRadiusAll(2);
+        _newsQueueLabel.AddThemeStyleboxOverride("normal", queueTag);
+        _newsQueueLabel.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         _newsQueueLabel.Name = "ShellNewsQueueCount";
         _newsQueueLabel.Visible = false;
         kickRow.AddChild(_newsQueueLabel);
@@ -257,12 +277,12 @@ internal sealed partial class ShellAlertColumnView
         _newsPinIcon = new TextureRect
         {
             Texture = _ctx.Icon("icon_shell_pin"), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(13, 13),
-            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, Modulate = Ui.Colour("shell.ink"), MouseFilter = Control.MouseFilterEnum.Ignore
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(16, 16),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, Modulate = Ui.Colour("shell.ink_muted"), MouseFilter = Control.MouseFilterEnum.Ignore
         };
         kickRow.AddChild(_newsPinIcon);
 
-        _newsPinText = MakeLabel("", "shell.sans", 11, "shell.ink");
+        _newsPinText = MakeLabel("", "shell.sans", 12, "shell.ink");
         _newsPinText.Visible = false;
         kickRow.AddChild(_newsPinText);
 
@@ -295,12 +315,12 @@ internal sealed partial class ShellAlertColumnView
         _newsTimerRule.Draw += () =>
         {
             var w = _newsTimerRule.Size.X;
-            _newsTimerRule.DrawLine(new Vector2(0, 0), new Vector2(w, 0), Ui.Colour("shell.plate_top", 0.30f), 1f);
+            _newsTimerRule.DrawLine(new Vector2(0, 1), new Vector2(w, 1), Ui.Colour("shell.ink", 0.24f), 1f);
             if (!_newsPacer.IsPinned && _newsPacer.Active is { } cur)
             {
                 var maxLife = Math.Max(ShellNewsPacer.MinDwellSec, ShellNewsPacer.LifetimeSec);
                 var frac = Math.Clamp(1f - (float)(cur.Age / Math.Max(1f, maxLife)), 0f, 1f);
-                _newsTimerRule.DrawRect(new Rect2(0, 0, w * frac, 2f), Ui.Colour("shell.ink_faint"));
+                _newsTimerRule.DrawRect(new Rect2(0, 0, w * frac, 2f), Ui.Colour("shell.ink_muted"));
             }
         };
         col.AddChild(_newsTimerRule);
@@ -314,13 +334,19 @@ internal sealed partial class ShellAlertColumnView
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         _newsHeadlineLabel.AddThemeFontOverride("font", _ctx.Font("shell.serif_bold"));
-        _newsHeadlineLabel.AddThemeFontSizeOverride("font_size", Ui.Text(20));
+        _newsHeadlineLabel.AddThemeFontSizeOverride("font_size", Ui.Text(17));
+        _newsHeadlineLabel.AddThemeConstantOverride("line_spacing", 0);
         _newsHeadlineLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.ink"));
         col.AddChild(_newsHeadlineLabel);
 
-        _newsLeadLabel = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart, MaxLinesVisible = 2, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _newsLeadLabel = new Label
+        {
+            Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart, MaxLinesVisible = 2,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = Control.MouseFilterEnum.Ignore
+        };
         _newsLeadLabel.AddThemeFontOverride("font", _ctx.Font("shell.serif"));
-        _newsLeadLabel.AddThemeFontSizeOverride("font_size", Ui.Text(12));
+        _newsLeadLabel.AddThemeFontSizeOverride("font_size", Ui.Text(13));
+        _newsLeadLabel.AddThemeConstantOverride("line_spacing", 0);
         _newsLeadLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.ink_muted"));
         col.AddChild(_newsLeadLabel);
     }
@@ -391,8 +417,14 @@ internal sealed partial class ShellAlertColumnView
         ShellContext.PlaceRect(_newsCard, profile.NewsCard);
         var compact = profile.Compact;
         var touch = profile.TouchMode;
-        _newsHeadlineLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 14 : 16));
-        _newsLeadLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 11 : 12));
+        var stackCaption = compact && (touch || _newsPacer.IsPinned || profile.NewsCard.W < 370f);
+        _newsCaption.Vertical = stackCaption;
+        _newsCaption.AddThemeConstantOverride("separation", stackCaption ? 0 : 6);
+        _newsDateLabel.HorizontalAlignment = stackCaption ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        _newsKickerLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 13 : 14));
+        _newsDateLabel.AddThemeFontSizeOverride("font_size", Ui.Text(12));
+        _newsHeadlineLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 15 : 17));
+        _newsLeadLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 12 : 13));
         if (_newsCloseBtn is not null)
         {
             _newsCloseBtn.CustomMinimumSize = touch ? new Vector2(34, 34) : new Vector2(26, 26);
@@ -402,8 +434,8 @@ internal sealed partial class ShellAlertColumnView
                 ico.OffsetLeft = inset; ico.OffsetRight = -inset; ico.OffsetTop = inset; ico.OffsetBottom = -inset;
             }
         }
-        if (_newsQueueLabel is not null) _newsQueueLabel.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 13 : 11));
-        if (_newsPinIcon is not null) _newsPinIcon.CustomMinimumSize = touch ? new Vector2(16, 16) : new Vector2(13, 13);
+        if (_newsQueueLabel is not null) _newsQueueLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 12 : 13));
+        if (_newsPinIcon is not null) _newsPinIcon.CustomMinimumSize = touch ? new Vector2(18, 18) : new Vector2(16, 16);
         _newsCard.ResetSize();
         var cardHeight = Math.Clamp(_newsCard.GetCombinedMinimumSize().Y, compact ? 84f : 100f, compact ? 124f : 148f);
         _newsCard.Size = new Vector2(profile.NewsCard.W, cardHeight);
@@ -412,9 +444,10 @@ internal sealed partial class ShellAlertColumnView
     private void FitSheetBounds()
     {
         if (_sheet is null || _profile is null) return;
+        var maxH = ColumnHeight(_profile);
+        FitPriorities(maxH);
         _sheet.CustomMinimumSize = new Vector2(_profile.AlertColumn.W, 0f);
         _sheet.ResetSize();
-        var maxH = Math.Max(72f, _profile.AlertColumn.H);
         var targetH = Math.Clamp(_sheet.GetCombinedMinimumSize().Y, 40f, maxH);
         _sheet.OffsetLeft = _profile.AlertColumn.X;
         _sheet.OffsetTop = _profile.AlertColumn.Y;
@@ -566,9 +599,8 @@ internal sealed partial class ShellAlertColumnView
 
         // Cap visible scroll viewport height so open Outliner never collides with the bottom-right Minimap or MapBar!
         var prof = _profile ?? _ctx.ResolveViewportProfile(atWar: false);
-        var miniTop = SettingsCatalog.Flag("ui_shell_minimap") ? prof.MapBar.Y - (prof.Compact ? 110f : 144f) : prof.MapBar.Y - 12f;
         var inboxH = _inboxBar.IsVisible ? ShellInboxBarView.HeightForLayout(compact) : 0f;
-        var availBelowAlerts = Math.Max(72f, miniTop - prof.AlertColumn.Y - inboxH - MattersHeight(snap) - 44f);
+        var availBelowAlerts = Math.Max(72f, ColumnHeight(prof) - inboxH - MattersHeight(snap) - 46f);
         var maxVisibleH = Math.Min(prof.TouchMode ? 136f : (compact ? 148f : 196f), availBelowAlerts);
         var estH = Math.Min(maxVisibleH, rendered * (compact ? 26f : 31f) + snap.OutlinerGroups.Count * 22f + 10f);
         _outlinerScroll.CustomMinimumSize = new Vector2(0, estH);
@@ -642,7 +674,6 @@ internal sealed partial class ShellAlertColumnView
 
     private void PresentActiveNews(ShellNewsItem item, bool playAudioCue)
     {
-        PlaceNewsCard();
         var world = _ctx.World;
         var line = item.Line;
         _newsDisplayedSeq = item.Sequence;
@@ -655,10 +686,13 @@ internal sealed partial class ShellAlertColumnView
             dateTxt = new GameDate(date.Year, date.Month, date.Day).Display();
         }
         var reasonTxt = string.IsNullOrEmpty(item.ReasonKey) ? Loc.Get("Dispatch") : Loc.Get(item.ReasonKey);
-        _newsKickerLabel.Text = string.IsNullOrEmpty(dateTxt) ? reasonTxt : $"{reasonTxt} · {dateTxt}";
+        _newsKickerLabel.Text = reasonTxt;
+        _newsDateLabel.Text = dateTxt;
+        _newsDateLabel.Visible = dateTxt.Length > 0;
 
         // Split sentence into crisp headline + detail lead when possible
         var text = line.Text ?? "";
+        _newsCard.AccessibilityName = $"{reasonTxt} {dateTxt}\n{text}";
         var splitAt = text.IndexOf(". ", StringComparison.Ordinal);
         if (splitAt > 12 && splitAt < text.Length - 6)
         {
@@ -678,6 +712,8 @@ internal sealed partial class ShellAlertColumnView
         if (playAudioCue && _newsPacer.ShouldPlayNewsCue(_newsClock, item.Urgent))
             _ctx.PlayCue?.Invoke("shell_dispatch_seal");
         _newsCard.Visible = true;
+        // Fit after setting the new text and lead visibility, including a longer translated headline.
+        PlaceNewsCard();
         _newsTimerRule.QueueRedraw();
     }
 
@@ -697,8 +733,10 @@ internal sealed partial class ShellAlertColumnView
         var pinned = _newsPacer.IsPinned;
         if (!force && _newsDisplayedPinned == pinned) return;
         _newsDisplayedPinned = pinned;
+        _newsPinIcon.Modulate = Ui.Colour(pinned ? "shell.ink" : "shell.ink_muted");
         _newsPinText.Visible = pinned;
         _newsPinText.Text = Loc.Get("shell.pinned");
+        if (!force) PlaceNewsCard();
         _newsTimerRule.QueueRedraw();
     }
 
@@ -734,8 +772,8 @@ internal sealed partial class ShellAlertColumnView
 
     private static Color SeverityTint(ShellAlertSeverity sev, bool iconTint) => sev switch
     {
-        ShellAlertSeverity.Critical => Ui.Colour("shell.state.negative"),
-        ShellAlertSeverity.Warning => Ui.Colour("shell.state.warning"),
+        ShellAlertSeverity.Critical => Ui.Colour(iconTint ? "shell.state.negative_text" : "shell.state.negative"),
+        ShellAlertSeverity.Warning => Ui.Colour(iconTint ? "shell.state.warning_text" : "shell.state.warning"),
         _ => Ui.Colour(iconTint ? "shell.icon" : "shell.state.info")
     };
 }

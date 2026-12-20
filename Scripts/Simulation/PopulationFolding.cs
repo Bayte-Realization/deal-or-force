@@ -186,17 +186,17 @@ public static class PopulationFolding
     /// worked; the workers only read it. Built again when the day has moved, so every region of
     /// one week's cycle is judged against the same world whichever stage it falls in.
     /// </summary>
-    internal static Shield Prepare(Campaign campaign)
+    internal static Shield Prepare(Campaign campaign, NativeDemographyCensus census = null)
     {
         var soa = campaign.Population;
         soa.EnsureBound(campaign.States);
         soa.FlushExposedStates(campaign.States);
-        return PrepareBound(campaign, soa);
+        return PrepareBound(campaign, soa, census);
     }
 
     // The demographic pass has already synchronized all exposed regions. Other
     // callers still enter through Prepare, including the standalone folding pass.
-    internal static Shield PrepareBound(Campaign campaign, PopulationSoA soa)
+    internal static Shield PrepareBound(Campaign campaign, PopulationSoA soa, NativeDemographyCensus census = null)
     {
 #if DOF_KERNEL_TELEMETRY
         using var preparation = SimProfiler.Measure("    demo:prepare");
@@ -205,7 +205,7 @@ public static class PopulationFolding
         if (shield.Day == campaign.ElapsedDays && shield.Regions == campaign.States.Count) return shield;
         shield.Day = campaign.ElapsedDays;
         shield.Regions = campaign.States.Count;
-        CountWorld(soa, campaign.States, shield);
+        CountWorld(soa, campaign.States, shield, census);
         shield.BeginMovements();
         foreach (var nation in campaign.ActiveNations)
         {
@@ -245,7 +245,7 @@ public static class PopulationFolding
     // Each positive row is visited once, in state order. Translate IDs into
     // names only once per distinct ID, preserving the original dictionary's
     // case-insensitive aliases and earliest-slot tie break.
-    internal static void CountWorld(PopulationSoA soa, IReadOnlyList<ScenarioState> states, Shield shield)
+    internal static void CountWorld(PopulationSoA soa, IReadOnlyList<ScenarioState> states, Shield shield, NativeDemographyCensus census = null)
     {
         var world = shield.World;
         world.Clear();
@@ -265,7 +265,8 @@ public static class PopulationFolding
         using (SimProfiler.Measure("    demo:counts"))
 #endif
         {
-            if (!native || !NativeCultureCounts.TryCount(soa.StateOffsets, soa.StateLengths,
+            if (census is not null && census.TryCount(soa, counts, order, out seen)) native = true;
+            else if (!native || !NativeCultureCounts.TryCount(soa.StateOffsets, soa.StateLengths,
                     soa.CultureId, soa.Size, counts, order, out seen))
             {
                 native = false;
@@ -288,7 +289,7 @@ public static class PopulationFolding
                 entry.Anchor = states[tally.Slot].MapIndex;
             }
         }
-        if (native) KernelTelemetry.EndApply(KernelId.CultureCounts, apply);
+        if (native) KernelTelemetry.EndApply(census?.Ready == true ? KernelId.DemographyCensus : KernelId.CultureCounts, apply);
     }
 
     internal static int CountManaged(PopulationSoA soa, Span<CultureCount> counts, Span<ushort> order)

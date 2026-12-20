@@ -10,13 +10,16 @@ namespace DealOrForce;
 /// <summary>
 /// Wave 2 Flag-First Diplomacy tab inside the Country Dossier (<see cref="ShellWorkPanelView"/>).
 /// Owns padded scroll root (>= 14px scrollbar clearance), Bilateral Hero Card, Own Foreign Standing,
-/// Active Wars cards, and delegates World Standing flag-only grids to
+/// Active Wars cards, and delegates country grids to
 /// <see cref="ShellCountryDiplomacyStanding"/> and Direct Actions to
 /// <see cref="ShellCountryDiplomacyActions"/>. Zero simulation mutations; zero raw Color literals.
 /// </summary>
 internal static class ShellCountryDiplomacyView
 {
     private const int ScrollClearanceRight = 14;
+
+    internal static bool IsTouch(ShellContext ctx) =>
+        ctx.IsTouchMode?.Invoke() ?? (Platform.PlatformProfile.Current?.IsTouchPrimary == true);
 
     public static void Populate(
         ShellContext ctx,
@@ -51,7 +54,9 @@ internal static class ShellCountryDiplomacyView
 
         var observing = ObserverUiRules.IsObserving(world, ctx.IsObserverMode?.Invoke() ?? false);
         if (observing)
-            AddNoticeStrip(ctx, root, "icon_shell_eye", Loc.Get("shell.obs.readonly_banner"), "shell.state.info");
+            AddNoticeStrip(ctx, root, "icon_shell_eye", IsTouch(ctx) || Ui.Text(12) > 12
+                ? Loc.Get("Observer mode")
+                : $"{Loc.Get("shell.obs.badge_world_compact")} · {Loc.Get("shell.dip.flag_tile_tip")}", "shell.state.info");
 
         if (isOwn)
             PopulateOwnSummary(ctx, root, world, nation, observing);
@@ -63,8 +68,9 @@ internal static class ShellCountryDiplomacyView
             ShellCountrySwayView.Populate(ctx, root, world, world.Player, nation, isOwn, observing, onMutated);
 
         PopulateWars(ctx, root, world, nation);
-        ShellCountryDiplomacyStanding.PopulateStandoffs(ctx, root, world, nation, openCountry);
-        ShellCountryDiplomacyStanding.PopulateWorldStanding(ctx, root, world, nation, openCountry);
+        var navigation = new ShellCountryDiplomacyStanding.Navigation(openCountry, onMutated);
+        ShellCountryDiplomacyStanding.PopulateStandoffs(ctx, root, world, nation, navigation);
+        ShellCountryDiplomacyStanding.PopulateWorldStanding(ctx, root, world, nation, navigation);
 
         if (!isOwn && !observing && world.Player is { } actingPlayer)
             ShellCountryDiplomacyActions.Populate(ctx, root, feedbackLabel, world, actingPlayer, nation, observing, onMutated);
@@ -81,8 +87,9 @@ internal static class ShellCountryDiplomacyView
         var card = MakeSectionCard(ctx, root, "ShellDipOwnCard", "icon_diplomacy",
             Loc.Get("shell.dip.own_standing_header"), null, "shell.brass_hi");
 
-        var grid = new GridContainer { Columns = 4, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
+        var grid = new GridContainer { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
         grid.AddThemeConstantOverride("h_separation", 4);
+        grid.AddThemeConstantOverride("v_separation", 4);
         card.AddChild(grid);
         AddMiniStatBox(ctx, grid, Loc.Get("shell.dip.allies"), allies.ToString(CultureInfo.InvariantCulture), "shell.state.positive");
         AddMiniStatBox(ctx, grid, Loc.Get("shell.dip.blocs"), blocs.ToString(CultureInfo.InvariantCulture), "shell.state.info");
@@ -102,7 +109,7 @@ internal static class ShellCountryDiplomacyView
                 ExpandIcon = true,
                 ClipText = true,
                 TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
-                CustomMinimumSize = new Vector2(0, 32),
+                CustomMinimumSize = new Vector2(0, IsTouch(ctx) ? 44 : 34),
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 MouseDefaultCursorShape = Control.CursorShape.PointingHand,
                 FocusMode = Control.FocusModeEnum.None,
@@ -130,38 +137,19 @@ internal static class ShellCountryDiplomacyView
         var stanceTok = StanceColorToken(rel.Stance);
 
         var card = MakeSectionCard(ctx, root, "ShellDipBilateralCard", "icon_diplomacy",
-            Loc.Get("shell.dip.bilateral_header"), opInt.ToString("+0;-0;0", CultureInfo.InvariantCulture), OpinionColorToken(opinion));
+            Loc.Get("shell.dip.bilateral_header"), null, OpinionColorToken(opinion));
 
         var topRow = new HBoxContainer { ClipContents = true };
         topRow.AddThemeConstantOverride("separation", 6);
         card.AddChild(topRow);
         topRow.AddChild(MakeStatusPill(ctx, stanceText, stanceTok));
         topRow.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-        topRow.AddChild(MakeLabel(ctx, Loc.Get("Opinion"), "shell.sans", 11, "shell.paper_faint"));
+        topRow.AddChild(MakeLabel(ctx, Loc.Get("Opinion"), "shell.sans", 13, "shell.paper_muted"));
         topRow.AddChild(MakeLabel(ctx, opInt.ToString("+0;-0;0", CultureInfo.InvariantCulture),
             "shell.sans", 16, OpinionColorToken(opinion), tabular: true));
 
-        var opBar = new Control
-        {
-            CustomMinimumSize = new Vector2(0, 10),
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        var clampedOp = Math.Clamp(opinion / 100f, -1f, 1f);
-        opBar.Draw += () =>
-        {
-            var sz = opBar.Size;
-            if (sz.X <= 8f || sz.Y <= 2f) return;
-            opBar.DrawRect(new Rect2(0, 2, sz.X, sz.Y - 4), Ui.Colour("shell.well"));
-            var mag = MathF.Abs(clampedOp);
-            if (mag > 0.005f)
-            {
-                var w = mag * sz.X;
-                opBar.DrawRect(new Rect2(0, 2, w, sz.Y - 4),
-                    Ui.Colour(clampedOp >= 0f ? "shell.state.positive" : "shell.state.negative"));
-            }
-            opBar.DrawRect(new Rect2(0, 2, sz.X, sz.Y - 4), Ui.Colour("shell.engrave"), filled: false, width: 1f);
-        };
+        var opBar = MakeScoreBar(opinion);
+        opBar.Name = "ShellDipOpinionBar";
         card.AddChild(opBar);
 
         var badges = CollectBilateralBadges(world, player, nation, rel);
@@ -190,7 +178,7 @@ internal static class ShellCountryDiplomacyView
         if (drivers.Count > 0)
         {
             var fullTip = string.Join("\n", drivers.Select(d => $"{d.Value:+0;-0;0}  {d.Name}"));
-            var drvHead = MakeLabel(ctx, Loc.Get("shell.dip.opinion_drivers"), "shell.sans", 10, "shell.paper_faint", clip: true);
+            var drvHead = MakeLabel(ctx, Loc.Get("shell.dip.opinion_drivers"), "shell.sans", 12, "shell.paper_muted", clip: true);
             drvHead.MouseFilter = Control.MouseFilterEnum.Stop;
             drvHead.TooltipText = Ui.Tip(fullTip);
             drvBox.AddChild(drvHead);
@@ -209,11 +197,11 @@ internal static class ShellCountryDiplomacyView
                     Color = Ui.Colour(d.Value >= 0f ? "shell.state.positive" : "shell.state.negative"),
                     MouseFilter = Control.MouseFilterEnum.Ignore
                 });
-                dRow.AddChild(MakeLabel(ctx, d.Name, "shell.sans", 11, "shell.paper_muted", clip: true, expand: true));
+                dRow.AddChild(MakeLabel(ctx, d.Name, "shell.sans", 12, "shell.paper", clip: true, expand: true));
                 dRow.AddChild(MakeDriverBar(Math.Clamp(MathF.Abs(d.Value) / maxAbs, 0.1f, 1f),
                     d.Value >= 0f ? "shell.state.positive" : "shell.state.negative"));
                 var v = MakeLabel(ctx, d.Value.ToString("+0;-0;0", CultureInfo.InvariantCulture),
-                    "shell.sans", 11, d.Value >= 0f ? "shell.state.positive" : "shell.state.negative_text", tabular: true);
+                    "shell.sans", 12, d.Value >= 0f ? "shell.state.positive" : "shell.state.negative_text", tabular: true);
                 v.CustomMinimumSize = new Vector2(30, 0);
                 v.HorizontalAlignment = HorizontalAlignment.Right;
                 dRow.AddChild(v);
@@ -252,13 +240,7 @@ internal static class ShellCountryDiplomacyView
             wars.Count == 0 ? Loc.Get("shell.dip.at_peace") : wars.Count.ToString(CultureInfo.InvariantCulture),
             wars.Count > 0 ? "shell.state.negative_text" : "shell.state.positive");
 
-        if (wars.Count == 0)
-        {
-            var peaceRow = new HBoxContainer { ClipContents = true };
-            peaceRow.AddChild(MakeStatusPill(ctx, Loc.Get("shell.dip.at_peace"), "shell.state.positive"));
-            warCard.AddChild(peaceRow);
-            return;
-        }
+        if (wars.Count == 0) return;
 
         for (var i = 0; i < wars.Count; i++)
         {
@@ -268,17 +250,20 @@ internal static class ShellCountryDiplomacyView
             var scoreInt = (int)MathF.Round(score);
             var enemies = war.EnemiesOf(nation.Id).Select(world.NationById).Where(n => n is not null).ToList();
 
+            var warName = WarNames.Of(world, war);
+            var signedScore = Fmt.Pc($"{scoreInt:+#;-#;0}%");
             var warBtn = new Button
             {
                 Name = "ShellDipWar_" + warId,
-                CustomMinimumSize = new Vector2(0, 50),
+                CustomMinimumSize = new Vector2(0, 60),
+                AccessibilityName = $"{warName} · {Loc.Get("War score")} {signedScore}",
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 ClipContents = true,
                 MouseDefaultCursorShape = Control.CursorShape.PointingHand,
                 FocusMode = Control.FocusModeEnum.None,
-                TooltipText = Ui.Tip($"{WarNames.Of(world, war)}\n{Loc.Get("shell.dip.open_war_tip")}")
+                TooltipText = Ui.Tip($"{warName}\n{Loc.Get("shell.dip.open_war_tip")}")
             };
-            warBtn.AddThemeStyleboxOverride("normal", ctx.BorderedBox("shell.well_bottom", "shell.state.negative", 1, 3, 6, 4, 6, 4));
+            warBtn.AddThemeStyleboxOverride("normal", ctx.BorderedBox("shell.well_bottom", "shell.engrave", 1, 3, 6, 4, 6, 4));
             warBtn.AddThemeStyleboxOverride("hover", ctx.BorderedBox("shell.plate_hover", "shell.state.negative_text", 1, 3, 6, 4, 6, 4));
             warBtn.AddThemeStyleboxOverride("pressed", ctx.PressedWellStyle(padX: 6, padY: 4));
             warBtn.Pressed += () =>
@@ -291,7 +276,7 @@ internal static class ShellCountryDiplomacyView
 
             var v = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, ClipContents = true };
             v.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            v.OffsetLeft = 7; v.OffsetRight = -7; v.OffsetTop = 4; v.OffsetBottom = -4;
+            v.OffsetLeft = 9; v.OffsetRight = -9; v.OffsetTop = 6; v.OffsetBottom = -6;
             v.AddThemeConstantOverride("separation", 3);
             warBtn.AddChild(v);
 
@@ -299,7 +284,7 @@ internal static class ShellCountryDiplomacyView
             top.AddThemeConstantOverride("separation", 4);
             v.AddChild(top);
 
-            var maxFlags = Math.Min(4, enemies.Count);
+            var maxFlags = Math.Min(3, enemies.Count);
             for (var e = 0; e < maxFlags; e++)
             {
                 if (ctx.FlagTexture(enemies[e].Tag) is { } ef)
@@ -309,7 +294,7 @@ internal static class ShellCountryDiplomacyView
                         Material = FlagClothPresentation.Material,
                         ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                         StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-                        CustomMinimumSize = new Vector2(20, 13),
+                        CustomMinimumSize = new Vector2(26, 18),
                         SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
                         Texture = ef,
                         MouseFilter = Control.MouseFilterEnum.Ignore
@@ -317,39 +302,65 @@ internal static class ShellCountryDiplomacyView
                 }
             }
             if (enemies.Count > maxFlags)
-                top.AddChild(MakeLabel(ctx, $"+{enemies.Count - maxFlags}", "shell.sans", 10, "shell.paper_faint", tabular: true));
+                top.AddChild(MakeLabel(ctx, $"+{enemies.Count - maxFlags}", "shell.sans", 12, "shell.paper_muted", tabular: true));
 
-            var warTitle = enemies.Count == 1 ? enemies[0].DisplayName : WarNames.Of(world, war);
-            top.AddChild(MakeLabel(ctx, warTitle, "shell.sans", 11, "shell.paper", clip: true, expand: true));
-            top.AddChild(MakeLabel(ctx, Fmt.Pc($"{scoreInt:+#;-#;0}%"), "shell.sans", 12,
-                scoreInt > 0 ? "shell.state.positive" : (scoreInt < 0 ? "shell.state.negative_text" : "shell.paper_muted"),
-                tabular: true));
+            var warTitle = enemies.Count == 1 ? enemies[0].DisplayName : warName;
+            var title = MakeLabel(ctx, warTitle, "shell.serif_semibold", 14, "shell.paper", clip: true, expand: true);
+            title.Name = "ShellDipWarTitle";
+            top.AddChild(title);
 
-            var bar = new Control
-            {
-                CustomMinimumSize = new Vector2(0, 6),
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                MouseFilter = Control.MouseFilterEnum.Ignore
-            };
-            var frac = Math.Clamp(score / 100f, -1f, 1f);
-            bar.Draw += () =>
-            {
-                var sz = bar.Size;
-                if (sz.X <= 4f) return;
-                bar.DrawRect(new Rect2(0, 0, sz.X, sz.Y), Ui.Colour("shell.plate_bottom"));
-                var mid = sz.X * 0.5f;
-                var w = MathF.Abs(frac) * mid;
-                if (w > 0.5f)
-                    bar.DrawRect(new Rect2(frac >= 0f ? mid : mid - w, 0, w, sz.Y),
-                        Ui.Colour(frac >= 0f ? "shell.state.positive" : "shell.state.negative"));
-                bar.DrawLine(new Vector2(mid, 0), new Vector2(mid, sz.Y), Ui.Colour("shell.paper_muted"), 1.2f);
-            };
-            v.AddChild(bar);
+            var scoreRow = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, ClipContents = true };
+            scoreRow.AddThemeConstantOverride("separation", 8);
+            v.AddChild(scoreRow);
+            var scoreLabel = MakeLabel(ctx, Loc.Get("War score"), "shell.sans", 12, "shell.paper_muted", clip: true);
+            scoreLabel.CustomMinimumSize = new Vector2(Math.Min(128, MathF.Ceiling(ctx.Font("shell.sans")
+                .GetStringSize(scoreLabel.Text, HorizontalAlignment.Left, -1, Ui.Text(12)).X) + 2), 0);
+            scoreRow.AddChild(scoreLabel);
+            var bar = MakeScoreBar(score);
+            bar.Name = "ShellDipWarBar";
+            scoreRow.AddChild(bar);
+            var scoreValue = MakeLabel(ctx, signedScore, "shell.sans", 16,
+                scoreInt > 0 ? "shell.state.positive" : scoreInt < 0 ? "shell.state.negative_text" : "shell.paper",
+                tabular: true);
+            scoreValue.Name = "ShellDipWarScore";
+            scoreValue.HorizontalAlignment = HorizontalAlignment.Right;
+            scoreValue.CustomMinimumSize = new Vector2(52, 0);
+            scoreRow.AddChild(scoreValue);
+            warBtn.CustomMinimumSize = new Vector2(0, MathF.Max(60f, v.GetCombinedMinimumSize().Y + 12f));
         }
     }
 
+    // Both scores span -100 … +100. Zero is always the centre and the caption carries the sign.
+    private static Control MakeScoreBar(float score)
+    {
+        var bar = new Control
+        {
+            CustomMinimumSize = new Vector2(44, 14),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        var fraction = Math.Clamp(score / 100f, -1f, 1f);
+        bar.Draw += () =>
+        {
+            var size = bar.Size;
+            if (size.X < 4f || size.Y < 8f) return;
+            var track = new Rect2(0, 3, size.X, size.Y - 6);
+            var mid = size.X * 0.5f;
+            var extent = MathF.Abs(fraction) * mid;
+            bar.DrawRect(track, Ui.Colour("shell.plate_top"));
+            if (extent > 0.5f)
+                bar.DrawRect(new Rect2(fraction >= 0 ? mid : mid - extent, 3, extent, track.Size.Y),
+                    Ui.Colour(fraction >= 0 ? "shell.state.positive" : "shell.state.negative"));
+            bar.DrawRect(track, Ui.Colour("shell.rule"), filled: false, width: 1f);
+            bar.DrawLine(new Vector2(mid, 0), new Vector2(mid, size.Y), Ui.Colour("shell.paper"), 2f);
+        };
+        return bar;
+    }
+
     internal static VBoxContainer MakeSectionCard(
-        ShellContext ctx, VBoxContainer root, string name, string iconName, string title, string countText, string accentTok)
+        ShellContext ctx, VBoxContainer root, string name, string iconName, string title, string countText, string accentTok,
+        Control pager = null)
     {
         var card = new PanelContainer { Name = name, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
         card.AddThemeStyleboxOverride("panel", ChromePlateArt.BuildCardWrapperStyle(8, 6, 8, 6) ??
@@ -357,7 +368,7 @@ internal static class ShellCountryDiplomacyView
         root.AddChild(card);
 
         var col = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
-        col.AddThemeConstantOverride("separation", 5);
+        col.AddThemeConstantOverride("separation", 4);
         card.AddChild(col);
 
         var head = new HBoxContainer { ClipContents = true };
@@ -368,7 +379,7 @@ internal static class ShellCountryDiplomacyView
         {
             var tr = new TextureRect
             {
-                Texture = ico, CustomMinimumSize = new Vector2(14, 14),
+                Texture = ico, CustomMinimumSize = new Vector2(17, 17),
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
@@ -377,12 +388,33 @@ internal static class ShellCountryDiplomacyView
             ShellContext.ApplyIconRelief(tr, Ui.Colour("shell.icon"), 0.55f);
             head.AddChild(tr);
         }
-        head.AddChild(MakeLabel(ctx, title, "shell.serif_semibold", 12, "shell.paper", clip: true, expand: true));
-        if (!string.IsNullOrEmpty(countText))
+        var large = IsTouch(ctx) || Ui.Text(14) > 14;
+        // Wrapped labels need their natural height. ClipText would reduce the minimum to one pixel.
+        var heading = MakeLabel(ctx, title, "shell.serif_semibold", 14, "shell.paper", clip: !large, expand: true);
+        heading.Name = "ShellDipHeading";
+        if (large) heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        heading.CustomMinimumSize = new Vector2(0, heading.GetLineHeight() + 2);
+        heading.MouseFilter = Control.MouseFilterEnum.Pass;
+        heading.TooltipText = Ui.Tip(title);
+        head.AddChild(heading);
+        if (pager is not null)
+        {
+            if (large)
+            {
+                pager.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+                col.AddChild(pager);
+            }
+            else head.AddChild(pager);
+        }
+        else if (!string.IsNullOrEmpty(countText))
         {
             var pill = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, ClipContents = true };
             pill.AddThemeStyleboxOverride("panel", ctx.BorderedBox("shell.well", "shell.engrave", 1, 2, 6, 1, 6, 1));
-            pill.AddChild(MakeLabel(ctx, countText, "shell.sans", 10, accentTok, tabular: true));
+            var count = MakeLabel(ctx, countText, "shell.sans", 13, accentTok, tabular: true);
+            count.Name = "ShellDipCount";
+            count.HorizontalAlignment = HorizontalAlignment.Center;
+            count.CustomMinimumSize = new Vector2(16, 0);
+            pill.AddChild(count);
             head.AddChild(pill);
         }
         col.AddChild(ShellContext.CreateRuledLine(title.Length * 13 + 7, "shell.rule", 1.0f, 3f));
@@ -402,7 +434,7 @@ internal static class ShellCountryDiplomacyView
     {
         var pill = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Pass, ClipContents = true };
         pill.AddThemeStyleboxOverride("panel", ctx.BorderedBox("shell.well_bottom", colorTok, 1, 2, 6, 2, 6, 2));
-        pill.AddChild(MakeLabel(ctx, text, "shell.sans", 10, colorTok));
+        pill.AddChild(MakeLabel(ctx, text, "shell.sans", 12, colorTok));
         return pill;
     }
 
@@ -425,7 +457,7 @@ internal static class ShellCountryDiplomacyView
                 Modulate = Ui.Colour(colorTok)
             });
         }
-        var lbl = MakeLabel(ctx, text, "shell.sans", 11, colorTok, expand: true);
+        var lbl = MakeLabel(ctx, text, "shell.sans", 12, colorTok, expand: true);
         lbl.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         row.AddChild(lbl);
     }
@@ -472,9 +504,9 @@ internal static class ShellCountryDiplomacyView
         var v = new VBoxContainer { ClipContents = true };
         v.AddThemeConstantOverride("separation", 1);
         box.AddChild(v);
-        var lVal = MakeLabel(ctx, val, "shell.sans", 13, valTok, clip: true, tabular: true);
+        var lVal = MakeLabel(ctx, val, "shell.sans", 15, valTok, clip: true, tabular: true);
         lVal.HorizontalAlignment = HorizontalAlignment.Center;
-        var lCap = MakeLabel(ctx, caption, "shell.sans", 9, "shell.paper_faint", clip: true);
+        var lCap = MakeLabel(ctx, caption, "shell.sans", 12, "shell.paper_muted", clip: true);
         lCap.HorizontalAlignment = HorizontalAlignment.Center;
         v.AddChild(lVal);
         v.AddChild(lCap);
@@ -494,9 +526,9 @@ internal static class ShellCountryDiplomacyView
         var v = new VBoxContainer { ClipContents = true };
         v.AddThemeConstantOverride("separation", 1);
         cell.AddChild(v);
-        v.AddChild(MakeLabel(ctx, caption, "shell.sans", 10, "shell.paper_faint", clip: true));
-        v.AddChild(MakeLabel(ctx, val, "shell.sans", 11, "shell.paper", clip: true, tabular: true));
-        v.AddChild(MakeLabel(ctx, ratioStr, "shell.sans", 10, ratioTok, clip: true, tabular: true));
+        v.AddChild(MakeLabel(ctx, caption, "shell.sans", 12, "shell.paper_muted", clip: true));
+        v.AddChild(MakeLabel(ctx, val, "shell.sans", 13, "shell.paper", clip: true, tabular: true));
+        v.AddChild(MakeLabel(ctx, ratioStr, "shell.sans", 12, ratioTok, clip: true, tabular: true));
     }
 
     private static List<(string Text, string ColorTok)> CollectBilateralBadges(

@@ -9,13 +9,13 @@ namespace DealOrForce;
 
 /// <summary>
 /// Step 6 Left Dossier (Country, Region, Foreign Country) in the Wave 2 campaign shell:
-/// chamfered antique-brass frame docked strictly at x = rail.Right + 8 .. 544 (58..390 at 720p),
+/// chamfered antique-brass frame docked at x = rail.Right + 8, wider for touch text,
 /// natural-aspect flag or brass-ringed category emblem, display title + subtitle,
 /// Back/Pin/Close header buttons, 3 inlaid KPI headline cards, flush folder tabs joined cleanly
 /// to the body well, explicit 16px scrollbar clearance with ClipContents, and a responsive
 /// two-row footer with brass-rimmed primary CTA.
 /// </summary>
-internal sealed class ShellWorkPanelView
+internal sealed partial class ShellWorkPanelView
 {
     public enum DossierMode { None, Country, Region }
 
@@ -310,14 +310,22 @@ internal sealed class ShellWorkPanelView
         var compactChanged = _profile is null || _profile.Compact != profile.Compact || _profile.TouchMode != profile.TouchMode;
         _profile = profile;
         if (_panel is null) return;
-        _panel.CustomMinimumSize = Vector2.Zero;
-        ShellContext.PlaceRect(_panel, dock.LeftPanel);
-
         var compact = profile.Compact;
         var touch = profile.TouchMode || (DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true);
         var style = (Compact: compact, Touch: touch, Title: Ui.Text(compact ? 17 : 21),
             Main: Ui.Text(compact ? 14 : 16), Detail: Ui.Text(compact ? 13 : 14));
-        if (!compactChanged && _dockStyle == style) return;
+        var rectChanged = _workRect != dock.LeftPanel;
+        if (!profile.TouchMode || rectChanged)
+        {
+            _workRect = dock.LeftPanel;
+            _panel.CustomMinimumSize = Vector2.Zero;
+            ShellContext.PlaceRect(_panel, dock.LeftPanel);
+        }
+        if (!compactChanged && _dockStyle == style)
+        {
+            if (rectChanged) FitTouchDossier();
+            return;
+        }
         _dockStyle = style;
         _titleLabel.AddThemeFontSizeOverride("font_size", style.Title);
         _figMainLabels[0].AddThemeFontSizeOverride("font_size", style.Main);
@@ -338,6 +346,8 @@ internal sealed class ShellWorkPanelView
             }
         }
         _emblemHost.CustomMinimumSize = compact ? new Vector2(46, 38) : new Vector2(54, 44);
+        if (!profile.TouchMode) _subtitleLabel.CustomMinimumSize = Vector2.Zero;
+        FitTouchDossier();
         if (compactChanged) { _lastTabSig = ""; _lastBuildSig = ""; }
     }
 
@@ -412,6 +422,7 @@ internal sealed class ShellWorkPanelView
             }
             if (state is not null) PopulateRegion(world, owner, state);
         }
+        FitTouchDossier();
     }
 
     private void PopulateCountry(Campaign world, Nation nation)
@@ -615,9 +626,10 @@ internal sealed class ShellWorkPanelView
         foreach (var ch in _tabsRow.GetChildren()) { _tabsRow.RemoveChild(ch); ch.QueueFree(); }
         _tabButtons.Clear();
 
-        var onStyle = _ctx.NineSlice("tab_folder_9s", 10, 8, 5, 8, 5, "shell.body_bottom", "shell.brass_hi", 2);
-        var offStyle = _ctx.PressedWellStyle(padX: 8, padY: 5);
-        var offHover = _ctx.BorderedBox("shell.plate_hover", "shell.engrave", 1, 2, 8, 5, 8, 5);
+        var pad = touch ? 5 : 8;
+        var onStyle = _ctx.NineSlice("tab_folder_9s", 10, pad, 5, pad, 5, "shell.body_bottom", "shell.brass_hi", 2);
+        var offStyle = _ctx.PressedWellStyle(padX: pad, padY: 5);
+        var offHover = _ctx.BorderedBox("shell.plate_hover", "shell.engrave", 1, 2, pad, 5, pad, 5);
 
         for (var i = 0; i < tabKeys.Length; i++)
         {

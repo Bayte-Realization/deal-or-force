@@ -2700,6 +2700,15 @@ public partial class DealOrForceGame : Control
     private const string LocTipAppliedMeta = CampaignChromeRenderer.LocTipAppliedMeta;
 
     private Button ActionButton(string text, System.Action callback, float width, float height, bool primary = false, string iconPath = "")
+        => CreateActionButton(text, callback, width, height, primary, iconPath, menuChrome: false);
+
+    // Chrome buttons retain their translated caption, mod icon, feedback and
+    // keyboard-focus hook. Their own plate supplies the final five styles.
+    private Button MenuActionButton(string text, System.Action callback, float width, float height)
+        => CreateActionButton(text, callback, width, height, false, "", menuChrome: true);
+
+    private Button CreateActionButton(string text, System.Action callback, float width, float height,
+        bool primary, string iconPath, bool menuChrome)
     {
         if (string.IsNullOrWhiteSpace(iconPath))
         {
@@ -2720,9 +2729,20 @@ public partial class DealOrForceGame : Control
         }
         button.SetMeta(LocSourceMeta, text);
         button.SetMeta(LocAppliedMeta, button.Text);
-        StyleButton(button, primary);
-        button.AddThemeFontSizeOverride("font_size", Ui.Text(Ui.TypeStep(height >= 42 ? 15 : 13)));
-        if (width <= 0 && button.Icon is not null && button.Text.Length > 0)
+        // Data-defined icons can reserve caption width using the original
+        // button metrics. Preserve that sizing before applying the outer skin.
+        var reserveIcon = width <= 0 && button.Icon is not null && button.Text.Length > 0;
+        if (menuChrome && !reserveIcon)
+        {
+            button.IconAlignment = HorizontalAlignment.Left;
+            ButtonFocusPresentation.Style(button, false);
+        }
+        else
+        {
+            StyleButton(button, primary);
+            button.AddThemeFontSizeOverride("font_size", Ui.Text(Ui.TypeStep(height >= 42 ? 15 : 13)));
+        }
+        if (reserveIcon)
         {
             button.SetMeta("icon_caption_minimum", true);
             ReserveButtonIconSpace(button);

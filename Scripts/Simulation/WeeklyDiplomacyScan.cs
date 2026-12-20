@@ -1273,10 +1273,19 @@ public static partial class AiStatecraft
         var mode = lodSnapshot?.LodMode ?? NormalizeDiplomaticLodMode(campaign.Defines?.AiDiplomacyLodMode);
         if (mode == "full") return true;
         var effectiveMode = (mode == "player_focus" && campaign.ObserverMode) ? "world" : mode;
-        var isHumanPair = campaign.IsHumanControlled(a) || campaign.IsHumanControlled(b) ||
-            (!campaign.ObserverMode && (a.IsHuman || b.IsHuman || a.IsPlayer || b.IsPlayer));
-        if (effectiveMode != "world" && isHumanPair)
-            return true;
+        // These checks use only the two countries. Skip the treaty, trade
+        // and frontier lookups when their result cannot change eligibility.
+        // Player focus has its own definition of a relevant major.
+        if (effectiveMode != "player_focus")
+        {
+            if (effectiveMode == "world" && (a.Notoriety >= 8f || b.Notoriety >= 8f ||
+                a.Stability < 0.30f || b.Stability < 0.30f)) return true;
+            if (a.Gdp >= LodMajorGdpThreshold || b.Gdp >= LodMajorGdpThreshold) return true;
+            if (!string.IsNullOrEmpty(a.Region) && string.Equals(a.Region, b.Region, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        if (effectiveMode != "world" && !campaign.ObserverMode &&
+            (a.IsHuman || b.IsHuman || a.IsPlayer || b.IsPlayer)) return true;
         if (a.AnswersTo(b.Id) || b.AnswersTo(a.Id))
             return true;
         if ((a.TradePartners.Count > 0 && a.TradePartners.GetValueOrDefault(b.Id) > 0f) ||
@@ -1321,15 +1330,6 @@ public static partial class AiStatecraft
                     (sphere.Contains(b.Id) && (focusSnap.GreatPowers.Contains(a.Id) ||
                                                a.Gdp >= LodMajorGdpThreshold || focusSnap.NationsAtWar.Contains(a.Id))));
         }
-
-        if (effectiveMode == "world" && (a.Notoriety >= 8f || b.Notoriety >= 8f || a.Stability < 0.30f || b.Stability < 0.30f))
-            return true;
-
-        if (a.Gdp >= LodMajorGdpThreshold || b.Gdp >= LodMajorGdpThreshold)
-            return true;
-
-        if (!string.IsNullOrEmpty(a.Region) && string.Equals(a.Region, b.Region, StringComparison.OrdinalIgnoreCase))
-            return true;
 
         if ((a.CapitalLatitude != 0f || a.CapitalLongitude != 0f) &&
             (b.CapitalLatitude != 0f || b.CapitalLongitude != 0f) &&

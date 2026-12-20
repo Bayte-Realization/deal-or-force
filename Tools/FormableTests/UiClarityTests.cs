@@ -252,6 +252,8 @@ static class UiClarityTests
         Check(File.Exists(dipStandingPath + ".uid"), "ShellCountryDiplomacyStanding.cs.uid sidecar exists");
         Check(dipSrc.Contains("ShellDipBilateralCard", StringComparison.Ordinal) &&
               dipSrc.Contains("ShellDipWar_", StringComparison.Ordinal) &&
+              dipSrc.Contains("ShellDipWarScore", StringComparison.Ordinal) &&
+              dipSrc.Contains("ShellDipWarBar", StringComparison.Ordinal) &&
               dipSrc.Contains("ScrollClearanceRight", StringComparison.Ordinal) &&
               dipSrc.Contains("ShellCountryDiplomacyStanding.PopulateWorldStanding", StringComparison.Ordinal) &&
               !dipSrc.Contains("new Color(", StringComparison.Ordinal) &&
@@ -259,8 +261,15 @@ static class UiClarityTests
             "ShellCountryDiplomacyView/Actions render bilateral hero card, war tug cards, >=14px scrollbar clearance, and zero raw Color literals");
 
         Check(dipStandingSrc.Contains("ShellDipFlag_", StringComparison.Ordinal) &&
-              dipStandingSrc.Contains("FlagTileW = 38", StringComparison.Ordinal) &&
-              dipStandingSrc.Contains("FlagTileH = 26", StringComparison.Ordinal) &&
+              dipStandingSrc.Contains("ShellDipCountry", StringComparison.Ordinal) &&
+              dipStandingSrc.Contains("ShellDipDetail", StringComparison.Ordinal) &&
+              dipStandingSrc.Contains("touch ? 44f", StringComparison.Ordinal) &&
+              dipStandingSrc.Contains("ShellDipNext", StringComparison.Ordinal) &&
+              dipStandingSrc.Contains("ShellDipPrevious", StringComparison.Ordinal) &&
+              dipStandingSrc.Contains("ShellDipRange", StringComparison.Ordinal) &&
+              !dipStandingSrc.Contains(".Take(10)", StringComparison.Ordinal) &&
+              !dipStandingSrc.Contains("CompactOrgLabel", StringComparison.Ordinal) &&
+              dipStandingSrc.Contains("InternationalOrganizations.DisplayName", StringComparison.Ordinal) &&
               dipStandingSrc.Contains("Name = \"FlagImg\"", StringComparison.Ordinal) &&
               dipStandingSrc.Contains("SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect)", StringComparison.Ordinal) &&
               dipStandingSrc.Contains("MakeBoundedOrgPill", StringComparison.Ordinal) &&
@@ -271,7 +280,7 @@ static class UiClarityTests
               dipStandingSrc.Contains("GrantsMilitaryAccess", StringComparison.Ordinal) &&
               dipStandingSrc.Contains("EmbargoBy", StringComparison.Ordinal) &&
               !dipStandingSrc.Contains("new Color(", StringComparison.Ordinal),
-            "ShellCountryDiplomacyStanding renders compact 38x26 flag-only relation tiles, bounded org pills, full relation coverage, and zero raw Color literals");
+            "ShellCountryDiplomacyStanding gives each country a caption, touch target and reachable page, keeps real organization names and all relations, and uses theme colors");
 
         var outlookPath = Path.Combine(shellDir, "ShellCountryOutlookView.cs");
         var outlookSrc = File.ReadAllText(outlookPath);

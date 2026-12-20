@@ -56,6 +56,12 @@ public partial class ExportVerification
         {
             game.VerificationContinuityView(flat, centre.Latitude, centre.Longitude, distance);
             await Wait(.6);
+            var orientation = game.VerificationCounterPlacement();
+            Check(orientation.Initial, $"a new stack starts tangent to the ground, flat={flat}");
+            Check(orientation.Snapped, $"a restored stack faces its destination after a snap, flat={flat}");
+            Check(orientation.Stationary, $"stationary stack recovers its frame on a scale pass, flat={flat}");
+            Check(game.VerificationArmySourceSwitch(army),
+                $"an unhydrated snapshot survives projection, live reconciliation and the same snapshot again, flat={flat}");
             var result = game.VerificationArmyCounterScale(army);
             GD.Print($"ARMY_COUNTER_SCALE flat={flat} distance={distance} width={result.Width:F6} max_drift={result.MaxDrift:F7}");
             Check(result.Visible, "stationary army counter is visible at its province");
@@ -137,6 +143,10 @@ public partial class DealOrForceGame
 {
     internal (int TotalBehind, int VisibleBehind) VerificationArmyHorizon() => _globe.VerificationArmyHorizon();
     internal void VerificationReconcileArmyCounters() => _globe.VerificationReconcileArmyCounters();
+    internal (bool Initial, bool Snapped, bool Stationary) VerificationCounterPlacement() =>
+        _globe.VerificationCounterPlacement();
+
+    internal bool VerificationArmySourceSwitch(Army army) => _globe.VerificationArmySourceSwitch(army);
 
     internal (bool Visible, float Width, float MaxDrift) VerificationArmyCounterScale(Army army) =>
         _globe.VerificationArmyCounterScale(army);
@@ -154,6 +164,89 @@ public sealed partial class GlobePresentation
         var viewNormal = _camera.GlobalPosition.Normalized();
         var behind = _armyMarkers.Where(marker => marker.Normal.Dot(viewNormal) < -.1f);
         return (behind.Count(), behind.Count(marker => marker.Node.IsVisibleInTree()));
+    }
+
+    internal (bool Initial, bool Snapped, bool Stationary) VerificationCounterPlacement()
+    {
+        // Simulate a hidden stack reused at Kovel. No army or save is changed.
+        var key = (-1, -1, -1, -1);
+        var marker = new ArmyStackMarker
+        {
+            Node = new Node3D(), IsLockFreeSynced = true, CachedGeoValid = true, CachedGeoLat = 51.216f, CachedGeoLon = 24.71f
+        };
+        _armyRoot.AddChild(marker.Node);
+        _armyStacks.Add(key, marker);
+        try
+        {
+            bool Correct()
+            {
+                var expected = PresentationPoint(marker.CachedGeoLat, marker.CachedGeoLon, SurfaceMarkerRadius);
+                var normal = _flatMap ? Vector3.Back : expected.Normalized();
+                var east = Vector3.Up.Cross(normal).Normalized();
+                var north = normal.Cross(east);
+                var basis = marker.Node.Basis;
+                var width = _flatMap ? _counterWorldPixel * _counterFlatFar : SurfaceCounterWidth(marker.Node);
+                return marker.Node.Position.IsEqualApprox(expected) && marker.DisplayPosition.IsEqualApprox(expected) &&
+                    marker.TargetPosition.IsEqualApprox(expected) && width > 0f &&
+                    basis.X.IsEqualApprox(east * width) && basis.Y.IsEqualApprox(north * width) &&
+                    basis.Z.IsEqualApprox(normal * width);
+            }
+            marker.TargetPosition = ArmyMarkerPositionFromCachedGeo(marker);
+            marker.Node.Quaternion = new Quaternion(Vector3.Up, 1.25f);
+            StepArmyMarkerMotion(marker, 1f, false);
+            var first = Correct();
+            marker.CachedGeoLat = -22f;
+            marker.CachedGeoLon = 179.99f;
+            SnapAllArmyMarkersToTarget();
+            var snap = Correct();
+            marker.CachedGeoLon = -179.99f;
+            SnapArmyMarkerPositions();
+            snap &= Correct();
+            // Deliberately leave the cached position unchanged.
+            marker.Node.Quaternion = new Quaternion(Vector3.Up, 1.25f);
+            if (_flatMap) ApplyArmyCounterScale(marker);
+            else SizeSurfaceArmyCounter(marker);
+            return (first, snap, Correct());
+        }
+        finally
+        {
+            _armyStacks.Remove(key);
+            marker.Node.Free();
+        }
+    }
+
+    internal bool VerificationArmySourceSwitch(Army army)
+    {
+        var visual = new WorldVisualState();
+        visual.CaptureFrom(_campaign, CampaignRenderSnapshot.Capture(_campaign, CampaignRenderSnapshot.Empty,
+            CountryRankings.Weights.Default, 1));
+        void LoadSnapshot() =>
+            SyncArmyMarkersLockFree(_campaign.ProvinceMap, visual, FogOfWarActive, CurrentSelectedArmyHash());
+        ArmyStackMarker FindSnapshot() => _armyStacks.Values.FirstOrDefault(m =>
+            m.IsLockFreeSynced && m.LockFreeArmyIds.Contains(army.Id));
+        LoadSnapshot();
+        var initial = FindSnapshot();
+        if (initial == null || !initial.CachedGeoValid) return false;
+        initial.Stack.Clear();
+        var anchor = ArmyMarkerPositionFromCachedGeo(initial);
+        SnapArmyMarkerPositions();
+        if (!initial.Node.Position.IsEqualApprox(anchor) || anchor == Vector3.Zero) return false;
+
+        ReconcileArmyMarkers(_campaign);
+        if (!_previousArmyPositions.TryGetValue(army.Id, out var previous) || !previous.IsEqualApprox(anchor))
+            return false;
+        var live = _armyStacks.Values.FirstOrDefault(m => m.Stack.Contains(army));
+        if (live == null || live.IsLockFreeSynced || live.LockFreeArmyIds.Count != 0 ||
+            live.LockFreeDisplayArmyIds.Count != 0 || live.EffectiveLeadArmyId != live.Stack[0].Id ||
+            live.EffectiveProvinceId != live.Stack[0].ProvinceId) return false;
+
+        LoadSnapshot();
+        HydrateLockFreeMarkerStacks(_campaign);
+        var restored = FindSnapshot();
+        if (restored == null || !restored.Stack.Contains(army)) return false;
+        var normal = _flatMap ? Vector3.Back : restored.Node.Position.Normalized();
+        return restored.Node.Basis.Z.Normalized().Dot(normal) > .9999f &&
+            restored.TargetPosition.IsEqualApprox(anchor);
     }
 
     internal void VerificationReconcileArmyCounters()

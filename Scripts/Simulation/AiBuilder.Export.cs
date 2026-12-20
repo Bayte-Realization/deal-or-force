@@ -23,7 +23,7 @@ public static partial class AiBuilder
         const BuildingKind mine = BuildingKind.ExtractionIndustry;
         if (n.ExportValue <= 0f || pending.Has(mine) || BuildingRules.Refusal(c, n, mine).Length != 0)
             return null;
-        float access = TradePolicyRules.ExportAccess(n.TradePolicy);
+        float access = M.Clamp01(TradePolicyRules.ExportAccess(n.TradePolicy));
         if (access <= 0f) return null;
         var routes = TradeNetwork.RoutesTouching(c, n.Id);
         if (routes.Count == 0) return null;

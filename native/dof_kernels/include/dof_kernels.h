@@ -25,6 +25,23 @@ uint32_t dof_kernels_abi_version(void);
 uint32_t dof_kernels_simd_level(void);
 uint32_t dof_kernels_capabilities(void);
 
+/* Capability bit 26. Four province arrays have slots entries, including slot zero.
+ * Read coast_count coastal indices. Write held[region_slots], secured[coast_count],
+ * shores[coast_count] and one shore_count. Buffers are borrowed and writable
+ * buffers may not overlap any other. Return secured count or -1 on error. */
+int32_t dof_peace_anchors_v1(uint32_t slots, uint16_t winner, float threshold,
+    const uint16_t *regions, const uint16_t *owners, const uint16_t *control,
+    const float *occupation, const int32_t *coastal, uint32_t coast_count,
+    int32_t *held, uint32_t region_slots, uint16_t *secured, int32_t *shores, uint32_t *shore_count);
+
+/* Passage candidates, capability bit 27. Negative side ids are complemented
+   enemies. Negative output rows need a live directional grant. Flags and out
+   are writable scratch for nation_count and host_count respectively. */
+typedef struct { int32_t nation, map, overlord; } DofPassageHost;
+int32_t dof_passage_candidates_v1(const DofPassageHost *hosts, uint32_t host_count,
+    const int32_t *sides, uint32_t side_count, const int32_t *grants, uint32_t grant_count,
+    int32_t guest, int32_t home, int32_t overlord, uint8_t *flags, uint32_t nation_count, int32_t *out);
+
 /* Capability bit 21. The owned province ids follow the simulation's scan order.
  * Map columns have slots entries. Return distinct adjacent region ids in first
  * encounter order or -1 for invalid inputs. Capacity >= min(slots, 65536).
@@ -33,6 +50,22 @@ int32_t dof_graph_kindred_regions_v1(const DofProvinceGraph *graph, uint32_t slo
     const int32_t *owned, uint32_t count, uint16_t buyer, const uint16_t *owners,
     const uint16_t *states, const uint8_t *water, const uint8_t *destroyed,
     uint16_t *regions, uint32_t capacity);
+
+/* Capability bit 25. Four read-only columns and four mutually exclusive output
+ * buffers, all disjoint from the inputs, aligned and initialized until return.
+ * The input arrays have slots, slots, rows and rows elements respectively.
+ * World and order have capacity (1..65536), districts has slots elements.
+ * Set districts[i].first to -1 to skip local sums or reserve lengths[i]
+ * elements of local[space] in ascending, disjoint order. used=-1 requests the
+ * managed region path for an unknown ID. Returns the distinct world count
+ * or -1 for an invalid layout before writing. */
+typedef struct DofCensusWorld { int64_t people, largest; int32_t slot, reserved; } DofCensusWorld;
+typedef struct DofCensusDistrict { int32_t first, used; } DofCensusDistrict;
+typedef struct DofCensusLocal { int64_t people; uint16_t id, pad[3]; } DofCensusLocal;
+int32_t dof_demography_census_v1(int32_t slots, const int32_t *offsets, const int32_t *lengths,
+    int32_t rows, const uint16_t *ids, const int64_t *sizes, int32_t capacity,
+    DofCensusWorld *world, uint16_t *order, DofCensusDistrict *districts,
+    int32_t space, DofCensusLocal *local);
 
 /* Capability bit 23. Borrow rows (1..256) initialized elements per aligned
  * column until return. Writes must not overlap any other column. -1 rejects
@@ -315,6 +348,26 @@ int32_t dof_trade_compute_affinity_v1(
     uint32_t out_stride);
 
 /* --- Batched Diplomacy / Opinion Scoring Kernels --- */
+
+/* Social review, capability bit 29. All arrays must remain aligned, valid and
+ * disjoint until return. No concurrent writes to inputs or access to outputs.
+ * countries, rows, order: slots entries (1..1048576). pairs, targets: count
+ * entries (1..4194304). schedule: 2*count entries. weight must be finite.
+ * Pairs use distinct zero-based country indices a,b. Flags are bit masks:
+ * 1 allied, 2 at war, 4 trade agreement, 8/16 A recognises/designates B,
+ * 32/64 B recognises/designates A. Higher bits are reserved and must be zero.
+ * Returns the active audience count. The corresponding prefix of order holds
+ * country indices in first-seen order (A before B). For country id, rows[id]
+ * gives [start,end) in schedule, preserving input order. Entry 2*i means
+ * pair i as seen by A (targets[i].ab), 2*i+1 by B (targets[i].ba).
+ * -1: bad size or null pointer. -2: bad index, self-pair, flags or weight. */
+typedef struct { float economy, authority, living, notoriety; } DofSocialCountry;
+typedef struct { uint32_t a, b; float reasons; uint32_t flags; } DofSocialRelation;
+typedef struct { uint32_t start, end; } DofSocialAudience;
+typedef struct { float ab, ba; } DofSocialTargets;
+int32_t dof_social_plan_v1(const DofSocialCountry* countries, int32_t slots,
+    const DofSocialRelation* pairs, int32_t count, float weight,
+    DofSocialAudience* rows, uint32_t* order, uint32_t* schedule, DofSocialTargets* targets);
 
 /* Dense country IDs. Tag is 1..4 upper-case ASCII bytes in big-endian
  * numeric order, followed by zero padding. Non-overlapping, naturally aligned

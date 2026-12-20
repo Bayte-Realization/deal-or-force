@@ -244,12 +244,15 @@ public static class DemographicCycle
         if (campaign.Nations.Count > 0) campaign.HasOwnedLand(campaign.Nations[0]);
         var soa = campaign.Population;
         soa.EnsureBound(states);
+        bool batchCensus = PopulationFolding.Enabled(campaign) &&
+            Kernels.NativeDemographyCensus.Available(soa.LiveCount);
         if (Campaign.IsUnboundedStep)
         {
 #if DOF_KERNEL_TELEMETRY
             using var flush = SimProfiler.Measure("    demo:flush");
 #endif
-            soa.FlushExposedStates(states);
+            if (batchCensus) soa.FlushDemography(campaign);
+            else soa.FlushExposedStates(states);
         }
         else
         {
@@ -264,12 +267,22 @@ public static class DemographicCycle
         }
         var kinTable = KinTable(campaign);
         kinTable.CultureIds = soa.CaptureCultureIds();
+        kinTable.Census?.Reset();
+        if (batchCensus)
+        {
+            var census = kinTable.Census ??= new Kernels.NativeDemographyCensus();
+            long pack = Kernels.KernelTelemetry.Begin();
+            census.Begin(soa.StateCount);
+            for (var i = 0; i < dueStates.Count; i++)
+                census.Include(soa, dueStates[i]._populationSoaSlot);
+            Kernels.KernelTelemetry.EndPack(Kernels.KernelId.DemographyCensus, pack);
+        }
         var nationsByMap = campaign.NationsByMapIndex();
         // A bounded pass can hand the world back between ranges. Recheck
         // exposed lists on that path, since a reader may have edited them.
         var shield = !PopulationFolding.Enabled(campaign) ? null
-            : Campaign.IsUnboundedStep ? PopulationFolding.PrepareBound(campaign, soa)
-            : PopulationFolding.Prepare(campaign);
+            : Campaign.IsUnboundedStep ? PopulationFolding.PrepareBound(campaign, soa, batchCensus ? kinTable.Census : null)
+            : PopulationFolding.Prepare(campaign, batchCensus ? kinTable.Census : null);
         var useParallel = DeterministicParallel.Enabled(campaign);
         var anyChanged = false;
         var dueCount = dueStates.Count;
@@ -540,7 +553,7 @@ public static class DemographicCycle
 
         var scratch = ThreadScratch;
         scratch.Appended.Clear();
-        var changed = AssimilateSoA(campaign, state, soa, offset, count, kinTable, nationsByMap, scratch);
+        var changed = AssimilateSoA(campaign, state, soa, slot, offset, count, kinTable, nationsByMap, scratch);
 
         if (scratch.Appended.Count == 0)
         {
@@ -812,6 +825,7 @@ public static class DemographicCycle
         public int Day = -1;
         public int Countries = -1;
         public IReadOnlyDictionary<string, ushort> CultureIds;
+        public Kernels.NativeDemographyCensus Census;
         public readonly Dictionary<string, List<Nation>> ByPrimary = new(StringComparer.OrdinalIgnoreCase);
         public readonly List<List<Nation>> Spare = new();
     }
@@ -868,7 +882,7 @@ public static class DemographicCycle
     // The groups of the region that are already counted under the people everyone is shifting
     // towards, in the region's own order. One per thread: regions are worked side by side.
     private static bool AssimilateSoA(
-        Campaign campaign, ScenarioState state, PopulationSoA soa, int offset, int count,
+        Campaign campaign, ScenarioState state, PopulationSoA soa, int slot, int offset, int count,
         KinCache kinTable, Dictionary<int, Nation> nationsByMap, CoalesceScratch scratch)
     {
         var defines = campaign.Defines;
@@ -889,34 +903,37 @@ public static class DemographicCycle
         var solArr = soa.RawStandardOfLiving;
         var radArr = soa.RawRadicalism;
 
-        // Fast-path homogeneous regions using ushort CultureId without string decoding.
-        var hasRun = false;
-        ushort runCid = 0;
-        long runPeople = 0;
-        var peoplePopulated = false;
-        for (var i = 0; i < count; i++)
+        if (kinTable.Census is null || !kinTable.Census.Read(slot, soa, PeopleHere))
         {
-            var idx = offset + i;
-            var sz = sizeArr[idx];
-            var cid = cIds[idx];
-            if (sz <= 0 || cid == 0) continue;
-            if (hasRun && cid == runCid) { runPeople += sz; continue; }
-            if (hasRun)
+            // Fast-path homogeneous regions using ushort CultureId without string decoding.
+            var hasRun = false;
+            ushort runCid = 0;
+            long runPeople = 0;
+            var peoplePopulated = false;
+            for (var i = 0; i < count; i++)
             {
-                if (!peoplePopulated)
+                var idx = offset + i;
+                var sz = sizeArr[idx];
+                var cid = cIds[idx];
+                if (sz <= 0 || cid == 0) continue;
+                if (hasRun && cid == runCid) { runPeople += sz; continue; }
+                if (hasRun)
                 {
-                    PeopleHere.Clear();
-                    peoplePopulated = true;
+                    if (!peoplePopulated)
+                    {
+                        PeopleHere.Clear();
+                        peoplePopulated = true;
+                    }
+                    CollectionsMarshal.GetValueRefOrAddDefault(PeopleHere, soa.GetCulture(runCid), out _) += runPeople;
                 }
-                CollectionsMarshal.GetValueRefOrAddDefault(PeopleHere, soa.GetCulture(runCid), out _) += runPeople;
+                hasRun = true;
+                runCid = cid;
+                runPeople = sz;
             }
-            hasRun = true;
-            runCid = cid;
-            runPeople = sz;
+            if (!peoplePopulated) return false;
+            if (hasRun)
+                CollectionsMarshal.GetValueRefOrAddDefault(PeopleHere, soa.GetCulture(runCid), out _) += runPeople;
         }
-        if (!peoplePopulated) return false;
-        if (hasRun)
-            CollectionsMarshal.GetValueRefOrAddDefault(PeopleHere, soa.GetCulture(runCid), out _) += runPeople;
         if (PeopleHere.Count < 2) return false;
 
         string majority = null;

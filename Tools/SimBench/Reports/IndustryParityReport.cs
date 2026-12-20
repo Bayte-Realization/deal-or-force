@@ -75,6 +75,35 @@ internal static class IndustryParityReport
         finally { Select(true); }
     }
 
+    [SimBenchReport("--diplomacy-census-parity", SimBenchPhase.PostOpening, Order = 9392,
+        Description = "DAYS SEED --diplomacy-census-parity. Compare the configured census, peace, passage and social kernels off/on.")]
+    public static int DiplomacyCensus(SimBenchContext ctx)
+    {
+        var census = NativeKernelsLoader.EnableDemographyCensus;
+        var peace = NativeKernelsLoader.EnablePeaceAnchors;
+        var passage = NativeKernelsLoader.EnablePassage;
+        var social = NativeKernelsLoader.EnableSocialPlan;
+        uint requested = (census ? NativeKernelsLoader.CapDemographyCensus : 0u)
+            | (peace ? NativeKernelsLoader.CapPeaceAnchors : 0u)
+            | (passage ? NativeKernelsLoader.CapPassage : 0u)
+            | (social ? NativeKernelsLoader.CapSocialPlan : 0u);
+        if (ctx.Campaign.ProvinceMap == null || requested == 0 || !NativeKernelsLoader.HasCapability(requested))
+        {
+            Console.Error.WriteLine("Requires a province map and the selected Rust modules.");
+            return 2;
+        }
+        Console.WriteLine($"DIPLOMACY_CENSUS_KERNELS census={census} peace={peace} passage={passage} social={social}");
+        void Select(bool enabled)
+        {
+            NativeKernelsLoader.EnableDemographyCensus = enabled && census;
+            NativeKernelsLoader.EnablePeaceAnchors = enabled && peace;
+            NativeKernelsLoader.EnablePassage = enabled && passage;
+            NativeKernelsLoader.EnableSocialPlan = enabled && social;
+        }
+        try { return RunPaired(ctx, Select, "DIPLOMACY_CENSUS"); }
+        finally { Select(true); }
+    }
+
     private static int RunPaired(SimBenchContext ctx, Action<bool> select, string label)
     {
         if (ctx.Days < 1) return 2;
@@ -128,6 +157,10 @@ internal static class IndustryParityReport
             Advance(a, false, 14);
             Advance(b, true, 14);
             Compare(start + 14);
+            // Exclude warm-up, save/load and setup. Zero calls means fallback
+            // or no eligible work, not proof of equivalence of that kernel.
+            var observe = KernelTelemetry.Enabled && label == "DIPLOMACY_CENSUS";
+            var counts = observe ? KernelTelemetry.Snapshot() : null;
             int measured = 0;
             while (measured < ctx.Days)
             {
@@ -144,6 +177,16 @@ internal static class IndustryParityReport
             {
                 list.Sort();
                 return (list[(list.Count - 1) / 2] + list[list.Count / 2]) / 2.0;
+            }
+            if (counts != null)
+            {
+                foreach (var k in KernelTelemetry.Snapshot())
+                {
+                    if (k.Id is not (KernelId.DemographyCensus or KernelId.PeaceAnchors or KernelId.Passage or KernelId.SocialPlan))
+                        continue;
+                    var before = counts[(int)k.Id];
+                    Console.WriteLine($"{label}_COVERAGE kernel={k.Id} calls={k.Successes - before.Successes} fallbacks={k.Fallbacks - before.Fallbacks}");
+                }
             }
             int wins = off.Zip(on, (x, y) => y < x).Count(faster => faster);
             primaryA.Restore();

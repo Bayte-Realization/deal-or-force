@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using DealOrForce.Simulation.Kernels;
 
 namespace DealOrForce.Simulation;
 
@@ -211,7 +212,7 @@ public static class SocialMemory
     }
 
     /// <summary>A relation whose day it is, between two living countries, and where it stands in the table's walk.</summary>
-    private readonly struct DueRelation
+    internal readonly struct DueRelation
     {
         public readonly Nation A;
         public readonly Nation B;
@@ -242,6 +243,7 @@ public static class SocialMemory
         public readonly HashSet<string> CoalitionKeys = new(StringComparer.Ordinal);
 
         public readonly List<DueRelation> Due = new();
+        public readonly NativeSocialPlan Schedule = new();
 
         /// <summary>By the same index as <see cref="Due"/>: what A's image of B and B's of A are drawn towards.</summary>
         public RelationReviewResult[] Targets = new RelationReviewResult[1024];
@@ -276,7 +278,8 @@ public static class SocialMemory
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, RelationReviewTable> RelationReviews = new();
 
-    private readonly struct RelationReviewResult
+    [StructLayout(LayoutKind.Sequential)]
+    internal readonly struct RelationReviewResult
     {
         public readonly float TargetAB;
         public readonly float TargetBA;
@@ -487,6 +490,7 @@ public static class SocialMemory
             // it is the two ids (CampaignDiplomacy.Get), so the day's sum is read off the key and
             // a relation that is not due is never opened.
             var due = reviews.Due;
+            bool native;
             using (SimProfiler.Measure("  soc:relations"))
             {
                 reviews.Begin();
@@ -502,28 +506,15 @@ public static class SocialMemory
                     var liveA = a.Population > 0 || a.Movement is { Dissolved: false };
                     var liveB = b.Population > 0 || b.Movement is { Dissolved: false };
                     if (!liveA || !liveB) continue;
-                    var slot = due.Count;
                     due.Add(new DueRelation(a, b, relation, position));
-                    reviews.Of(a).Add(slot << 1);
-                    reviews.Of(b).Add((slot << 1) | 1);
                 }
                 if (reviews.Targets.Length < due.Count)
                     reviews.Targets = new RelationReviewResult[Math.Max(due.Count, reviews.Targets.Length * 2)];
-                var targets = reviews.Targets;
-                DeterministicParallel.ForRange(c, 0, due.Count, (from, to) =>
-                {
-                    for (var i = from; i < to; i++)
-                    {
-                        var item = due[i];
-                        var reasons = 0f;
-                        var itemReasons = item.Relation.Reasons;
-                        for (var r = 0; r < itemReasons.Count; r++) reasons += OpinionSystem.Weight(c, itemReasons[r]);
-                        var affinity = PoliticsCore.Affinity(c, item.A.Id, item.B.Id);
-                        targets[i] = new RelationReviewResult(
-                            ComputeForeignTarget(c, item.A, item.B, item.Relation, reasons, affinity),
-                            ComputeForeignTarget(c, item.B, item.A, item.Relation, reasons, affinity));
-                    }
-                });
+                native = reviews.Schedule.TryPlan(c, due, reviews.Targets);
+                if (!native) BuildManagedPlan(c, reviews, reviews.Targets);
+#if DOF_KERNEL_TELEMETRY
+                else if (CheckSocialPlan) VerifyPlan(c, reviews);
+#endif
             }
             if (Campaign.StageOverdue()) yield return 0;
             // Then the images, a country's at a time and the countries side by side: an image
@@ -531,21 +522,82 @@ public static class SocialMemory
             // country's table is that country's own, and is made here in the order the walk
             // met them (ReviewAudience).
             var audiences = reviews.Audiences;
-            for (var start = 0; start < audiences.Count; start += NationBatchSize)
+            var schedule = reviews.Schedule;
+            var count = native ? schedule.Count : audiences.Count;
+            for (var start = 0; start < count; start += NationBatchSize)
             {
-                var end = Math.Min(audiences.Count, start + NationBatchSize);
+                var end = Math.Min(count, start + NationBatchSize);
                 using (SimProfiler.Measure("  soc:relations"))
                 {
                     DeterministicParallel.ForRange(c, start, end, (from, to) =>
                     {
                         for (var index = from; index < to; index++)
-                            ReviewAudience(c, reviews, audiences[index].Audience, audiences[index].Reviews, interval);
+                        {
+                            if (native)
+                                ReviewAudience(c, reviews, schedule.AudienceAt(index), schedule.WorkAt(index), interval);
+                            else
+                                ReviewAudience(c, reviews, audiences[index].Audience,
+                                    CollectionsMarshal.AsSpan(audiences[index].Reviews), interval);
+                        }
                     });
                 }
-                if (end < audiences.Count && Campaign.StageOverdue()) yield return 0;
+                if (end < count && Campaign.StageOverdue()) yield return 0;
             }
         }
     }
+
+    private static void BuildManagedPlan(Campaign c, RelationReviewTable reviews, RelationReviewResult[] targets)
+    {
+        var due = reviews.Due;
+        for (var i = 0; i < due.Count; i++)
+        {
+            var item = due[i];
+            reviews.Of(item.A).Add(i << 1);
+            reviews.Of(item.B).Add((i << 1) | 1);
+        }
+        DeterministicParallel.ForRange(c, 0, due.Count, (from, to) =>
+        {
+            for (var i = from; i < to; i++)
+            {
+                var item = due[i];
+                var reasons = 0f;
+                var itemReasons = item.Relation.Reasons;
+                for (var r = 0; r < itemReasons.Count; r++) reasons += OpinionSystem.Weight(c, itemReasons[r]);
+                var affinity = PoliticsCore.Affinity(c, item.A.Id, item.B.Id);
+                targets[i] = new RelationReviewResult(
+                    ComputeForeignTarget(c, item.A, item.B, item.Relation, reasons, affinity),
+                    ComputeForeignTarget(c, item.B, item.A, item.Relation, reasons, affinity));
+            }
+        });
+    }
+
+#if DOF_KERNEL_TELEMETRY
+    internal static bool CheckSocialPlan =
+        Environment.GetEnvironmentVariable("DOF_VERIFY_SOCIAL_PLAN") == "1";
+    internal static long VerifiedSocialPairs;
+    private static void VerifyPlan(Campaign c, RelationReviewTable reviews)
+    {
+        var oracle = new RelationReviewResult[reviews.Due.Count];
+        BuildManagedPlan(c, reviews, oracle);
+        var plan = reviews.Schedule;
+        if (reviews.Audiences.Count != plan.Count) throw new InvalidOperationException("Different audience count.");
+        for (int i = 0; i < plan.Count; i++)
+        {
+            var row = reviews.Audiences[i];
+            if (row.Audience != plan.AudienceAt(i) ||
+                !plan.WorkAt(i).SequenceEqual(CollectionsMarshal.AsSpan(row.Reviews)))
+                throw new InvalidOperationException($"Different review order for {row.Audience.Id}.");
+        }
+        for (int i = 0; i < oracle.Length; i++)
+        {
+            var actual = reviews.Targets[i];
+            if (BitConverter.SingleToInt32Bits(oracle[i].TargetAB) != BitConverter.SingleToInt32Bits(actual.TargetAB) ||
+                BitConverter.SingleToInt32Bits(oracle[i].TargetBA) != BitConverter.SingleToInt32Bits(actual.TargetBA))
+                throw new InvalidOperationException($"Day {c.ElapsedDays}, pair {i} has different reputation targets.");
+        }
+        VerifiedSocialPairs += oracle.Length;
+    }
+#endif
 
     [ThreadStatic] private static List<(string Key, PublicImage Image, float Target)> _audienceScanScratch;
 
@@ -558,17 +610,17 @@ public static class SocialMemory
     /// holds of them, and whether the second finds it already reviewed depends on which stretch
     /// each stands in. So it is replayed here stretch by stretch for this country's table alone.
     /// </summary>
-    private static void ReviewAudience(Campaign c, RelationReviewTable reviews, Nation audience, List<int> mine, int interval)
+    private static void ReviewAudience(Campaign c, RelationReviewTable reviews, Nation audience, ReadOnlySpan<int> mine, int interval)
     {
         var due = reviews.Due;
         var targets = reviews.Targets;
         var scan = _audienceScanScratch ??= new();
         var next = 0;
-        while (next < mine.Count)
+        while (next < mine.Length)
         {
             var stretch = due[mine[next] >> 1].Position / RelationBatchSize;
             scan.Clear();
-            for (; next < mine.Count && due[mine[next] >> 1].Position / RelationBatchSize == stretch; next++)
+            for (; next < mine.Length && due[mine[next] >> 1].Position / RelationBatchSize == stretch; next++)
             {
                 var slot = mine[next] >> 1;
                 var forward = (mine[next] & 1) == 0;

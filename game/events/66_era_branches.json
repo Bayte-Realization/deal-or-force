@@ -1,0 +1,1014 @@
+{
+  "era_confessional_market_days": {
+    "era": "confessional",
+    "title": "A fair with too many holy days",
+    "description": "The council has tried three dates for the wool fair. Each falls on a holy day for a different congregation. The shepherds outside the walls have run out of grazing.",
+    "picture": "movement",
+    "chance": 0.11,
+    "trigger": {
+      "min_days_in_era": 540,
+      "min_stability": 0.28
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.54
+    },
+    "options": [
+      {
+        "title": "Let brokers trade for absent owners",
+        "consequence": "The wool finds buyers. Brokers demand a seat on the council in return for their help.",
+        "effects": {
+          "political_points": -2,
+          "add_modifier": {
+            "era_trade_flow": 210
+          }
+        },
+        "next": "era_confessional_grease",
+        "next_days": 135
+      },
+      {
+        "title": "Give each congregation a market day",
+        "consequence": "The quarrel subsides. The town must pay the watch for three fairs.",
+        "effects": {
+          "stability": 0.011,
+          "income_penalty": {
+            "share": 0.011,
+            "days": 90
+          }
+        },
+        "next": "era_confessional_sweepings",
+        "next_days": 155
+      }
+    ]
+  },
+  "era_confessional_grease": {
+    "era": "confessional",
+    "title": "The weight of a fleece",
+    "description": "Our brokers sold wool by the sack. A fuller has washed out a third of the weight in grease. The shepherd was at worship when the sack was weighed.",
+    "picture": "industry",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_credit_confidence": 0.62
+    },
+    "options": [
+      {
+        "title": "Make the fullers grade each fleece",
+        "consequence": "The looms waste less time on poor wool. Shepherds protest the grading fee.",
+        "effects": {
+          "productivity": 0.006,
+          "state.radicalism": 0.005
+        }
+      },
+      {
+        "title": "Require brokers to post a bond",
+        "consequence": "Lenders trust the contracts again. Small brokers sit out the next fair.",
+        "effects": {
+          "credit_confidence": 0.013,
+          "add_modifier": {
+            "era_trade_delays": 145
+          }
+        }
+      }
+    ]
+  },
+  "era_confessional_sweepings": {
+    "era": "confessional",
+    "title": "Wool caught on the railings",
+    "description": "Ever since we split the fair, children from the poorhouse have swept the pens at dusk. A merchant now offers to buy the right to collect every tuft they leave with.",
+    "picture": "home_front",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_standard_of_living": 0.58
+    },
+    "options": [
+      {
+        "title": "Auction the sweepings for the town",
+        "consequence": "The town collects a fee. The poorhouse must buy yarn for winter socks.",
+        "effects": {
+          "standard_of_living": -0.004,
+          "income_share": 0.004
+        }
+      },
+      {
+        "title": "Reserve the wool for the poorhouse",
+        "consequence": "The children keep their winter yarn. Merchants withdraw support for the council.",
+        "effects": {
+          "political_points": -3,
+          "standard_of_living": 0.007
+        }
+      }
+    ]
+  },
+  "era_absolutism_icehouse": {
+    "era": "absolutism",
+    "title": "Ice for the court",
+    "description": "An early thaw has left one icehouse full. The court has promised frozen desserts to a visiting embassy. The butchers say their meat will spoil before market day.",
+    "picture": "city",
+    "chance": 0.068,
+    "trigger": {
+      "min_days_in_era": 915,
+      "min_urbanisation": 0.08
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.58
+    },
+    "options": [
+      {
+        "title": "Keep the ice for the embassy",
+        "consequence": "The banquet impresses the envoys. Butchers pass their losses on to customers.",
+        "effects": {
+          "prestige": 2,
+          "inflation": 0.004
+        },
+        "next": "era_absolutism_mould",
+        "next_days": 180
+      },
+      {
+        "title": "Open the icehouse to the butchers",
+        "consequence": "Families can still afford meat. The court steward blames the council for a meagre table.",
+        "effects": {
+          "political_points": -3,
+          "standard_of_living": 0.008
+        },
+        "next": "era_absolutism_sawdust",
+        "next_days": 215
+      }
+    ]
+  },
+  "era_absolutism_mould": {
+    "era": "absolutism",
+    "title": "A palace in sugar",
+    "description": "The embassy asks to borrow the mould for our frozen palace. The confectioner refuses. Three generations of his family have made their living from that one copper mould.",
+    "picture": "diplomacy",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Pay the confectioner for a replica",
+        "consequence": "The gift opens doors at a foreign court. We pay for the copper and the craftsman’s time.",
+        "effects": {
+          "prestige": 2,
+          "income_share": -0.003
+        }
+      },
+      {
+        "title": "Arrange a tour for his apprentices",
+        "consequence": "Our confectioners gain clients abroad. The capital’s kitchens work short-handed.",
+        "effects": {
+          "productivity": -0.003,
+          "add_modifier": {
+            "era_trade_flow": 185
+          }
+        }
+      }
+    ]
+  },
+  "era_absolutism_sawdust": {
+    "era": "absolutism",
+    "title": "Under the sawdust",
+    "description": "The icehouse keeper sold space by the shelf. Small butchers have dug through the sawdust and found that the best shelves belong to his sons.",
+    "picture": "protest",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "min_inflation": 0.035
+    },
+    "options": [
+      {
+        "title": "Have the guild draw lots each week",
+        "consequence": "The butchers end their boycott. The guild wins control of the keys.",
+        "effects": {
+          "political_points": -2,
+          "state.radicalism": -0.009
+        }
+      },
+      {
+        "title": "Rent a second cellar at public expense",
+        "consequence": "More meat reaches the stalls and prices ease. The rent comes out of the market dues.",
+        "effects": {
+          "inflation": -0.005,
+          "income_penalty": {
+            "share": 0.014,
+            "days": 120
+          }
+        }
+      }
+    ]
+  },
+  "era_revolutions_house_keys": {
+    "era": "revolutions",
+    "title": "Forty keys and a front door",
+    "description": "A family fled the country, leaving a mansion in the care of its servants. The assembly claims it for the nation. The cook lays out forty keys and asks who will pay the wages.",
+    "picture": "politics",
+    "chance": 0.066,
+    "trigger": {
+      "min_days_in_era": 790,
+      "min_urbanisation": 0.11
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_debt_ratio": 0.38
+    },
+    "options": [
+      {
+        "title": "Open the rooms to homeless families",
+        "consequence": "Families move in before winter. The servants join the public payroll.",
+        "effects": {
+          "standard_of_living": 0.01,
+          "income_penalty": {
+            "share": 0.017,
+            "days": 195
+          }
+        },
+        "next": "era_revolutions_ballroom",
+        "next_days": 210
+      },
+      {
+        "title": "Auction the house to cover arrears",
+        "consequence": "The sale clears the wage bill with money to spare. Neighbours resent losing a public building.",
+        "effects": {
+          "income_share": 0.009,
+          "state.radicalism": 0.006
+        },
+        "next": "era_revolutions_stair",
+        "next_days": 165
+      }
+    ]
+  },
+  "era_revolutions_ballroom": {
+    "era": "revolutions",
+    "title": "Chalk on the ballroom floor",
+    "description": "Families in the mansion have drawn their rooms on the ballroom floor. Each morning the cook wipes out two walls to make a classroom. The occupants want a door they can lock.",
+    "picture": "home_front",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_literacy": 0.57
+    },
+    "options": [
+      {
+        "title": "Send carpenters to put up partitions",
+        "consequence": "The tenants settle their disputes. Repair crews leave other sites unfinished.",
+        "effects": {
+          "stability": 0.009,
+          "construction_capacity_percent": -0.005
+        }
+      },
+      {
+        "title": "Pay the cook to teach in the old stables",
+        "consequence": "Children get a schoolroom of their own. The assembly pays for benches and a stove.",
+        "effects": {
+          "literacy": 0.006,
+          "income_share": -0.004
+        }
+      }
+    ]
+  },
+  "era_revolutions_stair": {
+    "era": "revolutions",
+    "title": "The back stairs",
+    "description": "The new owner of the mansion charges the laundry next door for passage down the back stairs. The laundresses have used them for fifty years. The deed says nothing about them.",
+    "picture": "finance",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.56
+    },
+    "options": [
+      {
+        "title": "Uphold the buyer’s claim",
+        "consequence": "Bidders trust the auction deeds. The laundresses march on the assembly.",
+        "effects": {
+          "credit_confidence": 0.012,
+          "state.radicalism": 0.006
+        }
+      },
+      {
+        "title": "Buy a public right of passage",
+        "consequence": "The laundry stays open and tempers cool. Compensation falls on the treasury.",
+        "effects": {
+          "income_share": -0.004,
+          "state.radicalism": -0.009
+        }
+      }
+    ]
+  },
+  "era_industrial_quarry": {
+    "era": "industrial",
+    "title": "Where the quarry steps end",
+    "description": "The quarry has flooded up to the top step. The owners want a loan for a steam pump. The town wants the water for its mills. The stonecutters still have tools at the bottom.",
+    "picture": "industry",
+    "chance": 0.11,
+    "trigger": {
+      "min_days_in_era": 540,
+      "min_market_access": 0.21
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_unemployment": 0.07
+    },
+    "options": [
+      {
+        "title": "Buy the quarry for a reservoir",
+        "consequence": "The mills can run through a dry summer. The town pays for the land and the tools.",
+        "effects": {
+          "productivity": 0.008,
+          "income_share": -0.006
+        },
+        "next": "era_industrial_millrace",
+        "next_days": 145
+      },
+      {
+        "title": "Lend the owners the cost of a pump",
+        "consequence": "The stonecutters go back to work. Loan repayments will take several seasons.",
+        "effects": {
+          "construction_capacity_percent": 0.009,
+          "income_penalty": {
+            "share": 0.016,
+            "days": 205
+          }
+        },
+        "next": "era_industrial_stone_dust",
+        "next_days": 125
+      }
+    ]
+  },
+  "era_industrial_millrace": {
+    "era": "industrial",
+    "title": "At the turn of the wheel",
+    "description": "The fulling mill at the reservoir opens its sluice at dawn. By the time the flour mill gets a turn, half the village is queuing for bread. The ovens are still cold.",
+    "picture": "movement",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "min_inflation": 0.036
+    },
+    "options": [
+      {
+        "title": "Give the millers rotating shifts",
+        "consequence": "Each mill gets its share of daylight. Every change of shift costs an hour of work.",
+        "effects": {
+          "stability": 0.009,
+          "productivity": -0.004
+        }
+      },
+      {
+        "title": "Reserve the morning for flour",
+        "consequence": "Bread gets cheaper by the week. The cloth merchants blame us for late deliveries.",
+        "effects": {
+          "inflation": -0.005,
+          "add_modifier": {
+            "era_trade_delays": 130
+          }
+        }
+      }
+    ]
+  },
+  "era_industrial_stone_dust": {
+    "era": "industrial",
+    "title": "A loan by the cartload",
+    "description": "The pump has uncovered a seam of pale stone. The quarry owners offer to repay the loan in paving slabs. A cart of samples stands outside the bank.",
+    "picture": "finance",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_credit_confidence": 0.58
+    },
+    "options": [
+      {
+        "title": "Take the slabs for the market road",
+        "consequence": "Carts reach the market in all weather. The bank takes a loss on the stone.",
+        "effects": {
+          "credit_confidence": -0.008,
+          "add_modifier": {
+            "era_trade_flow": 215
+          }
+        }
+      },
+      {
+        "title": "Insist on payment in coin",
+        "consequence": "Lenders line up for the next issue of bonds. The quarry sells its spare hoist.",
+        "effects": {
+          "credit_confidence": 0.014,
+          "construction_capacity_percent": -0.004
+        }
+      }
+    ]
+  },
+  "era_imperialism_cylinders": {
+    "era": "imperialism",
+    "title": "A voice at the exhibition",
+    "description": "Visitors pay a coin to hear a funeral chant on a travelling phonograph. A woman in the crowd recognises her father. He sang for a scholar who promised a copy for the family.",
+    "picture": "empire",
+    "chance": 0.073,
+    "trigger": {
+      "min_days_in_era": 1240,
+      "min_literacy": 0.24
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.56
+    },
+    "options": [
+      {
+        "title": "Pay the family a share of receipts",
+        "consequence": "The family accepts the arrangement. Other exhibitors warn that they may pull out.",
+        "effects": {
+          "prestige": -1,
+          "stability": 0.009
+        },
+        "next": "era_imperialism_tickets",
+        "next_days": 170
+      },
+      {
+        "title": "Return the cylinder to the family",
+        "consequence": "The crowd applauds as the woman takes the cylinder. We refund the exhibitors.",
+        "effects": {
+          "income_share": -0.006,
+          "state.radicalism": -0.01
+        },
+        "next": "era_imperialism_listening",
+        "next_days": 230
+      }
+    ]
+  },
+  "era_imperialism_tickets": {
+    "era": "imperialism",
+    "title": "The hole in the ticket",
+    "description": "The singer’s daughter counts twice as many listeners as her share would suggest. A ticket admits one person, but the attendant has fitted a second pair of listening tubes.",
+    "picture": "finance",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Post a clerk beside the machine",
+        "consequence": "Every listener now pays the family. Tax receipts rise, though we must pay the clerk.",
+        "effects": {
+          "add_modifier": {
+            "era_local_offices": 180
+          },
+          "income_penalty": {
+            "share": 0.011,
+            "days": 150
+          }
+        }
+      },
+      {
+        "title": "Sell tickets in pairs",
+        "consequence": "Couples flock to the pavilion. The family gets less per listener and petitions the governor.",
+        "effects": {
+          "political_points": -3,
+          "income_share": 0.006
+        }
+      }
+    ]
+  },
+  "era_imperialism_listening": {
+    "era": "imperialism",
+    "title": "An audience of six",
+    "description": "The family has its cylinder back. Only the teachers’ college owns a phonograph in the district. Six grandchildren wait by the gate every Saturday for a chance to hear their grandfather.",
+    "picture": "laboratory",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_literacy": 0.56
+    },
+    "options": [
+      {
+        "title": "Give the family a weekly hour",
+        "consequence": "The children invite their neighbours. The rector loses an hour of lectures and a little patience with us.",
+        "effects": {
+          "political_points": -2,
+          "standard_of_living": 0.007
+        }
+      },
+      {
+        "title": "Send a teacher out with the machine",
+        "consequence": "The teacher makes a reading lesson of each visit. The college needs a travelling allowance.",
+        "effects": {
+          "literacy": 0.006,
+          "income_penalty": {
+            "share": 0.012,
+            "days": 200
+          }
+        }
+      }
+    ]
+  },
+  "era_total_war_parade_ground": {
+    "era": "total_war",
+    "title": "Potatoes on the parade ground",
+    "description": "In spring the garrison let families plant potatoes on the parade ground. Now the recruits have arrived six weeks before the harvest. The first row of stakes came down at roll call.",
+    "picture": "home_front",
+    "chance": 0.082,
+    "trigger": {
+      "min_days_in_era": 740,
+      "min_war_support": 0.27
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_war_support": 0.51
+    },
+    "options": [
+      {
+        "title": "Clear the ground and pay the growers",
+        "consequence": "The recruits get a full course of drill. The treasury pays for potatoes still in the ground.",
+        "effects": {
+          "army_experience": 2,
+          "income_share": -0.005
+        },
+        "next": "era_total_war_weighing",
+        "next_days": 135
+      },
+      {
+        "title": "Drill in platoons between the rows",
+        "consequence": "The families cheer the recruits on. The officers resent taking orders from the town.",
+        "effects": {
+          "political_points": -3,
+          "war_support": 0.012
+        },
+        "next": "era_total_war_sacks",
+        "next_days": 165
+      }
+    ]
+  },
+  "era_total_war_weighing": {
+    "era": "total_war",
+    "title": "The smallest pair of boots",
+    "description": "We paid the families who signed for plots. A row of children in muddy boots is waiting at the pay office. They dug the spare strips behind the targets and signed nothing.",
+    "picture": "protest",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_standard_of_living": 0.53
+    },
+    "options": [
+      {
+        "title": "Accept the sentries’ word as proof",
+        "consequence": "The children go home with coins. The officers have to explain the extra cost.",
+        "effects": {
+          "stability": 0.009,
+          "income_share": -0.004
+        }
+      },
+      {
+        "title": "Give the children mess tickets",
+        "consequence": "The children eat a hot meal each day. The quartermaster orders another wagon of flour.",
+        "effects": {
+          "standard_of_living": 0.008,
+          "income_penalty": {
+            "share": 0.015,
+            "days": 130
+          }
+        }
+      }
+    ]
+  },
+  "era_total_war_sacks": {
+    "era": "total_war",
+    "title": "With the platoon number on it",
+    "description": "When the potatoes came up, every platoon marked the sacks it helped fill. At the station a captain claims the whole harvest as army stores. The growers still have their spades in hand.",
+    "picture": "movement",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "min_inflation": 0.038
+    },
+    "options": [
+      {
+        "title": "Keep one sack in ten for the troops",
+        "consequence": "The garrison eats well. Families quarrel over whose sacks to give up.",
+        "effects": {
+          "war_support": 0.011,
+          "state.radicalism": 0.006
+        }
+      },
+      {
+        "title": "Let the growers sell the whole crop",
+        "consequence": "The market fills up and prices fall. The captain’s men take their next leave empty-handed.",
+        "effects": {
+          "inflation": -0.005,
+          "war_support": -0.007
+        }
+      }
+    ]
+  },
+  "era_cold_war_encore": {
+    "era": "cold_war",
+    "title": "Both orchestras know the tune",
+    "description": "Two rival powers have sent orchestras to our festival. Both have secretly rehearsed the same local lullaby as an encore. At the sound check the musicians start playing it together.",
+    "picture": "diplomacy",
+    "chance": 0.073,
+    "trigger": {
+      "min_days_in_era": 1130,
+      "at_war": false
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Broadcast a joint encore",
+        "consequence": "The festival makes the evening news abroad. We pay to keep the radio link open.",
+        "effects": {
+          "prestige": 2,
+          "income_share": -0.004
+        },
+        "next": "era_cold_war_sleeve",
+        "next_days": 185
+      },
+      {
+        "title": "Give each orchestra its own night",
+        "consequence": "A second sellout fills the box office. Each embassy wants its own flag on the posters.",
+        "effects": {
+          "political_points": -3,
+          "income_share": 0.006
+        },
+        "next": "era_cold_war_ticket_stub",
+        "next_days": 135
+      }
+    ]
+  },
+  "era_cold_war_sleeve": {
+    "era": "cold_war",
+    "title": "The woman on the record sleeve",
+    "description": "A record of the joint encore is selling abroad. The sleeve shows the woman who taught both orchestras the lullaby. Someone has dressed her in a national costume she has never worn.",
+    "picture": "politics",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.53
+    },
+    "options": [
+      {
+        "title": "Have her sit for a new portrait",
+        "consequence": "A second edition sells on the strength of her name. We cover the first print run of new sleeves.",
+        "effects": {
+          "income_share": -0.004,
+          "add_modifier": {
+            "era_trade_flow": 190
+          }
+        }
+      },
+      {
+        "title": "Give her the microphone on Sunday",
+        "consequence": "She tells listeners how she learned the song. The broadcasters lose their Sunday sponsor.",
+        "effects": {
+          "stability": 0.01,
+          "income_penalty": {
+            "share": 0.012,
+            "days": 125
+          }
+        }
+      }
+    ]
+  },
+  "era_cold_war_ticket_stub": {
+    "era": "cold_war",
+    "title": "The cleaners’ concert",
+    "description": "Our second concert ran past the last tram. The cleaners walked home with the musicians. Both orchestras offered a matinee for night workers. Their next visit is a year away.",
+    "picture": "city",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "min_unemployment": 0.069
+    },
+    "options": [
+      {
+        "title": "Give night workers paid leave",
+        "consequence": "Workers take their families to the next evening concert. The factories lose a shift.",
+        "effects": {
+          "standard_of_living": 0.008,
+          "productivity": -0.004
+        }
+      },
+      {
+        "title": "Hire local musicians for the matinee",
+        "consequence": "The hall books local players for a season. The city guarantees their fees.",
+        "effects": {
+          "state.radicalism": -0.008,
+          "income_penalty": {
+            "share": 0.012,
+            "days": 150
+          }
+        }
+      }
+    ]
+  },
+  "era_late_cold_war_dial_tone": {
+    "era": "late_cold_war",
+    "title": "A year for a dial tone",
+    "description": "The new automatic exchange can serve a quarter of the waiting list. A retired nurse has listed every stairwell on her estate. One telephone per stairwell would reach every flat.",
+    "picture": "city",
+    "chance": 0.11,
+    "trigger": {
+      "min_days_in_era": 400,
+      "min_urbanisation": 0.12
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_standard_of_living": 0.55
+    },
+    "options": [
+      {
+        "title": "Connect private lines in queue order",
+        "consequence": "Installers can finish ahead of schedule. Some estates will wait another year.",
+        "effects": {
+          "productivity": 0.007,
+          "state.radicalism": 0.006
+        },
+        "next": "era_late_cold_war_resale",
+        "next_days": 110
+      },
+      {
+        "title": "Put a phone in each stairwell",
+        "consequence": "Every block gets a line. The exchange pays a caretaker in each building.",
+        "effects": {
+          "standard_of_living": 0.009,
+          "income_penalty": {
+            "share": 0.016,
+            "days": 175
+          }
+        },
+        "next": "era_late_cold_war_knock",
+        "next_days": 90
+      }
+    ]
+  },
+  "era_late_cold_war_resale": {
+    "era": "late_cold_war",
+    "title": "The hairdresser answers",
+    "description": "A woman near the top of our list has rented her new line to a hairdresser downstairs. The salon takes bookings all day. Her neighbours have begun putting up their own lines for rent.",
+    "picture": "finance",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.56
+    },
+    "options": [
+      {
+        "title": "Offer a business tariff",
+        "consequence": "The exchange earns more per call. Shopkeepers pass the charges on to customers.",
+        "effects": {
+          "inflation": 0.003,
+          "income_share": 0.006
+        }
+      },
+      {
+        "title": "Give rented lines to the next family",
+        "consequence": "Families believe in the queue again. Businesses send runners across town.",
+        "effects": {
+          "stability": 0.011,
+          "add_modifier": {
+            "era_trade_delays": 150
+          }
+        }
+      }
+    ]
+  },
+  "era_late_cold_war_knock": {
+    "era": "late_cold_war",
+    "title": "Three knocks for the top floor",
+    "description": "The caretaker calls the top floor by knocking on a pipe. A deaf tenant has missed every call since we put the telephone in. His daughter asks if she can leave a message on paper.",
+    "picture": "home_front",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_literacy": 0.73
+    },
+    "options": [
+      {
+        "title": "Fit signal lamps above the doors",
+        "consequence": "A light now summons the right flat. Electricians leave new buildings waiting for wiring.",
+        "effects": {
+          "standard_of_living": 0.008,
+          "construction_capacity_percent": -0.005
+        }
+      },
+      {
+        "title": "Have caretakers take written messages",
+        "consequence": "Caretakers learn to take dictation. Neighbours object to strangers reading their messages.",
+        "effects": {
+          "literacy": 0.005,
+          "state.radicalism": 0.006
+        }
+      }
+    ]
+  },
+  "era_globalisation_computers": {
+    "era": "globalisation",
+    "title": "A school on every box",
+    "description": "A chain of overseas banks has sent its old computers to our schools. Half the screens stay dark. The customs exemption holds only if every machine reaches the school on its label.",
+    "picture": "digital",
+    "chance": 0.072,
+    "trigger": {
+      "min_days_in_era": 1010,
+      "min_market_access": 0.34
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_literacy": 0.7
+    },
+    "options": [
+      {
+        "title": "Collect duty and sell the lot to shops",
+        "consequence": "The sale brings in cash. Parents who offered to drive the computers to school stage a convoy in protest.",
+        "effects": {
+          "stability": -0.007,
+          "income_share": 0.008
+        },
+        "next": "era_globalisation_service_tag",
+        "next_days": 165
+      },
+      {
+        "title": "Let schools share parts and equipment",
+        "consequence": "Teachers put together enough computers for evening classes. Customs waives the duty.",
+        "effects": {
+          "literacy": 0.007,
+          "income_penalty": {
+            "share": 0.012,
+            "days": 160
+          }
+        },
+        "next": "era_globalisation_homework",
+        "next_days": 210
+      }
+    ]
+  },
+  "era_globalisation_service_tag": {
+    "era": "globalisation",
+    "title": "The bank’s brass plate",
+    "description": "Repair shops have turned the auction stock into tills for street traders. A bank’s brass plate still covers each case. Customers have begun bringing broken tills to the bank for repair.",
+    "picture": "industry",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_credit_confidence": 0.57
+    },
+    "options": [
+      {
+        "title": "Give repair shops a mark of their own",
+        "consequence": "Traders order more tills. The ministry pays to inspect each shop.",
+        "effects": {
+          "productivity": 0.006,
+          "income_share": -0.004
+        }
+      },
+      {
+        "title": "Require a warranty with each till",
+        "consequence": "Lenders accept the machines as collateral. Small workshops suspend deliveries.",
+        "effects": {
+          "credit_confidence": 0.014,
+          "add_modifier": {
+            "era_trade_delays": 185
+          }
+        }
+      }
+    ]
+  },
+  "era_globalisation_homework": {
+    "era": "globalisation",
+    "title": "Homework at the internet café",
+    "description": "The evening class has its first assignment by email. Across the road, an internet café is charging pupils by the minute to read it. The school’s new computers share one dial-up line.",
+    "picture": "city",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Pay for a second line",
+        "consequence": "Pupils bring their parents to try the web after class. The school pays a monthly bill.",
+        "effects": {
+          "standard_of_living": 0.009,
+          "income_penalty": {
+            "share": 0.014,
+            "days": 180
+          }
+        }
+      },
+      {
+        "title": "Exchange café hours for repairs",
+        "consequence": "Pupils get time online for free. The school technicians spend Fridays across the road.",
+        "effects": {
+          "literacy": 0.006,
+          "productivity": -0.004
+        }
+      }
+    ]
+  },
+  "era_multipolar_heat_contract": {
+    "era": "multipolar",
+    "title": "Heating by the hour",
+    "description": "A data centre offers its waste heat to the district. It will pay for the pipes if it can move computing jobs abroad when power prices rise. That is usually the coldest week of the year.",
+    "picture": "energy",
+    "chance": 0.074,
+    "trigger": {
+      "min_days_in_era": 1480,
+      "min_urbanisation": 0.33
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_debt_ratio": 0.42
+    },
+    "options": [
+      {
+        "title": "Pay for pipes and insist on winter heat",
+        "consequence": "Families can budget for winter. The city diverts funds from road works.",
+        "effects": {
+          "standard_of_living": 0.01,
+          "income_share": -0.007
+        },
+        "next": "era_multipolar_cellar",
+        "next_days": 325
+      },
+      {
+        "title": "Take the pipes and keep a boiler crew",
+        "consequence": "Local builders are free for other work. The district pays the crew to stay on call.",
+        "effects": {
+          "construction_capacity_percent": 0.008,
+          "income_penalty": {
+            "share": 0.016,
+            "days": 250
+          }
+        },
+        "next": "era_multipolar_dispatch",
+        "next_days": 280
+      }
+    ]
+  },
+  "era_multipolar_cellar": {
+    "era": "multipolar",
+    "title": "Tomatoes under the tower block",
+    "description": "With winter heat guaranteed, tenants have planted tomatoes under lamps in the basement. The landlord now bills every flat for heating the greenhouse.",
+    "picture": "city",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_standard_of_living": 0.6
+    },
+    "options": [
+      {
+        "title": "Make the growers fit a separate meter",
+        "consequence": "The tenants settle the heating dispute. Some growers pull out and fresh food costs more.",
+        "effects": {
+          "inflation": 0.003,
+          "stability": 0.011
+        }
+      },
+      {
+        "title": "Buy the harvest for local canteens",
+        "consequence": "Each family has a claim on the harvest. The district covers the greenhouse bill.",
+        "effects": {
+          "standard_of_living": 0.009,
+          "income_penalty": {
+            "share": 0.015,
+            "days": 170
+          }
+        }
+      }
+    ]
+  },
+  "era_multipolar_dispatch": {
+    "era": "multipolar",
+    "title": "A night shift with two employers",
+    "description": "When the servers fell silent, the boiler crew was already at work. The data centre had hired the same people to shut down its cooling plant. Both contracts promise first call on the crew.",
+    "picture": "digital",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.54
+    },
+    "options": [
+      {
+        "title": "Make the two employers share a rota",
+        "consequence": "The crew can cover both sites. The data centre turns down short contracts overseas.",
+        "effects": {
+          "productivity": 0.007,
+          "add_modifier": {
+            "era_trade_delays": 160
+          }
+        }
+      },
+      {
+        "title": "Train a second municipal crew",
+        "consequence": "The district trusts the heating service again. Training uses the winter reserve.",
+        "effects": {
+          "stability": 0.011,
+          "income_share": -0.007
+        }
+      }
+    ]
+  }
+}

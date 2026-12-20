@@ -686,17 +686,15 @@ public sealed partial class GlobePresentation
                 marker.MotionSettled = true;
                 InvalidateFlatCounterDensity();
             }
+            // A position can settle without changing the stack membership.
+            if (marker.Rebound || marker.OrientedAt != marker.DisplayPosition || marker.OrientedFlat != _flatMap)
+            {
+                oriented++;
+                OrientSurfaceArmyCard(marker);
+                marker.Rebound = false;
+            }
             if (structureChanged)
             {
-                // One that stands where it stood lies and measures as it did; whatever comes into view is measured
-                // by the visibility pass (UpdateCounterScale).
-                if (marker.Rebound || marker.OrientedAt != marker.DisplayPosition || marker.OrientedFlat != _flatMap)
-                {
-                    oriented++;
-                    OrientSurfaceArmyCard(marker);
-                    if (!_flatMap) SizeSurfaceArmyCounter(marker);
-                }
-                marker.Rebound = false;
                 if (CounterNotes && marker.LastMetaProvinceId != st.LeadProvinceId &&
                     st.LeadProvinceId > 0 && st.LeadProvinceId <= topology.ProvinceCount)
                 {

@@ -540,8 +540,8 @@ public static class TradeTermsCatalog
     public static float Spare(Nation nation, Commodity good)
     {
         if (nation?.Market.TryGetValue(good, out var q) != true) return 0f;
-        var capacity = (q.Production - q.Demand) * TradePolicyRules.ExportAccess(nation.TradePolicy) *
-                       (1f - M.Clamp01(TradeDesk.ForGood(nation, good, TradeDesk.ExportReserve)));
+        var capacity = TradeNetwork.Exportable(q, TradePolicyRules.ExportAccess(nation.TradePolicy),
+            TradeDesk.ForGood(nation, good, TradeDesk.ExportReserve));
         return float.IsFinite(capacity) ? MathF.Max(0f, capacity) : 0f;
     }
 

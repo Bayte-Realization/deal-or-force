@@ -354,7 +354,7 @@ internal static class ShellCornerTelemetry
         public Label Unit;
         public Label Caption;
         public Label Delta;
-        public int FigureSize, DeltaSize;
+        public int FigureSize, CaptionSize, DeltaSize;
         public ColorRect StatusRule;
         public Control SepGroove;
         public int LastDataSig;
@@ -362,6 +362,7 @@ internal static class ShellCornerTelemetry
         public bool LastActive { get; private set; }
         private string _lastFig = "", _lastUnit = "", _lastFigColor = "";
         private string _lastDelta = "", _lastDeltaColor = "", _lastTooltip = "";
+        private string _lastCaption = "";
 
         internal void RestoreStyle(ShellContext ctx, StyleBoxEmpty emptyStyle)
         {
@@ -373,15 +374,16 @@ internal static class ShellCornerTelemetry
             string figColorTok, string delta, string deltaColorTok, string tip, bool active)
         {
             if (_lastFig != fig || _lastUnit != unit || _lastFigColor != figColorTok ||
-                _lastDelta != delta || _lastDeltaColor != deltaColorTok)
+                _lastDelta != delta || _lastDeltaColor != deltaColorTok || _lastCaption != Caption.Text)
             {
                 _lastFig = fig;
                 _lastUnit = unit;
                 _lastFigColor = figColorTok;
                 _lastDelta = delta;
                 _lastDeltaColor = deltaColorTok;
+                _lastCaption = Caption.Text;
                 ApplyCellAppearance(Figure, Unit, Delta, StatusRule, fig, unit, figColorTok, delta, deltaColorTok);
-                FitMoney();
+                FitReadout();
             }
             if (_lastTooltip != tip)
             {
@@ -393,23 +395,44 @@ internal static class ShellCornerTelemetry
             RestoreStyle(ctx, emptyStyle);
         }
 
-        // Reserve room for the translated unit before fitting the amount. Use the
-        // allocated cell, since a long label can expand the HBox outside its clip.
-        internal void FitMoney()
+        // The HBox can grow past its allocation when a translated unit, large
+        // percentage or signed delta changes. Fit both lines to the cell itself.
+        internal void FitReadout()
         {
-            if (Id is not ("Treasury" or "GDP") || FigureSize == 0) return;
-            var width = Box.CustomMinimumSize.X - 3f;
-            var suffix = Unit.Text.Length == 0 ? 0f : TopLine.GetThemeConstant("separation") +
-                Unit.GetThemeFont("font").GetStringSize(Unit.Text, HorizontalAlignment.Left, -1, Unit.GetThemeFontSize("font_size")).X;
-            Fit(Figure, FigureSize, width - TopLine.Position.X - suffix);
-            if (Id == "Treasury") Fit(Delta, DeltaSize, width - BotLine.Position.X - 8f);
+            if (FigureSize == 0) return;
+            float right = Box.CustomMinimumSize.X - MathF.Max(5f, BotLine.Position.X);
+            float top = MathF.Max(1f, right - TopLine.Position.X);
+            float suffix = Unit.Text.Length == 0 ? 0f : TopLine.GetThemeConstant("separation") +
+                Measure(Unit, Unit.GetThemeFontSize("font_size"));
+            float amount = Fit(Figure, FigureSize, top - suffix);
+            Constrain(TopLine, top, suffix + amount);
 
-            static void Fit(Label label, int size, float available)
+            float bottom = MathF.Max(1f, right - BotLine.Position.X);
+            float gap = Delta.Text.Length == 0 ? 0f : BotLine.GetThemeConstant("separation");
+            float reserve = MathF.Min(bottom * .38f, Measure(Caption, CaptionSize));
+            float change = Fit(Delta, DeltaSize, bottom - reserve - gap);
+            Fit(Caption, CaptionSize, bottom - change - gap);
+            Constrain(BotLine, bottom, reserve + gap + change);
+
+            static float Measure(Label label, int size) => MathF.Ceiling(label.GetThemeFont("font")
+                .GetStringSize(label.Text, HorizontalAlignment.Left, -1, size).X) + 1f;
+
+            static float Fit(Label label, int size, float available)
             {
-                if (label.Text.Length == 0) return;
-                var font = label.GetThemeFont("font");
-                while (size > 8 && font.GetStringSize(label.Text, HorizontalAlignment.Left, -1, size).X > available) size--;
+                if (label.Text.Length == 0) return 0f;
+                float width = Measure(label, size);
+                while (size > 10 && width > available) width = Measure(label, --size);
                 if (size != label.GetThemeFontSize("font_size")) label.AddThemeFontSizeOverride("font_size", size);
+                return width;
+            }
+
+            static void Constrain(HBoxContainer line, float width, float required)
+            {
+                // Retain every digit even when an unusually long unit or a
+                // modded value exceeds the line at its minimum type size.
+                float natural = MathF.Max(width, required);
+                line.Size = new Vector2(natural, line.Size.Y);
+                line.Scale = new Vector2(width / natural, 1f);
             }
         }
     }

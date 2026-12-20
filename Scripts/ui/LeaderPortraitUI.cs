@@ -25,6 +25,9 @@ public partial class DealOrForceGame
     /// using a mod-resolved photo or a single anonymous silhouette, never an invented face.
     /// </summary>
     private Control BuildLeaderPortraitBadge(LeaderProfile leader, string nationColorHex, int width = 62, int height = 76)
+        => BuildLeaderPortraitBadge(leader, nationColorHex, width, height, out _);
+
+    private Control BuildLeaderPortraitBadge(LeaderProfile leader, string nationColorHex, int width, int height, out TextureRect photo)
     {
         var frame = new PanelContainer
         {
@@ -54,6 +57,7 @@ public partial class DealOrForceGame
             CustomMinimumSize = new Vector2(width - 4, height - 4),
             MouseFilter = MouseFilterEnum.Ignore
         };
+        photo = rect;
         frame.AddChild(rect);
         ChromePlateArt.AttachPortraitBezel(frame);
         return frame;

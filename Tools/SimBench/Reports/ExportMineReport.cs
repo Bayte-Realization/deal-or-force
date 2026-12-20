@@ -113,8 +113,10 @@ internal static class ExportMineReport
         Set(buyer, TradeDesk.ImportCeiling, 0);
         Check(Room() == 0f && Pick() is null, "a deliberate import stop is not unmet business");
         buyer.TradePolicy = TradePolicy.BalancedTrade;
-        Set(buyer, TradeDesk.ImportCeiling, (order.Imports + .01f) /
-            (missing * TradePolicyRules.ImportAccess(buyer.TradePolicy) * 1.05f));
+        // At full reach the desk caps a share of the actual shortage.
+        // Leave a small positive order once the existing imports are deducted.
+        Set(buyer, TradeDesk.ImportCeiling, (order.Imports + .01f) / missing);
+        Check(MathF.Abs(Room() - .01f) < .0001f, "the buyer has exactly one hundredth left to order");
         Check(Room() > 0 && Room() * c.Defines.AiBuildWorldGlut < gain && Pick() is null,
             "a residual order too small for the site does not justify a whole mine");
         Set(buyer, TradeDesk.ImportCeiling, 1);

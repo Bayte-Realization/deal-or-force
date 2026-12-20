@@ -164,13 +164,28 @@ public static class LandArrangementSystem
     public static float FairRent(Campaign c, IEnumerable<ScenarioState> regions) =>
         MathF.Max(c.Defines.LeaseRentFloor, regions.Sum(r => RegionYearlyValue(c, r)) * c.Defines.LeaseRentShare);
 
-    private static IEnumerable<int> Provinces(Campaign c, LandArrangement arrangement)
+    private static ReadOnlySpan<int> Provinces(Campaign c, LandArrangement arrangement)
     {
         var map = c.ProvinceMap;
-        if (map is null) yield break;
-        var regions = arrangement.Regions.ToHashSet();
-        for (var province = 1; province <= map.ProvinceCount; province++)
-            if (!map.IsWater(province) && regions.Contains(map.ProvinceToState[province])) yield return province;
+        var regions = arrangement.Regions;
+        if (map is null || regions.Count == 0) return default;
+
+        // Most agreements cover one land region. Its index is already in province order.
+        if (regions.Count == 1)
+        {
+            var row = map.ProvincesOfState(regions[0]);
+            var i = 0;
+            while (i < row.Length && !map.IsWater(row[i])) i++;
+            if (i == row.Length) return row;
+        }
+
+        // Preserve the old map scan's ordering and uniqueness, including for annexations.
+        var land = new List<int>();
+        foreach (var region in regions.Distinct())
+            foreach (var province in map.ProvincesOfState(region))
+                if (!map.IsWater(province)) land.Add(province);
+        land.Sort();
+        return System.Runtime.InteropServices.CollectionsMarshal.AsSpan(land);
     }
 
     private static bool AtWar(Campaign c, int a, int b) =>
@@ -644,7 +659,9 @@ public static class LandArrangementSystem
     {
         var map = c.ProvinceMap;
         if (map is null) return;
-        var inside = Provinces(c, arrangement).ToHashSet();
+        var provinces = Provinces(c, arrangement);
+        var inside = new HashSet<int>(provinces.Length);
+        foreach (var province in provinces) inside.Add(province);
         foreach (var army in c.Armies)
         {
             if (army.NationId != owner.Id || !inside.Contains(army.ProvinceId)) continue;

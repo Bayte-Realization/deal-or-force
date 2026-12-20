@@ -1,5 +1,14 @@
 # Deal or Force — PortAlpha 0.11.8.10-test
 
+## 21 December 2026 · Compass QA
+
+- Army counters follow the surface again after a move, a projection switch or a handover between simulation snapshots and live data. A reused counter no longer keeps its old slant. Its symbols, numbers, selection glow and hit area share the same orientation.
+- The diplomacy tab lists every crisis involving the selected country. Page through groups of ten and compare tension beside each flag. Familiar organizations use localized short names such as SCO, CIS and EAEU. The tooltip keeps the full name.
+- Army, air and naval experience now show the total and the gain on separate lines. Alerts have room for longer titles. The phone dossier adapts to larger text, and the pause menu reuses more of its controls.
+- Added 30 events and 60 decisions across ten eras. The catalogue now includes 152 standalone stories and 60 follow-ups. The new text is available in English and Russian. Other languages currently fall back to English for these entries.
+- Trade access can no longer create exports beyond the available surplus or bypass import limits. Closing trade now also works on empty markets. This changes the opening economy and the future of continued campaigns. Prolonged shortages are still possible after year three, particularly for nuclear fuel.
+- Windows x64 can use new Rust routines for population counts, diplomatic relations, peace settlements and military access. Other configurations retain the C# paths. Land agreements and AI diplomacy need fewer repeated checks.
+
 ## 20 December 2026 · Foundries
 
 - In new campaigns, chemical plants produce industrial gases and synthetic rubber. Factories can recover some of the materials they use. These processes require inputs and open when the relevant markets are available. The construction panel includes small purchases in its total even when the short list omits them.

@@ -34,6 +34,9 @@ public sealed partial class GlobePresentation
     // counter away from its province or merge it with a neighbouring province.
     private Vector3 ArmyMarkerPosition(ArmyStackMarker marker)
     {
+        // Snapshot stacks can be projected before the live army list is hydrated.
+        if (marker.IsLockFreeSynced && marker.CachedGeoValid)
+            return ArmyMarkerPositionFromCachedGeo(marker);
         var position = ArmyPresentationPoint(marker.Stack);
         // Several countries can stand in one province. Their counters stay anchored to that
         // province, but a small deterministic fan-out keeps two flags from occupying exactly
@@ -69,7 +72,20 @@ public sealed partial class GlobePresentation
     private void ApplyArmyCounterScale(ArmyStackMarker marker)
     {
         if (marker.Node is null || !IsInstanceValid(marker.Node)) return;
-        marker.Node.Scale = Vector3.One * _counterWorldPixel * _counterFlatFar;
+        // Projection changes can place a stack before the first flat layout pass.
+        var pixel = _counterWorldPixel > 0f ? _counterWorldPixel :
+            _camera.Size / Math.Max(1f, _camera.GetViewport().GetVisibleRect().Size.Y);
+        ApplyArmyCounterFrame(marker, pixel * _counterFlatFar);
+    }
+
+    private void SnapArmyCounter(ArmyStackMarker marker, Vector3 position)
+    {
+        marker.TargetPosition = position;
+        marker.DisplayPosition = position;
+        marker.Node.Position = position;
+        marker.HasPendingArrivalGlide = false;
+        marker.MotionSettled = true;
+        OrientSurfaceArmyCard(marker);
     }
 
     /// <summary>
@@ -95,10 +111,7 @@ public sealed partial class GlobePresentation
         if (!marker.MotionSettled)
         {
             // A brand-new counter appears where it belongs. Nothing flies in from nowhere.
-            marker.DisplayPosition = marker.TargetPosition;
-            marker.MotionSettled = true;
-            marker.HasPendingArrivalGlide = false;
-            node.Position = marker.DisplayPosition;
+            SnapArmyCounter(marker, marker.TargetPosition);
             return;
         }
         if ((isMoving || arrivalGlide || _flatMap) && marker.CachedGeoValid)
@@ -138,7 +151,6 @@ public sealed partial class GlobePresentation
         // Orientation follows the ground under the card, so it has to be recomputed as the
         // card slides rather than left at the bearing it was created with.
         OrientSurfaceArmyCard(marker);
-        if (!_flatMap) SizeSurfaceArmyCounter(marker);
     }
 
     private void UpdateArmyMarkerMotion(float delta)
@@ -209,12 +221,7 @@ public sealed partial class GlobePresentation
         {
             if (marker.Node is null || !IsInstanceValid(marker.Node)) continue;
             var position = ArmyMarkerPosition(marker);
-            marker.TargetPosition = position;
-            marker.DisplayPosition = position;
-            marker.MotionSettled = true;
-            marker.Node.Position = position;
-            OrientSurfaceArmyCard(marker);
-            if (!_flatMap) SizeSurfaceArmyCounter(marker);
+            SnapArmyCounter(marker, position);
         }
     }
 
