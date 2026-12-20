@@ -411,8 +411,8 @@ internal static class ShellCornerTelemetry
             float gap = Delta.Text.Length == 0 ? 0f : BotLine.GetThemeConstant("separation");
             float reserve = MathF.Min(bottom * .38f, Measure(Caption, CaptionSize));
             float change = Fit(Delta, DeltaSize, bottom - reserve - gap);
-            Fit(Caption, CaptionSize, bottom - change - gap);
-            Constrain(BotLine, bottom, reserve + gap + change);
+            float caption = Fit(Caption, CaptionSize, bottom - change - gap);
+            Constrain(BotLine, bottom, caption + gap + change);
 
             static float Measure(Label label, int size) => MathF.Ceiling(label.GetThemeFont("font")
                 .GetStringSize(label.Text, HorizontalAlignment.Left, -1, size).X) + 1f;

@@ -370,7 +370,8 @@ internal sealed class ShellCornerView
         var iconSz = tight ? 12f : (narrow ? 14f : (compact ? 18f : 24f));
         var ix = tight ? 3f : (narrow ? 4f : (compact ? 6f : 9f));
         var iy = tight ? 5f : (narrow ? 4f : (compact ? 5f : 6f));
-        var vx = tight ? 17f : (narrow ? 20f : (compact ? 28f : 38f));
+        var textOnly = cellW < 66f;
+        var vx = textOnly ? ix : tight ? 17f : (narrow ? 20f : (compact ? 28f : 38f));
         var vy = compact ? 1f : 3f;
         var cy = compact ? 21f : 30f;
 
@@ -381,6 +382,7 @@ internal sealed class ShellCornerView
             var isWar = c.Id == "War";
             c.Box.Visible = !isWar || atWar;
             c.Box.CustomMinimumSize = new Vector2(cellW, bedH);
+            c.Icon.Visible = !textOnly;
             c.Icon.Position = new Vector2(ix, iy);
             c.Icon.Size = new Vector2(iconSz, iconSz);
 
