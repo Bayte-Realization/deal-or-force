@@ -54,10 +54,13 @@ internal static class HistoricalLandmarksTests
                     Seat("TRA", "alba_lulia_rou");
                     Seat("PAL", "heidelberg_deu");
                     Seat("SAX", "dresden_deu");
+                    Seat("NUR", "nurnberg_deu");
                     CheckFuldaSeat(world, map);
                     Landmark("Nyiregyhaza", 21.72f, 47.95f, "HAB");
                     Landmark("Heidelberg", 8.69f, 49.40f, "PAL");
                     Landmark("Dresden", 13.74f, 51.05f, "SAX");
+                    Landmark("Nuremberg", 11.08f, 49.45f, "NUR");
+                    Landmark("Ceske Budejovice (South Bohemia)", 14.46f, 48.98f, "BOH");
                     Landmark("Western Plzen (Bohemia)", 12.74f, 49.74f, "BOH");
                     Landmark("Plzen", 13.38f, 49.75f, "BOH");
                     Landmark("Champagne (France, no HRE enclave)", 5.32f, 48.45f, "FRA");
