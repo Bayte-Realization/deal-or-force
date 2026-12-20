@@ -338,7 +338,7 @@ public static partial class LongRangeMovement
     [ThreadStatic] private static Search _outbound;
     [ThreadStatic] private static Search _inbound;
     [ThreadStatic] private static bool[] _coastal;
-    [ThreadStatic] private static ProvinceTopology _coastalMap;
+    [ThreadStatic] private static object _coastalMap;
     [ThreadStatic] private static List<(int Province, int Water)> _portsDepScratch;
     [ThreadStatic] private static List<(int Province, int Water)> _portsArrScratch;
     [ThreadStatic] private static Dictionary<int, int> _portsPerWaterScratch;
@@ -347,11 +347,11 @@ public static partial class LongRangeMovement
 
     private static bool[] CoastalOf(ProvinceTopology map)
     {
-        if (_coastal is not null && ReferenceEquals(_coastalMap, map)) return _coastal;
+        if (_coastal is not null && ReferenceEquals(_coastalMap, map.CacheIdentity)) return _coastal;
         var coastal = new bool[map.ProvinceCount + 1];
         foreach (var province in SeaLanes.CoastalProvinces(map))
             if (province > 0 && province <= map.ProvinceCount) coastal[province] = true;
-        _coastalMap = map;
+        _coastalMap = map.CacheIdentity;
         return _coastal = coastal;
     }
 

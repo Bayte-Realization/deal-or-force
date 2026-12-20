@@ -99,6 +99,7 @@ public partial class DealOrForceGame : Control
         UnregisterPlatformLifecycleHandlers();
         _shell?.Dispose();
         _simRunner.Dispose();
+        Simulation.SeaLanes.ReleaseFor(_campaign?.ProvinceMap);
     }
 
     private Action _pauseAutosaveHandler;

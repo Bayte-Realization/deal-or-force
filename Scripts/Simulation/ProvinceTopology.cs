@@ -113,6 +113,10 @@ public sealed class ProvinceTopology
     public int EdgeCount { get; }
     public int ProvinceCount => ProvinceToState.Length - 1;
 
+    // Identity-only caches must distinguish even maps sharing a raster (CloneForOverrides)
+    // without holding the topology or its cell array alive between campaigns.
+    internal object CacheIdentity { get; } = new();
+
     private readonly object _provinceMembershipGate = new();
     private volatile ProvinceMembershipIndex _provincesByState;
     private ProvinceMembershipIndex _lastProvinceMembership;

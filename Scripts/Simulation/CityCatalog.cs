@@ -66,6 +66,7 @@ public static class CityCatalog
             _all = null;
             _indexById = null;
             _provinces = null;
+            _provincesOf = null;
             _firstInProvince = null;
         }
     }
@@ -128,7 +129,7 @@ public static class CityCatalog
     public static int LeadingCount => (All.Count + 2) / 3;
 
     private static int[] _provinces;
-    private static ProvinceTopology _provincesOf;
+    private static object _provincesOf;
     private static Dictionary<int, int> _firstInProvince;
 
     /// <summary>
@@ -173,12 +174,12 @@ public static class CityCatalog
         var cities = All;
         lock (Gate)
         {
-            if (_provinces is null || !ReferenceEquals(_provincesOf, topology) || _provinces.Length != cities.Count)
+            if (_provinces is null || !ReferenceEquals(_provincesOf, topology?.CacheIdentity) || _provinces.Length != cities.Count)
             {
                 _provinces = new int[cities.Count];
                 for (var index = 0; index < cities.Count; index++)
                     _provinces[index] = AnchorOnLand(topology, cities[index].Latitude, cities[index].Longitude).ProvinceId;
-                _provincesOf = topology;
+                _provincesOf = topology?.CacheIdentity;
                 _firstInProvince = null;
             }
             return _provinces;

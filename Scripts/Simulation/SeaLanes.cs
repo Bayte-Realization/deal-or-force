@@ -249,7 +249,7 @@ public static class SeaLanes
     /// </summary>
     private sealed class HarbourSnapshot
     {
-        public ProvinceTopology Map;
+        public object MapIdentity;
         public int PassageRevision, RasterWidth, RasterHeight;
         public int[] Coastal, HarbourPixel, HarbourNode, NodeBasin, Holders;
         /// <summary>The water each province of <see cref="Coastal"/> opens on, by its place there (HarbourBasin).</summary>
@@ -275,7 +275,7 @@ public static class SeaLanes
     private static HarbourSnapshot HarboursOf(ProvinceTopology map)
     {
         var snapshot = Volatile.Read(ref _harbours);
-        return snapshot is not null && ReferenceEquals(snapshot.Map, map) &&
+        return snapshot is not null && ReferenceEquals(snapshot.MapIdentity, map?.CacheIdentity) &&
                snapshot.PassageRevision == SeaPassageCatalog.Revision ? snapshot : null;
     }
 
@@ -283,13 +283,13 @@ public static class SeaLanes
     private static void PublishHarbours()
     {
         var current = _harbours;
-        if (current is not null && ReferenceEquals(current.Map, _map) && current.PassageRevision == _passageRevision &&
+        if (current is not null && ReferenceEquals(current.MapIdentity, _map.CacheIdentity) && current.PassageRevision == _passageRevision &&
             current.RasterWidth == _rasterWidth && current.RasterHeight == _rasterHeight &&
             current.Holds(_coastal, _harbourPixel, _harbourNode, _nodeBasin, _holders))
             return;
         var snapshot = new HarbourSnapshot
         {
-            Map = _map, PassageRevision = _passageRevision, RasterWidth = _rasterWidth, RasterHeight = _rasterHeight,
+            MapIdentity = _map.CacheIdentity, PassageRevision = _passageRevision, RasterWidth = _rasterWidth, RasterHeight = _rasterHeight,
             Coastal = _coastal, HarbourPixel = _harbourPixel, HarbourNode = _harbourNode, NodeBasin = _nodeBasin,
             Holders = _holders, CoastalBasin = new int[_coastal.Length]
         };
@@ -329,9 +329,37 @@ public static class SeaLanes
         lock (Gate)
         {
             if (_map is not null) Seas.Remove(_map);
-            _map = null;
-            Volatile.Write(ref _harbours, null);
+            DetachMap();
         }
+    }
+
+    /// <summary>Drop the departing scene's map without invalidating a live peer's sea tables.</summary>
+    internal static void ReleaseFor(ProvinceTopology map)
+    {
+        if (map is null) return;
+        // A route search can still own the gate. Never wait for it on the menu thread.
+        if (!Monitor.TryEnter(Gate))
+        {
+            ThreadPool.QueueUserWorkItem(static key => { lock (Gate) ReleaseIfCurrent(key); }, map.CacheIdentity);
+            return;
+        }
+        try { ReleaseIfCurrent(map.CacheIdentity); }
+        finally { Monitor.Exit(Gate); }
+    }
+
+    private static void ReleaseIfCurrent(object key)
+    {
+        if (!ReferenceEquals(_map?.CacheIdentity, key)) return;
+        // As on a map switch, preserve the graph only while another owner keeps the map alive.
+        Seas.AddOrUpdate(_map, Save());
+        DetachMap();
+    }
+
+    private static void DetachMap()
+    {
+        _map = null;
+        _raster = Array.Empty<ushort>();
+        Volatile.Write(ref _harbours, null);
     }
 
     public static (float Latitude, float Longitude) CentreOf(int cell) =>

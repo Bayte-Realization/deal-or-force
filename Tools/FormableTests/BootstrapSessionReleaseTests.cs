@@ -5,6 +5,59 @@ using DealOrForce.Simulation;
 
 internal static class BootstrapSessionReleaseTests
 {
+    [TestSuite("--map-release-only", Order = 3272, IncludeInDefaultRun = false,
+        Description = "A closed map and raster can die while published harbour data stays readable.")]
+    public static void MapRelease()
+    {
+        var old = OpenTwoMaps();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        if (old.Map.IsAlive || old.Raster.IsAlive)
+            throw new InvalidOperationException($"Map retained after exit: topology={old.Map.IsAlive}, raster={old.Raster.IsAlive}");
+        Console.WriteLine("PASS closed map and cell raster collected");
+        if (!ReferenceEquals(old.Read(), old.Ports))
+            throw new InvalidOperationException("Published harbour table lost after map collection");
+        Console.WriteLine("PASS previously published harbour data remains readable");
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static (WeakReference Map, WeakReference Raster, Func<SeaLanes.HarbourTable> Read, SeaLanes.HarbourTable Ports) OpenTwoMaps()
+    {
+        var campaign = ExclaveSupplyTests.Rack();
+        var map = campaign.ProvinceMap;
+        var cities = CityCatalog.ProvincesOf(map);
+        if (!ReferenceEquals(cities, CityCatalog.ProvincesOf(map)) ||
+            ReferenceEquals(cities, CityCatalog.ProvincesOf(map.CloneForOverrides())))
+            throw new InvalidOperationException("City cache must distinguish two maps sharing a raster");
+        _ = CityCatalog.ProvincesOf(map);
+        Console.WriteLine("PASS city cache reuses the active map and distinguishes its clone");
+
+        // Warm both the peace graph and the per-thread coastal index on the island fixture.
+        _ = PeaceShape.CanAnchor(campaign, campaign.Nations[0], 1002);
+        var ground = LongRangeMovement.GroundOf(campaign, 0);
+        var type = new SupportTypeDefinition("probe", "Probe", SupportKind.Ground, "", 1, 0, 0, 0, 0, 0, 0, 1, 1)
+            { Movement = SupportMoveMode.Land };
+        _ = LongRangeMovement.Plan(ground, type, 1, 2, new(), new(), out _);
+        var ports = SeaLanes.Harbours(map);
+        var peer = ExclaveSupplyTests.Rack().ProvinceMap;
+        var peerPorts = SeaLanes.Harbours(peer);
+        SeaLanes.ReleaseFor(map);
+        if (!ReferenceEquals(peerPorts, SeaLanes.PublishedHarbours(peer)?.Invoke()))
+            throw new InvalidOperationException("Closing a different map unpublished the active harbour table");
+        Console.WriteLine("PASS closing a different map leaves the active sea untouched");
+
+        if (!ReferenceEquals(ports, SeaLanes.Harbours(map)))
+            throw new InvalidOperationException("Lost the first map's sea on a switch");
+        SeaLanes.ReleaseFor(map);
+        if (SeaLanes.PublishedHarbours(map) is not null || !ReferenceEquals(ports, SeaLanes.Harbours(map)))
+            throw new InvalidOperationException("A still-live map must recover its sea without a rebuild");
+        Console.WriteLine("PASS a live owner can reuse the same harbour table after detachment");
+        var read = SeaLanes.PublishedHarbours(map) ?? throw new InvalidOperationException("Missing harbour fixture");
+        SeaLanes.ReleaseFor(map);
+        return (new WeakReference(map), new WeakReference(map.CellToProvince), read, ports);
+    }
+
     [TestSuite("--bootstrap-release-only", Order = 3270, IncludeInDefaultRun = false,
         Description = "2024 bootstrap, map and save capture must release a campaign without UI.")]
     public static void Run()

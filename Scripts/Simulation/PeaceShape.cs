@@ -88,7 +88,7 @@ public static class PeaceShape
     }
 
     private static readonly object _graphGate = new();
-    private static ProvinceTopology _builtFor;
+    private static object _builtFor;
     private static int _builtAt = -1;
     private static ulong _builtStateHash;
     private static int _builtCoastalCount = -1;
@@ -125,7 +125,7 @@ public static class PeaceShape
         var coastalCount = SeaLanes.CoastalProvinces(topology).Count;
         lock (_graphGate)
         {
-            if (_built is not null && ReferenceEquals(_builtFor, topology) && _builtCoastalCount == coastalCount)
+            if (_built is not null && ReferenceEquals(_builtFor, topology.CacheIdentity) && _builtCoastalCount == coastalCount)
             {
                 if (_builtAt == mapRev) return _built;
                 var stateHash = HashUShorts(topology.ProvinceToState, topology.ProvinceCount);
@@ -165,7 +165,7 @@ public static class PeaceShape
                     regions.CoastalProvinces.Add(province);
                 }
             }
-            _builtFor = topology;
+            _builtFor = topology.CacheIdentity;
             _builtAt = mapRev;
             _builtStateHash = HashUShorts(topology.ProvinceToState, topology.ProvinceCount);
             _builtCoastalCount = coastalCount;
