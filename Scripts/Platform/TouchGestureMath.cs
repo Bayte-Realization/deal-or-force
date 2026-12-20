@@ -148,6 +148,10 @@ public sealed class TouchGestureMachine
     private float _pinchRefSpanPx;
     private float _prevPinchAngleRad;
     private TouchPoint2D _prevPinchMidpoint;
+    private TouchPoint2D _sampleA;
+    private TouchPoint2D _sampleB;
+    private bool _allowTwoFingerPan;
+    private double? _unpairedMoveSinceSec;
     private float _pinchAngleAccumulatorRad;
     private bool _pinchRotateUnlocked;
     private float _tiltAccumulatorPx;
@@ -196,7 +200,7 @@ public sealed class TouchGestureMachine
         if (wasArmyOrder || State == TouchGestureState.PendingTapOrPan) CancelAll();
     }
 
-    public TouchGestureDelta OnTouchDown(int fingerId, float x, float y, double nowSec)
+    public TouchGestureDelta OnTouchDown(int fingerId, float x, float y, double nowSec, bool allowTwoFingerPan = false)
     {
         if (fingerId < 0 || !float.IsFinite(x) || !float.IsFinite(y))
             return TouchGestureDelta.None;
@@ -229,6 +233,7 @@ public sealed class TouchGestureMachine
         {
             _fingerB = fingerId;
             _posB = point;
+            _allowTwoFingerPan = allowTwoFingerPan;
             BeginPinchTracking(nowSec);
             return TouchGestureDelta.None;
         }
@@ -249,12 +254,17 @@ public sealed class TouchGestureMachine
             if (fingerId != _fingerA && fingerId != _fingerB)
                 return TouchGestureDelta.None;
 
-            var prevA = _posA;
-            var prevB = _posB;
             if (fingerId == _fingerA) _posA = point;
             else _posB = point;
 
-            return ComputePinchDelta(prevA, prevB, nowSec);
+            // Each drag updates only one finger. In a drawing tool, wait for the other
+            // half of a parallel move before interpreting the temporary span as zoom.
+            if (_allowTwoFingerPan && (_posA == _sampleA || _posB == _sampleB))
+            {
+                _unpairedMoveSinceSec ??= nowSec;
+                return TouchGestureDelta.None;
+            }
+            return ComputePinchDelta(nowSec);
         }
 
         if (fingerId != _fingerA)
@@ -463,6 +473,12 @@ public sealed class TouchGestureMachine
     {
         var clampedDt = float.IsFinite(dtSec) ? Math.Clamp(dtSec, 0f, 0.1f) : 0f;
 
+        // A pinch with one stationary finger must still zoom. Allow one 60 Hz
+        // input interval for its partner, then consume the pending sample once.
+        if (State == TouchGestureState.Pinching && _unpairedMoveSinceSec is { } since &&
+            nowSec - since >= 1.0 / 60.0)
+            return ComputePinchDelta(nowSec);
+
         if (State == TouchGestureState.PendingTapOrPan && _fingerA != NoFinger)
         {
             // Wait for release in both order controls. The finger can still start a pan or pinch.
@@ -515,6 +531,8 @@ public sealed class TouchGestureMachine
         _pinchRefSpanPx = 0f;
         _prevPinchAngleRad = 0f;
         _prevPinchMidpoint = TouchPoint2D.Zero;
+        _allowTwoFingerPan = false;
+        _unpairedMoveSinceSec = null;
         _pinchAngleAccumulatorRad = 0f;
         _pinchRotateUnlocked = false;
         _tiltAccumulatorPx = 0f;
@@ -527,6 +545,9 @@ public sealed class TouchGestureMachine
     private void BeginPinchTracking(double nowSec)
     {
         State = TouchGestureState.Pinching;
+        _sampleA = _posA;
+        _sampleB = _posB;
+        _unpairedMoveSinceSec = null;
         _panVelocityPxPerSec = TouchPoint2D.Zero;
         _inertiaVelocityPxPerSec = TouchPoint2D.Zero;
         _prevPinchSpanPx = _posA.DistanceTo(_posB);
@@ -541,7 +562,7 @@ public sealed class TouchGestureMachine
         _lastMoveTimeSec = nowSec;
     }
 
-    private TouchGestureDelta ComputePinchDelta(TouchPoint2D prevA, TouchPoint2D prevB, double nowSec)
+    private TouchGestureDelta ComputePinchDelta(double nowSec)
     {
         var currentSpan = _posA.DistanceTo(_posB);
         var midpoint = TouchPoint2D.Midpoint(_posA, _posB);
@@ -560,18 +581,24 @@ public sealed class TouchGestureMachine
         // from the last reset span), suppress twist rotation and vertical tilt completely so smooth
         // 60-120 Hz pinches with natural thumb arc never drift the globe sideways.
         var midDelta = midpoint - _prevPinchMidpoint;
-        var dA = _posA - prevA;
-        var dB = _posB - prevB;
+        var dA = _posA - _sampleA;
+        var dB = _posB - _sampleB;
+        _sampleA = _posA;
+        _sampleB = _posB;
+        _unpairedMoveSinceSec = null;
         if (_pinchRefSpanPx < _config.PinchMinSpanPx && currentSpan >= _config.PinchMinSpanPx)
             _pinchRefSpanPx = currentSpan;
         var spanRatioDelta = MathF.Abs(zoomScale - 1f);
         var cumulativeSpanMoved = _pinchRefSpanPx >= _config.PinchMinSpanPx &&
             MathF.Abs(currentSpan / _pinchRefSpanPx - 1f) >= 0.03f;
         var spanStable = spanRatioDelta < _config.PinchSpanStableThreshold && !cumulativeSpanMoved;
+        var parallelPan = _allowTwoFingerPan && spanStable &&
+            _prevPinchSpanPx >= _config.PinchMinSpanPx && currentSpan >= _config.PinchMinSpanPx &&
+            dA.X * dB.X + dA.Y * dB.Y > 0f && midDelta.LengthSquared > 0.25f;
 
         var rotateDelta = 0f;
         var tiltDelta = 0f;
-        if (!spanStable)
+        if (!spanStable || parallelPan)
         {
             _pinchRefSpanPx = currentSpan;
             _pinchAngleAccumulatorRad = 0f;
@@ -619,7 +646,10 @@ public sealed class TouchGestureMachine
         _prevPinchMidpoint = midpoint;
         _lastMoveTimeSec = nowSec;
 
-        // 2-finger pinch NEVER pans the camera in any mode (including BoxSelect).
+        // A parallel pan and a pinch are mutually exclusive. Ordinary map gestures
+        // keep their original, immediate zoom with no pan.
+        if (parallelPan)
+            return TouchGestureDelta.None with { PanDeltaPx = midDelta };
         return TouchGestureDelta.None with
         {
             PanDeltaPx = TouchPoint2D.Zero,

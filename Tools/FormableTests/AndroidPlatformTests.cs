@@ -30,6 +30,7 @@ static class AndroidPlatformTests
         RunTapAndLongPressTests();
         RunPanAndInertiaTests();
         RunPinchRotateTiltTests();
+        RunPeaceDrawingGestureTests();
         RunTouchZoomAntiDriftAndTapConfigTests();
         RunMultiTouchEdgeCaseTests();
         RunTapModeTests();
@@ -290,6 +291,74 @@ static class AndroidPlatformTests
         machine.OnTouchMove(0, 250f, 200f, 5.02);
         machine.OnTouchUp(0, 250f, 200f, 5.20); // rested 180ms
         Check(machine.InertiaVelocityPxPerSec.LengthSquared == 0f, "Rested drag release yields zero inertia");
+    }
+
+    private static void RunPeaceDrawingGestureTests()
+    {
+        var machine = new TouchGestureMachine();
+        foreach (var mode in new[] { TouchTapMode.Select, TouchTapMode.BoxSelect })
+        {
+            machine.CancelAll();
+            machine.SetTapMode(mode);
+            machine.OnTouchDown(5, 100f, 100f, 0.00);
+            machine.OnTouchDown(2, 300f, 100f, 0.01, allowTwoFingerPan: true);
+
+            // Godot emits a drag for one contact at a time, sometimes several for the same finger.
+            Check(!machine.OnTouchMove(5, 106f, 100f, 0.02).HasAnyAction &&
+                  !machine.OnTouchMove(5, 120f, 100f, 0.023).HasAnyAction &&
+                  !machine.OnTick(0.025, 0.01f).HasAnyAction,
+                $"Peace {mode} waits for a pair without a transient zoom");
+            var pan = machine.OnTouchMove(2, 320f, 100f, 0.026);
+            Check(pan == (TouchGestureDelta.None with { PanDeltaPx = new TouchPoint2D(20f, 0f) }),
+                $"Peace {mode} pans by the complete midpoint delta exactly once");
+            machine.OnTouchMove(2, 321f, 125f, 0.04);
+            var vertical = machine.OnTouchMove(5, 120f, 125f, 0.041);
+            Check(vertical == (TouchGestureDelta.None with { PanDeltaPx = new TouchPoint2D(0.5f, 25f) }),
+                $"Peace {mode} allows reversed event order and small span jitter without tilt or zoom");
+
+            machine.OnTouchMove(5, 100f, 125f, 0.05);
+            var pinch = machine.OnTouchMove(2, 341f, 125f, 0.051);
+            Check(Approx(pinch.ZoomScaleFactor, 241f / 201f) && pinch.PanDeltaPx == TouchPoint2D.Zero &&
+                  pinch.ZoomAnchorPx == new TouchPoint2D(220.5f, 125f),
+                $"Peace {mode} pinch zooms at the midpoint without panning");
+            machine.OnTouchMove(2, 381f, 125f, 0.06);
+            var asymmetric = machine.OnTouchMove(5, 105f, 125f, 0.061);
+            Check(Approx(asymmetric.ZoomScaleFactor, 276f / 241f) && asymmetric.PanDeltaPx == TouchPoint2D.Zero,
+                $"Peace {mode} prioritizes a changing span even when both fingers move right");
+            machine.OnTouchMove(5, 81f, 125f, 0.07);
+            var pivot = machine.OnTick(0.09, 0.02f);
+            Check(Approx(pivot.ZoomScaleFactor, 300f / 276f) && pivot.PanDeltaPx == TouchPoint2D.Zero &&
+                  !machine.OnTick(0.11, 0.02f).HasAnyAction,
+                $"Peace {mode} zooms once with a stationary second finger");
+
+            machine.OnTouchMove(2, 391f, 125f, 0.12);
+            Check(!machine.OnTouchUp(5, 81f, 125f, 0.121).HasAnyAction &&
+                  !machine.OnTick(0.15, 0.03f).HasAnyAction &&
+                  !machine.OnTouchMove(2, 410f, 150f, 0.16).HasAnyAction,
+                $"Peace {mode} lifting a finger discards the partial pair and locks out drawing");
+            machine.OnTouchDown(7, 610f, 150f, 0.17, allowTwoFingerPan: true);
+            machine.OnTouchMove(7, 600f, 144f, 0.18);
+            var replacement = machine.OnTouchMove(2, 400f, 144f, 0.181);
+            Check(replacement == (TouchGestureDelta.None with { PanDeltaPx = new TouchPoint2D(-10f, -6f) }),
+                $"Peace {mode} rebases the replacement pair at the survivor's latest position");
+            machine.OnTouchMove(2, 409f, 144f, 0.19);
+            Check(!machine.OnTouchCancel(7, 0.191).HasAnyAction &&
+                  !machine.OnTouchUp(2, 409f, 144f, 0.20).HasAnyAction &&
+                  !machine.OnTick(0.24, 0.04f).HasAnyAction && machine.ActiveFingerCount == 0,
+                $"Peace {mode} cancellation leaves no delayed zoom, selection or stuck finger");
+        }
+
+        machine.OnTouchDown(0, 100f, 100f, 1.0);
+        machine.OnTouchDown(1, 300f, 100f, 1.01, allowTwoFingerPan: true);
+        machine.OnTouchMove(0, 120f, 100f, 1.02);
+        machine.CancelAll();
+        Check(!machine.OnTick(1.10, 0.08f).HasAnyAction && machine.State == TouchGestureState.Idle,
+            "Hiding the conference or switching tools drops an unpaired move");
+        machine.OnTouchDown(0, 100f, 100f, 1.11);
+        machine.OnTouchDown(1, 300f, 100f, 1.12);
+        var ordinary = machine.OnTouchMove(0, 110f, 100f, 1.13);
+        Check(Approx(ordinary.ZoomScaleFactor, 0.95f) && ordinary.PanDeltaPx == TouchPoint2D.Zero,
+            "Ordinary map pinch still responds on the first drag without conference panning");
     }
 
     private static void RunPinchRotateTiltTests()

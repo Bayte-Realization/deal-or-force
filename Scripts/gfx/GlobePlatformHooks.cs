@@ -158,13 +158,18 @@ public sealed partial class GlobePresentation
     {
         if (inputEvent is InputEventScreenTouch or InputEventScreenDrag or InputEventMagnifyGesture or InputEventPanGesture)
             WakeGlobeRendering();
-        return _touchAdapter is not null && _touchAdapter.TryHandleInput(inputEvent);
+        return _touchAdapter is not null && _touchAdapter.TryHandleInput(inputEvent,
+            allowTwoFingerPan: PeaceDrawingToolActive);
     }
 
     private void TickTouchCamera(double delta, bool blocked)
     {
         if (_touchAdapter is null) return;
-        if (blocked) _touchAdapter.Cancel();
+        if (blocked || (PeaceDrawingToolActive && !IsVisibleInTree()))
+        {
+            if (PeaceDrawingToolActive && _touchPlanFingers.Count > 0) ResetPeaceTouchState();
+            else _touchAdapter.Cancel();
+        }
         else _touchAdapter.Tick(delta);
     }
 

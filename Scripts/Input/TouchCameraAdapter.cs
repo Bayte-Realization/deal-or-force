@@ -19,7 +19,7 @@ public sealed class TouchCameraAdapter
     private readonly TouchGestureMachine _machine;
     private readonly float _pinchZoomSensitivity;
 
-    /// <summary>1-finger drag or inertial coast delta in viewport pixels.</summary>
+    /// <summary>Drag or inertial coast delta in viewport pixels.</summary>
     public event Action<Vector2> PanRequested;
 
     /// <summary>Emitted when a second finger joins and transitions the recognizer into pinching.</summary>
@@ -97,7 +97,7 @@ public sealed class TouchCameraAdapter
     /// Immediately returns <c>false</c> for all non-touch events (mouse, keyboard, joypad),
     /// guaranteeing zero interference with desktop input paths.
     /// </summary>
-    public bool TryHandleInput(InputEvent inputEvent)
+    public bool TryHandleInput(InputEvent inputEvent, bool allowTwoFingerPan = false)
     {
         if (inputEvent is null) return false;
 
@@ -111,7 +111,7 @@ public sealed class TouchCameraAdapter
             var delta = touch.Canceled
                 ? _machine.OnTouchCancel(touch.Index, nowSec)
                 : touch.Pressed
-                    ? _machine.OnTouchDown(touch.Index, touch.Position.X, touch.Position.Y, nowSec)
+                    ? _machine.OnTouchDown(touch.Index, touch.Position.X, touch.Position.Y, nowSec, allowTwoFingerPan)
                     : _machine.OnTouchUp(touch.Index, touch.Position.X, touch.Position.Y, nowSec);
             if (wasBox && _machine.State != TouchGestureState.BoxSelecting && !delta.BoxSelectCompleted)
                 BoxSelectCanceled?.Invoke();
