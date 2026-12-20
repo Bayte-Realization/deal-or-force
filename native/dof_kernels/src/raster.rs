@@ -264,7 +264,7 @@ impl DofRasterBake {
 
         // Step 2: Forward Chamfer (exact same arithmetic order as full-planet interior).
         const STRAIGHT: f32 = 1.0;
-        const DIAGONAL: f32 = 1.41421356;
+        const DIAGONAL: f32 = std::f32::consts::SQRT_2;
         for ly in 0..lh {
             let lrow = ly * lw;
             let prev_row = if ly > 0 { (ly - 1) * lw } else { 0 };
@@ -611,7 +611,7 @@ fn init_distances_direct(
 #[inline(always)]
 fn chamfer_forward_row(prev_row: Option<&[f32]>, curr_row: &mut [f32], w: usize) {
     const STRAIGHT: f32 = 1.0;
-    const DIAGONAL: f32 = 1.41421356;
+    const DIAGONAL: f32 = std::f32::consts::SQRT_2;
 
     if w == 0 {
         return;
@@ -681,7 +681,7 @@ fn chamfer_forward_row(prev_row: Option<&[f32]>, curr_row: &mut [f32], w: usize)
 #[inline(always)]
 fn chamfer_backward_row(next_row: Option<&[f32]>, curr_row: &mut [f32], w: usize, cap: f32) {
     const STRAIGHT: f32 = 1.0;
-    const DIAGONAL: f32 = 1.41421356;
+    const DIAGONAL: f32 = std::f32::consts::SQRT_2;
 
     if w == 0 {
         return;
