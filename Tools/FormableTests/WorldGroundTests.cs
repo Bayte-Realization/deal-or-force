@@ -463,7 +463,8 @@ public static class WorldGroundTests
             "an agglomeration's cities are named together, by the province they stand in and by its neighbours, so their glows run into one");
         var richer = Lit(scale: 1000f);
         Check(richer.Zip(tables).All(pair => pair.First.SequenceEqual(pair.Second)), "a world a thousand times richer in its own money looks the same: brightness is against the world's average province");
-        Check(WorldGround.CountrysideKeeps is > 0f and < 1f, "and a field burns less than a street does");
+        Check(WorldGround.CountrysideKeeps > 0f && WorldGround.CountrysideKeeps < 1f &&
+              Fields(1) > 0 && Fields(1) < OwnCity(tables, 5), "and a field burns less than a street does");
         bool refused = false, unplaced = false, fewer = false, unmapped = false;
         var (toState, cities, latitudes, longitudes, regions) = World();
         var reach = WorldGround.Reach.Of(Raster(60), RasterWidth, RasterHeight, toState.Length, cities, latitudes, longitudes, Centre);

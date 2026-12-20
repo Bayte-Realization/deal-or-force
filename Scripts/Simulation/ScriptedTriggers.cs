@@ -254,7 +254,13 @@ public sealed class ScriptedTrigger
         for (var i = 0; i < _bounds.Count; i++)
         {
             var (key, value, isMinimum, _) = _bounds[i];
-            if (!ScriptedValues.TryRead(campaign, nation, key, out var current)) continue;
+            if (!ScriptedValues.TryRead(campaign, nation, key, out var current))
+            {
+                // A dated bookmark can deliberately have no era clock. Neither
+                // bound is meaningful there. Retain legacy optional fields.
+                if (key.Equals("days_in_era", StringComparison.Ordinal)) return false;
+                continue;
+            }
             if (isMinimum && current < value) return false;
             if (!isMinimum && current > value) return false;
         }
@@ -383,7 +389,7 @@ public static class ScriptedValues
 {
     private static readonly HashSet<string> ReadOnly = new(StringComparer.OrdinalIgnoreCase)
     {
-        "worst_war_damage", "available_air_formations", "available_fleet_hulls", "coastal_states",
+        "worst_war_damage", "available_air_formations", "available_fleet_hulls", "coastal_states", "days_in_era",
         "nuclear_tier", "deterrence_tier", "nuclear_posture", "nuclear_doctrine", "defcon",
         "active_grand_projects", "completed_grand_projects",
         "squeezed_chokepoints", "chokepoint_exposures", "healthy_supply_anchors",
@@ -445,6 +451,12 @@ public static class ScriptedValues
         switch (normalized)
         {
             case "year": value = campaign?.Date.Year ?? 0; return true;
+            case "days_in_era":
+                // Initial bookmarks have EnteredDay = -1. A world without a clock
+                // must not match an upper bound by pretending to be on day zero.
+                if (campaign?.HistoricalEra is not { } era) return false;
+                value = Math.Max(0, campaign.ElapsedDays - Math.Max(0, era.Clock.EnteredDay));
+                return true;
             case "coastal_states":
                 // A state with several harbours still counts once. Use live borders,
                 // including any partitions since the previous event or save.

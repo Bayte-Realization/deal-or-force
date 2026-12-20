@@ -332,7 +332,7 @@ mod tests {
                 if y == 0 || y + 1 == h {
                     holders[c] = 0;
                     provs[c] = 0;
-                } else if x >= 60 && x < 100 && y >= 25 && y < 65 {
+                } else if (60..100).contains(&x) && (25..65).contains(&y) {
                     holders[c] = 2;
                     provs[c] = 2;
                 } else {
@@ -414,10 +414,10 @@ mod tests {
         for y in 0..h {
             for x in 0..w {
                 let c = y * w + x;
-                if x >= 110 && x < 170 && y >= 50 && y < 120 {
+                if (110..170).contains(&x) && (50..120).contains(&y) {
                     holders[c] = 2;
                     provs[c] = 2;
-                } else if x >= 170 && x < 220 && y >= 60 && y < 130 {
+                } else if (170..220).contains(&x) && (60..130).contains(&y) {
                     holders[c] = 3;
                     provs[c] = 3;
                 }

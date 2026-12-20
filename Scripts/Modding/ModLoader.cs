@@ -438,8 +438,19 @@ public sealed class ModLoader
                 // Declare rather than override: a name this catalog has not seen is a new
                 // building, provided it says what it costs and how long it takes. Without
                 // those it is a typo, and refusing typos is most of what a catalog is for.
+                bool? checkInputCosts = null;
+                if (value.TryGetProperty("ai_check_input_costs", out var check))
+                {
+                    if (check.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    {
+                        package.Errors.Add($"{Where(package, path)}: building '{entry.Name}' needs a boolean ai_check_input_costs");
+                        continue;
+                    }
+                    checkInputCosts = check.GetBoolean();
+                }
                 if (!BuildingCatalog.Declare(entry.Name, Text("name"), Number("cost"), Integer("days"),
-                        Number("capacity_gain"), Text("description"), jobs: Number("jobs")))
+                        Number("capacity_gain"), Text("description"), needsWater: null, jobs: Number("jobs"),
+                        aiCheckInputCosts: checkInputCosts))
                     package.Errors.Add($"{Where(package, path)}: building '{entry.Name}' is neither a " +
                                        "valid change to an existing one nor a complete new one " +
                                        "(a new building needs name, cost and days)");

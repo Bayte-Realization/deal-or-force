@@ -44,6 +44,11 @@ def catalog():
             file = GAME / "localization" / folder / f"{translations}.json"
             merge(strings[lang], read(file).items())
 
+    modifiers = read(GAME / "common" / "modifiers" / "61_era_choices.json")
+    for lang, folder in LANGUAGES.items():
+        file = GAME / "localization" / folder / "zz_872_era_trade.json"
+        merge(strings[lang], read(file).items())
+
     eras = list(dict.fromkeys(card["era"] for card in cards.values()))
     for lang, folder in LANGUAGES.items():
         terms = {}
@@ -64,6 +69,10 @@ def catalog():
         for i, answer in enumerate(card["options"]):
             count += 1
             needed.update((answer["title"], answer["consequence"]))
+            for mod, days in answer["effects"].get("add_modifier", {}).items():
+                if mod not in modifiers or not isinstance(days, int) or days <= 0:
+                    raise ValueError(f"Invalid temporary modifier {key} -> {mod}")
+                needed.update((modifiers[mod]["name"], modifiers[mod]["description"]))
             if dest := answer.get("next"):
                 # The shipped reader displays one parent for each direct continuation.
                 if (dest in parents or cards[dest]["era"] != card["era"]
@@ -81,7 +90,7 @@ def catalog():
 
     version = ElementTree.parse(ROOT / "GameVersion.props").findtext(".//Version")
     return dict(cards=cards, strings=strings, pics=pictures, eras=eras, labels=labels,
-                sources=sources, parents=parents, options=count, version=version)
+                sources=sources, parents=parents, options=count, version=version, modifiers=modifiers)
 
 
 def main():

@@ -29,7 +29,7 @@
         "title": "Broker a sale of the recipe to the guild",
         "consequence": "The guild opens its stalls to the new cloth. Journeymen resent seeing the newcomers paid off and sent on their way.",
         "effects": {
-          "market_access": 0.009,
+          "add_modifier": { "era_trade_flow": 270 },
           "state.radicalism": 0.006
         }
       }
@@ -51,7 +51,7 @@
         "consequence": "Families can wash for free again. Barges lose a day at the landing each week.",
         "effects": {
           "standard_of_living": 0.008,
-          "market_access": -0.006
+          "add_modifier": { "era_trade_delays": 180 }
         }
       },
       {
@@ -107,14 +107,14 @@
         "consequence": "The fund keeps its word to the first subscribers. Deep vessels still wait outside the bar.",
         "effects": {
           "credit_confidence": 0.012,
-          "market_access": -0.007
+          "add_modifier": { "era_trade_delays": 210 }
         }
       },
       {
         "title": "Send for the two pilots first",
         "consequence": "Supply ships enter on the next tide. The six families take their letters to the square.",
         "effects": {
-          "market_access": 0.012,
+          "add_modifier": { "era_trade_flow": 360 },
           "state.radicalism": 0.009
         }
       }
@@ -143,7 +143,7 @@
         "title": "Buy the bond and tear it up",
         "consequence": "With their wages safe the men ship out, clearing a backlog of cargo at our expense.",
         "effects": {
-          "market_access": 0.009,
+          "add_modifier": { "era_trade_flow": 270 },
           "income_share": -0.0025
         }
       }
@@ -168,7 +168,7 @@
         "title": "Move the fair back three days",
         "consequence": "The drovers bring their full herds. We spend a favour with every town that has already hired guards.",
         "effects": {
-          "market_access": 0.009,
+          "add_modifier": { "era_trade_flow": 270 },
           "political_points": -3
         }
       },
@@ -241,7 +241,7 @@
         "consequence": "A guarantor brings credit back to the wells. Small caravans must wait to join a larger train.",
         "effects": {
           "credit_confidence": 0.013,
-          "market_access": -0.006
+          "add_modifier": { "era_trade_delays": 180 }
         }
       },
       {
@@ -382,7 +382,7 @@
         "title": "Pass barges in pairs on a fixed signal",
         "consequence": "More grain gets to market together. A lone skipper may lose half a working day waiting for a partner.",
         "effects": {
-          "market_access": 0.012,
+          "add_modifier": { "era_trade_flow": 360 },
           "productivity": -0.005
         },
         "next": "era_absolutism_empty_barge",
@@ -393,7 +393,7 @@
         "consequence": "Flour is cheap by noon. Barges from upriver miss the early market.",
         "effects": {
           "standard_of_living": 0.009,
-          "market_access": -0.006
+          "add_modifier": { "era_trade_delays": 180 }
         }
       }
     ],
@@ -457,7 +457,7 @@
         "title": "Appoint the fishers as keepers of the reserve",
         "consequence": "Local wardens spare the fleet a costly round of inspections. Unpaid watch duty angers the crews.",
         "effects": {
-          "imperial_overstretch": -0.012,
+          "add_modifier": { "era_local_offices": 180 },
           "state.radicalism": 0.008
         },
         "next": "era_absolutism_windfall",
@@ -512,7 +512,7 @@
         "title": "Replace the scales with a toll on carts",
         "consequence": "The gate clears and trade picks up. The tax farmers want compensation for the change of terms.",
         "effects": {
-          "market_access": 0.01,
+          "add_modifier": { "era_trade_flow": 300 },
           "income_share": -0.002
         }
       },
@@ -641,7 +641,7 @@
         "title": "Buy a new pattern for the other workshops",
         "consequence": "New patterns find buyers beyond the company’s reach. The treasury pays the carvers.",
         "effects": {
-          "market_access": 0.011,
+          "add_modifier": { "era_trade_flow": 330 },
           "income_share": -0.0025
         }
       }
@@ -711,7 +711,7 @@
         "consequence": "Gunners cheer the arrival of shot that fits. Hauliers have fewer carts for the market.",
         "effects": {
           "war_support": 0.016,
-          "market_access": -0.006
+          "add_modifier": { "era_trade_delays": 180 }
         }
       }
     ],
@@ -840,7 +840,7 @@
         "title": "Take left halves at full value for taxes",
         "consequence": "The market starts taking paper again. The treasury forgoes a season of coin receipts.",
         "effects": {
-          "market_access": 0.011,
+          "add_modifier": { "era_trade_flow": 330 },
           "income_penalty": {
             "share": 0.012,
             "days": 100
@@ -1062,14 +1062,14 @@
         "consequence": "The stamp lends authority to the district council. Checking every load slows trade through the pass.",
         "effects": {
           "political_points": 4,
-          "market_access": -0.006
+          "add_modifier": { "era_trade_delays": 180 }
         }
       },
       {
         "title": "Pay the muleteers by weight at public scales",
         "consequence": "Silver crosses the pass again. The treasury makes up the loss on worn coins.",
         "effects": {
-          "market_access": 0.012,
+          "add_modifier": { "era_trade_flow": 360 },
           "income_share": -0.003
         }
       }
@@ -1119,7 +1119,7 @@
         "consequence": "Crews withdraw their petition. Owners carry less paying freight on the return passage.",
         "effects": {
           "state.radicalism": -0.012,
-          "market_access": -0.006
+          "add_modifier": { "era_trade_delays": 180 }
         }
       }
     ],
@@ -1159,5 +1159,636 @@
       }
     ],
     "chance": 0.078
+  },
+  "era_confessional_riverbank": {
+    "era": "confessional",
+    "title": "A graveyard in the river",
+    "description": "The river has swept away the wall between two burial grounds. By dusk the boatmen have gathered a cartload of bones. The elders of both congregations have come to claim the cart.",
+    "picture": "mourning",
+    "trigger": {
+      "min_state.radicalism": 0.08,
+      "min_days_in_era": 880
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.56
+    },
+    "options": [
+      {
+        "title": "Let families claim their dead by the objects found",
+        "consequence": "The elders back our court as arbiter. Families with nothing to show fear their dead will go unclaimed.",
+        "effects": {
+          "political_points": 3,
+          "state.radicalism": 0.006
+        },
+        "next": "era_confessional_ring",
+        "next_days": 150
+      },
+      {
+        "title": "Build a common tomb above the flood line",
+        "consequence": "The mourners lay down their quarrel long enough to carry the bier together. The treasury pays the masons.",
+        "effects": {
+          "stability": 0.012,
+          "income_share": -0.0025
+        },
+        "next": "era_confessional_vigil",
+        "next_days": 365
+      }
+    ],
+    "chance": 0.044
+  },
+  "era_confessional_ring": {
+    "era": "confessional",
+    "title": "Three sons and a single ring",
+    "description": "Three men have claimed a brass ring from the drowned graveyard. Each can describe the nick inside the band. Under questioning, a boatman admits he has been selling descriptions.",
+    "picture": "politics",
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.54
+    },
+    "options": [
+      {
+        "title": "Let the families question the boatmen in public",
+        "consequence": "An open hearing restores faith in the court. The elders who vouched for the boatmen withdraw their support.",
+        "effects": {
+          "stability": 0.009,
+          "political_points": -2
+        }
+      },
+      {
+        "title": "Compensate the claimants and bury the ring",
+        "consequence": "The men call off their kin before a fight starts. The court pays all three from its fees.",
+        "effects": {
+          "state.radicalism": -0.01,
+          "income_share": -0.002
+        }
+      }
+    ],
+    "weight": 0
+  },
+  "era_confessional_vigil": {
+    "era": "confessional",
+    "title": "A light on the high bank",
+    "description": "For a year the two congregations have taken turns tending a lamp at the common tomb. Boatmen now steer by it on the bend. The last jar of oil is nearly empty.",
+    "picture": "mourning",
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Pay the keepers to light the whole bend",
+        "consequence": "Barges can reach the evening market in the dark. A share of the river dues goes to oil and wages.",
+        "effects": {
+          "add_modifier": { "era_trade_flow": 270 },
+          "income_penalty": {
+            "share": 0.008,
+            "days": 180
+          }
+        }
+      },
+      {
+        "title": "Give the two congregations a joint right to collect oil",
+        "consequence": "A shared duty draws the two banks closer. A jar from every boat makes the crossing dearer.",
+        "effects": {
+          "state.radicalism": -0.009,
+          "standard_of_living": -0.005
+        }
+      }
+    ],
+    "weight": 0
+  },
+  "era_confessional_purveyor": {
+    "era": "confessional",
+    "title": "A promise sewn into a sleeve",
+    "description": "A tailor has unpicked the cuff of an old court coat. Inside is an unpaid order for a hundred such coats, signed by the last keeper of the purse. Half the town once supplied the court on those terms.",
+    "picture": "finance",
+    "trigger": {
+      "min_debt_ratio": 0.16,
+      "min_days_in_era": 2860
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_credit_confidence": 0.6
+    },
+    "options": [
+      {
+        "title": "Settle with the surviving suppliers in person",
+        "consequence": "Paying the old masters sets their workshops humming. Heirs left off the list gather outside the treasury.",
+        "effects": {
+          "productivity": 0.008,
+          "state.radicalism": 0.005,
+          "income_share": -0.001
+        }
+      },
+      {
+        "title": "Accept the orders in payment of taxes, even from heirs",
+        "consequence": "A signed order is good security again. For half a year less coin reaches the treasury.",
+        "effects": {
+          "credit_confidence": 0.014,
+          "income_penalty": {
+            "share": 0.012,
+            "days": 180
+          }
+        }
+      }
+    ],
+    "chance": 0.055
+  },
+  "era_confessional_pilgrim": {
+    "era": "confessional",
+    "title": "The hostel’s red cord",
+    "description": "A pilgrim has died of fever at a roadside hostel. The watch has tied a red cord across the yard. Six pack trains are trapped inside. The queue outside runs all the way to the ford.",
+    "picture": "epidemic",
+    "trigger": {
+      "min_market_access": 0.28,
+      "min_political_points": 3
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_market_access": 0.48
+    },
+    "options": [
+      {
+        "title": "Keep the cord up and feed everyone inside",
+        "consequence": "A full kitchen quiets the yard. As the tolls go to provisions, goods pile up behind the gate.",
+        "effects": {
+          "stability": 0.012,
+          "add_modifier": { "era_trade_delays": 150 },
+          "income_penalty": {
+            "share": 0.006,
+            "days": 60
+          }
+        }
+      },
+      {
+        "title": "Open a second road across the hostel fields",
+        "consequence": "New arrivals can pass without entering the yard. The council must talk the tenants into giving up a strip of land.",
+        "effects": {
+          "add_modifier": { "era_trade_flow": 240 },
+          "political_points": -3
+        }
+      }
+    ],
+    "chance": 0.036
+  },
+  "era_confessional_tidebook": {
+    "era": "confessional",
+    "title": "A pilot’s book of feast days",
+    "description": "An old pilot has left the harbour his book of tides. He reckoned each spring tide from a feast in his home village. Even the youngest boatboy there knows the dates. Our chart makers know none of them.",
+    "picture": "sea_lanes",
+    "trigger": {
+      "min_coastal_states": 1,
+      "min_literacy": 0.18,
+      "min_political_points": 3,
+      "min_days_in_era": 1540
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_literacy": 0.37
+    },
+    "options": [
+      {
+        "title": "Buy a copy of the village calendar",
+        "consequence": "Ships spend fewer days waiting offshore. The village asks a share of harbour dues for the calendar.",
+        "effects": {
+          "add_modifier": { "era_trade_flow": 300 },
+          "income_penalty": {
+            "share": 0.009,
+            "days": 120
+          }
+        }
+      },
+      {
+        "title": "Send the boatboys to teach at the pilots’ guild",
+        "consequence": "Apprentices learn to read the tide tables. Persuading the masters to take lessons from boys costs us influence.",
+        "effects": {
+          "literacy": 0.007,
+          "political_points": -3
+        }
+      }
+    ],
+    "chance": 0.088
+  },
+  "era_absolutism_elephant": {
+    "era": "absolutism",
+    "title": "The cost of a gift",
+    "description": "An ally has sent us an elephant in a cloth of gold. His keeper hands over two papers. One is a letter of friendship. The other lists what the elephant ate yesterday.",
+    "picture": "diplomacy",
+    "trigger": {
+      "min_ally_count": 1,
+      "min_days_in_era": 1190
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Lead the state procession with the elephant",
+        "consequence": "The procession wins admirers at foreign courts. Feeding our guest takes a share of the customs dues.",
+        "effects": {
+          "prestige": 2,
+          "income_penalty": {
+            "share": 0.01,
+            "days": 240
+          }
+        },
+        "next": "era_absolutism_elephant_portrait",
+        "next_days": 330
+      },
+      {
+        "title": "Let the keeper earn the feed bill at the timber yard",
+        "consequence": "The elephant shifts logs that took a dozen men to move. The displaced hauliers make a noisy deputation.",
+        "effects": {
+          "productivity": 0.008,
+          "state.radicalism": 0.006
+        },
+        "next": "era_absolutism_elephant_pay",
+        "next_days": 270
+      }
+    ],
+    "chance": 0.063
+  },
+  "era_absolutism_elephant_portrait": {
+    "era": "absolutism",
+    "title": "The missing ear",
+    "description": "The elephant from our procession appears in a new schoolbook with a single ear. The engraver copied a side view. A child has written to ask whether the second ear will grow back.",
+    "picture": "laboratory",
+    "ai_option": 1,
+    "ai_when": {
+      "max_literacy": 0.48
+    },
+    "options": [
+      {
+        "title": "Invite the keeper to give public lessons",
+        "consequence": "Visitors from foreign courts flock to the lectures. The keeper asks a fee for each appearance.",
+        "effects": {
+          "prestige": 1,
+          "income_share": -0.0015
+        }
+      },
+      {
+        "title": "Print the child’s letter beside a second view",
+        "consequence": "Children puzzle out the reply for themselves. A new plate and a second printing cost us money.",
+        "effects": {
+          "literacy": 0.007,
+          "income_share": -0.0025
+        }
+      }
+    ],
+    "weight": 0
+  },
+  "era_absolutism_elephant_pay": {
+    "era": "absolutism",
+    "title": "The elephant draws a wage",
+    "description": "Our elephant has earned a place on the timber yard payroll. His keeper draws a man’s wage for him as well as the feed allowance. The hauliers have arrived to collect his dues to their burial fund.",
+    "picture": "industry",
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.56
+    },
+    "options": [
+      {
+        "title": "Strike the elephant off the payroll",
+        "consequence": "The treasury recovers the extra pay. The keeper threatens to leave and the yard falls behind.",
+        "effects": {
+          "income_share": 0.0025,
+          "productivity": -0.005
+        }
+      },
+      {
+        "title": "Pay the extra wage into the hauliers’ fund",
+        "consequence": "The hauliers withdraw their complaint. The yard must keep a place on the books for the elephant.",
+        "effects": {
+          "state.radicalism": -0.011,
+          "income_penalty": {
+            "share": 0.006,
+            "days": 180
+          }
+        }
+      }
+    ],
+    "weight": 0
+  },
+  "era_absolutism_hostage": {
+    "era": "absolutism",
+    "title": "The heir’s empty saddle",
+    "description": "Our overlord asks that the heir to a border house be educated at his court. The boy’s mother has sent a saddled pony to the gate. She says the family has already given two sons to distant garrisons.",
+    "picture": "diplomacy",
+    "trigger": {
+      "min_is_subject": 1,
+      "min_political_points": 3
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.6
+    },
+    "options": [
+      {
+        "title": "Send the heir with a tutor of our choosing",
+        "consequence": "We gain a voice at the distant court. The family’s retainers gather in anger at the gate.",
+        "effects": {
+          "political_points": 4,
+          "state.radicalism": 0.007
+        }
+      },
+      {
+        "title": "Bargain for a court tutor to come here",
+        "consequence": "The household stands down when the boy returns. Our envoys spend hard-won favours on the arrangement.",
+        "effects": {
+          "stability": 0.012,
+          "political_points": -3
+        }
+      }
+    ],
+    "chance": 0.085
+  },
+  "era_absolutism_lottery": {
+    "era": "absolutism",
+    "title": "One ticket, forty owners",
+    "description": "The great prize in the treasury lottery has fallen to a kitchen maid. Forty scullions and cooks have put a bowl of copper coins on the table to show how they bought the ticket together.",
+    "picture": "finance",
+    "trigger": {
+      "min_debt_ratio": 0.18,
+      "min_days_in_era": 2340
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_credit_confidence": 0.61
+    },
+    "options": [
+      {
+        "title": "Uphold the rule that only the bearer can collect",
+        "consequence": "The lottery office owes us a favour for upholding its charter. The other cooks walk out banging their pots.",
+        "effects": {
+          "political_points": 3,
+          "state.radicalism": 0.007
+        }
+      },
+      {
+        "title": "Give each subscriber a separate certificate",
+        "consequence": "Small savers trust the next draw. The treasury covers the cost of verifying forty claims.",
+        "effects": {
+          "credit_confidence": 0.011,
+          "income_share": -0.002
+        }
+      }
+    ],
+    "chance": 0.055
+  },
+  "era_absolutism_orchard": {
+    "era": "absolutism",
+    "title": "The last bitter trees",
+    "description": "The gardeners have spent a generation grafting sweet fruit for the court. After the late frost, the only trees to bear are the bitter old ones round the poorhouse. The gardeners want every twig for grafts.",
+    "picture": "drought",
+    "trigger": {
+      "max_standard_of_living": 0.61,
+      "min_days_in_era": 3150
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Buy the cuttings and replace the poorhouse harvest",
+        "consequence": "The gardeners can graft whole orchards with the hardier variety. We pay to fill the poorhouse pantry until the trees recover.",
+        "effects": {
+          "productivity": 0.008,
+          "income_penalty": {
+            "share": 0.008,
+            "days": 240
+          }
+        }
+      },
+      {
+        "title": "Give the poorhouse first claim on the fruit",
+        "consequence": "There is stewed fruit through the lean months. The court gardeners lose a season’s work.",
+        "effects": {
+          "standard_of_living": 0.008,
+          "productivity": -0.005
+        }
+      }
+    ],
+    "chance": 0.035
+  },
+  "era_revolutions_veterans": {
+    "era": "revolutions",
+    "title": "The empty sleeves",
+    "description": "Veterans have pinned their empty sleeves to a petition. The pension office pays for a lost arm only if a surgeon saw it amputated. The nearest field hospital burned down with its records.",
+    "picture": "home_front",
+    "trigger": {
+      "min_worst_war_damage": 0.01,
+      "min_days_in_era": 760
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_unemployment": 0.09
+    },
+    "options": [
+      {
+        "title": "Take the sworn word of two comrades",
+        "consequence": "The first pensions put food on the table. More claims will fall due over the coming year.",
+        "effects": {
+          "standard_of_living": 0.01,
+          "income_penalty": {
+            "share": 0.009,
+            "days": 360
+          }
+        },
+        "next": "era_revolutions_witnesses",
+        "next_days": 415
+      },
+      {
+        "title": "Reserve paid public posts for the petitioners",
+        "consequence": "Veterans return to paid work. Clerks whose appointments have been set aside march on the office.",
+        "effects": {
+          "productivity": 0.008,
+          "state.radicalism": 0.006
+        },
+        "next": "era_revolutions_sorting_office",
+        "next_days": 230
+      }
+    ],
+    "chance": 0.08
+  },
+  "era_revolutions_witnesses": {
+    "era": "revolutions",
+    "title": "The last man of his company",
+    "description": "Our rule requires two witnesses from the ranks. A claimant has arrived with the colours of his company folded under his good arm. He can name every man who carried them before him. None survived.",
+    "picture": "mourning",
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Pay for a search of the casualty rolls",
+        "consequence": "The search gives the last survivors a hearing and quiets their families. The archive needs more clerks.",
+        "effects": {
+          "stability": 0.01,
+          "income_penalty": {
+            "share": 0.007,
+            "days": 120
+          }
+        }
+      },
+      {
+        "title": "Let the veterans’ assembly vouch for him",
+        "consequence": "The veterans call off their protest. We must yield them a seat on the pension board.",
+        "effects": {
+          "state.radicalism": -0.01,
+          "political_points": -3
+        }
+      }
+    ],
+    "weight": 0
+  },
+  "era_revolutions_sorting_office": {
+    "era": "revolutions",
+    "title": "The sorting frame",
+    "description": "A veteran we posted to the mail room has built a rack that holds an envelope steady while he sorts with his one hand. His team now sorts two bags in the time it takes the senior clerks to finish one.",
+    "picture": "industry",
+    "ai_option": 1,
+    "ai_when": {
+      "max_literacy": 0.48
+    },
+    "options": [
+      {
+        "title": "Buy a frame for every sorting room",
+        "consequence": "Orders reach the fairs before the stalls come down. The treasury pays the joiners.",
+        "effects": {
+          "add_modifier": { "era_trade_flow": 270 },
+          "income_share": -0.002
+        }
+      },
+      {
+        "title": "Put the veterans in charge of training new clerks",
+        "consequence": "Apprentices learn to read a dozen hands. Senior clerks resent losing their teaching fees.",
+        "effects": {
+          "literacy": 0.007,
+          "state.radicalism": 0.005
+        }
+      }
+    ],
+    "weight": 0
+  },
+  "era_revolutions_silhouette": {
+    "era": "revolutions",
+    "title": "The face on the seal",
+    "description": "A district has voted to scrape the governor’s face off the public seal. Its first act under the new seal frees a prisoner. The gaoler holds the order to the light and asks whose authority he is meant to recognise.",
+    "picture": "politics",
+    "trigger": {
+      "min_literacy": 0.19,
+      "min_political_points": 3
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.56
+    },
+    "options": [
+      {
+        "title": "Require the district delegates to sign in person",
+        "consequence": "The delegates put their weight behind our courts. Their journeys leave other cases waiting.",
+        "effects": {
+          "political_points": 3,
+          "stability": -0.005
+        }
+      },
+      {
+        "title": "Recognise the new seal before the prison gates",
+        "consequence": "The prisoner walks out and the crowd goes home. We spend influence to win over the other districts.",
+        "effects": {
+          "stability": 0.011,
+          "political_points": -3
+        }
+      }
+    ],
+    "chance": 0.037
+  },
+  "era_revolutions_press": {
+    "era": "revolutions",
+    "title": "A newspaper by the hour",
+    "description": "A bookseller rents out the morning paper by the hour. Forty people crowd round each reader. The publisher wants the bookseller fined. His list of paying subscribers has shrunk to a single address.",
+    "picture": "movement",
+    "trigger": {
+      "min_urbanisation": 0.1,
+      "min_literacy": 0.23,
+      "min_days_in_era": 1710
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_credit_confidence": 0.55
+    },
+    "options": [
+      {
+        "title": "Buy subscriptions for public reading rooms",
+        "consequence": "Learners get a fresh page to practise on each morning. The subscriptions become a charge on the treasury.",
+        "effects": {
+          "literacy": 0.007,
+          "income_penalty": {
+            "share": 0.008,
+            "days": 180
+          }
+        }
+      },
+      {
+        "title": "Give the publisher a share of each hire",
+        "consequence": "A steady income lets the paper buy stock on credit. A higher hire fee drives the poorest readers away.",
+        "effects": {
+          "credit_confidence": 0.01,
+          "state.radicalism": 0.005
+        }
+      }
+    ],
+    "chance": 0.047
+  },
+  "era_revolutions_porters": {
+    "era": "revolutions",
+    "title": "The procession of empty baskets",
+    "description": "Highland villages have sent the district governor a line of porters carrying empty baskets. The decree ending compulsory labour has reached every village. The official who orders the loads claims it never reached his desk.",
+    "picture": "border",
+    "trigger": {
+      "tags": [
+        "VNS",
+        "VPE",
+        "GBA",
+        "MEX",
+        "PER",
+        "BOL",
+        "BRA",
+        "COL",
+        "CHL"
+      ],
+      "min_market_access": 0.2,
+      "min_days_in_era": 2570
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_market_access": 0.47
+    },
+    "options": [
+      {
+        "title": "Dismiss the official and release the porters",
+        "consequence": "The villages celebrate the end of the levy. Freight waits at the pass until merchants can hire new hands.",
+        "effects": {
+          "state.radicalism": -0.012,
+          "add_modifier": { "era_trade_delays": 180 }
+        }
+      },
+      {
+        "title": "Pay the villages to run the route by contract",
+        "consequence": "Wages bring the baskets back full and keep the trade route open. Customs dues pay for the first season.",
+        "effects": {
+          "add_modifier": { "era_trade_flow": 330 },
+          "income_penalty": {
+            "share": 0.012,
+            "days": 150
+          }
+        }
+      }
+    ],
+    "chance": 0.105
   }
 }

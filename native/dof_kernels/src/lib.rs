@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 mod breakout;
+mod logistics;
 mod combat_support;
+mod alienation;
 mod culture_counts;
 mod diplomacy;
 mod distance;
@@ -38,10 +40,7 @@ pub extern "C" fn dof_kernels_abi_version() -> u32 {
 pub extern "C" fn dof_kernels_simd_level() -> u32 {
     #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
     {
-        if std::arch::is_x86_feature_detected!("avx2") {
-            return 2;
-        }
-        return 1;
+        if std::arch::is_x86_feature_detected!("avx2") { 2 } else { 1 }
     }
     #[cfg(target_arch = "aarch64")]
     {
@@ -49,9 +48,10 @@ pub extern "C" fn dof_kernels_simd_level() -> u32 {
             if std::arch::is_aarch64_feature_detected!("dotprod") {
                 return 4;
             }
-            return 3;
+            3
+        } else {
+            0
         }
-        return 0;
     }
     #[cfg(not(any(target_arch = "x86", target_arch = "x86_64", target_arch = "aarch64")))]
     {
@@ -78,9 +78,14 @@ pub extern "C" fn dof_kernels_simd_level() -> u32 {
 ///   bit 15 (32768): trade distances with double trig and float intermediates
 ///   bit 16 (65536): pocket extent and breakout corridor
 ///   bit 17 (131072): navigable water components, straits, adjacency and basins
+///   bit 18 (262144): supply network and depot traces on live controllers
+///   bit 19 (524288): regional state identity and alienation
+///   bit 20 (1048576): find harbours while labelling navigable waters
 #[no_mangle]
 pub extern "C" fn dof_kernels_capabilities() -> u32 {
-    let mut caps = 1u32 | 2u32 | 4u32 | 8u32 | 64u32 | 128u32 | 256u32 | 512u32 | 1024u32 | 2048u32 | 4096u32 | 8192u32 | 16384u32 | 32768u32 | 65536u32 | 131072u32;
+    let mut caps = 1u32 | 2u32 | 4u32 | 8u32 | 64u32 | 128u32 | 256u32 | 512u32 | 1024u32 | 2048u32 | 4096u32 | 8192u32 | 16384u32 | 32768u32 | 65536u32 | 131072u32 | 1048576u32;
+    caps |= 1u32 << 18;
+    caps |= 1u32 << 19;
     let simd = dof_kernels_simd_level();
     if simd == 2 {
         caps |= 16;
@@ -90,6 +95,17 @@ pub extern "C" fn dof_kernels_capabilities() -> u32 {
     caps
 }
 
+/// # Safety
+/// With `n = province_count` (`1..=1_000_000`), supply `csr_offsets[n + 1]`, `water[n]`, and
+/// `edge_count` elements each of `csr_edges` and `edge_km`. Optional `coastal`, `harbour_basin`,
+/// `prov_lat` and `prov_lon` each have `n` elements when non-null.
+/// A non-null `land_offsets` has `n + 1` entries and selects `land_edges[land_edge_count]`. Both
+/// edge counts are at most 16_000_000. Empty edge arrays may be null. Each CSR starts at zero, has
+/// nondecreasing offsets ending at its edge count and indexes vertices below `n`. Water flags are
+/// binary and distances finite and nonnegative.
+/// Each array must be aligned, initialized, contiguous in one allocation and readable without
+/// mutation until return. Inputs are copied. Destroy a non-null result once with
+/// `dof_graph_destroy_v1` after all users finish.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_graph_create_v1(
@@ -127,6 +143,9 @@ pub unsafe extern "C" fn dof_graph_create_v1(
     }
 }
 
+/// # Safety
+/// Pass null or the live handle from `dof_graph_create_v1` exactly once. All readers on every
+/// thread must have finished. No one may use the handle again.
 #[no_mangle]
 pub unsafe extern "C" fn dof_graph_destroy_v1(graph: *mut DofProvinceGraph) {
     if !graph.is_null() {
@@ -134,6 +153,10 @@ pub unsafe extern "C" fn dof_graph_destroy_v1(graph: *mut DofProvinceGraph) {
     }
 }
 
+/// # Safety
+/// No pointer arguments. `province_count` must be in `1..=1_000_000` to succeed. Give only one call
+/// at a time access to a non-null result. Release it exactly once with
+/// `dof_graph_scratch_destroy_v1` after its last use.
 #[no_mangle]
 pub unsafe extern "C" fn dof_graph_scratch_create_v1(province_count: u32) -> *mut DofGraphScratch {
     match DofGraphScratch::new(province_count as usize) {
@@ -142,6 +165,9 @@ pub unsafe extern "C" fn dof_graph_scratch_create_v1(province_count: u32) -> *mu
     }
 }
 
+/// # Safety
+/// Pass null or a live handle from `dof_graph_scratch_create_v1` exactly once. No concurrent or
+/// subsequent access to this scratch buffer is permitted.
 #[no_mangle]
 pub unsafe extern "C" fn dof_graph_scratch_destroy_v1(scratch: *mut DofGraphScratch) {
     if !scratch.is_null() {
@@ -149,6 +175,14 @@ pub unsafe extern "C" fn dof_graph_scratch_destroy_v1(scratch: *mut DofGraphScra
     }
 }
 
+/// # Safety
+/// Keep a live graph shared read-only and a live scratch buffer of at least its vertex count
+/// exclusively borrowed until return. Provide `source_count` source IDs, `out_capacity` entries
+/// each for `out_provinces` and `out_distances`, and one writable `u32` at `out_count`. Only
+/// zero-length arrays may be null.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 pub unsafe extern "C" fn dof_graph_distance_field_v1(
     graph: *const DofProvinceGraph,
@@ -200,6 +234,17 @@ pub unsafe extern "C" fn dof_graph_distance_field_v1(
     }
 }
 
+/// # Safety
+/// Keep a live graph shared read-only and a live scratch buffer of at least its vertex count
+/// exclusively borrowed until return. Each of `controllers`, `province_to_nation` and
+/// `province_to_state` has `controller_count` entries, at least the graph's vertex count.
+/// Supply `passable_word_count` and `barracks_word_count` words for the two bitsets, `root_count`
+/// roots and `territory_count` territory IDs. Both land state arrays have `land_state_len` entries
+/// and both held state arrays have `held_state_len`. `army_provinces` and all three outputs have
+/// `army_count` entries. Only empty arrays may be null.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_graph_solve_supply_v1(
@@ -309,6 +354,14 @@ pub unsafe extern "C" fn dof_graph_solve_supply_v1(
     }
 }
 
+/// # Safety
+/// Keep a live graph of `n` vertices shared read-only and a live scratch buffer for at least `n`
+/// vertices exclusively borrowed until return. Supply `owner_count == n` owners, `n` labels, `n`
+/// members and `n + 1` component offsets. Both count pointers must each accept one `i32`. All
+/// pointers are required.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 pub unsafe extern "C" fn dof_graph_owner_components_v1(
     graph: *const DofProvinceGraph,
@@ -355,6 +408,11 @@ pub unsafe extern "C" fn dof_graph_owner_components_v1(
     }
 }
 
+/// # Safety
+/// Provide `width * height` (`1..=64_000_000`) initialized `u16` elements at `authored_holders`
+/// and as many at `cell_to_province` if non-null. Each array must be aligned, contiguous in one
+/// allocation and readable without mutation until return. Both arrays are copied. Release a
+/// non-null result once with `dof_raster_destroy_v1` after its last use.
 #[no_mangle]
 pub unsafe extern "C" fn dof_raster_create_v1(
     width: u32,
@@ -368,6 +426,9 @@ pub unsafe extern "C" fn dof_raster_create_v1(
     }
 }
 
+/// # Safety
+/// Pass null or the live handle returned by `dof_raster_create_v1` exactly once. Finish all baking
+/// calls first. No concurrent or subsequent use of this handle is permitted.
 #[no_mangle]
 pub unsafe extern "C" fn dof_raster_destroy_v1(bake: *mut DofRasterBake) {
     if !bake.is_null() {
@@ -375,6 +436,14 @@ pub unsafe extern "C" fn dof_raster_destroy_v1(bake: *mut DofRasterBake) {
     }
 }
 
+/// # Safety
+/// Give this call exclusive access to a live `bake` from `dof_raster_create_v1`. Both owner tables
+/// are optional. If present they have `owners_len` and `authored_owners_len` entries respectively.
+/// Provide `out_len` writable bytes at `out_bytes`, at least one per raster cell. The bake may
+/// read the tables on worker threads.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 pub unsafe extern "C" fn dof_raster_bake_frontier_v1(
     bake: *mut DofRasterBake,
@@ -410,6 +479,16 @@ pub unsafe extern "C" fn dof_raster_bake_frontier_v1(
     }
 }
 
+/// # Safety
+/// Provide each table for its declared element count. `owners` and `controllers` hold `u16` IDs,
+/// `palette_rgba` holds `u32` colors and `painted_owners` is optional. Other empty input tables may
+/// be null.
+/// All three RGBA outputs require their declared lengths in bytes. To include every province, allow
+/// `province_count + 1` owner and controller slots and four bytes per slot in each output.
+/// `out_owners_moved` must accept one `i32` even on an error path.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_raster_pack_overlays_v1(
@@ -492,6 +571,14 @@ pub unsafe extern "C" fn dof_raster_pack_overlays_v1(
     }
 }
 
+/// # Safety
+/// For `width * height` in `1..=64_000_000`, each source has one element per cell (`u16` holders
+/// and provinces, `u8` geography). The two `u16` owner tables and `u32` palette have their
+/// respective declared lengths and may be null only when empty. Supply `out_pixels_len` bytes at
+/// `out_pixels_rgba`, at least four per cell. Worker threads may access the buffers until return.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_raster_paint_plate_v1(
@@ -571,6 +658,9 @@ pub unsafe extern "C" fn dof_raster_paint_plate_v1(
     }
 }
 
+/// # Safety
+/// No pointer arguments. `max_slots` must be in `1..=65_536` to succeed. Keep a non-null result
+/// exclusive to one call at a time. Release it once with `dof_trade_destroy_v1` after its last use.
 #[no_mangle]
 pub unsafe extern "C" fn dof_trade_create_v1(max_slots: u32) -> *mut DofTradeArena {
     match DofTradeArena::new(max_slots as usize) {
@@ -579,6 +669,9 @@ pub unsafe extern "C" fn dof_trade_create_v1(max_slots: u32) -> *mut DofTradeAre
     }
 }
 
+/// # Safety
+/// Pass null or a live handle from `dof_trade_create_v1` exactly once. Wait for all uses to finish
+/// on every thread and never reuse the handle.
 #[no_mangle]
 pub unsafe extern "C" fn dof_trade_destroy_v1(arena: *mut DofTradeArena) {
     if !arena.is_null() {
@@ -586,6 +679,15 @@ pub unsafe extern "C" fn dof_trade_destroy_v1(arena: *mut DofTradeArena) {
     }
 }
 
+/// # Safety
+/// Borrow a live trade arena exclusively. Supply `nation_count` entries each for IDs, latitudes and
+/// longitudes, and `dirty_count` indices into those arrays. Empty inputs may be null.
+/// `out_dist_table` must be non-null for `out_dist_len` floats even on a partial rebuild.
+/// For a nonempty table use `stride >= nation_count` and `out_dist_len >= stride * stride` without
+/// overflow. Nation IDs index that square. Incremental updates preserve untouched entries.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_trade_update_distances_v1(
@@ -625,6 +727,17 @@ pub unsafe extern "C" fn dof_trade_update_distances_v1(
     }
 }
 
+/// # Safety
+/// Borrow a live trade arena exclusively. Each buyer input has `buyer_count` entries and each
+/// seller input has `seller_count`. A non-null `dist_table` contains
+/// `dist_nation_count * dist_stride` floats. Use a stride covering the indexed nations.
+/// Each `pair_*` array contains `buyer_count * pair_stride` entries even when there are no sellers.
+/// The required `out_affinity` contains `buyer_count * out_stride` floats. Both row strides must
+/// cover `seller_count` for a nonempty batch. Include padding in every allocation. Only empty
+/// inputs or the optional distance table may be null.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_trade_compute_affinity_v1(
@@ -660,7 +773,10 @@ pub unsafe extern "C" fn dof_trade_compute_affinity_v1(
     {
         return -1;
     }
-    if bc > 0 && sc > 0 && (pair_opinion.is_null() || pair_stance.is_null() || pair_flags.is_null()) {
+    if bc > 0
+        && (sc > 0 || pair_stride > 0)
+        && (pair_opinion.is_null() || pair_stance.is_null() || pair_flags.is_null())
+    {
         return -1;
     }
 
@@ -715,6 +831,12 @@ pub unsafe extern "C" fn dof_trade_compute_affinity_v1(
     }
 }
 
+/// # Safety
+/// Each input column, including `pair_flags`, and each of the six score outputs must hold
+/// `pair_count` elements of its declared type. A zero count skips all pointers.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_dip_pair_score_batch_v1(
@@ -814,6 +936,12 @@ pub unsafe extern "C" fn dof_dip_pair_score_batch_v1(
     }
 }
 
+/// # Safety
+/// Provide `reason_count` elements in each of the seven input columns and in each of `out_weight`
+/// and `out_prune`. A zero count skips all pointers.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_dip_reason_decay_batch_v1(
@@ -863,6 +991,13 @@ pub unsafe extern "C" fn dof_dip_reason_decay_batch_v1(
     }
 }
 
+/// # Safety
+/// `out_best_friend_idx` and `out_worst_rival_idx` must each accept one `i32` even for zero
+/// partners. In that case the arrays may be null. Otherwise supply `partner_count` entries in each
+/// of the five input columns and in both `out_action_mask` and `out_trade_th`.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_dip_partner_eval_batch_v1(
@@ -937,6 +1072,14 @@ pub unsafe extern "C" fn dof_dip_partner_eval_batch_v1(
     }
 }
 
+/// # Safety
+/// Zero goods or nations skip all pointers. Otherwise `base_price` and `traded_world_price` have
+/// `good_count` entries, as does `out_world_scarcity` if non-null. Each other pointer covers
+/// `good_count * nation_stride` floats including row padding, with `nation_stride >= nation_count`.
+/// Provide writable `satisfaction` and `price` matrices even when price adjustment is disabled.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_market_settle_prices_v1(
@@ -1006,6 +1149,14 @@ pub unsafe extern "C" fn dof_market_settle_prices_v1(
     }
 }
 
+/// # Safety
+/// Zero nations or goods skip all pointers. Otherwise `base_price` and `essential_weight` contain
+/// `good_count` floats each. `tariff_rate` and all six outputs contain `nation_count` floats each.
+/// Each remaining input matrix contains `nation_count * good_stride` floats including padding, with
+/// `good_stride >= good_count`.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_market_clear_nations_v1(
@@ -1090,6 +1241,12 @@ pub unsafe extern "C" fn dof_market_clear_nations_v1(
     }
 }
 
+/// # Safety
+/// Each of `target_lats`, `target_lons` and `out_km` must cover `target_count` floats. For zero
+/// targets all pointers may be null.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 pub unsafe extern "C" fn dof_distance_haversine_batch_v1(
     origin_lat: f32,
@@ -1118,6 +1275,13 @@ pub unsafe extern "C" fn dof_distance_haversine_batch_v1(
     }
 }
 
+/// # Safety
+/// `out_count` must accept one `u32` even for zero targets. With targets, both coordinate arrays
+/// must cover `target_count` floats and both result arrays must cover `out_capacity` elements each.
+/// Empty arrays may be null. Only the reported prefix of a successful result contains matches.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 pub unsafe extern "C" fn dof_distance_within_range_batch_v1(
     origin_lat: f32,
@@ -1169,6 +1333,13 @@ pub unsafe extern "C" fn dof_distance_within_range_batch_v1(
     }
 }
 
+/// # Safety
+/// For `count > 0` provide `count` latitudes and longitudes each and `count * stride` writable
+/// floats at `out_km`, including row padding. Use `stride >= count`. A zero count skips all
+/// pointers.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 pub unsafe extern "C" fn dof_distance_pairwise_matrix_v1(
     lats: *const f32,
@@ -1200,6 +1371,12 @@ pub unsafe extern "C" fn dof_distance_pairwise_matrix_v1(
     }
 }
 
+/// # Safety
+/// The five input columns, including both `i64` review counts, and the three output shares must
+/// each cover `count` elements. A zero count skips all pointers.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_demo_step_cohorts_batch_v1(
@@ -1251,6 +1428,14 @@ pub unsafe extern "C" fn dof_demo_step_cohorts_batch_v1(
     }
 }
 
+/// # Safety
+/// Zero nations skip all pointers. Otherwise supply `nation_count + 1` nondecreasing
+/// `state_offsets` in `0..=state_count`, plus `state_count` elements in each of the six state data
+/// columns. Empty state data columns may be null. Each of the seven output arrays has
+/// `nation_count` elements.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_demo_aggregate_nations_v1(
@@ -1332,6 +1517,13 @@ pub unsafe extern "C" fn dof_demo_aggregate_nations_v1(
     }
 }
 
+/// # Safety
+/// Provide `group_count` entries each for `sizes`, `is_upper`, `anchor_wealth` and the four
+/// in-place arrays `employment`, `wealth`, `sol`, `radicalism`. Empty arrays may be null. All
+/// five `out_*` pointers must each accept one scalar of the declared type even for zero groups.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_econ_household_groups_v1(
@@ -1427,6 +1619,13 @@ pub unsafe extern "C" fn dof_econ_household_groups_v1(
     }
 }
 
+/// # Safety
+/// For `count > 0`, all input and output columns have `count` elements of the declared type. Only
+/// `out_review_births` and `out_review_deaths` may independently be null to omit those results. A
+/// zero count skips all pointers.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_econ_vital_rates_batch_v1(
@@ -1544,6 +1743,13 @@ pub unsafe extern "C" fn dof_econ_vital_rates_batch_v1(
     }
 }
 
+/// # Safety
+/// Provide `count` floats in each of the six inputs and one writable `f32` per output. For zero
+/// divisions (`count == 0`) all pointers may be null, but each non-null output still receives a
+/// zero.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_combat_line_profile_v1(
@@ -1603,6 +1809,12 @@ pub unsafe extern "C" fn dof_combat_line_profile_v1(
     }
 }
 
+/// # Safety
+/// `out_totals` must hold nine writable `f64` values even when `count` is zero. Each input column
+/// holds `count` floats and may be null only for an empty batch.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_combat_side_totals_v1(
@@ -1676,6 +1888,12 @@ pub unsafe extern "C" fn dof_combat_side_totals_v1(
     }
 }
 
+/// # Safety
+/// Each of `threat`, `mod_factor`, `strength`, `experience` and `out_loss` must cover `count`
+/// floats. Strength and experience are updated in place. A zero count skips all pointers.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_support_attrition_batch_v1(
@@ -1716,6 +1934,12 @@ pub unsafe extern "C" fn dof_support_attrition_batch_v1(
     }
 }
 
+/// # Safety
+/// Provide `count` floats for each of the five input arrays and the `out_weight` result. A zero
+/// count skips all pointers.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_support_reach_batch_v1(
@@ -1743,8 +1967,7 @@ pub unsafe extern "C" fn dof_support_reach_batch_v1(
         return -1;
     }
     match combat_support::support_reach_batch(
-        target_lat,
-        target_lon,
+        (target_lat, target_lon),
         std::slice::from_raw_parts(base_lat, n),
         std::slice::from_raw_parts(base_lon, n),
         std::slice::from_raw_parts(reach_km, n),
@@ -1757,6 +1980,12 @@ pub unsafe extern "C" fn dof_support_reach_batch_v1(
     }
 }
 
+/// # Safety
+/// All five arrays must cover `count` floats. The last two, `state_sol` and `state_rad`, are
+/// updated in place. A zero count skips all pointers.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_econ_state_week_post_v1(
@@ -1791,6 +2020,15 @@ pub unsafe extern "C" fn dof_econ_state_week_post_v1(
     }
 }
 
+/// # Safety
+/// When `state_count > 0`, supply `row_count` elements in each of the seven row columns and
+/// `dense_len` indices in `state_map_to_dense`, even for zero rows. Only empty inputs may be null.
+/// The eight output arrays must each hold `state_count` entries and are cleared even for zero rows.
+/// A zero state count skips all arrays. Optional `out_active_rows` accepts one `u32`, including on
+/// the empty-state path.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_econ_prepare_soa_batch_v1(
@@ -1837,6 +2075,9 @@ pub unsafe extern "C" fn dof_econ_prepare_soa_batch_v1(
     }
     let n = row_count as usize;
     let dl = dense_len as usize;
+    if dl > 0 && state_map_to_dense.is_null() {
+        return -1;
+    }
     if n > 0
         && (state_map_index.is_null()
             || class_and_sector.is_null()
@@ -1844,8 +2085,7 @@ pub unsafe extern "C" fn dof_econ_prepare_soa_batch_v1(
             || employment.is_null()
             || wealth.is_null()
             || sol.is_null()
-            || radicalism.is_null()
-            || (dl > 0 && state_map_to_dense.is_null()))
+            || radicalism.is_null())
     {
         return -1;
     }
@@ -1878,6 +2118,14 @@ pub unsafe extern "C" fn dof_econ_prepare_soa_batch_v1(
     }
 }
 
+/// # Safety
+/// When `state_count > 0`, supply `row_count` elements in each of the seven row columns and
+/// `dense_len` indices in `state_map_to_dense`, even for zero rows. Only empty inputs may be null.
+/// Each of the ten aggregate outputs needs `state_count` entries. A zero state count skips all
+/// arrays. If supplied, `out_active_rows` must accept one `u32` even for zero states.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_demo_aggregate_soa_states_v1(
@@ -1927,6 +2175,9 @@ pub unsafe extern "C" fn dof_demo_aggregate_soa_states_v1(
     }
     let n = row_count as usize;
     let dl = dense_len as usize;
+    if dl > 0 && state_map_to_dense.is_null() {
+        return -1;
+    }
     if n > 0
         && (state_map_index.is_null()
             || class_and_sector.is_null()
@@ -1934,8 +2185,7 @@ pub unsafe extern "C" fn dof_demo_aggregate_soa_states_v1(
             || employment.is_null()
             || wealth.is_null()
             || sol.is_null()
-            || radicalism.is_null()
-            || (dl > 0 && state_map_to_dense.is_null()))
+            || radicalism.is_null())
     {
         return -1;
     }
@@ -1970,6 +2220,15 @@ pub unsafe extern "C" fn dof_demo_aggregate_soa_states_v1(
     }
 }
 
+/// # Safety
+/// When both counts are positive, `state_map_index` and the in-place arrays `size`, `wealth`,
+/// `sol` and `radicalism` have `row_count` elements. The four state rate, drift and target arrays
+/// have `state_count` elements. Supply `dense_len` indices at `state_map_to_dense` or null for zero
+/// length. Zero rows or states skip all arrays. Optional `out_total_world_pop` and
+/// `out_mutated_rows` each accept one scalar, even on that early return.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_demo_run_soa_demography_v1(
@@ -2042,6 +2301,17 @@ pub unsafe extern "C" fn dof_demo_run_soa_demography_v1(
     }
 }
 
+/// # Safety
+/// With both counts positive, provide `affinity_len` floats at `affinity_matrix` with rows of
+/// `affinity_stride` floats. Each indexed row must fit without arithmetic overflow. All buyer
+/// columns have `buyer_count` entries including `out_buyer_bought`. Seller columns have
+/// `seller_count` entries. `buyer_deficit` and `seller_cap` are updated in place.
+/// All three route arrays must be non-null and cover `out_route_capacity` elements, even for zero
+/// capacity. `out_route_count` accepts one `u32`. If the buyer or seller count is zero, all
+/// pointers may be null, but a supplied `out_route_count` still receives a zero.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_trade_route_matrix_batch_v1(
@@ -2111,6 +2381,13 @@ pub unsafe extern "C" fn dof_trade_route_matrix_batch_v1(
     }
 }
 
+/// # Safety
+/// Zero goods or nations skip all pointers. Otherwise `base_price` must cover `good_count` floats
+/// and each of the four other inputs and three outputs must cover `good_count * nation_stride`
+/// floats including padding. Use `nation_stride >= nation_count`.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_market_weekly_supply_demand_v1(
@@ -2168,6 +2445,12 @@ pub unsafe extern "C" fn dof_market_weekly_supply_demand_v1(
     }
 }
 
+/// # Safety
+/// All nine input columns and all four pressure and loss outputs must each hold `battle_count`
+/// floats. A zero count skips all pointers.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_combat_frontage_step_v1(
@@ -2236,6 +2519,12 @@ pub unsafe extern "C" fn dof_combat_frontage_step_v1(
     }
 }
 
+/// # Safety
+/// Supply `pair_count` entries each in the five float inputs, `flags` and the two score outputs. A
+/// zero count skips all pointers.
+/// Keep all buffers aligned and live until return. Each array must be initialized and contiguous in
+/// one allocation of at most `isize::MAX` bytes. Keep inputs read-only and every writable range
+/// exclusive and disjoint from all other buffers.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn dof_dip_ai_pair_score_batch_v1(
@@ -2618,6 +2907,66 @@ pub unsafe extern "C" fn dof_production_eval_chunk_v1(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn affinity_checks_pair_rows_even_without_sellers() {
+        use std::ptr::null;
+        let mut arena = DofTradeArena::new(1).unwrap();
+        let mut result = 17.0_f32;
+        // A nonzero stride still describes one row, even with no live sellers.
+        for (stride, missing, expected) in [(1, 0, -1), (1, 1, -1), (1, 2, -1), (1, 3, 0), (0, 3, 0)] {
+            let rc = unsafe {
+                dof_trade_compute_affinity_v1(
+                    &mut arena, &0, &0, &1.0, 1, null(), null(), null(), 0,
+                    null(), 0, 0,
+                    if stride == 0 || missing == 0 { null() } else { &0.0 },
+                    if stride == 0 || missing == 1 { null() } else { &0 },
+                    if stride == 0 || missing == 2 { null() } else { &0 },
+                    stride, 1.0, 1.0, 1.0, &mut result, 1,
+                )
+            };
+            assert_eq!(rc, expected, "stride={stride} missing={missing}");
+            assert_eq!(result, 17.0);
+        }
+    }
+
+    #[test]
+    fn empty_soa_rows_still_check_the_dense_table() {
+        use std::ptr::null;
+        let dense = [0_i32];
+        for (table, len, expected) in [(null(), 1, -1), (null(), 0, 0), (dense.as_ptr(), 1, 0)] {
+            // Rejection leaves the sentinels alone. A valid empty batch clears state totals.
+            let mut active = 7_u32;
+            let mut pop = 7_i64;
+            let mut groups = 7_i32;
+            let [upper, worker, emp, wealth, sol, rad] = &mut [0.0_f32; 6];
+            let rc = unsafe {
+                dof_econ_prepare_soa_batch_v1(
+                    0, 1, null(), null(), null(), null(), null(), null(), null(),
+                    table, len, 0.5, 1.0, upper, worker, emp, wealth, sol, rad,
+                    &mut pop, &mut groups, &mut active,
+                )
+            };
+            let value = if expected == 0 { 0 } else { 7 };
+            assert_eq!(rc, expected);
+            assert_eq!((active, pop, groups), (value, value as i64, value as i32));
+
+            active = 7;
+            pop = 7;
+            groups = 7;
+            let [emp, wealth, sol, rad] = &mut [0.0_f64; 4];
+            let [workforce, lower, middle, upper] = &mut [0_i64; 4];
+            let rc = unsafe {
+                dof_demo_aggregate_soa_states_v1(
+                    0, 1, null(), null(), null(), null(), null(), null(), null(),
+                    table, len, 0.5, &mut pop, workforce, emp, wealth, sol, rad,
+                    lower, middle, upper, &mut groups, &mut active,
+                )
+            };
+            assert_eq!(rc, expected);
+            assert_eq!((active, pop, groups), (value, value as i64, value as i32));
+        }
+    }
 
     #[test]
     fn abi_and_null_guards() {

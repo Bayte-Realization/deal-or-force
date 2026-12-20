@@ -1,15 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-#[inline(always)]
-fn clamp01(v: f32) -> f32 {
-    if v < 0.0 {
-        0.0
-    } else if v > 1.0 {
-        1.0
-    } else {
-        v
-    }
-}
+use crate::simd::clamp01_f32 as clamp01;
 
 #[inline(always)]
 fn move_towards(value: f32, target: f32, amount: f32) -> f32 {
@@ -34,9 +25,9 @@ fn normalize_blocs(blocs: &mut [f32; 5]) {
     }
     let inv = 1.0f32 / sum;
     let mut running = 0.0f32;
-    for i in 0..4 {
-        blocs[i] *= inv;
-        running += blocs[i];
+    for bloc in &mut blocs[..4] {
+        *bloc *= inv;
+        running += *bloc;
     }
     blocs[4] = (1.0f32 - running).max(0.001f32);
 }

@@ -1577,8 +1577,38 @@ public static class TradeNetwork
     /// it, by building.
     /// </summary>
     private static float Ceiling(Campaign campaign, Nation nation, TradeWorkspace work) =>
-        M.Clamp(campaign.Defines.WorldMarketAccess * ReachOr(work, nation.Id, 0.5f) /
+        ImportCeiling(campaign, ReachOr(work, nation.Id, 0.5f));
+
+    private static float ImportCeiling(Campaign campaign, float reach) =>
+        M.Clamp(campaign.Defines.WorldMarketAccess * reach /
                 MathF.Max(0.05f, campaign.Defines.ImportReachReference), 0.30f, 1.05f);
+
+    // A planning decision can fall between loading a campaign and the next
+    // weekly clearing. Reconstruct reach from current states, not transient work.
+    internal static float AdditionalImportRoom(Campaign c, Nation buyer, MarketQuote quote)
+    {
+        float missing = quote.Demand - quote.Production;
+        float access = TradePolicyRules.ImportAccess(buyer.TradePolicy);
+        float cap = M.Clamp01(TradeDesk.ForGood(buyer, quote.Commodity, TradeDesk.ImportCeiling));
+        if (missing <= quote.Imports || access <= 0f || cap <= 0f) return 0f;
+        var states = c.StatesOf(buyer);
+        int infra = 0, rails = 0;
+        float ports = 0f;
+        foreach (var state in states)
+        {
+            infra += state.Buildings.GetValueOrDefault(BuildingKind.Infrastructure);
+            rails += state.Buildings.GetValueOrDefault(BuildingKind.RailNetwork);
+            int count = state.Buildings.GetValueOrDefault(BuildingKind.Port);
+            if (count > 0) ports += count * Waterfront.Yield(c, state.MapIndex, BuildingKind.Port);
+        }
+        var ceiling = ImportCeiling(c, TransportReach(buyer, states.Length, infra, ports, rails));
+        return MathF.Max(0f, MathF.Min(missing, missing * access * ceiling * cap) - quote.Imports);
+    }
+
+    private static float TransportReach(Nation nation, int states, int infra, float ports, int rails) =>
+        M.Clamp(ReachFloor + (states == 0 ? 0f : infra / (float)states) * ReachPerInfrastructure
+            + ports * ReachPerPort + rails * ReachPerRail + NationalModifiers.OfSlot(nation, NationalModifiers.SlotTradeReach),
+            ReachFloor, ReachCeiling);
 
     /// <summary>
     /// How far every country's goods travel, in one pass over the world's regions.
@@ -1636,11 +1666,7 @@ public static class TradeNetwork
                 var counted = denseCounts is not null && (uint)nation.MapIndex <= (uint)maxMap
                     ? denseCounts[nation.MapIndex]
                     : Counts.GetValueOrDefault(nation.MapIndex);
-                var averageInfrastructure = counted.States == 0 ? 0f : counted.Infrastructure / (float)counted.States;
-                var reach = M.Clamp(
-                    ReachFloor + averageInfrastructure * ReachPerInfrastructure + counted.Ports * ReachPerPort +
-                    counted.Rails * ReachPerRail + NationalModifiers.OfSlot(nation, NationalModifiers.SlotTradeReach),
-                    ReachFloor, ReachCeiling);
+                var reach = TransportReach(nation, counted.States, counted.Infrastructure, counted.Ports, counted.Rails);
                 if ((uint)nation.Id < (uint)work.TransportReachById.Length)
                     work.TransportReachById[nation.Id] = reach;
             }

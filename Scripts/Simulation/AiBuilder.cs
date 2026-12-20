@@ -47,7 +47,7 @@ public sealed partial class Defines
 ///
 /// With no shortage worth building for, it builds civilian industry, as it always did.
 /// </summary>
-public static class AiBuilder
+public static partial class AiBuilder
 {
     /// <summary>What each kind of building has been chosen for, for the bench.</summary>
     public static readonly Dictionary<BuildingKind, int> Chosen = new();
@@ -58,6 +58,9 @@ public static class AiBuilder
     [ThreadStatic] private static Dictionary<Commodity, List<Producer>> _producers;
     [ThreadStatic] private static int _catalogue;
     [ThreadStatic] private static Pipeline _pipeline;
+    [ThreadStatic] private static List<(Commodity Good, float Amount)> _extraOutput;
+    [ThreadStatic] private static List<(Commodity Good, float Amount)> _extraInputs;
+    [ThreadStatic] private static List<Commodity> _extraNeeds;
 
     private static List<Commodity> Makes => _makes ??= new();
     private static List<Commodity> Uses => _uses ??= new();
@@ -145,8 +148,16 @@ public static class AiBuilder
             if (WorldRatio(campaign, quote.Commodity) > defines.AiBuildWorldGlut) continue;
             Shortages.Add((quote.Commodity, (1f - quote.Satisfaction) * quote.Demand * MathF.Max(0.01f, quote.Price)));
         }
-        if (Shortages.Count == 0) return false;
         Shortages.Sort((a, b) => b.Weight != a.Weight ? b.Weight.CompareTo(a.Weight) : a.Good.CompareTo(b.Good));
+        if (defines.AiBuildExportMines &&
+            ExportMine(campaign, nation, states, pending, Shortages.Count == 0 ? 0 : Shortages[0].Weight) is { } mine)
+        {
+            kind = BuildingKind.ExtractionIndustry;
+            where = mine;
+            Chosen[kind] = Chosen.GetValueOrDefault(kind) + 1;
+            return true;
+        }
+        if (Shortages.Count == 0) return false;
 
         var producers = Producers();
         var considered = Math.Min(Shortages.Count, Math.Max(1, defines.AiBuildShortagesConsidered));
@@ -168,6 +179,8 @@ public static class AiBuilder
                 if (target is null) continue;
                 if (alsoConsumes && !(ProductionChains.ShortageRelief(campaign, nation, target, candidate, good) > 0d))
                     continue;
+                if (BuildingCatalog.Get(candidate).AiCheckInputCosts &&
+                    !CoversScarceInputs(campaign, nation, target, candidate)) continue;
                 kind = candidate;
                 where = target;
                 Chosen[kind] = Chosen.GetValueOrDefault(kind) + 1;
@@ -175,6 +188,34 @@ public static class AiBuilder
             }
         }
         return false;
+    }
+
+    // The market can sell a replacement for imports at home. Do not assume all
+    // excess production will sell abroad while the plant's own inputs are short.
+    internal static bool CoversScarceInputs(Campaign campaign, Nation nation, ScenarioState state, BuildingKind kind)
+    {
+        // Marginal clears these before every use. Keep the full amounts even
+        // for small sites, where UI rounding would hide part of the bill.
+        var makes = _extraOutput ??= new();
+        var uses = _extraInputs ??= new();
+        var needs = _extraNeeds ??= new();
+        var factor = MarketSystem.RegionOutputFactor(campaign, nation, state);
+        float gross = ProductionChains.Marginal(nation, state, kind, factor, makes, uses, needs, unfiltered: true);
+        if (campaign.HistoricalEra is { Continuous: true } era)
+            HistoricalMarkets.Project(era, nation, gross, makes, uses, needs, unfiltered: true);
+        double cost = 0, sales = 0;
+        bool shortOfInputs = false;
+        foreach (var (good, amount) in uses)
+        {
+            if (amount <= 0f || !nation.Market.TryGetValue(good, out var q)) continue;
+            shortOfInputs |= q.Demand > 0f && q.Satisfaction < campaign.Defines.AiBuildShortage;
+            cost += (double)amount * q.Price;
+        }
+        if (!shortOfInputs) return true;
+        foreach (var (good, amount) in makes)
+            if (amount > 0f && nation.Market.TryGetValue(good, out var q))
+                sales += (double)MathF.Min(amount, MathF.Max(0f, q.Demand - q.Made)) * q.Price;
+        return sales > cost;
     }
 
     /// <summary>
@@ -197,6 +238,12 @@ public static class AiBuilder
     internal static float WorldRatio(Campaign campaign, Commodity good)
     {
         if (AiStatecraft.TryGetWorldRatio(campaign, good, out var cached)) return cached;
+        var (production, demand) = SumMarket(campaign, good);
+        return demand <= 0.001f ? float.MaxValue : production / demand;
+    }
+
+    private static (float Prod, float Dem) SumMarket(Campaign campaign, Commodity good)
+    {
         var production = 0f;
         var demand = 0f;
         var nations = campaign.Nations;
@@ -206,7 +253,7 @@ public static class AiBuilder
             production += quote.Production;
             demand += quote.Demand;
         }
-        return demand <= 0.001f ? float.MaxValue : production / demand;
+        return (production, demand);
     }
 
     /// <summary>The region whose deposit of this good is richest for the mines it already has.</summary>

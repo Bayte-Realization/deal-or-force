@@ -83,16 +83,12 @@ pub fn settle_prices_batch(
         }
 
         let world_scarcity = if traded_world_price[g] != 0 {
-            let wi = if wanted_imports > 0.01f32 {
-                wanted_imports
-            } else if wanted_imports.is_nan() {
+            let wi = if wanted_imports > 0.01f32 || wanted_imports.is_nan() {
                 wanted_imports
             } else {
                 0.01f32
             };
-            let se = if spare_exports > 0.01f32 {
-                spare_exports
-            } else if spare_exports.is_nan() {
+            let se = if spare_exports > 0.01f32 || spare_exports.is_nan() {
                 spare_exports
             } else {
                 0.01f32
@@ -467,8 +463,8 @@ pub fn clear_nations_batch(
     let band_high = 1.0f32 + band;
 
     let mut total_weight = 0.0f32;
-    for g in 0..good_count {
-        total_weight += essential_weight[g];
+    for &weight in &essential_weight[..good_count] {
+        total_weight += weight;
     }
 
     for ni in 0..nation_count {
@@ -912,9 +908,9 @@ pub fn weekly_supply_demand_batch(
         return Err(-3);
     }
 
-    for g in 0..good_count {
+    for (g, &price_floor) in base_price[..good_count].iter().enumerate() {
         let off = g * nation_stride;
-        let bp = base_price[g].max(0.01f32);
+        let bp = price_floor.max(0.01f32);
         let d_row = &demand[off..off + nation_count];
         let p_row = &production[off..off + nation_count];
         let i_row = &imports[off..off + nation_count];
@@ -1138,14 +1134,14 @@ mod tests {
         let (mut sr, mut ud, mut pp) = (vec![0f32; total], vec![0f32; total], vec![0f32; total]);
         weekly_supply_demand_batch(gc, nc, nc, &bp, &dem, &prod, &imp, &pr, &mut sr, &mut ud, &mut pp).unwrap();
 
-        for g in 0..gc {
+        for (g, &base) in bp[..gc].iter().enumerate() {
             for k in 0..nc {
                 let idx = g * nc + k;
                 let sup = prod[idx] + imp[idx];
                 let e_ud = max0_f32(dem[idx] - sup);
                 let denom = if sup > 0.001f32 { sup } else { 0.001f32 };
                 let e_sr = if dem[idx] <= 0.001f32 { 0.0f32 } else { clamp_f32(dem[idx] / denom, 0.0f32, 4.0f32) };
-                let e_pp = clamp_f32((e_sr - 1.0f32) * 0.5f32 + (pr[idx] / bp[g] - 1.0f32) * 0.25f32, -1.0f32, 2.0f32);
+                let e_pp = clamp_f32((e_sr - 1.0f32) * 0.5f32 + (pr[idx] / base - 1.0f32) * 0.25f32, -1.0f32, 2.0f32);
                 assert_eq!(sr[idx].to_bits(), e_sr.to_bits());
                 assert_eq!(ud[idx].to_bits(), e_ud.to_bits());
                 assert_eq!(pp[idx].to_bits(), e_pp.to_bits());

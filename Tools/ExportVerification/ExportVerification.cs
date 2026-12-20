@@ -31,6 +31,36 @@ public partial class ExportVerification : Node
         tree.Root.CallDeferred(Node.MethodName.AddChild, probe);
     }
 
+    private async Task VerifyPresentationFontRefresh()
+    {
+        using var custom = new FontVariation { BaseFont = PresentationFonts.For("ui.default") };
+        using var theme = new Theme { DefaultFont = custom, DefaultFontSize = 23 };
+        theme.SetConstant("probe", "Panel", 34);
+        theme.SetFont("font", "Button", custom);
+        var panel = new Control { Visible = false, Theme = theme };
+        var button = new Button();
+        var label = new Label();
+        label.AddThemeFontOverride("font", custom);
+        panel.AddChild(button);
+        panel.AddChild(label);
+        AddChild(panel);
+        try
+        {
+            int changes = 0;
+            theme.Changed += () => changes++;
+            var revision = PresentationFonts.ApplyTheme(panel);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            Check(changes == 1 && revision == PresentationFonts.Revision &&
+                panel.Theme == theme && theme.DefaultFont == PresentationFonts.For("ui.default") &&
+                button.GetThemeFont("font") == PresentationFonts.For("ui.buttons") &&
+                theme.GetFont("bold_font", "RichTextLabel") == PresentationFonts.For("shell.serif_bold") &&
+                label.GetThemeFont("font") == custom && theme.DefaultFontSize == 23 &&
+                theme.GetConstant("probe", "Panel") == 34,
+                $"font refresh preserves the theme and local overrides with one change (observed {changes})");
+        }
+        finally { panel.Free(); }
+    }
+
     // Exercise the real viewport scheduling at a deterministic cadence, independently of
     // the machine running the export check. These are redraw requests, not GPU timings.
     private void VerifyMenuGlobeCadence(MenuGlobe globe)
@@ -106,6 +136,7 @@ public partial class ExportVerification : Node
                 Loc.Language = args[languageAt + 1];
             Check(tree.CurrentScene is MainMenuScene && tree.CurrentScene.FindChildren("*", "Button", true, false).Count > 3,
                 "managed main menu and its controls load");
+            await VerifyPresentationFontRefresh();
             VerifyReleaseDoctrineContent();
             // The F# pure-rule library is an optional dependency, and the hook that reaches it
             // is deliberately forgiving: on its first exception it answers with the managed

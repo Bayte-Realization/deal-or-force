@@ -79,6 +79,16 @@ public partial class DealOrForceGame
         _eventOptions = new VBoxContainer { Name = "EventChoices", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _eventOptions.AddThemeConstantOverride("separation", 8);
         _eventOptionsScroll.AddChild(_eventOptions);
+        if (Ui.PhoneTextFloor > 10)
+        {
+            _eventOptionsScroll.FollowFocus = true;
+            _eventOptions.MinimumSizeChanged += () =>
+            {
+                var height = Math.Min(280f, _eventOptions.GetCombinedMinimumSize().Y);
+                if (height > 0 && _eventOptionsScroll.CustomMinimumSize.Y != height)
+                    _eventOptionsScroll.CustomMinimumSize = new Vector2(0, height);
+            };
+        }
     }
 
     private void RefreshEventInterface()
@@ -218,21 +228,41 @@ public partial class DealOrForceGame
         col.AddThemeConstantOverride("separation", 2);
         pad.AddChild(col);
 
-        var titleLbl = Fixed(Title(titleKey, isTouch ? 15 : 14, Ui.Colour(primary ? "text.accent" : "text.body")));
+        var wrap = isTouch && Ui.PhoneTextFloor > 10;
+        var titleLbl = Title(titleKey, isTouch ? 15 : 14, Ui.Colour(primary ? "text.accent" : "text.body"));
         titleLbl.Text = titleText;
         titleLbl.SetMeta(LocAppliedMeta, titleText);
         titleLbl.HorizontalAlignment = align;
-        titleLbl.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         titleLbl.MouseFilter = MouseFilterEnum.Ignore;
         col.AddChild(titleLbl);
 
-        var summaryLbl = Fixed(Title(summary, 12, Ui.Colour("text.body_soft")));
+        var summaryLbl = Title(summary, 12, Ui.Colour("text.body_soft"));
         summaryLbl.RemoveMeta(LocSourceMeta);
         summaryLbl.RemoveMeta(LocAppliedMeta);
         summaryLbl.HorizontalAlignment = align;
-        summaryLbl.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         summaryLbl.MouseFilter = MouseFilterEnum.Ignore;
         col.AddChild(summaryLbl);
+        if (wrap)
+        {
+            // The native caption remains accessible but must not force a single-line width.
+            // Title() already uses WordSmart. Mirror the wrapped content's minimum on its
+            // parent button when the width, language or live forecast changes.
+            button.ClipText = true;
+            void FitChoice()
+            {
+                if (pad.Size.X < 40f || !button.IsInsideTree()) return;
+                var height = Math.Max(64f, pad.GetCombinedMinimumSize().Y);
+                if (button.CustomMinimumSize.Y != height)
+                    button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, height);
+            }
+            pad.MinimumSizeChanged += FitChoice;
+            pad.Resized += FitChoice;
+        }
+        else
+        {
+            Fixed(titleLbl).TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            Fixed(summaryLbl).TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        }
         return summaryLbl;
     }
 

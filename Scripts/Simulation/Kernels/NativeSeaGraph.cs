@@ -26,20 +26,33 @@ internal static unsafe class NativeSeaGraph
         public int Nodes, Links, Basins;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct HarbourRequest
+    {
+        public int* Centres;
+        public bool* Water;
+        public int* Pixels;
+        public int* Nodes;
+        public uint Slots;
+        public int Minimum;
+    }
+
     internal readonly record struct Result(int[] Pixel, short[] Passage, int[] Offset,
-        int[] Adjacent, int[] Basin, int[] Sizes);
+        int[] Adjacent, int[] Basin, int[] Sizes, int[]? HarbourPixels, int[]? HarbourNodes);
 
 #if DOF_KERNEL_TELEMETRY
     internal static int Builds { get; private set; }
+    internal static int HarbourBuilds { get; private set; }
 #endif
 
     internal static bool TryBuild(ushort[] raster, int width, int height, int top, int bottom,
-        HashSet<int> closed, Dictionary<int, byte> opened, int[] first, out Result graph)
+        HashSet<int> closed, Dictionary<int, byte> opened, int[] first, ProvinceTopology map,
+        int openSeaPieces, out Result graph)
     {
         graph = default;
         const KernelId kernel = KernelId.SeaGraphBuild;
         if (!NativeKernelsLoader.EnableSeaGraph) return false;
-        if (!NativeKernelsLoader.TrySeaGraph(out var createPtr, out var releasePtr))
+        if (!NativeKernelsLoader.TrySeaGraph(out var createPtr, out var releasePtr, out var portsPtr))
         {
             KernelTelemetry.RecordFallback(kernel, KernelFallbackReason.NoCapability);
             return false;
@@ -61,11 +74,40 @@ internal static unsafe class NativeSeaGraph
         var build = (delegate* unmanaged[Cdecl]<ushort*, uint, uint, uint, uint, Edit*, uint, View*, nint>)createPtr;
         var free = (delegate* unmanaged[Cdecl]<nint, void>)releasePtr;
         View view = default;
-        nint handle;
+        nint handle = 0;
+        var slots = map.ProvinceCount + 1;
+        var withPorts = portsPtr != 0 && slots is > 0 and <= 65536 &&
+            map.ProvinceCenterCell.Length >= slots && map.WaterByProvince.Length >= slots;
+        int[]? ports = withPorts ? new int[slots] : null;
+        int[]? nodes = withPorts ? new int[slots] : null;
         fixed (ushort* pixels = raster)
         fixed (Edit* changes = edits)
-            handle = build(pixels, (uint)width, (uint)height, (uint)top,
-                (uint)bottom, changes, (uint)written, &view);
+        {
+            if (withPorts)
+            {
+                var buildPorts = (delegate* unmanaged[Cdecl]<ushort*, uint, uint, uint, uint, Edit*, uint, View*, HarbourRequest*, nint>)portsPtr;
+                fixed (int* centres = map.ProvinceCenterCell, pp = ports, pn = nodes)
+                fixed (bool* water = map.WaterByProvince)
+                {
+                    var request = new HarbourRequest
+                    {
+                        Centres = centres, Water = water, Pixels = pp, Nodes = pn,
+                        Slots = (uint)slots, Minimum = openSeaPieces
+                    };
+                    handle = buildPorts(pixels, (uint)width, (uint)height, (uint)top,
+                        (uint)bottom, changes, (uint)written, &view, &request);
+                }
+            }
+            // A coastline-heavy mod can exhaust the contact budget while its
+            // water graph still fits. Keep that graph and let C# scan the shore.
+            if (handle == 0)
+            {
+                withPorts = false;
+                ports = nodes = null;
+                handle = build(pixels, (uint)width, (uint)height, (uint)top,
+                    (uint)bottom, changes, (uint)written, &view);
+            }
+        }
         if (handle == 0)
         {
             KernelTelemetry.RecordFallback(kernel, KernelFallbackReason.NativeError, start);
@@ -89,7 +131,7 @@ internal static unsafe class NativeSeaGraph
                 new ReadOnlySpan<int>(view.Offset, view.Nodes + 1).ToArray(),
                 new ReadOnlySpan<int>(view.Adjacent, view.Links).ToArray(),
                 new ReadOnlySpan<int>(view.Basin, view.Nodes).ToArray(),
-                new ReadOnlySpan<int>(view.Sizes, view.Basins).ToArray());
+                new ReadOnlySpan<int>(view.Sizes, view.Basins).ToArray(), ports, nodes);
             new ReadOnlySpan<int>(view.First, first.Length).CopyTo(first);
         }
         finally
@@ -98,6 +140,7 @@ internal static unsafe class NativeSeaGraph
         }
 #if DOF_KERNEL_TELEMETRY
         Builds++;
+        if (withPorts) HarbourBuilds++;
 #endif
         KernelTelemetry.RecordSuccess(kernel, start, raster.Length);
         return true;

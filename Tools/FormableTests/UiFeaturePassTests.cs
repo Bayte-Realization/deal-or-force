@@ -391,6 +391,9 @@ static class UiFeaturePassTests
 
             var incomePenaltyEff = new ScriptedEffects.Effect();
             incomePenaltyEff.IncomePenalty(0.06f, 270, "test_event");
+            var mixedPenalty = new ScriptedEffects.Effect();
+            mixedPenalty.IncomePenalty(0.06f, 270, "test_event");
+            mixedPenalty.Grant("era_trade_delays", 150);
             var incomeShareEff = new ScriptedEffects.Effect();
             incomeShareEff.Add("income_share", -0.05f);
             var gdpShareEff = new ScriptedEffects.Effect();
@@ -415,6 +418,12 @@ static class UiFeaturePassTests
                 Check(penPreview.Contains("$") && penPreview.Contains("270") &&
                       penInline.Contains(expWeekly) && penInline.Contains("270"),
                     $"{lang} income_penalty preview & inline summary format scaled weekly $ ({penInline})");
+                var brief = ScriptedEffects.InlineSummary(campaign, nation, mixedPenalty);
+                var full = string.Join("\n", ScriptedEffects.PreviewForNation(campaign, nation, mixedPenalty));
+                Check(brief.Contains(Loc.Format("dyn.ui.inline_income_penalty_nodollar_fmt", "6", 270)) &&
+                      brief.Contains(Loc.Format("dyn.ui.inline_spirit_days_fmt", Loc.Get("Trade delays"), 150)) &&
+                      !brief.Contains("$") && full.Contains(expWeekly) && full.Contains("270") && full.Contains("150"),
+                    $"{lang} the penalty and modifier keep both durations, with weekly cost in the tooltip");
                 Check(incPreview.Contains("→") && incPreview.Contains("$") && incPreview.Contains("%") &&
                       incInline.Contains("$") && incInline.Contains("%"),
                     $"{lang} income_share preview & inline summary show before->after $ and % annual income ({incInline})");

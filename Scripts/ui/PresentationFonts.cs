@@ -35,7 +35,9 @@ internal static class PresentationFonts
     internal static int ApplyTheme(Control root)
     {
         var revision = Revision;
-        var theme = root.Theme ?? new Theme();
+        // Merge once. Writing individual roles on the live theme makes every
+        // control reflow for every role after the loading screen closes.
+        var theme = new Theme();
         theme.DefaultFont = For("ui.default");
         foreach (var type in new[] { "Button", "CheckButton", "CheckBox", "MenuButton", "OptionButton", "PopupMenu" })
             theme.SetFont("font", type, For("ui.buttons"));
@@ -44,7 +46,15 @@ internal static class PresentationFonts
         theme.SetFont("font", "TooltipLabel", For("ui.tooltips"));
         theme.SetFont("normal_font", "RichTextLabel", For("ui.default"));
         theme.SetFont("bold_font", "RichTextLabel", For("shell.serif_bold"));
-        root.Theme = theme;
+        if (root.Theme is { } current)
+        {
+            using (theme)
+            {
+                current.MergeWith(theme);
+                if (current.DefaultFont != theme.DefaultFont) current.DefaultFont = theme.DefaultFont;
+            }
+        }
+        else root.Theme = theme;
         return revision;
     }
 

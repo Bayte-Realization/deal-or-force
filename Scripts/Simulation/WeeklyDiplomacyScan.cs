@@ -457,6 +457,7 @@ public static partial class AiStatecraft
         public HashSet<int> PlayerSphere;
         public ProvinceTopology SeaMap;
         public int SeaOwnershipRevision = -1;
+        public int SeaMapRevision = -1;
         public int SeaPassageRevision = -1;
         public int SeaNationsCount = -1;
         public float SeaThreshold = -1f;
@@ -478,6 +479,7 @@ public static partial class AiStatecraft
     {
         public int ElapsedDays;
         public int OwnershipRevision;
+        public int MapRevision;
         public int WarRevision;
         public int WarCount;
         public int NationsCount;
@@ -498,6 +500,7 @@ public static partial class AiStatecraft
 
         public bool MatchesFast(Campaign campaign, int warCount, float seaThreshold, string lodMode) =>
             campaign.ElapsedDays == ElapsedDays &&
+            campaign.MapRevision == MapRevision &&
             campaign.OwnershipRevision == OwnershipRevision &&
             campaign.WarRevision == WarRevision &&
             warCount == WarCount &&
@@ -512,6 +515,7 @@ public static partial class AiStatecraft
 
         public bool Matches(Campaign campaign, int orgStamp, bool orgEnabled, int warCount, float seaThreshold, string lodMode) =>
             campaign.ElapsedDays == ElapsedDays &&
+            campaign.MapRevision == MapRevision &&
             campaign.OwnershipRevision == OwnershipRevision &&
             campaign.WarRevision == WarRevision &&
             warCount == WarCount &&
@@ -898,8 +902,9 @@ public static partial class AiStatecraft
                         dense = mapToDense[ownerMapIndex];
                         if (dense >= 0) nationId = denseNationIds[dense];
                     }
-                    else if (overflowToDense is not null && overflowToDense.TryGetValue(ownerMapIndex, out dense))
+                    else if (overflowToDense is not null && overflowToDense.TryGetValue(ownerMapIndex, out var found))
                     {
+                        dense = found;
                         nationId = denseNationIds[dense];
                     }
                 }
@@ -1123,6 +1128,9 @@ public static partial class AiStatecraft
             var map = campaign.ProvinceMap;
             var seaRevision = SeaPassageCatalog.Revision;
             if (state.SeaZoneNeighbors is null || !ReferenceEquals(state.SeaMap, map) ||
+                // Occupying a port changes its controller without transferring
+                // its state. A resumed world already sees that new controller.
+                state.SeaMapRevision != campaign.MapRevision ||
                 state.SeaOwnershipRevision != campaign.OwnershipRevision ||
                 state.SeaPassageRevision != seaRevision ||
                 state.SeaNationsCount != campaign.Nations.Count ||
@@ -1131,6 +1139,7 @@ public static partial class AiStatecraft
                 state.SeaZoneNeighbors = RefreshSeaZoneNeighbors(campaign, state, seaThreshold);
                 state.SeaMap = map;
                 state.SeaOwnershipRevision = campaign.OwnershipRevision;
+                state.SeaMapRevision = campaign.MapRevision;
                 state.SeaPassageRevision = seaRevision;
                 state.SeaNationsCount = campaign.Nations.Count;
                 state.SeaThreshold = seaThreshold;
@@ -1152,6 +1161,7 @@ public static partial class AiStatecraft
             {
                 ElapsedDays = campaign.ElapsedDays,
                 OwnershipRevision = campaign.OwnershipRevision,
+                MapRevision = campaign.MapRevision,
                 WarRevision = campaign.WarRevision,
                 WarCount = warCount,
                 NationsCount = campaign.Nations.Count,

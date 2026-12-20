@@ -15,7 +15,7 @@ namespace DealOrForce.Simulation;
 /// <summary>
 /// What a building is, as data.
 ///
-/// <paramref name="NeedsWater"/> is the one that is not a number: a port or a yard is
+/// <paramref name="NeedsWater"/> describes a site constraint. A port or a yard is
 /// useless away from water, and which buildings those are used to be a line of C# naming
 /// two of them. A mod that adds a fishing harbour can now say so, and a mod that decides
 /// its rail terminal is a river terminal can say that.
@@ -34,7 +34,11 @@ namespace DealOrForce.Simulation;
 /// </summary>
 public readonly record struct BuildingDefinition(
     string Name, float Cost, int Days, float CapacityGain, string Description,
-    bool NeedsWater = false, float Jobs = 0f);
+    bool NeedsWater = false, float Jobs = 0f)
+{
+    /// <summary>The cabinet checks whether local sales cover the input bill when supplies are short.</summary>
+    public bool AiCheckInputCosts { get; init; }
+}
 
 public static class BuildingCatalog
 {
@@ -222,7 +226,8 @@ public static class BuildingCatalog
                 Number(value, "capacity_gain", out var capacity);
                 Flag(value, "needs_water", out var needsWater);
                 Number(value, "jobs", out var jobs);
-                Declare(entry.Name, name, cost, days, capacity, description, needsWater, jobs);
+                Flag(value, "ai_check_input_costs", out var checkInputCosts);
+                Declare(entry.Name, name, cost, days, capacity, description, needsWater, jobs, checkInputCosts);
             }
         RebuildIndex();
         BuildingRules.ResetCatalog();
@@ -238,17 +243,24 @@ public static class BuildingCatalog
     /// Give it output in `common/production`.
     /// </summary>
     public static bool Declare(string id, string name, float? cost, int? days,
-        float? capacityGain, string description, bool? needsWater = null, float? jobs = null)
+        float? capacityGain, string description, bool? needsWater = null, float? jobs = null) =>
+        Declare(id, name, cost, days, capacityGain, description, needsWater, jobs, null);
+
+    // Keep the original CLR signature for compiled mods. An omitted option
+    // preserves an earlier layer and defaults to false on a new building.
+    public static bool Declare(string id, string name, float? cost, int? days,
+        float? capacityGain, string description, bool? needsWater, float? jobs, bool? aiCheckInputCosts)
     {
         if (string.IsNullOrWhiteSpace(id)) return false;
         if (TryParse(id, out var existing))
-            return Override(existing, name, cost, days, capacityGain, description, needsWater, jobs);
+            return Override(existing, name, cost, days, capacityGain, description, needsWater, jobs, aiCheckInputCosts);
         if (string.IsNullOrWhiteSpace(name) || cost is not > 0f || days is not > 0) return false;
         var kind = (BuildingKind)_nextId;
         Register(kind, id);
         Definitions[kind] = new BuildingDefinition(name, cost.Value, days.Value,
             capacityGain ?? 0f, description ?? "", needsWater ?? false,
-            jobs is >= 0f and < float.PositiveInfinity ? jobs.Value : 0f);
+            jobs is >= 0f and < float.PositiveInfinity ? jobs.Value : 0f)
+            { AiCheckInputCosts = aiCheckInputCosts ?? false };
         RebuildIndex();
         return true;
     }
@@ -272,7 +284,11 @@ public static class BuildingCatalog
     }
 
     public static bool Override(BuildingKind kind, string name, float? cost, int? days,
-        float? capacityGain, string description, bool? needsWater = null, float? jobs = null)
+        float? capacityGain, string description, bool? needsWater = null, float? jobs = null) =>
+        Override(kind, name, cost, days, capacityGain, description, needsWater, jobs, null);
+
+    public static bool Override(BuildingKind kind, string name, float? cost, int? days,
+        float? capacityGain, string description, bool? needsWater, float? jobs, bool? aiCheckInputCosts)
     {
         if (!Definitions.TryGetValue(kind, out var current) || cost is <= 0f || days is <= 0 ||
             capacityGain is < 0f || jobs is < 0f || (jobs is { } j && !float.IsFinite(j))) return false;
@@ -284,7 +300,8 @@ public static class BuildingCatalog
             CapacityGain = capacityGain ?? current.CapacityGain,
             Description = string.IsNullOrWhiteSpace(description) ? current.Description : description,
             NeedsWater = needsWater ?? current.NeedsWater,
-            Jobs = jobs ?? current.Jobs
+            Jobs = jobs ?? current.Jobs,
+            AiCheckInputCosts = aiCheckInputCosts ?? current.AiCheckInputCosts
         };
         RebuildIndex();
         return true;

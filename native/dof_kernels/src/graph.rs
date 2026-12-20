@@ -99,6 +99,24 @@ const MAX_EDGES: usize = 16_000_000;
 const MAX_U16_STATES: usize = 65_536;
 
 impl DofProvinceGraph {
+    /// Copies the province graph and the supplied province attributes into owned storage.
+    ///
+    /// # Safety
+    ///
+    /// For accepted counts, let `n = province_count`, `e = edge_count` and
+    /// `l = land_edge_count`. Supply readable arrays with at least these element counts:
+    ///
+    /// - `csr_offsets`: `n + 1` u32s. `water`: `n` u8s.
+    /// - `csr_edges`: `e` u32s. `edge_km`: `e` f32s. Both may be null if `e == 0`.
+    /// - If `land_offsets` is non-null, it needs `n + 1` u32s and `land_edges` needs
+    ///   `l` u32s unless `l == 0`. A null `land_offsets` disables both land inputs.
+    /// - Each non-null `coastal`, `harbour_basin`, `prov_lat` or `prov_lon` needs
+    ///   `n` elements of its declared type.
+    ///
+    /// Each range must be aligned, initialized and contiguous within one live allocation.
+    /// Keep it valid and read-only until return, including on other threads. Input ranges
+    /// may overlap each other for shared reads but must not overlap an exclusive borrow.
+    /// No input pointer is retained.
     #[allow(clippy::too_many_arguments)]
     pub unsafe fn from_raw(
         province_count: u32,
@@ -118,7 +136,7 @@ impl DofProvinceGraph {
         let n = province_count as usize;
         let e = edge_count as usize;
         let le = land_edge_count as usize;
-        if n < 1 || n > MAX_VERTICES || e > MAX_EDGES || le > MAX_EDGES {
+        if !(1..=MAX_VERTICES).contains(&n) || e > MAX_EDGES || le > MAX_EDGES {
             return None;
         }
         if csr_offsets.is_null() || water.is_null() || (e > 0 && (csr_edges.is_null() || edge_km.is_null())) {
@@ -244,7 +262,7 @@ impl DofProvinceGraph {
 
 impl DofGraphScratch {
     pub fn new(province_count: usize) -> Option<Self> {
-        if province_count < 1 || province_count > MAX_VERTICES {
+        if !(1..=MAX_VERTICES).contains(&province_count) {
             return None;
         }
         Some(Self {
@@ -477,8 +495,8 @@ pub fn solve_supply(
         head += 1;
         let begin = graph.csr_offsets[u] as usize;
         let end = graph.csr_offsets[u + 1] as usize;
-        for ei in begin..end {
-            let v = graph.csr_edges[ei] as usize;
+        for &edge in &graph.csr_edges[begin..end] {
+            let v = edge as usize;
             if scratch.reach_gen[v] == gen_id || !passable(controllers[v]) {
                 continue;
             }
@@ -531,8 +549,8 @@ pub fn solve_supply(
                 h2 += 1;
                 let begin = graph.csr_offsets[u] as usize;
                 let end = graph.csr_offsets[u + 1] as usize;
-                for ei in begin..end {
-                    let v = graph.csr_edges[ei] as usize;
+                for &edge in &graph.csr_edges[begin..end] {
+                    let v = edge as usize;
                     if scratch.reach_gen[v] == gen_id || !passable(controllers[v]) {
                         continue;
                     }
@@ -1061,13 +1079,14 @@ fn ensure_region_csr_cache(
     if region_count == 0 || province_to_state.len() < n {
         return Err(-2);
     }
+    let province_regions = &province_to_state[..n];
     let mut h = 0xcbf29ce484222325u64;
     h ^= (n as u64).wrapping_mul(0x9E3779B97F4A7C15u64);
     h = h.wrapping_mul(0x100000001b3);
     h ^= region_count as u64;
     h = h.wrapping_mul(0x100000001b3);
-    for p in 0..n {
-        let r = province_to_state[p] as usize;
+    for &region in province_regions {
+        let r = region as usize;
         if r >= region_count {
             return Err(-2);
         }
@@ -1084,8 +1103,8 @@ fn ensure_region_csr_cache(
 
     scratch.region_prov_offsets.clear();
     scratch.region_prov_offsets.resize(region_count + 1, 0);
-    for p in 0..n {
-        let r = province_to_state[p] as usize;
+    for &region in province_regions {
+        let r = region as usize;
         scratch.region_prov_offsets[r + 1] += 1;
     }
     for r in 0..region_count {
@@ -1094,8 +1113,8 @@ fn ensure_region_csr_cache(
     let mut cursor = scratch.region_prov_offsets.clone();
     scratch.region_prov_ids.clear();
     scratch.region_prov_ids.resize(n, 0);
-    for p in 0..n {
-        let r = province_to_state[p] as usize;
+    for (p, &region) in province_regions.iter().enumerate() {
+        let r = region as usize;
         let slot = cursor[r] as usize;
         scratch.region_prov_ids[slot] = p as u32;
         cursor[r] += 1;
@@ -1174,8 +1193,8 @@ fn region_has_passable(
 ) -> bool {
     let b = scratch.region_prov_offsets[region] as usize;
     let e = scratch.region_prov_offsets[region + 1] as usize;
-    for i in b..e {
-        let p = scratch.region_prov_ids[i] as usize;
+    for &province in &scratch.region_prov_ids[b..e] {
+        let p = province as usize;
         if is_prov_passable(graph, controllers, passable_bits, own_map_index, allow_water, p) {
             return true;
         }
@@ -1550,13 +1569,7 @@ pub fn supply_reach_batch(
             1.0f32
         } else {
             let r = hub_capacity[i] / dem;
-            if r < 0.15f32 {
-                0.15f32
-            } else if r > 1.0f32 {
-                1.0f32
-            } else {
-                r
-            }
+            r.clamp(0.15f32, 1.0f32)
         };
         let mut reach = dist_factor * cap_ratio;
         if (flags & 0x04) != 0 {

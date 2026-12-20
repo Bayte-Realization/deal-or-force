@@ -1025,7 +1025,7 @@ public static class SeaLanes
         for (var column = 0; column < Columns; column++) maxWidth = Math.Max(maxWidth, ColumnStart[column + 1] - ColumnStart[column]);
         for (var row = 0; row < Rows; row++) maxHeight = Math.Max(maxHeight, RowStart[row + 1] - RowStart[row]);
         if (Kernels.NativeSeaGraph.TryBuild(_raster, rasterWidth, rasterHeight, _iceTop, _iceBottom,
-                ShutPixels, PassagePixels, CellFirst, out var graph))
+                ShutPixels, PassagePixels, CellFirst, map, OpenSeaPieces, out var graph))
         {
             _nodePixel = graph.Pixel;
             _nodePassage = graph.Passage;
@@ -1052,7 +1052,13 @@ public static class SeaLanes
         _fillStamp = new int[maxWidth * maxHeight];
         _fillGeneration = 0;
 
-        FindHarbours(map);
+        if (graph.HarbourPixels is not null && graph.HarbourNodes is not null)
+        {
+            _harbourPixel = graph.HarbourPixels;
+            _harbourNode = graph.HarbourNodes;
+            CollectCoastalProvinces(map.ProvinceCount);
+        }
+        else FindHarbours(map);
 
         // Who holds each passage: the province on the ground nearest its middle.
         var passages = SeaPassageCatalog.All;
@@ -1430,6 +1436,11 @@ public static class SeaLanes
             }
         }
 
+        CollectCoastalProvinces(provinces);
+    }
+
+    private static void CollectCoastalProvinces(int provinces)
+    {
         var coastal = new List<int>();
         for (var province = 1; province <= provinces; province++)
             if (_harbourNode[province] >= 0) coastal.Add(province);

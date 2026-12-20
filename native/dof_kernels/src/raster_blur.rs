@@ -28,7 +28,7 @@ pub(crate) fn smooth_and_pack(
     }
 
     let r_usize = radius as usize;
-    let chunk_rows = (h + n_threads - 1) / n_threads;
+    let chunk_rows = h.div_ceil(n_threads);
 
     let f_ptr = SyncConstPtr(field.as_ptr());
     let a_ptr = SyncUnsafePtr(across.as_mut_ptr());
@@ -51,18 +51,18 @@ pub(crate) fn smooth_and_pack(
                     let dst = unsafe { std::slice::from_raw_parts_mut(ap.0.add(row), w) };
 
                     if w <= r_usize * 2 + 8 {
-                        for x in 0..w {
+                        for (x, pixel) in dst.iter_mut().enumerate() {
                             let mut sum = 0.0f32;
                             for (ki, k) in (-radius..=radius).enumerate() {
                                 let col = (x as isize + k).rem_euclid(w as isize) as usize;
                                 sum += src[col] * weights_ref[ki];
                             }
-                            dst[x] = sum;
+                            *pixel = sum;
                         }
                         continue;
                     }
 
-                    for x in 0..r_usize {
+                    for (x, pixel) in dst[..r_usize].iter_mut().enumerate() {
                         let mut sum = 0.0f32;
                         for (ki, k) in (-radius..=radius).enumerate() {
                             let mut col = x as isize + k;
@@ -71,7 +71,7 @@ pub(crate) fn smooth_and_pack(
                             }
                             sum += src[col as usize] * weights_ref[ki];
                         }
-                        dst[x] = sum;
+                        *pixel = sum;
                     }
 
                     let end_mid = w - r_usize;
@@ -120,7 +120,7 @@ pub(crate) fn smooth_and_pack(
                         x += 1;
                     }
 
-                    for xr in end_mid..w {
+                    for (xr, pixel) in dst.iter_mut().enumerate().skip(end_mid) {
                         let mut sum = 0.0f32;
                         for (ki, k) in (-radius..=radius).enumerate() {
                             let mut col = xr as isize + k;
@@ -129,7 +129,7 @@ pub(crate) fn smooth_and_pack(
                             }
                             sum += src[col as usize] * weights_ref[ki];
                         }
-                        dst[xr] = sum;
+                        *pixel = sum;
                     }
                 }
             });
@@ -170,9 +170,7 @@ pub(crate) fn smooth_and_pack(
                         let mut s5 = 0.0f32;
                         let mut s6 = 0.0f32;
                         let mut s7 = 0.0f32;
-                        for ki in 0..klen {
-                            let rp = row_ptrs[ki];
-                            let wt = unsafe { *weights_ref.get_unchecked(ki) };
+                        for (&rp, &wt) in row_ptrs.iter().zip(weights_ref) {
                             unsafe {
                                 s0 += *rp.add(x) * wt;
                                 s1 += *rp.add(x + 1) * wt;
@@ -210,7 +208,7 @@ pub(crate) fn smooth_and_pack(
 
 pub(crate) fn pack_bytes_only(dist: &[f32], cells: usize, cap: f32, out_bytes: &mut [u8], n_threads: usize) {
     let scale = 255.0f32 / cap;
-    let chunk = (cells + n_threads - 1) / n_threads;
+    let chunk = cells.div_ceil(n_threads);
     let d_ptr = SyncConstPtr(dist.as_ptr());
     let o_ptr = SyncUnsafePtr(out_bytes.as_mut_ptr());
     std::thread::scope(|s| {

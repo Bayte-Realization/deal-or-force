@@ -1367,7 +1367,8 @@ public sealed class ModStudioDocument
                     float? Num(string key) => val.TryGetProperty(key, out var e) && e.TryGetSingle(out var n) ? n : null;
                     int? Int(string key) => val.TryGetProperty(key, out var e) && e.TryGetInt32(out var n) ? n : null;
                     bool? Flag(string key) => val.TryGetProperty(key, out var e) && e.ValueKind is JsonValueKind.True or JsonValueKind.False ? e.GetBoolean() : null;
-                    if (!BuildingCatalog.Declare(id, Text("name"), Num("cost"), Int("days"), Num("capacity_gain"), Text("description"), Flag("needs_water"), Num("jobs")))
+                    if (!BuildingCatalog.Declare(id, Text("name"), Num("cost"), Int("days"), Num("capacity_gain"),
+                        Text("description"), Flag("needs_water"), Num("jobs"), Flag("ai_check_input_costs")))
                         localErrs.Add($"common/buildings/{Path.GetFileName(file)}: invalid building '{id}'.");
                 }, errors);
             }

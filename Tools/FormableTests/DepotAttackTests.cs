@@ -191,6 +191,22 @@ static class DepotAttackTests
         new SetArmyPlanExecutionCommand { IssuerId = 4, ArmyId = army.Id, Active = true }.Apply(c);
         Check(!army.PlanActive && army.ProvinceId == 3,
             "the wait follows the nation's own depot, not the list index");
+        Check(LogisticsSystem.ShortCoverPercent(c, army) == 10, "the staff reports the sparse owner's actual cover");
+
+        for (var id = 5; id <= 7; id++) c.Nations.Add(new Nation { Id = id, MapIndex = 10 + id });
+        var other = c.Nations[4];
+        other.StockpileCoverage["Ammunition"] = 1f;
+        Check(other.Id != army.NationId && LogisticsSystem.DepotShortOfAttack(c, army) &&
+              LogisticsSystem.ShortCoverPercent(c, army) == 10,
+            "a full foreign depot at the army owner's index cannot lift the shortfall");
+        c.Nations[1].StockpileCoverage["Ammunition"] = 1f;
+        other.StockpileCoverage["Ammunition"] = .1f;
+        Check(!LogisticsSystem.DepotShortOfAttack(c, army) && LogisticsSystem.ShortCoverPercent(c, army) == 100,
+            "a shortage at the foreign index cannot block a stocked owner");
+        var missing = new Army { NationId = 2 };
+        c.Nations[2].StockpileCoverage["Oil"] = .1f;
+        Check(!LogisticsSystem.DepotShortOfAttack(c, missing) && LogisticsSystem.ShortCoverPercent(c, missing) == 100,
+            "a missing owner borrows no stockpile from an unrelated country");
     }
 
     static Campaign War()

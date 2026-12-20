@@ -79,7 +79,7 @@
         "title": "Give the market ferry the school run",
         "consequence": "A regular crossing brings traders to the village. We pay the fares for schoolchildren.",
         "effects": {
-          "market_access": 0.009,
+          "add_modifier": { "era_trade_flow": 270 },
           "income_penalty": {
             "share": 0.01,
             "days": 180
@@ -158,7 +158,7 @@
         "effects": {
           "research": 4,
           "state.radicalism": -0.004,
-          "market_access": -0.005
+          "add_modifier": { "era_trade_delays": 150 }
         }
       },
       {
@@ -192,7 +192,7 @@
         "title": "Give the evening address slot to a publisher",
         "consequence": "Books go on sale alongside soap and matches. The station loses its evening political address.",
         "effects": {
-          "market_access": 0.007,
+          "add_modifier": { "era_trade_flow": 210 },
           "political_points": -2
         }
       },
@@ -266,7 +266,7 @@
         "title": "Recognise the passports at once",
         "consequence": "The fair opens with a full complement of traders. Overruling the consular service costs us support.",
         "effects": {
-          "market_access": 0.009,
+          "add_modifier": { "era_trade_flow": 270 },
           "political_points": -3
         }
       }
@@ -299,7 +299,7 @@
         "consequence": "Fresh fish returns to family tables. The fleet takes some of its export contracts elsewhere.",
         "effects": {
           "standard_of_living": 0.009,
-          "market_access": -0.005
+          "add_modifier": { "era_trade_delays": 150 }
         }
       }
     ]
@@ -355,7 +355,7 @@
         "consequence": "The airfield earns a steady fee. Exporters lose space on the daytime schedule.",
         "effects": {
           "income_share": 0.006,
-          "market_access": -0.004
+          "add_modifier": { "era_trade_delays": 120 }
         }
       },
       {
@@ -444,7 +444,7 @@
         "consequence": "The coupon clears on time. Exporters lose the freedom to seek a better price.",
         "effects": {
           "credit_confidence": 0.013,
-          "market_access": -0.006
+          "add_modifier": { "era_trade_delays": 180 }
         },
         "next": "era_late_cold_war_harvest",
         "next_days": 240
@@ -499,7 +499,7 @@
         "consequence": "The electronics works learns to make its own boards. A licensing dispute puts some imports on hold.",
         "effects": {
           "productivity": 0.008,
-          "market_access": -0.005
+          "add_modifier": { "era_trade_delays": 150 }
         }
       },
       {
@@ -715,7 +715,7 @@
         "consequence": "Extra fuel checks the rise in prices. Independent filling stations lose their regular trade.",
         "effects": {
           "inflation": -0.007,
-          "market_access": -0.004
+          "add_modifier": { "era_trade_delays": 120 }
         }
       }
     ]
@@ -769,7 +769,7 @@
         "title": "Let builders extend credit against receipts",
         "consequence": "More firms sell building supplies on instalments. Banks worry about debts outside their books.",
         "effects": {
-          "market_access": 0.008,
+          "add_modifier": { "era_trade_flow": 240 },
           "credit_confidence": -0.006
         }
       },
@@ -892,14 +892,14 @@
         "consequence": "Piece rates rise for home workers. Some buyers move their orders across the border.",
         "effects": {
           "standard_of_living": 0.008,
-          "market_access": -0.006
+          "add_modifier": { "era_trade_delays": 180 }
         }
       },
       {
         "title": "Help home workers bid as a cooperative",
         "consequence": "A new group of exporters emerges. The state pays for the first round of certification.",
         "effects": {
-          "market_access": 0.01,
+          "add_modifier": { "era_trade_flow": 300 },
           "income_share": -0.006
         }
       }
@@ -933,7 +933,7 @@
         "consequence": "The advance reaches the treasury. Domestic sellers must pay an overseas middleman.",
         "effects": {
           "income_share": 0.01,
-          "market_access": -0.006
+          "add_modifier": { "era_trade_delays": 180 }
         }
       }
     ]
@@ -1025,7 +1025,7 @@
         "consequence": "Pensioners welcome the guarantee. The smaller public issue limits access to overseas markets.",
         "effects": {
           "stability": 0.008,
-          "market_access": -0.005
+          "add_modifier": { "era_trade_delays": 150 }
         }
       },
       {
@@ -1056,7 +1056,7 @@
         "title": "Charter the whole flight for flowers",
         "consequence": "The growers secure a place on foreign shelves. Mills pay more for express freight and flour prices edge up.",
         "effects": {
-          "market_access": 0.009,
+          "add_modifier": { "era_trade_flow": 270 },
           "inflation": 0.004
         }
       },
@@ -1195,7 +1195,7 @@
         "title": "Broker a licence with royalties",
         "consequence": "A domestic supplier wins overseas orders. The largest studios lobby against the royalty scheme.",
         "effects": {
-          "market_access": 0.008,
+          "add_modifier": { "era_trade_flow": 240 },
           "political_points": -2
         }
       }
@@ -1262,7 +1262,7 @@
         "title": "Suspend refusal penalties during heat alerts",
         "consequence": "The riders call off their stoppage. Platforms remove a few districts from same-day service.",
         "effects": {
-          "market_access": -0.004,
+          "add_modifier": { "era_trade_delays": 120 },
           "state.radicalism": -0.01
         }
       }
@@ -1294,7 +1294,7 @@
         "title": "Issue passes at the airport",
         "consequence": "More shipping lines choose our port for crew changes. We pay for a permanent airport desk.",
         "effects": {
-          "market_access": 0.009,
+          "add_modifier": { "era_trade_flow": 270 },
           "income_penalty": {
             "share": 0.011,
             "days": 210
@@ -1353,7 +1353,7 @@
         "title": "Move the clearing desk to a night shift",
         "consequence": "Banks can serve more overseas suppliers. Staff demand a night premium.",
         "effects": {
-          "market_access": 0.008,
+          "add_modifier": { "era_trade_flow": 240 },
           "income_penalty": {
             "share": 0.012,
             "days": 150
@@ -1435,6 +1435,886 @@
         "effects": {
           "stability": 0.009,
           "political_points": -3
+        }
+      }
+    ]
+  },
+  "era_cold_war_carbon_copy": {
+    "era": "cold_war",
+    "title": "The carbon copy",
+    "description": "A union clerk found a blacklist in a defence contractor’s waste bin. He can still read the names on the carbon paper. Some belong to workers who have been turned away at every factory in town.",
+    "picture": "protest",
+    "chance": 0.048,
+    "trigger": {
+      "min_days_in_era": 900,
+      "min_urbanisation": 0.16
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_unemployment": 0.05
+    },
+    "ai_alternatives": [
+      {
+        "option": 2,
+        "when": {
+          "max_stability": 0.54,
+          "max_weekly_balance": 0
+        }
+      }
+    ],
+    "options": [
+      {
+        "title": "Name the firms at a public hearing",
+        "consequence": "The pickets disperse once the firms admit sharing names. The contractors close ranks against the cabinet.",
+        "effects": {
+          "political_points": -4,
+          "state.radicalism": -0.011
+        }
+      },
+      {
+        "title": "Reinstate the workers with back pay",
+        "consequence": "Skilled hands return to the lathes. The state covers lost wages on defence orders.",
+        "effects": {
+          "productivity": 0.009,
+          "income_share": -0.007
+        },
+        "next": "era_cold_war_widow",
+        "next_days": 165
+      },
+      {
+        "title": "Let workers inspect their own files",
+        "consequence": "The right of appeal restores some trust. Defence production slows while foremen give evidence.",
+        "effects": {
+          "stability": 0.011,
+          "productivity": -0.005
+        }
+      }
+    ]
+  },
+  "era_cold_war_widow": {
+    "era": "cold_war",
+    "title": "The pay packet nobody claimed",
+    "description": "A widow has brought in her husband’s union card. He died before we reinstated the men on the blacklist. His pay packet is still in the safe because the clerk needs his signature.",
+    "picture": "home_front",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.6
+    },
+    "options": [
+      {
+        "title": "Accept a union witness for each family",
+        "consequence": "Families receive the money without a court order. Union officers gain a lasting say in wage disputes.",
+        "effects": {
+          "standard_of_living": 0.007,
+          "political_points": -2
+        }
+      },
+      {
+        "title": "Settle the claims through a widows’ fund",
+        "consequence": "A single ruling ends the vigils at factory gates. The treasury must cover claims from closed plants too.",
+        "effects": {
+          "stability": 0.013,
+          "income_penalty": {
+            "share": 0.017,
+            "days": 150
+          }
+        }
+      }
+    ]
+  },
+  "era_cold_war_powdered_milk": {
+    "era": "cold_war",
+    "title": "A cow on every sack",
+    "description": "A donor has sent a year’s supply of powdered milk for school breakfasts. The sacks carry a smiling cow. Outside the school, the local dairyman is tipping yesterday’s milk into the ditch.",
+    "picture": "home_front",
+    "chance": 0.044,
+    "trigger": {
+      "max_urbanisation": 0.82,
+      "min_prestige": 1
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_standard_of_living": 0.62
+    },
+    "options": [
+      {
+        "title": "Trade some of the aid for cooling tanks",
+        "consequence": "Dairies can reach distant customers. Other donors question our use of aid.",
+        "effects": {
+          "add_modifier": { "era_trade_flow": 300 },
+          "prestige": -1
+        }
+      },
+      {
+        "title": "Buy fresh milk and save the powder",
+        "consequence": "The school keeps its local supplier and children eat better. The district pays for both fresh milk and storage.",
+        "effects": {
+          "standard_of_living": 0.01,
+          "income_penalty": {
+            "share": 0.018,
+            "days": 240
+          }
+        },
+        "next": "era_cold_war_reserve",
+        "next_days": 270
+      }
+    ]
+  },
+  "era_cold_war_reserve": {
+    "era": "cold_war",
+    "title": "Six weeks left on the tins",
+    "description": "The school milk reserve is nearing its expiry date. A neighbour has asked for relief after a flood. Our own bakers want the powder to keep down the price of milk rolls.",
+    "picture": "diplomacy",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "min_inflation": 0.04
+    },
+    "options": [
+      {
+        "title": "Airfreight the reserve to the flooded towns",
+        "consequence": "The first deliveries win gratitude abroad. We pay a premium to fly the milk out in time.",
+        "effects": {
+          "prestige": 3,
+          "income_share": -0.005
+        }
+      },
+      {
+        "title": "Supply bakeries under a price agreement",
+        "consequence": "The price of milk rolls falls. Dairies resent the state undercutting them again.",
+        "effects": {
+          "inflation": -0.005,
+          "state.radicalism": 0.004
+        }
+      }
+    ]
+  },
+  "era_cold_war_aluminium": {
+    "era": "cold_war",
+    "title": "From wings to rooftops",
+    "description": "The mill has rolled its last aluminium sheet for piston aircraft. Builders want the line for roofing sheets. A foreign buyer offers cash for the entire line.",
+    "picture": "industry",
+    "chance": 0.038,
+    "trigger": {
+      "min_days_in_era": 1470,
+      "min_market_access": 0.29
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Retool the line for roofing sheets",
+        "consequence": "Housing projects get their metal sooner. New rollers must be bought abroad.",
+        "effects": {
+          "construction_capacity": 0.1,
+          "income_share": -0.008
+        }
+      },
+      {
+        "title": "Sell the line with the tooling",
+        "consequence": "The sale brings in hard currency. Toolmakers lose the only plant that took their apprentices.",
+        "effects": {
+          "income_share": 0.011,
+          "productivity": -0.006
+        }
+      }
+    ]
+  },
+  "era_cold_war_shelter": {
+    "era": "cold_war",
+    "title": "The key is at the bank",
+    "description": "During a civil defence drill the first hundred people reached the fallout shelter in four minutes. It took another forty to fetch the bank manager. His branch rents the shelter as a vault.",
+    "picture": "nuclear_brink",
+    "chance": 0.041,
+    "trigger": {
+      "min_days_in_era": 2450,
+      "min_urbanisation": 0.24
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.63
+    },
+    "options": [
+      {
+        "title": "Make tenants pay for reserve guards",
+        "consequence": "Reservists learn to run civil defence drills at each site. Small banks close some costly branches.",
+        "effects": {
+          "army_experience": 2,
+          "add_modifier": { "era_trade_delays": 120 }
+        }
+      },
+      {
+        "title": "Refund the rent and hand the keys to wardens",
+        "consequence": "Residents trust the evacuation plan again. We buy out the remaining leases.",
+        "effects": {
+          "stability": 0.012,
+          "income_share": -0.006
+        }
+      }
+    ]
+  },
+  "era_late_cold_war_lenses": {
+    "era": "late_cold_war",
+    "title": "Reading glasses on the defence budget",
+    "description": "A factory that polishes tank sights has lost half its orders. The foreman brings a tray of spectacle lenses to the ministry. His crew made them from glass that failed military inspection.",
+    "picture": "industry",
+    "chance": 0.046,
+    "trigger": {
+      "min_military_spending": 0.012
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_standard_of_living": 0.61
+    },
+    "options": [
+      {
+        "title": "Bid for foreign military orders",
+        "consequence": "Export work keeps the polishers together. Lower bids leave less for the treasury.",
+        "effects": {
+          "productivity": 0.008,
+          "income_penalty": {
+            "share": 0.016,
+            "days": 165
+          }
+        }
+      },
+      {
+        "title": "Order a civilian batch for rural opticians",
+        "consequence": "Affordable glasses reach the districts. We pay for separate civilian inspection.",
+        "effects": {
+          "standard_of_living": 0.009,
+          "income_share": -0.006
+        },
+        "next": "era_late_cold_war_frames",
+        "next_days": 150
+      }
+    ]
+  },
+  "era_late_cold_war_frames": {
+    "era": "late_cold_war",
+    "title": "A thousand identical frames",
+    "description": "The first civilian order has arrived in one adult size. A school sent back a class photograph. Every child in the front row is holding up a pair of glasses with one finger.",
+    "picture": "home_front",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_literacy": 0.74
+    },
+    "options": [
+      {
+        "title": "Let village workshops bid for refitting",
+        "consequence": "Small firms win their first public contracts. The factory protests the loss of its repair monopoly.",
+        "effects": {
+          "add_modifier": { "era_trade_flow": 210 },
+          "political_points": -3
+        }
+      },
+      {
+        "title": "Send fitters to the schools",
+        "consequence": "More pupils can follow the blackboard. The visiting fitters need travel pay.",
+        "effects": {
+          "literacy": 0.005,
+          "income_penalty": {
+            "share": 0.011,
+            "days": 90
+          }
+        }
+      }
+    ]
+  },
+  "era_late_cold_war_files": {
+    "era": "late_cold_war",
+    "title": "The office of missing persons",
+    "description": "Families have spent years looking for relatives detained during unrest. An archivist has found the prison transfer logs. The last column gives the home addresses of the drivers.",
+    "picture": "politics",
+    "chance": 0.053,
+    "trigger": {
+      "min_days_in_era": 730,
+      "min_literacy": 0.37
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.57
+    },
+    "options": [
+      {
+        "title": "Give the originals to an examining judge",
+        "consequence": "A judge can protect witnesses. Hiring clerks to hear the families in private takes public funds.",
+        "effects": {
+          "stability": 0.012,
+          "income_penalty": {
+            "share": 0.015,
+            "days": 135
+          }
+        }
+      },
+      {
+        "title": "Release copies with the final column covered",
+        "consequence": "The queues outside the prison gates break up. Senior officers denounce the release.",
+        "effects": {
+          "political_points": -4,
+          "state.radicalism": -0.012
+        },
+        "next": "era_late_cold_war_namesake",
+        "next_days": 205
+      }
+    ]
+  },
+  "era_late_cold_war_namesake": {
+    "era": "late_cold_war",
+    "title": "Two sons with the same name",
+    "description": "The copies we released list two prisoners with the same name. Two mothers have brought photographs. A retired driver says he remembers which man got off the bus, but he wants immunity.",
+    "picture": "mourning",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.56
+    },
+    "options": [
+      {
+        "title": "Offer immunity for sworn evidence",
+        "consequence": "Other drivers come forward, strengthening the inquiry. Families who want them tried walk out.",
+        "effects": {
+          "political_points": 4,
+          "state.radicalism": 0.007
+        }
+      },
+      {
+        "title": "Trace the route through hospital registers",
+        "consequence": "The inquiry keeps its independence and the families stay. District clerks must work overtime.",
+        "effects": {
+          "stability": 0.011,
+          "income_penalty": {
+            "share": 0.014,
+            "days": 150
+          }
+        }
+      }
+    ]
+  },
+  "era_late_cold_war_rubber": {
+    "era": "late_cold_war",
+    "title": "The school bus tyre",
+    "description": "The bus depot needs hard currency for imported tyres. At the finance ministry the director finds a tyre retreaded three times on the table. It came off the bus his own daughter takes to school.",
+    "picture": "border",
+    "chance": 0.042,
+    "trigger": {
+      "min_days_in_era": 990,
+      "min_market_access": 0.31
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "ai_alternatives": [
+      {
+        "option": 2,
+        "when": {
+          "max_stability": 0.55
+        }
+      }
+    ],
+    "options": [
+      {
+        "title": "Divert tyres from an export order",
+        "consequence": "The oldest buses return with new tyres. The missed shipment shuts us out of a foreign tender.",
+        "effects": {
+          "standard_of_living": 0.008,
+          "add_modifier": { "era_trade_delays": 210 }
+        }
+      },
+      {
+        "title": "Sell the oldest buses for parts",
+        "consequence": "The auction brings in cash. Villages at the end of the line lose the morning service.",
+        "effects": {
+          "income_share": 0.006,
+          "standard_of_living": -0.006
+        }
+      },
+      {
+        "title": "Lease the factory fleet for the school run",
+        "consequence": "Parents call off a road blockade. Some factory shifts start late.",
+        "effects": {
+          "productivity": -0.004,
+          "state.radicalism": -0.009
+        }
+      }
+    ]
+  },
+  "era_late_cold_war_refrigerant": {
+    "era": "late_cold_war",
+    "title": "The last cylinder of refrigerant",
+    "description": "The port is phasing out a refrigerant that damages the ozone layer. The export freezers have already been converted. At the public cold store a fitter weighs the last cylinder every morning.",
+    "picture": "sea_lanes",
+    "chance": 0.075,
+    "trigger": {
+      "min_coastal_states": 1
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_inflation": 0.035
+    },
+    "options": [
+      {
+        "title": "Lease the cold store to exporters",
+        "consequence": "The lease brings in an advance. Fishmongers protest the loss of public storage space.",
+        "effects": {
+          "income_share": 0.009,
+          "state.radicalism": 0.006
+        }
+      },
+      {
+        "title": "Reserve export bays for the local market",
+        "consequence": "The extra space keeps food prices down. A foreign buyer takes its frozen cargo elsewhere.",
+        "effects": {
+          "inflation": -0.006,
+          "add_modifier": { "era_trade_delays": 150 }
+        }
+      }
+    ]
+  },
+  "era_globalisation_interpreters": {
+    "era": "globalisation",
+    "title": "The last flight out",
+    "description": "Our peacekeepers are coming home. The local interpreters who travelled with every patrol are missing from the evacuation list. The mission paid them through a cleaning contractor.",
+    "picture": "ceasefire",
+    "chance": 0.047,
+    "trigger": {
+      "min_days_in_era": 975,
+      "at_war": false
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.6
+    },
+    "options": [
+      {
+        "title": "Take the interpreters and their families",
+        "consequence": "Future missions will find it easier to recruit abroad. We pay for another flight and temporary housing.",
+        "effects": {
+          "prestige": 3,
+          "income_penalty": {
+            "share": 0.017,
+            "days": 180
+          }
+        },
+        "next": "era_globalisation_debrief",
+        "next_days": 165
+      },
+      {
+        "title": "Secure refuge in a neighbouring country",
+        "consequence": "The families stay close to home and the veterans end their protest. Securing entry takes diplomatic favours.",
+        "effects": {
+          "political_points": -4,
+          "state.radicalism": -0.008
+        }
+      }
+    ]
+  },
+  "era_globalisation_debrief": {
+    "era": "globalisation",
+    "title": "The translator’s footnote",
+    "description": "One of the interpreters we evacuated has read the official history of the mission. His field notebook records permission for one patrol to pass. The book claims consent for a permanent post.",
+    "picture": "politics",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.58
+    },
+    "options": [
+      {
+        "title": "Correct the record and issue an apology",
+        "consequence": "The village accepts the correction. Officers object to the public rebuke.",
+        "effects": {
+          "prestige": 2,
+          "political_points": -3
+        }
+      },
+      {
+        "title": "Fund a joint review with the patrol",
+        "consequence": "Hearing both accounts settles a dispute among veterans. The commission needs interpreters of its own.",
+        "effects": {
+          "stability": 0.01,
+          "income_share": -0.004
+        }
+      }
+    ]
+  },
+  "era_globalisation_pharmacy": {
+    "era": "globalisation",
+    "title": "One label for the entire district",
+    "description": "A foreign patent holder offers a discount on medicine for public clinics if it gets the entire district contract. The only local producer has spent five years qualifying for this tender.",
+    "picture": "epidemic",
+    "chance": 0.041,
+    "trigger": {
+      "min_days_in_era": 1560,
+      "min_market_access": 0.28
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_standard_of_living": 0.63
+    },
+    "ai_alternatives": [
+      {
+        "option": 2,
+        "when": {
+          "max_market_access": 0.48,
+          "min_stability": 0.62
+        }
+      }
+    ],
+    "options": [
+      {
+        "title": "Split the order between both factories",
+        "consequence": "The local line reaches full production. Giving up the discount raises the clinic bill.",
+        "effects": {
+          "productivity": 0.008,
+          "income_penalty": {
+            "share": 0.015,
+            "days": 210
+          }
+        },
+        "next": "era_globalisation_insert",
+        "next_days": 240
+      },
+      {
+        "title": "Take the discount for every clinic",
+        "consequence": "The budget covers more patients. Workers at the local plant contest the award.",
+        "effects": {
+          "standard_of_living": 0.01,
+          "state.radicalism": 0.007
+        }
+      },
+      {
+        "title": "Pool orders with neighbouring countries",
+        "consequence": "A larger tender attracts new suppliers. Our negotiators give up the chair of the purchasing board.",
+        "effects": {
+          "add_modifier": { "era_trade_flow": 330 },
+          "political_points": -4
+        }
+      }
+    ]
+  },
+  "era_globalisation_insert": {
+    "era": "globalisation",
+    "title": "Both boxes are blue",
+    "description": "The two factories on our contract pack different strengths in identical blue boxes. A clinic clerk draws a sun on one and a moon on the other so patients can tell them apart.",
+    "picture": "industry",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_literacy": 0.74
+    },
+    "options": [
+      {
+        "title": "Recall the boxes for new printing",
+        "consequence": "The clinics regain public trust. Repacking interrupts both production lines.",
+        "effects": {
+          "stability": 0.009,
+          "productivity": -0.004
+        }
+      },
+      {
+        "title": "Pay pharmacists to label each batch",
+        "consequence": "Patients keep access to supplies during the changeover. Pharmacists charge for the extra shift.",
+        "effects": {
+          "standard_of_living": 0.007,
+          "income_penalty": {
+            "share": 0.011,
+            "days": 105
+          }
+        }
+      }
+    ]
+  },
+  "era_globalisation_monitors": {
+    "era": "globalisation",
+    "title": "Gifts by the tonne",
+    "description": "A charity has offered second-hand computers to every school that will take a matching load of broken monitors. The shipping documents describe the whole consignment as teaching aids.",
+    "picture": "digital",
+    "chance": 0.044,
+    "trigger": {
+      "min_literacy": 0.42
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_literacy": 0.71
+    },
+    "options": [
+      {
+        "title": "Require the donor to take back the scrap",
+        "consequence": "Parents accept the deliveries. Several overseas donors cancel their shipments.",
+        "effects": {
+          "add_modifier": { "era_trade_delays": 120 },
+          "state.radicalism": -0.007
+        }
+      },
+      {
+        "title": "Pay a licensed recycler to sort the shipment",
+        "consequence": "Schools get working computer rooms. The state pays to dispose of the glass.",
+        "effects": {
+          "literacy": 0.007,
+          "income_share": -0.006
+        }
+      }
+    ]
+  },
+  "era_globalisation_water_meter": {
+    "era": "globalisation",
+    "title": "The last public tap",
+    "description": "A private water concession pays for new pipes out of metered sales. Its first audit lists the old public taps as leaks. Residents have tied ribbons to the last one still running.",
+    "picture": "city",
+    "chance": 0.043,
+    "trigger": {
+      "min_days_in_era": 2290,
+      "min_urbanisation": 0.27
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_credit_confidence": 0.58
+    },
+    "options": [
+      {
+        "title": "Keep a free allowance at each tap",
+        "consequence": "Families without plumbing get a steady supply. Fewer pipe extensions can be financed from sales.",
+        "effects": {
+          "standard_of_living": 0.009,
+          "construction_capacity_percent": -0.005
+        }
+      },
+      {
+        "title": "Guarantee the operator a minimum payment",
+        "consequence": "Banks resume lending for pipework. Taxpayers cover the cost of public taps.",
+        "effects": {
+          "credit_confidence": 0.013,
+          "income_penalty": {
+            "share": 0.016,
+            "days": 210
+          }
+        }
+      }
+    ]
+  },
+  "era_multipolar_cobalt": {
+    "era": "multipolar",
+    "title": "The unmarked sacks",
+    "description": "A battery maker wants a mine number for every sack of cobalt ore. The large mines have one. Families who have worked the same hillside for generations turn up with a hand-drawn map.",
+    "picture": "industry",
+    "chance": 0.043,
+    "trigger": {
+      "min_days_in_era": 1140,
+      "min_market_access": 0.32
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_standard_of_living": 0.61
+    },
+    "options": [
+      {
+        "title": "Certify shipments from registered mines only",
+        "consequence": "The factory secures an export contract. Independent miners block the weighing station.",
+        "effects": {
+          "add_modifier": { "era_trade_flow": 360 },
+          "state.radicalism": 0.008
+        }
+      },
+      {
+        "title": "Survey the hillside with the miners",
+        "consequence": "Family crews keep their earnings. The state employs surveyors and pays for independent inspections.",
+        "effects": {
+          "standard_of_living": 0.01,
+          "income_penalty": {
+            "share": 0.019,
+            "days": 195
+          }
+        },
+        "next": "era_multipolar_tailings",
+        "next_days": 285
+      }
+    ]
+  },
+  "era_multipolar_tailings": {
+    "era": "multipolar",
+    "title": "The old spoil heap",
+    "description": "Surveyors marking out the family claims have found a rich seam under a waste heap. A company holds the rights below ground. A widows’ cooperative has made a living sorting the heap for years.",
+    "picture": "protest",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.61
+    },
+    "options": [
+      {
+        "title": "Sell the company early access",
+        "consequence": "An advance royalty reaches the treasury. The cooperative loses a season’s income.",
+        "effects": {
+          "income_share": 0.009,
+          "standard_of_living": -0.006
+        }
+      },
+      {
+        "title": "Let the cooperative finish the heap",
+        "consequence": "The mining camps call off their protest. The delay cuts output at the processing plant.",
+        "effects": {
+          "productivity": -0.005,
+          "state.radicalism": -0.011
+        }
+      }
+    ]
+  },
+  "era_multipolar_tide_map": {
+    "era": "multipolar",
+    "title": "The width of a line",
+    "description": "The new flood map cuts through a housing estate. On one side of the line banks refuse mortgages. A surveyor points out that the line itself is wider than some houses.",
+    "picture": "disaster",
+    "chance": 0.047,
+    "trigger": {
+      "min_days_in_era": 2240,
+      "min_urbanisation": 0.26
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_credit_confidence": 0.59
+    },
+    "ai_alternatives": [
+      {
+        "option": 2,
+        "when": {
+          "max_weekly_balance": 0,
+          "min_stability": 0.65
+        }
+      }
+    ],
+    "options": [
+      {
+        "title": "Pay for individual property surveys",
+        "consequence": "Residents get a chance to challenge the map. The appeals office needs survey crews for the winter.",
+        "effects": {
+          "state.radicalism": -0.009,
+          "income_penalty": {
+            "share": 0.013,
+            "days": 165
+          }
+        }
+      },
+      {
+        "title": "Buy homes in the highest-risk blocks",
+        "consequence": "Banks can clear doubtful loans from their books. The buyout requires a large advance.",
+        "effects": {
+          "credit_confidence": 0.016,
+          "income_share": -0.011
+        },
+        "next": "era_multipolar_tenants",
+        "next_days": 210
+      },
+      {
+        "title": "Freeze new building on the disputed land",
+        "consequence": "The pause reassures residents downstream. Builders stand down their crews.",
+        "effects": {
+          "stability": 0.01,
+          "construction_capacity_percent": -0.006
+        }
+      }
+    ]
+  },
+  "era_multipolar_tenants": {
+    "era": "multipolar",
+    "title": "A cheque for the landlord",
+    "description": "The flood buyout cheques have arrived. In a street of forty homes, thirty cheques went to the same landlord. The tenants have a week to leave before demolition starts.",
+    "picture": "city",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_standard_of_living": 0.65
+    },
+    "options": [
+      {
+        "title": "Require owners to pay moving costs",
+        "consequence": "Tenants call off a sit-in. Landlords mount a legal challenge to the cabinet’s order.",
+        "effects": {
+          "political_points": -3,
+          "state.radicalism": -0.012
+        }
+      },
+      {
+        "title": "Lease vacant flats near the old school",
+        "consequence": "Children can finish the year with their classmates. Rent falls on the relief budget.",
+        "effects": {
+          "standard_of_living": 0.009,
+          "income_penalty": {
+            "share": 0.02,
+            "days": 210
+          }
+        }
+      }
+    ]
+  },
+  "era_multipolar_chip_queue": {
+    "era": "multipolar",
+    "title": "One wafer lot left",
+    "description": "The foundry can fill one rush order before its scheduled shutdown. The same chip goes into export tractors and the fare readers on city buses. The bus operator is already printing paper tickets.",
+    "picture": "digital",
+    "chance": 0.042,
+    "trigger": {
+      "min_days_in_era": 3150,
+      "min_market_access": 0.28
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.57
+    },
+    "options": [
+      {
+        "title": "Meet the tractor export deadline",
+        "consequence": "The exporter keeps its distribution contract. Passengers queue at the few remaining ticket windows.",
+        "effects": {
+          "add_modifier": { "era_trade_flow": 330 },
+          "standard_of_living": -0.005
+        }
+      },
+      {
+        "title": "Give the city the production slot",
+        "consequence": "A proposed fare surcharge is withdrawn. The assembly plant works short weeks until the next shipment.",
+        "effects": {
+          "stability": 0.011,
+          "productivity": -0.006
+        }
+      }
+    ]
+  },
+  "era_multipolar_rescue_zone": {
+    "era": "multipolar",
+    "title": "A rescue in disputed waters",
+    "description": "Two coastguards relay the same distress call. Their maps put the sinking vessel in different patrol zones. Each will tow it if our harbour master signs its chart.",
+    "picture": "naval",
+    "chance": 0.073,
+    "trigger": {
+      "min_coastal_states": 1,
+      "at_war": false
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.56
+    },
+    "options": [
+      {
+        "title": "Invite both crews to a joint rescue",
+        "consequence": "Our crews learn joint rescue work and the port gains standing. Keeping both charts unsigned costs diplomatic favours.",
+        "effects": {
+          "prestige": 2,
+          "naval_experience": 2,
+          "political_points": -4
+        }
+      },
+      {
+        "title": "Dispatch our own rescue tug",
+        "consequence": "A swift response restores public confidence in the harbour authority. We cover the full salvage bill.",
+        "effects": {
+          "stability": 0.011,
+          "income_share": -0.007
         }
       }
     ]

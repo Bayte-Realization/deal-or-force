@@ -15,6 +15,9 @@
 //
 // Every file in this folder is read in name order and later files win.
 {
+  // Allow a mine to compete with domestic projects when existing customers
+  // can pay for its extra output through their current import limits.
+  "AiBuildExportMines": true,
   "AiBuildShortage": 0.93,
   "AiBuildShortagesConsidered": 5,
   "AiMineDeposit": 0.5,

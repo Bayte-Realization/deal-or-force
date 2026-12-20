@@ -986,7 +986,11 @@ public sealed partial class GlobePresentation
         if (selected.Count > 0 || formations.Count > 0)
         {
             if (SelectionBoxPicked is not null) SelectionBoxPicked.Invoke(selected, formations);
-            else if (selected.Count > 0) ArmiesBoxPicked?.Invoke(selected);
+            else
+            {
+                if (selected.Count > 0) ArmiesBoxPicked?.Invoke(selected);
+                if (formations.Count > 0) SupportBoxPicked?.Invoke(formations);
+            }
         }
         else if (fleets is { Count: > 0 })
             FleetsBoxPicked?.Invoke(fleets);

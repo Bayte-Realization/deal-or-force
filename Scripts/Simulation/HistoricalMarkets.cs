@@ -94,7 +94,7 @@ internal static class HistoricalMarkets
     // exclusively on caller-owned scratch lists, never on a live market quote.
     internal static float Project(LateModernEra era, Nation nation, float gross,
         List<(Commodity Good, float Amount)> makes, List<(Commodity Good, float Amount)> uses,
-        List<Commodity> needs)
+        List<Commodity> needs, bool unfiltered = false)
     {
         var shifts = ReferenceEquals(CommodityCatalog.Snapshot, _catalogue) ? _schedule : BuildSchedule();
         foreach (var shift in shifts)
@@ -110,6 +110,7 @@ internal static class HistoricalMarkets
             if (open <= 0f) needs.Remove(shift.Good);
             if (shift.Value > 0f && !needs.Contains(shift.Substitute)) needs.Add(shift.Substitute);
         }
+        if (unfiltered) return MathF.Max(0f, gross);
         makes.RemoveAll(item => item.Amount <= 0.005f);
         uses.RemoveAll(item => item.Amount <= 0.005f);
         makes.Sort((a, b) => b.Amount.CompareTo(a.Amount));

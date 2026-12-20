@@ -17,6 +17,8 @@ internal static class EraEventTests
             CheckCards();
             CheckModernOpening();
             CheckHistoricalOpening();
+            CheckAgeBounds();
+            CheckTradeGrant();
             CheckAnswers();
             CheckChapters();
             CheckPreviews();
@@ -64,7 +66,7 @@ internal static class EraEventTests
             var deck = cards.Where(card => card.Era == era).ToArray();
             var starters = deck.Where(c => c.Weight > 0).ToArray();
             var chapters = deck.Where(c => c.Weight == 0).ToDictionary(c => c.Id);
-            Check(starters.Length >= 10 && chapters.Count >= 2, $"{era} needs ten decisions and two chapters");
+            Check(starters.Length >= 14 && chapters.Count >= 4, $"{era} needs fourteen decisions and four chapters");
             var links = new HashSet<string>();
             foreach (var card in deck)
             {
@@ -177,6 +179,82 @@ internal static class EraEventTests
         bool Matches(PendingCampaignEvent item, string era, int day) =>
             EventCatalog.All.Any(e => e.Era == era && e.Title == item.Title &&
                 player.EventMemory.TryGetValue(e.Id, out int seen) && seen == day);
+    }
+
+    static void CheckAgeBounds()
+    {
+        static ScriptedTrigger Bound(string json)
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            var errors = new List<string>();
+            var result = ScriptedTrigger.Parse(doc.RootElement, "duration", errors);
+            Check(errors.Count == 0 && !result.IsEmpty, "read era duration bounds");
+            return result;
+        }
+        var minimum = Bound("""{"min_days_in_era": 730}""");
+        var maximum = Bound("""{"max-days-in-era": 730}""");
+        var c = ExclaveSupplyTests.Rack();
+        var nation = c.Nations[0];
+        Check(!minimum.Matches(c, nation) && !maximum.Matches(c, nation) &&
+            float.IsPositiveInfinity(maximum.Shortfall(c, nation)), "a missing clock cannot satisfy either bound");
+        c.ScenarioMeta = new ScenarioMetadata { EraSet = EraSets.DefaultSetId, Era = LateModernEra.StageId(0) };
+        c.ScenarioFlags = new HashSet<string> { ScenarioWorld.AuthoritativeProvinces };
+        c.HistoricalEra = LateModernEra.Restore(c, new EraClock(0, -1, -1, 0, 0), freeProgression: true);
+        c.Date = new GameDate(2200, 1, 1);
+        foreach (int entered in new[] { 0, 840 })
+        {
+            if (entered > 0)
+            {
+                Day(c, entered);
+                c.HistoricalEra = LateModernEra.Restore(c, new EraClock(1, entered, entered, 0, 0), freeProgression: true);
+            }
+            for (var day = 729; day <= 731; day++)
+            {
+                Day(c, entered + day);
+                Check(minimum.Matches(c, nation) == (day >= 730) && maximum.Matches(c, nation) == (day <= 730),
+                    $"inclusive duration on day {day} after {entered}");
+            }
+        }
+        Console.WriteLine("PASS era events: days since bookmark or real transition, including no clock and both bounds");
+    }
+
+    static void CheckTradeGrant()
+    {
+        var c = ExclaveSupplyTests.Rack();
+        c.ConfigureSinglePlayer(0);
+        Day(c, 17);
+        var definition = EventCatalog.Find("era_absolutism_relay");
+        var pick = Array.FindIndex(definition.Options, o => o.Effect.Grants.Any(g => g.Id == "era_trade_flow"));
+        Check(pick >= 0, "the post road improves actual trade");
+        var grant = definition.Options[pick].Effect.Grants.Single();
+        var pending = EventSystem.RaiseDefinition(c, c.Player.Id, definition);
+        var map = c.ProvinceMap;
+        var before = SaveSystem.ImportNetworkSnapshot(SaveSystem.ExportNetworkSnapshot(c, "road"), "road");
+        Check(before.Success && pending is not null, "save the offered post road: " + before.Warning);
+        c = before.Campaign;
+        // Import restores the province arrays. The client supplies the topology
+        // separately, and another export requires the attached map.
+        c.AttachProvinceTopology(map);
+        EventSystem.Resolve(c, c.PendingEvents.Single(), pick);
+        var after = SaveSystem.ImportNetworkSnapshot(SaveSystem.ExportNetworkSnapshot(c, "road"), "road");
+        Check(after.Success, "save an active trade grant: " + after.Warning);
+        c = after.Campaign;
+        int expiry = 17 + grant.Days;
+        var active = c.Player.Modifiers.Single(m => m.Id == grant.Id);
+        Check(grant.Days > 0 && active.ExpiresDay == expiry, "persist the exact expiry");
+        Day(c, expiry - 1);
+        ModifierSystem.Tick(c);
+        NationalModifiers.Tick(c);
+        var reach = NationalModifiers.Of(c.Player, "trade_reach");
+        var output = NationalModifiers.Of(c.Player, "output");
+        Day(c, expiry);
+        ModifierSystem.Tick(c);
+        NationalModifiers.Tick(c);
+        Check(!ModifierSystem.Has(c.Player, grant.Id) &&
+              Math.Abs(reach - NationalModifiers.Of(c.Player, "trade_reach") - .02f) < 1e-5f &&
+              Math.Abs(output - NationalModifiers.Of(c.Player, "output") - .002f) < 1e-5f,
+              "trade reach and output apply until the exclusive expiry");
+        Console.WriteLine("PASS era events: the post road survives both saves and expires on time");
     }
 
     static void CheckPreviews()

@@ -224,6 +224,11 @@ const labels={
  naval_experience:['Опыт флота','Naval experience'],army_experience:['Опыт армии','Army experience'],
  research:['Очки исследований','Research points'],inflation:['Инфляция','Inflation'],
  weekly_balance:['Недельный баланс','Weekly balance'],coastal_states:['Приморские регионы','Coastal regions'],
+ days_in_era:['Дней в текущей эпохе','Days in the current era'],
+ available_air_formations:['Доступные авиасоединения','Available air formations'],
+ air_experience:['Опыт авиации','Air experience'],add_modifier:['Временные условия','Temporary conditions'],
+ output:['Выпуск','Output'],trade_reach:['Дальность торговли','Trade reach'],
+ tax_efficiency:['Сбор налогов','Tax efficiency'],
  tax_rate:['Налоговая ставка','Tax rate'],education_spending:['Расходы на образование','Education spending'],
  ally_count:['Союзники','Allies'],public_debt:['Государственный долг','Public debt'],urbanisation:['Урбанизация','Urbanisation'],
  unemployment:['Безработица','Unemployment'],debt_ratio:['Госдолг к ВВП','Public debt to GDP'],
@@ -244,6 +249,11 @@ function condition(d){
  }).join(t(' и ',' and '));
 }
 function effect([k,v]){
+ if(k==='add_modifier')return Object.entries(v).map(([id,days])=>{
+   const mod=DB.modifiers[id],cls=mod.positive?'plus':'minus';
+   const detail=Object.entries(mod.modifiers).map(([field,delta])=>label(field)+' '+signed(delta*100)+'%').join(' · ');
+   return '<div class="effect '+cls+'"><span>'+esc(tr(mod.name))+'</span><strong>'+days+t(' дн.',' days')+'</strong></div><small>'+esc(detail)+'</small>'
+ }).join('');
  const cut=k==='income_penalty',x=cut?-v.share:v;
  let amount=cut?'−'+pct(v.share)+' · '+v.days+t(' дн.',' days'):fractions.has(k)?signed(x*100)+t(' п.п.',' pp'):['income_share','construction_capacity_percent'].includes(k)?signed(x*100)+'%':signed(x);
  const positive=['state.radicalism','imperial_overstretch','inflation'].includes(k)?x<0:x>0;
@@ -285,8 +295,8 @@ function language(){
  qs('#empty h2').textContent=t('Событий с такими условиями нет','No matching events');$('undo').textContent=t('Сбросить фильтры','Clear filters');
  qs('#guide summary').textContent=t('Когда появляются события и как читать числа','When events appear and how to read the numbers');
  qs('#guide div').innerHTML=t(
- '<p>Страна получает самостоятельные события своей текущей эпохи с интервалом не менее __INTERVAL__ игровых дней. При переходе в следующую эпоху отсчёт начинается заново. Год сам по себе эпоху не определяет.</p><p>Все условия должны выполняться одновременно. Указанный шанс относится к одной проверке события. На выдачу также влияют другие подходящие события и занятая очередь ответов. Продолжение связано с конкретным ответом и в общий розыгрыш не попадает.</p><p>Изменения приведены до игровых ограничений. «п.п.» означает процентные пункты. Изменение казны рассчитывается один раз от базового годового дохода. Удержание из доходов бюджета действует указанное количество дней. Производительность и строительная мощность меняются на указанную величину, если рядом нет знака процента.</p>',
- '<p>Standalone events for a country’s current era are spaced at least __INTERVAL__ game days apart. The interval resets at the next era. Calendar year alone does not determine the era.</p><p>All conditions must hold. The chance applies to a single event check. Other eligible events and a busy decision queue can affect selection. Follow-ups depend on a particular choice and stay outside the regular draw.</p><p>Figures are shown before game limits. “pp” means percentage points. A treasury change is a one-off share of baseline annual revenue. A revenue cut lasts for the stated number of days. Productivity and construction capacity change by the stated amount unless marked as a percentage.</p>');
+ '<p>Страна получает самостоятельные события своей текущей эпохи с интервалом не менее __INTERVAL__ игровых дней. Срок пребывания на первой ступени считается от начала партии. При переходе в следующую эпоху отсчёт начинается заново. Год сам по себе эпоху не определяет.</p><p>Все условия должны выполняться одновременно. Указанный шанс относится к одной проверке события. На выдачу также влияют другие подходящие события и занятая очередь ответов. Продолжение связано с конкретным ответом и в общий розыгрыш не попадает.</p><p>Изменения приведены до игровых ограничений. «п.п.» означает процентные пункты. Изменение казны рассчитывается один раз от базового годового дохода. Удержание из доходов бюджета действует указанное количество дней. Производительность и строительная мощность меняются на указанную величину, если рядом нет знака процента.</p>',
+ '<p>Standalone events for a country’s current era are spaced at least __INTERVAL__ game days apart. Time in the starting era runs from the opening of the campaign. Entering a new era resets the count. Calendar year alone does not determine the era.</p><p>All conditions must hold. The chance applies to a single event check. Other eligible events and a busy decision queue can affect selection. Follow-ups depend on a particular choice and stay outside the regular draw.</p><p>Figures are shown before game limits. “pp” means percentage points. A treasury change is a one-off share of baseline annual revenue. A revenue cut lasts for the stated number of days. Productivity and construction capacity change by the stated amount unless marked as a percentage.</p>');
  qs('#ai summary').textContent=t('Как выберет ИИ','How the AI decides');
  qs('#raw summary').textContent=t('Исходная запись JSON','Original JSON record');
  qs('footer').textContent='Deal or Force · '+DB.version+t('  /  Автономный каталог игровых данных. Решения здесь не влияют на кампанию.','  /  Offline catalogue of game data. Choices here do not change your campaign.');

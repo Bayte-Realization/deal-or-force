@@ -360,11 +360,13 @@ public static partial class ScriptedEffects
         if (effect is not null)
         {
             var penalties = effect.IncomePenalties;
+            // Keep both durations visible on the button. The tooltip still gives the weekly amount.
+            var compactPenalty = effect.Grants.Count > 0 && penalties.Count < maxItems;
             for (var i = 0; i < penalties.Count && items.Count < maxItems; i++)
             {
                 var (share, days, _) = penalties[i];
                 var pct = (share * 100f).ToString("0.#", Loc.Culture);
-                var weekly = campaign is not null && nation is not null
+                var weekly = !compactPenalty && campaign is not null && nation is not null
                     ? Simulation.IncomePenalties.WeeklyBase(campaign, nation) * share
                     : 0f;
                 items.Add(weekly >= 0.000001f

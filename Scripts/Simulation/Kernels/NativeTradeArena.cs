@@ -195,11 +195,41 @@ public sealed partial class NativeTradeArena
         Span<float> outAffinity,
         int outStride)
     {
-        long elems = (long)buyerIds.Length * sellerIds.Length;
+        int buyers = buyerIds.Length, sellers = sellerIds.Length;
+        long elems = (long)buyers * sellers;
         if (!NativeKernelsLoader.IsAvailable || _handle.IsInvalid)
         {
             KernelTelemetry.RecordFallback(KernelId.TradeComputeAffinity, KernelFallbackReason.NoCapability, 0, elems);
             return false;
+        }
+
+        // Rust borrows whole rows, including the padding after the last seller.
+        // A missing distance table is supported and uses the default distance.
+        long pairs = (long)buyers * pairStride;
+        long output = (long)buyers * outStride;
+        long distances = distTable.IsEmpty ? 0 : (long)distNationCount * distStride;
+        if (buyerMapIdx.Length < buyers || buyerReach.Length < buyers ||
+            sellerMapIdx.Length < sellers || sellerReach.Length < sellers ||
+            distStride < 0 || distNationCount < 0 || pairStride < 0 || outStride < 0 ||
+            (!distTable.IsEmpty && distStride < distNationCount) || distances > distTable.Length ||
+            (buyers > 0 && (pairStride < sellers || outStride < sellers)) ||
+            pairs > pairOpinion.Length || pairs > pairStance.Length || pairs > pairFlags.Length ||
+            output > outAffinity.Length || outAffinity.IsEmpty)
+        {
+            KernelTelemetry.RecordFallback(KernelId.TradeComputeAffinity, KernelFallbackReason.InvalidArgs, 0, elems);
+            return false;
+        }
+
+        // Check the bytes actually borrowed, not the unused tails of pooled arrays.
+        // Only the output needs to be disjoint. Inputs may share read-only storage.
+        static bool ValidInput<T>(T* data, int length, float* dst, ulong dstBytes) where T : unmanaged
+        {
+            if (data == null) return length == 0;
+            ulong src = (ulong)data, target = (ulong)dst;
+            ulong bytes = (ulong)length * (uint)sizeof(T);
+            if (src % (uint)sizeof(T) != 0 || bytes > (ulong)nint.MaxValue) return false;
+            if (bytes == 0 || dstBytes == 0) return true;
+            return src < target ? target - src >= bytes : src - target >= dstBytes;
         }
 
         var t0 = KernelTelemetry.Begin();
@@ -217,6 +247,18 @@ public sealed partial class NativeTradeArena
             fixed (byte* pFl = pairFlags)
             fixed (float* pOut = outAffinity)
             {
+                ulong bytes = (ulong)output * sizeof(float);
+                if (pOut == null || (ulong)pOut % sizeof(float) != 0 || bytes > (ulong)nint.MaxValue ||
+                    !ValidInput(pBi, buyers, pOut, bytes) || !ValidInput(pBm, buyers, pOut, bytes) ||
+                    !ValidInput(pBr, buyers, pOut, bytes) || !ValidInput(pSi, sellers, pOut, bytes) ||
+                    !ValidInput(pSm, sellers, pOut, bytes) || !ValidInput(pSr, sellers, pOut, bytes) ||
+                    !ValidInput(pDist, (int)distances, pOut, bytes) ||
+                    !ValidInput(pOp, (int)pairs, pOut, bytes) || !ValidInput(pSt, (int)pairs, pOut, bytes) ||
+                    !ValidInput(pFl, (int)pairs, pOut, bytes))
+                {
+                    KernelTelemetry.RecordFallback(KernelId.TradeComputeAffinity, KernelFallbackReason.InvalidArgs, 0, elems);
+                    return false;
+                }
                 var ok = dof_trade_compute_affinity_v1(
                     _handle.DangerousGetHandle(),
                     pBi, pBm, pBr, (uint)buyerIds.Length,
@@ -225,6 +267,7 @@ public sealed partial class NativeTradeArena
                     pOp, pSt, pFl, (uint)pairStride,
                     halfReachKm, customsInside, customsOutside,
                     pOut, (uint)outStride) == 0;
+                GC.KeepAlive(this); // The arena's finalizer owns the raw handle.
                 if (ok) KernelTelemetry.RecordSuccess(KernelId.TradeComputeAffinity, t0, elems);
                 else KernelTelemetry.RecordFallback(KernelId.TradeComputeAffinity, KernelFallbackReason.NativeError, t0, elems);
                 return ok;

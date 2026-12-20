@@ -23,9 +23,7 @@ pub(crate) fn clamp01_f32(v: f32) -> f32 {
 
 #[inline(always)]
 pub(crate) fn max0_f32(v: f32) -> f32 {
-    if v > 0.0f32 {
-        v
-    } else if v.is_nan() {
+    if v > 0.0f32 || v.is_nan() {
         v
     } else {
         0.0f32

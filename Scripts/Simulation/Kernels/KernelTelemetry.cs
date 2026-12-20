@@ -69,7 +69,11 @@ internal enum KernelId
     DistanceWithinRange,
     DistancePairwiseMatrix,
     CultureCounts,
+    RegionAlienation,
     GraphPocketBreakout,
+    LogisticsCoasts,
+    LogisticsNetwork,
+    LogisticsDepots,
     SeaGraphBuild,
 
     Count
@@ -176,7 +180,11 @@ internal static class KernelTelemetry
         "distance.within_range",
         "distance.pairwise_matrix",
         "demo.culture_counts",
+        "political.region_alienation",
         "graph.pocket_breakout",
+        "graph.logistics_coasts",
+        "graph.logistics_network",
+        "graph.logistics_depots",
         "graph.sea_build",
     };
 

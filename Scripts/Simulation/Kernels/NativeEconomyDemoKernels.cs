@@ -1055,6 +1055,37 @@ public static partial class NativeEconomyDemoKernels
             upperWeight);
     }
 
+    // These ranges live only inside the fixed blocks. Rust borrows the active
+    // prefix of each column, which can be shorter than a pooled array.
+    private readonly record struct SoARange(ulong Start, ulong End, bool Valid);
+
+    private static unsafe SoARange Column<T>(T* data, int count) where T : unmanaged
+    {
+        if (count == 0) return new(0, 0, true);
+        ulong start = (ulong)data, bytes = (ulong)count * (uint)sizeof(T);
+        bool valid = data != null && start % (uint)sizeof(T) == 0 &&
+            bytes <= (ulong)nint.MaxValue && bytes <= (ulong)nuint.MaxValue - start;
+        return new(start, unchecked(start + bytes), valid);
+    }
+
+    private static bool ValidSoAColumns(ReadOnlySpan<SoARange> reads, ReadOnlySpan<SoARange> writes)
+    {
+        // Inputs may share storage. Every mutable slice must be exclusive,
+        // even across element types or when only the final byte overlaps.
+        foreach (var input in reads)
+            if (!input.Valid) return false;
+        for (int i = 0; i < writes.Length; i++)
+        {
+            var dst = writes[i];
+            if (!dst.Valid) return false;
+            foreach (var src in reads)
+                if (dst.Start < src.End && src.Start < dst.End) return false;
+            for (int j = 0; j < i; j++)
+                if (dst.Start < writes[j].End && writes[j].Start < dst.End) return false;
+        }
+        return true;
+    }
+
     public static unsafe bool TryNativePrepareSoAEconomyBatch(
         PopulationSoA population,
         ReadOnlySpan<int> stateMapToDenseSlot,
@@ -1126,6 +1157,17 @@ public static partial class NativeEconomyDemoKernels
         fixed (long* pTp = outStateTotalPop)
         fixed (int* pGc = outStateGroupCount)
         {
+            if (!ValidSoAColumns(
+                stackalloc SoARange[] {
+                    Column(pMap, n), Column(pCs, n), Column(pSz, n), Column(pEmp, n),
+                    Column(pWl, n), Column(pSol, n), Column(pRad, n), Column(pDense, stateMapToDenseSlot.Length) },
+                stackalloc SoARange[] {
+                    Column(pUp, sc), Column(pWk, sc), Column(pEw, sc), Column(pWw, sc),
+                    Column(pSw, sc), Column(pRw, sc), Column(pTp, sc), Column(pGc, sc) }))
+            {
+                KernelTelemetry.RecordFallback(KernelId.EconPrepareSoA, KernelFallbackReason.InvalidArgs, t0, n);
+                return false;
+            }
             var status = dof_econ_prepare_soa_batch_v1(
                 (uint)n, (uint)sc,
                 pMap, pCs, pSz, pEmp, pWl, pSol, pRad,
@@ -1341,6 +1383,17 @@ public static partial class NativeEconomyDemoKernels
         fixed (long* pUp = outUpperPop)
         fixed (int* pGc = outGroupCount)
         {
+            if (!ValidSoAColumns(
+                stackalloc SoARange[] {
+                    Column(pMap, n), Column(pCs, n), Column(pSz, n), Column(pEmp, n),
+                    Column(pWl, n), Column(pSol, n), Column(pRad, n), Column(pDense, stateMapToDenseSlot.Length) },
+                stackalloc SoARange[] {
+                    Column(pTp, sc), Column(pTw, sc), Column(pEw, sc), Column(pWw, sc), Column(pSw, sc),
+                    Column(pRw, sc), Column(pLo, sc), Column(pMd, sc), Column(pUp, sc), Column(pGc, sc) }))
+            {
+                KernelTelemetry.RecordFallback(KernelId.DemoAggregateSoAStates, KernelFallbackReason.InvalidArgs, t0, n);
+                return false;
+            }
             var status = dof_demo_aggregate_soa_states_v1(
                 (uint)n, (uint)sc,
                 pMap, pCs, pSz, pEmp, pWl, pSol, pRad,
@@ -1521,6 +1574,16 @@ public static partial class NativeEconomyDemoKernels
         fixed (float* pSt = stateSolTarget)
         fixed (float* pRd = stateRadDrift)
         {
+            if (!ValidSoAColumns(
+                stackalloc SoARange[] {
+                    Column(pMap, n), Column(pDense, stateMapToDenseSlot.Length), Column(pGr, sc),
+                    Column(pWd, sc), Column(pSt, sc), Column(pRd, sc) },
+                stackalloc SoARange[] {
+                    Column(pSz, n), Column(pWl, n), Column(pSol, n), Column(pRad, n) }))
+            {
+                KernelTelemetry.RecordFallback(KernelId.DemoRunSoADemography, KernelFallbackReason.InvalidArgs, t0, n);
+                return false;
+            }
             var status = dof_demo_run_soa_demography_v1(
                 (uint)n, (uint)sc,
                 pMap, pSz, pWl, pSol, pRad,

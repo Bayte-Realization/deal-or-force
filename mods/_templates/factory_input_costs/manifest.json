@@ -1,0 +1,9 @@
+{
+  "id": "example_factory_input_costs",
+  "name": "Factory input costs / Затраты фабрик",
+  "version": "1.0.0",
+  "supported_game_version": "*",
+  "enabled": false,
+  "load_order": 100,
+  "dependencies": []
+}

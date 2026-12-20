@@ -722,7 +722,7 @@ public static class MilitaryOperations
     /// step's speed, so a two-campaign divergence names the multiplier that parted rather
     /// than only the progress it left behind. Null in the game; allocation only while armed.
     /// </summary>
-    internal static Action<Campaign, Army, string> MarchProbe;
+    internal static Action<Campaign, Army, string> MarchProbe { get; set; }
     internal static int MarchProbeArmyId = -1;
 
     /// <summary>
@@ -998,8 +998,8 @@ public static class MilitaryOperations
             army.MoveProgress += defines.MarchProgressPerDay * tickScale * template.Speed *
                 doctrineSpeed * marchSupply * riverMovement * cutOffSlow *
                 terrainSpeed * redeploySpeed * nationSpeed * roadSpeed;
-            if (MarchProbe is not null && army.Id == MarchProbeArmyId)
-                MarchProbe(campaign, army,
+            if (MarchProbe is { } probe && army.Id == MarchProbeArmyId)
+                probe(campaign, army,
                     $"spd={template.Speed:R}|doc={doctrineSpeed:R}|" +
                     $"sup={marchSupply:R}|riv={riverMovement:R}|cut={cutOffSlow:R}|ter={terrainSpeed:R}|" +
                     $"red={redeploySpeed:R}|nat={nationSpeed:R}|road={roadSpeed:R}|mv={army.MoveProgress:R}");

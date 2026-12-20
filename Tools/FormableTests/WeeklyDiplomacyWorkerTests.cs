@@ -3,6 +3,43 @@ using DealOrForce.Simulation;
 
 internal static class WeeklyDiplomacyWorkerTests
 {
+    private static void CheckPortOccupation()
+    {
+        // Two single-pixel islands, both inside the same sea neighbourhood.
+        const int width = 720, height = 360, a = 180 * width + 200, b = a + 10;
+        var cells = new ushort[width * height];
+        cells[a] = 1;
+        cells[b] = 2;
+        var owners = new ushort[] { 0, 1, 2 };
+        var map = (ProvinceTopology)Activator.CreateInstance(typeof(ProvinceTopology),
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+            null, new object[] { cells, new ushort[] { 0, 1, 2 }, owners, new[] { 0, a, b },
+                new int[][] { Array.Empty<int>(), Array.Empty<int>(), Array.Empty<int>() }, width, height }, null);
+        var c = new Campaign(504);
+        foreach (int flag in new[] { 1, 2, 5100 })
+            c.AddNation(new Nation { Tag = $"P{flag}", MapIndex = flag, Population = 10000 });
+        typeof(Campaign).GetProperty(nameof(Campaign.ProvinceMap))!.SetValue(c, map);
+        typeof(Campaign).GetProperty(nameof(Campaign.ProvinceController))!.SetValue(c, owners.Clone());
+        typeof(Campaign).GetProperty(nameof(Campaign.ProvinceOccupation))!.SetValue(c, new float[3]);
+
+        int ownership = c.OwnershipRevision;
+        var before = AiStatecraft.AcquireDiplomaticLod(c);
+        if (!before.SeaZoneNeighbors.SetEquals(new long[] { 1 }))
+            throw new Exception("Missing initial island neighbours");
+        c.SetProvinceController(1, 5100);
+        var occupied = AiStatecraft.AcquireDiplomaticLod(c);
+        if (!occupied.SeaZoneNeighbors.SetEquals(new[] { (1L << 32) | 2 }) ||
+            !before.SeaZoneNeighbors.SetEquals(new long[] { 1 }) || c.OwnershipRevision != ownership)
+            throw new Exception("Port occupation must move the sea pair without changing the old snapshot or owner");
+        c.SetProvinceController(1, 5200);
+        if (AiStatecraft.AcquireDiplomaticLod(c).SeaZoneNeighbors.Count != 0)
+            throw new Exception("Unknown controller borrowed the first country's ports");
+        c.SetProvinceController(1, 1);
+        if (!AiStatecraft.AcquireDiplomaticLod(c).SeaZoneNeighbors.SetEquals(before.SeaZoneNeighbors))
+            throw new Exception("Releasing an occupied port did not restore the original sea pair");
+        Console.WriteLine("PASS diplomatic ports: occupation, sparse controller, release and retained snapshot");
+    }
+
     [TestSuite("--weekly-diplomacy-worker-only", IncludeInDefaultRun = false,
         Description = "Worker scheduling vs live diplomacy, including delegated cadence and dirty pairs.")]
     public static void Run()
@@ -95,6 +132,7 @@ internal static class WeeklyDiplomacyWorkerTests
             c.FeatureEnabled("intelligence"), AiStatecraft.ComputeStandingMultiMask(), null, 1);
         if (!pre.Unchanged || pre.SkipFriendly != AiStatecraft.SkipUnchangedFriendly(c, actor, friend, false))
             throw new Exception("Unchanged friendly mismatch");
+        CheckPortOccupation();
         Console.WriteLine($"PASS weekly worker {cases} pairs, {deferred} deferred, {dirty} live rechecks, stamped friendly");
     }
 }

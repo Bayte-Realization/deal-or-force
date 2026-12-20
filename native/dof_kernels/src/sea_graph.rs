@@ -3,6 +3,8 @@
 //! Scratch scales with one tile, the edges of the raster and the output graph.
 //! Neither the input raster nor the map is retained after the call.
 
+mod harbours;
+use harbours::{Coast, HarbourTables};
 use std::ptr;
 use std::slice;
 
@@ -149,6 +151,18 @@ fn build(
     bottom: usize,
     changes: &[Override],
 ) -> Option<SeaGraph> {
+    build_with_coast(raster, width, height, top, bottom, changes, None)
+}
+
+fn build_with_coast(
+    raster: &[u16],
+    width: usize,
+    height: usize,
+    top: usize,
+    bottom: usize,
+    changes: &[Override],
+    mut coast: Option<&mut Coast>,
+) -> Option<SeaGraph> {
     if !valid_size(width, height, top, bottom) || raster.len() != width * height {
         return None;
     }
@@ -218,6 +232,11 @@ fn build(
                 passage.push((-label - 2) as i16);
             }
             let part = &tile.labels;
+            if let Some(shore) = coast.as_deref_mut() {
+                if first[cell] != representative.len() as i32 {
+                    shore.interior(part, y0 * width + x0, width, w, h)?;
+                }
+            }
             for ly in 0..h {
                 let y = y0 + ly;
                 let begin = ly * w;
@@ -234,17 +253,27 @@ fn build(
                     }
                 }
                 if col > 0 {
+                    if let Some(shore) = coast.as_deref_mut() {
+                        let pixel = y * width + x0;
+                        shore.horizontal(pixel - 1, east[y], pixel, part[begin])?;
+                    }
                     link(&mut edges, part[begin], east[y])?;
                 } else {
                     west[y] = part[begin];
                 }
                 east[y] = part[begin + w - 1];
                 if x0 + w == width {
+                    if let Some(shore) = coast.as_deref_mut() {
+                        shore.horizontal((y + 1) * width - 1, east[y], y * width, west[y])?;
+                    }
                     link(&mut edges, east[y], west[y])?;
                 }
             }
             for lx in 0..w {
                 if row > 0 {
+                    if let Some(shore) = coast.as_deref_mut() {
+                        shore.vertical(y0 * width + x0 + lx, width, previous[x0 + lx], part[lx])?;
+                    }
                     link(&mut edges, part[lx], previous[x0 + lx])?;
                 }
                 south[x0 + lx] = part[(h - 1) * w + lx];
@@ -334,6 +363,49 @@ pub unsafe extern "C" fn dof_sea_graph_build_v1(
     edit_count: u32,
     view: *mut SeaView,
 ) -> *mut std::ffi::c_void {
+    unsafe {
+        dof_sea_graph_with_harbours_v1(
+            raster,
+            width,
+            height,
+            top,
+            bottom,
+            edits,
+            edit_count,
+            view,
+            ptr::null(),
+        )
+    }
+}
+
+#[repr(C)]
+pub struct HarbourRequest {
+    centres: *const i32,
+    water: *const u8,
+    pixels: *mut i32,
+    nodes: *mut i32,
+    slots: u32,
+    minimum: i32,
+}
+
+/// # Safety
+/// Same requirements as dof_sea_graph_build_v1. If ports is non-null it
+/// points to a valid request. The four arrays each contain slots entries
+/// (including slot zero). The output buffers must be writable and must not
+/// overlap one another, the inputs, request, or view. No buffer is retained.
+/// Ignore the outputs on failure and release the returned graph exactly once.
+#[no_mangle]
+pub unsafe extern "C" fn dof_sea_graph_with_harbours_v1(
+    raster: *const u16,
+    width: u32,
+    height: u32,
+    top: u32,
+    bottom: u32,
+    edits: *const Override,
+    edit_count: u32,
+    view: *mut SeaView,
+    ports: *const HarbourRequest,
+) -> *mut std::ffi::c_void {
     let (w, h, t, b) = (
         width as usize,
         height as usize,
@@ -354,8 +426,37 @@ pub unsafe extern "C" fn dof_sea_graph_build_v1(
         unsafe { slice::from_raw_parts(edits, edit_count as usize) }
     };
     let pixels = unsafe { slice::from_raw_parts(raster, w * h) };
-    let Some(result) = build(pixels, w, h, t, b, changes) else {
-        return ptr::null_mut();
+    let result = if let Some(req) = unsafe { ports.as_ref() } {
+        if !(1..=65536).contains(&req.slots)
+            || req.minimum < 1
+            || req.centres.is_null()
+            || req.water.is_null()
+            || req.pixels.is_null()
+            || req.nodes.is_null()
+        {
+            return ptr::null_mut();
+        }
+        let mut coast = Coast::default();
+        let Some(graph) = build_with_coast(pixels, w, h, t, b, changes, Some(&mut coast)) else {
+            return ptr::null_mut();
+        };
+        let slots = req.slots as usize;
+        let tables = HarbourTables {
+            centres: unsafe { slice::from_raw_parts(req.centres, slots) },
+            water: unsafe { slice::from_raw_parts(req.water, slots) },
+            pixels: unsafe { slice::from_raw_parts_mut(req.pixels, slots) },
+            nodes: unsafe { slice::from_raw_parts_mut(req.nodes, slots) },
+            minimum: req.minimum,
+        };
+        if coast.assign(&graph, pixels, w, tables).is_none() {
+            return ptr::null_mut();
+        }
+        graph
+    } else {
+        let Some(graph) = build(pixels, w, h, t, b, changes) else {
+            return ptr::null_mut();
+        };
+        graph
     };
     unsafe {
         view.write(result.view());
@@ -364,7 +465,7 @@ pub unsafe extern "C" fn dof_sea_graph_build_v1(
 }
 
 /// # Safety
-/// Pass a live handle returned by dof_sea_graph_build_v1 once, or null.
+/// Pass a live handle from either sea graph builder once, or null.
 #[no_mangle]
 pub unsafe extern "C" fn dof_sea_graph_free_v1(graph: *mut std::ffi::c_void) {
     if !graph.is_null() {
@@ -375,6 +476,132 @@ pub unsafe extern "C" fn dof_sea_graph_free_v1(graph: *mut std::ffi::c_void) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn harbour_rejects_incomplete_tables_before_writing_outputs() {
+        let mut view = std::mem::MaybeUninit::<SeaView>::uninit();
+        let (mut pixel, mut node) = (19, 73);
+        let raster = [0u16; 1];
+        let mut req = HarbourRequest {
+            centres: &0,
+            water: &0,
+            pixels: &mut pixel,
+            nodes: &mut node,
+            slots: 1,
+            minimum: 0,
+        };
+        let mut rejected = |request: &HarbourRequest| unsafe {
+            dof_sea_graph_with_harbours_v1(
+                raster.as_ptr(),
+                1,
+                1,
+                0,
+                1,
+                ptr::null(),
+                0,
+                view.as_mut_ptr(),
+                request,
+            )
+            .is_null()
+        };
+        assert!(rejected(&req));
+        req.minimum = 1;
+        req.slots = 0;
+        assert!(rejected(&req));
+        req.slots = 1;
+        req.nodes = ptr::null_mut();
+        assert!(rejected(&req));
+        assert_eq!((pixel, node), (19, 73));
+    }
+
+    #[test]
+    fn harbour_prefers_open_basin_then_direction_and_excludes_water_states() {
+        let w = COLS * 3;
+        let mut data = vec![3u16; w * ROWS];
+        let centre = w + 4;
+        data[centre] = 1;
+        data[centre + 1] = 0; // east is a pond
+        data[centre - 1] = 0;
+        data[centre - 2] = 0; // west spans two cells
+        data[centre + w] = 2;
+        let centres = [0, centre as i32, (centre + w) as i32, 0];
+        let water = [0, 0, 1, 1];
+        let mut pixels = [0; 4];
+        let mut nodes = [0; 4];
+        for (minimum, chosen) in [(1, centre as i32 + 1), (2, centre as i32 - 1), (3, -1)] {
+            let mut coast = Coast::default();
+            let graph = build_with_coast(&data, w, ROWS, 0, ROWS, &[], Some(&mut coast)).unwrap();
+            coast
+                .assign(
+                    &graph,
+                    &data,
+                    w,
+                    HarbourTables {
+                        centres: &centres,
+                        water: &water,
+                        pixels: &mut pixels,
+                        nodes: &mut nodes,
+                        minimum,
+                    },
+                )
+                .unwrap();
+            assert_eq!(pixels, [-1, chosen, -1, -1]);
+            assert_eq!(nodes[1] >= 0, chosen >= 0);
+        }
+    }
+
+    #[test]
+    fn harbour_handles_seam_ice_boundaries_and_dry_tiles() {
+        let w = COLS * 2;
+        let h = ROWS * 2;
+        let mut data = vec![2u16; w * h];
+        // x=0 faces both the previous longitude and the row below.
+        data[0] = 1;
+        data[w - 1] = 0;
+        data[w] = 0;
+        for (top, expected) in [(0, w as i32 - 1), (1, w as i32), (2, -1)] {
+            let mut coast = Coast::default();
+            let graph = build_with_coast(&data, w, h, top, h, &[], Some(&mut coast)).unwrap();
+            let mut pixels = [99; 3];
+            let mut nodes = [99; 3];
+            coast
+                .assign(
+                    &graph,
+                    &data,
+                    w,
+                    HarbourTables {
+                        centres: &[0, 0, 0],
+                        water: &[0, 0, 1],
+                        pixels: &mut pixels,
+                        nodes: &mut nodes,
+                        minimum: 1,
+                    },
+                )
+                .unwrap();
+            assert_eq!(pixels, [-1, expected, -1]);
+        }
+        // Only the neighbouring tile contains water.
+        data[w] = 2;
+        let mut coast = Coast::default();
+        let graph = build_with_coast(&data, w, h, 0, h, &[], Some(&mut coast)).unwrap();
+        let mut pixels = [0; 3];
+        let mut nodes = [0; 3];
+        coast
+            .assign(
+                &graph,
+                &data,
+                w,
+                HarbourTables {
+                    centres: &[0, 0, 0],
+                    water: &[0, 0, 1],
+                    pixels: &mut pixels,
+                    nodes: &mut nodes,
+                    minimum: 1,
+                },
+            )
+            .unwrap();
+        assert_eq!(pixels, [-1; 3]);
+    }
 
     #[test]
     fn wraps_longitude_and_excludes_closed_basins() {

@@ -32,6 +32,16 @@ unsafe impl<T> Send for SyncConstPtr<T> {}
 unsafe impl<T> Sync for SyncConstPtr<T> {}
 
 impl DofRasterBake {
+    /// Copies the authored raster and optional province map into an owned bake.
+    ///
+    /// # Safety
+    ///
+    /// For `1..=64_000_000` cells, `authored_holders` and, if non-null, `cell_to_province`
+    /// must each point to at least `width * height` initialized, contiguous `u16` values
+    /// in a single allocation, aligned for `u16` and readable until this call returns.
+    /// The two inputs may overlap for shared reads. Neither may overlap an exclusive
+    /// borrow or be written, moved or freed by any thread during the copy. Subsequent
+    /// raster workers use only the owned copies.
     pub unsafe fn from_raw(
         width: u32,
         height: u32,
@@ -421,8 +431,8 @@ impl DofRasterBake {
                 for gx in x0..x1 {
                     let lx = gx - wx0;
                     let mut sum = 0.0f32;
-                    for ki in 0..klen {
-                        sum += unsafe { *racross.get_unchecked(line_offs[ki] + lx) * *weights.get_unchecked(ki) };
+                    for (&line, &weight) in line_offs.iter().zip(&weights) {
+                        sum += unsafe { *racross.get_unchecked(line + lx) } * weight;
                     }
                     unsafe { *out_bytes.get_unchecked_mut(out_row + gx) = pack_byte(sum * scale) };
                 }
@@ -494,7 +504,7 @@ fn init_distances(
         return;
     }
 
-    let chunk_rows = (h + n_threads - 1) / n_threads;
+    let chunk_rows = h.div_ceil(n_threads);
     let dist_ptr = SyncUnsafePtr(dist.as_mut_ptr());
     std::thread::scope(|s| {
         for t in 0..n_threads {
@@ -542,7 +552,7 @@ fn init_distances_direct(
     dist: &mut [f32],
     n_threads: usize,
 ) {
-    let chunk_rows = (h + n_threads - 1) / n_threads;
+    let chunk_rows = h.div_ceil(n_threads);
     let dist_ptr = SyncUnsafePtr(dist.as_mut_ptr());
     std::thread::scope(|s| {
         for t in 0..n_threads {
@@ -783,7 +793,7 @@ fn parallel_chamfer(
     d: &mut [f32],
     seam_snap: &mut Vec<f32>,
 ) {
-    let chunk_rows = (h + n_threads - 1) / n_threads;
+    let chunk_rows = h.div_ceil(n_threads);
     let needed_snap = n_threads * halo * w;
     if seam_snap.len() < needed_snap {
         seam_snap.resize(needed_snap, 0.0);
@@ -1174,7 +1184,7 @@ pub fn paint_political_plate(
         return Ok(());
     }
 
-    let chunk_rows = (height + n_threads - 1) / n_threads;
+    let chunk_rows = height.div_ceil(n_threads);
     let chunk_bytes = chunk_rows * width * 4;
     let lut_ref: &[u16] = &prov_lut;
     std::thread::scope(|s| {

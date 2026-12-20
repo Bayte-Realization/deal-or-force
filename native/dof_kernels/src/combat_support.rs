@@ -1108,8 +1108,7 @@ unsafe fn support_attrition_neon(
 /// Bit-exact `SupportCore.InRange` + engagement weight over `n` bases vs `(target_lat, target_lon)`.
 /// Writes `-1.0` when outside latitude band or `great_circle_km > reach[i]`, else `strength[i] * (1.0 + exp[i] * 0.35)`.
 pub fn support_reach_batch(
-    target_lat: f32,
-    target_lon: f32,
+    target: (f32, f32),
     base_lat: &[f32],
     base_lon: &[f32],
     reach_km: &[f32],
@@ -1117,6 +1116,7 @@ pub fn support_reach_batch(
     experience: &[f32],
     out_weight: &mut [f32],
 ) -> Result<(), i32> {
+    let (target_lat, target_lon) = target;
     let n = base_lat.len();
     if base_lon.len() < n || reach_km.len() < n || strength.len() < n || experience.len() < n {
         return Err(-2);
@@ -1881,7 +1881,7 @@ mod tests {
         let blon: Vec<f32> = (0..n).map(|i| 10.0 + (i as f32) * 2.0).collect();
         let reach: Vec<f32> = (0..n).map(|i| 250.0 + (i as f32) * 60.0).collect();
         let mut rw = vec![0.0f32; n];
-        support_reach_batch(48.0, 20.0, &blat, &blon, &reach, &s2, &e2, &mut rw).unwrap();
+        support_reach_batch((48.0, 20.0), &blat, &blon, &reach, &s2, &e2, &mut rw).unwrap();
         for i in 0..n {
             let exp_w = if (blat[i] - 48.0f32).abs() * 111.0f32 > reach[i] {
                 -1.0f32

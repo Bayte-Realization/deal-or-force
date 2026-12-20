@@ -1794,8 +1794,11 @@ internal static partial class BenchChecks
                 e.ValueKind == System.Text.Json.JsonValueKind.String ? e.GetString() : null;
             float? Number(string key) => value.TryGetProperty(key, out var e) && e.TryGetSingle(out var n) ? n : null;
             int? Integer(string key) => value.TryGetProperty(key, out var e) && e.TryGetInt32(out var n) ? n : null;
+            bool? Flag(string key) => value.TryGetProperty(key, out var e) &&
+                e.ValueKind is System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False ? e.GetBoolean() : null;
             BuildingCatalog.Declare(name, Text("name"), Number("cost"), Integer("days"),
-                Number("capacity_gain"), Text("description"), jobs: Number("jobs"));
+                Number("capacity_gain"), Text("description"), needsWater: null, jobs: Number("jobs"),
+                aiCheckInputCosts: Flag("ai_check_input_costs"));
         });
 
         void Declare(string folder, Action<string, System.Text.Json.JsonElement> apply)
@@ -2146,6 +2149,9 @@ internal static partial class BenchChecks
         [nameof(Defines.AiBuildShortage)] = (0.93f, 0.90f),
         [nameof(Defines.AiBuildShortagesConsidered)] = (5, 3),
         [nameof(Defines.AiBuildLabourFloor)] = (0.92f, 0.95f),
+        // Only campaigns started with this rule consider new mines for export customers.
+        // Saved defines that predate the field keep the domestic-only planner.
+        [nameof(Defines.AiBuildExportMines)] = (true, false),
         // A late built-in defaults to on. An explicit row also opts into modded SyncDefine bindings.
         [GrandProjectsSwitch] = (true, null),
         // 95_long_campaign.json keeps five years of extinct states and protects small communities

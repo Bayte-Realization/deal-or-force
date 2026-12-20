@@ -25,6 +25,17 @@ uint32_t dof_kernels_abi_version(void);
 uint32_t dof_kernels_simd_level(void);
 uint32_t dof_kernels_capabilities(void);
 
+/* Capability bit 19. Slices use population row offsets, with separate
+ * case-folded culture and faith-family classes. A declaration of 0 means
+ * no policy, -1 means no match. An all-zero region leaves its score alone.
+ * All input buffers are borrowed, values has slots non-overlapping floats.
+ * Returns 0 on success and -1 on invalid dimensions before writing. */
+typedef struct DofAlienationRegion { int32_t first, count, culture, faith; } DofAlienationRegion;
+int32_t dof_region_alienation_v1(int32_t slots, const DofAlienationRegion *regions,
+    int32_t rows, const int64_t *people, const uint16_t *cultures, const uint16_t *religions,
+    int32_t culture_count, const int32_t *culture_keys, int32_t faith_count,
+    const int32_t *faith_keys, float *values);
+
 /* Capability bit 17. Pass width*height row-major province IDs, zero for water.
  * Edits are ordered, class 0 closes, 1 opens, 2..255 are numbered passages.
  * Traversable rows are [top, bottom). NULL leaves out untouched, do not read it.
@@ -38,6 +49,20 @@ typedef struct DofSeaView {
 } DofSeaView;
 void *dof_sea_graph_build_v1(const uint16_t *raster, uint32_t width, uint32_t height,
     uint32_t top, uint32_t bottom, const DofSeaEdit *edits, uint32_t edit_count, DofSeaView *out);
+/* Capability bit 20. Four non-overlapping arrays, each covering slots entries
+ * including slot zero. water flags are single bytes. The two writable arrays
+ * receive -1 for missing harbours. Ignore outputs on failure. Same ownership
+ * and free function as dof_sea_graph_build_v1. */
+typedef struct DofHarbourRequest {
+    const int32_t *centres;
+    const uint8_t *water;
+    int32_t *pixels, *nodes;
+    uint32_t slots;
+    int32_t minimum;
+} DofHarbourRequest;
+void *dof_sea_graph_with_harbours_v1(const uint16_t *raster, uint32_t width, uint32_t height,
+    uint32_t top, uint32_t bottom, const DofSeaEdit *edits, uint32_t count, DofSeaView *out,
+    const DofHarbourRequest *ports);
 void dof_sea_graph_free_v1(void *handle);
 
 /* Capability bit 13. Owner array contains count+1 entries, starts slot_count+1,
@@ -62,6 +87,30 @@ DofProvinceGraph* dof_graph_create_v1(
     const float* prov_lon);
 
 void dof_graph_destroy_v1(DofProvinceGraph* graph);
+
+/* Bit 18. Each graph-sized buffer has slots entries, including slot zero.
+ * All writable buffers are distinct. Return the number visited or -1 for
+ * invalid arguments without changing output. Pass live controller and mask
+ * arrays, positive scratch generations, and only the current owner's coasts. */
+typedef struct DofSupplyCoast { int32_t province, basin; } DofSupplyCoast;
+/* Stable port ranges for one worker slice. offsets has 65537 entries, grouped
+ * has count. Returns highest owner code or -1. Only offsets[0..max+1] are set. */
+int32_t dof_logistics_coasts_v1(
+    const uint16_t* controllers, int32_t slots, const int32_t* coast, const int32_t* basin,
+    int32_t count, int32_t* offsets, DofSupplyCoast* grouped, int32_t* basin_slots);
+int32_t dof_logistics_network_v1(
+    const DofProvinceGraph* graph, int32_t slots, const uint16_t* controllers,
+    uint16_t owner, const int32_t* corridors, int32_t corridor_count, int32_t corridor_gen,
+    const int32_t* roots, int32_t root_count, const DofSupplyCoast* coasts, int32_t coast_count,
+    int32_t* basins, int32_t basin_count, int32_t basin_gen,
+    int32_t* reach, int32_t generation, int32_t* queue);
+/* queue[0..seed_count) is the ordered, already stamped list of depot roots.
+ * distance and source are initialized by the caller at each root. */
+int32_t dof_logistics_depots_v1(
+    const DofProvinceGraph* graph, int32_t slots, const uint16_t* controllers,
+    uint16_t owner, const int32_t* corridors, int32_t corridor_count, int32_t corridor_gen,
+    const uint8_t* water, const uint8_t* destroyed, int32_t* queue, int32_t seed_count,
+    int32_t* stamp, int32_t generation, int32_t* distance, int32_t* source);
 
 /* Bit 16. slots includes index zero. All work arrays have slots entries,
  * no overlapping writable buffers. access[65536] bit 0 = legal, bit 1 =

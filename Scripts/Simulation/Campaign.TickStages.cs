@@ -105,7 +105,7 @@ public sealed partial class Campaign
     /// disagrees with an eager one fails the same way on every machine and can be replayed yield for
     /// yield; the clock's yields move with the load of the machine. Null in the game. Not saved.
     /// </summary>
-    [ThreadStatic] internal static Func<bool> StageOverdueOverride;
+    [field: ThreadStatic] internal static Func<bool> StageOverdueOverride { get; set; }
 
     public static bool StageOverdue()
     {

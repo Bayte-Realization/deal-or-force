@@ -1,0 +1,31 @@
+{
+  "era_trade_flow": {
+    "name": "Freer trade",
+    "description": "Faster deliveries let producers serve more buyers and spend less time waiting for supplies.",
+    "days": 240,
+    "positive": true,
+    "modifiers": {
+      "trade_reach": 0.02,
+      "output": 0.002
+    }
+  },
+  "era_trade_delays": {
+    "name": "Trade delays",
+    "description": "Shipments arrive late. Workshops lose time and distant customers turn to other suppliers.",
+    "days": 240,
+    "positive": false,
+    "modifiers": {
+      "trade_reach": -0.02,
+      "output": -0.002
+    }
+  },
+  "era_local_offices": {
+    "name": "Local administration",
+    "description": "With fewer inspections from the capital, a larger share of local taxes reaches the treasury.",
+    "days": 240,
+    "positive": true,
+    "modifiers": {
+      "tax_efficiency": 0.01
+    }
+  }
+}

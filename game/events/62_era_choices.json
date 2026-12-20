@@ -133,7 +133,7 @@
             "share": 0.018,
             "days": 100
           },
-          "market_access": 0.01
+          "add_modifier": { "era_trade_flow": 300 }
         }
       }
     ],
@@ -227,7 +227,7 @@
             "share": 0.018,
             "days": 150
           },
-          "market_access": 0.012
+          "add_modifier": { "era_trade_flow": 360 }
         }
       },
       {
@@ -308,7 +308,7 @@
             "share": 0.014,
             "days": 120
           },
-          "market_access": 0.01
+          "add_modifier": { "era_trade_flow": 300 }
         }
       }
     ],
@@ -342,7 +342,7 @@
         "title": "Give the district the right to set tolls",
         "consequence": "Local control eases the strain of distant rule and weakens the centre’s hand.",
         "effects": {
-          "imperial_overstretch": -0.025,
+          "add_modifier": { "era_local_offices": 375 },
           "political_points": -4
         }
       }
@@ -570,7 +570,7 @@
         "title": "Let exporters pool currency risk",
         "consequence": "A common clearing desk improves market access and costs political capital.",
         "effects": {
-          "market_access": 0.009,
+          "add_modifier": { "era_trade_flow": 270 },
           "political_points": -2
         }
       },
@@ -675,7 +675,7 @@
         "title": "Negotiate mutual recognition",
         "consequence": "Wider access to suppliers costs diplomatic influence.",
         "effects": {
-          "market_access": 0.01,
+          "add_modifier": { "era_trade_flow": 300 },
           "political_points": -4
         }
       },

@@ -45,10 +45,24 @@ public static partial class NativeKernelsLoader
     public const uint CapProductionStage = 1u << 12;
     public const uint CapScenarioTerritories = 1u << 13;
     public const uint CapCultureCounts = 1u << 14;
+    public const uint CapRegionAlienation = 1u << 19;
+    internal static bool EnableRegionAlienation { get; set; } =
+        ReadEnvFlag("DOF_NATIVE_REGION_ALIENATION", defaultValue: OperatingSystem.IsWindows() &&
+            RuntimeInformation.ProcessArchitecture == Architecture.X64);
     // Older v1 DLLs use different float trig. They can still evaluate affinity.
     public const uint CapTradeDistancePrecision = 1u << 15;
     public const uint CapPocketBreakout = 1u << 16;
+    public const uint CapLogisticsTrace = 1u << 18;
+    internal static bool EnableLogisticsTrace { get; set; } =
+        ReadEnvFlag("DOF_NATIVE_LOGISTICS_TRACE", defaultValue: false);
+    internal static bool EnableLogisticsCoasts { get; set; } =
+        ReadEnvFlag("DOF_NATIVE_LOGISTICS_COASTS", defaultValue: EnableLogisticsTrace ||
+            (OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64));
     public const uint CapSeaGraph = 1u << 17;
+    public const uint CapHarbours = 1u << 20;
+    internal static bool EnableHarbours { get; set; } =
+        ReadEnvFlag("DOF_NATIVE_HARBOURS", defaultValue: OperatingSystem.IsWindows() &&
+            RuntimeInformation.ProcessArchitecture == Architecture.X64);
     internal static bool EnableSeaGraph { get; set; } =
         ReadEnvFlag("DOF_NATIVE_SEA_GRAPH", defaultValue: OperatingSystem.IsWindows() || OperatingSystem.IsAndroid());
     internal static bool EnablePocketBreakout { get; set; } =
@@ -130,9 +144,11 @@ public static partial class NativeKernelsLoader
 
     // This pair shares an allocation. Resolve both entry points on the verified
     // handle, even when the host provides its own assembly-level resolver.
-    internal static bool TrySeaGraph(out nint build, out nint free)
+    internal static bool TrySeaGraph(out nint build, out nint free, out nint ports)
     {
-        build = free = 0;
+        build = free = ports = 0;
+        if (EnableHarbours && HasCapability(CapHarbours | CapSeaGraph))
+            NativeLibrary.TryGetExport(_libraryHandle, "dof_sea_graph_with_harbours_v1", out ports);
         return HasCapability(CapSeaGraph) &&
                NativeLibrary.TryGetExport(_libraryHandle, "dof_sea_graph_build_v1", out build) &&
                NativeLibrary.TryGetExport(_libraryHandle, "dof_sea_graph_free_v1", out free);
@@ -262,13 +278,24 @@ public static partial class NativeKernelsLoader
             if ((_capabilities & CapCultureCounts) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_culture_counts_v1", out _))
                 _capabilities &= ~CapCultureCounts;
+            if ((_capabilities & CapRegionAlienation) != 0 &&
+                !NativeLibrary.TryGetExport(handle, "dof_region_alienation_v1", out _))
+                _capabilities &= ~CapRegionAlienation;
             if ((_capabilities & CapPocketBreakout) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_graph_breakout_v1", out _))
                 _capabilities &= ~CapPocketBreakout;
+            if ((_capabilities & CapLogisticsTrace) != 0 &&
+                (!NativeLibrary.TryGetExport(handle, "dof_logistics_coasts_v1", out _) ||
+                 !NativeLibrary.TryGetExport(handle, "dof_logistics_network_v1", out _) ||
+                 !NativeLibrary.TryGetExport(handle, "dof_logistics_depots_v1", out _)))
+                _capabilities &= ~CapLogisticsTrace;
             if ((_capabilities & CapSeaGraph) != 0 &&
                 (!NativeLibrary.TryGetExport(handle, "dof_sea_graph_build_v1", out _) ||
                  !NativeLibrary.TryGetExport(handle, "dof_sea_graph_free_v1", out _)))
                 _capabilities &= ~CapSeaGraph;
+            if ((_capabilities & CapSeaGraph) == 0 ||
+                !NativeLibrary.TryGetExport(handle, "dof_sea_graph_with_harbours_v1", out _))
+                _capabilities &= ~CapHarbours;
             _loadedPath = sourceLabel;
             _available = true;
             _diagnostic = viaOsSearch

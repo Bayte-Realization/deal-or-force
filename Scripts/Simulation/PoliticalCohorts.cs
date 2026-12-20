@@ -331,6 +331,8 @@ public static class PoliticalCohorts
     internal sealed class AlienationTable
     {
         public float[] Values = new float[2048];
+        private Kernels.NativeAlienation _native;
+        internal int NativeReviews => _native?.Calls ?? 0;
         private Nation[] _owner = new Nation[2048];
         private ScenarioState[] _region = new ScenarioState[2048];
         private int[] _row = new int[512];
@@ -500,7 +502,12 @@ public static class PoliticalCohorts
                     for (var first = 0; first < count; first += batch)
                     {
                         if (bounded && Campaign.StageOverdue()) yield return 0;
-                        DeterministicParallel.ForRange(c, first, Math.Min(count, first + batch), calculate, minItems: 128);
+                        int length = Math.Min(count - first, batch);
+                        if (length >= 32 && Kernels.NativeAlienation.Available && On(c, "state_identity") &&
+                            (_native ??= new Kernels.NativeAlienation()).TryRead(
+                                c, _owner, _region, first, length, Values))
+                            continue;
+                        DeterministicParallel.ForRange(c, first, first + length, calculate, minItems: 128);
                     }
                 }
                 _good = true;

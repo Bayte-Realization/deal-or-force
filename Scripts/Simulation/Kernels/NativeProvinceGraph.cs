@@ -274,6 +274,116 @@ public sealed partial class NativeProvinceGraph
         byte* reach,
         uint reachLen);
 
+    [LibraryImport(NativeKernelsLoader.LibraryName)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static unsafe partial int dof_logistics_coasts_v1(
+        ushort* controllers, int slots, int* coasts, int* basins, int count,
+        int* offsets, SupplyCoast* grouped, int* basinSlots);
+
+    internal static unsafe bool TryLogisticsCoasts(ushort[] controllers, int[] coasts, int[] basins,
+        int[] offsets, SupplyCoast[] grouped, out int highest, out int basinSlots)
+    {
+        highest = -1;
+        basinSlots = 0;
+        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapLogisticsTrace) ||
+            offsets.Length < ushort.MaxValue + 2 || coasts.Length != basins.Length || grouped.Length < coasts.Length)
+            return false;
+        int slots;
+        fixed (ushort* controls = controllers)
+        fixed (int* ports = coasts, water = basins, starts = offsets)
+        fixed (SupplyCoast* output = grouped)
+            highest = dof_logistics_coasts_v1(controls, controllers.Length, ports, water,
+                coasts.Length, starts, output, &slots);
+        if (highest < 0) return false;
+        basinSlots = slots;
+        return true;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal readonly struct SupplyCoast
+    {
+        internal readonly int Province, Basin;
+        internal SupplyCoast(int province, int basin) => (Province, Basin) = (province, basin);
+    }
+
+    [LibraryImport(NativeKernelsLoader.LibraryName)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static unsafe partial int dof_logistics_network_v1(
+        SafeGraphHandle graph, int slots, ushort* controllers,
+        ushort owner, int* corridors, int corridorCount, int corridorGen,
+        int* roots, int rootCount, SupplyCoast* coasts, int coastCount,
+        int* basins, int basinCount, int basinGen, int* reach, int generation, int* queue);
+
+    [LibraryImport(NativeKernelsLoader.LibraryName)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static unsafe partial int dof_logistics_depots_v1(
+        SafeGraphHandle graph, int slots, ushort* controllers,
+        ushort owner, int* corridors, int corridorCount, int corridorGen,
+        byte* water, byte* destroyed, int* queue, int seedCount,
+        int* stamp, int generation, int* distance, int* source);
+
+    private bool CanTraceLogistics(ProvinceTopology map, ushort[] controllers, int[] queue, int[] marks)
+        => !_graph.IsInvalid && NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapLogisticsTrace) &&
+           map.AdjacencyRevision == _adjacencyRevision && map.ProvinceCount + 1 == _provinceCount &&
+           controllers.Length >= _provinceCount && queue.Length >= _provinceCount && marks.Length >= _provinceCount;
+
+    internal unsafe bool TryLogisticsNetwork(ProvinceTopology map, ushort[] controllers,
+        ushort owner, int[] corridors, int corridorGen, ReadOnlySpan<int> roots,
+        ReadOnlySpan<SupplyCoast> coasts, int[] basins, int basinGen, int[] reach, int generation, int[] queue)
+    {
+        const KernelId id = KernelId.LogisticsNetwork;
+        if (!CanTraceLogistics(map, controllers, queue, reach))
+        {
+            KernelTelemetry.RecordFallback(id, KernelFallbackReason.InvalidArgs);
+            return false;
+        }
+        var t = KernelTelemetry.Begin();
+        int count;
+        fixed (ushort* controls = controllers)
+        fixed (int* access = corridors, seeds = roots, open = basins, marks = reach, frontier = queue)
+        fixed (SupplyCoast* ports = coasts)
+            count = dof_logistics_network_v1(_graph, _provinceCount, controls,
+                owner, access, corridors.Length, corridorGen, seeds, roots.Length, ports, coasts.Length,
+                open, basins.Length, basinGen, marks, generation, frontier);
+        if (count < 0)
+        {
+            KernelTelemetry.RecordFallback(id, KernelFallbackReason.NativeError, t);
+            return false;
+        }
+        KernelTelemetry.RecordSuccess(id, t, count);
+        return true;
+    }
+
+    internal unsafe bool TryLogisticsDepots(ProvinceTopology map, ushort[] controllers,
+        ushort owner, int[] corridors, int corridorGen, int[] queue, int seedCount,
+        int[] stamp, int generation, int[] distance, int[] source)
+    {
+        const KernelId id = KernelId.LogisticsDepots;
+        if (!CanTraceLogistics(map, controllers, queue, stamp) ||
+            map.WaterByProvince is not { } water || water.Length < _provinceCount ||
+            map.DestroyedByProvince is not { } destroyed || destroyed.Length < _provinceCount ||
+            distance.Length < _provinceCount || source.Length < _provinceCount)
+        {
+            KernelTelemetry.RecordFallback(id, KernelFallbackReason.InvalidArgs);
+            return false;
+        }
+        var t = KernelTelemetry.Begin();
+        int count;
+        fixed (ushort* controls = controllers)
+        fixed (bool* lakes = water, lost = destroyed)
+        fixed (int* access = corridors, frontier = queue, marks = stamp, hops = distance, hubs = source)
+            count = dof_logistics_depots_v1(_graph, _provinceCount, controls, owner, access,
+                corridors.Length, corridorGen, (byte*)lakes, (byte*)lost, frontier, seedCount,
+                marks, generation, hops, hubs);
+        if (count < 0)
+        {
+            KernelTelemetry.RecordFallback(id, KernelFallbackReason.NativeError, t);
+            return false;
+        }
+        KernelTelemetry.RecordSuccess(id, t, count);
+        return true;
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     private struct BreakoutResult
     {
