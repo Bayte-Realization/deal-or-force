@@ -134,22 +134,25 @@ public sealed partial class GlobePresentation
             return;
         }
 
-        // The priority request stays held through the dispatch, so the panel the tap opens
-        // (CountryPicked -> OpenRegion -> Refresh) reads the world before the worker resumes.
+        // The gate expires stale requests even while their owner is still alive. Renew
+        // before polling, without a gap in priority or a wait on the render thread.
+        // This scoped request also covers the panel callback if it replaces this tap.
+        var gate = pending.World.AccessGate;
+        gate.RequestPriorityRead();
         _pendingMapSelection = null;
         var token = _priorityReadToken;
-        var dispatched = pending.IsBox
-            ? TryDispatchBoxUnitSelection(pending.ScreenArea, timeoutMs: 25, priority: true)
-            : TryDispatchPrimaryClick(pending.ScreenArea.Position, 25, priority: true);
-        if (!dispatched)
+        try
         {
-            // Still queued: keep the same request held for the next frame, unless something
-            // in between replaced or cancelled it.
-            if (_pendingMapSelection is null && _priorityReadHeld && token == _priorityReadToken)
+            var dispatched = pending.IsBox
+                ? TryDispatchBoxUnitSelection(pending.ScreenArea, timeoutMs: 0, priority: true)
+                : TryDispatchPrimaryClick(pending.ScreenArea.Position, timeoutMs: 0, priority: true);
+            if (!dispatched && _pendingMapSelection is null && _priorityReadHeld && token == _priorityReadToken)
                 _pendingMapSelection = pending;
-            return;
         }
-        // A handler may have queued a newer selection; release only this tap's request.
-        if (token == _priorityReadToken && _pendingMapSelection is null) ReleasePendingPriorityRead();
+        finally
+        {
+            gate.ClearPriorityRead();
+            if (token == _priorityReadToken && _pendingMapSelection is null) ReleasePendingPriorityRead();
+        }
     }
 }

@@ -21,6 +21,14 @@ public sealed partial class GlobePresentation
     {
         if (ReferenceEquals(_syncedCampaign, campaign)) return;
         _syncedCampaign = campaign;
+        _counterFlagQueue.Clear();
+        _queuedFlagTags.Clear();
+        _changedFlagTags.Clear();
+        _flagsThisSync.Clear();
+        _flagsOfHash = int.MinValue;
+        _counterOfNation.Clear();
+        _countersBySnapshot.Clear();
+        _countersAsked.Clear();
         _controlRevision = -1;
         _frontRevision = -1;
         _frontWarRevision = -1;

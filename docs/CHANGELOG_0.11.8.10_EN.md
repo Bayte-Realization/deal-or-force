@@ -1,5 +1,13 @@
 # Deal or Force — PortAlpha 0.11.8.10-test
 
+## 21 December 2026 · Return QA
+
+- On desktop a minimized map skips presentation work. After a long absence the first frame keeps the previous surface and the next frame resumes map updates. A paused campaign stays paused. A running campaign continues to advance.
+- Province selection retries without waiting on the simulation inside a frame. A new gesture supersedes a pending selection. Wheel zoom respects fractional input.
+- Hidden tooltips skip map picking as the pointer moves. Scrolling dismisses the current tooltip until the list settles.
+- Army counters share a flag request for each country. A previous plate or plain backing can appear while artwork is pending. A new campaign clears that queue.
+- The performance log records the first frames after a return. Long stalls under memory pressure still need testing.
+
 ## 21 December 2026 · Supply QA
 
 - Ten stories now have a third chapter. When a new business phone tariff leads a hairdresser to charge for bookings, will you open a shared booking office or include local calls in the line rental? There are now 222 event cards and 457 choices. The new chapters have English and Russian text. Other languages fall back to English for now.

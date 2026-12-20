@@ -20,18 +20,33 @@ public partial class ExportVerification
         var north = world.NationByTag("PRK");
         Check(country is not null && north is not null, "unification fixture has both authored Korean states");
         if (country is null || north is null) return;
-        world.ConfigureSinglePlayer(country.Id);
+        // A paused background campaign only publishes the new owners through its write gate.
+        // Exercise the same update as a player command and wait for the label job on both sides.
+        async Task WaitForPlacement()
+        {
+            var deadline = Time.GetTicksMsec() + 30_000;
+            while (Time.GetTicksMsec() < deadline && !game.VerificationCountryLabelReady) await Wait(.1);
+        }
+        game.CommitImmediateCampaignWrite(c => c.ConfigureSinglePlayer(country.Id), wakeGlobe: true);
         game.VerificationSelectPlayerCountry();
         game.VerificationFeedbackCamera(false);
         await Wait(1.5);
+        await WaitForPlacement();
+        Check(game.VerificationCountryLabelReady, "Korean labels are settled before annexation");
         await Capture("feedback-korea-before");
         var original = game.VerificationCountryLabel(country.MapIndex);
         var provinces = Enumerable.Range(1, world.ProvinceMap.ProvinceCount)
             .Where(p => world.ProvinceMap.ProvinceToNation[p] == north.MapIndex).ToArray();
-        StatePartition.Annex(world, provinces, country);
-        var deadline = Time.GetTicksMsec() + 30_000;
-        while (Time.GetTicksMsec() < deadline && !game.VerificationCountryLabelReady) await Wait(.1);
+        var beforeRevision = world.MapRevision;
+        game.CommitImmediateCampaignWrite(c => { StatePartition.Annex(c, provinces, country); }, wakeGlobe: true);
+        Check(provinces.Length > 0 && world.MapRevision != beforeRevision &&
+              provinces.All(p => world.ProvinceMap.ProvinceToNation[p] == country.MapIndex),
+            "all North Korean provinces changed owner in the live campaign");
+        await WaitForPlacement();
         var united = game.VerificationCountryLabel(country.MapIndex);
+        GD.Print($"FEEDBACK_KOREA provinces={provinces.Length} revisions={beforeRevision}->{world.MapRevision} " +
+            $"render={world.RenderSnapshot.MapRevision} ready={game.VerificationCountryLabelReady} " +
+            $"cells={original.Cells}->{united.Cells} y={original.CenterY}->{united.CenterY} axis={united.AxisY}");
         Check(game.VerificationCountryLabelReady && united.Cells > original.Cells && united.CenterY < original.CenterY,
             "live annexation moves the South Korean name north into the united footprint");
         Check(Math.Abs(united.AxisY) > .45f, "live united Korean label follows the peninsula instead of floating above it");
@@ -47,19 +62,33 @@ public partial class ExportVerification
             game.Call("RefreshLocalisedText"); game.VerificationRefreshHud();
             game.VerificationSelectPlayerCountry(); game.VerificationFeedbackCamera(true);
             game.Call("OpenScreen", "Nation"); await Wait(.4);
+            var layout = language + size.X;
             Check(game.FindChild("OpenMediaLibraryNavigation", true, false) is null &&
                 game.FindChild("CampaignSoundtrack", true, false) is null &&
-                game.FindChildren("OpenMediaLibrary", "Button", true, false).Count == 1,
-                "one permanent soundtrack entry, no navigation/outliner duplicates " + language + size.X);
+                !game.FindChildren("OpenMediaLibrary", "Button", true, false).OfType<Button>().Any(b => b.IsVisibleInTree()),
+                "no soundtrack shortcut on the map, navigation or outliner " + layout);
             Check(game.VerificationReadableCountryCodes(), "country codes are explained in tooltips rather than unexplained headlines");
             Check(game.VerificationAllNavigationReachable(), "all destinations stay on the bordered rail without a category dropdown " + language + size.X);
             await Wait(.2);
             CheckFits(game.FindChild("CampaignNavigation", true, false) as Control, "filtered navigation " + language + size.X);
             await Capture("feedback-clean-hud-" + language + "-" + size.X);
-            var note = game.FindChild("OpenMediaLibrary", true, false) as Button;
-            note?.EmitSignal(BaseButton.SignalName.Pressed); await Wait(.2);
-            Check(game.FindChild("SoundtrackPlayer", true, false) is Control { Visible: true }, "single note opens the working player");
+            // The one permanent Music action is built lazily in Pause, next to Settings.
+            game.VerificationShowPause();
+            await Wait(.25);
+            var pause = game.FindChild("PauseMenu", true, false) as Control;
+            var note = pause?.FindChild("OpenMediaLibrary", true, false) as Button;
+            Check(pause is not null && pause.IsVisibleInTree() &&
+                note is { Disabled: false } && note.IsVisibleInTree() &&
+                game.FindChildren("OpenMediaLibrary", "Button", true, false).Count == 1 &&
+                game.FindChild("OpenMediaLibraryNavigation", true, false) is null &&
+                game.FindChild("CampaignSoundtrack", true, false) is null,
+                "one permanent soundtrack entry in Pause, no navigation/outliner duplicates " + layout);
+            if (note is not null) await ClickAllianceControl(note, "Pause Music " + layout);
+            Check(game.FindChild("MediaLibrary", true, false) is Control library && library.IsVisibleInTree() &&
+                  game.FindChild("SoundtrackPlayer", true, false) is Control player && player.IsVisibleInTree(),
+                "single note opens the working player " + layout);
             game.VerificationCloseMusicLibrary();
+            game.VerificationHidePause();
         }
         var research = CampaignHintArt.Of("research") as AtlasTexture;
         Check(research?.Atlas.ResourcePath.EndsWith("icon_research.png", StringComparison.Ordinal) == true,
@@ -172,7 +201,9 @@ public partial class DealOrForceGame
 public sealed partial class GlobePresentation
 {
     internal TerritoryLabelLayout.TerritoryLabelAnchor VerificationCountryLabel(int index) => _lastLabelAnchors[index];
-    internal bool VerificationCountryLabelReady => _labelTask is null && _labelRevision == _campaign.MapRevision;
+    internal bool VerificationCountryLabelReady =>
+        _lastLabelAnchors is not null && _labelTask is null && _deferredLabelAnchors is null &&
+        _labelRevision == _campaign.MapRevision;
 
     internal (string Name, float Pixels)[] VerificationMapDragSamples()
     {

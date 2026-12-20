@@ -103,7 +103,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
         var mapBehind = snap is { Version: > 0 } &&
                         (snap.MapRevision > _controlRevision || snap.MapRevision > _frontRevision || snap.WarRevision > _frontWarRevision);
         var housekeepingCap = FencedSyncCap(isMobileOrTouch, fastSim);
-        return MapRebuildPending || mapBehind || _sinceLastFencedSync >= housekeepingCap;
+        return MapRebuildPending || mapBehind || _counterFlagQueue.Count > 0 || _sinceLastFencedSync >= housekeepingCap;
     }
 
     internal static double FencedSyncCap(bool mobileOrTouch, bool fastSim) => !mobileOrTouch ? 0.25 : fastSim ? 0.75 : 0.40;
@@ -274,10 +274,20 @@ public sealed partial class GlobePresentation : SubViewportContainer
         RetryMapSelection(inputBlocked);
     }
 
+    // Keep the last viewport texture for the first visible frame. Camera input,
+    // overlays and the latest visual snapshot resume together on the next one.
+    internal bool DesktopMapHeld { get; set; }
+    internal void ResetIdleCadence()
+    {
+        _idleRedrawIntervalSeconds = 0;
+        _turboRedrawAccumSeconds = 0;
+        WakeGlobeRendering();
+    }
+
     public override void _Process(double delta)
     {
         FrameSeams.MapBegins();
-        ProcessMapFrame(delta);
+        if (!DesktopMapHeld || !_mapApplied) ProcessMapFrame(delta);
         FrameSeams.MapEnds();
     }
 
@@ -417,6 +427,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
     private void SyncFencedWorldVisuals(Simulation.CampaignRenderSnapshot snap, Simulation.Campaign fencedCampaign, bool fastSim)
     {
         _sinceLastFencedSync = 0;
+        ServiceCounterFlags();
         var heavyGpuUploadedThisFrame = PollPlateRepaint();
         var fogViewer = FogOfWarActive && fencedCampaign?.Player is { IsHuman: true } ? fencedCampaign.Player.Id : -1;
         if (_fogViewer != fogViewer) { _fogViewer = fogViewer; _lastMapModeDay = -100; _uploadedVisionRevision = -1; }

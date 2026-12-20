@@ -287,6 +287,37 @@ public sealed partial class GlobePresentation
 
         if (inputEvent is InputEventMouseButton button)
         {
+            // A new map gesture supersedes an unserved pick even before the camera
+            // moves. Hover, releases and touch-emulated mouse events do not.
+            if (_pendingMapSelection.HasValue && button.Pressed &&
+                button.ButtonIndex is MouseButton.Left or MouseButton.Middle or MouseButton.Right
+                    or MouseButton.WheelUp or MouseButton.WheelDown)
+                CancelPendingMapSelection();
+
+            if (button.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
+            {
+                AcceptEvent();
+                if (!button.Pressed) return;
+                // Releasing a stationary button after zooming must not issue a click
+                // or commit a box over different ground. Keep a real pan in progress.
+                if (_gesture.IsPressed && !_gesture.PanStarted)
+                {
+                    _gesture.Reset();
+                    _boxSelecting = _boxRegions = false;
+                    QueueRedraw();
+                }
+                _flatGlide = Vector2.Zero;
+                _orbitGlide = Vector2.Zero;
+                var factor = (float)button.Factor;
+                if (!float.IsFinite(factor) || factor <= 0f) factor = 1f;
+                var direction = button.ButtonIndex == MouseButton.WheelUp ? -factor : factor;
+                if (_flatMap)
+                    ZoomFlatMapAt(button.Position, direction, button.ShiftPressed);
+                else
+                    ZoomGlobeAt(button.Position, direction, button.ShiftPressed);
+                return;
+            }
+
             var scheme = Simulation.Controls.ControlSchemeRules.ActiveMouseScheme;
             var threshPx = Simulation.Controls.ControlSchemeRules.DragThresholdPx;
             var threshMs = Simulation.Controls.ControlSchemeRules.DragThresholdMs;
@@ -448,18 +479,6 @@ public sealed partial class GlobePresentation
                 AcceptEvent();
                 return;
             }
-
-            if (button.ButtonIndex == MouseButton.WheelUp || button.ButtonIndex == MouseButton.WheelDown)
-            {
-                _flatGlide = Vector2.Zero; _orbitGlide = Vector2.Zero;
-                var sign = button.ButtonIndex == MouseButton.WheelUp ? -1f : 1f;
-                if (_flatMap)
-                    ZoomFlatMapAt(button.Position, sign, button.ShiftPressed);
-                else
-                    ZoomGlobeAt(button.Position, sign, button.ShiftPressed);
-                AcceptEvent();
-                return;
-            }
         }
 
         if (inputEvent is InputEventMouseMotion gestureMotion && _gesture.IsPressed)
@@ -484,7 +503,8 @@ public sealed partial class GlobePresentation
                 {
                     _dragging = true;
                     _previousPointer = gestureMotion.Position - new Vector2(panDx, panDy);
-                    _lastFlatDragUsec = Time.GetTicksUsec();
+                    // DragCamera needs the press time for its first velocity sample.
+                    // Stamping it here forced even slow starts into the 4 ms minimum.
                     _globeZoomAnchorActive = false;
                     _flatZoomAnchorActive = false;
                     _targetFlatX = _flatX;
@@ -762,15 +782,15 @@ public sealed partial class GlobePresentation
             return "";
         }
         var nowMs = Time.GetTicksMsec();
-        if (float.IsFinite(_lastHoverTooltipPos.X) &&
-            atPosition.DistanceSquaredTo(_lastHoverTooltipPos) < 9f &&
-            nowMs - _lastHoverTooltipMsec < 60UL)
+        var sameSpot = float.IsFinite(_lastHoverTooltipPos.X) &&
+            atPosition.DistanceSquaredTo(_lastHoverTooltipPos) < 9f;
+        if (sameSpot && nowMs - _lastHoverTooltipMsec < 60UL)
         {
             return _cachedHoverTooltip;
         }
         var campaign = _campaign;
         if (campaign is not null && !campaign.TryEnterRead(0, true))
-            return _cachedHoverTooltip;
+            return sameSpot ? _cachedHoverTooltip : "";
         try
         {
             _cachedHoverTooltip = BuildHoverTooltip(atPosition);

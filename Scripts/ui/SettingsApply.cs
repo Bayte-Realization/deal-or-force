@@ -391,6 +391,7 @@ public partial class DealOrForceGame
         base._Notification(what);
         if (what == NotificationApplicationFocusOut)
         {
+            RememberDesktopAbsence(Time.GetTicksMsec());
             ApplyBackgroundFrameRate();
         }
         else if (what == NotificationApplicationFocusIn)

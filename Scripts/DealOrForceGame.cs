@@ -311,15 +311,20 @@ public partial class DealOrForceGame : Control
         TracyBridge.InterfaceFrame();
         if (_isLoading || !_startupComplete) { _lastProcessEndTicks = 0; return; }
         if (_fontThemeRevision != PresentationFonts.Revision) ApplyDeclaredFont();
-        _globe?.SetViewportRenderingPaused(IsGlobeObscuredByFullCoverModal());
+        PaceBackgroundFrames(processFrame: true);
+        if (_globe is not null)
+        {
+            _globe.DesktopMapHeld = _desktopMapHeld;
+            _globe.SetViewportRenderingPaused(_desktopMapHeld || IsGlobeObscuredByFullCoverModal());
+        }
         var processWorkStarted = System.Diagnostics.Stopwatch.GetTimestamp();
         (_gapStartedTicks, _gapEndedTicks) = (_lastProcessEndTicks, processWorkStarted);
         var engineGapMs = _lastProcessEndTicks == 0 ? 0.0 : System.Diagnostics.Stopwatch.GetElapsedTime(_lastProcessEndTicks, processWorkStarted).TotalMilliseconds;
         double drainMs = 0.0, lfMs = 0.0, fwMs = 0.0, frMs = 0.0, hudMs = 0.0, newShellMs = 0.0, fencedGlobeMs = 0.0, modMs = 0.0, autosaveMs = 0.0, clkMs = 0.0;
         // Before anything else in the frame: a machine that cannot hold thirty frames a second
         // has to be allowed to spend less on this frame, not the one after a settings screen.
-        MaintainQuality(delta);
-        PaceBackgroundFrames();
+        // A long desktop absence is not evidence of slow hardware.
+        if (_desktopWarmFrames == 0) MaintainQuality(delta);
         if (_developerConsoleLayer is { Visible: true } && DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true)
             _developerConsole?.UpdateTouchKeyboardLayout();
         BindStepCompletion();
@@ -373,14 +378,14 @@ public partial class DealOrForceGame : Control
             // country label placement WITHOUT acquiring CampaignAccessGate.
             var lfSw = System.Diagnostics.Stopwatch.GetTimestamp();
             var lfAllocated = GC.GetAllocatedBytesForCurrentThread();
-            var presentedVisualVer = _globe?.SyncLockFreeWorldVisuals(_simRunner) ?? 0;
+            var presentedVisualVer = _desktopMapHeld ? 0 : _globe?.SyncLockFreeWorldVisuals(_simRunner) ?? 0;
             _windowAllocatedLockFree += GC.GetAllocatedBytesForCurrentThread() - lfAllocated;
             lfMs = System.Diagnostics.Stopwatch.GetElapsedTime(lfSw).TotalMilliseconds;
             var fastSim = !(hudSnap?.IsPaused ?? _campaign!.IsPaused) && _speed >= 7;
             var smoothMode = ActiveSmoothTimeMode();
             var framePolicy = SmoothTimePacer.MainThreadPolicy(smoothMode, _speed, _isMobileRuntime);
-            var globeNeedsSync = _globe is not null && _globe.NeedsFencedSync(fastSim);
-            var globeUrgent = _globe is not null && _globe.NeedsUrgentFencedSync(fastSim);
+            var globeNeedsSync = !_desktopMapHeld && _globe is not null && _globe.NeedsFencedSync(fastSim);
+            var globeUrgent = !_desktopMapHeld && _globe is not null && _globe.NeedsUrgentFencedSync(fastSim);
             var flushDue = _interfaceSinceRefresh + delta >= RunningInterfaceInterval || (hudSnap?.IsPaused ?? _campaign!.IsPaused);
             var legacyVisible = AnyLegacyModalOrScreenVisible();
             var needLive = !isNewShell || _bgHudRefreshDue || flushDue || globeNeedsSync || legacyVisible ||
@@ -427,7 +432,7 @@ public partial class DealOrForceGame : Control
                     newShellMs = System.Diagnostics.Stopwatch.GetElapsedTime(shSw).TotalMilliseconds;
                     var skipGlobeHousekeeping = fastSim && !globeUrgent && framePolicy.FrameShieldBudgetMs > 0.0 &&
                         System.Diagnostics.Stopwatch.GetElapsedTime(processWorkStarted).TotalMilliseconds >= framePolicy.FrameShieldBudgetMs;
-                    if (!skipGlobeHousekeeping)
+                    if (!_desktopMapHeld && !skipGlobeHousekeeping)
                     {
                         var glSw = System.Diagnostics.Stopwatch.GetTimestamp();
                         var globeAllocated = GC.GetAllocatedBytesForCurrentThread();
@@ -459,7 +464,7 @@ public partial class DealOrForceGame : Control
             if (isNewShell)
                 _shell?.DatePlate.RefreshClock();
             var presentedVer = presentedVisualVer > 0 ? presentedVisualVer : (hudSnap?.Version ?? 0);
-            if (presentedVer > 0)
+            if (!_desktopMapHeld && presentedVer > 0)
                 _simRunner.NotifyVisualFramePresented(presentedVer);
         }
         SyncGlobeVisibilityFlags(allowAutoFlush: false);

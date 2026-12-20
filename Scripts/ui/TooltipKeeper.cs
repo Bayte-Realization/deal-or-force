@@ -36,6 +36,9 @@ public sealed partial class TooltipKeeper : Node
     private double _rest;
     private double _lost;
     private double _sinceProbe;
+    private bool _probeWhenStill;
+    private bool _scrolled;
+    private bool _recheckAfterScroll;
 
     private bool BelongsTo(Control owner)
     {
@@ -100,6 +103,10 @@ public sealed partial class TooltipKeeper : Node
 
     public override void _Process(double delta)
     {
+        var deferred = _probeWhenStill;
+        _probeWhenStill = false;
+        var scrolled = _scrolled;
+        _scrolled = false;
         // Under a finger nothing hovers: the cursor stays parked on the last thing tapped, so a tooltip is
         // asked for by holding instead, and nothing is looked for until then.
         if (Platform.PlatformProfile.Current?.IsTouchPrimary == true)
@@ -113,16 +120,30 @@ public sealed partial class TooltipKeeper : Node
         var moved = mouse.DistanceSquaredTo(_mouse) > 0.25f;
         _mouse = mouse;
 
-        if (Input.GetMouseButtonMask() != 0)
+        if (scrolled || Input.GetMouseButtonMask() != 0)
         {
+            // A list can replace the hovered row during the scroll. Keep
+            // one retry for a previously active tip if the hover goes stale.
+            _recheckAfterScroll = scrolled && (_panel is not null || _rest > 0 || _recheckAfterScroll);
             Hide();
             _rest = 0;
             _sourceId = 0;
             return;
         }
 
+        // A moving pointer cannot open a new tooltip. Defer the control walk
+        // and map picking, but keep tracking the owner of a visible popup.
+        if (moved && _panel is null)
+        {
+            _recheckAfterScroll = false;
+            _sourceId = 0;
+            _rest = 0;
+            _probeWhenStill = true;
+            return;
+        }
+
         var (source, text) = Find(root, mouse);
-        if (source is null && !moved && (_panel is not null || _rest > 0))
+        if (source is null && !moved && (_panel is not null || _rest > 0 || _recheckAfterScroll))
         {
             // The control under a resting mouse was rebuilt: the viewport only looks again
             // when the mouse moves, so tell it the mouse is where it is.
@@ -130,6 +151,7 @@ public sealed partial class TooltipKeeper : Node
             if (_sinceProbe >= ProbeSeconds)
             {
                 _sinceProbe = 0;
+                _recheckAfterScroll = false;
                 root.PushInput(new InputEventMouseMotion
                 {
                     Position = mouse, GlobalPosition = mouse, ButtonMask = Input.GetMouseButtonMask()
@@ -146,6 +168,7 @@ public sealed partial class TooltipKeeper : Node
             _sourceId = 0;
             return;
         }
+        _recheckAfterScroll = false;
         _lost = 0;
 
         var id = source.GetInstanceId();
@@ -167,7 +190,8 @@ public sealed partial class TooltipKeeper : Node
             _sourceId = id;
             _text = text;
             _rest = 0;
-            return;
+            // Count the first still frame, but not time spent in a long stall.
+            if (!deferred || delta >= ProbeSeconds) return;
         }
         _rest += delta;
         if (_rest >= Delay) Show(source, text, keepPlace: false);
@@ -256,6 +280,14 @@ public sealed partial class TooltipKeeper : Node
     /// <summary>The finger that asked for a tooltip does not press what it was held on: the press ends off the control.</summary>
     public override void _Input(InputEvent @event)
     {
+        // Moving a list under a resting pointer should not build a new popup
+        // for every passing row. Observe scrolling without consuming the input.
+        if ((@event is InputEventPanGesture or InputEventMouseButton
+                { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown
+                    or MouseButton.WheelLeft or MouseButton.WheelRight }) &&
+            Platform.PlatformProfile.Current?.IsTouchPrimary != true)
+            _scrolled = true;
+
         // The next touch puts it away, however short: a tap can begin and end between two looks at the finger.
         if (@event is InputEventMouseButton { Pressed: true } && _panel is not null && Platform.PlatformProfile.Current?.IsTouchPrimary == true) Hide();
         if (!_holdShown || @event is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }) return;

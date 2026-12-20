@@ -31,6 +31,68 @@ public partial class DealOrForceGame
     internal static int RestingLimit(int limit, int rest, ulong sinceInputMsec, bool moving) =>
         rest <= 0 || moving || sinceInputMsec < RestAfterMsec ? limit : limit > 0 ? Math.Min(limit, rest) : rest;
 
+    // A visible, unfocused window may be on the player's other monitor. Only a
+    // minimised window stops map work. The engine can still deliver process frames.
+    private bool _desktopMapHeld;
+    private bool _desktopWasBehind;
+    private bool? _headlessWindow;
+    private bool _desktopWasMinimized;
+    private ulong _desktopAwayAt, _desktopResumeAt, _desktopLastFrameAt;
+    private int _desktopResumeFrames;
+    private int _desktopWarmFrames;
+    private long _desktopWorkingSet;
+    private bool _desktopMeasureResume;
+    // Used only by the isolated export probe. No native window manipulation or focus stealing.
+    private (bool Focused, bool Minimized)? _desktopProbeState;
+
+    private void RememberDesktopAbsence(ulong now)
+    {
+        // FocusOut can be the last notification before a long interval without
+        // process callbacks. Capture the baseline here as well as in the poll.
+        if (_desktopWasBehind || _isMobileRuntime || !_startupComplete) return;
+        _desktopWasBehind = true;
+        _desktopAwayAt = now;
+        _desktopWorkingSet = System.Environment.WorkingSet;
+        _desktopMeasureResume = false;
+        _desktopWarmFrames = 0;
+        _globe?.CancelArmyTargetPointer();
+    }
+
+    private void TrackDesktopWindow(ulong now, bool behind, bool minimized)
+    {
+        if (behind && !_desktopWasBehind) RememberDesktopAbsence(now);
+        var restored = _desktopWasMinimized && !minimized;
+        var focused = _desktopWasBehind && !behind;
+        var away = now - _desktopAwayAt;
+        var resume = restored || focused;
+        _desktopMapHeld = (minimized || (resume && away >= 2000)) && _globe is { MapReady: true };
+        if (resume)
+        {
+            _desktopWarmFrames = 3;
+            _globe?.ResetIdleCadence();
+            if (away >= 2000)
+            {
+                _desktopMeasureResume = true;
+                _desktopResumeAt = now;
+                _desktopResumeFrames = 0;
+                DiagnosticLogs.Write("performance", $"WINDOW_RESUME away_ms={away} minimized={restored} " +
+                    $"working_set_before={_desktopWorkingSet} working_set_now={System.Environment.WorkingSet} prior_frame_ms={now - _desktopLastFrameAt}");
+            }
+        }
+        else if (_desktopWarmFrames > 0) _desktopWarmFrames--;
+        if (_desktopMeasureResume && !minimized)
+        {
+            var elapsed = now - _desktopResumeAt;
+            if (++_desktopResumeFrames <= 5 || elapsed >= 5000)
+                DiagnosticLogs.Write("performance", $"WINDOW_RECOVERY frame={_desktopResumeFrames} elapsed_ms={elapsed} " +
+                    $"interval_ms={now - _desktopLastFrameAt} working_set={System.Environment.WorkingSet} map_held={_desktopMapHeld}");
+            if (elapsed >= 5000 && _desktopResumeFrames >= 5) _desktopMeasureResume = false;
+        }
+        _desktopLastFrameAt = now;
+        _desktopWasMinimized = minimized;
+        _desktopWasBehind = behind;
+    }
+
     /// <summary>
     /// Every frame: the player's frame limit, except while the game is paused and the window is
     /// not in front (or is minimised) - then "background_fps". A running game is never slowed,
@@ -38,7 +100,7 @@ public partial class DealOrForceGame
     /// A strategy game is left paused in the background for hours; drawing the globe at full rate
     /// all that time was the graphics card running hot for a picture nobody was looking at.
     /// </summary>
-    private void PaceBackgroundFrames()
+    private void PaceBackgroundFrames(bool processFrame = false)
     {
         var now = Time.GetTicksMsec();
         if (_cachedMaxFps < 0 || now - _fpsSettingsCheckedAtMsec >= 500)
@@ -52,7 +114,18 @@ public partial class DealOrForceGame
         }
         var limit = _cachedMaxFps;
         var background = _cachedBackgroundFps;
-        var behind = !DisplayServer.WindowIsFocused() || DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Minimized;
+        var minimized = DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Minimized;
+        // The headless display server reports a permanently minimised window.
+        // Keep verification and server-side map preparation alive there.
+        if (minimized && (_headlessWindow ??= DisplayServer.GetName() == "headless")) minimized = false;
+        var behind = minimized || !DisplayServer.WindowIsFocused();
+        if (_desktopProbeState is { } sample)
+        {
+            minimized = sample.Minimized;
+            behind = minimized || !sample.Focused;
+        }
+        if (processFrame && !_isMobileRuntime)
+            TrackDesktopWindow(now, behind, minimized);
         var paused = _campaign is null || _campaign.IsPaused;
         _isBackgroundFramePaced = behind;
         var full = limit;

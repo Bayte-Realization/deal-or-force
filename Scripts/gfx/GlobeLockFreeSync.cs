@@ -82,19 +82,16 @@ public sealed partial class GlobePresentation
     private const double FlagAskBudgetMs = 1.0;
     private static readonly long FlagAskBudgetTicks = (long)(FlagAskBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
     private int _flagsOfHash = int.MinValue;
-    private long _flagAskTicksLeft;
+    private readonly Queue<string> _counterFlagQueue = new();
+    private readonly HashSet<string> _queuedFlagTags = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _changedFlagTags = new(StringComparer.Ordinal);
+    private ulong _servicedFlagFrame = ulong.MaxValue;
 
-    /// <summary>
-    /// The flags are kept from one reading to the next. Which flag a country flies is worked out from everything it is
-    /// - a line of text as long as all the rules there are - and worked out for every country in every reading of the
-    /// armies it was 1-3 MB of garbage each, more than everything else in the frame together. A country never asked for is
-    /// asked at once; when some country's flag has changed, or a picture is still on its way from the disk, the known ones
-    /// are asked again for as long as <see cref="FlagAskBudgetMs"/> allows, at least one a reading.
-    /// </summary>
+    // Consume cached art in the snapshot loop. New requests run in order during
+    // a live campaign read, including requests for countries first seen this frame.
     private void RefreshFlagsOfThisSync(int flagState, bool atRest)
     {
         _flagsOfHash = flagState;
-        _flagAskTicksLeft = FlagAskBudgetTicks;
         _firstCounters = _lastLockFreeArmyVersion <= 0;
         _countersLeftToDraw = _firstCounters ? int.MaxValue : atRest ? CountersDrawnAtRest : CountersDrawnPerSync;
         TakePaintedCounters(_countersLeftToDraw);
@@ -122,7 +119,9 @@ public sealed partial class GlobePresentation
     {
         if (flagVisualId == 0 && _deferredCounterFlags.Contains(st.NationTag))
         {
-            drawn = false;
+            // Completing the queued request invalidates just this tag, even if its
+            // army stood still. A missing optional sprite must not spin forever.
+            drawn = true;
             return _counterOfNation.TryGetValue(st.NationMapIndex, out var previous) && IsInstanceValid(previous)
                 ? previous : PlainCounter(colorHex);
         }
@@ -179,22 +178,44 @@ public sealed partial class GlobePresentation
 
     private (Texture2D Texture, ulong Id) FlagThisSync(string tag)
     {
-        if (tag.Length == 0 || _deferredCounterFlags.Contains(tag)) return (null, 0);
-        if (_flagsThisSync.TryGetValue(tag, out var known) &&
-            (known.State == _flagsOfHash && known.Texture is not null || _flagAskTicksLeft <= 0))
-            return (known.Texture, known.Id);
-        var askedAt = System.Diagnostics.Stopwatch.GetTimestamp();
-        var texture = DealOrForceGame.FlagForCounter(tag, out var pending);
-        _flagAskTicksLeft -= System.Diagnostics.Stopwatch.GetTimestamp() - askedAt;
-        if (pending)
+        if (string.IsNullOrEmpty(tag)) return (null, 0);
+        var have = _flagsThisSync.TryGetValue(tag, out var known);
+        if ((!have || known.State != _flagsOfHash) && _queuedFlagTags.Add(tag))
+            _counterFlagQueue.Enqueue(tag);
+        if (known.Texture is null) _deferredCounterFlags.Add(tag);
+        return (known.Texture, known.Id);
+    }
+
+    // The renderer must never wait for the simulation in order to look up a flag.
+    // Poll at most once per frame, and never poll a pending resource twice in a pass.
+    private void ServiceCounterFlags()
+    {
+        if (_counterFlagQueue.Count == 0 || DesktopMapHeld) return;
+        var frame = Engine.GetProcessFrames();
+        if (_servicedFlagFrame == frame) return;
+        _servicedFlagFrame = frame;
+        var start = System.Diagnostics.Stopwatch.GetTimestamp();
+        var count = Math.Min(_counterFlagQueue.Count, 8);
+        for (int i = 0; i < count; i++)
         {
-            _deferredCounterFlags.Add(tag);
-            _countersPending = true;
-            return (null, 0);
+            var tag = _counterFlagQueue.Dequeue();
+            var texture = DealOrForceGame.FlagForCounter(tag, out var pending);
+            if (pending) _counterFlagQueue.Enqueue(tag);
+            else
+            {
+                _queuedFlagTags.Remove(tag);
+                var id = texture?.GetInstanceId() ?? 0;
+                if (!_flagsThisSync.TryGetValue(tag, out var known) || known.Id != id)
+                {
+                    _changedFlagTags.Add(tag);
+                    _countersPending = true;
+                }
+                _flagsThisSync[tag] = (texture, id, _flagsOfHash);
+            }
+            if (System.Diagnostics.Stopwatch.GetTimestamp() - start >= FlagAskBudgetTicks) break;
         }
-        var id = texture?.GetInstanceId() ?? 0;
-        _flagsThisSync[tag] = (texture, id, _flagsOfHash);
-        return (texture, id);
+        var ms = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        if (ms >= 1) FrameSeams.NoteStep("counter flag read", ms);
     }
 
     private int CurrentSelectedArmyHash()
@@ -303,7 +324,7 @@ public sealed partial class GlobePresentation
              _lastLockFreeArmyShownNation != ShownCountryId ||
              _lastLockFreeArmyFlat != _flatMap ||
              _lastLockFreeArmySelectionHash != selHash ||
-             _lockFreeLabelBudgetPending || _countersPending || _stacksOwed ||
+             _lockFreeLabelBudgetPending || _countersPending || _stacksOwed || _flagsOfHash != visual.FlagVisualStateHash ||
              mapChanged || frontChanged))
         {
             SyncArmyMarkersLockFree(topology, visual, fogNow, selHash);
@@ -529,6 +550,7 @@ public sealed partial class GlobePresentation
 
         _provinceLeader.Clear();
         _lockFreeVisibleNations.Clear();
+        var flagsChanged = _flagsOfHash != visual.FlagVisualStateHash;
         RefreshFlagsOfThisSync(visual.FlagVisualStateHash, visual.IsPaused || visual.Speed < 7);
         var routed = Ui.Colour("military.routed");
         var shaken = Ui.Colour("military.shaken");
@@ -621,7 +643,8 @@ public sealed partial class GlobePresentation
                 createdOrRemoved = true;
                 InvalidateFlatCounterDensity();
             }
-            else if (structureChanged || marker.FlagVisualId == ulong.MaxValue)
+            else if (structureChanged || flagsChanged || marker.FlagVisualId == ulong.MaxValue ||
+                     (_changedFlagTags.Count > 0 && _changedFlagTags.Contains(st.NationTag)))
             {
                 if (marker.Rebound && marker.Node.GetParent() != _armyRoot)
                 {
@@ -839,6 +862,7 @@ public sealed partial class GlobePresentation
         using (new FrameSeams.Step("army paint")) PaintArmyCountersOnScreen();
         ArmyAllocated[3] += GC.GetAllocatedBytesForCurrentThread() - allocAt;
         _lastCombatSyncHours = visual.ElapsedHours;
+        _changedFlagTags.Clear();
         _lastLockFreeArmyVersion = visual.Version;
         _lastLockFreeArmyHours = visual.ElapsedHours;
         _lastLockFreeArmyMapRev = visual.MapRevision;
