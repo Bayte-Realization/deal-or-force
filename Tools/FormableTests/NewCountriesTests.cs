@@ -119,6 +119,10 @@ static class NewCountriesTests
             Directory.CreateDirectory(Path.Combine(provinces, MapCatalog.TacticalId));
             File.WriteAllText(Path.Combine(provinces, "90_all.csv"), "province;owner;controller\n5;JPN;JPN\n");
             File.WriteAllText(Path.Combine(provinces, MapCatalog.TacticalId, "90_tactical.csv"), "province;owner;controller\n7;KOR;KOR\n");
+            var compact1619 = Directory.CreateDirectory(Path.Combine(provinces, "1619", MapCatalog.CompactId));
+            var tactical1854 = Directory.CreateDirectory(Path.Combine(provinces, "1854", MapCatalog.TacticalId));
+            File.WriteAllText(Path.Combine(compact1619.FullName, "10_historical.csv"), "5;NUR\n");
+            File.WriteAllText(Path.Combine(tactical1854.FullName, "10_historical.csv"), "7;BOH\n");
             ProvinceOwnership.ResetCatalog();
             var errors = new List<string>();
             ProvinceOwnership.LoadDirectory(provinces, errors, MapCatalog.CompactId);
@@ -128,6 +132,18 @@ static class NewCountriesTests
             ProvinceOwnership.ResetCatalog();
             ProvinceOwnership.LoadDirectory(provinces, errors, MapCatalog.TacticalId);
             Check(ProvinceOwnership.ProvincesOf("KOR").Contains(7) && !ProvinceOwnership.ProvincesOf("RHEIN").Contains(12), "and on the tactical map, the other way round");
+
+            var unknown = Directory.CreateDirectory(Path.Combine(provinces, "1619", "world_typo"));
+            var deeper = compact1619.CreateSubdirectory("extra");
+            File.WriteAllText(Path.Combine(unknown.FullName, "10_historical.csv"), "5;NUR\n");
+            File.WriteAllText(Path.Combine(deeper.FullName, "nested.csv"), "5;NUR\n");
+            GameDataLoader.DrainWarnings();
+            ProvinceOwnership.LoadDirectory(provinces, errors, MapCatalog.CompactId);
+            var warnings = GameDataLoader.DrainWarnings();
+            Check(errors.Count == 2 && errors.SequenceEqual(warnings) &&
+                  errors.Any(e => e.Contains("world_typo/10_historical.csv")) &&
+                  errors.Any(e => e.Contains($"{MapCatalog.CompactId}/extra/nested.csv")),
+                "unknown map folders and deeper CSV files still produce warnings: " + string.Join("; ", errors));
         }
         finally
         {

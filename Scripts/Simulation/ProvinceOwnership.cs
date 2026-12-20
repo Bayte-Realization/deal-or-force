@@ -141,8 +141,12 @@ public static class ProvinceOwnership
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)) return;
         var mapFolders = new HashSet<string>(MapCatalog.AvailableMaps.Select(map => map.Id), StringComparer.OrdinalIgnoreCase);
         foreach (var subfolder in Directory.EnumerateDirectories(directory).OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
-            if (!mapFolders.Contains(Path.GetFileName(subfolder)))
-                GameDataLoader.WarnNestedFilesWithExtension(subfolder, "*.csv", "history/provinces", errors);
+        {
+            // ScenarioWorld.LayRows reads <history>/<map>/*.csv. A map folder itself has no further layers.
+            var name = Path.GetFileName(subfolder);
+            GameDataLoader.WarnNestedFilesWithExtension(subfolder, "*.csv", $"history/provinces/{name}", errors,
+                mapFolders.Contains(name) ? null : mapFolders);
+        }
         void Read(string folder, string label)
         {
             foreach (var file in Directory.EnumerateFiles(folder, "*.csv", SearchOption.TopDirectoryOnly)

@@ -273,16 +273,22 @@ public static class GameDataLoader
         return results.OrderBy(path => path.Replace('\\', '/'), StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
-    /// <summary>Report nested non-JSON files (such as <c>*.csv</c>) found inside subfolders when top-level only is supported.</summary>
+    /// <summary>Report nested files such as <c>*.csv</c>, except direct children of allowed subfolders.</summary>
     public static void WarnNestedFilesWithExtension(string directory, string pattern, string categoryLabel,
-        ICollection<string> warnings)
+        ICollection<string> warnings, ISet<string> allowedSubfolders = null)
     {
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)) return;
         foreach (var subfolder in Directory.EnumerateDirectories(directory)
                      .OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
+        {
+            var allowFiles = allowedSubfolders?.Contains(Path.GetFileName(subfolder)) == true;
             foreach (var nested in Directory.EnumerateFiles(subfolder, pattern, SearchOption.AllDirectories)
                          .OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
+            {
+                if (allowFiles && Path.GetDirectoryName(nested) == subfolder) continue;
                 WarnNestedDataFile(warnings, categoryLabel, directory, nested);
+            }
+        }
     }
 
     private static void WarnNestedDataFile(ICollection<string> warnings, string categoryLabel, string root, string file)
