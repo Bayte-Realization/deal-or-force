@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal or Force · Куда ведёт кампания</title>
+<style>
+:root{--paper:#f7f5ed;--ink:#162e38;--soft:#536361;--line:#c9cbc1;--gold:#ab6816;--tint:#f4e8ce;--serif:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+main{width:min(1240px,94%);margin:auto;padding:18px 0 32px}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--line);background:transparent;border-radius:3px;padding:10px 14px;min-height:44px}
+button,select{cursor:pointer}
+button{font-weight:600}
+button:hover:not(:disabled),select:hover{background:var(--tint)}
+button:disabled{cursor:default;color:#64706e;background:transparent}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:4px}
+a:hover{color:var(--gold)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.head,.brand,.bar,.group,.meta,.tail{display:flex;align-items:center;gap:12px}
+.head,.bar,.meta,.tail{justify-content:space-between;flex-wrap:wrap}
+.head{border-top:4px solid var(--ink);padding:12px 0;border-bottom:1px solid var(--ink);font-size:14px}
+.brand{font:bold 23px var(--serif);letter-spacing:-.04em}
+.brand i{color:var(--gold);font-weight:normal}
+.cap{font:700 11px/1.45 system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.gold{color:#8f5410}
+.hero{position:relative;isolation:isolate;padding:24px 0 27px;overflow:hidden}
+h1,h2,p{margin:0}
+h1{font:normal clamp(42px,5.5vw,75px)/1.04 var(--serif);letter-spacing:-.045em;margin:6px 0 11px}
+.hero p{max-width:680px;color:var(--soft);font-size:16px}
+.engraving{position:absolute;z-index:-1;right:0;top:0;height:100%;width:35%;color:#889b96}
+.bar{border-block:1px solid var(--ink);padding:9px 0;gap:10px;font-size:14px}
+.group{gap:6px;flex-wrap:wrap}
+button[aria-pressed=true],button.primary{color:var(--paper);background:var(--ink);border-color:var(--ink)}
+button[aria-pressed=true]:hover:not(:disabled),button.primary:hover{background:#30515b}
+.badge{font:normal 13px ui-monospace,monospace;margin-left:7px}
+.filters{display:grid;grid-template-columns:1.2fr 1fr .72fr;gap:14px;padding:16px 0}
+label{display:grid;gap:5px;min-width:0;color:var(--soft)}
+input,select{width:100%;min-width:0;max-width:100%;color:var(--ink);background:#fffdf7}
+.grid{display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);gap:clamp(22px,3vw,48px);border-top:3px double var(--ink);padding-top:18px}
+aside,article{min-width:0;overflow-wrap:anywhere}
+aside .meta{margin:0 0 10px;padding-right:8px;color:var(--soft)}
+#list{max-height:65vh;min-height:240px;overflow:auto;padding:2px 5px 3px 2px;scrollbar-width:thin;scrollbar-color:#aeb9b4 transparent}
+.row{display:grid;text-align:left;width:100%;grid-template-columns:44px 1fr auto;align-items:start;gap:4px;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:15px 10px 15px 13px;font:normal 19px/1.22 var(--serif)}
+.row .code{font:600 13px/1.7 ui-monospace,monospace;color:var(--soft)}
+.row small{display:block;color:var(--soft);font:12px/1.4 system-ui;margin-top:5px}
+.row[aria-current=true]{background:var(--tint);box-shadow:inset 3px 0 var(--gold)}
+.mark{color:var(--gold);font:700 16px system-ui}
+article{padding:0 0 12px;scroll-margin:12px}
+.meta .group{gap:10px}
+#tag{color:var(--soft);font-size:13px}
+h2{font:normal clamp(32px,3.2vw,50px)/1.09 var(--serif);letter-spacing:-.035em;margin:12px 0 14px}
+#why{font:italic 21px/1.42 var(--serif);max-width:65ch}
+#work,#check{font-size:16px;line-height:1.55;max-width:70ch}
+h3{margin:0 0 7px}
+section{margin-top:20px;padding-top:15px;border-top:1px solid var(--line)}
+#links{display:flex;flex-wrap:wrap;gap:8px}
+#links button{text-align:left;font-size:14px;padding:7px 10px}
+.source{font:13px/1.7 ui-monospace,monospace;overflow-wrap:anywhere}
+.tail{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+.tail button{font-size:14px}
+#empty{padding:32px 0}
+#empty p{margin-bottom:12px}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;border-top:1px solid var(--ink);margin-top:20px;padding-top:12px;color:var(--soft);font-size:13px}
+[hidden]{display:none!important}
+#back{display:none}
+@media(max-width:960px){
+.engraving{opacity:.4;width:25%}.hero p{max-width:76%}.row{font-size:17px}.grid{grid-template-columns:minmax(0,38%) minmax(0,1fr)}
+}
+@media(max-width:730px){
+main{width:92%;padding-top:10px}.head{font-size:12px}.brand{font-size:20px}.hero{padding:18px 0}.hero p{font-size:14px;max-width:none}
+.engraving{display:none}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}.filters label:first-child{grid-column:1/-1}
+input,select{font-size:16px;padding:8px}button{padding:8px 10px}.bar,.tail button{font-size:13px}.group{gap:5px}
+.grid{display:block;padding-top:12px}#list{max-height:33vh;min-height:0}.row{padding:10px 8px}
+article{border-top:2px solid var(--ink);margin-top:18px;padding-top:12px}.tail{justify-content:flex-start}
+#back{display:inline-block}.brand svg{display:none}#why{font-size:19px}
+}
+</style>
+</head>
+<body><main>
+<header class="head"><div class="brand">
+<svg width="27" height="27" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor"/><path fill="currentColor" d="M20 0L24 16L40 20L24 24L20 40L16 24L0 20L16 16Z"/><path fill="#c78531" d="M7 7L23 17L33 33L17 23Z"/></svg>
+<span>Deal <i>or</i> Force</span></div>
+<a href="https://github.com/Bayte-Realization/deal-or-force/blob/PortAlpha/docs/ROADMAP_PORTALPHA_RU.md" target="_blank" rel="noopener noreferrer">План на GitHub ↗</a></header>
+<div class="hero">
+<svg class="engraving" viewBox="0 0 380 180" aria-hidden="true" fill="none" stroke="currentColor" stroke-width=".7">
+<defs><clipPath id="c"><ellipse cx="190" cy="90" rx="180" ry="79"/></clipPath><g id="lines"><ellipse cx="190" cy="90" rx="148" ry="79"/><ellipse cx="190" cy="90" rx="103" ry="79"/><ellipse cx="190" cy="90" rx="49" ry="79"/><path d="M8 90H372M8 62H372M8 118H372M8 35H372M8 145H372M190 0V180"/></g></defs>
+<ellipse cx="190" cy="90" rx="180" ry="79"/><g clip-path="url(#c)"><use href="#lines"/><path d="M26 25L78 33 106 53 106 71 132 83 118 114 90 130 77 154 28 141M158 3L143 31 176 43 181 74 217 83 224 96 201 111 213 135 236 158 259 126 258 104 278 87 318 79 343 52 350 22" fill="#dae0d8" fill-opacity=".75"/></g>
+<path d="M81 120Q179 -10 295 66" stroke="#a7691e" stroke-width="1.8" stroke-dasharray="5 4"/>
+<g fill="#a7691e" stroke="none"><circle cx="81" cy="120" r="4"/><circle cx="295" cy="66" r="4"/></g>
+</svg>
+<div class="cap gold">PortAlpha &nbsp; / &nbsp; Дорожная карта</div>
+<h1>Куда ведёт кампания</h1>
+<p>Идеи для одной непрерывной партии, от 1619 года до современности. Пилот задаёт первые проверки. Соберите свой маршрут из остальных предложений.</p></div>
+<div class="bar"><div class="group" id="scopes">
+<button data-scope="pilot">Пилот<span class="badge" id="pc"></span></button>
+<button data-scope="all">Показать все<span class="badge" id="ac"></span></button>
+<button data-scope="picked">Выбранные<span class="badge" id="sc"></span></button>
+</div><button id="save" disabled>↓ Скачать выбранные .txt</button></div>
+<div class="filters">
+<label><span class="cap">Поиск по карточкам</span><input type="search" id="q" placeholder="Название, текст или номер"></label>
+<label><span class="cap">Направление</span><select id="track"><option value="">Все направления</option></select></label>
+<label><span class="cap">Горизонт</span><select id="horizon"><option value="">Все горизонты</option><option value="next">Ближайшие</option><option value="later">Позже</option><option value="idea">Идеи</option></select></label></div>
+<div class="grid">
+<aside id="index"><div class="meta cap"><span id="indexTitle">Указатель</span><span id="count" aria-live="polite"></span></div><div id="list" aria-label="Карточки"></div></aside>
+<article id="detail" tabindex="-1">
+<div class="meta"><div class="group"><span class="cap gold" id="code"></span><span id="tag"></span></div><span id="position" class="cap"></span></div>
+<h2 id="title"></h2><p id="why"></p>
+<section><h3 class="cap gold">Что попробовать</h3><p id="work"></p></section>
+<section><h3 class="cap gold">Как проверить</h3><p id="check"></p></section>
+<section id="prereqs"><h3 class="cap">Сначала проверить</h3><div id="links"></div></section>
+<section><h3 class="cap">Связанный файл</h3><a class="source" id="src" target="_blank" rel="noopener noreferrer"></a></section>
+<div class="tail"><button id="pick" class="primary"></button><div class="group"><button id="prev" aria-label="Предыдущая карточка">← Назад</button><button id="next">Далее →</button></div><a href="#index" id="back">К списку ↑</a></div>
+</article>
+<div id="empty" hidden><p id="hint"></p><button id="reset">Показать все</button></div></div>
+<footer><span>Deal or Force · PortAlpha</span><span id="status" role="status">Отмечайте карточки, чтобы собрать список для обсуждения.</span></footer>
+</main>
+<script>
+const tasks = __TASKS_JSON__;
+const el=id=>document.getElementById(id);
+const base='https://github.com/Bayte-Realization/deal-or-force/blob/PortAlpha/';
+const url=t=>base+t.source.split('/').map(encodeURIComponent).join('/');
+const periods={next:'Ближайшие',later:'Позже',idea:'Идеи'};
+const modes={pilot:'Порядок пилота',all:'Все предложения',picked:'Для обсуждения'};
+const fold=s=>s.toLowerCase().replaceAll('ё','е');
+const byId=new Map(tasks.map(t=>[t.id,t]));
+const pilot=tasks.filter(t=>t.pilot>0).sort((a,b)=>a.pilot-b.pilot);
+const search=new Map(tasks.map(t=>[t.id,fold([t.id,t.track,t.title,t.why,t.work,t.check,t.source].join(' '))]));
+const picked=new Set();
+const key='dof-atlas-discussion-v1';
+try{for(const id of JSON.parse(localStorage.getItem(key)||'[]'))if(byId.has(id))picked.add(id)}catch{}
+let scope=pilot.length?'pilot':'all', shown=[], current;
+for(const track of [...new Set(tasks.map(t=>t.track))].sort((a,b)=>a.localeCompare(b,'ru')))el('track').add(new Option(track,track));
+function chooseScope(mode,id){
+ scope=mode;
+ el('track').value=el('horizon').value=el('q').value='';
+ current=id; render();
+}
+function render(){
+ const words=fold(el('q').value).trim().split(/\s+/);
+ const source=scope==='pilot'?pilot:scope==='picked'?[...picked].map(id=>byId.get(id)):tasks;
+ shown=source.filter(t=>(!el('track').value||t.track===el('track').value)&&
+  (!el('horizon').value||t.horizon===el('horizon').value)&&words.every(w=>search.get(t.id).includes(w)));
+ if(!shown.some(t=>t.id===current))current=shown[0]?.id;
+ for(const b of el('scopes').children)b.setAttribute('aria-pressed',b.dataset.scope===scope);
+ el('pc').textContent=pilot.length;el('ac').textContent=tasks.length;el('sc').textContent=picked.size;
+ el('save').disabled=!picked.size;
+ el('count').textContent=shown.length+' из '+source.length;
+ el('indexTitle').textContent=modes[scope];
+ el('detail').hidden=!shown.length;el('empty').hidden=!!shown.length;
+ el('hint').textContent=scope==='picked'&&!picked.size?'Выберите карточки для обсуждения.':'По этим условиям карточек нет. Попробуйте другой запрос.';
+ el('list').replaceChildren();
+ for(const t of shown){
+  const b=document.createElement('button'), code=document.createElement('span'), label=document.createElement('span'), sub=document.createElement('small'), mark=document.createElement('span');
+  b.className='row';code.className='code';code.textContent=t.id;
+  label.textContent=t.title;sub.textContent=t.track+' · '+periods[t.horizon];label.append(sub);
+  mark.className='mark';mark.textContent=picked.has(t.id)?'✓':'';
+  b.append(code,label,mark);b.onclick=()=>show(t.id,true);el('list').append(b);
+ }
+ if(current)show(current,false);
+}
+function show(id,move){
+ const t=byId.get(id);if(!t)return;
+ current=id;const i=shown.indexOf(t);
+ const list=el('list');
+ for(const [n,row] of [...list.children].entries())row.setAttribute('aria-current',i===n);
+ const row=list.children[i];
+ if(row){
+  const diff=row.getBoundingClientRect().top-list.getBoundingClientRect().top;
+  if(diff<0||diff+row.offsetHeight>list.clientHeight)list.scrollTop+=diff;
+ }
+ el('code').textContent=t.id+(t.pilot?' · Пилот '+t.pilot:'');
+ el('tag').textContent=t.track+' · '+periods[t.horizon];
+ el('position').textContent=(i+1)+' / '+shown.length;
+ for(const k of ['title','why','work','check'])el(k).textContent=t[k];
+ el('pick').textContent=picked.has(id)?'✓ Убрать из выбранных':'+ Выбрать для обсуждения';
+ el('prev').disabled=i<=0;el('next').disabled=i===shown.length-1;
+ el('src').href=url(t);el('src').textContent=t.source+' ↗';
+ el('links').replaceChildren();el('prereqs').hidden=!t.needs.length;
+ for(const ref of t.needs){
+  const d=byId.get(ref),b=document.createElement('button');
+  b.textContent=d?ref+' · '+d.title+' ↗':ref;b.disabled=!d;
+  b.onclick=()=>{if(!shown.includes(d))chooseScope('all',ref);show(ref,true)};
+  el('links').append(b);
+ }
+ if(move){
+  const a=el('detail');
+  if(matchMedia('(max-width:730px)').matches||a.getBoundingClientRect().top<0)a.scrollIntoView({block:'start'});
+  a.focus({preventScroll:true});
+ }
+}
+for(const b of el('scopes').children)b.onclick=()=>chooseScope(b.dataset.scope);
+el('reset').onclick=()=>chooseScope('all');
+el('q').oninput=el('track').onchange=el('horizon').onchange=render;
+el('prev').onclick=()=>show(shown[shown.indexOf(byId.get(current))-1].id,true);
+el('next').onclick=()=>show(shown[shown.indexOf(byId.get(current))+1].id,true);
+el('pick').onclick=()=>{
+ if(picked.has(current))picked.delete(current);else picked.add(current);
+ try{localStorage.setItem(key,JSON.stringify([...picked]))}catch{}
+ el('status').textContent='Выбрано для обсуждения — '+picked.size;
+ render();
+};
+el('save').onclick=()=>{
+ const lines=['Deal or Force · Предложения для обсуждения',base+'docs/ROADMAP_PORTALPHA_RU.md'];
+ for(const id of picked){
+  const t=byId.get(id);
+  lines.push('',id+' · '+t.title,t.track+' · '+periods[t.horizon],t.why,'Что попробовать — '+t.work,'Как проверить — '+t.check);
+  if(t.needs.length)lines.push('Сначала проверить — '+t.needs.join(', '));
+  lines.push(url(t));
+ }
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/plain;charset=utf-8'}));
+ link.download='Deal-or-Force-discussion.txt';document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+};
+render();
+</script>
+</body></html>
