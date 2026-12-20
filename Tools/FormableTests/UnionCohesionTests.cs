@@ -129,10 +129,8 @@ static class UnionCohesionTests
     }
 
     /// <summary>
-    /// The end of the chain, on a campaign that really has a map: a region leaving, ground changing
-    /// hands. The bootstrap fixture carries no province map, so every other check in this file stops
-    /// at the decision. This one builds the campaign the game itself plays, which is slower than the
-    /// rest of the suite put together, and that is why it has a switch of its own.
+    /// Run the secession with the runtime geography. The bootstrap normally
+    /// loads the campaign before the province raster is attached.
     /// </summary>
     public static void RunOnMap()
     {
@@ -141,15 +139,11 @@ static class UnionCohesionTests
         var campaign = ScenarioCatalog.CreateBaseCampaign(20260928, manifest);
         if (campaign.ProvinceMap is null)
         {
-            // Measured, not assumed: the province map is built from the runtime map data, and a
-            // headless harness does not carry it - even the campaign the game itself plays comes
-            // back without one here. The ground change is therefore not checkable in this suite at
-            // all, and a weaker assertion under the same name would be worse than saying so.
-            Console.WriteLine("SKIP union: the ground change needs the runtime province map, " +
-                "which this harness does not carry - it is checked on a live campaign instead");
-            return;
+            campaign.MapId = MapCatalog.ActiveMapId;
+            Check(ScenarioWorldCheck.AttachMap(campaign, out var error), "attach province map: " + error);
         }
-        Check(true, "a campaign built from the shipped scenario carries its map");
+        Check(campaign.ProvinceMap is { ProvinceCount: > 0, EdgeCount: > 0 },
+            "the shipped scenario carries provinces and their adjacencies");
         var china = campaign.NationByTag("CHN");
         Check(china is not null && campaign.StatesOf(china).Length > 4,
             "and the country this check uses holds more than one region");

@@ -1,5 +1,18 @@
 # Deal or Force — PortAlpha 0.11.8.10-test
 
+## 20 December 2026 · Decisions that come back to you
+
+- Added 102 stories to the original 20 across ten eras. There are now 253 choices, including nine three-way decisions and 20 follow-up events. When the paymaster sends banknotes in two halves along separate roads, what should the treasury accept in taxes? Several months later a moneylender may have an answer of his own.
+- Each country waits at least 540 game days between independent stories within an era. Follow-ups have their own deadlines. They survive a save, wait for an open decision to clear and check the current era and other conditions again. Mods can set the interval, count coastal regions and define priority rules for AI decisions.
+- Choice previews show when a follow-up could appear. Small productivity losses now show their actual size. Idle laboratories no longer promise research points. Army and navy experience have readable labels.
+- Factories now use less scarce raw material in exchange for machinery and energy. The first two years of the tested 2024 campaigns saw fewer shortages. Silica can still fall sharply short by year four, and access to advanced chips worsened in some runs.
+- Eight 2024 island records now live in the relevant country files with population preserved. Reloading no longer resets the start date of an unchanged permanent opinion modifier.
+- Windows and Android use Rust to build sea routes when a compatible library is present. Small mod maps now connect across the date line without bridging strips of land. Encircled units spend less time checking access rights on the way home.
+- Android releases more of the previous campaign after returning to the menu. In five diagnostic reloads on a Galaxy S22, median menu PSS fell by 227 MiB. Scene changes still have stalls, and repeat loads took longer in the second run.
+- The new stories are available in English and Russian. The ten other language packs show 98% coverage and use English for missing entries.
+
+[Measurements and remaining issues, in Russian](DEVELOPMENT_PASS_2026_12_20_ERAS_RU.md)
+
 ## 20 December 2026 · Era events
 
 - Historical campaigns now have 20 new events, with two situations and four options per era. Eligibility follows the actual stage of the campaign and conditions in each country.

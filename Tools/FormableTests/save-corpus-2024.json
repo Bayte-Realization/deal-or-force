@@ -1,5 +1,5 @@
 {
-  "about": "Step E0 of docs/ERAS_AND_CHARACTERS_DESIGN_RU.md: old 2024 saves that every later step must still load and run (FormableTests --save-corpus-only, the same replay as --replay-save). The files are 12-35 MB each, so they live outside Git, in the folder below next to the project (or wherever DOF_SAVE_CORPUS points). Each is replayed for 'days' days in a process of its own; the fingerprint after them is the reference (measured 7 December 2026 at work/cores 7446b0ec, the same on 8 December at d071262f; read again on 8 December after the merges of the outlet rule, the conflicts of 2024 and parties 1-6 into work/cores, which change how an old world runs on: 11BE93768297CDE1, 8BF2C2D1E368F98B and 657B1E4747EE65CF before). Numbers and provenance: docs/ERAS_BASELINES_RU.md.",
+  "about": "Step E0 old-save replay for the 2024 campaign. Originals remain outside Git. Each SHA-256 checked save is loaded and advanced ten days in a fresh process. The 15 December values and the full original manifest are archived under Tools/SimBench/reference/archive/2026-12-20-pre-industrial-demand. Runtime and data comparisons are recorded there.",
   "folder": "deal-or-force-tools/save-corpus/2024",
   "days": 10,
   "saves": [
@@ -9,8 +9,8 @@
       "sha256": "45968ee815bebac8fd5c45cd4df5f21d1ad1b34333c1f2f1031d6aacdc1aba0e",
       "made": "2026-11-21, legacy .bdfsave",
       "loaded_day": 38,
-      "fingerprint": "8823A0BFA8AC1640",
-      "fingerprint_note": "8 December 2026: Berlin in two provinces moved it from CCFC6C491930B78E; the 29 Nov and 1 Dec saves replay to the same value as before; 8 December 2026: the influence merge (foreign sway, work/influence-0103 steps 9-12) moved it from B5B63ACE0604F4CE"
+      "fingerprint": "79DF76C7B169C194",
+      "fingerprint_note": "20 December 2026. Archived 953e322d replay 8823A0BFA8AC1640. Before the factory input revision D5112942147A698C. Restoring only the three recipe files reproduced that intermediate result."
     },
     {
       "file": "campaign_20261129_200046.dofsave",
@@ -18,8 +18,8 @@
       "sha256": "265afb1e33004c11e70876b849dd1771db4ad08975a54610e78dd1d81462377f",
       "made": "2026-11-29",
       "loaded_day": 294,
-      "fingerprint": "84AC3913EAD85A17",
-      "fingerprint_note": "8 December 2026: the influence merge (foreign sway: stakes, programmes, parties seam, thresholds, asks; the 14th simulation pass) moved it from D647149C6E644513"
+      "fingerprint": "217D3CF41DCEA71D",
+      "fingerprint_note": "20 December 2026. Archived 953e322d replay 84AC3913EAD85A17. Before the factory input revision B82BC24F7DE28CD7. Restoring only the three recipe files reproduced that intermediate result."
     },
     {
       "file": "campaign_20261201_003009.dofsave",
@@ -27,8 +27,8 @@
       "sha256": "d3cc4e1e139ad38333401df86d8637e6549a0aac228fcc35d03d00d8f321a0d5",
       "made": "2026-12-01",
       "loaded_day": 1865,
-      "fingerprint": "0C1DD28596858E28",
-      "fingerprint_note": "8 December 2026: the influence merge (foreign sway) moved it from 7B40040A17E1E274"
+      "fingerprint": "BC9BAF6DF9C5F79F",
+      "fingerprint_note": "20 December 2026. Archived 953e322d replay 0C1DD28596858E28. Before the factory input revision 3ED9FC41E152E06F. Restoring only the three recipe files reproduced that intermediate result."
     }
   ]
 }
