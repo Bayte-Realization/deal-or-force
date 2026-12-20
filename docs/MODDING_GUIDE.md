@@ -576,7 +576,20 @@ metadata-only overlay inherits the texture and other sprite fields.
 
 ## Buildings
 
-JSON in `common/buildings` overrides buildings. Seventeen stable IDs: `Agriculture`,
+The optional boolean `ai_check_input_costs` on a building asks the cabinet to compare
+the added input bill with potential sales at home when inputs are scarce. An omitted
+value keeps the previous layer. New buildings default to false. See the disabled
+[factory example](../mods/_templates/factory_input_costs/README.md). This check affects
+AI orders only. It leaves recipes and manual construction unchanged.
+
+The boolean define `AiBuildExportMines` allows a mine to compete with domestic projects
+on the strength of existing orders. `AiBuildShortage` gates scarcity and the share of
+available surplus sold. `AiBuildWorldGlut` caps new output relative to unmet orders
+and total world supply relative to demand. New base campaigns enable this rule.
+A legacy save without the rule retains domestic planning. Set the define in
+`common/defines` when starting a campaign to override the base choice.
+
+JSON in `common/buildings` overrides buildings. Core IDs include `Agriculture`,
 `CivilianIndustry`, `Infrastructure`, `University`, `Hospital`, `Barracks`,
 `ExtractionIndustry`, `PowerPlant`, `ArmsIndustry`, `Refinery`, `ChemicalPlant`, `Smelter`,
 `ElectronicsPlant`, `Shipyard`, `Port`, `RailNetwork`, `ResearchLab`.

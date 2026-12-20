@@ -1,5 +1,15 @@
 # Deal or Force — PortAlpha 0.11.8.10-test
 
+## 20 December 2026 · Industry
+
+- Each of the ten eras gains four standalone stories and two follow-ups. The decks now contain 182 cards and 377 decisions. Time spent in the current era affects eligibility for 29 cards. Two responses to the same dilemma can lead to different follow-ups.
+- Trade and administration effects on 74 choices now last 120 to 375 game days. The next market update could previously erase them. Buttons show the duration, and detailed previews retain monetary estimates.
+- In new campaigns, exporters can commission a mine to serve existing customers. The AI checks remaining import capacity, sale prices, costs, war and embargoes. Existing campaigns retain their construction rules. Chip suppliers can still run short of materials in later years.
+- Capturing or liberating a port updates diplomatic neighbours immediately. Loading a save no longer changes which pairs are reviewed because of a stale port list. Attacks check the right depot even when country IDs have gaps.
+- On phones, large text wraps inside event choices and buttons grow to fit. Applying fonts in one theme update reduces the pause when the map appears. Total Android loading time still varies.
+- Windows x64 now uses Rust to locate harbours during map setup, group ports for military supplies and calculate regional responses to the state's declared culture and faith. Older native libraries and the C# fallback remain supported.
+- Mods can use `min_days_in_era`, `max_days_in_era` and `AiBuildExportMines`. The [factory input cost example](../mods/_templates/factory_input_costs/README.md) is disabled by default.
+
 ## 20 December 2026 · Decisions that come back to you
 
 - Added 102 stories to the original 20 across ten eras. There are now 253 choices, including nine three-way decisions and 20 follow-up events. When the paymaster sends banknotes in two halves along separate roads, what should the treasury accept in taxes? Several months later a moneylender may have an answer of his own.
