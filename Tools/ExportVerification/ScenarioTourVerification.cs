@@ -50,6 +50,40 @@ public partial class ExportVerification
                  $"wars={world.Wars.Count(w => !w.Ended)} player={world.Player?.Tag} language={Loc.Language}");
         await Capture($"scenario-{id}-picker");
 
+        // Optional isolated proof of the same controls used on phones and desktops.
+        var eraMode = System.Environment.GetEnvironmentVariable("DOF_TOUR_ERA_MODE");
+        if (!string.IsNullOrEmpty(eraMode))
+        {
+            if (eraMode is not ("free" or "historical" or "none"))
+                throw new ArgumentException("DOF_TOUR_ERA_MODE expects free, historical or none.");
+            game.VerificationOpenPickerWorldDrawer();
+            await Wait(.5);
+            var row = game.FindChild("PickerEraMode", true, false) as Control;
+            Check(row is not null && row.IsVisibleInTree() == (eraMode != "none"),
+                "era choices only appear for scenarios with progression");
+            if (eraMode != "none")
+            {
+                var free = eraMode == "free";
+                var choice = game.FindChild(free ? "PickerEraFree" : "PickerEraHistorical", true, false) as Button;
+                var hint = game.FindChild("PickerEraHint", true, false) as Label;
+                Check(choice is { Disabled: false } && choice.IsVisibleInTree(), "era choice is reachable");
+                choice?.EmitSignal(BaseButton.SignalName.Pressed);
+                await Wait(.5);
+                Check(choice is { ButtonPressed: true } && choice.GetNodeOrNull<ColorRect>("SelectedMark") is { Visible: true } &&
+                    hint is not null &&
+                    hint.Text == Loc.Get(free ? "picker.era.free_hint" : "picker.era.historical_hint") &&
+                    game.VerificationPickerWorldSummary.Contains(choice.Text, StringComparison.Ordinal),
+                    "era hint, button and picker summary reflect the choice");
+                if (choice is not null && hint is not null)
+                {
+                    var screen = game.GetViewportRect().Grow(1f);
+                    Check(screen.Encloses(choice.GetGlobalRect()) && screen.Encloses(hint.GetGlobalRect()),
+                        "era switch and explanation fit the viewport");
+                }
+            }
+            await Capture($"scenario-{id}-era-mode");
+        }
+
         if (System.Environment.GetEnvironmentVariable("DOF_TOUR_SCENARIO_PLAYER") is { Length: > 0 } tag)
         {
             var picked = game.VerificationPickScenarioNation(tag);
@@ -63,6 +97,13 @@ public partial class ExportVerification
         if (game.FindChildren("*", "", true, false).OfType<GlobePresentation>().FirstOrDefault() is { } globe) globe.ShowSeasonThisSession(null, 7);
         await Wait(3.0);
         Check(world.ElapsedDays == 0, "the pictures are of the opening day");
+        if (!string.IsNullOrEmpty(eraMode))
+        {
+            var era = game.VerificationWorld.HistoricalEra;
+            Check(eraMode == "none" ? era is null : era is not null && era.FreeProgression == (eraMode == "free"),
+                "the new campaign has the era mode selected in the picker");
+            return;
+        }
         if (System.Environment.GetEnvironmentVariable("DOF_VERIFY_MANDATES") == "1")
         {
             await VerifyScenarioMandate(game, id);

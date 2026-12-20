@@ -28,6 +28,20 @@ public sealed partial class LateModernEra
     internal EraClock Clock { get; private set; }
     private Gate[] Ladder => Continuous ? HistoricalStages : Stages;
     public bool Continuous { get; }
+    // Per world, including the three-stage 1986 pilot. Only the upper date limit
+    // is optional. The opening year and the actual observations still apply.
+    public bool FreeProgression { get; private set; }
+
+    internal static bool CanSetFreeProgression(Campaign world) =>
+        world?.HistoricalEra is { } era && world.ElapsedHours == 0 && era.Clock.LastWeek < 0;
+
+    internal static bool TrySetFreeProgression(Campaign world, bool enabled)
+    {
+        if (!CanSetFreeProgression(world)) return false;
+        world.HistoricalEra.FreeProgression = enabled;
+        return true;
+    }
+
     public string Id => Ladder[Clock.Index].Id;
     public string NextId => Clock.Index + 1 < Ladder.Length ? Ladder[Clock.Index + 1].Id : "";
     public int SignalsMet => BitOperations.PopCount(Clock.Met);
@@ -50,7 +64,7 @@ public sealed partial class LateModernEra
             world.HistoricalEra ??= new LateModernEra(new EraClock(0, -1, -1, 0, 0), 0);
     }
 
-    internal static LateModernEra Restore(Campaign world, EraClock? saved)
+    internal static LateModernEra Restore(Campaign world, EraClock? saved, bool freeProgression = false)
     {
         if (saved is not { } clock) return null;
         int first = HistoricalStart(world);
@@ -64,7 +78,9 @@ public sealed partial class LateModernEra
             (clock.Index == first) != (clock.EnteredDay < 0) ||
             (clock.Met & ~Signals) != 0 || (clock.Forced & ~((2UL << clock.Index) - (2UL << first))) != 0)
             throw new InvalidDataException("Invalid historical era state.");
-        return new LateModernEra(clock, world.ElapsedDays, full);
+        if (freeProgression && clock.Forced != 0)
+            throw new InvalidDataException("A free-progression campaign cannot have calendar-forced eras.");
+        return new LateModernEra(clock, world.ElapsedDays, full) { FreeProgression = freeProgression };
     }
 
     private LateModernEra(EraClock clock, int day, bool continuous = false)
@@ -83,7 +99,7 @@ public sealed partial class LateModernEra
         {
             var signals = era.Continuous ? era.ObserveHistorical(world) : Observe(world, era.Clock.Index == 0);
             int previous = era.Clock.Index;
-            era.Clock = era.Clock.Step(era.Ladder, day, world.Date.Year, signals, allowForce: true);
+            era.Clock = era.Clock.Step(era.Ladder, day, world.Date.Year, signals, allowForce: !era.FreeProgression);
             if (era.Continuous && previous != era.Clock.Index) PartyPolitics.ResumeHistoricalParties(world);
         }
         // Keep blending after the final gate, even though no more observations are needed.

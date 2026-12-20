@@ -12,6 +12,10 @@ public partial class DealOrForceGame
     private VBoxContainer _pickerWorldFormatDrawer;
     private Label _pickerMapSummaryLabel;
     private HFlowContainer _pickerMapButtonsRow;
+    private VBoxContainer _pickerEraMode;
+    private Button _pickerEraHistorical, _pickerEraFree;
+    private Label _pickerEraHint;
+    private bool _pickerFreeProgression;
 
     private void BuildPickerWorldFormatCard(VBoxContainer actionStack, bool touchBtn)
     {
@@ -147,6 +151,7 @@ public partial class DealOrForceGame
         tempoRow.AddChild(_pickerTempoSelect);
 
         _pickerMechanicsCaption = BuildPickerMechanicsRow(_pickerWorldFormatDrawer, touchBtn);
+        BuildPickerEraMode(touchBtn);
         _pickerTempoCaption = tempoCaption;
         // The two lists start at the same place: both captions as wide as the wider, in whatever language.
         Callable.From(AlignPickerDrawerCaptions).CallDeferred();
@@ -157,6 +162,86 @@ public partial class DealOrForceGame
 
     private Label _pickerTempoCaption;
     private Label _pickerMechanicsCaption;
+
+    private void BuildPickerEraMode(bool touchBtn)
+    {
+        _pickerEraMode = new VBoxContainer { Name = "PickerEraMode", Visible = false };
+        _pickerWorldFormatDrawer.AddChild(_pickerEraMode);
+        var row = new HBoxContainer { Name = "PickerEraRow" };
+        row.AddThemeConstantOverride("separation", 6);
+        _pickerEraMode.AddChild(row);
+        var caption = Title("picker.era.mode", 11, MenuChromeTheme.PaperFaint, upper: true);
+        caption.CustomMinimumSize = new Vector2(106, 0);
+        caption.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        row.AddChild(caption);
+
+        Button Choice(string name, string key, bool free)
+        {
+            var button = ActionButton(key, () =>
+            {
+                if (!_isLoading && !_campaignInProgress && LateModernEra.CanSetFreeProgression(_campaign))
+                    _pickerFreeProgression = free;
+                RefreshPickerWorldFormatSummary();
+            }, 0, touchBtn ? PickerTouchRowHeight : 30);
+            button.Name = name;
+            button.ToggleMode = true;
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            row.AddChild(button);
+            // The pressed plate alone is hard to distinguish on a small screen.
+            var marker = new ColorRect
+            {
+                Name = "SelectedMark",
+                Color = MenuChromeTheme.BrassHi,
+                MouseFilter = MouseFilterEnum.Ignore
+            };
+            button.AddChild(marker);
+            marker.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
+            marker.OffsetLeft = 5;
+            marker.OffsetRight = -5;
+            marker.OffsetBottom = -2;
+            marker.OffsetTop = touchBtn ? -6 : -5;
+            return button;
+        }
+        _pickerEraHistorical = Choice("PickerEraHistorical", "picker.era.historical", false);
+        _pickerEraFree = Choice("PickerEraFree", "picker.era.free", true);
+        _pickerEraHint = new Label
+        {
+            Name = "PickerEraHint",
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+        MenuChromeTheme.StyleExistingLabel(_pickerEraHint, touchBtn ? 14 : 12, MenuChromeTheme.PaperDim);
+        _pickerEraMode.AddChild(_pickerEraHint);
+    }
+
+    private void SyncPickerEraMode()
+    {
+        _pickerEraMode.Visible = !_campaignInProgress && LateModernEra.CanSetFreeProgression(_campaign);
+        if (!_pickerEraMode.Visible) return;
+        var font = Platform.PlatformProfile.Current?.IsTouchPrimary == true ? PickerTouchFont : 12;
+        void SelectMode(Button button, bool selected)
+        {
+            button.SetPressedNoSignal(selected);
+            button.GetNode<ColorRect>("SelectedMark").Visible = selected;
+            MenuChromeTheme.StylePlateButton(button, selected, font);
+            button.AddThemeColorOverride("font_pressed_color", MenuChromeTheme.BrassHi);
+        }
+        SelectMode(_pickerEraHistorical, !_pickerFreeProgression);
+        SelectMode(_pickerEraFree, _pickerFreeProgression);
+        _pickerEraHint.Text = Loc.Get(_pickerFreeProgression ? "picker.era.free_hint" : "picker.era.historical_hint");
+    }
+
+    // Map, seed and mechanics changes can replace the preview. Commit only to the world
+    // that actually starts. A loaded save is already in progress, even in its first hour.
+    private bool PreparePickerWorld()
+    {
+        if (_isLoading || _campaign is null || PickerMechanicsHoldBegin()) return false;
+        // The export probes can switch an existing game to observer without using the picker.
+        if (_pickerLayer is not { Visible: true }) return true;
+        if (_campaignInProgress) return false;
+        return !LateModernEra.CanSetFreeProgression(_campaign) ||
+            LateModernEra.TrySetFreeProgression(_campaign, _pickerFreeProgression);
+    }
 
     private void AlignPickerDrawerCaptions()
     {
@@ -210,6 +295,9 @@ public partial class DealOrForceGame
         _pickerWorldFormatSummary.Text = string.IsNullOrEmpty(tempoShort)
             ? $"· {mapShort}"
             : $"· {mapShort} · {tempoShort}";
+        SyncPickerEraMode();
+        if (_pickerEraMode.Visible)
+            _pickerWorldFormatSummary.Text += " · " + Loc.Get(_pickerFreeProgression ? "picker.era.free" : "picker.era.historical");
         // The mechanics are named only when they are not the scenario's own: the line says what was chosen.
         var mechanicsShort = PickerMechanicsSummary();
         if (mechanicsShort.Length > 0) _pickerWorldFormatSummary.Text += $" · {mechanicsShort}";

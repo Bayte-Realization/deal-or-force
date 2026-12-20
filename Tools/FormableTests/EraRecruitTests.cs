@@ -31,12 +31,14 @@ internal static class EraRecruitTests
             BlockedOrders(c, ai);
             CheckPrice(c, historical: true);
             CheckStages(c, ai);
+            CheckFreeTransition(Start("1619", "BOH"), 1720, "estates_fiscal_compact", "absolutism");
 
             var industrial = Start("1854", "FRA");
             Require(industrial.HistoricalEra?.Id == "industrial", "1854 opening stage");
             BlockedOrders(industrial, industrial.Player);
             CheckPrice(industrial, historical: true);
             CheckRegions(industrial);
+            CheckFreeTransition(industrial, 1905, "railways", "imperialism");
 
             foreach (var year in new[] { "1986", "2024" })
             {
@@ -67,6 +69,33 @@ internal static class EraRecruitTests
         n.Treasury = 100f;
         n.ManpowerReserve = 2_000_000;
         return c;
+    }
+
+    private static void CheckFreeTransition(Campaign world, int deadline, string technology, string next)
+    {
+        var era = world.HistoricalEra;
+        var opening = era.Id;
+        Require(era.Continuous && LateModernEra.TrySetFreeProgression(world, true),
+            opening + " can use free progression");
+        var hours = typeof(Campaign).GetProperty(nameof(Campaign.ElapsedHours))!.GetSetMethod(true)!;
+        world.Date = new GameDate(deadline, 1, 1);
+        hours.Invoke(world, new object[] { 7L * 24 });
+        foreach (var n in world.Nations)
+        {
+            n.Literacy = 0;
+            n.Technologies.Remove(technology);
+        }
+        LateModernEra.Tick(world);
+        Require(era.Id == opening && era.ForcedCount == 0, opening + " waits beyond the calendar deadline");
+        foreach (var n in world.Nations)
+        {
+            n.Literacy = 1;
+            n.Technologies.Add(technology);
+        }
+        hours.Invoke(world, new object[] { 14L * 24 });
+        world.Date = new GameDate(deadline, 1, 8);
+        LateModernEra.Tick(world);
+        Require(era.Id == next && era.ForcedCount == 0, next + " follows research and literacy");
     }
 
     private static void BlockedOrders(Campaign c, Nation n)

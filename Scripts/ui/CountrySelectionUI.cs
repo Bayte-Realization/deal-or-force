@@ -567,6 +567,7 @@ public partial class DealOrForceGame
         _pickerNation = null;
         _pickerSubheading.Text = $"{_campaign.Date.Display()} · {Tr("Click the map or search")}";
         SetPickerNation(_campaign.Player, true);
+        RefreshPickerWorldFormatSummary();
         RefreshPickerSeedNote();
     }
 
@@ -587,6 +588,7 @@ public partial class DealOrForceGame
         if (_campaignInProgress && !await RebuildCampaignWithLoading()) return;
 
         _pickerHotseatMode = false;
+        _pickerFreeProgression = _campaign.HistoricalEra?.FreeProgression == true;
         _campaign.IsPaused = true;
         _menuLayer.Visible = false;
         _hudLayer.Visible = false;
@@ -959,11 +961,10 @@ public partial class DealOrForceGame
     private void BeginPickedCampaign()
     {
         if (_pickerNation is null) return;
-        // A mechanic that decides how the world is built goes into a world built again for it, never into this one.
-        if (PickerMechanicsHoldBegin()) return;
+        if (_pickerHotseatMode && _campaign.HumanSeats.Count < 2) return;
+        if (!PreparePickerWorld()) return;
         if (_pickerHotseatMode)
         {
-            if (_campaign.HumanSeats.Count < 2) return;
             _campaign.TakeSeat(0);
         }
         else
@@ -983,8 +984,7 @@ public partial class DealOrForceGame
     /// </summary>
     private void BeginObserving()
     {
-        if (_campaign is null) return;
-        if (PickerMechanicsHoldBegin()) return;
+        if (!PreparePickerWorld()) return;
         foreach (var nation in _campaign.Nations) nation.IsHuman = false;
         _campaign.HumanSeats.Clear();
         _campaign.SetPlayer(-1);

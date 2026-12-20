@@ -154,6 +154,7 @@ public static partial class CampaignFingerprint
             Mix(ref hash, clock.LastWeek);
             Mix(ref hash, (int)clock.Met);
             Mix(ref hash, (int)clock.Forced);
+            if (era.FreeProgression) MixText(ref hash, "free_era_progression_v1");
             if (era.Continuous && campaign.Defines.HistoricalSubjectReviewDays > 0)
             {
                 MixText(ref hash, "historical_subject_review_days");

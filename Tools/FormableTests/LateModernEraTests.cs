@@ -105,9 +105,11 @@ public static class LateModernEraTests
             try { LateModernEra.Restore(rack, new EraClock(5, 0, 0, 0, 0)); }
             catch (InvalidDataException) { rejected = true; }
             Check(rejected, "bad saved index rejected");
+            CheckProgressionModes(world);
         }
         finally { ScenarioHistory.UseBase(); }
         var baseline = Campaign.CreateBootstrap(42);
+        Check(!LateModernEra.TrySetFreeProgression(baseline, true), "no era mode in the 2024 control");
         Check(baseline.HistoricalEra is null && EraSets.Count == 0, "return to 2024 clears historical rules");
         Check(CampaignFingerprint.Of(baseline) == Scenario2024GoldenTests.UnmappedSeed42Day0, "unchanged 2024 seed 42 opening fingerprint");
     }
@@ -130,6 +132,51 @@ public static class LateModernEraTests
         Check(rows.Values.Sum(r => r.Population) == country.Population &&
               rows[states[1].MapIndex].Population == (country.Population - 11) / 3,
             "inherited weights allocate the exact remainder");
+    }
+
+    private static void CheckProgressionModes(Campaign source)
+    {
+        // Use the same two nations on both sides. No research or trade, so a
+        // change at the upper date limit can only come from the historical rule.
+        var setup = ExclaveSupplyTests.Rack();
+        setup.ScenarioMeta = source.ScenarioMeta.Clone();
+        setup.ScenarioId = "1986";
+        setup.OwnWorld = true;
+        setup.Date = new GameDate(1986, 1, 1);
+        foreach (var n in setup.Nations) n.Literacy = .2f;
+        LateModernEra.Start(setup);
+        var original = CampaignFingerprint.Of(setup);
+        Check(setup.HistoricalEra is { FreeProgression: false }, "historical deadlines are the default");
+        var historical = RoundTrip(setup);
+        Check(historical.HistoricalEra is { FreeProgression: false }, "absent save field preserves historical deadlines");
+        Check(LateModernEra.TrySetFreeProgression(setup, true) && CampaignFingerprint.Of(setup) != original,
+            "free progression changes the authoritative fingerprint");
+        Check(LateModernEra.TrySetFreeProgression(setup, false) && CampaignFingerprint.Of(setup) == original,
+            "returning to historical before play restores the original fingerprint");
+        Check(LateModernEra.TrySetFreeProgression(setup, true), "choose free progression");
+        var free = RoundTrip(setup);
+        Check(free.HistoricalEra is { FreeProgression: true }, "free choice survives a day-zero save");
+        Week(historical, 6937, 2005);
+        Week(free, 6937, 2005);
+        Check(historical.HistoricalEra is { Id: "globalisation", ForcedCount: 1 } &&
+              free.HistoricalEra is { Id: "late_cold_war", ForcedCount: 0 },
+            "only historical progression advances without signals at the deadline");
+        Check(!LateModernEra.TrySetFreeProgression(free, false), "cannot switch modes mid-campaign");
+        // The game attaches geometry after loading the save. Use an independent
+        // topology here so the two branches cannot share ownership arrays.
+        free.AttachProvinceTopology(ExclaveSupplyTests.Rack().ProvinceMap);
+        var resumed = RoundTrip(free);
+        Week(resumed, 7301, 2006);
+        Check(resumed.HistoricalEra is { Id: "late_cold_war", FreeProgression: true },
+            "restoring past the deadline does not force the era");
+        foreach (var n in resumed.Nations)
+        {
+            n.Literacy = 1;
+            n.Technologies.Add("digital_education");
+        }
+        Week(resumed, 7308, 2006);
+        Check(resumed.HistoricalEra is { Id: "globalisation", FreeProgression: true, ForcedCount: 0 },
+            "real development unlocks the delayed transition");
     }
 
     private static Campaign RoundTrip(Campaign world)
