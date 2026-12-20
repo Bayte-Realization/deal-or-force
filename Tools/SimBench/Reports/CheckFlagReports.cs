@@ -149,6 +149,11 @@ internal static class CheckFlagReports
     public static int RunDataReadersOnly(SimBenchContext ctx) =>
         Check("every folder of data is read by something", EveryFolderOfDataIsRead());
 
+    [SimBenchReport("--fleet-mod-only", SimBenchPhase.PreCampaign, Order = 648,
+        Description = "Check fleet, personnel and font overrides against the opening roster")]
+    public static int RunFleetModOnly(SimBenchContext ctx) =>
+        Check("a mod can rewrite a country's army, navy and typeface", TheOrderOfBattleIsAModsToRewrite());
+
     [SimBenchReport("--budget-only", SimBenchPhase.PostOpening, Order = 630,
         Description = "Check starting taxes and collection against the authored budget")]
     public static int RunBudgetOnly(SimBenchContext ctx) =>

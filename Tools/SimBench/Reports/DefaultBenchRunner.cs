@@ -285,7 +285,7 @@ internal static class DefaultBenchRunner
                 failures += Check("a drawn line moves the formations put on it",
                     ADrawnLineCommandsTheFormationsOnIt(sandbox));
                 failures += Check("a mod can rewrite a country's army, navy and typeface",
-                    TheOrderOfBattleIsAModsToRewrite(sandbox));
+                    TheOrderOfBattleIsAModsToRewrite());
                 failures += Check("every region of the world is a line a mod can edit",
                     TheRegionsOfTheWorldAreData());
                 failures += Check("a country remembers why it dislikes another",

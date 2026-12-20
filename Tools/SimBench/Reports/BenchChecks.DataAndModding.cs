@@ -76,19 +76,12 @@ internal static partial class BenchChecks
         var tokens = InterfaceSkin.Tokens.ToList();
         if (tokens.Count < 40) return $"only {tokens.Count} interface tokens loaded";
 
+        // A colour difference must not prevent the rest of the checks from running.
+        // Keep both drift checks strict, but report the active layered sources.
         var overridden = InterfaceSkin.Overridden;
-        if (overridden.Count > 0)
-            return "game/interface/skin.json disagrees with the compiled defaults for: " +
-                   string.Join(", ", overridden.Take(8));
-
-        // The layout half of the same file. Colour drifting was bad enough; geometry
-        // drifting would move panels off the screen edge with nothing to say why.
         var panels = InterfaceSkin.Panels.Count();
         if (panels < 15) return $"only {panels} panels have a layout";
         var moved = InterfaceSkin.MovedPanels;
-        if (moved.Count > 0)
-            return "the shipped layout disagrees with the compiled one for: " +
-                   string.Join(", ", moved.Take(8));
 
         // A mod's layout override has to take, and must not need to restate the anchors.
         // What "undone" means is read off the panel before the override rather than written
@@ -96,13 +89,16 @@ internal static partial class BenchChecks
         // was rearranged, and the moment the defaults caught up with the rearrangement this
         // check failed on a layout that was correct.
         var shippedLeft = InterfaceSkin.Layout("hud.top").OffsetLeft;
-        InterfaceSkin.Merge("{\"layout\":{\"hud.top\":{\"offsets\":[1,2,3,4]}}}", "bench", null);
-        var moving = InterfaceSkin.Layout("hud.top");
-        if (Math.Abs(moving.OffsetLeft - 1f) > 0.001f || Math.Abs(moving.OffsetBottom - 4f) > 0.001f)
-            return "a layout override did not apply";
-        if (Math.Abs(moving.AnchorRight - 1f) > 0.001f)
-            return "a layout override that only set offsets also lost the anchors";
-        InterfaceSkin.ResetCatalog();
+        try
+        {
+            InterfaceSkin.Merge("{\"layout\":{\"hud.top\":{\"offsets\":[1,2,3,4]}}}", "bench", null);
+            var moving = InterfaceSkin.Layout("hud.top");
+            if (Math.Abs(moving.OffsetLeft - 1f) > 0.001f || Math.Abs(moving.OffsetBottom - 4f) > 0.001f)
+                return "a layout override did not apply";
+            if (Math.Abs(moving.AnchorRight - 1f) > 0.001f)
+                return "a layout override that only set offsets also lost the anchors";
+        }
+        finally { InterfaceSkin.ResetCatalog(); }
         if (Math.Abs(InterfaceSkin.Layout("hud.top").OffsetLeft - shippedLeft) > 0.001f)
             return "resetting the skin did not undo a layout override";
 
@@ -127,10 +123,17 @@ internal static partial class BenchChecks
             if (!InterfaceSkin.Has(required)) return $"required token '{required}' is missing";
 
         // A mod's override has to actually take, and resetting has to actually undo it.
-        InterfaceSkin.Merge("{\"colors\":{\"text.accent\":\"#123456\"}}", "bench", null);
-        if (InterfaceSkin.Colour("text.accent") != "#123456") return "a skin override did not apply";
-        InterfaceSkin.ResetCatalog();
-        if (InterfaceSkin.Colour("text.accent") == "#123456") return "resetting the skin did not undo an override";
+        var shippedAccent = InterfaceSkin.Colour("text.accent");
+        try
+        {
+            InterfaceSkin.Merge("{\"colors\":{\"text.accent\":\"#123456\"}}", "bench", null);
+            if (InterfaceSkin.Colour("text.accent") != "#123456") return "a skin override did not apply";
+        }
+        finally { InterfaceSkin.ResetCatalog(); }
+        if (InterfaceSkin.Colour("text.accent") != shippedAccent) return "resetting the skin did not undo an override";
+        if (overridden.Count != 0 || moved.Count != 0)
+            return $"game/interface + game/gui vs compiled defaults: {overridden.Count} colours ({string.Join(", ", overridden.Take(5))}), " +
+                   $"{moved.Count} panels ({string.Join(", ", moved.Take(5))})";
 
         return "";
     }
@@ -724,16 +727,24 @@ internal static partial class BenchChecks
         return "";
     }
 
-    internal static string TheOrderOfBattleIsAModsToRewrite(Campaign campaign)
+    internal static string TheOrderOfBattleIsAModsToRewrite()
     {
+        // FleetHistory restores the opening order of battle. A running world may
+        // already have split squadrons, built hulls or lost ships since then.
+        var campaign = Campaign.CreateBootstrap(20260830);
+        if (!AttachMap(campaign)) return "the order of battle requires a map with home ports";
         var britain = campaign.NationByTag("GBR");
         if (britain is null) return "GBR is missing from the scenario";
 
         var shippedPersonnel = MilitaryBootstrap.Personnel("GBR", britain.Population);
-        var shippedFleets = campaign.Fleets.Count(fleet => fleet.NationId == britain.Id);
-        if (shippedFleets == 0) return "GBR ships without a navy, so the check proves nothing";
+        var shippedFleets = campaign.Fleets.Where(f => f.NationId == britain.Id)
+            .Select(f => (f.Name, f.Hulls, f.HomeProvinceId)).ToArray();
+        var others = campaign.Fleets.Where(f => f.NationId != britain.Id).ToArray();
+        if (shippedFleets.Length == 0 || others.Length == 0) return "the test needs GBR and at least one other navy";
 
-        var sandbox = Path.Combine(Path.GetTempPath(), "dof_bench_mod", "history", "units", "2024");
+        var temporary = Directory.CreateTempSubdirectory("dof_bench_navy_");
+        var root = Path.Combine(temporary.FullName, "history", "units");
+        var sandbox = Path.Combine(root, "2024");
         try
         {
             Directory.CreateDirectory(sandbox);
@@ -742,7 +753,6 @@ internal static partial class BenchChecks
                 "{ \"name\": \"Bench Squadron\", \"hulls\": 3, " +
                 "\"latitude\": 50.2, \"longitude\": -4.1 } ] } }");
 
-            var root = Path.Combine(Path.GetTempPath(), "dof_bench_mod", "history", "units");
             MilitaryBootstrap.MergePersonnel(root, null);
             FleetHistory.ApplyDirectory(campaign, root, null);
 
@@ -750,7 +760,7 @@ internal static partial class BenchChecks
                 return "a mod could not change how many soldiers a country keeps";
 
             var navy = campaign.Fleets.Where(fleet => fleet.NationId == britain.Id).ToList();
-            if (navy.Count != 1 || navy[0].Name != "Bench Squadron")
+            if (navy.Count != 1 || navy[0].Name != "Bench Squadron" || navy[0].Hulls != 3)
                 return $"a mod's navy did not replace the shipped one: {navy.Count:N0} fleet(s) " +
                        $"named {string.Join(", ", navy.Take(3).Select(fleet => fleet.Name))}";
             if (navy[0].HomeProvinceId <= 0)
@@ -758,29 +768,33 @@ internal static partial class BenchChecks
 
             // Every other country keeps what it had: replacing a list means that country's
             // list, not the whole world's.
-            if (campaign.Fleets.Count(fleet => fleet.NationId != britain.Id) == 0)
-                return "one country's navy replaced everybody's";
+            if (!others.SequenceEqual(campaign.Fleets.Where(f => f.NationId != britain.Id)))
+                return "one country's override replaced or reordered another country's fleet";
         }
         finally
         {
-            try { Directory.Delete(Path.Combine(Path.GetTempPath(), "dof_bench_mod"), true); }
+            try { temporary.Delete(recursive: true); }
             catch (Exception) { /* a leftover temp folder is not worth failing a run over */ }
             MilitaryBootstrap.ResetPersonnel();
             FleetHistory.Apply(campaign);
         }
 
-        var restored = campaign.Fleets.Count(fleet => fleet.NationId == britain.Id);
-        if (restored != shippedFleets)
-            return $"the shipped navy did not come back: {restored:N0} of {shippedFleets:N0}";
+        var restored = campaign.Fleets.Where(f => f.NationId == britain.Id)
+            .Select(f => (f.Name, f.Hulls, f.HomeProvinceId)).ToArray();
+        if (!restored.SequenceEqual(shippedFleets))
+            return $"the shipped navy did not come back: {string.Join(", ", restored)} vs {string.Join(", ", shippedFleets)}";
         if (Math.Abs(MilitaryBootstrap.Personnel("GBR", britain.Population) - shippedPersonnel) > 0.5f)
             return "the shipped army did not come back";
 
         FontCatalog.Load();
         var shippedFaces = FontCatalog.Count;
+        var shippedFont = FontCatalog.FileOf("ui.default");
         FontCatalog.Merge("{ \"fonts\": { \"ui.default\": \"fonts/mine.ttf\" } }",
             "user://mods/example", "test", null);
         var declared = FontCatalog.FileOf("ui.default");
         FontCatalog.Load();
+        if (FontCatalog.Count != shippedFaces || FontCatalog.FileOf("ui.default") != shippedFont)
+            return "the shipped font catalogue did not come back";
         if (declared != "user://mods/example/fonts/mine.ttf")
             return $"a mod's typeface resolved to '{declared}' instead of inside the mod folder";
 
