@@ -11,9 +11,43 @@ static class MobilisationAndStockpileTests
         Console.WriteLine("PASS mobilisation/stockpiles: " + label);
     }
 
+    private static void InterleavedCampaigns()
+    {
+        static Campaign Fixture(int seed, int divisions)
+        {
+            var c = new Campaign(seed);
+            c.Defines.StrategicStockpilesEnabled = true;
+            c.Defines.EquipmentReplenishmentEnabled = false;
+            var nation = c.AddNation(new Nation { Tag = "AAA", MapIndex = 7, Population = 1000000, Gdp = 100 });
+            c.Armies.Add(new Army { Id = 1, NationId = nation.Id, Divisions = divisions, Personnel = 5000 * divisions });
+            return c;
+        }
+
+        var a = Fixture(1, 2);
+        var b = Fixture(2, 9);
+        var previous = Campaign.StageOverdueOverride;
+        try
+        {
+            // Same OS thread, two independent simulated worlds, one suspended
+            // after its unit scan and before writing any country's stockpiles.
+            Campaign.StageOverdueOverride = static () => true;
+            using var paused = StrategicStockpiles.TickDayStages(a).GetEnumerator();
+            Check(paused.MoveNext(), "the depot scan can yield before the first country");
+            StrategicStockpiles.TickDay(b);
+            while (paused.MoveNext()) { }
+            Check(a.Nations[0].DailyStockpileBurn["Arms"] == 2 * a.Defines.StockpileDivisionDailyArms &&
+                  b.Nations[0].DailyStockpileBurn["Arms"] == 9 * b.Defines.StockpileDivisionDailyArms,
+                "interleaved campaigns keep their own division totals");
+            Check(a.Nations[0].DailyStockpileBurn["Food"] == 2 * a.Defines.StockpileDivisionDailyRations,
+                "a paused campaign feeds only its own soldiers");
+        }
+        finally { Campaign.StageOverdueOverride = previous; }
+    }
+
     public static void RunAll()
     {
         Console.WriteLine("== mobilisation and strategic stockpile test suite ==");
+        InterleavedCampaigns();
 
         var campaign = Campaign.CreateBootstrap(20261019);
         var rus = campaign.NationByTag("RUS");

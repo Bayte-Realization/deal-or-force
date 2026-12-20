@@ -1148,7 +1148,9 @@ public static class PoliticsCore
         if (campaign is null || left is null || right is null) return 0f;
         var weight = campaign.Defines.IdeologyOpinionWeight;
         if (weight <= 0f) return 0f;
-        var distance = IdeologicalDistance(left, right);
-        return (0.38f - distance) * weight;
+        return IdeologyAffinity(weight, IdeologyOf(left), IdeologyOf(right));
     }
+
+    internal static float IdeologyAffinity(float weight, IdeologyDefinition left, IdeologyDefinition right) =>
+        (0.38f - IdeologicalDistance(left, right)) * weight;
 }

@@ -1,4 +1,5 @@
 using System;
+using DealOrForce.Simulation.Kernels;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Serialization;
@@ -117,7 +118,7 @@ public sealed partial class Nation
     public bool HasCustomStockpiles => StockpilesSeeded || Stockpiles.Count > 0;
 }
 
-public static class StrategicStockpiles
+public static partial class StrategicStockpiles
 {
     public static readonly string[] TrackedGoods =
     {
@@ -390,20 +391,27 @@ public static class StrategicStockpiles
         return arr;
     }
 
-    [ThreadStatic] private static float[] _totalDivsDenseScratch;
-    [ThreadStatic] private static float[] _marchingMobileDenseScratch;
-    [ThreadStatic] private static float[] _fightingDivsDenseScratch;
-    [ThreadStatic] private static int[] _seaHullsDenseScratch;
-    [ThreadStatic] private static int[] _actionHullsDenseScratch;
-    [ThreadStatic] private static List<Army>[] _armiesByNationDenseScratch;
-    [ThreadStatic] private static List<Fleet>[] _fleetsByNationDenseScratch;
-    [ThreadStatic] private static Dictionary<int, float> _totalDivsOverflowScratch;
-    [ThreadStatic] private static Dictionary<int, float> _marchingMobileOverflowScratch;
-    [ThreadStatic] private static Dictionary<int, float> _fightingDivsOverflowScratch;
-    [ThreadStatic] private static Dictionary<int, int> _seaHullsOverflowScratch;
-    [ThreadStatic] private static Dictionary<int, int> _actionHullsOverflowScratch;
-    [ThreadStatic] private static Dictionary<int, List<Army>> _armiesByNationOverflowScratch;
-    [ThreadStatic] private static Dictionary<int, List<Fleet>> _fleetsByNationOverflowScratch;
+    // A bounded tick can yield while another campaign runs on the same thread.
+    // Keep its aggregates and bucket references until this campaign resumes.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, SupplyScratch> Scratch = new();
+    private sealed class SupplyScratch
+    {
+        internal float[] TotalDivsDense;
+        internal float[] MarchingMobileDense;
+        internal float[] FightingDivsDense;
+        internal int[] SeaHullsDense;
+        internal int[] ActionHullsDense;
+        internal List<Army>[] ArmiesByNationDense;
+        internal List<Fleet>[] FleetsByNationDense;
+        internal Dictionary<int, float> TotalDivsOverflow;
+        internal Dictionary<int, float> MarchingMobileOverflow;
+        internal Dictionary<int, float> FightingDivsOverflow;
+        internal Dictionary<int, int> SeaHullsOverflow;
+        internal Dictionary<int, int> ActionHullsOverflow;
+        internal Dictionary<int, List<Army>> ArmiesByNationOverflow;
+        internal Dictionary<int, List<Fleet>> FleetsByNationOverflow;
+        internal StockpilePlanner Planner;
+    }
 
     private static T[] EnsureDenseBuffer<T>(ref T[] buf, int len)
     {
@@ -423,38 +431,39 @@ public static class StrategicStockpiles
         if (campaign is null || !campaign.Defines.StrategicStockpilesEnabled) yield break;
         var defines = campaign.Defines;
 
+        var work = Scratch.GetOrCreateValue(campaign);
         var activeNations = campaign.ActiveNations;
         var maxNationId = 0;
         for (var i = 0; i < activeNations.Count; i++)
             if (activeNations[i].Id > maxNationId) maxNationId = activeNations[i].Id;
         var denseLen = Math.Min(Math.Max(maxNationId + 1, 64), 16384);
 
-        var totalDivsArr = EnsureDenseBuffer(ref _totalDivsDenseScratch, denseLen);
-        var marchingArr = EnsureDenseBuffer(ref _marchingMobileDenseScratch, denseLen);
-        var fightingArr = EnsureDenseBuffer(ref _fightingDivsDenseScratch, denseLen);
-        var seaArr = EnsureDenseBuffer(ref _seaHullsDenseScratch, denseLen);
-        var actionArr = EnsureDenseBuffer(ref _actionHullsDenseScratch, denseLen);
+        var totalDivsArr = EnsureDenseBuffer(ref work.TotalDivsDense, denseLen);
+        var marchingArr = EnsureDenseBuffer(ref work.MarchingMobileDense, denseLen);
+        var fightingArr = EnsureDenseBuffer(ref work.FightingDivsDense, denseLen);
+        var seaArr = EnsureDenseBuffer(ref work.SeaHullsDense, denseLen);
+        var actionArr = EnsureDenseBuffer(ref work.ActionHullsDense, denseLen);
 
-        var armyBuckets = _armiesByNationDenseScratch;
+        var armyBuckets = work.ArmiesByNationDense;
         if (armyBuckets is null || armyBuckets.Length < denseLen)
-            _armiesByNationDenseScratch = armyBuckets = new List<Army>[Math.Max(denseLen, 64)];
+            work.ArmiesByNationDense = armyBuckets = new List<Army>[Math.Max(denseLen, 64)];
         else
             for (var i = 0; i < denseLen; i++) armyBuckets[i]?.Clear();
 
-        var fleetBuckets = _fleetsByNationDenseScratch;
+        var fleetBuckets = work.FleetsByNationDense;
         if (fleetBuckets is null || fleetBuckets.Length < denseLen)
-            _fleetsByNationDenseScratch = fleetBuckets = new List<Fleet>[Math.Max(denseLen, 64)];
+            work.FleetsByNationDense = fleetBuckets = new List<Fleet>[Math.Max(denseLen, 64)];
         else
             for (var i = 0; i < denseLen; i++) fleetBuckets[i]?.Clear();
 
-        Dictionary<int, float> totalDivsOv = _totalDivsOverflowScratch; totalDivsOv?.Clear();
-        Dictionary<int, float> marchingOv = _marchingMobileOverflowScratch; marchingOv?.Clear();
-        Dictionary<int, float> fightingOv = _fightingDivsOverflowScratch; fightingOv?.Clear();
-        Dictionary<int, int> seaOv = _seaHullsOverflowScratch; seaOv?.Clear();
-        Dictionary<int, int> actionOv = _actionHullsOverflowScratch; actionOv?.Clear();
-        Dictionary<int, List<Army>> armiesOv = _armiesByNationOverflowScratch;
+        Dictionary<int, float> totalDivsOv = work.TotalDivsOverflow; totalDivsOv?.Clear();
+        Dictionary<int, float> marchingOv = work.MarchingMobileOverflow; marchingOv?.Clear();
+        Dictionary<int, float> fightingOv = work.FightingDivsOverflow; fightingOv?.Clear();
+        Dictionary<int, int> seaOv = work.SeaHullsOverflow; seaOv?.Clear();
+        Dictionary<int, int> actionOv = work.ActionHullsOverflow; actionOv?.Clear();
+        Dictionary<int, List<Army>> armiesOv = work.ArmiesByNationOverflow;
         if (armiesOv is not null) foreach (var b in armiesOv.Values) b.Clear();
-        Dictionary<int, List<Fleet>> fleetsOv = _fleetsByNationOverflowScratch;
+        Dictionary<int, List<Fleet>> fleetsOv = work.FleetsByNationOverflow;
         if (fleetsOv is not null) foreach (var b in fleetsOv.Values) b.Clear();
 
         var scanned = 0;
@@ -479,22 +488,22 @@ public static class StrategicStockpiles
             }
             else
             {
-                armiesOv ??= _armiesByNationOverflowScratch = new Dictionary<int, List<Army>>();
+                armiesOv ??= work.ArmiesByNationOverflow = new Dictionary<int, List<Army>>();
                 if (!armiesOv.TryGetValue(nid, out var aList)) armiesOv[nid] = aList = new List<Army>();
                 aList.Add(army);
                 if (army.Divisions <= 0f) continue;
-                totalDivsOv ??= _totalDivsOverflowScratch = new Dictionary<int, float>();
+                totalDivsOv ??= work.TotalDivsOverflow = new Dictionary<int, float>();
                 totalDivsOv[nid] = totalDivsOv.GetValueOrDefault(nid) + army.Divisions;
                 if (army.InBattle)
                 {
-                    fightingOv ??= _fightingDivsOverflowScratch = new Dictionary<int, float>();
+                    fightingOv ??= work.FightingDivsOverflow = new Dictionary<int, float>();
                     fightingOv[nid] = fightingOv.GetValueOrDefault(nid) + army.Divisions;
                 }
                 if (army.IsMoving)
                 {
                     var tmpl = UnitTypeCatalog.Get(army.TemplateId);
                     var fuelWeight = tmpl.Hardness > 0.1f || tmpl.Speed > 1.05f ? 1.8f : 0.45f;
-                    marchingOv ??= _marchingMobileOverflowScratch = new Dictionary<int, float>();
+                    marchingOv ??= work.MarchingMobileOverflow = new Dictionary<int, float>();
                     marchingOv[nid] = marchingOv.GetValueOrDefault(nid) + army.Divisions * fuelWeight;
                 }
             }
@@ -514,18 +523,18 @@ public static class StrategicStockpiles
             }
             else
             {
-                fleetsOv ??= _fleetsByNationOverflowScratch = new Dictionary<int, List<Fleet>>();
+                fleetsOv ??= work.FleetsByNationOverflow = new Dictionary<int, List<Fleet>>();
                 if (!fleetsOv.TryGetValue(nid, out var fList)) fleetsOv[nid] = fList = new List<Fleet>();
                 fList.Add(fleet);
                 if (fleet.Hulls <= 0) continue;
                 if (!fleet.InPort)
                 {
-                    seaOv ??= _seaHullsOverflowScratch = new Dictionary<int, int>();
+                    seaOv ??= work.SeaHullsOverflow = new Dictionary<int, int>();
                     seaOv[nid] = seaOv.GetValueOrDefault(nid) + fleet.Hulls;
                 }
                 if (fleet.InAction)
                 {
-                    actionOv ??= _actionHullsOverflowScratch = new Dictionary<int, int>();
+                    actionOv ??= work.ActionHullsOverflow = new Dictionary<int, int>();
                     actionOv[nid] = actionOv.GetValueOrDefault(nid) + fleet.Hulls;
                 }
             }
@@ -534,14 +543,33 @@ public static class StrategicStockpiles
         if (Campaign.StageOverdue()) yield return 0;
         var baseMil = MathF.Max(0.01f, defines.BaselineMilitarySpending);
         var rootGdpWeight = MathF.Max(0f, defines.StockpileIndustryPerRootGdp);
-        var ticked = 0;
+        var useBatch = activeNations.Count >= 512 || NativeKernelsLoader.StockpilesAllSizes || CheckNativeStockpiles;
+        var planner = useBatch && StockpilePlanner.Available ? (work.Planner ??= new StockpilePlanner()) : null;
+        int start = 0, end = 0;
+        bool native = false;
         for (var ni = 0; ni < activeNations.Count; ni++)
         {
             var nation = activeNations[ni];
-            if (++ticked % 8 == 0 && Campaign.StageOverdue()) yield return 0;
+            if ((ni + 1) % 8 == 0 && Campaign.StageOverdue())
+            {
+                yield return 0;
+                end = ni;
+            }
+            if (planner != null && ni == end)
+            {
+                start = ni;
+                // In bounded steps stop before the original yield boundary (indices 7, 15, ...).
+                // No pending output may survive a player command between two steps.
+                int room = Campaign.IsUnboundedStep ? StockpilePlanner.Batch : (ni == 0 ? 7 : 8);
+                end = Math.Min(ni + room, activeNations.Count);
+                native = planner.Prepare(campaign, work, activeNations, start, end - start, denseLen, baseMil, rootGdpWeight);
+            }
             if (nation.Population <= 0 || nation.Movement is not null) continue;
-            if (!nation.StockpilesSeeded) EnsureSeeded(campaign, nation);
-            else EnsureArsenal(campaign, nation);
+            if (!native)
+            {
+                if (!nation.StockpilesSeeded) EnsureSeeded(campaign, nation);
+                else EnsureArsenal(campaign, nation);
+            }
             nation.DailyStockpileBurn.Clear();
             nation.DailyStockpileGain.Clear();
             nation.DailyEquipmentReplacement.Clear();
@@ -554,59 +582,11 @@ public static class StrategicStockpiles
             var afloat = inDense ? seaArr[nid] : (seaOv?.GetValueOrDefault(nid) ?? 0);
             var navalCombat = inDense ? actionArr[nid] : (actionOv?.GetValueOrDefault(nid) ?? 0);
 
-            // 1. Refill from national production and imports (single walk of owned states' buildings)
-            ReadInfrastructure(campaign, nation, out var plants, out var baseCap, includeCapacity: true);
-            var spendScale = M.Clamp(nation.MilitarySpending / baseMil, 0.35f, 2.5f);
-            var baseGain = defines.StockpileMinimumTrickle * spendScale;
-            var arms = plants.Arms + MathF.Sqrt(MathF.Max(0f, nation.Gdp)) * rootGdpWeight;
-
-            for (var gi = 0; gi < TrackedGoods.Length; gi++)
+            if (!native || CheckNativeStockpiles)
             {
-                var goodId = TrackedGoods[gi];
-                var tc = TrackedCommodities[gi];
-                var cap = Capacity(baseCap, goodId);
-                var current = Get(campaign, nation, goodId);
-                var gain = IntakePrepared(defines, nation, goodId, plants, tc.HasComm, tc.Comm, spendScale, baseGain, arms);
-
-                // Burn calculation
-                var burn = goodId switch
-                {
-                    "Arms" => divs * defines.StockpileDivisionDailyArms + fighting * defines.StockpileDivisionCombatDailyArms,
-                    "Ammunition" => divs * 0.004f + fighting * defines.StockpileDivisionCombatDailyAmmunition + navalCombat * defines.StockpileHullActionDailyAmmunition,
-                    "Oil" => marching * defines.StockpileDivisionMarchDailyFuel + fighting * 0.025f + afloat * defines.StockpileHullAtSeaDailyFuel,
-                    "Steel" => fighting * 0.018f + afloat * defines.StockpileHullDailySteel + navalCombat * 0.025f,
-                    "MotorVehicles" => marching * 0.008f + fighting * 0.014f,
-                    "Electronics" => fighting * 0.010f + navalCombat * 0.015f,
-                    "Food" => divs * defines.StockpileDivisionDailyRations + afloat * 0.005f,
-                    // The arsenal is spent in battle: armour and barrels wear out, drones and
-                    // aircraft are shot down, and missiles go to the ships and the air defence.
-                    "Tanks" => fighting * 0.010f,
-                    "Artillery" => fighting * 0.014f,
-                    "Drones" => fighting * 0.022f,
-                    "CombatAircraft" => fighting * 0.004f + navalCombat * 0.004f,
-                    "Missiles" => fighting * 0.006f + navalCombat * 0.012f,
-                    _ => 0f
-                };
-
-                // The army's fuel is bought on the national market like everybody's: the share
-                // of it the market met arrives, and the depot is what covers a market that
-                // fails - a blockade, an embargo, a refinery on fire.
-                if (defines.StockpileFuelFromMarket && goodId == "Oil" && tc.HasComm &&
-                    nation.Market.TryGetValue(tc.Comm, out var fuelQuote))
-                    gain += burn * M.Clamp01(fuelQuote.Satisfaction);
-
-                nation.DailyStockpileGain[goodId] = gain;
-                nation.DailyStockpileBurn[goodId] = burn;
-
-                // An empty depot is a ration, not a silence: the guns fire what arrived that
-                // morning, and only the part of the need nothing arrived for goes unmet.
-                var available = current + gain;
-                if (burn > 0f && available < burn) nation.StockpileCoverage[goodId] = StableMath.Round(available / burn, 3);
-                else nation.StockpileCoverage.Remove(goodId);
-
-                var next = Math.Clamp(current + gain - burn, 0f, cap);
-                nation.Stockpiles[goodId] = StableMath.Round(next, 3);
+                ApplyDailyStores(campaign, nation, defines, baseMil, rootGdpWeight, divs, fighting, marching, afloat, navalCombat);
             }
+            if (native) planner.Apply(nation, ni - start);
 
             // 2. The field pays for the part of the need that went unmet, in proportion to it.
             var armsShort = 1f - Coverage(nation, "Arms");
@@ -663,6 +643,64 @@ public static class StrategicStockpiles
         }
         if (Campaign.StageOverdue()) yield return 0;
         EquipmentLogistics.ReplenishDay(campaign);
+    }
+
+    private static void ApplyDailyStores(Campaign campaign, Nation nation, Defines defines, float baseMil,
+        float rootGdpWeight, float divs, float fighting, float marching, int afloat, int navalCombat)
+    {
+        // 1. Refill from national production and imports (single walk of owned states' buildings)
+        ReadInfrastructure(campaign, nation, out var plants, out var baseCap, includeCapacity: true);
+        var spendScale = M.Clamp(nation.MilitarySpending / baseMil, 0.35f, 2.5f);
+        var baseGain = defines.StockpileMinimumTrickle * spendScale;
+        var arms = plants.Arms + MathF.Sqrt(MathF.Max(0f, nation.Gdp)) * rootGdpWeight;
+
+        for (var gi = 0; gi < TrackedGoods.Length; gi++)
+        {
+            var goodId = TrackedGoods[gi];
+            var tc = TrackedCommodities[gi];
+            var cap = Capacity(baseCap, goodId);
+            var current = Get(campaign, nation, goodId);
+            var gain = IntakePrepared(defines, nation, goodId, plants, tc.HasComm, tc.Comm, spendScale, baseGain, arms);
+
+            // Burn calculation
+            var burn = goodId switch
+            {
+                "Arms" => divs * defines.StockpileDivisionDailyArms + fighting * defines.StockpileDivisionCombatDailyArms,
+                "Ammunition" => divs * 0.004f + fighting * defines.StockpileDivisionCombatDailyAmmunition + navalCombat * defines.StockpileHullActionDailyAmmunition,
+                "Oil" => marching * defines.StockpileDivisionMarchDailyFuel + fighting * 0.025f + afloat * defines.StockpileHullAtSeaDailyFuel,
+                "Steel" => fighting * 0.018f + afloat * defines.StockpileHullDailySteel + navalCombat * 0.025f,
+                "MotorVehicles" => marching * 0.008f + fighting * 0.014f,
+                "Electronics" => fighting * 0.010f + navalCombat * 0.015f,
+                "Food" => divs * defines.StockpileDivisionDailyRations + afloat * 0.005f,
+                // The arsenal is spent in battle: armour and barrels wear out, drones and
+                // aircraft are shot down, and missiles go to the ships and the air defence.
+                "Tanks" => fighting * 0.010f,
+                "Artillery" => fighting * 0.014f,
+                "Drones" => fighting * 0.022f,
+                "CombatAircraft" => fighting * 0.004f + navalCombat * 0.004f,
+                "Missiles" => fighting * 0.006f + navalCombat * 0.012f,
+                _ => 0f
+            };
+
+            // The army's fuel is bought on the national market like everybody's: the share
+            // of it the market met arrives, and the depot is what covers a market that
+            // fails - a blockade, an embargo, a refinery on fire.
+            if (defines.StockpileFuelFromMarket && goodId == "Oil" && tc.HasComm &&
+                nation.Market.TryGetValue(tc.Comm, out var fuelQuote))
+                gain += burn * M.Clamp01(fuelQuote.Satisfaction);
+
+            nation.DailyStockpileGain[goodId] = gain;
+            nation.DailyStockpileBurn[goodId] = burn;
+
+            // An empty depot is a ration, not a silence: the guns fire what arrived that
+            // morning, and only the part of the need nothing arrived for goes unmet.
+            var available = current + gain;
+            if (burn > 0f && available < burn) nation.StockpileCoverage[goodId] = StableMath.Round(available / burn, 3);
+            else nation.StockpileCoverage.Remove(goodId);
+
+            var next = Math.Clamp(current + gain - burn, 0f, cap);
+            nation.Stockpiles[goodId] = StableMath.Round(next, 3);
+        }
     }
 
     /// <summary>The share of yesterday's need for a good that was met, 0 to 1.</summary>

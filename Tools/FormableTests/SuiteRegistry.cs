@@ -344,6 +344,7 @@ internal static class SuiteRegistry
         Register("--diaspora-only", () => { DiasporaProbe.Run(); }, includeInDefaultRun: false);
         Register("--hot-wars-names-only", () => { HotWarAndNamePoolTests.Run(); }, includeInDefaultRun: false);
         Register("--annexation-only", () => { AnnexationTests.Run(); }, includeInDefaultRun: false);
+        Register("--equipment-allocation-only", () => { EquipmentAllocationTests.Run(); });
         Register("--mobilisation-only", () => { MobilisationAndStockpileTests.RunAll(); }, includeInDefaultRun: false);
         Register("--ownership-native-only", () => { OwnershipComponentTests.Run(true); }, includeInDefaultRun: false);
         Register("--ownership-fallback-only", () => { OwnershipComponentTests.Run(false); }, includeInDefaultRun: false);

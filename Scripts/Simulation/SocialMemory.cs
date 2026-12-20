@@ -169,8 +169,10 @@ public static class SocialMemory
         // string lookups apiece - and this is asked for every relation the opinion pass settles
         // and every pair the weekly diplomacy scan compares: the two extra reads were a third
         // of a microsecond on a path walked sixty thousand times a fortnight.
-        return (EsteemOf(a, b) + EsteemOf(b, a)) * 0.5f * c.Defines.SocialOpinionWeight;
+        return EnabledOpinionEffect(c, a, b);
     }
+    internal static float EnabledOpinionEffect(Campaign c, Nation a, Nation b) =>
+        (EsteemOf(a, b) + EsteemOf(b, a)) * 0.5f * c.Defines.SocialOpinionWeight;
     public static float StabilityEffect(Campaign c, Nation n)
     {
         if (!HabitsEnabled(c) || n is null) return 0f;

@@ -696,6 +696,9 @@ public sealed class PendingCampaignEvent
 {
     public int Id;
     public int NationId;
+    // Keep the original decision rule available if control changes after a save.
+    // Older saves can still identify an era card from the country's event memory.
+    public string EraEventId;
     public string Title = "";
     public string Description = "";
     public int CreatedDay;
@@ -777,15 +780,21 @@ public static class EventSystem
         // A union or a merger is the one question the first answer must not settle: it is
         // "yes". Those are answered the way a government nobody plays would answer them.
         var snapshot = _pendingScratch.GetOrCreateValue(campaign);
-        if (campaign.NobodyPlays && campaign.PendingEvents.Count > 0)
+        if (campaign.PendingEvents.Count > 0)
         {
+            bool watching = campaign.NobodyPlays;
             snapshot.Clear();
             snapshot.AddRange(campaign.PendingEvents);
             for (var i = 0; i < snapshot.Count; i++)
             {
                 var item = snapshot[i];
+                var country = campaign.NationById(item.NationId);
+                if (!watching && (country is null || (country.IsHuman &&
+                    !(Delegation.Holds(country, Delegation.Cabinet) && IsCabinetBusiness(item))))) continue;
+                var eraChoice = PendingEraChoice(country, item);
+                if (!watching && eraChoice is null) continue;
                 yield return 0;
-                Resolve(campaign, item, ObserverAnswer(campaign, item));
+                Resolve(campaign, item, eraChoice?.AutomaticChoice(campaign, country) ?? ObserverAnswer(campaign, item));
             }
             snapshot.Clear();
         }
@@ -866,6 +875,35 @@ public static class EventSystem
                 option.CultureUnionFounderId >= 0 || option.SubjectionRequesterId >= 0 || option.IntegrationOverlordId >= 0 ||
                 option.SeparatePeaceWarId >= 0 || option.SecessionTargetId >= 0) return false;
         return true;
+    }
+
+    private static CampaignEventDefinition PendingEraChoice(Nation nation, PendingCampaignEvent item)
+    {
+        if (nation is null) return null;
+        // A changed mod must not apply a rule to a different list of answers.
+        bool Matches(CampaignEventDefinition card)
+        {
+            if (card is null || card.Title != item.Title || card.Description != item.Description ||
+                card.Options.Length != item.Options.Length) return false;
+            for (int i = 0; i < item.Options.Length; i++)
+                if (card.Options[i].Title != item.Options[i].Title) return false;
+            return true;
+        }
+        if (!string.IsNullOrEmpty(item.EraEventId))
+        {
+            var original = EventCatalog.Find(item.EraEventId);
+            return Matches(original) && original.Era.Length > 0 ? original : null;
+        }
+        CampaignEventDefinition found = null;
+        foreach (var (id, day) in nation.EventMemory)
+        {
+            if (day != item.CreatedDay) continue;
+            var card = EventCatalog.Find(id);
+            if (!Matches(card)) continue;
+            if (found is not null || card.Era.Length == 0) return null;
+            found = card;
+        }
+        return found;
     }
 
     /// <summary>The option observer mode takes: the first, except for a union or a merger, which the
@@ -970,9 +1008,14 @@ public static class EventSystem
             LostLands.Renounce(campaign, nation, given.MapIndex);
         campaign.PendingEvents.Remove(item);
         // The answer's next chapter, for the same country, once this one has left its desk (EventChains).
-        if (!string.IsNullOrEmpty(option.Next) && nation is not null) EventChains.FollowUp(campaign, nation, option.Next, option.NextDays);
+        if (!string.IsNullOrEmpty(option.Next) && nation is not null)
+            EventChains.ContinueAfter(campaign, nation, option.Next, option.NextDays, item);
         campaign.MarkStrategicChange();
     }
+
+    // Keep the stride odd. Advancing by 2^20 alone revisits the first
+    // command after 4096 immediate chapters and can loop on a crowded mod.
+    internal static int AdvanceEventId(int id) => unchecked(id + ((1 << 20) + 1));
 
     /// <summary>
     /// Put this event in front of the country now, whatever its weight: a chain's next chapter, or the event
@@ -985,11 +1028,12 @@ public static class EventSystem
         if (nation is null || HasPendingForNation(campaign.PendingEvents, nationId)) return null;
         nation.EventMemory[definition.Id] = campaign.ElapsedDays;
         var id = campaign.ElapsedDays * 1000 + nationId;
-        while (campaign.PendingEvents.Exists(item => item.Id == id)) id += 1 << 20;
+        while (campaign.PendingEvents.Exists(item => item.Id == id)) id = AdvanceEventId(id);
         var created = new PendingCampaignEvent
         {
             Id = id,
             NationId = nationId,
+            EraEventId = definition.Era.Length > 0 ? definition.Id : null,
             Title = definition.Title,
             Description = definition.Description,
             CreatedDay = campaign.ElapsedDays,

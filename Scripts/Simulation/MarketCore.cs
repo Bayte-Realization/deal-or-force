@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading;
 using DealOrForce.Simulation.Kernels;
@@ -1536,6 +1537,12 @@ public static class MarketSystem
                 chunk.FlatStates.AsSpan(0, flatCount),
                 goodStride))
         {
+            for (var i = 0; i < count; i++)
+            {
+                ref readonly var inp = ref chunk.Nations[i];
+                ProductionChains.ApplyDemandScales(campaign, inp.Nation,
+                    chunk.FlatStates.AsSpan(inp.StateStart, inp.StateEnd - inp.StateStart), inp.OutputFactor, inp.Allocation);
+            }
             Array.Clear(chunk.FlatStates, 0, flatCount);
             Array.Clear(chunk.Nations, 0, count);
             return;
@@ -1555,6 +1562,8 @@ public static class MarketSystem
                     HeldRegions.WorkedAt(campaign, nation, state), inp.Allocation, factors, defines);
             }
             ProductionChains.RunNation(nation, inp.Projects, inp.Divisions, inp.Hulls, inp.AtWar, defines);
+            ProductionChains.ApplyDemandScales(campaign, nation,
+                chunk.FlatStates.AsSpan(inp.StateStart, inp.StateEnd - inp.StateStart), inp.OutputFactor, inp.Allocation);
         }
         Array.Clear(chunk.FlatStates, 0, flatCount);
         Array.Clear(chunk.Nations, 0, count);
@@ -1595,6 +1604,7 @@ public static class MarketSystem
 
         ProductionChains.RunNation(nation, tallies.Projects, tallies.Divisions, tallies.Hulls,
             tallies.AtWar, defines);
+        ProductionChains.ApplyDemandScales(campaign, nation, CollectionsMarshal.AsSpan(states), outputFactor, allocation);
     }
 
     /// <summary>

@@ -171,6 +171,9 @@ public sealed partial class Campaign
         Random.Restore(randomState);
         NextBattleId = Math.Max(0, nextBattleId);
         MapRevision = Math.Max(0, mapRevision);
+        Array.Clear(_routeChanges);
+        WarCoalition.InvalidateRoutes(this);
+        Warfare.InvalidateAccessRoutes(this);
         InitialDeploymentCompleted = initialDeploymentCompleted;
         HumanSeats.Clear();
         if (humanSeats is not null)
@@ -206,14 +209,38 @@ public sealed partial class Campaign
         AiStatecraftTables = null;
     }
 
+    // A failed search stays valid while no formerly barred province has
+    // joined the permitted controllers. Unknown or older changes require a search.
+    [System.Text.Json.Serialization.JsonIgnore]
+    private readonly (int Revision, ushort Before, ushort After)[] _routeChanges = new (int, ushort, ushort)[32];
+
+    internal bool CouldOpenRouteSince(int revision, ushort[] allowed)
+    {
+        var count = unchecked((uint)(MapRevision - revision));
+        if (allowed is null || count > _routeChanges.Length) return true;
+        for (int i = 0; i < count; i++)
+        {
+            int step = unchecked(MapRevision - i);
+            var change = _routeChanges[step & (_routeChanges.Length - 1)];
+            // Equal holders are never recorded. A zero-filled slot is missing
+            // even if the revision being checked also happens to be zero.
+            if (change.Revision != step || change.Before == change.After ||
+                (Array.IndexOf(allowed, change.After) >= 0 && Array.IndexOf(allowed, change.Before) < 0))
+                return true;
+        }
+        return false;
+    }
+
     public bool SetProvinceController(int provinceId, ushort controller)
     {
         if (ProvinceController is null || provinceId <= 0 || provinceId >= ProvinceController.Length ||
             ProvinceController[provinceId] == controller)
             return false;
+        var previous = ProvinceController[provinceId];
         ProvinceController[provinceId] = controller;
         ProvinceOccupation[provinceId] = 0f;
         MapRevision++;
+        _routeChanges[MapRevision & (_routeChanges.Length - 1)] = (MapRevision, previous, controller);
         return true;
     }
 

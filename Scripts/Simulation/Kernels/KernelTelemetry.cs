@@ -82,8 +82,10 @@ internal enum KernelId
     SeaGraphBuild,
     OpinionReview,
     PeaceAnchors,
+    Stockpiles,
     SocialPlan,
     Passage,
+    EquipmentAllocate,
 
     Count
 }
@@ -202,8 +204,10 @@ internal static class KernelTelemetry
         "graph.sea_build",
         "dip.review",
         "dip.peace_anchors",
+        "stockpiles.daily",
         "social.plan",
         "war.passage",
+        "equipment.allocate",
     };
 
     private static readonly string[] ReasonNames =

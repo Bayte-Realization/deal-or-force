@@ -864,8 +864,17 @@ public static partial class Ultimatum
                 }
             }
         }
+        // A corridor or base lease can open a previously failed route before
+        // the next simulation hour. Refresh both route caches once per deal,
+        // without treating a renewed lease as a new right of passage.
+        var accessBefore = (relation.MilitaryAccessByA, relation.MilitaryAccessByB);
         ApplyStrategicHalf(from, to, deal.From);
         ApplyStrategicHalf(to, from, deal.To);
+        if (accessBefore != (relation.MilitaryAccessByA, relation.MilitaryAccessByB))
+        {
+            WarCoalition.InvalidateRoutes(c);
+            Warfare.InvalidateAccessRoutes(c);
+        }
         ApplyPactTerms(c, from, to, deal);
         var pairLo = Math.Min(from.Id, to.Id);
         var pairHi = Math.Max(from.Id, to.Id);

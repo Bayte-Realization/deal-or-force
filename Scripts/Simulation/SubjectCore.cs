@@ -383,6 +383,8 @@ public static class SubjectSystem
 
         subject.OverlordId = overlord.Id;
         subject.SubjectType = typeId;
+        WarCoalition.InvalidateRoutes(campaign);
+        Warfare.InvalidateAccessRoutes(campaign);
         subject.SubjectSinceDay = campaign.ElapsedDays;
         subject.LibertyDesire = 0f;
 
@@ -416,6 +418,8 @@ public static class SubjectSystem
         subject.OverlordId = 0;
         subject.SubjectType = "";
         subject.SubjectSinceDay = -9999;
+        WarCoalition.InvalidateRoutes(campaign);
+        Warfare.InvalidateAccessRoutes(campaign);
         subject.LibertyDesire = 0f;
         subject.SubjectIntegrating = false;
         subject.SubjectIntegrationProgress = 0f;

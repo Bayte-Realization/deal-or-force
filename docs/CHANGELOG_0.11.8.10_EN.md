@@ -1,5 +1,14 @@
 # Deal or Force — PortAlpha 0.11.8.10-test
 
+## 21 December 2026 · Supply QA
+
+- Ten stories now have a third chapter. When a new business phone tariff leads a hairdresser to charge for bookings, will you open a shared booking office or include local calls in the line rental? There are now 222 event cards and 457 choices. The new chapters have English and Russian text. Other languages fall back to English for now.
+- Handing a country to the AI with an era event open now passes on the decision rules for that card. An immediate follow-up in a mod no longer accepts a repeated command meant for the previous chapter.
+- A corridor or base agreement can open a route immediately. Armies can reconsider a blocked route when control of a province changes. Route checks also account for changes of overlord and which war the army is fighting.
+- Power station methods now scale actual coal and gas orders and the corresponding input costs. Campaigns may develop differently after a technology change. Nuclear fuel shortages still occur.
+- Campaigns sharing a simulation thread keep their depot consumption separate between stages of a day. Windows x64 can use Rust for large equipment queues and supply in large worlds. Reviewing dormant diplomatic relations uses less temporary memory.
+- Phones can prepare the pause menu in small steps while the campaign is paused and the map is idle. Opening it immediately still works. The first keyboard shortcut label is cheaper to process.
+
 ## 21 December 2026 · Compass QA
 
 - Army counters follow the surface again after a move, a projection switch or a handover between simulation snapshots and live data. A reused counter no longer keeps its old slant. Its symbols, numbers, selection glow and hit area share the same orientation.

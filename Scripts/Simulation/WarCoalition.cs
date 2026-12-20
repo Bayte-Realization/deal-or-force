@@ -78,7 +78,7 @@ public static class WarCoalition
     private sealed class CoalitionCache
     {
         public long RouteStamp;
-        public readonly Dictionary<(int Nation, int From, int To), int[]> RouteCache = new();
+        public readonly Dictionary<(int War, int Nation, int From, int To), int[]> RouteCache = new();
         public readonly Dictionary<(int War, int Nation), HashSet<ushort>> AllowedCache = new();
         public long AllowedHour = -1;
         public int AllowedWarRevision = -1;
@@ -112,7 +112,7 @@ public static class WarCoalition
             cache.RouteStamp = stamp;
         }
         if (cache.RouteCache.Count > 8192) cache.RouteCache.Clear();
-        var key = (nationId, from, to);
+        var key = (war?.Id ?? -1, nationId, from, to);
         if (cache.RouteCache.TryGetValue(key, out var cached)) return cached;
         int[] route;
         {
@@ -150,17 +150,19 @@ public static class WarCoalition
         return c.ProvinceMap.FindOperationalRoute(from, to, AllowedFor(c, war, nationId), controllers);
     }
 
-    /// <summary>Populates <paramref name="destination"/> with the operational corridor without allocating an array.</summary>
-    internal static void FillOperationalRoute(Campaign c, StrategicWar war, int nationId,
+    /// <summary>Fills the path and returns the borrowed controller set used by this search.</summary>
+    internal static IReadOnlySet<ushort> FillOperationalRoute(Campaign c, StrategicWar war, int nationId,
         int from, int to, ushort[] controllers, List<int> destination)
     {
-        if (destination is null) return;
+        if (destination is null) return null;
         if (c?.ProvinceMap is null || war is null || war.Ended || !war.Involves(nationId))
         {
             destination.Clear();
-            return;
+            return null;
         }
-        c.ProvinceMap.FillOperationalRoute(from, to, AllowedFor(c, war, nationId), controllers, destination);
+        var allowed = AllowedFor(c, war, nationId);
+        c.ProvinceMap.FillOperationalRoute(from, to, allowed, controllers, destination);
+        return allowed;
     }
 
     /// <summary>

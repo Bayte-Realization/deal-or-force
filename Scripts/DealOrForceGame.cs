@@ -492,6 +492,8 @@ public partial class DealOrForceGame : Control
         if (!string.IsNullOrEmpty(_campaign?.Curse))
             EnsureScreen("world_curse", BuildWorldCurseLayer);
         UpdateWorldCurse(delta);
+        if (!_pauseMenuPrepared && PauseTouch)
+            PrepareIdlePauseSection(processWorkStarted);
         if (IsNetworkClient)
         {
             _pendingAutosave = false;
@@ -734,6 +736,12 @@ public partial class DealOrForceGame : Control
             return;
         }
         _lastInputMsec = Time.GetTicksMsec();
+        if (!_pauseMenuPrepared && inputEvent is InputEventScreenTouch contact && PauseTouch)
+        {
+            var bit = 1u << contact.Index;
+            if (contact.Pressed && !contact.Canceled) _pauseContacts |= bit;
+            else _pauseContacts &= ~bit;
+        }
         if (inputEvent is InputEventScreenTouch { Pressed: true } or
             InputEventMouseButton { Pressed: true, Device: not -1 } or
             InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })

@@ -313,8 +313,7 @@ public static class ProductionMethods
     }
 
     /// <summary>
-    /// Applies per-method extra input bills, energy scaling, fuel demand reductions (e.g. Clean-Grid
-    /// cutting Coal demand), and bonus byproduct outputs for one region.
+    /// Applies per-method extra input bills, energy scaling and bonus byproduct outputs for one region.
     /// Returns the extra gross market value produced by bonus outputs.
     /// </summary>
     internal static float ApplyRegionMethodDeltas(Nation nation, ScenarioState state, float outputFactor, Defines defines)
@@ -344,16 +343,6 @@ public static class ProductionMethods
                 var (good, perBuilding) = extraInputs[i];
                 if (nation.Market.TryGetValue(good, out var quote))
                     quote.Demand += staffed * perBuilding;
-            }
-
-            var scales = method.DemandScales;
-            for (var i = 0; i < scales.Length; i++)
-            {
-                var (good, scale) = scales[i];
-                var baseLoad = BaseFuelLoad(method.Building, good);
-                if (baseLoad <= 0f || !nation.Market.TryGetValue(good, out var quote)) continue;
-                var delta = staffed * baseLoad * (scale - 1f);
-                quote.Demand = MathF.Max(0f, quote.Demand + delta);
             }
 
             var bonuses = method.BonusOutputs;
@@ -414,16 +403,6 @@ public static class ProductionMethods
         BuildingKind.ExtractionIndustry => 0.35f,
         BuildingKind.Agriculture => 0.20f,
         _ => 0.30f
-    };
-
-    private static float BaseFuelLoad(BuildingKind kind, Commodity good) => (kind, good) switch
-    {
-        (BuildingKind.PowerPlant, Commodity.Coal) => 2.129f,
-        (BuildingKind.PowerPlant, Commodity.NaturalGas) => 0.836f,
-        (BuildingKind.Smelter, Commodity.Coal) => 0.601f,
-        (BuildingKind.CivilianIndustry, Commodity.Coal) => 1.302f,
-        (BuildingKind.Refinery, Commodity.Oil) => 1.00f,
-        _ => 0.25f
     };
 
     /// <summary>

@@ -142,6 +142,20 @@ DofProvinceGraph* dof_graph_create_v1(
 
 void dof_graph_destroy_v1(DofProvinceGraph* graph);
 
+/* Bit 30. One nation, positive count, rows sorted by strictly increasing
+ * army ID. Four kit costs in order: arms, motor vehicles, steel, electronics.
+ * Both writable buffers are non-overlapping. ledger[4] holds available stock
+ * on entry, actual spending after float rounding on success. left starts at
+ * the daily ceiling, given at zero. Status 0 updates equipment, left, given
+ * and ledger. A negative status leaves both buffers unchanged. */
+typedef struct DofEquipmentRequest {
+    int32_t army_id, army_index;
+    float divisions, equipment;
+    double left, given;
+    float kit[4];
+} DofEquipmentRequest;
+int32_t dof_equipment_allocate_v1(int32_t count, DofEquipmentRequest* requests, double ledger[4]);
+
 /* Capability bit 22. One ordered list of population groups belonging to a faith.
  * Same-region rows carry the same first row number. Exclusions contain classes
  * integers. Both distinct writable arrays have room for rows elements.
@@ -346,6 +360,26 @@ int32_t dof_trade_compute_affinity_v1(
     float customs_outside,
     float* out_affinity,
     uint32_t out_stride);
+
+/* Strategic depots, capability bit 28. 1..256 rows, no shared buffers or
+ * retained pointers. Goods in order: arms, ammunition, oil, steel, vehicles,
+ * electronics, food, tanks, artillery, drones, aircraft, missiles.
+ * Missing market = zero production, imports, demand and satisfaction.
+ * Positive infinity in coverage = omit that entry. Returns count or 0. */
+typedef struct {
+    float minimum, capture, daily_arms, combat_arms, combat_ammo, ship_ammo;
+    float march_fuel, ship_fuel, ship_steel, rations;
+    uint32_t market_fuel;
+} DofStockpileRules;
+typedef struct { float current, production, imports, demand, satisfaction; } DofStockpileMarket;
+typedef struct {
+    float capacity, spending, arms, refineries, smelters, electronics, farms;
+    float divisions, fighting, marching, afloat, naval_combat;
+    DofStockpileMarket market[12];
+} DofStockpileDepot;
+typedef struct { float gain, burn, remaining, coverage; } DofStockpileSupply;
+int32_t dof_stockpiles_v1(const DofStockpileRules* rules, const DofStockpileDepot* rows,
+    DofStockpileSupply (*output)[12], int32_t count);
 
 /* --- Batched Diplomacy / Opinion Scoring Kernels --- */
 

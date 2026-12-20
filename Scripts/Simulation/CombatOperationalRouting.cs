@@ -12,7 +12,7 @@ public static partial class Warfare
     /// Keeps the attack corridor executable as control changes. Returns true when the army
     /// has first been assigned a friendly staging leg and therefore should not attack today.
     /// </summary>
-    private readonly record struct FailedOperationalRoute(int From, int To, int WarId, int Revision, ushort[] Controllers);
+    private readonly record struct FailedOperationalRoute(int From, int To, int WarId, int Revision, ushort[] Controllers, ushort[] Allowed);
     // The corridor last searched for this order: the provinces after the one the formation
     // stands on, and who held each of them. The same order over the same holders is the same
     // corridor. A capture on one of those provinces drops it. Another campaign has its own index.
@@ -117,13 +117,25 @@ public static partial class Warfare
             // hands inside that same set is the same search.
             var rememberedEmpty = noRoute.TryGetValue(army.Id, out var failed) && failed.From == army.ProvinceId &&
                 failed.To == army.OrderProvinceId && failed.WarId == war.Id && SameBelligerents(sides, failed.Controllers);
+            if (rememberedEmpty && failed.Revision != campaign.MapRevision)
+            {
+                if (campaign.CouldOpenRouteSince(failed.Revision, failed.Allowed)) rememberedEmpty = false;
+                else noRoute[army.Id] = failed with { Revision = campaign.MapRevision };
+            }
             if (!rememberedEmpty)
             {
                 Interlocked.Increment(ref _advanceRouteSearches);
-                WarCoalition.FillOperationalRoute(campaign, war, army.NationId,
+                var allowed = WarCoalition.FillOperationalRoute(campaign, war, army.NationId,
                     army.ProvinceId, army.OrderProvinceId, controllers, army.PlannedRoute);
-                if (army.PlannedRoute.Count == 0) noRoute[army.Id] = new FailedOperationalRoute(army.ProvinceId,
-                    army.OrderProvinceId, war.Id, campaign.MapRevision, sides.BelligerentSnapshot ??= sides.BelligerentMaps.ToArray());
+                if (army.PlannedRoute.Count == 0)
+                {
+                    var both = sides.BelligerentSnapshot ??= sides.BelligerentMaps.ToArray();
+                    // The allowed set includes both sides plus any neutral transit rights.
+                    var passable = allowed is not null && allowed.Count == both.Length && allowed.SetEquals(both)
+                        ? both : allowed?.ToArray();
+                    noRoute[army.Id] = new FailedOperationalRoute(army.ProvinceId, army.OrderProvinceId,
+                        war.Id, campaign.MapRevision, both, passable);
+                }
                 else noRoute.Remove(army.Id);
             }
             else Interlocked.Increment(ref _advanceRouteReuses);

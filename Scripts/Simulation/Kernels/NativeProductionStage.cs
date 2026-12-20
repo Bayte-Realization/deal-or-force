@@ -324,17 +324,6 @@ public static partial class NativeProductionStage
         _ => 0.30f
     };
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static float BaseFuelLoad(BuildingKind kind, Commodity good) => (kind, good) switch
-    {
-        (BuildingKind.PowerPlant, Commodity.Coal) => 2.129f,
-        (BuildingKind.PowerPlant, Commodity.NaturalGas) => 0.836f,
-        (BuildingKind.Smelter, Commodity.Coal) => 0.601f,
-        (BuildingKind.CivilianIndustry, Commodity.Coal) => 1.302f,
-        (BuildingKind.Refinery, Commodity.Oil) => 1.00f,
-        _ => 0.25f
-    };
-
     /// <summary>
     /// Evaluates a whole parallel chunk of nations + states via a single resident Rust FFI call.
     /// Returns <c>true</c> if handled natively (all state outputs and quote Production/Demand applied);
@@ -502,27 +491,6 @@ public static partial class NativeProductionStage
                                 Kind = 1,
                                 A = perBuilding,
                                 B = 0f,
-                                C = 0f
-                            };
-                        }
-                    }
-
-                    var scales = method.DemandScales;
-                    for (var i = 0; i < scales.Length; i++)
-                    {
-                        var (good, scale) = scales[i];
-                        var baseLoad = BaseFuelLoad(method.Building, good);
-                        var gi = (int)good;
-                        if (baseLoad > 0f && (uint)gi < (uint)goodStride && scratch.QuotePresent[gOff + gi] != 0)
-                        {
-                            scratch.EnsureMethodOpCapacity(mopUsed + 1);
-                            scratch.MethodOps[mopUsed++] = new ProductionMethodOp
-                            {
-                                Building = (ushort)bldIdx,
-                                Good = (ushort)gi,
-                                Kind = 0,
-                                A = baseLoad,
-                                B = scale - 1f,
                                 C = 0f
                             };
                         }

@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
+using System.Runtime.InteropServices;
+using DealOrForce.Simulation.Kernels;
+using Bill = DealOrForce.Simulation.Kernels.NativeEquipment.Bill;
+using Request = DealOrForce.Simulation.Kernels.NativeEquipment.Request;
 
 namespace DealOrForce.Simulation;
 
@@ -19,16 +23,20 @@ public sealed partial class Nation
     [JsonIgnore] public readonly Dictionary<string, float> DailyEquipmentReplacement = new(StringComparer.OrdinalIgnoreCase);
 }
 
+public sealed partial class Campaign
+{
+    [JsonIgnore] internal EquipmentLogistics.Workspace EquipmentScratch;
+}
+
 /// <summary>Durable kit from existing strategic depots, independently of personnel replacements.</summary>
 public static class EquipmentLogistics
 {
     public static readonly string[] Goods = { "Arms", "MotorVehicles", "Steel", "Electronics" };
 
-    private sealed class Request
+    internal sealed class Workspace
     {
-        public Army Army;
-        public float[] Kit;
-        public double Left, Given;
+        internal readonly Dictionary<string, Bill> Kits = new(StringComparer.OrdinalIgnoreCase);
+        internal readonly Dictionary<int, List<Request>> ByNation = new();
     }
 
     /// <summary>Read-only daily ceiling. No seeding, random draw, spending or personnel change.</summary>
@@ -65,26 +73,20 @@ public static class EquipmentLogistics
         return "";
     }
 
-    [ThreadStatic] private static Dictionary<string, float[]> _kitsScratch;
-    [ThreadStatic] private static Dictionary<int, List<Request>> _byNationScratch;
-    [ThreadStatic] private static double[] _stockScratch;
-    [ThreadStatic] private static double[] _demandScratch;
-    [ThreadStatic] private static double[] _spentScratch;
-
-    private static float[] KitOf(Army army)
+    private static Bill KitOf(Army army)
     {
         // Same template-dependent durable bill as recruitment; ammunition, food and
         // fuel are consumables, not the percentage of rifles/vehicles in a formation.
         var bill = StrategicStockpiles.DivisionMaterialBill(UnitTypeCatalog.Get(army.TemplateId), 1, MobilisationMode.Standard);
-        var result = new float[Goods.Length];
+        Bill result = default;
         for (var g = 0; g < Goods.Length; g++)
             result[g] = Math.Max(0f, bill.GetValueOrDefault(Goods[g]));
         return result;
     }
 
-    private static bool AnyPositive(float[] values)
+    private static bool AnyPositive(Bill values)
     {
-        for (var i = 0; i < values.Length; i++)
+        for (var i = 0; i < Goods.Length; i++)
             if (values[i] > 0f) return true;
         return false;
     }
@@ -93,9 +95,13 @@ public static class EquipmentLogistics
     internal static void ReplenishDay(Campaign c)
     {
         if (!c.Defines.EquipmentReplenishmentEnabled) return;
-        var kits = _kitsScratch ??= new Dictionary<string, float[]>(StringComparer.OrdinalIgnoreCase);
+        const KernelId kernel = KernelId.EquipmentAllocate;
+        var native = NativeEquipment.Available;
+        var timer = native ? KernelTelemetry.Begin() : 0;
+        var workspace = c.EquipmentScratch ??= new Workspace();
+        var kits = workspace.Kits;
         kits.Clear();
-        var byNation = _byNationScratch ??= new Dictionary<int, List<Request>>();
+        var byNation = workspace.ByNation;
         foreach (var bucket in byNation.Values) bucket.Clear();
         var blocked = 0;
         var blockedReason = "";
@@ -128,68 +134,116 @@ public static class EquipmentLogistics
             if (!kits.TryGetValue(key, out var kit)) kits[key] = kit = KitOf(army);
             if (!AnyPositive(kit)) continue; // A malformed free bill cannot mint kit.
             if (!byNation.TryGetValue(army.NationId, out var requests)) byNation[army.NationId] = requests = new();
-            requests.Add(new Request { Army = army, Kit = kit, Left = limit });
+            requests.Add(new Request
+            {
+                ArmyId = army.Id, Index = ai, Divisions = army.Divisions, Equipment = army.Equipment,
+                Kit = kit, Left = limit
+            });
         }
-        var stock = _stockScratch ??= new double[Goods.Length];
-        var demand = _demandScratch ??= new double[Goods.Length];
-        var spent = _spentScratch ??= new double[Goods.Length];
-        foreach (var (id, requests) in byNation)
+        if (native) KernelTelemetry.EndPack(kernel, timer);
+        Span<double> ledger = stackalloc double[4];
+        foreach (var (id, bucket) in byNation)
         {
-            if (requests.Count == 0) continue;
+            if (bucket.Count == 0) continue;
+            if (native) timer = KernelTelemetry.Begin();
             var n = c.NationById(id);
-            requests.Sort(static (a, b) => a.Army.Id.CompareTo(b.Army.Id));
+            var requests = CollectionsMarshal.AsSpan(bucket);
+            // A sorted queue is common. Keep the original sort for inversions and equal IDs.
+            for (var i = 1; i < requests.Length; i++)
+                if (requests[i - 1].ArmyId >= requests[i].ArmyId)
+                {
+                    bucket.Sort(static (a, b) => a.ArmyId.CompareTo(b.ArmyId));
+                    break;
+                }
             for (var g = 0; g < Goods.Length; g++)
-                stock[g] = Math.Max(0f, n.Stockpiles.GetValueOrDefault(Goods[g]));
-            // Proportional allocation, not list order. Each round exhausts a limiting
-            // material or completes demand. Four materials bound the pass. An absent
-            // truck does not stop rifle deliveries to infantry that uses no trucks.
-            for (var round = 0; round < Goods.Length; round++)
+                ledger[g] = Math.Max(0f, n.Stockpiles.GetValueOrDefault(Goods[g]));
+            if (native) KernelTelemetry.EndPack(kernel, timer);
+            var allocated = native && NativeEquipment.TryDispatch(requests, ledger);
+            if (allocated) timer = KernelTelemetry.Begin();
+            if (!allocated) Allocate(requests, ledger);
+            if (trace)
             {
-                Array.Clear(demand); Array.Clear(spent);
-                foreach (var r in requests)
+                var delivered = 0d; foreach (ref var r in requests) delivered += r.Given;
+                var first = armies[requests[0].Index];
+                Console.WriteLine($"EQUIPMENT_REFILL_RESULT nation={n.Tag} requests={requests.Length} delivered={delivered:0.0000} firstArmy={first.Id} firstEq={first.Equipment:0.00}");
+            }
+            if (allocated)
+            {
+                foreach (ref var r in requests)
                 {
-                    for (var g = 0; g < Goods.Length; g++)
-                        if (r.Kit[g] > 0f && stock[g] <= 1e-8) { r.Left = 0; break; }
-                    for (var g = 0; g < Goods.Length; g++) demand[g] += r.Left * r.Army.Divisions * r.Kit[g];
+                    var army = armies[r.Index];
+                    if (r.Equipment > army.Equipment) army.Equipment = r.Equipment;
                 }
-                var progress = 0d;
-                foreach (var r in requests)
-                {
-                    var share = 1d;
-                    for (var g = 0; g < Goods.Length; g++)
-                        if (r.Kit[g] > 0f && demand[g] > 0) share = Math.Min(share, stock[g] / demand[g]);
-                    var given = r.Left * Math.Clamp(share, 0d, 1d);
-                    r.Given += given; r.Left -= given; progress += given;
-                    for (var g = 0; g < Goods.Length; g++) spent[g] += given * r.Army.Divisions * r.Kit[g];
-                }
-                for (var g = 0; g < Goods.Length; g++) stock[g] = Math.Max(0, stock[g] - spent[g]);
-                if (progress <= 1e-10) break;
             }
-            if (trace && requests.Count > 0)
-            {
-                var delivered = 0d; foreach (var r in requests) delivered += r.Given;
-                Console.WriteLine($"EQUIPMENT_REFILL_RESULT nation={n.Tag} requests={requests.Count} delivered={delivered:0.0000} firstArmy={requests[0].Army.Id} firstEq={requests[0].Army.Equipment:0.00}");
-            }
-            Array.Clear(spent);
-            foreach (var r in requests)
-            {
-                var before = r.Army.Equipment;
-                var after = Math.Min(1f, before + (float)r.Given);
-                // Round delivered kit down, never above the allocated material bill.
-                if ((double)after - before > r.Given) after = MathF.BitDecrement(after);
-                var delta = Math.Max(0f, after - before);
-                if (delta <= 0f) continue;
-                r.Army.Equipment = after;
-                for (var g = 0; g < Goods.Length; g++) spent[g] += delta * (double)r.Army.Divisions * r.Kit[g];
-            }
+            else ApplyManaged(c, requests, ledger);
             for (var g = 0; g < Goods.Length; g++)
             {
-                if (spent[g] <= 0) continue;
+                if (ledger[g] <= 0) continue;
                 var good = Goods[g];
-                n.Stockpiles[good] = (float)Math.Max(0d, n.Stockpiles.GetValueOrDefault(good) - spent[g]);
-                n.DailyEquipmentReplacement[good] = (float)spent[g];
-                n.DailyStockpileBurn[good] = n.DailyStockpileBurn.GetValueOrDefault(good) + (float)spent[g];
+                n.Stockpiles[good] = (float)Math.Max(0d, n.Stockpiles.GetValueOrDefault(good) - ledger[g]);
+                n.DailyEquipmentReplacement[good] = (float)ledger[g];
+                n.DailyStockpileBurn[good] = n.DailyStockpileBurn.GetValueOrDefault(good) + (float)ledger[g];
             }
+            if (allocated) KernelTelemetry.EndApply(kernel, timer);
+        }
+    }
+
+    // Proportional allocation, not list order. Each round exhausts a limiting
+    // material or completes demand. A missing truck never blocks a rifle-only unit.
+    internal static void Allocate(Span<Request> requests, Span<double> stock)
+    {
+        Span<double> demand = stackalloc double[4], spent = stackalloc double[4];
+        for (var round = 0; round < Goods.Length; round++)
+        {
+            demand.Clear(); spent.Clear();
+            foreach (ref var r in requests)
+            {
+                for (var g = 0; g < Goods.Length; g++)
+                    if (r.Kit[g] > 0f && stock[g] <= 1e-8) { r.Left = 0; break; }
+                for (var g = 0; g < Goods.Length; g++) demand[g] += r.Left * r.Divisions * r.Kit[g];
+            }
+            // One ratio per good, shared by all formations. A fully funded round
+            // leaves zero demand for the next pass, so finish without charging scratch stock.
+            var enough = true;
+            for (var g = 0; g < Goods.Length; g++)
+            {
+                if (!(demand[g] <= stock[g]) || !double.IsFinite(demand[g])) enough = false;
+                demand[g] = demand[g] > 0 ? stock[g] / demand[g] : 1d;
+            }
+            if (enough)
+            {
+                foreach (ref var r in requests) { r.Given += r.Left; r.Left = 0; }
+                break;
+            }
+            var progress = 0d;
+            foreach (ref var r in requests)
+            {
+                var share = 1d;
+                for (var g = 0; g < Goods.Length; g++)
+                    if (r.Kit[g] > 0f) share = Math.Min(share, demand[g]);
+                var given = r.Left * Math.Clamp(share, 0d, 1d);
+                r.Given += given; r.Left -= given; progress += given;
+                for (var g = 0; g < Goods.Length; g++) spent[g] += given * r.Divisions * r.Kit[g];
+            }
+            for (var g = 0; g < Goods.Length; g++) stock[g] = Math.Max(0, stock[g] - spent[g]);
+            if (progress <= 1e-10) break;
+        }
+    }
+
+    internal static void ApplyManaged(Campaign c, Span<Request> requests, Span<double> spent)
+    {
+        spent.Clear();
+        foreach (ref var r in requests)
+        {
+            var army = c.Armies[r.Index];
+            var before = army.Equipment;
+            var after = Math.Min(1f, before + (float)r.Given);
+            // Round delivered kit down, never above the allocated material bill.
+            if ((double)after - before > r.Given) after = MathF.BitDecrement(after);
+            var delta = Math.Max(0f, after - before);
+            if (delta <= 0f) continue;
+            army.Equipment = after;
+            for (var g = 0; g < Goods.Length; g++) spent[g] += delta * (double)r.Divisions * r.Kit[g];
         }
     }
 

@@ -33,7 +33,11 @@ public sealed partial class Campaign
 /// </summary>
 public static class EventChains
 {
-    public static void FollowUp(Campaign campaign, Nation nation, string eventId, int days)
+    public static void FollowUp(Campaign campaign, Nation nation, string eventId, int days) =>
+        ContinueAfter(campaign, nation, eventId, days, null);
+
+    internal static void ContinueAfter(Campaign campaign, Nation nation, string eventId, int days,
+        PendingCampaignEvent previous)
     {
         var definition = EventCatalog.Find(eventId);
         if (definition is null)
@@ -46,7 +50,19 @@ public static class EventChains
         var played = campaign.HumanSeats.Contains(nation.Id) && !campaign.NobodyPlays;
         // An automatic decision must not recursively follow a long chain of zero-day chapters.
         if (definition.Era.Length > 0 && Delegation.Holds(nation, Delegation.Cabinet)) played = false;
-        if (days <= 0 && played && Raise(campaign, nation, definition) is not null) return;
+        if (days <= 0 && played && Raise(campaign, nation, definition) is { } next)
+        {
+            // The old command addresses a nation and an event id. An immediate
+            // chapter can open on that same day after its parent left the desk.
+            if (previous is not null && previous.CreatedDay == next.CreatedDay && campaign.PendingEvents.Contains(next))
+            {
+                var id = EventSystem.AdvanceEventId(previous.Id);
+                while (campaign.PendingEvents.Exists(e => e != next && e.Id == id))
+                    id = EventSystem.AdvanceEventId(id);
+                next.Id = id;
+            }
+            return;
+        }
         campaign.ScheduledEvents.Add(new ScheduledCampaignEvent
         {
             NationId = nation.Id, EventId = definition.Id, Day = campaign.ElapsedDays + Math.Max(days, 1)

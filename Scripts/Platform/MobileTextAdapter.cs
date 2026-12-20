@@ -15,7 +15,7 @@ public static class MobileTextAdapter
 
     private static readonly Regex BracketedHotkeyRx = new(
         @"\s*\[(?:(?:Ctrl|Shift|Maj|Alt)\+)*(?:Space|Esc|Escape|Tab|Enter|Shift|Ctrl|Alt|Del|Delete|Backspace|Пробел|Espace|Échap|Entrée|Suppr|Maj|F(?:1[0-2]|[1-9])|[A-Z])\]",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static readonly Regex DotHotkeySuffixRx = new(
         @"\s*[·•]\s*(?:Space|Esc|Escape|WASD|F(?:1[0-2]|[1-9])|Пробел|Espace|Échap)\b",
@@ -260,7 +260,9 @@ public static class MobileTextAdapter
         if (french)
             for (var i = 0; i < FrenchPreReplacements.Length; i++)
                 result = FrenchPreReplacements[i].Pattern.Replace(result, FrenchPreReplacements[i].Replacement);
-        result = BracketedHotkeyRx.Replace(result, string.Empty);
+        // Only a string with '[' can carry a keyboard badge. This rare expression
+        // stays interpreted so the first [F5] doesn't JIT a matcher on a phone.
+        if (result.Contains('[')) result = BracketedHotkeyRx.Replace(result, string.Empty);
         result = DotHotkeySuffixRx.Replace(result, string.Empty);
         result = ParenHotkeyRx.Replace(result, string.Empty);
         var rules = french ? FrenchReplacements : PhraseReplacements;

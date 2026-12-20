@@ -51,6 +51,23 @@ public static class RelationDormancy
         internal readonly List<long> Waking = new();
         internal readonly List<KeyValuePair<long, DiplomaticRelation>> Entries = new();
 
+        // These lookups are shared only within one uninterrupted slice. The next
+        // campaign, week or resumed frame may have different parties or feature switches.
+        private IdeologyDefinition[] _ideologies = Array.Empty<IdeologyDefinition>();
+        internal bool ImagesEnabled;
+
+        internal void BeginSlice(Campaign c)
+        {
+            if (_ideologies.Length < c.Nations.Count)
+                _ideologies = new IdeologyDefinition[c.Nations.Count + 64];
+            else
+                Array.Clear(_ideologies);
+            ImagesEnabled = SocialMemory.ImagesEnabled(c);
+        }
+
+        internal IdeologyDefinition Ideology(int id, Nation nation) =>
+            _ideologies[id] ??= PoliticsCore.IdeologyOf(nation);
+
         internal bool IsGone(int id) => (uint)id >= (uint)NationCount || Gone[id];
         internal bool IsLandless(int id) => (uint)id < (uint)NationCount && Landless[id];
 
@@ -75,7 +92,7 @@ public static class RelationDormancy
         foreach (var field in typeof(DiplomaticRelation).GetFields(BindingFlags.Public | BindingFlags.Instance))
         {
             if (field.Name is
-                "A" or "B" or "Dormant" or "Opinion" or "Reasons" or
+                "A" or "B" or "Dormant" or "Opinion" or "SwayOpinion" or "Reasons" or
                 "Tension" or "StructuralTension" or "GrievanceA" or "GrievanceB" or "LoanOutstanding" or
                 "AidSentDay" or "LastActionDay" or "AllianceOfferedBy" or "AgreementOfferedBy" or
                 "EmbargoByA" or "EmbargoByB" or "TruceUntil" or
@@ -126,7 +143,7 @@ public static class RelationDormancy
     private static bool CarriesNothingExceptOpinion(Campaign c, DiplomaticRelation r, bool allowAgedActivityDays)
     {
         if (r is null || r.Stance != DiplomaticStance.Neutral ||
-            r.TradeAgreement || r.NonAggressionPact ||
+            r.SwayOpinion != 0f || r.TradeAgreement || r.NonAggressionPact ||
             r.EmbargoByA || r.EmbargoByB ||
             r.GuaranteeByA || r.GuaranteeByB ||
             r.LoanOutstanding > 0f ||
@@ -231,7 +248,7 @@ public static class RelationDormancy
     /// an otherwise untouched row. Removing such a row loses no state, because reopening it
     /// recomputes the same baseline.
     /// </summary>
-    private static bool HasDerivedOrZeroOpinion(Campaign c, DiplomaticRelation r, bool allowAgedActivityDays = true)
+    private static bool HasDerivedOrZeroOpinion(Campaign c, DiplomaticRelation r, SweepScratch scratch, bool allowAgedActivityDays)
     {
         if (MathF.Abs(r.Opinion) < 0.01f && r.Reasons.Count == 0) return true;
         var left = c.NationById(r.A);
@@ -243,9 +260,11 @@ public static class RelationDormancy
         {
             if (!allowAgedActivityDays || borders || !OnlyDerivedReasons(r)) return false;
         }
-        var affinity = PoliticsCore.Affinity(c, left, right);
+        var weight = c.Defines.IdeologyOpinionWeight;
+        var affinity = weight <= 0f ? 0f : PoliticsCore.IdeologyAffinity(weight,
+            scratch.Ideology(r.A, left), scratch.Ideology(r.B, right));
         var identity = StateIdentity.Affinity(c, left, right);
-        var memory = SocialMemory.OpinionEffect(c, left, right);
+        var memory = scratch.ImagesEnabled ? SocialMemory.EnabledOpinionEffect(c, left, right) : 0f;
         var baseline = 0f;
         if (MathF.Abs(affinity) >= 0.05f) baseline += affinity;
         if (identity >= 0.05f) baseline += identity;
@@ -260,12 +279,12 @@ public static class RelationDormancy
         return MathF.Abs(r.Opinion - baseline) < tolerance;
     }
 
-    private static bool IsInertForMovement(Campaign c, DiplomaticRelation r) =>
-        CarriesNothingExceptOpinion(c, r, allowAgedActivityDays: false) && HasDerivedOrZeroOpinion(c, r, allowAgedActivityDays: false);
+    private static bool IsInertForMovement(Campaign c, DiplomaticRelation r, SweepScratch scratch) =>
+        CarriesNothingExceptOpinion(c, r, allowAgedActivityDays: false) && HasDerivedOrZeroOpinion(c, r, scratch, allowAgedActivityDays: false);
 
-    private static bool IsInertNeutralRow(Campaign c, DiplomaticRelation r, bool eitherGone) =>
+    private static bool IsInertNeutralRow(Campaign c, DiplomaticRelation r, SweepScratch scratch, bool eitherGone) =>
         CarriesNothingExceptOpinion(c, r, allowAgedActivityDays: true) &&
-        (eitherGone || HasDerivedOrZeroOpinion(c, r, allowAgedActivityDays: true));
+        (eitherGone || HasDerivedOrZeroOpinion(c, r, scratch, allowAgedActivityDays: true));
 
     /// <summary>Once a week, at the day's start: the dead go to sleep and the restored wake.</summary>
     public static void Sweep(Campaign c)
@@ -281,6 +300,7 @@ public static class RelationDormancy
         if (c.ElapsedDays % 364 == 0) ForgetSpentCooldowns(c);
         var checkBudget = allowYield && !Campaign.IsUnboundedStep;
         var scratch = c.Caches.RelationSweep;
+        scratch.BeginSlice(c);
         var nations = c.Nations;
         var nationCount = nations.Count;
         scratch.NationCount = nationCount;
@@ -306,28 +326,43 @@ public static class RelationDormancy
         // frame boundaries. A screen can wake a relation between two slices.
         var entries = scratch.Entries;
         entries.Clear();
+        // AddRange sizes an empty list exactly to its first table. A single new
+        // pair next week would then double a late save's entire snapshot.
+        if (entries.Capacity == 0)
+        {
+            var first = Math.Max(c.Relations.Count, c.DormantRelations.Count);
+            entries.EnsureCapacity(first + Math.Min(16_384, first >> 4));
+        }
         entries.AddRange(c.Relations);
         var visited = 0;
         foreach (var (key, relation) in entries)
         {
-            if (checkBudget && ++visited % RelationsPerBudgetCheck == 0 && Campaign.StageOverdue()) yield return 0;
+            if (checkBudget && ++visited % RelationsPerBudgetCheck == 0 && Campaign.StageOverdue())
+            {
+                yield return 0;
+                scratch.BeginSlice(c);
+            }
             var eitherGone = scratch.EitherGone(key);
             if (eitherGone && !Keep(relation))
             {
-                movingPairs.Add((key, IsInertNeutralRow(c, relation, eitherGone: true)));
+                movingPairs.Add((key, IsInertNeutralRow(c, relation, scratch, eitherGone: true)));
             }
-            else if (scratch.EitherLandless(key) && IsInertForMovement(c, relation))
+            else if (scratch.EitherLandless(key) && IsInertForMovement(c, relation, scratch))
             {
                 movingPairs.Add((key, false));
             }
-            else if (monthlyPrune && IsInertNeutralRow(c, relation, eitherGone))
+            else if (monthlyPrune && IsInertNeutralRow(c, relation, scratch, eitherGone))
             {
                 movingPairs.Add((key, true));
             }
         }
         for (var i = 0; i < movingPairs.Count; i++)
         {
-            if (checkBudget && i % RelationsPerBudgetCheck == 0 && Campaign.StageOverdue()) yield return 0;
+            if (checkBudget && i % RelationsPerBudgetCheck == 0 && Campaign.StageOverdue())
+            {
+                yield return 0;
+                scratch.BeginSlice(c);
+            }
             var (key, drop) = movingPairs[i];
             if (!c.ActiveOrder.Remove(c.Relations, key, out var relation)) continue;
             c.RelationTableRevision++;
@@ -351,9 +386,13 @@ public static class RelationDormancy
         entries.AddRange(c.DormantRelations);
         foreach (var (key, relation) in entries)
         {
-            if (checkBudget && ++visited % RelationsPerBudgetCheck == 0 && Campaign.StageOverdue()) yield return 0;
+            if (checkBudget && ++visited % RelationsPerBudgetCheck == 0 && Campaign.StageOverdue())
+            {
+                yield return 0;
+                scratch.BeginSlice(c);
+            }
             if (!scratch.EitherGone(key) &&
-                (!scratch.EitherLandless(key) || !IsInertForMovement(c, relation)))
+                (!scratch.EitherLandless(key) || !IsInertForMovement(c, relation, scratch)))
                 moving.Add(key);
         }
         for (var i = 0; i < moving.Count; i++)
@@ -369,7 +408,7 @@ public static class RelationDormancy
             foreach (var (key, relation) in entries)
             {
                 if (checkBudget && ++visited % RelationsPerBudgetCheck == 0 && Campaign.StageOverdue()) yield return 0;
-                if (scratch.EitherGone(key) && IsInertNeutralRow(c, relation, eitherGone: true))
+                if (scratch.EitherGone(key) && IsInertNeutralRow(c, relation, scratch, eitherGone: true))
                     moving.Add(key);
             }
             entries.Clear();

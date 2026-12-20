@@ -22,7 +22,76 @@ public partial class DealOrForceGame
     private Label _pauseWarBadge = null!;
     private CreditsModalView _pauseCreditsView;
 
+    // The static shell is shared with the synchronous open path. Never schedule
+    // work on the next frame: it may already belong to a gesture or a new world.
+    private System.Collections.Generic.IEnumerator<byte> _pauseSections;
+    private (WorkspaceAppearance Workspace, int FontRevision, int TextFloor) _pauseAppearance;
+    private bool _pauseMenuPrepared;
+    private uint _pauseContacts;
+    private ulong _pauseIdleSince;
+
+    private void PrepareIdlePauseSection(long frameStarted)
+    {
+        if (!_campaignInProgress || _campaign is not { IsPaused: true } || _networkConnected ||
+            (_simRunner.IsActive && !_simRunner.DesiredPaused) || _isBackgroundFramePaced ||
+            _hudLayer is not { Visible: true } || _globe is not { IsMapPresentationReady: true, LoadingInputBlocked: false } ||
+            _pauseContacts != 0 || _globe.HandOnMap || _globe.IsActivelyPanning || _globe.ShowcasePan ||
+            _globe.FreeCamera || DirectorCameraOn)
+        {
+            _pauseIdleSince = 0;
+            return;
+        }
+        var now = Time.GetTicksMsec();
+        if (_pauseIdleSince == 0) _pauseIdleSince = now;
+        if (now - Math.Max(_pauseIdleSince, _lastInputMsec) < RestAfterMsec ||
+            Input.GetMouseButtonMask() != 0 || AnyLegacyModalOrScreenVisible() ||
+            EvaluateAnyShellModalOpen() || IsSidePanelOpen() ||
+            System.Diagnostics.Stopwatch.GetElapsedTime(frameStarted).TotalMilliseconds > 4)
+            return;
+        CheckPauseAppearance();
+        _pauseSections ??= PauseMenuSections();
+        _pauseMenuPrepared = !_pauseSections.MoveNext();
+        if (_pauseMenuPrepared)
+        {
+            _pauseSections.Dispose();
+            _pauseSections = null;
+        }
+    }
+
+    // A still-hidden menu can span a mod reload, a new font or a language change.
+    // Drop it before another section or an immediate open can expose stale controls.
+    private void CheckPauseAppearance()
+    {
+        var current = (CurrentWorkspaceAppearance, PresentationFonts.Revision, Ui.PhoneTextFloor);
+        if (_pauseMenuLayer is not null && _pauseAppearance != current)
+        {
+            _pauseSections?.Dispose();
+            _pauseSections = null;
+            _pauseMenuPrepared = false;
+            RemoveChild(_pauseMenuLayer);
+            _pauseMenuLayer.QueueFree();
+            _pauseMenuLayer = null;
+            _pauseModWindows = _mediaButton = _pauseObserverButton = _leaveButton = null;
+            _pausePanel = _pauseLiveCard = null;
+            _pauseFlagRect = null;
+            _pausePortraitHost = null;
+            _pauseLeaderTitleName = _pauseNationName = _pauseDateLabel = _pauseRankBadge = _pauseWarBadge = null;
+        }
+        _pauseAppearance = current;
+    }
+
     private void BuildPauseMenu()
+    {
+        if (_pauseMenuLayer is not null) CheckPauseAppearance();
+        _pauseAppearance = default;
+        if (_pauseMenuPrepared) return;
+        using var remaining = _pauseSections ?? PauseMenuSections();
+        while (remaining.MoveNext()) { }
+        _pauseSections = null;
+        _pauseMenuPrepared = true;
+    }
+
+    private System.Collections.Generic.IEnumerator<byte> PauseMenuSections()
     {
         _pauseMenuLayer = FullLayer("PauseMenu");
         _pauseMenuLayer.Visible = false;
@@ -37,6 +106,7 @@ public partial class DealOrForceGame
         veil.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _pauseMenuLayer.AddChild(veil);
         ChromePlateArt.AttachModalBackdrop(veil);
+        yield return 0;
 
         // This plate has its own finish. The generic panel would create two
         // overlays just to remove them and replace its slate with leather.
@@ -59,22 +129,28 @@ public partial class DealOrForceGame
         var rows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         rows.AddThemeConstantOverride("separation", 8);
         scroll.AddChild(rows);
+        yield return 0;
 
         AddPauseHeader(rows);
+        yield return 0;
         BuildPauseLiveCard(rows);
+        yield return 0;
 
         var btnResume = PausePrimaryAction("Resume campaign", HidePauseMenu);
         ChromePlateArt.ApplyMenuButtonIcon(btnResume, "icon_menu_resume");
         rows.AddChild(btnResume);
+        yield return 0;
 
         var saveRow = PauseTouch ? PauseMenuPair(rows) : null;
         var btnQuickSave = PauseWellAction("Quick save  [F5]", QuickSave, PauseTouch ? 0 : 330);
         AddPauseAction(rows, saveRow, btnQuickSave);
+        yield return 0;
 
         var btnSaveLoad = PauseWellAction("Save / load campaign", ShowSaveLoadInterface, PauseTouch ? 0 : 330);
         btnSaveLoad.Name = "PauseOpenSaveArchive";
         ChromePlateArt.ApplyMenuButtonIcon(btnSaveLoad, "icon_menu_load");
         AddPauseAction(rows, saveRow, btnSaveLoad);
+        yield return 0;
 
         var settingsRow = PauseMenuPair(rows);
         var settings = PauseWellAction("Settings", ShowSettings, 0);
@@ -82,6 +158,7 @@ public partial class DealOrForceGame
         settings.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         ChromePlateArt.ApplyMenuButtonIcon(settings, "icon_menu_settings");
         settingsRow.AddChild(settings);
+        yield return 0;
 
         _mediaButton = MusicShortcut(0, PauseTouch ? PauseTouchActionHeight : 38);
         MenuChromeTheme.StyleWellButton(_mediaButton, false, PauseTouch ? 15 : 12);
@@ -89,6 +166,7 @@ public partial class DealOrForceGame
         _mediaButton.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _mediaButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         settingsRow.AddChild(_mediaButton);
+        yield return 0;
 
         _pauseObserverButton = PauseWellAction("shell.obs.pause_enter", () =>
         {
@@ -105,6 +183,7 @@ public partial class DealOrForceGame
             _pauseObserverButton.CustomMinimumSize = new Vector2(0, PauseTouchActionHeight);
             _pauseObserverButton.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             helpRow.AddChild(_pauseObserverButton);
+            yield return 0;
         }
         else
         {
@@ -122,6 +201,8 @@ public partial class DealOrForceGame
         handbook.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         ChromePlateArt.ApplyMenuButtonIcon(handbook, "icon_menu_handbook");
         Tip(handbook, "What every screen is for and what its figures mean (F1).");
+        helpRow.AddChild(handbook);
+        yield return 0;
 
         var find = PauseWellAction("Find  [Ctrl+K]", () => { HidePauseMenu(); OpenNavigator(); }, 0);
         find.Name = "PauseOpenNavigator";
@@ -132,13 +213,13 @@ public partial class DealOrForceGame
         {
             // The handbook moved up beside the observer switch; find shares a row with the
             // map-only view, and the console (a tool, not a game screen) with nothing.
-            helpRow.AddChild(handbook);
             var touchRow = PauseMenuPair(rows);
             touchRow.AddChild(find);
             var bare = PauseWellAction("pause.hide_interface", () => { HidePauseMenu(); ToggleInterfaceHidden(); }, 0);
             bare.Name = "PauseHideInterface";
             bare.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             touchRow.AddChild(bare);
+            yield return 0;
             var consoleRow = PauseMenuPair(rows);
             var console = PauseWellAction("Developer console", () =>
             {
@@ -152,16 +233,15 @@ public partial class DealOrForceGame
             consoleRow.AddChild(console);
             // The console's row had room beside it: the mods' windows go there.
             consoleRow.AddChild(BuildPauseModWindowsButton());
+            yield return 0;
         }
-        else
-        {
-            helpRow.AddChild(handbook);
-            helpRow.AddChild(find);
-        }
+        else helpRow.AddChild(find);
 
         AddPauseAction(rows, null, PauseWellAction("Credits", OpenPauseCredits, PauseTouch ? 0 : 330));
+        yield return 0;
 
         rows.AddChild(ChromePlateArt.CreateEngravedMedallionDivider("PauseMenuRuleBottom", 1f, 10f));
+        yield return 0;
 
         var leaveRow = PauseTouch ? PauseMenuPair(rows) : null;
         _leaveButton = PauseWellAction("Return to main menu", () =>
@@ -171,6 +251,7 @@ public partial class DealOrForceGame
         }, PauseTouch ? 0 : 330);
         _leaveButton.TooltipText = Ui.Tip(Tr("Leave the campaign and go back to the title screen. Nothing is saved on the way out - quick-save first if this campaign is worth keeping."));
         AddPauseAction(rows, leaveRow, _leaveButton);
+        yield return 0;
 
         var btnQuit = PauseWellAction("Quit to desktop", () => LeaveConfirmation.QuitToDesktop(this, inCampaign: true), PauseTouch ? 0 : 330);
         ChromePlateArt.ApplyMenuButtonIcon(btnQuit, "icon_menu_quit");

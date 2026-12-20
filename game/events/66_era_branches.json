@@ -58,7 +58,9 @@
         "effects": {
           "productivity": 0.006,
           "state.radicalism": 0.005
-        }
+        },
+        "next": "era_confessional_comb",
+        "next_days": 125
       },
       {
         "title": "Require brokers to post a bond",
@@ -186,7 +188,9 @@
         "effects": {
           "political_points": -2,
           "state.radicalism": -0.009
-        }
+        },
+        "next": "era_absolutism_token",
+        "next_days": 85
       },
       {
         "title": "Rent a second cellar at public expense",
@@ -266,7 +270,9 @@
         "effects": {
           "literacy": 0.006,
           "income_share": -0.004
-        }
+        },
+        "next": "era_revolutions_slates",
+        "next_days": 190
       }
     ]
   },
@@ -356,7 +362,9 @@
         "effects": {
           "stability": 0.009,
           "productivity": -0.004
-        }
+        },
+        "next": "era_industrial_bell_rope",
+        "next_days": 165
       },
       {
         "title": "Reserve the morning for flour",
@@ -500,7 +508,9 @@
             "share": 0.012,
             "days": 200
           }
-        }
+        },
+        "next": "era_imperialism_wax_letters",
+        "next_days": 175
       }
     ]
   },
@@ -569,7 +579,9 @@
             "share": 0.015,
             "days": 130
           }
-        }
+        },
+        "next": "era_total_war_tin_pail",
+        "next_days": 65
       }
     ]
   },
@@ -669,7 +681,9 @@
             "share": 0.012,
             "days": 125
           }
-        }
+        },
+        "next": "era_cold_war_two_verses",
+        "next_days": 74
       }
     ]
   },
@@ -762,7 +776,9 @@
         "effects": {
           "inflation": 0.003,
           "income_share": 0.006
-        }
+        },
+        "next": "era_late_cold_war_appointment",
+        "next_days": 21
       },
       {
         "title": "Give rented lines to the next family",
@@ -872,7 +888,9 @@
           "add_modifier": {
             "era_trade_delays": 185
           }
-        }
+        },
+        "next": "era_globalisation_receipt",
+        "next_days": 150
       }
     ]
   },
@@ -1007,6 +1025,322 @@
         "effects": {
           "stability": 0.011,
           "income_share": -0.007
+        },
+        "next": "era_multipolar_double_shift",
+        "next_days": 245
+      }
+    ]
+  },
+  "era_confessional_comb": {
+    "era": "confessional",
+    "title": "Four teeth on a comb",
+    "description": "The fullers we appointed grade wool with a four-toothed comb. A shepherd has carved one to match. At the fair his daughter can now tell him what a fleece will fetch before he unpacks it.",
+    "picture": "industry",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_literacy": 0.42
+    },
+    "options": [
+      {
+        "title": "Let the guild license each comb",
+        "consequence": "Buyers trust a stamped comb. The fee comes out of the shepherds’ pockets.",
+        "effects": {
+          "credit_confidence": 0.012,
+          "standard_of_living": -0.005
+        }
+      },
+      {
+        "title": "Pay her to teach at the sheep pens",
+        "consequence": "She teaches the younger hands to read the price lists. The fullers withdraw their backing for the council.",
+        "effects": {
+          "literacy": 0.006,
+          "political_points": -3,
+          "income_share": -0.002
+        }
+      }
+    ]
+  },
+  "era_absolutism_token": {
+    "era": "absolutism",
+    "title": "The widow draws first",
+    "description": "A widow drew the first lot for a shelf in the icehouse. The guild let her inherit her husband’s debts but refuses her his stall. She is selling meat through the cellar window.",
+    "picture": "city",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.57
+    },
+    "options": [
+      {
+        "title": "Sell her a licence from the court",
+        "consequence": "The licence brings in money. Other widows gather at the gate with their husbands’ account books.",
+        "effects": {
+          "income_share": 0.005,
+          "state.radicalism": 0.006
+        }
+      },
+      {
+        "title": "Give heirs the stall with the debts",
+        "consequence": "Families can keep their trade. The guild gives up its place on the meat price commission.",
+        "effects": {
+          "inflation": 0.004,
+          "stability": 0.01
+        }
+      }
+    ]
+  },
+  "era_revolutions_slates": {
+    "era": "revolutions",
+    "title": "Petitions on slates",
+    "description": "The cook has brought the class from the old stables to the assembly. They have written a petition for a school roof on their slates. The clerk needs a paper copy before the next lesson wipes it out.",
+    "picture": "politics",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Open a public copying desk",
+        "consequence": "A clerk records the petitions and reconciles local tax rolls. The assembly pays his wages.",
+        "effects": {
+          "add_modifier": {
+            "era_local_offices": 260
+          },
+          "income_penalty": {
+            "share": 0.014,
+            "days": 165
+          }
+        }
+      },
+      {
+        "title": "Hear the pupils and lend them a crew",
+        "consequence": "The children return to a dry classroom. Work on the assembly roof stops for a week.",
+        "effects": {
+          "standard_of_living": 0.007,
+          "construction_capacity_percent": -0.004
+        }
+      }
+    ]
+  },
+  "era_industrial_bell_rope": {
+    "era": "industrial",
+    "title": "The bell rope",
+    "description": "The mills on our reservoir change shifts at the toll of a bell. The bell ringer’s son has counted the hours his father spends waiting for the water to settle. No mill pays for those hours.",
+    "picture": "protest",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "min_unemployment": 0.075
+    },
+    "options": [
+      {
+        "title": "Charge each mill for its handover",
+        "consequence": "The ringers get their back pay. The flour mill adds the charge to the price of a sack.",
+        "effects": {
+          "inflation": 0.003,
+          "state.radicalism": -0.009
+        }
+      },
+      {
+        "title": "Hire a crew to tend the sluices",
+        "consequence": "A fresh crew takes over as soon as the bell rings. The town pays the new crew until the mills take over.",
+        "effects": {
+          "productivity": 0.007,
+          "income_penalty": {
+            "share": 0.017,
+            "days": 230
+          }
+        }
+      }
+    ]
+  },
+  "era_imperialism_wax_letters": {
+    "era": "imperialism",
+    "title": "Letters on wax",
+    "description": "The travelling teacher played the grandfather’s song at a village school. By morning, labourers bound for the plantations were queuing to leave their own voices behind for their children.",
+    "picture": "movement",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_standard_of_living": 0.54
+    },
+    "options": [
+      {
+        "title": "Let the mail service sell cylinders",
+        "consequence": "The post makes money on the recordings. Families living on an advance can seldom afford one.",
+        "effects": {
+          "income_share": 0.006,
+          "state.radicalism": 0.005
+        }
+      },
+      {
+        "title": "Give each village a recording day",
+        "consequence": "Children can hear a parent’s voice between seasons. The school pays for wax and a second pack animal.",
+        "effects": {
+          "standard_of_living": 0.009,
+          "income_penalty": {
+            "share": 0.016,
+            "days": 145
+          }
+        }
+      }
+    ]
+  },
+  "era_total_war_tin_pail": {
+    "era": "total_war",
+    "title": "An empty pail at the gate",
+    "description": "A boy with one of our mess tickets brings a pail and asks for his lunch to take home. His sister dug potatoes beside him on the parade ground. She is too short to reach the serving hatch.",
+    "picture": "home_front",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_war_support": 0.52
+    },
+    "options": [
+      {
+        "title": "Issue family portions to take home",
+        "consequence": "Younger children eat too. The quartermaster draws on the garrison’s food reserve.",
+        "effects": {
+          "standard_of_living": 0.01,
+          "war_support": -0.007
+        }
+      },
+      {
+        "title": "Open the officers’ dining room to children",
+        "consequence": "Soldiers volunteer to serve the children. The town pays for a second sitting.",
+        "effects": {
+          "war_support": 0.011,
+          "income_penalty": {
+            "share": 0.013,
+            "days": 110
+          }
+        }
+      }
+    ]
+  },
+  "era_cold_war_two_verses": {
+    "era": "cold_war",
+    "title": "The verse across the border",
+    "description": "After our Sunday broadcast, a reel of tape arrives from across the border. A woman sings another verse of the lullaby. The guest we put on the air recognises her sister’s voice.",
+    "picture": "diplomacy",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.59
+    },
+    "options": [
+      {
+        "title": "Invite both sisters to the festival",
+        "consequence": "Foreign stations ask to carry the reunion. The ministry has to bargain for two travel permits.",
+        "effects": {
+          "prestige": 2,
+          "political_points": -3
+        }
+      },
+      {
+        "title": "Fund an exchange of family recordings",
+        "consequence": "Other families send tapes in both directions. The post needs translators and evening shifts.",
+        "effects": {
+          "stability": 0.01,
+          "income_penalty": {
+            "share": 0.015,
+            "days": 160
+          }
+        }
+      }
+    ]
+  },
+  "era_late_cold_war_appointment": {
+    "era": "late_cold_war",
+    "title": "The price of an appointment",
+    "description": "The first bill under the business tariff has reached the hairdresser. She now charges for each booking. The woman who rents her the line has put a stool by the door and takes bookings for free.",
+    "picture": "city",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "min_inflation": 0.036
+    },
+    "options": [
+      {
+        "title": "Let shops share a booking office",
+        "consequence": "One clerk keeps a dozen appointment books full. The exchange pays for a switchboard.",
+        "effects": {
+          "productivity": 0.006,
+          "income_share": -0.005
+        }
+      },
+      {
+        "title": "Include local calls in the line rental",
+        "consequence": "The booking fee disappears. The exchange loses a share of its income from calls.",
+        "effects": {
+          "inflation": -0.004,
+          "income_penalty": {
+            "share": 0.012,
+            "days": 145
+          }
+        }
+      }
+    ]
+  },
+  "era_globalisation_receipt": {
+    "era": "globalisation",
+    "title": "A blank receipt",
+    "description": "The warranty on a rebuilt till lasts a year. Its first owner returns after five months. The thermal receipt has faded to white. A lender took that till as collateral last week.",
+    "picture": "finance",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_credit_confidence": 0.6
+    },
+    "options": [
+      {
+        "title": "Accept the workshop ledger as proof",
+        "consequence": "Traders get their repairs. Banks discount machines that lack a second record of sale.",
+        "effects": {
+          "credit_confidence": -0.009,
+          "standard_of_living": 0.008
+        }
+      },
+      {
+        "title": "Pay to register serial numbers at sale",
+        "consequence": "Lenders can check a till before taking it as security. The registry needs staff at every market.",
+        "effects": {
+          "credit_confidence": 0.015,
+          "income_penalty": {
+            "share": 0.017,
+            "days": 220
+          }
+        }
+      }
+    ]
+  },
+  "era_multipolar_double_shift": {
+    "era": "multipolar",
+    "title": "The crew’s first winter",
+    "description": "The district trained a second boiler crew after the data centre hired the first. Now three neighbouring towns want to borrow the new crew for the same week of frost.",
+    "picture": "energy",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Train a reserve in each town",
+        "consequence": "The towns can call on their own people next winter. We pay for three training courses.",
+        "effects": {
+          "stability": 0.012,
+          "income_share": -0.008
+        }
+      },
+      {
+        "title": "Rent out the crew by the day",
+        "consequence": "Service fees replenish the winter reserve. Residents object to sending their backup away on the coldest days.",
+        "effects": {
+          "income_share": 0.007,
+          "state.radicalism": 0.007
         }
       }
     ]

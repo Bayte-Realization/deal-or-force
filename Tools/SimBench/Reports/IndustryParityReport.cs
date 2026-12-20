@@ -104,6 +104,59 @@ internal static class IndustryParityReport
         finally { Select(true); }
     }
 
+    [SimBenchReport("--supply-parity", SimBenchPhase.PostOpening, Order = 9393,
+        Description = "DAYS SEED --supply-parity. Compare managed and native stockpiles and equipment on two copies of a campaign.")]
+    public static int Supply(SimBenchContext ctx)
+    {
+        if (ctx.Campaign.ProvinceMap == null || !ctx.Campaign.Defines.StrategicStockpilesEnabled ||
+            !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapStockpiles | NativeKernelsLoader.CapEquipment))
+        {
+            Console.Error.WriteLine("Requires a map, strategic stockpiles and both Rust supply modules.");
+            return 2;
+        }
+        var prior = (NativeKernelsLoader.EnableStockpiles, NativeKernelsLoader.EnableEquipment, NativeKernelsLoader.StockpilesAllSizes);
+        static void Select(bool enabled)
+        {
+            NativeKernelsLoader.EnableStockpiles = enabled;
+            NativeKernelsLoader.StockpilesAllSizes = enabled;
+            NativeKernelsLoader.EnableEquipment = enabled;
+        }
+        try { return RunPaired(ctx, Select, "SUPPLY"); }
+        finally
+        {
+            (NativeKernelsLoader.EnableStockpiles, NativeKernelsLoader.EnableEquipment, NativeKernelsLoader.StockpilesAllSizes) = prior;
+        }
+    }
+
+    [SimBenchReport("--stockpile-check", SimBenchPhase.PostOpening, Order = 9394,
+        Description = "DAYS SEED --stockpile-check. Compare each native gain, burn, next stock and coverage bit for bit.")]
+    public static int CheckSupplies(SimBenchContext ctx)
+    {
+        var prior = NativeKernelsLoader.EnableStockpiles;
+        var verify = StrategicStockpiles.CheckNativeStockpiles;
+        var before = StrategicStockpiles.CheckedStockpileRows;
+        try
+        {
+            NativeKernelsLoader.EnableStockpiles = true;
+            StrategicStockpiles.CheckNativeStockpiles = true;
+            var c = ctx.Campaign;
+            c.IsPaused = false;
+            for (var day = 0; day < Math.Max(ctx.Days, 1); day++)
+                if (!SimulationReportProgress.TickDay(c, out var issue))
+                    throw new InvalidOperationException(issue);
+            var checkedRows = StrategicStockpiles.CheckedStockpileRows - before;
+            if (checkedRows == 0)
+                throw new InvalidOperationException("No native stockpile calculations. Check the library and scenario.");
+            Console.WriteLine($"STOCKPILES_EQUAL goods={checkedRows} day={c.ElapsedDays} fingerprint={CampaignFingerprint.Of(c):X16} rng={c.Random.State}");
+            return 0;
+        }
+        finally
+        {
+            StrategicStockpiles.CheckNativeStockpiles = verify;
+            NativeKernelsLoader.EnableStockpiles = prior;
+        }
+    }
+
     private static int RunPaired(SimBenchContext ctx, Action<bool> select, string label)
     {
         if (ctx.Days < 1) return 2;
@@ -159,7 +212,7 @@ internal static class IndustryParityReport
             Compare(start + 14);
             // Exclude warm-up, save/load and setup. Zero calls means fallback
             // or no eligible work, not proof of equivalence of that kernel.
-            var observe = KernelTelemetry.Enabled && label == "DIPLOMACY_CENSUS";
+            var observe = KernelTelemetry.Enabled && (label == "DIPLOMACY_CENSUS" || label == "SUPPLY");
             var counts = observe ? KernelTelemetry.Snapshot() : null;
             int measured = 0;
             while (measured < ctx.Days)
@@ -182,7 +235,8 @@ internal static class IndustryParityReport
             {
                 foreach (var k in KernelTelemetry.Snapshot())
                 {
-                    if (k.Id is not (KernelId.DemographyCensus or KernelId.PeaceAnchors or KernelId.Passage or KernelId.SocialPlan))
+                    if (label == "SUPPLY" ? k.Id is not (KernelId.Stockpiles or KernelId.EquipmentAllocate) :
+                        k.Id is not (KernelId.DemographyCensus or KernelId.PeaceAnchors or KernelId.Passage or KernelId.SocialPlan))
                         continue;
                     var before = counts[(int)k.Id];
                     Console.WriteLine($"{label}_COVERAGE kernel={k.Id} calls={k.Successes - before.Successes} fallbacks={k.Fallbacks - before.Fallbacks}");

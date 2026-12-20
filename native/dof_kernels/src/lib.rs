@@ -2,6 +2,7 @@
 mod breakout;
 mod logistics;
 mod movement_people;
+mod equipment;
 mod combat_support;
 mod alienation;
 mod culture_counts;
@@ -25,6 +26,7 @@ mod raster_incremental;
 mod sea_graph;
 mod simd;
 mod social;
+mod stockpiles;
 mod scenario_territories;
 mod trade;
 
@@ -92,6 +94,9 @@ pub extern "C" fn dof_kernels_simd_level() -> u32 {
 ///   bit 21 (2097152): adjacent regions for diplomatic purchases
 ///   bit 24 (16777216): country-indexed opinion review
 ///   bit 26 (67108864): peace settlement control and coast survey
+///   bit 30 (1073741824): durable equipment allocation and stockpile charges
+///   bit 27 (134217728): military passage candidates
+///   bit 28 (268435456): daily strategic depots
 ///   bit 29 (536870912): bidirectional reputation targets and audience schedule
 ///   bit 23 (8388608): assimilation transfers and exact/micro cohort merges
 ///   bit 25 (33554432): combined world and regional demography census
@@ -101,11 +106,13 @@ pub extern "C" fn dof_kernels_capabilities() -> u32 {
     caps |= 1u32 << 18;
     caps |= 1u32 << 19;
     caps |= 1u32 << 22;
+    caps |= 1u32 << 30;
     caps |= 1u32 << 21;
     caps |= 1u32 << 24;
     caps |= 1u32 << 27;
     caps |= 1u32 << 26;
     caps |= 1u32 << 29;
+    caps |= 1u32 << 28;
     caps |= 1u32 << 23;
     caps |= 1u32 << 25;
     let simd = dof_kernels_simd_level();

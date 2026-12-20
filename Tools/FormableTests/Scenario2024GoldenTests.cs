@@ -58,14 +58,15 @@ public static class Scenario2024GoldenTests
         // Tools/SimBench/reference/archive/2026-12-18-pre-atlas. Confirmed twice on seeds 1 and 42.
         // 20 December 2026. Army homecoming and peace settlement. Prior values reproduced on
         // both seeds and archived under Tools/SimBench/reference/archive/2026-12-20-pre-homecoming.
+        // Power plant inputs (21 Dec). Previous weeks in archive/2026-12-21-pre-power-inputs.
         // Physical trade limits (21 Dec). Two annual repeats and reversal in archive/2026-12-21-pre-trade-limits.
         // Secondary production (20 Dec). Two annual repeats and reversal in archive/2026-12-20-pre-secondary-industry.
         // Industrial demand (20 Dec). Two annual repeats and reversal in archive/2026-12-20-pre-industrial-demand.
         // Maps, ordered upkeep and sponsor payments (20 Dec). Prior values and isolated controls in archive/2026-12-20-pre-islands.
         // Militia pocket casualties first move checkpoints on days 120 and 90 respectively.
         // Control and repeated runs: Tools/SimBench/reference/archive/2026-12-20-pre-militia.
-        (1, 4275284563674560427UL, 15770231449725382501UL, 15773888355455103298UL),
-        (42, 755299468152110930UL, 7381497813807674777UL, 1933572163156098285UL),
+        (1, 4275284563674560427UL, 15770231449725382501UL, 17561859434178262537UL),
+        (42, 755299468152110930UL, 7381497813807674777UL, 2431912497501359894UL),
     };
 
     [TestSuite("--scenario-2024-golden-only", Order = 3100, IncludeInDefaultRun = true,

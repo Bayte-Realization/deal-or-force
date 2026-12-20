@@ -188,7 +188,11 @@ body.browsing #scrim{display:block}
 const DB=JSON.parse(document.getElementById('data').textContent);
 const {cards,eras,parents}=DB, keys=Object.keys(cards), order=[];
 const chain=d=>d.options.find(o=>o.next);
-for(const era of eras)for(const k of keys)if(cards[k].era===era&&!parents[k]){order.push(k);for(const o of cards[k].options)if(o.next)order.push(o.next)}
+function appendStory(k){
+ order.push(k);
+ for(const o of cards[k].options)if(o.next)appendStory(o.next)
+}
+for(const era of eras)for(const k of keys)if(cards[k].era===era&&!parents[k])appendStory(k);
 const $=id=>document.getElementById(id), qs=s=>document.querySelector(s);
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const art={

@@ -66,7 +66,7 @@ internal static class EraEventTests
             var deck = cards.Where(card => card.Era == era).ToArray();
             var starters = deck.Where(c => c.Weight > 0).ToArray();
             var chapters = deck.Where(c => c.Weight == 0).ToDictionary(c => c.Id);
-            Check(starters.Length >= 15 && chapters.Count >= 6, $"{era} needs fifteen decisions and six chapters");
+            Check(starters.Length >= 15 && chapters.Count >= 7, $"{era} needs fifteen decisions and seven chapters");
             Check(starters.Any(c => c.Options.Count(o => o.Next.Length > 0) >= 2),
                 $"expected a choice between distinct follow-ups in {era}");
             var links = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -80,12 +80,19 @@ internal static class EraEventTests
                       $"choice data for {card.Id}");
                 foreach (var option in card.Options.Where(o => o.Next.Length > 0))
                 {
-                    Check(card.Weight > 0 && chapters.ContainsKey(option.Next) && option.NextDays > 0,
+                    Check(chapters.ContainsKey(option.Next) && option.NextDays > 0,
                         $"broken link from {card.Id} to {option.Next}");
                     Check(links.Add(option.Next), $"multiple endings lead to the same chapter {option.Next}");
                 }
             }
-            Check(links.SetEquals(chapters.Keys), $"unreachable chapter for {era}");
+            var pending = new Queue<CampaignEventDefinition>(starters);
+            var reached = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            while (pending.TryDequeue(out var parent))
+                foreach (var option in parent.Options.Where(o => o.Next.Length > 0))
+                    if (reached.Add(option.Next)) pending.Enqueue(chapters[option.Next]);
+            Check(reached.SetEquals(chapters.Keys), $"unreachable chapter for {era}");
+            Check(chapters.Values.Any(c => c.Options.Any(o => o.Next.Length > 0)),
+                $"expected a third chapter in {era}");
 
             // The two countries occupy distinct slots in a three-day interval.
             // Keep the date fixed and change only the restored clock and elapsed time.
@@ -400,7 +407,57 @@ internal static class EraEventTests
             Check(c.ScheduledEvents.Count == 0 && c.PendingEvents.Count == 0 &&
                 n.Treasury == (mode == "next era" ? 100 : 103), "chapter eligibility and third-option priority: " + mode);
         }
-        Console.WriteLine("PASS era events: live coasts, spacing, chapter save, waiting, AI priority, delegation and rollover");
+        foreach (var legacy in new[] { false, true })
+        foreach (var mode in new[] { "observer", "AI", "cabinet", "player" })
+        {
+            c = ExclaveSupplyTests.Rack();
+            c.ConfigureSinglePlayer(0);
+            Clock(c, 0);
+            Day(c, 15);
+            c.Player.Treasury = 100;
+            c.Player.Stability = 0.3f;
+            var pending = EventSystem.RaiseEraChoice(c, c.Player, chapter);
+            if (legacy) pending.EraEventId = null;
+            using var file = new MemoryStream();
+            SaveSystem.WriteBinary(file, SaveSystem.CampaignSave.Capture(c, ""), null, SaveContainer.BrotliCodec, 1);
+            file.Position = 0;
+            c = SaveSystem.ReadBinary(file).Restore();
+            c.Defines.EventIntervalDays = 0;
+            var country = c.Nations[0];
+            Check(c.PendingEvents.Single().EraEventId == (legacy ? null : chapter.Id), "open chapter identity");
+            // The country crosses both AI thresholds while waiting for a decision.
+            country.Stability = mode == "cabinet" ? 0.5f : 0.8f;
+            if (mode == "observer") c.ObserverMode = true;
+            if (mode == "AI") c.ConfigureSinglePlayer(1);
+            if (mode == "cabinet") Delegation.Set(country, Delegation.Cabinet, true);
+            Day(c, 16);
+            EventSystem.Tick(c);
+            Check(c.PendingEvents.Count == (mode == "player" ? 1 : 0) &&
+                  country.Treasury == (mode == "player" ? 100 : mode == "cabinet" ? 102 : 103),
+                $"open choice after load: {mode} legacy={legacy}");
+        }
+
+        c = ExclaveSupplyTests.Rack();
+        c.ConfigureSinglePlayer(0);
+        Clock(c, 0);
+        Day(c, 18);
+        var immediate = new CampaignEventDefinition
+        {
+            Id = "immediate", Title = "Earlier",
+            Options = new[] { new CampaignEventOption { Title = "Now", Next = chapter.Id } }
+        };
+        var prompt = EventSystem.RaiseDefinition(c, c.Player.Id, immediate);
+        var command = new ResolveCampaignEventCommand { IssuerId = c.Player.Id, EventId = prompt.Id };
+        command.Apply(c);
+        var following = c.PendingEvents.Single();
+        Check(following.Title == chapter.Title && following.Id != prompt.Id, "new id for an immediate chapter");
+        command.Apply(c);
+        Check(c.PendingEvents.Single() == following, "a repeated command must not answer the next chapter");
+        int nextId = prompt.Id;
+        for (int i = 0; i < 4096; i++) nextId = EventSystem.AdvanceEventId(nextId);
+        Check(nextId != prompt.Id, "long mod chains do not wrap to their first command after 4096 steps");
+
+        Console.WriteLine("PASS era events: live coasts, spacing, chapter save, waiting, AI priority, delegation, takeover and rollover");
 
         static void Clock(Campaign world, int stage)
         {

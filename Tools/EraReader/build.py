@@ -76,14 +76,23 @@ def catalog():
                 needed.update((modifiers[mod]["name"], modifiers[mod]["description"]))
             if dest := answer.get("next"):
                 # The shipped reader displays one parent for each direct continuation.
-                if (dest in parents or cards[dest]["era"] != card["era"]
-                        or cards[dest].get("weight") != 0 or card.get("weight") == 0):
+                if (dest not in cards or dest in parents or cards[dest]["era"] != card["era"]
+                        or cards[dest].get("weight") != 0 or answer.get("next_days", 0) <= 0):
                     raise ValueError(f"Unsupported chapter link {key} -> {dest}")
                 parents[dest] = [key, i]
 
-    for key, card in cards.items():
-        if card.get("weight") == 0 and key not in parents:
-            raise ValueError(f"Unreachable chapter {key}")
+    # Each chapter in the shipped decks has one parent. An orphaned cycle
+    # would pass that test but never appear in the reader's index.
+    reachable = {key for key, card in cards.items() if card.get("weight", 1) > 0}
+    pending = list(reachable)
+    while pending:
+        for option in cards[pending.pop()]["options"]:
+            child = option.get("next")
+            if child and child not in reachable:
+                reachable.add(child)
+                pending.append(child)
+    if missing := cards.keys() - reachable:
+        raise ValueError(f"Unreachable chapters: {sorted(missing)}")
     for lang, translations in strings.items():
         for term in sorted(needed):
             if not translations.get(term, "").strip():

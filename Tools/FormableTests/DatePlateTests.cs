@@ -261,9 +261,9 @@ static class DatePlateTests
 
         // The pause menu keeps its rows: the two new entries share rows with old ones, so it still
         // fits a 720-pixel screen.
-        var menu = HudResourceTests.MemberText(Source("Scripts/ui/PauseMenuUI.cs"), "void BuildPauseMenu()");
+        var menu = HudResourceTests.MemberText(Source("Scripts/ui/PauseMenuUI.cs"), "IEnumerator<byte> PauseMenuSections()");
         var rows = Regex.Matches(menu, @"rows\.AddChild\(").Count + Regex.Matches(menu, @"PauseMenuPair\(rows\)").Count;
-        Check(rows <= 10, $"the pause menu has {rows} rows, no more than before Find and Music joined it");
+        Check(rows is > 0 and <= 10, $"the pause menu has {rows} rows, no more than before Find and Music joined it");
     }
 
     private static void KeysAreWhereTheyWere()

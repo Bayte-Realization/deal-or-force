@@ -48,6 +48,7 @@ internal static class WeeklyRelationSweepTests
         Expect(false, war, loan, trade, goneLeft);
         Expect(true);
         if (c.Random.State != rng) throw new Exception("Weekly relation sweep advanced the random stream.");
+        CheckOpinionInputs();
         Console.WriteLine("PASS weekly relation sweep, wake order and monthly pruning");
 
         void Sweep(int day)
@@ -62,5 +63,48 @@ internal static class WeeklyRelationSweepTests
             if (!table.Values.SequenceEqual(rows) || rows.Any(r => r.Dormant != dormant))
                 throw new Exception($"Relation order or status differs on day {c.ElapsedDays}, dormant={dormant}.");
         }
+    }
+
+    private static void CheckOpinionInputs()
+    {
+        var c = new Campaign(66007, new Defines
+        {
+            RelationDormancyEnabled = true, IdeologyOpinionWeight = 40f,
+            IdentityOpinionWeight = 0f, SocialOpinionWeight = 1f
+        });
+        c.Defines.Features["public_reputation"] = false;
+        c.Defines.FeatureSystems.Remove(nameof(SocialMemory));
+        const string missing = "removed_mod_ideology";
+        var first = IdeologyCatalog.All.First(d =>
+            PoliticsCore.IdeologicalDistance(d, IdeologyCatalog.Of(missing)) > 0.1f);
+        for (var i = 0; i <= 257; i++)
+            c.AddNation(new Nation { Tag = $"S{i}", Population = 1_000, Ideology = first.Id });
+        for (var i = 1; i <= 257; i++) CampaignDiplomacy.Get(c, 0, i).TradeAgreement = i is > 3 and < 256;
+        var sway = CampaignDiplomacy.Get(c, 0, 1);
+        sway.SwayOpinion = 0.125f;
+        var empty = CampaignDiplomacy.Get(c, 0, 2);
+        empty.SwayOpinion = -0f;
+        var before = CampaignDiplomacy.Get(c, 0, 3);
+        var changed = CampaignDiplomacy.Get(c, 0, 256);
+        var image = CampaignDiplomacy.Get(c, 0, 257);
+        before.Opinion = changed.Opinion = image.Opinion = PoliticsCore.Affinity(c, 0, 3);
+        SocialMemory.Image(c.Nations[0], SocialMemory.NationKey(c.Nations[257]), create: true).Esteem = 20f;
+        typeof(Campaign).GetProperty(nameof(Campaign.ElapsedHours)).SetValue(c, 28L * 24);
+        var previous = Campaign.StageSliceMilliseconds;
+        try
+        {
+            Campaign.StageSliceMilliseconds = 0;
+            using var pass = RelationDormancy.SweepStages(c).GetEnumerator();
+            if (!pass.MoveNext()) throw new Exception("Expected a pause before pair 256.");
+            c.Nations[0].Ideology = c.Nations[257].Ideology = missing;
+            c.Defines.Features["public_reputation"] = true;
+            while (pass.MoveNext()) { }
+        }
+        finally { Campaign.StageSliceMilliseconds = previous; }
+        // Same ideology on both sides of 257. Only its newly enabled reputation keeps it.
+        if (!c.Relations.Values.Contains(sway) || c.Relations.Values.Contains(empty) ||
+            c.Relations.Values.Contains(before) || !c.Relations.Values.Contains(changed) ||
+            !c.Relations.Values.Contains(image) || c.Relations.Count != 255)
+            throw new Exception("A dormant relation lost sway or used stale ideology or reputation.");
     }
 }

@@ -57,6 +57,10 @@ public static partial class NativeKernelsLoader
     internal static bool EnableCohortMerge { get; set; } =
         ReadEnvFlag("DOF_NATIVE_COHORT_MERGE", defaultValue: false);
     public const uint CapRegionAlienation = 1u << 19;
+    public const uint CapEquipment = 1u << 30;
+    internal static bool EnableEquipment { get; set; } =
+        ReadEnvFlag("DOF_NATIVE_EQUIPMENT", defaultValue: OperatingSystem.IsWindows() &&
+            RuntimeInformation.ProcessArchitecture == Architecture.X64);
     public const uint CapMovementPeople = 1u << 22;
     internal static bool EnableMovementPeople { get; set; } =
         ReadEnvFlag("DOF_NATIVE_MOVEMENT_PEOPLE", defaultValue: OperatingSystem.IsWindows() &&
@@ -76,6 +80,13 @@ public static partial class NativeKernelsLoader
     public const uint CapSeaGraph = 1u << 17;
     public const uint CapHarbours = 1u << 20;
     public const uint CapOpinionReview = 1u << 24;
+    public const uint CapStockpiles = 1u << 28;
+    internal static bool EnableStockpiles { get; set; } = ReadEnvFlag("DOF_NATIVE_STOCKPILES",
+        defaultValue: OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64);
+    // Small rosters are already fast in managed code. An explicit 1 enables
+    // the same ABI for all sizes so tests can compare the two implementations.
+    internal static bool StockpilesAllSizes { get; set; } =
+        ReadEnvFlag("DOF_NATIVE_STOCKPILES", defaultValue: false);
     public const uint CapSocialPlan = 1u << 29;
     internal static bool EnableSocialPlan { get; set; } =
         ReadEnvFlag("DOF_NATIVE_SOCIAL_PLAN", defaultValue: OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64);
@@ -320,9 +331,15 @@ public static partial class NativeKernelsLoader
             if ((_capabilities & CapRegionAlienation) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_region_alienation_v1", out _))
                 _capabilities &= ~CapRegionAlienation;
+            if ((_capabilities & CapEquipment) != 0 &&
+                !NativeLibrary.TryGetExport(handle, "dof_equipment_allocate_v1", out _))
+                _capabilities &= ~CapEquipment;
             if ((_capabilities & CapMovementPeople) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_movement_support_v1", out _))
                 _capabilities &= ~CapMovementPeople;
+            if ((_capabilities & CapStockpiles) != 0 &&
+                !NativeLibrary.TryGetExport(handle, "dof_stockpiles_v1", out _))
+                _capabilities &= ~CapStockpiles;
             if ((_capabilities & CapSocialPlan) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_social_plan_v1", out _))
                 _capabilities &= ~CapSocialPlan;
