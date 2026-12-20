@@ -1,6 +1,16 @@
 # Deal or Force — PortAlpha 0.11.8.10-test
 
-19 December 2026 · Windows & Android test build
+## 20 December 2026 · Continued testing
+
+- When picking a country in 1619, 1854 or 1986, expand the world format panel and choose how eras change. Historical mode keeps the latest transition year. Free mode requires signs of development in society, technology or trade. Both modes retain the earliest start of each era. Countries still research their own technologies.
+- Your choice stays with the campaign when you save and reload. Earlier saves keep their original rules. The 2024 scenario has no era switch. Both options and their explanations are available in all 12 interface languages.
+- In peace conferences on touchscreens, you can now pan with two fingers while using either the brush or the selection box. Putting a second finger down before you start a stroke no longer claims the first province. A single tap takes effect when you lift your finger.
+- Long-range strikes now use the current borders of a region after a split or reunion. Previously, a strike could damage a different region depending on whether you had reloaded the campaign. Damage already recorded in older saves is unchanged.
+- City, peace treaty and route caches release references to the previous map on leaving a campaign. Tests also cover keeping a second map’s sea routes available.
+- Fixed misleading warnings about province files in valid Compact and Tactical scenario folders. Misspelled map names and unexpected nesting still produce warnings.
+- The mod validator warns when a declared sequence of built-in eras differs from the simulation. It identifies the first difference. This warning alone does not reject a mod under normal validation.
+
+## 19 December 2026 · Windows & Android test build
 
 ## A country's history in a single campaign
 

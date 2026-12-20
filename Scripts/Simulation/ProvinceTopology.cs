@@ -136,6 +136,10 @@ public sealed class ProvinceTopology
         return index.ForState(stateMapIndex);
     }
 
+    // Tokens for derived geometry must change on a split or reunion even when
+    // the topology instance stays alive. A flag-only change can reuse the index.
+    internal object StateMembershipKey => _provincesByState ?? RefreshProvinceMembership();
+
     private ProvinceMembershipIndex RefreshProvinceMembership()
     {
         lock (_provinceMembershipGate)

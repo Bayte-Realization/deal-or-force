@@ -142,18 +142,25 @@ public static class LongRangeStrikes
 
     // ------------------------------------------------------------------ region anchors
 
-    private static readonly ConditionalWeakTable<ProvinceTopology, int[]> AnchorTables = new();
+    private static readonly ConditionalWeakTable<object, int[]> AnchorTables = new();
 
     /// <summary>
     /// The province a region is struck at and measured to: the one of its provinces nearest the
-    /// middle of all of them. Fixed by the map, so computed once per topology.
+    /// middle of all of them. A partition can change that province without replacing
+    /// the map. A loaded game and the live game must aim at the same region.
     /// </summary>
     internal static int AnchorOf(ProvinceTopology map, int stateMapIndex)
     {
         if (map is null || stateMapIndex < 0) return -1;
-        var table = AnchorTables.GetValue(map, BuildAnchors);
+        var key = map.StateMembershipKey;
+        if (!AnchorTables.TryGetValue(key, out var table))
+            table = CacheAnchors(map, key);
         return stateMapIndex < table.Length ? table[stateMapIndex] : -1;
     }
+
+    // Keep the factory closure off the hot path through every candidate region.
+    private static int[] CacheAnchors(ProvinceTopology map, object key) =>
+        AnchorTables.GetValue(key, _ => BuildAnchors(map));
 
     private static int[] BuildAnchors(ProvinceTopology map)
     {

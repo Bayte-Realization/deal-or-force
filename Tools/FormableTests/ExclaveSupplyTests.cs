@@ -47,6 +47,7 @@ internal static class ExclaveSupplyTests
 
     internal static void Run()
     {
+        StrikeTargetsFollowPartitions();
         AdmiralSummonsThroughControlledLand();
         foreach (var barracks in new[] { false, true })
         {
@@ -64,6 +65,33 @@ internal static class ExclaveSupplyTests
             c.SetProvinceController(5, 100); SetDay(c, 6); LogisticsSystem.Tick(c);
             Check(!army.CutOff && army.DaysCutOff == 0, "recapturing the coastal entry restores the same inland route");
         }
+    }
+
+    private static void StrikeTargetsFollowPartitions()
+    {
+        var world = Rack();
+        var map = world.ProvinceMap;
+        const int parent = 1002, child = 4009;
+        var centre = LongRangeStrikes.AnchorOf(map, parent);
+        Check(centre > 0 && map.ProvinceToState[centre] == parent &&
+              LongRangeStrikes.AnchorOf(map, child) == -1, "the initial strike target belongs to the unsplit state");
+        var firstKey = map.StateMembershipKey;
+        world.InvalidateStateIndex();
+        Check(ReferenceEquals(firstKey, map.StateMembershipKey), "unchanged membership reuses the anchor cache");
+
+        // Move the old target to a breakaway state without replacing the topology.
+        map.ProvinceToState[centre] = child;
+        world.InvalidateStateIndex();
+        var cold = map.CloneForOverrides();
+        var remaining = LongRangeStrikes.AnchorOf(map, parent);
+        Check(remaining > 0 && map.ProvinceToState[remaining] == parent &&
+              remaining == LongRangeStrikes.AnchorOf(cold, parent), "live and freshly attached maps agree on the parent target");
+        Check(LongRangeStrikes.AnchorOf(map, child) == centre &&
+              LongRangeStrikes.AnchorOf(cold, child) == centre, "new state is targetable without reloading");
+        map.ProvinceToState[centre] = parent;
+        world.InvalidateStateIndex();
+        Check(LongRangeStrikes.AnchorOf(map, child) == -1 &&
+              LongRangeStrikes.AnchorOf(map, parent) == centre, "reunion removes the stale target");
     }
 
     private static void AdmiralSummonsThroughControlledLand()
