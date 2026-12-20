@@ -228,9 +228,9 @@ public static class ScenarioMapFormatTests
     }
 
     /// <summary>
-    /// An older era's table (1854 and 1619 ship their history but no scenario manifest here), as a scenario of a temporary
-    /// package on each format: it loads, the map attaches, ScenarioWorldCheck gives the same failures as on Standard, and every
-    /// polity of the table with land on Standard has land on the others.
+    /// Exercise the era's ownership table even when the game uses regional rules.
+    /// This fixture reads the same history as the shipped scenario, so its policy for
+    /// founding factions must match. Every map has to pass the opening checks independently.
     /// </summary>
     private static void Table(string era)
     {
@@ -242,6 +242,8 @@ public static class ScenarioMapFormatTests
         var package = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "dof-xwalk-" + Guid.NewGuid().ToString("N"));
         try
         {
+            var source = ScenarioWorld.Locate(era) ?? throw new InvalidOperationException($"Missing scenario {era}");
+            var seedFactions = source.Flags.Contains(ScenarioWorld.SeedsFactions) ? "true" : "false";
             var folder = System.IO.Path.Combine(package, "scenarios", "xw" + era);
             System.IO.Directory.CreateDirectory(folder);
             System.IO.Directory.CreateDirectory(System.IO.Path.Combine(package, "history", "provinces", era));
@@ -251,13 +253,12 @@ public static class ScenarioMapFormatTests
             System.IO.File.WriteAllText(System.IO.Path.Combine(folder, "scenario.json"),
                 "{ \"id\": \"xw" + era + "\", \"name\": \"xw" + era + "\", \"listed\": true, \"generated_world\": true, \"history\": \"" + era +
                 "\", \"start\": \"" + era + "-01-01\", \"roster\": \"history/countries/" + era + "/00_roster.csv\", \"ownership\": \"history/provinces/" + era +
-                "/ownership.csv\" }");
+                "/ownership.csv\", \"flags\": { \"seeds_factions\": " + seedFactions + " } }");
 
             var held = new Dictionary<string, HashSet<string>>();
             var tableHeld = new Dictionary<string, HashSet<string>>();
             var withSeat = new Dictionary<string, HashSet<string>>();
             var rows = ProvinceOwnership.ParseTable(System.IO.File.ReadAllText(table), $"{era}/ownership.csv");
-            var failures = new Dictionary<string, List<string>>();
             foreach (var mapId in Maps)
             {
                 Check(MapCatalog.SetActiveMap(mapId), $"{era}: {mapId} playable");
@@ -280,15 +281,9 @@ public static class ScenarioMapFormatTests
                 var onMap = ProvinceOwnership.OnMap(rows, MapCatalog.StandardId, mapId, topology.ProvinceCount, topology.IsWater);
                 tableHeld[mapId] = onMap.Where(r => !topology.IsWater(r.Province)).Select(r => r.Owner).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 var report = ScenarioWorldCheck.DayZero(campaign, ScenarioWorld.Locate(campaign.ScenarioId));
-                failures[mapId] = report.Failures.OrderBy(f => f, StringComparer.Ordinal).ToList();
-                Console.WriteLine($"  {era}/{mapId}: {campaign.Nations.Count} countries, {set.Count} with land, {seated.Count} with seat, {report.Failures.Count} day-zero failures, build errors {ScenarioCatalog.LastWorldErrors.Count}");
-            }
-            // The failures are the same as on Standard, whatever they are (a table written for the era can carry its own).
-            foreach (var mapId in Maps.Skip(1))
-            {
-                var extra = failures[mapId].Except(failures[MapCatalog.StandardId]).ToList();
-                Check(extra.Count == 0, $"{era}/{mapId}: ScenarioWorldCheck fails nowhere that Standard does not" + (extra.Count > 0 ? ": " + string.Join("; ", extra.Take(4)) : "") +
-                                        $" (Standard {failures[MapCatalog.StandardId].Count})");
+                Console.WriteLine($"  xw{era}/{mapId} (roster + ownership fixture): {campaign.Nations.Count} countries, {set.Count} with land, {seated.Count} with seat, {report.Failures.Count} day-zero failures, build errors {ScenarioCatalog.LastWorldErrors.Count}");
+                Check(report.Passed, $"xw{era}/{mapId}: opening checks pass" +
+                    (report.Passed ? "" : ": " + string.Join("; ", report.Failures.Take(8))));
             }
             var lost = new List<string>();
             var inWorld = new List<string>();

@@ -34,6 +34,7 @@ public static class ScenarioToolsTests
             EraTraceColumns();
             ScenarioOnlyRuns();
             RulerChecks();
+            DormantFactionReferences();
         }
         finally
         {
@@ -94,6 +95,45 @@ public static class ScenarioToolsTests
         // The tool itself, as the owner runs it, on the test world: build, map, day-0 checks, a month.
         ScenarioCheckTests.RunOne(new[] { "--scenario-only", ScenarioGeneratorTests.TestWorldId, "--days", "30", "--seeds", "7" });
         Check(ScenarioHistory.IsBase, "FormableTests --scenario-only test_20_countries passes, and puts the base history back");
+    }
+
+    private static void DormantFactionReferences()
+    {
+        foreach (var (id, tag, other) in new[] { ("1619", "DON", "ZAP"), ("1854", "NIA", "SHX") })
+        {
+            var entry = ScenarioLibrary.Find(id);
+            Check(entry is not null, $"scenario {id} is available");
+            var c = ScenarioLibrary.Create(entry!, 7);
+            new ModLoader().ApplyCampaignData(c);
+            Check(ScenarioWorldCheck.AttachMap(c, out var message), $"{id} starting map attaches: {message}");
+            var world = ScenarioWorld.Locate(c.ScenarioId);
+            var opening = ScenarioWorldCheck.DayZero(c, world);
+            Check(opening.Passed && c.NationByTag(tag) is null &&
+                  ScenarioWorldCheck.NamedTags(c, world).Count(t => t.Tag == tag) >= 2,
+                $"{id} records {tag} and its leader without founding it: " + string.Join(", ", opening.Failures.Take(4)));
+
+            var manifest = world.Manifest;
+            var player = manifest.PlayerCountry;
+            var war = new StartingWarSpec { Attacker = other, Defender = "MISSING_TAG" };
+            try
+            {
+                manifest.PlayerCountry = tag;
+                manifest.StartingWars.Add(war);
+                var errors = ScenarioWorldCheck.DayZero(c, world).Failures;
+                Check(errors.Any(f => f.Contains($"player_country names {tag},")) &&
+                      errors.Any(f => f.Contains($"starting_wars names {other},")) &&
+                      errors.Any(f => f.Contains("starting_wars names MISSING_TAG,")),
+                    $"{id} dormant tags cannot be the player or a belligerent, unknown tags fail too");
+            }
+            finally
+            {
+                manifest.PlayerCountry = player;
+                manifest.StartingWars.Remove(war);
+            }
+            c.ScenarioFlags.Add(ScenarioWorld.SeedsFactions);
+            Check(ScenarioWorldCheck.DayZero(c, world).Failures.Any(f => f.Contains($" names {tag},")),
+                $"{id} a missing faction fails when founding is enabled");
+        }
     }
 
     private static void RulerChecks()

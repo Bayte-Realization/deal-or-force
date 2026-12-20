@@ -172,7 +172,17 @@ public static class ScenarioWorldCheck
     }
 
     /// <summary>Every country the scenario's own files name, and where.</summary>
-    public static List<(string Tag, string Where)> NamedTags(Campaign campaign, ScenarioWorld world)
+    public static List<(string Tag, string Where)> NamedTags(Campaign campaign, ScenarioWorld world) =>
+        ReadTags(world, null);
+
+    // A dormant faction may have its own definition and ruler. It cannot stand in for a
+    // country in an order of battle, starting war, parent, player selection or other reference.
+    private static bool RulerOnly(JsonElement row) =>
+        row.ValueKind == JsonValueKind.Object && row.TryGetProperty("head_of_state", out var name) &&
+        name.ValueKind == JsonValueKind.String &&
+        row.EnumerateObject().All(p => p.Name is "head_of_state" or "state_age" or "state_trait");
+
+    private static List<(string Tag, string Where)> ReadTags(ScenarioWorld world, HashSet<string> dormant)
     {
         var named = new List<(string, string)>();
         void Add(string tag, string where)
@@ -199,7 +209,11 @@ public static class ScenarioWorldCheck
                     if (root.ValueKind != JsonValueKind.Object) continue;
                     if (category is "countries" or "units")
                         foreach (var entry in root.EnumerateObject())
-                            if (entry.Name != "fleets") Add(entry.Name, where);
+                        {
+                            if (entry.Name == "fleets") continue;
+                            if (category == "countries" && dormant?.Contains(entry.Name) == true && RulerOnly(entry.Value)) continue;
+                            Add(entry.Name, where);
+                        }
                     if (root.TryGetProperty("fleets", out var fleets) && fleets.ValueKind == JsonValueKind.Object)
                         foreach (var entry in fleets.EnumerateObject()) Add(entry.Name, where);
                     if (category == "deterrence")
@@ -207,7 +221,7 @@ public static class ScenarioWorldCheck
                         var rows = root.TryGetProperty("holders", out var holders) && holders.ValueKind == JsonValueKind.Object ? holders : root;
                         foreach (var entry in rows.EnumerateObject()) Add(entry.Name, where);
                     }
-                    Walk(root, null, where, Add);
+                    Walk(root, null, where, Add, category == "factions" ? dormant : null);
                 }
                 catch (Exception exception) when (exception is IOException or JsonException or InvalidDataException)
                 {
@@ -217,15 +231,25 @@ public static class ScenarioWorldCheck
         return named;
     }
 
-    private static void Walk(JsonElement element, string key, string where, Action<string, string> add)
+    private static void Walk(JsonElement element, string key, string where, Action<string, string> add,
+        HashSet<string> dormant = null)
     {
         switch (element.ValueKind)
         {
             case JsonValueKind.Object:
-                foreach (var property in element.EnumerateObject()) Walk(property.Value, property.Name, where, add);
+                foreach (var property in element.EnumerateObject())
+                {
+                    // Only the tag in a top-level factions[] row declares a faction. Its
+                    // parent, sponsors and any nested references must still resolve.
+                    if (key == "factions" && property.NameEquals("tag") && property.Value.ValueKind == JsonValueKind.String &&
+                        dormant?.Contains(property.Value.GetString()) == true) continue;
+                    var declarations = key is null && property.NameEquals("factions") && property.Value.ValueKind == JsonValueKind.Array;
+                    Walk(property.Value, property.Name, where, add, declarations ? dormant : null);
+                }
                 break;
             case JsonValueKind.Array:
-                foreach (var item in element.EnumerateArray()) Walk(item, key == "pacts" ? "pacts" : key, where, add);
+                foreach (var item in element.EnumerateArray())
+                    Walk(item, key, where, add, item.ValueKind == JsonValueKind.Object ? dormant : null);
                 break;
             case JsonValueKind.String when key is not null && (TagFields.Contains(key) || key == "pacts"):
                 add(element.GetString(), where + $" ({key})");
@@ -239,7 +263,10 @@ public static class ScenarioWorldCheck
         // A faction its history founds on a later day (Aden, 13 January 1986) is a country of this
         // world that the first morning does not have yet.
         var later = new HashSet<string>(Factions.All.Where(faction => faction.Date.Length > 0).Select(faction => faction.Tag), StringComparer.OrdinalIgnoreCase);
-        foreach (var (tag, where) in NamedTags(campaign, world))
+        var dormant = !ScenarioWorld.Flag(campaign, ScenarioWorld.SeedsFactions) || !campaign.FeatureEnabled("de_facto_factions")
+            ? Factions.All.Select(f => f.Tag).ToHashSet(StringComparer.OrdinalIgnoreCase)
+            : null;
+        foreach (var (tag, where) in ReadTags(world, dormant))
         {
             if (tag.Length == 0) { report.Failures.Add(where); continue; }
             if (string.Equals(tag, CountryMerges.Nobody, StringComparison.OrdinalIgnoreCase)) continue;
