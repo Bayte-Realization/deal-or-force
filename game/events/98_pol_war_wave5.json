@@ -42,6 +42,7 @@
   },
 
   "w5_industrial_reform_standoff": {
+    "available": { "from_era": "industrial" },
     "title": "w5.ev.industrial_standoff.title",
     "description": "w5.ev.industrial_standoff.desc",
     "trigger": { "min_literacy": 0.55 },
@@ -103,6 +104,7 @@
   },
 
   "w5_arms_control_verification_dispute": {
+    "available": { "from_era": "cold_war" },
     "title": "w5.ev.arms_verification.title",
     "description": "w5.ev.arms_verification.desc",
     "trigger": { "min_literacy": 0.60, "at_war": false },
@@ -136,6 +138,7 @@
   },
 
   "w5_doctrine_white_paper_leak": {
+    "available": { "from_era": "cold_war" },
     "title": "w5.ev.doctrine_leak.title",
     "description": "w5.ev.doctrine_leak.desc",
     "trigger": { "min_gdp": 80.0 },

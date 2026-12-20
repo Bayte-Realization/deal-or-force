@@ -1056,35 +1056,65 @@ internal static partial class BenchChecks
         if (GovernanceEvents.All.Count == 0)
             return "common/governance declares no transitions, so no country can ever change";
 
+        var controls = PlayerGovernanceControls();
+        if (controls.Length > 0) return controls;
         var campaign = Campaign.CreateBootstrap(20240606);
-        if (!AttachMap(campaign)) return "";
+        if (!AttachMap(campaign)) return "the governance run needs a province map";
         campaign.IsPaused = false;
 
         var player = campaign.Player;
-        if (player is null) return "there is no player, so there is nobody this must not happen to";
-        var playerGovernment = player.Government;
-        var playerIdeology = player.Ideology;
-
-        var before = new Dictionary<int, (string Government, string Ideology)>();
-        foreach (var nation in campaign.Nations)
-            before[nation.Id] = (nation.Government, nation.Ideology);
+        if (player is not { IsHuman: true }) return "the governance run needs a human player";
+        var playerChanges = 0;
 
         var changes = new List<GovernanceReport>();
         for (var day = 0; day < 365 * 15; day++)
         {
+            var before = (player.Government, player.Ideology);
             campaign.TickDay();
-            changes.AddRange(GovernanceEvents.Recent(campaign));
+            if (campaign.ElapsedDays != day + 1 || campaign.SimulationFault.Length > 0)
+                return $"governance stopped on day {campaign.ElapsedDays}: {campaign.SimulationFault}";
+            var today = GovernanceEvents.Recent(campaign);
+            changes.AddRange(today);
+            if ((player.Government, player.Ideology) == before) continue;
+
+            // A player can face the same crisis as any country. Verify the actual
+            // transition on its day, including changes that later get reversed.
+            var report = today.FirstOrDefault(r => r.Nation == player && r.Day == campaign.ElapsedDays &&
+                (r.WasGovernment, r.WasIdeology) == before &&
+                (r.NowGovernment, r.NowIdeology) == (player.Government, player.Ideology));
+            var route = report is null ? null : GovernanceEvents.All.FirstOrDefault(t => t.Id == report.TransitionId);
+            var cause = "";
+            if (route is not null)
+            {
+                if (route.Crisis == "coup")
+                {
+                    if (!campaign.FeatureEnabled("domestic_crises") || !campaign.FeatureEnabled("coups") ||
+                        player.DomesticCrisis.LastOutcomeDay != campaign.ElapsedDays ||
+                        player.DomesticCrisis.LastOutcomeId != route.Id)
+                        return $"{player.Tag} changed by {route.Id} without an enabled, recorded crisis on day {campaign.ElapsedDays}";
+                }
+                else if (!campaign.Defines.PoliticsStrikesPlayers)
+                    return $"{route.Id} bypassed player protection on day {campaign.ElapsedDays}";
+                cause = route.Id;
+            }
+            else if (campaign.FeatureEnabled("coups") && player.LastMilitaryCoupDay == campaign.ElapsedDays)
+                cause = "military coup";
+            else if (campaign.Defines.PoliticsStrikesPlayers && before.Government == player.Government)
+                cause = campaign.Chronicle.Entries.LastOrDefault(e => e.Day == campaign.ElapsedDays &&
+                    e.ActorId == player.Id && e.Kind is "election_transfer" or "election_renewed" or
+                        "ruler_changed" or "ruler_died" or "government_head_died")?.Kind ?? "";
+
+            var detail = $"{player.Tag} day {campaign.ElapsedDays}: {before.Government}/{before.Ideology} " +
+                         $"became {player.Government}/{player.Ideology}";
+            if (cause.Length == 0 || !GovernmentCatalog.Knows(player.Government) || !IdeologyCatalog.Knows(player.Ideology))
+                return $"unexplained or unknown player regime: {detail}";
+            Console.WriteLine($"  player politics: {detail} ({cause})");
+            playerChanges++;
         }
 
         if (changes.Count == 0)
             return "fifteen years of wars, collapses and secessions and not one government " +
                    "anywhere became anything else";
-
-        // The player's country is theirs. A cabinet that rearranged the state out from under
-        // the person playing it would be the most annoying thing this game could do.
-        if (player.Government != playerGovernment || player.Ideology != playerIdeology)
-            return $"the player's own country was rearranged for them: {playerGovernment}/" +
-                   $"{playerIdeology} became {player.Government}/{player.Ideology}";
 
         foreach (var report in changes)
         {
@@ -1102,8 +1132,9 @@ internal static partial class BenchChecks
                        "which nothing declares";
         }
 
-        // Nobody may do it twice inside the cooling-off period, because the cost of doing it
-        // is the only thing that makes it a decision rather than a twitch.
+        // A low fifteen-year count can hide two transitions on successive days.
+        var spacing = CheckGovernanceSpacing(changes);
+        if (spacing.Length > 0) return spacing;
         var byNation = new Dictionary<int, int>();
         foreach (var report in changes)
             byNation[report.Nation.Id] = byNation.GetValueOrDefault(report.Nation.Id) + 1;
@@ -1126,7 +1157,7 @@ internal static partial class BenchChecks
         Console.WriteLine($"  governance: {changes.Count:N0} change(s) of regime in fifteen years " +
                           $"across {byNation.Count:N0} countr(ies), by {kinds.Count:N0} of " +
                           $"{GovernanceEvents.All.Count:N0} declared route(s): " +
-                          string.Join(", ", kinds.Take(5)) + ". The player's own was left alone.");
+                          string.Join(", ", kinds.Take(5)) + $". Player regime changes: {playerChanges}.");
         return "";
     }
 
@@ -1491,7 +1522,9 @@ internal static partial class BenchChecks
         }
 
         // What the file writes is what the region has, and a country it lists is the sum of it.
-        var written = HistoryDataLoader.StatedPopulations(campaign);
+        var history = HistoryDataLoader.StatedRegions(campaign);
+        var written = history.Where(pair => pair.Value.Population.HasValue)
+            .ToDictionary(pair => pair.Key, pair => pair.Value.Population.Value);
         if (written.Count < 1000)
             return $"only {written.Count:N0} region(s) have a population written down";
         var byIndex = campaign.States.ToDictionary(state => state.MapIndex);
@@ -1511,20 +1544,44 @@ internal static partial class BenchChecks
         if (moscowFarms > 0 && moscowFarms >= russianFarms * (double)moscow.Population / Math.Max(1, russia.Population))
             return $"{moscow.Name} holds {moscowFarms} of Russia's {russianFarms} farms - a city's share of the countryside";
 
-        // Farms and factories counted for the country.
+        // The generator rounds once per country. A written buildings object then
+        // replaces that region's allocation, including zero for any omitted kind.
         var defines = campaign.Defines;
         foreach (var tag in new[] { "RUS", "FRA", "GBR", "TUR", "POL" })
         {
             var nation = campaign.NationByTag(tag);
+            if (nation is null) return $"missing opening country {tag}";
             var regions = campaign.StatesOf(nation);
+            var people = regions.Select(state => state.Population).ToArray();
+            var urban = regions.Select(state => history.GetValueOrDefault(state.MapIndex)?.Urbanisation
+                ?? EconomySystem.StateUrbanisation(nation, state.MapIndex)).ToArray();
+            var seeded = EconomySystem.SeedBuildings(campaign, nation, regions, people, urban);
+            var expectedFarms = Math.Max(1, (int)Math.Round(people.Sum() / (double)MathF.Max(1f, defines.SeedPeoplePerFarm)));
+            var expectedIndustry = (int)Math.Round(people.Select((count, i) => count * (double)urban[i] /
+                MathF.Max(1f, defines.SeedUrbanPeoplePerIndustry)).Sum());
+            var seededFarms = seeded.Sum(row => row.Farms);
+            var seededIndustry = seeded.Sum(row => row.Industry);
+            if (seededFarms != expectedFarms || seededIndustry != expectedIndustry)
+                return $"{tag} generator gave {seededFarms} farms and {seededIndustry} factories across {regions.Length} regions, " +
+                       $"expected {expectedFarms} and {expectedIndustry} after national rounding";
+
+            for (var i = 0; i < regions.Length; i++)
+            {
+                var state = regions[i];
+                var buildings = history.GetValueOrDefault(state.MapIndex)?.Buildings;
+                var wantedFarms = buildings?.GetValueOrDefault(BuildingKind.Agriculture) ?? seeded[i].Farms;
+                var wantedIndustry = buildings?.GetValueOrDefault(BuildingKind.CivilianIndustry) ?? seeded[i].Industry;
+                var actualFarms = state.Buildings.GetValueOrDefault(BuildingKind.Agriculture);
+                var actualIndustry = state.Buildings.GetValueOrDefault(BuildingKind.CivilianIndustry);
+                if (actualFarms != wantedFarms || actualIndustry != wantedIndustry)
+                    return $"{tag}/{state.Id} opened with {actualFarms} farms and {actualIndustry} factories, " +
+                           $"expected {wantedFarms} and {wantedIndustry} from {(buildings is null ? "generation" : "history")}";
+            }
             var industry = regions.Sum(state => state.Buildings.GetValueOrDefault(BuildingKind.CivilianIndustry));
             var farms = regions.Sum(state => state.Buildings.GetValueOrDefault(BuildingKind.Agriculture));
             if (industry == 0)
                 return $"{nation.Name} opens with no civilian industry across {regions.Length} region(s)";
-            var expected = Math.Max(1, (int)Math.Round(regions.Sum(state => (double)state.Population) / defines.SeedPeoplePerFarm));
-            if (Math.Abs(farms - expected) > 1)
-                return $"{nation.Name} opens with {farms} farm(s) for {nation.Population:N0} people, where the country's " +
-                       $"figure is {expected}: the regions are rounding for themselves again";
+            Console.WriteLine($"  {tag} farms/factories generated={seededFarms}/{seededIndustry} opening={farms}/{industry}");
         }
 
         // The markets were tuned against the world's old total, which the recount keeps.
@@ -1706,8 +1763,25 @@ internal static partial class BenchChecks
     internal static string RegionsThatAreNotTheirsCanLeave(bool arsOnly = false)
     {
         var campaign = Campaign.CreateBootstrap(20240707);
-        if (!AttachMap(campaign)) return arsOnly ? "the ARS fixture needs the province map" : "";
+        if (!AttachMap(campaign)) return "the secession check needs the province map";
         campaign.IsPaused = false;
+
+        static string CheckLimits(SecessionEvents.TransferAudit audit, long people, int regions, long parent)
+        {
+            if (audit is null) return "missing transfer route";
+            if (people <= 0 || regions <= 0 || parent <= 0 || audit.CandidatePeople <= 0 || audit.CandidateRegions <= 0)
+                return "empty population or territory";
+            if (audit.Route != SecessionRoute.Weekly) return "";
+            if (audit.CandidatePeople < audit.MinimumPopulation || people < audit.MinimumPopulation)
+                return $"weekly minimum {audit.MinimumPopulation:N0}, candidate {audit.CandidatePeople:N0}, transferred {people:N0}";
+            // One indivisible region can exceed the cap. Check the proposal as
+            // well as the ground actually leaving after recovery and occupation.
+            var limit = audit.MaximumShare + 0.05f;
+            if ((audit.CandidateRegions > 1 && audit.CandidatePeople / (float)parent > limit) ||
+                (regions > 1 && people / (float)parent > limit))
+                return $"weekly share exceeds cap {audit.MaximumShare:P0}, candidate {audit.CandidatePeople:N0}, transferred {people:N0} of {parent:N0}";
+            return "";
+        }
 
         var before = campaign.Nations.Count;
         var tags = campaign.Nations.ToDictionary(n => n.Tag, StringComparer.OrdinalIgnoreCase);
@@ -1771,6 +1845,50 @@ internal static partial class BenchChecks
             if (error.Length > 0) return error;
             if (CheckIdentity(report).Length == 0) return "ARS was counted twice for a single transition";
             Console.WriteLine($"  ARS: mm_16, id={ars.Id}, map={ars.MapIndex}, roster={before}, duplicate rejected");
+            if (SecessionEvents.AuditOf(report)?.Route != SecessionRoute.Forced)
+                return "the ARS order was not recorded as forced";
+
+            // Exercise the actual weekly selection on this disposable map, then
+            // pass corrupt figures to the checker without changing the live report.
+            var china = campaign.NationByTag("CHN");
+            var region = Movements.StateById(campaign, "cn_xj");
+            if (china is null || region is null) return "missing CHN weekly fixture";
+            foreach (var group in region.PopulationGroups) group.Culture = "uyghur";
+            region.Stability = 0f;
+            region.Radicalism = region.SecessionPressure = 1f;
+            SecessionEvents.Tick(campaign);
+            var weekly = SecessionEvents.Recent.FirstOrDefault(r => r.Parent == china);
+            var audit = SecessionEvents.AuditOf(weekly);
+            if (audit?.Route != SecessionRoute.Weekly) return "weekly route missing from the pressure fixture";
+            var valid = CheckLimits(audit, weekly.Population, weekly.Regions, weekly.ParentPopulation);
+            if (valid.Length > 0) return valid;
+            var small = audit.MinimumPopulation - 1;
+            if (small <= 0 ||
+                !CheckLimits(audit, small, 1, weekly.ParentPopulation).StartsWith("weekly minimum", StringComparison.Ordinal) ||
+                !CheckLimits(audit with { CandidatePeople = small }, weekly.Population, weekly.Regions, weekly.ParentPopulation)
+                    .StartsWith("weekly minimum", StringComparison.Ordinal))
+                return "weekly minimum failed to reject a small proposal or transfer";
+
+            var us = campaign.NationByTag("USA");
+            var russia = campaign.NationByTag("RUS");
+            var britain = campaign.NationByTag("GBR");
+            var collapse = SecessionEvents.Breakaway(campaign, britain, new[] { Movements.StateById(campaign, "gb_scb") }, "scottish");
+            var rising = SecessionEvents.Uprising(campaign, russia, new[] { Movements.StateById(campaign, "ru_mag") }, null);
+            SecessionReport civil = null;
+            foreach (var _ in SecessionEvents.UprisingStages(campaign, us, new[] { Movements.StateById(campaign, "us_ia") },
+                         r => civil = r, null)) { }
+            if (SecessionEvents.AuditOf(collapse)?.Route != SecessionRoute.CollapseNational ||
+                SecessionEvents.AuditOf(rising)?.Route != SecessionRoute.StateFailureUprising ||
+                SecessionEvents.AuditOf(civil)?.Route != SecessionRoute.CivilWar)
+                return "collapse, armed rising and civil war must retain their own transfer routes";
+            foreach (var other in new[] { collapse, rising, civil, report })
+            {
+                var route = SecessionEvents.AuditOf(other);
+                if (CheckLimits(route, small, 1, other.ParentPopulation).Length != 0 ||
+                    CheckLimits(route, 0, 1, other.ParentPopulation).Length == 0)
+                    return $"{route.Route} mixed up the weekly minimum and an empty transfer";
+            }
+            Console.WriteLine($"  secession routes: weekly, forced, national collapse, armed rising, civil war. Weekly minimum rejected {small:N0}.");
             return "";
         }
 
@@ -1787,6 +1905,17 @@ internal static partial class BenchChecks
             {
                 var error = CheckIdentity(report);
                 if (error.Length > 0) return error;
+                var audit = SecessionEvents.AuditOf(report);
+                var limits = CheckLimits(audit, report.Population, report.Regions, report.ParentPopulation);
+                if (limits.Length > 0)
+                    return $"day {campaign.ElapsedDays} {report.Parent.Tag} -> {report.Seceded.Tag} {audit?.Route}: {limits}";
+                if (report.Pieces.Count != report.Regions || report.Pieces.Sum(p => p.Population) != report.Population ||
+                    !campaign.HasOwnedLand(report.Seceded))
+                    return $"day {campaign.ElapsedDays} {report.Seceded.Tag} has inconsistent residents or no ground";
+                if (report.Population < audit.MinimumPopulation)
+                    Console.WriteLine($"  small transfer day={campaign.ElapsedDays} route={audit.Route} " +
+                        $"{report.Parent.Tag}->{report.Seceded.Tag} proposed={audit.CandidatePeople} transferred={report.Population} " +
+                        $"regions={string.Join(",", report.Pieces.Select(p => p.MapIndex))} weekly_minimum={audit.MinimumPopulation}");
                 bornOn.Add(report, campaign.ElapsedDays);
                 born.Add(report);
             }
@@ -1803,21 +1932,6 @@ internal static partial class BenchChecks
                 return $"{country.Tag} has no name";
             if (string.IsNullOrWhiteSpace(country.Government) || string.IsNullOrWhiteSpace(country.Ideology))
                 return $"{country.Tag} is governed by nothing";
-            if (report.Population < SecessionCore.Weights.MinimumPopulation)
-                return $"{country.Tag} was founded with {report.Population:N0} people, under the minimum";
-
-            // It cannot be a dissolution. The cap exists because a country losing four
-            // fifths of itself in one afternoon is not a secession, it is a bug with a flag.
-            //
-            // One region is the exception, and a real one: a single region that happens to be
-            // most of the country cannot be cut in half to fit a ceiling, and a country that
-            // is one big region and several small ones is entitled to lose the big one.
-            var share = report.ParentPopulation <= 0
-                ? 0f
-                : report.Population / (float)report.ParentPopulation;
-            if (report.Regions > 1 && share > SecessionCore.Weights.MaximumShare + 0.05f)
-                return $"{report.Parent.Tag} lost {share:P0} of itself across {report.Regions} " +
-                       $"region(s) at once, past the cap of {SecessionCore.Weights.MaximumShare:P0}";
         }
 
         // Whether anybody ever fights to keep a province.
@@ -1827,12 +1941,16 @@ internal static partial class BenchChecks
         // an acceptance and says so. Which of those actually happens has never been
         // measured, and "I have never seen a secession put down by force" is a report
         // about the outcome, not about the branch that produced it.
-        var contested = born.Count(report => report.Outcome == SecessionOutcome.Contested);
+        var declarations = born.Where(r => SecessionEvents.AuditOf(r).Route is
+            SecessionRoute.Weekly or SecessionRoute.CollapseNational).ToList();
+        Console.WriteLine("  transfer routes: " + string.Join(", ", born.GroupBy(r => SecessionEvents.AuditOf(r).Route)
+            .Select(group => $"{group.Key}={group.Count()}")));
+        var contested = declarations.Count(report => report.Outcome == SecessionOutcome.Contested);
         var foughtOver = 0;
         var stillFighting = 0;
-        foreach (var report in born)
+        foreach (var report in declarations)
         {
-            if (report.Seceded is null || report.Parent is null) continue;
+            if (report.Outcome != SecessionOutcome.Contested) continue;
             foreach (var war in campaign.Wars)
             {
                 if (!war.Involves(report.Seceded.Id) || !war.Involves(report.Parent.Id)) continue;
@@ -1841,14 +1959,14 @@ internal static partial class BenchChecks
                 break;
             }
         }
-        Console.WriteLine($"  secession: {born.Count} founded, {contested} contested, " +
+        Console.WriteLine($"  secession: {declarations.Count} declared, {contested} contested, " +
                           $"{foughtOver} met a war of independence, {stillFighting} of those " +
                           $"were still being fought at the end.");
         foreach (var report in born)
-            Console.WriteLine($"    day {bornOn.GetValueOrDefault(report)}: {report.Seceded?.Tag} out of {report.Parent?.Tag} " +
+            Console.WriteLine($"    day {bornOn.GetValueOrDefault(report)} {SecessionEvents.AuditOf(report).Route}: {report.Seceded?.Tag} out of {report.Parent?.Tag} " +
                               $"({report.Pieces.Count} region(s), {report.Population:N0} people) - {report.Reason}");
         if (contested == 0)
-            return $"{born.Count} countries were born and every single parent let them go, " +
+            return $"{declarations.Count} declarations and every single parent let them go, " +
                    "so nothing is ever put down by force";
         if (foughtOver == 0)
             return $"{contested} secession(s) were refused and not one of them produced a war " +
@@ -1915,7 +2033,7 @@ internal static partial class BenchChecks
         // only mean this check failed for somebody else's reason.
         var left = Campaign.CreateBootstrap(20240808);
         var right = Campaign.CreateBootstrap(20240808);
-        if (!AttachMap(left) || !AttachMap(right)) return "";
+        if (!AttachMap(left) || !AttachMap(right)) return "the paired secession check needs both province maps";
         left.IsPaused = false;
         right.IsPaused = false;
         var founded = left.Nations.Count;
@@ -1930,10 +2048,9 @@ internal static partial class BenchChecks
         if (CampaignFingerprint.Of(left) != CampaignFingerprint.Of(right))
             return "two peers stepping together came apart differently: " + WhatDiffers(left, right);
 
-        var accepted = born.Count(report => report.Outcome == SecessionOutcome.Accepted);
-        Console.WriteLine($"  secession: {born.Count:N0} country(ies) declared themselves in fifteen years " +
-                          $"({campaign.Nations.Count - before:N0} still on the list), {accepted:N0} let go and " +
-                          $"{born.Count - accepted:N0} fought over; {core:N0} region(s) left for their people " +
+        var accepted = declarations.Count(report => report.Outcome == SecessionOutcome.Accepted);
+        Console.WriteLine($"  secession: {born.Count:N0} transfers in fifteen years, {declarations.Count:N0} declarations " +
+                          $"({accepted:N0} let go and {contested:N0} contested); {core:N0} region(s) left for their people " +
                           $"and {joined:N0} went along for their own reasons.");
         // What kind of revolt each one was, which is the thing a newborn country knows about
         // itself and the only basis it has for a flag. A world where every secession comes
@@ -2273,23 +2390,14 @@ internal static partial class BenchChecks
         var peoples = EconomySystem.Cultures(taken.State);
         if (peoples.Count == 0) return "the annexed region has nobody in it";
 
-        var radicalismBefore = taken.State.Radicalism;
-        var foreignBefore = taken.Foreign;
-        campaign.IsPaused = false;
-        for (var day = 0; day < 400; day++) campaign.TickDay();
-        var foreignAfter = EconomySystem.ForeignShare(taken.State, taken.Owner.Tag);
-
-        Console.WriteLine($"  nationality: {taken.Owner.Tag} took {taken.State.Name}, " +
-                          $"{foreignBefore:P0} foreign at the treaty and {foreignAfter:P0} a year later " +
-                          $"({string.Join(", ", peoples.Take(3).Select(entry => $"{DemographyCatalog.CultureName(entry.Culture)} {entry.Size:N0}"))}); " +
-                          $"radicalism {radicalismBefore:P0} -> {taken.State.Radicalism:P0}.");
-
-        if (foreignAfter >= foreignBefore)
-            return $"a year of rule assimilated nobody in '{taken.State.Name}'; " +
-                   "a conquest that can never settle is a conquest nobody would ever make";
-        if (taken.State.Radicalism <= radicalismBefore)
-            return $"'{taken.State.Name}' is full of foreign nationals and no angrier than before";
-        return "";
+        // A wholly foreign district can assimilate towards its own majority
+        // without changing ForeignShare. Keep the real campaign census above,
+        // then measure the owner's culture on a fresh, deliberately mixed split.
+        var primary = DemographyCatalog.PrimaryCulture(taken.Owner.Tag);
+        var residents = peoples.FirstOrDefault(p => p.Culture == primary).Size;
+        Console.WriteLine($"  border census: {taken.Owner.Tag}/{taken.State.Id} foreign={taken.Foreign:P3} " +
+                          $"primary={primary} residents={residents:N0}/{taken.State.Population:N0}");
+        return CheckAnnexedMinorities(fullCampaign: true);
     }
 
     /// <summary>

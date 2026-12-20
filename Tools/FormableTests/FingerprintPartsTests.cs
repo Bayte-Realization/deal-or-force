@@ -30,7 +30,7 @@ public static class FingerprintPartsTests
         Check(noMapBaseline != 0 && noMapBaseline == CampaignFingerprint.Of(c, longCampaignClock: false),
             "day-0 bootstrap produces stable non-zero hash");
 
-        CheckPair(c, "unmapped seed 42, day 0", Scenario2024GoldenTests.UnmappedSeed42Day0, 5984449510744951308UL);
+        CheckPair(c, "unmapped seed 42, day 0", Scenario2024GoldenTests.UnmappedSeed42Day0, 2697040482050824611UL);
 
         MapRasterCatalog.ResetCatalog();
         TerrainCatalog.ResetCatalog();
@@ -42,7 +42,7 @@ public static class FingerprintPartsTests
         var baseline = CampaignFingerprint.Of(c);
         Check(baseline != noMapBaseline, "attached province controllers alter fingerprint");
         CheckPair(c, "mapped seed 42, day 0", Scenario2024GoldenTests.Expected.Single(v => v.Seed == 42).Day0,
-            5490945522149491279UL);
+            209225625288673694UL);
 
         var nation = c.NationByTag("RUS");
         var state = c.StatesOf(nation).First();
@@ -145,7 +145,7 @@ public static class FingerprintPartsTests
         // changes its own switches before ticking. The pre-Atlas reference and proof are
         // under reference/archive/2026-12-18-pre-atlas.
         CheckPair(Day30(), "full 2024", Scenario2024GoldenTests.Expected.Single(v => v.Seed == 1).Day30,
-            17512722863975602039UL);
+            5341297508327702124UL);
 
         static void BeforeElections(Defines d)
         {
@@ -159,21 +159,21 @@ public static class FingerprintPartsTests
             d.MandateFromPopularity = false;
         });
         CheckPair(withoutMandate, "step 4, outside parties", PoliticsStepFiveTests.StepFourDay30,
-            1963798123567007501UL, parties: false);
+            9201715752236950259UL, parties: false);
         var withMandate = Day30(BeforeElections);
-        CheckPair(withMandate, "step 5, before party elections", 9820667547966818821UL, 9196932509024498484UL);
+        CheckPair(withMandate, "step 5, before party elections", 9564346387036284527UL, 4604328667954478918UL);
         Check(withMandate.Defines.MandateFromPopularity &&
             CampaignFingerprint.Of(withMandate, true, false) != CampaignFingerprint.Of(withoutMandate, true, false),
             "changing only MandateFromPopularity affects the world outside parties");
 
         CheckPair(Day30(d => d.ForeignSwayEnabled = false), "before foreign sway",
-            14009608586579124175UL, 17345209679844396270UL);
+            2478254885216652126UL, 4285097884253360983UL);
         CheckPair(Day30(d => { d.SwayProgrammesEnabled = false; d.SwayThresholdsEnabled = false; }),
-            "before sway programmes", 10493758848412106311UL, 7877351774850258926UL);
+            "before sway programmes", 18250916715138144724UL, 4295065544134423209UL);
         CheckPair(Day30(d => { d.SwayPartiesEnabled = false; d.SwayThresholdsEnabled = false; }),
-            "before party sway", 7057162797553688126UL, 12599858324338956415UL);
+            "before party sway", 8722654367320212266UL, 8489539045267233943UL);
         CheckPair(Day30(d => d.SwayThresholdsEnabled = false), "before sway thresholds",
-            18436469386713313026UL, 3079742286183336919UL);
+            534191578830629771UL, 6621880165873961310UL);
     }
 
     private static Campaign Day30(Action<Defines> configure = null)

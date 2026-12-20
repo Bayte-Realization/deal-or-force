@@ -2732,6 +2732,7 @@ public partial class DealOrForceGame : Control
     private void RefreshLocalisedText()
     {
         RefreshLocalisedText(this);
+        if (_eventLayer is { Visible: true }) RefreshEventInterface();
         UpdateMapModeButtons(_activeMapMode);
         LayoutCampaignNavigation();
         _strategicHudFingerprint = int.MinValue;

@@ -1,6 +1,7 @@
 // Свежая пачка событий: армия, наука, общество.
 {
   "fighter_prototype": {
+    "available": { "from_era": "total_war" },
     "title": "The prototype flies",
     "description": "Eleven years and two ministers after the programme started, the prototype leaves the ground and stays there for forty minutes.",
     "weight": 0.7,
@@ -18,6 +19,7 @@
     ]
   },
   "teachers_pay_demand": {
+    "available": { "from_era": "industrial" },
     "title": "The teachers stop marking",
     "description": "A work-to-rule in every school in the country. The union's demand is a number the finance ministry has already refused twice.",
     "weight": 1.1,
@@ -34,6 +36,7 @@
     ]
   },
   "pipeline_sabotage": {
+    "available": { "from_era": "total_war" },
     "title": "Sabotage on the pipeline",
     "description": "Two charges, one valve, and a week of lost pressure. The service says it was professional; the border service says it was the neighbours.",
     "weight": 0.8,
@@ -51,6 +54,7 @@
     ]
   },
   "defector_with_folder": {
+    "available": { "from_era": "total_war" },
     "title": "A defector and a folder",
     "description": "He crossed at a quiet post with a diplomatic passport and a folder. He wants residency, a house and a publisher; the folder is worth more than all three.",
     "weight": 0.7,

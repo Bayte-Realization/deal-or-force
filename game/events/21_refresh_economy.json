@@ -35,6 +35,7 @@
     ]
   },
   "bank_run": {
+    "available": { "from_era": "industrial" },
     "title": "A queue outside the second-largest bank",
     "description": "The queue starts at seven and is round the block by nine. Nothing is wrong with the bank except the queue, which is what makes it wrong.",
     "weight": 0.9,

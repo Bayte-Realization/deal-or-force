@@ -27,6 +27,7 @@ static class EconomyRebalanceTests
         SkilledCivicBuildingsHaveNonZeroJobs();
         OrganicValueAddedAndServicesSector();
         AdaptiveEraAndRegionalScaling();
+        BuildingUpkeepIsIndependentOfInsertionOrder();
         LocalServiceStaffing();
         DiminishingMarginalReturnsAndRoiEstimate();
         AuthoritativeBudgetBreakdownReconciles();
@@ -159,6 +160,84 @@ static class EconomyRebalanceTests
         var upkeepFrontier = EconomyValueAdded.RegionWeeklyBuildingUpkeep(world, nat, frontier);
         Check(upkeepMetro > upkeepFrontier && upkeepFrontier > 0f,
             $"adaptive regional building upkeep scales with development ({upkeepMetro:F4} vs {upkeepFrontier:F4})");
+    }
+
+    static void BuildingUpkeepIsIndependentOfInsertionOrder()
+    {
+        // The 2024 run and its resumed save first diverged in New Mexico on day 7764.
+        var world = new Campaign(1130310635, new Defines { StartYear = 2045 });
+        var owner = world.AddNation(new Nation { Id = 1, MapIndex = 1119, Tag = "HIS", Name = "HIS" });
+        var state = new ScenarioState
+        {
+            MapIndex = 605, NationMapIndex = owner.MapIndex, Id = "us_nm", Name = "New Mexico",
+            Population = 2_983_994, Urbanization = 0.60800004f, StandardOfLiving = 0.5261511f,
+            Literacy = 0.97850376f, RegionalIntermediateBurn = 0.53607786f
+        };
+        world.States.Add(state);
+        world.InvalidateStateIndex();
+        var kinds = new[] { BuildingKind.Agriculture, BuildingKind.Infrastructure, BuildingKind.Barracks,
+            BuildingKind.ExtractionIndustry, BuildingKind.ResearchLab, BuildingKind.CivilianIndustry };
+        foreach (var k in kinds)
+            state.Buildings.Add(k, k is BuildingKind.Agriculture or BuildingKind.Infrastructure ? 2 : 1);
+
+        float Reference()
+        {
+            float sum = 0f;
+            foreach (var (kind, count) in state.Buildings.OrderBy(p => p.Key))
+                sum += EconomyValueAdded.BuildingWeeklyUpkeepOutputUnits(world, owner, state, kind, count);
+            return sum;
+        }
+        var expected = Reference();
+        var entries = state.Buildings.ToArray();
+        int cases = 0;
+        bool legacyDrift = false;
+        void Visit(int i)
+        {
+            if (i == entries.Length)
+            {
+                state.Buildings.Clear();
+                float oldSum = 0f;
+                foreach (var entry in entries) state.Buildings.Add(entry.Key, entry.Value);
+                foreach (var (kind, count) in state.Buildings)
+                    oldSum += EconomyValueAdded.BuildingWeeklyUpkeepOutputUnits(world, owner, state, kind, count);
+                legacyDrift |= state.RegionalIntermediateBurn + oldSum != state.RegionalIntermediateBurn + expected;
+                var actual = EconomyValueAdded.RegionWeeklyBuildingUpkeep(world, owner, state);
+                EconomyValueAdded.ComputeNationWeeklyValueAdded(world, owner, out _, out _, out var burn, updateRegionalStamp: false);
+                if (actual != expected || burn != state.RegionalIntermediateBurn + expected || !state.Buildings.SequenceEqual(entries))
+                    throw new Exception($"building order {cases}: upkeep {actual:R} expected {expected:R}, burn {burn:R}");
+                cases++;
+                return;
+            }
+            for (int j = i; j < entries.Length; j++)
+            {
+                (entries[i], entries[j]) = (entries[j], entries[i]);
+                Visit(i + 1);
+                (entries[i], entries[j]) = (entries[j], entries[i]);
+            }
+        }
+        Visit(0);
+        Check(cases == 720 && legacyDrift && expected > 0f,
+            $"all {cases} building orders preserve upkeep {expected:R} and national burn where insertion-order sums differed");
+
+        // Include a data-defined building beyond the first 64 ids and sparse
+        // unknown ids left by a removed mod. Their fallback costs must still count.
+        try
+        {
+            for (int i = 0; i < 65; i++)
+                BuildingCatalog.Declare($"upkeep_probe_{i}", "Workshop", 1.125f, 10, 0f, "");
+            Check(BuildingCatalog.TryParse("upkeep_probe_64", out var extra) && (int)extra >= 64,
+                "mod fixture reaches a second block of building ids");
+            state.Buildings.Clear();
+            state.Buildings.Add((BuildingKind)1_000_063, 4);
+            state.Buildings.Add(extra, 7);
+            state.Buildings.Add((BuildingKind)63, 1);
+            state.Buildings.Add(BuildingKind.Hospital, 0);
+            state.Buildings.Add(BuildingKind.Agriculture, 3);
+            var sparse = state.Buildings.ToArray();
+            Check(EconomyValueAdded.RegionWeeklyBuildingUpkeep(world, owner, state) == Reference() &&
+                  state.Buildings.SequenceEqual(sparse), "sparse mod ids keep their costs and original insertion order");
+        }
+        finally { BuildingCatalog.ResetCatalog(); }
     }
 
     static void LocalServiceStaffing()

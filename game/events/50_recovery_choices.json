@@ -1,5 +1,6 @@
 {
   "railway_timetable_recovery": {
+    "available": { "from_era": "industrial" },
     "title": "The timetable after the war",
     "description": "The tracks are usable again, but freight trains and returning families are competing for the same damaged junctions. Reopening a line is not the same as making it work.",
     "weight": 0.55,

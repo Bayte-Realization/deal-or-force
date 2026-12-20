@@ -82,6 +82,7 @@
   },
 
   "movement_viral": {
+    "available": { "from_era": "globalisation" },
     "title": "It is all over the world's screens",
     "description": "A few minutes of footage from one of its rallies has been watched tens of millions of times. Half the comments are furious and the other half ask how to join.",
     "for": "movements",
@@ -121,6 +122,7 @@
   },
 
   "movement_accounts_frozen": {
+    "available": { "from_era": "imperialism" },
     "title": "The accounts are frozen",
     "description": "A foreign bank has frozen every account it can connect to the movement, on the request of a government that did not ask twice.",
     "for": "movements",

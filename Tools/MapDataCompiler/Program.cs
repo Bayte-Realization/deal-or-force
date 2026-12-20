@@ -12,6 +12,7 @@ float? siberiaMultOverride = null;
 float? polarMultOverride = null;
 int? minCellsOverride = null;
 bool writeMapJson = false;
+bool rebind = false;
 string? nameEnArg = null;
 string? nameRuArg = null;
 string? descEnArg = null;
@@ -32,6 +33,7 @@ for (var i = 0; i < args.Length; i++)
         case "--polar-mult": polarMultOverride = float.Parse(NextValue()!, CultureInfo.InvariantCulture); break;
         case "--min-cells": minCellsOverride = int.Parse(NextValue()!, CultureInfo.InvariantCulture); break;
         case "--write-map-json": writeMapJson = true; break;
+        case "--rebind-regions": rebind = true; break;
         case "--name-en": nameEnArg = NextValue(); break;
         case "--name-ru": nameRuArg = NextValue(); break;
         case "--desc-en": descEnArg = NextValue(); break;
@@ -74,10 +76,28 @@ if (cellsOverride.HasValue || disputedCellsOverride.HasValue || siberiaMultOverr
     };
 }
 
+if (rebind)
+{
+    if (string.IsNullOrWhiteSpace(outDirArg) || Directory.Exists(output) || File.Exists(output))
+        throw new ArgumentException("--rebind-regions requires a new --out-dir for reviewing the compiled pack.");
+    if (writeMapJson || cellsOverride.HasValue || disputedCellsOverride.HasValue ||
+        siberiaMultOverride.HasValue || polarMultOverride.HasValue || minCellsOverride.HasValue)
+        throw new ArgumentException("Recutting options cannot be combined with --rebind-regions.");
+    if (!MapCatalog.SetActiveMap(mapPackId ?? MapCatalog.StandardId))
+        throw new ArgumentException($"Unknown input map {mapPackId}.");
+}
 var campaign = Campaign.CreateBootstrap(20260830);
 TerritorialTopology.ResetCatalog();
 HydrologyCatalog.ResetCatalog();
 var repairs = TerritorialTopology.Apply(campaign, SourceEarthData.Control, SourceEarthData.States, SourceEarthData.Width, SourceEarthData.Height);
+if (rebind)
+{
+    MapRasterCatalog.ResetCatalog();
+    MapRasterCatalog.ExportReboundPack(output, SourceEarthData.States, SourceEarthData.Control,
+        SourceEarthData.Width, SourceEarthData.Height);
+    Console.WriteLine($"Rebound {MapCatalog.ActiveMapId} to the revised region layer.");
+    return;
+}
 var provinces = ProvinceTopology.Build(
     SourceEarthData.States,
     SourceEarthData.Control,

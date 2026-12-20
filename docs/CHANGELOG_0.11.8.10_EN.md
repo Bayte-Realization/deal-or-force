@@ -1,5 +1,20 @@
 # Deal or Force — PortAlpha 0.11.8.10-test
 
+## 20 December 2026 · Era events
+
+- Historical campaigns now have 20 new events, with two situations and four options per era. Eligibility follows the actual stage of the campaign and conditions in each country.
+- Added era limits to 77 existing events and corrected historical recipients and six timed effects.
+- Open event cards update when the language changes. Previews refresh as the campaign changes, and political credit has a readable label.
+
+## 20 December 2026 · Touch settings and islands
+
+- On Android, start a swipe directly on a section button to scroll the settings sidebar in the main menu. A tap selects a section. A sideways swipe no longer opens a page.
+- All three maps now include eight island regions, among them the Canary, Balearic and Galápagos islands. Malpelo, Conakry, Melilla and San Lorenzo use coastal regions. The 1619 and 1854 starts have revised ownership and population figures for these areas.
+- Large saves reuse identical country keys across reputation records when loaded. The save format stays the same.
+- Building upkeep and movement sponsorship payments now add up in a consistent order. Reloading also preserves the order in which a parallel administration collects regional levies when the treasury cannot cover them all.
+- When a province changes region, its cities now count toward basing capacity in their new region. Reloading a save no longer changes support recovery because of a stale city list.
+- The new map assignments apply at campaign start. We updated the 2024 reference series after repeated runs.
+
 ## 20 December 2026 · Continued testing
 
 - Diplomats now reassess a region’s provinces after a split or reunion. Previously, reloading the same position could change whether a government raised a border dispute.

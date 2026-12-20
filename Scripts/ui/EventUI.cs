@@ -17,6 +17,9 @@ public partial class DealOrForceGame
     private ColorRect _eventVeil = null!;
     private PanelContainer _eventPanel = null!;
     private PendingCampaignEvent _shownEvent;
+    private WorkspaceAppearance _eventAppearance;
+    private (int Day, int Revision) _eventPreviewStamp;
+    private readonly List<(Button Button, Label Summary)> _eventChoiceViews = new();
 
     /// <summary>Where the player last put the window, and the grab a drag is in.</summary>
     private Vector2? _eventPlaced;
@@ -91,12 +94,32 @@ public partial class DealOrForceGame
             var pending = campaign.NobodyPlays ? null : campaign.PendingEvents.FirstOrDefault(item => item.NationId == player.Id);
             if (pending is null)
             {
-                _eventLayer.Visible = false;
+                if (_eventLayer is not null) _eventLayer.Visible = false;
                 _shownEvent = null;
                 return;
             }
-            if (_shownEvent == pending && _eventLayer.Visible) return;
+            if (_eventLayer is null) EnsureScreen("events", BuildEventInterface);
             var newlyShown = _shownEvent != pending;
+            var alreadyOpen = !newlyShown && _eventLayer.Visible;
+            var appearance = CurrentWorkspaceAppearance;
+            var stamp = (campaign.ElapsedDays, campaign.StrategicRevision);
+            if (alreadyOpen && _eventAppearance == appearance && _eventChoiceViews.Count == pending.Options.Length)
+            {
+                if (_eventPreviewStamp == stamp) return;
+                // Time can run while the player reads an event. Reuse the controls so a
+                // changed projection cannot interrupt a press or move keyboard focus.
+                for (var i = 0; i < pending.Options.Length; i++)
+                {
+                    var option = pending.Options[i];
+                    var (button, summary) = _eventChoiceViews[i];
+                    if (summary is not null)
+                        summary.Text = ScriptedEffects.InlineSummary(campaign, player, option.Effect, option.Modifiers);
+                    button.TooltipText = Ui.Tip(OptionTooltip(campaign, player, option));
+                }
+                _eventPreviewStamp = stamp;
+                return;
+            }
+            var scroll = alreadyOpen ? _eventOptionsScroll.ScrollVertical : 0;
             if (_eventPlaced is { } remembered)
             {
                 Unpin(_eventPanel);
@@ -105,7 +128,7 @@ public partial class DealOrForceGame
             _shownEvent = pending;
             // Stopping time is a preference. In multiplayer it is the wrong default outright:
             // one player's event should not stop everybody else's war.
-            if (SettingsCatalog.Flag("pause_on_event") && !_networkConnected)
+            if (!alreadyOpen && SettingsCatalog.Flag("pause_on_event") && !_networkConnected)
             {
                 campaign.IsPaused = true;
                 _pause.Text = "▶";
@@ -120,6 +143,7 @@ public partial class DealOrForceGame
             _eventPicture.Texture = picture.Length > 0 && ResourceLoader.Exists(picture) ? GD.Load<Texture2D>(picture) : null;
             _eventPicture.Visible = _eventPicture.Texture is not null;
             // Events and mods may offer one, two or many choices; never assume two.
+            _eventChoiceViews.Clear();
             foreach (var child in _eventOptions.GetChildren())
             {
                 _eventOptions.RemoveChild(child);
@@ -137,16 +161,19 @@ public partial class DealOrForceGame
                 button.Name = $"EventChoice{index}";
                 button.ClipContents = true;
                 button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-                if (!string.IsNullOrEmpty(summary))
+                var summaryLabel = string.IsNullOrEmpty(summary) ? null :
                     AttachEventChoiceLabels(button, option.Title, title, summary, index == 0, isTouch);
+                _eventChoiceViews.Add((button, summaryLabel));
                 button.TooltipText = Ui.Tip(OptionTooltip(campaign, player, option));
                 _eventOptions.AddChild(button);
             }
             _eventOptionsScroll.CustomMinimumSize = new Vector2(0,
                 Math.Clamp(pending.Options.Length * (choiceHeight + 8) - 8, 0, isTouch ? 280 : 256));
-            _eventOptionsScroll.ScrollVertical = 0;
+            _eventOptionsScroll.ScrollVertical = scroll;
+            _eventAppearance = appearance;
+            _eventPreviewStamp = stamp;
             _eventLayer.Visible = true;
-            if (!IsGlobeObscuredByFullCoverModal()) _eventLayer.MoveToFront();
+            if (!alreadyOpen && !IsGlobeObscuredByFullCoverModal()) _eventLayer.MoveToFront();
             if (newlyShown) PlayStrategicCue("event_alert");
         }
         finally
@@ -155,7 +182,7 @@ public partial class DealOrForceGame
         }
     }
 
-    private static void AttachEventChoiceLabels(Button button, string titleKey, string titleText,
+    private static Label AttachEventChoiceLabels(Button button, string titleKey, string titleText,
         string summary, bool primary, bool isTouch)
     {
         // Keep Button.Text equal to Loc.Get(option.Title) for accessibility/tests while drawing the
@@ -206,6 +233,7 @@ public partial class DealOrForceGame
         summaryLbl.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         summaryLbl.MouseFilter = MouseFilterEnum.Ignore;
         col.AddChild(summaryLbl);
+        return summaryLbl;
     }
 
     private void ResolveShownEvent(int option)

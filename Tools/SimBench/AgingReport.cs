@@ -160,7 +160,7 @@ internal static class AgingReport
 
     private static IEnumerable<object> Relations(Campaign c)
     {
-        var field = typeof(Campaign).GetField("Relations", Fields) ?? (MemberInfo)null as FieldInfo;
+        var field = typeof(Campaign).GetField("Relations", Fields);
         var value = field?.GetValue(c) ?? typeof(Campaign).GetProperty("Relations", Fields)?.GetValue(c);
         if (value is IDictionary dictionary) foreach (var item in dictionary.Values) yield return item;
         else if (value is IEnumerable list) foreach (var item in list) yield return item;

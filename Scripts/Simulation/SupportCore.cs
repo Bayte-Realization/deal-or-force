@@ -677,13 +677,16 @@ public static class SupportCore
         public LeadingCityTable(int[] under, int[][] byState) { Under = under; ByState = byState; }
     }
 
-    private static readonly ConditionalWeakTable<ProvinceTopology, LeadingCityTable> LeadingCitiesTables = new();
+    private static readonly ConditionalWeakTable<object, LeadingCityTable> LeadingCitiesTables = new();
     private static readonly ConditionalWeakTable<ProvinceTopology, float[][]> NeighborEdgeKmTables = new();
 
     private static int[][] LeadingCitiesByState(ProvinceTopology map)
     {
         var under = CityCatalog.ProvincesOf(map);
-        if (LeadingCitiesTables.TryGetValue(map, out var cached) && ReferenceEquals(cached.Under, under))
+        // Cities stay on their provinces, but a peace deal can move a province
+        // to a different region without replacing the topology or the city list.
+        var membership = map.StateMembershipKey;
+        if (LeadingCitiesTables.TryGetValue(membership, out var cached) && ReferenceEquals(cached.Under, under))
             return cached.ByState;
         var leading = Math.Min(under.Length, CityCatalog.LeadingCount);
         var provToState = map.ProvinceToState;
@@ -716,7 +719,7 @@ public static class SupportCore
             var bucket = byState[s];
             if (bucket is not null) bucket[counts[s]++] = province;
         }
-        LeadingCitiesTables.AddOrUpdate(map, new LeadingCityTable(under, byState));
+        LeadingCitiesTables.AddOrUpdate(membership, new LeadingCityTable(under, byState));
         return byState;
     }
 

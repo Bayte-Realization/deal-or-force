@@ -437,17 +437,17 @@ internal static partial class BenchChecks
             var ratio = production / demand;
             lines.Add($"{CommodityCatalog.Get(commodity).Name} {ratio:0.00}x ({shortOf:N0} short)");
             if (ratio < worstRatio) { worstRatio = ratio; worst = CommodityCatalog.Get(commodity).Name; }
-            if (ratio < 0.75f)
-                complaints.Add($"the world makes only {ratio:0.00} of the {CommodityCatalog.Get(commodity).Name} " +
-                               $"it wants ({shortOf:N0} countries short)");
-            else if (ratio > 4.0f)
-                complaints.Add($"the world makes {ratio:0.0}x the {CommodityCatalog.Get(commodity).Name} it wants, " +
-                               "so nothing that happens to it can matter");
+            // A failing ratio can round to 0.75 in the compact table. Keep the
+            // actual operands and the unrounded comparison in the failure report.
+            if (ratio < 0.75f || ratio > 4.0f)
+                complaints.Add($"{CommodityCatalog.Get(commodity).Name}: made {production:R}, demand {demand:R}, " +
+                               $"ratio {ratio:R} {(ratio < 0.75f ? "< 0.75" : "> 4.0")} ({shortOf:N0} countries short)");
         }
 
         Console.WriteLine("  world balance: " + string.Join(", ", lines));
         Console.WriteLine($"    tightest good: {worst} at {worstRatio:0.00} of demand.");
-        if (complaints.Count > 0) return string.Join("; ", complaints);
+        if (complaints.Count > 0)
+            return $"seed={campaign.Seed} day={campaign.ElapsedDays} " + string.Join("; ", complaints);
         return "";
     }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using DealOrForce.Simulation;
@@ -8,8 +9,50 @@ static class SocialMemoryTests
 {
     static void Check(bool ok, string label)
     { if (!ok) throw new Exception(label); Console.WriteLine("PASS social memory: " + label); }
+
+    static void CheckLoadedNationKeys()
+    {
+        var subject = new Nation { Tag = "МОД:É" };
+        var observer = new Nation { Tag = "OBS" };
+        var canonical = SocialMemory.NationKey(subject);
+        var images = observer.PublicImages;
+        var belief = new PublicImage { Esteem = 0.75f };
+        images["culture:МОД:É"] = new PublicImage();
+        images[new string(canonical.ToCharArray())] = belief;
+        images["nation:мод:é"] = new PublicImage();
+        images["nation:МОД:E\u0301"] = new PublicImage();
+        images["coalition:1:2"] = new PublicImage();
+        images["nation:gone"] = null;
+        images["nation:"] = new PublicImage();
+        images["nation:  "] = new PublicImage();
+        var original = images.ToArray();
+        var serialized = JsonSerializer.Serialize(images);
+        var custom = new Nation { PublicImages = new(StringComparer.OrdinalIgnoreCase) };
+        var customKey = new string(canonical.ToCharArray());
+        custom.PublicImages[customKey] = new PublicImage();
+        var missing = new Nation { Tag = null, PublicImages = null };
+        var nations = new List<Nation> { null, missing, observer, subject, custom, new() { Tag = "  " }, new() { Tag = subject.Tag } };
+
+        SaveSystem.ShareLoadedNationKeys(null);
+        SaveSystem.ShareLoadedNationKeys(nations);
+        SaveSystem.ShareLoadedNationKeys(nations);
+        Check(ReferenceEquals(images, observer.PublicImages) && original.SequenceEqual(images) &&
+              JsonSerializer.Serialize(images) == serialized, "sharing keys preserves order, values and serialized rows");
+        Check(ReferenceEquals(images.Keys.ElementAt(1), canonical) &&
+              original.Where(p => p.Key != canonical).All(p => ReferenceEquals(p.Key, images.Keys.Single(k => k == p.Key))),
+              "only exact nonempty nation keys are shared, including mod tags");
+        Check(missing.PublicImages is null && ReferenceEquals(custom.PublicImages.Keys.Single(), customKey) &&
+              custom.PublicImages.ContainsKey("NATION:МОД:É"), "missing data and custom comparers are left alone");
+        subject.Tag = "RENAMED";
+        Check(SocialMemory.EsteemOf(observer, subject) == 0f && ReferenceEquals(images[canonical], belief),
+              "a new tag does not rewrite old reputation");
+        images[SocialMemory.NationKey(subject)] = new PublicImage { Esteem = -0.5f };
+        Check(SocialMemory.EsteemOf(observer, subject) == -0.5f, "a replacement image is read under the new tag");
+    }
+
     public static void Run()
     {
+        CheckLoadedNationKeys();
         var c = Campaign.CreateBootstrap(711);
         var a = c.NationByTag("GBR"); var b = c.NationByTag("CAN");
         void Day(int day) => typeof(Campaign).GetProperty(nameof(Campaign.ElapsedHours)).SetValue(c, (long)day * 24);
@@ -258,5 +301,19 @@ static class SocialMemoryTests
             loaded.InstitutionAgeDays == a.InstitutionAgeDays, "loaded social memory continues deterministically");
         Check(loaded.Outreach[b.Tag].ProgressDays == outreach.ProgressDays,
             "loaded outreach resumes the same progress without duplicate funding");
+
+        var folder = Directory.CreateTempSubdirectory("dof-social-");
+        try
+        {
+            SaveSystem.Save(folder.FullName, "reputation", c, "social tests");
+            var disk = SaveSystem.Load(folder.FullName, "reputation", "social tests");
+            Check(disk.Success, "disk save restores reputation: " + disk.Warning);
+            var reader = disk.Campaign.NationById(a.Id);
+            var key = SocialMemory.NationKey(disk.Campaign.NationById(b.Id));
+            Check(ReferenceEquals(reader.PublicImages.Keys.Single(k => k == key), key) &&
+                  reader.PublicImages[key].Esteem == a.PublicImages[key].Esteem,
+                  "disk load shares the current country key without changing esteem");
+        }
+        finally { folder.Delete(recursive: true); }
     }
 }

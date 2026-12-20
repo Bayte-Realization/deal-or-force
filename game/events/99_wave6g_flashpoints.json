@@ -95,6 +95,7 @@
   },
 
   "w6g_multipolar_era_inflection": {
+    "available": { "from_era": "multipolar" },
     "title": "w6g.ev.era_inflection.title",
     "description": "w6g.ev.era_inflection.desc",
     "picture": "turning_point",

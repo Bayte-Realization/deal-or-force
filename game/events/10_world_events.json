@@ -55,6 +55,7 @@
     ]
   },
   "energy_shortfall": {
+    "available": { "from_era": "imperialism" },
     "title": "The grid will not hold the winter",
     "description": "Generation capacity is short of projected demand and the shortfall lands in the coldest weeks. The alternatives are all unpopular with somebody.",
     "trigger": {
@@ -91,6 +92,7 @@
     ]
   },
   "currency_pressure": {
+    "available": { "from_era": "industrial" },
     "title": "Pressure on the currency",
     "description": "Reserves are being spent defending a rate the market does not believe in. The central bank wants an instruction, not advice.",
     "trigger": {
@@ -128,6 +130,7 @@
     ]
   },
   "foreign_investment": {
+    "available": { "from_era": "industrial" },
     "title": "Money wants to come here",
     "description": "Several large foreign firms are asking what it would take to build here rather than somewhere cheaper. What it would take is a decision.",
     "trigger": {
@@ -281,6 +284,7 @@
     ]
   },
   "infrastructure_failure": {
+    "available": { "from_era": "revolutions" },
     "title": "A bridge comes down",
     "description": "It had been on the inspection list for eleven years. The inquiry will find that, and so will the newspapers.",
     "weight": 1.0,
@@ -439,6 +443,7 @@
     ]
   },
   "atrocity_reported": {
+    "available": { "from_era": "industrial" },
     "title": "What happened in the occupied districts",
     "description": "Foreign correspondents have published photographs. The general staff dispute the account; nobody abroad is disputing the photographs.",
     "trigger": {
@@ -644,6 +649,7 @@
     ]
   },
   "constitutional_crisis": {
+    "available": { "from_era": "revolutions" },
     "title": "Two branches, one question",
     "description": "The court has ruled against the government and the government has asked who enforces the ruling. Nobody in the building has a good answer.",
     "trigger": {
@@ -1068,6 +1074,7 @@
   },
 
   "war_weariness_sets_in": {
+    "available": { "from_era": "revolutions" },
     "title": "The funerals outnumber the victories",
     "description": "Every town has its list of names, and the papers have stopped printing maps of the front. Recruiting officers are met with closed doors.",
     "weight": 1.0,

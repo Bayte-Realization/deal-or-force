@@ -1,4 +1,4 @@
-// Venezuela (VEN) on 1 January 2024: 15 regions, 28,515,829 people.
+// Venezuela (VEN) on 1 January 2024: 17 regions including 90_islands.json, 28,515,829 people.
 //
 // Every region the country holds when the bookmark opens, and what it has: how many people
 // live there and how many of them in towns, who they are, what is built there and what lies
@@ -53,10 +53,10 @@
   },
   // Bolívar
   "ve_f": {
-    "population": 2087701,
+    "population": 1595701,
     "urbanization": 0.84,
     "cultures": { "venezuelan": 0.86, "colombian": 0.05, "african_american": 0.035, "native_american": 0.03, "italian": 0.01, "portuguese": 0.01, "spanish": 0.005 },
-    "buildings": { "Agriculture": 1, "Infrastructure": 3 },
+    "buildings": { "Agriculture": 1, "Infrastructure": 2 },
     "resources": { "Food": 0.994, "Coal": 0.183, "Oil": 2.587, "IronOre": 0.331, "RareEarths": 0.07, "NaturalGas": 0.679, "Timber": 1.297, "Bauxite": 0.079, "Uranium": 0.006 }
   },
   // Cojedes

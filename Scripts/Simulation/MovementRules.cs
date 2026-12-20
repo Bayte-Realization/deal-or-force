@@ -376,6 +376,7 @@ public static partial class MovementRules
             var sponsorKeys = _sponsorKeysScratch ??= new List<int>();
             sponsorKeys.Clear();
             foreach (var key in state.SponsoredBy.Keys) sponsorKeys.Add(key);
+            sponsorKeys.Sort();
             for (var si = 0; si < sponsorKeys.Count; si++)
             {
                 var id = sponsorKeys[si];

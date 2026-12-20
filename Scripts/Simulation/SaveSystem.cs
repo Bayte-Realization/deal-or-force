@@ -797,10 +797,44 @@ public static partial class SaveSystem
         return true;
     }
 
+    // A fresh JSON dictionary owns a separate copy of each key. Share the country's
+    // immutable key across observers before the campaign can see these dictionaries.
+    // Keep the dictionaries, comparers, insertion order and PublicImage objects.
+    internal static void ShareLoadedNationKeys(List<Nation> nations)
+    {
+        if (nations is null || nations.Count == 0) return;
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var nation in nations)
+            if (!string.IsNullOrWhiteSpace(nation?.Tag)) keys.Add(SocialMemory.NationKey(nation));
+
+        var rows = new List<KeyValuePair<string, PublicImage>>();
+        foreach (var nation in nations)
+        {
+            if (nation?.PublicImages is not { Count: > 0 } images) continue;
+            if (!ReferenceEquals(images.Comparer, StringComparer.Ordinal) &&
+                !ReferenceEquals(images.Comparer, EqualityComparer<string>.Default)) continue;
+            rows.Clear();
+            var changed = false;
+            foreach (var pair in images)
+            {
+                if (keys.TryGetValue(pair.Key, out var key) && !ReferenceEquals(key, pair.Key))
+                {
+                    rows.Add(new(key, pair.Value));
+                    changed = true;
+                }
+                else rows.Add(pair);
+            }
+            if (!changed) continue;
+            images.Clear();
+            foreach (var row in rows) images.Add(row.Key, row.Value);
+        }
+    }
+
     private static SaveLoadResult FinalizeLoadedCampaign(CampaignSave payload, SaveMetadata metadata, string activeModFingerprint)
     {
         try
         {
+            ShareLoadedNationKeys(payload.Nations);
             var campaign = payload.Restore();
             ScenarioWorldBuilder.ReapplyDemography(campaign);
             var warning = string.Equals(payload.ModFingerprint ?? "", activeModFingerprint ?? "", StringComparison.Ordinal)

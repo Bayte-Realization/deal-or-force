@@ -279,10 +279,50 @@ public static class EconomyValueAdded
     {
         if (state is null || state.Buildings.Count == 0) return 0f;
         var rates = new UpkeepRates(campaign, state);
+        // A save can rebuild the same buildings in another insertion order. Keep
+        // float rounding in building-id order, with one pass for ordered regions.
+        uint previous = 0;
         var total = 0f;
         foreach (var (kind, count) in state.Buildings)
+        {
+            if (count <= 0) continue;
+            if ((uint)kind < previous) return OrderedCost(state.Buildings, rates);
+            previous = (uint)kind;
             total += rates.Cost(kind, count);
+        }
         return total;
+
+        static float OrderedCost(Dictionary<BuildingKind, int> buildings, in UpkeepRates rates)
+        {
+            // The stock catalog fits in one mask. Mods can register sparse ids
+            // beyond it, so visit only occupied blocks and keep stack use fixed.
+            Span<int> levels = stackalloc int[64];
+            uint block = 0;
+            float sum = 0f;
+            do
+            {
+                ulong occupied = 0;
+                uint next = uint.MaxValue;
+                foreach (var (kind, count) in buildings)
+                {
+                    if (count <= 0) continue;
+                    uint page = (uint)kind >> 6;
+                    if (page < block) continue;
+                    if (page > block) { next = Math.Min(next, page); continue; }
+                    int slot = (int)kind & 63;
+                    levels[slot] = count;
+                    occupied |= 1UL << slot;
+                }
+                while (occupied != 0)
+                {
+                    int slot = System.Numerics.BitOperations.TrailingZeroCount(occupied);
+                    sum += rates.Cost((BuildingKind)((block << 6) | (uint)slot), levels[slot]);
+                    occupied &= occupied - 1;
+                }
+                block = next;
+            } while (block != uint.MaxValue);
+            return sum;
+        }
     }
 
     /// <summary>Smoothly floored net commodity value-added = max_smooth(floor * gross, gross - intermediateBurn).</summary>

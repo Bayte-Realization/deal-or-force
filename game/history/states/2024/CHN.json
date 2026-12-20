@@ -1,4 +1,4 @@
-// China (CHN) on 1 January 2024: 32 regions, 1,397,715,000 people.
+// China (CHN) on 1 January 2024: 33 regions including 90_islands.json, 1,397,715,000 people.
 //
 // Every region the country holds when the bookmark opens, and what it has: how many people
 // live there and how many of them in towns, who they are, what is built there and what lies
@@ -237,7 +237,7 @@
   },
   // Xinjiang
   "cn_xj": {
-    "population": 38834644,
+    "population": 38833644,
     "urbanization": 0.67,
     "cultures": { "uyghur": 0.45, "han": 0.42, "kazakh": 0.062, "hui": 0.045, "kyrgyz": 0.008, "mongol": 0.006, "tajik": 0.005, "manchu": 0.004 },
     "buildings": { "Agriculture": 12, "CivilianIndustry": 3, "Infrastructure": 2 },

@@ -1,0 +1,10 @@
+{
+  "es_cn": {"population": 2200000, "urbanization": 0.84, "buildings": {"Infrastructure": 1}, "resources": {}},
+  "es_ib": {"population": 1200000, "urbanization": 0.82, "buildings": {"Infrastructure": 1}, "resources": {}},
+  "ec_w": {"population": 30000, "urbanization": 0.78, "buildings": {"Infrastructure": 1}, "resources": {}},
+  "co_sap": {"population": 63000, "urbanization": 0.75, "buildings": {"Infrastructure": 1}, "resources": {}},
+  "ve_w": {"population": 2000, "urbanization": 0.25, "buildings": {}, "resources": {}},
+  "ve_o": {"population": 490000, "urbanization": 0.87, "buildings": {"Infrastructure": 1}, "resources": {}},
+  "cn_xs": {"population": 1000, "urbanization": 0.4, "buildings": {}, "resources": {}},
+  "mx_alc": {"population": 0, "urbanization": 0.0, "buildings": {}, "resources": {}}
+}

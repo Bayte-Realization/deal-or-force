@@ -48,6 +48,7 @@ internal static class ExclaveSupplyTests
     internal static void Run()
     {
         StrikeTargetsFollowPartitions();
+        CityCapacityFollowsPartitions();
         AdmiralSummonsThroughControlledLand();
         foreach (var barracks in new[] { false, true })
         {
@@ -92,6 +93,35 @@ internal static class ExclaveSupplyTests
         world.InvalidateStateIndex();
         Check(LongRangeStrikes.AnchorOf(map, child) == -1 &&
               LongRangeStrikes.AnchorOf(map, parent) == centre, "reunion removes the stale target");
+    }
+
+    private static void CityCapacityFollowsPartitions()
+    {
+        var world = Rack();
+        var map = world.ProvinceMap;
+        var source = world.States[0];
+        var destination = world.States[1];
+        var cities = CityCatalog.ProvincesOf(map);
+        int transferred = cities.Take(CityCatalog.LeadingCount).Count(id => id == 1);
+        int initial = SupportCore.HeldCitiesOf(world, destination);
+        int capacity = SupportCore.CapacityOf(world, destination);
+        Check(transferred > 0 && SupportCore.HeldCitiesOf(world, source) == transferred,
+            "home province hosts leading cities before the transfer");
+
+        map.ProvinceToState[1] = (ushort)destination.MapIndex;
+        world.InvalidateStateIndex();
+        Check(ReferenceEquals(cities, CityCatalog.ProvincesOf(map)) &&
+              SupportCore.HeldCitiesOf(world, source) == 0 &&
+              SupportCore.HeldCitiesOf(world, destination) == initial + transferred,
+            "a region transfer moves the cities even on an unchanged province raster");
+        Check(SupportCore.CapacityOf(world, destination) == capacity + transferred * world.Defines.LongRangeBasingPerCity,
+            "support capacity includes each transferred city exactly once");
+
+        map.ProvinceToState[1] = (ushort)source.MapIndex;
+        world.InvalidateStateIndex();
+        Check(SupportCore.HeldCitiesOf(world, source) == transferred &&
+              SupportCore.CapacityOf(world, destination) == capacity,
+            "reunion restores the original basing capacity without reloading");
     }
 
     private static void AdmiralSummonsThroughControlledLand()

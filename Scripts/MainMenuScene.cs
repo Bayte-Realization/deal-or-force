@@ -798,6 +798,9 @@ public partial class MainMenuScene : Control
         veil.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(veil);
         _settings = veil;
+        // The title screen has its own settings window. Route drags that start
+        // on a section button through the same controller as in the campaign.
+        if (IsMobileOrTouchPlatform) TouchScrollController.EnsureInstalled(veil);
 
         var panel = new PanelContainer { ClipContents = true };
         MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true, padX: 26, padY: 20);

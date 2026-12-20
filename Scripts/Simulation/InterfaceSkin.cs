@@ -162,23 +162,23 @@ public static class InterfaceSkin
         // The light edge of everything that stands on the map: unit counters, fleet chips, the
         // building badge. It was six separate brass literals in the drawing code, which is why a
         // reskin could change every panel and the map still wore gold trim.
-        ("map.counter_rim",     "#c9c0a8"),
+        ("map.counter_rim",     "#D6D3CC"),
         ("map.player",          "#4fb477"),
         ("map.at_war",          "#c94f55"),
-        ("map.allied",          "#4e83c7"),
-        ("map.friendly",        "#4ea6a0"),
+        ("map.allied",          "#5fb3a6"),
+        ("map.friendly",        "#6fb08f"),
         ("map.rival",           "#c77943"),
-        ("map.neutral",         "#49515d"),
+        ("map.neutral",         "#55534F"),
         ("map.war_self",        "#d3b34e"),
         ("map.war_attacker",    "#b85443"),
-        ("map.war_defender",    "#4b75aa"),
-        ("map.war_bystander",   "#7b687f"),
-        ("map.value_low",       "#173b56"),
-        ("map.value_mid",       "#3aa6a0"),
-        ("map.value_high",      "#f0c85b"),
-        ("map.terrain_low",     "#3c294f"),
-        ("map.terrain_mid",     "#477f73"),
-        ("map.terrain_high",    "#d6c45d"),
+        ("map.war_defender",    "#5b82ad"),
+        ("map.war_bystander",   "#75716C"),
+        ("map.value_low",       "#222120"),
+        ("map.value_mid",       "#6f8d6b"),
+        ("map.value_high",      "#d9a24c"),
+        ("map.terrain_low",     "#33312E"),
+        ("map.terrain_mid",     "#5c7a62"),
+        ("map.terrain_high",    "#C8C3BA"),
         ("map.city_building",   "#394345"),
         ("map.city_roof",       "#808477"),
         // The lines of the political map, one ink a rank (MapBorderStyle). Mirrors
@@ -189,6 +189,15 @@ public static class InterfaceSkin
         ("map.border_province_halo",  "#e5e7e3"),
         ("map.border_occupation",     "#f6f1db"),
         ("map.border_occupation_key", "#3c4850"),
+
+        // game/gui/94_placement_queues.json
+        ("map.placement_plate",    "#142332"),
+        ("map.placement_ink",      "#fff6df"),
+        ("map.placement_build",    "#ffc46a"),
+        ("map.placement_recruit",  "#74dfdd"),
+        ("map.placement_wait",     "#d5dfeb"),
+        ("map.placement_track",    "#405463"),
+        ("map.placement_shadow",   "#08111b"),
         // The atlas look's colour roles (MapLook). Mirrors game/gui/78_map_look.json, which
         // ships the same values and says what each one is for.
         ("map.look_paper",      "#eceae4"),
@@ -228,31 +237,106 @@ public static class InterfaceSkin
         ("shell.row_alternate", "#22252C"),
         ("shell.space",         "#060709"),
 
+        // game/interface/90_shell.json
+        ("shell.paper",                "#F2EFE6"),
+        ("shell.paper_muted",          "#D6CFC2"),
+        ("shell.paper_faint",          "#A29C90"),
+        ("shell.paper_ghost",          "#6B6861"),
+        ("shell.icon",                 "#F2EFE6"),
+        ("shell.plate_top",            "#23252C"),
+        ("shell.plate_bottom",         "#181A1F"),
+        ("shell.plate_hover",          "#2E313A"),
+        ("shell.body_top",             "#1E2025"),
+        ("shell.body_bottom",          "#15171B"),
+        ("shell.well",                 "#0D0E11"),
+        ("shell.well_top",             "#0E0F12"),
+        ("shell.well_bottom",          "#15171C"),
+        ("shell.brass_hi",             "#D8B774"),
+        ("shell.brass",                "#A68950"),
+        ("shell.brass_dim",            "#6E5B36"),
+        ("shell.brass_cta",            "#C9A45D"),
+        ("shell.brass_shadow",         "#433824"),
+        ("shell.engrave",              "#3B3E47"),
+        ("shell.rule",                 "#33363E"),
+        ("shell.sep_dark",             "#07080A"),
+        ("shell.sep_light",            "#31343C"),
+        ("shell.ruled_stroke",         "#7E7B74"),
+        ("shell.ruled_ink",            "#696660"),
+        ("shell.tick_ink",             "#BDB7AA"),
+        ("shell.highlight",            "#FBF8F1"),
+        ("shell.ink",                  "#18191D"),
+        ("shell.ink_muted",            "#3B3E47"),
+        ("shell.ink_faint",            "#64615B"),
+        ("shell.paper_tag_top",        "#ECE8DF"),
+        ("shell.paper_tag_bottom",     "#DCD6C9"),
+        ("shell.paper_tag_edge",       "#787268"),
+        ("shell.news_paper",           "#ECE8DF"),
+        ("shell.news_tear",            "#F6F3EC"),
+        ("shell.state.negative",       "#CE555A"),
+        ("shell.state.negative_text",  "#F08D91"),
+        ("shell.state.warning",        "#E2AA52"),
+        ("shell.state.warning_text",   "#EDC077"),
+        ("shell.state.positive",       "#52B87A"),
+        ("shell.state.info",           "#76C7E6"),
+        ("shell.state.crisis",         "#B578DF"),
+        ("shell.journal_rule",         "#7A756D"),
+        ("shell.pause_amber",          "#E2AA52"),
+
+        // game/interface/91_controls_hotkeys.json
+        ("controls.focus_border",       "#54a6f2"),
+        ("controls.keycap_paper",       "#f4eedc"),
+        ("controls.keycap_border",      "#7c6d4e"),
+        ("controls.keycap_shadow",      "#2a2316"),
+        ("controls.keycap_ink",         "#181a1f"),
+        ("controls.undo_fill",          "#172536e8"),
+        ("controls.undo_border",        "#54a6f2"),
+        ("controls.everywhere_fill",    "#20344c"),
+        ("controls.everywhere_border",  "#54a6f2"),
+
         // Globe
-        ("globe.space",                  "#030914"),
-        ("globe.ambient",                "#9eb7d4"),
+        ("globe.space",                  "#060709"),
+        ("globe.ambient",                "#D4D6DA"),
         ("globe.label",                  "#f5f6f8"),
         ("globe.label_outline",          "#111318"),
-        ("globe.label_minor",            "#d9e4e9"),
-        ("globe.label_minor_outline",    "#10161d"),
-        ("globe.label_province",         "#e8f5f7"),
-        ("globe.label_province_outline", "#10202a"),
-        ("globe.selection",              "#f4d66b"),
-        ("globe.city",                   "#eef2f4"),
-        ("globe.city_outline",           "#0b1117"),
-        ("globe.city_capital",           "#f7df92"),
-        ("globe.atmosphere",             "#6fb0ee"),
+        ("globe.label_minor",            "#E2E4E8"),
+        ("globe.label_minor_outline",    "#111318"),
+        ("globe.label_province",         "#ECEEF2"),
+        ("globe.label_province_outline", "#111318"),
+        ("globe.selection",              "#F2F0EC"),
+        ("globe.city",                   "#F2F3F5"),
+        ("globe.city_outline",           "#0D0E11"),
+        ("globe.city_capital",           "#F7F6F2"),
+        ("globe.atmosphere",             "#8ca6bf"),
         ("brand.intro_background",       "#10151c"),
 
         // Formation counters
         ("military.routed",         "#ef8c62"),
-        ("military.shaken",         "#e7b058"),
-        ("military.planning",       "#f3d36c"),
-        ("military.ready",          "#d9e4e9"),
+        ("military.shaken",         "#d9a24c"),
+        ("military.planning",       "#D6D3CC"),
+        ("military.ready",          "#F2F0EC"),
         ("military.battle",         "#ffb34d"),
         ("military.battle_outline", "#631f1b"),
-        ("military.clash",          "#fff1cf"),
-        ("military.clash_outline",  "#291613"),
+        ("military.clash",          "#F7F6F2"),
+        ("military.clash_outline",  "#1F1D1B"),
+
+        // game/gui/75_army_bar.json
+        ("army_bar.card",              "#171615f0"),
+        ("army_bar.card_selected",     "#252320f8"),
+        ("army_bar.border",            "#46423D"),
+        ("army_bar.border_selected",   "#C8A862"),
+        ("army_bar.title",             "#F2F0EC"),
+        ("army_bar.count",             "#C8A862"),
+        ("army_bar.body",              "#B2AEA6"),
+        ("army_bar.status.idle",       "#7A766F"),
+        ("army_bar.status.moving",     "#7fb3d5"),
+        ("army_bar.status.holding",    "#4fb477"),
+        ("army_bar.status.attacking",  "#e0913a"),
+        ("army_bar.status.battle",     "#d9534f"),
+        ("army_bar.status.sea",        "#3d8fd1"),
+
+        // game/gui/76_planning_bar.json
+        ("planning_bar.background",  "#1E1D1Cf2"),
+        ("planning_bar.border",      "#3D3B38"),
 
         // Combat condition gauges also retain readable defaults in total conversions
         // that replace the shipped gui catalog.
@@ -274,37 +358,37 @@ public static class InterfaceSkin
         ("series.orange",       "#e49a56"),
 
         // Charts
-        ("chart.tick",      "#687a8c"),
-        ("chart.hover",     "#9cc4f0cc"),
-        ("chart.row_hover", "#dfeeff"),
+        ("chart.tick",      "#7E7A73"),
+        ("chart.hover",     "#F2F0ECcc"),
+        ("chart.row_hover", "#FAF9F6"),
 
         // Goods and buildings. Content colours, so a mod adding a good picks its own.
-        ("goods.industrial_materials", "#aeb8c2"),
-        ("goods.coal",                 "#5f6871"),
-        ("goods.oil",                  "#403a52"),
+        ("goods.industrial_materials", "#b5b2ac"),
+        ("goods.coal",                 "#5e5c58"),
+        ("goods.oil",                  "#423e3c"),
         ("goods.iron_ore",             "#a65f45"),
-        ("goods.rare_earths",          "#4ec8b6"),
-        ("building.infrastructure",    "#9eb0c2"),
+        ("goods.rare_earths",          "#5fb3a6"),
+        ("building.infrastructure",    "#a8a59e"),
         ("building.extraction",        "#a65f45"),
-        ("building.power_plant",       "#dfb14a"),
+        ("building.power_plant",       "#d9a24c"),
         ("building.arms_industry",     "#b9414b"),
 
         // The Wars screen - its cards, the bar with the front line on it, and what a war has
         // cost. Mirrors game/gui/36_war_ledger.json, which ships the same values.
-        ("war.card",              "#101b27"),
-        ("war.card_hover",        "#162535"),
-        ("war.card_border",       "#28394a"),
-        ("war.card_border_hover", "#a68d43"),
-        ("war.card_mine",         "#d4b459"),
-        ("war.track",             "#070d14"),
-        ("war.front_line",        "#f0d575"),
-        ("war.inset",             "#091119"),
-        ("war.inset_border",      "#223142"),
+        ("war.card",              "#1E1D1C"),
+        ("war.card_hover",        "#282725"),
+        ("war.card_border",       "#3D3B38"),
+        ("war.card_border_hover", "#9B958C"),
+        ("war.card_mine",         "#D4D1CA"),
+        ("war.track",             "#0C0C0B"),
+        ("war.front_line",        "#F2F0EC"),
+        ("war.inset",             "#121211"),
+        ("war.inset_border",      "#2E2C29"),
         ("war.killed",            "#c2474f"),
-        ("portrait.anonymous_background", "#b8bcc2"),
-        ("portrait.anonymous_foreground", "#f7f7f7"),
+        ("portrait.anonymous_background", "#181716"),
+        ("portrait.anonymous_foreground", "#7D766B"),
         ("war.wounded",           "#cf9446"),
-        ("war.captured",          "#7e93aa"),
+        ("war.captured",          "#9E9A92"),
 
         // What panels are made of (InterfaceMaterials). Mirrors game/interface/10_materials.json,
         // which ships the same values and the roles that use them.
@@ -362,35 +446,26 @@ public static class InterfaceSkin
     /// </summary>
     private static readonly (string Key, PanelRect Rect)[] DefaultLayouts =
     {
-        // The campaign HUD
-        //
-        // Eight of these had drifted from what game/gui/10_campaign_shell.json actually
-        // ships - the HUD was rearranged in the data, where the layout editor writes, and
-        // the defaults were never brought along. Data wins at runtime, so the player saw
-        // the new arrangement and only a modder copying the defaults would have met the
-        // old one. They are the shipped numbers now.
+        // Campaign HUD docks and bars mirror the final game/gui layers.
         ("hud.top",            new PanelRect(0f, 0f, 1f, 0f,      96f, 6f, -370f, 80f)),
         // The date plate at the top right; the bar above stops before it (step 3 of the interface plan).
         ("hud.date_plate",     new PanelRect(1f, 0f, 1f, 0f,    -362f, 6f, -8f, 80f)),
         ("hud.flag_mount",     new PanelRect(0f, 0f, 0f, 0f,       8f, 6f, 88f, 82f)),
         ("hud.navigation",     new PanelRect(0f, 0f, 0f, 1f,       8f, 90f, 98f, -60f)),
-        ("hud.side_panel",     new PanelRect(0f, 0f, 0f, 1f,      106f, 90f, 548f, -60f)),
+        ("hud.side_panel",     new PanelRect(0f, 0f, 0f, 1f,   106f, 128f, 548f, -168f)),
         ("hud.map_controls",   new PanelRect(1f, 1f, 1f, 1f,    -720f, -74f, -8f, -30f)),
         ("hud.resource_atlas", new PanelRect(0f, 0f, 0f, 1f,      106f, 90f, 536f, -62f)),
         // The alert list under the date plate, and the report docked under a full one (step 4 of the interface plan).
         ("hud.alerts",         new PanelRect(1f, 0f, 1f, 0f,    -362f, 88f, -8f, 332f)),
         ("hud.outliner",       new PanelRect(1f, 0f, 1f, 0f,    -316f, 340f, -20f, 640f)),
-        ("hud.army_panel",     new PanelRect(0f, 0f, 0f, 1f,      106f, 90f, 612f, -60f)),
-        // Top-anchored and as tall as what it holds, rather than stretched to the bottom of
-        // the screen: a fleet panel is a dozen lines, and the rest of the column was empty.
-        ("hud.fleet_panel",    new PanelRect(0f, 0f, 0f, 0f,      106f, 90f, 548f, 610f)),
-        // What a left click on the map selects: the country, as tall as what it holds, and
-        // its region and province along the bottom, clear of the map controls. The bottom edge
-        // is a fixed 60 pixels up from the screen rather than flush with it, which is what keeps
-        // the card off the map toolbar - a 44-pixel strip that wraps to 88 when its buttons do,
-        // so the card is given the wrapped height and its gutter rather than a number that only
-        // fits the unwrapped one.
-        ("hud.country_card",   new PanelRect(0f, 0f, 0f, 1f,      106f, 90f, 548f, -60f)),
+        ("hud.army_panel",     new PanelRect(0f, 0f, 0f, 1f,   106f, 128f, 612f, -168f)),
+        ("hud.army_panel.touch",  new PanelRect(0f, 0f, 0f, 1f,   106f, 90f, 612f, -8f)),
+        ("hud.army_bar",          new PanelRect(0f, 1f, 1f, 1f,   112f, -100f, -740f, -12f)),
+        ("hud.planning_bar",      new PanelRect(0f, 1f, 0f, 1f,   112f, -158f, 600f, -106f)),
+        // The fleet panel scrolls within the same vertical limits as the country card.
+        ("hud.fleet_panel",    new PanelRect(0f, 0f, 0f, 1f,   106f, 128f, 548f, -168f)),
+        // Keep the country card above the map toolbar and bottom bars.
+        ("hud.country_card",   new PanelRect(0f, 0f, 0f, 1f,   106f, 128f, 548f, -168f)),
         // Right edge clamps to the screen so the card never hangs past a 720p display.
         ("hud.region_card",    new PanelRect(0f, 1f, 1f, 1f,     552f, -262f, -8f, -8f)),
         ("hud.peace_panel",    new PanelRect(1f, 0f, 1f, 1f,    -470f, 100f, -18f, -100f)),
@@ -401,7 +476,7 @@ public static class InterfaceSkin
         ("menu.main",          new PanelRect(0.5f, 0.5f, 0.5f, 0.5f, -270f, -346f, 270f, 346f)),
         ("picker.heading",     new PanelRect(0f, 0f, 0f, 0f,      18f, 18f, 455f, 106f)),
         ("picker.country",     new PanelRect(1f, 0.5f, 1f, 0.5f, -420f, -338f, -18f, 338f)),
-        ("picker.actions",     new PanelRect(0f, 1f, 0f, 1f,      18f, -126f, 638f, -18f)),
+        ("picker.actions",     new PanelRect(0f, 1f, 0f, 1f,   18f, -110f, 610f, -18f)),
         ("modal.pause",        new PanelRect(0.5f, 0.5f, 0.5f, 0.5f, -210f, -272f, 210f, 272f)),
         // A phone: the bar runs on to the country panel, so its five buttons keep their words (Ui.ForDevice).
         ("picker.actions.touch", new PanelRect(0f, 1f, 0f, 1f,    18f, -126f, 900f, -18f)),
@@ -410,6 +485,7 @@ public static class InterfaceSkin
         ("modal.ultimatum",    new PanelRect(0.22f, 0.13f, 0.79f, 0.89f, 0f, 0f, 0f, 0f)),
         ("modal.deal",         new PanelRect(0f, 0.115f, 0.945f, 0.9f,  92f, 0f, 0f, 0f)),
         ("modal.settings",     new PanelRect(0.04f, 0.05f, 0.96f, 0.95f, 0f, 0f, 0f, 0f)),
+        ("modal.mechanics",  new PanelRect(0.04f, 0.05f, 0.96f, 0.95f,   0f, 0f, 0f, 0f)),
         ("modal.save_load",    new PanelRect(0.04f, 0.05f, 0.96f, 0.95f, 0f, 0f, 0f, 0f)),
         ("modal.handover",     new PanelRect(0.5f, 0.5f, 0.5f, 0.5f, -250f, -160f, 250f, 160f)),
         ("modal.multiplayer",  new PanelRect(0.15f, 0.08f, 0.85f, 0.92f, 0f, 0f, 0f, 0f)),
@@ -448,11 +524,11 @@ public static class InterfaceSkin
         ("modal.support",      new PanelRect(0f, 0.115f, 0.795f, 0.73f, 92f, 0f, 0f, 0f)),
         // The long-range forces panel docks beside the map, the way the army panel does: its
         // orders are given looking at the bases and their reach, so the map stays in view.
-        ("hud.support_panel",  new PanelRect(0f, 0f, 0f, 1f,      106f, 90f, 712f, -60f)),
+        ("hud.support_panel",  new PanelRect(0f, 0f, 0f, 1f,   106f, 104f, 712f, -84f)),
         ("modal.research",     new PanelRect(0f, 0.10f, 0.975f, 0.94f, 92f, 0f, 0f, 0f)),
         // Mod windows (0.9.4.3): a workspace like the others; in the new shell it takes the working area.
         ("modal.mods",         new PanelRect(0f, 0.115f, 0.945f, 0.90f, 92f, 0f, 0f, 0f)),
-        ("modal.doctrines",    new PanelRect(0f, 0.10f, 0.975f, 0.94f, 92f, 0f, 0f, 0f)),
+        ("modal.doctrines",    new PanelRect(0f, 0.118f, 0.985f, 0.905f,   84f, 0f, 0f, 0f)),
         // The country rankings board ships its own near-fullscreen frame in
         // game/gui/71_country_rankings.json - the widest modal the game opens.
         ("modal.rankings",     new PanelRect(0.05f, 0.07f, 0.95f, 0.93f, 0f, 0f, 0f, 0f)),
@@ -468,6 +544,29 @@ public static class InterfaceSkin
         ("hud.desk_left",          new PanelRect(0f, 0f, 0f, 1f,    96f, 150f, 418f, -150f)),
         ("hud.desk_tab_right",     new PanelRect(1f, 0f, 1f, 0f,  -150f, 150f, -14f, 186f)),
         ("hud.desk_tab_left",      new PanelRect(0f, 0f, 0f, 0f,    96f, 150f, 232f, 186f)),
+
+        // Wide and compact HUD layouts from game/gui/90_shell.json.
+        ("shell.top_plate",       new PanelRect(0f, 0f, 0f, 0f,   0f, 0f, 1168f, 70f)),
+        ("shell.xp_strip",        new PanelRect(0f, 0f, 0f, 0f,   118f, 74f, 466f, 114f)),
+        ("shell.rail",            new PanelRect(0f, 0f, 0f, 0f,   0f, 70f, 64f, 792f)),
+        ("shell.date_plate",      new PanelRect(0f, 0f, 0f, 0f,   1472f, 8f, 1912f, 92f)),
+        ("shell.alert_column",    new PanelRect(0f, 0f, 0f, 0f,   1536f, 94f, 1912f, 760f)),
+        ("shell.map_bar",         new PanelRect(0f, 0f, 0f, 0f,   1556f, 1016f, 1912f, 1072f)),
+        ("shell.strip",           new PanelRect(0f, 0f, 0f, 0f,   72f, 1004f, 1540f, 1072f)),
+        ("shell.news_card",       new PanelRect(0f, 0f, 0f, 0f,   700f, 82f, 1240f, 196f)),
+        ("shell.left_panel",      new PanelRect(0f, 0f, 0f, 0f,   72f, 134f, 544f, 988f)),
+        ("shell.full_workspace",  new PanelRect(0f, 0f, 0f, 0f,   80f, 134f, 1904f, 992f)),
+
+        ("shell.compact.top_plate",       new PanelRect(0f, 0f, 0f, 0f,   0f, 0f, 816f, 48f)),
+        ("shell.compact.xp_strip",        new PanelRect(0f, 0f, 0f, 0f,   80f, 50f, 356f, 82f)),
+        ("shell.compact.rail",            new PanelRect(0f, 0f, 0f, 0f,   0f, 48f, 50f, 552f)),
+        ("shell.compact.date_plate",      new PanelRect(0f, 0f, 0f, 0f,   952f, 6f, 1274f, 64f)),
+        ("shell.compact.alert_column",    new PanelRect(0f, 0f, 0f, 0f,   990f, 66f, 1274f, 546f)),
+        ("shell.compact.map_bar",         new PanelRect(0f, 0f, 0f, 0f,   1030f, 674f, 1274f, 714f)),
+        ("shell.compact.strip",           new PanelRect(0f, 0f, 0f, 0f,   58f, 668f, 1016f, 714f)),
+        ("shell.compact.news_card",       new PanelRect(0f, 0f, 0f, 0f,   460f, 56f, 830f, 132f)),
+        ("shell.compact.left_panel",      new PanelRect(0f, 0f, 0f, 0f,   58f, 94f, 390f, 628f)),
+        ("shell.compact.full_workspace",  new PanelRect(0f, 0f, 0f, 0f,   58f, 94f, 1268f, 660f)),
     };
 
     /// <summary>A panel's rectangle, or a sane full-screen one if the name is unknown.</summary>

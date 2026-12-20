@@ -1,6 +1,7 @@
 // Свежая пачка событий: спорт, культура, здоровье, деньги.
 {
   "olympic_bid": {
+    "available": { "from_era": "imperialism" },
     "title": "The bid committee comes calling",
     "description": "A delegation with a slideshow wants the country to host the summer games in eight years. The slideshow is very good.",
     "weight": 0.6,

@@ -1,4 +1,4 @@
-// Spain (ESP) on 1 January 2024: 30 regions, 47,076,781 people.
+// Spain (ESP) on 1 January 2024: 32 regions including 90_islands.json, 47,076,781 people.
 //
 // Every region the country holds when the bookmark opens, and what it has: how many people
 // live there and how many of them in towns, who they are, what is built there and what lies
@@ -38,10 +38,10 @@
   },
   // Badajoz
   "es_ba": {
-    "population": 2773872,
+    "population": 573872,
     "urbanization": 0.85,
     "cultures": { "spanish": 0.8547, "arab_maghrebi": 0.0244, "romanian": 0.0171, "berber": 0.0122, "romani": 0.0122, "ukrainian": 0.011, "colombian": 0.0098, "ecuadorian": 0.0073, "italian": 0.0073, "venezuelan": 0.0073, "argentine": 0.0061, "chinese_diaspora": 0.0061, "bulgarian": 0.0049, "dominican": 0.0049, "peruvian": 0.0049, "portuguese": 0.0049, "wolof": 0.0049 },
-    "buildings": { "Agriculture": 1, "CivilianIndustry": 1, "Infrastructure": 3 },
+    "buildings": { "Agriculture": 1, "CivilianIndustry": 1, "Infrastructure": 2 },
     "resources": { "Food": 1.613, "Coal": 0.218, "Oil": 0.666, "IronOre": 0.131, "RareEarths": 0.058, "NaturalGas": 0.492, "Timber": 3.336, "Bauxite": 0.119, "Uranium": 0.014 }
   },
   // Barcelona
@@ -70,10 +70,10 @@
   },
   // Community of Madrid
   "es_m": {
-    "population": 8860138,
+    "population": 7660138,
     "urbanization": 0.9,
     "cultures": { "spanish": 0.8547, "arab_maghrebi": 0.0244, "romanian": 0.0171, "berber": 0.0122, "romani": 0.0122, "ukrainian": 0.011, "colombian": 0.0098, "ecuadorian": 0.0073, "italian": 0.0073, "venezuelan": 0.0073, "argentine": 0.0061, "chinese_diaspora": 0.0061, "bulgarian": 0.0049, "dominican": 0.0049, "peruvian": 0.0049, "portuguese": 0.0049, "wolof": 0.0049 },
-    "buildings": { "Agriculture": 2, "CivilianIndustry": 1, "Infrastructure": 3 },
+    "buildings": { "Agriculture": 2, "CivilianIndustry": 1, "Infrastructure": 2 },
     "resources": { "Food": 1.898, "Coal": 0.194, "Oil": 0.334, "IronOre": 0.159, "RareEarths": 0.044, "NaturalGas": 0.317, "Timber": 2.076, "Bauxite": 0.064, "Uranium": 0.006 }
   },
   // Cuenca

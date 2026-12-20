@@ -1,0 +1,696 @@
+{
+  "era_confessional_oath": {
+    "era": "confessional",
+    "title": "Two versions of the oath",
+    "description": "At the town gate, the watch has two rolls of recruits. Each congregation accepts the men on both lists but refuses to swear by the other’s formula.",
+    "picture": "empire",
+    "trigger": {
+      "min_stability": 0.35
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.65
+    },
+    "options": [
+      {
+        "title": "Have the watch swear to the town",
+        "consequence": "A common oath calms the wards. The council must spend influence to defend it.",
+        "effects": {
+          "state.radicalism": -0.008,
+          "political_points": -3
+        }
+      },
+      {
+        "title": "Pay two clerks to keep separate rolls",
+        "consequence": "Both watches report for duty. The treasury covers the extra wages.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.008,
+            "days": 90
+          },
+          "stability": 0.012
+        }
+      }
+    ],
+    "chance": 0.12
+  },
+  "era_confessional_billets": {
+    "era": "confessional",
+    "title": "Chalk marks on the doors",
+    "description": "The quartermaster marks houses for winter billets. By dawn the marks have migrated to the poorest street.",
+    "picture": "ceasefire",
+    "trigger": {
+      "at_war": true
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_war_support": 0.55
+    },
+    "options": [
+      {
+        "title": "Make the guilds draw lots in public",
+        "consequence": "Sharing the burden restores trust, but the guilds withdraw their backing.",
+        "effects": {
+          "stability": 0.012,
+          "political_points": -2
+        }
+      },
+      {
+        "title": "Rent the empty warehouses",
+        "consequence": "Keeping troops out of private homes makes the war more tolerable at a cost.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.025,
+            "days": 120
+          },
+          "war_support": 0.018
+        }
+      }
+    ],
+    "chance": 0.3
+  },
+  "era_absolutism_cadastre": {
+    "era": "absolutism",
+    "title": "The missing orchards",
+    "description": "Surveyors find rows of fruit trees where the tax roll shows bare rock. The seal on the old survey is genuine.",
+    "picture": "empire",
+    "trigger": {
+      "min_stability": 0.35
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_credit_confidence": 0.6
+    },
+    "options": [
+      {
+        "title": "Let villages correct their own rolls",
+        "consequence": "An amnesty quiets the villages and costs the court influence.",
+        "effects": {
+          "state.radicalism": -0.009,
+          "political_points": -3
+        }
+      },
+      {
+        "title": "Publish a new register under seal",
+        "consequence": "Creditors welcome reliable accounts. The survey takes a share of current revenue.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.015,
+            "days": 150
+          },
+          "credit_confidence": 0.018
+        }
+      }
+    ],
+    "chance": 0.12
+  },
+  "era_absolutism_relay": {
+    "era": "absolutism",
+    "title": "The courier’s third horse",
+    "description": "Couriers can change horses at every posting house. Traders wait days for the same privilege, and one postmaster has begun selling his own passes.",
+    "picture": "movement",
+    "trigger": {
+      "max_market_access": 0.88
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_stability": 0.6
+    },
+    "options": [
+      {
+        "title": "Reserve the relay for state dispatches",
+        "consequence": "The government gains influence, but the privilege stirs resentment.",
+        "effects": {
+          "state.radicalism": 0.006,
+          "political_points": 4
+        }
+      },
+      {
+        "title": "Open the relay to paying travellers",
+        "consequence": "Extra horses cost money. Merchants gain access to more distant markets.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.018,
+            "days": 100
+          },
+          "market_access": 0.01
+        }
+      }
+    ],
+    "chance": 0.18
+  },
+  "era_revolutions_minutes": {
+    "era": "revolutions",
+    "title": "The printer kept a copy",
+    "description": "The assembly voted behind closed doors. A printer now offers the full minutes, including the names of the delegates who changed sides.",
+    "picture": "movement",
+    "trigger": {
+      "min_stability": 0.35
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_literacy": 0.4
+    },
+    "options": [
+      {
+        "title": "Publish the vote without names",
+        "consequence": "The delegates stay together. Street clubs suspect a bargain.",
+        "effects": {
+          "state.radicalism": 0.007,
+          "political_points": 4
+        }
+      },
+      {
+        "title": "Print the full minutes",
+        "consequence": "An open record calms the clubs and costs us political allies.",
+        "effects": {
+          "state.radicalism": -0.011,
+          "political_points": -4
+        }
+      }
+    ],
+    "chance": 0.12
+  },
+  "era_revolutions_bread": {
+    "era": "revolutions",
+    "title": "Bakers at the city scales",
+    "description": "The price of a loaf has held steady. Its weight has not. The queue outside the bakery has carried the scales into the square.",
+    "picture": "protest",
+    "trigger": {
+      "max_standard_of_living": 0.65
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.65
+    },
+    "options": [
+      {
+        "title": "Post the weight beside the price",
+        "consequence": "The crowd accepts open weighing. Inspectors need a political mandate.",
+        "effects": {
+          "stability": 0.01,
+          "political_points": -2
+        }
+      },
+      {
+        "title": "Buy flour for the public ovens",
+        "consequence": "Bread becomes more affordable while the treasury pays for flour.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.03,
+            "days": 90
+          },
+          "standard_of_living": 0.01
+        }
+      }
+    ],
+    "chance": 0.18
+  },
+  "era_industrial_gauge": {
+    "era": "industrial",
+    "title": "The last mile of track",
+    "description": "Two railway companies have reached opposite banks of the river. Their tracks are different widths. The first cargo has already spoiled on the quay.",
+    "picture": "home_front",
+    "trigger": {
+      "min_stability": 0.35
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_market_access": 0.6
+    },
+    "options": [
+      {
+        "title": "Build a common freight yard",
+        "consequence": "Freight moves again. The treasury pays for the new yard.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.018,
+            "days": 150
+          },
+          "market_access": 0.012
+        }
+      },
+      {
+        "title": "Make the companies agree on one gauge",
+        "consequence": "Standard parts improve productivity, but winning the charter fight takes influence.",
+        "effects": {
+          "productivity": 0.009,
+          "political_points": -4
+        }
+      }
+    ],
+    "chance": 0.12
+  },
+  "era_industrial_whistle": {
+    "era": "industrial",
+    "title": "Lessons after the whistle",
+    "description": "An engineer has drawn a broken valve on the mill wall. Workers can copy the drawing, but few can read the repair instructions.",
+    "picture": "industry",
+    "trigger": {
+      "max_literacy": 0.7
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_literacy": 0.45
+    },
+    "options": [
+      {
+        "title": "Pay a foreman to teach on shift",
+        "consequence": "Repairs get easier. The treasury pays the foreman for sixty days.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.012,
+            "days": 60
+          },
+          "productivity": 0.007
+        }
+      },
+      {
+        "title": "Fund an evening school",
+        "consequence": "Classes improve literacy and require a longer commitment from the treasury.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.016,
+            "days": 180
+          },
+          "literacy": 0.012
+        }
+      }
+    ],
+    "chance": 0.18
+  },
+  "era_imperialism_cable": {
+    "era": "imperialism",
+    "title": "Who gets the first telegram?",
+    "description": "The new cable can carry either the harbour’s price list or the ministry’s dispatch before the exchange opens. Both messages are marked urgent.",
+    "picture": "empire",
+    "trigger": {
+      "min_stability": 0.35
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_market_access": 0.7
+    },
+    "options": [
+      {
+        "title": "Give the ministry priority",
+        "consequence": "The cabinet gains influence. Traders lose confidence in the exchange.",
+        "effects": {
+          "political_points": 3,
+          "credit_confidence": -0.009
+        }
+      },
+      {
+        "title": "Lease a second circuit to traders",
+        "consequence": "Market access improves at the cost of extending the line.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.014,
+            "days": 120
+          },
+          "market_access": 0.01
+        }
+      }
+    ],
+    "chance": 0.12
+  },
+  "era_imperialism_lease": {
+    "era": "imperialism",
+    "title": "The lease outlived the governor",
+    "description": "A concession grants one company the only road to a distant district. Its gatekeepers charge even the officials sent to inspect them.",
+    "picture": "politics",
+    "trigger": {
+      "min_imperial_overstretch": 0.06
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_imperial_overstretch": 0.15
+    },
+    "options": [
+      {
+        "title": "Redeem the toll rights",
+        "consequence": "The buyout is costly, but it softens local resentment.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.025,
+            "days": 180
+          },
+          "stability": 0.015
+        }
+      },
+      {
+        "title": "Give the district the right to set tolls",
+        "consequence": "Local control eases the strain of distant rule and weakens the centre’s hand.",
+        "effects": {
+          "imperial_overstretch": -0.025,
+          "political_points": -4
+        }
+      }
+    ],
+    "chance": 0.18
+  },
+  "era_total_war_factory": {
+    "era": "total_war",
+    "title": "One plant, two orders",
+    "description": "The same presses turn out shell cases and household stoves. The foreman has steel for one order before winter.",
+    "picture": "home_front",
+    "trigger": {
+      "min_stability": 0.35
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_war_support": 0.5
+    },
+    "options": [
+      {
+        "title": "Give the presses to the arsenal",
+        "consequence": "The army values the order. Households face a harder winter.",
+        "effects": {
+          "war_support": 0.015,
+          "standard_of_living": -0.006
+        }
+      },
+      {
+        "title": "Finish the stoves first",
+        "consequence": "Homes get heat. The army loses support for its requisitions.",
+        "effects": {
+          "standard_of_living": 0.008,
+          "war_support": -0.008
+        }
+      }
+    ],
+    "chance": 0.12
+  },
+  "era_total_war_leave": {
+    "era": "total_war",
+    "title": "The last train home",
+    "description": "The return train has space for one battalion on leave or the tools salvaged from a damaged factory. A second train will not arrive this week.",
+    "picture": "battlefield",
+    "trigger": {
+      "at_war": true
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_war_support": 0.6
+    },
+    "options": [
+      {
+        "title": "Honour the leave papers",
+        "consequence": "The soldiers keep faith with the command. Replacing tools costs money.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.014,
+            "days": 90
+          },
+          "war_support": 0.014
+        }
+      },
+      {
+        "title": "Load the machine tools",
+        "consequence": "Production benefits, but cancelling leave breeds anger.",
+        "effects": {
+          "state.radicalism": 0.009,
+          "productivity": 0.008
+        }
+      }
+    ],
+    "chance": 0.3
+  },
+  "era_cold_war_signal": {
+    "era": "cold_war",
+    "title": "A signal without a call sign",
+    "description": "A radar post reports an unidentified flight. The civil airport says its radio log is missing a page. The duty officer has ten minutes to decide.",
+    "picture": "nuclear_brink",
+    "trigger": {
+      "min_stability": 0.35
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.67
+    },
+    "options": [
+      {
+        "title": "Order a precautionary alert",
+        "consequence": "The alert builds support for defence and unsettles nearby towns.",
+        "effects": {
+          "war_support": 0.014,
+          "stability": -0.008
+        }
+      },
+      {
+        "title": "Call the civil controllers directly",
+        "consequence": "Keeping the airfield calm costs the minister political support.",
+        "effects": {
+          "stability": 0.012,
+          "political_points": -3
+        }
+      }
+    ],
+    "chance": 0.12
+  },
+  "era_cold_war_exchange": {
+    "era": "cold_war",
+    "title": "The visiting engineers",
+    "description": "An exchange delegation asks to visit the turbine hall. The plant manager wants their help with a vibration nobody has been able to stop.",
+    "picture": "laboratory",
+    "trigger": {
+      "min_literacy": 0.4
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_stability": 0.65
+    },
+    "options": [
+      {
+        "title": "Arrange a demonstration off site",
+        "consequence": "A training rig costs money and gives students practical instruction.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.009,
+            "days": 90
+          },
+          "literacy": 0.006
+        }
+      },
+      {
+        "title": "Open the turbine hall",
+        "consequence": "The plant gains expertise. Overruling the security office costs influence.",
+        "effects": {
+          "productivity": 0.009,
+          "political_points": -3
+        }
+      }
+    ],
+    "chance": 0.18
+  },
+  "era_late_cold_war_blackout": {
+    "era": "late_cold_war",
+    "title": "The eleven o’clock blackout",
+    "description": "The grid dispatcher can keep the night shift running only by cutting power to nearby flats. Residents have begun marking outages on the lift doors.",
+    "picture": "energy",
+    "trigger": {
+      "min_stability": 0.35
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.65
+    },
+    "options": [
+      {
+        "title": "Move the night shift to weekends",
+        "consequence": "Production keeps its pace. The new rota angers workers.",
+        "effects": {
+          "state.radicalism": 0.008,
+          "productivity": 0.006
+        }
+      },
+      {
+        "title": "Buy power from a neighbouring grid",
+        "consequence": "The lights stay on. The treasury pays for emergency supply.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.022,
+            "days": 90
+          },
+          "standard_of_living": 0.009
+        }
+      }
+    ],
+    "chance": 0.12
+  },
+  "era_late_cold_war_tape": {
+    "era": "late_cold_war",
+    "title": "Copies on both sides of the border",
+    "description": "A cassette of a closed parliamentary hearing is playing in the markets. The broadcaster can confirm the voices but cannot account for seven missing minutes.",
+    "picture": "espionage",
+    "trigger": {
+      "min_literacy": 0.45
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.59
+    },
+    "options": [
+      {
+        "title": "Release the uncut recording",
+        "consequence": "The rumours fade. Ministers lose room to bargain.",
+        "effects": {
+          "state.radicalism": -0.009,
+          "political_points": -3
+        }
+      },
+      {
+        "title": "Hold an independent hearing",
+        "consequence": "Hearings help restore trust and take public funds.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.01,
+            "days": 90
+          },
+          "stability": 0.012
+        }
+      }
+    ],
+    "chance": 0.18
+  },
+  "era_globalisation_invoice": {
+    "era": "globalisation",
+    "title": "Invoices in three currencies",
+    "description": "A supplier bills in dollars, the carrier wants euros, and the factory is paid in local currency. One late transfer has stopped the assembly line.",
+    "picture": "finance",
+    "trigger": {
+      "min_stability": 0.35
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_credit_confidence": 0.65
+    },
+    "options": [
+      {
+        "title": "Let exporters pool currency risk",
+        "consequence": "A common clearing desk improves market access and costs political capital.",
+        "effects": {
+          "market_access": 0.009,
+          "political_points": -2
+        }
+      },
+      {
+        "title": "Guarantee the delayed payments",
+        "consequence": "State guarantees restore confidence and tie up budget revenue.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.017,
+            "days": 120
+          },
+          "credit_confidence": 0.016
+        }
+      }
+    ],
+    "chance": 0.12
+  },
+  "era_globalisation_terminal": {
+    "era": "globalisation",
+    "title": "Containers without papers",
+    "description": "The terminal switched to electronic manifests overnight. The smallest freight companies arrived with stamped originals and no access codes.",
+    "picture": "sea_lanes",
+    "trigger": {
+      "min_market_access": 0.45
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_inflation": 0.04
+    },
+    "options": [
+      {
+        "title": "Keep a paper desk open",
+        "consequence": "Small carriers keep working. Running two systems costs money.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.013,
+            "days": 75
+          },
+          "stability": 0.009
+        }
+      },
+      {
+        "title": "Prioritise electronic clearance",
+        "consequence": "Goods move faster. Small carriers resent the delay.",
+        "effects": {
+          "state.radicalism": 0.006,
+          "productivity": 0.007
+        }
+      }
+    ],
+    "chance": 0.18
+  },
+  "era_multipolar_service": {
+    "era": "multipolar",
+    "title": "The update that never came",
+    "description": "A foreign supplier has stopped signing software updates for municipal pumps. Local engineers can keep the old controllers running if they get the manuals.",
+    "picture": "digital",
+    "trigger": {
+      "min_stability": 0.35
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_literacy": 0.75
+    },
+    "options": [
+      {
+        "title": "Buy a temporary service contract",
+        "consequence": "Maintenance continues at a premium and public confidence recovers.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.015,
+            "days": 90
+          },
+          "stability": 0.008
+        }
+      },
+      {
+        "title": "Train a local maintenance team",
+        "consequence": "Local expertise improves productivity. Reassigning staff takes influence.",
+        "effects": {
+          "productivity": 0.007,
+          "political_points": -3
+        }
+      }
+    ],
+    "chance": 0.12
+  },
+  "era_multipolar_insurance": {
+    "era": "multipolar",
+    "title": "The missing insurance stamp",
+    "description": "Two insurers recognise different cargo certificates on the same route. A shipment of spare parts is waiting for a guarantee both will honour.",
+    "picture": "sea_lanes",
+    "trigger": {
+      "max_market_access": 0.9
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_credit_confidence": 0.6
+    },
+    "options": [
+      {
+        "title": "Negotiate mutual recognition",
+        "consequence": "Wider access to suppliers costs diplomatic influence.",
+        "effects": {
+          "market_access": 0.01,
+          "political_points": -4
+        }
+      },
+      {
+        "title": "Underwrite the cargo",
+        "consequence": "Public cover reassures creditors and costs part of this quarter’s revenue.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.018,
+            "days": 90
+          },
+          "credit_confidence": 0.015
+        }
+      }
+    ],
+    "chance": 0.18
+  }
+}

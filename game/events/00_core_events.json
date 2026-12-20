@@ -1,5 +1,6 @@
 {
   "industrial_bottlenecks": {
+    "available": { "from_era": "industrial" },
     "title": "Industrial bottlenecks",
     "description": "Manufacturers report that ageing plant and congested logistics are holding back output. The cabinet requests a clear priority.",
     "weight": 1.0,
@@ -54,6 +55,7 @@
     ]
   },
   "labour_dispute": {
+    "available": { "from_era": "industrial" },
     "title": "National labour dispute",
     "description": "A wage dispute is spreading across transport and heavy industry. Production is beginning to slow.",
     "options": [
@@ -77,6 +79,7 @@
     ]
   },
   "war_weariness": {
+    "available": { "from_era": "revolutions" },
     "title": "The war is being felt at home",
     "description": "Casualty lists have reached the regional papers, and the queues outside recruitment offices are shorter every week.",
     "trigger": {
@@ -183,6 +186,7 @@
     ]
   },
   "sporting_triumph": {
+    "available": { "from_era": "total_war" },
     "title": "A nation watching one screen",
     "description": "For ninety minutes nobody in the country was arguing about anything else. The team has won, and for tonight at least, that is the only news that matters.",
     "options": [
@@ -207,6 +211,7 @@
     ]
   },
   "cultural_export": {
+    "available": { "from_era": "imperialism" },
     "title": "Everyone is watching us",
     "description": "A film made here, on a budget nobody expected to travel, is filling cinemas on three continents. Diplomats report it is, unexpectedly, easier to get a meeting this month.",
     "options": [
@@ -234,6 +239,7 @@
     ]
   },
   "scientific_prize": {
+    "available": { "from_era": "industrial" },
     "title": "A prize comes home",
     "description": "A researcher who has spent a career in an underfunded university department has just won the field's highest honour. The interview requests have not stopped since.",
     "trigger": {

@@ -665,6 +665,25 @@ public static class MapRasterCatalog
         }
     }
 
+    /// <summary>Re-evaluate the shipped province colours against a revised region layer.
+    /// FromColorRaster rejects a split province, a missing definition or a change of coastline.</summary>
+    public static void ExportReboundPack(string directory, ushort[] states, ushort[] control, int width, int height)
+    {
+        var byColour = LoadDefinitions(DefinitionPath);
+        var topology = ProvinceTopology.FromColorRaster(states, control, width, height,
+            DataMapPng.LoadRgb(ProvincePath), byColour);
+        // Some shipped colours were assigned manually after a recut. Preserve
+        // their exact RGB values as well as their IDs when only regions change.
+        var colours = new int[topology.ProvinceCount + 1];
+        foreach (var (colour, id) in byColour)
+        {
+            if (id >= colours.Length || colours[id] != 0)
+                throw new InvalidDataException($"Invalid or duplicate province {id}.");
+            colours[id] = colour;
+        }
+        ExportProvinceFiles(directory, topology, states, colours);
+    }
+
     public static void ExportPack(string directory, ProvinceTopology topology, ushort[] states = null) =>
         ExportProvinceFiles(directory, topology, states);
 
@@ -686,7 +705,7 @@ public static class MapRasterCatalog
         DataMapPng.SaveRgb(Path.Combine(directory, LakeFile), topology.Width, topology.Height, lakes);
     }
 
-    private static void ExportProvinceFiles(string directory, ProvinceTopology topology, ushort[] states)
+    private static void ExportProvinceFiles(string directory, ProvinceTopology topology, ushort[] states, int[] colours = null)
     {
         Directory.CreateDirectory(directory);
         if (states is not null)
@@ -713,7 +732,7 @@ public static class MapRasterCatalog
         {
             var id = topology.CellToProvince[cell];
             if (id <= 0) continue;
-            var color = ColorForProvince(id);
+            var color = colours is null ? ColorForProvince(id) : colours[id];
             provinces[cell * 3] = (byte)(color >> 16);
             provinces[cell * 3 + 1] = (byte)(color >> 8);
             provinces[cell * 3 + 2] = (byte)color;
@@ -723,7 +742,7 @@ public static class MapRasterCatalog
         writer.WriteLine("province_id;r;g;b;state_id;nation_id");
         for (var id = 1; id <= topology.ProvinceCount; id++)
         {
-            var color = ColorForProvince(id);
+            var color = colours is null ? ColorForProvince(id) : colours[id];
             writer.WriteLine(string.Create(CultureInfo.InvariantCulture,
                 $"{id};{(color >> 16) & 255};{(color >> 8) & 255};{color & 255};{topology.ProvinceToState[id]};{topology.ProvinceToNation[id]}"));
         }

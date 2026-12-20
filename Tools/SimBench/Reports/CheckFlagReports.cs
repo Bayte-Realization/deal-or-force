@@ -10,6 +10,11 @@ namespace DealOrForce.Tools;
 
 internal static class CheckFlagReports
 {
+    [SimBenchReport("--opening-farms-only", SimBenchPhase.PreCampaign, Order = 55,
+        Description = "Check national farm and factory rounding and regional opening history")]
+    public static int RunOpeningFarmsOnly(SimBenchContext ctx) =>
+        Check("national building totals and regional opening history", RegionsHoldTheirPeople());
+
     [SimBenchReport("--release-content-only", SimBenchPhase.PreCampaign, Order = 54,
         Description = "Recheck content and refund regressions without full geography preflight")]
     public static int RunReleaseContentOnly(SimBenchContext ctx)

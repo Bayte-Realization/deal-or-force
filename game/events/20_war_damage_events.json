@@ -45,6 +45,7 @@
   },
 
   "refugees_come_home": {
+    "available": { "from_era": "imperialism" },
     "title": "The trains run home again",
     "description": "With the guns quiet, the displaced are coming back to what is left of their homes. They want roofs, schools and their jobs, and they want them before winter.",
     "weight": 1.0,

@@ -137,6 +137,7 @@
   },
 
   "w5h_pan_regional_rail_gauge": {
+    "available": { "from_era": "industrial" },
     "title": "w5h.ev.rail_gauge.title",
     "description": "w5h.ev.rail_gauge.desc",
     "trigger": { "at_war": false, "use": [ "solvent" ] },

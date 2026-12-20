@@ -1,4 +1,4 @@
-// Ecuador (ECU) on 1 January 2024: 12 regions, 17,373,662 people.
+// Ecuador (ECU) on 1 January 2024: 13 regions including 90_islands.json, 17,373,662 people.
 //
 // Every region the country holds when the bookmark opens, and what it has: how many people
 // live there and how many of them in towns, who they are, what is built there and what lies
@@ -62,10 +62,10 @@
   },
   // Morona-Santiago
   "ec_s": {
-    "population": 747735,
+    "population": 717735,
     "urbanization": 0.52,
     "cultures": { "ecuadorian": 0.4739, "native_american": 0.45, "african_american": 0.0329, "quechua": 0.03, "colombian": 0.0066, "venezuelan": 0.0066 },
-    "buildings": { "Infrastructure": 2 },
+    "buildings": { "Infrastructure": 1 },
     "resources": { "Food": 1.784, "Coal": 0.118, "Oil": 0.465, "IronOre": 0.124, "RareEarths": 0.06, "NaturalGas": 0.464, "Timber": 2.332, "Bauxite": 0.04, "Uranium": 0.006 }
   },
   // Orellana

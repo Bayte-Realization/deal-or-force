@@ -133,6 +133,19 @@ public sealed class CampaignEventDefinition
 
     public bool Historical => HistoricalDate.HasValue;
 
+    /// <summary>Exact campaign stage. An era card is dealt separately from dated and ambient events.</summary>
+    public string Era { get; init; } = "";
+    /// <summary>Take AiOption when this holds, otherwise take the first option.</summary>
+    public ScriptedTrigger AiWhen { get; init; }
+    public AvailabilityRule Available { get; init; }
+
+    internal int AutomaticChoice(Campaign world, Nation country) =>
+        AiWhen is null || AiWhen.Matches(world, country) ? AiOption : 0;
+
+    internal bool Eligible(Campaign world, Nation country) =>
+        Suits(country) && Availability.Verdict(world, country, Available, out _) == AvailabilityVerdict.None &&
+        Trigger.Matches(world, country);
+
     /// <summary>
     /// Who it can happen to: "countries" (the default), "movements" - a movement with no
     /// ground of its own - or "all". A run on the currency means nothing to a movement that
@@ -516,8 +529,50 @@ public static class EventCatalog
                 continue;
             }
 
+            AvailabilityRule available = null;
+            if (value.TryGetProperty("available", out var gate))
+            {
+                available = new AvailabilityRule();
+                var problems = new List<string>();
+                available.Apply(gate, $"Event '{entry.Name}' availability", problems);
+                if (problems.Count > 0) { errors?.AddRange(problems); continue; }
+            }
+            string era = "";
+            ScriptedTrigger aiWhen = null;
+            if (value.TryGetProperty("era", out var stage))
+            {
+                era = stage.ValueKind == JsonValueKind.String ? stage.GetString()?.Trim() : null;
+                if (string.IsNullOrEmpty(era) || value.TryGetProperty("date", out _) ||
+                    value.TryGetProperty("year", out _) || options.Count == 0)
+                {
+                    errors?.Add($"Event '{entry.Name}' needs a nonempty era id, options and no date.");
+                    continue;
+                }
+                if (value.TryGetProperty("ai_option", out var choice) &&
+                    (choice.ValueKind != JsonValueKind.Number || !choice.TryGetInt32(out int index) ||
+                     index < 0 || index >= options.Count))
+                {
+                    errors?.Add($"Event '{entry.Name}' has an invalid era ai_option index.");
+                    continue;
+                }
+            }
+            if (value.TryGetProperty("ai_when", out var when))
+            {
+                if (era.Length == 0 || when.ValueKind != JsonValueKind.Object)
+                {
+                    errors?.Add($"Event '{entry.Name}' needs an era and a trigger object for ai_when.");
+                    continue;
+                }
+                var issues = new List<string>();
+                aiWhen = ScriptedTrigger.Parse(when, $"Event '{entry.Name}' ai_when", issues);
+                if (issues.Count > 0) { errors?.AddRange(issues); continue; }
+            }
+
             var definition = new CampaignEventDefinition
             {
+                Era = era,
+                Available = available,
+                AiWhen = aiWhen,
                 Id = entry.Name,
                 Title = title.GetString() ?? entry.Name,
                 Description = description.GetString() ?? "",
@@ -601,6 +656,24 @@ public static class EventSystem
         if (!MechanicFeatures.SystemEnabled(campaign, nameof(EventSystem))) yield break;
         // Chapters of a chain that have come due go first, so the day's ordinary draw sees the desk as it is.
         if (campaign.ScheduledEvents.Count > 0) EventChains.RaiseDue(campaign);
+
+        // A fixed-date bookmark without a clock keeps its original deck. Never
+        // infer the age from the year, including in a free-progression game.
+        if (campaign.ElapsedDays > 0 && campaign.HistoricalEra is { } era && campaign.FeatureEnabled("events"))
+        {
+            for (int i = 0; i < campaign.Nations.Count; i++)
+            {
+                var n = campaign.Nations[i];
+                int interval = n.Landless && campaign.Defines.MovementEventIntervalDays >= 0
+                    ? campaign.Defines.MovementEventIntervalDays : campaign.Defines.EventIntervalDays;
+                if (interval <= 0) continue;
+                // Stagger countries so the first month does not deal hundreds of cards at once.
+                var slot = unchecked((uint)campaign.Seed + (uint)n.Id * 37u) % (uint)interval;
+                if ((uint)(campaign.ElapsedDays - 1) % (uint)interval != slot) continue;
+                DealEraEvent(campaign, n, era.Id);
+                yield return 0;
+            }
+        }
         // Nobody is asked anything in observer mode. It is the whole of what the mode is
         // for: a timelapse is a campaign at speed five with nobody at the wheel, and one
         // modal window waiting for an answer ends it.
@@ -664,6 +737,39 @@ public static class EventSystem
             }
             snapshot.Clear();
         }
+    }
+
+    // A country's event memory already survives saves. Pick at most one unseen
+    // card, using a local stream so adding content does not consume world RNG.
+    internal static bool DealEraEvent(Campaign campaign, Nation nation, string era)
+    {
+        if (string.IsNullOrEmpty(era) || campaign.IsRetired(nation) ||
+            HasPendingForNation(campaign.PendingEvents, nation.Id)) return false;
+        CampaignEventDefinition choice = null;
+        float total = 0;
+        SimRandom draw = null;
+        foreach (var card in EventCatalog.All)
+        {
+            if (!string.Equals(card.Era, era, StringComparison.OrdinalIgnoreCase) ||
+                card.Weight <= 0 || nation.EventMemory.ContainsKey(card.Id) || !card.Eligible(campaign, nation)) continue;
+            // Eligibility is not a guarantee. Independent rolls let an eligible
+            // country go through an interval without exhausting the era's stories.
+            if (card.Chance < 1f && HistoricalTimeline.StableRoll(card.Id, nation.Id,
+                    unchecked(campaign.ElapsedDays + 31 * campaign.Seed)) >= card.Chance) continue;
+            total += card.Weight;
+            draw ??= new SimRandom(unchecked(campaign.Seed + nation.Id * 7919 + campaign.ElapsedDays));
+            if (draw.NextFloat() * total < card.Weight) choice = card;
+        }
+        if (choice is null) return false;
+        var pending = RaiseDefinition(campaign, nation.Id, choice);
+        if (pending is null) return false;
+        if (choice.DecisionDays > 0) pending.ExpiresDay = campaign.ElapsedDays + choice.DecisionDays;
+        if (campaign.ObserverMode || !nation.IsHuman ||
+            Delegation.Holds(nation, Delegation.Cabinet) && IsCabinetBusiness(pending))
+        {
+            Resolve(campaign, pending, choice.AutomaticChoice(campaign, nation));
+        }
+        return true;
     }
 
     internal static bool IsCabinetBusiness(PendingCampaignEvent item)
@@ -835,8 +941,8 @@ public static class EventSystem
         if (nation is null) return null;
 
         var eligible = EventCatalog.All
-            .Where(definition => !definition.Historical && definition.Weight > 0f && definition.Suits(nation) &&
-                                 definition.Trigger.Matches(campaign, nation))
+            .Where(definition => !definition.Historical && definition.Era.Length == 0 && definition.Weight > 0f &&
+                                 definition.Eligible(campaign, nation))
             .ToArray();
         if (eligible.Length == 0) return null;
 

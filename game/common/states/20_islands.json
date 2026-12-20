@@ -1,0 +1,10 @@
+{
+  "es_cn": {"name": "Canary Islands", "kind": "Region"},
+  "es_ib": {"name": "Balearic Islands", "kind": "Region"},
+  "ec_w": {"name": "Galápagos Islands", "kind": "Region"},
+  "co_sap": {"name": "San Andrés and Providencia", "kind": "Region"},
+  "ve_w": {"name": "Federal Dependencies", "kind": "Region"},
+  "ve_o": {"name": "Nueva Esparta", "kind": "Region"},
+  "cn_xs": {"name": "Paracel Islands", "kind": "Region"},
+  "mx_alc": {"name": "Alacranes Reef", "kind": "Region"}
+}

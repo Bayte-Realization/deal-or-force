@@ -1,0 +1,11 @@
+// Rounded scenario allocations, not census data. Keep uninhabited reefs out of the mainland population split.
+{
+  "es_cn": {"population": 75000},
+  "es_ib": {"population": 110000},
+  "ec_w": {"population": 0, "urbanization": 0.0, "buildings": {}, "resources": {}},
+  "co_sap": {"population": 0, "urbanization": 0.0, "buildings": {}, "resources": {}},
+  "ve_w": {"population": 0, "urbanization": 0.0, "buildings": {}, "resources": {}},
+  "ve_o": {"population": 5000},
+  "cn_xs": {"population": 0, "urbanization": 0.0, "buildings": {}, "resources": {}},
+  "mx_alc": {"population": 0, "urbanization": 0.0, "buildings": {}, "resources": {}}
+}

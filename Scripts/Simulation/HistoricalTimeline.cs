@@ -42,7 +42,7 @@ public static class HistoricalTimeline
             {
                 // History does not happen to a retired country (LongCampaign).
                 if (campaign.IsRetired(nation)) continue;
-                if (!definition.Suits(nation) || !definition.Trigger.Matches(campaign, nation)) continue;
+                if (!definition.Eligible(campaign, nation)) continue;
                 if (!Ready(campaign, nation, definition)) continue;
                 if (definition.Chance < 1f && StableRoll(definition.Id, nation.Id, campaign.ElapsedDays) >= definition.Chance)
                     continue;
@@ -113,7 +113,7 @@ public static class HistoricalTimeline
     }
 
     /// <summary>A stable [0,1) roll for content probability: replay and save never change it.</summary>
-    private static float StableRoll(string id, int nationId, int day)
+    internal static float StableRoll(string id, int nationId, int day)
     {
         var hash = 2166136261u;
         foreach (var character in id ?? "")

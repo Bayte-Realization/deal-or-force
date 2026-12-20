@@ -4,6 +4,9 @@ using System.Linq;
 
 namespace DealOrForce.Simulation;
 
+// The path which initiated a transfer is independent of each region's motives.
+internal enum SecessionRoute { Weekly, Forced, CollapseNational, StateFailureUprising, CivilWar }
+
 /// <summary>Why one region ended up in the new country.</summary>
 public enum SecessionCause
 {
@@ -54,6 +57,16 @@ public static class SecessionEvents
     /// day and "some day last week" on the others is a list every reader gets wrong once.
     /// </summary>
     public static readonly List<SecessionReport> Recent = new();
+
+#if DOF_KERNEL_TELEMETRY
+    // SimBench keeps reports past the end of the day. Weak keys keep the diagnostic
+    // snapshot tied to its report without retaining worlds or changing save data.
+    internal sealed record TransferAudit(SecessionRoute Route, long CandidatePeople, int CandidateRegions,
+        long MinimumPopulation, float MaximumShare);
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SecessionReport, TransferAudit> Audits = new();
+    internal static TransferAudit AuditOf(SecessionReport report) =>
+        report is not null && Audits.TryGetValue(report, out var audit) ? audit : null;
+#endif
 
     /// <summary>
     /// Runs every day and does its work weekly, rather than being called weekly: the
@@ -174,7 +187,7 @@ public static class SecessionEvents
         if (leaving.Count == 0 || people < weights.MinimumPopulation) yield break;
         yield return 0;
 
-        foreach (var _ in SecedeStages(campaign, parent, leaving, culture, people, onDone)) yield return 0;
+        foreach (var _ in SecedeStages(campaign, parent, leaving, culture, people, onDone, SecessionRoute.Weekly)) yield return 0;
     }
 
     /// <summary>
@@ -639,7 +652,8 @@ public static class SecessionEvents
             MapIndex = state.MapIndex, Name = state.Name,
             Cause = cause, Population = state.Population
         };
-        foreach (var _ in SecedeStages(campaign, parent, new List<SecessionPiece> { piece }, culture, state.Population, onDone))
+        foreach (var _ in SecedeStages(campaign, parent, new List<SecessionPiece> { piece }, culture, state.Population,
+                     onDone, SecessionRoute.Forced))
             yield return 0;
     }
 
@@ -661,12 +675,14 @@ public static class SecessionEvents
         Action<Nation> shape, bool countsAsOutbreak = true)
     {
         SecessionReport report = null;
-        foreach (var _ in UprisingStages(campaign, parent, regions, r => report = r, shape, countsAsOutbreak)) { }
+        foreach (var _ in UprisingStages(campaign, parent, regions, r => report = r, shape, countsAsOutbreak,
+                     SecessionRoute.StateFailureUprising)) { }
         return report;
     }
 
     internal static IEnumerable<int> UprisingStages(Campaign campaign, Nation parent, IReadOnlyList<ScenarioState> regions,
-        Action<SecessionReport> onDone, Action<Nation> shape, bool countsAsOutbreak = true)
+        Action<SecessionReport> onDone, Action<Nation> shape, bool countsAsOutbreak = true,
+        SecessionRoute route = SecessionRoute.CivilWar)
     {
         if (campaign?.ProvinceMap is null || parent is null || regions is null || regions.Count == 0) yield break;
         var leaving = new List<SecessionPiece>(regions.Count);
@@ -684,7 +700,7 @@ public static class SecessionEvents
                  {
                      Recent.Add(report);
                      onDone?.Invoke(report);
-                 }, shape, fight: true, countsAsOutbreak: countsAsOutbreak))
+                 }, route, shape, fight: true, countsAsOutbreak: countsAsOutbreak))
             yield return 0;
     }
 
@@ -723,15 +739,20 @@ public static class SecessionEvents
         bool countsAsOutbreak = true)
     {
         SecessionReport report = null;
-        foreach (var _ in SecedeStages(campaign, parent, leaving, culture, people, r => report = r, shape, fight, countsAsOutbreak)) { }
+        foreach (var _ in SecedeStages(campaign, parent, leaving, culture, people, r => report = r,
+                     SecessionRoute.CollapseNational, shape, fight, countsAsOutbreak)) { }
         return report;
     }
 
     private static IEnumerable<int> SecedeStages(Campaign campaign, Nation parent,
         List<SecessionPiece> leaving, string culture, long people, Action<SecessionReport> onDone,
-        Action<Nation> shape = null, bool fight = false, bool countsAsOutbreak = true)
+        SecessionRoute route, Action<Nation> shape = null, bool fight = false, bool countsAsOutbreak = true)
     {
         if (!RegionalResourcePartition.ValidAccounts(parent)) yield break;
+#if DOF_KERNEL_TELEMETRY
+        var audit = new TransferAudit(route, people, leaving.Count,
+            SecessionCore.Weights.MinimumPopulation, SecessionCore.Weights.MaximumShare);
+#endif
         for (var i = leaving.Count - 1; i >= 0; i--)
             if (RevoltRecovery.DaysLeft(campaign, parent, campaign.StateByMapIndex(leaving[i].MapIndex)) != 0)
                 leaving.RemoveAt(i);
@@ -969,7 +990,8 @@ public static class SecessionEvents
             $"regions={leaving.Count} core={leaving.Count(p => p.Cause == SecessionCause.Nationality)} " +
             $"people={people} militia={raised} revolt={revolt} outcome={outcome} reason={reason}");
 
-        onDone?.Invoke(new SecessionReport
+        if (onDone is null) yield break;
+        var report = new SecessionReport
         {
             Seceded = born,
             Parent = parent,
@@ -981,7 +1003,11 @@ public static class SecessionEvents
             Reason = reason,
             Revolt = revolt,
             Pieces = leaving
-        });
+        };
+#if DOF_KERNEL_TELEMETRY
+        Audits.Add(report, audit);
+#endif
+        onDone(report);
     }
 
     /// <summary>

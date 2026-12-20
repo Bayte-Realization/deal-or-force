@@ -1,5 +1,38 @@
 {
   "regions": [
+    // Bound each island group to its original raster label. The boxes contain whole provinces in all three map packs.
+    {
+      "map_index": 1750, "nation": "ESP", "name": "Canary Islands", "iso": "ES-CN",
+      "kind": "Region", "carve_from_iso": "ES-BA", "min_longitude": -18.5, "max_longitude": -13.0, "min_latitude": 27.3, "max_latitude": 29.9
+    },
+    {
+      "map_index": 1751, "nation": "ESP", "name": "Balearic Islands", "iso": "ES-IB",
+      "kind": "Region", "carve_from_iso": "ES-BA", "min_longitude": 1.0, "max_longitude": 4.6, "min_latitude": 38.25, "max_latitude": 40.5
+    },
+    {
+      "map_index": 1752, "nation": "ECU", "name": "Galápagos Islands", "iso": "EC-W",
+      "kind": "Region", "carve_from_iso": "EC-S", "min_longitude": -92.4, "max_longitude": -89.0, "min_latitude": -1.8, "max_latitude": 2.0
+    },
+    {
+      "map_index": 1753, "nation": "COL", "name": "San Andrés and Providencia", "iso": "CO-SAP",
+      "kind": "Region", "carve_from_iso": "CO-AMA", "min_longitude": -82.1, "max_longitude": -80.9, "min_latitude": 12.0, "max_latitude": 14.0
+    },
+    {
+      "map_index": 1754, "nation": "VEN", "name": "Federal Dependencies", "iso": "VE-W",
+      "kind": "Region", "carve_from_iso": "VE-F", "min_longitude": -68, "max_longitude": -64.5, "min_latitude": 10.7, "max_latitude": 12.6
+    },
+    {
+      "map_index": 1755, "nation": "VEN", "name": "Nueva Esparta", "iso": "VE-O",
+      "kind": "Region", "carve_from_iso": "VE-F", "min_longitude": -64.5, "max_longitude": -63.5, "min_latitude": 10.7, "max_latitude": 12.6
+    },
+    {
+      "map_index": 1756, "nation": "CHN", "name": "Paracel Islands", "iso": "CN-XS",
+      "kind": "Region", "carve_from_iso": "CN-XJ", "min_longitude": 110.0, "max_longitude": 113.0, "min_latitude": 15.0, "max_latitude": 17.5
+    },
+    {
+      "map_index": 1757, "nation": "MEX", "name": "Alacranes Reef", "iso": "MX-ALC",
+      "kind": "Region", "carve_from_iso": "MX-CHH", "min_longitude": -90.1, "max_longitude": -89.2, "min_latitude": 22.2, "max_latitude": 22.8
+    },
     {
       "map_index": 1711,
       "nation": "ABK",
@@ -236,6 +269,11 @@
 
   ],
   "cell_transfers": [
+    // Malpelo, Conakry, San Lorenzo and Melilla. Same owner, coastal administrative anchor.
+    {"id": "coastal_32924", "from_iso": "CO-AMA", "to_iso": "CO-VAC", "from_nation": "COL", "to_nation": "COL", "points": [[-81.59375, 3.96875]]},
+    {"id": "coastal_33936", "from_iso": "ES-BA", "to_iso": "ES-GR", "from_nation": "ESP", "to_nation": "ESP", "points": [[-2.90625, 35.28125]]},
+    {"id": "coastal_34084", "from_iso": "GN-SI", "to_iso": "GN-DU", "from_nation": "GIN", "to_nation": "GIN", "points": [[-13.65625, 9.53125]]},
+    {"id": "coastal_33698", "from_iso": "PE-LOR", "to_iso": "PE-LIM", "from_nation": "PER", "to_nation": "PER", "points": [[-77.21875, -12.09375]]},
     {
       // The source raster drew Belarus's Hrodna region into Lithuania's south-east, so the
       // Salcininkai district hung off the rest of the country by one diagonal cell. The real

@@ -1,4 +1,4 @@
-// Colombia (COL) on 1 January 2024: 26 regions, 50,339,443 people.
+// Colombia (COL) on 1 January 2024: 27 regions including 90_islands.json, 50,339,443 people.
 //
 // Every region the country holds when the bookmark opens, and what it has: how many people
 // live there and how many of them in towns, who they are, what is built there and what lies
@@ -13,10 +13,10 @@
 {
   // Amazonas
   "co_ama": {
-    "population": 328018,
+    "population": 265018,
     "urbanization": 0.59,
     "cultures": { "colombian": 0.85, "african_american": 0.07, "native_american": 0.045, "venezuelan": 0.025, "american": 0.005, "quechua": 0.005 },
-    "buildings": { "Infrastructure": 2 },
+    "buildings": { "Infrastructure": 1 },
     "resources": { "Food": 2.453, "Coal": 0.162, "Oil": 0.285, "IronOre": 0.084, "RareEarths": 0.042, "NaturalGas": 0.435, "Timber": 2.148, "Bauxite": 0.041, "Uranium": 0.004 }
   },
   // Antioquia

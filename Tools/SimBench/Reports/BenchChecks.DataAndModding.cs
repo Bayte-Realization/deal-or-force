@@ -236,12 +236,33 @@ internal static partial class BenchChecks
         var atAnHour = RunsOverAMonth(1, days);
         SimProfiler.Reset();
 
+        // No map is attached here. Each naval child completes in one profiler scope.
+        // Staff decisions are daily, movement and transports advance on every step.
+        foreach (var (runs, steps) in new[] { (atADay, days), (atAnHour, days * 24) })
+        {
+            var staff = runs.GetValueOrDefault("  naval:admiralty");
+            var fleets = runs.GetValueOrDefault("  naval:operations");
+            var lift = runs.GetValueOrDefault("  naval:sealift");
+            var total = runs.GetValueOrDefault("naval");
+            if (staff != days || fleets != steps || lift != steps || total != staff + fleets + lift)
+                return $"naval over {days} days and {steps} steps: admiralty {staff}/{days}, " +
+                       $"operations {fleets}/{steps}, sealift {lift}/{steps}, total {total}/{days + 2 * steps}";
+        }
+
+        // The profiler counts MoveNext calls. In an unbounded step Attrition yields once
+        // more on each day boundary, between rebuilding the army and repatriating prisoners.
+        var dayAttrition = atADay.GetValueOrDefault("attrition");
+        var hourAttrition = atAnHour.GetValueOrDefault("attrition");
+        if (dayAttrition <= days || hourAttrition != (dayAttrition - days) * 24 + days)
+            return $"attrition over {days} days: {dayAttrition} daily scopes, {hourAttrition} hourly " +
+                   $"(expected {(dayAttrition - days) * 24 + days} including {days} daily resumes)";
+
         // Things that happen ON a day. Every one of these divides the day number somewhere
         // inside it, or is called from the loop that runs once per whole day crossed.
         var onceADay = new[]
         {
-            "economy", "opinion", "modifiers", "militia", "diplomacy", "subjects",
-            "statecraft", "events", "history", "secession", "governance", "occupations"
+            "economy", "opinion", "modifiers", "militia", "diplomatic_offers", "subjects",
+            "statecraft rules", "events", "history", "secession", "governance", "occupations"
         };
         var daily = 0;
         foreach (var name in onceADay)
@@ -257,7 +278,7 @@ internal static partial class BenchChecks
         // And the ones that accumulate, which SHOULD multiply: twenty-four steps in a day,
         // each taking a twenty-fourth. One of these that did not multiply is being skipped
         // rather than scaled, which is the same bug seen from the other side.
-        var perStep = new[] { "logistics", "military", "naval", "warfare", "attrition", "construction" };
+        var perStep = new[] { "logistics", "military", "diplomatic acts", "warfare", "construction" };
         var stepped = 0;
         foreach (var name in perStep)
         {
@@ -271,7 +292,8 @@ internal static partial class BenchChecks
 
         Console.WriteLine($"  cadence: over {days} days, {daily:N0} pass(es) happen on a day and ran the " +
                           $"same number of times at 1 and 24 hours a step; {stepped:N0} accumulate and ran " +
-                          "exactly twenty-four times as often.");
+                          $"exactly twenty-four times as often. Naval {atADay["naval"]}/{atAnHour["naval"]}, " +
+                          $"attrition {dayAttrition}/{hourAttrition} include daily work.");
         return "";
     }
 

@@ -98,7 +98,13 @@ static class SupportAndTouchScrollTests
 
         var settingsSrc = File.ReadAllText(Path.Combine(root, "Scripts", "ui", "SettingsUI.cs"));
         Check(settingsSrc.Contains("TouchScrollController.EnsureInstalled(this);", StringComparison.Ordinal),
-            "SettingsUI installs TouchScrollController, so the section list scrolls by a finger from the main menu too");
+            "Campaign settings install the finger scroll controller");
+        var menuSrc = File.ReadAllText(Path.Combine(root, "Scripts", "MainMenuScene.cs"));
+        int settingsStart = menuSrc.IndexOf("private void BuildSettings()", StringComparison.Ordinal);
+        int contents = settingsStart < 0 ? -1 : menuSrc.IndexOf("new SettingsContents(", settingsStart, StringComparison.Ordinal);
+        Check(contents > settingsStart && menuSrc[settingsStart..contents].Contains(
+                "if (IsMobileOrTouchPlatform) TouchScrollController.EnsureInstalled(veil);", StringComparison.Ordinal),
+            "Title settings route swipes over section buttons through their own overlay");
     }
 
     private static void RunTouchScrollControllerContractTests(string root)
@@ -119,8 +125,9 @@ static class SupportAndTouchScrollTests
             "TouchScrollController handles InputEventScreenTouch and InputEventScreenDrag");
         Check(src.Contains("mouse.Device == -1", StringComparison.Ordinal),
             "TouchScrollController suppresses synthetic touch-emulated mouse events during/after scroll drag");
-        Check(src.Contains("CancelPressedButton", StringComparison.Ordinal),
-            "TouchScrollController cancels pressed BaseButton when drag threshold is exceeded");
+        Check(src.Contains("CancelPressedButton", StringComparison.Ordinal) &&
+              src.Contains("Control.NotificationScrollBegin", StringComparison.Ordinal),
+            "TouchScrollController releases the button's captured touch before consuming the lift");
         Check(src.Contains("ScrollBar or Slider or SpinBox or LineEdit or TextEdit", StringComparison.Ordinal),
             "TouchScrollController leaves ScrollBar/Slider/SpinBox/LineEdit/TextEdit direct manipulation intact");
         Check(src.Contains("ScrollVertical", StringComparison.Ordinal) &&
@@ -145,8 +152,8 @@ static class SupportAndTouchScrollTests
 
         void Move(TouchScrollModel.Step step)
         {
-            if (!step.Handled) return;
             if (step.CancelButton) cancelled++;
+            if (!step.Handled) return;
             accum -= step.FingerDy;
             var whole = (int)Math.Truncate(accum);
             if (whole == 0) return;
@@ -184,9 +191,21 @@ static class SupportAndTouchScrollTests
 
         // A sideways move on a vertical-only list does not start a scroll.
         model.Begin(0, 100f, 100f, true, false);
-        Move(model.Drag(0, 160f, 104f));
-        Check(!model.Dragging, "touch scroll: a sideways swipe over a vertical-only list is not a scroll");
-        model.Cancel();
+        var side = model.Drag(0, 160f, 104f);
+        Move(side);
+        Check(!side.Handled && !model.Dragging && cancelled == 1,
+            "touch scroll: a sideways swipe cancels the button without consuming the horizontal gesture");
+        Move(model.Drag(0, 130f, 104f));
+        Move(model.Drag(0, 101f, 80f));
+        Check(model.Dragging && cancelled == 1 && model.End(0),
+            "touch scroll: a change of direction starts scrolling without a second button cancellation");
+        model.Begin(0, 100f, 100f, true, false);
+        Check(!model.Drag(0, 102f, 98f).CancelButton && !model.End(0),
+            "touch scroll: the next tap works after a sideways swipe");
+        model.Begin(0, 100f, 100f, false, true);
+        var vertical = model.Drag(0, 100f, 112f);
+        Check(vertical.CancelButton && !vertical.Handled && !model.End(0),
+            "touch scroll: the perpendicular threshold also applies to a horizontal list");
 
         var src = File.ReadAllText(Path.Combine(root, "Scripts", "ui", "TouchScrollController.cs"));
         Check(src.Contains("TouchScrollModel", StringComparison.Ordinal) && src.Contains("CanvasLayer", StringComparison.Ordinal),

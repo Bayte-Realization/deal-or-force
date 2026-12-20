@@ -626,6 +626,7 @@ public static partial class ScriptedEffects
     {
         ["treasury"] = "Treasury", ["public_debt"] = "Public debt",
         ["credit_confidence"] = "Credit confidence",
+        ["political_points"] = "Political credit",
         ["debt_arrears"] = "Debt arrears", ["payment_arrears"] = "Public payment arrears",
         ["gdp"] = "GDP", ["productivity"] = "Productivity",
         ["stability"] = "Stability", ["war_support"] = "War support",

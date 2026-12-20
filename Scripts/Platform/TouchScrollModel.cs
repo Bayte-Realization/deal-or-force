@@ -17,7 +17,7 @@ public sealed class TouchScrollModel
 
     private int _finger = -1;
     private float _startX, _startY, _lastX, _lastY;
-    private bool _canV, _canH, _dragging;
+    private bool _canV, _canH, _dragging, _buttonCancelled;
 
     public bool Active => _finger >= 0;
     public bool Dragging => _dragging;
@@ -31,6 +31,7 @@ public sealed class TouchScrollModel
         _startY = _lastY = y;
         _canV = canScrollV;
         _canH = canScrollH;
+        _buttonCancelled = false;
         _dragging = false;
     }
 
@@ -48,14 +49,17 @@ public sealed class TouchScrollModel
         if (finger != _finger) return default;
         if (!_dragging)
         {
-            if (!ShouldStartDrag(x - _startX, y - _startY, _canV, _canH))
-            {
-                _lastX = x;
-                _lastY = y;
-                return default;
-            }
+            var dx = x - _startX;
+            var dy = y - _startY;
+            // A sideways swipe across a vertical list is not a tap either.
+            // Reject the click once, but leave the unused axis to other controls.
+            var cancel = !_buttonCancelled && (_canV || _canH) &&
+                         dx * dx + dy * dy >= DragThresholdPx * DragThresholdPx;
+            _buttonCancelled |= cancel;
+            if (!ShouldStartDrag(dx, dy, _canV, _canH))
+                return new Step(false, false, cancel, 0f, 0f);
             _dragging = true;
-            var first = new Step(true, true, true, x - _startX, y - _startY);
+            var first = new Step(true, true, cancel, dx, dy);
             _lastX = x;
             _lastY = y;
             return first;
@@ -66,7 +70,7 @@ public sealed class TouchScrollModel
         return step;
     }
 
-    /// <summary>The finger lifted: true when it was a scroll (the lift is not a click), false for a tap.</summary>
+    /// <summary>The finger lifted: true if the list scrolled. A perpendicular swipe can cancel a button without scrolling.</summary>
     public bool End(int finger)
     {
         if (finger != _finger) return false;

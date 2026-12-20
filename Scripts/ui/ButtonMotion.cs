@@ -49,6 +49,14 @@ internal static class ButtonMotion
         button.ButtonUp += () => To(button, button.IsHovered() ? Lift : 1f, Ease);
     }
 
+    // A scroll cancels the press without emitting ButtonUp. Restore only
+    // brightness that this class changed, respecting custom tints and alpha.
+    internal static void CancelPress(BaseButton button)
+    {
+        if (GodotObject.IsInstanceValid(button) && button.HasMeta(Tween))
+            To(button, 1f, Ease);
+    }
+
     private static void To(BaseButton button, float level, float seconds)
     {
         if (_still || !GodotObject.IsInstanceValid(button) || !button.IsInsideTree() || button.Disabled && level > 1f) return;

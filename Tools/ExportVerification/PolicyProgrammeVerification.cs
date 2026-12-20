@@ -37,9 +37,9 @@ public partial class ExportVerification
 
             var definition = EventCatalog.All.Single(e => e.Id == "budget_crisis");
             world.PendingEvents.Clear();
-            var pending = new PendingCampaignEvent { Id = 206, NationId = nation.Id, Title = definition.Title,
-                Description = definition.Description, ExpiresDay = world.ElapsedDays + 30, Options = definition.Options };
-            world.PendingEvents.Add(pending);
+            var pending = EventSystem.RaiseDefinition(world, nation.Id, definition);
+            Check(pending is not null, "budget event queued for the player");
+            if (pending is null) return;
             game.Call("RefreshEventInterface");
             await Wait(.3);
             before = CampaignFingerprint.Of(world);
@@ -55,6 +55,37 @@ public partial class ExportVerification
             }
             await Capture("policy-budget-event-" + language + "-" + size.X);
             Check(CampaignFingerprint.Of(world) == before, "event preview and capture are read-only");
+
+            // Leave the same card open. A translation sweep used to change just the
+            // button captions and leave the article, summaries and tooltips behind.
+            Loc.Language = language == "english" ? "russian" : "english";
+            game.Call("RefreshLocalisedText");
+            await Wait(.1);
+            var card = game.FindChild("CampaignEvent", true, false) as Control;
+            var choice = card?.FindChild("EventChoice0", true, false) as Button;
+            var first = pending.Options[0];
+            var summary = ScriptedEffects.InlineSummary(world, nation, first.Effect, first.Modifiers);
+            Check(card is { Visible: true } && HasLabelText(card, Loc.Get(pending.Title)) &&
+                  HasLabelText(card, Loc.Get(pending.Description)) && choice is not null &&
+                  choice.Text == Loc.Get(first.Title) && HasLabelText(choice, summary) &&
+                  choice.TooltipText.Contains(Loc.Get("Revenue compliance audit")) &&
+                  CampaignFingerprint.Of(world) == before,
+                "the open event switches language without changing the campaign " + Loc.Language + " " + size.X);
+            if (choice is not null)
+            {
+                var previous = choice.TooltipText;
+                var stability = nation.Stability;
+                nation.Stability = stability > .5f ? .25f : .75f;
+                world.MarkStrategicChange();
+                game.Call("RefreshEventInterface");
+                Check(ReferenceEquals(choice, card.FindChild("EventChoice0", true, false)) &&
+                      choice.TooltipText != previous && world.PendingEvents.Contains(pending),
+                    "an open event updates its live effects without replacing the button or choosing an answer");
+                nation.Stability = stability;
+                world.MarkStrategicChange();
+            }
+            Loc.Language = language;
+            game.Call("RefreshLocalisedText");
             world.PendingEvents.Clear();
             game.Call("RefreshEventInterface");
         }

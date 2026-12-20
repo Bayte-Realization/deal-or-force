@@ -181,6 +181,11 @@ public sealed partial class TouchScrollController : Node
 
         var nowUsec = Time.GetTicksUsec();
         var move = _model.Drag(drag.Index, drag.Position.X, drag.Position.Y);
+        if (move.CancelButton)
+        {
+            CancelPressedButton(_pressedButton);
+            _pressedButton = null;
+        }
         if (!move.Handled)
         {
             _lastPos = drag.Position;
@@ -189,11 +194,7 @@ public sealed partial class TouchScrollController : Node
         }
         var step = new Vector2(move.FingerDx, move.FingerDy);
         if (move.StartedScrolling)
-        {
             _isDragging = true;
-            CancelPressedButton(_pressedButton);
-            _pressedButton = null;
-        }
         ApplyScrollDelta(_targetScroll, _canScrollV, _canScrollH, move.FingerDx, move.FingerDy, ref _accumH, ref _accumV);
 
         var dtSec = Math.Clamp((nowUsec - _lastDragUsec) / 1_000_000f, 0.004f, 0.1f);
@@ -277,10 +278,10 @@ public sealed partial class TouchScrollController : Node
     private static void CancelPressedButton(BaseButton button)
     {
         if (button is null || !IsInstanceValid(button) || button.Disabled) return;
-        // Toggling Disabled briefly clears Godot's internal press_attempt / pressing_inside flags
-        // without firing Pressed, so lifting the finger after a scroll drag never clicks the row.
-        button.Disabled = true;
-        button.Disabled = false;
+        // We consume the release. Let BaseButton clear both its pending press
+        // and the captured touch index, so the next tap on the same row works.
+        button.Notification((int)Control.NotificationScrollBegin);
+        ButtonMotion.CancelPress(button);
     }
 
     private static bool IsDirectManipulationControl(Control control) =>

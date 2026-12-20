@@ -320,14 +320,22 @@ public static class MovementPower
         }
     }
 
+    [ThreadStatic] private static List<int> _levyRegions;
+
     private static void Administer(Campaign c, Nation nation, MovementState state)
     {
         var defines = c.Defines;
         var levy = 0f;
         var owners = MovementRules.Owners(c);
+        // A restored dictionary can enumerate the same regions in a different
+        // order. This affects both rounding and which levy a depleted host can pay.
+        var regions = _levyRegions ??= new List<int>();
+        regions.Clear();
         foreach (var (regionMapIndex, support) in state.Support)
+            if (support >= defines.MovementParallelSupport) regions.Add(regionMapIndex);
+        regions.Sort();
+        foreach (var regionMapIndex in regions)
         {
-            if (support < defines.MovementParallelSupport) continue;
             var region = StateOf(c, regionMapIndex);
             if (region is null || region.NationMapIndex == nation.MapIndex) continue;
             if (!owners.TryGetValue(region.NationMapIndex, out var host) || host.Movement is not null) continue;

@@ -61,17 +61,17 @@ public static class EventChains
             if (nation is null || definition is null) { campaign.ScheduledEvents.Remove(item); continue; }
             if (campaign.PendingEvents.Exists(pending => pending.NationId == nation.Id)) continue;
             campaign.ScheduledEvents.Remove(item);
-            if (!definition.Suits(nation) || !definition.Trigger.Matches(campaign, nation)) continue;
             var raised = Raise(campaign, nation, definition);
             if (raised is null) continue;
             // Nobody sits at this country's desk: it answers now, as its own events are answered.
             if (!campaign.HumanSeats.Contains(nation.Id) && !campaign.NobodyPlays)
-                EventSystem.Resolve(campaign, raised, definition.AiOption);
+                EventSystem.Resolve(campaign, raised, definition.AutomaticChoice(campaign, nation));
         }
     }
 
     private static PendingCampaignEvent Raise(Campaign campaign, Nation nation, CampaignEventDefinition definition) =>
-        definition.Suits(nation) && definition.Trigger.Matches(campaign, nation)
+        (definition.Era.Length == 0 || string.Equals(definition.Era, campaign.HistoricalEra?.Id, StringComparison.OrdinalIgnoreCase)) &&
+        definition.Eligible(campaign, nation)
             ? EventSystem.RaiseDefinition(campaign, nation.Id, definition)
             : null;
 

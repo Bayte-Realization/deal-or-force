@@ -395,10 +395,15 @@ static class UiFeaturePassTests
             incomeShareEff.Add("income_share", -0.05f);
             var gdpShareEff = new ScriptedEffects.Effect();
             gdpShareEff.Add("gdp_share", -0.01f);
+            var politicalCredit = new ScriptedEffects.Effect();
+            politicalCredit.Add("political_points", 4f);
 
             foreach (var lang in new[] { "english", "russian" })
             {
                 Loc.Language = lang;
+                var credit = string.Join("\n", ScriptedEffects.PreviewForNation(campaign, nation, politicalCredit));
+                Check(credit.Contains(Loc.Get("Political credit")) && !credit.Contains("political_points"),
+                    $"{lang} event tooltip gives political credit a translated label");
                 var penPreview = string.Join("\n", ScriptedEffects.PreviewForNation(campaign, nation, incomePenaltyEff));
                 var penInline = ScriptedEffects.InlineSummary(campaign, nation, incomePenaltyEff);
                 var incPreview = string.Join("\n", ScriptedEffects.PreviewForNation(campaign, nation, incomeShareEff));

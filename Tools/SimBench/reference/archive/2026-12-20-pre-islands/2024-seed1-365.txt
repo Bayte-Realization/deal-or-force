@@ -1,0 +1,17 @@
+# 20 December 2026. Scenario 2024, seed 1, default map, Release. Militia pocket losses.
+# Reproduced 14 old checkpoints before applying the fix. See archive/2026-12-20-pre-militia/README_RU.md.
+# Check with SimBench 365 1 --fingerprint 365 --expect Tools/SimBench/reference/2024-seed1-365.txt
+FINGERPRINT day 0: 11248835902379050683 (without the retirement clock 11248835902379050683; without the popularity of ideologies 11248835902379050683)
+FINGERPRINT day 30: 13951856868183676446 (without the retirement clock 3975462960765315310; without the popularity of ideologies 13767611282190410783)
+FINGERPRINT day 60: 6461821864201178201 (without the retirement clock 8978225109883994857; without the popularity of ideologies 10078018188783442781)
+FINGERPRINT day 90: 17287740223887805196 (without the retirement clock 3944217180987100872; without the popularity of ideologies 6458306340121091099)
+FINGERPRINT day 120: 4291199916302841581 (without the retirement clock 5538592485433376683; without the popularity of ideologies 8395298381199249343)
+FINGERPRINT day 150: 7588042085995970494 (without the retirement clock 15135502857249352104; without the popularity of ideologies 15695540101041323113)
+FINGERPRINT day 180: 9826373449482527913 (without the retirement clock 5781335678908902124; without the popularity of ideologies 12797808899750485251)
+FINGERPRINT day 210: 18019132073437331160 (without the retirement clock 14437384656795986069; without the popularity of ideologies 4356423496361299356)
+FINGERPRINT day 240: 10880684948236413973 (without the retirement clock 2664233589960543604; without the popularity of ideologies 2042398407380060991)
+FINGERPRINT day 270: 15516563896044248529 (without the retirement clock 7842804126718791468; without the popularity of ideologies 5985153300638474458)
+FINGERPRINT day 300: 641392806248117405 (without the retirement clock 15340208554240412255; without the popularity of ideologies 17912803778866093960)
+FINGERPRINT day 330: 9136332241013353804 (without the retirement clock 4521833474845150914; without the popularity of ideologies 3595011704542634287)
+FINGERPRINT day 360: 1330091207952877541 (without the retirement clock 13212234778448954275; without the popularity of ideologies 1691862353733835519)
+FINGERPRINT day 365: 12952879841752476436 (without the retirement clock 15231984093001091347; without the popularity of ideologies 10475830685897533407)
