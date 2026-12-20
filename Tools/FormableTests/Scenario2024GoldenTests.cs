@@ -56,8 +56,10 @@ public static class Scenario2024GoldenTests
         // Both prior yearly runs reproduced. Archive: Tools/SimBench/reference/archive/2026-12-15-services.
         // 18 December 2026. Service pool, household staffing and state evolution. Prior values in
         // Tools/SimBench/reference/archive/2026-12-18-pre-atlas. Confirmed twice on seeds 1 and 42.
-        (1, 11248835902379050683UL, 13951856868183676446UL, 6297291906749956775UL),
-        (42, 4793084117038086858UL, 12951302391236236447UL, 15760786412934369611UL),
+        // 20 December 2026. Army homecoming and peace settlement. Prior values reproduced on
+        // both seeds and archived under Tools/SimBench/reference/archive/2026-12-20-pre-homecoming.
+        (1, 11248835902379050683UL, 13951856868183676446UL, 18157306786367726444UL),
+        (42, 4793084117038086858UL, 12951302391236236447UL, 3076723153651735789UL),
     };
 
     [TestSuite("--scenario-2024-golden-only", Order = 3100, IncludeInDefaultRun = true,

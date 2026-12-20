@@ -1,0 +1,17 @@
+# 18 December 2026. Scenario 2024, seed 1, default map, Release. Owner-approved after paired runs.
+# Previous 14 lines reproduced with ff3c6427 and archived in archive/2026-12-18-pre-atlas/2024-seed1-365.txt.
+# Check with SimBench 365 1 --fingerprint 365 --expect Tools/SimBench/reference/2024-seed1-365.txt
+FINGERPRINT day 0: 11248835902379050683 (without the retirement clock 11248835902379050683; without the popularity of ideologies 11248835902379050683)
+FINGERPRINT day 30: 13951856868183676446 (without the retirement clock 3975462960765315310; without the popularity of ideologies 13767611282190410783)
+FINGERPRINT day 60: 6461821864201178201 (without the retirement clock 8978225109883994857; without the popularity of ideologies 10078018188783442781)
+FINGERPRINT day 90: 12616528710069527361 (without the retirement clock 4247964329082153341; without the popularity of ideologies 10098595591055725002)
+FINGERPRINT day 120: 12198600672812169133 (without the retirement clock 13691418605275310159; without the popularity of ideologies 10918631800744896731)
+FINGERPRINT day 150: 2411270098809746377 (without the retirement clock 17129305220952139203; without the popularity of ideologies 15740005845801400170)
+FINGERPRINT day 180: 11606884372721524274 (without the retirement clock 15593156352294093291; without the popularity of ideologies 14884037730704066084)
+FINGERPRINT day 210: 13597930030706522929 (without the retirement clock 17628949295530738952; without the popularity of ideologies 17941967845540734296)
+FINGERPRINT day 240: 5107214469848000594 (without the retirement clock 5058775096813224935; without the popularity of ideologies 18283611059523661240)
+FINGERPRINT day 270: 9154783066601478943 (without the retirement clock 1345425068045935514; without the popularity of ideologies 16560313917216757876)
+FINGERPRINT day 300: 10984758256226480325 (without the retirement clock 9062377064143726063; without the popularity of ideologies 15370151541808592896)
+FINGERPRINT day 330: 18307758082670975613 (without the retirement clock 1505527930149401627; without the popularity of ideologies 6643317469512007635)
+FINGERPRINT day 360: 12037177993003244867 (without the retirement clock 1336550190659075045; without the popularity of ideologies 16696760791842908002)
+FINGERPRINT day 365: 6297291906749956775 (without the retirement clock 631856163062770289; without the popularity of ideologies 918102188004391703)

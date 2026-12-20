@@ -726,11 +726,11 @@ public static class PoliticsStepFiveTests
         Check(bad.Count == 0, $"the world outside the parties is the same with party life and without it at days 30, 60, 90, 120 and 150 ({string.Join(" | ", bad.Take(3))})");
 
         // Seed 1 with the step-4 switches on the current economy and service rules.
-        // The old whole-world values and the two independent runs are archived in
-        // reference/archive/2026-12-18-pre-atlas. Keep the 150-day paired test above.
+        // Day 90 first changed with army homecoming. Both projections are recorded in
+        // Tools/SimBench/reference/archive/2026-12-20-pre-homecoming. Keep the paired test above.
         var step4 = new Dictionary<int, ulong>
         {
-            [30] = StepFourDay30, [60] = 4940016581482236865UL, [90] = 7336732483805266977UL
+            [30] = StepFourDay30, [60] = 4940016581482236865UL, [90] = 5373331411690915012UL
         };
         var before = Mapped(1);
         before.Defines.MandateFromPopularity = false;
