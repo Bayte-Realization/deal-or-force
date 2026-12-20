@@ -158,7 +158,7 @@ public static class MilitaryAccess
 
     /// <summary>Optionally collect the enemy controllers needed by support movement in the same walk.</summary>
     internal static void FillControllers(Campaign c, int guest, ISet<ushort> allowed, HashSet<ushort> enemies,
-        RouteRelations routeRelations = null)
+        RouteRelations routeRelations = null, bool[] presentControllers = null)
     {
         if (allowed is null) return;
         var own = c?.NationById(guest);
@@ -204,6 +204,8 @@ public static class MilitaryAccess
             var mapIndex = pair.Key;
             if (mapIndex <= 0) continue;
             var code = (ushort)mapIndex;
+            // Only a synchronous, map-restricted caller supplies this complete mask.
+            if (presentControllers is not null && !presentControllers[code]) continue;
             var host = pair.Value;
             var atHome = mapIndex == ownCode;
             if (atHome) allowed.Add(code);

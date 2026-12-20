@@ -451,6 +451,11 @@ public partial class MainMenuScene : Control
         ExportVerification.AttachIfRequested(this);
         TryStartCompatShaderPrewarm();
         LogBootMilestone("main_menu_ready_done");
+        if (_generationAtReturn is int generation)
+        {
+            _generationAtReturn = null;
+            _returnMemory = new AndroidMenuMemory(generation, Time.GetTicksMsec());
+        }
     }
 
     private System.Threading.Tasks.Task<IReadOnlyList<ScenarioEntry>> ReadScenarioList()
@@ -1081,6 +1086,9 @@ public partial class MainMenuScene : Control
     /// now opens inside itself. Debug builds only - see <see cref="LayoutAudit.Watch"/>.
     /// </summary>
     private int _fontThemeRevision;
+    // Only the collection count crosses the scene switch. No timer holds either scene.
+    private static int? _generationAtReturn;
+    private AndroidMenuMemory _returnMemory;
 
     public override void _Process(double delta)
     {
@@ -1088,10 +1096,19 @@ public partial class MainMenuScene : Control
             _fontThemeRevision = PresentationFonts.ApplyTheme(this);
         LayoutAudit.Watch(this, delta);
         TickCompatShaderPrewarm();
+        if (_returnMemory is { } request)
+        {
+            var idle = !_enteringScenario && Wanted == MenuIntent.None && IsInsideTree() &&
+                       !IsQueuedForDeletion() && GetTree().CurrentScene == this;
+            if (request.TryConsume(idle, GC.CollectionCount(GC.MaxGeneration), Time.GetTicksMsec()))
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: false);
+            if (!request.Pending) _returnMemory = null;
+        }
     }
 
     public override void _ExitTree()
     {
+        _returnMemory = null;
         _cancelMenuMapLoad?.Invoke();
         if (_menuMapEditor is not null) RestoreMenuCatalogs();
         CleanupCompatShaderPrewarm();
@@ -1305,7 +1322,10 @@ public partial class MainMenuScene : Control
         WantedScenarioAction = default;
         WantedSlot = "";
         WantedModAction = "";
-        tree?.ChangeSceneToFile(MenuScene);
+        int? before = tree?.CurrentScene is DealOrForceGame && PlatformProfile.Current?.IsAndroid == true
+            ? GC.CollectionCount(GC.MaxGeneration)
+            : null;
+        _generationAtReturn = tree?.ChangeSceneToFile(MenuScene) == Error.Ok ? before : null;
     }
 
     /// <summary>

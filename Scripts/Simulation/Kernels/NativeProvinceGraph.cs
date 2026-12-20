@@ -45,6 +45,7 @@ public sealed partial class NativeProvinceGraph
     {
         internal SafeScratchHandle? Scratch;
         internal int[] OutProvinces;
+        internal byte[]? PocketRoles;
         internal float[] OutDistances;
         internal int[] SrcBuffer;
         internal uint[] BorderPairsBuffer;
@@ -272,6 +273,83 @@ public sealed partial class NativeProvinceGraph
         byte borderDepth,
         byte* reach,
         uint reachLen);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BreakoutResult
+    {
+        public int Destination, Head, Tail;
+    }
+
+    [LibraryImport(NativeKernelsLoader.LibraryName)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static unsafe partial int dof_graph_breakout_v1(
+        SafeGraphHandle graph, ushort* controllers, bool* water, bool* destroyed, uint slots,
+        byte* access, uint accessLen, int start, int depthLimit, int pocketLimit,
+        int pocketStamp, int searchStamp, int* pocket, int* visited, int* parent,
+        int* depths, int* queue, BreakoutResult* result);
+
+    // One call walks the friendly component and then the legal corridor. Never cache
+    // permissions, controller changes, lakes or destroyed provinces in the CSR graph.
+    internal unsafe bool TryPocketBreakout(ProvinceTopology map, ushort[] controllers,
+        HashSet<ushort> allowed, HashSet<ushort> friendly, int start, int depthLimit, int pocketLimit,
+        int pocketStamp, int searchStamp, int[] pocket, int[] visited, int[] parent, int[] depths,
+        Queue<int> frontier, out int destination)
+    {
+        destination = 0;
+        const KernelId id = KernelId.GraphPocketBreakout;
+        if (_graph.IsInvalid || !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapPocketBreakout))
+        {
+            KernelTelemetry.RecordFallback(id, KernelFallbackReason.NoCapability);
+            return false;
+        }
+        int n = _provinceCount;
+        if (map.AdjacencyRevision != _adjacencyRevision || map.ProvinceCount + 1 != n ||
+            controllers.Length < n || map.WaterByProvince is not { } water || water.Length < n ||
+            map.DestroyedByProvince is not { } destroyed || destroyed.Length < n ||
+            pocket.Length < n || visited.Length < n || parent.Length < n || depths.Length < n)
+        {
+            KernelTelemetry.RecordFallback(id, KernelFallbackReason.InvalidArgs);
+            return false;
+        }
+
+        var t = KernelTelemetry.Begin();
+        var ws = _workspace.Value!;
+        var roles = ws.PocketRoles ??= new byte[ushort.MaxValue + 1];
+        foreach (var code in allowed) roles[code] = 1;
+        foreach (var code in friendly) roles[code] |= 2;
+        KernelTelemetry.EndPack(id, t);
+        BreakoutResult result = default;
+        t = KernelTelemetry.Begin();
+        int status;
+        try
+        {
+            fixed (ushort* controlPtr = controllers)
+            fixed (bool* waterPtr = water, destroyedPtr = destroyed)
+            fixed (byte* access = roles)
+            fixed (int* mark = pocket, seen = visited, previous = parent, distance = depths, queue = ws.OutProvinces)
+                status = dof_graph_breakout_v1(_graph, controlPtr, waterPtr, destroyedPtr, (uint)n,
+                    access, (uint)roles.Length, start, depthLimit, pocketLimit, pocketStamp, searchStamp,
+                    mark, seen, previous, distance, queue, &result);
+        }
+        finally
+        {
+            foreach (var code in allowed) roles[code] = 0;
+            foreach (var code in friendly) roles[code] = 0;
+        }
+        // A rejected call leaves the stamps and queue unchanged.
+        if (status != 0)
+        {
+            KernelTelemetry.RecordFallback(id, KernelFallbackReason.NativeError, t);
+            return false;
+        }
+        KernelTelemetry.RecordSuccess(id, t, result.Tail);
+        t = KernelTelemetry.Begin();
+        destination = result.Destination;
+        frontier.Clear();
+        for (int i = result.Head; i < result.Tail; i++) frontier.Enqueue(ws.OutProvinces[i]);
+        KernelTelemetry.EndApply(id, t);
+        return true;
+    }
 
     private static ThreadWorkspace CreateWorkspace(int provinceCount)
     {

@@ -6,11 +6,11 @@
 {
   "copper_chain": {
     "good": "Copper", "output": { "deposit:Copper*extraction_efficiency": 1.0 },
-    "demand": { "ElectronicsPlant": 0.238, "CivilianIndustry": 0.074, "ArmsIndustry": 0.089, "PowerPlant": 0.089 }
+    "demand": { "ElectronicsPlant": 0.1, "CivilianIndustry": 0.07, "ArmsIndustry": 0.03, "PowerPlant": 0.025 }
   },
   "lithium_chain": {
     "good": "Lithium", "output": { "deposit:Lithium*extraction_efficiency": 1.0 },
-    "demand": { "ElectronicsPlant": 0.235, "CivilianIndustry": 0.073 }
+    "demand": { "ElectronicsPlant": 0.092, "CivilianIndustry": 0.04025 }
   },
   "nickel_chain": {
     "good": "Nickel", "output": { "deposit:Nickel*extraction_efficiency": 1.0 },
@@ -18,7 +18,7 @@
   },
   "cobalt_chain": {
     "good": "Cobalt", "output": { "deposit:Cobalt*extraction_efficiency": 1.0 },
-    "demand": { "ElectronicsPlant": 0.058, "CivilianIndustry": 0.022 }
+    "demand": { "ElectronicsPlant": 0.036, "CivilianIndustry": 0.01575 }
   },
   "phosphates_chain": {
     "good": "Phosphates", "output": { "deposit:Phosphates*extraction_efficiency": 1.0 },
@@ -26,7 +26,7 @@
   },
   "silica_chain": {
     "good": "Silica", "output": { "deposit:Silica*extraction_efficiency": 1.0 },
-    "demand": { "ElectronicsPlant": 0.474, "CivilianIndustry": 0.079 }
+    "demand": { "ElectronicsPlant": 0.16, "CivilianIndustry": 0.066 }
   },
   "rubber_chain": {
     "good": "Rubber", "output": { "deposit:Rubber*timber_yield": 0.8, "deposit:Rubber*Agriculture": 0.12 },
@@ -34,7 +34,7 @@
   },
   "sulfur_chain": {
     "good": "Sulfur", "output": { "deposit:Sulfur*extraction_efficiency": 1.0 },
-    "demand": { "ChemicalPlant": 0.279, "ArmsIndustry": 0.116 }
+    "demand": { "ChemicalPlant": 0.05, "ArmsIndustry": 0.022, "CivilianIndustry": 0.01 }
   },
   // Sulphur recovered at refineries comes out of the crude they buy (00_chains oil_extraction).
   "sulfur_from_refining": {

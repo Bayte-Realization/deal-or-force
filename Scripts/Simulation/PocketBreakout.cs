@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using DealOrForce.Simulation.Kernels;
 
 namespace DealOrForce.Simulation;
 
@@ -65,6 +66,7 @@ public static class PocketBreakout
         public readonly Dictionary<int, Army> ById = new();
         public readonly Dictionary<(int NationId, int WarId), PassPair> PassCache = new();
         public readonly Dictionary<(int NationId, int WarId, int ProvinceId), (List<int> Path, bool TooLarge)> DayPaths = new();
+        public bool[] PresentControllers;
         public int DayPathMapRevision = -1;
         public readonly HashSet<ushort> LocalAllowed = new();
         public readonly HashSet<ushort> LocalFriendly = new();
@@ -298,7 +300,16 @@ public static class PocketBreakout
         {
             allowed = board.LocalAllowed;
             allowed.Clear();
-            MilitaryAccess.FillControllers(campaign, nation.Id, allowed);
+            // A single synchronous search cannot visit a controller absent from this map.
+            // The pass cache above lives across yields, so it must keep the complete set.
+            bool[] present = null;
+            if (campaign.Nations.Count >= 512 && controllers.Length <= 16L * campaign.Nations.Count)
+            {
+                present = board.PresentControllers ??= new bool[ushort.MaxValue + 1];
+                Array.Clear(present);
+                foreach (var controller in controllers) present[controller] = true;
+            }
+            MilitaryAccess.FillControllers(campaign, nation.Id, allowed, null, presentControllers: present);
             friendlyYes = board.LocalFriendly;
             friendlyYes.Clear();
             foreach (var m in allowed) friendlyYes.Add(m);
@@ -330,6 +341,29 @@ public static class PocketBreakout
             board.PocketStamp = 1;
         }
         var pocketStamp = board.PocketStamp;
+        if (board.SearchStamp.Length < requiredLength)
+        {
+            board.SearchStamp = new int[requiredLength];
+            board.CameFromArr = new int[requiredLength];
+            board.DepthArr = new int[requiredLength];
+        }
+        var limit = Math.Clamp(campaign.Defines.BreakoutSearchDepth, 1, map.ProvinceCount);
+        // Keep generation wrap on the managed path. Rejecting the native call must not
+        // change the last successful search when this component is over the pocket limit.
+        if (NativeKernelsLoader.EnablePocketBreakout && NativeKernelsLoader.EnableWartimeGraphDefault &&
+            board.SearchTick < int.MaxValue - 1 &&
+            NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapPocketBreakout) &&
+            NativeProvinceGraph.ForMap(map) is { } graph &&
+            graph.TryPocketBreakout(map, controllers, allowed, friendlyYes, start, limit, PocketLimit,
+                pocketStamp, board.SearchTick + 1, pocketMark, board.SearchStamp, board.CameFromArr,
+                board.DepthArr, frontier, out var goal))
+        {
+            LastPocketTooLarge = goal == -2;
+            if (LastPocketTooLarge) return null;
+            board.SearchTick++;
+            return goal > 0 ? PathHome(board.CameFromArr, goal) : null;
+        }
+
         var pocketCount = 1;
         frontier.Clear();
         frontier.Enqueue(start);
@@ -354,12 +388,6 @@ public static class PocketBreakout
             }
         }
         var sortedNeighbors = GetSortedNeighbors(map);
-        if (board.SearchStamp.Length < requiredLength)
-        {
-            board.SearchStamp = new int[requiredLength];
-            board.CameFromArr = new int[requiredLength];
-            board.DepthArr = new int[requiredLength];
-        }
         var searchStamp = board.SearchStamp;
         var cameFromArr = board.CameFromArr;
         var depthArr = board.DepthArr;
@@ -374,18 +402,12 @@ public static class PocketBreakout
         searchStamp[start] = searchTick;
         cameFromArr[start] = -1;
         depthArr[start] = 0;
-        var limit = Math.Clamp(campaign.Defines.BreakoutSearchDepth, 1, map.ProvinceCount);
         while (frontier.Count > 0)
         {
             var here = frontier.Dequeue();
             if (pocketMark[here] != pocketStamp &&
                 friendlyYes.Contains(controllers[here]))
-            {
-                var path = new List<int>();
-                for (var step = here; step >= 0; step = cameFromArr[step]) path.Add(step);
-                path.Reverse();
-                return path;
-            }
+                return PathHome(cameFromArr, here);
             var hereDepth = depthArr[here];
             if (hereDepth >= limit) continue;
             var row = sortedNeighbors[here];
@@ -400,6 +422,14 @@ public static class PocketBreakout
             }
         }
         return null;
+    }
+
+    private static List<int> PathHome(int[] parents, int destination)
+    {
+        var path = new List<int>();
+        for (var step = destination; step >= 0; step = parents[step]) path.Add(step);
+        path.Reverse();
+        return path;
     }
 
     private static bool IsValidPocketProvince(ProvinceTopology map, ushort[] controllers, int province) =>

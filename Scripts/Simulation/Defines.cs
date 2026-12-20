@@ -858,6 +858,9 @@ public sealed partial class Defines
 	/// <summary>Days between ambient events for human countries. Zero or negative disables them, not scripted requests.</summary>
 	public int EventIntervalDays { get; set; } = 125;
 
+	/// <summary>Minimum gap between new era stories for one country within a stage. Zero disables the gap.</summary>
+	public int EraEventSpacingDays { get; set; } = 540;
+
 	/// <summary>Ambient interval for landless human movements. Negative inherits EventIntervalDays; zero disables it.</summary>
 	public int MovementEventIntervalDays { get; set; } = -1;
 

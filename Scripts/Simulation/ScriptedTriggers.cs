@@ -383,7 +383,7 @@ public static class ScriptedValues
 {
     private static readonly HashSet<string> ReadOnly = new(StringComparer.OrdinalIgnoreCase)
     {
-        "worst_war_damage", "available_air_formations", "available_fleet_hulls",
+        "worst_war_damage", "available_air_formations", "available_fleet_hulls", "coastal_states",
         "nuclear_tier", "deterrence_tier", "nuclear_posture", "nuclear_doctrine", "defcon",
         "active_grand_projects", "completed_grand_projects",
         "squeezed_chokepoints", "chokepoint_exposures", "healthy_supply_anchors",
@@ -445,6 +445,21 @@ public static class ScriptedValues
         switch (normalized)
         {
             case "year": value = campaign?.Date.Year ?? 0; return true;
+            case "coastal_states":
+                // A state with several harbours still counts once. Use live borders,
+                // including any partitions since the previous event or save.
+                value = 0;
+                if (campaign?.ProvinceMap is not { } coastMap) return true;
+                foreach (var region in campaign.StatesOf(nation))
+                {
+                    foreach (var province in coastMap.ProvincesOfState(region.MapIndex))
+                    {
+                        if (SeaLanes.HarbourOf(coastMap, province) < 0) continue;
+                        value++;
+                        break;
+                    }
+                }
+                return true;
             case "treasury": value = nation.Treasury; return true;
             case "public_debt": value = nation.PublicDebt; return true;
             case "credit_confidence": value = nation.CreditConfidence; return true;

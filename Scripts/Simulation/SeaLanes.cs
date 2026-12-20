@@ -925,7 +925,13 @@ public static class SeaLanes
         _passageRevision = SeaPassageCatalog.Revision;
         _ice = ice;
         _width = width;
-        Build(map, ice, Math.Clamp(width, 0, 8));
+        try { Build(map, ice, Math.Clamp(width, 0, 8)); }
+        catch
+        {
+            // Never cache a partially constructed sea if a mod supplies an invalid raster.
+            _map = null;
+            throw;
+        }
     }
 
     /// <summary>Everything worked out for one map, kept for as long as the map is.</summary>
@@ -1018,6 +1024,54 @@ public static class SeaLanes
         var maxHeight = 0;
         for (var column = 0; column < Columns; column++) maxWidth = Math.Max(maxWidth, ColumnStart[column + 1] - ColumnStart[column]);
         for (var row = 0; row < Rows; row++) maxHeight = Math.Max(maxHeight, RowStart[row + 1] - RowStart[row]);
+        if (Kernels.NativeSeaGraph.TryBuild(_raster, rasterWidth, rasterHeight, _iceTop, _iceBottom,
+                ShutPixels, PassagePixels, CellFirst, out var graph))
+        {
+            _nodePixel = graph.Pixel;
+            _nodePassage = graph.Passage;
+            _linkStart = graph.Offset;
+            _links = graph.Adjacent;
+            _nodeBasin = graph.Basin;
+            _basinSize = graph.Sizes;
+            _nodes = _nodePixel.Length;
+            _basins = _basinSize.Length;
+        }
+        else BuildManagedGraph(maxWidth, maxHeight);
+        _nodeLatitude = new float[_nodes];
+        _nodeLongitude = new float[_nodes];
+        for (var node = 0; node < _nodes; node++)
+            (_nodeLatitude[node], _nodeLongitude[node]) = PixelCentre(_nodePixel[node]);
+
+        ComponentsByMask.Clear();
+
+        _cost = new float[_nodes];
+        _came = new int[_nodes];
+        _seen = new int[_nodes];
+        _done = new int[_nodes];
+        _generation = 0;
+        _fillStamp = new int[maxWidth * maxHeight];
+        _fillGeneration = 0;
+
+        FindHarbours(map);
+
+        // Who holds each passage: the province on the ground nearest its middle.
+        var passages = SeaPassageCatalog.All;
+        _holders = new int[passages.Count];
+        for (var index = 0; index < passages.Count; index++)
+        {
+            var passage = passages[index];
+            _holders[index] = -1;
+            if (passage.Points.Count == 0) continue;
+            var at = passage.Holder ?? passage.Points[passage.Points.Count / 2];
+            _holders[index] = ProvinceNear(map, at.Latitude, at.Longitude, 40);
+        }
+    }
+
+    // Also the reference implementation used by the native parity probe.
+    private static void BuildManagedGraph(int maxWidth, int maxHeight)
+    {
+        var rasterWidth = _rasterWidth;
+        var rasterHeight = _rasterHeight;
         var local = new int[maxWidth * maxHeight];
         var eastEdge = new int[rasterHeight];
         var westEdge = new int[rasterHeight];
@@ -1130,23 +1184,19 @@ public static class SeaLanes
                 {
                     var edge = local[ly * w + w - 1];
                     eastEdge[y0 + ly] = Math.Max(-1, edge);
-                    if (column == Columns - 1 && edge >= 0 && westEdge[y0 + ly] >= 0) Link(links, edge, westEdge[y0 + ly]);
+                    if (x1 == rasterWidth && edge >= 0 && westEdge[y0 + ly] >= 0) Link(links, edge, westEdge[y0 + ly]);
                 }
                 for (var lx = 0; lx < w; lx++) northEdge[x0 + lx] = Math.Max(-1, local[(h - 1) * w + lx]);
             }
             // This row's southern edge is the next row's northern one.
-            (southEdge, northEdge) = (northEdge, southEdge);
+            // On tiny mod maps, empty latitude bands have no new edge.
+            if (h > 0) (southEdge, northEdge) = (northEdge, southEdge);
         }
         CellFirst[Cells] = nodePixel.Count;
 
         _nodes = nodePixel.Count;
         _nodePixel = nodePixel.ToArray();
         _nodePassage = nodePassage.ToArray();
-        _nodeLatitude = new float[_nodes];
-        _nodeLongitude = new float[_nodes];
-        for (var node = 0; node < _nodes; node++)
-            (_nodeLatitude[node], _nodeLongitude[node]) = PixelCentre(_nodePixel[node]);
-
         // Neighbours, packed: each node's list is a slice of one array.
         links.Sort();
         var degree = new int[_nodes + 1];
@@ -1203,29 +1253,6 @@ public static class SeaLanes
             _basins++;
         }
         _basinSize = sizes.ToArray();
-        ComponentsByMask.Clear();
-
-        _cost = new float[_nodes];
-        _came = new int[_nodes];
-        _seen = new int[_nodes];
-        _done = new int[_nodes];
-        _generation = 0;
-        _fillStamp = new int[maxWidth * maxHeight];
-        _fillGeneration = 0;
-
-        FindHarbours(map);
-
-        // Who holds each passage: the province on the ground nearest its middle.
-        var passages = SeaPassageCatalog.All;
-        _holders = new int[passages.Count];
-        for (var index = 0; index < passages.Count; index++)
-        {
-            var passage = passages[index];
-            _holders[index] = -1;
-            if (passage.Points.Count == 0) continue;
-            var at = passage.Holder ?? passage.Points[passage.Points.Count / 2];
-            _holders[index] = ProvinceNear(map, at.Latitude, at.Longitude, 40);
-        }
     }
 
     private static void Link(List<long> links, int a, int b)

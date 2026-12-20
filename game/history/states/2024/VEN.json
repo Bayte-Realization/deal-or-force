@@ -1,4 +1,4 @@
-// Venezuela (VEN) on 1 January 2024: 17 regions including 90_islands.json, 28,515,829 people.
+// Venezuela (VEN) on 1 January 2024: 17 regions, 28,515,829 people.
 //
 // Every region the country holds when the bookmark opens, and what it has: how many people
 // live there and how many of them in towns, who they are, what is built there and what lies
@@ -83,6 +83,14 @@
     "buildings": { "Agriculture": 1, "Infrastructure": 2 },
     "resources": { "Food": 1.869, "Coal": 0.442, "Oil": 0.386, "IronOre": 0.269, "RareEarths": 0.068, "NaturalGas": 1.041, "Timber": 1.082, "Bauxite": 0.168, "Uranium": 0.009 }
   },
+  // Federal Dependencies
+  "ve_w": {
+    "population": 2000,
+    "urbanization": 0.25,
+    "cultures": { "venezuelan": 1 },
+    "buildings": {},
+    "resources": {}
+  },
   // Guárico State
   "ve_j": {
     "population": 949523,
@@ -114,6 +122,14 @@
     "cultures": { "venezuelan": 0.86, "colombian": 0.05, "african_american": 0.035, "native_american": 0.03, "italian": 0.01, "portuguese": 0.01, "spanish": 0.005 },
     "buildings": { "Agriculture": 1, "Infrastructure": 3 },
     "resources": { "Food": 1.464, "Coal": 0.102, "Oil": 38.903, "IronOre": 0.052, "RareEarths": 0.037, "NaturalGas": 0.265, "Timber": 3.044, "Bauxite": 0.031, "Uranium": 0.004 }
+  },
+  // Nueva Esparta
+  "ve_o": {
+    "population": 490000,
+    "urbanization": 0.87,
+    "cultures": { "venezuelan": 1 },
+    "buildings": { "Infrastructure": 1 },
+    "resources": {}
   },
   // Portuguesa
   "ve_p": {

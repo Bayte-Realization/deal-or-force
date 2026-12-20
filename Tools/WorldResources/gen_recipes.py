@@ -104,25 +104,25 @@ mine("ZincLead", "Zinc and lead: galvanised steel, lead-acid batteries, bullets.
 mine("Tin", "Tin: solder, for electronics and chips.",
      {"ElectronicsPlant": 1.0, "CivilianIndustry": 0.5})
 mine("Tungsten", "Tungsten: cutting tools, armour-piercing shot and turbines.",
-     {"ArmsIndustry": 1.0, "CivilianIndustry": 0.4, "raw:ExtractionIndustry": 0.2})
+     {"ArmsIndustry": 0.25, "CivilianIndustry": 0.32, "raw:ExtractionIndustry": 0.2})
 mine("Gallium", "Gallium and germanium: power and radar chips, night sights, fibre optics.",
-     {"ElectronicsPlant": 1.0, "ArmsIndustry": 0.6, "CivilianIndustry": 0.15,
+     {"ElectronicsPlant": 0.275, "ArmsIndustry": 0.14, "CivilianIndustry": 0.13,
       "deposit:Semiconductors*output_factor": 0.04, "deposit:AdvancedChips*output_factor": 0.04})
 mine("Manganese", "Manganese: every tonne of steel takes some, and battery cathodes more.",
      {"Smelter": 1.0, "CivilianIndustry": 0.5, "ElectronicsPlant": 0.15})
 mine("Chromium", "Chromium: stainless steel and the superalloys of jet engines.",
-     {"Smelter": 1.0, "CivilianIndustry": 0.4, "ArmsIndustry": 0.4})
+     {"Smelter": 1.0, "CivilianIndustry": 0.35, "ArmsIndustry": 0.15})
 mine("PlatinumMetals", "Platinum and palladium: exhaust catalysts, refinery catalysts, electronics.",
      {"CivilianIndustry": 1.0, "population*urbanization*income": 0.3, "ChemicalPlant": 0.4, "Refinery": 0.4, "ElectronicsPlant": 0.2})
 mine("Potash", "Potash: the potassium in fertiliser (fertiliser_production needs it).",
      {"Agriculture": 1.0, "ChemicalPlant": 0.5})
 mine("Graphite", "Graphite: battery anodes and the electrodes of electric steel furnaces.",
-     {"ElectronicsPlant": 1.0, "Smelter": 0.5, "CivilianIndustry": 0.2})
+     {"ElectronicsPlant": 0.4, "Smelter": 0.5, "CivilianIndustry": 0.17})
 mine("NobleGases", "Helium and neon: lithography lasers, chip fabs, MRI and research cryogenics.",
-     {"ElectronicsPlant": 0.4, "ResearchLab": 0.6, "raw:Hospital": 0.2, "CivilianIndustry": 0.05,
+     {"ElectronicsPlant": 0.15, "ResearchLab": 0.32, "raw:Hospital": 0.2, "CivilianIndustry": 0.045,
       "deposit:Semiconductors*output_factor": 0.06, "deposit:AdvancedChips*output_factor": 0.06})
 mine("Titanium", "Titanium sponge: airframes, engines, submarine hulls.",
-     {"ArmsIndustry": 1.0, "CivilianIndustry": 0.3, "Shipyard": 0.5})
+     {"ArmsIndustry": 0.18, "CivilianIndustry": 0.26, "Shipyard": 0.2})
 
 # ---------------------------------------------------------------- what is made from them
 recipe("fuel_refining", "Fuel",
@@ -184,7 +184,7 @@ recipe("chipmaking_equipment", "ChipTools",
 recipe("uranium_enrichment", "NuclearFuel",
        "Enrichment halls (deposit:NuclearFuel): Rosatom, Urenco, Orano, CNNC.",
        output={"deposit:NuclearFuel*output_factor": 1.0},
-       demand={"PowerPlant": 1.0, "population*urbanization*income": 0.05},
+       demand={"PowerPlant": 0.25, "population*urbanization*income": 0.05},
        needs={"Uranium": 0.5, "Energy": 0.7})
 recipe("energy_nuclear_fuel_dependency", "Energy",
        "Reactors without fuel. Small - most of the world's power is not nuclear - and zero while it comes.",

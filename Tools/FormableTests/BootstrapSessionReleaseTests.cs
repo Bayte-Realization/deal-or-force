@@ -9,6 +9,7 @@ internal static class BootstrapSessionReleaseTests
         Description = "A closed map and raster can die while published harbour data stays readable.")]
     public static void MapRelease()
     {
+        CheckAndroidMenuReturn();
         var old = OpenTwoMaps();
         GC.Collect();
         GC.WaitForPendingFinalizers();
@@ -19,6 +20,23 @@ internal static class BootstrapSessionReleaseTests
         if (!ReferenceEquals(old.Read(), old.Ports))
             throw new InvalidOperationException("Published harbour table lost after map collection");
         Console.WriteLine("PASS previously published harbour data remains readable");
+    }
+
+    private static void CheckAndroidMenuReturn()
+    {
+        var normal = new DealOrForce.Platform.AndroidMenuMemory(12, 5000);
+        if (normal.TryConsume(true, 12, 5399) || !normal.Pending ||
+            !normal.TryConsume(true, 12, 5400) || normal.Pending || normal.TryConsume(true, 12, 6400))
+            throw new InvalidOperationException("The menu must request at most one collection after settling.");
+
+        var quickStart = new DealOrForce.Platform.AndroidMenuMemory(12, 5000);
+        if (quickStart.TryConsume(false, 12, 5050) || quickStart.Pending || quickStart.TryConsume(true, 12, 5500))
+            throw new InvalidOperationException("Starting a new campaign must cancel the menu collection.");
+
+        var collected = new DealOrForce.Platform.AndroidMenuMemory(12, 5000);
+        if (collected.TryConsume(true, 13, 5600) || collected.Pending || collected.TryConsume(true, 12, 5700))
+            throw new InvalidOperationException("A full collection during the transition must consume the request.");
+        Console.WriteLine("PASS Android menu requests once, skips a quick start and a completed full collection");
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

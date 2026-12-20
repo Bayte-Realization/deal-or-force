@@ -154,8 +154,12 @@ public static class OpinionSystem
     internal static void RememberStanding(Campaign campaign, DiplomaticRelation relation, string id,
         float scale, OpinionReason held)
     {
-        if (OpinionCatalog.TryFind(id, out var item))
-            WriteReason(campaign, relation, item, scale, held, settle: false);
+        if (!OpinionCatalog.TryFind(id, out var item)) return;
+        // The weekly scan cache is empty after loading. Rechecking an unchanged permanent
+        // condition must not turn the first scan after a save into a new grant.
+        if (held is { ExpiresDay: 0, Stacks: 1 } && held.Scale == scale && item.Days == 0 && item.MaxStacks == 1)
+            return;
+        WriteReason(campaign, relation, item, scale, held, settle: false);
     }
 
     private static void WriteReason(Campaign campaign, DiplomaticRelation relation,

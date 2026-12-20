@@ -47,6 +47,12 @@ public static partial class NativeKernelsLoader
     public const uint CapCultureCounts = 1u << 14;
     // Older v1 DLLs use different float trig. They can still evaluate affinity.
     public const uint CapTradeDistancePrecision = 1u << 15;
+    public const uint CapPocketBreakout = 1u << 16;
+    public const uint CapSeaGraph = 1u << 17;
+    internal static bool EnableSeaGraph { get; set; } =
+        ReadEnvFlag("DOF_NATIVE_SEA_GRAPH", defaultValue: OperatingSystem.IsWindows() || OperatingSystem.IsAndroid());
+    internal static bool EnablePocketBreakout { get; set; } =
+        ReadEnvFlag("DOF_NATIVE_POCKET_BREAKOUT", defaultValue: false);
     internal static readonly bool EnableCultureCounts =
         ReadEnvFlag("DOF_NATIVE_CULTURE_COUNTS", defaultValue: false);
     internal static bool EnableScenarioTerritories { get; set; } =
@@ -120,6 +126,16 @@ public static partial class NativeKernelsLoader
         if (SimulateUnavailableForTests) return false;
         EnsureInitialized();
         return _available && (_capabilities & capMask) == capMask;
+    }
+
+    // This pair shares an allocation. Resolve both entry points on the verified
+    // handle, even when the host provides its own assembly-level resolver.
+    internal static bool TrySeaGraph(out nint build, out nint free)
+    {
+        build = free = 0;
+        return HasCapability(CapSeaGraph) &&
+               NativeLibrary.TryGetExport(_libraryHandle, "dof_sea_graph_build_v1", out build) &&
+               NativeLibrary.TryGetExport(_libraryHandle, "dof_sea_graph_free_v1", out free);
     }
 
     public static string LoadedPath
@@ -246,6 +262,13 @@ public static partial class NativeKernelsLoader
             if ((_capabilities & CapCultureCounts) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_culture_counts_v1", out _))
                 _capabilities &= ~CapCultureCounts;
+            if ((_capabilities & CapPocketBreakout) != 0 &&
+                !NativeLibrary.TryGetExport(handle, "dof_graph_breakout_v1", out _))
+                _capabilities &= ~CapPocketBreakout;
+            if ((_capabilities & CapSeaGraph) != 0 &&
+                (!NativeLibrary.TryGetExport(handle, "dof_sea_graph_build_v1", out _) ||
+                 !NativeLibrary.TryGetExport(handle, "dof_sea_graph_free_v1", out _)))
+                _capabilities &= ~CapSeaGraph;
             _loadedPath = sourceLabel;
             _available = true;
             _diagnostic = viaOsSearch

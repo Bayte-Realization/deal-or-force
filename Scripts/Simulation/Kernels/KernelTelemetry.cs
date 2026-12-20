@@ -69,6 +69,8 @@ internal enum KernelId
     DistanceWithinRange,
     DistancePairwiseMatrix,
     CultureCounts,
+    GraphPocketBreakout,
+    SeaGraphBuild,
 
     Count
 }
@@ -174,6 +176,8 @@ internal static class KernelTelemetry
         "distance.within_range",
         "distance.pairwise_matrix",
         "demo.culture_counts",
+        "graph.pocket_breakout",
+        "graph.sea_build",
     };
 
     private static readonly string[] ReasonNames =

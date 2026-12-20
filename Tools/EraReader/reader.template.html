@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Deal or Force · События эпох</title>
+<style>
+:root{--ink:#16292e;--paper:#f6f2e9;--soft:#ebe5d8;--night:#152b33;--line:#d6d1c6;--gold:#ecc38a;--clay:#924524;--copy:#4d5d5d;--serif:Georgia,'Times New Roman',serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.46 'Segoe UI',system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit;border:0;border-radius:3px;background:transparent}
+button,select,summary{cursor:pointer}
+button{padding:0}
+button:disabled{opacity:.36;cursor:default}
+:focus-visible{outline:3px solid #d6883b;outline-offset:3px}
+[hidden]{display:none!important}
+svg{flex:none;width:1.18em;height:1.18em;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header{background:var(--night);color:var(--paper);border-bottom:3px solid #bd8751}
+.wrap{width:min(1500px,100%);margin:auto;padding-inline:clamp(15px,3.25vw,66px)}
+.bar,.brand,.row,.nav,.lang,.stats,.toolbar,.index-name,.header-title,.chips,.next,.prevlink,.language{display:flex;align-items:center}
+.bar{min-height:70px;gap:clamp(15px,2.4vw,42px)}
+.brand{font:700 20px var(--serif);letter-spacing:.035em;white-space:nowrap}
+.brand i{margin:0 .28em;color:var(--gold);text-transform:lowercase;font-weight:400}
+.brand svg{color:var(--gold);height:34px;width:34px;stroke-width:1.15;margin-right:10px}
+.header-title{border-left:1px solid #526366;padding-left:clamp(15px,2.4vw,42px);font:23px var(--serif)}
+.stats{margin-left:auto;color:#ccd5d1;font-size:13px;gap:13px}
+.stats b{color:var(--gold);font-weight:600}
+.stats span{white-space:nowrap}
+.lang{padding:3px;background:#0c2027;border:1px solid #42545b;border-radius:4px}
+.lang button{padding:6px 11px;color:#cfdbda;font-size:13px;font-weight:600}
+.lang [aria-pressed=true]{background:var(--gold);color:var(--ink)}
+main{display:grid;grid-template-columns:clamp(285px,24vw,365px) minmax(0,1fr);gap:clamp(24px,3.2vw,60px);padding-block:22px 48px}
+aside{position:sticky;top:14px;height:calc(100dvh - 112px);min-height:370px;display:flex;flex-direction:column;align-self:start;border-right:1px solid var(--line);padding-right:clamp(16px,2vw,30px)}
+.row,.toolbar{justify-content:space-between;gap:12px}
+.toolbar,.index-name{height:42px;flex:none;margin-bottom:13px}
+.index-name{justify-content:space-between;gap:10px}
+.caps,.kicker,.group,.note,.section,h3{font-size:12px;text-transform:uppercase;font-weight:700;letter-spacing:.105em}
+.index-name h2{font:normal 26px var(--serif);margin:0}
+#clear{color:var(--clay);text-decoration:underline;text-underline-offset:4px;font-size:14px}
+#searchBox,select{display:flex;flex:none;align-items:center;width:100%;border:1px solid #c8c4b9;background:#fffcf5;border-radius:3px;height:40px;padding:0 10px;margin-bottom:8px;gap:8px;font-size:14px}
+#searchBox input{width:100%;min-width:0;height:100%}
+#searchBox:focus-within{outline:2px solid #b6783c}
+#searchBox input:focus{outline:0}
+#searchBox svg{color:#677476}
+.filters{display:grid;grid-template-columns:minmax(0,1fr);flex:none}
+select{min-width:0;text-overflow:ellipsis;font-weight:500;padding-inline:7px}
+#era{font-size:15px}
+#total{flex:none;font-size:13px;color:var(--copy);margin:3px 0 7px;display:block}
+#list{overflow:auto;flex:1;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#bcb7aa transparent;padding-right:6px;min-height:0}
+.group{font-size:11px;letter-spacing:.08em;color:var(--clay);margin:0;padding:14px 0 7px;border-top:1px solid var(--line);position:sticky;top:0;background:var(--paper);z-index:1}
+.entry{display:grid;grid-template-columns:27px 1fr 20px;align-items:baseline;width:100%;padding:10px 8px;border-left:3px solid transparent;color:#253c41;font-size:15px;line-height:1.32;text-align:left}
+.entry:hover{background:#ebe5d8}
+.entry:focus-visible{outline-offset:-3px}
+.entry[aria-current=true]{background:#e6dfcc;border-left-color:var(--clay);font-weight:600}
+.entry small{font-size:11px;color:#66706c;font-variant-numeric:tabular-nums;font-weight:400}
+.entry svg{width:15px;height:15px;justify-self:end;color:var(--clay);align-self:center}
+.entry.child{padding-left:22px}
+.entry.child svg{color:#5f6867}
+article{min-width:0}
+.kicker{font-size:12px;letter-spacing:.08em;color:var(--clay)}
+.nav{gap:7px;font-size:13px;flex:none;font-variant-numeric:tabular-nums}
+.nav span{margin:0 6px;color:#41565b}
+.nav button,.mobile{width:40px;height:36px;display:grid;place-items:center;background:#fffaf1;border:1px solid #c9c3b8}
+.nav button:enabled:hover,.mobile:hover,.prevlink:hover{background:#e8dfcb}
+.mobile{display:none}
+.hero{display:grid;grid-template-columns:42% minmax(0,1fr);border-radius:5px;overflow:hidden;background:var(--night);color:var(--paper)}
+.photo{width:100%;height:100%;position:relative;padding:0;border:0;min-height:270px;border-radius:0}
+.photo img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:center 48%}
+.photo svg{position:absolute;right:12px;bottom:12px;width:31px;height:31px;background:#13272dd1;border-radius:3px;padding:6px}
+.photo:focus-visible{outline-offset:-4px;z-index:1}
+.photo:hover svg{color:var(--gold)}
+.story{overflow-wrap:anywhere;align-self:center;padding:clamp(22px,2.25vw,42px)}
+#stamp{color:var(--gold);font-size:11px;display:flex;gap:8px;align-items:center;letter-spacing:.09em}
+#stamp::before{content:'';width:25px;height:1px;background:currentColor}
+h1{font:400 clamp(30px,2.65vw,46px)/1.1 var(--serif);margin:12px 0 15px;text-wrap:balance}
+#desc{font-size:clamp(15px,1.22vw,19px);line-height:1.55;color:#e2e6df;margin:0;max-width:64ch}
+#rules{overflow-wrap:anywhere;display:flex;gap:7px 18px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:14px 0 15px;font-size:14px;color:#384d50}
+#rules svg{margin-right:6px;color:#7b492b}
+#rules b{font-weight:600}
+.prevlink{gap:8px;color:var(--clay);font-weight:600;padding:4px;text-align:left;font-size:15px}
+#rules .back{width:100%;padding-left:4px}
+.section{margin:20px 0 13px;display:flex;align-items:center;gap:12px}
+.section:after{content:'';flex:1;background:var(--line);height:1px}
+#opts{display:grid;gap:15px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.choice{background:#fffdf8;border:1px solid #d7d1c4;padding:clamp(15px,1.4vw,24px);display:flex;flex-direction:column;min-width:0;border-radius:5px}
+.choice.linked{border-top:3px solid #ad7442;padding-top:calc(clamp(15px,1.4vw,24px) - 2px)}
+.choice h2{overflow-wrap:anywhere;font:600 clamp(19px,1.5vw,24px)/1.25 var(--serif);display:flex;align-items:flex-start;gap:11px;margin:0;text-wrap:pretty}
+.letter{font:600 14px/25px var(--serif);height:26px;width:26px;flex:none;text-align:center;background:var(--soft);color:var(--clay);border:1px solid #e1d6bd;border-radius:50%}
+.choice p{font-size:15px;color:var(--copy);margin:11px 0 16px}
+.effects{margin-top:auto;border-top:1px solid #e4dfd2;padding-top:9px;display:grid;gap:5px}
+.effect{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px;font-size:14px}
+.effect span{overflow-wrap:anywhere}.effect strong{flex:none;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.effect.plus strong{color:#12644e}
+.effect.minus strong{color:#9d3926}
+.effects small{overflow-wrap:anywhere;color:#5c6868;font-size:12px}
+.next{overflow-wrap:anywhere;margin-top:16px;background:var(--night);color:#fff6e6;padding:11px 13px;text-align:left;gap:10px;font-size:15px;line-height:1.35;justify-content:space-between}
+.next small{color:var(--gold);display:block;font-weight:600;margin-bottom:3px}
+.next:hover{background:#2a4b54}
+#extra{margin-top:18px}
+details{border-top:1px solid var(--line)}
+details:last-child{border-bottom:1px solid var(--line)}
+summary{overflow-wrap:anywhere;display:flex;align-items:center;gap:10px;list-style:none;padding:13px 0;font-size:15px;font-weight:600}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+';color:var(--clay);margin-left:auto;font-size:21px;line-height:1;font-weight:400}
+details[open] summary:after{content:'−'}
+details>div{overflow-wrap:anywhere;padding:2px 4px 14px;font-size:15px;color:#41565b}
+details p{margin:0 0 8px}
+details p:last-child{margin:0}
+.airow{display:flex;gap:10px;margin-bottom:9px}
+pre{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.45 Consolas,monospace;padding:15px;background:#eae5d9;border-radius:3px}
+footer{color:#677471;font-size:13px;padding-top:17px}
+#empty{padding:55px 0;text-align:center}
+#empty button{margin-top:16px;background:var(--night);padding:10px 16px;color:#fff}
+dialog{background:#0f2128;border:1px solid #57615e;padding:6px;max-width:95vw;border-radius:5px}
+dialog img{display:block;max-width:100%;max-height:86dvh}
+dialog::backdrop,#scrim{background:#071315c9}
+dialog button{position:absolute;top:10px;right:10px;color:white;background:#122a31;width:40px;height:40px}
+#scrim{position:fixed;inset:0;z-index:3;display:none}
+@media(min-width:851px) and (max-width:1150px){
+main{grid-template-columns:264px minmax(0,1fr);gap:22px}.wrap{padding-inline:20px}.stats span:last-child{display:none}
+#opts.triple{grid-template-columns:1fr}.hero{grid-template-columns:37% 1fr}.choice h2{font-size:19px}.effect{flex-wrap:wrap;gap:2px}.story{padding:19px}
+}
+@media(max-width:850px){
+main{display:block;padding-block:10px 32px}
+aside{display:none;position:fixed;inset:0 auto 0 0;z-index:4;background:var(--paper);height:100dvh;min-height:0;width:min(390px,95vw);padding:15px 14px}
+.mobile{display:flex;gap:7px;width:auto;padding:0 12px;font-size:14px;font-weight:600}
+#dismiss{height:40px}
+body.browsing{overflow:hidden}
+body.browsing aside{display:flex}
+body.browsing #scrim{display:block}
+.stats{display:none}.lang{margin-left:auto}.bar{min-height:60px}
+#opts.triple{grid-template-columns:1fr}.effect{flex-wrap:wrap}.kicker{display:none}
+.toolbar{height:42px;margin-bottom:9px}
+.hero{grid-template-columns:39% minmax(0,1fr)}
+}
+@media(max-width:620px){
+.brand{font-size:16px}.brand svg{width:28px;height:28px;margin-right:7px}.header-title{display:none}.bar{gap:8px}.lang button{font-size:12px;padding:7px 11px}
+.hero{grid-template-columns:100%}
+.photo{min-height:0;height:clamp(150px,44vw,225px)}
+.story{padding:17px 18px 20px}.story h1{font-size:29px;margin:9px 0 10px}
+#desc{font-size:15px;line-height:1.45}#stamp{font-size:10px}
+#rules{display:grid;gap:7px;padding-block:12px}.section{margin:15px 0 11px}
+#opts{grid-template-columns:100%;gap:11px}
+.nav button{width:37px;height:38px}.nav{gap:4px}.mobile{padding:0 9px;height:38px}
+.choice h2{font-size:21px}.choice p{margin:9px 0 12px}.choice{padding:15px}
+}
+@media(max-width:370px){.wrap{padding-inline:11px}.nav span{margin:0 1px}.nav button{width:33px}.hero h1{font-size:26px}.mobile{font-size:13px}.lang button{padding-inline:8px}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="11"/><path d="M20 1 23 17 39 20 23 23 20 39 17 23 1 20 17 17Z" fill="#152b33"/><path d="M20 1V20L17 17ZM39 20H20L23 17ZM20 39V20L23 23ZM1 20H20L17 23Z" fill="currentColor"/></svg>DEAL <i>or</i> FORCE</div>
+<div class="header-title" id="heading"></div>
+<div class="stats" id="stats"></div>
+<div class="lang"><button id="ru" lang="ru" aria-label="Русский">RU</button><button id="en" lang="en" aria-label="English">EN</button></div>
+</div></header>
+<main class="wrap">
+<div id="scrim"></div>
+<aside id="catalog">
+<div class="index-name"><h2 id="catalogTitle"></h2><button id="clear"></button><button id="dismiss" class="mobile"></button></div>
+<label id="searchBox"><span id="lens"></span><input type="search" id="search" autocomplete="off"></label>
+<select id="era"></select>
+<div class="filters"><select id="type"></select><select id="metric"></select></div>
+<output id="total" aria-live="polite"></output><nav id="list"></nav>
+</aside>
+<article>
+<div class="toolbar"><button id="show" class="mobile" aria-controls="catalog" aria-expanded="false"></button><div class="kicker" id="eraLabel"></div><div class="nav"><button id="prev"></button><span id="counter"></span><button id="next"></button></div></div>
+<div id="empty" hidden><h2></h2><button id="undo"></button></div>
+<div id="detail">
+<div class="hero"><button class="photo" id="zoom"><img id="picture" alt=""><span id="expand"></span></button><div class="story"><div class="caps" id="stamp"></div><h1 id="title" aria-live="polite" tabindex="-1"></h1><p id="desc"></p></div></div>
+<div id="rules"></div>
+<div id="decisions" class="section"></div><div id="opts"></div>
+<div id="extra">
+<details id="ai"><summary></summary><div></div></details>
+<details id="guide"><summary></summary><div></div></details>
+<details id="raw"><summary></summary><div><span id="filename"></span><pre id="json"></pre></div></details>
+</div>
+</div>
+<footer></footer>
+</article>
+</main>
+<dialog id="lightbox"><img id="full" alt=""><button id="closeLight"></button></dialog>
+<script id="data" type="application/json">__PAYLOAD__</script>
+<script>
+
+'use strict';
+const DB=JSON.parse(document.getElementById('data').textContent);
+const {cards,eras,parents}=DB, keys=Object.keys(cards), order=[];
+const chain=d=>d.options.find(o=>o.next);
+for(const era of eras)for(const k of keys)if(cards[k].era===era&&!parents[k]){order.push(k);for(const o of cards[k].options)if(o.next)order.push(o.next)}
+const $=id=>document.getElementById(id), qs=s=>document.querySelector(s);
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const art={
+ left:'M19 12H5m6-6-6 6 6 6',right:'M5 12h14m-6-6 6 6-6 6',cross:'M6 6l12 12M6 18 18 6',
+ stem:'M5 4v9a3 3 0 003 3h10m-5-5 5 5-5 5',fork:'M5 4v16m0-7h7a4 4 0 0 0 4-4V4m-4 4 4-4 4 4',
+ lens:'M17 10A7 7 0 1 1 3 10a7 7 0 1 1 14 0M15 15l6 6',
+ expand:'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',
+ book:'M4 6h16M4 12h16M4 18h16',
+ flag:'M5 21V4c5-5 10 5 15 0v11c-5 5-10-5-15 0',
+ dial:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2'
+};
+const svg=id=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+art[id]+'"/></svg>';
+const params=new URLSearchParams(location.hash.slice(1));
+let lang=params.get('lang')==='en'?'en':'ru',selected=order.includes(params.get('id'))?params.get('id'):order[0],matches=order,anchor=selected;
+const t=(a,b)=>lang==='ru'?a:b, tr=key=>DB.strings[lang][key], name=k=>tr(cards[k].title), eraName=k=>DB.labels[lang][k];
+const num=(v)=>Number(v).toLocaleString(lang==='ru'?'ru-RU':'en-GB',{maximumFractionDigits:4});
+const pct=v=>num(v*100)+'%', signed=v=>(v<0?'−':'+')+num(Math.abs(v));
+const abc=n=>t('АБВ','ABC')[n], roman=i=>['I','II','III','IV','V','VI','VII','VIII','IX','X'][i];
+const labels={
+ 'state.radicalism':['Радикализм в каждом регионе','Radicalism in each region'],
+ 'state.standard_of_living':['Уровень жизни в каждом регионе','Living standards in each region'],
+ 'fleet.readiness':['Готовность каждого флота','Readiness of each fleet'],
+ 'social.domestic_incident':['Импульс внутренней репутации','Domestic reputation impulse'],
+ political_points:['Политический кредит','Political credit'],income_penalty:['Доходы бюджета','Budget revenue'],
+ income_share:['Казна, доля годового дохода','Treasury, share of annual revenue'],
+ stability:['Стабильность','Stability'],war_support:['Поддержка войны','War support'],
+ credit_confidence:['Доверие кредиторов','Credit confidence'],market_access:['Доступ к рынкам','Market access'],
+ standard_of_living:['Уровень жизни','Standard of living'],productivity:['Коэффициент производительности','Productivity factor'],
+ literacy:['Грамотность','Literacy'],imperial_overstretch:['Перенапряжение империи','Imperial overstretch'],
+ prestige:['Престиж','Prestige'],brain_drain:['Баланс притока специалистов','Net talent inflow'],
+ construction_capacity:['Строительная мощность','Construction capacity'],
+ construction_capacity_percent:['Изменение строительной мощности','Relative construction capacity'],
+ naval_experience:['Опыт флота','Naval experience'],army_experience:['Опыт армии','Army experience'],
+ research:['Очки исследований','Research points'],inflation:['Инфляция','Inflation'],
+ weekly_balance:['Недельный баланс','Weekly balance'],coastal_states:['Приморские регионы','Coastal regions'],
+ tax_rate:['Налоговая ставка','Tax rate'],education_spending:['Расходы на образование','Education spending'],
+ ally_count:['Союзники','Allies'],public_debt:['Государственный долг','Public debt'],urbanisation:['Урбанизация','Urbanisation'],
+ unemployment:['Безработица','Unemployment'],debt_ratio:['Госдолг к ВВП','Public debt to GDP'],
+ worst_war_damage:['Ущерб в самом пострадавшем регионе','Damage in the worst-hit region'],
+ available_fleet_hulls:['Свободные боеспособные корабли','Available operational ships'],
+ military_spending:['Военные расходы','Military spending'],active_wars:['Текущие войны','Active wars']
+};
+const fields=Object.keys(labels).filter(k=>keys.some(id=>cards[id].options.some(o=>k in o.effects)));
+const fractions=new Set('stability war_support standard_of_living literacy inflation credit_confidence imperial_overstretch tax_rate military_spending education_spending market_access state.standard_of_living state.radicalism worst_war_damage brain_drain fleet.readiness urbanisation unemployment debt_ratio'.split(' '));
+function label(k){if(!labels[k])throw Error('Missing field '+k);return t(...labels[k])}
+function condition(d){
+ return Object.entries(d).map(([k,v])=>{
+   if(k==='tags')return t('Одна из стран','One of the countries')+' ('+v.join(', ')+')';
+   if(k==='at_war')return v?t('Страна воюет','At war'):t('Страна в мире','At peace');
+   if(k==='min_is_subject'&&v===1)return t('Зависимое государство','Subject state');
+   const f=k.slice(4), key=f==='state.radicalism'?t('Средний радикализм регионов','Average regional radicalism'):label(f);
+   return key+(k.startsWith('min_')?' ≥ ':' ≤ ')+(fractions.has(f)?pct(v):num(v))
+ }).join(t(' и ',' and '));
+}
+function effect([k,v]){
+ const cut=k==='income_penalty',x=cut?-v.share:v;
+ let amount=cut?'−'+pct(v.share)+' · '+v.days+t(' дн.',' days'):fractions.has(k)?signed(x*100)+t(' п.п.',' pp'):['income_share','construction_capacity_percent'].includes(k)?signed(x*100)+'%':signed(x);
+ const positive=['state.radicalism','imperial_overstretch','inflation'].includes(k)?x<0:x>0;
+ const note=k==='research'?t('Только при активном исследовании.','Requires active research.'):k==='social.domestic_incident'?t('Нужна механика public_reputation. Изменение проявляется постепенно.','Requires public_reputation. The change takes effect gradually.'):'';
+ return '<div class="effect '+(positive?'plus':'minus')+'"><span>'+label(k)+'</span><strong>'+amount+'</strong></div>'+(note?'<small>'+note+'</small>':'')
+}
+function choices(select,values,caption){
+ const el=$(select),old=el.value;
+ el.replaceChildren(...values.map(([k,text])=>new Option(text,k)));
+ el.value=values.some(([k])=>old===k)?old:'';
+ el.setAttribute('aria-label',caption);
+}
+const cap=(id,text)=>{$(id).title=text;$(id).setAttribute('aria-label',text)};
+const canon=s=>s.toLowerCase().replaceAll('ё','е').replaceAll('’',"'");
+const searchText={};
+for(const id of order){
+ const c=cards[id],words=[id,...(c.trigger?.tags||[]),DB.sources[id]];
+ for(const lg of ['ru','en']){
+  words.push(DB.labels[lg][c.era]);
+  for(const part of [c,...c.options])words.push(DB.strings[lg][part.title],DB.strings[lg][part.description||part.consequence]);
+ }
+ searchText[id]=canon(words.join(' '));
+}
+function language(){
+ document.documentElement.lang=lang;
+ $('ru').setAttribute('aria-pressed',lang==='ru');$('en').setAttribute('aria-pressed',lang==='en');
+ $('heading').textContent=t('События эпох','Events through the ages');
+ $('stats').innerHTML=[[eras.length,t('эпох','eras')],[keys.length,t('события','events')],[DB.options,t('решения','choices')]].map(([n,x])=>'<span><b>'+n+'</b> '+x+'</span>').join('');
+ $('catalogTitle').textContent=t('Каталог','Index');$('clear').textContent=t('Сбросить','Reset');
+ $('show').innerHTML=svg('book')+t('Каталог','Index');
+ $('search').placeholder=t('Поиск по тексту или коду страны','Search text or country tag');
+ $('search').setAttribute('aria-label',$('search').placeholder);
+ $('list').setAttribute('aria-label',t('События','Events'));
+ choices('era',[['',t('Все эпохи','All eras')],...eras.map((e,i)=>[e,roman(i)+'  ·  '+eraName(e)])],t('Эпоха','Era'));
+ choices('type',[['',t('Все типы','All types')],['start',t('Начало цепочки','Chain start')],['child',t('Продолжение','Follow-up')],['solo',t('Одиночные','Standalone')],['region',t('Региональные','Regional')],['war',t('Во время войны','At war')],['three',t('Три ответа','Three options')]],t('Тип события','Event type'));
+ choices('metric',[['',t('Все эффекты','All effects')],...fields.map(k=>[k,label(k)]).sort((a,b)=>a[1].localeCompare(b[1],lang))],t('Изменение показателя','Affected metric'));
+ for(const [id,text] of [['prev',t('Предыдущее событие','Previous event')],['next',t('Следующее событие','Next event')],['zoom',t('Рассмотреть иллюстрацию','View full illustration')],['dismiss',t('Закрыть каталог','Close index')],['closeLight',t('Закрыть','Close')]])cap(id,text);
+ $('decisions').textContent=t('Решения и последствия','Choices and consequences');
+ qs('#empty h2').textContent=t('Событий с такими условиями нет','No matching events');$('undo').textContent=t('Сбросить фильтры','Clear filters');
+ qs('#guide summary').textContent=t('Когда появляются события и как читать числа','When events appear and how to read the numbers');
+ qs('#guide div').innerHTML=t(
+ '<p>Страна получает самостоятельные события своей текущей эпохи с интервалом не менее __INTERVAL__ игровых дней. При переходе в следующую эпоху отсчёт начинается заново. Год сам по себе эпоху не определяет.</p><p>Все условия должны выполняться одновременно. Указанный шанс относится к одной проверке события. На выдачу также влияют другие подходящие события и занятая очередь ответов. Продолжение связано с конкретным ответом и в общий розыгрыш не попадает.</p><p>Изменения приведены до игровых ограничений. «п.п.» означает процентные пункты. Изменение казны рассчитывается один раз от базового годового дохода. Удержание из доходов бюджета действует указанное количество дней. Производительность и строительная мощность меняются на указанную величину, если рядом нет знака процента.</p>',
+ '<p>Standalone events for a country’s current era are spaced at least __INTERVAL__ game days apart. The interval resets at the next era. Calendar year alone does not determine the era.</p><p>All conditions must hold. The chance applies to a single event check. Other eligible events and a busy decision queue can affect selection. Follow-ups depend on a particular choice and stay outside the regular draw.</p><p>Figures are shown before game limits. “pp” means percentage points. A treasury change is a one-off share of baseline annual revenue. A revenue cut lasts for the stated number of days. Productivity and construction capacity change by the stated amount unless marked as a percentage.</p>');
+ qs('#ai summary').textContent=t('Как выберет ИИ','How the AI decides');
+ qs('#raw summary').textContent=t('Исходная запись JSON','Original JSON record');
+ qs('footer').textContent='Deal or Force · '+DB.version+t('  /  Автономный каталог игровых данных. Решения здесь не влияют на кампанию.','  /  Offline catalogue of game data. Choices here do not change your campaign.');
+}
+function group(k){const c=cards[k];return parents[k]?'child':chain(c)?'start':'solo'}
+function fits(k){
+ const e=$('era').value,kind=$('type').value,f=$('metric').value,c=cards[k],trig=c.trigger||{};
+ if(e&&c.era!==e)return false;
+ if(f&&!c.options.some(o=>Object.hasOwn(o.effects,f)))return false;
+ if(kind&&!(kind==='region'?trig.tags:kind==='war'?(trig.at_war===true||trig.min_active_wars>=1):kind==='three'?c.options.length===3:group(k)===kind))return false;
+ return canon($('search').value).trim().split(/\s+/).every(s=>searchText[k].includes(s))
+}
+function reload(){
+ matches=order.filter(fits);
+ if(!matches.includes(selected)){selected=matches[0]||null}
+ anchor=selected;
+ $('list').replaceChildren();
+ let prior=null;
+ for(const k of matches){
+  const c=cards[k],g=group(k);
+  if(c.era!==prior){
+   prior=c.era;
+   const title=document.createElement('div');title.className='group';title.textContent=roman(eras.indexOf(c.era))+' · '+eraName(c.era);
+   $('list').append(title)
+  }
+  const b=document.createElement('button');b.dataset.id=k;b.className='entry '+g;
+  const icon=g==='child'?svg('stem'):g==='start'?svg('fork'):'';
+  b.innerHTML='<small>'+String(order.indexOf(k)+1).padStart(3,'0')+'</small><span>'+esc(name(k))+'</span>'+icon;
+  b.title=g==='child'?t('Продолжение','Follow-up'):g==='start'?t('Начало цепочки','Chain start'):t('Самостоятельное событие','Standalone event');
+  b.onclick=()=>{drawer(false);openCard(k,true)};
+  $('list').append(b)
+ }
+ $('list').scrollTop=0;
+ $('total').textContent=t('Найдено ','Showing ')+matches.length+t(' из ',' of ')+keys.length;
+ $('clear').disabled=!['era','type','metric','search'].some(k=>$(k).value);
+ openCard(selected,false)
+}
+
+function paintLink(k){
+ const c=cards[k],parent=parents[k];
+ if(parent){
+  const [p,i]=parent,opt=cards[p].options[i];
+  $('rules').innerHTML='<button class="prevlink">'+svg('left')+esc(name(p))+'</button><span class="back">'+t('Через ','After ')+opt.next_days+t(' дн. после решения «',' days, following “')+esc(tr(opt.title))+t('»','”')+'</span>';
+  qs('.prevlink').onclick=()=>openCard(p,true);
+ }else{
+  $('rules').innerHTML='<span>'+svg('flag')+esc(condition(c.trigger))+'</span><span>'+svg('dial')+t('Шанс при проверке ','Chance per check ')+'<b>'+pct(c.chance)+'</b></span>';
+ }
+}
+function openCard(k,go){
+ selected=k;
+ const idx=matches.indexOf(k);
+ if(idx>=0)anchor=k;
+ const pos=matches.indexOf(anchor);
+ $('counter').textContent=(idx>=0?idx+1:'—')+' / '+matches.length;
+ $('prev').disabled=pos<0||(!pos&&idx>=0);
+ $('next').disabled=pos<0||pos>=matches.length-1;
+ $('empty').hidden=!!k;$('detail').hidden=!k;
+ for(const b of $('list').querySelectorAll('button'))b.setAttribute('aria-current',b.dataset.id===k?'true':'false');
+ if(!k){$('eraLabel').textContent='';return}
+ const active=qs('#list [aria-current=true]');
+ if(active){
+  const host=$('list');
+  const y=active.getBoundingClientRect().top-host.getBoundingClientRect().top;
+  if(y<40||y+active.clientHeight>host.clientHeight)host.scrollTop+=y-host.clientHeight*.35
+ }
+ const c=cards[k],g=group(k);
+ document.title=name(k)+' · Deal or Force';
+ $('title').textContent=name(k);
+ $('desc').textContent=tr(c.description);
+ $('picture').src=DB.pics[c.picture];
+ $('eraLabel').textContent=t('Событие № ','Event № ')+String(order.indexOf(k)+1).padStart(3,'0')+'   /   '+(g==='child'?t('Продолжение','Follow-up'):g==='start'?t('Начало цепочки','Chain start'):t('Самостоятельное','Standalone'));
+ $('stamp').textContent=roman(eras.indexOf(c.era))+' · '+eraName(c.era);
+ $('opts').style.setProperty('--n',c.options.length);
+ $('opts').classList.toggle('triple',c.options.length===3);
+ paintLink(k);
+ $('opts').replaceChildren(...c.options.map((o,i)=>{
+  const section=document.createElement('section');
+  section.className='choice'+(o.next?' linked':'');
+  section.innerHTML='<h2><span class="letter">'+abc(i)+'</span>'+esc(tr(o.title))+'</h2><p>'+esc(tr(o.consequence))+'</p><div class="effects">'+Object.entries(o.effects).map(effect).join('')+'</div>';
+  if(o.next){
+   const btn=document.createElement('button');btn.className='next';btn.dataset.id=o.next;
+   btn.innerHTML='<span><small>'+t('Продолжение через ','Continue after ')+o.next_days+t(' дн.',' days')+'</small>'+esc(name(o.next))+'</span>'+svg('right');
+   btn.onclick=()=>openCard(o.next,true);
+   section.append(btn);
+  }
+  return section
+ }));
+ qs('#ai div').innerHTML=[...(c.ai_alternatives||[]),{option:c.ai_option,when:c.ai_when},{option:0}].map(({option,when})=>'<div class="airow"><span class="letter">'+abc(option)+'</span><span>'+(when?esc(condition(when)):t('Во всех остальных случаях','In all other cases'))+'</span></div>').join('')+(c.ai_alternatives?'<p>'+t('Правила проверяются сверху вниз до первого совпадения.','The first matching rule wins, from top to bottom.')+'</p>':'');
+ $('filename').textContent='game/events/'+DB.sources[k];
+ $('json').textContent=JSON.stringify({[k]:c},null,2);
+ try{history.replaceState(null,'','#id='+encodeURIComponent(k)+'&lang='+lang)}catch{}
+ if(go){window.scrollTo(0,0);$('title').focus({preventScroll:true})}
+}
+function drawer(flag){
+ document.body.classList.toggle('browsing',flag);
+ $('show').setAttribute('aria-expanded',String(flag));
+ qs('header').inert=flag;
+ qs('article').inert=flag;
+ if(flag){
+  $('dismiss').focus();
+  const b=qs('#list [aria-current=true]');if(b)b.scrollIntoView({block:'center'})
+ }
+}
+function clear(){
+ for(const k of ['era','type','metric','search'])$(k).value='';
+ reload()
+}
+function navigate(step){
+ let pos=matches.indexOf(anchor);
+ if(step===-1&&!matches.includes(selected))step=0;
+ if(pos>=0&&matches[pos+step])openCard(matches[pos+step],true)
+}
+$('prev').innerHTML=svg('left');$('next').innerHTML=svg('right');$('expand').innerHTML=svg('expand');
+$('lens').innerHTML=svg('lens');$('closeLight').innerHTML=$('dismiss').innerHTML=svg('cross');
+$('zoom').onclick=()=>{$('full').src=$('picture').src;$('full').alt=name(selected);$('lightbox').showModal()};
+$('lightbox').onclick=()=>$('lightbox').close();
+$('show').onclick=()=>drawer(true);
+$('scrim').onclick=$('dismiss').onclick=()=>{drawer(false);$('show').focus()};
+$('ru').onclick=$('en').onclick=e=>{
+ if(lang===e.currentTarget.id)return;
+ lang=e.currentTarget.id;
+ const origin=selected;
+ language();reload();
+ if(origin&&!matches.includes(origin))openCard(origin,false);
+};
+$('prev').onclick=()=>navigate(-1);$('next').onclick=()=>navigate(1);
+$('clear').onclick=$('undo').onclick=clear;
+for(const k of ['era','type','metric'])$(k).onchange=reload;
+$('search').oninput=reload;
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||$('lightbox').open)return;
+ if(e.key==='Escape'&&document.body.classList.contains('browsing')){drawer(false);$('show').focus();return}
+ if(['SELECT','INPUT'].includes(e.target.tagName)||document.body.classList.contains('browsing'))return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();navigate(e.key==='ArrowLeft'?-1:1)}
+});
+matchMedia('(max-width:850px)').addEventListener('change',()=>drawer(false));
+language();reload();
+</script>
+</body>
+</html>

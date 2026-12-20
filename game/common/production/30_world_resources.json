@@ -62,16 +62,16 @@
   "tin_mining": {"good": "Tin", "output": {"deposit:Tin*extraction_efficiency": 0.15568}, "demand": {"ElectronicsPlant": 0.0308, "CivilianIndustry": 0.0154}},
 
   // Tungsten: cutting tools, armour-piercing shot and turbines.
-  "tungsten_mining": {"good": "Tungsten", "output": {"deposit:Tungsten*extraction_efficiency": 0.09744}, "demand": {"ArmsIndustry": 0.0253, "CivilianIndustry": 0.01012, "raw:ExtractionIndustry": 0.00506}},
+  "tungsten_mining": {"good": "Tungsten", "output": {"deposit:Tungsten*extraction_efficiency": 0.09744}, "demand": {"ArmsIndustry": 0.00632, "CivilianIndustry": 0.0081, "raw:ExtractionIndustry": 0.00506}},
 
   // Gallium and germanium: power and radar chips, night sights, fibre optics.
-  "gallium_mining": {"good": "Gallium", "output": {"deposit:Gallium*extraction_efficiency": 0.04704}, "demand": {"ElectronicsPlant": 0.0316, "ArmsIndustry": 0.01896, "CivilianIndustry": 0.00474, "deposit:Semiconductors*output_factor": 0.00126, "deposit:AdvancedChips*output_factor": 0.00126}},
+  "gallium_mining": {"good": "Gallium", "output": {"deposit:Gallium*extraction_efficiency": 0.04704}, "demand": {"ElectronicsPlant": 0.00869, "ArmsIndustry": 0.00442, "CivilianIndustry": 0.00411, "deposit:Semiconductors*output_factor": 0.00126, "deposit:AdvancedChips*output_factor": 0.00126}},
 
   // Manganese: every tonne of steel takes some, and battery cathodes more.
   "manganese_mining": {"good": "Manganese", "output": {"deposit:Manganese*extraction_efficiency": 0.58688}, "demand": {"Smelter": 0.1, "CivilianIndustry": 0.05, "ElectronicsPlant": 0.015}},
 
   // Chromium: stainless steel and the superalloys of jet engines.
-  "chromium_mining": {"good": "Chromium", "output": {"deposit:Chromium*extraction_efficiency": 0.3416}, "demand": {"Smelter": 0.082, "CivilianIndustry": 0.0328, "ArmsIndustry": 0.0328}},
+  "chromium_mining": {"good": "Chromium", "output": {"deposit:Chromium*extraction_efficiency": 0.3416}, "demand": {"Smelter": 0.082, "CivilianIndustry": 0.0287, "ArmsIndustry": 0.0123}},
 
   // Platinum and palladium: exhaust catalysts, refinery catalysts, electronics.
   "platinummetals_mining": {"good": "PlatinumMetals", "output": {"deposit:PlatinumMetals*extraction_efficiency": 0.10528}, "demand": {"CivilianIndustry": 0.00281, "population*urbanization*income": 0.00084, "ChemicalPlant": 0.00112, "Refinery": 0.00112, "ElectronicsPlant": 0.00056}},
@@ -80,13 +80,13 @@
   "potash_mining": {"good": "Potash", "output": {"deposit:Potash*extraction_efficiency": 0.7616}, "demand": {"Agriculture": 0.0156, "ChemicalPlant": 0.0078}},
 
   // Graphite: battery anodes and the electrodes of electric steel furnaces.
-  "graphite_mining": {"good": "Graphite", "output": {"deposit:Graphite*extraction_efficiency": 0.196}, "demand": {"ElectronicsPlant": 0.113, "Smelter": 0.0565, "CivilianIndustry": 0.0226}},
+  "graphite_mining": {"good": "Graphite", "output": {"deposit:Graphite*extraction_efficiency": 0.196}, "demand": {"ElectronicsPlant": 0.0452, "Smelter": 0.0565, "CivilianIndustry": 0.01921}},
 
   // Helium and neon: lithography lasers, chip fabs, MRI and research cryogenics.
-  "noblegases_mining": {"good": "NobleGases", "output": {"deposit:NobleGases*extraction_efficiency": 0.07905}, "demand": {"ElectronicsPlant": 0.0396, "ResearchLab": 0.0594, "raw:Hospital": 0.0198, "CivilianIndustry": 0.00495, "deposit:Semiconductors*output_factor": 0.00594, "deposit:AdvancedChips*output_factor": 0.00594}},
+  "noblegases_mining": {"good": "NobleGases", "output": {"deposit:NobleGases*extraction_efficiency": 0.07905}, "demand": {"ElectronicsPlant": 0.01485, "ResearchLab": 0.03168, "raw:Hospital": 0.0198, "CivilianIndustry": 0.00445, "deposit:Semiconductors*output_factor": 0.00594, "deposit:AdvancedChips*output_factor": 0.00594}},
 
   // Titanium sponge: airframes, engines, submarine hulls.
-  "titanium_mining": {"good": "Titanium", "output": {"deposit:Titanium*extraction_efficiency": 0.07616}, "demand": {"ArmsIndustry": 0.0277, "CivilianIndustry": 0.00831, "Shipyard": 0.01385}},
+  "titanium_mining": {"good": "Titanium", "output": {"deposit:Titanium*extraction_efficiency": 0.07616}, "demand": {"ArmsIndustry": 0.00499, "CivilianIndustry": 0.0072, "Shipyard": 0.00554}},
 
   // Refined fuel. A country in 2024 already refines most of what it burns, so the base terms carry
   // it and a refinery adds capacity. Needs crude - which is why an oil embargo empties petrol
@@ -127,7 +127,7 @@
   "chipmaking_equipment": {"good": "ChipTools", "output": {"deposit:ChipTools*output_factor": 0.0672, "deposit:ChipTools*ResearchLab": 0.01344}, "demand": {"deposit:Semiconductors*output_factor": 0.031, "deposit:AdvancedChips*output_factor": 0.031, "ElectronicsPlant": 0.0186, "ResearchLab": 0.0031}, "needs": {"PrecisionComponents": 0.7, "Machinery": 0.8, "Electronics": 0.8}},
 
   // Enrichment halls (deposit:NuclearFuel): Rosatom, Urenco, Orano, CNNC.
-  "uranium_enrichment": {"good": "NuclearFuel", "output": {"deposit:NuclearFuel*output_factor": 0.384}, "demand": {"PowerPlant": 0.131, "population*urbanization*income": 0.00655}, "needs": {"Uranium": 0.5, "Energy": 0.7}},
+  "uranium_enrichment": {"good": "NuclearFuel", "output": {"deposit:NuclearFuel*output_factor": 0.384}, "demand": {"PowerPlant": 0.03275, "population*urbanization*income": 0.00655}, "needs": {"Uranium": 0.5, "Energy": 0.7}},
 
   // Reactors without fuel. Small - most of the world's power is not nuclear - and zero while it comes.
   "energy_nuclear_fuel_dependency": {"good": "Energy", "output": {"PowerPlant": 0.3, "population*urbanization": 0.03}, "shortfall": {"NuclearFuel": 0.0}}

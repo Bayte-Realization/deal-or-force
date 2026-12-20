@@ -89,7 +89,7 @@
     "good": "Energy",
     "output": { "population": 0.53, "raw:Infrastructure": 2.00 },
     "demand": {
-      "population*income": 0.977, "population*urbanization*income": 0.615, "CivilianIndustry": 0.814,
+      "population*income": 0.977, "population*urbanization*income": 0.615, "CivilianIndustry": 1.454363,
       "Smelter": 1.60, "ChemicalPlant": 0.80, "ElectronicsPlant": 0.60
     }
   },
@@ -102,7 +102,7 @@
   "coal_mining": {
     "good": "Coal",
     "output": { "deposit:Coal*extraction_efficiency": 1.00 },
-    "demand": { "CivilianIndustry": 1.302, "PowerPlant": 2.129 }
+    "demand": { "CivilianIndustry": 1.302, "PowerPlant": 1.75 }
   },
 
   // A refinery burns crude: about half the value of what it makes (energy_from_refining,
@@ -127,13 +127,17 @@
   "rare_earth_mining": {
     "good": "RareEarths",
     "output": { "deposit:RareEarths*extraction_efficiency": 1.00 },
-    "demand": { "CivilianIndustry": 1.05, "ArmsIndustry": 0.35, "ElectronicsPlant": 0.75 }
+    "demand": { "CivilianIndustry": 0.87, "ArmsIndustry": 0.29, "ElectronicsPlant": 0.7 }
   },
 
   "machinery_manufacture": {
     "good": "Machinery",
     "output": { "CivilianIndustry": 1.45, "urbanization": 0.25 },
-    "demand": { "raw:ExtractionIndustry": 0.408, "Agriculture": 0.109 },
+    "demand": {
+      "raw:ExtractionIndustry": 0.408, "Agriculture": 0.109,
+      "ArmsIndustry": 0.208701, "ChemicalPlant": 0.063611, "ElectronicsPlant": 0.429528,
+      "PowerPlant": 0.346792, "ResearchLab": 0.032725, "Shipyard": 0.010965
+    },
     // Cutting tools are tungsten carbide and industrial diamond: short of either, the
     // machine shops slow rather than stop.
     "needs": { "Tungsten": 0.90, "Diamonds": 0.95 }

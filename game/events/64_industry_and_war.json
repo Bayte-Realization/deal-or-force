@@ -1,0 +1,1066 @@
+{
+  "era_industrial_rowan": {
+    "era": "industrial",
+    "title": "Thirteen berries",
+    "description": "A weaver sees her rowan sprig in a shop window. Thirteen berries and a bird dipping its beak into the last one. The mill has copied her drawing onto a chain of punched cards.",
+    "picture": "industry",
+    "chance": 0.043,
+    "trigger": {
+      "min_urbanisation": 0.06
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.62
+    },
+    "options": [
+      {
+        "title": "Buy the design for public use",
+        "consequence": "Every mill can put the pattern straight into production. The treasury pays the weaver a lump sum.",
+        "effects": {
+          "income_share": -0.004,
+          "productivity": 0.006
+        },
+        "next": "era_industrial_short_repeat",
+        "next_days": 180
+      },
+      {
+        "title": "Pay the weaver by the bolt",
+        "consequence": "Other weavers come forward with their designs. Counting and sealing each bolt slows deliveries.",
+        "effects": {
+          "stability": 0.009,
+          "market_access": -0.005
+        },
+        "next": "era_industrial_second_signature",
+        "next_days": 270
+      }
+    ]
+  },
+  "era_industrial_short_repeat": {
+    "era": "industrial",
+    "title": "The flaw in every bolt",
+    "description": "A card went missing from the pattern we bought. A white streak now crosses every seventh sprig of rowan on a whole season’s worth of cloth. The buyers have already paid.",
+    "picture": "finance",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_credit_confidence": 0.62
+    },
+    "options": [
+      {
+        "title": "Offer a rebate on the cloth",
+        "consequence": "Customers keep the cloth at a discount. Merchants fill new order books at the treasury’s expense.",
+        "effects": {
+          "market_access": 0.007,
+          "income_share": -0.003
+        }
+      },
+      {
+        "title": "Give buyers first claim on the next run",
+        "consequence": "Honouring the contracts reassures lenders. The looms must weave the order twice.",
+        "effects": {
+          "credit_confidence": 0.011,
+          "productivity": -0.004
+        }
+      }
+    ]
+  },
+  "era_industrial_second_signature": {
+    "era": "industrial",
+    "title": "The second signature",
+    "description": "The weaver brings her first payment to court. Her apprentice drew the bird. Must the girl put her mark on every design to earn a share?",
+    "picture": "politics",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "min_unemployment": 0.09
+    },
+    "options": [
+      {
+        "title": "Register each hand that drew the pattern",
+        "consequence": "Young designers stay in the trade. Clerks need wages to trace each contribution.",
+        "effects": {
+          "productivity": 0.005,
+          "income_penalty": {
+            "share": 0.007,
+            "days": 120
+          }
+        }
+      },
+      {
+        "title": "Divide the fee among the whole workshop",
+        "consequence": "Even a new apprentice can earn a share. Masters withdraw their support for the ruling.",
+        "effects": {
+          "state.radicalism": -0.007,
+          "political_points": -2
+        }
+      }
+    ]
+  },
+  "era_industrial_rivets": {
+    "era": "industrial",
+    "title": "Fresh paint on the rivets",
+    "description": "The new paint is still wet on the mail steamer. A dock engineer has circled a dozen leaking boiler rivets in chalk. The owner offers to renew the mail contract at half the price.",
+    "picture": "sea_lanes",
+    "chance": 0.079,
+    "trigger": {
+      "min_market_access": 0.2,
+      "min_coastal_states": 1
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_credit_confidence": 0.58
+    },
+    "options": [
+      {
+        "title": "Fit a new boiler in the public yard",
+        "consequence": "The mail route gains a reliable steamer. The yard bills the state for iron and labour.",
+        "effects": {
+          "market_access": 0.008,
+          "income_penalty": {
+            "share": 0.012,
+            "days": 120
+          }
+        }
+      },
+      {
+        "title": "Require a certificate from the insurers",
+        "consequence": "Banks will lend against a certified hull. The first round of inspections keeps ships in port.",
+        "effects": {
+          "credit_confidence": 0.012,
+          "market_access": -0.004
+        }
+      }
+    ]
+  },
+  "era_industrial_blue_water": {
+    "era": "industrial",
+    "title": "Blue water on dyeing day",
+    "description": "Every Wednesday the dyers empty their vats. By supper the water at the new public pump is blue enough to tint the laundry. The engineer has traced the old drain beneath the well.",
+    "picture": "city",
+    "chance": 0.052,
+    "trigger": {
+      "min_urbanisation": 0.14
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_debt_ratio": 0.45
+    },
+    "ai_alternatives": [
+      {
+        "option": 2,
+        "when": {
+          "max_stability": 0.48
+        }
+      }
+    ],
+    "options": [
+      {
+        "title": "Lay iron pipes from the upper springs",
+        "consequence": "Clean water reaches the busiest streets. The town draws on national revenue for the pipes.",
+        "effects": {
+          "standard_of_living": 0.009,
+          "income_penalty": {
+            "share": 0.015,
+            "days": 180
+          }
+        }
+      },
+      {
+        "title": "Close the dye houses for repairs",
+        "consequence": "The water soon runs clear. A season of unfinished orders cuts workshop output.",
+        "effects": {
+          "state.standard_of_living": 0.006,
+          "productivity": -0.005
+        }
+      },
+      {
+        "title": "Make room for water carts in the market",
+        "consequence": "Cheap water quiets the district. Stallholders take their grievance to the council.",
+        "effects": {
+          "state.radicalism": -0.008,
+          "political_points": -3
+        }
+      }
+    ]
+  },
+  "era_industrial_tin_wages": {
+    "era": "industrial",
+    "title": "Pay in tin",
+    "description": "The bakery has nailed a mill token to its door. A loaf costs two tokens in the mill shop and one coin in the street. On paper the token and the coin are worth the same.",
+    "picture": "protest",
+    "chance": 0.046,
+    "trigger": {
+      "min_urbanisation": 0.08
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.58
+    },
+    "options": [
+      {
+        "title": "Let other shops redeem the tokens",
+        "consequence": "Competition brings bread within reach. The treasury stands behind the first redemptions.",
+        "effects": {
+          "standard_of_living": 0.007,
+          "income_share": -0.003
+        }
+      },
+      {
+        "title": "Insist on wages in coin",
+        "consequence": "The pickets leave the gates. Mills lose shifts while their paymasters hunt for small change.",
+        "effects": {
+          "state.radicalism": -0.011,
+          "productivity": -0.004
+        }
+      }
+    ]
+  },
+  "era_industrial_seed_advance": {
+    "era": "industrial",
+    "title": "The price of seed",
+    "description": "A cotton buyer has brought a small steam gin to the valley. He will pay the rent for any tenant who sows cotton on every acre. The village miller asks who will grow grain.",
+    "picture": "drought",
+    "chance": 0.05,
+    "trigger": {
+      "min_market_access": 0.18,
+      "max_urbanisation": 0.58
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_standard_of_living": 0.5
+    },
+    "options": [
+      {
+        "title": "Guarantee grain deliveries from outside",
+        "consequence": "Bales find buyers in distant markets. The state pays the freight on grain for the valley.",
+        "effects": {
+          "market_access": 0.009,
+          "income_penalty": {
+            "share": 0.01,
+            "days": 210
+          }
+        }
+      },
+      {
+        "title": "Keep a strip of grain on every holding",
+        "consequence": "Families keep flour in the house. Smaller cotton lots fetch less interest from buyers.",
+        "effects": {
+          "standard_of_living": 0.008,
+          "market_access": -0.005
+        }
+      }
+    ]
+  },
+  "era_industrial_postage": {
+    "era": "industrial",
+    "title": "One stamp for the valley",
+    "description": "A schoolmaster sends a single letter for six families. He writes across the page, turns it sideways and writes over the lines again. The postmaster weighs the sheet twice.",
+    "picture": "home_front",
+    "chance": 0.036,
+    "trigger": {
+      "max_literacy": 0.85
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_literacy": 0.5
+    },
+    "options": [
+      {
+        "title": "Charge by weight alone",
+        "consequence": "Merchants can enclose price lists at little cost. Receipts from postage fall.",
+        "effects": {
+          "market_access": 0.006,
+          "income_penalty": {
+            "share": 0.006,
+            "days": 150
+          }
+        }
+      },
+      {
+        "title": "Give schoolchildren a free letter each month",
+        "consequence": "Children practise writing to relatives. Public funds pay the carriers for a second round.",
+        "effects": {
+          "literacy": 0.009,
+          "income_penalty": {
+            "share": 0.009,
+            "days": 180
+          }
+        }
+      }
+    ]
+  },
+  "era_industrial_stone_cut": {
+    "era": "industrial",
+    "title": "A path for the steam shovel",
+    "description": "A contractor has brought a steam shovel into the hills. The road gang has spent the morning digging a path for it by hand. Their foreman wants to know who will draw wages once it reaches the cutting.",
+    "picture": "industry",
+    "chance": 0.041,
+    "trigger": {
+      "min_construction_capacity": 0.1
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_unemployment": 0.08
+    },
+    "options": [
+      {
+        "title": "Hire the shovel for the rest of the pass",
+        "consequence": "The cutting opens sooner. Dismissed labourers carry their anger back to the villages.",
+        "effects": {
+          "construction_capacity": 0.12,
+          "state.radicalism": 0.006
+        }
+      },
+      {
+        "title": "Put the gang on retaining walls",
+        "consequence": "The men keep their winter wages. A longer contract ties up public funds.",
+        "effects": {
+          "stability": 0.008,
+          "income_penalty": {
+            "share": 0.01,
+            "days": 120
+          }
+        }
+      }
+    ]
+  },
+  "era_industrial_moving_portraits": {
+    "era": "industrial",
+    "title": "The man with three faces",
+    "description": "A photographer offers to supply portraits for workers’ travel papers. His first customer, a stonecutter, moved during the exposure. Three gatekeepers have since taken him for three different men.",
+    "picture": "politics",
+    "chance": 0.033,
+    "trigger": {
+      "min_literacy": 0.18
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Accept a trade society’s seal",
+        "consequence": "Skilled workers move more freely. The societies gain a say in who can travel.",
+        "effects": {
+          "standard_of_living": 0.004,
+          "political_points": -2
+        }
+      },
+      {
+        "title": "Pay for a second sitting",
+        "consequence": "A usable portrait shortens the wait at the gate. The state pays for fresh plates.",
+        "effects": {
+          "productivity": 0.005,
+          "income_share": -0.003
+        }
+      }
+    ]
+  },
+  "era_imperialism_passage": {
+    "era": "imperialism",
+    "title": "The return fare",
+    "description": "Families crowd the shipping office with letters from the sugar estates overseas. The contracts promise passage home after three harvests. The recruiting agent has vanished, signboard and all.",
+    "picture": "sea_lanes",
+    "chance": 0.058,
+    "trigger": {
+      "min_coastal_states": 1
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_credit_confidence": 0.59
+    },
+    "options": [
+      {
+        "title": "Charter a ship and bill the estates",
+        "consequence": "Families can count on a reunion. The treasury advances the fares until the owners pay.",
+        "effects": {
+          "stability": 0.009,
+          "income_share": -0.005
+        },
+        "next": "era_imperialism_berths",
+        "next_days": 150
+      },
+      {
+        "title": "Make the shipping lines post a bond",
+        "consequence": "The guarantee restores faith in overseas contracts. Several companies suspend sailings rather than tie up capital.",
+        "effects": {
+          "credit_confidence": 0.01,
+          "market_access": -0.005
+        },
+        "next": "era_imperialism_missing_seal",
+        "next_days": 240
+      }
+    ]
+  },
+  "era_imperialism_berths": {
+    "era": "imperialism",
+    "title": "Children born on the estates",
+    "description": "Our chartered ship has reached the estates. The purser has a berth for every name on the old contracts. Forty children born since the crossing are asleep on their parents’ luggage.",
+    "picture": "refugees",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.56
+    },
+    "options": [
+      {
+        "title": "Turn the officers’ saloon into a nursery",
+        "consequence": "Foreign papers praise the gesture. The officers want a hearing on their own conditions in return.",
+        "effects": {
+          "prestige": 0.6,
+          "political_points": -2
+        }
+      },
+      {
+        "title": "Pay to fit out the cargo deck",
+        "consequence": "Word that every child has a place calms the crowd at home. The public purse covers the lost freight.",
+        "effects": {
+          "state.radicalism": -0.007,
+          "income_share": -0.003
+        }
+      }
+    ]
+  },
+  "era_imperialism_missing_seal": {
+    "era": "imperialism",
+    "title": "Thumbprints on the ledger",
+    "description": "The first claims on the shipping bond come in. Half the workers signed with a thumbprint. The lines want proof that the same hands are claiming the fare.",
+    "picture": "diplomacy",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "min_debt_ratio": 0.4
+    },
+    "options": [
+      {
+        "title": "Send interpreters to take sworn testimony",
+        "consequence": "A hearing in each worker’s language earns respect abroad. Consular expenses rise for the season.",
+        "effects": {
+          "prestige": 0.7,
+          "income_penalty": {
+            "share": 0.008,
+            "days": 120
+          }
+        }
+      },
+      {
+        "title": "Accept the passenger list and two witnesses",
+        "consequence": "The next sailing can leave on time. Overruling the shipping lobby costs the cabinet influence.",
+        "effects": {
+          "market_access": 0.006,
+          "political_points": -3
+        }
+      }
+    ]
+  },
+  "era_imperialism_pastures": {
+    "era": "imperialism",
+    "title": "Boundary posts on the sheep track",
+    "description": "Surveyors have marked a new district boundary along the ridge. A shepherd can now spend a day at the customs shed to reach the well he can see from his tent.",
+    "picture": "border",
+    "chance": 0.084,
+    "trigger": {
+      "min_imperial_overstretch": 0.035
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_imperial_overstretch": 0.14
+    },
+    "options": [
+      {
+        "title": "Issue one pass for each summer herd",
+        "consequence": "Flocks reach market in better condition. Customs officers lose the toll on each head.",
+        "effects": {
+          "market_access": 0.007,
+          "income_penalty": {
+            "share": 0.007,
+            "days": 150
+          }
+        }
+      },
+      {
+        "title": "Entrust the wells to a council of herders",
+        "consequence": "The district needs fewer officials from the capital. The council gains a voice in future boundaries.",
+        "effects": {
+          "imperial_overstretch": -0.015,
+          "political_points": -3
+        }
+      }
+    ]
+  },
+  "era_imperialism_pilot_books": {
+    "era": "imperialism",
+    "title": "A passage over the bar",
+    "description": "A packet captain offers the naval survey office his sounding book. It gives a safe passage across the bar at low tide. Every foreign captain in the roadstead wants a copy.",
+    "picture": "naval",
+    "chance": 0.085,
+    "trigger": {
+      "min_market_access": 0.25,
+      "min_coastal_states": 1
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "at_war": true
+    },
+    "options": [
+      {
+        "title": "Print the soundings in the sailing directions",
+        "consequence": "More ships can enter at low tide. The harbour pays its pilots for giving up a trade secret.",
+        "effects": {
+          "market_access": 0.009,
+          "income_share": -0.004
+        }
+      },
+      {
+        "title": "Keep the book at the naval school",
+        "consequence": "Naval cadets learn a difficult approach. Merchant steamers must still wait offshore for a pilot.",
+        "effects": {
+          "naval_experience": 2,
+          "market_access": -0.005
+        }
+      }
+    ]
+  },
+  "era_imperialism_two_noons": {
+    "era": "imperialism",
+    "title": "The town with two noons",
+    "description": "The station clock runs twenty minutes ahead of the sundial in the square. Yesterday the circuit judges left by train while the last witness was still waiting for noon.",
+    "picture": "city",
+    "chance": 0.037,
+    "trigger": {
+      "min_urbanisation": 0.08
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_market_access": 0.63
+    },
+    "options": [
+      {
+        "title": "Put both times on official notices",
+        "consequence": "Fewer appointments are missed. Every district must pay for a second set of timetables.",
+        "effects": {
+          "stability": 0.006,
+          "income_penalty": {
+            "share": 0.005,
+            "days": 120
+          }
+        }
+      },
+      {
+        "title": "Set public clocks by the railway",
+        "consequence": "Connections between workshops and stations run smoothly. Market traders resent the earlier bell.",
+        "effects": {
+          "productivity": 0.006,
+          "state.radicalism": 0.005
+        }
+      }
+    ]
+  },
+  "era_imperialism_pavilion": {
+    "era": "imperialism",
+    "title": "Under whose name?",
+    "description": "The exhibition committee has lined our pavilion with blue tiles. Each label names the export house. The village that fired the tiles appears only on a discarded crate.",
+    "picture": "celebration",
+    "chance": 0.032,
+    "trigger": {
+      "at_war": false,
+      "min_market_access": 0.2
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_prestige": 15
+    },
+    "options": [
+      {
+        "title": "Give the village its own order book",
+        "consequence": "Buyers can order straight from the kilns. Exporters withdraw their backing at home.",
+        "effects": {
+          "market_access": 0.007,
+          "political_points": -2
+        }
+      },
+      {
+        "title": "Invite the potters to show how they glaze a tile",
+        "consequence": "Visitors remember the country by its blue tiles. The state pays the potters’ expenses abroad.",
+        "effects": {
+          "prestige": 0.9,
+          "income_share": -0.0035
+        }
+      }
+    ]
+  },
+  "era_imperialism_forest_reserve": {
+    "era": "imperialism",
+    "title": "Red paint on the forest trees",
+    "description": "The railway company has marked a forest for sleepers. Resin gatherers point to old cuts in the bark. Their families have leased the right to tap these trees for another nine years.",
+    "picture": "empire",
+    "chance": 0.053,
+    "trigger": {
+      "max_urbanisation": 0.55,
+      "min_market_access": 0.25
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_standard_of_living": 0.54
+    },
+    "options": [
+      {
+        "title": "Buy out the remaining leases",
+        "consequence": "The line gets its sleepers on time. The treasury compensates the families for future harvests.",
+        "effects": {
+          "construction_capacity": 0.11,
+          "income_share": -0.005
+        }
+      },
+      {
+        "title": "Spare the groves where families tap resin",
+        "consequence": "Resin money stays in the villages. Hauling timber from farther away slows construction.",
+        "effects": {
+          "state.standard_of_living": 0.008,
+          "construction_capacity_percent": -0.004
+        }
+      }
+    ]
+  },
+  "era_imperialism_switchboard": {
+    "era": "imperialism",
+    "title": "An ear at the exchange",
+    "description": "A switchboard operator overhears a foreign envoy dictating a private letter. A newspaper prints the first sentence verbatim. The envoy wants our minister to repeat the second.",
+    "picture": "espionage",
+    "chance": 0.047,
+    "trigger": {
+      "min_urbanisation": 0.14,
+      "min_literacy": 0.32
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_ally_count": 1
+    },
+    "options": [
+      {
+        "title": "Hold a public inquiry at the exchange",
+        "consequence": "Subscribers welcome a public hearing. The minister must spend political credit to summon the editor.",
+        "effects": {
+          "stability": 0.008,
+          "political_points": -3
+        }
+      },
+      {
+        "title": "Install a private line for the legations",
+        "consequence": "Foreign missions resume confidential calls. The post office bears the cost of the new circuit.",
+        "effects": {
+          "prestige": 0.7,
+          "income_penalty": {
+            "share": 0.009,
+            "days": 120
+          }
+        }
+      }
+    ]
+  },
+  "era_imperialism_map_room": {
+    "era": "imperialism",
+    "title": "The map in the locked room",
+    "description": "The imperial government has sent a splendid relief map of our own country. School inspectors may see it by appointment. The key belongs to the resident’s secretary, who has gone home on leave.",
+    "picture": "diplomacy",
+    "chance": 0.093,
+    "trigger": {
+      "min_is_subject": 1
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_literacy": 0.56
+    },
+    "options": [
+      {
+        "title": "Demand a key for our surveyors",
+        "consequence": "Surveyors can plan roads more quickly. The dispute costs us goodwill at the residency.",
+        "effects": {
+          "construction_capacity": 0.09,
+          "political_points": -2
+        }
+      },
+      {
+        "title": "Have teachers make clay models in class",
+        "consequence": "Children learn to read a map of their district. The ministry pays for teachers to travel and compare notes.",
+        "effects": {
+          "literacy": 0.007,
+          "income_penalty": {
+            "share": 0.008,
+            "days": 150
+          }
+        }
+      }
+    ]
+  },
+  "era_total_war_ration_book": {
+    "era": "total_war",
+    "title": "A ration book for the missing",
+    "description": "Each month a woman brings an uncut sheet of bread coupons to the bakery. She has saved them in case her missing son walks in hungry. The ration office has a drawer full of such sheets.",
+    "picture": "home_front",
+    "chance": 0.098,
+    "trigger": {
+      "at_war": true
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_standard_of_living": 0.54
+    },
+    "options": [
+      {
+        "title": "Reserve the bread at railway canteens",
+        "consequence": "Families know a returning soldier will find a meal. Rail canteens must carry larger stocks at public expense.",
+        "effects": {
+          "war_support": 0.012,
+          "income_penalty": {
+            "share": 0.008,
+            "days": 180
+          }
+        },
+        "next": "era_total_war_station_mugs",
+        "next_days": 135
+      },
+      {
+        "title": "Let the household draw the ration",
+        "consequence": "Bread reaches hungry households. Neighbours in the queue ask why only one family in the street gets an extra loaf.",
+        "effects": {
+          "standard_of_living": 0.009,
+          "state.radicalism": 0.005
+        },
+        "next": "era_total_war_names_in_pencil",
+        "next_days": 180
+      }
+    ]
+  },
+  "era_total_war_station_mugs": {
+    "era": "total_war",
+    "title": "The last bowls of soup",
+    "description": "Our station canteens serve the returning soldiers at dawn. By noon children waiting for news drink the last of the soup from chipped mugs. An inspector has entered every bowl as a loss.",
+    "picture": "refugees",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_war_support": 0.55
+    },
+    "options": [
+      {
+        "title": "Sell a midday meal at cost",
+        "consequence": "The canteens recover a little cash. Some families go back to waiting outside.",
+        "effects": {
+          "income_share": 0.002,
+          "stability": -0.005
+        }
+      },
+      {
+        "title": "Include waiting children in the allowance",
+        "consequence": "Soldiers hear that their children get a hot meal. The canteens need extra funds for another season.",
+        "effects": {
+          "war_support": 0.009,
+          "income_penalty": {
+            "share": 0.007,
+            "days": 120
+          }
+        }
+      }
+    ]
+  },
+  "era_total_war_names_in_pencil": {
+    "era": "total_war",
+    "title": "Names in pencil",
+    "description": "Under our new rule a missing soldier’s family may collect his ration. His younger sisters live with neighbours during the week. The clerk has pencilled their names into both households’ books.",
+    "picture": "politics",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "min_debt_ratio": 0.5
+    },
+    "options": [
+      {
+        "title": "Issue each child a separate transfer slip",
+        "consequence": "Children keep their allowance wherever they sleep. The offices need another shift to check the slips.",
+        "effects": {
+          "standard_of_living": 0.006,
+          "income_penalty": {
+            "share": 0.006,
+            "days": 120
+          }
+        }
+      },
+      {
+        "title": "Let the street committee divide the ration",
+        "consequence": "Neighbours can settle claims on the spot. The ministry loses some say over distribution.",
+        "effects": {
+          "state.radicalism": -0.006,
+          "political_points": -2
+        }
+      }
+    ]
+  },
+  "era_total_war_fitting_room": {
+    "era": "total_war",
+    "title": "A left boot in the window",
+    "description": "A cobbler has put a single left boot in the window of the veterans’ hospital. By evening he has a queue of men with a spare right boot. Almost none of the sizes match.",
+    "picture": "mourning",
+    "chance": 0.087,
+    "trigger": {
+      "at_war": false,
+      "min_worst_war_damage": 0.01
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_unemployment": 0.075
+    },
+    "options": [
+      {
+        "title": "Set up a postal exchange for single boots",
+        "consequence": "More veterans can afford a proper fit. The post office carries the parcels free.",
+        "effects": {
+          "standard_of_living": 0.007,
+          "income_penalty": {
+            "share": 0.006,
+            "days": 150
+          }
+        }
+      },
+      {
+        "title": "Train veterans to fit and alter footwear",
+        "consequence": "Skilled hands return to work. Training benches and tools must be paid for up front.",
+        "effects": {
+          "productivity": 0.005,
+          "income_share": -0.004
+        }
+      }
+    ]
+  },
+  "era_total_war_night_sisters": {
+    "era": "total_war",
+    "title": "The night shift sits an exam",
+    "description": "The nursing board holds its final examination at eight in the morning. A ward sister sends the names of twelve candidates who have been on duty since dusk. She encloses their immaculate case notes.",
+    "picture": "epidemic",
+    "chance": 0.047,
+    "trigger": {
+      "min_literacy": 0.29
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_literacy": 0.62
+    },
+    "options": [
+      {
+        "title": "Accept the case notes as practical work",
+        "consequence": "Experienced nurses stay on the wards. The ministry must lean on the examining board.",
+        "effects": {
+          "standard_of_living": 0.005,
+          "political_points": -2
+        }
+      },
+      {
+        "title": "Pay tutors to hold classes between shifts",
+        "consequence": "More trainees learn to keep a proper case history. The health service takes on the tutors’ pay.",
+        "effects": {
+          "literacy": 0.007,
+          "income_penalty": {
+            "share": 0.009,
+            "days": 180
+          }
+        }
+      }
+    ]
+  },
+  "era_total_war_receivers": {
+    "era": "total_war",
+    "title": "The voice in the square",
+    "description": "A village has one wireless set and a loudspeaker fixed to a tree. At noon it relays market prices. By the time the announcer reaches the last district, the batteries are flat.",
+    "picture": "home_front",
+    "chance": 0.039,
+    "trigger": {
+      "max_urbanisation": 0.72
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_literacy": 0.58
+    },
+    "ai_alternatives": [
+      {
+        "option": 2,
+        "when": {
+          "at_war": true,
+          "max_war_support": 0.55
+        }
+      }
+    ],
+    "options": [
+      {
+        "title": "Put prices first in each local broadcast",
+        "consequence": "Farmers hear the bids before the carts leave. The ministry gives up its opening address.",
+        "effects": {
+          "market_access": 0.006,
+          "political_points": -1
+        }
+      },
+      {
+        "title": "Teach listeners to read a printed price sheet",
+        "consequence": "Evening reading groups take root. Public money pays for instructors and type.",
+        "effects": {
+          "literacy": 0.008,
+          "income_penalty": {
+            "share": 0.009,
+            "days": 150
+          }
+        }
+      },
+      {
+        "title": "Save the batteries for news from the front",
+        "consequence": "Families hear news from the units. Traders go back to guessing prices on the road.",
+        "effects": {
+          "war_support": 0.01,
+          "market_access": -0.005
+        }
+      }
+    ]
+  },
+  "era_total_war_floating_dock": {
+    "era": "total_war",
+    "title": "A workshop under tow",
+    "description": "The new floating workshop can reach outlying fishing ports under tow. Its first trial went so well that the admiralty wants to keep the entire crew on permanent station with the fleet.",
+    "picture": "naval",
+    "chance": 0.084,
+    "trigger": {
+      "min_market_access": 0.18,
+      "min_coastal_states": 1,
+      "min_available_fleet_hulls": 1
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "at_war": true
+    },
+    "options": [
+      {
+        "title": "Publish a circuit of the fishing ports",
+        "consequence": "More days at sea mean fresh fish for more families. The state pays for the tugs.",
+        "effects": {
+          "standard_of_living": 0.007,
+          "income_penalty": {
+            "share": 0.008,
+            "days": 180
+          }
+        }
+      },
+      {
+        "title": "Attach the workshop to the fleet",
+        "consequence": "Ships return to duty sooner as engineers learn repairs afloat. Civilian yards lose their best fitters.",
+        "effects": {
+          "naval_experience": 1,
+          "fleet.readiness": 0.012,
+          "productivity": -0.004
+        }
+      }
+    ]
+  },
+  "era_total_war_pensions": {
+    "era": "total_war",
+    "title": "The pension and the loaf",
+    "description": "A retired railway guard has sent the finance ministry forty bread receipts pinned to his pension warrant. His first payment bought ninety loaves. Today it buys sixty.",
+    "picture": "bank_run",
+    "chance": 0.082,
+    "trigger": {
+      "min_inflation": 0.034
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_credit_confidence": 0.51
+    },
+    "options": [
+      {
+        "title": "Index small pensions to the price of bread",
+        "consequence": "The poorest pensioners can fill their cupboards. The budget must absorb the next few price rises.",
+        "effects": {
+          "standard_of_living": 0.008,
+          "income_penalty": {
+            "share": 0.013,
+            "days": 210
+          }
+        }
+      },
+      {
+        "title": "Offer bread warrants in place of new notes",
+        "consequence": "Banks welcome the slower issue of notes. Pensioners resent losing the freedom to spend their cash elsewhere.",
+        "effects": {
+          "credit_confidence": 0.012,
+          "state.radicalism": 0.006
+        }
+      }
+    ]
+  },
+  "era_total_war_newsreel": {
+    "era": "total_war",
+    "title": "The missing minute",
+    "description": "A newsreel shows a company marching across a bridge. Then the film jumps to an empty road. At every screening someone in the dark asks what became of the men.",
+    "picture": "battlefield",
+    "chance": 0.094,
+    "trigger": {
+      "at_war": true,
+      "min_urbanisation": 0.12
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_war_support": 0.54
+    },
+    "options": [
+      {
+        "title": "Release the reel after the unit moves on",
+        "consequence": "The full reel quiets rumours and wins back the audience’s trust. The ministry loses its grip on the evening news.",
+        "effects": {
+          "social.domestic_incident": 0.007,
+          "stability": 0.004,
+          "political_points": -3
+        }
+      },
+      {
+        "title": "Record messages from the men for their families",
+        "consequence": "Hearing familiar voices lifts spirits at home. The state pays to send a sound crew to the front.",
+        "effects": {
+          "war_support": 0.013,
+          "income_share": -0.004
+        }
+      }
+    ]
+  },
+  "era_total_war_threshing": {
+    "era": "total_war",
+    "title": "The threshing crew in uniform",
+    "description": "The district has bought a motor threshing machine on instalments. Every man trained to run it has received orders to attend the same reserve exercise. The grain is already stacked in sheaves.",
+    "picture": "industry",
+    "chance": 0.048,
+    "trigger": {
+      "max_urbanisation": 0.62,
+      "min_military_spending": 0.01
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "at_war": true,
+      "min_war_support": 0.51
+    },
+    "options": [
+      {
+        "title": "Stagger the call-up until the grain is in",
+        "consequence": "The district saves its grain. Repeating the exercise for small groups costs more.",
+        "effects": {
+          "standard_of_living": 0.007,
+          "income_penalty": {
+            "share": 0.008,
+            "days": 90
+          }
+        }
+      },
+      {
+        "title": "Run the thresher as a field engineering class",
+        "consequence": "The army gets mechanics with field experience. The slower training runs cut civilian output.",
+        "effects": {
+          "army_experience": 2,
+          "productivity": -0.004
+        }
+      }
+    ]
+  }
+}

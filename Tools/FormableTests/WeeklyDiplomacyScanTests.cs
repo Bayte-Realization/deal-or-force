@@ -17,6 +17,7 @@ static class WeeklyDiplomacyScanTests
     public static void Run()
     {
         ClaimTermsMatchSeparateScans();
+        StandingGrantSurvivesReload();
         var identity = false;
         var first = World(out var left, out var right);
         identity = first.FeatureEnabled("state_identity");
@@ -74,6 +75,45 @@ static class WeeklyDiplomacyScanTests
         AllianceSystem.Willingness(probe, asked, asking, refreshAssessment: false);
         Check(probe.Relations.Count == before && CampaignDiplomacy.Peek(probe, asked.Id, asking.Id) is null,
             "a willingness probe does not insert a relation");
+    }
+
+    static void StandingGrantSurvivesReload()
+    {
+        static void Day(Campaign c, int day) => c.RestoreRuntimeState(c.Date, day, true, c.Random.State,
+            0, null, 0, 1, 0, true, null, null, null, null);
+        static bool Review(Campaign c, out DiplomaticRelation r) =>
+            AiStatecraft.ReviewWeeklyPair(c, c.Nations[0], c.Nations[1], false, 50f, false, out r);
+
+        // TWN/E01 had permanent fear at 0.15. Only a loaded pair was walked again a week later.
+        var live = new Campaign(1130310635);
+        var left = live.AddNation(new Nation { Tag = "TWN", MapIndex = 11, Gdp = 400, Population = 8_000_000 });
+        var right = live.AddNation(new Nation
+        {
+            Tag = "E01", MapIndex = 12, Gdp = 40, Population = 2_000_000,
+            CapitalLongitude = 140f, AssessedDay = 7301, AssessedStrength = 250f
+        });
+        Day(live, 7301);
+        CampaignDiplomacy.Get(live, left.Id, right.Id).Stance = DiplomaticStance.Allied;
+        Check(Review(live, out var pair), "establish the standing reasons");
+        var fear = pair.Reasons.Find(r => r.Id == "fear_of_strength");
+        Check(fear is { GrantedDay: 7301, ExpiresDay: 0, Stacks: 1, Scale: .15f }, "a distant stronger ally causes permanent fear");
+
+        Day(live, 7305);
+        using var file = new System.IO.MemoryStream();
+        SaveSystem.WriteBinary(file, SaveSystem.CampaignSave.Capture(live, ""), null, SaveContainer.BrotliCodec, 1);
+        file.Position = 0;
+        var loaded = SaveSystem.ReadBinary(file).Restore();
+        var copy = CampaignDiplomacy.Peek(loaded, 0, 1)?.Reasons.Find(r => r.Id == fear.Id);
+        Check(copy?.GrantedDay == 7301, "the original grant date survives the save itself");
+
+        Day(live, 7308);
+        Day(loaded, 7308);
+        Check(!Review(live, out var warm), "unchanged pair reuses its weekly scan");
+        Check(Review(loaded, out var cold), "a cold weekly scan recomputes the same pair");
+        Check(warm.Opinion == cold.Opinion && fear.Scale == copy.Scale && copy.GrantedDay == fear.GrantedDay,
+            $"unchanged fear keeps its grant date across a rescan ({fear.GrantedDay}, {copy.GrantedDay})");
+        OpinionSystem.RememberStanding(loaded, cold, fear.Id, .25f, copy);
+        Check(copy.GrantedDay == 7308 && copy.Scale == .25f, "a changed scale still refreshes a standing reason");
     }
 
     [TestSuite("--weekly-claim-scan-only", IncludeInDefaultRun = false)]

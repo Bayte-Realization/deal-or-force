@@ -33,6 +33,7 @@
   <ItemGroup><Compile Include="../../Scripts/Presentation/DecisionReadability.cs" /></ItemGroup>
   <ItemGroup>
     <Compile Include="../../Scripts/Platform/PlatformProfile.cs" />
+    <Compile Include="../../Scripts/Platform/AndroidMenuMemory.cs" />
     <Compile Include="../../Scripts/Platform/TouchTapMode.cs" />
     <Compile Include="../../Scripts/Platform/TouchGestureMath.cs" />
     <Compile Include="../../Scripts/Platform/TouchScrollModel.cs" />

@@ -1,4 +1,4 @@
-// Colombia (COL) on 1 January 2024: 27 regions including 90_islands.json, 50,339,443 people.
+// Colombia (COL) on 1 January 2024: 27 regions, 50,339,443 people.
 //
 // Every region the country holds when the bookmark opens, and what it has: how many people
 // live there and how many of them in towns, who they are, what is built there and what lies
@@ -178,6 +178,14 @@
     "cultures": { "colombian": 0.85, "african_american": 0.07, "native_american": 0.045, "venezuelan": 0.025, "american": 0.005, "quechua": 0.005 },
     "buildings": { "Infrastructure": 1 },
     "resources": { "Food": 2.305, "Coal": 0.133, "Oil": 0.129, "IronOre": 0.07, "RareEarths": 0.019, "NaturalGas": 0.208, "Timber": 3.302, "Bauxite": 0.029, "Uranium": 0.005 }
+  },
+  // San Andrés and Providencia
+  "co_sap": {
+    "population": 63000,
+    "urbanization": 0.75,
+    "cultures": { "colombian": 1 },
+    "buildings": { "Infrastructure": 1 },
+    "resources": {}
   },
   // Santander
   "co_san": {

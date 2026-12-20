@@ -34,7 +34,7 @@ public static class HistoricalTimeline
             !MechanicFeatures.SystemEnabled(campaign, nameof(EventSystem))) yield break;
         if (campaign.Date.Year < -9999 || campaign.Date.Year > 9999) yield break;
         var today = new HistoricalDate(campaign.Date.Year, campaign.Date.Month, campaign.Date.Day);
-        foreach (var definition in EventCatalog.All)
+        foreach (var definition in EventCatalog.Dated)
         {
             if (!definition.Historical || !Due(definition, today)) continue;
             yield return 0;

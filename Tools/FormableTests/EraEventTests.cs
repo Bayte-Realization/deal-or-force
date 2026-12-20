@@ -18,6 +18,8 @@ internal static class EraEventTests
             CheckModernOpening();
             CheckHistoricalOpening();
             CheckAnswers();
+            CheckChapters();
+            CheckPreviews();
         }
         finally
         {
@@ -41,11 +43,15 @@ internal static class EraEventTests
     static void CheckCards()
     {
         var errors = new List<string>();
-        var path = GameDataLoader.FindDataFile("events", "62_era_choices.json");
-        var cards = EventCatalog.Read(File.ReadAllText(path), errors);
+        var files = new[] { "62_era_choices", "63_early_life", "64_industry_and_war", "65_connected_world" };
+        var cards = files.SelectMany(name => EventCatalog.Read(File.ReadAllText(
+            GameDataLoader.FindDataFile("events", name + ".json")), errors)).ToArray();
         Check(errors.Count == 0, string.Join(" / ", errors));
-        Check(LateModernEra.StageCount == 10 && cards.Count == 20 && cards.Select(c => c.Id).Distinct().Count() == 20,
-            "expected 20 distinct cards for the ten stages");
+        Check(LateModernEra.StageCount == 10 &&
+              cards.Select(c => c.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count() == cards.Length,
+            "expected distinct ids across the ten stages");
+        Check(cards.All(card => Enumerable.Range(0, LateModernEra.StageCount)
+            .Any(i => LateModernEra.StageId(i) == card.Era)), "unknown era");
         var world = ExclaveSupplyTests.Rack();
         world.ScenarioMeta = new ScenarioMetadata { EraSet = EraSets.DefaultSetId, Era = LateModernEra.StageId(0) };
         world.ScenarioFlags = new HashSet<string> { ScenarioWorld.AuthoritativeProvinces };
@@ -55,21 +61,33 @@ internal static class EraEventTests
         for (int i = 0; i < LateModernEra.StageCount; i++)
         {
             var era = LateModernEra.StageId(i);
-            var pair = cards.Where(card => card.Era == era).ToArray();
-            Check(pair.Length == 2, $"{era} needs two choices");
-            foreach (var card in pair)
+            var deck = cards.Where(card => card.Era == era).ToArray();
+            var starters = deck.Where(c => c.Weight > 0).ToArray();
+            var chapters = deck.Where(c => c.Weight == 0).ToDictionary(c => c.Id);
+            Check(starters.Length >= 10 && chapters.Count >= 2, $"{era} needs ten decisions and two chapters");
+            var links = new HashSet<string>();
+            foreach (var card in deck)
             {
                 Check(card.Id.StartsWith($"era_{era}_", StringComparison.Ordinal) &&
                       EventCatalog.All.Any(e => e.Id == card.Id && e.Era == era), $"catalog registration for {card.Id}");
-                Check(!card.Historical && card.Weight > 0f && card.AiOption == 1 && card.AiWhen is { IsEmpty: false } &&
-                      card.Options.Length == 2 && card.Options.All(o => !o.Effect.IsEmpty), $"choice data for {card.Id}");
+                Check(!card.Historical && card.AiOption == 1 && card.AiWhen is { IsEmpty: false } &&
+                      card.Options.Length >= 2 && card.Options.All(o => !o.Effect.IsEmpty) &&
+                      Enumerable.Range(2, card.Options.Length - 2).All(i => card.AiAlternatives.Any(a => a.Option == i)),
+                      $"choice data for {card.Id}");
+                foreach (var option in card.Options.Where(o => o.Next.Length > 0))
+                {
+                    Check(card.Weight > 0 && chapters.ContainsKey(option.Next) && option.NextDays > 0,
+                        $"broken link from {card.Id} to {option.Next}");
+                    links.Add(option.Next);
+                }
             }
+            Check(links.SetEquals(chapters.Keys), $"unreachable chapter for {era}");
 
             // The two countries occupy distinct slots in a three-day interval.
             // Keep the date fixed and change only the restored clock and elapsed time.
             world.HistoricalEra = LateModernEra.Restore(world, new EraClock(i, i == 0 ? -1 : 0, 0, 0, 0), freeProgression: true);
             int start = 300 * i + 1;
-            int SeenDay(Nation n) => pair.Select(card => n.EventMemory.GetValueOrDefault(card.Id))
+            int SeenDay(Nation n) => starters.Select(card => n.EventMemory.GetValueOrDefault(card.Id))
                 .Where(d => d > 0).DefaultIfEmpty(0).Min();
             for (int day = start; day < start + 300; day++)
             {
@@ -84,7 +102,7 @@ internal static class EraEventTests
                 $"expected staggered automatic decisions at 0.35 stability in {era}");
         }
         Check(hadQuietSlot, "an eligible country can go a turn without an era card");
-        Console.WriteLine("PASS era events: 20 registered choices, staggered decisions at 0.35 stability across all ten stages");
+        Console.WriteLine($"PASS era events: {cards.Length} registered choices, staggered decisions at 0.35 stability across all ten stages");
     }
 
     static void CheckModernOpening()
@@ -159,6 +177,134 @@ internal static class EraEventTests
         bool Matches(PendingCampaignEvent item, string era, int day) =>
             EventCatalog.All.Any(e => e.Era == era && e.Title == item.Title &&
                 player.EventMemory.TryGetValue(e.Id, out int seen) && seen == day);
+    }
+
+    static void CheckPreviews()
+    {
+        var c = ExclaveSupplyTests.Rack();
+        var n = c.Nations[0];
+        n.Productivity = 1;
+        n.CurrentResearch = "";
+        var debit = ScriptedEffects.From(("productivity", -0.004f), ("research", 5f), ("army_experience", 1f));
+        var previous = Loc.Language;
+        try
+        {
+            foreach (var language in new[] { "english", "russian" })
+            {
+                Loc.Language = language;
+                var summary = ScriptedEffects.InlineSummary(c, n, debit);
+                var detail = string.Join(" ", ScriptedEffects.PreviewForNation(c, n, debit));
+                var small = "−" + 0.004m.ToString(Loc.Culture);
+                Check(summary.Contains(small) && detail.Contains(small) &&
+                      detail.Contains(0.996m.ToString(Loc.Culture)) && !summary.Contains("-+"),
+                      $"small loss in both previews ({language}): {summary} / {detail}");
+                Check(!summary.Contains('_') && !detail.Contains('_') &&
+                      ScriptedEffects.PreviewForNation(c, n, debit).Count == 2,
+                      "experience label and no research credit for an idle lab");
+                n.CurrentResearch = "trial";
+                Check(ScriptedEffects.PreviewForNation(c, n, debit).Count == 3, "active research preview");
+                n.CurrentResearch = "";
+            }
+        }
+        finally { Loc.Language = previous; }
+        Console.WriteLine("PASS era events: precise localized costs and target-aware benefits");
+    }
+
+    static void CheckChapters()
+    {
+        const string sample = """
+        {
+          "other_choice": {
+            "era":"bench", "title":"Choice II", "description":"After the interval",
+            "options":[{"title":"A","effects":{"treasury":1}},{"title":"B","effects":{"treasury":2}}]
+          },
+          "harbour": {
+            "era":"coast", "title":"Ports", "description":"Two regions",
+            "trigger":{"min_coastal_states":2,"max_coastal_states":2},
+            "options":[{"title":"A","effects":{"treasury":1}},{"title":"B","effects":{"treasury":2}}]
+          },
+          "delayed": {
+            "era":"confessional", "title":"Return", "description":"Report", "weight":0,
+            "decision_days":7, "ai_option":1, "ai_when":{"min_stability":0.4},
+            "ai_alternatives":[{"option":2,"when":{"min_stability":0.7}}],
+            "options":[{"title":"A","effects":{"treasury":1}},{"title":"B","effects":{"treasury":2}},
+                       {"title":"C","effects":{"treasury":3},"next":"delayed","next_days":1}]
+          }
+        }
+        """;
+        var errors = new List<string>();
+        EventCatalog.Load(sample, errors);
+        Check(errors.Count == 0, string.Join(" / ", errors));
+        var chapter = EventCatalog.ForEra("confessional").Single(e => e.Id == "delayed");
+        foreach (var bad in new[] { sample.Replace("\"option\":2", "\"option\":3"),
+                                    sample.Replace("\"min_stability\":0.7", ""),
+                                    sample.Replace("\"min_stability\":0.4", "") })
+        {
+            errors.Clear();
+            Check(!EventCatalog.Read(bad, errors).Any(e => e.Id == "delayed") && errors.Count > 0,
+                "invalid AI choices must not be silently registered");
+        }
+
+        var c = ExclaveSupplyTests.Rack();
+        c.ConfigureSinglePlayer(0);
+        var ports = EventCatalog.ForEra("coast").Single();
+        Check(ports.Eligible(c, c.Player) && !ports.Eligible(c, c.Nations[1]), "count coastal states, not harbours");
+        c.States[1].NationMapIndex = c.Nations[1].MapIndex;
+        c.States[1].NationId = c.Nations[1].Tag;
+        c.InvalidateStateIndex();
+        Check(!ports.Eligible(c, c.Player) && ports.Eligible(c, c.Nations[1]), "use current coastal ownership");
+        c.Player.EventMemory["bench_choice"] = 3;
+        c.Player.Stability = 0.8f;
+        c.Defines.EraEventSpacingDays = 540;
+        Day(c, 542);
+        Check(!EventSystem.DealEraEvent(c, c.Player, "bench"), "spontaneous draw inside spacing interval");
+        Day(c, 543);
+        Check(EventSystem.DealEraEvent(c, c.Player, "bench"), "another opportunity at the inclusive interval");
+        EventChains.FollowUp(c, c.Player, chapter.Id, 2);
+        EventChains.FollowUp(c, c.Player, chapter.Id, 2);
+        var snapshot = SaveSystem.ImportNetworkSnapshot(SaveSystem.ExportNetworkSnapshot(c, "chapters"), "chapters");
+        Check(snapshot.Success, "scheduled chapter: " + snapshot.Warning);
+        c = snapshot.Campaign;
+        Check(c.ScheduledEvents.Single().Day == 545 && c.ScheduledEvents[0].EventId == chapter.Id, "one saved deadline");
+        Clock(c, 0);
+        Day(c, 545);
+        EventChains.RaiseDue(c);
+        Check(c.ScheduledEvents.Count == 1 && c.PendingEvents.Single().Title != chapter.Title, "never overwrite a player prompt");
+        EventSystem.Resolve(c, c.PendingEvents.Single(), 0);
+        Day(c, 546);
+        EventChains.RaiseDue(c);
+        Check(c.PendingEvents.Single().ExpiresDay == 553 && c.Player.EventMemory["delayed"] == 546, "full window after delay");
+        EventSystem.Resolve(c, c.PendingEvents.Single(), 2);
+        Check(c.ScheduledEvents.Count == 0, "an answered chapter cannot schedule itself again");
+
+        foreach (string mode in new[] { "observer", "AI", "cabinet", "next era" })
+        {
+            c = ExclaveSupplyTests.Rack();
+            c.ConfigureSinglePlayer(0);
+            Clock(c, 0);
+            var n = mode == "AI" ? c.Nations[1] : c.Player;
+            n.Treasury = 100;
+            n.Stability = 0.8f;
+            c.ObserverMode = mode == "observer";
+            if (mode == "cabinet") Delegation.Set(n, Delegation.Cabinet, true);
+            EventChains.FollowUp(c, n, chapter.Id, 7);
+            Day(c, 6);
+            EventChains.RaiseDue(c);
+            Check(c.ScheduledEvents.Count == 1 && !n.EventMemory.ContainsKey(chapter.Id), "never issue early");
+            if (mode == "next era") Clock(c, 1);
+            Day(c, 7);
+            EventChains.RaiseDue(c);
+            Check(c.ScheduledEvents.Count == 0 && c.PendingEvents.Count == 0 &&
+                n.Treasury == (mode == "next era" ? 100 : 103), "chapter eligibility and third-option priority: " + mode);
+        }
+        Console.WriteLine("PASS era events: live coasts, spacing, chapter save, waiting, AI priority, delegation and rollover");
+
+        static void Clock(Campaign world, int stage)
+        {
+            world.ScenarioMeta = new ScenarioMetadata { EraSet = EraSets.DefaultSetId, Era = LateModernEra.StageId(0) };
+            world.ScenarioFlags = new HashSet<string> { ScenarioWorld.AuthoritativeProvinces };
+            world.HistoricalEra = LateModernEra.Restore(world, new EraClock(stage, stage == 0 ? -1 : 0, 0, 0, 0), freeProgression: true);
+        }
     }
 
     static void CheckAnswers()

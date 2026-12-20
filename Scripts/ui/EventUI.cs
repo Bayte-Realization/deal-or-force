@@ -113,7 +113,7 @@ public partial class DealOrForceGame
                     var option = pending.Options[i];
                     var (button, summary) = _eventChoiceViews[i];
                     if (summary is not null)
-                        summary.Text = ScriptedEffects.InlineSummary(campaign, player, option.Effect, option.Modifiers);
+                        summary.Text = EventChoiceSummary(campaign, player, option);
                     button.TooltipText = Ui.Tip(OptionTooltip(campaign, player, option));
                 }
                 _eventPreviewStamp = stamp;
@@ -156,7 +156,7 @@ public partial class DealOrForceGame
                 var captured = index;
                 var option = pending.Options[index];
                 var title = Loc.Get(option.Title);
-                var summary = ScriptedEffects.InlineSummary(campaign, player, option.Effect, option.Modifiers);
+                var summary = EventChoiceSummary(campaign, player, option);
                 var button = ActionButton(option.Title, () => ResolveShownEvent(captured), 0, choiceHeight, index == 0);
                 button.Name = $"EventChoice{index}";
                 button.ClipContents = true;
@@ -226,7 +226,7 @@ public partial class DealOrForceGame
         titleLbl.MouseFilter = MouseFilterEnum.Ignore;
         col.AddChild(titleLbl);
 
-        var summaryLbl = Fixed(Title(summary, isTouch ? 12 : 11, Ui.Colour("text.body_soft")));
+        var summaryLbl = Fixed(Title(summary, 12, Ui.Colour("text.body_soft")));
         summaryLbl.RemoveMeta(LocSourceMeta);
         summaryLbl.RemoveMeta(LocAppliedMeta);
         summaryLbl.HorizontalAlignment = align;
@@ -314,9 +314,19 @@ public partial class DealOrForceGame
     /// prose first, and under it every number the choice moves, in the one format every
     /// tooltip in the game now uses.
     /// </summary>
+    private static string EventChoiceSummary(Campaign campaign, Nation player, CampaignEventOption option)
+    {
+        var effects = ScriptedEffects.InlineSummary(campaign, player, option.Effect, option.Modifiers);
+        if (option.NextDays <= 0 || string.IsNullOrEmpty(option.Next)) return effects;
+        var later = Loc.Format("Review in {0} d", option.NextDays);
+        return string.IsNullOrEmpty(effects) ? later : effects + " · " + later;
+    }
+
     private static string OptionTooltip(Campaign campaign, Nation player, CampaignEventOption option)
     {
         var text = Loc.Get(option.Consequence);
+        if (option.NextDays > 0 && !string.IsNullOrEmpty(option.Next))
+            text += "\n" + Loc.Format("In {0} days a follow-up may appear if its conditions still hold.", option.NextDays);
         if (option.Effect is null && option.Modifiers.Length == 0) return text;
 
         var locked = campaign is not null && campaign.TryEnterRead(50, true);

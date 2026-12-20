@@ -35,13 +35,17 @@ public static class EventChains
 {
     public static void FollowUp(Campaign campaign, Nation nation, string eventId, int days)
     {
-        var definition = Find(eventId);
+        var definition = EventCatalog.Find(eventId);
         if (definition is null)
         {
             DiagnosticLogs.Write("errors", $"EVENT_CHAIN_MISSING {eventId} for {nation.Tag}");
             return;
         }
+        if (definition.Era.Length > 0 && (nation.EventMemory.ContainsKey(definition.Id) ||
+            campaign.ScheduledEvents.Exists(s => s.NationId == nation.Id && s.EventId == definition.Id))) return;
         var played = campaign.HumanSeats.Contains(nation.Id) && !campaign.NobodyPlays;
+        // An automatic decision must not recursively follow a long chain of zero-day chapters.
+        if (definition.Era.Length > 0 && Delegation.Holds(nation, Delegation.Cabinet)) played = false;
         if (days <= 0 && played && Raise(campaign, nation, definition) is not null) return;
         campaign.ScheduledEvents.Add(new ScheduledCampaignEvent
         {
@@ -57,14 +61,14 @@ public static class EventChains
         foreach (var item in due)
         {
             var nation = campaign.NationById(item.NationId);
-            var definition = Find(item.EventId);
+            var definition = EventCatalog.Find(item.EventId);
             if (nation is null || definition is null) { campaign.ScheduledEvents.Remove(item); continue; }
             if (campaign.PendingEvents.Exists(pending => pending.NationId == nation.Id)) continue;
             campaign.ScheduledEvents.Remove(item);
             var raised = Raise(campaign, nation, definition);
             if (raised is null) continue;
             // Nobody sits at this country's desk: it answers now, as its own events are answered.
-            if (!campaign.HumanSeats.Contains(nation.Id) && !campaign.NobodyPlays)
+            if (definition.Era.Length == 0 && !campaign.HumanSeats.Contains(nation.Id) && !campaign.NobodyPlays)
                 EventSystem.Resolve(campaign, raised, definition.AutomaticChoice(campaign, nation));
         }
     }
@@ -72,9 +76,10 @@ public static class EventChains
     private static PendingCampaignEvent Raise(Campaign campaign, Nation nation, CampaignEventDefinition definition) =>
         (definition.Era.Length == 0 || string.Equals(definition.Era, campaign.HistoricalEra?.Id, StringComparison.OrdinalIgnoreCase)) &&
         definition.Eligible(campaign, nation)
-            ? EventSystem.RaiseDefinition(campaign, nation.Id, definition)
+            ? definition.Era.Length == 0
+                ? EventSystem.RaiseDefinition(campaign, nation.Id, definition)
+                : EventSystem.RaiseEraChoice(campaign, nation, definition)
             : null;
 
-    private static CampaignEventDefinition Find(string id) =>
-        EventCatalog.All.FirstOrDefault(d => string.Equals(d.Id, id, StringComparison.OrdinalIgnoreCase));
+
 }

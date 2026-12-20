@@ -1,4 +1,4 @@
-// Spain (ESP) on 1 January 2024: 32 regions including 90_islands.json, 47,076,781 people.
+// Spain (ESP) on 1 January 2024: 32 regions, 47,076,781 people.
 //
 // Every region the country holds when the bookmark opens, and what it has: how many people
 // live there and how many of them in towns, who they are, what is built there and what lies
@@ -44,6 +44,14 @@
     "buildings": { "Agriculture": 1, "CivilianIndustry": 1, "Infrastructure": 2 },
     "resources": { "Food": 1.613, "Coal": 0.218, "Oil": 0.666, "IronOre": 0.131, "RareEarths": 0.058, "NaturalGas": 0.492, "Timber": 3.336, "Bauxite": 0.119, "Uranium": 0.014 }
   },
+  // Balearic Islands
+  "es_ib": {
+    "population": 1200000,
+    "urbanization": 0.82,
+    "cultures": { "spanish": 1 },
+    "buildings": { "Infrastructure": 1 },
+    "resources": {}
+  },
   // Barcelona
   "es_b": {
     "population": 8850302,
@@ -59,6 +67,14 @@
     "cultures": { "spanish": 0.8547, "arab_maghrebi": 0.0244, "romanian": 0.0171, "berber": 0.0122, "romani": 0.0122, "ukrainian": 0.011, "colombian": 0.0098, "ecuadorian": 0.0073, "italian": 0.0073, "venezuelan": 0.0073, "argentine": 0.0061, "chinese_diaspora": 0.0061, "bulgarian": 0.0049, "dominican": 0.0049, "peruvian": 0.0049, "portuguese": 0.0049, "wolof": 0.0049 },
     "buildings": { "Agriculture": 2, "CivilianIndustry": 1, "Infrastructure": 3 },
     "resources": { "Food": 1.873, "Coal": 0.303, "Oil": 0.466, "IronOre": 0.306, "RareEarths": 0.046, "NaturalGas": 0.72, "Timber": 1.507, "Bauxite": 0.127, "Uranium": 0.006 }
+  },
+  // Canary Islands
+  "es_cn": {
+    "population": 2200000,
+    "urbanization": 0.84,
+    "cultures": { "spanish": 1 },
+    "buildings": { "Infrastructure": 1 },
+    "resources": {}
   },
   // Ciudad Real
   "es_cr": {

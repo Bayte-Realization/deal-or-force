@@ -1,4 +1,4 @@
-// Mexico (MEX) on 1 January 2024: 27 regions, 127,575,529 people.
+// Mexico (MEX) on 1 January 2024: 28 regions, 127,575,529 people.
 //
 // Every region the country holds when the bookmark opens, and what it has: how many people
 // live there and how many of them in towns, who they are, what is built there and what lies
@@ -12,6 +12,13 @@
 // where to find it.
 // Peoples by region: 2020 census, indigenous speakers and self-identification by state.
 {
+  // Alacranes Reef
+  "mx_alc": {
+    "population": 0,
+    "urbanization": 0.0,
+    "buildings": {},
+    "resources": {}
+  },
   // Baja California
   "mx_bcn": {
     "population": 5048313,

@@ -139,8 +139,16 @@ public sealed class CampaignEventDefinition
     public ScriptedTrigger AiWhen { get; init; }
     public AvailabilityRule Available { get; init; }
 
-    internal int AutomaticChoice(Campaign world, Nation country) =>
-        AiWhen is null || AiWhen.Matches(world, country) ? AiOption : 0;
+    /// <summary>Ordered exceptions for a third or further choice, before the usual binary decision.</summary>
+    public (int Option, ScriptedTrigger When)[] AiAlternatives { get; init; } =
+        Array.Empty<(int, ScriptedTrigger)>();
+
+    internal int AutomaticChoice(Campaign world, Nation country)
+    {
+        foreach (var (option, when) in AiAlternatives)
+            if (when.Matches(world, country)) return option;
+        return AiWhen is null || AiWhen.Matches(world, country) ? AiOption : 0;
+    }
 
     internal bool Eligible(Campaign world, Nation country) =>
         Suits(country) && Availability.Verdict(world, country, Available, out _) == AvailabilityVerdict.None &&
@@ -164,6 +172,31 @@ public sealed class CampaignEventDefinition
 public static class EventCatalog
 {
     private static readonly List<CampaignEventDefinition> Definitions = new();
+    private static Dictionary<string, CampaignEventDefinition> _byId = new(StringComparer.OrdinalIgnoreCase);
+    private static Dictionary<string, CampaignEventDefinition[]> _eraDecks = new(StringComparer.OrdinalIgnoreCase);
+    private static CampaignEventDefinition[] _ambient = Array.Empty<CampaignEventDefinition>();
+    private static CampaignEventDefinition[] _dated = Array.Empty<CampaignEventDefinition>();
+
+    // Replacing or removing a card in an overlay must change all three views.
+    // Keep source order in each deck for deterministic weighted draws.
+    private static void IndexDecks()
+    {
+        _byId = Definitions.ToDictionary(d => d.Id, StringComparer.OrdinalIgnoreCase);
+        _ambient = Definitions.Where(d => !d.Historical && d.Era.Length == 0 && d.Weight > 0f).ToArray();
+        _dated = Definitions.Where(d => d.Historical).ToArray();
+        _eraDecks = Definitions.Where(d => d.Era.Length > 0)
+            .GroupBy(d => d.Era, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToArray(), StringComparer.OrdinalIgnoreCase);
+    }
+
+    internal static CampaignEventDefinition Find(string id) =>
+        id is not null && _byId.TryGetValue(id, out var definition) ? definition : null;
+
+    internal static CampaignEventDefinition[] ForEra(string id) =>
+        _eraDecks.TryGetValue(id, out var deck) ? deck : Array.Empty<CampaignEventDefinition>();
+
+    internal static IReadOnlyList<CampaignEventDefinition> Ambient => _ambient;
+    internal static IReadOnlyList<CampaignEventDefinition> Dated => _dated;
 
     private static CampaignEventDefinition[] Defaults() => new[]
     {
@@ -341,9 +374,10 @@ public static class EventCatalog
         Definitions.AddRange(Defaults());
         foreach (var file in GameDataLoader.DataFiles("events"))
         {
-            try { Load(StructuredData.ReadJson(file), null); }
+            try { ApplyFile(StructuredData.ReadJson(file), null); }
             catch { /* One unreadable file costs that file, not the whole category. */ }
         }
+        IndexDecks();
     }
 
     public static IReadOnlyList<CampaignEventDefinition> All => Definitions;
@@ -409,6 +443,13 @@ public static class EventCatalog
 
     public static bool Load(string json, List<string> errors)
     {
+        try { ApplyFile(json, errors); }
+        finally { IndexDecks(); }
+        return true;
+    }
+
+    private static void ApplyFile(string json, List<string> errors)
+    {
         foreach (var (id, definition, removed) in ReadEntries(json, errors))
         {
             if (removed)
@@ -420,7 +461,6 @@ public static class EventCatalog
             if (index >= 0) Definitions[index] = definition;
             else Definitions.Add(definition);
         }
-        return true;
     }
 
     /// <summary>
@@ -565,11 +605,41 @@ public static class EventCatalog
                 }
                 var issues = new List<string>();
                 aiWhen = ScriptedTrigger.Parse(when, $"Event '{entry.Name}' ai_when", issues);
+                if (aiWhen.IsEmpty) issues.Add($"Event '{entry.Name}' has an empty ai_when condition.");
                 if (issues.Count > 0) { errors?.AddRange(issues); continue; }
+            }
+
+            var alternatives = Array.Empty<(int, ScriptedTrigger)>();
+            if (value.TryGetProperty("ai_alternatives", out var rules))
+            {
+                if (era.Length == 0 || rules.ValueKind != JsonValueKind.Array)
+                {
+                    errors?.Add($"Event '{entry.Name}' needs an era and a list of ai_alternatives.");
+                    continue;
+                }
+                var issues = new List<string>();
+                var parsed = new List<(int, ScriptedTrigger)>();
+                foreach (var rule in rules.EnumerateArray())
+                {
+                    if (rule.ValueKind != JsonValueKind.Object ||
+                        !rule.TryGetProperty("option", out var number) || number.ValueKind != JsonValueKind.Number ||
+                        !number.TryGetInt32(out var target) || target < 0 || target >= options.Count ||
+                        !rule.TryGetProperty("when", out var condition) || condition.ValueKind != JsonValueKind.Object)
+                    {
+                        issues.Add($"Event '{entry.Name}' needs a valid option index and when in each AI alternative.");
+                        break;
+                    }
+                    var match = ScriptedTrigger.Parse(condition, $"Event '{entry.Name}' ai_alternatives", issues);
+                    if (match.IsEmpty) issues.Add($"Event '{entry.Name}' has an empty AI alternative condition.");
+                    parsed.Add((target, match));
+                }
+                if (issues.Count > 0) { errors?.AddRange(issues); continue; }
+                alternatives = parsed.ToArray();
             }
 
             var definition = new CampaignEventDefinition
             {
+                AiAlternatives = alternatives,
                 Era = era,
                 Available = available,
                 AiWhen = aiWhen,
@@ -748,10 +818,17 @@ public static class EventSystem
         CampaignEventDefinition choice = null;
         float total = 0;
         SimRandom draw = null;
-        foreach (var card in EventCatalog.All)
+        var deck = EventCatalog.ForEra(era);
+        // Only spontaneous stories use the spacing rule. Follow-ups have their
+        // own deadlines, and a change of era opens a fresh deck immediately.
+        foreach (var card in deck)
         {
-            if (!string.Equals(card.Era, era, StringComparison.OrdinalIgnoreCase) ||
-                card.Weight <= 0 || nation.EventMemory.ContainsKey(card.Id) || !card.Eligible(campaign, nation)) continue;
+            if (card.Weight > 0 && nation.EventMemory.TryGetValue(card.Id, out int priorDay) &&
+                campaign.ElapsedDays - priorDay < campaign.Defines.EraEventSpacingDays) return false;
+        }
+        foreach (var card in deck)
+        {
+            if (card.Weight <= 0 || nation.EventMemory.ContainsKey(card.Id) || !card.Eligible(campaign, nation)) continue;
             // Eligibility is not a guarantee. Independent rolls let an eligible
             // country go through an interval without exhausting the era's stories.
             if (card.Chance < 1f && HistoricalTimeline.StableRoll(card.Id, nation.Id,
@@ -760,16 +837,23 @@ public static class EventSystem
             draw ??= new SimRandom(unchecked(campaign.Seed + nation.Id * 7919 + campaign.ElapsedDays));
             if (draw.NextFloat() * total < card.Weight) choice = card;
         }
-        if (choice is null) return false;
+        return choice is not null && RaiseEraChoice(campaign, nation, choice) is not null;
+    }
+
+    // Both the regular draw and due chapters use the country's own decision
+    // rules. The caller has checked eligibility and the active era.
+    internal static PendingCampaignEvent RaiseEraChoice(Campaign campaign, Nation nation, CampaignEventDefinition choice)
+    {
+        if (campaign.IsRetired(nation) || nation.EventMemory.ContainsKey(choice.Id)) return null;
         var pending = RaiseDefinition(campaign, nation.Id, choice);
-        if (pending is null) return false;
+        if (pending is null) return null;
         if (choice.DecisionDays > 0) pending.ExpiresDay = campaign.ElapsedDays + choice.DecisionDays;
         if (campaign.ObserverMode || !nation.IsHuman ||
             Delegation.Holds(nation, Delegation.Cabinet) && IsCabinetBusiness(pending))
         {
             Resolve(campaign, pending, choice.AutomaticChoice(campaign, nation));
         }
-        return true;
+        return pending;
     }
 
     internal static bool IsCabinetBusiness(PendingCampaignEvent item)
@@ -940,9 +1024,8 @@ public static class EventSystem
         var nation = campaign.NationById(nationId);
         if (nation is null) return null;
 
-        var eligible = EventCatalog.All
-            .Where(definition => !definition.Historical && definition.Era.Length == 0 && definition.Weight > 0f &&
-                                 definition.Eligible(campaign, nation))
+        var eligible = EventCatalog.Ambient
+            .Where(definition => definition.Eligible(campaign, nation))
             .ToArray();
         if (eligible.Length == 0) return null;
 

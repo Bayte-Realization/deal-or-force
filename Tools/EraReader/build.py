@@ -1,0 +1,109 @@
+"""Build an offline, bilingual reader from the shipped era decks (Python 3.10+)."""
+
+import argparse
+import base64
+import json
+from pathlib import Path
+import re
+from xml.etree import ElementTree
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+GAME = ROOT / "game"
+LANGUAGES = {"ru": "russian", "en": "english"}
+DECKS = (
+    ("62_era_choices", "zz_867_era_choices"),
+    ("63_early_life", "zz_868_early_life"),
+    ("64_industry_and_war", "zz_869_industry_and_war"),
+    ("65_connected_world", "zz_870_connected_world"),
+)
+
+
+def merge(items, additions):
+    for key, value in additions:
+        if key in items:
+            raise ValueError(f"Duplicate key {key!r}")
+        items[key] = value
+    return items
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"),
+                      object_pairs_hook=lambda pairs: merge({}, pairs))
+
+
+def catalog():
+    cards, sources, pictures, parents, labels = {}, {}, {}, {}, {}
+    strings = {lang: {} for lang in LANGUAGES}
+    for deck, translations in DECKS:
+        path = GAME / "events" / f"{deck}.json"
+        entries = read(path)
+        merge(cards, entries.items())
+        sources.update(dict.fromkeys(entries, path.name))
+        for lang, folder in LANGUAGES.items():
+            file = GAME / "localization" / folder / f"{translations}.json"
+            merge(strings[lang], read(file).items())
+
+    eras = list(dict.fromkeys(card["era"] for card in cards.values()))
+    for lang, folder in LANGUAGES.items():
+        terms = {}
+        for name in ("zz_570_early_bookmarks", "zz_530_historical_era"):
+            terms.update(read(GAME / "localization" / folder / f"{name}.json"))
+        labels[lang] = {era: terms[f"era.{era}"] for era in eras}
+
+    needed = set()
+    count = 0
+    for key, card in cards.items():
+        pic = card["picture"]
+        if pic not in pictures:
+            if not re.fullmatch(r"[\w-]+", pic):
+                raise ValueError(f"Invalid picture id {pic!r}")
+            data = (GAME / "gfx" / "events" / f"event_{pic}.jpg").read_bytes()
+            pictures[pic] = "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")
+        needed.update((card["title"], card["description"]))
+        for i, answer in enumerate(card["options"]):
+            count += 1
+            needed.update((answer["title"], answer["consequence"]))
+            if dest := answer.get("next"):
+                # The shipped reader displays one parent for each direct continuation.
+                if (dest in parents or cards[dest]["era"] != card["era"]
+                        or cards[dest].get("weight") != 0 or card.get("weight") == 0):
+                    raise ValueError(f"Unsupported chapter link {key} -> {dest}")
+                parents[dest] = [key, i]
+
+    for key, card in cards.items():
+        if card.get("weight") == 0 and key not in parents:
+            raise ValueError(f"Unreachable chapter {key}")
+    for lang, translations in strings.items():
+        for term in sorted(needed):
+            if not translations.get(term, "").strip():
+                raise ValueError(f"Missing {lang} translation for {term!r}")
+
+    version = ElementTree.parse(ROOT / "GameVersion.props").findtext(".//Version")
+    return dict(cards=cards, strings=strings, pics=pictures, eras=eras, labels=labels,
+                sources=sources, parents=parents, options=count, version=version)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path, nargs="?", default=ROOT / "tmp_logs" / "era-events.html")
+    dest = parser.parse_args().output
+    if dest.suffix.lower() != ".html" or dest.resolve() == HERE / "reader.template.html":
+        parser.error("Choose an HTML output file separate from the template.")
+    payload = catalog()
+    data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
+    # The defines file permits line comments, unlike the event packs.
+    defines = (GAME / "common" / "defines" / "04_country.json").read_text(encoding="utf-8-sig")
+    match = re.search(r'^\s*"EraEventSpacingDays"\s*:\s*(\d+)', defines, re.MULTILINE)
+    if not match:
+        raise ValueError("Cannot find EraEventSpacingDays")
+    template = (HERE / "reader.template.html").read_text(encoding="utf-8")
+    page = template.replace("__INTERVAL__", match[1]).replace("__PAYLOAD__", data)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(page, encoding="utf-8", newline="\n")
+    print(f"{len(payload['cards'])} events, {payload['options']} choices, {len(payload['parents'])} links")
+    print(dest)
+
+
+if __name__ == "__main__":
+    main()

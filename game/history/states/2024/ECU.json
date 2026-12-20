@@ -1,4 +1,4 @@
-// Ecuador (ECU) on 1 January 2024: 13 regions including 90_islands.json, 17,373,662 people.
+// Ecuador (ECU) on 1 January 2024: 13 regions, 17,373,662 people.
 //
 // Every region the country holds when the bookmark opens, and what it has: how many people
 // live there and how many of them in towns, who they are, what is built there and what lies
@@ -27,6 +27,14 @@
     "cultures": { "ecuadorian": 0.505, "african_american": 0.45, "native_american": 0.021, "quechua": 0.01, "colombian": 0.007, "venezuelan": 0.007 },
     "buildings": { "Agriculture": 1, "Infrastructure": 1 },
     "resources": { "Food": 1.409, "Coal": 0.412, "Oil": 0.499, "IronOre": 0.37, "RareEarths": 0.11, "NaturalGas": 0.352, "Timber": 2.974, "Bauxite": 0.108, "Uranium": 0.018 }
+  },
+  // Galápagos Islands
+  "ec_w": {
+    "population": 30000,
+    "urbanization": 0.78,
+    "cultures": { "ecuadorian": 1 },
+    "buildings": { "Infrastructure": 1 },
+    "resources": {}
   },
   // Guayas
   "ec_g": {

@@ -196,7 +196,7 @@ public static partial class ScriptedEffects
             if (label.Length > 4 && label == label.ToUpper(CultureInfo.CurrentCulture))
                 label = label[..1] + label[1..].ToLower(CultureInfo.CurrentCulture);
             var fraction = narrative || Fractions.Contains(field.Name) || field.Name.StartsWith("social.", StringComparison.Ordinal);
-            var culture = CultureInfo.CurrentCulture;
+            var culture = Loc.Culture;
             var value = operation switch
             {
                 Operation.Percent => (entry.Value * 100f).ToString("+0.#;-0.#", culture) + "%",
@@ -208,7 +208,7 @@ public static partial class ScriptedEffects
                     ? (entry.Value * 100f).ToString("+0.#;-0.#", culture) + "%"
                     : Math.Abs(entry.Value) >= 1000f
                         ? entry.Value.ToString("+#,0;-#,0", culture)
-                        : entry.Value.ToString("+0.##;-0.##", culture)
+                        : entry.Value.ToString("+0.###;-0.###;0", culture)
             };
             lines.Add(Loc.Format("{0}: {1}", label, value));
         }
@@ -305,6 +305,7 @@ public static partial class ScriptedEffects
                 continue;
             }
             if (!Resolve(entry.Key, out var field, out var operation)) continue;
+            if (UnavailableInPreview(campaign, nation, field.Name)) continue;
             var label = field.Name.StartsWith("reputation.", StringComparison.Ordinal)
                 ? Loc.Format("Public narrative: {0}", field.Name[11..])
                 : field.Name.StartsWith("stockpile.", StringComparison.Ordinal)
@@ -380,7 +381,7 @@ public static partial class ScriptedEffects
 
             for (var i = 0; i < entries.Count && items.Count < maxItems; i++)
             {
-                if (TryFormatCompactNonMoneyEntry(entries, entries[i], out var text))
+                if (TryFormatCompactNonMoneyEntry(campaign, nation, entries, entries[i], out var text))
                     items.Add(text);
             }
 
@@ -482,7 +483,20 @@ public static partial class ScriptedEffects
         return true;
     }
 
-    private static bool TryFormatCompactNonMoneyEntry(IReadOnlyList<Entry> allEntries, Entry entry, out string text)
+    // A preview with a live target should not promise a reward the effect
+    // handler cannot apply. The editor can still describe the generic effect.
+    private static bool UnavailableInPreview(Campaign campaign, Nation nation, string field) =>
+        campaign is not null && nation is not null && field switch
+        {
+            "research" => string.IsNullOrEmpty(nation.CurrentResearch),
+            "social.domestic_incident" => !SocialMemory.ImagesEnabled(campaign),
+            "social.expected_living" => !SocialMemory.HabitsEnabled(campaign),
+            "nuclear_posture" => !campaign.FeatureEnabled("nuclear_posture") || Deterrence.TierOf(campaign, nation) <= 0,
+            _ => false
+        };
+
+    private static bool TryFormatCompactNonMoneyEntry(Campaign campaign, Nation nation,
+        IReadOnlyList<Entry> allEntries, Entry entry, out string text)
     {
         text = "";
         if (IsIncomeShareKey(entry.Key) || IsGdpShareKey(entry.Key)) return false;
@@ -497,7 +511,7 @@ public static partial class ScriptedEffects
             return true;
         }
         if (!Resolve(entry.Key, out var field, out var operation)) return false;
-        if (field.Name is "treasury" or "gdp") return false;
+        if (field.Name is "treasury" or "gdp" || UnavailableInPreview(campaign, nation, field.Name)) return false;
         // Skip "state.X" when national "X" is already rendered so compact buttons don't repeat the same stat label.
         if (field.Name.StartsWith("state.", StringComparison.Ordinal) && HasEntryKey(allEntries, field.Name[6..]))
             return false;
@@ -526,7 +540,7 @@ public static partial class ScriptedEffects
             "state.war_damage" or "worst_war_damage" => "War damage",
             "state.urbanization" => "Urbanisation",
             "state.population" or "population" => "Population",
-            "state.brain_drain" or "brain_drain" => "Brain drain",
+            "state.brain_drain" => "Brain drain",
             "research" => "dyn.ui.label_research",
             "political_points" => "dyn.ui.label_political_credit",
             "notoriety" => "dyn.ui.label_notoriety",
@@ -572,7 +586,7 @@ public static partial class ScriptedEffects
             return Fmt.PeopleDelta(Math.Round(rawValue));
         return MathF.Abs(rawValue) >= 1000f
             ? rawValue.ToString("+#,0;−#,0", culture)
-            : rawValue.ToString("+0.##;−0.##", culture);
+            : rawValue.ToString("+0.###;−0.###;0", culture);
     }
 
     private static string FormatInlineModifier(string id, int days)
@@ -594,7 +608,7 @@ public static partial class ScriptedEffects
         if (Fractions.Contains(fieldName) || fieldName.StartsWith("social.", StringComparison.Ordinal) ||
             fieldName.StartsWith("reputation.", StringComparison.Ordinal))
             return Fmt.Percent(value);
-        return value.ToString("0.##", CultureInfo.CurrentCulture);
+        return value.ToString("0.###", Loc.Culture);
     }
 
     private static string FormatPreviewDelta(string fieldName, float delta)
@@ -605,8 +619,8 @@ public static partial class ScriptedEffects
             return Fmt.PeopleDelta(Math.Round(delta));
         if (Fractions.Contains(fieldName) || fieldName.StartsWith("social.", StringComparison.Ordinal) ||
             fieldName.StartsWith("reputation.", StringComparison.Ordinal))
-            return (delta * 100f).ToString("+0.#;-0.#;0.#", CultureInfo.CurrentCulture) + "%";
-        return delta.ToString("+0.##;-0.##;0.##", CultureInfo.CurrentCulture);
+            return (delta * 100f).ToString("+0.##;−0.##;0", Loc.Culture) + "%";
+        return delta.ToString("+0.###;−0.###;0", Loc.Culture);
     }
 
     /// <summary>Which fields are a share of one, so that +0.03 reads as three percentage points.</summary>
@@ -629,6 +643,8 @@ public static partial class ScriptedEffects
         ["political_points"] = "Political credit",
         ["debt_arrears"] = "Debt arrears", ["payment_arrears"] = "Public payment arrears",
         ["gdp"] = "GDP", ["productivity"] = "Productivity",
+        ["army_experience"] = "army experience", ["naval_experience"] = "naval experience",
+        ["air_experience"] = "air experience", ["social.domestic_incident"] = "Domestic incident",
         ["stability"] = "Stability", ["war_support"] = "War support",
         ["standard_of_living"] = "Standard of living", ["literacy"] = "Literacy",
         ["inflation"] = "Inflation", ["key_rate"] = "Key rate",
@@ -655,7 +671,7 @@ public static partial class ScriptedEffects
         ["fleet.readiness"] = "Readiness of every fleet",
         ["fleet.supply"] = "Stores of every fleet",
         ["research"] = "Research points",
-        ["brain_drain"] = "Brain drain",
+        ["brain_drain"] = "Net talent inflow",
         ["state.brain_drain"] = "Brain drain pressure in every region",
         ["movement.cadres"] = "Cadres",
         ["movement.legitimacy"] = "Standing",

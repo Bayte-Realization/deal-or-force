@@ -27,7 +27,7 @@ public static class Scenario2024GoldenTests
     }
 
     // Same generator without the map attachment. Retired 15 December reference: 527268715630846750.
-    internal const ulong UnmappedSeed42Day0 = 6058024577525236198UL;
+    internal const ulong UnmappedSeed42Day0 = 1200115226832959645UL;
 
     /// <summary>Seed, then the expected fingerprints on day 0, day 30 and day 365.</summary>
     internal static readonly (int Seed, ulong Day0, ulong Day30, ulong Day365)[] Expected =
@@ -58,11 +58,12 @@ public static class Scenario2024GoldenTests
         // Tools/SimBench/reference/archive/2026-12-18-pre-atlas. Confirmed twice on seeds 1 and 42.
         // 20 December 2026. Army homecoming and peace settlement. Prior values reproduced on
         // both seeds and archived under Tools/SimBench/reference/archive/2026-12-20-pre-homecoming.
+        // Industrial demand (20 Dec). Two annual repeats and reversal in archive/2026-12-20-pre-industrial-demand.
         // Maps, ordered upkeep and sponsor payments (20 Dec). Prior values and isolated controls in archive/2026-12-20-pre-islands.
         // Militia pocket casualties first move checkpoints on days 120 and 90 respectively.
         // Control and repeated runs: Tools/SimBench/reference/archive/2026-12-20-pre-militia.
-        (1, 16408233095270336298UL, 14834778372786955409UL, 9811489254745706907UL),
-        (42, 18217434992300423359UL, 11980565775337335763UL, 12190576353018730604UL),
+        (1, 16593821533380853909UL, 12385311329715493149UL, 2168327401297690939UL),
+        (42, 6076023110946741204UL, 3360703496222575477UL, 11480467805726265848UL),
     };
 
     [TestSuite("--scenario-2024-golden-only", Order = 3100, IncludeInDefaultRun = true,

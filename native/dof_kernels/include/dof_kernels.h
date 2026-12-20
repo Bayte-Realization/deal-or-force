@@ -25,6 +25,21 @@ uint32_t dof_kernels_abi_version(void);
 uint32_t dof_kernels_simd_level(void);
 uint32_t dof_kernels_capabilities(void);
 
+/* Capability bit 17. Pass width*height row-major province IDs, zero for water.
+ * Edits are ordered, class 0 closes, 1 opens, 2..255 are numbered passages.
+ * Traversable rows are [top, bottom). NULL leaves out untouched, do not read it.
+ * The returned handle owns all view pointers. Free once after copying. */
+typedef struct DofSeaEdit { int32_t pixel, kind; } DofSeaEdit;
+typedef struct DofSeaView {
+    const int32_t *first, *representative; /* 360*180+1, nodes */
+    const int16_t *passage; /* nodes */
+    const int32_t *offset, *adjacent, *basin, *sizes; /* nodes+1, links, nodes, basins */
+    int32_t nodes, links, basins;
+} DofSeaView;
+void *dof_sea_graph_build_v1(const uint16_t *raster, uint32_t width, uint32_t height,
+    uint32_t top, uint32_t bottom, const DofSeaEdit *edits, uint32_t edit_count, DofSeaView *out);
+void dof_sea_graph_free_v1(void *handle);
+
 /* Capability bit 13. Owner array contains count+1 entries, starts slot_count+1,
  * IDs count. Zero return means success. Buffers must not overlap. */
 int32_t dof_scenario_territories_v1(
@@ -47,6 +62,23 @@ DofProvinceGraph* dof_graph_create_v1(
     const float* prov_lon);
 
 void dof_graph_destroy_v1(DofProvinceGraph* graph);
+
+/* Bit 16. slots includes index zero. All work arrays have slots entries,
+ * no overlapping writable buffers. access[65536] bit 0 = legal, bit 1 =
+ * friendly. Positive stamps are fresh generations for caller-owned scratch.
+ * Returns zero on success or -1 before any output was written. */
+typedef struct DofBreakoutResult {
+    int32_t destination; /* positive goal, zero if no route, -2 if too large */
+    int32_t head, tail;   /* remaining queue occupies [head, tail) */
+} DofBreakoutResult;
+int32_t dof_graph_breakout_v1(
+    const DofProvinceGraph* graph, const uint16_t* controllers,
+    const uint8_t* water, const uint8_t* destroyed, uint32_t slots,
+    const uint8_t* access, uint32_t access_len,
+    int32_t start, int32_t depth_limit, int32_t pocket_limit,
+    int32_t pocket_stamp, int32_t search_stamp,
+    int32_t* pocket, int32_t* visited, int32_t* parent, int32_t* depths,
+    int32_t* queue, DofBreakoutResult* result);
 
 DofGraphScratch* dof_graph_scratch_create_v1(uint32_t province_count);
 void dof_graph_scratch_destroy_v1(DofGraphScratch* scratch);

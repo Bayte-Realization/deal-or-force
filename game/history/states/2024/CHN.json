@@ -1,4 +1,4 @@
-// China (CHN) on 1 January 2024: 33 regions including 90_islands.json, 1,397,715,000 people.
+// China (CHN) on 1 January 2024: 33 regions, 1,397,715,000 people.
 //
 // Every region the country holds when the bookmark opens, and what it has: how many people
 // live there and how many of them in towns, who they are, what is built there and what lies
@@ -178,6 +178,14 @@
     "cultures": { "han": 0.635, "hui": 0.352, "manchu": 0.006, "mongol": 0.004, "tibetan": 0.003 },
     "buildings": { "Agriculture": 1, "Infrastructure": 2 },
     "resources": { "Food": 1.906, "Coal": 2.16, "Oil": 0.019, "IronOre": 0.15, "RareEarths": 0.145, "NaturalGas": 0.352, "Timber": 2.54, "Bauxite": 0.144, "Uranium": 0.004 }
+  },
+  // Paracel Islands
+  "cn_xs": {
+    "population": 1000,
+    "urbanization": 0.4,
+    "cultures": { "han": 1 },
+    "buildings": {},
+    "resources": {}
   },
   // Qinghai
   "cn_qh": {
