@@ -82,6 +82,23 @@ static class BorderAdjacencyTests
               TerritorialCoherence.NeighbourTables(second)[3].TryGetValue(4, out otherEdges) && otherEdges == 1 &&
               CampaignFingerprint.Of(second) == secondPrint,
             "the refresh reuses the first campaign's lists and leaves the second campaign alone");
+
+        // A reunion can move provinces between regions without replacing the topology.
+        // Drawn() must count the new membership when it evaluates a neighbour's claim.
+        first.ProvinceMap.ProvinceToState[2] = 1;
+        first.BumpRegionLayoutRevision();
+        first.InvalidateStateIndex();
+        BorderShape.Grievance(first, nationA, nationB);
+        Check(provinces[1].SequenceEqual(new[] { 1, 2 }) && !provinces.ContainsKey(2),
+            "reunion updates the parent and drops the stale child");
+        first.ProvinceMap.ProvinceToState[2] = 2;
+        first.BumpRegionLayoutRevision();
+        first.InvalidateStateIndex();
+        BorderShape.Grievance(first, nationA, nationB);
+        Check(provinces[1].SequenceEqual(new[] { 1 }) && provinces[2].SequenceEqual(new[] { 2 }),
+            "splitting a region again restores both province lists");
+        Check(CampaignFingerprint.Of(second) == secondPrint && BorderShape.ProvinceLists(second)[3].SequenceEqual(new[] { 1 }),
+            "changing the first layout leaves the second world untouched");
     }
 
     static Campaign World(int seed, int stateA, int stateB, int ownerA, int ownerB)

@@ -42,11 +42,12 @@ public static class BorderShape
     // Grievances are a function of who owns each region, not of who is standing on a province
     // tonight. A long war changes the controller every day and used to rebuild this table,
     // including a walk of every province into a fresh list per region, for an answer that
-    // had not changed. OwnershipRevision is the stamp those lists actually depend on.
+    // had not changed. Owner changes invalidate grievances. Only a change in province
+    // membership (including an in-place split or reunion) invalidates the region lists.
     // One board per campaign: the old static dictionaries were wiped by the next world.
     private sealed class Board
     {
-        public ProvinceTopology Map;
+        public object Membership;
         public int Revision = int.MinValue;
         public readonly Dictionary<long, float> Grievances = new();
         // The same sums before the cap at 1, so a hypothetical change can be added to them exactly.
@@ -89,8 +90,9 @@ public static class BorderShape
         if (c?.ProvinceMap is null) yield break;
         var board = Boards.GetOrCreateValue(c);
         var map = c.ProvinceMap;
-        if (ReferenceEquals(board.Map, map) && board.Revision == c.OwnershipRevision) yield break;
-        if (!ReferenceEquals(board.Map, map))
+        var membership = map.StateMembershipKey;
+        if (ReferenceEquals(board.Membership, membership) && board.Revision == c.OwnershipRevision) yield break;
+        if (!ReferenceEquals(board.Membership, membership))
         {
             foreach (var list in board.ProvincesOf.Values) list.Clear();
             for (var p = 1; p <= map.ProvinceCount; p++)
@@ -105,7 +107,7 @@ public static class BorderShape
             foreach (var (region, list) in board.ProvincesOf)
                 if (list.Count == 0) board.Stale.Add(region);
             foreach (var region in board.Stale) board.ProvincesOf.Remove(region);
-            board.Map = map;
+            board.Membership = membership;
             yield return 0;
         }
         ShapeBuilds++;

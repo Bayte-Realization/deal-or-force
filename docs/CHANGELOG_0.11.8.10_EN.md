@@ -2,6 +2,7 @@
 
 ## 20 December 2026 · Continued testing
 
+- Diplomats now reassess a region’s provinces after a split or reunion. Previously, reloading the same position could change whether a government raised a border dispute.
 - Starvation losses for encircled militia now use each formation’s own establishment and available personnel. If two people remain, at most two casualties can be recorded. This affects future ticks and may change the outcome of a war. Combat formulas and regular division rules are unchanged.
 - Twelve civic movements in the 2024 scenario now have separate names for the organisation and its future state in all 12 languages. An independent Alberta can change its constitution without reverting to the name of the movement.
 - Added seven translated chronicle entries, including changes to production methods and transfers of occupation. Filled gaps in button labels, amount formats and the English index used by translators.
