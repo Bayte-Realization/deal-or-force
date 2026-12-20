@@ -72,7 +72,8 @@ public static class CountryNames
             string Tag, string Name, string CustomName, string FormableId,
             string FoundKind, string FoundId, string FoundForm, string FoundBase,
             string Government, string Ideology, string StartGovernment, string StartIdeology,
-            string Religion, string Culture, bool HasMovement, bool HasTakeoverRecipe, bool ExplicitName, string EvolutionRule);
+            string Religion, string Culture, bool HasMovement, string ActiveMovementId,
+            bool HasTakeoverRecipe, bool ExplicitName, string EvolutionRule);
 
         private readonly record struct Entry(NameInputs Inputs, string Name);
 
@@ -108,7 +109,7 @@ public static class CountryNames
             var inputs = new NameInputs(nation.Tag, nation.Name, nation.CustomName, nation.FormedNationId,
                 nation.FoundNameKind, nation.FoundNameId, nation.FoundNameForm, nation.FoundNameBase,
                 nation.Government, nation.Ideology, nation.StartGovernment, nation.StartIdeology,
-                nation.DeclaredReligion, nation.DeclaredCulture, nation.Movement is not null,
+                nation.DeclaredReligion, nation.DeclaredCulture, nation.Movement is not null, LandlessMovementId(nation),
                 HasTakeoverRecipe(nation), nation.ExplicitCampaignName, StateEvolution.Key(nation));
             ref var entry = ref _entries[row];
             if (entry.Name is not null && entry.Inputs.Equals(inputs)) return entry.Name;
@@ -217,8 +218,18 @@ public static class CountryNames
         return "";
     }
 
+    private static string LandlessMovementId(Nation nation) =>
+        nation?.Movement is { Landless: true, Dissolved: false, Exile: false } movement ? movement.Id : "";
+
     internal static string ForDisplay(Nation nation)
     {
+        // A civic movement can already have its future state's constitution. Show the
+        // organisation until it holds land, leaving simulation name comparisons alone.
+        if (LandlessMovementId(nation) is { Length: > 0 } id && string.IsNullOrWhiteSpace(nation.CustomName))
+        {
+            var movementKey = $"movement.{id}.name";
+            if (Loc.TryGet(movementKey, out var movementName) && movementName != movementKey) return movementName;
+        }
         if (StateEvolution.Current(nation) is { } rule && Evolved(nation, rule) is { Length: > 0 } display)
             return display;
         var folder = ScenarioHistory.Folder;

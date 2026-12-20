@@ -38,5 +38,12 @@
   "chronicle.accession_signed": "{0} firma un tratado de adhesión con {1} para fundar {2}.",
   "chronicle.accession_declined": "{0} rechaza la invitación de {1} para fundar {2}.",
   "chronicle.shard_consolidated": "{0} se une al Estado afín de {2} en una sola nación.",
-  "chronicle.anti_war_protests": "Estallan protestas antibélicas y huelgas en {0} ante el aumento de bajas."
+  "chronicle.anti_war_protests": "Estallan protestas antibélicas y huelgas en {0} ante el aumento de bajas.",
+  "chronicle.golden_era_started": "{0} cumple la ambición nacional «{2}» y entra en una Edad de Oro.",
+  "chronicle.national_ambition_selected": "{0} elige «{2}» como ambición nacional.",
+  "chronicle.cabinet_directive_executed": "El gabinete de {0} pone en vigor la directiva «{2}».",
+  "chronicle.occupation_transferred": "{0} transfiere a {1} el control de provincias ocupadas en la región de {3}.",
+  "chronicle.production_method_switched": "{0} adopta el método de producción «{3}» para «{2}».",
+  "chronicle.world_situation_started": "«{2}» entra en la agenda internacional.",
+  "chronicle.world_situation_summit_convened": "{0} convoca una cumbre de emergencia sobre «{2}»."
 }

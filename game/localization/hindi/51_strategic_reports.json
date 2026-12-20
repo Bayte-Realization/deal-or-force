@@ -38,5 +38,12 @@
   "chronicle.accession_signed": "{0} ने {2} की स्थापना के लिए {1} के साथ विलय संधि पर हस्ताक्षर किए.",
   "chronicle.accession_declined": "{0} ने {2} की स्थापना के लिए {1} का निमंत्रण अस्वीकार कर दिया.",
   "chronicle.shard_consolidated": "{0} सहोदर राज्य {2} के साथ एकल राष्ट्र में एकीकृत होता है.",
-  "chronicle.anti_war_protests": "बढ़ते हताहतों के बीच {0} में युद्ध-विरोधी प्रदर्शन और हड़तालें भड़क उठी हैं."
+  "chronicle.anti_war_protests": "बढ़ते हताहतों के बीच {0} में युद्ध-विरोधी प्रदर्शन और हड़तालें भड़क उठी हैं.",
+  "chronicle.golden_era_started": "{0} ने “{2}” की राष्ट्रीय महत्वाकांक्षा पूरी की और स्वर्ण युग में प्रवेश किया।",
+  "chronicle.national_ambition_selected": "{0} ने “{2}” को अपनी राष्ट्रीय महत्वाकांक्षा बनाया।",
+  "chronicle.cabinet_directive_executed": "{0} के मंत्रिमंडल ने “{2}” निर्देश लागू किया।",
+  "chronicle.occupation_transferred": "{0} ने {3} क्षेत्र में अपने कब्ज़े वाले प्रांतों का नियंत्रण {1} को सौंप दिया।",
+  "chronicle.production_method_switched": "{0} ने “{2}” के लिए “{3}” उत्पादन विधि अपनाई।",
+  "chronicle.world_situation_started": "“{2}” अब अंतरराष्ट्रीय एजेंडे में शामिल है।",
+  "chronicle.world_situation_summit_convened": "{0} ने “{2}” पर आपातकालीन शिखर सम्मेलन बुलाया।"
 }

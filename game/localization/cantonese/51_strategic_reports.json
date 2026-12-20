@@ -38,5 +38,12 @@
   "chronicle.accession_signed": "{0} 同 {1} 簽署合併條約，共同成立 {2}。",
   "chronicle.accession_declined": "{0} 拒絕咗 {1} 共同成立 {2} 嘅邀請。",
   "chronicle.shard_consolidated": "{0} 同同源邦國 {2} 合併成為單一國家。",
-  "chronicle.anti_war_protests": "隨住傷亡越嚟越重，{0} 全國各地爆發反戰示威同罷工。"
+  "chronicle.anti_war_protests": "隨住傷亡越嚟越重，{0} 全國各地爆發反戰示威同罷工。",
+  "chronicle.golden_era_started": "{0} 實現咗國家雄心「{2}」，踏入黃金時代。",
+  "chronicle.national_ambition_selected": "{0} 揀咗「{2}」做國家雄心。",
+  "chronicle.cabinet_directive_executed": "{0} 嘅內閣開始執行「{2}」指令。",
+  "chronicle.occupation_transferred": "{0} 將喺 {3} 地區佔領嘅省份交畀 {1} 控制。",
+  "chronicle.production_method_switched": "{0} 將「{2}」嘅生產方式改為「{3}」。",
+  "chronicle.world_situation_started": "「{2}」成為咗國際議題。",
+  "chronicle.world_situation_summit_convened": "{0} 就「{2}」召開緊急峰會。"
 }

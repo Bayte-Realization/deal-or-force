@@ -1,0 +1,16 @@
+{
+  "New campaign": "New campaign",
+  "Continue": "Continue",
+  "{0} · {1} · {2} · {3} KiB": "{0} · {1} · {2} · {3} KiB",
+  "{0} · {1} · {2} · {3} KiB · [{4}]": "{0} · {1} · {2} · {3} KiB · [{4}]",
+  "Click a country on the map, or search for it by name.": "Click a country on the map or search by name.",
+  "Campaign speed {0} (key {0})": "Campaign speed {0} (key {0})",
+  "Campaign speed {0} (key {0}) · {1:0.#} campaign hours a second, {2} hour(s) a step": "Campaign speed {0} (key {0}) · {1:0.#} campaign hours per second · {2} h per step",
+  "Frame rate when paused in the background": "Background frame rate while paused",
+  "While the game is paused and another window is in front, the map is drawn at this rate instead of the full one - a cool graphics card for a game left open behind your other work. A running game is never slowed.": "When the game is paused behind another window, this frame rate reduces the load on your graphics card. The game runs at full speed when play resumes.",
+  "Now": "Now",
+  "Watching": "Watching",
+  "No country.": "No country.",
+  "Conductors for power networks, clean grids, electronics and precision components.": "Conductors for power lines, renewable energy grids, electronics and precision components.",
+  "Smelted structural metal for industrial parks, infrastructure, vehicles and military supply.": "Structural metal for industrial parks, infrastructure, vehicles and military supplies."
+}

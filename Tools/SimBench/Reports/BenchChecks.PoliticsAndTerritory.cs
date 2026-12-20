@@ -88,13 +88,13 @@ internal static partial class BenchChecks
             // first, then the plain tag. A country named by any of them is named by its tag.
             var named = english.ContainsKey($"country.{nation.Tag}.name") ||
                         english.ContainsKey($"country.{nation.Tag}.map");
-            if (!named && byFallback.Count < 8) byFallback.Add($"{nation.Tag} ({nation.Name})");
-            if (!named && byFallback.Count >= 8) byFallback.Add("...");
+            if (!named) byFallback.Add($"{nation.Tag} ({nation.Name})");
         }
         if (checkedCount == 0) return "";
         if (byFallback.Count > 0)
             return $"{byFallback.Count:N0} country(ies) are named only by their English name and " +
-                   $"would lose their translation if that name were edited: {string.Join(", ", byFallback)}";
+                   $"would lose their translation if that name were edited: {string.Join(", ", byFallback.Take(8))}" +
+                   (byFallback.Count > 8 ? ", …" : "");
 
         // And the tag route has to actually be the one taken, not merely present.
         var sample = campaign.Nations.Find(nation => nation.Tag == "RUS") ?? campaign.Nations.FirstOrDefault();
@@ -1226,33 +1226,43 @@ internal static partial class BenchChecks
         russia.Ideology = wasIdeology;
         russia.Government = wasGovernment;
 
-        // And the complaint this whole mechanism exists for. China's flag is the flag of the
-        // communist state - five stars, the large one the Party - so a China that has stopped
-        // being communist must not go on flying it. It used to, because the country's own
-        // flag was the bottom of the chain and the bottom of the chain always answers.
+        // The 2024 roster starts CHN under socialism. The shipped prefer_country_base
+        // policy keeps its national identity across ordinary changes, while an authored
+        // government/ideology pair has its own title and banner.
         var china = campaign.NationByTag("CHN");
-        if (china is not null)
+        if (china is not { Government: "one_party_state", Ideology: "socialism" })
+            return "the 2024 CHN opening is missing or its starting government and ideology changed";
+        const string nationalKey = "country.CHN.name";
+        if (!Loc.TryGet(nationalKey, out var nationalName) || string.IsNullOrWhiteSpace(nationalName) ||
+            CountryNames.ForDisplay(china) != nationalName || FlagCatalog.Resolve(campaign, china) != "flag_chn")
+            return "the 2024 CHN opening lost its national name or flag";
+
+        var savedIdentity = CampaignFingerprint.Of(campaign);
+        var savedRandom = campaign.Random.State;
+        var titles = new HashSet<string>(StringComparer.Ordinal) { nationalName };
+        foreach (var (government, ideology, flag) in new[]
         {
-            var wasChineseIdeology = china.Ideology;
-            var wasChineseGovernment = china.Government;
-            if (FlagCatalog.Resolve(campaign, china) != "flag_chn")
-                return "China as it stands does not fly its own flag";
-
-            china.Ideology = "conservatism";
-            var afterwards = FlagCatalog.Resolve(campaign, china);
-            if (afterwards == "flag_chn")
-                return "a conservative China went on flying the flag of the communist state";
-            if (afterwards.Length == 0)
-                return "a conservative China was left with no flag at all";
-
-            // And a communist China arranged some other way still flies it: the five stars
-            // are about what the state believes, not about where the power sits.
-            china.Ideology = wasChineseIdeology;
-            china.Government = "presidential_republic";
-            if (FlagCatalog.Resolve(campaign, china) != "flag_chn")
-                return "a communist China that rearranged itself stopped flying its own flag";
-            china.Government = wasChineseGovernment;
+            ("one_party_state", "conservatism", "flag_chn"),
+            ("presidential_republic", "socialism", "flag_chn"),
+            ("military_junta", "despotism", "flag_chn_defence_council"),
+            ("theocracy", "theocratic_rule", "flag_chn_covenant")
+        })
+        {
+            var preview = china.FlagPoliticsPreview(government, ideology);
+            if (preview.Government != government || preview.Ideology != ideology)
+                return $"CHN preview did not apply {government}/{ideology}";
+            var key = flag == "flag_chn" ? nationalKey : $"country.CHN.government.{government}.ideology.{ideology}.name";
+            if (!Loc.TryGet(key, out var expected) || string.IsNullOrWhiteSpace(expected) ||
+                (key != nationalKey && !titles.Add(expected)))
+                return $"CHN needs a distinct translated name for {key}";
+            var shown = CountryNames.ForDisplay(preview);
+            var flown = FlagCatalog.Resolve(campaign, preview);
+            if (shown != expected || flown != flag)
+                return $"CHN {government}/{ideology} shows '{shown}' and '{flown}', expected '{expected}' and '{flag}'";
         }
+        if (CountryNames.ForDisplay(china) != nationalName || FlagCatalog.Resolve(campaign, china) != "flag_chn" ||
+            CampaignFingerprint.Of(campaign) != savedIdentity || campaign.Random.State != savedRandom)
+            return "previewing another regime changed the original 2024 CHN campaign or its random stream";
 
         // A country the scenario never declared - which is what a secession produces - has
         // no file of its own and must still come out with something.
@@ -1693,15 +1703,76 @@ internal static partial class BenchChecks
     /// leaves, what leaves is not a country, the parent loses more than it should, or two
     /// peers disagree about any of it.
     /// </summary>
-    internal static string RegionsThatAreNotTheirsCanLeave()
+    internal static string RegionsThatAreNotTheirsCanLeave(bool arsOnly = false)
     {
         var campaign = Campaign.CreateBootstrap(20240707);
-        if (!AttachMap(campaign)) return "";
+        if (!AttachMap(campaign)) return arsOnly ? "the ARS fixture needs the province map" : "";
         campaign.IsPaused = false;
 
         var before = campaign.Nations.Count;
-        var tags = new HashSet<string>(campaign.Nations.Select(nation => nation.Tag), StringComparer.OrdinalIgnoreCase);
-        var indices = new HashSet<int>(campaign.Nations.Select(nation => nation.MapIndex));
+        var tags = campaign.Nations.ToDictionary(n => n.Tag, StringComparer.OrdinalIgnoreCase);
+        var indices = campaign.Nations.ToDictionary(n => n.MapIndex);
+        var landless = new Dictionary<Nation, (int Id, string Tag, int MapIndex, string PreservedOrigin)>();
+        var origins = new Dictionary<Nation, string>();
+
+        void RememberMovements()
+        {
+            // SecedeStages can give a landless movement its homeland. Graduation clears
+            // Movement on the same Nation, and the report keeps a live reference to it.
+            landless.Clear();
+            foreach (var n in campaign.Nations)
+            {
+                if (n.Movement is not { Landless: true } movement) continue;
+                var restore = MovementFall.GovernmentInExile(movement) && MovementFall.HadGovernment(campaign, n);
+                landless[n] = (n.Id, n.Tag, n.MapIndex, restore ? n.FoundedInRevolt ?? "" : null);
+            }
+        }
+
+        string CheckIdentity(SecessionReport report)
+        {
+            var country = report.Seceded;
+            if (country is null) return "a secession reported no country";
+            var graduated = landless.Remove(country, out var previous);
+            if (graduated && (country.Id != previous.Id || country.Tag != previous.Tag ||
+                country.MapIndex != previous.MapIndex || country.Movement is not null))
+                return $"{previous.Tag} did not keep its identity on gaining statehood on day {campaign.ElapsedDays}";
+            if (tags.TryGetValue(country.Tag, out var byTag) && !(graduated && ReferenceEquals(byTag, country)))
+                return $"{country.Tag} was handed a tag somebody was already using";
+            if (indices.TryGetValue(country.MapIndex, out var byIndex) && !(graduated && ReferenceEquals(byIndex, country)))
+                return $"{country.Tag} was handed map index {country.MapIndex}, which is already painted";
+            if (!ReferenceEquals(campaign.NationById(country.Id), country) ||
+                campaign.Nations.Count(n => n.Id == country.Id || n.MapIndex == country.MapIndex ||
+                    string.Equals(n.Tag, country.Tag, StringComparison.OrdinalIgnoreCase)) != 1)
+                return $"{country.Tag} has no unique roster identity on day {campaign.ElapsedDays}";
+
+            // A returning government keeps its birth record. Check it now, before another
+            // defeat or rising can change the country referenced by the report.
+            var origin = previous.PreservedOrigin ?? report.Revolt;
+            if ((country.FoundedInRevolt ?? "") != origin)
+                return $"{country.Tag} expected founding revolt '{origin}', remembers '{country.FoundedInRevolt}'";
+            tags[country.Tag] = country;
+            indices[country.MapIndex] = country;
+            origins[country] = origin;
+            return "";
+        }
+
+        if (arsOnly)
+        {
+            var ars = campaign.NationByTag("ARS");
+            var home = Movements.StateById(campaign, "mm_16");
+            if (ars?.Movement is not { Id: "arsa", Landless: true } || home is null)
+                return "the 2024 fixture needs the landless ARS movement and its homeland mm_16";
+            RememberMovements();
+            var report = SecessionEvents.Force(campaign, home);
+            if (!ReferenceEquals(report?.Seceded, ars) || campaign.Nations.Count != before ||
+                ars.GraduatedMovementId != "arsa" || !campaign.HasOwnedLand(ars))
+                return "mm_16 did not give the existing ARS movement statehood on its own land";
+            var error = CheckIdentity(report);
+            if (error.Length > 0) return error;
+            if (CheckIdentity(report).Length == 0) return "ARS was counted twice for a single transition";
+            Console.WriteLine($"  ARS: mm_16, id={ars.Id}, map={ars.MapIndex}, roster={before}, duplicate rejected");
+            return "";
+        }
 
         // Fifteen years. The calibration says the worst region in the world goes in about
         // ten under a state that governs itself, so this is that with room for the state to
@@ -1710,9 +1781,15 @@ internal static partial class BenchChecks
         var bornOn = new Dictionary<SecessionReport, int>();
         for (var day = 0; day < 365 * 15; day++)
         {
+            RememberMovements();
             campaign.TickDay();
-            foreach (var report in SecessionEvents.Recent) bornOn.TryAdd(report, campaign.ElapsedDays);
-            born.AddRange(SecessionEvents.Recent);
+            foreach (var report in SecessionEvents.Recent)
+            {
+                var error = CheckIdentity(report);
+                if (error.Length > 0) return error;
+                bornOn.Add(report, campaign.ElapsedDays);
+                born.Add(report);
+            }
         }
 
         if (born.Count == 0)
@@ -1722,11 +1799,6 @@ internal static partial class BenchChecks
         foreach (var report in born)
         {
             var country = report.Seceded;
-            if (country is null) return "a secession reported no country";
-            if (!tags.Add(country.Tag))
-                return $"{country.Tag} was handed a tag somebody was already using";
-            if (!indices.Add(country.MapIndex))
-                return $"{country.Tag} was handed map index {country.MapIndex}, which is already painted";
             if (string.IsNullOrWhiteSpace(country.Name))
                 return $"{country.Tag} has no name";
             if (string.IsNullOrWhiteSpace(country.Government) || string.IsNullOrWhiteSpace(country.Ideology))
@@ -1871,10 +1943,10 @@ internal static partial class BenchChecks
         {
             var kind = string.IsNullOrEmpty(report.Revolt) ? "(none)" : report.Revolt;
             kinds[kind] = kinds.GetValueOrDefault(kind) + 1;
-            if (report.Seceded.FoundedInRevolt != report.Revolt)
-                return $"{report.Seceded.Tag} was founded in a '{report.Revolt}' revolt and " +
-                       $"remembers '{report.Seceded.FoundedInRevolt}'";
         }
+        foreach (var (country, expected) in origins)
+            if ((country.FoundedInRevolt ?? "") != expected)
+                return $"{country.Tag} should still remember '{expected}', remembers '{country.FoundedInRevolt}'";
         if (kinds.ContainsKey("(none)"))
             return $"{kinds["(none)"]} of {born.Count} new countries do not know what founded them";
         Console.WriteLine("    revolts: " + string.Join(", ",
@@ -1887,6 +1959,11 @@ internal static partial class BenchChecks
         return "";
     }
 
+    [SimBenchReport("--ars-statehood-only", SimBenchPhase.PreCampaign,
+        Description = "Check that the 2024 ARS movement keeps its unique identity on gaining statehood in Rakhine")]
+    internal static int RunArsStatehoodOnly(SimBenchContext ctx) =>
+        Check("ARS keeps its identity on gaining land", RegionsThatAreNotTheirsCanLeave(arsOnly: true));
+
     internal static string MilitiaRisesWhereItIsWanted()
     {
         var campaign = Campaign.CreateBootstrap(20240505);
@@ -1897,7 +1974,38 @@ internal static partial class BenchChecks
         if (ukraine is null) return "UKR is missing, so there is no invasion to rise against";
         var reserveBefore = ukraine.ManpowerReserve;
 
-        for (var day = 0; day < 200; day++) campaign.TickDay();
+        // FoundAt rejects an empty muster. The first daily observation can already include
+        // combat, and the roll on day 200 also reflects losses and volunteers. Track the
+        // actual formation, since a later recruit can reuse the ID of a disbanded army.
+        const int days = 200;
+        var rolls = new Dictionary<Army, (int FirstDay, int LastDay, int Men, float Strength)>(
+            ReferenceEqualityComparer.Instance);
+        for (var day = 0; day <= days; day++)
+        {
+            if (day > 0) campaign.TickDay();
+            foreach (var army in campaign.Armies)
+            {
+                if (army.TemplateId != MilitiaCore.TemplateId) continue;
+                var seen = rolls.TryGetValue(army, out var previous);
+                var issue = army.MaxPersonnel <= 0 ? "invalid militia establishment" :
+                    army.Personnel < 0 ? "negative militia personnel" :
+                    army.Personnel > 0 ? null :
+                    !seen ? "militia first observed with nobody on the roll" :
+                    army.Strength != 0f || army.Power != 0f ? "empty militia still has fighting strength" :
+                    day == days ? "militia still standing empty at the final census" : null;
+                if (issue is not null)
+                {
+                    var history = seen
+                        ? $"first_day={previous.FirstDay} previous_day={previous.LastDay} previous_men={previous.Men} previous_strength={previous.Strength:R}"
+                        : "first_observation";
+                    return $"{issue} (seed=20240505 day={day} nation={campaign.NationById(army.NationId)?.Tag} " +
+                           $"army={army.Id} province={army.ProvinceId} {history} men={army.Personnel}/{army.MaxPersonnel} " +
+                           $"strength={army.Strength:R} power={army.Power:R} recovering={army.Recovering:R} " +
+                           $"cut_off={army.CutOff} days_cut_off={army.DaysCutOff} battle={army.BattleId})";
+                }
+                rolls[army] = (seen ? previous.FirstDay : day, day, army.Personnel, army.Strength);
+            }
+        }
 
         var risen = campaign.Armies
             .Where(army => army.TemplateId == MilitiaCore.TemplateId)
@@ -1909,12 +2017,6 @@ internal static partial class BenchChecks
         if (defending == 0)
             return $"{risen.Count:N0} militia formations stood up in the world and none of them " +
                    "in the country being invaded";
-
-        // Militia is the region's own people, not the ministry's reservists. The reserve may
-        // move for every other reason - recruitment, casualties - but not because of this.
-        foreach (var army in risen)
-            if (army.Personnel <= 0)
-                return "a militia formation stood up with nobody in it";
 
         // Who rises. A region the state is for fills a formation; a region held down by a
         // state it does not recognise does not, however many people live in it.

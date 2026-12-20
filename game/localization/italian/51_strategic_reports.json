@@ -38,5 +38,12 @@
   "chronicle.accession_signed": "{0} ha firmato un trattato di adesione con {1} per fondare {2}.",
   "chronicle.accession_declined": "{0} ha rifiutato l'invito di {1} a fondare {2}.",
   "chronicle.shard_consolidated": "{0} si unisce allo Stato affine {2} in un'unica nazione.",
-  "chronicle.anti_war_protests": "Proteste contro la guerra e scioperi scoppiano in tutta {0} mentre crescono le perdite."
+  "chronicle.anti_war_protests": "Proteste contro la guerra e scioperi scoppiano in tutta {0} mentre crescono le perdite.",
+  "chronicle.golden_era_started": "{0} realizza l’ambizione nazionale «{2}» ed entra in un’età dell’oro.",
+  "chronicle.national_ambition_selected": "{0} sceglie «{2}» come ambizione nazionale.",
+  "chronicle.cabinet_directive_executed": "Il governo di {0} dà attuazione alla direttiva «{2}».",
+  "chronicle.occupation_transferred": "{0} trasferisce a {1} il controllo di province occupate nella regione di {3}.",
+  "chronicle.production_method_switched": "{0} adotta il metodo di produzione «{3}» per «{2}».",
+  "chronicle.world_situation_started": "«{2}» entra nell’agenda internazionale.",
+  "chronicle.world_situation_summit_convened": "{0} convoca un vertice d’emergenza sul tema «{2}»."
 }

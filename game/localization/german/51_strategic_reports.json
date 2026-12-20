@@ -38,5 +38,12 @@
   "chronicle.accession_signed": "{0} unterzeichnet mit {1} einen Beitrittsvertrag zur Gründung von {2}.",
   "chronicle.accession_declined": "{0} lehnt die Einladung von {1} zur Gründung von {2} ab.",
   "chronicle.shard_consolidated": "{0} schließt sich mit dem verwandten Staat {2} zu einer Nation zusammen.",
-  "chronicle.anti_war_protests": "Antikriegsproteste und Streiks brechen in ganz {0} aus, während die Verluste steigen."
+  "chronicle.anti_war_protests": "Antikriegsproteste und Streiks brechen in ganz {0} aus, während die Verluste steigen.",
+  "chronicle.golden_era_started": "{0} verwirklicht die nationale Ambition „{2}“ und tritt in ein Goldenes Zeitalter ein.",
+  "chronicle.national_ambition_selected": "{0} erklärt „{2}“ zur nationalen Ambition.",
+  "chronicle.cabinet_directive_executed": "In {0} tritt die Kabinettsdirektive „{2}“ in Kraft.",
+  "chronicle.occupation_transferred": "{0} übergibt die Kontrolle über besetzte Provinzen in {3} an {1}.",
+  "chronicle.production_method_switched": "{0} stellt bei „{2}“ auf die Produktionsmethode „{3}“ um.",
+  "chronicle.world_situation_started": "„{2}“ steht nun auf der internationalen Tagesordnung.",
+  "chronicle.world_situation_summit_convened": "{0} beruft einen Notfallgipfel zum Thema „{2}“ ein."
 }

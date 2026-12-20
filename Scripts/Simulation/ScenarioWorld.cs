@@ -315,22 +315,22 @@ public static class ScenarioWorldBuilder
                 continue;
             }
             headerSeen = true;
-            string Cell(string name)
+            string RosterCell(string name)
             {
                 var at = Array.IndexOf(header, name);
                 return at >= 0 && at < cells.Length ? cells[at] : "";
             }
-            string[] List(string name) => Cell(name).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            var tag = Cell("tag");
+            string[] List(string name) => RosterCell(name).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var tag = RosterCell("tag");
             if (tag.Length == 0)
             {
                 errors?.Add($"{context}:{lineNumber}: a row without a tag");
                 continue;
             }
-            var source = Cell("source").ToLowerInvariant();
+            var source = RosterCell("source").ToLowerInvariant();
             if (source.Length == 0) source = ScenarioHistory.BaseFolder;
-            rows.Add(new RosterRow(tag, source, Cell("name_key"), Cell("color"), Cell("capital"), Cell("culture"), Cell("religion"),
-                Cell("name"), List("merges"), List("regions"), Cell("flag"), lineNumber));
+            rows.Add(new RosterRow(tag, source, RosterCell("name_key"), RosterCell("color"), RosterCell("capital"), RosterCell("culture"), RosterCell("religion"),
+                RosterCell("name"), List("merges"), List("regions"), RosterCell("flag"), lineNumber));
         }
         return rows;
     }

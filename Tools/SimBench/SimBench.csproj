@@ -35,6 +35,7 @@
     <Compile Include="..\Shared\FrontCoverageAudit.cs" />
     <Compile Include="..\Shared\EraAudit.cs" />
     <Compile Include="..\..\Scripts\Simulation\**\*.cs" />
+    <Compile Include="..\..\Scripts\Presentation\MapShaderSource.cs" />
     <Compile Include="..\..\Scripts\Modding\ModOperations.cs" />
     <Compile Include="..\..\Scripts\Modding\ModContracts.cs" />
   </ItemGroup>

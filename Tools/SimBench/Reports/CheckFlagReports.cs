@@ -111,7 +111,7 @@ internal static class CheckFlagReports
     public static int RunIntegrityOnly(SimBenchContext ctx) =>
         Check("integrity checks distinguish captions and compare dictionary values", IntegrityScannerSelfTest()) +
         Check("the shipped skin matches the compiled defaults", SkinIsCoherent()) +
-        Check("effective shipped defines match the compiled defaults", ShippedDefinesMatchTheCode()) +
+        Check("effective rules match defaults or the explicit compatibility values", ShippedDefinesMatchTheCode()) +
         Check("the English table indexes visible captions", TheEnglishTableIsAnIndex()) +
         Check("translations are sound", TranslationsAreSound());
 
@@ -148,6 +148,11 @@ internal static class CheckFlagReports
         Description = "Check every data folder is read by simulation")]
     public static int RunDataReadersOnly(SimBenchContext ctx) =>
         Check("every folder of data is read by something", EveryFolderOfDataIsRead());
+
+    [SimBenchReport("--budget-only", SimBenchPhase.PostOpening, Order = 630,
+        Description = "Check starting taxes and collection against the authored budget")]
+    public static int RunBudgetOnly(SimBenchContext ctx) =>
+        Check("opening budgets use the authored tax instruments", TheBudgetIsData(ctx.Campaign));
 
     [SimBenchReport("--decisions-only", SimBenchPhase.PostOpening, Order = 631,
         Description = "Run days and check governments take scripted decisions")]

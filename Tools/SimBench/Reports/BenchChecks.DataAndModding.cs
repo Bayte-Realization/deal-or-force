@@ -884,6 +884,28 @@ internal static partial class BenchChecks
         var output = nation.Gdp / 52f;
         const float tolerance = 1e-3f;
 
+        // Independent of the catalog's yields, scales and tax curve. Only the six rates
+        // and the country's current economic indicators come from the simulation.
+        static double Urban(Nation n) => n.Urbanisation > 0 ? n.Urbanisation : 0.55;
+        var taxes = new (string Id, float KoreaRate, Func<Nation, double> Share)[]
+        {
+            ("income_tax",         0.20f, n => 0.24 * (0.72 + 0.22 * n.Stability)),
+            ("corporate_tax",      0.18f, n => 0.30 * (0.35 + 0.45 * Urban(n) + 0.30 * n.EmployedShare)),
+            ("value_added_tax",    0.10f, n => 0.34 * (0.55 + 0.55 * n.StandardOfLiving)),
+            ("payroll_levy",       0.09f, n => 0.26 * (0.30 + 0.70 * n.EmployedShare)),
+            ("resource_royalties", 0.02f, n => 0.20 * (0.55 - 0.45 * Urban(n))),
+            ("state_enterprise",   0.05f, n => 0.16 * (0.30 + 0.40 * n.EmployedShare + 0.30 * Urban(n)))
+        };
+        var levies = BudgetCore.PlayerLines.Where(line => line.Side == BudgetSide.Revenue).ToList();
+        if (levies.Count != taxes.Length || taxes.Any(t => !levies.Any(l => l.Id == t.Id && l.Charge == BudgetBasis.Output)))
+            return "the shipped budget must contain all six player-set output levies";
+
+        float ExpectedCompliance(Nation n)
+        {
+            var burden = taxes.Sum(t => BudgetCore.RateOf(n, BudgetCore.Find(t.Id)) * t.Share(n));
+            return (float)(1.0 / (1.0 + 2.4 * Math.Max(0, burden - 0.10)));
+        }
+
         string Compare(string id, float expected)
         {
             var line = BudgetCore.Find(id);
@@ -898,10 +920,9 @@ internal static partial class BenchChecks
         // The eight expressions as they were written before any of this was data.
         var shipped = new[]
         {
-            // And what the country's government and spirits make of its collection (tax_efficiency),
-            // which the old formula had no word for.
+            // Both the shared tax base and tax_efficiency affect income actually received.
             Compare("income_tax", output * nation.TaxRate * 0.24f * (0.72f + nation.Stability * 0.22f) *
-                NationalModifiers.Factor(nation, "tax_efficiency")),
+                ExpectedCompliance(nation) * NationalModifiers.Factor(nation, "tax_efficiency")),
             Compare("tariffs", nation.WeeklyTariffIncome),
             // A surplus whole and a tenth of a deficit: a country's trade deficit is its
             // importers' bill, and only the fuel and food subsidies are the state's.
@@ -917,32 +938,49 @@ internal static partial class BenchChecks
         foreach (var problem in shipped)
             if (problem.Length > 0) return problem;
 
-        // Nobody is evading anything at the 2024 start, which is what lets the eight above
-        // still reproduce their old formulas exactly. If a scenario ever raises a country's
-        // taxes past what it tolerates, that country's budget changes and this says so
-        // rather than leaving it to be discovered as a drifting calibration.
-        //
-        // Against a campaign of its own, deliberately. The world handed in here has been
-        // running, and a running world has an AI in it that raises and lowers taxes: Bir
-        // Tawil sits at 46 % after a while and evades a little, which is the Laffer curve
-        // working rather than the shipped budget drifting. What this is for is the shipped
-        // state, so it asks the shipped state.
+        // In the 2024 opening only KOR has the five additional levies. Check the
+        // starting rates separately so a removed tax cannot also lower the expectation.
+        string CheckOpening(Nation country)
+        {
+            bool korea = country.Tag == "KOR";
+            foreach (var tax in taxes)
+            {
+                var rate = BudgetCore.RateOf(country, BudgetCore.Find(tax.Id));
+                var required = korea ? tax.KoreaRate : tax.Id == "income_tax" ? country.TaxRate : 0f;
+                if (!float.IsFinite(rate) || MathF.Abs(rate - required) > 1e-6f)
+                    return $"{country.Tag} starts with {tax.Id} at {rate:P3}, expected {required:P3}";
+            }
+            var expected = ExpectedCompliance(country);
+            var compliance = BudgetCore.ComplianceAt(country, country.Gdp / 52f, atWar: false);
+            if (!float.IsFinite(compliance) || !float.IsFinite(expected) || MathF.Abs(compliance - expected) > 1e-5f)
+                return $"{country.Tag} collects {compliance:P4} on day zero, expected {expected:P4} from six levies";
+            if (korea ? MathF.Abs(compliance - 0.882f) > 0.0005f : compliance < 0.99999f)
+                return $"{country.Tag} collects {compliance:P4} on day zero, expected {(korea ? 0.882f : 1f):P1}";
+            return "";
+        }
+
+        // The running world's AI may already have changed these rates.
         var start = Campaign.CreateBootstrap(20240101);
+        var kor = start.Nations.FirstOrDefault(n => n.Tag == "KOR");
+        if (kor is null || !float.IsFinite(kor.Gdp) || kor.Gdp <= 0f) return "the 2024 opening is missing a productive KOR";
         foreach (var country in start.Nations)
         {
             if (country.Gdp <= 0f) continue;
-            var compliance = BudgetCore.ComplianceAt(country, country.Gdp / 52f, atWar: false);
-            if (compliance < 0.99999f)
-                return $"{country.Tag} (stability {country.Stability:P1}, tax {country.TaxRate:P1}, " +
-                       $"gdp {country.Gdp:0.###}B) collects only {compliance:P1} of what it levies on day zero, " +
-                       "so the shipped budget is not the shipped budget any more";
+            var problem = CheckOpening(country);
+            if (problem.Length > 0) return problem;
         }
+
+        // Negative control on the isolated opening: silently dropping VAT must fail.
+        var vat = BudgetCore.Find("value_added_tax");
+        var savedVat = BudgetCore.RateOf(kor, vat);
+        BudgetCore.SetRate(kor, vat, 0f);
+        var missingVat = CheckOpening(kor);
+        BudgetCore.SetRate(kor, vat, savedVat);
+        if (!missingVat.Contains(vat.Id)) return "removing KOR's opening VAT escaped the rate check";
 
         // And the thing the levies were changed for: six taxes on one economy are not six
         // times one tax. Each is charged against the same week's output, so asking all of
         // them for everything at once has to collect less than the six asked for separately.
-        var levies = BudgetCore.PlayerLines.Where(line => line.Side == BudgetSide.Revenue).ToList();
-        if (levies.Count < 2) return "there is only one levy, so nothing can share a base with it";
         var kept = levies.ToDictionary(line => line.Id, line => BudgetCore.RateOf(nation, line));
         float naive = 0f;
         foreach (var line in levies)
@@ -1020,8 +1058,8 @@ internal static partial class BenchChecks
         var player = BudgetCore.PlayerLines.Count();
         Console.WriteLine($"  budget: {before} line(s) - {BudgetCore.All.Count(line => line.Side == BudgetSide.Revenue)} " +
                           $"raising, {BudgetCore.All.Count(line => line.Side == BudgetSide.Expense)} spending, " +
-                          $"{player} of them a government's to set. The eight the game shipped with " +
-                          "reproduce their old formulas exactly, and every levy at once collects " +
+                          $"{player} of them a government's to set. Opening collection matches all six levies " +
+                          $"(KOR {ExpectedCompliance(kor):P2}, other countries 100%). Every levy at once collects " +
                           $"{squeeze:P0} of what the same rates would raise one at a time.");
         return "";
     }
@@ -1455,6 +1493,16 @@ internal static partial class BenchChecks
                 if (character == '\\' && cursor < span.Length)
                 {
                     var escaped = span[cursor++];
+                    if (escaped == 'u')
+                    {
+                        if (span.Length - cursor < 4 ||
+                            !ushort.TryParse(span.AsSpan(cursor, 4), NumberStyles.AllowHexSpecifier,
+                                CultureInfo.InvariantCulture, out var codeUnit))
+                            return null;
+                        text.Append((char)codeUnit);
+                        cursor += 4;
+                        continue;
+                    }
                     text.Append(escaped switch { 'n' => '\n', 't' => '\t', 'r' => '\r', _ => escaped });
                     continue;
                 }
@@ -2051,14 +2099,30 @@ internal static partial class BenchChecks
         return "";
     }
 
+    // Both sides are contractual. Mods can exclude base files and old scenario snapshots
+    // can omit fields, so changing a constructor default to match JSON is observable.
+    private const string GrandProjectsSwitch = "Features.grand_projects";
+    private static readonly Dictionary<string, (object Data, object Code)> DefinePairs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        // Legacy political careers predate the employment advice exchange. New games opt in.
+        [nameof(Defines.JobsExamplesEnabled)] = (true, false),
+        // 15_ai_building.json retuned the shortage cutoff, candidate count and labour floor (af46a581).
+        [nameof(Defines.AiBuildShortage)] = (0.93f, 0.90f),
+        [nameof(Defines.AiBuildShortagesConsidered)] = (5, 3),
+        [nameof(Defines.AiBuildLabourFloor)] = (0.92f, 0.95f),
+        // A late built-in defaults to on. An explicit row also opts into modded SyncDefine bindings.
+        [GrandProjectsSwitch] = (true, null),
+        // 95_long_campaign.json keeps five years of extinct states and protects small communities
+        // with a yearly sweep. LateGameForensicsTests pins the more aggressive bare constructor.
+        [nameof(Defines.RetireDeadAfterDays)] = (1820, 365),
+        [nameof(Defines.FoldPeopleSliverPeople)] = (100, 1500),
+        [nameof(Defines.FoldPeopleSliverShare)] = (0.0003f, 0.0025f),
+        [nameof(Defines.FoldPeopleEveryWeeks)] = (52, 13)
+    };
+
     /// <summary>
-    /// The shipped defines file must still say what the code says.
-    ///
-    /// It did not, and nothing noticed: game/common/defines/military.json had been left
-    /// behind by a rebalance and was quietly overriding defender advantage, combat width,
-    /// unopposed capture, supply throughput and the AI's war chance with the values from
-    /// before it. The data wins over the code by design - that is what makes it moddable -
-    /// so a stale shipped file undoes a rebalance without failing anything at all.
+    /// Verify both sides of the documented pairs and require parity for all other defines.
+    /// Data wins over code. A stale military.json once silently undid a combat rebalance.
     /// </summary>
     internal static string ShippedDefinesMatchTheCode()
     {
@@ -2072,33 +2136,57 @@ internal static partial class BenchChecks
             .GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
             .Where(property => property.CanWrite)
             .ToDictionary(property => property.Name, StringComparer.OrdinalIgnoreCase);
-
-        var drifted = new List<string>();
-        var checkedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var observed = new Dictionary<string, (object Data, object Code)>(StringComparer.OrdinalIgnoreCase);
         foreach (var document in GameDataLoader.DataDocuments("common", "defines"))
         using (document)
         foreach (var entry in document.RootElement.EnumerateObject())
         {
-            if (!properties.TryGetValue(entry.Name, out var property)) continue;
             // Compare the final layered value, not an intermediate file overridden later.
-            // ApplyDefines also merges individual feature flags and unlock rules.
-            if (!checkedNames.Add(property.Name)) continue;
-            var shippedValue = property.GetValue(effective);
-            var compiledValue = property.GetValue(compiled);
-            if (DefineValuesAgree(shippedValue, compiledValue)) continue;
-            var shipped = JsonSerializer.Serialize(shippedValue);
-            var code = Convert.ToString(property.GetValue(compiled),
-                System.Globalization.CultureInfo.InvariantCulture) ?? "";
-            if (compiledValue is System.Collections.IDictionary or Array) code = JsonSerializer.Serialize(compiledValue);
-            drifted.Add($"{entry.Name}: file {shipped}, code {code}");
+            if (!properties.TryGetValue(entry.Name, out var property) || observed.ContainsKey(property.Name)) continue;
+            observed.Add(property.Name, (property.GetValue(effective), property.GetValue(compiled)));
         }
 
-        if (checkedNames.Count == 0) return "the shipped defines file sets nothing the code recognises";
+        if (observed.Count == 0) return "the shipped defines file sets nothing the code recognises";
+        var drifted = DefineDifferences(observed, report: true);
         if (drifted.Count > 0)
-            return $"{drifted.Count} shipped define(s) disagree with the code: " +
-                   string.Join("; ", drifted);
-        Console.WriteLine($"  {checkedNames.Count:N0} effective shipped defines all agree with the compiled values.");
+            return $"{drifted.Count} define mismatch(es): " + string.Join("; ", drifted);
+        Console.WriteLine($"  {observed.Count:N0} shipped defines checked, including {DefinePairs.Count} explicit data/default pairs.");
         return "";
+    }
+
+    private static List<string> DefineDifferences(Dictionary<string, (object Data, object Code)> values, bool report = false)
+    {
+        // Separate exactly one entry from copies. All remaining keys still have to agree.
+        var observed = new Dictionary<string, (object Data, object Code)>(values, StringComparer.OrdinalIgnoreCase);
+        static object TakeSwitch(Dictionary<string, bool> flags) =>
+            flags.Remove("grand_projects", out var enabled) ? enabled : null;
+        if (observed.TryGetValue(nameof(Defines.Features), out var features) &&
+            features.Data is Dictionary<string, bool> shipped && features.Code is Dictionary<string, bool> compiled)
+        {
+            var data = new Dictionary<string, bool>(shipped, StringComparer.OrdinalIgnoreCase);
+            var code = new Dictionary<string, bool>(compiled, StringComparer.OrdinalIgnoreCase);
+            observed[GrandProjectsSwitch] = (TakeSwitch(data), TakeSwitch(code));
+            observed[nameof(Defines.Features)] = (data, code);
+        }
+
+        static string Show(object value) => value is null ? "<absent>" : JsonSerializer.Serialize(value);
+        var errors = new List<string>();
+        foreach (var name in observed.Keys.Union(DefinePairs.Keys, StringComparer.OrdinalIgnoreCase))
+        {
+            var present = observed.TryGetValue(name, out var actual);
+            if (DefinePairs.TryGetValue(name, out var expected))
+            {
+                var detail = present ? $"{name}: JSON {Show(actual.Data)}, constructor {Show(actual.Code)}"
+                    : $"{name}: missing JSON declaration";
+                // Exact typed equality here, including coefficients below the general float tolerance.
+                if (!present || !actual.Equals(expected))
+                    errors.Add($"{detail}, expected JSON {Show(expected.Data)}, constructor {Show(expected.Code)}");
+                else if (report) Console.WriteLine("  " + detail);
+            }
+            else if (!DefineValuesAgree(actual.Data, actual.Code))
+                errors.Add($"{name}: JSON {Show(actual.Data)}, constructor {Show(actual.Code)}");
+        }
+        return errors;
     }
 
     internal static bool DefineValuesAgree(object shipped, object compiled)
@@ -2128,6 +2216,9 @@ internal static partial class BenchChecks
             "ActionButton(\"Clear plans\", () => ClearPlans(1, 2));").ToHashSet(StringComparer.Ordinal);
         if (captions.Contains("MapSettings") || !captions.Contains("Scenario settings…") || !captions.Contains("Clear plans"))
             return "the caption scanner confused a node identifier with visible text";
+        var escapes = Captions("""Loc.Get("A \u00b7 " + "B"); Loc.Get("\\u00b7"); Loc.Get("\u00zz");""");
+        if (!escapes.ToHashSet(StringComparer.Ordinal).SetEquals(new[] { "A · B", @"\u00b7" }))
+            return "the caption scanner confused a Unicode escape, a literal backslash or an invalid escape";
         var fixture = Path.Combine(Path.GetTempPath(), "deal-source-index-" + Guid.NewGuid().ToString("N"));
         try
         {
@@ -2145,7 +2236,36 @@ internal static partial class BenchChecks
         var left = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase) { ["aviation"] = false };
         var right = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase) { ["AVIATION"] = false };
         if (!DefineValuesAgree(left, right)) return "equivalent feature dictionaries disagree";
+        var probe = new Dictionary<string, (object Data, object Code)>(DefinePairs);
+        probe.Remove(GrandProjectsSwitch);
+        probe[nameof(Defines.Features)] = (left, right);
+        left["grand_projects"] = true;
+        if (DefineDifferences(probe).Count != 0) return "the shipped define pairs were rejected";
+        foreach (var (key, pair) in DefinePairs)
+        {
+            if (key == GrandProjectsSwitch) continue;
+            probe[key] = (pair.Code, pair.Code);
+            if (DefineDifferences(probe).Count != 1) return $"{key} accepted a changed JSON value";
+            probe[key] = (pair.Data, pair.Data);
+            if (DefineDifferences(probe).Count != 1) return $"{key} accepted a changed constructor value";
+            probe.Remove(key);
+            if (DefineDifferences(probe).Count != 1) return $"{key} accepted a missing declaration";
+            probe[key] = pair;
+        }
+        const string cutoff = nameof(Defines.AiBuildShortage);
+        probe[cutoff] = (0.930001f, 0.930001f);
+        if (DefineDifferences(probe).Count != 1) return "a simultaneous change to both defaults went undetected";
+        probe[cutoff] = (0.930001f, 0.90f);
+        if (DefineDifferences(probe).Count != 1) return "a small change to a fixed coefficient went undetected";
+        probe[cutoff] = DefinePairs[cutoff];
+        left.Remove("grand_projects");
+        if (DefineDifferences(probe).Count != 1) return "the missing grand_projects switch went undetected";
+        left["grand_projects"] = right["grand_projects"] = true;
+        if (DefineDifferences(probe).Count != 1) return "grand_projects became explicit in the constructor undetected";
+        right.Remove("grand_projects");
         right["aviation"] = true;
+        if (DefineDifferences(probe).Count != 1) return "checking grand_projects masked an aviation change";
+        left.Remove("grand_projects");
         if (DefineValuesAgree(left, right)) return "a real feature change went undetected";
         if (DefineValuesAgree(0.25f, 0.5f)) return "a real numeric rebalance went undetected";
         right.Clear();
@@ -2422,12 +2542,33 @@ internal static partial class BenchChecks
         FormableProclamationAi.ResetCatalog();
         LandAtlas.ResetCatalog(); _ = LandAtlas.All;
         TacticalDoctrineCatalog.ResetCatalog();
+        // The director and the settings pages load their catalogues on first use.
+        // Query them without replacing presets or applying any settings to the campaign.
+        _ = AttentionTable.Numbers("director_weights");
+        _ = GraphicsPresets.All;
+        _ = MechanicCatalogue.Groups;
+        _ = MechanicPresets.All;
+        _ = SettingsSections.All;
+        // --data-readers-only runs before any later campaign reviews or flag rendering.
+        // Read their definitions without advancing a day or firing a decision.
+        _ = NationalAmbitions.All;
+        _ = DisasterCatalog.All;
+        _ = DiseaseCatalog.All;
+        _ = FlagDesignCatalog.All;
+        _ = ForeignSwayCatalog.Programmes;
+        _ = GrandProjectCatalog.All;
+        _ = InfluenceAsks.All;
+        _ = PartyCatalog.Templates;
+        _ = WorldSituationCatalog.All;
+        _ = EvolutionCatalog.Rules;
         // Console prose belongs to the normal moddable language tables, not common/console.
         if (Loc.Get("console.touchgrass.verse") is "" or "console.touchgrass.verse")
             return "the console's localized verse came back empty";
 
         var asked = new HashSet<string>(GameDataLoader.Asked, StringComparer.OrdinalIgnoreCase);
         if (asked.Count == 0) return "nothing has asked the loader for any data at all";
+        var assetsError = CheckNamedDataFiles(game, asked);
+        if (assetsError.Length > 0) return assetsError;
 
         // Categories that are read by name rather than as a folder of tables - rasters,
         // pictures, prose - and are moddable by other means. Each is named here rather than
@@ -2468,14 +2609,17 @@ internal static partial class BenchChecks
         // And the other way: a category something asks for and the base game does not ship,
         // which leaves a modder with a feature and no worked example of it.
         var undocumented = new List<string>();
+        string[] shippedLayers = null;
         foreach (var name in asked)
         {
             if (!name.StartsWith("common/", StringComparison.OrdinalIgnoreCase)) continue;
             // An old name still honoured for mods written before it was folded into another
             // folder (LandAtlas: common/lands became common/naming). Shipping it would be two homes.
             if (string.Equals(name, "common/lands", StringComparison.OrdinalIgnoreCase)) continue;
-            if (Directory.Exists(Path.Combine(game, name.Replace('/', Path.DirectorySeparatorChar))))
-                continue;
+            var category = name.Replace('/', Path.DirectorySeparatorChar);
+            if (Directory.Exists(Path.Combine(game, category))) continue;
+            shippedLayers ??= ShippedScenarioLayers(game).Distinct(StringComparer.Ordinal).ToArray();
+            if (shippedLayers.Any(layer => HasScenarioExample(Path.Combine(layer, category)))) continue;
             undocumented.Add(name);
         }
         if (undocumented.Count > 0)
@@ -2485,6 +2629,96 @@ internal static partial class BenchChecks
         var common = Directory.GetDirectories(Path.Combine(game, "common")).Length;
         Console.WriteLine($"  data: {common:N0} category folder(s) under common/, every one of them " +
                           $"read by name, and {asked.Count:N0} categor(ies) asked for in total.");
+        return "";
+    }
+
+    // Resolve only the shipped manifests, without registering scenarios, switching the
+    // active world or scanning its entire content tree. Unreferenced layers do not count.
+    private static IEnumerable<string> ShippedScenarioLayers(string game)
+    {
+        var scenarios = Path.Combine(game, "scenarios");
+        if (!Directory.Exists(scenarios)) yield break;
+        foreach (var directory in Directory.EnumerateDirectories(scenarios))
+        foreach (var file in StructuredData.Files(directory, SearchOption.TopDirectoryOnly))
+        {
+            if (!Path.GetFileNameWithoutExtension(file).Equals("scenario", StringComparison.OrdinalIgnoreCase) ||
+                !ScenarioManifestLoader.TryParseFile(file, out var manifest, out _) ||
+                !manifest.Listed || string.IsNullOrWhiteSpace(manifest.Name)) continue;
+            foreach (var layer in ScenarioWorld.From(manifest, file).ContentFolders())
+            {
+                var relative = Path.GetRelativePath(scenarios, layer).Replace('\\', '/');
+                if (!Path.IsPathRooted(relative) && relative != ".." && !relative.StartsWith("../", StringComparison.Ordinal))
+                    yield return layer;
+            }
+        }
+    }
+
+    private static bool HasScenarioExample(string directory)
+    {
+        foreach (var file in StructuredData.Files(directory, SearchOption.TopDirectoryOnly))
+        {
+            try
+            {
+                using var doc = StructuredData.ReadDocument(file);
+                var root = doc.RootElement;
+                if (root.ValueKind == JsonValueKind.Object && root.EnumerateObject().Any() ||
+                    root.ValueKind == JsonValueKind.Array && root.GetArrayLength() > 0) return true;
+            }
+            catch (Exception e) when (e is JsonException or InvalidDataException or IOException or UnauthorizedAccessException)
+            {
+                // A broken document cannot serve as the example. Another file may still qualify.
+            }
+        }
+        return false;
+    }
+
+    // Named assets bypass GameDataLoader.DataFolder. Count only paths backed by a
+    // reader's result in this installation, and only in this audit's copy of Asked.
+    private static string CheckNamedDataFiles(string game, HashSet<string> asked)
+    {
+        void RecordFile(string file)
+        {
+            if (!File.Exists(file)) return;
+            var relative = Path.GetRelativePath(game, file).Replace('\\', '/');
+            if (Path.IsPathRooted(relative) || relative.StartsWith("../", StringComparison.Ordinal)) return;
+            var parts = relative.Split('/');
+            if (parts.Length >= 3 && parts[0] == "common") asked.Add("common/" + parts[1]);
+            else if (parts.Length >= 2) asked.Add(parts[0]);
+        }
+
+        if (string.IsNullOrWhiteSpace(MapShaderSource.LoadFull())) return "the globe shader is empty";
+        RecordFile(MapShaderSource.LocateFile());
+
+        foreach (var map in MapCatalog.AvailableMaps.Where(m => m.IsBuiltIn && m.HasCustomProvinces))
+        {
+            RecordFile(Path.Combine(map.Directory, MapCatalog.ManifestFile));
+            var file = GameDataLoader.FindDataFile("common", "map_crosswalks", $"{MapCatalog.StandardId}-{map.Id}.json");
+            if (file is null) continue;
+            // A successful fallback to computing the table from the rasters is not a read.
+            _ = ProvinceCrosswalk.Resolve(MapCatalog.StandardId, map.Id, null, null,
+                allowPrepared: true, useCache: false, out var usedPrepared);
+            if (!usedPrepared) return $"the map reader rejected the prepared table for {map.Id}";
+            RecordFile(file);
+        }
+
+        // The index builder shares RegisterHistoricalArt with SpriteCatalog.Load.
+        // It reads metadata only and leaves the running sprite catalogue untouched.
+        var index = Path.GetTempFileName();
+        try
+        {
+            SpriteCatalog.WritePrebakedIndex(game, index);
+            using var doc = JsonDocument.Parse(File.ReadAllBytes(index));
+            const string root = "res://game/";
+            foreach (var sprite in doc.RootElement.GetProperty("sprites").EnumerateObject())
+            {
+                if (sprite.Value.ValueKind != JsonValueKind.String) continue;
+                var texture = sprite.Value.GetString();
+                if (texture.StartsWith(root + "common/flag_pictures/", StringComparison.Ordinal) &&
+                    sprite.Name == Path.GetFileNameWithoutExtension(texture))
+                    RecordFile(Path.Combine(game, texture[root.Length..]));
+            }
+        }
+        finally { File.Delete(index); }
         return "";
     }
 

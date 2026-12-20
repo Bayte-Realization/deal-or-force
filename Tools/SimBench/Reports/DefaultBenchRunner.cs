@@ -173,12 +173,12 @@ internal static class DefaultBenchRunner
             ShippedCountriesMatchTheScenario(campaign, bookmarkTags));
         failures += Check("a category folder is read whole and later files win",
             ACategoryFolderIsReadWhole());
-        failures += Check("the shipped defines match the compiled defaults", ShippedDefinesMatchTheCode());
+        failures += Check("shipped rules match defaults or the explicit compatibility values", ShippedDefinesMatchTheCode());
         failures += Check("the English table indexes every string the game shows",
             TheEnglishTableIsAnIndex());
         failures += Check("a mod can add a good and a building the game never had",
             AModCanAddAGood(campaign));
-        failures += Check("the budget is data, and still the budget it always was",
+        failures += Check("opening budgets use the authored tax instruments",
             TheBudgetIsData(campaign));
         failures += Check("a country is as settled as its regions and its capital say",
             StabilityIsWorkedOutRatherThanStored());

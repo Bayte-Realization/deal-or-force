@@ -38,5 +38,12 @@
   "chronicle.accession_signed": "{0}与{1}签署联合条约，共同建立{2}。",
   "chronicle.accession_declined": "{0}拒绝了{1}发出的共同建立{2}的邀请。",
   "chronicle.shard_consolidated": "{0}与同源国家{2}合并为统一国家。",
-  "chronicle.anti_war_protests": "随着伤亡不断攀升，{0}各地爆发反战抗议与罢工浪潮。"
+  "chronicle.anti_war_protests": "随着伤亡不断攀升，{0}各地爆发反战抗议与罢工浪潮。",
+  "chronicle.golden_era_started": "{0}实现了国家抱负“{2}”，迈入黄金时代。",
+  "chronicle.national_ambition_selected": "{0}将“{2}”定为国家抱负。",
+  "chronicle.cabinet_directive_executed": "{0}的内阁开始执行“{2}”指令。",
+  "chronicle.occupation_transferred": "{0}将其在{3}地区占领的省份移交给{1}控制。",
+  "chronicle.production_method_switched": "{0}将“{2}”的生产方式改为“{3}”。",
+  "chronicle.world_situation_started": "“{2}”被提上国际议程。",
+  "chronicle.world_situation_summit_convened": "{0}就“{2}”召开紧急峰会。"
 }

@@ -38,5 +38,12 @@
   "chronicle.accession_signed": "{0}, {2} devletini kurmak üzere {1} ile katılım antlaşması imzaladı.",
   "chronicle.accession_declined": "{0}, {1} ülkesinin {2} kuruluş davetini reddetti.",
   "chronicle.shard_consolidated": "{0}, kardeş bölge {2} ile tek bir devlet çatısı altında birleşti.",
-  "chronicle.anti_war_protests": "Kayıplar arttıkça {0} genelinde savaş karşıtı protestolar ve grevler patlak verdi."
+  "chronicle.anti_war_protests": "Kayıplar arttıkça {0} genelinde savaş karşıtı protestolar ve grevler patlak verdi.",
+  "chronicle.golden_era_started": "{0}, “{2}” adlı ulusal hedefine ulaşarak Altın Çağ’a girdi.",
+  "chronicle.national_ambition_selected": "{0} için “{2}” ulusal hedef olarak belirlendi.",
+  "chronicle.cabinet_directive_executed": "{0} kabinesi “{2}” direktifini yürürlüğe koydu.",
+  "chronicle.occupation_transferred": "{0}, {3} bölgesinde işgal ettiği illerin denetimini {1} yönetimine devretti.",
+  "chronicle.production_method_switched": "{0}, “{2}” için “{3}” üretim yöntemine geçti.",
+  "chronicle.world_situation_started": "“{2}” uluslararası gündeme girdi.",
+  "chronicle.world_situation_summit_convened": "{0}, “{2}” konusunda acil zirve topladı."
 }
