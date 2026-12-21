@@ -287,7 +287,11 @@ public sealed partial class GlobePresentation : SubViewportContainer
     public override void _Process(double delta)
     {
         FrameSeams.MapBegins();
-        if (!DesktopMapHeld || !_mapApplied) ProcessMapFrame(delta);
+        if (!DesktopMapHeld || !_mapApplied)
+        {
+            ProcessMapFrame(delta);
+            PositionSeaBadges();
+        }
         FrameSeams.MapEnds();
     }
 

@@ -133,7 +133,7 @@ public sealed partial class GlobePresentation
             badge.Alpha = Mathf.MoveToward(badge.Alpha, target, (float)delta * (target > badge.Alpha ? 5f : 7f));
             animating = true;
         }
-        var hasActive2DOverlays = AnyRegionBadgeActive() || _seaLiftHasActiveBadges ||
+        var hasActive2DOverlays = AnyRegionBadgeActive() || _seaBadgeLayout.Count > 0 ||
                                   (_flatMap && _auxiliaryCounters.Count > 0);
         if (MapOverlaySyncRules.ShouldQueueOverlayRedraw(moved, animating || _badgePendingRedraw, hasActive2DOverlays))
         {

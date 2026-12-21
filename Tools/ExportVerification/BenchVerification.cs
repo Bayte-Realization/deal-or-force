@@ -9,6 +9,81 @@ namespace DealOrForce;
 
 public partial class ExportVerification
 {
+    // Isolated process only. A manually loaded fleet has no SeaLiftOrder.
+    private async Task VerifySeaLiftBadges(DealOrForceGame game)
+    {
+        var world = game.VerificationWorld;
+        game.VerificationPause();
+        game.VerificationOrderObserver(true);
+        await Wait(.6);
+        var globe = game.VerificationMapControl;
+        var fleet = new Fleet { Id = world.Fleets.Max(f => f.Id) + 1, NationId = world.Player.Id,
+            Latitude = 26.5f, Longitude = 138.8f, Name = "Sea marker verification", Hulls = 14 };
+        var enabled = globe.MilitaryMarkersEnabled;
+        var rng = world.Random.State;
+        void Change(bool add)
+        {
+            world.AccessGate.EnterWrite();
+            try
+            {
+                if (add) world.Fleets.Add(fleet);
+                else world.Fleets.Remove(fleet);
+                globe.VerificationRefreshSeaMarkers();
+            }
+            finally { world.AccessGate.ExitWrite(); }
+        }
+        fleet.Carried.AddRange(new[] { 11, 12, 13, 14, 15, 16 });
+        globe.MilitaryMarkersEnabled = true;
+        try
+        {
+            Change(true);
+            foreach (var flat in new[] { false, true })
+            {
+                string view = flat ? "flat" : "globe";
+                game.VerificationContinuityView(flat, 26.5f, 138.8f, 8.4f);
+                await Wait(.6);
+                var first = globe.VerificationSeaAnchor(fleet.Id);
+                Check(first.HasValue, view + " manual cargo under a visible fleet on pause");
+                await Capture("sea-" + view + "-aboard");
+                game.VerificationContinuityView(flat, 26.5f, 141.8f, 8.4f);
+                await Wait(.6);
+                var second = globe.VerificationSeaAnchor(fleet.Id);
+                Check(first is { } a && second is { } b && a.DistanceTo(b) > 5,
+                    view + " caption follows the displayed plate after panning");
+                await Capture("sea-" + view + "-pan");
+                // The campaign shell normally re-enables the layer every frame.
+                // Freeze only that writer while the actual globe continues to process.
+                var processing = game.IsProcessing();
+                game.SetProcess(false);
+                try
+                {
+                    globe.MilitaryMarkersEnabled = false;
+                    await Wait(.35);
+                    Check(!globe.MilitaryMarkersEnabled && !globe.VerificationSeaLabelPresent,
+                        view + " no floating caption when markers are off");
+                    await Capture("sea-" + view + "-hidden");
+                }
+                finally { globe.MilitaryMarkersEnabled = true; game.SetProcess(processing); }
+                await Wait(.45);
+            }
+            game.VerificationContinuityView(false, 26.5f, 138.8f, 8.4f);
+            await Wait(.5);
+            Check(globe.VerificationSeaAnchor(fleet.Id).HasValue, "showing counters restores the label");
+            game.VerificationContinuityView(false, -26.5f, -41.2f, 8.4f);
+            await Wait(.55);
+            Check(!globe.VerificationSeaLabelPresent, "no caption beyond the globe horizon");
+            game.VerificationContinuityView(false, 26.5f, 138.8f, 8.4f);
+            await Wait(.6);
+            world.AccessGate.EnterWrite();
+            try { fleet.Carried.Clear(); globe.VerificationRefreshSeaMarkers(); }
+            finally { world.AccessGate.ExitWrite(); }
+            await Wait(.35);
+            Check(!globe.VerificationSeaLabelPresent, "unloading the last division clears the badge on pause");
+            Check(world.IsPaused && world.Random.State == rng, "camera checks consume no simulation randomness");
+        }
+        finally { Change(false); globe.MilitaryMarkersEnabled = enabled; }
+    }
+
     // Simulate only the platform samples, never minimise a user's real window.
     // Use actual process frames so a second callback cannot consume the restore gate.
     private async Task VerifyDesktopResume(DealOrForceGame game)
@@ -289,4 +364,26 @@ public sealed partial class GlobePresentation
         tags.All(t => !_queuedFlagTags.Contains(t) && VerificationFlagId(t) != 0 && VerificationFlagId(t) != old);
     internal string VerificationFlagStats() =>
         $"requests={_flagLookups} deferred={_flagDeferrals} peak_us={_slowestFlagTicks * 1_000_000L / System.Diagnostics.Stopwatch.Frequency} waiting={_counterFlagQueue.Count}";
+}
+
+public sealed partial class GlobePresentation
+{
+    internal void VerificationRefreshSeaMarkers()
+    {
+        BuildFleetMarkers(_campaign);
+        UpdateFleetMarkers();
+        UpdateSeaLiftPreview();
+    }
+
+    internal bool VerificationSeaLabelPresent =>
+        _seaBadgeLayout.Any(item => item.Text == Loc.Format("⚓ {0:N0} aboard", 6));
+
+    internal Vector2? VerificationSeaAnchor(int id)
+    {
+        if (!_fleetNodes.TryGetValue(id, out var marker) || !TryCounterScreenRoom(marker.Plate, out var r)) return null;
+        foreach (var item in _seaBadgeLayout)
+            if (item.Text == Loc.Format("⚓ {0:N0} aboard", 6) && r.GetCenter().DistanceTo(item.Plate.GetCenter()) <= 2)
+                return item.Plate.GetCenter();
+        return null;
+    }
 }

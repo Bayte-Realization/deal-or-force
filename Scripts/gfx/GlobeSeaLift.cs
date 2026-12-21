@@ -43,8 +43,14 @@ public sealed partial class GlobePresentation
         return _seaLiftMaterial;
     }
 
-    private bool _seaLiftHasActiveBadges;
-    private Transform3D _lastSeaLiftBadgeCam;
+    // World data is copied with the route read held. A camera-only frame can then
+    // follow a sliding or displaced counter without touching the live army lists.
+    private readonly record struct SeaBadge(int FleetId, (int, int, int, int) ArmyKey, string Text);
+    private readonly List<SeaBadge> _seaBadges = new();
+    private readonly List<(Rect2 Plate, string Text)> _seaBadgeLayout = new();
+    private Campaign _seaBadgeWorld;
+    private int _seaBadgeRevision;
+    private Vector2 _seaBadgeSize;
 
     private static Fleet FindFleetById(List<Fleet> fleets, int id)
     {
@@ -63,7 +69,12 @@ public sealed partial class GlobePresentation
     /// <summary>Rebuilt only when a lift, its fleet or one of its formations has moved on.</summary>
     private void UpdateSeaLiftPreview()
     {
-        if (_campaign?.ProvinceMap is null || !IsInstanceValid(_seaLiftPreview)) return;
+        if (_campaign?.ProvinceMap is null || !IsInstanceValid(_seaLiftPreview))
+        {
+            _seaBadgeWorld = null;
+            _seaBadges.Clear();
+            return;
+        }
         var player = _campaign.Player;
         var fingerprint = HashCode.Combine(player?.Id ?? -1, _flatMap);
         var any = false;
@@ -71,7 +82,7 @@ public sealed partial class GlobePresentation
         {
             if (player is null || lift.NationId != player.Id) continue;
             any = true;
-            fingerprint = HashCode.Combine(fingerprint, lift.Id, lift.Stage, lift.ArmyIds.Count);
+            fingerprint = HashCode.Combine(fingerprint, lift.Id, lift.Stage, lift.ArmyIds.Count, lift.FleetId, lift.PortProvinceId, lift.LandingProvinceId);
             if (FindFleetById(_campaign.Fleets, lift.FleetId) is { } fleet)
                 fingerprint = HashCode.Combine(fingerprint,
                     Mathf.RoundToInt(GlobeLineSanity.FiniteOr(fleet.Latitude, 0f) * 4f),
@@ -80,19 +91,21 @@ public sealed partial class GlobePresentation
                 if (FindArmyById(_campaign.Armies, id) is { } army)
                     fingerprint = HashCode.Combine(fingerprint, army.ProvinceId, army.Route.Count, army.EmbarkedFleetId);
         }
-        var camNow = IsInstanceValid(_camera) ? _camera.GlobalTransform : Transform3D.Identity;
-        var dirty = fingerprint != _seaLiftFingerprint;
-        if (any && (dirty || !_campaign.IsPaused || camNow != _lastSeaLiftBadgeCam))
+        // Cargo can come from manual boarding, with no SeaLiftOrder at all.
+        // Its count affects captions only, never the costlier route mesh.
+        var revision = HashCode.Combine(fingerprint, Loc.Revision);
+        if (player is not null)
+            foreach (var ship in _campaign.Fleets)
+                if (ship.NationId == player.Id && ship.Carried.Count > 0)
+                    revision = HashCode.Combine(revision, ship.Id, ship.Carried.Count);
+        var newWorld = !ReferenceEquals(_seaBadgeWorld, _campaign);
+        if (newWorld || revision != _seaBadgeRevision)
         {
-            _lastSeaLiftBadgeCam = camNow;
-            QueueRedraw();
+            _seaBadgeWorld = _campaign;
+            _seaBadgeRevision = revision;
+            CaptureSeaBadges();
         }
-        else if (!any && _seaLiftHasActiveBadges)
-        {
-            QueueRedraw();
-        }
-        _seaLiftHasActiveBadges = any;
-        if (!dirty) return;
+        if (!newWorld && fingerprint == _seaLiftFingerprint) return;
         _seaLiftFingerprint = fingerprint;
         _seaLiftBatch.Clear();
         var drew = false;
@@ -174,14 +187,11 @@ public sealed partial class GlobePresentation
         return drew;
     }
 
-    /// <summary>The anchor beside every formation and fleet of a lift, with what it is doing.</summary>
-    private void DrawSeaLiftBadges()
+    private void CaptureSeaBadges()
     {
-        var player = _campaign?.Player;
-        var map = _campaign?.ProvinceMap;
-        if (player is null || map is null) return;
-        var font = PresentationFonts.For("map.counters");
-        var size = CounterFontSize(Mathf.Clamp((int)Ui.Metric("map.sea_lift_badge_font", 12), 9, 18));
+        _seaBadges.Clear();
+        var player = _campaign.Player;
+        if (player is null) return;
         foreach (var lift in _campaign.SeaLifts)
         {
             if (lift.NationId != player.Id) continue;
@@ -195,31 +205,88 @@ public sealed partial class GlobePresentation
                     var text = army.ProvinceId == lift.PortProvinceId
                         ? Loc.Format("⚓ waiting for ships at {0}", port)
                         : Loc.Format("⚓ to the ships at {0}", port);
-                    DrawSeaLiftBadge(army.Latitude, army.Longitude, text, font, size);
+                    var key = ArmyPresentationBucket(_campaign, army);
+                    if (!_seaBadges.Exists(b => b.FleetId < 0 && b.ArmyKey == key))
+                        _seaBadges.Add(new(-1, key, text));
                 }
             }
             else if (FindFleetById(_campaign.Fleets, lift.FleetId) is { } fleet)
-                DrawSeaLiftBadge(fleet.Latitude, fleet.Longitude,
-                    Loc.Format("⚓ {0:N0} aboard, landing at {1}", fleet.Carried.Count, landing), font, size);
+            {
+                if (fleet.NationId == player.Id && fleet.Carried.Count > 0)
+                    _seaBadges.Add(new(fleet.Id, default,
+                        Loc.Format("⚓ {0:N0} aboard, landing at {1}", fleet.Carried.Count, landing)));
+            }
         }
         // Any other fleet of the player's with formations aboard.
         foreach (var fleet in _campaign.Fleets)
         {
             if (fleet.NationId != player.Id || fleet.Carried.Count == 0 || SeaLift.Holds(_campaign, fleet)) continue;
-            DrawSeaLiftBadge(fleet.Latitude, fleet.Longitude, Loc.Format("⚓ {0:N0} aboard", fleet.Carried.Count), font, size);
+            _seaBadges.Add(new(fleet.Id, default, Loc.Format("⚓ {0:N0} aboard", fleet.Carried.Count)));
         }
     }
 
-    private void DrawSeaLiftBadge(float latitude, float longitude, string text, Font font, int size)
+    private void PositionSeaBadges()
     {
-        if (font is null || BadgeScreenPoint(latitude, longitude) is not { } point) return;
-        var width = font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
-        // Under the counter, so it never covers the plate it belongs to.
-        var at = point + new Vector2(-width / 2f, size * 2.2f);
-        var box = new Rect2(at.X - 5f, at.Y - size, width + 10f, size + 7f);
-        DrawRect(box, new Color(0.03f, 0.06f, 0.09f, 0.84f), true);
-        DrawRect(box, new Color(SeaLiftInk, 0.85f), false, 1f);
-        DrawString(font, at + new Vector2(0f, 1f), text, HorizontalAlignment.Left, -1, size, new Color(0.86f, 0.95f, 1f));
+        if (_seaBadges.Count == 0 && _seaBadgeLayout.Count == 0) return;
+        int count = 0;
+        var bounds = new Rect2(Vector2.Zero, Size);
+        bool changed = _seaBadgeSize != Size;
+        _seaBadgeSize = Size;
+        if (_mapApplied && MilitaryMarkersEnabled && ReferenceEquals(_campaign, _seaBadgeWorld) &&
+            IsInstanceValid(_camera) && _camera.IsInsideTree())
+        {
+            foreach (var badge in _seaBadges)
+            {
+                // Use the displayed plate including density displacement, interpolation
+                // and zoom. A geographic point can be far away from that plate.
+                Sprite3D plate;
+                if (badge.FleetId >= 0)
+                {
+                    if (!_fleetNodes.TryGetValue(badge.FleetId, out var fleet)) continue;
+                    plate = fleet.Plate;
+                }
+                else
+                {
+                    if (!_armyStacks.TryGetValue(badge.ArmyKey, out var army)) continue;
+                    plate = army.Plate;
+                }
+                if (!TryCounterScreenRoom(plate, out var r) || !bounds.HasPoint(r.GetCenter()) ||
+                    !r.HasArea() || plate.Modulate.A <= .01f || plate.Transparency >= .99f) continue;
+                var entry = (new Rect2(r.Position.Round(), r.Size.Ceil()), badge.Text);
+                if (count == _seaBadgeLayout.Count) { _seaBadgeLayout.Add(entry); changed = true; }
+                else if (_seaBadgeLayout[count] != entry) { _seaBadgeLayout[count] = entry; changed = true; }
+                count++;
+            }
+        }
+        if (count < _seaBadgeLayout.Count)
+        {
+            _seaBadgeLayout.RemoveRange(count, _seaBadgeLayout.Count - count);
+            changed = true;
+        }
+        if (changed) QueueRedraw();
+    }
+
+    private void DrawSeaLiftBadges()
+    {
+        if (_seaBadgeLayout.Count == 0 || !MilitaryMarkersEnabled) return;
+        var font = PresentationFonts.For("map.counters");
+        if (font is null) return;
+        var size = CounterFontSize(Mathf.Clamp((int)Ui.Metric("map.sea_lift_badge_font", 12), 9, 18));
+        foreach (var (plate, text) in _seaBadgeLayout)
+        {
+            var width = Mathf.Ceil(font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X) + 10;
+            var height = Mathf.Ceil(font.GetHeight(size)) + 5;
+            if (width > Size.X - 4) continue;
+            var x = Mathf.Clamp(plate.GetCenter().X - width / 2, 2, Size.X - width - 2);
+            var y = plate.End.Y + 3;
+            if (y + height > Size.Y - 2) y = plate.Position.Y - 3 - height;
+            if (y < 2) continue;
+            var box = new Rect2(Mathf.Round(x), y, width, height);
+            DrawRect(box, new Color(0.03f, 0.06f, 0.09f, 0.84f), true);
+            DrawRect(box, new Color(SeaLiftInk, 0.85f), false, 1f);
+            DrawString(font, box.Position + new Vector2(5, 2 + font.GetAscent(size)),
+                text, HorizontalAlignment.Left, -1, size, new Color(0.86f, 0.95f, 1f));
+        }
     }
 
     private string RegionCaption(int province)
