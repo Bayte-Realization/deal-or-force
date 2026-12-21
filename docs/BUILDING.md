@@ -4,7 +4,7 @@
 
 For handing the game to somebody who has neither Godot nor the sources.
 
-Current game release: **PortAlpha 0.11.8.10-test**. `Tools/Test-ReleaseVersion.ps1`
+Current game release: **PortAlpha 0.11.11.5**. `Tools/Test-ReleaseVersion.ps1`
 checks the shared game, launcher and rules metadata, export settings and release
 documentation before export. Assemblies, project settings, export metadata and
 `SaveSystem.GameVersion` use the numeric version `0.11.8.10`. The game and launcher
