@@ -17,19 +17,23 @@ public partial class DealOrForceGame
     private bool _isRestFramePaced;
 
     /// <summary>How long after the last touch a phone goes on drawing at the full rate: a panel opens, a swipe runs out.</summary>
-    internal const ulong RestAfterMsec = 2000;
+    internal const ulong RestAfterMsec = Platform.MobileFrameBudget.RestAfterMs;
 
     // DOF_MAX_FPS is a probe's knob: a phone is measured at another rate without another build.
     private static readonly int ProbeFps =
         int.TryParse(System.Environment.GetEnvironmentVariable("DOF_MAX_FPS"), out var asked) ? Math.Clamp(asked, 0, 240) : 0;
 
-    /// <summary>
-    /// The limit for a phone nobody touches ("rest_fps"). An untouched map is redrawn thirty times a second at most
-    /// (<see cref="GlobePresentation.IdleRedrawBounds"/>), so frames past that only compose the same picture again and
-    /// heat the phone - and a hot phone is a slow one: at 43 C the Galaxy S22 holds its fast cores at 960 MHz of 2,800.
-    /// </summary>
-    internal static int RestingLimit(int limit, int rest, ulong sinceInputMsec, bool moving) =>
-        rest <= 0 || moving || sinceInputMsec < RestAfterMsec ? limit : limit > 0 ? Math.Min(limit, rest) : rest;
+    private static bool MobileCadence => _isMobileRuntime || Platform.GodotPlatformBridge.EmulatedPhone;
+
+    private void NoteFrameInput()
+    {
+        _lastInputMsec = Time.GetTicksMsec();
+        if (!MobileCadence || _isBackgroundFramePaced || !_isRestFramePaced || _cachedMaxFps < 0) return;
+        var active = Platform.AndroidThermal.Budget.Limit(_cachedMaxFps, 0, 0, true, false);
+        if (ProbeFps > 0) active = Math.Min(active, ProbeFps);
+        if (Engine.MaxFps != active) Engine.MaxFps = active;
+        _isRestFramePaced = active != _cachedMaxFps;
+    }
 
     // A visible, unfocused window may be on the player's other monitor. Only a
     // minimised window stops map work. The engine can still deliver process frames.
@@ -148,9 +152,9 @@ public partial class DealOrForceGame
             _fpsSettingsCheckedAtMsec = now;
             // These are string-valued choices, not sliders with a numeric 0..1 range.
             var maxFps = Math.Max(0, Whole("max_fps"));
-            _cachedMaxFps = _isMobileRuntime && maxFps == 0 ? 60 : maxFps;
+            _cachedMaxFps = MobileCadence ? Platform.MobileFrameBudget.MobileMax(maxFps) : maxFps;
             _cachedBackgroundFps = Math.Max(0, Whole("background_fps"));
-            _cachedRestFps = _isMobileRuntime ? Math.Max(0, Whole("rest_fps")) : 0;
+            _cachedRestFps = MobileCadence ? Math.Max(0, Whole("rest_fps")) : 0;
         }
         var limit = _cachedMaxFps;
         var background = _cachedBackgroundFps;
@@ -170,8 +174,13 @@ public partial class DealOrForceGame
         _isBackgroundFramePaced = behind;
         var full = limit;
         if (ProbeFps > 0) limit = limit > 0 ? Math.Min(limit, ProbeFps) : ProbeFps;
-        else if (_cachedRestFps > 0 && _campaign is not null && !_isLoading)
-            limit = RestingLimit(limit, _cachedRestFps, now - _lastInputMsec, _globe?.IsActivelyPanning ?? false);
+        if (MobileCadence)
+        {
+            if (!behind) Platform.AndroidThermal.Poll(now);
+            var idleCap = ProbeFps > 0 || _campaign is null || _isLoading ? 0 : _cachedRestFps;
+            var moving = _globe?.IsActivelyPanning == true || _globe?.HandOnMap == true;
+            limit = Platform.AndroidThermal.Budget.Limit(limit, idleCap, now - _lastInputMsec, moving, paused);
+        }
         // A frame held back on purpose says nothing about what the phone can draw (MaintainQuality).
         _isRestFramePaced = limit != full;
         var wanted = behind && paused && background > 0 ? (limit > 0 ? Math.Min(limit, background) : background) : limit;

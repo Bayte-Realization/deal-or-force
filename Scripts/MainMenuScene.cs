@@ -996,6 +996,8 @@ public partial class MainMenuScene : Control
                 if (written.Count > 0) Callable.From(() => { if (_settings is { Visible: true }) ShowSettingsCategory(_settingsCategory); }).CallDeferred();
                 break;
 
+            case "rest_fps" when _paceMobileMenu:
+            case "background_fps" when _paceMobileMenu:
             case "max_fps":
                 ApplyMenuMaxFps();
                 break;
@@ -1025,19 +1027,64 @@ public partial class MainMenuScene : Control
         }
     }
 
-    private static void ApplyMenuMaxFps()
+    private int _menuLimit, _menuRest, _menuBackgroundLimit;
+    private bool _paceMobileMenu, _menuInBackground, _menuPaused;
+    private ulong _lastMenuInput;
+
+    private static int MenuFpsSetting(string id) =>
+        int.TryParse(SettingsCatalog.Chosen(id), System.Globalization.NumberStyles.Integer,
+            System.Globalization.CultureInfo.InvariantCulture, out var value)
+            ? value : (int)MathF.Round(SettingsCatalog.Number(id));
+
+    private void ApplyMenuMaxFps()
     {
-        var chosen = SettingsCatalog.Chosen("max_fps");
-        var configuredMaxFps = int.TryParse(chosen, System.Globalization.NumberStyles.Integer,
-            System.Globalization.CultureInfo.InvariantCulture, out var parsed)
-            ? parsed
-            : (int)MathF.Round(SettingsCatalog.Number("max_fps"));
-        Engine.MaxFps = DealOrForceGame.ResolveEffectiveMaxFps(configuredMaxFps);
+        _paceMobileMenu = IsMobileOrTouchPlatform;
+        _menuLimit = MenuFpsSetting("max_fps");
+        if (!_paceMobileMenu)
+        {
+            Engine.MaxFps = DealOrForceGame.ResolveEffectiveMaxFps(_menuLimit);
+            return;
+        }
+        _menuRest = MenuFpsSetting("rest_fps");
+        _menuBackgroundLimit = MenuFpsSetting("background_fps");
+        _lastMenuInput = Time.GetTicksMsec();
+        PaceMenu(_lastMenuInput);
+    }
+
+    private void PaceMenu(ulong now)
+    {
+        if (_menuInBackground || _menuPaused)
+        {
+            var max = AndroidThermal.Budget.Limit(_menuLimit, 0, 0, true, true);
+            var behind = _menuBackgroundLimit > 0 ? Math.Min(max, _menuBackgroundLimit) : max;
+            if (Engine.MaxFps != behind) Engine.MaxFps = behind;
+            return;
+        }
+        AndroidThermal.Poll(now);
+        var wanted = AndroidThermal.Budget.Limit(_menuLimit, _menuRest, now - _lastMenuInput, _enteringScenario, true);
+        if (Engine.MaxFps != wanted) Engine.MaxFps = wanted;
+    }
+
+    public override void _Input(InputEvent inputEvent)
+    {
+        if (!_paceMobileMenu) return;
+        _lastMenuInput = Time.GetTicksMsec();
+        PaceMenu(_lastMenuInput);
     }
 
     public override void _Notification(int what)
     {
         base._Notification(what);
+        if (_paceMobileMenu && (what == NotificationApplicationPaused || what == NotificationApplicationResumed ||
+            what == NotificationApplicationFocusIn || what == NotificationApplicationFocusOut))
+        {
+            if (what == NotificationApplicationPaused) _menuPaused = true;
+            if (what == NotificationApplicationResumed) _menuPaused = false;
+            if (what == NotificationApplicationFocusIn) _menuInBackground = false;
+            if (what == NotificationApplicationFocusOut) _menuInBackground = true;
+            _lastMenuInput = Time.GetTicksMsec();
+            PaceMenu(_lastMenuInput);
+        }
         // The standalone menu has no campaign globe to receive these notifications.
         // Release previews left over from a previous campaign without touching saves.
         if ((what == NotificationApplicationPaused || what == NotificationOsMemoryWarning) &&
@@ -1049,6 +1096,7 @@ public partial class MainMenuScene : Control
                 GodotPlatformBridge.TrimBackgroundMemory(lowMemory: pressure);
             return;
         }
+        if (_paceMobileMenu) return;
         if (what == NotificationApplicationFocusOut)
         {
             var chosen = SettingsCatalog.Chosen("background_fps");
@@ -1095,6 +1143,7 @@ public partial class MainMenuScene : Control
     {
         if (_fontThemeRevision != PresentationFonts.Revision)
             _fontThemeRevision = PresentationFonts.ApplyTheme(this);
+        if (_paceMobileMenu) PaceMenu(Time.GetTicksMsec());
         LayoutAudit.Watch(this, delta);
         TickCompatShaderPrewarm();
         if (_returnMemory is { } request)

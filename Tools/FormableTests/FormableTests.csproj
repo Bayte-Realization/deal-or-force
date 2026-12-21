@@ -34,6 +34,7 @@
   <ItemGroup>
     <Compile Include="../../Scripts/Platform/PlatformProfile.cs" />
     <Compile Include="../../Scripts/Platform/AndroidMenuMemory.cs" />
+    <Compile Include="../../Scripts/Platform/MobileFrameBudget.cs" />
     <Compile Include="../../Scripts/Platform/TouchTapMode.cs" />
     <Compile Include="../../Scripts/Platform/TouchGestureMath.cs" />
     <Compile Include="../../Scripts/Platform/TouchScrollModel.cs" />

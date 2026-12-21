@@ -45,8 +45,14 @@ public sealed partial class GlobePresentation
         var snap = CurrentRenderSnapshot();
         var simPaused = snap is { Version: > 0 } ? snap.IsPaused : (_campaign?.IsPaused ?? true);
         IdleRedrawBounds(simPaused, fastSim, out var min, out var max);
+        // A deliberate 20 fps setting has a 50 ms interval. It is not a missed
+        // 30 fps deadline. Still react when frames exceed the selected budget.
+        var measured = _turboThrottlingActive ? delta : 0.0;
+        if (measured > .04 && Engine.MaxFps is > 0 and < 30 &&
+            Platform.PlatformProfile.Current?.IsTouchPrimary == true && measured <= 1.2 / Engine.MaxFps)
+            measured = 0;
         return _idleRedrawIntervalSeconds = NextIdleRedrawInterval(
-            _idleRedrawIntervalSeconds, _turboThrottlingActive ? delta : 0.0, min, max);
+            _idleRedrawIntervalSeconds, measured, min, max);
     }
 
     /// <summary>

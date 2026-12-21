@@ -337,6 +337,7 @@ public partial class DealOrForceGame
                 break;
 
             case "max_fps":
+                _cachedMaxFps = -1;
                 Engine.MaxFps = ResolveEffectiveMaxFps(Whole("max_fps"));
                 break;
 
@@ -352,6 +353,7 @@ public partial class DealOrForceGame
 
             case "rest_fps":
             case "background_fps":
+                _cachedMaxFps = -1;
                 if (!GetWindow()?.HasFocus() == true)
                     ApplyBackgroundFrameRate();
                 break;
@@ -527,7 +529,7 @@ public partial class DealOrForceGame
         var clamped = Math.Max(0, configuredMaxFps);
         if (!IsMobilePlatform) return clamped;
         // Respect AndroidBootEntry's 60 FPS thermal cap unless a lower explicit mobile cap is chosen.
-        return clamped <= 0 || clamped > 60 ? 60 : clamped;
+        return Platform.AndroidThermal.Budget.Limit(clamped, 0, 0, true, false);
     }
 
     /// <summary>

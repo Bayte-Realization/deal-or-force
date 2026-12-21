@@ -748,7 +748,7 @@ public partial class DealOrForceGame : Control
             if (IsInstanceValid(_authorCanvas)) HandleWorkshopKeys(inputEvent);
             return;
         }
-        _lastInputMsec = Time.GetTicksMsec();
+        NoteFrameInput();
         if (_recoveryStart != 0 && _recoveryPointer == 0 && inputEvent is InputEventMouseButton { Pressed: true })
             _recoveryPointer = System.Diagnostics.Stopwatch.GetTimestamp();
         if (!_pauseMenuPrepared && inputEvent is InputEventScreenTouch contact && PauseTouch)

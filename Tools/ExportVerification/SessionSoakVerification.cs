@@ -36,11 +36,29 @@ public partial class ExportVerification
 
         var cycles = Count("--soak-cycles", 12, 1, 200);
         var reloads = Count("--soak-reloads", 2, 0, 20);
+        var cadence = args.Contains("--soak-mobile-idle") && Platform.GodotPlatformBridge.EmulatedPhone;
+        var enforce = args.Contains("--check-mobile-idle");
+        if (enforce && !cadence) throw new InvalidOperationException("Missing mobile profile or idle probe");
+        if (cadence)
+        {
+            await Wait(1);
+            SettingsCatalog.Store("max_fps", "60");
+            SettingsCatalog.Store("rest_fps", "30");
+            SettingsCatalog.Store("background_fps", "0");
+            ((MainMenuScene)GetTree().CurrentScene).Call("ApplyMenuSetting", "max_fps");
+            await VerifyMobileCadence(GetTree().CurrentScene, "menu", enforce);
+        }
         var game = await EnterSoakCampaign(args);
         var seed = game.VerificationWorld.Seed;
         var former = new List<WeakReference>(reloads);
         RequireSoakPause(game, seed);
         GD.Print($"SESSION_SETUP seed={seed} scenario=2024 player=RUS lang={Loc.Language} touch={game.VerificationTouchShell} canvas={GetViewport().GetVisibleRect().Size} cap={Engine.MaxFps} cycles={cycles} reloads={reloads}");
+        if (cadence)
+        {
+            await VerifyMobileCadence(game, "paused", enforce);
+            if (args.Contains("--soak-mobile-swipes")) await VerifyPhoneSwipes(game, enforce);
+            RequireSoakPause(game, seed);
+        }
         SoakMemory("entry", 0, former);
         for (var pass = 1; pass <= 2; pass++)
             await SoakMenuCycle(game, "warmup", pass, seed);
@@ -89,6 +107,104 @@ public partial class ExportVerification
             Check(!world.IsAlive, "SESSION_SOAK released the world on return to the menu");
         }
     }
+
+    // Sample only in the rendered client, with an isolated settings folder.
+    // These are engine draw counts and process CPU time, not Android temperatures.
+    private async Task VerifyMobileCadence(Node scene, string phase, bool enforce)
+    {
+        using var process = System.Diagnostics.Process.GetCurrentProcess();
+        var menu = scene is MainMenuScene;
+        var globe = menu ? scene.FindChild("MenuGlobeView", true, false)?.GetParent() as MenuGlobe : null;
+        await Wait(menu ? 8.0 : 3.0);
+        var frames = Engine.GetFramesDrawn();
+        var redraws = globe?.RequestedFrames ?? 0;
+        var cpu = process.TotalProcessorTime;
+        var at = Time.GetTicksUsec();
+        while (Time.GetTicksUsec() - at < 5_000_000)
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        var seconds = (Time.GetTicksUsec() - at) / 1_000_000d;
+        var used = (process.TotalProcessorTime - cpu).TotalMilliseconds;
+        var draws = Engine.GetFramesDrawn() - frames;
+        var updates = (globe?.RequestedFrames ?? 0) - redraws;
+        var idle = Engine.MaxFps;
+        using var touch = new InputEventScreenTouch { Index = 0, Position = new Vector2(12, 12), Pressed = false };
+        var touchedAt = Time.GetTicksUsec();
+        scene._Input(touch);
+        var immediate = Engine.MaxFps;
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        var wake = Time.GetTicksUsec() - touchedAt;
+        var active = Engine.MaxFps;
+        GD.Print(FormattableString.Invariant($"PHONE_CADENCE phase={phase} elapsed={seconds:F3} draws={draws} fps={draws / seconds:F2} globe={updates} cpu_ms_sec={used / seconds:F2} idle={idle} immediate={immediate} active={active} next_draw_us={wake}"));
+        if (!enforce) return;
+        Check(idle == 30 && draws > 0 && draws / seconds <= 31.5, "idle mobile cap " + phase);
+        Check(immediate == 60 && active == 60, "touch restores active cap on input " + phase);
+        if (menu) Check(updates > 0 && updates / seconds <= 21.5, "resting menu globe stays animated");
+    }
+
+
+    private async Task VerifyPhoneSwipes(DealOrForceGame game, bool enforce)
+    {
+        var globe = game.VerificationGlobe;
+        var start = globe.Size * 0.5f;
+        var idleScale = globe.RenderScale;
+        var minScale = idleScale;
+        var previousScale = idleScale;
+        var changes = 0;
+        var frames = new List<double>();
+        var last = Time.GetTicksUsec();
+        async Task Draw()
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            var now = Time.GetTicksUsec();
+            frames.Add((now - last) / 1000d);
+            last = now;
+            var scale = globe.RenderScale;
+            if (Math.Abs(previousScale - scale) > .001f) changes++;
+            previousScale = scale;
+            minScale = Math.Min(scale, minScale);
+        }
+        void Contact(Vector2 pos, bool down)
+        {
+            using var touch = new InputEventScreenTouch { Index = 0, Position = pos, Pressed = down };
+            game._Input(touch);
+            globe._Input(touch);
+            globe._GuiInput(touch);
+        }
+        for (var pass = 0; pass < 6; pass++)
+        {
+            var pos = start;
+            var dx = new Vector2(pass % 2 == 0 ? 11f : -11f, 0);
+            Contact(pos, true);
+            await Draw();
+            for (var i = 0; i < 18; i++)
+            {
+                pos += dx;
+                using var drag = new InputEventScreenDrag { Index = 0, Position = pos, Relative = dx };
+                game._Input(drag);
+                globe._Input(drag);
+                globe._GuiInput(drag);
+                await Draw();
+            }
+            Contact(pos, false);
+            await Draw();
+            await Draw();
+        }
+        var activeCap = Engine.MaxFps;
+        frames.Sort();
+        var p95 = frames[(int)(frames.Count * .95)];
+        var hz = 1000 / frames.Average();
+        await Wait(2.5);
+        if (Math.Abs(previousScale - globe.RenderScale) > .001f) changes++;
+        GD.Print(FormattableString.Invariant($"PHONE_SWIPE frames={frames.Count} active={activeCap} rate={hz:F2} p95_ms={p95:F2} over33={frames.Count(x => x > 33.34)} changes={changes} start={idleScale:F3} min={minScale:F3} final={globe.RenderScale:F3}"));
+        Check(minScale < idleScale && activeCap == 60, "phone swipes exercise reduced resolution at the active cap");
+        if (enforce)
+        {
+            Check(changes <= 2, "one gesture burst uses one resize and one restore");
+            Check(Math.Abs(globe.RenderScale - idleScale) < .001f, "resting map resolution returns after the last swipe");
+        }
+    }
+
 
     private async Task SoakReloads(string documents, DealOrForceGame game, int seed, List<WeakReference> former, int reloads)
     {

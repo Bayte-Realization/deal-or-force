@@ -19,12 +19,44 @@ static class AndroidPlatformTests
         Console.WriteLine("PASS android platform: " + label);
     }
 
+    private static void RunFrameBudgetTests()
+    {
+        var budget = new MobileFrameBudget();
+        foreach (var fps in new[] { -1, 0, 60, 120, 144, 240 })
+            Check(budget.Limit(fps, 30, 0, false, true) == 60, $"mobile cap cannot be overwritten with {fps}");
+        Check(budget.Limit(30, 45, 3000, true, false) == 30, "explicit lower active limit wins");
+        Check(budget.Limit(60, 30, 1999, false, true) == 60 &&
+              budget.Limit(60, 30, 2000, false, true) == 30, "idle cap starts after two seconds");
+        Check(budget.Limit(60, 0, 3000, false, true) == 60 &&
+              budget.Limit(60, 20, 3000, true, true) == 60, "disabled rest limit or active gesture");
+        Check(budget.Limit(60, 45, 3000, false, false) == 45 &&
+              budget.Limit(60, 20, 3000, false, true) == 20, "running and quiet settings");
+        budget.Observe(2, 5000);
+        Check(budget.Limit(60, 0, 0, true, false) == 30, "moderate pressure keeps the thirty-frame target");
+        budget.Observe(3, 10000);
+        Check(budget.Limit(60, 30, 4000, false, true) == 20 &&
+              budget.Limit(60, 30, 0, true, false) == 30, "severe pressure preserves active responsiveness");
+        budget.Observe(0, 15000);
+        budget.Observe(-1, 20000);
+        budget.Observe(0, 30000);
+        budget.Observe(0, 40000);
+        Check(budget.Severity == 3, "no oscillation or false cooling on missing readings");
+        budget.Observe(0, 45000);
+        Check(budget.Severity == 0 && budget.Limit(60, 20, 0, true, true) == 60,
+            "sustained cooldown restores the chosen cap");
+        budget.Observe(4, 50000);
+        Check(budget.Limit(60, 30, 0, true, false) == 15, "critical status takes immediate precedence");
+        budget.Observe(6, 55000);
+        Check(budget.Limit(60, 30, 0, true, false) == 10, "emergency cap");
+    }
+
     private static bool Approx(float a, float b, float eps = 1e-3f) => MathF.Abs(a - b) <= eps;
 
     [TestSuite("--android-platform-only", Order = 2600, IncludeInDefaultRun = true,
         Description = "PlatformProfile scaling/safe-area, TouchGestureMachine, 4-mode TouchTapMode, and MobileTextAdapter.")]
     public static void Run()
     {
+        RunFrameBudgetTests();
         RunPlatformProfileTests();
         RunSafeAreaTests();
         RunTapAndLongPressTests();
@@ -1612,6 +1644,53 @@ static class AndroidPlatformTests
             "a new campaign never inherits the previous campaign's displayed date");
     }
 
+    private static void CheckMobilePauseWait(BackgroundSimRunner runner, Campaign campaign)
+    {
+        var timeout = TimeSpan.FromSeconds(5);
+        Check(SpinWait.SpinUntil(() => runner.ReadMobilePauseCounters().Waiting, timeout),
+            "a paused mobile campaign enters the interruptible idle wait");
+        var fingerprint = CampaignFingerprint.Of(campaign);
+        var rng = campaign.Random.State;
+        var hours = campaign.ElapsedHours;
+        var version = campaign.RenderSnapshot.Version;
+        var before = runner.ReadMobilePauseCounters();
+        Check(SpinWait.SpinUntil(() =>
+        {
+            runner.NotifyVisualFramePresented(version);
+            return runner.ReadMobilePauseCounters().Waits > before.Waits;
+        }, timeout), "the mobile pause retains a bounded fallback wake");
+        var idle = runner.ReadMobilePauseCounters();
+        Check(version > 0 && idle.Presented == version && idle.Signals == before.Signals &&
+              hours == campaign.ElapsedHours && rng == campaign.Random.State && fingerprint == CampaignFingerprint.Of(campaign),
+            "presented frames are acknowledged on mobile pause without waking the worker or advancing the world");
+
+        // Retry once per wait if the previous command landed exactly on a timeout boundary.
+        long lastAttempt = -1;
+        Check(SpinWait.SpinUntil(() =>
+        {
+            var now = runner.ReadMobilePauseCounters();
+            if (now.Signals > idle.Signals) return now.Waiting;
+            if (now.Waiting && now.Waits != lastAttempt)
+            {
+                lastAttempt = now.Waits;
+                runner.RunWrite(_ => { }, refreshSnapshot: false);
+            }
+            return false;
+        }, timeout), "a direct command signals the mobile worker even when the campaign stays paused");
+
+        var speed = campaign.Speed;
+        var changedSpeed = speed == 1 ? 2 : 1;
+        runner.SetDesiredClockState(true, changedSpeed);
+        Check(SpinWait.SpinUntil(() => runner.ReadHudSnapshot(campaign).Speed == changedSpeed &&
+                                        runner.ReadMobilePauseCounters().Waiting, timeout),
+            "a paused mobile clock command publishes the new speed without a frame");
+        runner.SyncClockState(true, speed);
+        Check(SpinWait.SpinUntil(() => runner.ReadHudSnapshot(campaign).Speed == speed &&
+                                        runner.ReadMobilePauseCounters().Waiting, timeout) &&
+              campaign.IsPaused && hours == campaign.ElapsedHours && rng == campaign.Random.State,
+            "clock synchronisation restores the paused speed without a simulation tick");
+    }
+
     private static void RunQueuedSaveTests()
     {
         var campaign = Campaign.CreateBootstrap(91128);
@@ -1626,6 +1705,7 @@ static class AndroidPlatformTests
         var folder = Path.Combine(Path.GetTempPath(), "dof-queued-save-" + Guid.NewGuid().ToString("N"));
         using var runner = new BackgroundSimRunner { MobilePacing = true };
         runner.Start(campaign);
+        CheckMobilePauseWait(runner, campaign);
         Task<SaveSystem.PreparedSave> pending;
         campaign.AccessGate.EnterWrite();
         try

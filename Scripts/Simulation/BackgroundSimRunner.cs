@@ -1266,6 +1266,9 @@ public sealed class CampaignHudSnapshot
 public sealed class BackgroundSimRunner : IDisposable
 {
     private readonly object _wakeLock = new();
+    // Guarded by _wakeLock. Only this particular wait can ignore frame acknowledgements.
+    private bool _waitingOnMobilePause;
+    private long _mobilePauseWaits, _mobilePauseSignals;
     private volatile Thread _thread;
     private volatile bool _stopRequested;
     private volatile bool _workerRunning;
@@ -1423,6 +1426,12 @@ public sealed class BackgroundSimRunner : IDisposable
         }
     }
 
+    internal (long Waits, long Signals, bool Waiting, long Presented) ReadMobilePauseCounters()
+    {
+        lock (_wakeLock)
+            return (_mobilePauseWaits, _mobilePauseSignals, _waitingOnMobilePause, Volatile.Read(ref _presentedVisualVersion));
+    }
+
     internal (double AcquireMs, double WorkMs, double ReleaseMs) ReadPacingTimings() => (
         Stopwatch.GetElapsedTime(0, Interlocked.Read(ref _workerAcquireTicks)).TotalMilliseconds,
         Stopwatch.GetElapsedTime(0, Interlocked.Read(ref _workerWorkTicks)).TotalMilliseconds,
@@ -1479,7 +1488,10 @@ public sealed class BackgroundSimRunner : IDisposable
             Volatile.Write(ref _presentedVisualVersion, snapshotVersion);
         Volatile.Write(ref _lastPresentedTicks, Stopwatch.GetTimestamp());
         if (Volatile.Read(ref _snapshotVersion) - snapshotVersion <= 2)
-            lock (_wakeLock) Monitor.PulseAll(_wakeLock);
+        {
+            lock (_wakeLock)
+                if (!_waitingOnMobilePause) Monitor.PulseAll(_wakeLock);
+        }
     }
 
     public void Start(Campaign campaign)
@@ -1496,6 +1508,7 @@ public sealed class BackgroundSimRunner : IDisposable
         _pendingException = _workerFault = null;
         _workerStepStartHours = -1;
         _workerAcquireTicks = _workerWorkTicks = _workerReleaseTicks = _workerFrameWaitTicks = _workerPaceTicks = 0;
+        lock (_wakeLock) _mobilePauseWaits = _mobilePauseSignals = 0;
         _snapshotTicks = _snapshotBytes = _snapshotCount = _lastHudSnapshotTicks = 0;
         _pacer.Reset();
         Volatile.Write(ref _presentedVisualVersion, 0);
@@ -1576,6 +1589,24 @@ public sealed class BackgroundSimRunner : IDisposable
         }
     }
 
+    private void WakeAfterWrite(bool wakeActive)
+    {
+        lock (_wakeLock)
+            if (wakeActive || _waitingOnMobilePause) Monitor.PulseAll(_wakeLock);
+    }
+
+    private void WaitOnMobilePauseLocked()
+    {
+        // Mark the wait under the same monitor used for the final stop/save/clock checks.
+        _waitingOnMobilePause = true;
+        _mobilePauseWaits++;
+        try
+        {
+            if (Monitor.Wait(_wakeLock, 100)) _mobilePauseSignals++;
+        }
+        finally { _waitingOnMobilePause = false; }
+    }
+
     public void RunWrite(Action<Campaign> action, bool refreshSnapshot = true)
     {
         var campaign = _campaign;
@@ -1599,7 +1630,7 @@ public sealed class BackgroundSimRunner : IDisposable
                 _pausedDesired = campaign.IsPaused;
                 _speedDesired = campaign.Speed;
                 _clockAppliedVersion = Volatile.Read(ref _clockDesiredVersion);
-                if (!campaign.IsPaused) lock (_wakeLock) Monitor.PulseAll(_wakeLock);
+                WakeAfterWrite(wakeActive: !campaign.IsPaused);
             }
         }
     }
@@ -1628,7 +1659,7 @@ public sealed class BackgroundSimRunner : IDisposable
                 _pausedDesired = campaign.IsPaused;
                 _speedDesired = campaign.Speed;
                 _clockAppliedVersion = Volatile.Read(ref _clockDesiredVersion);
-                if (!campaign.IsPaused) lock (_wakeLock) Monitor.PulseAll(_wakeLock);
+                WakeAfterWrite(wakeActive: !campaign.IsPaused);
             }
         }
     }
@@ -1648,6 +1679,7 @@ public sealed class BackgroundSimRunner : IDisposable
         finally
         {
             campaign.AccessGate.ExitWrite();
+            if (!campaign.AccessGate.IsWriterHeldByCurrentThread) WakeAfterWrite(wakeActive: false);
         }
     }
 
@@ -1915,7 +1947,12 @@ public sealed class BackgroundSimRunner : IDisposable
                         if (!_stopRequested && _saveRequest is null &&
                             Volatile.Read(ref _clockDesiredVersion) == _clockAppliedVersion &&
                             (_pausedDesired || _workerFault is not null || campaign.IsPaused || campaign.SimulationFault.Length > 0))
-                            Monitor.Wait(_wakeLock, 25);
+                        {
+                            if (mobilePacing && _pausedDesired && campaign.IsPaused &&
+                                _workerFault is null && campaign.SimulationFault.Length == 0)
+                                WaitOnMobilePauseLocked();
+                            else Monitor.Wait(_wakeLock, 25);
+                        }
                     }
                     lastTickTime = Stopwatch.GetTimestamp();
                     continue;

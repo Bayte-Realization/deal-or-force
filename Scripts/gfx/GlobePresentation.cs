@@ -74,6 +74,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
     private int _cachedFogViewerParam = -999;
     private float _baseRestRenderScale = 1f;
     private bool _touchDragRenderScaleActive;
+    private ulong _lastDragMsec;
     private double _pendingWorldDelta;
     private double _sinceLastFencedSync;
     private double _labelRefreshTimer;
@@ -249,6 +250,12 @@ public sealed partial class GlobePresentation : SubViewportContainer
     private void UpdateTouchDragRenderScale()
     {
         var active = IsTouchDragScalingActive();
+        // Consecutive drags used to recreate the full target on every finger
+        // lift, then immediately discard it for the next gesture. Keep the
+        // smaller target during a short re-grip and the end of inertial motion.
+        if (active) _lastDragMsec = Time.GetTicksMsec();
+        else if (_touchDragRenderScaleActive && _mapApplied && !_externalViewportPaused &&
+                 (_isActivelyPanning || Time.GetTicksMsec() - _lastDragMsec < 180)) return;
         if (active == _touchDragRenderScaleActive) return;
         _touchDragRenderScaleActive = active;
         _restRenderScale = active ? ComputeTouchDragRenderScale(_baseRestRenderScale) : _baseRestRenderScale;
