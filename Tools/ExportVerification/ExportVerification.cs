@@ -748,6 +748,13 @@ public partial class ExportVerification : Node
                     ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                     return;
                 }
+                if (developmentProbe && HasIsolatedDocuments && args.Contains("--verify-counter-flags-only"))
+                {
+                    await VerifyColdCounterFlags(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
                 if (developmentProbe && HasIsolatedDocuments && args.Contains("--verify-desktop-resume-only"))
                 {
                     await VerifyDesktopResume(game);
@@ -1682,13 +1689,19 @@ public partial class ExportVerification : Node
 
     private async Task Wait(double seconds) => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
 
-    private async Task Capture(string label)
+    private Task Capture(string label) => CaptureAtSize(label, null);
+
+    private async Task CaptureAtSize(string label, Vector2I? expectedSize)
     {
         if (_captureDirectory.Length == 0 || DisplayServer.GetName() == "headless") return;
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         // Screenshots are generated output in the explicitly requested directory.
         Check(DirAccess.MakeDirRecursiveAbsolute(_captureDirectory) == Error.Ok, "capture directory is available");
         using var image = GetTree().Root.GetTexture().GetImage();
+        // ViewportTexture.GetSize() can include canvas stretch. Verify the actual pixels saved.
+        if (expectedSize is { } pixels)
+            Check(GetTree().Root.Size == pixels && image.GetSize() == pixels,
+                $"{label} requested {pixels}, window {GetTree().Root.Size}, pixels {image.GetSize()}");
         Check(image.SavePng(System.IO.Path.Combine(_captureDirectory, "export-" + label + ".png")) == Error.Ok,
             "capture " + label);
     }

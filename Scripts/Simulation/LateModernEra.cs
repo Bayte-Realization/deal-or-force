@@ -106,53 +106,14 @@ public sealed partial class LateModernEra
         if (era is null || day <= 0 || day % 7 != 0 || day <= era.Clock.LastWeek) return;
         if (era.NextId.Length != 0)
         {
-            var signals = era.Continuous ? era.ObserveHistorical(world) : Observe(world, era.Clock.Index == 0);
-            int previous = era.Clock.Index;
-            era.Clock = era.Clock.Step(era.Ladder, day, world.Date.Year, signals, allowForce: !era.FreeProgression);
-            if (era.Continuous && previous != era.Clock.Index) PartyPolitics.ResumeHistoricalParties(world);
+            var previous = era.Clock;
+            var result = era.Observe(world);
+            era.Clock = previous.Step(era.Ladder, day, world.Date.Year, result.Signs, allowForce: !era.FreeProgression);
+            era.Remember(world, previous, result);
+            if (era.Continuous && previous.Index != era.Clock.Index) PartyPolitics.ResumeHistoricalParties(world);
         }
         // Keep blending after the final gate, even though no more observations are needed.
         era.UpdateRates(day);
-    }
-
-    private static ulong Observe(Campaign world, bool opening)
-    {
-        var key = opening ? "digital_education" : "digital_government";
-        double total = 0, trained = 0, literate = 0, population = 0;
-        int countries = 0;
-        foreach (var n in world.Nations)
-        {
-            if (n.Landless || n.Population <= 0 || n.Movement is not null) continue;
-            countries++;
-            population += n.Population;
-            literate += n.Literacy * (double)n.Population;
-            if (n.Gdp <= 0) continue;
-            total += n.Gdp;
-            if (n.HasTechnology(key)) trained += n.Gdp;
-        }
-        if (total <= 0 || countries < 2) return 0;
-        ulong signs = trained >= total * (opening ? 0.20 : 0.35) ? Technology : 0;
-        // Count only up to the threshold. Neither dictionary order nor a larger
-        // number of pacts can change a signal once it has been reached.
-        int needed = (int)Math.Ceiling(countries * (opening ? 0.15 : 0.30));
-        foreach (var pair in world.Relations.Values)
-        {
-            if (!pair.TradeAgreement || pair.Stance == DiplomaticStance.AtWar ||
-                pair.EmbargoBy(pair.A) || pair.EmbargoBy(pair.B)) continue;
-            if (--needed == 0) { signs |= Commerce; break; }
-        }
-        if (opening)
-        {
-            if (literate >= population * 0.80) signs |= Society;
-        }
-        else
-        {
-            int centres = 0;
-            foreach (var n in world.Nations)
-                if (!n.IsSubject && n.Movement is null && n.Population > 0 && !n.Landless &&
-                    n.Gdp >= total * 0.04 && ++centres == 4) { signs |= Society; break; }
-        }
-        return signs;
     }
 
     private void UpdateRates(int day)

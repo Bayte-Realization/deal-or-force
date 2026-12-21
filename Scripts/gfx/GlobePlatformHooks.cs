@@ -173,7 +173,7 @@ public sealed partial class GlobePresentation
         else _touchAdapter.Tick(delta);
     }
 
-    private bool TryDispatchPrimaryClick(Vector2 position, int timeoutMs, bool priority = false)
+    private bool TryDispatchPrimaryClick(Vector2 position, int timeoutMs, bool priority = false, PendingMapSelection? queued = null)
     {
         Simulation.Campaign campaign;
         if (priority ? !TryBeginPriorityActionRead(out campaign, timeoutMs) : !TryBeginActionRead(out campaign, timeoutMs))
@@ -198,11 +198,14 @@ public sealed partial class GlobePresentation
         Simulation.ScenarioState pickedUnclaimed = null;
         int pickedUnclaimedProvince = -1;
         bool clickedEmpty = false;
+        bool changedOwner = false;
         try
         {
             try
             {
-                if (!CountrySelectionOnly && _movementLayer is not null && _movementLayer.TryPickAt(position, out movement))
+                if (queued is { } pending && SelectionOwnerChanged(campaign, pending))
+                    changedOwner = true;
+                else if (!CountrySelectionOnly && _movementLayer is not null && _movementLayer.TryPickAt(position, out movement))
                 { }
                 else if (CountrySelectionOnly)
                 {
@@ -226,7 +229,8 @@ public sealed partial class GlobePresentation
                 campaign.ExitRead();
             }
 
-            if (movement is not null) MovementPicked?.Invoke(movement);
+            if (changedOwner) ShowSelectionNotice("map.pick.owner_changed");
+            else if (movement is not null) MovementPicked?.Invoke(movement);
             else if (pickedCountry is { } country) CountryPicked?.Invoke(country with { PointerPosition = position });
             else if (pickedBattle is not null) BattlePicked?.Invoke(pickedBattle);
             else if (pickedStack is not null)

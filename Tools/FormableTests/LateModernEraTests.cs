@@ -106,11 +106,14 @@ public static class LateModernEraTests
             catch (InvalidDataException) { rejected = true; }
             Check(rejected, "bad saved index rejected");
             CheckProgressionModes(world);
+            CheckJournal(world);
         }
         finally { ScenarioHistory.UseBase(); }
         var baseline = Campaign.CreateBootstrap(42);
         Check(!LateModernEra.TrySetFreeProgression(baseline, true), "no era mode in the 2024 control");
         Check(baseline.HistoricalEra is null && EraSets.Count == 0, "return to 2024 clears historical rules");
+        Check(SaveSystem.CampaignSave.Capture(baseline, "").EraJournal is null,
+            "a standard world adds no journal to the save");
         Check(CampaignFingerprint.Of(baseline) == Scenario2024GoldenTests.UnmappedSeed42Day0, "unchanged 2024 seed 42 opening fingerprint");
     }
 
@@ -177,6 +180,154 @@ public static class LateModernEraTests
         Week(resumed, 7308, 2006);
         Check(resumed.HistoricalEra is { Id: "globalisation", FreeProgression: true, ForcedCount: 0 },
             "real development unlocks the delayed transition");
+    }
+
+    private static void CheckJournal(Campaign source)
+    {
+        Campaign Pilot(bool free)
+        {
+            var c = ExclaveSupplyTests.Rack();
+            c.ScenarioMeta = source.ScenarioMeta.Clone();
+            c.ScenarioId = "1986";
+            c.OwnWorld = true;
+            c.Date = new GameDate(1986, 1, 1);
+            foreach (var country in c.Nations)
+            {
+                country.Technologies.Clear();
+                country.Literacy = .2f;
+            }
+            LateModernEra.Start(c);
+            if (free) LateModernEra.TrySetFreeProgression(c, true);
+            return c;
+        }
+        var normal = Pilot(false);
+        var free = Pilot(true);
+        var commerce = Pilot(false);
+        foreach (var country in commerce.Nations) country.Literacy = .9f;
+        var deal = CampaignDiplomacy.Get(commerce, 0, 1);
+        deal.TradeAgreement = true;
+        deal.EmbargoByA = true;
+        Week(commerce, 7, 1986);
+        Check(commerce.HistoricalEra.Clock.Met == 4 &&
+              commerce.HistoricalEra.JournalFor(commerce, commerce.Nations[0]).Single().ProjectId == "digital_education",
+              "an embargo blocks the trade sign, an early sign does not override the first year");
+        var restored = RoundTrip(commerce);
+        Check(restored.HistoricalEra.CaptureJournal().Single().Society.Date.Year == 1986,
+            "the first observation survives a save before the gate opens");
+        foreach (var country in restored.Nations) country.Literacy = .2f;
+        CampaignDiplomacy.Get(restored, 0, 1).EmbargoByA = false;
+        foreach (var c in new[] { normal, free, restored }) Week(c, 6937, 2005);
+        var natural = restored.HistoricalEra.CaptureJournal().Single();
+        Check(natural is { Stage: "globalisation", Forced: false, Met: 6, Adoption: null } &&
+              natural.Society.Date.Year == 1986 && natural.Trade.Date.Year == 2005,
+            "literacy then trade at the deadline counts as a natural transition");
+        Check(normal.HistoricalEra.CaptureJournal().Single() is { Forced: true, Met: 0 } &&
+              free.HistoricalEra.Id == "late_cold_war" && free.HistoricalEra.CaptureJournal() is null,
+            "same date, insufficient signs: the historical journal records a deadline, free mode waits");
+        // The previous transition reset the clock. Three pacts and five equal
+        // economies already exceed the next gate's survey caps (two and four).
+        var ready = Pilot(true);
+        for (int i = 2; i < 5; i++)
+            ready.Nations.Add(new Nation { Id = i, Tag = "TC" + i, MapIndex = 100 + i,
+                Name = "Centre " + i, Gdp = 100, Population = 1_000_000 });
+        foreach (var country in ready.Nations) country.Literacy = .9f;
+        for (int i = 1; i <= 3; i++) CampaignDiplomacy.Get(ready, 0, i).TradeAgreement = true;
+        Week(ready, 6937, 2005);
+        var almost = Pilot(true);
+        foreach (var country in almost.Nations) country.Literacy = .799999f;
+        var originalLanguage = Loc.Language;
+        try
+        {
+            foreach (var c in new[] { restored, normal, free })
+            {
+                var before = CampaignFingerprint.Of(c);
+                var random = c.Random.State;
+                var view = c.Nations[0];
+                foreach (var language in new[] { "english", "russian" })
+                {
+                    Loc.Language = language;
+                    var top = c.HistoricalEra.JournalFor(c, view).First();
+                    Check(top.StatusKeys.Length == top.Evidence.Length &&
+                        top.StatusKeys.Count(k => k == "earned") == (c == restored ? 2 : 0) &&
+                        top.StatusKeys.All(k => k is "missing" or "earned"), $"{language} earned and missing signs");
+                    Check(top.ProjectId == "digital_education" && !view.HasTechnology(top.ProjectId) &&
+                        !top.ProjectLabel.Contains("era.log.") && !top.Reason.Contains("era.log.") &&
+                        !top.Reason.Contains("{0}") && top.Completed == (c != free) &&
+                        (c == free ? top.Timing.Contains("2005") : top.Reason.Contains("2005")),
+                        $"{language} shows the decision and an unlearned local project");
+                    if (c == restored)
+                    {
+                        Check(top.Evidence.Any(s => s.Contains("1986")) && top.Evidence.Any(s => s.Contains("2005")),
+                            $"{language} displays the actual observation dates");
+                        var preview = ready.HistoricalEra.JournalFor(ready, ready.Nations[0]).Single(x => !x.Completed);
+                        Check(ready.HistoricalEra.SignalsMet == 0 &&
+                              preview.StatusKeys.SequenceEqual(new[] { "missing", "ready", "ready" }) &&
+                              preview.Evidence.Length == preview.StatusKeys.Length &&
+                              preview.Reason.Contains(Loc.Get("era.log.next_check")) &&
+                              preview.Evidence[1].Contains(Loc.Format("era.log.at_least", "2")) &&
+                              preview.Evidence[2].Contains(Loc.Format("era.log.at_least", "4")),
+                              $"{language} two live thresholds, neither banked, survey caps are lower bounds");
+                        var near = almost.HistoricalEra.JournalFor(almost, almost.Nations[0]).Single();
+                        Check(near.StatusKeys[2] == "missing" &&
+                              near.Evidence[2].Contains(Loc.Format("era.log.below", 0.8.ToString("0.##%", Loc.InterfaceCulture))),
+                              $"{language} rounding cannot make a missing literacy sign appear earned");
+                    }
+                    Console.WriteLine($"JOURNAL {language} {top.Heading} | {top.Reason} | {top.Timing} | {string.Join(" / ", top.Evidence)}");
+                }
+                Check(before == CampaignFingerprint.Of(c) && random == c.Random.State &&
+                    view.Technologies.Count == 0 && view.CurrentResearch.Length == 0,
+                    "reading and relocalising the chronicle never starts a project or changes the world");
+            }
+        }
+        finally { Loc.Language = originalLanguage; }
+        Week(ready, 6944, 2005);
+        var recorded = ready.HistoricalEra.JournalFor(ready, ready.Nations[0]).First();
+        Check(recorded.Completed && recorded.StatusKeys.SequenceEqual(new[] { "missing", "earned", "earned" }),
+            "both thresholds become earned only at the next weekly check");
+
+        restored.AttachProvinceTopology(ExclaveSupplyTests.Rack().ProvinceMap);
+        var reopened = RoundTrip(restored);
+        Check(reopened.HistoricalEra.CaptureJournal().Single() == natural, "a closed transition is saved with its evidence");
+        var legacy = SaveSystem.CampaignSave.Capture(restored, "");
+        legacy.EraJournal = null;
+        var old = legacy.Restore();
+        var older = old.HistoricalEra.JournalFor(old, old.Nations[0]).First();
+        Check(older.Completed && older.Evidence.Length == 0 && older.StatusKeys.Length == 0 && older.Reason == Loc.Get("era.log.old") &&
+            CampaignFingerprint.Of(old) == CampaignFingerprint.Of(reopened), "no fabricated evidence for older saves");
+        legacy.EraJournal = Enumerable.Repeat(natural, 4).ToArray();
+        Check(legacy.Restore().HistoricalEra.CaptureJournal() is null, "reject an oversized journal without changing the clock");
+
+        var led = Pilot(true);
+        led.Nations[1].Technologies.Add("digital_education");
+        Week(led, 7, 1986);
+        var lead = led.HistoricalEra.CaptureJournal().Single().Adoption;
+        Check(lead.Leader == led.Nations[1].Name && lead.Value == .5 &&
+              led.HistoricalEra.JournalFor(led, led.Nations[1]).Single().ProjectId.Length == 0,
+            "largest adopting economy is recorded but its known discovery needs no link");
+        for (int day = 14; day <= 700; day += 7) Week(led, day, 1986);
+        Check(led.HistoricalEra.CaptureJournal().Length == 1, "repeated weeks do not grow the journal");
+
+        var full = ExclaveSupplyTests.Rack();
+        full.ScenarioMeta = new ScenarioMetadata { EraSet = EraSets.DefaultSetId, Era = "confessional" };
+        full.ScenarioFlags = new System.Collections.Generic.HashSet<string> { ScenarioWorld.AuthoritativeProvinces };
+        full.Defines.HistoricalAdoptionShare = .6f;
+        foreach (var n in full.Nations) n.Literacy = 1;
+        full.Nations[0].Technologies.Add("estates_fiscal_compact");
+        LateModernEra.Start(full);
+        Week(full, 7, 1644);
+        var opening = full.HistoricalEra.JournalFor(full, full.Nations[0]).Single();
+        Check(opening.StatusKeys.Length == opening.Evidence.Length &&
+              opening.StatusKeys.SequenceEqual(new[] { "note", "missing", "missing", "missing" }),
+            "the observation window is a note, not a fourth sign");
+        Check(full.HistoricalEra.Clock.Met == 0 && full.HistoricalEra.CaptureJournal() is null,
+            "the continuous campaign starts observing five years before its floor");
+        Week(full, 14, 1645);
+        Check(full.HistoricalEra.Clock.Met == 4, "the scenario adoption threshold applies to GDP share");
+        CampaignDiplomacy.Get(full, 0, 1).TradeAgreement = true;
+        for (int i = 1; i < LateModernEra.StageCount; i++) Week(full, 14 + 7 * i, 2200);
+        Check(full.HistoricalEra.Id == "multipolar" && full.HistoricalEra.CaptureJournal().Length == 9 &&
+              full.HistoricalEra.JournalFor(full, full.Nations[0]).Count == 9,
+            "all nine transitions fit, the final era has no invented gate");
     }
 
     private static Campaign RoundTrip(Campaign world)

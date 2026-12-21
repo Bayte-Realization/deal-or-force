@@ -53,37 +53,6 @@ public sealed partial class LateModernEra
         return Array.FindIndex(HistoricalStages, g => g.Id == c.ScenarioMeta.Era);
     }
 
-    private ulong ObserveHistorical(Campaign c)
-    {
-        // Do not bank transient booms from centuries before the transition.
-        int next = Clock.Index + 1;
-        if (c.Date.Year < HistoricalStages[next].From - 5) return 0;
-        var milestone = Milestones[Clock.Index];
-        double population = 0, literate = 0, output = 0, adoption = 0;
-        int countries = 0;
-        foreach (var n in c.Nations)
-        {
-            if (n.Landless || n.Population <= 0 || n.Movement is not null) continue;
-            population += n.Population;
-            literate += n.Literacy * (double)n.Population;
-            if (n.Gdp <= 0) continue;
-            countries++;
-            output += n.Gdp;
-            if (n.HasTechnology(milestone.Key)) adoption += n.Gdp;
-        }
-        if (countries < 2) return 0;
-        ulong signs = adoption >= Math.Clamp(c.Defines.HistoricalAdoptionShare, .01f, 1f) * output ? Technology : 0;
-        if (literate >= milestone.Literacy * population) signs |= Society;
-        int needed = (int)Math.Ceiling(countries * milestone.Trade);
-        foreach (var pact in c.Relations.Values)
-        {
-            if (!pact.TradeAgreement || pact.Stance == DiplomaticStance.AtWar ||
-                pact.EmbargoBy(pact.A) || pact.EmbargoBy(pact.B)) continue;
-            if (--needed == 0) return signs | Commerce;
-        }
-        return signs;
-    }
-
     private static int StageOf(TechnologyDefinition technology)
     {
         // Contemporary catalogue entries lack a historical marker. A mod

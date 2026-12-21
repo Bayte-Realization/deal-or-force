@@ -1405,6 +1405,8 @@ public static partial class SaveSystem
         public EraNormsSaveData EraNorms;
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Eras.EraClock? HistoricalEra;
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public EraPassage[] EraJournal;
         // Absent from all earlier saves, which retain their historical deadline.
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool FreeEraProgression;
@@ -1583,6 +1585,7 @@ public static partial class SaveSystem
             ScheduledEvents = campaign.ScheduledEvents.Count > 0 ? campaign.ScheduledEvents.ToList() : null,
             EraNorms = campaign.EraNorms.ExportForSave(),
             HistoricalEra = campaign.HistoricalEra?.Clock,
+            EraJournal = campaign.HistoricalEra?.CaptureJournal(),
             FreeEraProgression = campaign.HistoricalEra?.FreeProgression == true,
             CharacterPool = campaign.Characters.ExportForSave(),
             PoliticalRosters = PoliticalCareers.Capture(campaign),
@@ -2022,6 +2025,7 @@ public static partial class SaveSystem
             global::DealOrForce.Simulation.ArmsShipmentRequests.Restore(campaign, ArmsShipmentRequests, ArmsShipmentCooldowns, NextArmsShipmentRequestId);
             WarInterventions.Restore(campaign, InterventionRequests, InterventionCooldowns, NextInterventionRequestId);
             campaign.HistoricalEra = LateModernEra.Restore(campaign, HistoricalEra, FreeEraProgression);
+            campaign.HistoricalEra?.RestoreJournal(EraJournal, campaign);
             // Old early saves could inherit modern sanctions on exiled courts.
             if (EstateCouncil.BeforeMassPolitics(campaign))
                 foreach (var country in campaign.Nations)

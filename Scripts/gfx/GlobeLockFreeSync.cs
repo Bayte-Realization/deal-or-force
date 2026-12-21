@@ -82,6 +82,13 @@ public sealed partial class GlobePresentation
     private const double FlagAskBudgetMs = 1.0;
     private static readonly long FlagAskBudgetTicks = (long)(FlagAskBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
     private int _flagsOfHash = int.MinValue;
+    // Local settings and mod reloads can change the artwork without advancing
+    // the world. Keep those out of the simulation's deterministic snapshot.
+    private static int CounterFlagState(int worldState) =>
+        HashCode.Combine(worldState, DealOrForceGame.FlagArtRevision, SettingsCatalog.Flag("movement_flags"));
+    private long _slowestFlagTicks;
+    private int _flagLookups;
+    private int _flagDeferrals;
     private readonly Queue<string> _counterFlagQueue = new();
     private readonly HashSet<string> _queuedFlagTags = new(StringComparer.Ordinal);
     private readonly HashSet<string> _changedFlagTags = new(StringComparer.Ordinal);
@@ -199,8 +206,16 @@ public sealed partial class GlobePresentation
         for (int i = 0; i < count; i++)
         {
             var tag = _counterFlagQueue.Dequeue();
+            var requestStart = System.Diagnostics.Stopwatch.GetTimestamp();
             var texture = DealOrForceGame.FlagForCounter(tag, out var pending);
-            if (pending) _counterFlagQueue.Enqueue(tag);
+            var spent = System.Diagnostics.Stopwatch.GetTimestamp() - requestStart;
+            if (spent > _slowestFlagTicks) _slowestFlagTicks = spent;
+            _flagLookups++;
+            if (pending)
+            {
+                _flagDeferrals++;
+                _counterFlagQueue.Enqueue(tag);
+            }
             else
             {
                 _queuedFlagTags.Remove(tag);
@@ -324,7 +339,7 @@ public sealed partial class GlobePresentation
              _lastLockFreeArmyShownNation != ShownCountryId ||
              _lastLockFreeArmyFlat != _flatMap ||
              _lastLockFreeArmySelectionHash != selHash ||
-             _lockFreeLabelBudgetPending || _countersPending || _stacksOwed || _flagsOfHash != visual.FlagVisualStateHash ||
+             _lockFreeLabelBudgetPending || _countersPending || _stacksOwed || _flagsOfHash != CounterFlagState(visual.FlagVisualStateHash) ||
              mapChanged || frontChanged))
         {
             SyncArmyMarkersLockFree(topology, visual, fogNow, selHash);
@@ -550,8 +565,9 @@ public sealed partial class GlobePresentation
 
         _provinceLeader.Clear();
         _lockFreeVisibleNations.Clear();
-        var flagsChanged = _flagsOfHash != visual.FlagVisualStateHash;
-        RefreshFlagsOfThisSync(visual.FlagVisualStateHash, visual.IsPaused || visual.Speed < 7);
+        var effectiveFlags = CounterFlagState(visual.FlagVisualStateHash);
+        var flagsChanged = _flagsOfHash != effectiveFlags;
+        RefreshFlagsOfThisSync(effectiveFlags, visual.IsPaused || visual.Speed < 7);
         var routed = Ui.Colour("military.routed");
         var shaken = Ui.Colour("military.shaken");
         var planningTint = Ui.Colour("military.planning");

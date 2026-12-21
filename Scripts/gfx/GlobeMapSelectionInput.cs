@@ -21,7 +21,8 @@ public sealed partial class GlobePresentation
 
     private readonly record struct PendingMapSelection(
         Campaign World, int PlayerId, Rect2 ScreenArea, bool IsBox, bool IsFlat, bool CountryOnly,
-        Transform3D CameraTransform, Projection CameraProjection, Vector2I Viewport, ulong QueuedAt);
+        Transform3D CameraTransform, Projection CameraProjection, Vector2I Viewport, ulong QueuedAt,
+        int Province, int ShownOwner, int ShownRevision);
 
     internal Func<bool> HasMapPlacementTool { get; set; }
     internal Func<bool> IsMapCovered { get; set; }
@@ -40,6 +41,29 @@ public sealed partial class GlobePresentation
     {
         _pendingMapSelection = null;
         ReleasePendingPriorityRead();
+        HideSelectionFeedback();
+    }
+
+    internal bool CancelPendingMapInput(InputEvent input)
+    {
+        if (!_pendingMapSelection.HasValue)
+        {
+            if (_selectionNoticeUntil != 0) HideSelectionFeedback();
+            return false;
+        }
+        if (input is InputEventKey)
+        {
+            CancelPendingMapSelection();
+            return true; // Escape was used by the pending pick, not the pause menu.
+        }
+
+        // _Input runs before the viewport routes a press to its topmost control.
+        // Release the read now but leave the cancel button in the GUI hit test for
+        // this event. Removing it here would send its press through to the terrain.
+        _pendingMapSelection = null;
+        ReleasePendingPriorityRead();
+        Callable.From(HideCancelledSelectionFeedback).CallDeferred();
+        return false;
     }
 
     private void ReleasePendingPriorityRead()
@@ -83,20 +107,46 @@ public sealed partial class GlobePresentation
     private bool MayRetryMapSelection() =>
         _mapApplied && IsInstanceValid(_camera) && !_freeCamera && !InterfaceHidden &&
         !PaintMode && !BorderPaintMode && !PlanEraseMode && !SupportRebaseArmed &&
+        IsDesktopArmyPointOrderArmed?.Invoke() != true &&
         HasMapPlacementTool?.Invoke() != true && IsMapCovered?.Invoke() != true;
 
     private void RememberMapSelection(Rect2 rect, bool isBox)
     {
         if (_campaign is not { } world || !MayRetryMapSelection()) return;
+        var province = -1;
+        if (!isBox) TryLocate(rect.Position, out _, out _, out _, out province);
         _pendingMapSelection = new PendingMapSelection(world, world.Player?.Id ?? -1,
             rect, isBox, _flatMap, CountrySelectionOnly,
-            _camera.GetCameraTransform(), _camera.GetCameraProjection(), ViewportSize(), Time.GetTicksMsec());
+            _camera.GetCameraTransform(), _camera.GetCameraProjection(), ViewportSize(), Time.GetTicksMsec(),
+            province, PresentedProvinceOwner(province), _controlRevision);
+        ShowSelectionFeedback(rect, isBox);
         if (_priorityReadHeld && ReferenceEquals(_priorityWorld, world)) return;
         ReleasePendingPriorityRead();
         world.AccessGate.RequestPriorityRead();
         _priorityReadHeld = true;
         _priorityWorld = world;
         _priorityReadToken++;
+    }
+
+    // The writer owns the live map when the click arrives. Read the same immutable
+    // base and UI-thread patch as the political map, never the occupation stripes.
+    private int PresentedProvinceOwner(int province)
+    {
+        if (province <= 0 || _paintedOwner is null || province >= _paintedOwner.Length) return -1;
+        var offset = province * 4;
+        if (_ownerIdPixels is null || offset + 2 >= _ownerIdPixels.Length || _ownerIdPixels[offset + 2] == 0)
+            return _paintedOwner[province];
+        var owner = _ownerIdPixels[offset] | _ownerIdPixels[offset + 1] << 8;
+        return owner == UnownedPaletteIndex ? 0 : owner;
+    }
+
+    private static bool SelectionOwnerChanged(Campaign world, PendingMapSelection pending)
+    {
+        // A revision can change anywhere. Even within one revision a writer may
+        // already have moved this border, so always check this province itself.
+        if (pending.ShownOwner < 0) return false;
+        var owners = world.ProvinceMap?.ProvinceToNation;
+        return owners is null || pending.Province >= owners.Length || owners[pending.Province] != pending.ShownOwner;
     }
 
     /// <summary>
@@ -122,15 +172,29 @@ public sealed partial class GlobePresentation
 
     private void RetryMapSelection(bool inputBlocked)
     {
-        if (_pendingMapSelection is not { } pending) return;
-        if (inputBlocked || Time.GetTicksMsec() - pending.QueuedAt >= MapSelectionLifetimeMs ||
+        if (_pendingMapSelection is not { } pending)
+        {
+            if (_selectionNoticeUntil != 0 && (inputBlocked || Time.GetTicksMsec() >= _selectionNoticeUntil ||
+                !MayRetryMapSelection())) HideSelectionFeedback();
+            return;
+        }
+        var age = Time.GetTicksMsec() - pending.QueuedAt;
+        if (inputBlocked ||
             !ReferenceEquals(_campaign, pending.World) || (_campaign.Player?.Id ?? -1) != pending.PlayerId ||
             !MayRetryMapSelection() || _flatMap != pending.IsFlat || CountrySelectionOnly != pending.CountryOnly ||
             ViewportSize() != pending.Viewport ||
             CameraMovedMaterially(_camera.GetCameraTransform(), pending.CameraTransform,
-                _camera.GetCameraProjection(), pending.CameraProjection))
+                _camera.GetCameraProjection(), pending.CameraProjection) ||
+            (!pending.IsBox && pending.Province > 0 && (!TryLocate(pending.ScreenArea.Position, out _, out _, out _, out var now) ||
+                now != pending.Province)))
         {
             CancelPendingMapSelection();
+            return;
+        }
+        if (age >= MapSelectionLifetimeMs)
+        {
+            CancelPendingMapSelection();
+            ShowSelectionNotice("map.pick.expired");
             return;
         }
 
@@ -145,14 +209,21 @@ public sealed partial class GlobePresentation
         {
             var dispatched = pending.IsBox
                 ? TryDispatchBoxUnitSelection(pending.ScreenArea, timeoutMs: 0, priority: true)
-                : TryDispatchPrimaryClick(pending.ScreenArea.Position, timeoutMs: 0, priority: true);
+                : TryDispatchPrimaryClick(pending.ScreenArea.Position, timeoutMs: 0, priority: true, queued: pending);
             if (!dispatched && _pendingMapSelection is null && _priorityReadHeld && token == _priorityReadToken)
+            {
                 _pendingMapSelection = pending;
+                if (age >= 120) ShowSelectionWaitText();
+            }
         }
         finally
         {
             gate.ClearPriorityRead();
-            if (token == _priorityReadToken && _pendingMapSelection is null) ReleasePendingPriorityRead();
+            if (token == _priorityReadToken && _pendingMapSelection is null)
+            {
+                ReleasePendingPriorityRead();
+                HideCancelledSelectionFeedback();
+            }
         }
     }
 }

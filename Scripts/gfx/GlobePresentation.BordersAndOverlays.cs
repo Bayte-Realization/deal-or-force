@@ -1043,9 +1043,12 @@ public sealed partial class GlobePresentation
             foreach (var army in _campaign.Armies)
                 if (army.ProvinceId > 0 && army.ProvinceId <= _provinceTopology.ProvinceCount)
                     army.StateMapIndex = _provinceTopology.ProvinceToState[army.ProvinceId];
-        GD.Print($"[dof] province graph ready: {_provinceTopology.ProvinceCount:N0} nodes, {_provinceTopology.EdgeCount:N0} edges");
-        foreach (var war in _campaign.Wars)
-            GD.Print($"[dof] front {war.Name}: {war.AttackerFront.Count:N0}/{war.DefenderFront.Count:N0} provinces");
+        // A long campaign can have tens of thousands of historical wars. Keep
+        // their names and per-front formatting off the normal load path.
+        GD.Print($"[dof] province graph ready: {_provinceTopology.ProvinceCount:N0} nodes, {_provinceTopology.EdgeCount:N0} edges, {_campaign.Wars.Count:N0} war records");
+        if (System.Environment.GetEnvironmentVariable("DOF_TRACE_FRONTS") == "1")
+            foreach (var war in _campaign.Wars)
+                GD.Print($"[dof] front {war.Name}: {war.AttackerFront.Count:N0}/{war.DefenderFront.Count:N0} provinces");
     }
 
     /// <summary>

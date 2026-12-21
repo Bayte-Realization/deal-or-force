@@ -1,0 +1,5 @@
+{
+  "map.pick.waiting": "Waiting for the map…",
+  "map.pick.expired": "The map did not respond in time. Select again.",
+  "map.pick.owner_changed": "The province has a new owner. Select again."
+}

@@ -45,6 +45,39 @@ public partial class DealOrForceGame
     // Used only by the isolated export probe. No native window manipulation or focus stealing.
     private (bool Focused, bool Minimized)? _desktopProbeState;
 
+    // Only record intervals inside the game. A frame after a pointer event
+    // is not proof that the OS compositor presented it or a command succeeded.
+    private long _recoveryStart, _recoveryDraw, _recoveryPointer;
+    private int _recoveryFrames, _recoveryOver50, _recoveryOver250, _recoverySample;
+    private double _recoveryFirst, _recoveryInput, _recoveryWorst;
+
+    private void MeasureReturn(ulong elapsed)
+    {
+        var draw = FrameSeams.LastDrawEnded;
+        if (draw > _recoveryDraw)
+        {
+            if (_recoveryFrames++ == 0)
+                _recoveryFirst = System.Diagnostics.Stopwatch.GetElapsedTime(_recoveryStart, draw).TotalMilliseconds;
+            else
+            {
+                var ms = System.Diagnostics.Stopwatch.GetElapsedTime(_recoveryDraw, draw).TotalMilliseconds;
+                _recoveryWorst = Math.Max(_recoveryWorst, ms);
+                if (ms > 50) _recoveryOver50++;
+                if (ms > 250) _recoveryOver250++;
+            }
+            if (_recoveryPointer != 0 && _recoveryInput < 0 && draw >= _recoveryPointer)
+                _recoveryInput = System.Diagnostics.Stopwatch.GetElapsedTime(_recoveryPointer, draw).TotalMilliseconds;
+            _recoveryDraw = draw;
+        }
+        if (elapsed < (_recoverySample == 0 ? 1000UL : _recoverySample == 1 ? 5000UL : 30000UL)) return;
+        DiagnosticLogs.Write("performance", $"WINDOW_DRAW elapsed_ms={elapsed} frames={_recoveryFrames} " +
+            $"first_ms={DiagnosticLogs.N(_recoveryFirst)} after_input_ms={DiagnosticLogs.N(_recoveryInput)} " +
+            $"worst_ms={DiagnosticLogs.N(_recoveryWorst)} over50={_recoveryOver50} over250={_recoveryOver250} " +
+            $"working_set={System.Environment.WorkingSet} cap={Engine.MaxFps}");
+        if (elapsed >= 30000) _recoveryStart = 0;
+        else _recoverySample = elapsed >= 5000 ? 2 : 1;
+    }
+
     private void RememberDesktopAbsence(ulong now)
     {
         // FocusOut can be the last notification before a long interval without
@@ -52,7 +85,8 @@ public partial class DealOrForceGame
         if (_desktopWasBehind || _isMobileRuntime || !_startupComplete) return;
         _desktopWasBehind = true;
         _desktopAwayAt = now;
-        _desktopWorkingSet = System.Environment.WorkingSet;
+        _desktopWorkingSet = DiagnosticLogs.Enabled ? System.Environment.WorkingSet : 0;
+        _recoveryStart = 0;
         _desktopMeasureResume = false;
         _desktopWarmFrames = 0;
         _globe?.CancelArmyTargetPointer();
@@ -70,8 +104,13 @@ public partial class DealOrForceGame
         {
             _desktopWarmFrames = 3;
             _globe?.ResetIdleCadence();
-            if (away >= 2000)
+            if (away >= 2000 && DiagnosticLogs.Enabled)
             {
+                _recoveryDraw = _recoveryStart = System.Diagnostics.Stopwatch.GetTimestamp();
+                _recoveryPointer = 0;
+                _recoveryFirst = _recoveryInput = -1;
+                _recoveryWorst = 0;
+                _recoveryFrames = _recoveryOver50 = _recoveryOver250 = _recoverySample = 0;
                 _desktopMeasureResume = true;
                 _desktopResumeAt = now;
                 _desktopResumeFrames = 0;
@@ -88,6 +127,7 @@ public partial class DealOrForceGame
                     $"interval_ms={now - _desktopLastFrameAt} working_set={System.Environment.WorkingSet} map_held={_desktopMapHeld}");
             if (elapsed >= 5000 && _desktopResumeFrames >= 5) _desktopMeasureResume = false;
         }
+        if (_recoveryStart != 0 && !minimized) MeasureReturn(now - _desktopResumeAt);
         _desktopLastFrameAt = now;
         _desktopWasMinimized = minimized;
         _desktopWasBehind = behind;

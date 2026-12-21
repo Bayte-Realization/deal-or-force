@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using DealOrForce.Simulation;
 using Godot;
@@ -142,4 +143,150 @@ public sealed partial class GlobePresentation
     }
     internal bool VerifyCounterReady() => _flagsThisSync.TryGetValue("FRA", out var flag) && flag.Id != 0 && !_queuedFlagTags.Contains("FRA");
     internal SubViewport VerificationBenchViewport => _viewport;
+}
+
+public partial class ExportVerification
+{
+    // Only the isolated development probe alters these in-process catalogue entries.
+    // A cold application cache says nothing about the state of the OS disk cache.
+    private async Task VerifyColdCounterFlags(DealOrForceGame game)
+    {
+        game.VerifyWindowSample(true, false);
+        var globe = game.VerificationMapControl;
+        var world = game.VerificationWorld;
+        world.IsPaused = true;
+        try
+        {
+            await Wait(.5);
+            var startWorld = CampaignFingerprint.Of(world);
+            var warmDeadline = Time.GetTicksMsec() + 30000;
+            while (DealOrForceGame.PendingFlagWarmups > 0 && Time.GetTicksMsec() < warmDeadline)
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            Check(DealOrForceGame.PendingFlagWarmups == 0, "roster warm-up is over before measuring uncached lookups");
+            var tags = game.VerificationForgetCounterFiles();
+            Check(tags.Length == 100, $"100 different file-backed countries found ({tags.Length})");
+            var start = Time.GetTicksUsec();
+            var queued = globe.VerificationCounterRequests(tags);
+            var queuedUs = Time.GetTicksUsec() - start;
+            Check(queued == tags.Length, "100 national flags coalesce independently across 1,500 stacks");
+            int frames = 0;
+            ulong worst = 0;
+            async Task<bool> Ready(string[] expected, ulong previous = 0)
+            {
+                frames = 0;
+                worst = 0;
+                var last = Time.GetTicksUsec();
+                var deadline = Time.GetTicksMsec() + 20_000;
+                do
+                {
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    var now = Time.GetTicksUsec();
+                    frames++;
+                    worst = Math.Max(worst, now - last);
+                    last = now;
+                    if (globe.VerificationFlagsReady(expected, previous)) return true;
+                } while (Time.GetTicksMsec() < deadline);
+                return false;
+            }
+            var finished = await Ready(tags);
+            var elapsed = Time.GetTicksUsec() - start;
+            Check(finished, "cold counter requests settle without the armies moving");
+            GD.Print($"COUNTER_COLD tags={tags.Length} enqueue_us={queuedUs} settle_us={elapsed} frames={frames} worst_frame_us={worst} {globe.VerificationFlagStats()}");
+            if (!finished) return;
+            Check(tags.All(t => DealOrForceGame.FlagTextureFor(t)?.GetInstanceId() == globe.VerificationFlagId(t)),
+                "every counter matches its country dossier after streaming");
+
+            var designs = Enumerable.Range(0, 12).Select(i => "STAND" + i).ToArray();
+            void Put(string tag, string colour) => FlagDesignCatalog.Put(new FlagDesign
+            {
+                Id = "flag_" + tag.ToLowerInvariant(), Pattern = "horizontal",
+                Colours = new() { colour, "#dbb337", "#101536" },
+                Emblems = new() { new FlagEmblem { Shape = "star" } }
+            });
+            foreach (var tag in designs) Put(tag, "#214c80");
+            await Wait(.15);
+            globe.VerificationCounterRequests(designs);
+            start = Time.GetTicksUsec();
+            Check(await Ready(designs), "mod-defined heraldry finishes on a paused map");
+            GD.Print($"COUNTER_DESIGNS tags={designs.Length} settle_us={Time.GetTicksUsec()-start} frames={frames} worst_frame_us={worst} {globe.VerificationFlagStats()}");
+            var aliasLimit = Time.GetTicksMsec() + 5000;
+            while (!DealOrForceGame.VerificationCounterAlias("FLAG_STAND0") && Time.GetTicksMsec() < aliasLimit)
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            Check(DealOrForceGame.VerificationCounterAlias("FLAG_STAND0"), "a mixed-case mod reference finishes under the requested name");
+            var old = globe.VerificationFlagId(designs[0]);
+            Put(designs[0], "#aa2010");
+            await Wait(.1);
+            globe.VerificationRequestSingle(designs[0]);
+            Check(old != 0 && await Ready(new[] { designs[0] }, old),
+                "replacing a design with the same ID invalidates a previous answer");
+            Check(DealOrForceGame.FlagTextureFor(designs[0])?.GetInstanceId() == globe.VerificationFlagId(designs[0]),
+                "a replacement flag matches its current dossier");
+
+            // Race a custom design change against completion of the old paint job.
+            var country = world.NationByTag("FRA");
+            var original = country.CustomFlagDesignJson;
+            try
+            {
+                var custom = new FlagDesign { Id = "flag_test", Pattern = "vertical",
+                    Colours = new() { "#009933", "#ede1bf", "#6a1122" } };
+                country.CustomFlagDesignJson = custom.ToJson();
+                var before = DealOrForceGame.FlagForCounter(country.Tag, out var pending);
+                Check(pending && before is null, "a cold player design defers counter painting");
+                custom.Colours[0] = "#872aaa";
+                country.CustomFlagDesignJson = custom.ToJson();
+                var current = DealOrForceGame.FlagTextureFor(country.Tag);
+                await Wait(.3);
+                var plate = DealOrForceGame.FlagForCounter(country.Tag, out pending);
+                Check(current is not null && !pending && ReferenceEquals(current, plate),
+                    "late completion cannot overwrite a newer custom design");
+            }
+            finally { country.CustomFlagDesignJson = original; }
+            Check(world.IsPaused && CampaignFingerprint.Of(world) == startWorld,
+                "flag queue tests leave the paused world unchanged");
+        }
+        finally { game.VerifyWindowClear(); }
+    }
+}
+
+public partial class DealOrForceGame
+{
+    internal static bool VerificationCounterAlias(string sprite) =>
+        !BeginCounterSprite(sprite) && FlagCache.TryGetValue(sprite, out var texture) && texture is not null;
+
+    internal string[] VerificationForgetCounterFiles()
+    {
+        var tags = new System.Collections.Generic.List<string>();
+        var seen = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+        foreach (var nation in _campaign.Nations)
+        {
+            var sprite = FlagSprite(nation.Tag, out _);
+            if (string.IsNullOrWhiteSpace(sprite) || !string.IsNullOrEmpty(nation.CustomFlagDesignJson) ||
+                FlagCatalog.NeedsRegionalBanner(_campaign, nation, sprite) || SpriteCatalog.ActiveDesign(sprite) is not null ||
+                !ResourceLoader.Exists(SpriteCatalog.TextureOf(sprite, $"res://game/gfx/flags/{sprite}.png")) ||
+                !seen.Add(sprite)) continue;
+            FlagCache.Remove(sprite);
+            tags.Add(nation.Tag);
+            if (tags.Count == 100) break;
+        }
+        return tags.ToArray();
+    }
+}
+
+public sealed partial class GlobePresentation
+{
+    internal int VerificationCounterRequests(string[] tags)
+    {
+        _slowestFlagTicks = _flagLookups = _flagDeferrals = 0;
+        foreach (var tag in tags) _flagsThisSync.Remove(tag);
+        for (int i = 0; i < 15; i++)
+            foreach (var tag in tags) FlagThisSync(tag);
+        return _counterFlagQueue.Count(t => tags.Contains(t));
+    }
+
+    internal void VerificationRequestSingle(string tag) => FlagThisSync(tag);
+    internal ulong VerificationFlagId(string tag) => _flagsThisSync.TryGetValue(tag, out var value) ? value.Id : 0;
+    internal bool VerificationFlagsReady(string[] tags, ulong old) =>
+        tags.All(t => !_queuedFlagTags.Contains(t) && VerificationFlagId(t) != 0 && VerificationFlagId(t) != old);
+    internal string VerificationFlagStats() =>
+        $"requests={_flagLookups} deferred={_flagDeferrals} peak_us={_slowestFlagTicks * 1_000_000L / System.Diagnostics.Stopwatch.Frequency} waiting={_counterFlagQueue.Count}";
 }

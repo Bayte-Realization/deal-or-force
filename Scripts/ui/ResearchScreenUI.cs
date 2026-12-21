@@ -105,6 +105,11 @@ public partial class DealOrForceGame
         _researchGraphView.SetMeta("atlas_tab_button", true);
         StyleButton(_researchGraphView, false);
         toolbar.AddChild(_researchGraphView);
+        _researchEraView = ActionButton("era.log.tab", OpenEraJournal, 0, 32);
+        _researchEraView.Name = "ResearchEraView";
+        _researchEraView.SetMeta("atlas_tab_button", true);
+        _researchEraView.Visible = false;
+        toolbar.AddChild(_researchEraView);
 
         var filters = new HBoxContainer();
         rows.AddChild(filters);
@@ -128,6 +133,7 @@ public partial class DealOrForceGame
         var body = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         body.AddThemeConstantOverride("separation", 16);
         rows.AddChild(body);
+        BuildEraJournal(rows, filters, body);
         var browser = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         var browserFrame = new PanelContainer { Name = "ResearchCatalogueWell", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         browserFrame.SetMeta("atlas_section_ground", "shell.background");
@@ -225,6 +231,7 @@ public partial class DealOrForceGame
 
     private void SetResearchView(bool graph)
     {
+        SetEraJournalVisible(false);
         _researchGraph = graph; _researchPathOnly = false; _researchStructure = "";
         RefreshResearchScreen();
     }
@@ -249,6 +256,7 @@ public partial class DealOrForceGame
     private void OpenResearchScreen()
     {
         EnsureScreen("research", BuildResearchScreen);
+        SetEraJournalVisible(false);
         var inspected = ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true);
         if (inspected is null) return;
         _openScreen = "Research";
@@ -267,6 +275,7 @@ public partial class DealOrForceGame
     private void CloseResearchScreen()
     {
         if (_researchLayer is null) return;
+        SetEraJournalVisible(false);
         _researchLayer.Visible = false;
         if (_openScreen == "Research") _openScreen = "";
         UpdateScreenButtons();
@@ -276,6 +285,7 @@ public partial class DealOrForceGame
     {
         var technology = TechnologyCatalog.Of(id);
         if (technology is null) return;
+        SetEraJournalVisible(false);
         _researchSelected = technology.Id;
         if (reveal) ResetResearchFilters();
         RefreshResearchScreen();
@@ -324,6 +334,12 @@ public partial class DealOrForceGame
     private void RefreshResearchScreen()
     {
         if (_openingResearch || _researchLayer is null || !_researchLayer.Visible) return;
+        _researchEraView.Visible = _campaign?.HistoricalEra is not null;
+        if (_researchEraScroll.Visible)
+        {
+            if (_researchEraView.Visible) { RefreshEraJournal(); return; }
+            SetEraJournalVisible(false);
+        }
         if (ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true) is not { } nation)
         {
             CloseResearchScreen();
@@ -349,7 +365,7 @@ public partial class DealOrForceGame
             + "\n" + Loc.Format("{0} points/week · {1}/{2} technologies", pace.ToString("0.0"), nation.Technologies.Count(id => TechnologyCatalog.Of(id) is not null), TechnologyCatalog.All.Count);
         if (_campaign.HistoricalEra is { } era)
         {
-            var next = era.NextId.Length == 0 ? "" : $" · {era.SignalsMet}/2 → {EraSets.NameOf(era.NextId)}";
+            var next = era.NextId.Length == 0 ? "" : $" · {era.SignalsMet}/{era.RequiredSignals} → {EraSets.NameOf(era.NextId)}";
             var blend = era.Transition >= 1f ? "" : $" {era.Transition:P0}";
             _researchSummary.Text += $"\n{EraSets.NameOf(era.Id)}{blend}{next}";
         }

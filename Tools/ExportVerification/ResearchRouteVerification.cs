@@ -11,6 +11,11 @@ public partial class ExportVerification
 {
     private async Task VerifyResearchRoute(DealOrForceGame game)
     {
+        if (OS.GetCmdlineUserArgs().Contains("--verify-era-journal"))
+        {
+            await VerifyEraJournal(game);
+            return;
+        }
         var c = game.VerificationWorld; c.IsPaused = true;
         game.VerificationSelectPlayerCountry();
         var n = c.Player;
@@ -83,6 +88,119 @@ public partial class ExportVerification
             Check(CampaignFingerprint.Of(c) == before && c.Random.State == rng, "research inspection and navigation leave campaign and RNG untouched");
         }
         game.Call("CloseResearchScreen");
+    }
+
+    // Explicit, isolated probe. Load the actual 1986 bookmark, then exercise the
+    // three outcomes of one weekly check without simulating nineteen years.
+    private async Task VerifyEraJournal(DealOrForceGame game)
+    {
+        if (!HasIsolatedDocuments || DisplayServer.GetName() == "headless" ||
+            string.IsNullOrWhiteSpace(_captureDirectory))
+            throw new InvalidOperationException("Era journal verification needs an isolated profile, rendering and --verify-build-output.");
+        const string project = "digital_education";
+        var languageBefore = Loc.Language;
+        var root = GetTree().Root;
+        var sizeBefore = root.Size;
+        var modeBefore = root.Mode;
+        T Find<T>(string name) where T : Control => game.FindChild(name, true, false) as T
+            ?? throw new InvalidOperationException("Missing control " + name);
+        game.VerificationOpenScenarioLibrary("1986");
+        await Wait(.6);
+        if (!await game.VerificationLoadScenario("1986")) throw new InvalidOperationException("Cannot load 1986.");
+        await Wait(1);
+        if (!game.VerificationPickScenarioNation("POL")) throw new InvalidOperationException("No Polish seat.");
+        game.VerificationBeginPicked();
+        await Wait(.5);
+        game.VerificationPause();
+        await Wait(.5);
+        var world = game.VerificationWorld;
+        var player = world.Player;
+        Check(world.ScenarioId == "1986" && world.HistoricalEra?.Id == "late_cold_war" &&
+            player?.Tag == "POL" && world.IsPaused, "1986 campaign loaded on the Polish seat");
+        try
+        {
+            root.Mode = Window.ModeEnum.Windowed;
+            await Wait(.25);
+            foreach (string mode in new[] { "natural", "deadline", "free" })
+            {
+                world.AccessGate.EnterWrite();
+                try
+                {
+                    world.Date = new GameDate(2005, 1, 1);
+                    typeof(Campaign).GetProperty(nameof(Campaign.ElapsedHours))!.SetValue(world, 6937L * 24);
+                    world.HistoricalEra = LateModernEra.Restore(world,
+                        new Simulation.Eras.EraClock(0, -1, -1, 0, 0), mode == "free");
+                    foreach (var n in world.Nations)
+                    {
+                        n.Literacy = mode == "natural" ? .9f : .2f;
+                        n.Technologies.RemoveAll(id => string.Equals(id, project, StringComparison.OrdinalIgnoreCase));
+                    }
+                    player.CurrentResearch = "";
+                    foreach (var relation in world.Relations.Values) relation.TradeAgreement = false;
+                    if (mode == "natural")
+                        foreach (var n in world.Nations)
+                            if (n.Id != player.Id && n.Population > 0 && !n.Landless && n.Movement is null)
+                                CampaignDiplomacy.Get(world, player.Id, n.Id).TradeAgreement = true;
+                    LateModernEra.Tick(world);
+                }
+                finally { world.AccessGate.ExitWrite(); }
+
+                var era = world.HistoricalEra;
+                Check(mode == "free" ? era.Id == "late_cold_war" && era.SignalsMet == 0 :
+                    era.Id == "globalisation" && era.ForcedCount == (mode == "deadline" ? 1 : 0),
+                    "actual weekly era outcome " + mode);
+                var fingerprint = CampaignFingerprint.Of(world);
+                var random = world.Random.State;
+                foreach (var language in new[] { "english", "russian" })
+                foreach (var size in new[] { new Vector2I(1920, 1080), new Vector2I(1280, 720) })
+                {
+                    Loc.Language = language;
+                    root.Size = size;
+                    await Wait(.15);
+                    game.Call("RefreshLocalisedText");
+                    game.Call("OpenScreen", "Research");
+                    await Wait(.25);
+                    var tab = Find<Button>("ResearchEraView");
+                    Check(tab.IsVisibleInTree() && !tab.Disabled, "era journal tab available");
+                    CheckFits(tab, "era tab " + size.X);
+                    tab.EmitSignal(BaseButton.SignalName.Pressed);
+                    await Wait(.35);
+                    var scroll = Find<ScrollContainer>("ResearchEraScroll");
+                    var reason = Find<Label>("ResearchEraReason");
+                    var expected = era.JournalFor(world, player).First();
+                    Check(scroll.IsVisibleInTree() && reason.IsVisibleInTree() && reason.Text == expected.Reason &&
+                        expected.Completed == (mode != "free"), "era reason " + mode + " " + language);
+                    CheckFits(scroll, "era journal " + size.X);
+                    CheckFits(reason, "era decision " + size.X);
+                    var visible = ResearchNodes(scroll).OfType<Label>().Where(l => l.IsVisibleInTree())
+                        .Select(l => l.Text).ToArray();
+                    Check(visible.Any(s => s.Contains("2005")) && visible.All(s => !s.Contains("era.log.") &&
+                        !s.Contains("{0}")) && expected.Evidence.All(line => visible.Contains(line)),
+                        "dates and evidence in the player's language");
+                    await CaptureAtSize($"era-journal-{mode}-{language}-{size.X}", size);
+                    var link = Find<Button>("ResearchEraProject_" + project);
+                    scroll.EnsureControlVisible(link);
+                    await Wait(.15);
+                    Check(link.IsVisibleInTree() && !link.Disabled, "journal offers the unlearned project");
+                    CheckFits(link, "era project link");
+                    link.EmitSignal(BaseButton.SignalName.Pressed);
+                    await Wait(.25);
+                    Check(game.VerificationResearchSelected == project && !player.HasTechnology(project) &&
+                        player.CurrentResearch.Length == 0 && !scroll.Visible &&
+                        Find<Control>("ResearchDetailsScroll").IsVisibleInTree(), "inspect without starting or granting");
+                    if (mode == "natural" && size.X == 1280) await CaptureAtSize($"era-project-{language}-{size.X}", size);
+                    game.Call("CloseResearchScreen");
+                    Check(fingerprint == CampaignFingerprint.Of(world) && random == world.Random.State,
+                        "journal leaves campaign and RNG unchanged");
+                }
+            }
+        }
+        finally
+        {
+            Loc.Language = languageBefore;
+            root.Size = sizeBefore;
+            root.Mode = modeBefore;
+        }
     }
 
     private static IEnumerable<Node> ResearchNodes(Node root)

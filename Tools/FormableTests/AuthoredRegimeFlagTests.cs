@@ -14,6 +14,35 @@ internal static class AuthoredRegimeFlagTests
         const string commonwealth = "polish_lithuanian";
         const string plain = "flag_formable_polish_lithuanian";
         const string crowned = "flag_formable_polish_lithuanian_crowned";
+        // Nationalism is a political change in Poland. Only a proclamation
+        // between the two founders supplies the Commonwealth identity.
+        var savedLanguage = Loc.Language;
+        try
+        {
+            foreach (var (language, polish, union) in new[] {
+                         ("english", "Polish Commonwealth", "Polish-Lithuanian Commonwealth"),
+                         ("russian", "Польское Содружество", "Речь Посполитая") })
+            {
+                Loc.Language = language;
+                foreach (var tag in new[] { "POL", "LTU" })
+                {
+                    var seat = c.NationByTag(tag).FlagPoliticsPreview("parliamentary_republic", "nationalism");
+                    seat.StartGovernment = seat.Government;
+                    seat.StartIdeology = "liberalism";
+                    if (tag == "POL")
+                    {
+                        Check(CountryNames.Resolve(seat, false) == polish && CountryNames.Resolve(seat, true) == polish &&
+                            FlagCatalog.Resolve(c, seat) == "flag_pol",
+                            language + " Polish nationalism alone keeps the Polish title and bicolour");
+                    }
+                    seat.FormedNationId = commonwealth;
+                    Check(CountryNames.Resolve(seat, false) == union && CountryNames.Resolve(seat, true) == union &&
+                        FlagCatalog.Resolve(c, seat) == plain,
+                        language + " " + tag + " proclamation takes the joint name and triband");
+                }
+            }
+        }
+        finally { Loc.Language = savedLanguage; }
         var banner = SpriteCatalog.ActiveDesign(plain);
         Check(banner is not null && banner.Emblems.Count == 0, "formed Commonwealth replaces the placeholder with a plain triband");
         var flag = banner.Render(36);

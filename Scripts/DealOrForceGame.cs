@@ -741,6 +741,8 @@ public partial class DealOrForceGame : Control
             return;
         }
         _lastInputMsec = Time.GetTicksMsec();
+        if (_recoveryStart != 0 && _recoveryPointer == 0 && inputEvent is InputEventMouseButton { Pressed: true })
+            _recoveryPointer = System.Diagnostics.Stopwatch.GetTimestamp();
         if (!_pauseMenuPrepared && inputEvent is InputEventScreenTouch contact && PauseTouch)
         {
             var bit = 1u << contact.Index;
@@ -750,7 +752,13 @@ public partial class DealOrForceGame : Control
         if (inputEvent is InputEventScreenTouch { Pressed: true } or
             InputEventMouseButton { Pressed: true, Device: not -1 } or
             InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
-            _globe?.CancelPendingMapSelection();
+        {
+            if (_globe?.CancelPendingMapInput(inputEvent) == true)
+            {
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+        }
         ButtonFocusPresentation.Observe(GetViewport(), inputEvent);
         // Loading can yield before any covered panel exists. Gate BEFORE dispatching
         // to helpers or authoring dialogs, not half way through the input chain.

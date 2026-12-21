@@ -20,6 +20,7 @@ internal static class FrameSeams
     private static int _parts;
     private static long _mapStarted, _partStarted, _drawStarted, _drawEnded;
     private static bool _listening;
+    internal static long LastDrawEnded => _drawEnded;
     // Existing release samples stay bounded; opt-in probes extend the same timing to every screen.
     private static readonly bool TraceAllMenuOpens =
         string.Equals(System.Environment.GetEnvironmentVariable("DOF_TRACE_MENU_OPEN"), "1", System.StringComparison.Ordinal);
