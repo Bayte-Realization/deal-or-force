@@ -53,6 +53,13 @@ public partial class MenuGlobe : Control
 
     private SubViewport _viewport;
     private bool _suspended;
+    private bool _focusLost;
+    private bool _fitPending;
+    private Vector2I _candidateSize;
+    private ulong _candidateSince;
+    private const ulong StableSizeMs = 80;
+    private const int CompactLongEdge = 1536;
+    private int _mobileLongEdge = 2048;
     private bool _paceBackdrop;
     private double _idleClock;
 
@@ -98,6 +105,8 @@ public partial class MenuGlobe : Control
             var renderMethod = RenderingServer.GetCurrentRenderingMethod() ?? "";
             var isCompat = string.Equals(renderMethod, "gl_compatibility", StringComparison.OrdinalIgnoreCase);
             _paceBackdrop = isMobile;
+            if (PlatformProfile.Current?.GraphicsQualityTier == PlatformGraphicsTier.MobileLow)
+                _mobileLongEdge = CompactLongEdge;
             var lowTier = isMobile || PlatformProfile.Current?.ShouldUseCompactTextureBudget == true;
 
             var aaChoice = (SettingsCatalog.Chosen("map_antialiasing") ?? "").Trim().ToLowerInvariant();
@@ -127,8 +136,9 @@ public partial class MenuGlobe : Control
                     : Viewport.AnisotropicFiltering.Anisotropy8X,
                 TextureMipmapBias = lowTier ? -0.25f : -0.20f,
                 Msaa3D = menuMsaa,
-                RenderTargetUpdateMode = SubViewport.UpdateMode.Always
+                RenderTargetUpdateMode = isMobile ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.Always
             };
+            if (isMobile) _viewport.Size = new Vector2I(2, 2);
             AddChild(_viewport);
 
             var sun = new Vector3(-0.76f, 0.32f, 0.42f).Normalized();
@@ -198,8 +208,7 @@ public partial class MenuGlobe : Control
 
             Resized += Fit;
             if (GetWindow() is { } window) window.SizeChanged += Fit;
-            Fit();
-            Place();
+            FitWindow(waitForStableSize: false);
             BootCrashDiagnostics.Step("menu_globe_ready_done", $"renderer={renderMethod} msaa={menuMsaa} low_tier={lowTier}");
         }
         catch (Exception ex)
@@ -227,49 +236,83 @@ public partial class MenuGlobe : Control
     public override void _Notification(int what)
     {
         base._Notification(what);
-        if (what != NotificationApplicationPaused && what != NotificationApplicationResumed) return;
-        if (!IsInsideTree() || !IsInstanceValid(_viewport) || !DealOrForceGame.IsMobilePlatform) return;
+        if (!_paceBackdrop || _viewport is null) return;
+        switch ((long)what)
+        {
+            case NotificationApplicationPaused:
+                if (_suspended) return;
+                _suspended = true;
+                break;
+            case NotificationApplicationResumed:
+                if (!_suspended) return;
+                _suspended = false;
+                break;
+            case NotificationApplicationFocusOut:
+                if (_focusLost) return;
+                _focusLost = true;
+                break;
+            case NotificationApplicationFocusIn:
+                if (!_focusLost) return;
+                _focusLost = false;
+                break;
+            case NotificationOsMemoryWarning:
+                if (_mobileLongEdge == CompactLongEdge && !_focusLost) return;
+                _mobileLongEdge = CompactLongEdge;
+                break;
+            default: return;
+        }
+        if (!IsInsideTree() || !IsInstanceValid(_viewport)) return;
 
-        // Only the front-menu planet owns this target. Keep its camera, textures and
-        // transform, but let the renderer release the full-sized colour and depth buffers.
-        var suspended = what == NotificationApplicationPaused;
-        if (_suspended == suspended) return;
-        _suspended = suspended;
-        if (_suspended)
-        {
-            _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+        _fitPending = true;
+        _candidateSize = default;
+        if (!_suspended && !_focusLost) return;
+        _dragging = false;
+        _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+        // A transient focus loss can be a system dialog. Retain the target unless
+        // the app is actually suspended or the OS explicitly needs the memory.
+        if ((_suspended || what == NotificationOsMemoryWarning) && _viewport.Size != new Vector2I(2, 2))
             _viewport.Size = new Vector2I(2, 2);
-            _dragging = false;
-        }
-        else
-        {
-            Fit(); // The window can change size or orientation while the app is suspended.
-            _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
-        }
     }
 
-    /// <summary>
-    /// The view is drawn at the window's real pixels, not at the interface's design size: on
-    /// a 4K screen the interface is scaled up, and a planet drawn at 1920 and stretched with
-    /// it would be the one soft thing on a sharp screen.
-    /// </summary>
     private void Fit()
     {
-        if (_suspended || _viewport is null || GetWindow() is not { } window) return;
+        if (_paceBackdrop) _fitPending = true;
+        else FitWindow(waitForStableSize: false);
+    }
+
+    // On resume the Android surface can still be absent, or briefly have its
+    // previous orientation. Keep polling from this node until a stable size is
+    // available, even when there is no further SizeChanged signal.
+    private void FitWindow(bool waitForStableSize)
+    {
+        _fitPending = _paceBackdrop;
+        if (_suspended || _focusLost || _viewport is null || GetWindow() is not { } window) return;
         var pixels = window.Size;
-        if (pixels.X < 16 || pixels.Y < 16) return;
-        if (Platform.PlatformProfile.Current?.IsTouchPrimary == true)
+        if (pixels.X < 16 || pixels.Y < 16) { _candidateSize = default; return; }
+        if (_paceBackdrop)
         {
             var longEdge = Math.Max(pixels.X, pixels.Y);
-            if (longEdge > 2048)
+            if (longEdge > _mobileLongEdge)
             {
-                var ratio = 2048f / Math.Max(1, longEdge);
+                var ratio = (float)_mobileLongEdge / longEdge;
                 pixels = new Vector2I(
-                    Math.Max(1, (int)MathF.Round(pixels.X * ratio)),
-                    Math.Max(1, (int)MathF.Round(pixels.Y * ratio)));
+                    Math.Max(2, (int)MathF.Round(pixels.X * ratio)),
+                    Math.Max(2, (int)MathF.Round(pixels.Y * ratio)));
             }
         }
-        if (_viewport.Size != pixels) _viewport.Size = pixels;
+        if (_viewport.Size != pixels)
+        {
+            if (waitForStableSize)
+            {
+                var now = Time.GetTicksMsec();
+                if (_candidateSize != pixels) { _candidateSize = pixels; _candidateSince = now; return; }
+                if (now - _candidateSince < StableSizeMs) return;
+            }
+            _viewport.Size = pixels;
+        }
+        _candidateSize = default;
+        _fitPending = false;
+        _idleClock = 0;
         Place();
     }
 
@@ -293,6 +336,12 @@ public partial class MenuGlobe : Control
     public override void _Process(double delta)
     {
         if (_suspended || _planet is null || _viewport is null) return;
+        if (_fitPending)
+        {
+            if (_focusLost && DisplayServer.WindowIsFocused()) _focusLost = false;
+            FitWindow(waitForStableSize: true);
+            return;
+        }
         var step = (float)delta;
         if (!Frozen && !_dragging)
         {

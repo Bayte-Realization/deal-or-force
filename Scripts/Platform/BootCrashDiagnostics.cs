@@ -35,6 +35,7 @@ public static class BootCrashDiagnostics
     private static readonly List<string> TargetDirs = new();
 
     private static int _dirsInitialized;
+    private static bool _androidTrace;
     private static int _sessionStarted;
     private static int _hooksInstalled;
     private static int _crashRecordedInSession;
@@ -136,7 +137,18 @@ public static class BootCrashDiagnostics
         };
     }
 
-    /// <summary>Appends one synchronously flushed step line to boot_trace.txt across all target log directories.</summary>
+    // Android appends are visible to readers on close without forcing storage to
+    // sync for every milestone. Keep the clock and PID inside the existing prefix
+    // so phone-judge can still read the stage and its detail verbatim.
+    private static ReadOnlySpan<char> TraceStamp(Span<char> buffer)
+    {
+        if (!_androidTrace) return default;
+        return buffer.TryWrite(CultureInfo.InvariantCulture,
+            $" pid={System.Environment.ProcessId} mono_ms={System.Environment.TickCount64}", out var written)
+            ? buffer[..written] : default;
+    }
+
+    /// <summary>Appends one step line to boot_trace.txt across all target log directories.</summary>
     public static void Step(string stage, string detail = "")
     {
         if (string.IsNullOrWhiteSpace(stage)) return;
@@ -150,9 +162,11 @@ public static class BootCrashDiagnostics
         var cleanDetail = CollapseWhitespace(detail);
         _lastStage = stage;
 
-        var line = string.IsNullOrEmpty(cleanDetail)
-            ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"[{nowUtc:yyyy-MM-dd HH:mm:ss.fff}Z +{elapsedMs}ms t={threadId} gc={managedMb:0.0}MB nat={staticMb:0.0}MB] {stage}\n")
-            : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"[{nowUtc:yyyy-MM-dd HH:mm:ss.fff}Z +{elapsedMs}ms t={threadId} gc={managedMb:0.0}MB nat={staticMb:0.0}MB] {stage}: {cleanDetail}\n");
+        Span<char> buffer = stackalloc char[64];
+        var stamp = TraceStamp(buffer);
+        var separator = cleanDetail.Length == 0 ? "" : ": ";
+        var line = string.Create(CultureInfo.InvariantCulture,
+            $"[{nowUtc:yyyy-MM-dd HH:mm:ss.fff}Z +{elapsedMs}ms t={threadId} gc={managedMb:0.0}MB nat={staticMb:0.0}MB{stamp}] {stage}{separator}{cleanDetail}\n");
 
         lock (Sync)
         {
@@ -179,8 +193,10 @@ public static class BootCrashDiagnostics
         var dossier = BuildCrashDossier(source, context, fatal, formattedException);
         lock (Sync)
         {
+            Span<char> buffer = stackalloc char[64];
             AppendBootTraceLocked(
-                $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss.fff}Z +{ProcessClock.ElapsedMilliseconds}ms] {(fatal ? "FATAL" : "ERROR")} {source}: {exception.GetType().Name}: {CollapseWhitespace(exception.Message)}\n");
+                $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss.fff}Z +{ProcessClock.ElapsedMilliseconds}ms{TraceStamp(buffer)}] {(fatal ? "FATAL" : "ERROR")} {source}: {exception.GetType().Name}: {CollapseWhitespace(exception.Message)}\n",
+                crash: true);
             WriteCrashDossierLocked(dossier, IsAndroidRuntime);
         }
     }
@@ -205,8 +221,10 @@ public static class BootCrashDiagnostics
         var dossier = BuildCrashDossier(source, "", fatal, body);
         lock (Sync)
         {
+            Span<char> buffer = stackalloc char[64];
             AppendBootTraceLocked(
-                $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss.fff}Z +{ProcessClock.ElapsedMilliseconds}ms] {(fatal ? "FATAL" : "ERROR")} {source}: {CollapseWhitespace(message)}\n");
+                $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss.fff}Z +{ProcessClock.ElapsedMilliseconds}ms{TraceStamp(buffer)}] {(fatal ? "FATAL" : "ERROR")} {source}: {CollapseWhitespace(message)}\n",
+                crash: true);
             WriteCrashDossierLocked(dossier, IsAndroidRuntime);
         }
     }
@@ -224,8 +242,9 @@ public static class BootCrashDiagnostics
         var managedMb = GC.GetTotalMemory(false) / (1024.0 * 1024.0);
         var isEngineWarning = text.StartsWith("ENGINE_Warning", StringComparison.OrdinalIgnoreCase);
         var tag = isEngineWarning ? "engine_warning" : "engine_error";
+        Span<char> buffer = stackalloc char[64];
         var line = string.Create(System.Globalization.CultureInfo.InvariantCulture,
-            $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss.fff}Z +{ProcessClock.ElapsedMilliseconds}ms t={System.Environment.CurrentManagedThreadId} gc={managedMb:0.0}MB] {tag}: {collapsed}\n");
+            $"[{DateTime.UtcNow:yyyy-MM-dd HH:mm:ss.fff}Z +{ProcessClock.ElapsedMilliseconds}ms t={System.Environment.CurrentManagedThreadId} gc={managedMb:0.0}MB{TraceStamp(buffer)}] {tag}: {collapsed}\n");
 
         // Godot GLES3 emits ENGINE_Warning notices (e.g. RGBAFloat -> RGBAHalf fallback on ANGLE/Mali);
         // keep them in boot_trace.txt without elevating harmless driver warnings to last_crash.txt.
@@ -241,7 +260,7 @@ public static class BootCrashDiagnostics
 
         lock (Sync)
         {
-            AppendBootTraceLocked(line);
+            AppendBootTraceLocked(line, crash: isCritical);
             if (isCritical)
             {
                 var stack = "";
@@ -249,7 +268,7 @@ public static class BootCrashDiagnostics
                 var body = string.IsNullOrWhiteSpace(stack) ? text : text + "\n\nStack:\n" + stack;
                 WriteCrashDossierLocked(
                     BuildCrashDossier("GodotEngineError", "pure-io logger callback", fatal: false, body, includeGodotQueries: false),
-                    includeAndroidFatal: IsAndroidRuntime);
+                    includeAndroidFatal: _androidTrace);
             }
         }
     }
@@ -339,6 +358,7 @@ public static class BootCrashDiagnostics
         {
             if (_dirsInitialized == 1) return;
             TargetDirs.Clear();
+            _androidTrace = IsAndroidRuntime;
 
             var verificationDocs = GetVerificationDocumentsOverride();
             if (!string.IsNullOrWhiteSpace(verificationDocs))
@@ -359,7 +379,7 @@ public static class BootCrashDiagnostics
                 userRoot = SafeQuery(() => OS.GetUserDataDir(), "");
             var userLogs = string.IsNullOrWhiteSpace(userRoot) ? "" : Path.Combine(userRoot, "logs");
 
-            if (IsAndroidRuntime)
+            if (_androidTrace)
             {
                 var pkg = InferAndroidPackageName(userRoot);
                 var candidates = new List<string>(4);
@@ -459,20 +479,26 @@ public static class BootCrashDiagnostics
         var header = new StringBuilder(512);
         header.AppendLine("============================================================");
         header.AppendLine($"Deal or Force Boot Trace | Entry={entryStage} | Detail={CollapseWhitespace(detail)}");
+        if (_androidTrace)
+        {
+            Span<char> buffer = stackalloc char[64];
+            header.Append("Android").Append(TraceStamp(buffer)).AppendLine();
+        }
         header.AppendLine(BuildRuntimeSnapshot(includeGodotQueries: true));
         header.AppendLine("============================================================");
         var text = header.ToString();
 
         foreach (var dir in TargetDirs)
         {
-            WriteAllTextFlushed(Path.Combine(dir, BootTraceFileName), text);
+            WriteAllTextFlushed(Path.Combine(dir, BootTraceFileName), text, durable: !_androidTrace);
         }
         _bootTraceWrittenBytes = Encoding.UTF8.GetByteCount(text);
     }
 
-    private static void AppendBootTraceLocked(string text)
+    private static void AppendBootTraceLocked(string text, bool crash = false)
     {
         if (TargetDirs.Count == 0 || string.IsNullOrEmpty(text)) return;
+        var durable = crash || !_androidTrace;
         var bytes = Encoding.UTF8.GetByteCount(text);
         if (_bootTraceWrittenBytes + bytes > MaxBootTraceBytes)
         {
@@ -485,7 +511,7 @@ public static class BootCrashDiagnostics
                     var prev = Path.Combine(dir, BootTracePrevFileName);
                     if (File.Exists(current))
                         File.Copy(current, prev, overwrite: true);
-                    WriteAllTextFlushed(current, marker);
+                    WriteAllTextFlushed(current, marker, durable);
                 }
                 catch
                 {
@@ -496,7 +522,7 @@ public static class BootCrashDiagnostics
 
         foreach (var dir in TargetDirs)
         {
-            AppendTextFlushed(Path.Combine(dir, BootTraceFileName), text);
+            AppendTextFlushed(Path.Combine(dir, BootTraceFileName), text, durable);
         }
         _bootTraceWrittenBytes += bytes;
     }
@@ -574,7 +600,7 @@ public static class BootCrashDiagnostics
         }
     }
 
-    private static void WriteAllTextFlushed(string path, string content)
+    private static void WriteAllTextFlushed(string path, string content, bool durable = true)
     {
         try
         {
@@ -582,14 +608,14 @@ public static class BootCrashDiagnostics
             using var writer = new StreamWriter(fs, Encoding.UTF8);
             writer.Write(content);
             writer.Flush();
-            TryFlushToDisk(fs);
+            if (durable) TryFlushToDisk(fs);
         }
         catch
         {
         }
     }
 
-    private static void AppendTextFlushed(string path, string content)
+    private static void AppendTextFlushed(string path, string content, bool durable = true)
     {
         try
         {
@@ -597,7 +623,7 @@ public static class BootCrashDiagnostics
             using var writer = new StreamWriter(fs, Encoding.UTF8);
             writer.Write(content);
             writer.Flush();
-            TryFlushToDisk(fs);
+            if (durable) TryFlushToDisk(fs);
         }
         catch
         {

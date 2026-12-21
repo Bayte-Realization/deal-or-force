@@ -192,6 +192,9 @@ public sealed partial class GlobePresentation : SubViewportContainer
             _packedLookupRgbaBytes = null;
             _packedLookupRgbaScratch?.Dispose();
             _packedLookupRgbaScratch = null;
+            // Keep local scratch cleanup, but let the Android shell dispatch
+            // autosave and memory trim once for the whole process.
+            if (Platform.GodotPlatformBridge.HasAndroidLifecycleOverlay(this)) return;
             if (what == NotificationApplicationPaused)
                 Platform.GodotPlatformBridge.NotifyApplicationPaused();
             else

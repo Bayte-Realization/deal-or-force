@@ -14,6 +14,12 @@ namespace DealOrForce.Platform;
 public static class GodotPlatformBridge
 {
     private static bool _initialized;
+
+    // The Android export has a persistent autoload which receives the same
+    // notification as each scene. Standalone and desktop exports may lack it.
+    internal static bool HasAndroidLifecycleOverlay(Node scene) =>
+        scene.IsInsideTree() && scene.GetTree().Root.HasNode("AndroidCampaignOverlay");
+
     private static readonly object LifecycleLock = new();
     private static readonly List<Action> PauseAutosaveHandlers = new();
     private static readonly List<Action<bool>> MemoryTrimHandlers = new();
@@ -133,7 +139,9 @@ public static class GodotPlatformBridge
 
         try
         {
-            if (compactLoh && !OperatingSystem.IsAndroid() && !OperatingSystem.IsIOS())
+            // The embedded CoreCLR can report Linux on an Android phone.
+            if (compactLoh && PlatformProfile.Current?.IsAndroid != true &&
+                !OperatingSystem.IsAndroid() && !OperatingSystem.IsIOS())
             {
                 try
                 {

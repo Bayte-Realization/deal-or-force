@@ -1045,7 +1045,8 @@ public partial class MainMenuScene : Control
         {
             var pressure = what == NotificationOsMemoryWarning;
             DealOrForceGame.ReleaseUiPreviewCaches(pressure);
-            GodotPlatformBridge.TrimBackgroundMemory(lowMemory: pressure);
+            if (!GodotPlatformBridge.HasAndroidLifecycleOverlay(this))
+                GodotPlatformBridge.TrimBackgroundMemory(lowMemory: pressure);
             return;
         }
         if (what == NotificationApplicationFocusOut)
