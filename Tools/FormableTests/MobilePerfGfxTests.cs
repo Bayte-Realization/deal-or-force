@@ -497,6 +497,34 @@ public static class MobilePerfGfxTests
         Check(provinces.Length == w * h * 2 && ReadRg8(provinces, w, 3, 1) == 0,
             "source CPU ID array remains untouched at full resolution");
 
+        var directMethod = globeType.GetMethod("DownsampleMobileProvinceCells",
+            BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)!;
+        void CompareProvinceCells(ushort[] cells, int sourceWidth, int sourceHeight, int mapWidth, int mapHeight)
+        {
+            var original = (ushort[])cells.Clone();
+            var full = MakeRg8(mapWidth, mapHeight, (x, y) =>
+                cells[(y * sourceHeight / mapHeight) * sourceWidth + x * sourceWidth / mapWidth]);
+            var packedArgs = new object[] { null, full, null, mapWidth, mapHeight, null, null, null, 0, 0 };
+            idMethod.Invoke(null, packedArgs);
+            var direct = (byte[])directMethod.Invoke(null, new object[] { cells, sourceWidth, sourceHeight, mapWidth, mapHeight })!;
+            Check(direct.SequenceEqual((byte[])packedArgs[6]) && original.SequenceEqual(cells),
+                $"direct province RG8 matches every packed byte, including edges, {sourceWidth}x{sourceHeight} to {mapWidth / 2}x{mapHeight / 2}");
+        }
+
+        // All 4^4 quads at both checker parities, including zero, 2:2 land ties and 16-bit extrema.
+        ushort[] choices = { 0, 1, 256, ushort.MaxValue };
+        var quads = new ushort[512 * 4];
+        for (var y = 0; y < 4; y++)
+        for (var x = 0; x < 512; x++)
+        {
+            var slot = (y % 2) * 2 + x % 2;
+            quads[y * 512 + x] = choices[((x / 2) >> (slot * 2)) & 3];
+        }
+        CompareProvinceCells(quads, 512, 4, 512, 4);
+        CompareProvinceCells(quads, 512, 4, 174, 10);
+        CompareProvinceCells(new ushort[] { 0, 257, 65535, 999, 3, 0 }, 3, 2, 14, 6);
+        CompareProvinceCells(new ushort[] { 1, 0, 0, 1 }, 2, 2, 2, 2);
+
         // Verify hydrology R8 shore-128 preservation
         var hydro = new byte[w * h];
         for (var i = 0; i < hydro.Length; i++) hydro[i] = 128;

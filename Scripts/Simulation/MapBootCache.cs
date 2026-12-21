@@ -1336,15 +1336,24 @@ public static class MapBootCache
         int expectedPoliticalScale,
         out PoliticalRasterBootCacheData data,
         out string reason,
-        string shippedFallbackPath = null)
+        string shippedFallbackPath = null) =>
+        TryReadPoliticalRasters(writableCacheDirectory, expectedFingerprint, expectedWidth, expectedHeight,
+            expectedPoliticalScale, out data, out reason, shippedFallbackPath, retainDerivedIds: true);
+
+    // The globe reconstructs region and nation IDs from the province lookup tables.
+    // It still validates all seven blocks, but can discard those two decoded layers.
+    internal static bool TryReadPoliticalRasters(
+        string writableCacheDirectory, ulong expectedFingerprint, int expectedWidth, int expectedHeight,
+        int expectedPoliticalScale, out PoliticalRasterBootCacheData data, out string reason,
+        string shippedFallbackPath, bool retainDerivedIds)
     {
         data = null;
         if (ModOverlayPolicy.IsActive) { reason = "bypassed: mod overlay active"; return false; }
         if (TryResolveReadableWritable(writableCacheDirectory, PoliticalRasterFileName, out var writable) &&
-            TryReadPoliticalRastersFile(writable, expectedFingerprint, expectedWidth, expectedHeight, expectedPoliticalScale, out data, out reason))
+            TryReadPoliticalRastersFile(writable, expectedFingerprint, expectedWidth, expectedHeight, expectedPoliticalScale, out data, out reason, retainDerivedIds))
             return true;
         if (CanUseShippedFallback(PoliticalRasterFileName, shippedFallbackPath))
-            return TryReadPoliticalRastersFile(shippedFallbackPath, expectedFingerprint, expectedWidth, expectedHeight, expectedPoliticalScale, out data, out reason);
+            return TryReadPoliticalRastersFile(shippedFallbackPath, expectedFingerprint, expectedWidth, expectedHeight, expectedPoliticalScale, out data, out reason, retainDerivedIds);
 
         reason = "political raster cache file not found";
         return false;
@@ -1358,7 +1367,13 @@ public static class MapBootCache
         int expectedHeight,
         int expectedPoliticalScale,
         out PoliticalRasterBootCacheData data,
-        out string reason)
+        out string reason) =>
+        TryReadPoliticalRastersFile(filePath, expectedFingerprint, expectedWidth, expectedHeight,
+            expectedPoliticalScale, out data, out reason, retainDerivedIds: true);
+
+    private static bool TryReadPoliticalRastersFile(
+        string filePath, ulong expectedFingerprint, int expectedWidth, int expectedHeight,
+        int expectedPoliticalScale, out PoliticalRasterBootCacheData data, out string reason, bool retainDerivedIds)
     {
         data = null;
         if (!CanReadCachePath(filePath, "political raster cache file not found", out reason)) return false;
@@ -1385,7 +1400,7 @@ public static class MapBootCache
                 return false;
             }
 
-            data = DecodePoliticalRasters(payloadSpan, plateCount, fullRgBytes);
+            data = DecodePoliticalRasters(payloadSpan, plateCount, fullRgBytes, retainDerivedIds);
             if (data is null) { reason = "corrupt political raster LZ4 payload"; return false; }
             reason = $"hit ({Path.GetFileName(filePath)}, {payloadLength / 1024:N0} KB)";
             return true;
@@ -1455,25 +1470,34 @@ public static class MapBootCache
         return true;
     }
 
-    private static PoliticalRasterBootCacheData DecodePoliticalRasters(ReadOnlySpan<byte> payloadSpan, int plateCount, int fullRgBytes)
+    private static PoliticalRasterBootCacheData DecodePoliticalRasters(
+        ReadOnlySpan<byte> payloadSpan, int plateCount, int fullRgBytes, bool retainDerivedIds)
     {
         var plateProvinces = new ushort[plateCount];
         var plateHolders = new ushort[plateCount];
         var plateGeography = new byte[plateCount];
         var plateClass = new byte[plateCount];
-        var regionIds = new byte[fullRgBytes];
-        var provinceIds = new byte[fullRgBytes];
-        var nationIds = new byte[fullRgBytes];
 
         var offset = 0;
         if (!TryReadLz4UShortBlock(payloadSpan, ref offset, plateProvinces) ||
             !TryReadLz4UShortBlock(payloadSpan, ref offset, plateHolders) ||
             !TryReadLz4ByteBlock(payloadSpan, ref offset, plateGeography) ||
-            !TryReadLz4ByteBlock(payloadSpan, ref offset, plateClass) ||
-            !TryReadLz4ByteBlock(payloadSpan, ref offset, regionIds) ||
-            !TryReadLz4ByteBlock(payloadSpan, ref offset, provinceIds) ||
-            !TryReadLz4ByteBlock(payloadSpan, ref offset, nationIds) ||
-            offset != payloadSpan.Length)
+            !TryReadLz4ByteBlock(payloadSpan, ref offset, plateClass))
+            return null;
+
+        // The three independent v1 blocks stay in file order. Decode the province layer last
+        // so its 5760x2880 RG8 buffer can also validate both derived layers (63.28 MiB saved).
+        var regions = TakeLz4Block(payloadSpan, ref offset);
+        var provinces = TakeLz4Block(payloadSpan, ref offset);
+        var nations = TakeLz4Block(payloadSpan, ref offset);
+        if (regions.IsEmpty || provinces.IsEmpty || nations.IsEmpty || offset != payloadSpan.Length)
+            return null;
+        var provinceIds = new byte[fullRgBytes];
+        var regionIds = retainDerivedIds ? new byte[fullRgBytes] : Array.Empty<byte>();
+        var nationIds = retainDerivedIds ? new byte[fullRgBytes] : Array.Empty<byte>();
+        if (!TryDecodeLz4Block(regions, retainDerivedIds ? regionIds : provinceIds) ||
+            !TryDecodeLz4Block(nations, retainDerivedIds ? nationIds : provinceIds) ||
+            !TryDecodeLz4Block(provinces, provinceIds))
             return null;
 
         return new PoliticalRasterBootCacheData
@@ -1909,15 +1933,23 @@ public static class MapBootCache
         }
     }
 
-    private static bool TryReadLz4ByteBlock(ReadOnlySpan<byte> payload, ref int offset, Span<byte> destination)
+    private static bool TryReadLz4ByteBlock(ReadOnlySpan<byte> payload, ref int offset, Span<byte> destination) =>
+        TryDecodeLz4Block(TakeLz4Block(payload, ref offset), destination);
+
+    private static ReadOnlySpan<byte> TakeLz4Block(ReadOnlySpan<byte> payload, ref int offset)
     {
-        if (offset + 4 > payload.Length) return false;
+        if (payload.Length - offset < 4) return default;
         var compressedLen = BinaryPrimitives.ReadInt32LittleEndian(payload.Slice(offset, 4));
         offset += 4;
-        if (compressedLen <= 0 || offset + compressedLen > payload.Length) return false;
+        if (compressedLen <= 0 || compressedLen > payload.Length - offset) return default;
         var block = payload.Slice(offset, compressedLen);
         offset += compressedLen;
-        if (LZ4Pickler.UnpickledSize(block) != destination.Length) return false;
+        return block;
+    }
+
+    private static bool TryDecodeLz4Block(ReadOnlySpan<byte> block, Span<byte> destination)
+    {
+        if (block.IsEmpty || LZ4Pickler.UnpickledSize(block) != destination.Length) return false;
         LZ4Pickler.Unpickle(block, destination);
         return true;
     }

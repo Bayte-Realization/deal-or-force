@@ -58,7 +58,7 @@ public partial class MenuGlobe : Control
     private Vector2I _candidateSize;
     private ulong _candidateSince;
     private const ulong StableSizeMs = 80;
-    private const int CompactLongEdge = 1536;
+    private const int CompactLongEdge = 1280;
     private int _mobileLongEdge = 2048;
     private bool _paceBackdrop;
     private double _idleClock;
@@ -107,6 +107,8 @@ public partial class MenuGlobe : Control
             _paceBackdrop = isMobile;
             if (PlatformProfile.Current?.GraphicsQualityTier == PlatformGraphicsTier.MobileLow)
                 _mobileLongEdge = CompactLongEdge;
+            else if (isMobile && PlatformProfile.Current?.ShouldUseCompactTextureBudget == true)
+                _mobileLongEdge = 1536;
             var lowTier = isMobile || PlatformProfile.Current?.ShouldUseCompactTextureBudget == true;
 
             var aaChoice = (SettingsCatalog.Chosen("map_antialiasing") ?? "").Trim().ToLowerInvariant();

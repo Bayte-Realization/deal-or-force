@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -706,6 +707,19 @@ static class MapBootCacheTests
               restored.NationIds.SequenceEqual(nationIds),
             $"political_rasters_v1.bin LZ4 round-trip exact across all 7 buffers ({readReason})");
 
+        bool ReadForGlobe(string directory, string fallback, out PoliticalRasterBootCacheData layers) =>
+            MapBootCache.TryReadPoliticalRasters(directory, fingerprint, width, height, politicalScale,
+                out layers, out _, fallback, retainDerivedIds: false);
+
+        Check(ReadForGlobe(writableDir, null, out var globe) &&
+              globe.PlateProvinces.SequenceEqual(plateProvinces) &&
+              globe.PlateHolders.SequenceEqual(plateHolders) &&
+              globe.PlateGeography.SequenceEqual(plateGeography) &&
+              globe.PlateClass.SequenceEqual(plateClass) &&
+              globe.ProvinceIds.SequenceEqual(provinceIds) &&
+              globe.RegionIds.Length == 0 && globe.NationIds.Length == 0,
+            "globe restores exact plate and province data without retaining derived RG8 layers");
+
         // Key invalidations: fingerprint, width, height, scale, invalid write buffer.
         Check(!MapBootCache.TryReadPoliticalRasters(writableDir, fingerprint ^ 1UL, width, height, politicalScale, out _, out _),
             "political raster fingerprint mismatch rejected cleanly");
@@ -745,6 +759,28 @@ static class MapBootCacheTests
               rescued is not null &&
               rescued.ProvinceIds.SequenceEqual(provinceIds),
             "corrupt writable political raster falls back cleanly to valid shipped cache");
+        Check(ReadForGlobe(corruptDir, cachePath, out var fallbackLayers) &&
+              fallbackLayers.ProvinceIds.SequenceEqual(provinceIds) &&
+              fallbackLayers.RegionIds.Length == 0 && fallbackLayers.NationIds.Length == 0,
+            "globe also uses a single RG8 layer after falling back to the shipped cache");
+
+        // Preserve the lengths and repair the checksum, so a reader that only checks the
+        // outer container and skips either derived LZ4 block would incorrectly accept it.
+        const int headerBytes = 40;
+        foreach (var derivedBlock in new[] { 4, 6 })
+        {
+            var invalid = File.ReadAllBytes(cachePath);
+            var at = headerBytes;
+            for (var i = 0; i < derivedBlock; i++)
+                at += 4 + BinaryPrimitives.ReadInt32LittleEndian(invalid.AsSpan(at));
+            var length = BinaryPrimitives.ReadInt32LittleEndian(invalid.AsSpan(at));
+            invalid.AsSpan(at + 4, length).Clear();
+            BinaryPrimitives.WriteUInt64LittleEndian(invalid.AsSpan(headerBytes - 8),
+                MapBootCache.ComputeFnv1a64(invalid.AsSpan(headerBytes)));
+            File.WriteAllBytes(corruptPath, invalid);
+            Check(!ReadForGlobe(corruptDir, null, out _),
+                $"globe rejects invalid derived LZ4 block {derivedBlock} despite a valid checksum");
+        }
 
         var truncPath = Path.Combine(tempRoot, "political_rasters_trunc.bin");
         File.WriteAllBytes(truncPath, new byte[20]);
@@ -779,6 +815,7 @@ static class MapBootCacheTests
                 "TryWritePoliticalRasters bypassed when mod overlay active");
             Check(!MapBootCache.TryReadPoliticalRasters(writableDir, fingerprint, width, height, politicalScale, out _, out _, cachePath),
                 "TryReadPoliticalRasters bypassed when mod overlay active");
+            Check(!ReadForGlobe(writableDir, cachePath, out _), "globe also bypasses political cache for mod overlays");
         }
         finally
         {

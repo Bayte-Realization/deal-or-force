@@ -507,7 +507,7 @@ public sealed partial class GlobePresentation
     private void SyncArmyMarkersLockFree(
         ProvinceTopology topology, WorldVisualState visual, bool fogActive, int selectionHash)
     {
-        if (!IsInstanceValid(_armyRoot) || _divisionTexture is null) return;
+        if (!IsInstanceValid(_armyRoot)) return;
         var allocAt = GC.GetAllocatedBytesForCurrentThread();
 
         var mode = SettingsCatalog.Chosen("map_divisions");

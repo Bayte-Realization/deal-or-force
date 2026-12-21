@@ -497,8 +497,12 @@ public static class MemoryCensus
 
         public void Globals()
         {
-            foreach (var name in RenderingServer.GlobalShaderParameterGetList())
-                OwnValue(RenderingServer.GlobalShaderParameterGet(name), "global:" + name);
+            // On GLES exports this editor-only query logs an engine error and
+            // synchronises with the render thread. Driver totals still include
+            // globals, even when their names aren't available.
+            if (Engine.IsEditorHint())
+                foreach (var name in RenderingServer.GlobalShaderParameterGetList())
+                    OwnValue(RenderingServer.GlobalShaderParameterGet(name), "global:" + name);
             Remember(ThemeDB.FallbackFont);
             if (ThemeDB.GetProjectTheme() is { } project) ThemesSeen.TryAdd(project.GetInstanceId(), project);
             if (ThemeDB.GetDefaultTheme() is { } standard) ThemesSeen.TryAdd(standard.GetInstanceId(), standard);

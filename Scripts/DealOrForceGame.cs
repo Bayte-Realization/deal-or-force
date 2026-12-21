@@ -100,6 +100,14 @@ public partial class DealOrForceGame : Control
         _shell?.Dispose();
         _simRunner.Dispose();
         Simulation.SeaLanes.ReleaseFor(_campaign?.ProvinceMap);
+        // The next campaign rebinds every flag anyway. Drop the outgoing
+        // campaign's previews before the menu's existing idle GC. Do not
+        // dispose shared textures while outgoing controls still draw them.
+        if (IsMobilePlatform && ReferenceEquals(FlagWorld, _campaign))
+        {
+            FlagWorldRef.SetTarget(null);
+            ReleaseUiPreviewCaches(lowMemory: true);
+        }
     }
 
     private Action _pauseAutosaveHandler;

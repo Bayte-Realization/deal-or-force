@@ -139,7 +139,6 @@ public sealed partial class GlobePresentation
     private readonly HashSet<int> _selectedArmyIds = new();
     private readonly Dictionary<(int Nation, string Template), Texture2D> _armyCounterTextures = new();
     private int _armyStructureFingerprint = int.MinValue;
-    private Texture2D _divisionTexture = null!;
     private void ApplyNewShellArmyVisibility(IReadOnlySet<int> visibleArmies)
     {
         foreach (var marker in _armyStacks.Values)
@@ -589,7 +588,7 @@ public sealed partial class GlobePresentation
 
     private void ReconcileArmyMarkers(Simulation.Campaign campaign, int? computedFingerprint = null)
     {
-        if (!MilitaryMarkersEnabled || !IsInstanceValid(_armyRoot) || _divisionTexture is null) return;
+        if (!MilitaryMarkersEnabled || !IsInstanceValid(_armyRoot)) return;
 
         _previousArmyPositions.Clear();
         var leavingSnapshot = _lastLockFreeArmyVersion > 0;

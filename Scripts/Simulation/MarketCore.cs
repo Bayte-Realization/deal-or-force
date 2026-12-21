@@ -548,8 +548,6 @@ public static class MarketSystem
     private const int PricingStageCommodities = 6;
 
     [ThreadStatic] private static List<ScenarioState> _stateScratch;
-    [ThreadStatic] private static List<Nation> _marketNationsScratch;
-    [ThreadStatic] private static NationTally[] _tallyDenseScratch;
     [ThreadStatic] private static BalanceChunkScratch _balanceChunkScratch;
     private static readonly ConditionalWeakTable<Campaign, KernelBatchBuffers> KernelBuffers = new();
 
@@ -572,6 +570,11 @@ public static class MarketSystem
 
     private sealed class KernelBatchBuffers
     {
+        // Both survive yields. A worker thread can run another campaign between
+        // slices and must not own the previous world's countries after it exits.
+        public readonly List<Nation> PricingNations = new();
+        public NationTally[] Tallies = Array.Empty<NationTally>();
+
         public float[] BasePrices = Array.Empty<float>();
         public byte[] TradedWorld = Array.Empty<byte>();
         public float[] EssentialWeights = Array.Empty<float>();
@@ -690,12 +693,12 @@ public static class MarketSystem
         EnsureJobOrderCache();
         var active = campaign.ActiveNations;
         var activeCount = active.Count;
-        var tallies = CollectTallies(campaign);
+        var batchBuffers = KernelBuffers.GetOrCreateValue(campaign);
+        var tallies = CollectTallies(campaign, batchBuffers);
         var catalogSnap = CommodityCatalog.Snapshot;
         // What the world's importers paid last week, read before any country's quotes are cleared
         // (ProductionOutlet). Only a market week moves stocks; priming a new campaign does not.
         if (adjustPrice) ProductionOutlet.PrepareWeek(campaign, active);
-        var batchBuffers = KernelBuffers.GetOrCreateValue(campaign);
         batchBuffers.PrepareQuoteTable(campaign.Nations);
         if (activeCount > 0 && Campaign.StageOverdue()) yield return 0;
 
@@ -733,8 +736,9 @@ public static class MarketSystem
         // between any two of them. This used to be one block at the end of a market week -
         // 7,8 ms that a frame had to carry whole, on the week a market week runs.
         var catalogue = catalogSnap.AllGoods;
-        var marketNations = _marketNationsScratch ??= new List<Nation>(activeCount);
+        var marketNations = batchBuffers.PricingNations;
         marketNations.Clear();
+        marketNations.EnsureCapacity(activeCount);
         for (var i = 0; i < active.Count; i++)
         {
             var n = active[i];
@@ -748,6 +752,7 @@ public static class MarketSystem
                 SettlePrices(campaign, adjustPrice, catalogSnap, catalogue, firstGood, lastGood, marketNations);
             if (lastGood < catalogue.Length && Campaign.StageOverdue()) yield return 0;
         }
+        marketNations.Clear();
 
         // And what each country made of its own week - shortages, output, income, tariffs -
         // a chunk of countries at a time, in the same order as before: country by country.
@@ -1397,7 +1402,7 @@ public static class MarketSystem
     }
 
     /// <summary>The four global lists, walked once each per market week into a local table.</summary>
-    private static TallyTable CollectTallies(Campaign campaign)
+    private static TallyTable CollectTallies(Campaign campaign, KernelBatchBuffers buffers)
     {
         var maxId = -1;
         for (var i = 0; i < campaign.Nations.Count; i++)
@@ -1406,9 +1411,9 @@ public static class MarketSystem
             if (id >= 0 && id < DenseNationTallyLimit && id > maxId) maxId = id;
         }
         var needed = maxId + 1;
-        var dense = _tallyDenseScratch;
-        if (dense is null || dense.Length < needed)
-            _tallyDenseScratch = dense = needed > 0 ? new NationTally[Math.Max(needed, 64)] : Array.Empty<NationTally>();
+        var dense = buffers.Tallies;
+        if (dense.Length < needed)
+            buffers.Tallies = dense = new NationTally[Math.Max(needed, 64)];
         if (needed > 0) Array.Clear(dense, 0, needed);
         Dictionary<int, NationTally> overflow = null;
 

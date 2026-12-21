@@ -397,8 +397,6 @@ public sealed partial class GlobePresentation
             "res://game/gfx/globe/globe_capital_star.png"));
         _armyRoot = new Node3D { Name = "ArmyMarkers" };
         world.AddChild(_armyRoot);
-        _divisionTexture = GD.Load<Texture2D>(Simulation.SpriteCatalog.TextureOf("globe_division_marker",
-            "res://game/gfx/globe/globe_division_marker.png"));
         _fleetRoot = new Node3D { Name = "FleetMarkers" };
         world.AddChild(_fleetRoot);
         CreateSupportPresentation(world);

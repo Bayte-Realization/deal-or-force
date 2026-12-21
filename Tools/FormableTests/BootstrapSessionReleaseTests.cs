@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using DealOrForce.Simulation;
 
@@ -14,9 +15,9 @@ internal static class BootstrapSessionReleaseTests
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
-        if (old.Map.IsAlive || old.Raster.IsAlive)
-            throw new InvalidOperationException($"Map retained after exit: topology={old.Map.IsAlive}, raster={old.Raster.IsAlive}");
-        Console.WriteLine("PASS closed map and cell raster collected");
+        if (old.Map.IsAlive || old.Raster.IsAlive || old.Links.IsAlive)
+            throw new InvalidOperationException($"Map retained after exit: topology={old.Map.IsAlive}, raster={old.Raster.IsAlive}, links={old.Links.IsAlive}");
+        Console.WriteLine("PASS closed map, cell raster and sea graph collected");
         if (!ReferenceEquals(old.Read(), old.Ports))
             throw new InvalidOperationException("Published harbour table lost after map collection");
         Console.WriteLine("PASS previously published harbour data remains readable");
@@ -40,7 +41,8 @@ internal static class BootstrapSessionReleaseTests
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static (WeakReference Map, WeakReference Raster, Func<SeaLanes.HarbourTable> Read, SeaLanes.HarbourTable Ports) OpenTwoMaps()
+    private static (WeakReference Map, WeakReference Raster, WeakReference Links,
+        Func<SeaLanes.HarbourTable> Read, SeaLanes.HarbourTable Ports) OpenTwoMaps()
     {
         var campaign = ExclaveSupplyTests.Rack();
         var map = campaign.ProvinceMap;
@@ -72,8 +74,103 @@ internal static class BootstrapSessionReleaseTests
             throw new InvalidOperationException("A still-live map must recover its sea without a rebuild");
         Console.WriteLine("PASS a live owner can reuse the same harbour table after detachment");
         var read = SeaLanes.PublishedHarbours(map) ?? throw new InvalidOperationException("Missing harbour fixture");
+        var links = CheckDetachedLinks(map);
+        if (ports.Province.Length == 0 || SeaLanes.HarbourBasin(map, ports.Province[0]) != ports.Basin[0])
+            throw new InvalidOperationException("Harbour basin changed on reattachment");
         SeaLanes.ReleaseFor(map);
-        return (new WeakReference(map), new WeakReference(map.CellToProvince), read, ports);
+        return (new WeakReference(map), new WeakReference(map.CellToProvince), links, read, ports);
+    }
+
+    private static WeakReference CheckDetachedLinks(ProvinceTopology map)
+    {
+        // The published port reader deliberately keeps some harbour data, but
+        // it must not keep the route graph or depend on static scratch arrays.
+        var field = typeof(SeaLanes).GetField("_links",
+            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+        var links = field?.GetValue(null) as int[] ?? throw new InvalidOperationException("Missing sea graph");
+        var node = Enumerable.Range(0, SeaLanes.NodeCount(map)).First(n => SeaLanes.Links(map, n).Take(2).Count() == 2);
+        var expected = SeaLanes.Links(map, node).ToArray();
+        using var iterator = SeaLanes.Links(map, node).GetEnumerator();
+        for (var i = 0; i < expected.Length; i++)
+        {
+            if (!iterator.MoveNext() || iterator.Current != expected[i])
+                throw new InvalidOperationException("A suspended route iterator changed with the active sea");
+            if (i == 0) SeaLanes.ReleaseFor(map);
+        }
+        if (iterator.MoveNext() || ReferenceEquals(links, field.GetValue(null)))
+            throw new InvalidOperationException("The active sea still holds a detached graph");
+        Console.WriteLine("PASS suspended link reader finishes on the original graph");
+        return new WeakReference(links);
+    }
+
+    [TestSuite("--market-release-only", Order = 3273, IncludeInDefaultRun = true,
+        Description = "Interleaved market weeks keep their own army totals and prices, then release the countries.")]
+    public static void MarketRelease()
+    {
+        var before = Campaign.StageOverdueOverride;
+        try
+        {
+            Campaign.StageOverdueOverride = static () => true;
+            var nation = InterleavedMarkets();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            if (nation.IsAlive) throw new InvalidOperationException("Pricing retained a country on the worker thread");
+            Console.WriteLine("PASS pricing releases the closed market's country");
+        }
+        finally { Campaign.StageOverdueOverride = before; }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference InterleavedMarkets()
+    {
+        static Campaign OpenMarket(int divisions)
+        {
+            var c = ExclaveSupplyTests.Rack();
+            c.Armies[0].Divisions = divisions;
+            MarketSystem.Seed(c);
+            c.RestoreRuntimeState(c.Date, c.Defines.EconomyTickDays, false, c.Random.State, 0,
+                new[] { 0 }, 0, c.NextBattleId, c.MapRevision, c.InitialDeploymentCompleted,
+                c.ProvinceController, c.ProvinceOccupation, c.ProvinceMap.ProvinceToNation, c.ProvinceMap.ProvinceToState);
+            // A missed price batch must be observable even if production stays constant.
+            foreach (var q in c.Nations[0].Market.Values) q.Satisfaction = .12345f;
+            return c;
+        }
+
+        var control = OpenMarket(2);
+        var other = OpenMarket(9);
+        MarketSystem.Tick(control);
+        MarketSystem.Tick(other);
+        if (control.Nations[0].Market[Commodity.Arms].Demand == other.Nations[0].Market[Commodity.Arms].Demand)
+            throw new InvalidOperationException("Fixture must distinguish the two armies' orders");
+
+        var a = OpenMarket(2);
+        var b = OpenMarket(9);
+        using var first = MarketSystem.TickStages(a).GetEnumerator();
+        using var second = MarketSystem.TickStages(b).GetEnumerator();
+        if (!first.MoveNext() || !second.MoveNext())
+            throw new InvalidOperationException("Expected both markets to pause after counting their armies");
+        // Finish the first price batch, then run the peer to completion on this thread.
+        while (a.TradeRoutesDay != a.ElapsedDays && first.MoveNext()) { }
+        if (a.TradeRoutesDay != a.ElapsedDays || !a.Nations[0].Market.Values.Any(q => q.Satisfaction == .12345f) ||
+            !a.Nations[0].Market.Values.Any(q => q.Satisfaction != .12345f))
+            throw new InvalidOperationException("Expected a yield between price batches");
+        while (second.MoveNext()) { }
+        while (first.MoveNext()) { }
+        foreach (var (actual, expected) in new[] { (a, control), (b, other) })
+        {
+            foreach (var n in expected.Nations)
+                foreach (var (key, quote) in n.Market)
+                {
+                    var result = actual.Nations[n.Id].Market[key];
+                    if (result.Demand != quote.Demand || result.Price != quote.Price || result.Satisfaction != quote.Satisfaction)
+                        throw new InvalidOperationException($"Interleaved market changed {n.Tag} {key}");
+                }
+            if (CampaignFingerprint.Of(actual) != CampaignFingerprint.Of(expected) || actual.Random.State != expected.Random.State)
+                throw new InvalidOperationException("Interleaved market changed the campaign or RNG");
+        }
+        Console.WriteLine("PASS two suspended markets agree with isolated weeks");
+        return new WeakReference(b.Nations[0]);
     }
 
     [TestSuite("--bootstrap-release-only", Order = 3270, IncludeInDefaultRun = false,

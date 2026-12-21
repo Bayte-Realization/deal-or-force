@@ -358,8 +358,22 @@ public static class SeaLanes
     private static void DetachMap()
     {
         _map = null;
-        _raster = Array.Empty<ushort>();
         Volatile.Write(ref _harbours, null);
+        // Save() and published readers share these arrays. Drop only the static
+        // roots, never clear their contents. Keep the last ice and width defaults.
+        _raster = Array.Empty<ushort>();
+        _columnOf = _rowOf = ColumnStart = RowStart = Array.Empty<int>();
+        PassagePixels = new();
+        ShutPixels = new();
+        Overridden = Array.Empty<bool>();
+        _nodePixel = _nodeBasin = _basinSize = CellFirst = _linkStart = _links = Array.Empty<int>();
+        _nodeLatitude = _nodeLongitude = _cost = Array.Empty<float>();
+        _nodePassage = Array.Empty<short>();
+        _harbourPixel = _harbourNode = _coastal = _holders = Array.Empty<int>();
+        _came = _seen = _done = _fillStamp = Array.Empty<int>();
+        ComponentsByMask = new();
+        GraphPaths = null;
+        GraphLegChecks = null;
     }
 
     public static (float Latitude, float Longitude) CentreOf(int cell) =>
@@ -437,10 +451,14 @@ public static class SeaLanes
 
     public static int HarbourBasin(ProvinceTopology map, int province)
     {
-        if (map is not null && HarboursOf(map) is { } snapshot) return snapshot.HarbourBasin(province);
-        var node = HarbourOf(map, province);
-        if (node < 0) return -1;
-        lock (Gate) return _nodeBasin[node];
+        if (map is null) return -1;
+        if (HarboursOf(map) is { } snapshot) return snapshot.HarbourBasin(province);
+        lock (Gate)
+        {
+            // Node and basin must come from the same sea, even across a detach.
+            Prepare(map, null);
+            return _harbours.HarbourBasin(province);
+        }
     }
 
     /// <summary>
@@ -557,13 +575,15 @@ public static class SeaLanes
     public static IEnumerable<int> Links(ProvinceTopology map, int node)
     {
         int start, end;
+        int[] links;
         lock (Gate)
         {
             Prepare(map, null);
             start = _linkStart[node];
             end = _linkStart[node + 1];
+            links = _links;
         }
-        for (var index = start; index < end; index++) yield return _links[index];
+        for (var index = start; index < end; index++) yield return links[index];
     }
 
     // --- plotting a course -------------------------------------------------------------
@@ -929,7 +949,7 @@ public static class SeaLanes
         catch
         {
             // Never cache a partially constructed sea if a mod supplies an invalid raster.
-            _map = null;
+            DetachMap();
             throw;
         }
     }

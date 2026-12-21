@@ -253,7 +253,7 @@ public sealed partial class GlobePresentation
             stageWatch.Restart();
             if (Simulation.MapBootCache.TryReadPoliticalRasters(
                     cacheDirectory, regionFingerprint, MapWidth, MapHeight, PoliticalScale,
-                    out var cachedRasters, out _, shippedPoliticalRasterCachePath))
+                    out var cachedRasters, out _, shippedPoliticalRasterCachePath, retainDerivedIds: false))
             {
                 rasterCacheHit = true;
                 plateProvinces = cachedRasters.PlateProvinces;
@@ -261,7 +261,6 @@ public sealed partial class GlobePresentation
                 plateGeography = cachedRasters.PlateGeography;
                 plateClass = cachedRasters.PlateClass;
                 provinceIds = cachedRasters.ProvinceIds;
-                // region_ids & nation_ids are derived in-shader via compact 256x256 LUTs; cachedRasters drops out of scope cleanly.
             }
             cacheIoMs += stageWatch.Elapsed.TotalMilliseconds;
         }
@@ -285,13 +284,16 @@ public sealed partial class GlobePresentation
             ? Task.Run(() => FrontierImage(frontierAuthored, provinces, provinces.ProvinceToNation, provinces.ProvinceToNation))
             : null;
 
+        // A phone does not write a full political cache on a miss. Its one GPU ID layer
+        // can be sampled from the topology without staging another 5760x2880 RG8 array.
+        var directProvinceIds = !rasterCacheHit && lowMemoryMobile && halfResGpuMaps;
         if (!rasterCacheHit)
         {
             plateProvinces = new ushort[politicalWidth * politicalHeight];
             plateHolders = new ushort[politicalWidth * politicalHeight];
             plateGeography = new byte[politicalWidth * politicalHeight];
             plateClass = new byte[politicalWidth * politicalHeight];
-            provinceIds = new byte[MapWidth * MapHeight * 2];
+            provinceIds = directProvinceIds ? null : new byte[MapWidth * MapHeight * 2];
             var regionIds = lowMemoryMobile ? null : new byte[MapWidth * MapHeight * 2];
             var nationIds = lowMemoryMobile ? null : new byte[MapWidth * MapHeight * 2];
 
@@ -333,7 +335,7 @@ public sealed partial class GlobePresentation
                                 regionIds[idWrite] = (byte)(regionId & 0xFF);
                                 regionIds[idWrite + 1] = (byte)((regionId >> 8) & 0xFF);
                             }
-                            if (provinceId > 0)
+                            if (provinceIds is not null && provinceId > 0)
                             {
                                 provinceIds[idWrite] = (byte)(provinceId & 0xFF);
                                 provinceIds[idWrite + 1] = (byte)((provinceId >> 8) & 0xFF);
@@ -391,7 +393,7 @@ public sealed partial class GlobePresentation
                                 regionIds[idWrite] = (byte)(regionId & 0xFF);
                                 regionIds[idWrite + 1] = (byte)((regionId >> 8) & 0xFF);
                             }
-                            if (provinceId > 0)
+                            if (provinceIds is not null && provinceId > 0)
                             {
                                 provinceIds[idWrite] = (byte)(provinceId & 0xFF);
                                 provinceIds[idWrite + 1] = (byte)((provinceId >> 8) & 0xFF);
@@ -475,10 +477,20 @@ public sealed partial class GlobePresentation
         var gpuHydrologyHeight = MapHeight;
         if (halfResGpuMaps)
         {
-            DownsampleMobileGpuIdLayersHalfRes(
-                null, provinceIds, null, MapWidth, MapHeight,
-                out _, out provinceIds, out _,
-                out gpuMapWidth, out gpuMapHeight);
+            if (directProvinceIds)
+            {
+                gpuMapWidth = MapWidth / 2;
+                gpuMapHeight = MapHeight / 2;
+                provinceIds = DownsampleMobileProvinceCells(
+                    provinces.CellToProvince, sourceWidth, sourceHeight, MapWidth, MapHeight);
+            }
+            else
+            {
+                DownsampleMobileGpuIdLayersHalfRes(
+                    null, provinceIds, null, MapWidth, MapHeight,
+                    out _, out provinceIds, out _,
+                    out gpuMapWidth, out gpuMapHeight);
+            }
             if (!reducedMap && hydrologyPixels is not null)
             {
                 hydrologyPixels = DownsampleMobileHydrologyHalfRes(
@@ -538,5 +550,49 @@ public sealed partial class GlobePresentation
             ProvinceSource = provinceSource,
             HydrologySource = hydrologySource
         };
+    }
+
+    // Match the full RG8 raster's nearest-cell projection before choosing each 2x2 winner.
+    // Resized maps only need a column index, never a second copy of the province grid.
+    internal static byte[] DownsampleMobileProvinceCells(
+        ushort[] cells, int sourceWidth, int sourceHeight, int mapWidth, int mapHeight)
+    {
+        if (sourceWidth < 1 || sourceHeight < 1 || cells is null || cells.Length != (long)sourceWidth * sourceHeight ||
+            mapWidth < 2 || mapHeight < 2)
+            throw new ArgumentException("Invalid province grid or map dimensions.");
+
+        var width = mapWidth / 2;
+        var height = mapHeight / 2;
+        var result = new byte[checked(width * height * 2)];
+        int[] columns = null;
+        if (sourceWidth != mapWidth)
+        {
+            columns = new int[mapWidth];
+            for (var x = 0; x < mapWidth; x++)
+                columns[x] = (int)((long)x * sourceWidth / mapWidth);
+        }
+
+        Parallel.For(0, height, hy =>
+        {
+            var row0 = (int)((long)(hy * 2) * sourceHeight / mapHeight) * sourceWidth;
+            var row1 = (int)((long)(hy * 2 + 1) * sourceHeight / mapHeight) * sourceWidth;
+            var dst = hy * width * 2;
+            for (var hx = 0; hx < width; hx++)
+            {
+                var x0 = columns is null ? hx * 2 : columns[hx * 2];
+                var x1 = columns is null ? x0 + 1 : columns[hx * 2 + 1];
+                var a = cells[row0 + x0];
+                var b = cells[row0 + x1];
+                var c = cells[row1 + x0];
+                var d = cells[row1 + x1];
+                var winner = a == b && a == c && a == d
+                    ? a
+                    : cells[PickWinningQuadOffset(a, b, c, d,
+                        row0 + x0, row0 + x1, row1 + x0, row1 + x1, (hx ^ hy) & 1)];
+                result[dst++] = (byte)(winner & 0xff);
+                result[dst++] = (byte)(winner >> 8);
+            }
+        });
+        return result;
     }
 }

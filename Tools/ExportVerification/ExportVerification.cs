@@ -258,9 +258,28 @@ public partial class ExportVerification : Node
                         await Wait(.15);
                         Check(view.Size == new Vector2I(2, 2) && view.RenderTargetUpdateMode == SubViewport.UpdateMode.Disabled,
                             "menu globe stays suspended through resize " + size.X);
+                        var before = globe.RequestedFrames;
+                        for (var i = 0; i < 8; ++i)
+                        {
+                            globe._Notification((int)NotificationApplicationResumed);
+                            globe._Notification((int)NotificationApplicationPaused);
+                        }
+                        Check(view.Size == new Vector2I(2, 2) && globe.RequestedFrames == before,
+                            "repeated pause and resume stays compact until a frame can draw " + size.X);
                         globe._Notification((int)NotificationApplicationResumed);
-                        Check(view.Size == tree.Root.Size && view.RenderTargetUpdateMode == SubViewport.UpdateMode.Always,
-                            "menu globe resumes at the new window size " + size.X);
+                        for (var i = 0; i < 30 && globe.RequestedFrames == before; ++i) await Wait(.05);
+                        var pixels = tree.Root.Size;
+                        var cap = Platform.PlatformProfile.Current?.GraphicsQualityTier == Platform.PlatformGraphicsTier.MobileLow
+                            ? 1280 : Platform.PlatformProfile.Current?.ShouldUseCompactTextureBudget == true ? 1536 : 2048;
+                        var ratio = Math.Min(1f, (float)cap / Math.Max(1, Math.Max(pixels.X, pixels.Y)));
+                        var expected = new Vector2I((int)MathF.Round(pixels.X * ratio), (int)MathF.Round(pixels.Y * ratio));
+                        Check(view.Size == expected && globe.RequestedFrames > before &&
+                              view.RenderTargetUpdateMode != SubViewport.UpdateMode.Always,
+                            "menu globe resumes paced drawing after resize " + size.X);
+                        globe._Notification((int)NotificationApplicationFocusOut);
+                        Check(view.Size == expected && view.RenderTargetUpdateMode == SubViewport.UpdateMode.Disabled,
+                            "temporary dialog keeps the existing menu buffer " + size.X);
+                        globe._Notification((int)NotificationApplicationFocusIn);
                     }
                     tree.Root.Size = size;
                     SettingsCatalog.Store("language", language);
