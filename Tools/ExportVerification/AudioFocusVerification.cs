@@ -25,6 +25,14 @@ public partial class ExportVerification
         var position = stream?.GetPlaybackPosition() ?? 0;
         var audible = SettingsCatalog.Number("volume_master") * SettingsCatalog.Number("volume_effects") > .0005f;
         game.VerificationPlayAudioCue("war_declared");
+        foreach (var (request, fallback) in new[] { ("ui_error", "action_denied"), ("army_move", "support_order") })
+        {
+            var result = game.VerificationInterfaceCue(request, fallback, audible);
+            Check(result.Routing, $"{request} uses the base cue only without an explicit mod declaration");
+            Check(result.Playback, $"{request} resolves to the loaded interface stream and respects mute");
+            Check(result.Cooldown, $"{request} and its resolved cue share a single cooldown");
+            Check(result.Warning, $"{request} leaves the active strategic warning and queue alone");
+        }
         await Wait(.3);
         Check(audible ? music.CueFocusGain < .6f : music.CueFocusGain == 1,
             "only an actually started strategic cue ducks music; gain=" + music.CueFocusGain);
@@ -73,6 +81,39 @@ public partial class ExportVerification
 
 public partial class DealOrForceGame
 {
+    internal (bool Routing, bool Playback, bool Cooldown, bool Warning) VerificationInterfaceCue(
+        string request, string fallback, bool audible)
+    {
+        // Exercise both catalogue shapes without mutating the live game or mod catalogue.
+        var custom = new SoundCatalog.Cue(request, "custom.wav", "custom", -3f, 42, false);
+        var explicitCue = ResolveStrategicCue(request, key => key == request ? custom : SoundCatalog.Get(key));
+        var inherited = ResolveStrategicCue(request, key => key == request ? default : SoundCatalog.Get(key));
+        var routing = explicitCue.File == custom.File && explicitCue.Channel == custom.Channel &&
+            explicitCue.CooldownMs == custom.CooldownMs && inherited.Name == fallback;
+
+        var expected = SoundCatalog.Get(SoundCatalog.Has(request) ? request : fallback);
+        var warning = SoundCatalog.Get("war_declared");
+        if (expected.Name is null || warning.Name is null ||
+            !SoundCatalog.GetChannel(expected.Channel).Independent ||
+            !_audioChannels.TryGetValue(expected.Channel, out var player) ||
+            !_audioChannels.TryGetValue(warning.Channel, out var alert) ||
+            !_strategicCues.TryGetValue(expected.Name, out var sound) ||
+            !_strategicCues.TryGetValue(warning.Name, out var alertSound)) return (routing, false, false, false);
+
+        var queued = _strategicAudioQueue.Count;
+        PlayStrategicCue(request);
+        var playback = _lastCueAt.ContainsKey(expected.Name) && player.Playing == audible &&
+            (!audible || player.Stream == sound);
+        // Stop just this test voice, leaving the real clock and cooldown intact.
+        // An accidental restart through the other name is now directly observable.
+        player.Stop();
+        PlayStrategicCue(expected.Name);
+        var cooldown = expected.CooldownMs > 0 && !player.Playing;
+        var uninterrupted = _strategicAudioQueue.Count == queued && alert.Playing == audible &&
+            (!audible || alert.Stream == alertSound);
+        return (routing, playback, cooldown, uninterrupted);
+    }
+
     internal void VerificationPlayAudioCue(string cue) => PlayStrategicCue(cue);
     internal float VerificationAmbienceFocus() => _mapAmbience.CueFocusGain;
     internal void VerificationSuppressAmbience(bool suppressed) => _mapAmbience.AuditionSuppressed = suppressed;

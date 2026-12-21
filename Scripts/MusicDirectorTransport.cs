@@ -34,14 +34,10 @@ public partial class MusicDirector
         if (direction == 0 || _shuttingDown || Silenced) return false;
         // Bounded by catalogue size. A missing file is skipped, not retried every frame.
         var tracks = MusicCatalog.All.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
-            .Where(t => !_unavailable.Contains(t.Name)).Select(t => t.Name).ToList();
+            .Select(t => t.Name).ToArray();
         var current = Manual ? RequestedTrackId : CurrentTrackId;
-        while (tracks.Count > 0)
-        {
-            var next = MusicTransport.Neighbour(tracks, current, direction);
-            if (PlayTrack(next)) return true;
-            tracks.Remove(next); current = next;
-        }
+        foreach (var next in MusicTransport.StepOrder(tracks, current, direction))
+            if (!_unavailable.Contains(next) && PlayTrack(next)) return true;
         return false;
     }
 

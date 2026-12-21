@@ -154,6 +154,21 @@ public partial class DealOrForceGame
         }
     }
 
+    // Some tools name the action more narrowly than the base catalogue does.
+    // A mod can supply that exact cue. Otherwise use the full declaration of
+    // the related sound, including its channel, trim and shared cooldown.
+    private static SoundCatalog.Cue ResolveStrategicCue(string name, System.Func<string, SoundCatalog.Cue> find)
+    {
+        var declared = find(name);
+        if (!string.IsNullOrEmpty(declared.Name)) return declared;
+        return name switch
+        {
+            "ui_error" => find("action_denied"),
+            "army_move" => find("support_order"),
+            _ => default
+        };
+    }
+
     /// <summary>
     /// Whether a cue may be heard, and at whose expense.
     ///
@@ -163,8 +178,9 @@ public partial class DealOrForceGame
     /// </summary>
     private void PlayStrategicCue(string name)
     {
-        if (!_strategicCues.TryGetValue(name, out var stream)) return;
-        var cue = SoundCatalog.Get(name);
+        var cue = ResolveStrategicCue(name, SoundCatalog.Get);
+        name = cue.Name;
+        if (string.IsNullOrEmpty(name) || !_strategicCues.TryGetValue(name, out var stream)) return;
         var channel = SoundCatalog.GetChannel(cue.Channel);
         if (!_audioChannels.TryGetValue(cue.Channel, out var player)) return;
 

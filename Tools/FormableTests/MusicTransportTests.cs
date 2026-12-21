@@ -34,6 +34,23 @@ static class MusicTransportTests
             "empty catalogue cannot divide by zero");
         Check(MusicTransport.Neighbour(tracks, "first", 0) == "", "zero direction does not secretly skip a track");
         Check(MusicTransport.Neighbour(new[] { "only" }, "only", -1) == "only", "single recording can replay");
+        Check(MusicTransport.StepOrder(tracks, "FIRST", 1).First(id => id != "middle") == "last" &&
+            MusicTransport.StepOrder(tracks, "last", -1).First(id => id != "middle") == "first",
+            "a failed middle track keeps the cursor moving in the requested direction");
+        Check(MusicTransport.StepOrder(tracks, "middle", -1).SequenceEqual(new[] { "first", "last", "middle" }),
+            "even an entirely broken playlist is tried at most once per entry");
+        var pool = tracks.Select(id => new MusicCatalog.Track(id, id, MusicCatalog.Moment.Campaign, 1)).ToArray();
+        var unavailable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var rotation = MusicTransport.Rotation(pool, unavailable, "FIRST", new Random(12)).Select(t => t.Name).ToArray();
+        Check(rotation.Length == 3 && rotation.Distinct().Count() == 3 && rotation[^1] == "first",
+            "a compatible current track is retried only after every new candidate fails");
+        unavailable.Add("middle"); unavailable.Add("last");
+        Check(MusicTransport.Rotation(pool, unavailable, "first", new Random(12)).Single().Name == "first" &&
+            !MusicTransport.Rotation(pool[1..], unavailable, "first", new Random(12)).Any(),
+            "only a recording in the active pool can be the fallback");
+        unavailable.Add("first");
+        Check(!MusicTransport.Rotation(pool, unavailable, "first", new Random(12)).Any(),
+            "no fallback resurrects a known missing recording");
         p.SetPaused(true); p.Select("first", tracks);
         Check(!p.Paused, "explicit play resumes music, not campaign time");
         p.SetPaused(true); p.Automatic();
@@ -58,6 +75,25 @@ static class MusicTransportTests
                 "template preserves explicit base asset, gain and playback policy");
             Check(MusicCatalog.For(MusicCatalog.Moment.Campaign, MusicMood.Calm).Any(t => t.Name == declared.Name),
                 "mod track can participate in automatic campaign selection too");
+            MusicCatalog.Merge("""
+                {"tracks":{
+                    "probe_conditional":{"file":"cue.ogg","moods":["systemiccrisis"],"loop":true},
+                    "probe_ordinary":{"file":"cue.ogg","moods":["war"]},
+                    "probe_untagged":{"file":"cue.ogg","loop":true},
+                    "probe_any":{"file":"cue.ogg","moods":["any"],"loop":true}
+                }}
+                """, "res://game/music", "rotation fixture", errors);
+            const MusicCatalog.Moment campaign = MusicCatalog.Moment.Campaign;
+            var flat = MusicTransport.AutomaticPool(campaign, false, MusicMood.SystemicCrisis).Select(t => t.Name).ToArray();
+            Check(errors.Count == 0 && !flat.Contains("probe_conditional") && flat.Contains("probe_ordinary") &&
+                flat.Contains("probe_untagged") && flat.Contains("probe_any"),
+                "nonadaptive campaigns keep unrestricted loops and ordinary music without conditional loops");
+            Check(MusicTransport.AutomaticPool(campaign, true, MusicMood.SystemicCrisis).Any(t => t.Name == "probe_conditional") &&
+                !MusicTransport.AutomaticPool(campaign, true, MusicMood.Calm).Any(t => t.Name == "probe_conditional"),
+                "adaptive playback still follows a special loop's mood");
+            Check(MusicTransport.AutomaticPool(MusicCatalog.Moment.Menu, false, MusicMood.Any).Any(t => t.Name == "probe_conditional")
+                && p.Select("probe_conditional", MusicCatalog.All.Select(t => t.Name).ToArray()),
+                "menu and explicit selection retain eligible mod recordings");
         }
         finally { MusicCatalog.Load(); }
     }

@@ -206,6 +206,9 @@ static class ModReachTests
                 if (Directory.Exists(root)) Directory.Delete(root, true);
             }
 
+            VerifyStartingTechnologies(Path.Combine(temp, "starting_technologies"));
+            tested.Add("common/starting_technologies");
+
             // Fail if ANY folder requested through GameDataLoader.Asked lacks an explicit reach test.
             // In the default run Asked holds what every earlier suite read, not only what the warm-up
             // above reads, so two kinds of entry are set aside by name rather than by accident:
@@ -253,6 +256,77 @@ static class ModReachTests
     }
 
     private static string Sanitize(string key) => key.Replace('/', '_').Replace('\\', '_');
+
+    // Starting knowledge belongs to a scenario's content layers. It is read before
+    // the first economy pass, so applying a loose file to MiniWorld cannot test it.
+    private static void VerifyStartingTechnologies(string root)
+    {
+        var package = Path.Combine(root, "knowledge_mod");
+        const string scenario = "scenarios/reach_knowledge/";
+        void Write(string relative, string text)
+        {
+            var file = Path.Combine(package, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, text);
+        }
+
+        Write("manifest.json", """{"id":"knowledge_mod","name":"Knowledge","version":"1.0.0","enabled":true}""");
+        Write(scenario + "scenario.json", """
+            {"manifest_version":2,"id":"reach_knowledge","name":"Knowledge","listed":true,
+             "generated_world":true,"history":"reach_knowledge","player_country":"KOR","start":"1854-01-01",
+             "era_set":"modern_history","era":"industrial","flags":{"authoritative_provinces":true},
+             "content":["shared/","content/"]}
+            """);
+        Write("history/countries/reach_knowledge/00_literacy.json", """
+            {"KOR":{"literacy":0.01},"JPN":{"literacy":0.9},"USA":{"literacy":0.9},"BRA":{"literacy":0.9}}
+            """);
+        // Use the shipped dependency graph, with the mod's two lists in manifest order.
+        var sources = ScenarioWorld.Locate("1854")!.ContentFolders();
+        foreach (var folder in sources)
+        {
+            var technologies = Path.Combine(folder, "common", "technologies");
+            if (!Directory.Exists(technologies)) continue;
+            foreach (var file in Directory.EnumerateFiles(technologies, "*.json"))
+                Write(scenario + "shared/common/technologies/" + Path.GetFileName(file), File.ReadAllText(file));
+        }
+        Write(scenario + "shared/common/starting_technologies/90_first.json", """
+            {"KOR":[],"JPN":["railways"],"USA":[],"BRA":["steam_power"]}
+            """);
+        Write(scenario + "content/common/starting_technologies/00_last.json", """
+            {"kor":["railways","RAILWAYS"],"JPN":[],"USA":null}
+            """);
+
+        try
+        {
+            var loader = new ModLoader();
+            loader.Discover(new[] { root }, new ContentSelection(), includeDlc: false);
+            var mod = loader.Packages.Single(p => p.Manifest.Id == "knowledge_mod");
+            var entry = ScenarioLibrary.Discover(new[] { mod.PhysicalRoot }, "").Single(e => e.Id == "reach_knowledge");
+            var world = ScenarioLibrary.Create(entry, 42);
+            loader.ApplyCampaignData(world);
+            Check(mod.Errors.Count == 0 && ScenarioCatalog.LastWorldErrors.Count == 0 &&
+                  world.HistoricalEra is { Continuous: true },
+                "industrial scenario starts cleanly " + string.Join(" | ", mod.Errors.Concat(ScenarioCatalog.LastWorldErrors)));
+            var korea = world.NationByTag("KOR");
+            Check(korea is not null && korea.Technologies.Count(id => id == "railways") == 1 &&
+                  korea.Technologies.Count(id => id == "steam_power") == 1 && korea.HasTechnology("state_manufactories"),
+                "common/starting_technologies grants a mod's later list and its prerequisites once");
+            var japan = world.NationByTag("JPN");
+            Check(japan is not null && japan.HasTechnology("double_entry_ledgers") &&
+                  !japan.HasTechnology("steam_power") && !japan.HasTechnology("railways"),
+                "an empty list replaces earlier grants but keeps the industrial basics");
+            Check(world.NationByTag("USA")?.HasTechnology("railways") == true,
+                "null restores the literacy-based starting knowledge");
+            var brazil = world.NationByTag("BRA");
+            Check(brazil is not null && brazil.HasTechnology("steam_power") && !brazil.HasTechnology("railways"),
+                "a country omitted from the later layer keeps its own starting list");
+        }
+        finally
+        {
+            ScenarioHistory.UseBase();
+            ModOverlayPolicy.SetScenarioLayer(null);
+        }
+    }
 
     // Both harbor readers produce the same vertex format. Test the actual geometry and
     // a unique colour so the base fallback cannot masquerade as a successful override.

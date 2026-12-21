@@ -166,18 +166,17 @@ public partial class MusicDirector : Node
         _moment = moment; _started = true;
         if (Manual && catalogChanged && !MusicCatalog.All.Any(t => t.Name == RequestedTrackId)) ResumeAutomatic();
         if (Manual && !Paused && _playing.Length == 0 && !_transition.IsChanging) PlayTrack(RequestedTrackId);
-        if (Manual || Paused) return; // Scene/mood changes do not seize the player's transport.
+        if (Manual) return; // Scene/mood changes do not seize the player's transport.
         if (reset || catalogChanged || moodChanged || regionChanged)
         {
+            // Remember changes even on pause. DrainSelection waits for resume and a free deck.
             RequestNext(advance: reset || catalogChanged);
         }
+        else if (Paused) return;
         else if (!_decks[_transition.ActiveDeck].Playing && !_transition.IsChanging) RequestNext(advance: true);
         else if (!_transition.IsChanging && !_tracks[_transition.ActiveDeck].Loop && _decks[_transition.ActiveDeck].Stream is { } stream && stream.GetLength() > 0 &&
                  stream.GetLength() - _decks[_transition.ActiveDeck].GetPlaybackPosition() <= MusicCatalog.Director.FadeSeconds) RequestNext(advance: true);
     }
-
-    private IReadOnlyList<MusicCatalog.Track> Pool() => Adaptive
-        ? MusicCatalog.For(_moment, _mood.Current, _region, _subRegion, _country) : MusicCatalog.For(_moment);
 
     private void RequestNext(bool advance)
     {
@@ -193,26 +192,21 @@ public partial class MusicDirector : Node
         if (!_transition.SelectionPending) return;
         // Coalesce changes during a fade. The latest scene, region and mood decide;
         // returning to a compatible context does not restart a perfectly good track.
+        var pool = MusicTransport.AutomaticPool(_moment, Adaptive, _mood.Current, _region, _subRegion, _country);
         var compatible = _decks[_transition.ActiveDeck].Playing &&
-            Pool().Any(track => string.Equals(track.Name, _playing, StringComparison.OrdinalIgnoreCase));
-        if (_transition.TryTakeSelection(compatible)) PlayNext();
+            pool.Any(track => string.Equals(track.Name, _playing, StringComparison.OrdinalIgnoreCase));
+        if (_transition.TryTakeSelection(compatible)) PlayNext(pool);
     }
 
-    private void PlayNext()
+    private void PlayNext(IReadOnlyList<MusicCatalog.Track> pool)
     {
         if (Silenced) { FadeToSilence(1.5); return; }
-        var available = Pool().Where(t => !_unavailable.Contains(t.Name)).ToList();
-        if (available.Count > 1) available.RemoveAll(t => t.Name == _playing);
-        while (available.Count > 0)
+        foreach (var track in MusicTransport.Rotation(pool, _unavailable, _playing, _order))
         {
-            var total = available.Sum(t => (double)t.Weight);
-            var roll = _order.NextDouble() * total;
-            var track = available[^1];
-            foreach (var option in available) { roll -= option.Weight; if (roll <= 0) { track = option; break; } }
             if (!TryLoadTrack(track, out var stream))
             {
                 GD.PushWarning($"[dof] music unavailable: '{track.Name}' at {track.File}");
-                available.RemoveAll(t => t.Name == track.Name); continue;
+                continue;
             }
             Crossfade(track, stream); return;
         }

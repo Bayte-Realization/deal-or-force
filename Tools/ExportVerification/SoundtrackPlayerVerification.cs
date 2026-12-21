@@ -93,6 +93,17 @@ public partial class ExportVerification
         music.FollowScene(game, () => MusicCatalog.Moment.Campaign, silence: () => silence);
         await Wait(fade + .2);
         Check(music.Manual && music.CurrentTrackId == track.Name, "manual soundtrack resumes after world silence is released");
+        music.ResumeAutomatic(); await Wait(fade + .3);
+        var campaignTrack = music.CurrentTrackId;
+        music.SetPaused(true);
+        music.FollowScene(game, () => MusicCatalog.Moment.Menu);
+        Check(music.Paused && campaignTrack.Length > 0 && music.CurrentTrackId == campaignTrack,
+            "a scene change during automatic pause leaves the decks alone");
+        music.SetPaused(false);
+        Check(!music.Manual && music.CurrentTrackId != campaignTrack &&
+            MusicCatalog.For(MusicCatalog.Moment.Menu).Any(t => t.Name == music.CurrentTrackId),
+            "resume applies the queued menu context immediately");
+        music.FollowScene(game, () => MusicCatalog.Moment.Campaign);
         Check(CampaignFingerprint.Of(world) == before && world.Random.State == rng, "all player and audio actions are campaign-neutral");
         Check(music.PlayTrack(track.Name), "prepare persistent scene change selection"); await Wait(fade * 2 + .2);
         Check(GetTree().ChangeSceneToFile("res://Scenes/MainMenu.tscn") == Error.Ok, "return to real menu scene");
