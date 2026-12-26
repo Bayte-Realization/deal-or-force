@@ -18,7 +18,9 @@ internal static class RiverSurfaceTests
         Description = "Cold desktop RGBA and phone river atlas parity, seam, partial tiles and fallback.")]
     public static void Run()
     {
-        var enabled = NativeRiverSurface.Enabled;
+        var savedChoice = NativeRiverSurface.Override;
+        var enabled = NativeRiverSurface.Enabled(false);
+        var packedEnabled = NativeRiverSurface.Enabled(true);
         var missing = NativeKernelsLoader.SimulateUnavailableForTests;
         try
         {
@@ -30,14 +32,15 @@ internal static class RiverSurfaceTests
 
             var courses = Fixture();
             const int w = 2050, h = 1026;
-            NativeRiverSurface.Enabled = false;
+            NativeRiverSurface.Override = false;
             var full = HydrologySurfaceData.BuildCentreline(w, h, courses);
             var expected = HydrologySurfaceData.PackRiverCentreline(full, w, h).Value;
             Check(Same(expected, HydrologySurfaceData.BuildMobileRiverAtlas(w, h, courses)),
                 "managed preset keeps every header, partial tile and padding byte");
             var desktop = HydrologySurfaceData.BuildCentreline(w, h, courses, 9);
             Check(!desktop.AsSpan().SequenceEqual(full), "rank 9 has an independent desktop course");
-            NativeRiverSurface.Enabled = true;
+            CheckDefaultPolicy(courses, full, expected, available);
+            NativeRiverSurface.Override = true;
             var first = NativeRiverSurface.Runs;
             var direct = HydrologySurfaceData.BuildCentreline(w, h, courses);
             Check(direct.AsSpan().SequenceEqual(full) && NativeRiverSurface.Runs == first + (available ? 1 : 0),
@@ -77,11 +80,11 @@ internal static class RiverSurfaceTests
             RiverFeature[] network = [new("dense network", 2, crowded)];
             Check(HydrologySurfaceData.BuildMobileRiverAtlas(w, h, network) is null && NativeRiverSurface.Runs == first,
                 "dense output declines packing instead of dropping samples");
-            Console.WriteLine($"RIVER_SURFACE available={available} default={enabled} successful_calls={NativeRiverSurface.Runs}");
+            Console.WriteLine($"RIVER_SURFACE available={available} default={enabled} packed={packedEnabled} successful_calls={NativeRiverSurface.Runs}");
         }
         finally
         {
-            NativeRiverSurface.Enabled = enabled;
+            NativeRiverSurface.Override = savedChoice;
             NativeKernelsLoader.SimulateUnavailableForTests = missing;
         }
     }
@@ -90,15 +93,31 @@ internal static class RiverSurfaceTests
         actual is { } found && expected.Width == found.Width && expected.Height == found.Height &&
         expected.HeaderRows == found.HeaderRows && expected.Pixels.AsSpan().SequenceEqual(found.Pixels);
 
+    private static void CheckDefaultPolicy(List<RiverFeature> courses, byte[] full, CachedRiverAtlas sheet, bool available)
+    {
+        NativeRiverSurface.Override = null;
+        var first = NativeRiverSurface.Runs;
+        var windows = OperatingSystem.IsWindows() &&
+            System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.X64;
+        Check(NativeRiverSurface.Enabled(false) == windows && !NativeRiverSurface.Enabled(true),
+            "only the Windows x64 full layout opts in by default");
+        var direct = HydrologySurfaceData.BuildCentreline(2050, 1026, courses);
+        Check(full.AsSpan().SequenceEqual(direct) && NativeRiverSurface.Runs == first + (available && windows ? 1 : 0),
+            "automatic full path uses the measured target and stays byte exact");
+        first = NativeRiverSurface.Runs;
+        Check(Same(sheet, HydrologySurfaceData.BuildMobileRiverAtlas(2050, 1026, courses)) &&
+            NativeRiverSurface.Runs == first, "automatic mobile path keeps the lower first-launch peak");
+    }
+
     private static void CheckNarrowMaps(List<RiverFeature> courses, bool available)
     {
         var first = NativeRiverSurface.Runs;
         var shapes = new[] { (1, 1), (2, 33), (3, 7), (4, 65), (7, 32), (31, 1), (35, 38) };
         foreach (var (w, h) in shapes)
         {
-            NativeRiverSurface.Enabled = false;
+            NativeRiverSurface.Override = false;
             var expected = HydrologySurfaceData.BuildCentreline(w, h, courses);
-            NativeRiverSurface.Enabled = true;
+            NativeRiverSurface.Override = true;
             var actual = HydrologySurfaceData.BuildCentreline(w, h, courses);
             Check(actual.AsSpan().SequenceEqual(expected), $"all pixels on a {w}x{h} custom map");
         }
@@ -109,9 +128,9 @@ internal static class RiverSurfaceTests
     private static void CheckDeclines(RiverFeature[] courses, string reason, int width = 71, int height = 37)
     {
         var first = NativeRiverSurface.Runs;
-        NativeRiverSurface.Enabled = false;
+        NativeRiverSurface.Override = false;
         var expected = HydrologySurfaceData.BuildCentreline(width, height, courses);
-        NativeRiverSurface.Enabled = true;
+        NativeRiverSurface.Override = true;
         var actual = HydrologySurfaceData.BuildCentreline(width, height, courses);
         Check(actual.AsSpan().SequenceEqual(expected) && NativeRiverSurface.Runs == first, reason + " falls back intact");
     }

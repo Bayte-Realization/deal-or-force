@@ -12,7 +12,9 @@ public partial class ExportVerification
     // normal startup would be a cache hit, then force the missing-export path.
     private void VerifyRiverSurface()
     {
-        var enabled = NativeRiverSurface.Enabled;
+        var savedChoice = NativeRiverSurface.Override;
+        var enabled = NativeRiverSurface.Enabled(false);
+        var packedEnabled = NativeRiverSurface.Enabled(true);
         var unavailable = NativeKernelsLoader.SimulateUnavailableForTests;
         var required = System.Environment.GetEnvironmentVariable("DOF_REQUIRE_NATIVE_KERNELS") == "1" ||
             System.Environment.GetEnvironmentVariable("DOF_EXPECT_NATIVE_KERNELS") == "1";
@@ -30,7 +32,7 @@ public partial class ExportVerification
             var available = NativeRiverSurface.Available;
             Check(!required || available, "river surface export is present when required");
             var first = NativeRiverSurface.Runs;
-            NativeRiverSurface.Enabled = false;
+            NativeRiverSurface.Override = false;
             var reference = HydrologySurfaceData.BuildCentreline(width, height, courses);
             var expected = HydrologySurfaceData.PackRiverCentreline(reference, width, height).Value;
             Check(NativeRiverSurface.Runs == first && expected.HeaderRows > 0,
@@ -43,19 +45,19 @@ public partial class ExportVerification
                     expected.Height == actual.Height && expected.Width == actual.Width &&
                     expected.HeaderRows == actual.HeaderRows && expected.Pixels.AsSpan().SequenceEqual(actual.Pixels);
             }
-            NativeRiverSurface.Enabled = true;
+            NativeRiverSurface.Override = true;
             Check(Exact() && NativeRiverSurface.Runs - first == (available ? 2 : 0),
                 "river pixels, ties, directory and partial tiles match in both layouts");
             var beforeFallback = NativeRiverSurface.Runs;
             NativeKernelsLoader.SimulateUnavailableForTests = true;
             Check(!NativeRiverSurface.Available && Exact() && NativeRiverSurface.Runs == beforeFallback,
                 "missing river library after use falls back to both managed paths");
-            GD.Print($"RIVER_SURFACE native={available} default={enabled} required={required} successful_calls={beforeFallback - first} fallback=checked");
+            GD.Print($"RIVER_SURFACE native={available} default={enabled} packed={packedEnabled} required={required} successful_calls={beforeFallback - first} fallback=checked");
         }
         finally
         {
             NativeKernelsLoader.SimulateUnavailableForTests = unavailable;
-            NativeRiverSurface.Enabled = enabled;
+            NativeRiverSurface.Override = savedChoice;
         }
     }
 }
