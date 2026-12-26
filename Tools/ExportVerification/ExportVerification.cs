@@ -576,6 +576,8 @@ public partial class ExportVerification : Node
                 throw new InvalidOperationException("Household verification requires an isolated documents profile.");
             if (args.Contains("--verify-army-strip-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("Army bar verification requires an isolated documents profile.");
+            if (args.Contains("--verify-army-workspace-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Army workspace checks requires an isolated documents profile.");
             if (args.Contains("--verify-succession-brief-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("Succession history verification requires an isolated documents profile.");
             if (args.Contains("--verify-touch-guide-only") && !HasIsolatedDocuments)
@@ -758,6 +760,13 @@ public partial class ExportVerification : Node
                 if (args.Contains("--verify-army-strip-only"))
                 {
                     await VerifyArmyStrip(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-army-workspace-only"))
+                {
+                    await VerifyArmyWorkspace(game);
                     GD.Print($"EXPORT_VERIFY failures={_failures}");
                     ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                     return;

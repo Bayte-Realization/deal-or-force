@@ -47,7 +47,8 @@ public partial class DealOrForceGame
 
         CurrencyStrip(rows, n, withPolitical: true, columns: 2);
 
-        var openHub = ActionButton(Loc.Get("doctrine.ui.open_hub"), OpenDoctrineScreen, 0, 36, true,
+        var openHub = ActionButton(Loc.Get("doctrine.ui.open_hub"), OpenDoctrineScreen, 0,
+            rows == _armyDoctrineRows && ArmyTouch ? 44 : 36, true,
             "res://game/gfx/interface/icons/icon_laws.png");
         openHub.Name = "OpenDoctrineScreen";
         openHub.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -86,6 +87,8 @@ public partial class DealOrForceGame
         var changeBtn = ActionButton(Loc.Get("doctrine.ui.change_course_btn"), () => OpenDoctrineScreenOnView("course"),
             0, 26, false, "res://game/gfx/interface/icons/icon_agenda.png");
         changeBtn.Name = "DoctrineChangeCourseQuick";
+        if (rows == _armyDoctrineRows && ArmyTouch)
+            changeBtn.CustomMinimumSize = new Vector2(changeBtn.CustomMinimumSize.X, 44);
         head.AddChild(changeBtn);
 
         if (course is null)
@@ -113,10 +116,21 @@ public partial class DealOrForceGame
         AddGrandStrategyAbandonRow(n, col, "summary_strategy", "AbandonStrategySummary");
     }
 
+    private void DoctrineSummaryHeading(VBoxContainer rows, string key, string detail)
+    {
+        if (rows != _armyDoctrineRows) { SectionRule(rows, Loc.Get(key), detail); return; }
+        // A trailing count next to a long heading can get a single word's width.
+        // In the army drawer wrap both together across the entire available line.
+        var label = Title(Loc.Get(key) + (detail.Length > 0 ? " · " + detail : ""), 12, Ui.Colour("text.caption"));
+        label.Name = key == "doctrine.ui.service_shelves_hdr" ? "ArmyDoctrineShelfHeading" : "ArmyDoctrineCourseHeading";
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        rows.AddChild(label);
+    }
+
     private void BuildServiceShelvesSummary(Nation n, VBoxContainer rows)
     {
         TacticalDoctrines.EnsureShelves(n);
-        SectionRule(rows, Loc.Get("doctrine.ui.service_shelves_hdr"), Loc.Format("{0} / {1} in force",
+        DoctrineSummaryHeading(rows, "doctrine.ui.service_shelves_hdr", Loc.Format("{0} / {1} in force",
             TacticalDoctrines.Books(n).Count(b => TacticalDoctrines.ShelfEnabled(_campaign, b.Slot)),
             TacticalDoctrineCatalog.All.Count(b => TacticalDoctrines.ShelfEnabled(_campaign, b.Slot))));
 
@@ -124,6 +138,12 @@ public partial class DealOrForceGame
         grid.AddThemeConstantOverride("h_separation", 8);
         grid.AddThemeConstantOverride("v_separation", 8);
         rows.AddChild(grid);
+        if (rows == _armyDoctrineRows)
+            grid.Resized += () =>
+            {
+                int columns = grid.Size.X >= 404 ? 2 : 1;
+                if (columns != grid.Columns) grid.Columns = columns;
+            };
 
         foreach (var slot in DoctrineSlots.All)
         {
@@ -210,6 +230,16 @@ public partial class DealOrForceGame
             }
 
             var inspect = ActionButton(Loc.Get("doctrine.ui.inspect_shelf_btn"), () => OpenDoctrineScreenOnService(capturedSlot), 0, 26);
+            if (rows == _armyDoctrineRows)
+            {
+                if (ArmyTouch) inspect.CustomMinimumSize = new Vector2(0, 44);
+                foreach (var label in new[] { slotLbl, bookLbl })
+                {
+                    label.ClipText = false;
+                    label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                    label.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+                }
+            }
             inspect.Name = "InspectShelf_" + slot; inspect.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             inspect.TooltipText = Ui.Tip(Loc.Get("doctrine.ui.inspect_shelf_manage_tip")); col.AddChild(inspect);
         }
@@ -233,7 +263,7 @@ public partial class DealOrForceGame
 
     private void BuildCompactStrategicCourseSwitcher(Nation n, VBoxContainer rows)
     {
-        SectionRule(rows, Loc.Get("doctrine.ui.course_switcher_hdr"), StrategicDoctrines.Of(n) is { } cur ? Tr(cur.Name) : "");
+        DoctrineSummaryHeading(rows, "doctrine.ui.course_switcher_hdr", StrategicDoctrines.Of(n) is { } cur ? Tr(cur.Name) : "");
         foreach (var course in StrategicDoctrineCatalog.All)
         {
             var inForce = string.Equals(n.StrategicDoctrine.Id, course.Id, StringComparison.Ordinal);
@@ -270,6 +300,8 @@ public partial class DealOrForceGame
             }
 
             var btn = CreateAdoptStrategyButton(n, course, inForce, refusal, compact: true);
+            if (rows == _armyDoctrineRows && ArmyTouch)
+                btn.CustomMinimumSize = new Vector2(btn.CustomMinimumSize.X, 44);
             btn.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             row.AddChild(btn);
         }

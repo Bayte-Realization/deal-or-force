@@ -1,0 +1,19 @@
+{
+  "army.workspace.roster": "Состав",
+  "army.workspace.orders": "Приказы",
+  "army.workspace.stance": "Тактика",
+  "army.workspace.hq": "Штабы",
+  "army.workspace.doctrines": "Доктрины",
+  "army.workspace.count": "{0:N0} див. · {1} чел.",
+  "army.workspace.division": "{0}-я див. {1}",
+  "army.workspace.strength": "СИЛА",
+  "army.workspace.battle_queue": "Бой №{0} · точек маршрута после боя: {1}",
+  "army.workspace.split": "Разделить пополам",
+  "army.workspace.plan": "ПЛАН",
+  "army.workspace.entrench": "ОКОП",
+  "army.workspace.marked": "{0:N0}/{1:N0}",
+  "army.workspace.range": "СОСТАВ {0}–{1} ИЗ {2}",
+  "army.workspace.choose_page": "Выбрать несколько · {0}–{1} из {2}",
+  "army.workspace.previous": "Предыдущая страница состава",
+  "army.workspace.next": "Следующая страница состава"
+}

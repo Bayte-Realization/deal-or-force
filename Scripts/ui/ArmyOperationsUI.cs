@@ -74,6 +74,7 @@ public partial class DealOrForceGame
             _selectedArmy = _selectedArmies[0];
             _selectedNation = player;
             _globe.SelectArmies(_selectedArmies.Select(candidate => candidate.Id));
+            PrepareArmySelection();
             ShowSelectedArmies();
             SetArmyFeedback(Simulation.Loc.Format(
                                 Simulation.Plural.Key("{0:N0} division selected.", _selectedArmies.Count),
@@ -88,6 +89,7 @@ public partial class DealOrForceGame
         if (timing is not null) timing.Chosen = Time.GetTicksUsec();
         _globe.SelectArmy(army.Id);
         if (timing is not null) timing.Selected = Time.GetTicksUsec();
+        PrepareArmySelection();
         ShowSelectedArmy();
         if (timing is not null) timing.Shown = Time.GetTicksUsec();
         if (Platform.PlatformProfile.Current.IsTouchPrimary)
@@ -143,6 +145,7 @@ public partial class DealOrForceGame
         _selectedArmy = _selectedArmies[0];
         _selectedNation = _campaign.Player;
         _globe.SelectArmies(_selectedArmies.Select(army => army.Id));
+        PrepareArmySelection();
         ShowSelectedArmies();
         SetArmyFeedback(Simulation.Loc.Format(
                             Simulation.Plural.Key("{0:N0} division selected.", _selectedArmies.Count),
@@ -250,7 +253,9 @@ public partial class DealOrForceGame
     private void AddReinforcementPriorityButton(Container row, string caption, ReinforcementPriority priority,
         string tooltip, bool primary = false)
     {
-        var button = ActionButton(caption, () => IssueReinforcementPriority(priority), 96, 30, primary);
+        var button = ActionButton(caption, () => IssueReinforcementPriority(priority), 96, ArmyCommandHeight, primary);
+        button.Name = "ArmyPriority" + priority;
+        button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         Tip(button, tooltip);
         row.AddChild(button);
         _armyPriorityButtons[priority] = button;

@@ -60,7 +60,11 @@ public partial class DealOrForceGame
         {
             var v = Math.Clamp(metrics[i].Val, 0f, 1f);
             var caption = _armyGaugeCaptions[i];
-            caption.Text = Tr(ArmyGaugeKeys[i]);
+            caption.Text = Tr(i switch {
+                0 => "army.workspace.strength",
+                3 => offensive ? "army.workspace.plan" : "army.workspace.entrench",
+                _ => ArmyGaugeKeys[i]
+            });
             caption.TooltipText = caption.Text;
             caption.MouseFilter = MouseFilterEnum.Pass;
             _armyKpiValues[i].Text = $"{v:P0}";
@@ -124,6 +128,7 @@ public partial class DealOrForceGame
     private ScrollContainer _rosterScroll;
     private MarginContainer _rosterMargin;
     private Army[] _rosterOrder = Array.Empty<Army>();
+    private (Army Unit, string Name)[] _rosterInput = Array.Empty<(Army, string)>();
     private int _rosterStart, _rosterEnd, _rosterPitch;
     private bool _rosterScrollQueued;
     private const int RosterOverscan = 4;
@@ -132,7 +137,7 @@ public partial class DealOrForceGame
     private (int Start, int End) RosterRange(int count)
     {
         if (count <= CompactRosterLimit) return (0, count);
-        int pitch = _rosterPitch > 0 ? _rosterPitch : (ArmyPointOrderUsesTouch ? 45 : 33);
+        int pitch = _rosterPitch > 0 ? _rosterPitch : ArmyRowHeight + RosterGap;
         int top = Math.Clamp(_rosterScroll.ScrollVertical / pitch, 0, count - 1);
         int visible = Math.Max(6, Mathf.CeilToInt(_rosterScroll.Size.Y / pitch) + 2);
         return (Math.Max(0, top - RosterOverscan), Math.Min(count, top + visible + RosterOverscan));
@@ -177,90 +182,82 @@ public partial class DealOrForceGame
     private readonly Dictionary<string, int> _returnRefusals = new();
     private int _returnDivisionCount;
 
+    private static string ReturnAdvice(string refusal) => refusal switch
+    {
+        ArmyHomecoming.RefusalAlreadyHome => Loc.Format("blocked.return.march", Loc.Get("army.strip.move")),
+        ArmyHomecoming.RefusalInBattle => Loc.Format("blocked.return.battle", Loc.Get("Leave battle")),
+        ArmyHomecoming.RefusalAtSea => Loc.Get("blocked.return.sea"),
+        ArmyHomecoming.RefusalVolunteers => Loc.Get("blocked.return.volunteer"),
+        ArmyHomecoming.RefusalNoHomeland => Loc.Get("blocked.return.control"),
+        ArmyHomecoming.RefusalEncircled => Loc.Get("blocked.return.relieve"),
+        _ => Loc.Get("blocked.return.own")
+    };
+
     private void ExplainReturnHome(Button source)
     {
         var issues = new List<BlockedActionHelp.Issue>();
         foreach (var (refusal, count) in _returnRefusals)
         {
-            string hint = refusal switch
-            {
-                ArmyHomecoming.RefusalAlreadyHome => Loc.Format("blocked.return.march", Loc.Get("army.strip.move")),
-                ArmyHomecoming.RefusalInBattle => Loc.Format("blocked.return.battle", Loc.Get("Leave battle")),
-                ArmyHomecoming.RefusalAtSea => Loc.Get("blocked.return.sea"),
-                ArmyHomecoming.RefusalVolunteers => Loc.Get("blocked.return.volunteer"),
-                ArmyHomecoming.RefusalNoHomeland => Loc.Get("blocked.return.control"),
-                ArmyHomecoming.RefusalEncircled => Loc.Get("blocked.return.relieve"),
-                _ => Loc.Get("blocked.return.own")
-            };
             string reason = Loc.Get(refusal);
             if (_returnDivisionCount > 1) reason = Loc.Format("blocked.return.group", count, reason);
-            issues.Add(new(reason, hint));
+            issues.Add(new(reason, ReturnAdvice(refusal)));
         }
         BlockedActionHelp.Show(source, Loc.Get("blocked.order"),
             Loc.Format("blocked.return.subject", Loc.Get("Return home"), _returnDivisionCount),
             Loc.Get("blocked.return.price"), issues);
     }
 
-    private void RefreshReturnHome(List<Army> divisions, bool mine)
+    private (bool Allowed, string Reason) ReadReturnOptions(List<Army> divisions, bool mine)
     {
-        // Keep only the refusal keys from the existing preview. Inspection needs no army or world reads.
         _returnRefusals.Clear();
         _returnDivisionCount = divisions.Count;
-        if (_returnHomeButton is not null || _stripReturnHome is not null)
+        if (_campaign is null || divisions.Count == 0) return (false, Tr("army.return_home.tip"));
+        if (!mine)
         {
-            var canReturn = false;
-            var anyMarch = false;
-            var maxRest = 0;
-            string refusal = "";
-            if (mine && _campaign is not null)
-            {
-                foreach (var army in divisions)
-                {
-                    var assess = Simulation.ArmyHomecoming.AssessReturn(_campaign, army);
-                    if (assess.CanReturn)
-                    {
-                        canReturn = true;
-                        if (assess.UsesLandMarch) anyMarch = true;
-                        else if (assess.RestDays > maxRest) maxRest = assess.RestDays;
-                    }
-                    else if (assess.Refusal.Length > 0)
-                    {
-                        if (refusal.Length == 0) refusal = assess.Refusal;
-                        _returnRefusals[assess.Refusal] = _returnRefusals.GetValueOrDefault(assess.Refusal) + 1;
-                    }
-                }
-            }
-            else if (_campaign is not null && divisions.Count > 0)
-            {
-                refusal = ObserverUiRules.IsObserving(_campaign, _observerMode)
-                    ? "obs.ui.action.readonly" : "This formation does not answer to you.";
-                _returnRefusals[refusal] = divisions.Count;
-            }
-            var tip = Ui.Tip(canReturn
-                ? (maxRest > 0
-                    ? Simulation.Loc.Format("army.return_home.repatriate_tip", maxRest)
-                    : (anyMarch ? Tr("army.return_home.march_tip") : Tr("army.return_home.tip")))
-                : (refusal.Length > 0 ? Tr(refusal) : Tr("army.return_home.tip")));
-            if (_returnHomeButton is not null)
-            {
-                _returnHomeButton.Disabled = !canReturn;
-                _returnHomeButton.TooltipText = tip;
-            }
-            if (_stripReturnHome is not null)
-            {
-                _stripReturnHome.Disabled = !canReturn;
-                _stripReturnHome.TooltipText = tip;
-            }
-            void RefreshWhy(Button why)
-            {
-                if (why is null) return;
-                why.Visible = !canReturn && _returnRefusals.Count > 0;
-                if (why.Visible && why.Text != Loc.Get("blocked.why"))
-                    BlockedActionHelp.LabelButton(why, Tr("Return home"));
-            }
-            RefreshWhy(_returnWhy);
-            RefreshWhy(_stripReturnWhy);
+            var key = ObserverUiRules.IsObserving(_campaign, _observerMode)
+                ? "obs.ui.action.readonly" : "This formation does not answer to you.";
+            _returnRefusals[key] = divisions.Count;
+            return (false, Tr(key));
         }
+
+        bool allowed = false, march = false;
+        int restDays = 0;
+        foreach (var army in divisions)
+        {
+            var option = ArmyHomecoming.AssessReturn(_campaign, army);
+            if (!option.CanReturn)
+            {
+                if (option.Refusal.Length > 0)
+                    _returnRefusals[option.Refusal] = _returnRefusals.GetValueOrDefault(option.Refusal) + 1;
+                continue;
+            }
+            allowed = true;
+            if (option.UsesLandMarch) march = true;
+            else restDays = Math.Max(restDays, option.RestDays);
+        }
+        if (restDays > 0) return (true, Loc.Format("army.return_home.repatriate_tip", restDays));
+        if (march) return (true, Tr("army.return_home.march_tip"));
+        if (allowed) return (true, Tr("army.return_home.tip"));
+        return (false, Tr(_returnRefusals.Keys.FirstOrDefault() ?? "army.return_home.tip"));
+    }
+
+    private void RefreshReturnHome(List<Army> divisions, bool mine)
+    {
+        // Both places show the exact same preview. The help action only reads its refusal keys.
+        var (allowed, reason) = ReadReturnOptions(divisions, mine);
+        var tip = Ui.Tip(reason);
+        void Paint(Button action, Button help)
+        {
+            if (action is null) return;
+            action.Disabled = !allowed;
+            action.TooltipText = tip;
+            if (help is null) return;
+            help.Visible = !allowed && _returnRefusals.Count > 0;
+            if (help.Visible && help.Text != Loc.Get("blocked.why"))
+                BlockedActionHelp.LabelButton(help, Tr("Return home"));
+        }
+        Paint(_returnHomeButton, _returnWhy);
+        Paint(_stripReturnHome, _stripReturnWhy);
     }
 
     private void RefreshRoster(List<Army> divisions, bool mine)
@@ -277,11 +274,39 @@ public partial class DealOrForceGame
             _rosterViews.Clear();
             _rosterPitch = 0;
         }
-        var ordered = divisions.OrderBy(army => army.Name, StringComparer.Ordinal).ToArray();
-        if (!_rosterOrder.SequenceEqual(ordered))
-            _rosterScroll.ScrollVertical = 0;
-        _rosterOrder = ordered;
+        if (!SameRosterInput(divisions))
+        {
+            _rosterInput = divisions.Select(a => (a, a.Name)).ToArray();
+            var ordered = divisions.OrderBy(a => a.Name, ArmyRosterNames.Instance).ToArray();
+            if (!_rosterOrder.SequenceEqual(ordered)) _rosterScroll.ScrollVertical = 0;
+            _rosterOrder = ordered;
+        }
         DrawRosterRange(divisions.Count == 0 ? -1 : divisions[0].Id);
+    }
+
+    private bool SameRosterInput(List<Army> divisions)
+    {
+        if (_rosterInput.Length != divisions.Count) return false;
+        for (int i = 0; i < _rosterInput.Length; i++)
+            if (!ReferenceEquals(divisions[i], _rosterInput[i].Unit) || divisions[i].Name != _rosterInput[i].Name)
+                return false;
+        return true;
+    }
+
+    // Translate only the bootstrap/recruitment convention "12. TAG Division".
+    // Custom, historical and modded names pass through unchanged.
+    private string RosterDisplayName(Army army)
+    {
+        const string suffix = " Division";
+        var name = army.Name ?? "";
+        if (!name.EndsWith(suffix, StringComparison.Ordinal)) return name;
+        int digits = name.IndexOf(". ", StringComparison.Ordinal);
+        if (digits is < 1 or > 9) return name;
+        for (int i = 0; i < digits; i++) if (!char.IsAsciiDigit(name[i])) return name;
+        var tag = _campaign.NationById(army.NationId)?.Tag;
+        if (tag is null || digits + 2 + tag.Length + suffix.Length != name.Length ||
+            !name.AsSpan(digits + 2, tag.Length).SequenceEqual(tag.AsSpan())) return name;
+        return Loc.Format("army.workspace.division", name[..digits], tag);
     }
 
     private void DrawRosterRange(int leadArmyId)
@@ -301,23 +326,6 @@ public partial class DealOrForceGame
             if (!retain.Contains(old.Line)) _rosterViews.Remove(army);
         _armyRosterRows.Clear();
 
-        // Column-aligned micro-header matching exact right-hand bar/status widths
-        var colHead = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
-        colHead.AddThemeConstantOverride("separation", 4);
-        var divHdr = Title(Tr("shell.ws.army.col_div"), 10, Ui.Colour("text.accent"));
-        divHdr.SizeFlagsHorizontal = SizeFlags.ExpandFill; divHdr.AutowrapMode = TextServer.AutowrapMode.Off;
-        colHead.AddChild(divHdr);
-        foreach (var (key, w) in new[] { ("shell.ws.army.col_org", 32), ("shell.ws.army.col_str", 26), ("shell.ws.army.col_eqp", 30), ("shell.ws.army.col_state", 98) })
-        {
-            var h = Title(Tr(key), 10, Ui.Colour("text.accent"));
-            h.CustomMinimumSize = new Vector2(w, 0);
-            h.HorizontalAlignment = HorizontalAlignment.Center;
-            h.AutowrapMode = TextServer.AutowrapMode.Off;
-            colHead.AddChild(h);
-        }
-        _armyRoster.AddChild(colHead);
-        _armyRoster.MoveChild(colHead, 0);
-
         // Ordinary rows use one pair of brushes for this refresh, including after a skin change.
         var normal = new StyleBoxEmpty { ContentMarginLeft = 2, ContentMarginRight = 4, ContentMarginTop = 2, ContentMarginBottom = 2 };
         static StyleBoxFlat Hover(int left)
@@ -331,8 +339,8 @@ public partial class DealOrForceGame
             return hover;
         }
         var hover = Hover(2);
-        int pitch = ArmyPointOrderUsesTouch ? 45 : 33;
-        var index = 1;
+        int pitch = ArmyRowHeight + RosterGap;
+        var index = 0;
         foreach (var army in shown)
         {
             var template = UnitTypeCatalog.Get(army.TemplateId);
@@ -370,7 +378,8 @@ public partial class DealOrForceGame
 
                 var row = new Button
                 {
-                    CustomMinimumSize = new Vector2(64, Platform.PlatformProfile.Current?.IsTouchPrimary == true ? 42 : 30),
+                    Name = "ArmyRosterPick_" + army.Id,
+                    CustomMinimumSize = new Vector2(64, ArmyRowHeight),
                     SizeFlagsHorizontal = SizeFlags.ExpandFill,
                     SizeFlagsStretchRatio = 1f,
                     Alignment = HorizontalAlignment.Left,
@@ -384,18 +393,18 @@ public partial class DealOrForceGame
                 row.AddThemeStyleboxOverride("hover", rowHover);
                 row.AddThemeColorOverride("font_color", Ui.Colour(isLead ? "text.accent" : "text.body"));
                 row.AddThemeColorOverride("font_hover_color", Ui.Colour("button.text_hover"));
-                row.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.button", 12)));
+                row.AddThemeFontSizeOverride("font_size", Ui.Text(ArmyTouch ? 14 : 13));
                 var captured = army;
                 row.Pressed += () => OnRosterRowPressed(captured);
                 line.AddChild(row);
                 var organisation = RosterMeter(32);
-                var strength = RosterMeter(26);
+                var strength = RosterMeter(30);
                 var equipmentBar = RosterMeter(30);
                 equipmentBar.Name = "EquipmentBar_" + army.Id;
                 line.AddChild(organisation);
                 line.AddChild(strength);
                 line.AddChild(equipmentBar);
-                var reasonMark = Fixed(Title(reasonText, 10, Ui.Colour("text.caption")), 80);
+                var reasonMark = Fixed(Title(reasonText, 12, Ui.Colour("text.caption")), 80);
                 reasonMark.Name = "StaffReason_" + army.Id;
                 reasonMark.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
                 reasonMark.CustomMinimumSize = new Vector2(80, 16);
@@ -405,7 +414,9 @@ public partial class DealOrForceGame
                 _rosterViews[army] = view = new RosterView(line, row, organisation, strength, equipmentBar,
                     reasonMark, army.Id, isLead, reasonText, status);
             }
-            view.Pick.Text = Simulation.Loc.Format(" {0}  {1}", CounterGlyph(template.CounterSymbol), army.Name);
+            var displayName = RosterDisplayName(army);
+            view.Pick.Text = Simulation.Loc.Format(" {0}  {1}", CounterGlyph(template.CounterSymbol), displayName);
+            view.Pick.AccessibilityName = displayName;
             ShowRosterCheck(view.Pick, army);
             view.Pick.TooltipText = Ui.Tip((isLead ? Tr("shell.ws.army.lead_tip") + "\n" : "") +
                 DivisionTooltip(army, equipment, reason));
@@ -421,7 +432,7 @@ public partial class DealOrForceGame
             if (fresh) _armyRoster.AddChild(view.Line);
             if (view.Line.GetIndex() != index) _armyRoster.MoveChild(view.Line, index);
             index++;
-            pitch = Math.Max(pitch, Mathf.CeilToInt(view.Line.GetCombinedMinimumSize().Y) + 3);
+            pitch = Math.Max(pitch, Mathf.CeilToInt(view.Line.GetCombinedMinimumSize().Y) + RosterGap);
             _armyRosterRows[army.Id] = view.Pick;
         }
 
@@ -430,12 +441,13 @@ public partial class DealOrForceGame
             // Keep the pitch stable across a tall status label and short rows.
             pitch = Math.Max(_rosterPitch, pitch);
             foreach (var view in _rosterViews.Values)
-                if (view.Line.CustomMinimumSize.Y != pitch - 3)
-                    view.Line.CustomMinimumSize = new Vector2(0, pitch - 3);
+                if (view.Line.CustomMinimumSize.Y != pitch - RosterGap)
+                    view.Line.CustomMinimumSize = new Vector2(0, pitch - RosterGap);
         }
         _rosterPitch = pitch;
         _rosterMargin.AddThemeConstantOverride("margin_top", _rosterStart * pitch);
         _rosterMargin.AddThemeConstantOverride("margin_bottom", (_rosterOrder.Length - _rosterEnd) * pitch);
+        UpdateRosterPages();
     }
 
     private static ProgressBar RosterMeter(int width)
@@ -493,8 +505,9 @@ public partial class DealOrForceGame
                 Name = "SupplyStatus_" + army.Id,
                 Text = glyph,
                 Flat = true,
-                CustomMinimumSize = new Vector2(20, 20),
-                FocusMode = FocusModeEnum.None,
+                CustomMinimumSize = new Vector2(ArmyTouch ? 44 : 24, ArmyRowHeight),
+                FocusMode = FocusModeEnum.All,
+                AccessibilityName = help,
                 MouseDefaultCursorShape = CursorShape.PointingHand,
                 TooltipText = Ui.Tip(help, Mathf.Min(Ui.TooltipMeasure, 72))
             };
@@ -511,7 +524,7 @@ public partial class DealOrForceGame
         var pip = Title(glyph, 12, Ui.Colour(token));
         pip.AddThemeFontOverride("font", PresentationFonts.Tabular());
         pip.Name = "SupplyStatus_" + army.Id;
-        pip.CustomMinimumSize = new Vector2(width, 0);
+        pip.CustomMinimumSize = new Vector2(Math.Max(width, ArmyTouch ? 44 : 24), 0);
         pip.HorizontalAlignment = HorizontalAlignment.Center;
         pip.TooltipText = Ui.Tip(help, Mathf.Min(Ui.TooltipMeasure, 72));
         pip.MouseFilter = MouseFilterEnum.Stop;
@@ -599,7 +612,7 @@ public partial class DealOrForceGame
         _armyChoose.Visible = !active && total > 1;
         _armyChooseCount.Visible = _armyChooseApply.Visible = _armyChooseCancel.Visible = active;
         if (!active) return;
-        _armyChooseCount.Text = Simulation.Loc.Format("{0:N0} / {1:N0}", _rosterChoice.Count, total);
+        _armyChooseCount.Text = Loc.Format("army.workspace.marked", _rosterChoice.Count, total);
         _armyChooseApply.Disabled = _rosterChoice.Count == 0;
     }
 
@@ -621,6 +634,7 @@ public partial class DealOrForceGame
         ResetRosterChoice();
         _rosterChoiceSource = _selectedArmies.ToArray();
         _rosterChoiceLanguage = Loc.Language;
+        SetArmySection(0);
         RefreshArmyPanel();
     }
 
@@ -700,6 +714,7 @@ public partial class DealOrForceGame
         }
 
         _globe.SelectArmies(_selectedArmies.Select(candidate => candidate.Id));
+        PrepareArmySelection();
         RefreshArmyPanel();
     }
 

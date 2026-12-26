@@ -127,7 +127,7 @@ public partial class ExportVerification
             {
                 game.VerificationPickArmies(own);
                 await Wait(.25);
-                var last = own.OrderBy(a => a.Name, System.StringComparer.Ordinal).Last();
+                var last = own.OrderBy(a => a.Name, ArmyRosterNames.Instance).Last();
                 await CheckEntireRoster(game, own);
                 var row = game.VerificationRosterButton(last.Id);
                 var scroll = row?.GetParent()?.GetParent()?.GetParent()?.GetParent() as ScrollContainer;
@@ -497,7 +497,7 @@ public partial class DealOrForceGame
     internal ScrollContainer VerificationRosterScroll => _rosterScroll;
     internal bool VerificationPickedArmies(Army[] armies) =>
         _selectedArmies.SequenceEqual(armies) &&
-        _rosterOrder.SequenceEqual(armies.OrderBy(a => a.Name, System.StringComparer.Ordinal)) &&
+        _rosterOrder.SequenceEqual(armies.OrderBy(a => a.Name, ArmyRosterNames.Instance)) &&
         _armyRosterRows.Count > 0 && _armyRosterRows.Count == _rosterEnd - _rosterStart &&
         _globe.VerificationArmyIdsMatch(armies.Select(army => army.Id)) &&
         _armyPanel.IsVisibleInTree() && _armyCommandTabs.IsVisibleInTree() &&
