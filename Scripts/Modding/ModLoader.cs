@@ -69,6 +69,9 @@ public sealed class ModPackage
     public List<string> Errors { get; } = new();
 }
 
+internal enum ManifestProblem { MissingId, MixedCode, InvalidJson, Unreadable }
+internal readonly record struct RejectedManifest(string Folder, ManifestProblem Problem, long Line);
+
 /// <summary>
 /// How a package lands on a campaign. Discovery reads manifests only. <see cref="ApplyCampaignData"/>
 /// is the overlay pass, once per campaign, never per frame and never per day.
@@ -86,7 +89,7 @@ public sealed class ModPackage
 /// then GDScript, then Luau, then an external worker. Workers and Luau are single-player.
 /// A mod extends the economy, the war, and the diplomacy that already tick. It does not ship a second one.
 /// </summary>
-public sealed class ModLoader
+public sealed partial class ModLoader
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -99,11 +102,14 @@ public sealed class ModLoader
     private readonly ModFrontendActionCatalog _frontendActions = new();
     private readonly ModPanelCatalog _panels = new();
     private readonly List<ModPackage> _availableMods = new();
+    private readonly List<RejectedManifest> _rejectedManifests = new();
+    internal IReadOnlyList<RejectedManifest> RejectedManifests => _rejectedManifests;
     private readonly List<(IGlobalityMod Instance, ModContext Context)> _csharp = new();
     private readonly List<ManagedModLoadContext> _managedContexts = new();
     private readonly List<WorkerModBackend> _workers = new();
     private readonly List<WasmModBackend> _wasmMods = new();
     private readonly List<string> _log = new();
+    private bool _preview;
     private IModScriptRuntime _scriptRuntime;
     private object _api;
 
@@ -172,6 +178,15 @@ public sealed class ModLoader
     /// </summary>
     public void Discover() => Discover(null, null, true);
 
+    // Settings show the proposed order without changing map roots, activating
+    // code, discovering account entitlements or printing host paths to the log.
+    internal static ModLoader Preview(ContentSelection selection, IEnumerable<string> roots = null)
+    {
+        var preview = new ModLoader { _preview = true };
+        preview.Discover(roots, selection, includeDlc: false);
+        return preview;
+    }
+
     /// <summary>
     /// Find packages under explicit root directories (when supplied) or the standard game/user mod folders.
     /// Keeps manifest parsing, load-order sorting, dependency resolution and virtual roots identical
@@ -183,6 +198,8 @@ public sealed class ModLoader
         _panels.ResetDeclarations(Array.Empty<(string, IEnumerable<ModPanelDeclaration>)>());
         _packages.Clear();
         _availableMods.Clear();
+        _rejectedManifests.Clear();
+        _disabledWasm.Clear();
         lock (_log) _log.Clear();
 
         var candidates = new Dictionary<string, ModPackage>(StringComparer.OrdinalIgnoreCase);
@@ -248,7 +265,7 @@ public sealed class ModLoader
         }
 
         _packages.AddRange(enabledIds.Select(id => candidates[id]));
-        MapCatalog.SetModRoots(_packages.Select(p => p.PhysicalRoot));
+        if (!_preview) MapCatalog.SetModRoots(_packages.Select(p => p.PhysicalRoot));
         _frontendActions.ResetDeclarations(_packages.Where(p => !p.IsContentPack)
             .Select(p => (p.Manifest.Id, (IEnumerable<ModFrontendActionDeclaration>)p.Manifest.FrontendActions)),
             (id, error) => _packages.FirstOrDefault(p => !p.IsContentPack && string.Equals(p.Manifest.Id, id, StringComparison.OrdinalIgnoreCase))?.Errors.Add(error));
@@ -898,6 +915,7 @@ public sealed class ModLoader
         _managedContexts.Clear();
         _workers.Clear();
         _wasmMods.Clear();
+        _stoppedWasm.Clear();
         _scriptRuntime?.Stop();
         _api = null;
     }
@@ -979,7 +997,11 @@ public sealed class ModLoader
         {
             var guest = _wasmMods[i];
             guest.OnDayAdvanced(campaign);
-            if (guest.Disabled) _wasmMods.RemoveAt(i);
+            if (guest.Disabled)
+            {
+                _stoppedWasm[guest.ModId] = guest.Diagnostics;
+                _wasmMods.RemoveAt(i);
+            }
             else i++;
         }
         foreach (var plugin in _csharp)
@@ -997,7 +1019,8 @@ public sealed class ModLoader
 
         foreach (var directory in Directory.GetDirectories(physicalRoot).OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
         {
-            if (Path.GetFileName(directory).StartsWith("_", StringComparison.Ordinal) || Path.GetFileName(directory).StartsWith(".", StringComparison.Ordinal)) continue;
+            var folder = Path.GetFileName(directory);
+            if (folder.StartsWith("_", StringComparison.Ordinal) || folder.StartsWith(".", StringComparison.Ordinal)) continue;
             var manifestPath = Path.Combine(directory, "manifest.json");
             if (!File.Exists(manifestPath)) continue;
             try
@@ -1005,7 +1028,7 @@ public sealed class ModLoader
                 var manifest = JsonSerializer.Deserialize<ModManifest>(File.ReadAllText(manifestPath), JsonOptions);
                 if (manifest is null || string.IsNullOrWhiteSpace(manifest.Id))
                 {
-                    Write($"Ignored {manifestPath}: manifest has no id.");
+                    Reject(ManifestProblem.MissingId);
                     continue;
                 }
 
@@ -1018,9 +1041,11 @@ public sealed class ModLoader
                     if (new[] { manifest.CorecodeAssembly, manifest.CsharpAssembly, manifest.WorkerExecutable,
                         manifest.WorkerScript, manifest.GdscriptEntry, manifest.EngineScriptEntry }
                         .Any(entry => !string.IsNullOrWhiteSpace(entry)))
-                        throw new InvalidDataException("WASM packages cannot declare additional code entry points.");
+                    {
+                        Reject(ManifestProblem.MixedCode);
+                        continue;
+                    }
                 }
-                var folder = Path.GetFileName(directory);
                 candidates[manifest.Id] = new ModPackage
                 {
                     Manifest = manifest,
@@ -1032,9 +1057,13 @@ public sealed class ModLoader
                     { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, MaxRecursionDepth = 16 }).Any())
                     Write($"[{manifest.Id}] Scripts/*.cs are source files, not host replacements. Compile an IGlobalityMod assembly under corecode/ and declare corecode_assembly. Use game data IDs or feature-system gates to replace existing behavior.");
             }
-            catch (Exception exception)
+            catch (JsonException json) { Reject(ManifestProblem.InvalidJson, (json.LineNumber ?? -1) + 1); }
+            catch (Exception) { Reject(ManifestProblem.Unreadable); }
+
+            void Reject(ManifestProblem problem, long line = 0)
             {
-                Write($"Ignored {manifestPath}: {exception.Message}");
+                _rejectedManifests.Add(new RejectedManifest(folder, problem, line));
+                Write($"Skipped manifest.json ({problem}, line {line}).");
             }
         }
     }
@@ -1330,36 +1359,6 @@ public sealed class ModLoader
     /// The executable and the optional script must both sit inside the package.
     /// The worker is not a lockstep peer: the first multiplayer seat disables it.
     /// </summary>
-    private void LoadWasm(ModPackage package, Campaign campaign, bool fromSave)
-    {
-        var manifest = package.Manifest;
-        Try(manifest.Id, () =>
-        {
-            if (!WasmModBackend.Supports(campaign))
-                throw new InvalidDataException("WebAssembly mods require a local single-player campaign.");
-            var relative = ModCodePaths.WasmPath(manifest.Wasm, manifest.WasmEntry);
-            var path = SafePath(package, relative);
-            if (path is null || !File.Exists(path))
-                throw new InvalidDataException($"WASM module not found: {relative}.");
-            ContentWorkbench.RejectLinks(path);
-            var limits = new WasmLimitsConfig
-            {
-                MaxFuelPerCall = manifest.WasmFuelLimit,
-                MaxMemoryPages = manifest.WasmMemoryPages
-            }.Clamped();
-            using var stream = File.OpenRead(path);
-            if (stream.Length < 8 || stream.Length > limits.MaxModuleBytes)
-                throw new InvalidDataException($"WASM module must be 8–{limits.MaxModuleBytes} bytes: {relative}.");
-            var bytes = new byte[(int)stream.Length];
-            stream.ReadExactly(bytes);
-            void Log(string message) => Write($"[{manifest.Id}] {message}");
-            var host = new WasmModBackend(manifest.Id, bytes, limits, manifest.WasmIntervalDays, Log,
-                message => { package.Errors.Add(message); Log(message); });
-            host.Start(campaign, fromSave);
-            if (!host.Disabled) _wasmMods.Add(host);
-        });
-    }
-
     private void LoadWorker(ModPackage package, Campaign campaign, bool fromSave)
     {
         if (string.IsNullOrWhiteSpace(package.Manifest.WorkerExecutable)) return;
@@ -1557,6 +1556,7 @@ public sealed class ModLoader
 
     private void Write(string line)
     {
+        if (_preview) return;
         lock (_log) _log.Add(line);
         ModPlatform.Print($"[mods] {line}");
     }

@@ -14,175 +14,257 @@ namespace DealOrForce;
 /// a mod file (<c>.dofmod</c>) installed from the disk or saved for someone else. It writes the same profile the
 /// launcher writes, so both show one choice.
 /// </summary>
-public static class ModManagerRows
+public static partial class ModManagerRows
 {
     private const int TouchHeight = 48;
 
-    public static void Build(VBoxContainer parent, bool campaignRunning, Action saved = null, string message = null)
+    public static void Build(VBoxContainer parent, bool campaignRunning, Action saved = null,
+        string message = null, ModLoader runtime = null) =>
+        new Page(parent, campaignRunning, saved, runtime, LauncherSelection.ReadPath, null).Draw(message);
+
+    // Used by the exported game check with its own profile, package root and loader.
+    internal static void BuildForProfile(VBoxContainer parent, ModLoader runtime, string profile, string root, Action saved) =>
+        new Page(parent, true, saved, runtime, profile, [root]).Draw(null);
+
+    private sealed partial class Page
     {
-        var loader = new ModLoader();
-        loader.Discover();
-        var selection = LauncherSelection.Read();
-        var mods = loader.AvailableMods.ToList();
-        var order = mods.Select(p => p.Manifest.Id).ToList();
+        private readonly VBoxContainer _parent;
+        private readonly bool _campaignRunning;
+        private readonly Action _saved;
+        private readonly ModLoader _runtime;
+        private readonly string _profile;
+        private readonly string[] _roots;
+        private readonly HashSet<string> _expanded = new(StringComparer.OrdinalIgnoreCase);
+        private Label _notice;
+        private VBoxContainer _diagnostics;
+        private ContentSelection _selection;
+        private ModLoader _preview;
+        private HashSet<string> _selected;
+        private List<string> _order;
+        private string ApplyMessage => Loc.Get(_campaignRunning ? "MOD_MANAGER_APPLY_RESTART" : "MOD_MANAGER_SAVED");
 
-        var heading = DealOrForceGame.RowLabel(Loc.Get("MOD_MANAGER_HEADING"), 20, MenuChromeTheme.Paper);
-        MenuChromeTheme.StyleExistingLabel(heading, 20, MenuChromeTheme.Paper, serif: true);
-        parent.AddChild(heading);
-        var notice = Caption(Loc.Get(campaignRunning ? "MOD_MANAGER_APPLY_RESTART_IDLE" : "MOD_MANAGER_APPLY_NEXT"), MenuChromeTheme.BrassHi);
-        parent.AddChild(notice);
-        if (!string.IsNullOrEmpty(message)) notice.Text = message;
-
-        void Changed(string text)
+        internal Page(VBoxContainer parent, bool running, Action saved, ModLoader runtime, string profile, string[] roots)
         {
-            notice.Text = text;
-            saved?.Invoke();
-        }
-        void Rebuild(string message = null)
-        {
-            foreach (var child in parent.GetChildren()) { parent.RemoveChild(child); child.QueueFree(); }
-            Build(parent, campaignRunning, saved, message);
+            _parent = parent;
+            _campaignRunning = running;
+            _saved = saved;
+            _runtime = runtime;
+            _profile = profile;
+            _roots = roots;
         }
 
-        var actions = new HFlowContainer();
-        actions.AddThemeConstantOverride("h_separation", 8);
-        actions.AddThemeConstantOverride("v_separation", 8);
-        parent.AddChild(actions);
-        actions.AddChild(Action(Loc.Get("MOD_MANAGER_INSTALL"), () => PickModFile(parent, file => Install(file, Changed, Rebuild, saved))));
-        if (!OS.HasFeature("mobile"))
-            actions.AddChild(Action(Loc.Get("MOD_MANAGER_OPEN_FOLDER"), () =>
+        internal void Draw(string message)
+        {
+            _notice = RecoveryText(message ?? "", MenuChromeTheme.BrassHi);
+            _notice.Name = "ModManagerNotice";
+            _notice.Visible = !string.IsNullOrEmpty(message);
+            _parent.AddChild(_notice);
+            try
             {
-                Directory.CreateDirectory(GamePaths.Mods);
-                OS.ShellOpen(GamePaths.Mods);
-            }));
-        if (campaignRunning && !OS.HasFeature("mobile"))
-            actions.AddChild(Action(Loc.Get("MOD_MANAGER_RESTART"), () =>
+                _selection = ContentSelection.Load(_profile);
+                _preview = ModLoader.Preview(_selection, _roots);
+            }
+            catch (Exception)
             {
-                OS.SetRestartOnExit(true, OS.GetCmdlineArgs());
-                ApplicationExit.Request(parent);
-            }));
+                Notice(Loc.Get("MOD_RECOVERY_PROFILE_ERROR"));
+                _parent.AddChild(Action(Loc.Get("MOD_RECOVERY_RELOAD"), () => Rebuild()));
+                return;
+            }
+            _selected = _preview.Packages.Select(p => p.Manifest.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            _order = _preview.AvailableMods.Select(p => p.Manifest.Id).ToList();
+            _diagnostics = new VBoxContainer { Name = "ModDiagnostics", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            _diagnostics.AddThemeConstantOverride("separation", 8);
+            _parent.AddChild(_diagnostics);
+            ShowDiagnostics();
 
-        // Mod files left in a mods folder: the way onto a phone without a file picker is a cable and this folder.
-        foreach (var file in WaitingModFiles())
-        {
-            var row = new HBoxContainer();
-            row.AddThemeConstantOverride("separation", 10);
-            parent.AddChild(row);
-            var label = Caption(string.Format(Loc.Get("MOD_MANAGER_FOUND_FILE"), Path.GetFileName(file)), MenuChromeTheme.Paper);
-            row.AddChild(label);
-            row.AddChild(Action(Loc.Get("MOD_MANAGER_INSTALL_THIS"), () => Install(file, Changed, Rebuild, saved, removeFile: true)));
+            var heading = DealOrForceGame.RowLabel(
+                Loc.Get(_campaignRunning ? "MOD_RECOVERY_NEXT" : "MOD_MANAGER_HEADING"), 20, MenuChromeTheme.Paper);
+            MenuChromeTheme.StyleExistingLabel(heading, 20, MenuChromeTheme.Paper, serif: true);
+            _parent.AddChild(heading);
+            _parent.AddChild(Caption(Loc.Get(_campaignRunning ? "MOD_MANAGER_APPLY_RESTART_IDLE" : "MOD_MANAGER_APPLY_NEXT"),
+                MenuChromeTheme.BrassHi));
+            BuildFileActions();
+            if (_order.Count == 0) _parent.AddChild(Caption(Loc.Get("MOD_MANAGER_EMPTY"), MenuChromeTheme.PaperDim));
+            for (var index = 0; index < _order.Count; index++) AddPackage(_preview.AvailableMods[index], index);
+            AddConflicts();
         }
 
-        var folder = Caption(string.Format(Loc.Get("MOD_MANAGER_WHERE"), WhereToPutMods()), MenuChromeTheme.PaperFaint);
-        parent.AddChild(folder);
-
-        if (mods.Count == 0)
+        private void Notice(string text)
         {
-            parent.AddChild(Caption(Loc.Get("MOD_MANAGER_EMPTY"), MenuChromeTheme.PaperDim));
-            return;
+            _notice.Text = text;
+            _notice.Visible = true;
+            for (Node node = _parent; node is not null; node = node.GetParent())
+                if (node is ScrollContainer scroll) { scroll.ScrollVertical = 0; break; }
         }
 
-        var loaded = new HashSet<string>(loader.Packages.Where(p => !p.IsContentPack).Select(p => p.Manifest.Id), StringComparer.OrdinalIgnoreCase);
-        for (var index = 0; index < mods.Count; index++)
+        private void Rebuild(string message = null)
         {
-            var package = mods[index];
+            ClearRows(_parent);
+            Draw(message);
+            if (!string.IsNullOrEmpty(message)) Notice(message);
+        }
+
+        private static void ClearRows(VBoxContainer container)
+        {
+            foreach (var child in container.GetChildren())
+            {
+                container.RemoveChild(child);
+                child.QueueFree();
+            }
+        }
+
+        private void BuildFileActions()
+        {
+            var actions = Buttons(_parent);
+            actions.AddChild(Action(Loc.Get("MOD_MANAGER_INSTALL"), () =>
+                PickModFile(_parent, file => Install(file, Notice, Rebuild, _saved))));
+            var phone = Platform.PlatformProfile.Current?.IsTouchPrimary == true || OS.HasFeature("mobile");
+            if (!phone)
+                actions.AddChild(Action(Loc.Get("MOD_MANAGER_OPEN_FOLDER"), () =>
+                {
+                    Directory.CreateDirectory(GamePaths.Mods);
+                    OS.ShellOpen(GamePaths.Mods);
+                }));
+            if (_campaignRunning && !phone)
+                actions.AddChild(Action(Loc.Get("MOD_MANAGER_RESTART"), () =>
+                {
+                    OS.SetRestartOnExit(true, OS.GetCmdlineArgs());
+                    ApplicationExit.Request(_parent);
+                }));
+
+            foreach (var file in WaitingModFiles())
+            {
+                var row = new HBoxContainer();
+                row.AddThemeConstantOverride("separation", 10);
+                _parent.AddChild(row);
+                row.AddChild(Caption(Loc.Format("MOD_MANAGER_FOUND_FILE", Path.GetFileName(file)), MenuChromeTheme.Paper));
+                row.AddChild(Action(Loc.Get("MOD_MANAGER_INSTALL_THIS"), () =>
+                    Install(file, Notice, Rebuild, _saved, removeFile: true)));
+            }
+            _parent.AddChild(Caption(Loc.Format("MOD_MANAGER_WHERE", _roots is null ? WhereToPutMods() : "mods"), MenuChromeTheme.PaperFaint));
+        }
+
+        private void AddPackage(ModPackage package, int index)
+        {
             var id = package.Manifest.Id;
-            var requested = selection.IsEnabled(id, false, package.Manifest.Enabled);
+            var requested = _selection.IsEnabled(id, false, package.Manifest.Enabled);
+            var rows = Card(_parent);
+            var top = new HBoxContainer();
+            top.AddThemeConstantOverride("separation", 8);
+            rows.AddChild(top);
+            var toggle = Toggle(package.Manifest.Name, requested);
+            toggle.SetMeta("mod_id", id);
+            top.AddChild(toggle);
+            toggle.Toggled += enabled =>
+            {
+                toggle.SetPressedNoSignal(requested);
+                ChangeSwitch(package, requested, enabled, recovery: false);
+            };
+            top.AddChild(OrderButton(id, -1, index == 0));
+            top.AddChild(OrderButton(id, 1, index == _order.Count - 1));
+            rows.AddChild(Caption(StatusLine(package, requested, _selected.Contains(id)), MenuChromeTheme.PaperFaint));
+            var code = CodeLine(package);
+            if (code.Length > 0) rows.AddChild(Caption(code, MenuChromeTheme.PaperFaint));
+            var description = ReadDescription(package.PhysicalRoot);
+            if (description.Length > 0) rows.AddChild(Caption(description, MenuChromeTheme.PaperDim));
+            Buttons(rows).AddChild(Action(Loc.Get("MOD_MANAGER_EXPORT"), () => ExportPackage(package)));
+        }
+
+        private Button OrderButton(string id, int direction, bool edge)
+        {
+            var button = Action(direction < 0 ? "▲" : "▼", () => ChangeOrder(id, direction), square: true);
+            button.Disabled = edge;
+            button.TooltipText = Ui.Tip(Loc.Get(direction < 0 ? "MOD_MANAGER_EARLIER" : "MOD_MANAGER_LATER"));
+            return button;
+        }
+
+        private void ChangeOrder(string id, int direction)
+        {
+            try
+            {
+                var latest = ContentSelection.Load(_profile);
+                if (!latest.ModOrder.SequenceEqual(_selection.ModOrder, StringComparer.OrdinalIgnoreCase))
+                {
+                    Rebuild(Loc.Get("MOD_RECOVERY_STALE"));
+                    return;
+                }
+                latest.ModOrder = ModPackageTools.MoveVisible(latest.ModOrder, _order, id, direction);
+                latest.Save(_profile);
+            }
+            catch (Exception) { Notice(Loc.Get("MOD_RECOVERY_WRITE_ERROR")); return; }
+            _saved?.Invoke();
+            Rebuild(ApplyMessage);
+        }
+
+        private void ChangeSwitch(ModPackage package, bool expected, bool enabled, bool recovery)
+        {
+            var id = package.Manifest.Id;
+            try
+            {
+                if (!ContentSelection.TryChangeMod(_profile, id, package.Manifest.Enabled, expected, enabled))
+                {
+                    Rebuild(Loc.Get("MOD_RECOVERY_STALE"));
+                    return;
+                }
+            }
+            catch (Exception) { Notice(Loc.Get("MOD_RECOVERY_WRITE_ERROR")); return; }
+            if (!enabled) _runtime?.KeepFailedWasmOff(id);
+            _saved?.Invoke();
+            Rebuild(recovery ? Loc.Format("MOD_RECOVERY_OFF", package.Manifest.Name) : ApplyMessage);
+        }
+
+        private void ExportPackage(ModPackage package)
+        {
+            try
+            {
+                var file = ModPackageTools.Export(package.PhysicalRoot, ExportFolder());
+                Notice(Loc.Format("MOD_MANAGER_EXPORTED", file));
+                if (!OS.HasFeature("mobile")) OS.ShellOpen(Path.GetDirectoryName(file));
+            }
+            catch (Exception) { Notice(Loc.Get("MOD_MANAGER_FAILED")); }
+        }
+
+        private void AddConflicts()
+        {
+            var conflicts = ModPackageTools.Conflicts(_preview.Packages.Select(p => (p.Manifest.Id, p.PhysicalRoot)));
+            if (conflicts.Count == 0) return;
+            _parent.AddChild(Caption(Loc.Get("MOD_MANAGER_CONFLICTS"), MenuChromeTheme.BrassHi));
+            foreach (var conflict in conflicts.Take(30))
+                _parent.AddChild(Caption(Loc.Format("MOD_MANAGER_CONFLICT_LINE", conflict.File,
+                    string.Join(", ", conflict.Mods), conflict.Mods[^1]), MenuChromeTheme.PaperDim));
+            if (conflicts.Count > 30)
+                _parent.AddChild(Caption(Loc.Format("MOD_MANAGER_CONFLICT_MORE", conflicts.Count - 30), MenuChromeTheme.PaperFaint));
+        }
+
+        private static HFlowContainer Buttons(VBoxContainer parent)
+        {
+            var actions = new HFlowContainer();
+            actions.AddThemeConstantOverride("h_separation", 8);
+            actions.AddThemeConstantOverride("v_separation", 8);
+            parent.AddChild(actions);
+            return actions;
+        }
+
+        private static VBoxContainer Card(VBoxContainer parent)
+        {
             var panel = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             panel.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(16, 12));
             parent.AddChild(panel);
             var rows = new VBoxContainer();
             rows.AddThemeConstantOverride("separation", 6);
             panel.AddChild(rows);
-
-            var top = new HBoxContainer();
-            top.AddThemeConstantOverride("separation", 8);
-            rows.AddChild(top);
-            var toggle = Toggle(string.IsNullOrWhiteSpace(package.Manifest.Name) ? id : package.Manifest.Name, requested);
-            toggle.SetMeta("mod_id", id);
-            top.AddChild(toggle);
-            var up = Action("▲", () => { SaveOrder(ModPackageTools.Move(order, id, -1)); Rebuild(Loc.Get(campaignRunning ? "MOD_MANAGER_APPLY_RESTART" : "MOD_MANAGER_SAVED")); saved?.Invoke(); }, square: true);
-            up.Disabled = index == 0;
-            up.TooltipText = Ui.Tip(Loc.Get("MOD_MANAGER_EARLIER"));
-            top.AddChild(up);
-            var down = Action("▼", () => { SaveOrder(ModPackageTools.Move(order, id, 1)); Rebuild(Loc.Get(campaignRunning ? "MOD_MANAGER_APPLY_RESTART" : "MOD_MANAGER_SAVED")); saved?.Invoke(); }, square: true);
-            down.Disabled = index == mods.Count - 1;
-            down.TooltipText = Ui.Tip(Loc.Get("MOD_MANAGER_LATER"));
-            top.AddChild(down);
-
-            var status = Caption(StatusLine(package, requested, loaded.Contains(id)), MenuChromeTheme.PaperFaint);
-            rows.AddChild(status);
-            var code = CodeLine(package);
-            if (code.Length > 0) rows.AddChild(Caption(code, MenuChromeTheme.PaperFaint));
-            var description = ReadDescription(package.PhysicalRoot);
-            if (description.Length > 0) rows.AddChild(Caption(description, MenuChromeTheme.PaperDim));
-
-            var bottom = new HFlowContainer();
-            bottom.AddThemeConstantOverride("h_separation", 8);
-            rows.AddChild(bottom);
-            bottom.AddChild(Action(Loc.Get("MOD_MANAGER_EXPORT"), () =>
-            {
-                try
-                {
-                    var file = ModPackageTools.Export(package.PhysicalRoot, ExportFolder());
-                    Changed(string.Format(Loc.Get("MOD_MANAGER_EXPORTED"), file));
-                    if (!OS.HasFeature("mobile")) OS.ShellOpen(Path.GetDirectoryName(file));
-                }
-                catch (Exception error) { Changed(Loc.Get("MOD_MANAGER_FAILED") + " " + error.Message); }
-            }));
-
-            toggle.Toggled += enabled =>
-            {
-                try
-                {
-                    // Re-read so a launcher change made meanwhile is not overwritten.
-                    var current = LauncherSelection.Read();
-                    current.Mods[id] = enabled;
-                    current.Save(LauncherSelection.WritePath);
-                    var resolved = new ModLoader();
-                    resolved.Discover();
-                    var willLoad = resolved.Packages.Any(p => !p.IsContentPack && string.Equals(p.Manifest.Id, id, StringComparison.OrdinalIgnoreCase));
-                    status.Text = StatusLine(package, enabled, willLoad);
-                    Changed(Loc.Get(campaignRunning ? "MOD_MANAGER_APPLY_RESTART" : "MOD_MANAGER_SAVED"));
-                }
-                catch (Exception error)
-                {
-                    toggle.SetPressedNoSignal(!enabled);
-                    Changed(Loc.Get("MOD_MANAGER_FAILED") + " " + error.Message);
-                }
-            };
-        }
-
-        var conflicts = ModPackageTools.Conflicts(loader.Packages.Where(p => !p.IsContentPack)
-            .Select(p => (p.Manifest.Id, p.PhysicalRoot)));
-        if (conflicts.Count > 0)
-        {
-            var title = Caption(Loc.Get("MOD_MANAGER_CONFLICTS"), MenuChromeTheme.BrassHi);
-            parent.AddChild(title);
-            foreach (var conflict in conflicts.Take(30))
-                parent.AddChild(Caption(string.Format(Loc.Get("MOD_MANAGER_CONFLICT_LINE"), conflict.File,
-                    string.Join(", ", conflict.Mods), conflict.Mods[^1]), MenuChromeTheme.PaperDim));
-            if (conflicts.Count > 30)
-                parent.AddChild(Caption(string.Format(Loc.Get("MOD_MANAGER_CONFLICT_MORE"), conflicts.Count - 30), MenuChromeTheme.PaperFaint));
+            return rows;
         }
     }
 
-    /// <summary>Forgets the player's switches and order: every mod goes back to what its manifest says.</summary>
+    /// <summary>Reset the selected profile to manifest defaults. WASM remains opt-in.</summary>
     public static void Reset()
     {
-        var loader = new ModLoader();
-        loader.Discover();
         var selection = LauncherSelection.Read();
+        var loader = ModLoader.Preview(selection);
         foreach (var package in loader.AvailableMods) selection.Mods.Remove(package.Manifest.Id);
         selection.ModOrder.Clear();
         selection.Save(LauncherSelection.WritePath);
-    }
-
-    private static void SaveOrder(List<string> order)
-    {
-        var current = LauncherSelection.Read();
-        current.ModOrder = order;
-        current.Save(LauncherSelection.WritePath);
     }
 
     private static string StatusLine(ModPackage package, bool enabled, bool willLoad)
@@ -265,17 +347,12 @@ public static class ModManagerRows
         try
         {
             using var stream = OpenAnywhere(file);
-            var peekId = ModPackageTools.PeekId(stream);
-            stream.Position = 0;
-            var exists = peekId.Length > 0 && Directory.Exists(Path.Combine(GamePaths.Mods, peekId));
-            var result = ModPackageTools.Import(stream, GamePaths.Mods, replace: exists);
-            // A mod someone chose to install is meant to be on.
-            var current = LauncherSelection.Read();
-            current.Mods[result.Id] = true;
-            current.Save(LauncherSelection.WritePath);
+            var result = ModPackageTools.Import(stream, GamePaths.Mods, replace: true, LauncherSelection.WritePath);
             if (removeFile) try { File.Delete(file); } catch { /* left for the player */ }
             saved?.Invoke();
-            rebuild(string.Format(Loc.Get(result.Replaced ? "MOD_MANAGER_UPDATED" : "MOD_MANAGER_INSTALLED"), result.Name));
+            var key = result.RequiresApproval ? "MOD_RECOVERY_CODE_INSTALLED" :
+                !result.Selected ? "MOD_RECOVERY_STILL_OFF" : result.Replaced ? "MOD_MANAGER_UPDATED" : "MOD_MANAGER_INSTALLED";
+            rebuild(Loc.Format(key, result.Name));
         }
         catch (Exception error) { changed(Loc.Get("MOD_MANAGER_FAILED") + " " + error.Message); }
     }
@@ -322,6 +399,7 @@ public static class ModManagerRows
         {
             Name = "ModToggle",
             Text = text,
+            ClipText = true,
             Alignment = HorizontalAlignment.Left,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             CustomMinimumSize = new Vector2(0, TouchHeight)
@@ -352,7 +430,7 @@ public static class ModManagerRows
             FocusMode = Control.FocusModeEnum.All
         };
         MenuChromeTheme.StyleWellButton(button, false, 14);
-        button.Pressed += pressed;
+        if (pressed is not null) button.Pressed += pressed;
         return button;
     }
 

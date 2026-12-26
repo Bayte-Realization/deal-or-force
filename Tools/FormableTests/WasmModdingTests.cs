@@ -10,7 +10,7 @@ using DealOrForce.Modding;
 using DealOrForce.Modding.Wasm;
 using DealOrForce.Simulation;
 
-static class WasmModdingTests
+static partial class WasmModdingTests
 {
     private static void Check(bool ok, string label)
     {
@@ -106,6 +106,12 @@ static class WasmModdingTests
                     $"one guest callback for day {day}: " + string.Join("; ", package.Errors));
                 if (day == 1)
                 {
+                    var stamp = CampaignFingerprint.Of(world);
+                    Check(loader.TryReadWasmDiagnostics(out var reports) &&
+                        reports[PackageId] is { Day: 1, Hook: "dof_on_day", Submitted: 1, Queued: 1, Fuel: > 0,
+                            QueuedKinds: WasmOrderKind.Debt } &&
+                        CampaignFingerprint.Of(world) == stamp,
+                        "inspection reports the accepted daily order without changing a campaign or its queue");
                     var requested = world.ModState.GetNumber(PackageId, "last_request");
                     Check(world.Commands.Count == 1 && requested > 0 && requested <= 5 && world.Player.PublicDebt == debt &&
                         world.Player.Treasury == cash, "the host queues one repayment without charging the country early");

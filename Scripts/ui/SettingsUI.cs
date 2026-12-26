@@ -250,7 +250,7 @@ public partial class DealOrForceGame
         }
         if (category == SettingsSections.ModsId)
         {
-            ModManagerRows.Build(_settingsRows, true, () => { _settingsNeedRestart = true; RefreshRestartNotice(); });
+            ModManagerRows.Build(_settingsRows, true, () => { _settingsNeedRestart = true; RefreshRestartNotice(); }, runtime: _modLoader);
             return;
         }
         SettingsRows.BuildSectionHead(category, _settingsRows);

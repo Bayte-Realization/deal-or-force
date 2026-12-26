@@ -23,7 +23,8 @@ A folder. In it, a `manifest.json` and some subfolders by subject. The game read
 its own data — your file does not replace the base one whole, it **adds to it and overrides
 the keys that match**.
 
-The game looks for mods in two places:
+Open **Settings → Mods** to see where to put a folder on your device or install a
+`.dofmod` file. The game also checks these locations.
 
 - `res://mods` — beside the project, for development;
 - `user://mods` — installed, and they survive a game update.
@@ -57,18 +58,23 @@ What matters here and why:
 
 - **`id`** — the mod's permanent name. Dependencies find it by this, and a save uses it to
   know which mods it was written with. It cannot be changed after publication.
-- **`enabled`** — if `false`, the mod sits there and does not load. That is your switch.
+- **`enabled`** sets the default for this data mod. Your switch in **Settings → Mods**
+  takes precedence. WebAssembly always needs your explicit approval.
 - **`load_order`** — who goes first. A lower number loads earlier. Whoever goes later
   overrides the keys that match. If two mods argue over one number, the one with the higher
   `load_order` wins.
 - `gdscript_entry` and `csharp_assembly` are optional, not needed today; remove them.
 
-Start the game. The main menu will show the number of loaded mods. The detail is in Godot's
-Output with the `[mods]` prefix.
+Open **Settings → Mods** and find **My first mod**. If it is missing, check that the
+folder name does not start with `_`. For a broken `manifest.json`, the manager shows the
+folder and the affected line when the parser can locate it. Fix the file and press
+**Recheck files**. If another mod is required, the manager shows its ID.
 
-> **If the mod did not load:** it is almost always either `enabled: false`, or a folder name
-> starting with `_`, or JSON that will not parse. The third one the game writes to the log
-> with a line number.
+Importing or updating a `.dofmod` file containing code leaves its switch off. Review the
+source before turning it on. In a campaign, **This campaign → Details** shows a WebAssembly
+mod's last call. If its code stops, press **Turn off this mod** and restart the game.
+Existing saves keep the mod's stored values. A save opened with a different mod set can
+show a warning. Keep the original slot when trying a different version.
 
 ---
 
@@ -281,7 +287,7 @@ loudly.
 | Mistake | How it looks | Cure |
 |---|---|---|
 | The folder starts with `_` | The mod is not in the loaded list | Rename it |
-| `enabled: false` | The same thing | Set it to `true` |
+| `enabled: false` | The same thing | Turn the mod on in Settings → Mods |
 | A comma after the last key | A parse error in the log | Remove it |
 | Overriding the whole object instead of a key | The description and the icon vanished | Write only the keys you are changing |
 | The translation did not take | A translated screen with English text on it | The key has to be the **exact** English string, character for character |

@@ -37,6 +37,7 @@ public enum WasmTrapKind
 public sealed class WasmTrapException : Exception
 {
     public WasmTrapKind Kind { get; }
+    internal string RejectedImport { get; init; } = "";
 
     public WasmTrapException(WasmTrapKind kind, string message) : base(message)
     {

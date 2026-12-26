@@ -46,13 +46,12 @@ public sealed class WasmInstance
         for (var i = 0; i < module.Imports.Count; i++)
         {
             var imp = module.Imports[i];
-            if (imp.Kind != WasmExternalKind.Function)
-                throw new WasmTrapException(WasmTrapKind.UnapprovedImport,
-                    $"Unapproved non-function WASM import '{imp.Module}.{imp.Name}' ({imp.Kind}) rejected by sandbox.");
-
-            if (!hostImports.TryGetValue((imp.Module, imp.Name), out var hostFunc))
-                throw new WasmTrapException(WasmTrapKind.UnapprovedImport,
-                    $"Unapproved WASM import '{imp.Module}.{imp.Name}' rejected by sandbox.");
+            if (imp.Kind != WasmExternalKind.Function ||
+                !hostImports.TryGetValue((imp.Module, imp.Name), out var hostFunc))
+                throw new WasmTrapException(WasmTrapKind.UnapprovedImport, "Unapproved WASM import.")
+                {
+                    RejectedImport = WasmDiagnostics.ImportName(imp.Module, imp.Name)
+                };
 
             var expected = module.Types[imp.TypeIndex];
             if (!hostFunc.Signature.Matches(expected))

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace DealOrForce.Modding;
 
@@ -19,11 +20,13 @@ public sealed class ContentSelection
     public Dictionary<string, bool> Mods { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, bool> Dlc { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public List<string> ModOrder { get; set; } = new();
+    [JsonExtensionData] public Dictionary<string, JsonElement> ExtraSettings { get; set; } = new();
 
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true, AllowTrailingCommas = true,
-        ReadCommentHandling = JsonCommentHandling.Skip, WriteIndented = true
+        ReadCommentHandling = JsonCommentHandling.Skip, WriteIndented = true,
+        AllowDuplicateProperties = false
     };
 
     public static ContentSelection Load(string path)
@@ -60,6 +63,18 @@ public sealed class ContentSelection
     /// <summary>Launcher choice when the profile names this id; otherwise the manifest's own enabled flag.</summary>
     public bool IsEnabled(string id, bool dlc, bool defaultValue = true) =>
         (dlc ? Dlc : Mods).TryGetValue(id, out var enabled) ? enabled : defaultValue;
+
+    // The launcher can edit this file while Settings is open. Keep unrelated
+    // changes and refuse stale switches instead of reversing someone else's choice.
+    internal static bool TryChangeMod(string path, string id, bool manifestDefault, bool expected, bool enabled)
+    {
+        var current = Load(path);
+        if (current.IsEnabled(id, false, manifestDefault) != expected) return false;
+        if (expected == enabled) return true;
+        current.Mods[id] = enabled;
+        current.Save(path);
+        return true;
+    }
 
     /// <summary>Index in <see cref="ModOrder"/>, or the manifest load_order when the player has not arranged this id.</summary>
     public int Order(string id, int fallback)

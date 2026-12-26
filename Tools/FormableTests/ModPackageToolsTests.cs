@@ -27,6 +27,7 @@ static class ModPackageToolsTests
         var work = Path.Combine(Path.GetTempPath(), "dof-modtools-" + Guid.NewGuid().ToString("N"));
         try
         {
+            CheckImportChoices(work);
             var source = Path.Combine(work, "source", "red_flood_lite");
             Directory.CreateDirectory(Path.Combine(source, "common", "countries"));
             File.WriteAllText(Path.Combine(source, "manifest.json"), "{ \"id\": \"red_flood_lite\", \"name\": \"Red Flood Lite\", \"version\": \"1.2\" }");
@@ -162,6 +163,49 @@ static class ModPackageToolsTests
         finally
         {
             if (Directory.Exists(work)) Directory.Delete(work, true);
+        }
+    }
+
+    private static void CheckImportChoices(string work)
+    {
+        var root = Path.Combine(work, "profiles");
+        var profile = Path.Combine(work, "selection.json");
+        const string data = "{\"id\":\"budget\",\"name\":\"Budget\"}";
+        ModImportResult Install(string manifest, string writePath = null)
+        {
+            using var stream = new MemoryStream();
+            using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+            using (var writer = new StreamWriter(zip.CreateEntry("manifest.json").Open()))
+                writer.Write(manifest);
+            stream.Position = 0;
+            return ModPackageTools.Import(stream, root, replace: true, writePath ?? profile);
+        }
+
+        Check(ModPackageTools.MoveVisible(["a", "missing", "b"], ["a", "b", "c"], "b", -1)
+            .SequenceEqual(new[] { "b", "missing", "a", "c" }), "reordering keeps a missing package's original slot");
+        Check(Install(data).Selected, "first data-only import keeps its ordinary switch");
+        var prior = ContentSelection.Load(profile);
+        prior.Mods["budget"] = false;
+        prior.Mods["other"] = true;
+        prior.Save(profile);
+        Check(!Install(data).Selected && !ContentSelection.Load(profile).Mods["budget"],
+            "updating a disabled package cannot switch it back on");
+
+        var manifestPath = Path.Combine(root, "budget", "manifest.json");
+        var unwritable = Directory.CreateDirectory(Path.Combine(work, "blocked-profile")).FullName;
+        Throws<IOException>(() => Install("{\"id\":\"budget\",\"version\":\"2\"}", unwritable),
+            "a profile write failure cancels installation");
+        Check(File.ReadAllText(manifestPath) == data, "failed profile commit restores the previous mod");
+        foreach (var field in new[] { "wasm", "wasm_entry", "corecode_assembly", "csharp_assembly",
+                     "worker_executable", "worker_script", "gdscript_entry", "engine_script_entry" })
+        {
+            var selection = ContentSelection.Load(profile);
+            selection.Mods["budget"] = true;
+            selection.Save(profile);
+            var result = Install("{\"id\":\"budget\",\"enabled\":true,\"" + field + "\":\"source\"}");
+            var after = ContentSelection.Load(profile);
+            Check(result.RequiresApproval && !result.Selected && !after.Mods["budget"] && after.Mods["other"],
+                "importing " + field + " needs explicit consent, including a replacement of an enabled mod");
         }
     }
 }

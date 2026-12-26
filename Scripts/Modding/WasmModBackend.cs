@@ -32,14 +32,24 @@ internal sealed class WasmModBackend
     private int _hostCalls;
     private bool _canWriteState;
     private bool _canOrder;
+    private string _lastHook = "dof_api_version";
+    private int _lastHookDay = -1;
+    private int _requestedOrders;
+    private int _queuedOrders;
+    private WasmOrderKind _queuedKinds;
+    private WasmTrapKind? _lastTrap;
     private readonly Dictionary<string, string> _writes = new(StringComparer.Ordinal);
-    private readonly List<Func<Campaign, bool>> _orders = new();
+    private readonly List<(WasmOrderKind Kind, Func<Campaign, bool> Submit)> _orders = new();
 
     public string ModId { get; }
     public int IntervalDays { get; }
     public bool Disabled { get; private set; }
     public long LastFuelUsed => _instance.LastFuelUsed;
     public long TotalFuelUsed => _instance.TotalFuelUsed;
+    internal WasmDiagnostics Diagnostics => new(ModId, _lastHook, _lastHookDay,
+        LastFuelUsed, _instance.Limits.MaxFuelPerCall, _instance.MemoryPageCount, _instance.MemoryMaxPages,
+        _requestedOrders, _queuedOrders, _queuedKinds, !Disabled ? WasmStopReason.None :
+            _lastTrap.HasValue ? WasmStopReason.Trap : WasmStopReason.Host, _lastTrap, "");
 
     public WasmModBackend(string id, byte[] bytes, WasmLimitsConfig limits, int intervalDays,
         Action<string> log, Action<string> error)
@@ -97,6 +107,10 @@ internal sealed class WasmModBackend
     {
         if (Disabled || !_instance.Module.ExportsByName.ContainsKey(hook)) return;
         _activeCampaign = campaign;
+        _lastHook = hook;
+        _lastHookDay = campaign.ElapsedDays;
+        _queuedOrders = 0;
+        _queuedKinds = WasmOrderKind.None;
         _canWriteState = write;
         _canOrder = order;
         _hostCalls = _logsThisHook = 0;
@@ -111,12 +125,14 @@ internal sealed class WasmModBackend
         catch (Exception ex)
         {
             Disabled = true;
-            _error($"WASM disabled in {hook}: {ex.Message}");
+            _lastTrap = (ex as WasmTrapException)?.Kind;
+            _error($"WASM disabled in {hook}: {_lastTrap?.ToString() ?? "Host"}");
         }
         finally
         {
             _activeCampaign = null;
             _canWriteState = _canOrder = false;
+            _requestedOrders = _orders.Count;
             _writes.Clear();
             _orders.Clear();
         }
@@ -133,10 +149,10 @@ internal sealed class WasmModBackend
         return true;
     }
 
-    private int Order(Func<Campaign, bool> submit)
+    private int Order(WasmOrderKind kind, Func<Campaign, bool> submit)
     {
         if (!_canOrder || _orders.Count >= MaxOrders) return 0;
-        _orders.Add(submit);
+        _orders.Add((kind, submit));
         return 1;
     }
 
@@ -160,7 +176,12 @@ internal sealed class WasmModBackend
             foreach (var (key, value) in _writes)
                 if (value is not null) state.Set(ModId, key, value);
         }
-        foreach (var submit in _orders) submit(campaign);
+        foreach (var order in _orders)
+        {
+            if (!order.Submit(campaign)) continue;
+            _queuedOrders++;
+            _queuedKinds |= order.Kind;
+        }
     }
 
     private Dictionary<(string Module, string Name), WasmHostFunction> BuildHostImports()
@@ -274,34 +295,34 @@ internal sealed class WasmModBackend
             var tag = Text(inst, args, 0, MaxTagBytes);
             var action = Text(inst, args, 2, MaxTagBytes);
             var amount = args[4].AsF64();
-            return OneI32(Order(c => ModOperations.QueueDebt(c, tag, action, amount)));
+            return OneI32(Order(WasmOrderKind.Debt, c => ModOperations.QueueDebt(c, tag, action, amount)));
         });
         Add("cmd_enact_policy", [i32, i32, i32, i32, i32, i32, i32, i32], [i32], (inst, args) =>
         {
             var tag = Text(inst, args, 0, MaxTagBytes);
             var policy = Text(inst, args, 2);
             var target = Text(inst, args, 4, MaxTagBytes);
-            return OneI32(Order(c => ModOperations.QueuePolicy(c, tag, policy, target, args[6].AsI32(), args[7].AsI32() != 0)));
+            return OneI32(Order(WasmOrderKind.Policy, c => ModOperations.QueuePolicy(c, tag, policy, target, args[6].AsI32(), args[7].AsI32() != 0)));
         });
         Add("cmd_course_shock", [i32, i32, f64, i32, i32], [i32], (inst, args) =>
         {
             var tag = Text(inst, args, 0, MaxTagBytes);
             var reason = Text(inst, args, 3);
-            return OneI32(Order(c => ModOperations.QueueCourseShock(c, tag, args[2].AsF64(), reason)));
+            return OneI32(Order(WasmOrderKind.Course, c => ModOperations.QueueCourseShock(c, tag, args[2].AsF64(), reason)));
         });
         Add("cmd_study_doctrine", [i32, i32, i32, i32, i32, i32, i32], [i32], (inst, args) =>
         {
             var tag = Text(inst, args, 0, MaxTagBytes);
             var branch = Text(inst, args, 2);
             var node = Text(inst, args, 4);
-            return OneI32(Order(c => ModOperations.QueueStudyDoctrine(c, tag, branch, node, args[6].AsI32() != 0)));
+            return OneI32(Order(WasmOrderKind.Doctrine, c => ModOperations.QueueStudyDoctrine(c, tag, branch, node, args[6].AsI32() != 0)));
         });
         Add("cmd_propose_diplomatic_act", [i32, i32, i32, i32, i32, i32], [i32], (inst, args) =>
         {
             var tag = Text(inst, args, 0, MaxTagBytes);
             var target = Text(inst, args, 2, MaxTagBytes);
             var action = Text(inst, args, 4);
-            return OneI32(Order(c => ModOperations.QueueDiplomaticAct(c, tag, target, action)));
+            return OneI32(Order(WasmOrderKind.Diplomacy, c => ModOperations.QueueDiplomaticAct(c, tag, target, action)));
         });
         Add("log", [i32, i32], none, (inst, args) =>
         {

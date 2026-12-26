@@ -11,7 +11,11 @@ namespace DealOrForce.Modding;
 public sealed record ModFileConflict(string File, IReadOnlyList<string> Mods);
 
 /// <summary>What an imported mod file turned out to be.</summary>
-public sealed record ModImportResult(string Id, string Name, string Folder, bool Replaced);
+public sealed record ModImportResult(string Id, string Name, string Folder, bool Replaced)
+{
+    public bool RequiresApproval { get; init; }
+    public bool Selected { get; init; }
+}
 
 /// <summary>
 /// The mod manager's work that needs no engine: a mod as one file (<c>.dofmod</c>, a zip with the
@@ -66,7 +70,12 @@ public static class ModPackageTools
         return Import(stream, modsRoot, replace);
     }
 
-    public static ModImportResult Import(Stream archiveStream, string modsRoot, bool replace)
+    public static ModImportResult Import(Stream archiveStream, string modsRoot, bool replace) =>
+        Import(archiveStream, modsRoot, replace, null);
+
+    // With a profile, commit the incoming files and the player's switch together.
+    // Installing or updating executable content is never consent to run it.
+    internal static ModImportResult Import(Stream archiveStream, string modsRoot, bool replace, string profilePath)
     {
         using var archive = new ZipArchive(archiveStream, ZipArchiveMode.Read);
         var files = archive.Entries.Where(e => e.FullName.Length > 0 && !e.FullName.EndsWith('/')).ToList();
@@ -99,6 +108,7 @@ public static class ModPackageTools
 
         var staging = Path.Combine(root, "." + manifest.Id + "." + Guid.NewGuid().ToString("N"));
         var previous = staging + ".old";
+        var selected = false;
         try
         {
             Directory.CreateDirectory(staging);
@@ -115,8 +125,21 @@ public static class ModPackageTools
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                 entry.ExtractToFile(destination, false);
             }
+            ContentSelection selection = null;
+            if (profilePath is not null)
+            {
+                selection = ContentSelection.Load(profilePath);
+                selected = SelectOnImport(selection, manifest, exists ? target : null);
+                selection.Mods[manifest.Id] = selected;
+            }
             if (exists) Directory.Move(target, previous);
             Directory.Move(staging, target);
+            try { selection?.Save(profilePath); }
+            catch
+            {
+                Directory.Move(target, staging);
+                throw;
+            }
             if (exists) Directory.Delete(previous, true);
         }
         catch
@@ -128,7 +151,21 @@ public static class ModPackageTools
         {
             if (Directory.Exists(staging)) Directory.Delete(staging, true);
         }
-        return new ModImportResult(manifest.Id, string.IsNullOrWhiteSpace(manifest.Name) ? manifest.Id : manifest.Name, target, exists);
+        return new ModImportResult(manifest.Id, string.IsNullOrWhiteSpace(manifest.Name) ? manifest.Id : manifest.Name, target, exists)
+        {
+            RequiresApproval = manifest.DeclaresCode, Selected = selected
+        };
+    }
+
+    private static bool SelectOnImport(ContentSelection profile, ManifestHead manifest, string previousRoot)
+    {
+        if (manifest.DeclaresCode) return false;
+        if (profile.Mods.TryGetValue(manifest.Id, out var selected)) return selected;
+        if (previousRoot is null) return manifest.Enabled;
+        var path = Path.Combine(previousRoot, "manifest.json");
+        if (!File.Exists(path)) return false;
+        var prior = ReadManifest(path);
+        return prior.Enabled && !prior.DeclaresCode;
     }
 
     /// <summary>The id a <c>.dofmod</c> would install as, without unpacking it.</summary>
@@ -180,6 +217,18 @@ public static class ModPackageTools
         return order;
     }
 
+    // Missing folders and rejected manifests are absent from the visible list.
+    // Retain their slots so repairing one does not silently change its priority.
+    internal static List<string> MoveVisible(IReadOnlyList<string> stored, IReadOnlyList<string> visible, string id, int delta)
+    {
+        var reordered = Move(visible, id, delta);
+        var installed = visible.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        for (var index = 0; index < stored.Count; index++)
+            if (!installed.Contains(stored[index]))
+                reordered.Insert(Math.Min(index, reordered.Count), stored[index]);
+        return reordered;
+    }
+
     /// <summary>
     /// Data files two or more of the given mods carry, in load order. Where they set the same keys the later
     /// one wins and the other's change is lost without a word; artwork and sound stay inside each mod's folder.
@@ -220,6 +269,14 @@ public static class ModPackageTools
         [System.Text.Json.Serialization.JsonPropertyName("corecode_assembly")] public string CorecodeAssembly { get; set; } = "";
         [System.Text.Json.Serialization.JsonPropertyName("csharp_assembly")] public string CsharpAssembly { get; set; } = "";
         [System.Text.Json.Serialization.JsonPropertyName("worker_executable")] public string WorkerExecutable { get; set; } = "";
+        [System.Text.Json.Serialization.JsonPropertyName("worker_script")] public string WorkerScript { get; set; } = "";
+        [System.Text.Json.Serialization.JsonPropertyName("gdscript_entry")] public string GdscriptEntry { get; set; } = "";
+        [System.Text.Json.Serialization.JsonPropertyName("engine_script_entry")] public string EngineScriptEntry { get; set; } = "";
+        [System.Text.Json.Serialization.JsonPropertyName("wasm")] public string Wasm { get; set; } = "";
+        [System.Text.Json.Serialization.JsonPropertyName("wasm_entry")] public string WasmEntry { get; set; } = "";
+        [System.Text.Json.Serialization.JsonPropertyName("enabled")] public bool Enabled { get; set; } = true;
+        public bool DeclaresCode => new[] { CorecodeAssembly, CsharpAssembly, WorkerExecutable, WorkerScript,
+            GdscriptEntry, EngineScriptEntry, Wasm, WasmEntry }.Any(entry => !string.IsNullOrWhiteSpace(entry));
     }
 
     // The game's own assemblies. A mod that carries a copy is carrying a second game: the loader never
