@@ -1635,11 +1635,11 @@ public static class MarketSystem
         }
 
         if (allQuoteRowsValid &&
-            NativeProductionStage.TryEvaluateChunk(
+            (chunk.Native ??= new NativeProductionStage.ChunkScratch()).TryEvaluateChunk(
                 campaign,
                 chunk.Nations.AsSpan(0, count),
                 chunk.FlatStates.AsSpan(0, flatCount),
-                goodStride, chunk.Native ??= new NativeProductionStage.ChunkScratch()))
+                goodStride))
         {
             for (var i = 0; i < count; i++)
             {

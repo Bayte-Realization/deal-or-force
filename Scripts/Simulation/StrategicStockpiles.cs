@@ -561,7 +561,9 @@ public static partial class StrategicStockpiles
         var baseMil = MathF.Max(0.01f, defines.BaselineMilitarySpending);
         var rootGdpWeight = MathF.Max(0f, defines.StockpileIndustryPerRootGdp);
         work.BindMarkets();
-        var useBatch = activeNations.Count >= 512 || NativeKernelsLoader.StockpilesAllSizes || CheckNativeStockpiles;
+        // Compact only live stores. The full opening roster now benefits from
+        // batches too. Small scenarios can still opt in for a parity check.
+        var useBatch = activeNations.Count >= 256 || NativeKernelsLoader.StockpilesAllSizes || CheckNativeStockpiles;
         var planner = useBatch && StockpilePlanner.Available ? (work.Planner ??= new StockpilePlanner()) : null;
         int start = 0, end = 0;
         bool native = false;
@@ -583,7 +585,12 @@ public static partial class StrategicStockpiles
                 // No pending output may survive a player command between two steps.
                 int room = Campaign.IsUnboundedStep ? StockpilePlanner.Batch : (ni == 0 ? 7 : 8);
                 end = Math.Min(ni + room, activeNations.Count);
-                native = planner.Prepare(campaign, work, activeNations, start, end - start, denseLen, baseMil, rootGdpWeight);
+                var batch = new StockpilePlanner.Input
+                {
+                    Nations = activeNations, Start = start, End = end, DenseLength = denseLen,
+                    BaseMilitary = baseMil, Industry = rootGdpWeight
+                };
+                native = planner.Prepare(campaign, work, batch);
             }
             if (nation.Population <= 0 || nation.Movement is not null) continue;
             if (!native)

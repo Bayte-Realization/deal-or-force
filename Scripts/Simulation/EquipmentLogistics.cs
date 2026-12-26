@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using System.Runtime.InteropServices;
 using DealOrForce.Simulation.Kernels;
@@ -105,6 +106,32 @@ public static class EquipmentLogistics
 
     private static bool StandardGoods => Goods is ["Arms", "MotorVehicles", "Steel", "Electronics"];
 
+    private static bool TryKit(Army army, Dictionary<string, Bill> kits, out Bill kit)
+    {
+        var key = army.TemplateId ?? "";
+        if (!kits.TryGetValue(key, out kit)) kits[key] = kit = KitOf(army);
+        return AnyPositive(kit);
+    }
+
+    private static void ReadStock(Nation nation, Span<double> stock)
+    {
+        for (int i = 0; i < Goods.Length; i++)
+        {
+            nation.Stockpiles.TryGetValue(Goods[i], out float have);
+            stock[i] = Math.Max(0f, have);
+        }
+    }
+
+    private static void Deliver(Campaign c, ReadOnlySpan<Request> requests)
+    {
+        var armies = c.Armies;
+        foreach (ref readonly var row in requests)
+        {
+            var army = armies[row.Index];
+            if (row.Equipment > army.Equipment) army.Equipment = row.Equipment;
+        }
+    }
+
     /// <summary>One campaign's numeric claims, without any references into
     /// the world after the pass. Zero-cost and empty queues are valid.</summary>
     internal sealed class DailyBatch
@@ -120,69 +147,73 @@ public static class EquipmentLogistics
             if (buffer.Length <= used) Array.Resize(ref buffer, Math.Max(32, used * 2));
         }
 
+        private int OwnerIndex(Nation n)
+        {
+            ref var index = ref CollectionsMarshal.GetValueRefOrAddDefault(_owners, n.Id, out bool present);
+            if (present) return index;
+            // A script can share a physical store between owners. That needs
+            // the prior owner's actual withdrawal before the next offer.
+            if (!_stores.Add(n.Stockpiles)) return -1;
+            index = _owners.Count - 1;
+            Grow(ref _depots, index);
+            ref var depot = ref _depots[index];
+            depot.NationId = n.Id;
+            depot.Spending = n.MilitarySpending;
+            depot.Electronics = n.Market.TryGetValue(Commodity.Electronics, out var q) ? q.Satisfaction : 1f;
+            ReadStock(n, depot.Available);
+            return index;
+        }
+
+        // This loop visits every formation but runs once a day. Waiting for
+        // hot-call promotion made the first weeks much costlier than the allocator.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private bool Pack(Campaign c, Dictionary<string, Bill> kits, out int count)
+        {
+            var armies = c.Armies;
+            _owners.Clear();
+            count = 0;
+            for (int i = 0; i < armies.Count; i++)
+            {
+                var army = armies[i];
+                if (army.Equipment >= 1f || army.Divisions <= 0f) continue;
+                if (Blocker(c, army, out var n).Length != 0 || !TryKit(army, kits, out var kit)) continue;
+                int owner = OwnerIndex(n);
+                if (owner < 0) return false;
+                Grow(ref _claims, count);
+                _claims[count++] = new NativeEquipment.DailyClaim
+                {
+                    Owner = owner, ArmyId = army.Id, Index = i, Divisions = army.Divisions,
+                    Combat = army.InBattle ? 1 : 0, Equipment = army.Equipment, Kit = kit,
+                    Supply = army.SupplyLevel, Priority = ReinforcementDoctrine.Weight(army.ReinforcementPriority)
+                };
+            }
+            if (_output.Length < count) _output = new Request[_claims.Length];
+            return true;
+        }
+
         internal bool Run(Campaign c, Dictionary<string, Bill> kits, nint run)
         {
             const KernelId kernel = KernelId.EquipmentAllocate;
             var timer = KernelTelemetry.Begin();
-            var armies = c.Armies;
-            _owners.Clear();
-            int count = 0;
-            try
-            {
-                for (int i = 0; i < armies.Count; i++)
-                {
-                    var army = armies[i];
-                    if (army.Equipment >= 1f || army.Divisions <= 0f || Blocker(c, army, out var n).Length != 0) continue;
-                    var key = army.TemplateId ?? "";
-                    if (!kits.TryGetValue(key, out var kit)) kits[key] = kit = KitOf(army);
-                    if (!AnyPositive(kit)) continue;
-                    if (!_owners.TryGetValue(n.Id, out var owner))
-                    {
-                        // Script-created shared stores must see each preceding
-                        // withdrawal. Defer that unusual case to the serial path.
-                        if (!_stores.Add(n.Stockpiles))
-                        {
-                            KernelTelemetry.EndPack(kernel, timer);
-                            KernelTelemetry.RecordFallback(kernel, KernelFallbackReason.InvalidArgs, elements: count);
-                            return false;
-                        }
-                        owner = _owners.Count;
-                        _owners.Add(n.Id, owner);
-                        Grow(ref _depots, owner);
-                        ref var depot = ref _depots[owner];
-                        depot.NationId = n.Id;
-                        depot.Spending = n.MilitarySpending;
-                        depot.Electronics = n.Market.TryGetValue(Commodity.Electronics, out var q) ? q.Satisfaction : 1f;
-                        for (int g = 0; g < 4; g++)
-                            depot.Available[g] = Math.Max(0f, n.Stockpiles.GetValueOrDefault(Goods[g]));
-                    }
-                    Grow(ref _claims, count);
-                    _claims[count++] = new NativeEquipment.DailyClaim
-                    {
-                        Owner = owner, ArmyId = army.Id, Index = i, Divisions = army.Divisions,
-                        Combat = army.InBattle ? 1 : 0, Equipment = army.Equipment, Kit = kit,
-                        Supply = army.SupplyLevel, Priority = ReinforcementDoctrine.Weight(army.ReinforcementPriority)
-                    };
-                }
-            }
+            bool ready;
+            int count;
+            try { ready = Pack(c, kits, out count); }
             finally { _stores.Clear(); }
+            KernelTelemetry.EndPack(kernel, timer);
+            if (!ready)
+            {
+                KernelTelemetry.RecordFallback(kernel, KernelFallbackReason.InvalidArgs, elements: count);
+                return false;
+            }
+            if (count == 0) return true;
             var rates = new NativeEquipment.DeliveryRates
             {
                 Daily = c.Defines.EquipmentReplenishmentPerDay, Baseline = c.Defines.BaselineMilitarySpending,
                 Combat = c.Defines.EquipmentCombatDeliveryShare
             };
-            if (_output.Length < count) _output = new Request[_claims.Length];
-            KernelTelemetry.EndPack(kernel, timer);
-            if (count == 0) return true;
-            if (!NativeEquipment.TryQueues(run, rates, _claims.AsSpan(0, count),
-                    _depots.AsSpan(0, _owners.Count), _output)) return false;
+            if (!rates.TryIssue(run, _claims.AsSpan(0, count), _depots.AsSpan(0, _owners.Count), _output)) return false;
             timer = KernelTelemetry.Begin();
-            for (int i = 0; i < count; i++)
-            {
-                ref readonly var row = ref _output[i];
-                var army = armies[row.Index];
-                if (row.Equipment > army.Equipment) army.Equipment = row.Equipment;
-            }
+            Deliver(c, _output.AsSpan(0, count));
             for (int i = 0; i < _owners.Count; i++)
             {
                 ref readonly var depot = ref _depots[i];
@@ -209,95 +240,98 @@ public static class EquipmentLogistics
     internal static void ReplenishDay(Campaign c)
     {
         if (!c.Defines.EquipmentReplenishmentEnabled) return;
-        const KernelId kernel = KernelId.EquipmentAllocate;
-        var native = NativeEquipment.Available;
-        var workspace = c.EquipmentScratch ??= new Workspace();
-        var kits = workspace.Kits;
-        kits.Clear();
-        var blocked = 0;
-        var blockedReason = "";
-        // The trace switch is the process's environment, read once for the pass: asked per
-        // formation it was a system call for every division that needed nothing that day,
-        // which is nearly all two thousand of them, every day.
+        var work = c.EquipmentScratch ??= new Workspace();
+        work.Kits.Clear();
         var trace = Environment.GetEnvironmentVariable("DOF_TRACE_EQUIP") == "1";
-        if (!trace && native && StandardGoods && NativeEquipment.TryQueueExport(out var run))
+        if (!trace && StandardGoods && NativeEquipment.TryQueueExport(out var run))
         {
-            if ((workspace.Queues ??= new DailyBatch()).Run(c, kits, run)) return;
-            kits.Clear();
+            if ((work.Queues ??= new DailyBatch()).Run(c, work.Kits, run)) return;
+            work.Kits.Clear();
         }
+
+        // Old libraries still handle individual large national queues.
+        var native = NativeEquipment.Available;
         var timer = native ? KernelTelemetry.Begin() : 0;
-        var byNation = workspace.ByNation;
-        foreach (var bucket in byNation.Values) bucket.Clear();
+        CollectRequests(c, work, trace);
+        if (native) KernelTelemetry.EndPack(KernelId.EquipmentAllocate, timer);
+        foreach (var queue in work.ByNation)
+            if (queue.Value.Count != 0) IssueToOwner(c, queue, native, trace);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void CollectRequests(Campaign c, Workspace work, bool trace)
+    {
+        foreach (var bucket in work.ByNation.Values) bucket.Clear();
         var armies = c.Armies;
-        for (var ai = 0; ai < armies.Count; ai++)
+        for (var i = 0; i < armies.Count; i++)
         {
-            var army = armies[ai];
+            var army = armies[i];
             if (army.Equipment >= 1f || army.Divisions <= 0f) continue;
             var limit = DailyLimit(c, army);
             if (limit <= 0f)
             {
-                // One line a day, per nation, on demand: why a funded army at 0.2 equipment
-                // with full depots is not being refilled. The first blocker names the class.
-                if (trace &&
-                    army.Equipment < 0.95f && blockedReason.Length == 0)
+                if (trace && army.Equipment < .95f)
                 {
-                    blocked++;
-                    blockedReason = Blocker(c, army, out _);
-                    if (blockedReason.Length == 0) blockedReason = $"limit={limit:0.000}";
-                    Console.WriteLine($"EQUIPMENT_REFILL_BLOCKED nation={c.NationById(army.NationId)?.Tag} army={army.Id} tpl={army.TemplateId} eq={army.Equipment:0.00} why={blockedReason}");
-                    blockedReason = "*"; // one line per nation per day
+                    TraceBlock(c, army, limit);
+                    trace = false;
                 }
                 continue;
             }
-            var key = army.TemplateId ?? "";
-            if (!kits.TryGetValue(key, out var kit)) kits[key] = kit = KitOf(army);
-            if (!AnyPositive(kit)) continue; // A malformed free bill cannot mint kit.
-            if (!byNation.TryGetValue(army.NationId, out var requests)) byNation[army.NationId] = requests = new();
-            requests.Add(new Request
+            if (!TryKit(army, work.Kits, out var kit)) continue;
+            if (!work.ByNation.TryGetValue(army.NationId, out var rows))
+                work.ByNation[army.NationId] = rows = new();
+            rows.Add(new Request
             {
-                ArmyId = army.Id, Index = ai, Divisions = army.Divisions, Equipment = army.Equipment,
+                ArmyId = army.Id, Index = i, Divisions = army.Divisions, Equipment = army.Equipment,
                 Kit = kit, Left = limit
             });
         }
-        if (native) KernelTelemetry.EndPack(kernel, timer);
-        Span<double> ledger = stackalloc double[4];
-        foreach (var (id, bucket) in byNation)
+    }
+
+    private static Span<Request> Ordered(List<Request> bucket)
+    {
+        var requests = CollectionsMarshal.AsSpan(bucket);
+        for (var i = 1; i < requests.Length; i++)
         {
-            if (bucket.Count == 0) continue;
-            if (native) timer = KernelTelemetry.Begin();
-            var n = c.NationById(id);
-            var requests = CollectionsMarshal.AsSpan(bucket);
-            // A sorted queue is common. Keep the original sort for inversions and equal IDs.
-            for (var i = 1; i < requests.Length; i++)
-                if (requests[i - 1].ArmyId >= requests[i].ArmyId)
-                {
-                    bucket.Sort(static (a, b) => a.ArmyId.CompareTo(b.ArmyId));
-                    break;
-                }
-            for (var g = 0; g < Goods.Length; g++)
-                ledger[g] = Math.Max(0f, n.Stockpiles.GetValueOrDefault(Goods[g]));
-            if (native) KernelTelemetry.EndPack(kernel, timer);
-            var allocated = native && NativeEquipment.TryDispatch(requests, ledger);
-            if (allocated) timer = KernelTelemetry.Begin();
-            if (!allocated) Allocate(requests, ledger);
-            if (trace)
-            {
-                var delivered = 0d; foreach (ref var r in requests) delivered += r.Given;
-                var first = armies[requests[0].Index];
-                Console.WriteLine($"EQUIPMENT_REFILL_RESULT nation={n.Tag} requests={requests.Length} delivered={delivered:0.0000} firstArmy={first.Id} firstEq={first.Equipment:0.00}");
-            }
-            if (allocated)
-            {
-                foreach (ref var r in requests)
-                {
-                    var army = armies[r.Index];
-                    if (r.Equipment > army.Equipment) army.Equipment = r.Equipment;
-                }
-            }
-            else ApplyManaged(c, requests, ledger);
-            Debit(n, ledger);
-            if (allocated) KernelTelemetry.EndApply(kernel, timer);
+            if (requests[i - 1].ArmyId < requests[i].ArmyId) continue;
+            bucket.Sort(static (a, b) => a.ArmyId.CompareTo(b.ArmyId));
+            break;
         }
+        return requests;
+    }
+
+    private static void IssueToOwner(Campaign c, KeyValuePair<int, List<Request>> queue, bool native, bool trace)
+    {
+        const KernelId kernel = KernelId.EquipmentAllocate;
+        var timer = native ? KernelTelemetry.Begin() : 0;
+        var n = c.NationById(queue.Key);
+        var requests = Ordered(queue.Value);
+        Span<double> ledger = stackalloc double[4];
+        ReadStock(n, ledger);
+        if (native) KernelTelemetry.EndPack(kernel, timer);
+        var allocated = native && NativeEquipment.TryDispatch(requests, ledger);
+        if (allocated) timer = KernelTelemetry.Begin();
+        else Allocate(requests, ledger);
+        if (trace) TraceIssue(c, n, requests);
+        if (allocated) Deliver(c, requests);
+        else ApplyManaged(c, requests, ledger);
+        Debit(n, ledger);
+        if (allocated) KernelTelemetry.EndApply(kernel, timer);
+    }
+
+    private static void TraceBlock(Campaign c, Army army, float limit)
+    {
+        var reason = Blocker(c, army, out _);
+        if (reason.Length == 0) reason = $"limit={limit:0.000}";
+        Console.WriteLine($"EQUIPMENT_REFILL_BLOCKED nation={c.NationById(army.NationId)?.Tag} army={army.Id} tpl={army.TemplateId} eq={army.Equipment:0.00} why={reason}");
+    }
+
+    private static void TraceIssue(Campaign c, Nation n, ReadOnlySpan<Request> requests)
+    {
+        var delivered = 0d;
+        foreach (ref readonly var row in requests) delivered += row.Given;
+        var first = c.Armies[requests[0].Index];
+        Console.WriteLine($"EQUIPMENT_REFILL_RESULT nation={n.Tag} requests={requests.Length} delivered={delivered:0.0000} firstArmy={first.Id} firstEq={first.Equipment:0.00}");
     }
 
     // Proportional allocation, not list order. Each round exhausts a limiting

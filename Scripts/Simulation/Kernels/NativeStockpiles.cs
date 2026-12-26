@@ -56,45 +56,46 @@ public static partial class StrategicStockpiles
         private readonly int[] _indices = new int[Batch];
         private readonly HashSet<Dictionary<string, float>> _stores = new(ReferenceEqualityComparer.Instance);
 
-        private bool IndependentStores(IReadOnlyList<Nation> nations, int start, int length)
+        internal readonly struct Input
         {
-            // A script may reuse one dictionary or merge keys with its own
-            // comparer. In those cases every earlier write must remain visible.
+            internal IReadOnlyList<Nation> Nations { get; init; }
+            internal int Start { get; init; }
+            internal int End { get; init; }
+            internal int DenseLength { get; init; }
+            internal float BaseMilitary { get; init; }
+            internal float Industry { get; init; }
+        }
+
+        // Do not seed a single store until we know the stores can be read
+        // independently. Scripts may share a ledger or merge keys.
+        private bool IndependentStores(in Input batch)
+        {
             try
             {
-                for (int i = start; i < start + length; i++)
+                for (int i = batch.Start; i < batch.End; i++)
                 {
-                    var n = nations[i];
+                    var n = batch.Nations[i];
                     if (n.Population <= 0 || n.Movement is not null) continue;
-                    var stores = n.Stockpiles;
-                    if (!_stores.Add(stores)) return false;
-                    var comparer = stores.Comparer;
-                    if (!ReferenceEquals(comparer, StringComparer.OrdinalIgnoreCase) &&
-                        !ReferenceEquals(comparer, StringComparer.Ordinal) &&
-                        !ReferenceEquals(comparer, EqualityComparer<string>.Default)) return false;
+                    if ((uint)n.Id >= (uint)batch.DenseLength) return false;
+                    if (!DirectKeys(n.Stockpiles.Comparer) || !_stores.Add(n.Stockpiles)) return false;
                 }
                 return true;
             }
             finally { _stores.Clear(); }
         }
 
+        private static bool DirectKeys(IEqualityComparer<string> comparer) =>
+            ReferenceEquals(comparer, StringComparer.OrdinalIgnoreCase) ||
+            ReferenceEquals(comparer, StringComparer.Ordinal) ||
+            ReferenceEquals(comparer, EqualityComparer<string>.Default);
+
         [LibraryImport(NativeKernelsLoader.LibraryName)]
         [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
         private static unsafe partial int dof_stockpiles_v1(Rules* rules, Row* rows, Supply* output, int count);
 
-        internal unsafe bool Prepare(Campaign c, SupplyScratch scratch, IReadOnlyList<Nation> nations,
-            int start, int length, int denseLen, float baseMil, float industry)
+        private static Rules Rates(Defines d)
         {
-            const KernelId kernel = KernelId.Stockpiles;
-            var timer = KernelTelemetry.Begin();
-            if (!IndependentStores(nations, start, length))
-            {
-                KernelTelemetry.EndPack(kernel, timer);
-                KernelTelemetry.RecordFallback(kernel, KernelFallbackReason.InvalidArgs, elements: length);
-                return false;
-            }
-            var d = c.Defines;
-            var rules = new Rules
+            return new Rules
             {
                 Minimum = d.StockpileMinimumTrickle, Capture = d.StockpileSurplusCaptureShare,
                 DailyArms = d.StockpileDivisionDailyArms, CombatArms = d.StockpileDivisionCombatDailyArms,
@@ -103,24 +104,69 @@ public static partial class StrategicStockpiles
                 ShipSteel = d.StockpileHullDailySteel, Rations = d.StockpileDivisionDailyRations,
                 MarketFuel = d.StockpileFuelFromMarket ? 1u : 0u
             };
-            int used = 0;
-            for (int i = 0; i < length; i++)
+        }
+
+        // Seeded depots commonly keep the twelve standard keys in their
+        // original order. Check that order on each pass. A missing, extra or
+        // rearranged key goes through the normal named lookups.
+        private static bool TryOrderedStock(Dictionary<string, float> stores, ref Quotes markets)
+        {
+            if (stores.Count < Count) return false;
+            int index = 0;
+            foreach (var pair in stores)
             {
-                var nation = nations[start + i];
+                if (pair.Key != TrackedGoods[index]) return false;
+                markets[index++].Current = MathF.Max(0f, pair.Value);
+                if (index == Count) return true;
+            }
+            return false;
+        }
+
+        private static void ReadStocks(Campaign c, Nation n, ref Quotes markets)
+        {
+            if (!n.StockpilesSeeded) EnsureSeeded(c, n);
+            if (TryOrderedStock(n.Stockpiles, ref markets)) return;
+            EnsureArsenal(c, n);
+            for (int i = 0; i < Count; i++)
+            {
+                n.Stockpiles.TryGetValue(TrackedGoods[i], out float have);
+                markets[i].Current = MathF.Max(0f, have);
+            }
+        }
+
+        private static void ReadQuotes(SupplyScratch scratch, Nation n, ref Quotes markets)
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                var item = scratch.Goods[i];
+                ref var market = ref markets[i];
+                if (!item.HasComm || !n.Market.TryGetValue(item.Comm, out var quote))
+                {
+                    market = default;
+                    continue;
+                }
+                market.Production = quote.Production;
+                market.Imports = quote.Imports;
+                market.Demand = quote.Demand;
+                market.Satisfaction = quote.Satisfaction;
+            }
+        }
+
+        private int Pack(Campaign c, SupplyScratch scratch, in Input batch)
+        {
+            int used = 0;
+            for (int i = batch.Start; i < batch.End; i++)
+            {
+                var nation = batch.Nations[i];
                 if (nation.Population <= 0 || nation.Movement is not null) continue;
-                _indices[i] = used;
+                _indices[i - batch.Start] = used;
                 ref var row = ref _rows[used++];
                 var id = nation.Id;
-                if ((uint)id >= (uint)denseLen)
-                {
-                    KernelTelemetry.RecordFallback(kernel, KernelFallbackReason.InvalidArgs, timer, length);
-                    return false;
-                }
-                if (!nation.StockpilesSeeded) EnsureSeeded(c, nation);
-                else EnsureArsenal(c, nation);
+                ReadQuotes(scratch, nation, ref row.Markets);
+                ReadStocks(c, nation, ref row.Markets);
                 ReadInfrastructure(c, nation, out var plants, out row.Capacity);
-                row.Spending = M.Clamp(nation.MilitarySpending / baseMil, 0.35f, 2.5f);
-                row.Arms = plants.Arms + MathF.Sqrt(MathF.Max(0f, nation.Gdp)) * industry;
+                row.Spending = M.Clamp(nation.MilitarySpending / batch.BaseMilitary, 0.35f, 2.5f);
+                row.Arms = plants.Arms + MathF.Sqrt(MathF.Max(0f, nation.Gdp)) * batch.Industry;
                 row.Refineries = plants.Refineries;
                 row.Smelters = plants.Smelters;
                 row.Electronics = plants.Electronics;
@@ -130,22 +176,22 @@ public static partial class StrategicStockpiles
                 row.Marching = scratch.MarchingMobileDense[id];
                 row.Afloat = scratch.SeaHullsDense[id];
                 row.NavalCombat = scratch.ActionHullsDense[id];
-                for (int j = 0; j < Count; j++)
-                {
-                    var tc = scratch.Goods[j];
-                    ref var market = ref row.Markets[j];
-                    if (tc.HasComm && nation.Market.TryGetValue(tc.Comm, out var q))
-                    {
-                        market.Production = q.Production;
-                        market.Imports = q.Imports;
-                        market.Demand = q.Demand;
-                        market.Satisfaction = q.Satisfaction;
-                    }
-                    else market = default;
-                    nation.Stockpiles.TryGetValue(TrackedGoods[j], out var current);
-                    market.Current = MathF.Max(0f, current);
-                }
             }
+            return used;
+        }
+
+        internal unsafe bool Prepare(Campaign c, SupplyScratch scratch, in Input batch)
+        {
+            const KernelId kernel = KernelId.Stockpiles;
+            var timer = KernelTelemetry.Begin();
+            if (!IndependentStores(batch))
+            {
+                KernelTelemetry.EndPack(kernel, timer);
+                KernelTelemetry.RecordFallback(kernel, KernelFallbackReason.InvalidArgs, elements: batch.End - batch.Start);
+                return false;
+            }
+            var rules = Rates(c.Defines);
+            var used = Pack(c, scratch, batch);
             KernelTelemetry.EndPack(kernel, timer);
             if (used == 0) return true;
             timer = KernelTelemetry.Begin();

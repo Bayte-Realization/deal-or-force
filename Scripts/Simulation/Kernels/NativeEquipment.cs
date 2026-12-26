@@ -37,7 +37,12 @@ internal static partial class NativeEquipment
     // Independent owner ledgers share a single issue call. An older host can
     // continue using its one-owner export and the managed small-queue route.
     internal static bool EnableQueues { get; set; } =
-        Environment.GetEnvironmentVariable("DOF_NATIVE_EQUIPMENT_QUEUES") is "1" or "true";
+        Environment.GetEnvironmentVariable("DOF_NATIVE_EQUIPMENT_QUEUES")?.ToLowerInvariant() switch
+        {
+            "1" or "true" => true,
+            "0" or "false" => false,
+            _ => OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64
+        };
 
     [InlineArray(4)]
     internal struct Stock { private double _first; }
@@ -63,6 +68,29 @@ internal static partial class NativeEquipment
     internal struct DeliveryRates
     {
         public float Daily, Baseline, Combat;
+
+        internal readonly unsafe bool TryIssue(nint run, ReadOnlySpan<DailyClaim> claims,
+            Span<Depot> depots, Span<Request> output)
+        {
+            if (run == 0 || !QueueLayout) return false;
+            if (claims.IsEmpty || depots.IsEmpty || output.Length < claims.Length) return false;
+            var rates = this;
+            const KernelId kernel = KernelId.EquipmentAllocate;
+            var call = (delegate* unmanaged[Cdecl]<DeliveryRates*, DailyClaim*, int, Depot*, int, Request*, int, int>)run;
+            var timer = KernelTelemetry.Begin();
+            int rc;
+            fixed (DailyClaim* input = claims)
+            fixed (Depot* owners = depots)
+            fixed (Request* result = output)
+                rc = call(&rates, input, claims.Length, owners, depots.Length, result, output.Length);
+            if (rc != 0)
+            {
+                KernelTelemetry.RecordFallback(kernel, KernelFallbackReason.InvalidArgs, timer, claims.Length);
+                return false;
+            }
+            KernelTelemetry.RecordSuccess(kernel, timer, claims.Length);
+            return true;
+        }
     }
 
     internal static unsafe bool QueueLayout => sizeof(DailyClaim) == 48 && sizeof(Depot) == 56 &&
@@ -73,27 +101,6 @@ internal static partial class NativeEquipment
         run = 0;
         return EnableQueues && NativeKernelsLoader.EnableEquipment && QueueLayout &&
             NativeKernelsLoader.TryOptionalExport(NativeKernelsLoader.CapEquipment, "dof_equipment_queues_v1", out run);
-    }
-
-    internal static unsafe bool TryQueues(nint run, DeliveryRates rates, ReadOnlySpan<DailyClaim> claims,
-        Span<Depot> depots, Span<Request> output)
-    {
-        if (run == 0 || !QueueLayout || claims.IsEmpty || depots.IsEmpty || output.Length < claims.Length) return false;
-        const KernelId kernel = KernelId.EquipmentAllocate;
-        var call = (delegate* unmanaged[Cdecl]<DeliveryRates*, DailyClaim*, int, Depot*, int, Request*, int, int>)run;
-        var timer = KernelTelemetry.Begin();
-        int rc;
-        fixed (DailyClaim* input = claims)
-        fixed (Depot* owners = depots)
-        fixed (Request* result = output)
-            rc = call(&rates, input, claims.Length, owners, depots.Length, result, output.Length);
-        if (rc != 0)
-        {
-            KernelTelemetry.RecordFallback(kernel, KernelFallbackReason.InvalidArgs, timer, claims.Length);
-            return false;
-        }
-        KernelTelemetry.RecordSuccess(kernel, timer, claims.Length);
-        return true;
     }
 
     internal static bool TryDispatch(Span<Request> rows, Span<double> ledger)

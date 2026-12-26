@@ -92,7 +92,7 @@ internal static class NativeEquipmentQueuesTests
             }
             random.Shuffle(CollectionsMarshal.AsSpan(claims));
             var original = (Depot[])depots.Clone();
-            Require(NativeEquipment.TryQueues(run, rates, CollectionsMarshal.AsSpan(claims), depots, buffer), "dispatch");
+            Require(rates.TryIssue(run, CollectionsMarshal.AsSpan(claims), depots, buffer), "dispatch");
             int offset = 0;
             var spent = new double[4];
             for (int owner = 0; owner < owners; owner++)
@@ -148,7 +148,7 @@ internal static class NativeEquipmentQueuesTests
         }
         void Reject(string reason)
         {
-            Require(!NativeEquipment.TryQueues(run, rates, claims, depots, output), reason);
+            Require(!rates.TryIssue(run, claims, depots, output), reason);
             Require(depots[0].Available[0] == 1 && depots[1].Available[0] == 2, "atomic rejection");
         }
         Reject("duplicate army in the second queue");

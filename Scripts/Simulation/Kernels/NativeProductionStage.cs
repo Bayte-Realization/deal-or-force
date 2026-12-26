@@ -261,6 +261,72 @@ public static partial class NativeProductionStage
             var cap = Math.Max(needed, MethodOps.Length == 0 ? 64 : MethodOps.Length * 2);
             Array.Resize(ref MethodOps, cap);
         }
+
+        /// <summary>A worker owns its buffers. The call borrows campaign objects only
+        /// until native evaluation and writeback are both complete.</summary>
+        internal bool TryEvaluateChunk(Campaign campaign, ReadOnlySpan<NationChunkInput> nations,
+            ReadOnlySpan<ScenarioState> states, int stride)
+        {
+            if (nations.IsEmpty) return true;
+            if (!NativeKernelsLoader.EnableProductionStageDefault)
+                return Fail(KernelFallbackReason.FlagDisabled, states.Length);
+            if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapProductionStage))
+                return Fail(KernelFallbackReason.NoCapability, states.Length);
+            if (stride <= 0 || stride > ushort.MaxValue)
+                return Fail(KernelFallbackReason.InvalidArgs, states.Length);
+
+            var catalog = ProductionChains.GetCompiledSnapshot(ProductionChains.Secondary(campaign));
+            if (!Supported(catalog, nations.Length, stride))
+                return Fail(KernelFallbackReason.InvalidArgs, states.Length);
+            if (!EnsureCatalogUploaded(catalog))
+                return Fail(KernelFallbackReason.NativeError, states.Length);
+
+            var timer = KernelTelemetry.Begin();
+            EnsureSizes(nations.Length, states.Length, nations.Length * stride);
+            var batch = new Batch(this, campaign, catalog, stride);
+            batch.Pack(nations, states);
+            KernelTelemetry.EndPack(KernelId.ProductionStage, timer);
+
+            if (!batch.Evaluate(nations.Length, states.Length)) return false;
+            timer = KernelTelemetry.Begin();
+            Apply(nations, states, stride);
+            KernelTelemetry.EndApply(KernelId.ProductionStage, timer);
+            return true;
+        }
+
+        private static bool Supported(ProductionChains.CompiledCatalogSnapshot catalog, int count, int stride)
+        {
+            if (!catalog.IsNativeCompatible) return false;
+            if (catalog.RegionalRecipes.Length == 0 && catalog.NationalRecipes.Length == 0) return false;
+            return count <= Array.MaxLength / Math.Max(stride, catalog.BuildingKinds);
+        }
+
+        private static bool Fail(KernelFallbackReason reason, int stateCount)
+        {
+            KernelTelemetry.RecordFallback(KernelId.ProductionStage, reason, elements: stateCount);
+            return false;
+        }
+
+        private void Apply(ReadOnlySpan<NationChunkInput> nations, ReadOnlySpan<ScenarioState> states, int stride)
+        {
+            for (int i = 0; i < states.Length; i++)
+            {
+                states[i].RegionalOutputValue = OutStateGross[i];
+                states[i].RegionalIntermediateBurn = OutStateBurn[i];
+            }
+            for (int i = 0; i < nations.Length; i++)
+            {
+                var row = nations[i].QuoteRow;
+                int start = i * stride;
+                int limit = Math.Min(stride, row.Length);
+                for (int g = 0; g < limit; g++)
+                {
+                    if (row[g] is not { } quote) continue;
+                    quote.Production = OutNationProd[start + g];
+                    quote.Demand = OutNationDemand[start + g];
+                }
+            }
+        }
     }
 
     private static unsafe bool EnsureCatalogUploaded(ProductionChains.CompiledCatalogSnapshot snap)
@@ -325,369 +391,280 @@ public static partial class NativeProductionStage
         _ => 0.30f
     };
 
-    /// <summary>
-    /// Evaluates a whole parallel chunk of nations + states via a single resident Rust FFI call.
-    /// Returns <c>true</c> if handled natively (all state outputs and quote Production/Demand applied);
-    /// returns <c>false</c> when disabled, unsupported, or on native error so caller falls back to C#.
-    /// </summary>
-    internal static unsafe bool TryEvaluateChunk(
-        Campaign campaign,
-        ReadOnlySpan<NationChunkInput> nationInputs,
-        ReadOnlySpan<ScenarioState> flatStates,
-        int goodStride, ChunkScratch scratch)
+    // One stack-local cursor for the flat inputs. Counts start afresh even
+    // when the worker just evaluated a much larger or differently modded world.
+    private ref struct Batch
     {
-        var nationCount = nationInputs.Length;
-        var stateCount = flatStates.Length;
-        if (nationCount == 0) return true;
+        private readonly ChunkScratch _work;
+        private readonly Campaign _campaign;
+        private readonly ProductionChains.CompiledCatalogSnapshot _catalog;
+        private readonly int _stride;
+        private readonly Defines _defines;
+        private readonly Defines _fillDefines;
+        private int _nationCount, _buildings, _deposits, _operations;
+        private bool _hasLines, _hasMethods;
 
-        if (!NativeKernelsLoader.EnableProductionStageDefault)
+        internal Batch(ChunkScratch scratch, Campaign campaign,
+            ProductionChains.CompiledCatalogSnapshot catalog, int stride)
         {
-            KernelTelemetry.RecordFallback(KernelId.ProductionStage, KernelFallbackReason.FlagDisabled, 0, stateCount);
-            return false;
-        }
-        if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapProductionStage))
-        {
-            KernelTelemetry.RecordFallback(KernelId.ProductionStage, KernelFallbackReason.NoCapability, 0, stateCount);
-            return false;
-        }
-        if (goodStride <= 0 || goodStride > ushort.MaxValue)
-        {
-            KernelTelemetry.RecordFallback(KernelId.ProductionStage, KernelFallbackReason.InvalidArgs, 0, stateCount);
-            return false;
-        }
-
-        var snap = ProductionChains.GetCompiledSnapshot(ProductionChains.Secondary(campaign));
-        if (!snap.IsNativeCompatible || snap.RegionalRecipes.Length == 0 && snap.NationalRecipes.Length == 0)
-        {
-            KernelTelemetry.RecordFallback(KernelId.ProductionStage, KernelFallbackReason.InvalidArgs, 0, stateCount);
-            return false;
-        }
-        if (!EnsureCatalogUploaded(snap))
-        {
-            KernelTelemetry.RecordFallback(KernelId.ProductionStage, KernelFallbackReason.NativeError, 0, stateCount);
-            return false;
+            _work = scratch;
+            _campaign = campaign;
+            _catalog = catalog;
+            _stride = stride;
+            _defines = campaign.Defines;
+            // Keep FillRegion's per-thread scaling rules (see #1537).
+            _fillDefines = ProductionChains.Defines;
         }
 
-        var tPack = KernelTelemetry.Begin();
-        var buildingKinds = snap.BuildingKinds;
-        var commodityKinds = snap.CommodityKinds;
-        var bldStride = buildingKinds;
-        if (nationCount > Array.MaxLength / Math.Max(goodStride, bldStride))
+        internal void Pack(ReadOnlySpan<NationChunkInput> nations, ReadOnlySpan<ScenarioState> states)
         {
-            KernelTelemetry.RecordFallback(KernelId.ProductionStage, KernelFallbackReason.InvalidArgs, 0, stateCount);
-            return false;
+            _nationCount = nations.Length;
+            for (int i = 0; i < nations.Length; i++)
+                ReadNation(i, in nations[i], states);
         }
-        var ng = nationCount * goodStride;
-        var nb = nationCount * bldStride;
-        scratch.EnsureSizes(nationCount, stateCount, ng);
 
-        var defines = campaign.Defines;
-        // Mirror ProductionChains.FillRegion's [ThreadStatic] _defines rule exactly (see #1537).
-        var fillDefines = ProductionChains.Defines;
-
-        var goodNeedsSr = snap.GoodNeedsSupplyResponse;
-        var usedStaffed = snap.UsedStaffed;
-        var regGoods = snap.RegionalGoods;
-
-        var bldUsed = 0;
-        var depUsed = 0;
-        var mopUsed = 0;
-        var linesUsed = 0;
-        var factorsUsed = 0;
-
-        for (var ni = 0; ni < nationCount; ni++)
+        private void ReadNation(int index, in NationChunkInput input, ReadOnlySpan<ScenarioState> states)
         {
-            ref readonly var inp = ref nationInputs[ni];
-            var nation = inp.Nation;
-            var quoteRow = inp.QuoteRow;
-            var gOff = ni * goodStride;
-            var bOff = ni * bldStride;
-
-            // Pack quotes for this nation directly from cached dense quoteRow (zero dict probes).
-            var rowLen = quoteRow.Length;
-            for (var g = 0; g < goodStride; g++)
+            var nation = input.Nation;
+            int offset = index * _stride;
+            ReadQuotes(in input, offset);
+            bool lines = nation.ProductionLines.Count != 0;
+            if (lines) ReadLines(input.Allocation, offset);
+            bool methods = nation.ActiveProductionMethods is { Count: > 0 };
+            int first = _operations;
+            if (methods)
             {
-                var q = g < rowLen ? quoteRow[g] : null;
-                if (q is null)
-                {
-                    scratch.QuotePresent[gOff + g] = 0;
-                }
-                else
-                {
-                    scratch.QuotePresent[gOff + g] = 1;
-                    scratch.QuotePrice[gOff + g] = q.Price;
-                    scratch.QuoteSat[gOff + g] = q.Satisfaction;
-                    scratch.QuoteSupplyResp[gOff + g] =
-                        (uint)g < (uint)goodNeedsSr.Length && goodNeedsSr[g]
-                            ? ProductionChains.SupplyResponse(nation, q, defines)
-                            : 1f;
-                }
+                ReadFactors(nation, index);
+                ReadMethods(in input, offset);
             }
 
-            // Pack production lines once per nation (only when nation has active lines).
-            var hasLines = nation.ProductionLines.Count > 0;
-            if (hasLines)
+            var income = nation.IncomeFactor;
+            _work.Nations[index] = new ProductionNationDesc
             {
-                if (linesUsed == 0)
-                {
-                    scratch.EnsureLines(ng);
-                    linesUsed = ng;
-                }
-                var alloc = inp.Allocation;
-                for (var ri = 0; ri < regGoods.Length; ri++)
-                {
-                    var g = regGoods[ri];
-                    if (g < goodStride)
-                    {
-                        var commodity = (Commodity)g;
-                        scratch.LineCivFrac[gOff + g] = alloc.Fraction(commodity, ProductionPool.Civilian);
-                        scratch.LineMilFrac[gOff + g] = alloc.Fraction(commodity, ProductionPool.Military);
-                    }
-                }
-            }
-
-            // Pack active production methods once per nation (only when ActiveProductionMethods.Count > 0).
-            var hasMethods = nation.ActiveProductionMethods is { Count: > 0 };
-            var mopStart = mopUsed;
-            if (hasMethods)
-            {
-                if (factorsUsed == 0)
-                {
-                    if (scratch.MethodFactors.Length < nb)
-                        scratch.MethodFactors = new float[Math.Max(nb, 256)];
-                    factorsUsed = nb;
-                }
-                for (var ui = 0; ui < usedStaffed.Length; ui++)
-                {
-                    var k = usedStaffed[ui];
-                    scratch.MethodFactors[bOff + k] = ProductionMethods.EffectiveOutputFactor(nation, (BuildingKind)k);
-                }
-                var extIdx = (int)BuildingKind.ExtractionIndustry;
-                scratch.MethodFactors[bOff + extIdx] =
-                    ProductionMethods.EffectiveOutputFactor(nation, BuildingKind.ExtractionIndustry);
-
-                foreach (var entry in nation.ActiveProductionMethods)
-                {
-                    var method = ProductionMethods.Find(entry.Value);
-                    if (method is null || method.IsDefault) continue;
-                    var bldIdx = (int)method.Building;
-                    if ((uint)bldIdx >= (uint)buildingKinds || bldIdx > ushort.MaxValue) continue;
-
-                    if (method.EnergyMultiplier != 1f)
-                    {
-                        var eg = (int)Commodity.Energy;
-                        if (eg < goodStride && scratch.QuotePresent[gOff + eg] != 0)
-                        {
-                            scratch.EnsureMethodOpCapacity(mopUsed + 1);
-                            scratch.MethodOps[mopUsed++] = new ProductionMethodOp
-                            {
-                                Building = (ushort)bldIdx,
-                                Good = (ushort)eg,
-                                Kind = 0,
-                                A = BaseEnergyLoad(method.Building),
-                                B = method.EnergyMultiplier - 1f,
-                                C = 0f
-                            };
-                        }
-                    }
-
-                    var extraInputs = method.ExtraInputs;
-                    for (var i = 0; i < extraInputs.Length; i++)
-                    {
-                        var (good, perBuilding) = extraInputs[i];
-                        var gi = (int)good;
-                        if ((uint)gi < (uint)goodStride && scratch.QuotePresent[gOff + gi] != 0)
-                        {
-                            scratch.EnsureMethodOpCapacity(mopUsed + 1);
-                            scratch.MethodOps[mopUsed++] = new ProductionMethodOp
-                            {
-                                Building = (ushort)bldIdx,
-                                Good = (ushort)gi,
-                                Kind = 1,
-                                A = perBuilding,
-                                B = 0f,
-                                C = 0f
-                            };
-                        }
-                    }
-
-                    var bonuses = method.BonusOutputs;
-                    if (bonuses.Length > 0)
-                    {
-                        var supply = 1f;
-                        var mNeeds = method.Needs;
-                        for (var i = 0; i < mNeeds.Length; i++)
-                        {
-                            var (ngGood, nf) = mNeeds[i];
-                            var ngIdx = (int)ngGood;
-                            var sat = (uint)ngIdx < (uint)goodStride && scratch.QuotePresent[gOff + ngIdx] != 0
-                                ? M.Clamp01(scratch.QuoteSat[gOff + ngIdx])
-                                : 1f;
-                            supply *= nf + (1f - nf) * sat;
-                        }
-                        for (var i = 0; i < bonuses.Length; i++)
-                        {
-                            var (good, perBuilding) = bonuses[i];
-                            var gi = (int)good;
-                            if ((uint)gi < (uint)goodStride && scratch.QuotePresent[gOff + gi] != 0)
-                            {
-                                var sr = (uint)gi < (uint)goodNeedsSr.Length && goodNeedsSr[gi]
-                                    ? scratch.QuoteSupplyResp[gOff + gi]
-                                    : ProductionChains.SupplyResponse(nation, quoteRow[gi]!, defines);
-                                scratch.EnsureMethodOpCapacity(mopUsed + 1);
-                                scratch.MethodOps[mopUsed++] = new ProductionMethodOp
-                                {
-                                    Building = (ushort)bldIdx,
-                                    Good = (ushort)gi,
-                                    Kind = 2,
-                                    A = perBuilding,
-                                    B = supply,
-                                    C = sr
-                                };
-                            }
-                        }
-                    }
-                }
-            }
-            var mopEnd = mopUsed;
-
-            var incomeFactor = float.IsFinite(nation.IncomeFactor) && nation.IncomeFactor > 0f
-                ? nation.IncomeFactor
-                : 1f;
-
-            scratch.Nations[ni] = new ProductionNationDesc
-            {
-                StateStart = (uint)inp.StateStart,
-                StateEnd = (uint)inp.StateEnd,
-                MethodOpStart = (uint)mopStart,
-                MethodOpEnd = (uint)mopEnd,
-                AllocConverted = inp.Allocation.Converted,
-                AllocRawCiv = inp.Allocation.RawCivilian,
-                AllocConvMil = inp.Allocation.ConvertedMilitary,
-                HasLines = hasLines ? 1 : 0,
-                HasMethodFactors = hasMethods ? 1 : 0,
-                IncomeFactor = incomeFactor,
-                Projects = inp.Projects,
-                Divisions = inp.Divisions,
-                DivisionsAtWar = inp.AtWar ? inp.Divisions : 0f,
-                Hulls = inp.Hulls,
+                StateStart = (uint)input.StateStart,
+                StateEnd = (uint)input.StateEnd,
+                MethodOpStart = (uint)first,
+                MethodOpEnd = (uint)_operations,
+                AllocConverted = input.Allocation.Converted,
+                AllocRawCiv = input.Allocation.RawCivilian,
+                AllocConvMil = input.Allocation.ConvertedMilitary,
+                HasLines = lines ? 1 : 0,
+                HasMethodFactors = methods ? 1 : 0,
+                IncomeFactor = float.IsFinite(income) && income > 0f ? income : 1f,
+                Projects = input.Projects,
+                Divisions = input.Divisions,
+                DivisionsAtWar = input.AtWar ? input.Divisions : 0f,
+                Hulls = input.Hulls,
                 Gdp = nation.Gdp,
                 ProdCapacity = ProductionCapacity.Of(nation),
-                ArmsProductivity = M.Clamp(nation.Productivity, 0.55f, 1.55f)
+                ArmsProductivity = M.Clamp(nation.Productivity, .55f, 1.55f)
             };
+            for (int i = input.StateStart; i < input.StateEnd; i++)
+                ReadState(i, states[i], nation, input.OutputFactor);
+        }
 
-            // Pack sparse buildings (with 1-sqrt-per-state EffectiveBuildingUnits) & deposits for each state.
-            var nationOutFactor = inp.OutputFactor;
-            for (var si = inp.StateStart; si < inp.StateEnd; si++)
+        private readonly void ReadQuotes(in NationChunkInput input, int offset)
+        {
+            var row = input.QuoteRow;
+            var needs = _catalog.GoodNeedsSupplyResponse;
+            var work = _work;
+            for (int g = 0; g < _stride; g++)
             {
-                var state = flatStates[si];
-                var bldStart = bldUsed;
-                var scale = new EconomyValueAdded.BuildingScale(state, fillDefines);
-                scratch.EnsureBldCapacity(bldUsed + state.Buildings.Count);
-                foreach (var (kind, count) in state.Buildings)
+                int slot = offset + g;
+                if (g >= row.Length || row[g] is not { } quote)
                 {
-                    if (count <= 0 || (uint)kind >= (uint)buildingKinds) continue;
-                    scratch.BldKind[bldUsed] = (ushort)kind;
-                    scratch.BldRawCount[bldUsed] = count;
-                    scratch.BldEffUnits[bldUsed] = scale.EffectiveUnits(kind, count);
-                    bldUsed++;
+                    work.QuotePresent[slot] = 0;
+                    continue;
                 }
-
-                var depStart = depUsed;
-                scratch.EnsureDepCapacity(depUsed + state.ResourceDeposits.Count);
-                foreach (var kv in state.ResourceDeposits)
-                {
-                    var val = kv.Value;
-                    if (val == 0f) continue;
-                    var g = (int)kv.Key;
-                    if ((uint)g >= (uint)commodityKinds) continue;
-                    scratch.DepGood[depUsed] = (ushort)g;
-                    scratch.DepVal[depUsed] = val;
-                    depUsed++;
-                }
-
-                scratch.States[si] = new ProductionStateDesc
-                {
-                    BldStart = (uint)bldStart,
-                    BldEnd = (uint)bldUsed,
-                    DepStart = (uint)depStart,
-                    DepEnd = (uint)depUsed,
-                    PopM = state.Population / 1_000_000f,
-                    Urban = state.Urbanization,
-                    Sol = state.StandardOfLiving,
-                    OutFactor = nationOutFactor * WarDamage.OutputFactor(campaign, nation, state) *
-                                HeldRegions.WorkedAt(campaign, nation, state)
-                };
+                work.QuotePresent[slot] = 1;
+                work.QuotePrice[slot] = quote.Price;
+                work.QuoteSat[slot] = quote.Satisfaction;
+                work.QuoteSupplyResp[slot] = g < needs.Length && needs[g]
+                    ? ProductionChains.SupplyResponse(input.Nation, quote, _defines) : 1f;
             }
         }
-        KernelTelemetry.EndPack(KernelId.ProductionStage, tPack);
 
-        var tFfi = KernelTelemetry.Begin();
-        int rc;
-        fixed (ProductionNationDesc* pNations = scratch.Nations)
-        fixed (ProductionStateDesc* pStates = scratch.States)
-        fixed (ushort* pBldKind = scratch.BldKind)
-        fixed (int* pBldRaw = scratch.BldRawCount)
-        fixed (float* pBldEff = scratch.BldEffUnits)
-        fixed (ushort* pDepGood = scratch.DepGood)
-        fixed (float* pDepVal = scratch.DepVal)
-        fixed (float* pMethodF = scratch.MethodFactors)
-        fixed (ProductionMethodOp* pMethodOps = scratch.MethodOps)
-        fixed (float* pLineCiv = scratch.LineCivFrac)
-        fixed (float* pLineMil = scratch.LineMilFrac)
-        fixed (byte* pQPresent = scratch.QuotePresent)
-        fixed (float* pQPrice = scratch.QuotePrice)
-        fixed (float* pQSat = scratch.QuoteSat)
-        fixed (float* pQSr = scratch.QuoteSupplyResp)
-        fixed (float* pOutGross = scratch.OutStateGross)
-        fixed (float* pOutBurn = scratch.OutStateBurn)
-        fixed (float* pOutProd = scratch.OutNationProd)
-        fixed (float* pOutDem = scratch.OutNationDemand)
+        private void ReadLines(ProductionAllocation allocation, int offset)
         {
-            rc = dof_production_eval_chunk_v1(
-                (uint)snap.Version,
-                (uint)goodStride,
-                (uint)bldStride,
-                pNations, (uint)nationCount,
-                pStates, (uint)stateCount,
-                pBldKind, pBldRaw, pBldEff, (uint)bldUsed,
-                pDepGood, pDepVal, (uint)depUsed,
-                pMethodF, (uint)factorsUsed,
-                pMethodOps, (uint)mopUsed,
-                pLineCiv, pLineMil, (uint)linesUsed,
-                pQPresent, pQPrice, pQSat, pQSr, (uint)ng,
-                pOutGross, pOutBurn, pOutProd, pOutDem);
-        }
-
-        if (rc != 0)
-        {
-            if (rc == -10) Volatile.Write(ref _uploadedVersion, -1);
-            KernelTelemetry.RecordFallback(KernelId.ProductionStage, KernelFallbackReason.NativeError, tFfi, stateCount);
-            return false;
-        }
-        KernelTelemetry.RecordSuccess(KernelId.ProductionStage, tFfi, stateCount);
-
-        var tApply = KernelTelemetry.Begin();
-        for (var si = 0; si < stateCount; si++)
-        {
-            var state = flatStates[si];
-            state.RegionalOutputValue = scratch.OutStateGross[si];
-            state.RegionalIntermediateBurn = scratch.OutStateBurn[si];
-        }
-        for (var ni = 0; ni < nationCount; ni++)
-        {
-            var quoteRow = nationInputs[ni].QuoteRow;
-            var gOff = ni * goodStride;
-            var limit = Math.Min(goodStride, quoteRow.Length);
-            for (var g = 0; g < limit; g++)
+            if (!_hasLines)
             {
-                var q = quoteRow[g];
-                if (q is null) continue;
-                q.Production = scratch.OutNationProd[gOff + g];
-                q.Demand = scratch.OutNationDemand[gOff + g];
+                _work.EnsureLines(_nationCount * _stride);
+                _hasLines = true;
+            }
+            foreach (var g in _catalog.RegionalGoods)
+            {
+                if (g >= _stride) continue;
+                _work.LineCivFrac[offset + g] = allocation.Fraction((Commodity)g, ProductionPool.Civilian);
+                _work.LineMilFrac[offset + g] = allocation.Fraction((Commodity)g, ProductionPool.Military);
             }
         }
-        KernelTelemetry.EndApply(KernelId.ProductionStage, tApply);
-        return true;
+
+        private void ReadFactors(Nation nation, int index)
+        {
+            int width = _catalog.BuildingKinds;
+            int offset = index * width;
+            if (!_hasMethods)
+            {
+                int required = _nationCount * width;
+                if (_work.MethodFactors.Length < required)
+                    _work.MethodFactors = new float[Math.Max(required, 256)];
+                _hasMethods = true;
+            }
+            foreach (var kind in _catalog.UsedStaffed)
+                _work.MethodFactors[offset + kind] =
+                    ProductionMethods.EffectiveOutputFactor(nation, (BuildingKind)kind);
+            _work.MethodFactors[offset + (int)BuildingKind.ExtractionIndustry] =
+                ProductionMethods.EffectiveOutputFactor(nation, BuildingKind.ExtractionIndustry);
+        }
+
+        private readonly bool Present(int offset, int good) =>
+            (uint)good < (uint)_stride && _work.QuotePresent[offset + good] != 0;
+
+        private void ReadMethods(in NationChunkInput input, int offset)
+        {
+            foreach (var entry in input.Nation.ActiveProductionMethods)
+            {
+                var method = ProductionMethods.Find(entry.Value);
+                if (method is null || method.IsDefault) continue;
+                int building = (int)method.Building;
+                if ((uint)building >= (uint)_catalog.BuildingKinds || building > ushort.MaxValue) continue;
+                ReadInputs(method, offset);
+                if (method.BonusOutputs.Length != 0) ReadBonuses(method, in input, offset);
+            }
+        }
+
+        private void ReadInputs(ProductionMethodDefinition method, int offset)
+        {
+            var building = (ushort)method.Building;
+            if (method.EnergyMultiplier != 1f && Present(offset, (int)Commodity.Energy))
+                Add(new ProductionMethodOp
+                {
+                    Building = building, Good = (ushort)Commodity.Energy, Kind = 0,
+                    A = BaseEnergyLoad(method.Building), B = method.EnergyMultiplier - 1f
+                });
+            foreach (var (good, amount) in method.ExtraInputs)
+                if (Present(offset, (int)good))
+                    Add(new ProductionMethodOp { Building = building, Good = (ushort)good, Kind = 1, A = amount });
+        }
+
+        private void ReadBonuses(ProductionMethodDefinition method, in NationChunkInput input, int offset)
+        {
+            float supply = 1f;
+            foreach (var (good, floor) in method.Needs)
+            {
+                float met = Present(offset, (int)good) ? M.Clamp01(_work.QuoteSat[offset + (int)good]) : 1f;
+                supply *= floor + (1f - floor) * met;
+            }
+            var needs = _catalog.GoodNeedsSupplyResponse;
+            foreach (var (good, amount) in method.BonusOutputs)
+            {
+                int g = (int)good;
+                if (!Present(offset, g)) continue;
+                float response = g < needs.Length && needs[g]
+                    ? _work.QuoteSupplyResp[offset + g]
+                    : ProductionChains.SupplyResponse(input.Nation, input.QuoteRow[g]!, _defines);
+                Add(new ProductionMethodOp
+                {
+                    Building = (ushort)method.Building, Good = (ushort)g, Kind = 2,
+                    A = amount, B = supply, C = response
+                });
+            }
+        }
+
+        private void Add(ProductionMethodOp operation)
+        {
+            _work.EnsureMethodOpCapacity(_operations + 1);
+            _work.MethodOps[_operations++] = operation;
+        }
+
+        private void ReadState(int index, ScenarioState state, Nation nation, float factor)
+        {
+            int buildings = _buildings, deposits = _deposits;
+            var scale = new EconomyValueAdded.BuildingScale(state, _fillDefines);
+            var work = _work;
+            work.EnsureBldCapacity(_buildings + state.Buildings.Count);
+            foreach (var (kind, count) in state.Buildings)
+            {
+                if (count <= 0 || (uint)kind >= (uint)_catalog.BuildingKinds) continue;
+                work.BldKind[_buildings] = (ushort)kind;
+                work.BldRawCount[_buildings] = count;
+                work.BldEffUnits[_buildings++] = scale.EffectiveUnits(kind, count);
+            }
+            work.EnsureDepCapacity(_deposits + state.ResourceDeposits.Count);
+            foreach (var (good, value) in state.ResourceDeposits)
+            {
+                if (value == 0f || (uint)good >= (uint)_catalog.CommodityKinds) continue;
+                work.DepGood[_deposits] = (ushort)good;
+                work.DepVal[_deposits++] = value;
+            }
+            work.States[index] = new ProductionStateDesc
+            {
+                BldStart = (uint)buildings, BldEnd = (uint)_buildings,
+                DepStart = (uint)deposits, DepEnd = (uint)_deposits,
+                PopM = state.Population / 1_000_000f,
+                Urban = state.Urbanization, Sol = state.StandardOfLiving,
+                OutFactor = factor * WarDamage.OutputFactor(_campaign, nation, state) *
+                    HeldRegions.WorkedAt(_campaign, nation, state)
+            };
+        }
+
+        internal readonly unsafe bool Evaluate(int nationCount, int stateCount)
+        {
+            var scratch = _work;
+            var snap = _catalog;
+            var goodStride = _stride;
+            var bldStride = snap.BuildingKinds;
+            var ng = nationCount * goodStride;
+            var linesUsed = _hasLines ? ng : 0;
+            var factorsUsed = _hasMethods ? nationCount * bldStride : 0;
+            var bldUsed = _buildings;
+            var depUsed = _deposits;
+            var mopUsed = _operations;
+            var tFfi = KernelTelemetry.Begin();
+            int rc;
+            fixed (ProductionNationDesc* pNations = scratch.Nations)
+            fixed (ProductionStateDesc* pStates = scratch.States)
+            fixed (ushort* pBldKind = scratch.BldKind)
+            fixed (int* pBldRaw = scratch.BldRawCount)
+            fixed (float* pBldEff = scratch.BldEffUnits)
+            fixed (ushort* pDepGood = scratch.DepGood)
+            fixed (float* pDepVal = scratch.DepVal)
+            fixed (float* pMethodF = scratch.MethodFactors)
+            fixed (ProductionMethodOp* pMethodOps = scratch.MethodOps)
+            fixed (float* pLineCiv = scratch.LineCivFrac)
+            fixed (float* pLineMil = scratch.LineMilFrac)
+            fixed (byte* pQPresent = scratch.QuotePresent)
+            fixed (float* pQPrice = scratch.QuotePrice)
+            fixed (float* pQSat = scratch.QuoteSat)
+            fixed (float* pQSr = scratch.QuoteSupplyResp)
+            fixed (float* pOutGross = scratch.OutStateGross)
+            fixed (float* pOutBurn = scratch.OutStateBurn)
+            fixed (float* pOutProd = scratch.OutNationProd)
+            fixed (float* pOutDem = scratch.OutNationDemand)
+            {
+                rc = dof_production_eval_chunk_v1(
+                    (uint)snap.Version,
+                    (uint)goodStride,
+                    (uint)bldStride,
+                    pNations, (uint)nationCount,
+                    pStates, (uint)stateCount,
+                    pBldKind, pBldRaw, pBldEff, (uint)bldUsed,
+                    pDepGood, pDepVal, (uint)depUsed,
+                    pMethodF, (uint)factorsUsed,
+                    pMethodOps, (uint)mopUsed,
+                    pLineCiv, pLineMil, (uint)linesUsed,
+                    pQPresent, pQPrice, pQSat, pQSr, (uint)ng,
+                    pOutGross, pOutBurn, pOutProd, pOutDem);
+            }
+
+            if (rc != 0)
+            {
+                if (rc == -10) Volatile.Write(ref _uploadedVersion, -1);
+                KernelTelemetry.RecordFallback(KernelId.ProductionStage, KernelFallbackReason.NativeError, tFfi, stateCount);
+                return false;
+            }
+            KernelTelemetry.RecordSuccess(KernelId.ProductionStage, tFfi, stateCount);
+            return true;
+        }
     }
 }
