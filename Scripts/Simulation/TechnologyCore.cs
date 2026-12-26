@@ -569,6 +569,9 @@ public static partial class ResearchSystem
             nation.ResearchProgress[current.Id] = progress;
             if (progress < CostFor(campaign, survey, nation, current)) continue;
             nation.Technologies.Add(current.Id);
+            // A save restored this afternoon already includes the discovery.
+            // Readers in the live campaign must see the same bonuses today.
+            NationalModifiers.Invalidate(nation);
             survey.Learned(campaign, tick - 1, current.Id);
             nation.ResearchProgress.Remove(current.Id);
             nation.CurrentResearch = "";

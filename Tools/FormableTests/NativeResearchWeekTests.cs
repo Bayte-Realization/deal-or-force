@@ -31,6 +31,8 @@ internal static class NativeResearchWeekTests
             TestBonusOrder();
             TestSurvey(available);
             TestPractice(available);
+            DiscoveryModifiers(false);
+            DiscoveryModifiers(true);
             var expected = Week(false, false);
             var actual = Week(true, false);
             Compare(expected, actual, "direct settlement");
@@ -65,7 +67,7 @@ internal static class NativeResearchWeekTests
              "rw_machinery":{"category":"industry","icon":"icon_good_machinery","cost":31},
              "rw_school":{"category":"society","cost":8},
              "rw_other":{"category":"industry","icon":"unmapped","cost":13},
-             "rw_project":{"category":"industry","cost":2}}
+             "rw_project":{"category":"industry","cost":2,"effects":{"construction_speed":0.25}}}
             """);
         var errors = new List<string>();
         TechnologyCatalog.Merge(doc.RootElement, errors);
@@ -215,6 +217,25 @@ internal static class NativeResearchWeekTests
         while (pass.MoveNext()) { }
         if (edit) Require(ResearchSystem.Familiarity(c.Nations[3], "rw_shipping") > 0, "live shipment");
         return c;
+    }
+
+    private static void DiscoveryModifiers(bool enabled)
+    {
+        NativeResearchWeek.Enabled = enabled;
+        var c = World(false);
+        c.SetPlayer(0);
+        var owner = c.Nations[0];
+        const string key = "construction_speed";
+        float initial = NationalModifiers.Factor(owner, key);
+        ResearchSystem.Tick(c);
+        float current = NationalModifiers.Factor(owner, key);
+        Require(owner.HasTechnology("rw_project") && MathF.Abs(current - initial - .25f) < .00001f,
+            "same-day construction effect after a discovery");
+
+        var restored = SaveSystem.ImportNetworkSnapshot(SaveSystem.ExportNetworkSnapshot(c, "research"), "research");
+        Require(restored.Success, restored.Warning);
+        restored.Campaign.AttachProvinceTopology(c.ProvinceMap.CloneForOverrides());
+        Exact(current, NationalModifiers.Factor(restored.Campaign.Nations[0], key), "same-day save and restore");
     }
 
     private static Campaign Day(bool enabled)
