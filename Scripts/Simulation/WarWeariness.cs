@@ -125,6 +125,7 @@ public static class WarWeariness
             var war = live[index];
             if (war is { Ended: false }) week.Add(war);
         }
+        FrontPressure.Review(campaign, week);
         var weekIndex = 0;
         for (var index = 0; index < week.Count; index++)
         {

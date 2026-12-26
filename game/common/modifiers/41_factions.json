@@ -7,6 +7,13 @@
     "days": 1460, "positive": true,
     "modifiers": { "army_defense": 0.15, "organisation_recovery": 0.10, "supply": 0.06, "reinforcement_rate": 0.10, "militia_readiness": 0.30 }
   },
+  "multiple_active_fronts": {
+    "name": "Frontline overstretch",
+    "description": "Two or more active fronts compete for replacements and time to regroup. Each must have lasted 28 days, with fighting in the last 35. The strain fades 21 days after the last qualifying review.",
+    "days": 21, "positive": false,
+    "modifiers": { "army_attack": -0.07, "organisation_recovery": -0.08, "reinforcement_rate": -0.06 }
+  },
+  // Kept for older packages using parent_modifier. Stock scenarios use multiple_active_fronts.
   "junta_overstretched": {
     "name": "Overstretched army",
     "description": "Fighting on every frontier at once after the offensives of late 2023: battalions surrendering whole, officers deserting, conscripts who do not want to be there.",

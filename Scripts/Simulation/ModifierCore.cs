@@ -268,7 +268,8 @@ public static class ModifierSystem
             for (var index = nation.Modifiers.Count - 1; index >= 0; index--)
             {
                 var active = nation.Modifiers[index];
-                if (active.IsPermanent || active.ExpiresDay > campaign.ElapsedDays) continue;
+                if (active.IsPermanent || active.ExpiresDay > campaign.ElapsedDays &&
+                    !FrontPressure.RetiredOpening(campaign, nation, active)) continue;
                 nation.Modifiers.RemoveAt(index);
                 changed = true;
             }
