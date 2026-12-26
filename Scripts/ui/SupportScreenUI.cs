@@ -12,8 +12,7 @@ namespace DealOrForce;
 // It was a page laid over the map, and the one thing a player needs while giving these forces
 // orders is the map: where the bases are, what they reach, where the battles are. So it is a
 // panel docked beside the map instead, the way Hearts of Iron keeps its air wings, and the map
-// answers it - every base shown from further out, every formation's reach drawn in the colour of
-// its arm, the selected ones filled.
+// answers it. Reach follows the current selection. A separate switch previews all bases.
 //
 // Since 17 November 2026 the panel is the roster, the raising and the missions, and nothing
 // else: formations are selected on the map the way divisions are - a click on the card, a box,
@@ -63,6 +62,7 @@ public partial class DealOrForceGame
     private bool _supportTargetArmed;
     private bool _supportRaiseOpen;
     private int _supportSelectionAnchor = -1;
+    private Button _supportCoverage = null!;
     private readonly HashSet<int> _supportSelected = new();
     private readonly Dictionary<string, Button> _supportFilterButtons = new();
     private readonly Dictionary<string, Button> _supportTypeButtons = new();
@@ -133,7 +133,16 @@ public partial class DealOrForceGame
             ? Tr("On the map: tap a formation to select · long-press or use Order mode to move")
             : Tr("On the map: click selects · Shift adds · drag a box · right-click moves them there · Shift+right-click adds a waypoint · Esc lets go"), 11, Ui.Colour("text.caption"));
         help.AutowrapMode = TextServer.AutowrapMode.WordSmart; help.CustomMinimumSize = new Vector2(1, 0);
-        rows.AddChild(help);
+        help.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var guidance = new HBoxContainer();
+        guidance.AddThemeConstantOverride("separation", 6);
+        guidance.AddChild(help);
+        _supportCoverage = ActionButton("All ranges", () =>
+            _globe.ShowAllSupportRanges = _supportCoverage.ButtonPressed, 0, 30);
+        _supportCoverage.ToggleMode = true;
+        Tip(_supportCoverage, Tr("Preview the reach and routes of all your long-range units until you change the selection."));
+        guidance.AddChild(_supportCoverage);
+        rows.AddChild(guidance);
 
         // What arm of the forces the list shows.
         var filters = new HBoxContainer();
@@ -327,6 +336,12 @@ public partial class DealOrForceGame
     private void RefreshFormationBar()
     {
         if (_formationBar is null) return;
+        if (_supportSelected.Count == 0 || _supportLayer is { Visible: true } ||
+            _selectedArmy is not null || _selectedArmies.Count != 0 || !_hudLayer.Visible)
+        {
+            _formationBar.Visible = false;
+            return;
+        }
         if (ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player is not { } player)
         {
             _formationBar.Visible = false;
@@ -334,10 +349,8 @@ public partial class DealOrForceGame
         }
         var selected = _campaign.SupportFormations.Where(f => f.NationId == player.Id && _supportSelected.Contains(f.Id) &&
                                                               SupportCore.Enabled(_campaign, f.TypeId)).OrderBy(f => f.Id).ToList();
-        var show = selected.Count > 0 && _hudLayer.Visible && _supportLayer is not { Visible: true } &&
-                   _selectedArmies.Count == 0 && _selectedArmy is null;
-        _formationBar.Visible = show;
-        if (!show) return;
+        _formationBar.Visible = selected.Count > 0;
+        if (!_formationBar.Visible) return;
         _formationBarTitle.Text = Loc.Format("LONG-RANGE FORCES · {0} selected", selected.Count);
         var shown = selected.Take(8).ToList();
         while (_formationBarRows.GetChildCount() < shown.Count + (selected.Count > shown.Count ? 1 : 0))
@@ -440,18 +453,22 @@ public partial class DealOrForceGame
         RefreshFormationBar();
     }
 
-    private void CloseSupportScreen()
+    private void CloseSupportScreen() => CloseSupportRoster(keepMapSelection: false);
+
+    // Shift/Ctrl and a mixed box transfer the selection to the army bar. Closing the
+    // inspector itself must leave no invisible formation waiting for the next order.
+    private void CloseSupportRoster(bool keepMapSelection)
     {
         if (_supportLayer is not null) _supportLayer.Visible = false;
         _supportTargetArmed = false;
+        if (!keepMapSelection) ClearSupportMapSelection();
         _globe.SupportOverlay = false;
         _globe.SupportCommandMode = false;
         _globe.SupportRebaseArmed = false;
         if (_openScreen == "Support") _openScreen = "";
         UpdateScreenButtons();
         RefreshNewShell(force: true);
-        // The selection outlives the panel, the way a division's outlives its roster.
-        RefreshFormationBar();
+        if (keepMapSelection) RefreshFormationBar();
     }
 
     private void OnSupportPicked(SupportFormation formation)
@@ -477,8 +494,12 @@ public partial class DealOrForceGame
 
     private void ClearSupportMapSelection()
     {
-        _supportSelected.Clear(); _supportTargetArmed = false; _globe.SupportRebaseArmed = false;
+        _supportSelected.Clear();
+        _supportSelectionAnchor = -1;
+        _supportTargetArmed = false;
+        _globe.SupportRebaseArmed = false;
         _globe.SelectSupportFormations(_supportSelected);
+        _globe.ShowAllSupportRanges = false;
         if (_supportFeedback is not null) _supportFeedback.Text = "";
         if (_supportLayer is { Visible: true }) RefreshSupportScreen();
         RefreshFormationBar();
@@ -537,6 +558,7 @@ public partial class DealOrForceGame
         }
         foreach (var (id, chip) in _supportFilterButtons) chip.SetPressedNoSignal(id == _supportFilter);
         _globe.SelectSupportFormations(_supportSelected);
+        _supportCoverage.SetPressedNoSignal(_globe.ShowAllSupportRanges);
 
         RefreshSupportEstablishment(player, owned);
         RefreshSupportSelection(owned);

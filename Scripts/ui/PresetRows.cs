@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using DealOrForce.Simulation;
 using Godot;
@@ -38,6 +39,10 @@ public static class PresetRows
         flow.AddThemeConstantOverride("h_separation", 6);
         flow.AddThemeConstantOverride("v_separation", 6);
         block.AddChild(flow);
+        var selectedLabel = DealOrForceGame.RowLabel("", 14, MenuChromeTheme.BrassHi);
+        selectedLabel.Name = "SelectedPreset";
+        selectedLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        block.AddChild(selectedLabel);
         var about = DealOrForceGame.RowLabel("", 13, MenuChromeTheme.Paper);
         about.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         block.AddChild(about);
@@ -50,8 +55,10 @@ public static class PresetRows
             var button = new Button
             {
                 Name = "Preset_" + preset.Id,
-                Text = DealOrForceGame.Tr(preset.Name),
-                CustomMinimumSize = new Vector2(touch ? 190 : 170, touch ? 44 : 34),
+                Text = PresetCaption(preset, touch),
+                CustomMinimumSize = new Vector2(touch ? 194 : 170, touch ? 56 : 34),
+                ActionMode = BaseButton.ActionModeEnum.Release,
+                ToggleMode = true,
                 TooltipText = Ui.Tip(DealOrForceGame.Tr(preset.Description))
             };
             button.Pressed += () =>
@@ -77,13 +84,53 @@ public static class PresetRows
         void Show()
         {
             var now = GraphicsPresets.Matching(definition.Id);
-            foreach (var (button, preset) in buttons) MenuChromeTheme.StylePlateButton(button, ReferenceEquals(preset, now), 13);
+            foreach (var (button, preset) in buttons)
+            {
+                var selected = ReferenceEquals(preset, now);
+                button.SetPressedNoSignal(selected);
+                MenuChromeTheme.StylePlateButton(button, selected, 13);
+                if (selected) button.AddThemeColorOverride("font_pressed_color", MenuChromeTheme.BrassHi);
+            }
+            selectedLabel.Text = Loc.Format("Selected: {0}", now is null
+                ? DealOrForceGame.Tr("Your own set") : DealOrForceGame.Tr(now.Name));
+            if (touch && definition.Id == GraphicsPresets.DeviceSetting)
+                selectedLabel.Text += "   ·   " + CurrentLimits();
             about.Text = now is null
-                ? DealOrForceGame.Tr("Your own set") + ". " + DealOrForceGame.Tr("The settings do not make up any of these sets: they are your own.")
+                ? DealOrForceGame.Tr("The settings do not make up any of these sets: they are your own.")
                 : DealOrForceGame.Tr(now.Description);
         }
         Live.Add((block, Show));
         Show();
+    }
+
+    private static string PresetCaption(GraphicsPreset preset, bool touch)
+    {
+        var name = DealOrForceGame.Tr(preset.Name);
+        if (!touch || preset.Setting != GraphicsPresets.DeviceSetting ||
+            !preset.Values.TryGetValue("render_scale", out var scale) ||
+            !preset.Values.TryGetValue("max_fps", out var cap) ||
+            !int.TryParse(cap, out var fps) || fps <= 0 || !TryPercent(scale, out var percent)) return name;
+        return name + "\n" + Loc.Format("{0} FPS · map {1}%", fps, percent);
+    }
+
+    private static bool TryPercent(string scale, out int percent)
+    {
+        percent = 0;
+        if (!float.TryParse(scale, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ||
+            !float.IsFinite(value) || value <= 0 || value > 10) return false;
+        percent = (int)MathF.Round(100 * value);
+        return true;
+    }
+
+    private static string CurrentLimits()
+    {
+        var cap = SettingsCatalog.Chosen("max_fps");
+        var rest = SettingsCatalog.Chosen("rest_fps");
+        var scale = SettingsCatalog.Chosen("render_scale");
+        var fps = int.TryParse(cap, out var limit) && limit > 0 ? cap : DealOrForceGame.Tr("No limit");
+        var idle = int.TryParse(rest, out var idleLimit) && idleLimit > 0 ? rest : DealOrForceGame.Tr("Off");
+        var size = TryPercent(scale, out var percent) ? $"{percent}%" : DealOrForceGame.Tr("Auto");
+        return Loc.Format("FPS limit {0} · idle {1} · map {2}", fps, idle, size);
     }
 
     private static string _choosing = "";

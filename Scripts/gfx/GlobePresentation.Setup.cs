@@ -277,6 +277,8 @@ public sealed partial class GlobePresentation
 
         var platformProfile = Platform.GodotPlatformBridge.EnsureInitialized(Size.Y > 1f ? Size.Y : 1080f);
         var isTouchPrimary = platformProfile?.IsTouchPrimary == true;
+        ApplyCounterSize();
+        _keepMotionDetail = Simulation.SettingsCatalog.Flag("map_motion_detail");
         if (isTouchPrimary)
         {
             CloudsEnabled = false;
@@ -440,6 +442,7 @@ public sealed partial class GlobePresentation
     public void ApplyQuality(QualityProfile profile)
     {
         _quality = profile ?? new QualityProfile();
+        _keepMotionDetail = Simulation.SettingsCatalog.Flag("map_motion_detail");
         var platformProfile = Platform.GodotPlatformBridge.EnsureInitialized(Size.Y > 1f ? Size.Y : 1080f);
         var isTouchPrimary = platformProfile?.IsTouchPrimary == true;
         // The tier says what this machine can afford; the video setting says how many pixels
@@ -676,9 +679,8 @@ public sealed partial class GlobePresentation
     internal static float ComputeMobileEffectiveRenderScale(
         float requestedScale, float shaderQualityTier, int screenWidthPx, bool hasCustomRenderScale)
     {
-        // Cap MobileLow at 0.82f and MobileMedium at 0.95f (defaulting high-DPI phones >= 2000px wide
-        // to 0.85f (~1741x803 on 2048px-capped MobileMedium phones to keep borders crisp without double-scaling),
-        // while allowing FrameRateGovernor and player render_scale settings to step down to 0.50f.
+        // MobileLow caps the resting map at 82%. Medium devices may use the full
+        // render target. Gesture scaling applies independently to the moving map.
         var ceiling = shaderQualityTier >= 1.5f
             ? MobileLowRenderScaleCeiling
             : (shaderQualityTier >= 0.5f
@@ -903,7 +905,7 @@ public sealed partial class GlobePresentation
             if (_mapScaling == "driver") scale = 1f;
             if (_mapScaling == "nis") scale = Math.Max(.5f, scale);
             _baseRestRenderScale = scale;
-            _restRenderScale = _touchDragRenderScaleActive ? ComputeTouchDragRenderScale(scale) : scale;
+            _restRenderScale = _touchDragRenderScaleActive ? TouchDragScale(scale) : scale;
             ApplyRenderScale();
             // FSR uses the engine sharpness scale. NIS has its own independent slider.
             var targetSharpness = Simulation.SettingsCatalog.Of("map_fsr_sharpness") is null
@@ -944,6 +946,7 @@ public sealed partial class GlobePresentation
         if (_mapOutputSize != pixels)
         {
             _mapOutputSize = pixels;
+            if (_touchDragRenderScaleActive) _restRenderScale = TouchDragScale(_baseRestRenderScale);
             _appliedMapScale = -1;
             ApplyRenderScale();
         }

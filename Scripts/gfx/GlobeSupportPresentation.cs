@@ -50,9 +50,11 @@ public sealed partial class GlobePresentation
     private Campaign _supportMarkedCampaign;
     private int _supportRosterFingerprint = int.MinValue;
     private int _supportRangeFingerprint = int.MinValue;
-    private int _selectedSupportId = -1;
     private readonly HashSet<int> _selectedSupportIds = new();
     private bool _supportOverlay;
+    private bool _showAllSupportRanges;
+    private bool _supportRangePending;
+    private bool _supportSelectionPaintPending;
     private double _supportPresentationDelay;
     private float _supportRangeFlatX = float.NaN;
     private float _supportRangeFlatZoom = float.NaN;
@@ -77,11 +79,7 @@ public sealed partial class GlobePresentation
     private readonly Dictionary<int, (long Key, int Days)> _supportEta = new();
     private (int Province, int Selection, long Hours, string Text) _supportMoveTip = (-1, 0, -1, "");
 
-    /// <summary>
-    /// The long-range forces panel is open: every base is shown from further out, and every
-    /// formation's reach is drawn faintly in the colour of its arm, so the player sees what
-    /// the country covers before choosing what to change.
-    /// </summary>
+    /// <summary>The roster extends the marker distance. Coverage is a separate, explicit preview.</summary>
     public bool SupportOverlay
     {
         get => _supportOverlay;
@@ -89,23 +87,40 @@ public sealed partial class GlobePresentation
         {
             if (_supportOverlay == value) return;
             _supportOverlay = value;
-            if (!value) { SupportCommandMode = false; SupportRebaseArmed = false; }
-            _supportRangeFlatX = float.NaN;
-            BuildSupportRange();
+            if (!value)
+            {
+                SupportCommandMode = false;
+                SupportRebaseArmed = false;
+                ShowAllSupportRanges = false;
+            }
+            RequestMapRedraw();
         }
     }
+
+    public bool ShowAllSupportRanges
+    {
+        get => _showAllSupportRanges;
+        set
+        {
+            var preview = value && _supportOverlay;
+            if (_showAllSupportRanges == preview) return;
+            _showAllSupportRanges = preview;
+            InvalidateSupportReach();
+        }
+    }
+
+    private bool HasSupportReach => _selectedSupportIds.Count != 0 || _showAllSupportRanges;
 
     /// <summary>Several formations selected at once - the panel's selection, mirrored on the map.</summary>
     public void SelectSupportFormations(IEnumerable<int> ids)
     {
-        var next = ids.ToHashSet();
+        var next = ids as HashSet<int> ?? ids.ToHashSet();
         if (_selectedSupportIds.SetEquals(next)) return;
         _selectedSupportIds.Clear();
-        foreach (var id in next) _selectedSupportIds.Add(id);
-        _selectedSupportId = _selectedSupportIds.Count == 1 ? _selectedSupportIds.First() : _selectedSupportIds.Count > 0 ? _selectedSupportIds.Min() : -1;
-        _supportRangeFlatX = float.NaN;
-        BuildSupportRange();
-        RefreshSupportMarkerSelection();
+        _selectedSupportIds.UnionWith(next);
+        _showAllSupportRanges = false;
+        _supportSelectionPaintPending = true;
+        InvalidateSupportReach();
         InvalidateFlatCounterDensity();
     }
 
@@ -141,15 +156,26 @@ public sealed partial class GlobePresentation
         world.AddChild(_supportRangeNode);
     }
 
-    public void SelectSupportFormation(int formationId)
+    public void SelectSupportFormation(int formationId) =>
+        SelectSupportFormations(formationId >= 0 ? new[] { formationId } : Array.Empty<int>());
+
+    private void InvalidateSupportReach()
     {
-        _selectedSupportId = formationId;
-        _selectedSupportIds.Clear();
-        if (formationId >= 0) _selectedSupportIds.Add(formationId);
-        _supportRangeFlatX = float.NaN;
+        // A simulation writer can delay drawing the new selection. Erasing the old mesh
+        // only touches the view and must succeed even while that writer holds the world.
+        ClearSupportReach();
         BuildSupportRange();
-        RefreshSupportMarkerSelection();
-        InvalidateFlatCounterDensity();
+        RequestMapRedraw();
+    }
+
+    private void ClearSupportReach()
+    {
+        _supportRangePending = false;
+        if (!IsInstanceValid(_supportRangeNode)) return;
+        _supportRangeNode.Visible = false;
+        if (_supportRangeMesh.GetSurfaceCount() != 0) _supportRangeMesh.ClearSurfaces();
+        _supportRingsScratch.Clear();
+        _supportPathsScratch.Clear();
     }
 
     private void UpdateSupportPresentation(double delta)
@@ -160,9 +186,10 @@ public sealed partial class GlobePresentation
         var show = MilitaryMarkersEnabled && _campaign?.Player is not null && _campaign.FeatureEnabled("long_range_forces") &&
                    (_flatMap || ViewDistance <= Ui.Metric(_supportOverlay ? "support.overlay_distance" : "support.marker_distance", _supportOverlay ? 17f : 10.8f));
         _supportMarkerRoot.Visible = show;
-        _supportRangeNode.Visible = show && (_selectedSupportIds.Count > 0 || _supportOverlay) &&
+        _supportRangeNode.Visible = show && HasSupportReach &&
                                     _supportRangeMesh.GetSurfaceCount() > 0;
         if (!show || _campaign?.ProvinceMap is null || !IsInstanceValid(_camera)) return;
+        if (_supportRangePending || _supportSelectionPaintPending) BuildSupportRange();
         _supportPresentationDelay += delta;
         if (_supportPresentationDelay >= .35 || !ReferenceEquals(_supportMarkedCampaign, _campaign))
         {
@@ -315,7 +342,6 @@ public sealed partial class GlobePresentation
             _supportVisibility.Add((node, normal));
             PlaceSupportMarker(marker);
         }
-        if (!_supportMapMarkers.ContainsKey(_selectedSupportId)) _selectedSupportId = -1;
         _selectedSupportIds.RemoveWhere(id => !_supportMapMarkers.ContainsKey(id));
         RefreshSupportMarkerSelection();
         LayoutSupportCounters();
@@ -446,6 +472,7 @@ public sealed partial class GlobePresentation
 
     private void RefreshSupportMarkerSelection()
     {
+        _supportSelectionPaintPending = false;
         var flag = default(SupportFlag);
         foreach (var marker in _supportMapMarkers.Values)
         {
@@ -564,300 +591,6 @@ public sealed partial class GlobePresentation
         var text = string.Join("\n", lines.Where(line => line.Length > 0));
         _supportMoveTip = (destination.ProvinceId, selection, _campaign.ElapsedHours, text);
         return text;
-    }
-
-    private readonly List<(float Latitude, float Longitude)> _supportTrail = new();
-
-    private void BuildSupportRange()
-    {
-        if (_campaign is { } campaign)
-        {
-            if (!campaign.TryEnterRead(25, true)) return;
-            try { BuildSupportRangeCore(); }
-            finally { campaign.ExitRead(); }
-            return;
-        }
-        BuildSupportRangeCore();
-    }
-
-    private void BuildSupportRangeCore()
-    {
-        if (!IsInstanceValid(_supportRangeNode) || _campaign?.ProvinceMap is null) return;
-        _supportRangeMesh.ClearSurfaces();
-        var player = _campaign.Player;
-        if (!IsInstanceValid(_camera) || _campaign?.ProvinceMap is not { } supportMap) return;
-        var rings = _supportRingsScratch;
-        var paths = _supportPathsScratch;
-        var deduplicate = _supportDedupScratch;
-        rings.Clear();
-        paths.Clear();
-        deduplicate.Clear();
-        foreach (var candidate in _campaign.SupportFormations)
-        {
-            if (!SupportCore.Enabled(_campaign, candidate.TypeId)) continue;
-            if (candidate.NationId != player?.Id) continue;
-            var selected = _selectedSupportIds.Contains(candidate.Id);
-            if (!selected && !_supportOverlay) continue;
-            // A column on the road has no ring - it reaches nothing until it has arrived - but it has a path.
-            if (candidate.Route.Count > 0) { paths.Add((candidate, selected)); continue; }
-            if (!GlobeLineSanity.TryValidateProvinceId(candidate.BaseProvinceId, supportMap.ProvinceCount, supportMap.ProvinceCenterCell))
-                continue;
-            if (!SupportTypeCatalog.TryGet(candidate.TypeId, out var candidateType)) continue;
-            if (!deduplicate.Add((candidate.BaseProvinceId, candidate.TypeId, candidate.Mission, selected))) continue;
-            rings.Add((candidate, candidateType, selected));
-        }
-        _supportRangeProjection = _flatMap;
-        _supportRangeFlatX = _flatX;
-        _supportRangeFlatZoom = _flatZoom;
-        _supportRangeViewDistance = ViewDistance;
-        _supportRangeCamNormal = _flatMap ? Vector3.Back
-            : (GlobeLineSanity.TrySafeNormalize(ToNum(_camera.GlobalPosition), out var camNorm) ? ToGd(camNorm) : Vector3.Back);
-        _supportRangeViewport = Size;
-        _nextSupportRangeRefreshMs = Time.GetTicksMsec() + 50;
-        if (rings.Count == 0 && paths.Count == 0)
-        {
-            _supportRangeNode.Visible = false;
-            return;
-        }
-        var minDepth = MathF.Max(0.05f, GlobeLineSanity.FiniteOr(_camera.Near, 0.05f));
-        var maxScreenSpan = GlobeLineSanity.FiniteOr(MathF.Max(Size.X, Size.Y), 1920f) * 1.5f + 512f;
-        var maxTriangleEdge = _flatMap ? 8.5f : 4.5f;
-        var maxRibbonEdge = _flatMap ? GlobeLineSanity.MaxFlatSegmentLength : GlobeLineSanity.MaxGlobeSegmentLength;
-        const int steps = 120;
-        const int bands = 6;
-        float latitude = 0f, longitude = 0f, angularReach = 0f;
-        var aimValid = false;
-        _supportRangeVerts.Clear();
-        _supportRangeColors.Clear();
-
-        // What the selected formations touch, filled faintly so it reads as ground rather than
-        // as a line. Bands from the base outwards along great circles, so the fill follows the
-        // globe instead of cutting under it the way a flat fan would for a bomber's reach.
-        foreach (var (formation, type, selected) in rings)
-        {
-            // Reserve/recovery needs an outline to show reach, not a blanket that washes
-            // out the whole country. Only an active selected mission fills its footprint.
-            if (!selected || formation.Mission == SupportCore.MissionStandby || SupportCore.Displaced(_campaign, formation)) continue;
-            if (!Aim(formation, type)) continue;
-            var fill = SupportArmColour(type.Kind) with { A = Ui.Metric("support.reach_fill_alpha", .08f) };
-            for (var band = 0; band < bands; band++)
-            {
-                var inner = band / (float)bands;
-                var outer = (band + 1) / (float)bands;
-                for (var segment = 0; segment < steps; segment++)
-                {
-                    if (!TryDestination(segment, inner, out var a) ||
-                        !TryDestination(segment + 1, inner, out var b) ||
-                        !TryDestination(segment, outer, out var c) ||
-                        !TryDestination(segment + 1, outer, out var d))
-                        continue;
-                    if (_flatMap && (Wraps(a, b) || Wraps(a, c) || Wraps(c, d) || Wraps(a, d) || Wraps(d, b))) continue;
-                    Triangle(a, c, d, fill, maxTriangleEdge);
-                    if (band > 0) Triangle(a, d, b, fill, maxTriangleEdge);
-                }
-            }
-        }
-        foreach (var (formation, type, selected) in rings)
-        {
-            if (!Aim(formation, type)) continue;
-            var arm = SupportArmColour(type.Kind);
-            var resting = formation.Mission == SupportCore.MissionStandby;
-            var colour = SupportCore.Displaced(_campaign, formation) ? new Color(.85f, .35f, .33f, selected ? .9f : .35f)
-                : selected ? arm with { A = resting ? .72f : .95f }
-                : arm with { A = resting ? .16f : .34f };
-            for (var segment = 0; segment < steps; segment++)
-            {
-                // A resting formation's ring is dashed: it reaches there, but it is not flying.
-                if (resting && segment % 4 >= 2) continue;
-                {
-                    if (!TryDestination(segment, 1f, out var a) || !TryDestination(segment + 1, 1f, out var b)) continue;
-                    if (_flatMap && Wraps(a, b)) continue;
-                    var worldA = _supportRangeNode.ToGlobal(a);
-                    var worldB = _supportRangeNode.ToGlobal(b);
-                    if (_camera.IsPositionBehind(worldA) || _camera.IsPositionBehind(worldB)) continue;
-                    if (!_flatMap)
-                    {
-                        var horizon = GlobeRadius / Math.Max(GlobeRadius, GlobeLineSanity.FiniteOr(_camera.GlobalPosition.Length(), GlobeRadius));
-                        if (!GlobeLineSanity.TrySafeNormalize(ToNum(_camera.GlobalPosition), out var viewNum)) continue;
-                        var view = ToGd(viewNum);
-                        if (a.Normalized().Dot(view) < horizon && b.Normalized().Dot(view) < horizon) continue;
-                    }
-                    var depthA = -_camera.ToLocal(worldA).Z;
-                    var depthB = -_camera.ToLocal(worldB).Z;
-                    if (depthA < minDepth || depthB < minDepth) continue;
-                    var screenA = _camera.UnprojectPosition(worldA);
-                    var screenB = _camera.UnprojectPosition(worldB);
-                    if (!GlobeLineSanity.IsValidScreenRibbonSegment(ToNum(screenA), ToNum(screenB), depthA, depthB, minDepth, maxScreenSpan))
-                        continue;
-                    if (!GlobeLineSanity.TrySafeNormalize(new System.Numerics.Vector3(screenB.X - screenA.X, screenB.Y - screenA.Y, 0f), out var dirNum))
-                        continue;
-                    var normal = new Vector2(-dirNum.Y, dirNum.X) *
-                        GlobeLineSanity.SafeClamp(Ui.Metric(selected ? "support.reach_width_pixels" : "support.reach_idle_width_pixels", selected ? 1.2f : .7f), .5f, 3f, 1f) * .5f;
-                    var ai = _supportRangeNode.ToLocal(_camera.ProjectPosition(screenA - normal, depthA));
-                    var ao = _supportRangeNode.ToLocal(_camera.ProjectPosition(screenA + normal, depthA));
-                    var bi = _supportRangeNode.ToLocal(_camera.ProjectPosition(screenB - normal, depthB));
-                    var bo = _supportRangeNode.ToLocal(_camera.ProjectPosition(screenB + normal, depthB));
-                    Triangle(ai, ao, bo, colour, maxRibbonEdge);
-                    Triangle(ai, bo, bi, colour, maxRibbonEdge);
-                }
-            }
-        }
-        // The roads ahead: from where the card is now through every province still to reach,
-        // dashed in the arm's colour - bright for the selection, faint for the rest under the
-        // panel's overlay. A flight is one straight leg; a sea passage follows the water the
-        // ship will sail (LongRangeMovement.Trail), round the coasts and through the straits,
-        // never across the land between two ports. Each leg is cut into pieces so the line lies
-        // on the globe rather than under it.
-        foreach (var (formation, selected) in paths)
-        {
-            if (!SupportTypeCatalog.TryGet(formation.TypeId, out var pathType)) continue;
-            var colour = SupportArmColour(pathType.Kind) with { A = selected ? .92f : .30f };
-            LongRangeMovement.Trail(_campaign, formation, _supportTrail);
-            var dash = 0;
-            for (var leg = 1; leg < _supportTrail.Count; leg++)
-            {
-                var from = _supportTrail[leg - 1];
-                var to = _supportTrail[leg];
-                if (!GlobeLineSanity.IsValidGeo(from.Latitude, from.Longitude) ||
-                    !GlobeLineSanity.IsValidGeo(to.Latitude, to.Longitude))
-                    continue;
-                var legKm = LegKm(from, to);
-                if (!float.IsFinite(legKm)) continue;
-                var pieces = Math.Clamp((int)(legKm / 40f), 1, 40);
-                for (var piece = 0; piece < pieces; piece++, dash++)
-                {
-                    if (dash % 2 == 1) continue;
-                    if (!TryPathPoint(from, to, piece / (float)pieces, out var a) ||
-                        !TryPathPoint(from, to, (piece + 1) / (float)pieces, out var b))
-                        continue;
-                    if (_flatMap && Wraps(a, b)) continue;
-                    Ribbon(a, b, colour, selected ? 1.6f : .8f);
-                }
-            }
-        }
-        if (_supportRangeVerts.Count > 0)
-        {
-            _supportRangeArrays[(int)Mesh.ArrayType.Vertex] = _supportRangeVerts.ToArray();
-            _supportRangeArrays[(int)Mesh.ArrayType.Color] = _supportRangeColors.ToArray();
-            _supportRangeMesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, _supportRangeArrays);
-            _supportRangeArrays[(int)Mesh.ArrayType.Vertex] = default;
-            _supportRangeArrays[(int)Mesh.ArrayType.Color] = default;
-        }
-        _supportRangeNode.Visible = _supportRangeMesh.GetSurfaceCount() > 0 && MilitaryMarkersEnabled && (_flatMap || ViewDistance <=
-            Ui.Metric(_supportOverlay ? "support.overlay_distance" : "support.marker_distance", _supportOverlay ? 17f : 10.8f));
-
-        static float LegKm((float Latitude, float Longitude) a, (float Latitude, float Longitude) b)
-        {
-            var radians = MathF.PI / 180f;
-            var sinLat = MathF.Sin((b.Latitude - a.Latitude) * radians * .5f);
-            var sinLon = MathF.Sin((b.Longitude - a.Longitude) * radians * .5f);
-            var h = sinLat * sinLat + MathF.Cos(a.Latitude * radians) * MathF.Cos(b.Latitude * radians) * sinLon * sinLon;
-            return 6371f * 2f * MathF.Asin(GlobeLineSanity.ClampUnit(MathF.Sqrt(MathF.Max(0f, h))));
-        }
-
-        bool TryPathPoint((float Latitude, float Longitude) a, (float Latitude, float Longitude) b, float t, out Vector3 pt)
-        {
-            // The same great circle the card travels along (LongRangeMovement.Between).
-            var (lat, lon) = LongRangeMovement.Between(a, b, t);
-            if (!GlobeLineSanity.IsValidGeo(lat, lon))
-            {
-                pt = default;
-                return false;
-            }
-            pt = _flatMap ? LocalFlatPoint(lat, lon, FlatLineZ + .0012f) : LocalSurfacePoint(lat, lon, SurfaceLineRadius * 1.0008f);
-            return GlobeLineSanity.IsValidEmittedVertex(ToNum(pt), _flatMap, _flatX);
-        }
-
-        void Ribbon(Vector3 a, Vector3 b, Color colour, float width)
-        {
-            if (!GlobeLineSanity.IsValidEmittedVertex(ToNum(a), _flatMap, _flatX) ||
-                !GlobeLineSanity.IsValidEmittedVertex(ToNum(b), _flatMap, _flatX))
-                return;
-            var worldA = _supportRangeNode.ToGlobal(a);
-            var worldB = _supportRangeNode.ToGlobal(b);
-            if (_camera.IsPositionBehind(worldA) || _camera.IsPositionBehind(worldB)) return;
-            if (!_flatMap)
-            {
-                var horizon = GlobeRadius / Math.Max(GlobeRadius, GlobeLineSanity.FiniteOr(_camera.GlobalPosition.Length(), GlobeRadius));
-                if (!GlobeLineSanity.TrySafeNormalize(ToNum(_camera.GlobalPosition), out var viewNum)) return;
-                var view = ToGd(viewNum);
-                if (a.Normalized().Dot(view) < horizon && b.Normalized().Dot(view) < horizon) return;
-            }
-            var depthA = -_camera.ToLocal(worldA).Z;
-            var depthB = -_camera.ToLocal(worldB).Z;
-            if (depthA < minDepth || depthB < minDepth) return;
-            var screenA = _camera.UnprojectPosition(worldA);
-            var screenB = _camera.UnprojectPosition(worldB);
-            if (!GlobeLineSanity.IsValidScreenRibbonSegment(ToNum(screenA), ToNum(screenB), depthA, depthB, minDepth, maxScreenSpan))
-                return;
-            if (!GlobeLineSanity.TrySafeNormalize(new System.Numerics.Vector3(screenB.X - screenA.X, screenB.Y - screenA.Y, 0f), out var dirNum))
-                return;
-            var normal = new Vector2(-dirNum.Y, dirNum.X) * GlobeLineSanity.SafeClamp(width, 0.2f, 6f, 1f) * .5f;
-            var ai = _supportRangeNode.ToLocal(_camera.ProjectPosition(screenA - normal, depthA));
-            var ao = _supportRangeNode.ToLocal(_camera.ProjectPosition(screenA + normal, depthA));
-            var bi = _supportRangeNode.ToLocal(_camera.ProjectPosition(screenB - normal, depthB));
-            var bo = _supportRangeNode.ToLocal(_camera.ProjectPosition(screenB + normal, depthB));
-            Triangle(ai, ao, bo, colour, maxRibbonEdge);
-            Triangle(ai, bo, bi, colour, maxRibbonEdge);
-        }
-
-        bool Aim(SupportFormation formation, SupportTypeDefinition type)
-        {
-            aimValid = false;
-            if (!GlobeLineSanity.TryValidateProvinceId(formation.BaseProvinceId, supportMap.ProvinceCount, supportMap.ProvinceCenterCell))
-                return false;
-            var center = supportMap.CenterOf(formation.BaseProvinceId);
-            if (!GlobeLineSanity.IsValidGeo(center.Latitude, center.Longitude)) return false;
-            latitude = Mathf.DegToRad(center.Latitude);
-            longitude = Mathf.DegToRad(center.Longitude);
-            angularReach = GlobeLineSanity.SafeClamp(SupportCore.ReachKm(_campaign, type) / 6371f, .002f, MathF.PI, .002f);
-            aimValid = true;
-            return true;
-        }
-
-        void Triangle(Vector3 p, Vector3 q, Vector3 r, Color colour, float edgeCap)
-        {
-            if (_flatMap && (Wraps(p, q) || Wraps(q, r) || Wraps(r, p))) return;
-            if (!GlobeLineSanity.IsValidEmittedEdge(ToNum(p), ToNum(q), _flatMap, _flatX, edgeCap) ||
-                !GlobeLineSanity.IsValidEmittedEdge(ToNum(q), ToNum(r), _flatMap, _flatX, edgeCap) ||
-                !GlobeLineSanity.IsValidEmittedEdge(ToNum(r), ToNum(p), _flatMap, _flatX, edgeCap))
-                return;
-            _supportRangeVerts.Add(p);
-            _supportRangeColors.Add(colour);
-            _supportRangeVerts.Add(q);
-            _supportRangeColors.Add(colour);
-            _supportRangeVerts.Add(r);
-            _supportRangeColors.Add(colour);
-        }
-
-        static bool Wraps(Vector3 p, Vector3 q) => MathF.Abs(p.X - q.X) > FlatMapWidth * .5f;
-
-        bool TryDestination(int step, float fraction, out Vector3 point)
-        {
-            if (!aimValid)
-            {
-                point = default;
-                return false;
-            }
-            var reach = angularReach * fraction;
-            var bearing = MathF.Tau * step / steps;
-            var targetLatitude = MathF.Asin(GlobeLineSanity.ClampUnit(
-                MathF.Sin(latitude) * MathF.Cos(reach) +
-                MathF.Cos(latitude) * MathF.Sin(reach) * MathF.Cos(bearing)));
-            var targetLongitude = longitude + MathF.Atan2(
-                MathF.Sin(bearing) * MathF.Sin(reach) * MathF.Cos(latitude),
-                MathF.Cos(reach) - MathF.Sin(latitude) * MathF.Sin(targetLatitude));
-            var lat = Mathf.RadToDeg(targetLatitude);
-            var lon = GlobeLineSanity.WrapLongitude(Mathf.RadToDeg(targetLongitude));
-            if (!GlobeLineSanity.IsValidGeo(lat, lon))
-            {
-                point = default;
-                return false;
-            }
-            point = _flatMap ? LocalFlatPoint(lat, lon, FlatLineZ + .001f) :
-                LocalSurfacePoint(lat, lon, SurfaceLineRadius * 1.0007f);
-            return GlobeLineSanity.IsValidEmittedVertex(ToNum(point), _flatMap, _flatX);
-        }
     }
 
     /// <summary>

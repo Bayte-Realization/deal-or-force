@@ -48,6 +48,12 @@ public partial class ExportVerification
     {
         var world = game.VerificationWorld;
         world.IsPaused = true;
+        await ConfigureVerificationWindow();
+        if (System.Environment.GetEnvironmentVariable("DOF_ORDER_SHELL") is "new" or "classic")
+        {
+            SettingsCatalog.Store("ui_shell", System.Environment.GetEnvironmentVariable("DOF_ORDER_SHELL"));
+            game.Call("ApplySetting", "ui_shell");
+        }
         var army = world.Armies.First(a => a.NationId == world.Player.Id && a.ProvinceId > 0);
         var centre = world.ProvinceMap.CenterOf(army.ProvinceId);
         var before = CampaignFingerprint.Of(world);
@@ -67,9 +73,36 @@ public partial class ExportVerification
             Check(result.Visible, "stationary army counter is visible at its province");
             Check(result.Width > 0f && result.MaxDrift < .00001f,
                 "rebuilding army counters preserves the projected size at a fixed camera");
+            await VerifyCounterSizeSetting(game, army, result.Width, flat, distance);
             await Capture($"army-counter-scale-{(flat ? "flat" : "globe")}-{(distance < 6 ? "near" : "far")}");
         }
         Check(before == CampaignFingerprint.Of(world), "army counter refreshes preserve the campaign fingerprint");
+    }
+
+    private async Task VerifyCounterSizeSetting(DealOrForceGame game, Army army, float original, bool flat, float distance)
+    {
+        var saved = SettingsCatalog.Chosen("map_counter_size");
+        void Change(string size)
+        {
+            SettingsCatalog.Store("map_counter_size", size);
+            game.Call("ApplySetting", "map_counter_size");
+        }
+        try
+        {
+            Change("1.0");
+            var regular = game.VerificationArmyCounterScale(army);
+            Change("1.4");
+            await Wait(.15);
+            var large = game.VerificationArmyCounterScale(army);
+            Check(large.Visible && regular.Width > 0f && Math.Abs(large.Width / regular.Width - 1.4f) < .001f &&
+                large.MaxDrift < .00001f, "a 140% counter stays enlarged after refreshing the stack");
+            var hits = game.VerificationCounterRim(army);
+            Check(hits.Inside && !hits.Outside, "the enlarged rim accepts a tap and leaves the ground beyond it free");
+            if (distance < 6f) await Capture($"army-large-{(flat ? "flat" : "globe")}");
+        }
+        finally { Change(saved); }
+        Check(Math.Abs(original - game.VerificationArmyCounterScale(army).Width) < .00001f,
+            "restoring the counter setting restores its size without reopening the campaign");
     }
 
     private async Task VerifyVisualContinuity(DealOrForceGame game)
@@ -150,6 +183,9 @@ public partial class DealOrForceGame
 
     internal (bool Visible, float Width, float MaxDrift) VerificationArmyCounterScale(Army army) =>
         _globe.VerificationArmyCounterScale(army);
+
+    internal (bool Inside, bool Outside) VerificationCounterRim(Army army) =>
+        _globe.VerificationCounterRim(army);
 
     internal bool VerificationMapProcessing {set=>_globe.SetProcess(value);}
     internal float VerificationRiverInset {set=>_globe.VerificationRiverInset=value;}
@@ -253,6 +289,16 @@ public sealed partial class GlobePresentation
     {
         ReconcileArmyMarkers(_campaign);
         UpdateMilitaryPresentation();
+    }
+
+    internal (bool Inside, bool Outside) VerificationCounterRim(Army army)
+    {
+        if (!_armyStacks.TryGetValue(ArmyPresentationBucket(_campaign, army), out var marker) ||
+            marker.Plate.Texture is null) return default;
+        var half = marker.Plate.Texture.GetSize().X * marker.Plate.PixelSize * .5f;
+        Vector2 At(float x) => _camera.UnprojectPosition(marker.Plate.GlobalTransform * (Vector3.Right * (x * half)));
+        var picked = TryPickArmyStack(At(.90f), out var stack, selectableOnly: false) && stack.Any(a => a.Id == army.Id);
+        return (picked, TryHitSurfaceArmyCard(marker, At(1.1f), out _));
     }
 
     internal (bool Visible, float Width, float MaxDrift) VerificationArmyCounterScale(Army army)

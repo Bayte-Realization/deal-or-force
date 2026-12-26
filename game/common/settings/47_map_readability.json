@@ -1,0 +1,16 @@
+{
+  "map_counter_size": {
+    "category": "map", "order": 234, "kind": "choice",
+    "name": "Military counter size",
+    "description": "Enlarge divisions, long-range units, fleets and battles without changing the map resolution. The touch area grows with the counter.",
+    "values": ["auto", "1.0", "1.2", "1.4", "1.6"],
+    "labels": ["Auto · 120% on touch", "100%", "120%", "140%", "160%"],
+    "default": "auto"
+  },
+  "map_motion_detail": {
+    "category": "video", "order": 316, "kind": "toggle",
+    "name": "Keep map detail in motion",
+    "description": "Keep the resting map resolution while dragging or zooming. This can lower the frame rate and use more power. Menu text stays the same.",
+    "default": false
+  }
+}

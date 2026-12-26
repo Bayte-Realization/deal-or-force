@@ -49,7 +49,7 @@ public partial class DealOrForceGame
         CancelConstructionPlacement();
         if (timing is not null) timing.Placement = Time.GetTicksUsec();
         CloseFleetPanel();
-        if (_supportLayer is { Visible: true }) CloseSupportScreen();
+        if (_supportLayer is { Visible: true }) CloseSupportRoster(AddingToSelection || RemovingFromSelection);
         if (timing is not null) timing.Fleet = Time.GetTicksUsec();
         // Divisions and long-range formations are one selection on the map: a plain click takes
         // this division alone, Shift keeps the formations selected beside it.
@@ -124,7 +124,7 @@ public partial class DealOrForceGame
         // Aggregated-card clicks arrive here too, not through OnArmyPicked.
         // They must replace the previous military inspector just like a single click.
         CloseFleetPanel();
-        if (_supportLayer is { Visible: true }) CloseSupportScreen();
+        if (_supportLayer is { Visible: true }) CloseSupportRoster(formationsTaken || AddingToSelection || RemovingFromSelection);
 
         // A box does the same three things a click does: replace, add, or take away. The
         // formations in the same box were taken by OnSelectionBoxPicked before this; a pick of

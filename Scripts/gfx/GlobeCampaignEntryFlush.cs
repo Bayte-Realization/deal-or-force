@@ -158,6 +158,10 @@ public sealed partial class GlobePresentation
         _fleetUpdateStateKey = int.MinValue;
 
         _supportPresentationDelay = 1.0;
+        _selectedSupportIds.Clear();
+        _showAllSupportRanges = false;
+        _supportSelectionPaintPending = false;
+        ClearSupportReach();
         _supportMarkedCampaign = null;
         _supportRosterFingerprint = int.MinValue;
         _supportRangeFingerprint = int.MinValue;

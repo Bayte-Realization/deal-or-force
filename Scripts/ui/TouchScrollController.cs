@@ -38,6 +38,7 @@ public sealed partial class TouchScrollController : Node
     private Vector2 _velocity;
 
     private ScrollContainer _inertiaScroll;
+    private Vector2I _inertiaPosition;
     private bool _inertiaCanV;
     private bool _inertiaCanH;
     private Vector2 _inertiaVelocity;
@@ -87,7 +88,9 @@ public sealed partial class TouchScrollController : Node
             StopInertia();
             return;
         }
-        if (_inertiaVelocity.Length() < InertiaMinVelocityPxPerSec)
+        // A page switch, native scrollbar or keyboard command owns any new
+        // position. Momentum from the previous swipe must not move it again.
+        if (ScrollPosition(_inertiaScroll) != _inertiaPosition || _inertiaVelocity.Length() < InertiaMinVelocityPxPerSec)
         {
             StopInertia();
             return;
@@ -95,6 +98,7 @@ public sealed partial class TouchScrollController : Node
         var dt = (float)Math.Clamp(delta, 0.001, 0.05);
         var moved = ApplyScrollDelta(_inertiaScroll, _inertiaCanV, _inertiaCanH,
             _inertiaVelocity.X * dt, _inertiaVelocity.Y * dt, ref _inertiaAccumH, ref _inertiaAccumV);
+        _inertiaPosition = ScrollPosition(_inertiaScroll);
         var decay = MathF.Exp(-InertiaDecayRate * dt);
         _inertiaVelocity *= decay;
         if (!moved && _inertiaVelocity.Length() < 120f)
@@ -161,6 +165,7 @@ public sealed partial class TouchScrollController : Node
                 velRef.Length() >= InertiaMinVelocityPxPerSec)
             {
                 _inertiaScroll = scrollRef;
+                _inertiaPosition = ScrollPosition(scrollRef);
                 _inertiaCanV = canVRef;
                 _inertiaCanH = canHRef;
                 _inertiaVelocity = velRef;
@@ -218,6 +223,8 @@ public sealed partial class TouchScrollController : Node
         _velocity = Vector2.Zero;
         _model.Cancel();
     }
+
+    private static Vector2I ScrollPosition(ScrollContainer scroll) => new(scroll.ScrollHorizontal, scroll.ScrollVertical);
 
     private void StopInertia()
     {
@@ -288,7 +295,17 @@ public sealed partial class TouchScrollController : Node
         control is ScrollBar or Slider or SpinBox or LineEdit or TextEdit;
 
     private static bool OnBar(ScrollBar bar, Vector2 position) =>
-        bar is not null && bar.IsVisibleInTree() && bar.GetGlobalRect().HasPoint(position);
+        bar is not null && bar.IsVisibleInTree() && ContainsPointer(bar, position);
+
+    // _Input receives viewport coordinates. A window fitted to a phone can be drawn
+    // through a scaled CanvasLayer, whereas GetGlobalRect is in that layer's canvas.
+    private static bool ContainsPointer(Control control, Vector2 position)
+    {
+        var transform = control.GetGlobalTransformWithCanvas();
+        if (MathF.Abs(transform.Determinant()) < .000001f) return false;
+        var local = transform.AffineInverse() * position;
+        return local.X >= 0 && local.Y >= 0 && local.X < control.Size.X && local.Y < control.Size.Y;
+    }
 
     private static ScrollContainer FindScrollableAncestor(Control control, out bool canV, out bool canH)
     {
@@ -379,7 +396,7 @@ public sealed partial class TouchScrollController : Node
             var accepts = ctrl.MouseFilter != Control.MouseFilterEnum.Ignore;
             if (clips || accepts)
             {
-                var inside = ctrl.GetGlobalRect().HasPoint(point);
+                var inside = ContainsPointer(ctrl, point);
                 if (clips && !inside) return;
                 // A child at the same layer and z wins over its parent.
                 if (inside && accepts) Offer(ctrl, layer, z, ref best);

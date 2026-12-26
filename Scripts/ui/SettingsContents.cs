@@ -27,6 +27,11 @@ public sealed class SettingsContents
     private readonly Action<string> _open;
     private readonly Action _searched;
     private readonly VBoxContainer _list;
+    private readonly ScrollContainer _scroll;
+    private readonly Button _previous;
+    private readonly Button _next;
+    private readonly Label _position;
+    private readonly List<string> _order = new();
     private readonly LineEdit _search;
     private readonly Dictionary<string, Button> _entries = new(StringComparer.OrdinalIgnoreCase);
     private string _current = "";
@@ -68,17 +73,66 @@ public sealed class SettingsContents
         _search.TextChanged += _ => _searched?.Invoke();
         column.AddChild(_search);
 
-        var scroll = new ScrollContainer
+        _scroll = new ScrollContainer
         {
             Name = "SettingsContentsScroll",
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill
         };
-        column.AddChild(scroll);
+        column.AddChild(_scroll);
         _list = new VBoxContainer { Name = "SettingsContentsList", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         _list.AddThemeConstantOverride("separation", (int)Ui.Metric("tab.gap", 6));
-        scroll.AddChild(_list);
+        _scroll.AddChild(_list);
+        var navigation = new HBoxContainer { Name = "SettingsPaging", Visible = Touch };
+        column.AddChild(navigation);
+        _previous = PageButton(-1);
+        _next = PageButton(1);
+        _position = DealOrForceGame.RowLabel("", EntryFont, MenuChromeTheme.BrassHi);
+        _position.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _position.HorizontalAlignment = HorizontalAlignment.Center;
+        navigation.AddChild(_previous);
+        navigation.AddChild(_position);
+        navigation.AddChild(_next);
         Rebuild();
+    }
+
+    private Button PageButton(int direction)
+    {
+        var button = new Button
+        {
+            Name = direction < 0 ? "SettingsPrevious" : "SettingsNext",
+            Text = direction < 0 ? "‹" : "›",
+            CustomMinimumSize = new Vector2(62, SettingsRows.ControlHeight),
+            ActionMode = BaseButton.ActionModeEnum.Release
+        };
+        button.Pressed += () =>
+        {
+            var index = _order.IndexOf(_current) + direction;
+            if (index >= 0 && index < _order.Count) OpenSection(_order[index]);
+        };
+        MenuChromeTheme.StylePlateButton(button, false, 21);
+        return button;
+    }
+
+    private void OpenSection(string id)
+    {
+        ClearSearch();
+        _open?.Invoke(id);
+    }
+
+    private void RevealSection(string id)
+    {
+        if (_current != id || !_entries.TryGetValue(id, out var button) ||
+            !GodotObject.IsInstanceValid(button) || !button.IsVisibleInTree()) return;
+        // A fast sequence of presses may arrive before Godot has moved the list.
+        // Anchor to the row in content coordinates, not its previous screen position.
+        var top = button.Position.Y;
+        var bottom = top + button.Size.Y;
+        var height = _scroll.GetVScrollBar().Page;
+        if (height <= 0) return;
+        if (top < _scroll.ScrollVertical) _scroll.ScrollVertical = (int)Math.Floor(top);
+        else if (bottom > _scroll.ScrollVertical + height)
+            _scroll.ScrollVertical = (int)Math.Ceiling(bottom - height);
     }
 
     /// <summary>The entries, from the sections there are now (a mod enabled, a language changed).</summary>
@@ -90,12 +144,15 @@ public sealed class SettingsContents
             child.QueueFree();
         }
         _entries.Clear();
+        _order.Clear();
         foreach (var section in SettingsSections.Contents())
         {
             var id = section;
             var button = new Button
             {
                 Name = "SettingsSection_" + id,
+                ActionMode = BaseButton.ActionModeEnum.Release,
+                MouseForcePassScrollEvents = true,
                 Alignment = HorizontalAlignment.Left,
                 ClipText = true,
                 TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
@@ -103,7 +160,8 @@ public sealed class SettingsContents
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
             };
             // A section pressed is a section wanted: the search gives way to it.
-            button.Pressed += () => { ClearSearch(); _open?.Invoke(id); };
+            button.Pressed += () => OpenSection(id);
+            _order.Add(id);
             _list.AddChild(button);
             _entries[id] = button;
         }
@@ -115,20 +173,32 @@ public sealed class SettingsContents
     /// </summary>
     public void Show(string current)
     {
+        var previous = _current;
         _current = current ?? "";
         var wanted = SettingsSections.Contents();
         if (wanted.Count != _entries.Count || !AllListed(wanted)) Rebuild();
         _search.PlaceholderText = DealOrForceGame.Tr("Find a setting…");
         var searching = Query.Length > 0;
+        var index = _order.IndexOf(_current);
+        _position.Text = $"{index + 1} / {_order.Count}";
+        _previous.Disabled = index <= 0;
+        _next.Disabled = index < 0 || index + 1 >= _order.Count;
+        _previous.TooltipText = DealOrForceGame.Tr("Previous section");
+        _next.TooltipText = DealOrForceGame.Tr("Next section");
         foreach (var (id, button) in _entries)
         {
             var name = SettingsRows.CategoryName(id);
-            button.Text = name;
+            var active = !searching && string.Equals(id, _current, StringComparison.OrdinalIgnoreCase);
+            button.Text = active ? "› " + name : name;
             button.TooltipText = SettingsSections.Of(id)?.Description is { Length: > 0 } description
                 ? Ui.Tip(DealOrForceGame.Tr(description))
                 : Ui.Tip(name);
-            MenuChromeTheme.StyleTabButton(button, !searching && string.Equals(id, _current, StringComparison.OrdinalIgnoreCase), EntryFont);
+            MenuChromeTheme.StyleTabButton(button, active, EntryFont);
+            if (active) button.AddThemeColorOverride("font_color", MenuChromeTheme.BrassHi);
         }
+        // Never pull a browsing finger back when only the values on the page change.
+        if (!searching && previous != _current)
+            Callable.From(() => RevealSection(current)).CallDeferred();
     }
 
     private bool AllListed(IReadOnlyList<string> wanted)

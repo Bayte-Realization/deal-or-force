@@ -314,6 +314,11 @@ public partial class DealOrForceGame
                 RebuildQualityProfile();
                 break;
 
+            case "map_counter_size":
+                _globe?.ApplyCounterSize();
+                break;
+
+            case "map_motion_detail":
             case "render_scale":
             case "map_antialiasing":
             case "map_upscaling_mode":

@@ -240,6 +240,14 @@ public static class MobilePerfGfxTests
         var method = globeType.GetMethod("ComputeMobileEffectiveRenderScale",
             BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
         Check(method is not null, "ComputeMobileEffectiveRenderScale method resolved");
+        var drag = globeType.GetMethod("ComputeTouchDragRenderScale", BindingFlags.Static | BindingFlags.NonPublic);
+        float Drag(float rest, int edge, bool compact) =>
+            (float)drag!.Invoke(null, new object[] { rest, edge, compact })!;
+        Check(Approx(Drag(1, 2340, true), 1600f / 2340) && Approx(Drag(1, 2400, true), 1600f / 2400),
+            "high-density mobile drag budgets the moving map only");
+        Check(Approx(Drag(1, 2340, false), .8f) && Approx(Drag(1, 2000, true), .8f) &&
+              Approx(Drag(.75f, 2340, true), .6f) && Approx(Drag(.5f, 2340, true), .5f),
+            "drag retains small-screen, high-memory and lower user selections");
 
         float Call(float req, float tier, int width, bool custom) =>
             (float)method!.Invoke(null, new object[] { req, tier, width, custom })!;

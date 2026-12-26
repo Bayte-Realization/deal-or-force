@@ -178,6 +178,26 @@ public sealed partial class GlobePresentation
     }
 
     private float _counterScale = 1f;
+    private float _counterSizeFactor = 1f;
+
+    internal void ApplyCounterSize()
+    {
+        var scale = Simulation.SettingsCatalog.Chosen("map_counter_size") switch
+        {
+            "1.0" => 1f,
+            "1.2" => 1.2f,
+            "1.4" => 1.4f,
+            "1.6" => 1.6f,
+            _ => Platform.PlatformProfile.Current?.IsTouchPrimary == true ? 1.2f : 1f
+        };
+        if (_counterSizeFactor == scale) return;
+        _counterSizeFactor = scale;
+        InvalidateFlatCounterDensity();
+        _nextSurfaceDensityMs = 0;
+        if (!_mapApplied || !IsInstanceValid(_camera)) return;
+        UpdateCounterScale(force: true);
+        RequestMapRedraw();
+    }
     // The plate has a fixed area. Keep labels within its rim at either zoom level.
     private float _counterTextScale = Math.Clamp(PresentationFonts.Scale("map.counters"), .75f, 1.2f);
     private int CounterFontSize(int size) => Mathf.RoundToInt(size * _counterTextScale);
@@ -205,8 +225,7 @@ public sealed partial class GlobePresentation
     private float _counterWorldPixel;
 
     /// <summary>
-    /// Flat counters use screen pixels, never the globe's distance-based scale curve.
-    /// This remains one so picking and presentation use the same footprint.
+    /// Camera and user size together. Layout, picking and drawing read the same footprint.
     /// </summary>
     private float _counterFlatFar = 1f;
 
@@ -319,7 +338,7 @@ public sealed partial class GlobePresentation
             var minimumRatio = Math.Clamp(Ui.Metric("map.flat_counter_min_ratio", .25f), .15f, .5f);
             // Follow the ground on retreat; only retain a small, clickable tactical symbol
             // at the world view. Constant-width cards dwarf countries when zoomed out.
-            _counterFlatFar = Math.Clamp(referenceZoom / _flatZoom, minimumRatio, 1f);
+            _counterFlatFar = Math.Clamp(referenceZoom / _flatZoom, minimumRatio, 1f) * _counterSizeFactor;
             var strategic = _flatStrategicCounters ? _flatZoom > 2.8f : _flatZoom > 3.3f;
             var detailChanged = strategic != _flatStrategicCounters;
             _flatStrategicCounters = strategic;

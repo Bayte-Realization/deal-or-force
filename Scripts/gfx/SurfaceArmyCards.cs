@@ -115,7 +115,7 @@ public sealed partial class GlobePresentation
         var (pixelLimit, worldLimit) = SurfaceLimitsForPrefix(prefix);
         // Close cards remain readable but never balloon with altitude to cover a
         // country. Foreshortening is intentional: the card lies on the ground.
-        return Math.Min(worldLimit, pixelLimit * unitsPerPixel);
+        return Math.Min(worldLimit, pixelLimit * unitsPerPixel) * _counterSizeFactor;
     }
 
     private bool TryHitSurfaceArmyCard(ArmyStackMarker marker, Vector2 pixel, out float distance)

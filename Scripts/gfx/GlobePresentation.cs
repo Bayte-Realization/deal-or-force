@@ -73,8 +73,10 @@ public sealed partial class GlobePresentation : SubViewportContainer
     private float _cachedMobileFastShader = -1f;
     private int _cachedFogViewerParam = -999;
     private float _baseRestRenderScale = 1f;
+    private bool _keepMotionDetail;
     private bool _touchDragRenderScaleActive;
     private ulong _lastDragMsec;
+    internal float LastTouchDragScale { get; private set; }
     private double _pendingWorldDelta;
     private double _sinceLastFencedSync;
     private double _labelRefreshTimer;
@@ -238,8 +240,20 @@ public sealed partial class GlobePresentation : SubViewportContainer
             WakeGlobeRendering();
     }
 
-    private static float ComputeTouchDragRenderScale(float restScale) =>
-        Math.Clamp(MathF.Min(restScale, restScale * 0.80f), 0.50f, restScale);
+    // Keep the map near the logical phone canvas while dragging on a
+    // high-density panel. The HUD uses a separate viewport. Never increase
+    // the chosen scale, or take an already small target down another step.
+    internal static float ComputeTouchDragRenderScale(float restScale, int longEdge, bool compact)
+    {
+        var scale = restScale * 0.80f;
+        if (compact && longEdge > 2000)
+            scale = Math.Min(scale, Math.Max(MotionRenderScale.Floor, 1600f / longEdge));
+        return Math.Clamp(scale, Math.Min(restScale, MobileRenderScaleFloor), restScale);
+    }
+
+    private float TouchDragScale(float restScale) => _keepMotionDetail ? restScale :
+        ComputeTouchDragRenderScale(restScale, Math.Max(_mapOutputSize.X, _mapOutputSize.Y),
+            Platform.PlatformProfile.Current?.ShouldUseCompactTextureBudget == true);
 
     private bool IsTouchDragScalingActive() =>
         _mapApplied && !_externalViewportPaused &&
@@ -258,7 +272,8 @@ public sealed partial class GlobePresentation : SubViewportContainer
                  (_isActivelyPanning || Time.GetTicksMsec() - _lastDragMsec < 180)) return;
         if (active == _touchDragRenderScaleActive) return;
         _touchDragRenderScaleActive = active;
-        _restRenderScale = active ? ComputeTouchDragRenderScale(_baseRestRenderScale) : _baseRestRenderScale;
+        _restRenderScale = active ? TouchDragScale(_baseRestRenderScale) : _baseRestRenderScale;
+        if (active) LastTouchDragScale = _restRenderScale;
         if (IsInstanceValid(_viewport)) ApplyRenderScale();
     }
 
