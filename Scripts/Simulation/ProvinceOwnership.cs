@@ -174,63 +174,62 @@ public static class ProvinceOwnership
         ParseRows(text, context, errors, entry => Entries[entry.Province] = entry, point => PointEntries.Add(point));
     }
 
+    /// <summary>Use the generator's CSV dialect in the editor, including point corrections.</summary>
+    internal static void ValidateTable(string text) =>
+        ParseRows(text, "", null, static _ => { }, static _ => { }, strict: true);
+
     /// <summary>The rows of one file, by id and by point, in the order they are written.</summary>
-    private static void ParseRows(string text, string context, List<string> errors, Action<Entry> onEntry,
-        Action<(float Longitude, float Latitude, string Owner, string Controller)> onPoint)
+    internal static void ParseRows(string text, string context, List<string> errors, Action<Entry> onEntry,
+        Action<(float Longitude, float Latitude, string Owner, string Controller)> onPoint, bool strict = false)
     {
         var line = 0;
+        void Invalid(string detail)
+        {
+            if (strict) throw new InvalidDataException(Loc.Format("scenario.border.invalid_line_fmt", line));
+            errors?.Add($"{context}:{line}: {detail}");
+        }
         foreach (var raw in text.Split('\n'))
         {
             line++;
             var row = raw.Trim();
             if (row.Length == 0 || row[0] == '#') continue;
-
             var parts = row.Split(';');
-            // The header row, wherever the comments above it put it: the country editor writes two lines first.
-            if (parts[0].Trim().Equals("province", StringComparison.OrdinalIgnoreCase)) continue;
+            var key = parts[0].Trim();
+            if (key.Equals("province", StringComparison.OrdinalIgnoreCase) && (!strict || parts.Length > 1)) continue;
             if (parts.Length < 2)
             {
-                errors?.Add($"{context}:{line}: expected province;owner[;controller]");
+                Invalid("expected province;owner[;controller]");
                 continue;
             }
-            if (parts[0].TrimStart().StartsWith('@'))
-            {
-                var at = parts[0].Trim()[1..].Split(',');
-                if (at.Length != 2 ||
-                    !float.TryParse(at[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var longitude) ||
-                    !float.TryParse(at[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var latitude) ||
-                    MathF.Abs(longitude) > 180f || MathF.Abs(latitude) > 90f)
-                {
-                    errors?.Add($"{context}:{line}: '{parts[0]}' is not a point - write @longitude,latitude");
-                    continue;
-                }
-                var pointOwner = parts[1].Trim();
-                if (pointOwner.Length == 0)
-                {
-                    errors?.Add($"{context}:{line}: the point {parts[0].Trim()} has no owner");
-                    continue;
-                }
-                onPoint((longitude, latitude, pointOwner,
-                    parts.Length > 2 && parts[2].Trim().Length > 0 ? parts[2].Trim() : pointOwner));
-                continue;
-            }
-            if (!int.TryParse(parts[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var province) ||
-                province <= 0)
-            {
-                // The first line is usually a header; only complain about the rest.
-                if (line > 1) errors?.Add($"{context}:{line}: '{parts[0]}' is not a province id");
-                continue;
-            }
-
             var owner = parts[1].Trim();
-            if (owner.Length == 0)
+            var controller = parts.Length > 2 && parts[2].Trim().Length > 0 ? parts[2].Trim() : owner;
+            if (key.StartsWith('@'))
             {
-                errors?.Add($"{context}:{line}: province {province} has no owner");
+                if (!TryPoint(key, out var longitude, out var latitude))
+                    Invalid($"'{parts[0]}' is not a point - write @longitude,latitude");
+                else if (owner.Length == 0) Invalid($"the point {key} has no owner");
+                else onPoint((longitude, latitude, owner, controller));
                 continue;
             }
-            var controller = parts.Length > 2 && parts[2].Trim().Length > 0 ? parts[2].Trim() : owner;
-            onEntry(new Entry(province, owner, controller));
+            if (!int.TryParse(key, NumberStyles.Integer, CultureInfo.InvariantCulture, out var province) || province <= 0)
+            {
+                // Older game files may have a differently named first header.
+                if (line > 1 || strict) Invalid($"'{parts[0]}' is not a province id");
+                continue;
+            }
+            if (owner.Length == 0) Invalid($"province {province} has no owner");
+            else onEntry(new Entry(province, owner, controller));
         }
+    }
+
+    private static bool TryPoint(string key, out float longitude, out float latitude)
+    {
+        longitude = latitude = 0;
+        var point = key[1..].Split(',');
+        if (point.Length != 2) return false;
+        if (!float.TryParse(point[0], NumberStyles.Float, CultureInfo.InvariantCulture, out longitude)) return false;
+        if (!float.TryParse(point[1], NumberStyles.Float, CultureInfo.InvariantCulture, out latitude)) return false;
+        return MathF.Abs(longitude) <= 180f && MathF.Abs(latitude) <= 90f;
     }
 
     /// <summary>

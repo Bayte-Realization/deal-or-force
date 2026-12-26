@@ -35,7 +35,7 @@ public partial class ExportVerification
         await probe.RoundTrip(root);
     }
 
-    private sealed class WorkshopProbe(ExportVerification owner, MainMenuScene menu)
+    private sealed partial class WorkshopProbe(ExportVerification owner, MainMenuScene menu)
     {
         private T Find<T>(string name) where T : Control => menu.FindChild(name, true, false) as T
             ?? throw new InvalidOperationException("Missing workshop control " + name);

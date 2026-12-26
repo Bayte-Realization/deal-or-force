@@ -898,6 +898,17 @@ public static class ScenarioWorldBuilder
         // The map the ground was cut from, not campaign.MapId: a new world is made before its map is attached and
         // still carries the default id then.
         var activeMap = MapCatalog.ActiveMapId;
+        // A workshop bookmark keeps the original package's roster, merges and
+        // province rules. Its private CSVs are the last scenario layer and
+        // are never merged into the global province catalogue or a saved map.
+        if (world.Manifest?.WorkshopFiles is { } workshop)
+        {
+            foreach (var table in workshop.Borders(activeMap))
+            {
+                ContentWorkbench.RejectLinks(table.Value);
+                texts.Add((File.ReadAllText(table.Value), table.Key, table.Standard));
+            }
+        }
         foreach (var (text, context, standard) in texts)
             laid += ProvinceOwnership.ApplyRows(campaign, topology, controllers, text, context, errors,
                 standard ? MapCatalog.StandardId : null, activeMap);

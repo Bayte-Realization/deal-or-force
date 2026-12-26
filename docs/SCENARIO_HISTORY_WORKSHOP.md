@@ -22,6 +22,16 @@
 
 Координаты помогают игре выбрать город на своей территории. На карте положение столицы уточняется по городу и провинции, а заданное название сохраняется. Правки в файлах столиц сценария имеют приоритет над исходным городом из `common/countries`. Остальные страны сохраняют свои города, даже если вы скопировали общую таблицу целиком. В прежних эпохах откройте данные через **Другие файлы**. В них игра может распределять население по весам и брать столицу из списка стран.
 
+### Как передать одну провинцию
+
+1. В обычном или нейтральном 2024 году выберите **Страна → ISL**, затем **Границы**. Выберите стандартную карту. Коснитесь суши в Исландии или введите `6857` и нажмите **Найти**. Это номер в штатной стандартной карте.
+2. Укажите владельца `DNK`. Чтобы датские власти сами контролировали провинцию, оставьте **У владельца**. Для примера отдельного контроля укажите `NOR`. Переключатель над картой раскрашивает её по владельцу или по контролёру. Проверьте обе строки сравнения и нажмите **Применить**.
+3. Кнопки **Отменить** и **Повторить** действуют до сохранения или ручной правки CSV. Нажмите **К файлу CSV**, чтобы посмотреть запись. При нейтральном начале владелец получит контроль даже при указанном `NOR`. Сама запись останется для запуска с конфликтами.
+4. Для переноса правок этой карты выберите другой формат справа и нажмите **Показать перенос**. Сверьте номера провинций и обе пары стран. Пометка «наибольшее перекрытие» означает, что исходная провинция нигде не заняла большую часть целевой. При несовместимых назначениях или конфликте с местной записью перенос остановится. После **Перенести** весь набор можно отменить одним действием.
+5. Сохраните сценарий. Изменения попадают в `history/provinces/<id>/<карта>/zz_workshop.csv`. Можно проверить их в разделе **Другие файлы → Границы CSV**. Обычный запуск на другом формате использует его собственные записи.
+
+Карта показывает политические таблицы до применения правил контроля, особых соглашений и размещения новых стран. Игра сама определит состав областей по новой границе. Чтобы указать конкретную область, изменить развёрнутую армию или сохранить уже собранный мир, используйте **Править карту**.
+
 ### Что можно править
 
 Вкладки **Дипломатия**, **Фракции** и **Конфликты** открывают файлы начала кампании. Например, чтобы переименовать войну, откройте **Конфликты → 05_opening_wars.json**, найдите её в `opening_wars`, измените `name` и нажмите **Проверить файл**. Для остальных разделов используйте **Другие файлы**. Поиск находит текст в текущем документе. При переходе между вкладками правки остаются в черновике.
@@ -132,6 +142,19 @@ localization/russian/scenario_harbour.json
 { "KOR": { "name": "Northern port", "latitude": 37.5, "longitude": 127.25 } }
 ```
 
+Optional border file / Необязательная таблица границ
+
+`history/provinces/harbour/world_standard/zz_workshop.csv`
+
+```csv
+province;owner;controller
+6857;DNK;NOR
+```
+
+For the example above, a saved workshop change adds `provinces/world_standard/zz_workshop.csv` to `workshop_history.files`. A file at `history/provinces/harbour/ownership.csv` uses standard IDs and the game's normal map conversion. Files under `world_standard/`, `world_compact/` or `world_tactical/` apply only to that format, after the common table.
+
+Для этого примера редактор добавит `provinces/world_standard/zz_workshop.csv` в список `workshop_history.files`. Таблица `history/provinces/harbour/ownership.csv` использует стандартные номера и обычный пересчёт между картами. Файлы в папках `world_standard/`, `world_compact/` и `world_tactical/` читаются только на своей карте, после общей таблицы.
+
 `localization/english/scenario_harbour.json`
 
 ```json
@@ -163,6 +186,16 @@ In the standard or neutral 2024 bookmark, choose `KOR` under **Country**, then s
 Compare the old and new values and choose **Apply figures**. **Undo** and **Redo** remember up to 32 such changes until you save the scenario or manually edit a region or capital file. Use **Region file** and **Capital file** to inspect the entries.
 
 Coordinates guide the choice of a city on the country's own land. The map places the capital at the selected city and province and keeps your name. Changes in the scenario's capital files take precedence over the original city from `common/countries`. Other countries keep their cities even when you copy the entire table. For earlier eras, use **More files** to inspect the source data. The game may distribute populations by weight and take the capital from the country roster.
+
+### Transfer one province
+
+1. In a regular or neutral 2024 opening, choose **Country → ISL**, then **Borders**. Select the standard map. Tap land in Iceland, or enter `6857` and choose **Find**. That is the province number on the stock standard map.
+2. Set the owner to `DNK`. Keep **Same as owner** for Danish control or choose `NOR` to give control to another country. Use the selector above the map to colour it by owner or controller. Check both comparisons and select **Apply border**.
+3. Use **Undo** and **Redo** until you save or edit a CSV manually. **Open CSV** shows the entry. A neutral opening gives the owner control even with `NOR` in the file. The file retains your choice for a game with conflicts.
+4. To carry the edits in this map’s workshop table to another format, select a destination on the right and choose **Preview transfer**. Compare province numbers and both pairs of countries. A “best overlap” mark means the source province was never the largest contributor to a destination province. Incompatible assignments and conflicting local rows stop the transfer. Choose **Accept transfer** to stage the batch. One undo reverses it.
+5. Save the scenario. The editor writes `history/provinces/<id>/<map>/zz_workshop.csv`. Inspect the result under **More files → Province tables**. Starting on another map uses that format’s own rows.
+
+This map shows the opening political tables before control rules, special agreements and the placement of new countries. The game reconciles regional boundaries with the new owners. For exact region assignments, deployed armies or a world already in play, use **Edit map**.
 
 ### What the files control
 

@@ -50,18 +50,7 @@ public static class ContentWorkbench
         var editedPath = (relative ?? "").Replace('\\', '/');
         if (IsOwnershipTable(editedPath))
         {
-            var problems = new List<string>();
-            var line = 0;
-            foreach (var raw in text.Split('\n'))
-            {
-                line++;
-                var row = raw.Trim();
-                if (row.Length == 0 || row[0] == '#' || row.StartsWith("province;", StringComparison.OrdinalIgnoreCase)) continue;
-                var parts = row.Split(';');
-                if (parts.Length < 2 || !int.TryParse(parts[0].Trim(), out var province) || province <= 0 || parts[1].Trim().Length == 0)
-                    problems.Add($"line {line}: expected province;owner[;controller]");
-            }
-            if (problems.Count > 0) throw new InvalidDataException(string.Join("\n", problems.Take(20)));
+            ProvinceOwnership.ValidateTable(text);
             return "Province table valid. Provinces are checked against the map when the game loads it.";
         }
         // Shared draft/file parsing retains path and line diagnostics for malformed YAML.

@@ -18,6 +18,11 @@ internal sealed partial record ScenarioHistorySource
     private static string FileKey(string key)
     {
         var parts = (key ?? "").Split('/');
+        if (parts[0] == Provinces && parts.Length is 2 or 3 && ValidName(parts[^1], table: true))
+        {
+            if (parts.Length == 3) Id(parts[1]);
+            return key;
+        }
         if (parts.Length != 2 || !KnownCategory(parts[0]) || !ValidName(parts[1]))
             throw new InvalidDataException(Loc.Get("scenario.source.invalid_file"));
         return key;
@@ -26,14 +31,15 @@ internal sealed partial record ScenarioHistorySource
     private static bool KnownCategory(string category) =>
         Categories.Contains(category) || Details.Contains(category);
 
-    private static bool ValidName(string name) =>
+    private static bool ValidName(string name, bool table = false) =>
         name.Length <= 180 && !name.StartsWith('.') && !name.Contains("..", StringComparison.Ordinal) &&
-        StructuredData.IsDocument(name) && name.All(c => char.IsLetterOrDigit(c) || c is '_' or '-' or '.' or ' ');
+        (table ? IsTable(name) : StructuredData.IsDocument(name)) &&
+        name.All(c => char.IsLetterOrDigit(c) || c is '_' or '-' or '.' or ' ');
 
     internal static string Relative(string folder, string key)
     {
         var parts = FileKey(key).Split('/');
-        return $"history/{parts[0]}/{Id(folder)}/{parts[1]}";
+        return $"history/{parts[0]}/{Id(folder)}/{string.Join('/', parts[1..])}";
     }
 
     internal static string PathIn(string root, string relative)
@@ -69,6 +75,7 @@ internal sealed partial record ScenarioHistorySource
             foreach (var file in FolderFiles(package, category, id))
                 if (!documents.TryAdd(file.Key, file.Value) || documents.Count > FileLimit)
                     throw new InvalidDataException(Loc.Get("scenario.source.ambiguous"));
+        if (!openingOnly) AddProvinceTables(documents, package, id);
         return documents;
     }
 

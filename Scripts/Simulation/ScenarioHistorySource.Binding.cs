@@ -37,7 +37,7 @@ internal sealed partial record ScenarioHistorySource
             foreach (var (key, path) in _local)
             {
                 var category = key.Split('/')[0];
-                if (_opening.ContainsKey(category)) continue;
+                if (_opening.ContainsKey(category) || category == Provinces) continue;
                 if (stock.TryGetValue(key, out var original)) _substitutions.Add(original, path);
                 else
                 {
@@ -51,6 +51,8 @@ internal sealed partial record ScenarioHistorySource
 
         internal bool HasCategory(string category) =>
             _local.Keys.Any(key => key.StartsWith(category + "/", StringComparison.Ordinal));
+
+        internal IEnumerable<ProvinceTable> Borders(string mapId) => Tables(_local, mapId);
 
         // A stock file retains its place in its original layer. This matters for
         // inherited state population weights and for later mods that patch files.

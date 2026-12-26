@@ -50,6 +50,7 @@ public partial class DealOrForceGame
             BuildSheet();
             BuildCaptions();
             BuildAreas();
+            BuildBorders();
             Footer();
             ShowSheet();
         }
@@ -123,6 +124,9 @@ public partial class DealOrForceGame
         {
             var row = Row(_rows);
             _tabs["sheet"] = AddButton(row, "HistorySheet", Loc.Get("scenario.sheet.tab"), ShowSheet);
+            if (_draft.CanEditBorders)
+                _tabs["borders"] = AddButton(row, "HistoryBorders", Border("tab"),
+                    () => LoadBorders(_borderMap?.MapId ?? MapCatalog.ActiveMapId));
             foreach (var category in ScenarioHistorySource.Categories)
             {
                 var count = _draft.Paths.Count(p => In(p, category));
@@ -149,7 +153,7 @@ public partial class DealOrForceGame
             _more.Clear();
             _details.Clear();
             _more.AddItem(Loc.Get("scenario.sheet.more"));
-            foreach (var category in ScenarioHistorySource.Details)
+            foreach (var category in ScenarioHistorySource.Details.Append(ScenarioHistorySource.Provinces))
             {
                 var count = _draft.BrowsePaths.Count(p => In(p, category));
                 if (count == 0) continue;
@@ -185,12 +189,13 @@ public partial class DealOrForceGame
         private void Refresh()
         {
             if (_changing || !Live || _save is null) return;
-            _game._authorDirty = _draft.Dirty || FieldsDirty() || PendingArea;
+            _game._authorDirty = _draft.Dirty || FieldsDirty() || PendingArea || PendingBorder;
             RefreshArea();
             _hint.Text = Loc.Get(HintKey());
             _save.Text = Loc.Get(_draft.HasSavedVersion ? "scenario.source.save" : "scenario.source.create");
             _check.Text = _texts.Visible ? Sheet("check_texts") :
                 Loc.Get(_editor.Visible ? "scenario.source.check" : "scenario.sheet.apply");
+            RefreshBorders();
             var state = !_draft.HasSavedVersion ? "new" : _game._authorDirty ? "unsaved" : "ready";
             Status(Loc.Get("scenario.source." + state));
         }
@@ -198,6 +203,9 @@ public partial class DealOrForceGame
         private string HintKey()
         {
             if (_texts.Visible) return "scenario.sheet.texts_hint";
+            if (_borderReview.Visible) return "scenario.border.transfer_hint";
+            if (_borderBody.Visible) return _draft.NeutralStart ? "scenario.border.neutral" : "scenario.border.hint";
+            if (_category == ScenarioHistorySource.Provinces) return "scenario.border.csv";
             if (_areas.Visible) return "scenario.area.hint";
             if (_draft.NeutralStart) return "scenario.source.neutral_hint";
             if (_sheet.Visible) return "scenario.sheet.hint";
@@ -212,10 +220,12 @@ public partial class DealOrForceGame
 
         private void Validate()
         {
+            if (_proposal is not null) { EndReview(true); return; }
             if (!Flush()) return;
             try
             {
                 if (_sheet.Visible) { Status(Loc.Get("scenario.sheet.applied")); return; }
+                if (_borderBody.Visible) { Status(Border("applied")); return; }
                 if (_areas.Visible) { Status(AreaKey("applied")); return; }
                 if (_texts.Visible)
                 {

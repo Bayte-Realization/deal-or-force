@@ -29,6 +29,11 @@ public sealed partial class ScenarioHistoryDraft
     {
         try
         {
+            if (ScenarioHistorySource.IsTable(path))
+            {
+                ProvinceOwnership.ValidateTable(raw);
+                return;
+            }
             var json = StructuredData.ToJson(path, raw);
             var obj = ScenarioJsonFields.Object(json);
             var parts = path.Split('/');

@@ -10,6 +10,41 @@ public partial class ScenarioMapCanvas : Control
 {
     public ScenarioMapDraft Draft;
     public ScenarioMapSurface Surface;
+    private ScenarioBorderMap _borders;
+    private bool _showControllers;
+    private ScenarioMapDraft.Country[] Palette => _borders?.Countries ?? Draft?.Countries;
+    private int OwnerAt(int province) => _borders is null
+        ? Draft.OwnerAt(province) : _borders.OwnerAt(province, _showControllers);
+
+    // The border sheet is a picker over the stock CSV tables. It never uses
+    // the snapshot brush, starts a globe or loads an extra relief texture.
+    internal void PresentBorders(ScenarioBorderMap map, bool controllers = false)
+    {
+        FinishStroke();
+        _borders = map;
+        _showControllers = controllers;
+        PaintMode = false;
+        if (Surface != map?.Surface)
+        {
+            Surface = map?.Surface;
+            SelectedProvince = 0;
+            Fit();
+        }
+        InvalidateMap();
+    }
+
+    internal void CentreBorder(int province)
+    {
+        if (_borders?.IsLand(province) != true) return;
+        var cell = Surface.ProvinceCenterCell[province];
+        SelectedProvince = province;
+        _center = new((cell % Surface.Width + .5f) / Surface.Width, (cell / Surface.Width + .5f) / Surface.Height);
+        _zoom = Math.Max(12f, _zoom);
+        _dirty = true;
+    }
+
+    internal void ZoomBorder(float factor) => ZoomAt(Size * .5f, factor);
+    internal void HighlightBorder(int province) { SelectedProvince = province; _dirty = true; }
     public Action<int> Picked;
     public Action Changed;
     public int TargetOwner, TargetRegion;
@@ -87,9 +122,9 @@ public partial class ScenarioMapCanvas : Control
     }
     private void RefreshColours()
     {
-        _paletteSource = Draft?.Countries;
-        _colors = new Color[(Draft?.Countries.Select(c => c.MapIndex).DefaultIfEmpty(0).Max() ?? 0) + 1];
-        if (Draft is not null) foreach (var c in Draft.Countries)
+        _paletteSource = Palette;
+        _colors = new Color[(_paletteSource?.Select(c => c.MapIndex).DefaultIfEmpty(0).Max() ?? 0) + 1];
+        if (_paletteSource is not null) foreach (var c in _paletteSource)
             _colors[c.MapIndex] = Color.FromString(c.Color, Colors.Gray).Lerp(new Color(.65f, .56f, .44f), .16f).Darkened(.055f);
     }
     private float MapScale => Math.Max(.001f, Math.Min(Size.X / Surface.Width, Size.Y / Surface.Height) * _zoom);
@@ -104,7 +139,7 @@ public partial class ScenarioMapCanvas : Control
     {
         // A stroke, Undo or pinch cancellation only changes province assignments.
         // Metadata edits and world replacement publish fresh country and region arrays.
-        if (!ReferenceEquals(_paletteSource, Draft.Countries))
+        if (!ReferenceEquals(_paletteSource, Palette))
         {
             RefreshColours();
             _refreshCatalog = true;
@@ -125,7 +160,7 @@ public partial class ScenarioMapCanvas : Control
     public void FocusCountry(int owner)
     {
         FinishStroke();
-        var provinces = Enumerable.Range(1, Draft.ProvinceCount).Where(p => Draft.OwnerAt(p) == owner).ToArray();
+        var provinces = Enumerable.Range(1, Surface.ProvinceCount).Where(p => OwnerAt(p) == owner).ToArray();
         if (provinces.Length == 0) return;
         // Select a real province, not an average that can land between distant overseas territories.
         var cell = Surface.ProvinceCenterCell[provinces[provinces.Length / 2]];
@@ -166,7 +201,7 @@ public partial class ScenarioMapCanvas : Control
     }
     public override void _GuiInput(InputEvent input)
     {
-        if (Draft is null || Surface is null || !ReadyForEditing) return;
+        if (Surface is null || !ReadyForEditing || Palette is null) return;
         if (input is InputEventKey { Pressed: true, Echo: false } key)
         {
             if (key.Keycode == Key.Escape && CancelGesture()) AcceptEvent();
@@ -318,7 +353,7 @@ public partial class ScenarioMapCanvas : Control
 
     public override void _Process(double delta)
     {
-        if (Draft is null || Surface is null || Size.X < 1 || Size.Y < 1) return;
+        if (Palette is null || Surface is null || Size.X < 1 || Size.Y < 1) return;
         if (EditorGlobe is not null)
         {
             if (!ReadyForEditing)
@@ -367,7 +402,7 @@ public partial class ScenarioMapCanvas : Control
                     if (p == 0 || water[p]) color = Ocean[atlas?.Sea?[sample] ?? 125];
                     else
                     {
-                        var owner = Draft.OwnerAt(p);
+                        var owner = OwnerAt(p);
                         color = owner > 0 && owner < _colors.Length ? _colors[owner] : new Color(.3f, .33f, .35f);
                         var light = (atlas?.Land?[sample] ?? 128) - 128;
                         color = light > 0 ? color.Lerp(Paper, light / 350f) : color.Darkened(-light / 245f);
@@ -376,7 +411,7 @@ public partial class ScenarioMapCanvas : Control
                         var right = cells[row + Math.Min(width - 1, sx + stepX)];
                         var down = cells[nextRow + sx];
                         if (right == 0 || down == 0 || water[right] || water[down]) color = color.Lerp(Paper, .42f);
-                        else if (owner != Draft.OwnerAt(right) || owner != Draft.OwnerAt(down)) color = color.Darkened(.64f);
+                        else if (owner != OwnerAt(right) || owner != OwnerAt(down)) color = color.Darkened(.64f);
                         else if (_zoom >= 3 && (p != right || p != down)) color = color.Darkened(.44f);
                         if (TargetRegion > 0 && Draft.StateAt(p) == TargetRegion)
                             color = color.Lerp(new Color(1, .82f, .4f), p == SelectedProvince ? .55f : .28f);
