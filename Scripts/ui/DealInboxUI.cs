@@ -9,7 +9,9 @@ public partial class DealOrForceGame
 {
     private Button _diplomacyInboxButton;
     private VBoxContainer _dealInboxRows, _dealInboxDetail;
-    private ScrollContainer _dealInboxScroll;
+    private HBoxContainer _dealInboxBody;
+    private ScrollContainer _dealInboxScroll, _dealInboxTerms;
+    private (int Deal, int Ultimatum, int Assistance, int Arms) _dealInboxReading;
     private HFlowContainer _dealInboxActions;
     private bool _dealInboxVisible;
     private int _dealInboxSelected = -1, _dealInboxConfirm = -1, _ultimatumInboxSelected = -1, _ultimatumInboxConfirm = -1;
@@ -153,10 +155,43 @@ public partial class DealOrForceGame
         }
         if (IsInstanceValid(_diplomacyInboxButton))
         {
-            var label = count > 0 ? Loc.Format("Diplomatic inbox ({0})", count) : Tr("Diplomatic inbox");
+            var label = DiplomacyInboxCaption(count);
             if (_diplomacyInboxButton.Text != label) _diplomacyInboxButton.Text = label;
         }
         if (_dealInboxVisible && IsInstanceValid(_dealComposer)) RefreshDealInbox();
+    }
+
+    private static string DiplomacyInboxCaption(int count)
+    {
+        if (IsTouchPrimaryUi) return count > 0 ? Simulation.Loc.Format("diplomacy.phone.inbox_count", count) : Tr("diplomacy.phone.inbox");
+        return count > 0 ? Simulation.Loc.Format("Diplomatic inbox ({0})", count) : Tr("Diplomatic inbox");
+    }
+
+    private UltimatumPaper NearestIncomingDemand()
+    {
+        if (_observerMode || _campaign?.Player is not { } player || _campaign.ObserverMode) return null;
+        return _campaign.UltimatumPapers.Where(p => p.ToId == player.Id && p.Pending && p.ExpiresDay > _campaign.ElapsedDays)
+            .MinBy(p => p.ExpiresDay);
+    }
+
+    private void OpenUrgentDemand()
+    {
+        // A new day may have overtaken the header. Resolve the live letter at the press.
+        if (NearestIncomingDemand() is not { } paper) { RefreshDealInbox(force: true); return; }
+        _dealAnswersOpen = _dealRuledOpen = false;
+        _dealAnswerConfirmKind = "";
+        _dealInboxScroll.ScrollVertical = 0;
+        ReadInboxDemand(paper.Id);
+    }
+
+    private void ReadInboxDemand(int id)
+    {
+        _ultimatumInboxSelected = id;
+        _dealInboxSelected = _assistanceInboxSelected = -1;
+        ClearArmsInboxSelection();
+        _dealInboxMessage = "";
+        _dealInboxConfirm = _ultimatumInboxConfirm = -1;
+        RefreshDealInbox(force: true);
     }
 
     internal void OpenDealInbox()
@@ -181,38 +216,43 @@ public partial class DealOrForceGame
             OnNewShellWorkspaceRaised(_dealComposer);
             FitNewShellWorkspaceLayer(_dealComposer);
         }
-        var rows = PanelRows(panel, 20, 16, 12);
+        var touch = IsTouchPrimaryUi;
+        var rows = touch ? PanelRows(panel, 12, 8, 5) : PanelRows(panel, 20, 16, 12);
         var closeSize = IsTouchPrimaryUi ? 48 : 36;
         var close = ActionButton("×", CloseDealComposer, closeSize, closeSize);
         close.Name = "CloseDiplomaticInbox";
         close.AccessibilityName = Tr("Close");
-        ScreenHeader(rows, "Diplomatic inbox", Loc.Get("dispatch.inbox.review"), false, HandbookButton("deals"), close);
-        BuildDealAnswerStrip(rows);
-        var body = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true };
-        body.AddThemeConstantOverride("separation", 16); rows.AddChild(body);
-        var listFrame = new PanelContainer { Name = "OfferListFrame", CustomMinimumSize = new(290, 0), SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true };
+        var header = ScreenHeader(rows, "Diplomatic inbox", Loc.Get("dispatch.inbox.review"), false, HandbookButton("deals"), close);
+        BuildDealAnswerStrip(rows, header);
+        _dealInboxBody = new HBoxContainer { Name = "DiplomaticPapers", SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true };
+        _dealInboxBody.AddThemeConstantOverride("separation", touch ? 8 : 16);
+        rows.AddChild(_dealInboxBody);
+        var listFrame = new PanelContainer { Name = "OfferListFrame", CustomMinimumSize = new(touch ? 0 : 290, 0),
+            SizeFlagsHorizontal = touch ? SizeFlags.ExpandFill : SizeFlags.Fill, SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true };
         listFrame.SetMeta("atlas_section_ground", "surface.inset");
         listFrame.AddThemeStyleboxOverride("panel", AtlasSurfaceSkin.Section("surface.inset"));
         AtlasSurfaceSkin.Attach(listFrame, AtlasSurfaceSkin.Level.Inset, "surface.inset");
-        body.AddChild(listFrame);
-        _dealInboxScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        _dealInboxBody.AddChild(listFrame);
+        _dealInboxScroll = new ScrollContainer { Name = "DiplomaticPaperScroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true, FollowFocus = true };
         listFrame.AddChild(_dealInboxScroll);
         _dealInboxRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _dealInboxRows.AddThemeConstantOverride("separation", 6); _dealInboxScroll.AddChild(_dealInboxRows);
+        _dealInboxRows.AddThemeConstantOverride("separation", touch ? 2 : 6); _dealInboxScroll.AddChild(_dealInboxRows);
         var detailFrame = new PanelContainer { Name = "OfferDetailFrame", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true };
         detailFrame.SetMeta("atlas_section_ground", "surface.inset");
         detailFrame.AddThemeStyleboxOverride("panel", AtlasSurfaceSkin.Section("surface.inset"));
         AtlasSurfaceSkin.Attach(detailFrame, AtlasSurfaceSkin.Level.Inset, "surface.inset");
-        body.AddChild(detailFrame);
+        if (touch) detailFrame.SizeFlagsStretchRatio = 2;
+        _dealInboxBody.AddChild(detailFrame);
         var detailColumn = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true };
         detailFrame.AddChild(detailColumn);
-        var detailScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        _dealInboxTerms = new ScrollContainer { Name = "DiplomaticTermsScroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true, FollowFocus = true };
-        detailColumn.AddChild(detailScroll);
+        detailColumn.AddChild(_dealInboxTerms);
         _dealInboxDetail = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _dealInboxDetail.AddThemeConstantOverride("separation", 10); detailScroll.AddChild(_dealInboxDetail);
+        _dealInboxDetail.AddThemeConstantOverride("separation", touch ? 4 : 10); _dealInboxTerms.AddChild(_dealInboxDetail);
         // Keep consent actions visible even while a small window scrolls a long letter.
         _dealInboxActions = new HFlowContainer { Name = "DealInboxActions", Visible = false, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkEnd, ClipContents = true };
         _dealInboxActions.AddThemeConstantOverride("h_separation", 10);
@@ -221,15 +261,17 @@ public partial class DealOrForceGame
         var player = _campaign?.Player;
         if (player is not null)
         {
-            if (!_campaign.UltimatumPapers.Any(paper => paper.Id == _ultimatumInboxSelected && paper.ToId == player.Id && paper.Pending))
+            // A direct link to another paper supersedes a previously read ultimatum.
+            if (_dealInboxSelected >= 0 || _assistanceInboxSelected >= 0 || _armsInboxSelected >= 0 ||
+                !_campaign.UltimatumPapers.Any(paper => paper.Id == _ultimatumInboxSelected && paper.ToId == player.Id && paper.Pending))
                 _ultimatumInboxSelected = -1;
-            if (!_campaign.DealOffers.Any(o => o.Id == _dealInboxSelected && (o.FromId == player.Id || o.ToId == player.Id)))
+            if (_ultimatumInboxSelected < 0 && _assistanceInboxSelected < 0 && _armsInboxSelected < 0 &&
+                !_campaign.DealOffers.Any(o => o.Id == _dealInboxSelected && (o.FromId == player.Id || o.ToId == player.Id)))
+            {
                 _dealInboxSelected = _campaign.DealOffers.Where(o => o.ToId == player.Id && o.Pending)
                     .OrderBy(o => o.ExpiresDay).Select(o => o.Id).DefaultIfEmpty(-1).First();
-            if (_ultimatumInboxSelected < 0 && _dealInboxSelected < 0 && _assistanceInboxSelected < 0)
-                _ultimatumInboxSelected = _campaign.UltimatumPapers.Where(paper => paper.Pending && paper.ToId == player.Id && paper.ExpiresDay > _campaign.ElapsedDays)
-                    .OrderBy(paper => paper.ExpiresDay).Select(paper => paper.Id).DefaultIfEmpty(-1).First();
-            if (_ultimatumInboxSelected >= 0) _dealInboxSelected = -1;
+                if (_dealInboxSelected < 0) _ultimatumInboxSelected = NearestIncomingDemand()?.Id ?? -1;
+            }
         }
         else
         {
@@ -274,6 +316,7 @@ public partial class DealOrForceGame
     private void RefreshDealInbox(bool force = false)
     {
         if (!_dealInboxVisible || !IsInstanceValid(_dealInboxRows)) return;
+        if (_observerMode || _campaign?.ObserverMode != false) { CloseDealComposer(); return; }
         var player = _campaign?.Player;
         var playerId = player?.Id ?? -1;
         // Before the key, which holds the armed kind: the other player's strip starts unarmed.
@@ -281,6 +324,9 @@ public partial class DealOrForceGame
             !_dealAnswerCampaign.TryGetTarget(out var shown) || !ReferenceEquals(shown, _campaign))
         {
             _dealAnswerConfirmKind = "";
+            _dealInboxConfirm = _ultimatumInboxConfirm = -1;
+            _dealAnswersOpen = _dealRuledOpen = false;
+            _dealInboxKey = "";
             _dealAnswerSeat = playerId;
             _dealAnswerCampaign = new WeakReference<Campaign>(_campaign);
         }
@@ -289,23 +335,42 @@ public partial class DealOrForceGame
         if (key != _dealInboxKey) { _dealInboxConfirm = -1; _ultimatumInboxConfirm = -1; _dealInboxMessage = ""; }
         _dealInboxKey = key;
         var scroll = _dealInboxScroll.ScrollVertical;
+        var reading = (_dealInboxSelected, _ultimatumInboxSelected, _assistanceInboxSelected, _armsInboxSelected);
+        if (reading != _dealInboxReading) _dealInboxTerms.ScrollVertical = 0;
+        _dealInboxReading = reading;
         foreach (var child in _dealInboxRows.GetChildren()) { _dealInboxRows.RemoveChild(child); child.QueueFree(); }
         foreach (var child in _dealInboxDetail.GetChildren()) { _dealInboxDetail.RemoveChild(child); child.QueueFree(); }
         foreach (var child in _dealInboxActions.GetChildren()) { _dealInboxActions.RemoveChild(child); child.QueueFree(); }
         _dealInboxActions.Visible = false;
+        RefreshDealAnswerStrip();
         if (player is null)
         {
             _dealInboxRows.AddChild(WrappedUltimatumText(Tr("obs.ui.inbox.no_player"), 14));
             _dealInboxDetail.AddChild(WrappedUltimatumText(Tr("obs.ui.inbox.no_player"), 14));
             return;
         }
-        RefreshDealAnswerStrip();
         AddMilitaryAccessInboxRows();
         AddAllyRivalInboxRows();
         AddDiplomaticActInboxRows();
         AddAgreementInboxRows();
+        var touch = IsTouchPrimaryUi;
         var papers = _campaign.DealOffers.Where(o => o.FromId == player.Id || o.ToId == player.Id)
-            .OrderBy(o => !o.Pending).ThenBy(o => o.Pending ? o.ExpiresDay : -o.Id).ToArray();
+            .OrderBy(o => !o.Pending).ThenBy(o => touch && o.Pending && o.ToId != player.Id)
+            .ThenBy(o => o.Pending ? o.ExpiresDay : -o.Id).ToArray();
+        Button ordinaryStyle = null;
+        void AddLetter(Button row, bool selected)
+        {
+            if (touch)
+            {
+                row.CustomMinimumSize = new Vector2(0, DealAnswerTouch);
+                row.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                row.Alignment = HorizontalAlignment.Left;
+                row.AddThemeFontSizeOverride("font_size", Ui.Text(Ui.TypeStep(14)));
+                FitDiplomacyButtonPlate(row, selected ? null : ordinaryStyle);
+                if (!selected) ordinaryStyle ??= row;
+            }
+            _dealInboxRows.AddChild(row);
+        }
         foreach (var paper in papers)
         {
             var counterpart = _campaign.NationById(paper.FromId == player.Id ? paper.ToId : paper.FromId);
@@ -316,32 +381,42 @@ public partial class DealOrForceGame
             // A renewal is the same agreement asked again at its term's end, not a new question.
             if (paper.Trade is { Renewal: true }) state = Loc.Format("Renewal · {0}", state);
             if (worth.Length > 0) state += "\n" + worth;
-            var row = ActionButton(Loc.Format("{0} · {1}\n{2}", paper.ToId == player.Id ? Tr("Incoming") : Tr("Outgoing"),
-                counterpart?.DisplayName ?? "?", state), () =>
+            var title = Loc.Format("{0} · {1}\n{2}", paper.ToId == player.Id ? Tr("Incoming") : Tr("Outgoing"),
+                counterpart?.DisplayName ?? "?", state);
+            // The deadline distinguishes a live incoming offer. Keep the signed value,
+            // threshold and any exceptional renewal or standing-rule status visible.
+            if (touch && paper.Pending && paper.ToId == player.Id && paper.ExpiresDay > _campaign.ElapsedDays)
+            {
+                var heading = Loc.Format("diplomacy.phone.incoming", counterpart?.DisplayName ?? "?", paper.ExpiresDay - _campaign.ElapsedDays);
+                title = heading + "\n" + (paper.ByRule || paper.Trade is { Renewal: true } || worth.Length == 0 ? state : worth);
+            }
+            var current = id == _dealInboxSelected && _ultimatumInboxSelected < 0;
+            var row = ActionButton(title, () =>
             {
                 _dealInboxSelected = id; _ultimatumInboxSelected = -1; _assistanceInboxSelected = -1; ClearArmsInboxSelection();
-                _dealInboxMessage = ""; _dealInboxConfirm = -1;
+                _dealInboxMessage = ""; _dealInboxConfirm = _ultimatumInboxConfirm = -1;
                 RefreshDealInbox(force: true);
-            }, 0, worth.Length > 0 ? 76 : 54, id == _dealInboxSelected && _ultimatumInboxSelected < 0);
+            }, 0, worth.Length > 0 ? 76 : 54, current);
             row.Name = $"DiplomaticOffer_{id}"; row.TooltipText = Loc.Format("Offer #{0}", id);
-            _dealInboxRows.AddChild(row);
+            AddLetter(row, current);
         }
         var ultimatumPapers = _campaign.UltimatumPapers.Where(paper => paper.FromId == player.Id || paper.ToId == player.Id)
             .OrderBy(paper => !paper.Pending).ThenBy(paper => paper.Pending ? paper.ExpiresDay : -paper.Id).ToArray();
+        var urgentIndex = 0;
         foreach (var demand in ultimatumPapers)
         {
             var id = demand.Id;
-            var demander = _campaign.NationById(demand.FromId);
-            var row = ActionButton(Loc.Format("Ultimatum · {0}\n{1}", demander?.DisplayName ?? "?",
-                Tr(demand.Pending ? "Awaiting reply" : demand.State == UltimatumPaperState.Yielded ? "Yielded" : "Refused")), () =>
-            {
-                _ultimatumInboxSelected = id; _dealInboxSelected = -1; _assistanceInboxSelected = -1; ClearArmsInboxSelection();
-                _dealInboxMessage = ""; _ultimatumInboxConfirm = -1;
-                RefreshDealInbox(force: true);
-            }, 0, 54, id == _ultimatumInboxSelected);
+            var urgent = demand.Pending && demand.ToId == player.Id && demand.ExpiresDay > _campaign.ElapsedDays;
+            var other = _campaign.NationById(demand.FromId == player.Id ? demand.ToId : demand.FromId);
+            var state = touch && urgent ? Loc.Format("diplomacy.phone.demand", demand.ExpiresDay - _campaign.ElapsedDays)
+                : Tr(UltimatumStateKey(demand));
+            var title = touch && urgent ? state + "\n" + (other?.DisplayName ?? "?")
+                : Loc.Format("Ultimatum · {0}\n{1}", other?.DisplayName ?? "?", state);
+            var row = ActionButton(title, () => ReadInboxDemand(id), 0, 54, id == _ultimatumInboxSelected);
             row.Name = $"Ultimatum_{id}";
             row.TooltipText = Loc.Format("Ultimatum #{0}", id);
-            _dealInboxRows.AddChild(row);
+            AddLetter(row, id == _ultimatumInboxSelected);
+            if (urgent) _dealInboxRows.MoveChild(row, urgentIndex++);
         }
         var showUltimatum = ultimatumPapers.Any(paper => paper.Id == _ultimatumInboxSelected);
         if (!showUltimatum) _ultimatumInboxSelected = -1;
@@ -382,12 +457,15 @@ public partial class DealOrForceGame
         _dealInboxDetail.AddChild(WrappedUltimatumText("Offered money is not reserved. Funds, territorial control and treaties are checked again when signing.", 13));
         _dealInboxDetail.AddChild(new HSeparator());
         if (selected.SwayAsk.Length > 0) { ShowInfluenceAsk(selected, from, to, player, remaining); return; }
-        _dealInboxDetail.AddChild(WrappedUltimatumText(Ultimatum.DealSummary(_campaign, from, to, selected.Terms), 16));
+        var terms = WrappedUltimatumText(Ultimatum.DealSummary(_campaign, from, to, selected.Terms), 16);
+        terms.Name = "DiplomaticOfferTerms";
+        _dealInboxDetail.AddChild(terms);
         var preview = new DealTerritoryPreview(); _dealInboxDetail.AddChild(preview);
         var ours = selected.FromId == player.Id ? selected.From : selected.To;
         var theirs = selected.FromId == player.Id ? selected.To : selected.From;
         preview.Refresh(_campaign, ours.Regions, theirs.Regions, ours.ReleaseRegions, theirs.ReleaseRegions);
-        _dealInboxDetail.AddChild(WrappedUltimatumText("Gold: you give. Green: you receive. Hatched: becomes independent.", 12));
+        if (preview.Visible)
+            _dealInboxDetail.AddChild(WrappedUltimatumText("Gold: you give. Green: you receive. Hatched: becomes independent.", 12));
         var legal = Ultimatum.ValidateNegotiatedDeal(_campaign, from, to, selected.Terms, out var refusal);
         if (legal && !DealNegotiations.SameGround(_campaign, selected))
         { legal = false; refusal = Tr("The selected regions changed shape. Send a new offer for the current territory."); }
@@ -396,9 +474,11 @@ public partial class DealOrForceGame
         if (legal && selected.Pending)
         {
             var assessment = Ultimatum.AssessNegotiatedDeal(_campaign, from, to, selected.Terms);
-            _dealInboxDetail.AddChild(WrappedUltimatumText(Loc.Format("Treasury after signing\nYou: {0}\nPartner: {1}",
+            var balance = WrappedUltimatumText(Loc.Format(touch ? "diplomacy.phone.balance" : "Treasury after signing\nYou: {0}\nPartner: {1}",
                 Fmt.Money(selected.FromId == player.Id ? assessment.FromTreasuryAfter : assessment.ToTreasuryAfter),
-                Fmt.Money(selected.FromId == player.Id ? assessment.ToTreasuryAfter : assessment.FromTreasuryAfter)), 15));
+                Fmt.Money(selected.FromId == player.Id ? assessment.ToTreasuryAfter : assessment.FromTreasuryAfter)), 15);
+            balance.Name = "DiplomaticOfferBalance";
+            _dealInboxDetail.AddChild(balance);
             AddDealWorth(selected, from, to);
         }
         var actions = _dealInboxActions;
@@ -475,19 +555,20 @@ public partial class DealOrForceGame
         if (_dealInboxMessage.Length > 0) _dealInboxDetail.AddChild(WrappedUltimatumText(_dealInboxMessage, 14));
     }
 
+    private static string UltimatumStateKey(UltimatumPaper demand) => demand.State switch
+    {
+        UltimatumPaperState.Pending => "Awaiting reply",
+        UltimatumPaperState.Yielded => "Yielded",
+        UltimatumPaperState.Refused => "Refused",
+        UltimatumPaperState.Expired => "Expired",
+        _ => "No longer valid"
+    };
+
     private void ShowUltimatumPaper(UltimatumPaper demand)
     {
         var from = _campaign.NationById(demand.FromId);
         var to = _campaign.NationById(demand.ToId);
-        var state = demand.State switch
-        {
-            UltimatumPaperState.Pending => "Awaiting reply",
-            UltimatumPaperState.Yielded => "Yielded",
-            UltimatumPaperState.Refused => "Refused",
-            UltimatumPaperState.Expired => "Expired",
-            _ => "No longer valid"
-        };
-        _dealInboxDetail.AddChild(Title(Loc.Format("Ultimatum #{0} · {1}", demand.Id, Tr(state)), 20, Ui.Colour("text.accent")));
+        _dealInboxDetail.AddChild(Title(Loc.Format("Ultimatum #{0} · {1}", demand.Id, Tr(UltimatumStateKey(demand))), 20, Ui.Colour("text.accent")));
         var countries = new HBoxContainer();
         countries.AddThemeConstantOverride("separation", 10);
         _dealInboxDetail.AddChild(countries);
@@ -503,7 +584,8 @@ public partial class DealOrForceGame
         var preview = new DealTerritoryPreview();
         _dealInboxDetail.AddChild(preview);
         preview.Refresh(_campaign, System.Array.Empty<int>(), demand.Regions, false, false);
-        _dealInboxDetail.AddChild(WrappedUltimatumText("Green: they are asking you to give this. Gold is not used on an ultimatum.", 12));
+        if (preview.Visible)
+            _dealInboxDetail.AddChild(WrappedUltimatumText("Green: they are asking you to give this. Gold is not used on an ultimatum.", 12));
         var refusal = "";
         var legal = demand.Pending && from is not null && to is not null &&
             Ultimatum.ValidateTerms(_campaign, from, to, demand.Terms, out refusal);
@@ -526,12 +608,12 @@ public partial class DealOrForceGame
                 return;
             }
             ReplyToUltimatum(demand.Id, Ultimatum.Answer.Yield);
-        }, 180, 36, true);
+        }, 180, IsTouchPrimaryUi ? DealAnswerTouch : 36, true);
         yield.Name = "YieldUltimatum";
         yield.Disabled = !legal || remaining == 0;
         yield.TooltipText = Ui.Tip(!legal ? refusal : Tr("Two clicks hand over exactly what this paper asks. Opening or reading it never counts as yielding."));
         _dealInboxActions.AddChild(yield);
-        var refuse = ActionButton("Refuse", () => ReplyToUltimatum(demand.Id, Ultimatum.Answer.Refuse), 120, 36);
+        var refuse = ActionButton("Refuse", () => ReplyToUltimatum(demand.Id, Ultimatum.Answer.Refuse), 120, IsTouchPrimaryUi ? DealAnswerTouch : 36);
         refuse.Name = "RefuseUltimatum";
         refuse.TooltipText = Ui.Tip(Tr("The land stays. They remember the refusal and may go to war after the short truce."));
         _dealInboxActions.AddChild(refuse);

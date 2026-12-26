@@ -135,7 +135,8 @@ public partial class DealOrForceGame
         panel.Name = "DiplomacyWorkspacePanel";
         Ui.Place(panel, "modal.diplomacy");
 
-        var rows = PanelRows(panel, 22, 16, 9);
+        var touch = IsTouchPrimaryUi;
+        var rows = touch ? PanelRows(panel, 12, 8, 4) : PanelRows(panel, 22, 16, 9);
 
         var ownCountry = ActionButton("My country", () =>
         {
@@ -145,7 +146,7 @@ public partial class DealOrForceGame
         ownCountry.Name = "DiplomacyMyCountry";
         _diplomacyMyCountry = ownCountry;
         ownCountry.TooltipText = Ui.Tip(Tr("Open your own country's diplomacy dossier."));
-        _diplomacyInboxButton = ActionButton("Diplomatic inbox", OpenDealInbox, 0, 32);
+        _diplomacyInboxButton = ActionButton(touch ? "diplomacy.phone.inbox" : "Diplomatic inbox", OpenDealInbox, 0, 32);
         _diplomacyInboxButton.Name = "DiplomacyInbox";
         _diplomacyInboxButton.Disabled = ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player is null;
         var organizations = ActionButton("Organizations", () => { CloseDiplomacyScreen(); _conflictTab = 4; OpenScreen("Conflicts"); }, 0, 32,
@@ -166,16 +167,29 @@ public partial class DealOrForceGame
             "Who deals with whom, on what terms, and what can be done about it today.",
             right: new Control[] { handbook, close });
         var shortcuts = new HFlowContainer { Name = "DiplomacyShortcuts" };
-        shortcuts.AddThemeConstantOverride("h_separation", 6);
+        shortcuts.AddThemeConstantOverride("h_separation", touch ? 4 : 6);
         shortcuts.AddThemeConstantOverride("v_separation", 6);
         rows.AddChild(shortcuts);
         foreach (var shortcut in new[] { ownCountry, _diplomacyInboxButton, toConflicts, toWars, organizations, subjects, release })
+        {
+            if (touch)
+            {
+                // Seven fully written buttons fit beside the header at phone width
+                // when the decorative pictures don't reserve a second line.
+                shortcut.Icon = null;
+                shortcut.CustomMinimumSize = new Vector2(0, 44);
+                FitDiplomacyButtonPlate(shortcut);
+            }
             shortcuts.AddChild(shortcut);
+        }
         // On a short canvas the shortcuts stand in the head's line, beside the title.
         DockInScreenHeader(header, shortcuts);
 
-        var summaryRow = new HBoxContainer { Name = "DiplomacySummaryRow", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        summaryRow.AddThemeConstantOverride("separation", 10);
+        BoxContainer summaryRow = touch ? new VBoxContainer() : new HBoxContainer();
+        summaryRow.Name = "DiplomacySummaryRow";
+        summaryRow.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        summaryRow.AddThemeConstantOverride("separation", touch ? 0 : 10);
+        if (touch) summaryRow.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         rows.AddChild(summaryRow);
 
         _diplomacySummary = Title("", (int)Ui.Metric("ui.font.body", 12), Ui.Colour("text.body_soft"));
@@ -235,9 +249,19 @@ public partial class DealOrForceGame
             CustomMinimumSize = new Vector2(360, 0),
             SizeFlagsVertical = SizeFlags.ExpandFill
         };
-        list.AddThemeConstantOverride("separation", 6);
+        list.AddThemeConstantOverride("separation", touch ? 4 : 6);
         _diplomacyCountryColumn = list;
         body.AddChild(list);
+
+        // The touch picker owns the whole page. Keep search, filters and country
+        // count on the same line, with a flow for longer translations.
+        Container tools = list;
+        if (touch)
+        {
+            tools = new HBoxContainer { Name = "DiplomacyCountryTools" };
+            tools.AddThemeConstantOverride("separation", 8);
+            list.AddChild(tools);
+        }
 
         _diplomacySearch = Placeholder(new LineEdit
         {
@@ -249,16 +273,23 @@ public partial class DealOrForceGame
         _diplomacySearch.TooltipText = Ui.Tip(Tr("Find a country by name or tag. Ctrl+F focuses this field; Enter opens the first result."));
         _diplomacySearch.TextChanged += _ => RebuildDiplomacyList();
         _diplomacySearch.TextSubmitted += _ => OpenFirstDiplomacySearchResult();
-        list.AddChild(_diplomacySearch);
+        if (touch) _diplomacySearch.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        tools.AddChild(_diplomacySearch);
 
         // A flow, not a row: five equal columns cut "Neighbours" to "Neighbo" at every size where the
         // list is narrower than five captions (the pill's clip cut it with no ellipsis; trimming it
         // would only have written "Neigh…"). The buttons keep their own width, take what the column
         // holds and the rest goes to a second line, so no caption is ever shortened or pushes the window.
-        var filters = new HFlowContainer();
+        var filters = new HFlowContainer { Name = "DiplomacyCountryFilters" };
+        if (touch)
+        {
+            filters.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            filters.SizeFlagsStretchRatio = 2.15f;
+            filters.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        }
         filters.AddThemeConstantOverride("h_separation", 4);
         filters.AddThemeConstantOverride("v_separation", 4);
-        list.AddChild(filters);
+        tools.AddChild(filters);
         AddDiplomacyFilter(filters, "All", DiplomacyFilter.All);
         AddDiplomacyFilter(filters, "Allies", DiplomacyFilter.Allies);
         AddDiplomacyFilter(filters, "Rivals", DiplomacyFilter.Rivals);
@@ -269,16 +300,16 @@ public partial class DealOrForceGame
         // On a short canvas the count and the era stand over the list they count instead of across
         // the whole window: the page and the actions get the line back (a phone's dossier had 109
         // canvas pixels for a war it was showing, 5 December 2026). The era's name gives way first.
-        _diplomacyEraLabel.ClipText = true;
-        _diplomacyEraLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _diplomacyEraLabel.ClipText = !touch;
+        if (!touch) _diplomacyEraLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         void FitDiplomacySummary()
         {
             if (!IsInstanceValid(summaryRow) || !IsInstanceValid(list) || !IsInstanceValid(rows)) return;
             var compact = CompactDiplomacy;
-            Node home = compact ? list : rows;
+            Node home = compact ? tools : rows;
             if (summaryRow.GetParent() == home) return;
             summaryRow.Reparent(home, false);
-            if (compact) list.MoveChild(summaryRow, filters.GetIndex() + 1);
+            if (compact) tools.MoveChild(summaryRow, filters.GetIndex() + 1);
             else rows.MoveChild(summaryRow, body.GetIndex());
         }
         FitDiplomacySummary();
@@ -352,7 +383,7 @@ public partial class DealOrForceGame
             CustomMinimumSize = new Vector2(270, 0),
             SizeFlagsVertical = SizeFlags.ExpandFill
         };
-        actions.AddThemeConstantOverride("separation", 7);
+        actions.AddThemeConstantOverride("separation", touch ? 4 : 7);
         _diplomacyActionColumn = actions;
         body.AddChild(actions);
         _diplomacyActionTarget = RowLabel("", 16, Ui.Colour("text.accent"));
@@ -361,6 +392,7 @@ public partial class DealOrForceGame
         _diplomacyActionTarget.ClipText = true;
         actions.AddChild(_diplomacyActionTarget);
         BuildDiplomacyActionDiscovery(actions);
+        if (touch) ArrangeDiplomacyActionSearch(actions);
         var actionScroll = new ScrollContainer
         {
             Name = "WideDiplomaticActionScroll", SizeFlagsVertical = SizeFlags.ExpandFill,
@@ -370,7 +402,7 @@ public partial class DealOrForceGame
         };
         actions.AddChild(actionScroll);
         _diplomacyActionRows = new VBoxContainer { Name = "WideDiplomaticActions", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
-        _diplomacyActionRows.AddThemeConstantOverride("separation", 7);
+        _diplomacyActionRows.AddThemeConstantOverride("separation", touch ? 4 : 7);
         actionScroll.AddChild(_diplomacyActionRows);
 
         _diplomacyImproveButton = AddDiplomacyAction("INFLUENCE", "Improve relations",
@@ -469,6 +501,7 @@ public partial class DealOrForceGame
         var _ = new Control { SizeFlagsVertical = SizeFlags.ExpandFill };
         _diplomacyActionRows.AddChild(_);
         WrapDiplomacyActionBlocks();
+        if (touch) ArrangeDiplomacyActionButtons();
 
         _diplomacyFeedback = Title("", 12, Ui.Colour("text.body_soft"));
         _diplomacyFeedback.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -687,6 +720,7 @@ public partial class DealOrForceGame
     private void AddDiplomacyFilter(Container parent, string caption, DiplomacyFilter filter)
     {
         var button = ActionButton(caption, () => SetDiplomacyFilter(filter), 0, 28, filter == _diplomacyFilter);
+        button.Name = "DiplomacyFilter" + filter;
         button.SetMeta("atlas_tab_button", true);
         StyleButton(button, filter == _diplomacyFilter);
         parent.AddChild(button);
@@ -922,7 +956,8 @@ public partial class DealOrForceGame
                     _countryHeights[row.Nation.Id] = row.Select.Size.Y;
             }
         }
-        float Step(int i) => _countryHeights.GetValueOrDefault(_countries[i].Id, 68f) + gap;
+        var estimate = IsTouchPrimaryUi ? 44f : 68f;
+        float Step(int i) => _countryHeights.GetValueOrDefault(_countries[i].Id, estimate) + gap;
         var y = _countryScroll.ScrollVertical;
         var count = Math.Min(_countries.Length, Math.Max(12,
             (int)Math.Ceiling(_countryScroll.Size.Y / (44f + gap)) + buffer * 2));
@@ -1001,16 +1036,19 @@ public partial class DealOrForceGame
         var flagSlot = new CenterContainer { CustomMinimumSize = new Vector2(40, 24), MouseFilter = MouseFilterEnum.Ignore };
         flagSlot.AddChild(row.Flag);
         inner.AddChild(flagSlot);
-        // The name and, under it, what the state says it is: the two facts a player scans a
-        // country list for before opening anything.
-        var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        text.AddThemeConstantOverride("separation", 0);
+        // A phone shows the list across the whole workspace. Line up country,
+        // identity and relations in columns, keeping desktop's narrow vertical card.
+        var touch = IsTouchPrimaryUi;
+        BoxContainer text = touch ? new HBoxContainer() : new VBoxContainer();
+        text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        text.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        text.AddThemeConstantOverride("separation", touch ? 10 : 0);
         inner.AddChild(text);
         row.Name = Title("", 13, Ui.Colour("text.body"));
         row.Name.Name = "DiplomacyCountryName";
         Fixed(row.Name, 0);
         row.Name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        row.Name.MaxLinesVisible = 3;
+        row.Name.MaxLinesVisible = touch ? -1 : 3;
         row.Name.VerticalAlignment = VerticalAlignment.Center;
         row.Name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         text.AddChild(row.Name);
@@ -1049,6 +1087,19 @@ public partial class DealOrForceGame
         row.Opinion.HorizontalAlignment = HorizontalAlignment.Right;
         row.Opinion.VerticalAlignment = VerticalAlignment.Center;
         relationship.AddChild(row.Opinion);
+        if (touch)
+        {
+            row.Identity.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            row.Identity.SizeFlagsStretchRatio = 1.65f;
+            row.Identity.VerticalAlignment = VerticalAlignment.Center;
+            relationship.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            row.InfluenceBadge.ClipText = false;
+            row.InfluenceBadge.VerticalAlignment = VerticalAlignment.Center;
+            // Taps and drags everywhere in the card belong to the same Button.
+            inner.MouseFilter = MouseFilterEnum.Ignore;
+            foreach (var visual in inner.FindChildren("*", "Control", true, false).OfType<Control>())
+                visual.MouseFilter = MouseFilterEnum.Ignore;
+        }
 
         // ShrinkCenter reports the actual wrapped column height once the container
         // has settled. A font or width change may finish after the first fit pass.
@@ -1157,7 +1208,13 @@ public partial class DealOrForceGame
                 row.InfluenceBadge.TooltipText = Ui.Tip(swayTip);
             }
         }
-        ((Control)row.Stance.GetParent()).Visible = row.Stance.Text.Length > 0 || opinion != 0 || swayTxt.Length > 0;
+        var hasRelation = row.Stance.Text.Length > 0 || opinion != 0 || swayTxt.Length > 0;
+        ((Control)row.Stance.GetParent()).Visible = hasRelation || IsTouchPrimaryUi;
+        if (IsTouchPrimaryUi)
+        {
+            if (!hasRelation) row.Opinion.Text = "";
+            row.Select.AccessibilityName = $"{nation.DisplayName} · {nation.Tag} · {identity} {row.Stance.Text} {swayTxt} {row.Opinion.Text}";
+        }
         FitDiplomacyName(row);
         StyleDiplomacyCountrySelection(row);
     }
@@ -1358,7 +1415,14 @@ public partial class DealOrForceGame
         var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
         _diplomacyMyCountry.Disabled = player is null || WatchingWorld;
         if (_diplomacyInboxButton is not null)
+        {
             _diplomacyInboxButton.Disabled = observing || player is null;
+            if (IsTouchPrimaryUi)
+            {
+                var caption = DiplomacyInboxCaption(_diplomacyInboxButton.Disabled ? 0 : CountIncomingDiplomaticInbox());
+                if (_diplomacyInboxButton.Text != caption) _diplomacyInboxButton.Text = caption;
+            }
+        }
 
         var nation = _campaign.Nations.Find(candidate => candidate.Id == _diplomacySelectedId)
                      ?? player

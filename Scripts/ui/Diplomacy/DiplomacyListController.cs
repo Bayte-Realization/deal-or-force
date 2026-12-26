@@ -100,10 +100,14 @@ internal static class DiplomacyListController
         row.LastFitIdentity = identityText;
         row.LastFitStance = stanceText;
 
-        var height = ReserveWrappedLabelLines(row.Name) + ReserveWrappedLabelLines(row.Identity);
-        if (stanceVisible && row.Stance is not null)
-            height += Math.Max(ReserveWrappedLabelLines(row.Stance), row.Opinion.GetCombinedMinimumSize().Y);
         var column = (Control)row.Identity.GetParent();
+        var name = ReserveWrappedLabelLines(row.Name);
+        var identity = ReserveWrappedLabelLines(row.Identity);
+        var relationship = stanceVisible && row.Stance is not null
+            ? Math.Max(ReserveWrappedLabelLines(row.Stance), row.Opinion.GetCombinedMinimumSize().Y) : 0f;
+        var height = column is HBoxContainer
+            ? Math.Max(Math.Max(name, identity), relationship)
+            : name + identity + relationship;
         if (column.Size.X >= 40f) height = Math.Max(height, column.Size.Y);
         var targetHeight = Math.Max(44f, height + 8f);
         if (MathF.Abs(row.Select.CustomMinimumSize.Y - targetHeight) > .5f)

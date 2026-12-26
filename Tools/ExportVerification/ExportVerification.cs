@@ -620,6 +620,8 @@ public partial class ExportVerification : Node
                 throw new InvalidOperationException("Phone decisions requires an isolated documents profile.");
             if (args.Contains("--verify-formation-seat-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("Nation formation permissions requires an isolated documents profile.");
+            if (args.Contains("--verify-diplomacy-phone-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Mobile diplomacy checks requires an isolated documents profile.");
             if (args.Contains("--verify-phone-formations-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("Mobile nation formation checks requires an isolated documents profile.");
             if (args.Contains("--verify-phone-support-only") && !HasIsolatedDocuments)
@@ -876,6 +878,13 @@ public partial class ExportVerification : Node
                 if (args.Contains("--verify-formation-seat-only"))
                 {
                     await VerifyFormationSeat(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-diplomacy-phone-only"))
+                {
+                    await VerifyDiplomacyPhone(game);
                     GD.Print($"EXPORT_VERIFY failures={_failures}");
                     ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                     return;

@@ -1,0 +1,10 @@
+{
+  "diplomacy.phone.inbox": "Inbox",
+  "diplomacy.phone.inbox_count": "Inbox ({0})",
+  "diplomacy.phone.incoming": "From {0} · {1}d left",
+  "diplomacy.phone.demand": "Ultimatum · {0}d left",
+  "diplomacy.phone.answers": "Auto-replies ({0})",
+  "diplomacy.phone.history": "Auto-reply log ({0})",
+  "diplomacy.phone.letters": "Back to mail",
+  "diplomacy.phone.balance": "After signing · Your treasury {0} · Partner’s treasury {1}"
+}

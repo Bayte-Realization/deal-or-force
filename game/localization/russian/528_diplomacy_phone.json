@@ -1,0 +1,10 @@
+{
+  "diplomacy.phone.inbox": "Почта",
+  "diplomacy.phone.inbox_count": "Почта ({0})",
+  "diplomacy.phone.incoming": "Входящее · {0} · {1} дн.",
+  "diplomacy.phone.demand": "Ультиматум · {0} дн.",
+  "diplomacy.phone.answers": "Автоответы ({0})",
+  "diplomacy.phone.history": "Журнал ответов ({0})",
+  "diplomacy.phone.letters": "К письмам",
+  "diplomacy.phone.balance": "Казна после подписания · Ваша {0} · Партнёра {1}"
+}

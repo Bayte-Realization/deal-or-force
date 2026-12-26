@@ -15,6 +15,7 @@ public partial class DealOrForceGame
 {
     private const int DealAnswerTouch = 48;
     private VBoxContainer _dealAnswerStrip;
+    private HFlowContainer _dealMailTools;
     private bool _dealAnswersOpen, _dealRuledOpen;
     // Where the player scrolled the open list to, and which list it was: the strip is rebuilt on
     // every change, and a rebuilt list starts at the top - so choosing a rule halfway down the list
@@ -46,32 +47,66 @@ public partial class DealOrForceGame
         _ => Simulation.Loc.Get("Ask me")
     };
 
-    private void BuildDealAnswerStrip(VBoxContainer rows)
+    private void BuildDealAnswerStrip(VBoxContainer rows, PanelContainer header)
     {
+        _dealMailTools = null;
+        if (IsTouchPrimaryUi)
+        {
+            // Opening a dispatch must always reveal the letter, even if the player
+            // closed a previous inbox while looking through their rules.
+            _dealAnswersOpen = _dealRuledOpen = false;
+            _dealMailTools = new HFlowContainer { Name = "StandingAnswerToggles" };
+            _dealMailTools.AddThemeConstantOverride("h_separation", 6);
+            rows.AddChild(_dealMailTools);
+            DockInScreenHeader(header, _dealMailTools);
+        }
         _dealAnswerStrip = new VBoxContainer { Name = "StandingAnswers" };
+        if (_dealMailTools is not null) _dealAnswerStrip.SizeFlagsVertical = SizeFlags.ExpandFill;
         _dealAnswerStrip.AddThemeConstantOverride("separation", 6);
         rows.AddChild(_dealAnswerStrip);
     }
 
     private void RefreshDealAnswerStrip()
     {
-        if (!IsInstanceValid(_dealAnswerStrip) || _campaign?.Player is null) return;
+        if (!IsInstanceValid(_dealAnswerStrip)) return;
         foreach (var child in _dealAnswerStrip.GetChildren()) { _dealAnswerStrip.RemoveChild(child); child.QueueFree(); }
+        var touch = _dealMailTools is not null;
+        if (touch)
+        {
+            foreach (var child in _dealMailTools.GetChildren()) { _dealMailTools.RemoveChild(child); child.QueueFree(); }
+            _dealAnswerStrip.Visible = _dealAnswersOpen || _dealRuledOpen;
+            _dealInboxBody.Visible = !_dealAnswerStrip.Visible;
+        }
         var player = _campaign.Player;
-        var toggles = new HFlowContainer { Name = "StandingAnswerToggles" };
-        toggles.AddThemeConstantOverride("h_separation", 10);
-        _dealAnswerStrip.AddChild(toggles);
+        if (player is null) return;
+        var toggles = _dealMailTools;
+        if (!touch)
+        {
+            toggles = new HFlowContainer { Name = "StandingAnswerToggles" };
+            toggles.AddThemeConstantOverride("h_separation", 10);
+            _dealAnswerStrip.AddChild(toggles);
+        }
+        else if (NearestIncomingDemand() is { } urgent)
+        {
+            var jump = ActionButton(Loc.Format("diplomacy.phone.demand", urgent.ExpiresDay - _campaign.ElapsedDays),
+                OpenUrgentDemand, 0, DealAnswerTouch, true);
+            jump.Name = "ReadUrgentDemand";
+            toggles.AddChild(jump);
+        }
         var set = DealAnswerKinds.All.Count(kind => DealAnswer.ModeFor(player, kind) != AutoAnswerMode.Ask);
-        var answers = ActionButton(set == 0 ? Tr("Standing answers: none set")
-                : Simulation.Loc.Format("Standing answers: {0} set", set),
+        var count = set == 0 ? Tr("Standing answers: none set") : Loc.Format("Standing answers: {0} set", set);
+        var answers = ActionButton(!touch ? count : _dealAnswersOpen ? Tr("diplomacy.phone.letters") : Loc.Format("diplomacy.phone.answers", set),
             () => { _dealAnswersOpen = !_dealAnswersOpen; _dealRuledOpen = false; _dealAnswerConfirmKind = ""; RefreshDealInbox(force: true); },
             0, DealAnswerTouch, _dealAnswersOpen);
         answers.Name = "StandingAnswersToggle";
+        if (touch && !_dealAnswersOpen) answers.AccessibilityName = answers.TooltipText = count;
         toggles.AddChild(answers);
-        var ruled = ActionButton(Simulation.Loc.Format("Decided by rule ({0})", player.AutoAnswerLog.Count),
+        var log = Loc.Format("Decided by rule ({0})", player.AutoAnswerLog.Count);
+        var ruled = ActionButton(!touch ? log : _dealRuledOpen ? Tr("diplomacy.phone.letters") : Loc.Format("diplomacy.phone.history", player.AutoAnswerLog.Count),
             () => { _dealRuledOpen = !_dealRuledOpen; _dealAnswersOpen = false; _dealAnswerConfirmKind = ""; RefreshDealInbox(force: true); },
             0, DealAnswerTouch, _dealRuledOpen);
         ruled.Name = "DecidedByRuleToggle";
+        if (touch && !_dealRuledOpen) ruled.AccessibilityName = ruled.TooltipText = log;
         toggles.AddChild(ruled);
         if (!_dealAnswersOpen && !_dealRuledOpen) { _dealAnswerScrollY = 0; return; }
         // Another list opened: it starts at its own top.
@@ -81,12 +116,14 @@ public partial class DealOrForceGame
         var scroll = new ScrollContainer
         {
             Name = "StandingAnswersScroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            CustomMinimumSize = new Vector2(0, 260), FollowFocus = true
+            CustomMinimumSize = new Vector2(0, touch ? 0 : 260), FollowFocus = true,
+            SizeFlagsVertical = touch ? SizeFlags.ExpandFill : SizeFlags.Fill
         };
         _dealAnswerStrip.AddChild(scroll);
         var list = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        list.AddThemeConstantOverride("separation", 8);
+        list.AddThemeConstantOverride("separation", touch ? 4 : 8);
         scroll.AddChild(list);
+        if (touch && _dealInboxMessage.Length > 0) list.AddChild(WrappedUltimatumText(_dealInboxMessage, 14));
         if (_dealAnswersOpen) FillStandingAnswers(list, player);
         else FillDecidedByRule(list, player);
         KeepScrolledTo(scroll, _dealAnswerScrollY, y => _dealAnswerScrollY = y);

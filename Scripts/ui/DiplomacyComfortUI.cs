@@ -9,6 +9,71 @@ public partial class DealOrForceGame
 {
     private float _diplomacyComfortPixels = -1, _diplomacyComfortPreference = -1;
 
+    // Keep the installed theme. A single set of inset plates serves all ordinary
+    // letters in a rebuild, even if the campaign has years of correspondence.
+    private static void FitDiplomacyButtonPlate(Button button, Button sample = null)
+    {
+        button.BeginBulkThemeOverride();
+        try
+        {
+            foreach (var state in new[] { "normal", "hover", "pressed", "disabled", "hover_pressed" })
+            {
+                if (sample is not null) button.AddThemeStyleboxOverride(state, sample.GetThemeStylebox(state));
+                else if (button.GetThemeStylebox(state)?.Duplicate() is StyleBox plate)
+                {
+                    plate.ContentMarginLeft = plate.ContentMarginRight = 6;
+                    plate.ContentMarginTop = plate.ContentMarginBottom = 2;
+                    button.AddThemeStyleboxOverride(state, plate);
+                }
+            }
+        }
+        finally { button.EndBulkThemeOverride(); }
+    }
+
+    private void ArrangeDiplomacyActionSearch(VBoxContainer actions)
+    {
+        var tools = new HBoxContainer { Name = "DiplomacyActionTools" };
+        tools.AddThemeConstantOverride("separation", 12);
+        actions.AddChild(tools);
+        if (actions.GetNodeOrNull<VBoxContainer>("SectionRule_Diplomatic actions") is { } section)
+        {
+            section.Reparent(tools, false);
+            section.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            section.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            _diplomacyActionTarget.Reparent(section, false);
+            _diplomacyActionTarget.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            _diplomacyActionTarget.ClipText = false;
+        }
+        _diplomacyActionSearch.Reparent(tools, false);
+        _diplomacyActionSearch.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _diplomacyActionSearch.SizeFlagsStretchRatio = 1.4f;
+        _diplomacyActionMatches.Reparent(tools, false);
+        _diplomacyActionMatches.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _diplomacyActionMatches.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+    }
+
+    private void ArrangeDiplomacyActionButtons()
+    {
+        // Pair adjacent commands in the same section. Leave the existing search
+        // slots intact and give compound forms and their status lines full width.
+        GridContainer pair = null;
+        foreach (var (wrapper, content) in _diplomacyActionBlocks)
+        {
+            if (content is not Button button) { pair = null; continue; }
+            if (pair is null)
+            {
+                pair = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+                pair.AddThemeConstantOverride("h_separation", 8);
+                pair.AddThemeConstantOverride("v_separation", 4);
+                _diplomacyActionRows.AddChild(pair);
+                _diplomacyActionRows.MoveChild(pair, wrapper.GetIndex());
+            }
+            wrapper.Reparent(pair, false);
+            button.ClipText = false;
+            button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        }
+    }
+
     private void StyleDiplomacyCountrySelection(DiplomacyRow row)
     {
         var selected = row.Nation?.Id == _diplomacySelectedId;
@@ -42,7 +107,7 @@ public partial class DealOrForceGame
         var available = panel is not null ? WindowFit.RoomWidth(panel) - 40f : body?.Size.X ?? 0;
         if (available > 0)
         {
-            if (InterfaceScale.CompactCanvas)
+            if (CompactDiplomacy)
             {
                 if (_diplomacyCountryColumn.CustomMinimumSize.X != 0f)
                     _diplomacyCountryColumn.CustomMinimumSize = new Vector2(0, _diplomacyCountryColumn.CustomMinimumSize.Y);
@@ -109,6 +174,7 @@ public partial class DealOrForceGame
                 control.SetMeta("negotiation_base_height", control.CustomMinimumSize.Y);
             var height = MathF.Max(control.GetMeta("negotiation_base_height").AsSingle(),
                 Ui.Metric("diplomacy.minimum_target_pixels", 32) * preference / scale);
+            if (IsTouchPrimaryUi) height = MathF.Max(height, 44);
             if (MathF.Abs(control.CustomMinimumSize.Y - height) > .1f)
                 control.CustomMinimumSize = new Vector2(control.CustomMinimumSize.X, height);
         }
