@@ -52,7 +52,7 @@ public sealed class MovementDealingCommand : ICampaignCommand
 /// own actions are <see cref="MovementActions"/>; these are the country's side of the same
 /// relationship, and every country's AI uses them as well as the player.
 /// </summary>
-public static class MovementDealings
+public static partial class MovementDealings
 {
     public sealed record Kind(string Id, string Name, string Help, string Icon);
 
@@ -177,6 +177,7 @@ public static class MovementDealings
     {
         public int Revision = int.MinValue;
         public readonly Dictionary<int, int[]> ByMovement = new();
+        public CabinetReview Cabinets;
     }
 
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, HolderMemory> HolderMemories = new();
@@ -420,12 +421,9 @@ public static class MovementDealings
     // ------------------------------------------------------------------ the AI --------
 
     /// <summary>
-    /// What every country the game runs does about the movements, once a week: few things, and
-    /// the obvious ones. The country a movement rose against lists it and cracks down; its
-    /// friends recognise it; anybody gives a home to one that has nowhere to go and that it
-    /// thinks well of; and a country with a rival backs the movements that claim the rival's
-    /// ground - funds them, or recognises them - whatever it thinks of them otherwise, which is
-    /// how most of the last century's insurgencies were paid for.
+    /// Once every four weeks each cabinet reviews the movements. It can act
+    /// against a threat, offer recognition or asylum, or support a movement
+    /// that claims a rival's territory.
     /// </summary>
     // The list of living movements changes only when an uprising founds one, so it is kept
     // for the day: a newborn movement joins its countries' deliberations tomorrow.
@@ -449,18 +447,12 @@ public static class MovementDealings
         return total;
     }
 
-    private static bool TryDealingAction(Campaign campaign, Nation country, Nation movement, string action, ref bool acted)
+    private static bool TryDealingAction(Campaign campaign, Nation country, Nation movement, string action)
     {
         if (Refusal(campaign, country, movement, action).Length > 0) return false;
         new MovementDealingCommand { IssuerId = country.Id, MovementId = movement.Id, Action = action }.Apply(campaign);
-        acted = true;
         return true;
     }
-
-    [ThreadStatic] private static Dictionary<int, sbyte> _holderStatusScratch;
-    [ThreadStatic] private static List<Nation> _dealMovementsScratch;
-    [ThreadStatic] private static int[] _fundedCountsScratch;
-    [ThreadStatic] private static HashSet<long> _warPairSetScratch;
 
     private static void RebuildWarPairs(Campaign campaign, HashSet<long> set)
     {
@@ -516,147 +508,5 @@ public static class MovementDealings
             status = 0;
         cache[holderId] = status;
         return status;
-    }
-
-    private static bool CheckHoldsClaimFast(Campaign campaign, Nation country, Nation movement,
-        Dictionary<int, sbyte> holderCache, HashSet<long> warPairs, ref bool known, ref bool cached, out Nation firstRival)
-    {
-        firstRival = null;
-        if (!known)
-        {
-            var holders = HomelandHolders(campaign, movement);
-            cached = false;
-            var rivalId = -1;
-            for (var i = 0; i < holders.Length; i++)
-            {
-                var status = GetHolderStatus(campaign, country, holders[i], holderCache, warPairs);
-                if (status == 1) { cached = true; rivalId = -1; break; }
-                if (status == 2 && rivalId < 0) rivalId = holders[i];
-            }
-            if (!cached && rivalId >= 0) firstRival = campaign.NationById(rivalId);
-            known = true;
-        }
-        return cached;
-    }
-
-    internal static IEnumerable<int> AiStages(Campaign campaign)
-    {
-        var movements = _dealMovementsScratch ??= new List<Nation>(64);
-        movements.Clear();
-        var maxCountryId = campaign.Nations.Count;
-        for (var i = 0; i < campaign.Nations.Count; i++)
-        {
-            var candidate = campaign.Nations[i];
-            if (candidate.Id >= maxCountryId) maxCountryId = candidate.Id + 1;
-            if (candidate.Movement is { Dissolved: false }) movements.Add(candidate);
-        }
-        if (movements.Count == 0) yield break;
-        if (_fundedCountsScratch is null || _fundedCountsScratch.Length < maxCountryId)
-            _fundedCountsScratch = new int[Math.Max(maxCountryId, 256)];
-        else
-            Array.Clear(_fundedCountsScratch, 0, maxCountryId);
-        var fundedCounts = _fundedCountsScratch;
-        for (var mi = 0; mi < movements.Count; mi++)
-        {
-            var sponsoredBy = movements[mi].Movement.SponsoredBy;
-            if (sponsoredBy.Count == 0) continue;
-            foreach (var sponsorId in sponsoredBy.Keys)
-                if ((uint)sponsorId < (uint)maxCountryId) fundedCounts[sponsorId]++;
-        }
-        var warPairs = _warPairSetScratch ??= new HashSet<long>(64, PairKeyComparer.Instance);
-        var warPairRev = campaign.WarRevision;
-        RebuildWarPairs(campaign, warPairs);
-        // Each country once every four weeks - no country's policy towards a movement is a
-        // weekly matter - and on a day of its own, so a twenty-eighth of the world each day
-        // rather than a quarter of it on one day in seven.
-        var cycle = 4 * Math.Max(1, campaign.Defines.EconomyTickDays);
-        var holderCache = _holderStatusScratch ??= new Dictionary<int, sbyte>();
-        for (var ci = 0; ci < campaign.Nations.Count; ci++)
-        {
-            var country = campaign.Nations[ci];
-            if (!MovementRules.OnItsDay(campaign, country.Id, cycle)) continue;
-            if (!Delegation.ComputerRuns(country, Delegation.Cabinet) || country.Movement is not null || campaign.StatesOf(country).Length == 0) continue;
-            if (warPairRev != campaign.WarRevision)
-            {
-                warPairRev = campaign.WarRevision;
-                RebuildWarPairs(campaign, warPairs);
-            }
-            holderCache.Clear();
-            var fundedCount = -1;
-            var acted = false;
-            for (var mi = 0; mi < movements.Count; mi++)
-            {
-                if (acted) break;
-                var movement = movements[mi];
-                var state = movement.Movement;
-                // The list is the day's; a movement can win its country or break up within the
-                // day (a carried vote, a rising, a fall), and is not a movement any more.
-                if (state is null || state.Dissolved) continue;
-                // Relations nobody has yet are not made here just to be read: they are neutral.
-                var opinion = Opinion(campaign, country.Id, movement.Id);
-                var holdsClaim = false;
-                var holdsClaimKnown = false;
-                Nation cachedRival = null;
-                var claimant = opinion <= -30f || CheckHoldsClaimFast(campaign, country, movement, holderCache, warPairs, ref holdsClaimKnown, ref holdsClaim, out cachedRival);
-                var hosting = state.Landless && state.HeadquartersStateMapIndex >= 0 && MovementRules.OwnerOf(campaign,
-                    campaign.StateByMapIndex(state.HeadquartersStateMapIndex)) == country;
-                // The enemy of my enemy: backed for whose ground it claims, not for what it is -
-                // short of a movement that hates this country as much as the rival does.
-                Nation rival = null;
-                if (!claimant && opinion > -20f && !state.DesignatedBy.Contains(country.Id))
-                {
-                    if (!holdsClaimKnown)
-                        CheckHoldsClaimFast(campaign, country, movement, holderCache, warPairs, ref holdsClaimKnown, ref holdsClaim, out cachedRival);
-                    rival = holdsClaim ? null : cachedRival;
-                    // Paying somebody else's rebels is the secret service's business, not the cabinet's.
-                    if (country.IsHuman && !Delegation.Holds(country, Delegation.Intelligence)) rival = null;
-                }
-                // Nothing to decide: neither side of the argument, not its host, no stranger in
-                // need and no rival's rebels.
-                if (!claimant && !hosting && rival is null && opinion < 20f &&
-                    !(state.Landless && state.HeadquartersStateMapIndex < 0)) continue;
-                var roll = MovementRules.Roll(campaign.Seed, country.Id, campaign.ElapsedDays, movement.Id);
-
-                if (rival is not null)
-                {
-                    var defines = campaign.Defines;
-                    if (!state.SponsoredBy.ContainsKey(country.Id) && roll < defines.AiIncitementFundChance &&
-                        country.Treasury >= defines.MovementSponsorPerYear * defines.AiIncitementTreasuryYears)
-                    {
-                        if (fundedCount < 0)
-                            fundedCount = (uint)country.Id < (uint)maxCountryId ? fundedCounts[country.Id] : Funded(campaign, country);
-                        if (fundedCount < defines.AiIncitementMaxFunded && TryDealingAction(campaign, country, movement, "sponsor", ref acted))
-                        {
-                            DiagnosticLogs.Write("simulation",
-                                $"MOVEMENT_INCITED by={country.Tag} movement={movement.Tag} against={rival.Tag} day={campaign.ElapsedDays}");
-                            continue;
-                        }
-                    }
-                    if (!state.RecognisedBy.Contains(country.Id) &&
-                        roll >= 1f - defines.AiIncitementRecogniseChance && TryDealingAction(campaign, country, movement, "recognise", ref acted)) continue;
-                }
-
-                var threatened = opinion <= -40f || CheckHoldsClaimFast(campaign, country, movement, holderCache, warPairs, ref holdsClaimKnown, ref holdsClaim, out _);
-                if (threatened)
-                {
-                    if (opinion <= -30f && roll < 0.08f && !EstateCouncil.BeforeMassPolitics(campaign) && TryDealingAction(campaign, country, movement, "designate", ref acted)) continue;
-                    var following = SumFollowingSupport(campaign, country, state);
-                    if (following >= 0.3f && roll < 0.35f && TryDealingAction(campaign, country, movement, "crack_down", ref acted)) continue;
-                    continue;
-                }
-                if (state.DesignatedBy.Contains(country.Id)) continue;
-                if (opinion >= MovementActions.RecognitionNeeds(campaign.Defines, state) + 25f && roll < 0.03f && TryDealingAction(campaign, country, movement, "recognise", ref acted)) continue;
-                if (state.Landless && state.HeadquartersStateMapIndex < 0 && opinion >= 20f && roll < 0.25f && TryDealingAction(campaign, country, movement, "offer_asylum", ref acted)) continue;
-                if (opinion >= 60f && roll < 0.02f && country.Treasury > 5f && TryDealingAction(campaign, country, movement, "sponsor", ref acted)) continue;
-            }
-            // One country a stage. The work is per country - every movement the country has an
-            // opinion about - and a country that holds views on many of them was measured
-            // carrying a whole stage of two alone: one stage of two countries reached 23 ms
-            // against a nine millisecond frame. Halving the stage halves the longest one, and
-            // the world does not move: an A/B of this line alone left the fingerprint at
-            // EEABD8D70B342988 both ways.
-            yield return 0;
-        }
-        movements.Clear();
     }
 }

@@ -95,11 +95,9 @@ public sealed partial class Defines
 /// What a movement does, week by week and when it is told to (<see cref="MovementActionCommand"/>).
 /// The traits in common/movements change these rules for the one that has them.
 ///
-/// Split cleanly across partial modules:
-/// - <c>MovementRules.cs</c>: weekly tick orchestration, support drift, finances, cadres, standing.
-/// - <c>MovementRules.PeopleCache.cs</c>: per-campaign demography cache, raw string interning &amp; lookup.
-/// - <c>MovementRules.PeopleIndex.cs</c>: full &amp; incremental region/culture/religion index builders.
-/// - <c>MovementRules.Territory.cs</c>: exile/refuge, statehood graduation, uprisings &amp; territorial transfers.
+/// The tick schedules the week's work. MovementRules.Weekly settles each
+/// following and its finances. PeopleCache and PeopleIndex supply the census.
+/// MovementRules.Territory handles exile, graduation and changes of ownership.
 /// </summary>
 public static partial class MovementRules
 {
@@ -110,29 +108,19 @@ public static partial class MovementRules
         foreach (var _ in TickStages(campaign)) { }
     }
 
-    /// <summary>The movements' day in stages, one movement's week at a time, for the smoothed step.</summary>
+    /// <summary>The movements' day in stages, one settlement per movement.</summary>
     public static IEnumerable<int> TickStages(Campaign campaign)
     {
-        if (!MechanicFeatures.SystemEnabled(campaign, nameof(MovementRules))) yield break;
-        if (campaign.ElapsedDays == 0) yield break;
-        var week = Math.Max(1, campaign.Defines.EconomyTickDays);
+        if (!MechanicFeatures.SystemEnabled(campaign, nameof(MovementRules)) || campaign.ElapsedDays == 0) yield break;
+        int week = Math.Max(1, campaign.Defines.EconomyTickDays);
         using (SimProfiler.Measure("movements"))
         using (SimProfiler.Measure("  mov:rules"))
             Movements.RetireDuplicateRepresentations(campaign);
         using (var lifecycle = MovementLifecycle.TickStages(campaign).GetEnumerator())
-        {
-            while (true)
-            {
-                bool more;
-                using (SimProfiler.Measure("movements"))
-                using (SimProfiler.Measure("  mov:rules"))
-                    more = lifecycle.MoveNext();
-                if (!more) break;
-                yield return 0;
-            }
-        }
-        // Keep the weekly review in order, yielding between falls and whole settlements,
-        // offset from market day 0 so weekly fall + homeland snapshot runs on day 4.
+            while (Advance(lifecycle)) yield return 0;
+
+        // Offset the global review from market day. The homeland snapshot
+        // precedes falls, then lost wars, with a pause between each stage.
         if (campaign.ElapsedDays % week == WeeklyFallSlot(week))
         {
             using (SimProfiler.Measure("movements"))
@@ -144,69 +132,64 @@ public static partial class MovementRules
             }
             yield return 0;
             using var review = WeeklyFallStages(campaign).GetEnumerator();
-            while (true)
-            {
-                bool more;
-                using (SimProfiler.Measure("movements"))
-                using (SimProfiler.Measure("  mov:rules"))
-                using (SimProfiler.Measure("    mov:fall"))
-                    more = review.MoveNext();
-                if (!more) break;
-                yield return 0;
-            }
+            while (Advance(review, "    mov:fall")) yield return 0;
         }
         yield return 0;
-        var hasDueMovement = false;
+
+        // An uprising can found a country. Keep today's original roster and
+        // recheck each movement when its staggered weekly turn actually comes.
         var active = campaign.ActiveNations;
-        for (var i = 0; i < active.Count; i++)
-        {
-            var candidate = active[i];
-            if (candidate.Movement is { Dissolved: false } && OnItsDay(campaign, candidate.Id, week))
-            {
-                hasDueMovement = true;
-                break;
-            }
-        }
-        if (hasDueMovement)
+        bool due = AnyDue(campaign, active, week);
+        if (due)
             foreach (var _ in EnsurePeopleIndexedStages(campaign, insideMovRules: true))
                 yield return 0;
-        // Each movement's own week on a day of its own. They all used to fall on the same
-        // day, so their cost did not spread: one frame in seven carried every movement's week
-        // at once, the largest hitch in a late campaign at the top speed. Every movement still
-        // has exactly one week in any seven days - on its day rather than on everybody's.
-        // An uprising can found a nation mid-pass, so walk the pinned snapshot array;
-        // founders join on their next day rather than mid-list.
-        var exileReview = hasDueMovement ? Kernels.NativeMovementUpdates.Begin(campaign, week) : null;
-        for (var i = 0; i < active.Count; i++)
+
+        var exiles = due ? Kernels.NativeMovementUpdates.Begin(campaign, week) : null;
+        for (int i = 0; i < active.Count; i++)
         {
             var nation = active[i];
-            if (nation.Movement is not { Dissolved: false } || !OnItsDay(campaign, nation.Id, week)) continue;
+            if (!Due(campaign, nation, week)) continue;
             if (NeedsPeopleIndex(campaign))
                 foreach (var _ in EnsurePeopleIndexedStages(campaign, insideMovRules: true))
                     yield return 0;
-            var first = true;
-            using (var weekPass = WeekStages(campaign, nation).GetEnumerator())
+            using (var pass = WeekStages(campaign, nation).GetEnumerator())
             {
-                while (true)
+                var first = campaign;
+                while (Advance(pass, "    mov:week", first))
                 {
-                    bool more;
-                    using (SimProfiler.Measure("movements"))
-                    using (SimProfiler.Measure("  mov:rules"))
-                    {
-                        if (first) { Owners(campaign); first = false; }
-                        using (SimProfiler.Measure("    mov:week")) more = weekPass.MoveNext();
-                    }
-                    if (!more) break;
+                    first = null;
                     yield return 0;
                 }
             }
             using (SimProfiler.Measure("movements"))
             using (SimProfiler.Measure("  mov:rules"))
             using (SimProfiler.Measure("    mov:endure"))
-                MovementFall.Endure(campaign, nation, exileReview);
+                MovementFall.Endure(campaign, nation, exiles);
             yield return 0;
         }
     }
+
+    // Profiler scopes end before yielding to the caller. Only the first
+    // step of a movement's own week needs to warm the ownership lookup.
+    private static bool Advance(IEnumerator<int> stages, string name = null, Campaign owners = null)
+    {
+        using var movements = SimProfiler.Measure("movements");
+        using var rules = SimProfiler.Measure("  mov:rules");
+        if (owners is not null) Owners(owners);
+        if (name is null) return stages.MoveNext();
+        using var part = SimProfiler.Measure(name);
+        return stages.MoveNext();
+    }
+
+    private static bool AnyDue(Campaign campaign, IReadOnlyList<Nation> active, int week)
+    {
+        for (int i = 0; i < active.Count; i++)
+            if (Due(campaign, active[i], week)) return true;
+        return false;
+    }
+
+    private static bool Due(Campaign campaign, Nation nation, int week) =>
+        nation.Movement is { Dissolved: false } && OnItsDay(campaign, nation.Id, week);
 
     private static IEnumerable<int> WeeklyFallStages(Campaign campaign)
     {
@@ -269,23 +252,18 @@ public static partial class MovementRules
 
     internal static IEnumerable<int> WeekStages(Campaign campaign, Nation nation)
     {
-        var state = nation.Movement;
         var definition = Movements.DefinitionOf(nation);
-        if (state is null || definition is null) yield break;
+        if (nation.Movement is null || definition is null) yield break;
         var defines = campaign.Defines;
 
-        // Land lost is land lost: a movement that had a country and has had it taken back
-        // goes on as what it was before - somewhere to be governed from, and a following.
-        // Land HELD is the opposite door: the movement graduates into the state it has
-        // become, and everything below stops applying to it.
+        // A government that lost its country goes back into exile. A movement
+        // that won its own land graduates, including in an older save.
         SynchroniseTerritory(campaign, nation);
-        // Ground of its own makes it a country (GraduateToStatehood) - including a movement a
-        // save from before that rule left holding land as a movement.
         if (nation.Movement is { Landless: false, Exile: false } && campaign.HasOwnedLand(nation))
             GraduateToStatehood(campaign, nation);
-        state = nation.Movement;
-        if (state is null) yield break;
+        if (nation.Movement is null) yield break;
 
+        var review = new MovementWeek(campaign, nation, definition, defines);
         if (NeedsPeopleIndex(campaign))
         {
             yield return 0;
@@ -293,187 +271,14 @@ public static partial class MovementRules
                 yield return 0;
             yield return 0;
         }
-
-        // The headquarters arrives where it was going.
-        if (state.MovingToStateMapIndex >= 0 && campaign.ElapsedDays >= state.ArrivesOnDay)
-        {
-            state.HeadquartersStateMapIndex = state.MovingToStateMapIndex;
-            state.MovingToStateMapIndex = -1;
-            state.ArrivesOnDay = -1;
-            state.Heat *= 0.3f;
-            Movements.Place(campaign);
-            state.LastReport = Loc.Format("The headquarters has moved to {0}.", RegionName(campaign, state.HeadquartersStateMapIndex));
-        }
-
-        // The following, region by region: it drifts towards what the region's grievances and
-        // the movement's standing make of it.
-        long supporters = 0;
-        long believers = 0;
-        Dictionary<ScenarioState, (long Own, long Faithful)> people;
-        using (SimProfiler.Measure("      mov:people"))
-            people = PeopleIn(campaign, definition);
+        review.Arrive();
+        var people = review.ReadAudience();
         yield return 0;
-        var liveRegions = _liveRegions ??= new HashSet<int>();
-        liveRegions.Clear();
-        var isCivicIndependence = definition.Has("civic_independence");
-        // The regions where this movement has people, not every region on the map. The
-        // support dictionary is sparse, and the people index already knows its own keys.
+
+        (long Supporters, long Believers) audience;
         using (SimProfiler.Measure("      mov:support"))
-        {
-            var homelands = _weeklyHomelands ??= new MovementReach.HomelandScan();
-            homelands.Reset();
-            var homelandOnly = MovementReach.HomelandOnly(state, definition);
-            if (homelandOnly && people.Count >= 64 &&
-                (campaign.MovementPeople.Local ??= new()).TrySelect(campaign, definition, people, out people))
-                homelandOnly = false;
-            var scan = new MovementReach.SupportScan(campaign, nation, definition, homelands);
-            var owners = new OwnerLookup();
-            foreach (var (region, known) in people)
-            {
-                var own = known.Own;
-                var faithful = known.Faithful;
-                if (own <= 0 && faithful <= 0) continue;
-                // Most weekly audiences are abroad. Reject them before looking up an owner,
-                // especially on unclaimed land where the search walks every historical nation.
-                if (homelandOnly && !MovementReach.IsHomeland(campaign, definition, region, homelands)) continue;
-                var owner = owners.Of(campaign, region);
-                var supportCeiling = scan.Review(region, own, owner, out var foreign, out var rawEsteem);
-                if (supportCeiling <= 0f) continue;
-                liveRegions.Add(region.MapIndex);
-                believers += faithful;
-                var support = state.Support.GetValueOrDefault(region.MapIndex);
-                var foreignRule = foreign ? 0.12f : 0f;
-                var grievance = M.Clamp01(region.Radicalism * 0.6f + (1f - region.Stability) * 0.25f +
-                                          region.WarDamage * 0.4f + foreignRule);
-                var civic = isCivicIndependence ? CivilIndependence.AwarenessTarget(campaign, definition, state, region, owner) : 0f;
-                var reputation = rawEsteem * defines.SocialMovementWeight;
-                var target = M.Clamp(MathF.Max(civic, 0.05f + state.Legitimacy * 0.2f + grievance * 0.5f) + reputation, 0f, MathF.Min(.75f, supportCeiling));
-                support += (target - support) * defines.MovementSupportDrift;
-                state.Support[region.MapIndex] = M.Clamp(support, 0f, supportCeiling);
-                supporters += (long)(own * support);
-            }
-            if (state.Support.Count > liveRegions.Count)
-            {
-                var staleSupport = _staleSupport ??= new List<int>();
-                staleSupport.Clear();
-                foreach (var key in state.Support.Keys)
-                    if (!liveRegions.Contains(key)) staleSupport.Add(key);
-                for (var si = 0; si < staleSupport.Count; si++) state.Support.Remove(staleSupport[si]);
-            }
-        }
-        var fromFaith = (long)(believers * defines.MovementFaithShare * 0.1f);
-
-        // Fighters sent ahead arrive, and the ones already hidden drift away a little each week.
-        for (var index = state.OnTheWay.Count - 1; index >= 0; index--)
-        {
-            var journey = state.OnTheWay[index];
-            if (journey.ArrivesOnDay > campaign.ElapsedDays) continue;
-            state.OnTheWay.RemoveAt(index);
-            var arrived = campaign.StateByMapIndex(journey.Region);
-            if (arrived is null || arrived.NationMapIndex == nation.MapIndex) { state.Cadres += journey.Fighters; continue; }
-            state.Infiltrated[journey.Region] = state.Infiltrated.GetValueOrDefault(journey.Region) + journey.Fighters;
-            state.LastReport = Loc.Format("{0} fighters are in place in {1}.", Fmt.People(journey.Fighters), arrived.DisplayName);
-        }
-        if (state.Infiltrated.Count > 0)
-        {
-            var keys = InfiltratedScratchKeys();
-            keys.Clear();
-            foreach (var region in state.Infiltrated.Keys) keys.Add(region);
-            for (var ki = 0; ki < keys.Count; ki++)
-            {
-                var region = keys[ki];
-                var left = state.Infiltrated[region] * (1f - defines.MovementInfiltrateDecay);
-                if (left < 50f) state.Infiltrated.Remove(region);
-                else state.Infiltrated[region] = left;
-            }
-        }
-
-        // Money: donations from its following, and its sponsors while they think well of it.
-        var donations = (supporters + fromFaith) * defines.MovementDonationPerSupporter * (0.5f + state.Legitimacy);
-        if (definition.Has("diaspora_lobby")) donations *= 1.6f;
-        // Every government that lists it as terrorist closes some of the doors money came through.
-        var listed = 0;
-        foreach (var id in state.DesignatedBy)
-            if (campaign.NationById(id) is not null) listed++;
-        donations *= MathF.Max(0.3f, 1f - listed * defines.MovementDesignationDonations);
-        if (listed > 0) state.Legitimacy = M.Clamp01(state.Legitimacy - 0.0004f * listed);
-        var sponsored = 0f;
-        // And the countries that have chosen to fund it pay by the week, while they can and are not at war with it.
-        if (state.SponsoredBy.Count > 0)
-        {
-            var sponsorKeys = _sponsorKeysScratch ??= new List<int>();
-            sponsorKeys.Clear();
-            foreach (var key in state.SponsoredBy.Keys) sponsorKeys.Add(key);
-            sponsorKeys.Sort();
-            for (var si = 0; si < sponsorKeys.Count; si++)
-            {
-                var id = sponsorKeys[si];
-                if (!state.SponsoredBy.TryGetValue(id, out var perYear)) continue;
-                var sponsor = campaign.NationById(id);
-                if (sponsor is null || sponsor.Movement is not null || CampaignDiplomacy.AtWar(campaign, id, nation.Id) ||
-                    campaign.StatesOf(sponsor).Length == 0)
-                {
-                    state.SponsoredBy.Remove(id);
-                    continue;
-                }
-                var paid = MathF.Min(perYear / 52f, MathF.Max(0f, sponsor.Treasury) * 0.01f);
-                { var ledgerBefore = sponsor.Treasury; sponsor.Treasury -= paid; MoneyLedger.Book(sponsor, MoneyFlow.Movements, sponsor.Treasury - ledgerBefore); }
-                sponsored += paid;
-            }
-        }
-        foreach (var (tag, perYear) in definition.Sponsors)
-        {
-            var sponsor = campaign.NationByTag(tag);
-            if (sponsor is null || sponsor.Id == nation.Id || sponsor.Movement is not null) continue;
-            var opinion = CampaignDiplomacy.Peek(campaign, sponsor.Id, nation.Id)?.Opinion ?? 0f;
-            var willing = M.Clamp01(0.5f + opinion / 100f);
-            sponsored += perYear / 52f * willing;
-        }
-        // A company's contract: the client pays by the week while it lasts and while it can.
-        if (state.ContractNationId >= 0)
-        {
-            var client = campaign.NationById(state.ContractNationId);
-            if (client is null || campaign.ElapsedDays > state.ContractUntilDay ||
-                !InLiveWar(campaign, client.Id))
-            {
-                state.ContractNationId = -1;
-                state.ContractUntilDay = -1;
-            }
-            else
-            {
-                var fee = MathF.Min(client.Treasury * 0.002f, 0.01f);
-                { var ledgerBefore = client.Treasury; client.Treasury -= fee; MoneyLedger.Book(client, MoneyFlow.Movements, client.Treasury - ledgerBefore); }
-                sponsored += fee;
-            }
-        }
-        state.DonationsWeekly = donations;
-        state.SponsorsWeekly = sponsored;
-        state.IncomeWeekly = donations + sponsored;
-        { var ledgerBefore = nation.Treasury; nation.Treasury += state.IncomeWeekly; MoneyLedger.Book(nation, MoneyFlow.Movements, nation.Treasury - ledgerBefore); }
-
-        // Cadres come from the following, up to what the following can give.
-        var recruiting = supporters * defines.MovementRecruitPerSupporter * (definition.Has("refugee_camps") ? 2f : 1f);
-        var ceiling = MathF.Max(state.Cadres, (supporters + fromFaith) * defines.MovementCadresPerSupporter);
-        state.Cadres = MathF.Min(ceiling, state.Cadres + recruiting);
-        if (state.Landless) nation.ManpowerReserve = state.Cadres;
-
-        // Standing: recognition keeps it up, and a movement nobody recognises fades.
-        var recognised = 0;
-        foreach (var id in state.RecognisedBy)
-            if (campaign.NationById(id) is not null) recognised++;
-        var standing = 0.1f + recognised * (definition.Has("government_in_exile") ? 0.008f : 0.004f);
-        if (definition.Has("civic_independence")) standing = MathF.Max(standing, CivilIndependence.StandingTarget(campaign, nation));
-        if (definition.Has("recognised_sovereign")) standing = MathF.Max(standing, 0.6f);
-        state.Legitimacy = M.Clamp01(state.Legitimacy + (M.Clamp01(standing) - state.Legitimacy) * 0.01f);
-
-        // The host's patience comes back slowly, and runs out.
-        state.Heat = M.Clamp01(state.Heat * (1f - defines.MovementHeatDecay));
-        if (state.Landless && state.Heat >= defines.MovementExpelHeat && state.MovingToStateMapIndex < 0) Expel(campaign, nation);
-
-        // A landless movement's economy is its following, and the rest of the game reads GDP.
-        // Towards it rather than onto it: a country that has just gone into exile had an
-        // economy last week, and it does not vanish in a day.
-        if (state.Landless) nation.Gdp = MathF.Max(0.01f, M.Lerp(nation.Gdp, state.IncomeWeekly * 52f, 0.3f));
+            audience = review.UpdateSupport(people);
+        review.Settle(audience.Supporters, audience.Believers);
     }
 
     internal static float Roll(int seed, int nationId, int day, int salt)
@@ -557,9 +362,8 @@ public static partial class MovementRules
     /// </summary>
     public static string Patience(Campaign c, Nation movement)
     {
-        var state = movement?.Movement;
-        if (c is null || state is null || state.Dissolved || !state.Landless) return "";
-        if (state.HeadquartersStateMapIndex < 0) return "";
+        if (c is null || movement?.Movement is not
+            { Dissolved: false, Landless: true, HeadquartersStateMapIndex: >= 0 } state) return "";
         var line = MathF.Max(0.05f, c.Defines.MovementExpelHeat);
         if (state.Heat < line * 0.45f) return "";
         var armed = MovementMethods.StageOf(c, movement) >= MovementStage.Armed;
@@ -575,8 +379,8 @@ public static partial class MovementRules
     /// <summary>A short mark for the province card. Empty while <see cref="Patience"/> is empty.</summary>
     public static string PatienceChip(Campaign c, Nation movement)
     {
-        var state = movement?.Movement;
-        if (c is null || state is null || Patience(c, movement).Length == 0) return "";
+        if (Patience(c, movement).Length == 0) return "";
+        var state = movement.Movement;
         var line = MathF.Max(0.05f, c.Defines.MovementExpelHeat);
         return state.Heat >= line * 0.75f ? "welcome almost gone" : "welcome wearing thin";
     }
@@ -591,8 +395,7 @@ public static partial class MovementRules
         for (var i = 0; i < nations.Count; i++)
         {
             var movement = nations[i];
-            var state = movement.Movement;
-            if (state is null || state.Dissolved || !state.Landless) continue;
+            if (movement.Movement is not { Dissolved: false, Landless: true } state) continue;
             if (Movements.HostOf(c, movement) != host) continue;
             if (Patience(c, movement).Length == 0) continue;
             if (state.Heat <= heat) continue;
@@ -605,17 +408,9 @@ public static partial class MovementRules
     /// <summary>A region of the friendliest country that is not at war with it, not the one throwing it out.</summary>
     internal static ScenarioState BestRefuge(Campaign campaign, Nation nation, Nation except)
     {
-        // Whoever holds what it claims is the enemy whose enemies make it welcome.
-        var claimants = _refugeClaimantsScratch ??= new List<int>();
-        claimants.Clear();
         var def = Movements.DefinitionOf(nation);
         var homeland = def?.Homeland;
-        if (homeland is not null)
-        {
-            for (var i = 0; i < homeland.Count; i++)
-                if (Movements.StateById(campaign, homeland[i]) is { } claimed && OwnerOf(campaign, claimed) is { } holder && holder.Id != nation.Id)
-                    claimants.Add(holder.Id);
-        }
+        var claimants = RefugeClaimants(campaign, nation, homeland);
         // Where it is from: the middle of the first homeland region, if it has one. A refuge is
         // chosen near that rather than wherever the warmest welcome happens to be - exiles go to
         // the neighbours and to their own part of the world, London and Warsaw, not Havana.
@@ -627,9 +422,7 @@ public static partial class MovementRules
         for (var i = 0; i < campaign.Nations.Count; i++)
         {
             var candidate = campaign.Nations[i];
-            if (candidate == except || candidate.Id == nation.Id || candidate.Movement is not null) continue;
-            if (CampaignDiplomacy.AtWar(campaign, candidate.Id, nation.Id)) continue;
-            if (!campaign.HasOwnedLand(candidate)) continue;
+            if (!CanHostRefuge(campaign, candidate, nation, except)) continue;
             var distancePenalty = home is { } at
                 ? MathF.Min(60f, NavalOperations.Distance(at.Latitude, at.Longitude, candidate.CapitalLatitude, candidate.CapitalLongitude) * 0.9f)
                 : 0f;
@@ -641,6 +434,24 @@ public static partial class MovementRules
             best = MovementFall.SeatRegion(campaign, candidate, nation);
         }
         return best;
+    }
+
+    private static bool CanHostRefuge(Campaign campaign, Nation candidate, Nation nation, Nation except) =>
+        candidate != except && candidate.Id != nation.Id && candidate.Movement is null &&
+        !CampaignDiplomacy.AtWar(campaign, candidate.Id, nation.Id) && campaign.HasOwnedLand(candidate);
+
+    private static List<int> RefugeClaimants(Campaign campaign, Nation nation, List<string> homeland)
+    {
+        var holders = _refugeClaimantsScratch ??= new List<int>();
+        holders.Clear();
+        if (homeland is null) return holders;
+        foreach (var id in homeland)
+        {
+            var held = Movements.StateById(campaign, id);
+            var holder = OwnerOf(campaign, held);
+            if (holder is not null && holder.Id != nation.Id) holders.Add(holder.Id);
+        }
+        return holders;
     }
 
     /// <summary>Its last region gone: back to a headquarters, in the friendliest country that will have it.</summary>

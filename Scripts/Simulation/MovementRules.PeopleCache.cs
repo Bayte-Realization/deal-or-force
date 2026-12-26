@@ -196,20 +196,7 @@ public static partial class MovementRules
             _origins.Clear();
             _matches.Clear();
             foreach (var id in definition.Homeland)
-            {
-                if (string.IsNullOrWhiteSpace(id)) return false;
-                var home = Movements.StateById(campaign, id);
-                if (home is null) continue;
-                var origin = TerritorialClaims.Origin(home);
-                if (origin <= 0) return false;
-                if (!_origins.Add(origin)) continue;
-                var parent = home.ParentMapIndex > 0 ? Parent(campaign.MovementPeople.SortedStates, origin) : home;
-                if (parent is { ParentMapIndex: <= 0 } && source.ContainsKey(parent)) _matches.Add(parent);
-                var pieces = Restoration.HomelandPieces(campaign, origin);
-                if (pieces is null) continue;
-                foreach (var piece in pieces)
-                    if (source.ContainsKey(piece)) _matches.Add(piece);
-            }
+                if (!CollectHome(campaign, id, source)) return false;
             if (_matches.Count > 1)
             {
                 // A single culture or faith is inserted in strict map order.
@@ -221,6 +208,23 @@ public static partial class MovementRules
             _local.Clear();
             foreach (var region in _matches) _local.Add(region, source[region]);
             selected = _local;
+            return true;
+        }
+
+        private bool CollectHome(Campaign campaign, string id, Dictionary<ScenarioState, (long Own, long Faithful)> source)
+        {
+            if (string.IsNullOrWhiteSpace(id)) return false;
+            var home = Movements.StateById(campaign, id);
+            if (home is null) return true;
+            int origin = TerritorialClaims.Origin(home);
+            if (origin <= 0) return false;
+            if (!_origins.Add(origin)) return true;
+            var parent = home.ParentMapIndex > 0 ? Parent(campaign.MovementPeople.SortedStates, origin) : home;
+            if (parent is { ParentMapIndex: <= 0 } && source.ContainsKey(parent)) _matches.Add(parent);
+            var pieces = Restoration.HomelandPieces(campaign, origin);
+            if (pieces is not null)
+                foreach (var piece in pieces)
+                    if (source.ContainsKey(piece)) _matches.Add(piece);
             return true;
         }
     }
@@ -434,124 +438,113 @@ public static partial class MovementRules
     private static void EnsurePeopleCache(Campaign campaign)
     {
         var cache = campaign.MovementPeople;
-        // Derived counts are never saved. A reloaded campaign builds them again from the
-        // people it loaded. Within a run the index stays while the campaign, the ownership
-        // revision and the population stamp are the ones it was built from.
-        var day = campaign.ElapsedDays;
-        var ownership = campaign.OwnershipRevision;
+        int day = campaign.ElapsedDays;
+        int ownership = campaign.OwnershipRevision;
         if (cache.Indexed && cache.Day == day && cache.States == campaign.States.Count &&
-            cache.OwnershipRevision == ownership)
-            return;
+            cache.OwnershipRevision == ownership) return;
 
         var previous = cache.SortedStates;
-        var orderedStates = OrderedStatesOf(cache, campaign);
-        var totalStates = orderedStates.Count;
-        var dirtySlots = cache.DirtySlots;
-        dirtySlots.Clear();
-        // A new day is not itself a reason to throw the index away. A missing index or a
-        // different region list is. Otherwise the stored signatures say whether anyone's
-        // people changed. An ownership revision that still names these same regions, with
-        // the same stamp, keeps the buckets: they do not store the owner.
-        var canCompare = cache.Indexed && cache.States == totalStates && cache.StateDemographySigs.Length == totalStates;
-        if (!canCompare)
+        var states = OrderedStatesOf(cache, campaign);
+        cache.DirtySlots.Clear();
+        if (cache.Indexed && cache.States == states.Count && cache.StateDemographySigs.Length == states.Count)
         {
-            ReturnTodayDictionaries(cache);
-            ClearDirtyStateBits(cache);
-            cache.StepDirtyPrimed = false;
-            cache.TrackedClockSeq = campaign.SimulationTickClockSeq;
-            cache.IncrementalReady = false;
-            cache.Indexed = false;
-        }
-        else
-        {
-            var sameRegions = previous is not null && previous.Length == totalStates;
-            if (sameRegions && !ReferenceEquals(previous, orderedStates))
-            {
-                for (var i = 0; i < totalStates; i++)
-                {
-                    if (!ReferenceEquals(previous[i], orderedStates[i])) { sameRegions = false; break; }
-                }
-            }
-            var useDirtyBits = cache.StepDirtyPrimed && !cache.DirtyWorldReset && sameRegions &&
-                cache.TrackedClockSeq != campaign.SimulationTickClockSeq &&
-                cache.StateHeaderPop.Length == totalStates &&
-                cache.StateHeaderGroupCount.Length == totalStates;
-
-            var dirtyWords = System.Threading.Volatile.Read(ref cache.DirtyStateWords);
-            var dirtyMax = System.Threading.Volatile.Read(ref cache.DirtyMaxWord);
-
-            if (useDirtyBits)
-            {
-                var headerPop = cache.StateHeaderPop;
-                var headerGroups = cache.StateHeaderGroupCount;
-                for (var i = 0; i < totalStates; i++)
-                {
-                    var st = orderedStates[i];
-                    if (st is null) continue;
-                    // A change in the population header already invalidates this region.
-                    // The index builder will count the groups and refresh the stamp together.
-                    if (st.Population != headerPop[i])
-                    {
-                        dirtySlots.Add(i);
-                        continue;
-                    }
-                    if (st.PopulationGroupCount == headerGroups[i] && !IsDirtyStateBitSet(dirtyWords, dirtyMax, st.MapIndex))
-                        continue;
-                    if (StateDemographySignature(cache, st) != cache.StateDemographySigs[i]) dirtySlots.Add(i);
-                    headerGroups[i] = st.PopulationGroupCount;
-                }
-            }
+            bool same = SameRegions(previous, states);
+            if (same && HeaderCheckReady(campaign, cache, states.Count))
+                CheckHeaders(cache, states);
             else
-            {
-                // Every region's stamp, side by side (DeterministicParallel): a stamp reads only that
-                // region's people and the index's own table of names, which nothing writes while
-                // the stamps are taken, and the regions that changed are then listed on this thread
-                // in the same ascending order as before.
-                var fresh = cache.FreshSigs.Length >= totalStates ? cache.FreshSigs : cache.FreshSigs = new ulong[totalStates];
-                if (totalStates >= 256 && DeterministicParallel.Enabled(campaign))
-                {
-                    DeterministicParallel.ForRange(0, totalStates, (from, to) =>
-                    {
-                        for (var i = from; i < to; i++)
-                            fresh[i] = StateDemographySignature(cache, orderedStates[i]);
-                    }, minItems: 256);
-                }
-                else
-                {
-                    for (var i = 0; i < totalStates; i++)
-                        fresh[i] = StateDemographySignature(cache, orderedStates[i]);
-                }
-                for (var i = 0; i < totalStates; i++)
-                {
-                    if (fresh[i] != cache.StateDemographySigs[i])
-                        dirtySlots.Add(i);
-                }
-            }
-            ClearDirtyStateBits(cache);
-            cache.TrackedClockSeq = campaign.SimulationTickClockSeq;
-            if (cache.OwnershipRevision != ownership && !sameRegions)
-            {
-                ReturnTodayDictionaries(cache);
-                dirtySlots.Clear();
-                cache.StepDirtyPrimed = false;
-                cache.IncrementalReady = false;
-                cache.Indexed = false;
-            }
-            else if (dirtySlots.Count > 0)
-            {
-                ReturnTodayDictionaries(cache);
-                cache.Indexed = false;
-                if (!CanonicalPeopleOrder || !cache.StrictMapIndexOrder || dirtySlots.Count > Math.Max(64, (totalStates * 3) / 4))
-                    cache.IncrementalReady = false;
-            }
-            else
-            {
-                cache.OwnershipRevision = ownership;
-                cache.IncrementalReady = cache.StrictMapIndexOrder && CanonicalPeopleOrder;
-            }
+                CheckSignatures(campaign, cache, states);
+            ReuseBuckets(cache, states.Count, ownership, same);
         }
+        else ResetBuckets(cache);
+        ClearDirtyStateBits(cache);
+        cache.TrackedClockSeq = campaign.SimulationTickClockSeq;
         cache.Day = day;
-        cache.States = totalStates;
+        cache.States = states.Count;
+    }
+
+    private static bool SameRegions(ScenarioState[] previous, IReadOnlyList<ScenarioState> current)
+    {
+        if (previous is null || previous.Length != current.Count) return false;
+        if (ReferenceEquals(previous, current)) return true;
+        for (int i = 0; i < previous.Length; i++)
+            if (!ReferenceEquals(previous[i], current[i])) return false;
+        return true;
+    }
+
+    private static bool HeaderCheckReady(Campaign world, MovementPeopleCache cache, int count) =>
+        cache.StepDirtyPrimed && !cache.DirtyWorldReset && cache.TrackedClockSeq != world.SimulationTickClockSeq &&
+        cache.StateHeaderPop.Length == count && cache.StateHeaderGroupCount.Length == count;
+
+    private static void CheckHeaders(MovementPeopleCache cache, IReadOnlyList<ScenarioState> states)
+    {
+        var words = System.Threading.Volatile.Read(ref cache.DirtyStateWords);
+        int last = System.Threading.Volatile.Read(ref cache.DirtyMaxWord);
+        var populations = cache.StateHeaderPop;
+        var groups = cache.StateHeaderGroupCount;
+        for (int i = 0; i < states.Count; i++)
+        {
+            var state = states[i];
+            if (state is null) continue;
+            // A changed total already requires a recount. Its new signature
+            // will be recorded by the index builder during that walk.
+            if (state.Population != populations[i])
+            {
+                cache.DirtySlots.Add(i);
+                continue;
+            }
+            if (state.PopulationGroupCount == groups[i] && !IsDirtyStateBitSet(words, last, state.MapIndex)) continue;
+            if (StateDemographySignature(cache, state) != cache.StateDemographySigs[i]) cache.DirtySlots.Add(i);
+            groups[i] = state.PopulationGroupCount;
+        }
+    }
+
+    // Only the full comparison needs worker captures. In particular a hit in
+    // EnsurePeopleCache now returns without allocating a closure.
+    private static void CheckSignatures(Campaign world, MovementPeopleCache cache, IReadOnlyList<ScenarioState> states)
+    {
+        int count = states.Count;
+        if (cache.FreshSigs.Length < count) cache.FreshSigs = new ulong[count];
+        var fresh = cache.FreshSigs;
+        void Calculate(int from, int to)
+        {
+            for (int i = from; i < to; i++) fresh[i] = StateDemographySignature(cache, states[i]);
+        }
+        if (count >= 256 && DeterministicParallel.Enabled(world))
+            DeterministicParallel.ForRange(0, count, Calculate, minItems: 256);
+        else Calculate(0, count);
+        // Keep the original ascending order regardless of which worker finished first.
+        for (int i = 0; i < count; i++)
+            if (fresh[i] != cache.StateDemographySigs[i]) cache.DirtySlots.Add(i);
+    }
+
+    private static void ResetBuckets(MovementPeopleCache cache)
+    {
+        ReturnTodayDictionaries(cache);
+        cache.DirtySlots.Clear();
+        cache.StepDirtyPrimed = false;
+        cache.IncrementalReady = false;
+        cache.Indexed = false;
+    }
+
+    private static void ReuseBuckets(MovementPeopleCache cache, int count, int ownership, bool sameRegions)
+    {
+        if (cache.OwnershipRevision != ownership && !sameRegions)
+        {
+            ResetBuckets(cache);
+            return;
+        }
+        // Ownership alone can move without invalidating the people's buckets.
+        bool ordered = cache.StrictMapIndexOrder && CanonicalPeopleOrder;
+        if (cache.DirtySlots.Count == 0)
+        {
+            cache.OwnershipRevision = ownership;
+            cache.IncrementalReady = ordered;
+            return;
+        }
+        ReturnTodayDictionaries(cache);
+        cache.Indexed = false;
+        if (!ordered || cache.DirtySlots.Count > Math.Max(64, (count * 3) / 4))
+            cache.IncrementalReady = false;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -774,38 +767,39 @@ public static partial class MovementRules
         // if that movement dissolves or changes its definition before the next census.
         if (!cache.PeoplePool.TryPop(out var counted))
             counted = new Dictionary<ScenarioState, (long Own, long Faithful)>();
-        var peoples = definition.DistinctPeoples;
-        for (var pi = 0; pi < peoples.Length; pi++)
-            if (cache.ByCultureRegions.TryGetValue(peoples[pi], out var regions))
-            {
-                var span = CollectionsMarshal.AsSpan(regions);
-                for (var i = 0; i < span.Length; i++)
-                {
-                    var bucket = span[i];
-                    ref var entry = ref CollectionsMarshal.GetValueRefOrAddDefault(counted, bucket.Region, out _);
-                    entry.Own += bucket.Size;
-                }
-            }
-        var faiths = definition.DistinctFaiths;
-        if (faiths.Length > 0)
-        {
-            var hasPeoples = peoples.Length > 0;
-            for (var fi = 0; fi < faiths.Length; fi++)
-                if (cache.ByReligionBuckets.TryGetValue(faiths[fi], out var buckets))
-                {
-                    if (buckets.Count >= 128 && Kernels.NativeMovementPeople.Available &&
-                        (cache.SupportKernel ??= new()).TryAdd(cache, buckets, peoples, counted)) continue;
-                    var span = CollectionsMarshal.AsSpan(buckets);
-                    for (var i = 0; i < span.Length; i++)
-                    {
-                        var bucket = span[i];
-                        if (hasPeoples && definition.HasPeople(bucket.Culture)) continue;
-                        ref var entry = ref CollectionsMarshal.GetValueRefOrAddDefault(counted, bucket.Region, out _);
-                        entry.Faithful += bucket.Size;
-                    }
-                }
-        }
+        CountCultures(cache, definition.DistinctPeoples, counted);
+        foreach (var faith in definition.DistinctFaiths)
+            if (cache.ByReligionBuckets.TryGetValue(faith, out var buckets))
+                CountBelievers(cache, buckets, definition, counted);
         return counted;
+    }
+
+    private static void CountCultures(MovementPeopleCache cache, string[] peoples,
+        Dictionary<ScenarioState, (long Own, long Faithful)> counted)
+    {
+        foreach (var people in peoples)
+        {
+            if (!cache.ByCultureRegions.TryGetValue(people, out var regions)) continue;
+            foreach (ref readonly var bucket in CollectionsMarshal.AsSpan(regions))
+            {
+                ref var entry = ref CollectionsMarshal.GetValueRefOrAddDefault(counted, bucket.Region, out _);
+                entry.Own += bucket.Size;
+            }
+        }
+    }
+
+    private static void CountBelievers(MovementPeopleCache cache, List<ReligionCultureBucket> buckets,
+        MovementDefinition definition, Dictionary<ScenarioState, (long Own, long Faithful)> counted)
+    {
+        var peoples = definition.DistinctPeoples;
+        if (buckets.Count >= 128 && Kernels.NativeMovementPeople.Available &&
+            (cache.SupportKernel ??= new()).TryAdd(cache, buckets, peoples, counted)) return;
+        foreach (ref readonly var bucket in CollectionsMarshal.AsSpan(buckets))
+        {
+            if (peoples.Length > 0 && definition.HasPeople(bucket.Culture)) continue;
+            ref var entry = ref CollectionsMarshal.GetValueRefOrAddDefault(counted, bucket.Region, out _);
+            entry.Faithful += bucket.Size;
+        }
     }
 
     internal static long PeopleOf(ScenarioState region, MovementDefinition definition, out long faithful)

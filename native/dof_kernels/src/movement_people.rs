@@ -2,6 +2,7 @@
 //! Regional movement census, faith support and exile reviews. All batches
 //! preserve the source order used by the campaign's managed rules.
 mod census;
+mod dealings;
 mod exiles;
 
 #[repr(C)]
