@@ -43,7 +43,7 @@ public sealed class SettingsContents
     public string Query => _search.Text.Trim();
 
     private static bool Touch => SettingsCatalog.TouchDevice;
-    private static float EntryHeight => Touch ? Ui.Metric("tab.height.touch", 56) : Ui.Metric("tab.height", 32);
+    private static float EntryHeight => Touch ? MathF.Max(44, Ui.Metric("settings.category_height.touch", 46)) : Ui.Metric("tab.height", 32);
     private static int EntryFont => Touch ? (int)Ui.Metric("ui.font.tab.touch", 15) : (int)Ui.Metric("ui.font.tab", 13);
 
     /// <param name="open">Opens a section's page; called with the section's id.</param>
@@ -81,7 +81,7 @@ public sealed class SettingsContents
         };
         column.AddChild(_scroll);
         _list = new VBoxContainer { Name = "SettingsContentsList", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        _list.AddThemeConstantOverride("separation", (int)Ui.Metric("tab.gap", 6));
+        _list.AddThemeConstantOverride("separation", Touch ? 3 : (int)Ui.Metric("tab.gap", 6));
         _scroll.AddChild(_list);
         var navigation = new HBoxContainer { Name = "SettingsPaging", Visible = Touch };
         column.AddChild(navigation);

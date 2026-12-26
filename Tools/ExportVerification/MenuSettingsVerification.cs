@@ -61,6 +61,11 @@ public partial class ExportVerification
         GD.Print($"SETTINGS_INPUT lang={Loc.Language} touch={touch} viewport={viewport.GetVisibleRect().Size} rail={scroll.GetGlobalRect()} buttons={visible.Length} max={bar.MaxValue} page={bar.Page}");
         Check(visible.Length >= 2, "at least two section buttons fit");
         if (visible.Length < 2) return;
+        if (touch && viewport.GetVisibleRect().Size.Y >= 700)
+        {
+            var complete = visible.Count(b => scroll.GetGlobalRect().Encloses(b.GetGlobalRect()) && b.Size.Y >= 44);
+            Check(complete >= 8, $"touch Settings shows at least eight whole categories ({complete})");
+        }
         var selected = visible[visible.Length / 2];
         var centre = selected.GetGlobalRect().GetCenter();
         var target = selected.Name.ToString()["SettingsSection_".Length..];
@@ -107,6 +112,20 @@ public partial class ExportVerification
         await Capture("settings-graphics");
         if (touch)
         {
+            var help = menu.FindChildren("SettingHelp_*", "Button", true, false).OfType<Button>().FirstOrDefault();
+            Check(help is not null && help.Size.Y >= 44, "settings expose an explicit touch explanation");
+            if (help is not null)
+            {
+                var name = help.Name.ToString().Replace("SettingHelp_", "SettingNote_");
+                var note = menu.FindChild(name, true, false) as Label;
+                Check(note is { Visible: false }, "the page starts with its actual controls in view");
+                help.ButtonPressed = true;
+                await Wait(.15);
+                Check(note?.IsVisibleInTree() == true && note.Text.Length > 0, "a tap reveals the full explanation");
+                help.ButtonPressed = false;
+                await Wait(.15);
+                Check(note is { Visible: false }, "a second tap closes the explanation");
+            }
             var saver = (Button)menu.FindChild("Preset_phone_cool", true, false);
             saver.EmitSignal(BaseButton.SignalName.Pressed);
             await Wait(.4);

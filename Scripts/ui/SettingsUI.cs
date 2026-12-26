@@ -45,20 +45,22 @@ public partial class DealOrForceGame
         veil.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _settingsLayer.AddChild(veil);
 
+        var touch = DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true;
         var panel = TexturedPanel(_settingsLayer);
-        MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true);
+        if (touch) MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true, padX: 6, padY: 4);
+        else MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true);
         Ui.Place(panel, "modal.settings");
 
         var frame = new VBoxContainer();
         frame.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        frame.AddThemeConstantOverride("separation", 10);
+        frame.AddThemeConstantOverride("separation", touch ? 4 : 10);
         panel.AddChild(frame);
 
-        var touch = DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        var gutter = touch ? 10 : 28;
         var head = new MarginContainer();
-        head.AddThemeConstantOverride("margin_left", 28);
-        head.AddThemeConstantOverride("margin_right", 28);
-        head.AddThemeConstantOverride("margin_top", 20);
+        head.AddThemeConstantOverride("margin_left", gutter);
+        head.AddThemeConstantOverride("margin_right", gutter);
+        head.AddThemeConstantOverride("margin_top", touch ? 4 : 20);
         frame.AddChild(head);
         var headRows = new VBoxContainer();
         headRows.AddThemeConstantOverride("separation", 10);
@@ -68,13 +70,13 @@ public partial class DealOrForceGame
         closeSettings.TooltipText = Ui.Tip(Tr("Close"));
         MenuChromeTheme.StyleWellButton(closeSettings, false, 15);
         ScreenHeader(headRows, "Settings",
-            "Interface scale, video quality, strategic audio and campaign preferences.",
+            touch ? "" : "Interface scale, video quality, strategic audio and campaign preferences.",
             false, closeSettings);
         MenuChromeTheme.StyleScreenHeader(headRows.GetChildOrNull<PanelContainer>(0));
 
         var bodyWrap = new MarginContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        bodyWrap.AddThemeConstantOverride("margin_left", 28);
-        bodyWrap.AddThemeConstantOverride("margin_right", 28);
+        bodyWrap.AddThemeConstantOverride("margin_left", gutter);
+        bodyWrap.AddThemeConstantOverride("margin_right", gutter);
         frame.AddChild(bodyWrap);
 
         // The table of contents down the left (SettingsContents), the open section's page beside it.
@@ -89,17 +91,18 @@ public partial class DealOrForceGame
         var body = new PanelContainer { SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
         body.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(0, 0));
         bodyLine.AddChild(body);
-        _settingsRows = ScrollablePanelRows(body, 20, 14, 12);
+        _settingsRows = touch ? ScrollablePanelRows(body, 10, 5, 4) : ScrollablePanelRows(body, 20, 14, 12);
 
         var foot = new MarginContainer();
-        foot.AddThemeConstantOverride("margin_left", 28);
-        foot.AddThemeConstantOverride("margin_right", 28);
-        foot.AddThemeConstantOverride("margin_bottom", 18);
+        foot.AddThemeConstantOverride("margin_left", gutter);
+        foot.AddThemeConstantOverride("margin_right", gutter);
+        foot.AddThemeConstantOverride("margin_bottom", touch ? 6 : 18);
         frame.AddChild(foot);
         var footRows = new VBoxContainer();
         footRows.AddThemeConstantOverride("separation", 8);
         foot.AddChild(footRows);
         _settingsRestartNotice = RowLabel("", 12, MenuChromeTheme.BrassHi);
+        _settingsRestartNotice.Visible = false;
         _settingsRestartNotice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         footRows.AddChild(_settingsRestartNotice);
 
@@ -167,7 +170,7 @@ public partial class DealOrForceGame
             () => Simulation.Loc.LanguageChanged -= OnSettingsLanguageChanged);
     }
     // The phone's single footer row of the settings screen, in canvas pixels: 28 dp on the S22.
-    private const float SettingsTouchFooterHeight = 56f;
+    private const float SettingsTouchFooterHeight = 48f;
 
 
     private void OnSettingsLanguageChanged()
@@ -292,6 +295,15 @@ public partial class DealOrForceGame
             MenuChromeTheme.StyleExistingLabel(hw, 12, MenuChromeTheme.BrassHi, tabular: true);
             hw.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             stack.AddChild(hw);
+            var notes = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            if (SettingsCatalog.TouchDevice)
+            {
+                var expand = ActionButton("compact.video_help", () => notes.Visible = !notes.Visible, 0, 46);
+                expand.Name = "SettingsVideoHelp";
+                stack.AddChild(expand);
+                notes.Visible = false;
+            }
+            stack.AddChild(notes);
 
             foreach (var (key, tone) in new[]
                      {
@@ -302,7 +314,7 @@ public partial class DealOrForceGame
             {
                 var line = RowLabel(Tr(key), 12, tone);
                 line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-                stack.AddChild(line);
+                notes.AddChild(line);
             }
             _settingsRows.AddChild(card);
         }
@@ -318,8 +330,11 @@ public partial class DealOrForceGame
         ShowSettingsCategory(_settingsCategory);
     }
 
-    private void RefreshRestartNotice() =>
+    private void RefreshRestartNotice()
+    {
+        _settingsRestartNotice.Visible = _settingsNeedRestart;
         _settingsRestartNotice.Text = _settingsNeedRestart
             ? Tr("Something you changed needs the game restarted before it takes effect.")
             : "";
+    }
 }

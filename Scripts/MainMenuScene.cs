@@ -112,7 +112,6 @@ public partial class MainMenuScene : Control
     private const float TouchPrimaryHeight = 88f, TouchMainHeight = 80f, TouchQuietHeight = 60f, TouchLogoHeight = 104f;
     // The menu's own settings screen on a phone: its two footer buttons 30 dp. The table of contents is
     // the campaign's own (SettingsContents, the tab numbers `tab.height.touch`, `ui.font.tab.touch`).
-    private const float TouchFooterHeight = 60f;
 
     private static void LogBootMilestone(string stage, string detail = "")
     {
@@ -527,11 +526,11 @@ public partial class MainMenuScene : Control
                 _scenarioModRoot = chosen;
                 HideScenarioChooser();
                 ShowScenarioChooser();
-            }), compact ? 42 : 44);
+            }), IsMobileOrTouchPlatform ? 46 : compact ? 42 : 44);
         mod.Name = "ChooseScenarioMod";
         mod.CustomMinimumSize = new Vector2(188, mod.CustomMinimumSize.Y);
         header.AddChild(mod);
-        var back = MenuAction("Back", HideScenarioChooser, compact ? 42 : 44);
+        var back = MenuAction("Back", HideScenarioChooser, IsMobileOrTouchPlatform ? 46 : compact ? 42 : 44);
         back.Name = "ScenarioBack";
         back.CustomMinimumSize = new Vector2(104, back.CustomMinimumSize.Y);
         header.AddChild(back);
@@ -816,7 +815,8 @@ public partial class MainMenuScene : Control
         if (IsMobileOrTouchPlatform) TouchScrollController.EnsureInstalled(veil);
 
         var panel = new PanelContainer { ClipContents = true };
-        MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true, padX: 26, padY: 20);
+        var touch = IsMobileOrTouchPlatform;
+        MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true, padX: touch ? 14 : 26, padY: touch ? 10 : 20);
         panel.SetAnchorsPreset(LayoutPreset.Center);
         panel.AnchorLeft = panel.AnchorTop = 0.5f;
         panel.AnchorRight = panel.AnchorBottom = 0.5f;
@@ -827,25 +827,18 @@ public partial class MainMenuScene : Control
         // 1000 by 660 where the screen has them, and the screen less a margin where it has not: at a
         // large interface size a phone's canvas is 600 high, and a fixed 660 ran past both edges. 1000
         // since the table of contents (0.9.4): its column and a row's name, control and reading.
-        void FitSettingsPanel()
-        {
-            var view = veil.Size.X > 1f ? veil.Size : GetViewportRect().Size;
-            var halfW = MathF.Min(500f, view.X / 2f - 12f);
-            var halfH = MathF.Min(330f, view.Y / 2f - 12f);
-            (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = (-halfW, halfW, -halfH, halfH);
-        }
-        FitSettingsPanel();
-        veil.Resized += FitSettingsPanel;
+        FitSettingsPanel(GetViewportRect().Size);
+        veil.Resized += () => FitSettingsPanel(veil.Size);
 
         var frame = new VBoxContainer();
-        frame.AddThemeConstantOverride("separation", 10);
+        frame.AddThemeConstantOverride("separation", touch ? 5 : 10);
         panel.AddChild(frame);
 
         // Title case, as every window head since 0.9.4.1 (the menu's copy kept the capitals).
         var title = MenuCaption("Settings", 24, MenuChromeTheme.Paper, serif: true);
         title.HorizontalAlignment = HorizontalAlignment.Left;
         frame.AddChild(title);
-        frame.AddChild(MenuChromeTheme.CreateEngravedRule("SettingsHeaderRule", 1f));
+        if (!touch) frame.AddChild(MenuChromeTheme.CreateEngravedRule("SettingsHeaderRule", 1f));
 
         // The table of contents down the left, the open section's page beside it: the campaign's
         // settings screen in the menu's own frame (SettingsContents, shared by both).
@@ -861,7 +854,7 @@ public partial class MainMenuScene : Control
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             ClipContents = true
         };
-        bodyWell.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(14, 10));
+        bodyWell.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(touch ? 10 : 14, touch ? 6 : 10));
         bodyLine.AddChild(bodyWell);
 
         var scroll = new ScrollContainer
@@ -871,14 +864,14 @@ public partial class MainMenuScene : Control
         };
         bodyWell.AddChild(scroll);
         _settingsRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _settingsRows.AddThemeConstantOverride("separation", 12);
+        _settingsRows.AddThemeConstantOverride("separation", touch ? 4 : 12);
         scroll.AddChild(_settingsRows);
 
         var actions = new HBoxContainer();
         actions.AddThemeConstantOverride("separation", 10);
         frame.AddChild(actions);
         var back = MenuAction("Back", HideSettings, 40, primary: true);
-        back.CustomMinimumSize = new Vector2(140, IsMobileOrTouchPlatform ? TouchFooterHeight : 40);
+        back.CustomMinimumSize = new Vector2(140, touch ? 48 : 40);
         actions.AddChild(back);
         var reset = MenuAction("Reset this page", () =>
         {
@@ -890,9 +883,19 @@ public partial class MainMenuScene : Control
             else SettingsRows.ResetCategory(_settingsCategory, ApplyMenuSetting);
             ShowSettingsCategory(_settingsCategory);
         }, 40);
-        reset.CustomMinimumSize = new Vector2(180, IsMobileOrTouchPlatform ? TouchFooterHeight : 40);
+        reset.CustomMinimumSize = new Vector2(180, touch ? 48 : 40);
         actions.AddChild(reset);
         _settingsReset = reset;
+    }
+
+    private void FitSettingsPanel(Vector2 view)
+    {
+        if (_settingsPanel is null || view.X < 1 || view.Y < 1) return;
+        var touch = IsMobileOrTouchPlatform;
+        var x = Mathf.Min(touch ? 700f : 500f, (view.X - 48f) * .5f);
+        var y = Mathf.Min(touch ? 440f : 330f, view.Y * .5f - (touch ? 10f : 24f));
+        (_settingsPanel.OffsetLeft, _settingsPanel.OffsetRight, _settingsPanel.OffsetTop, _settingsPanel.OffsetBottom) =
+            (-x, x, -y, y);
     }
 
     private void ShowSettings()
@@ -1515,16 +1518,7 @@ public partial class MainMenuScene : Control
             _archivePanel.OffsetBottom = halfH;
         }
 
-        if (_settingsPanel is not null)
-        {
-            // A phone's settings take most of the screen: their descriptions are set in the larger type there.
-            var halfW = Mathf.Min(IsMobileOrTouchPlatform ? 680f : 500f, (view.X - 48f) * 0.5f);
-            var halfH = Mathf.Min(IsMobileOrTouchPlatform ? 348f : 330f, (view.Y - (IsMobileOrTouchPlatform ? 24f : 48f)) * 0.5f);
-            _settingsPanel.OffsetLeft = -halfW;
-            _settingsPanel.OffsetRight = halfW;
-            _settingsPanel.OffsetTop = -halfH;
-            _settingsPanel.OffsetBottom = halfH;
-        }
+        FitSettingsPanel(view);
 
         if (_creditsView is not null)
         {

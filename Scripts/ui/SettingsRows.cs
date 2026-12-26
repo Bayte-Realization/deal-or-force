@@ -39,7 +39,8 @@ public static class SettingsRows
         if (GraphicsPresets.IsPresetSetting(definition.Id)) { PresetRows.Build(definition, parent, applied); return; }
         if (LanguageRows.IsLanguageSetting(definition.Id)) { LanguageRows.Build(definition, parent, applied); return; }
 
-        var block = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var touch = SettingsCatalog.TouchDevice;
+        var block = new VBoxContainer { Name = "SettingRow_" + definition.Id, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         block.AddThemeConstantOverride("separation", 3);
         parent.AddChild(block);
 
@@ -48,7 +49,7 @@ public static class SettingsRows
         block.AddChild(row);
 
         var name = DealOrForceGame.RowLabel(DealOrForceGame.Tr(definition.Name), 14,
-            MenuChromeTheme.Paper, 300);
+            MenuChromeTheme.Paper, touch ? 170 : 300);
         MenuChromeTheme.StyleExistingLabel(name, 14, MenuChromeTheme.Paper);
         name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         // A name longer than its 300 pixels wraps under itself rather than widening the row: beside the
@@ -69,6 +70,7 @@ public static class SettingsRows
             var note = DealOrForceGame.RowLabel(DealOrForceGame.Tr(definition.Description), 12,
                 MenuChromeTheme.PaperFaint);
             note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            if (touch) AddHintButton(row, note, definition);
             block.AddChild(note);
         }
         if (definition.Kind == SettingKind.Slider && InterfaceScale.SliderMaximum(definition) is var top && top < definition.Maximum - 0.001f)
@@ -95,12 +97,38 @@ public static class SettingsRows
                 MenuChromeTheme.BrassHi));
         }
 
-        parent.AddChild(MenuChromeTheme.CreateEngravedRule("SettingsRowRule", 2f));
+        parent.AddChild(MenuChromeTheme.CreateEngravedRule("SettingsRowRule", touch ? 1f : 2f));
     }
 
-    // A phone's settings: 32 canvas pixels are 16 dp there (half a dp each on the S22), so a switch,
-    // a list and a slider are 52 pixels tall, 26 dp - the most that leaves a page of rows visible.
-    private const float TouchControlHeight = 52f;
+    // Keep an independent touch target for the explanation alongside the setting.
+    private const float TouchControlHeight = 48f;
+
+    private static void AddHintButton(HBoxContainer row, Label note, SettingDefinition definition)
+    {
+        note.Visible = false;
+        note.Name = "SettingNote_" + definition.Id;
+        var hint = new Button
+        {
+            Name = "SettingHelp_" + definition.Id, Text = "?",
+            AccessibilityName = Loc.Format("compact.explain", DealOrForceGame.Tr(definition.Name)),
+            TooltipText = Ui.Tip(note.Text), ToggleMode = true, ActionMode = BaseButton.ActionModeEnum.Release,
+            CustomMinimumSize = new Vector2(46, TouchControlHeight)
+        };
+        MenuChromeTheme.StyleWellButton(hint, false, 16);
+        hint.Toggled += open =>
+        {
+            note.Visible = open;
+            hint.Text = open ? "−" : "?";
+            if (!open) return;
+            Callable.From(() =>
+            {
+                if (!GodotObject.IsInstanceValid(note) || !note.IsVisibleInTree()) return;
+                for (var node = note.GetParent(); node is not null; node = node.GetParent())
+                    if (node is ScrollContainer scroll) { scroll.EnsureControlVisible(note); break; }
+            }).CallDeferred();
+        };
+        row.AddChild(hint);
+    }
     internal static float ControlHeight => SettingsCatalog.TouchDevice ? TouchControlHeight : 32f;
 
     private static void Toggle(SettingDefinition definition, Container row, Action<string> applied)
