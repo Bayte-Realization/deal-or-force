@@ -1451,7 +1451,11 @@ public sealed class SetArmyOrderCommand : ICampaignCommand
         // other four provinces are held by nobody. Measured, that is how Turkey finished a
         // decade with twenty-nine of forty divisions in one place - every one of them
         // standing exactly where it had been told to stand.
+        // A new defensive line already weighed the cost of leaving this post.
+        // Keeping an older order here would leave its chosen slot uncovered.
         var keeping = heldPost > 0 && orderedFront.Contains(heldPost) &&
+                      (drawn is not { Kind: FrontLineKind.Defence } ||
+                       !drawn.Posts.TryGetValue(army.Id, out var assigned) || assigned == heldPost) &&
                       !Overcrowded(campaign, army, war, heldPost, orderedFront.Count);
 
         var target = PreferredProvinceId > 0 && orderedFront.Contains(PreferredProvinceId)

@@ -1295,21 +1295,15 @@ internal static partial class BenchChecks
     /// first without the second empties the map, the second without the first is what was
     /// here before.
     /// </summary>
-    internal static string WarCostsFormations(Campaign campaign, int days)
+    internal static string WarCostsFormations(Campaign campaign, int days, FormationLossWindow losses)
     {
-        var destroyed = Warfare.OutcomeTally.GetValueOrDefault("destroyed: broken in the field");
-        if (destroyed == 0)
-            return $"{days:N0} day(s) of war destroyed not one formation anywhere - a battle " +
-                   "cannot be won if the loser only ever refills";
+        if (losses.Total == 0)
+            return $"no formation was broken in the field, defeated in a pocket or forced to surrender in {days:N0} day(s)";
 
         var established = 0f;
         var standing = 0f;
-        var rebuilt = 0;
         foreach (var nation in campaign.Nations)
-        {
             established += nation.EstablishedDivisions;
-            if (nation.FormationsLost > 0) rebuilt++;
-        }
         foreach (var army in campaign.Armies) standing += army.Divisions;
 
         if (established <= 0f) return "no country ever recorded what army it keeps";
@@ -1321,8 +1315,10 @@ internal static partial class BenchChecks
             return $"the world's armies grew to {share:P0} of their establishment - the rebuild is not " +
                    "bounded by what a country is built to keep";
 
-        Console.WriteLine($"  attrition: {destroyed:N0} formation(s) destroyed in {days:N0} day(s) across " +
-                          $"{rebuilt:N0} countries; the world stands at {share:P0} of its establishment " +
+        Console.WriteLine($"  attrition: {losses.Total:N0} formation(s) destroyed in {days:N0} day(s) across " +
+                          $"{losses.Countries:N0} countries ({losses.Field:N0} in the field, " +
+                          $"{losses.Encircled:N0} in pockets, {losses.CutOff:N0} without retreat). " +
+                          $"The world stands at {share:P0} of its establishment " +
                           $"({standing:N0} of {established:N0} divisions).");
         return "";
     }
@@ -2678,7 +2674,7 @@ internal static partial class BenchChecks
         }
     }
 
-    internal static string ADrawnLineIsHeldWhereItIsPressed(Campaign campaign)
+    internal static string ADrawnLineIsHeldWhereItIsPressed(Campaign campaign, bool trace = false)
     {
         var topology = campaign.ProvinceMap;
         var controllers = campaign.ProvinceController;
@@ -2713,6 +2709,7 @@ internal static partial class BenchChecks
         var ordered = BattlePlanning.Sequence(campaign, line);
         var first = new Dictionary<int, int>(line.Assignment);
         if (first.Count == 0) return "the line was drawn and nobody was given a post";
+        if (trace) TraceDrawnDefence(campaign, nation, line, ordered);
 
         // Asking again on the same day must not move anybody: the assignment is a decision,
         // not a die roll, and a planner that answers differently every call is one that will
@@ -2723,24 +2720,36 @@ internal static partial class BenchChecks
                 !second.TryGetValue(entry.Key, out var post) || post != entry.Value))
             return "asking twice on the same day moved formations about";
 
-        // The post with the most hostile ground next to it is the one that has to be held.
+        // A neutral frontier or allied approach is not a second enemy. Verify
+        // the orders too: an assignment on paper cannot cover an empty post.
+        foreach (var (id, post) in first)
+        {
+            var unit = garrison.Find(a => a.Id == id);
+            if (unit is null || unit.OrderProvinceId != post ||
+                (unit.ProvinceId != post && (unit.Route.Count == 0 || unit.Route[^1] != post)))
+                return $"formation {id} was assigned post {post} but received no march to it";
+        }
+
         var pressed = -1;
         var worst = -1;
         foreach (var province in ordered)
         {
             var hostile = topology.Neighbors[province]
-                .Count(neighbour => controllers[neighbour] != nation.MapIndex);
+                .Count(neighbour => !topology.IsWater(neighbour) &&
+                    WarCoalition.IsHostileControllerAnyWar(campaign, nation.Id, controllers[neighbour]));
             if (hostile <= worst) continue;
             worst = hostile;
             pressed = province;
         }
-        if (worst <= 0) return "";
-        if (!first.ContainsValue(pressed))
-            return $"the most exposed post on the line ({worst} hostile neighbours) was given to nobody, " +
-                   $"while {first.Count} formation(s) were placed elsewhere";
+        if (worst <= 0) return "the drawn line faces no hostile land";
+        var retained = RetainedDefenders(campaign, nation, line, pressed);
+        if (retained == 0 && !first.ContainsValue(pressed))
+            return $"post {pressed} faces {worst} hostile neighbours and has neither a defender nor an inbound " +
+                   $"formation, while {first.Count} formation(s) were placed elsewhere";
 
         Console.WriteLine($"  the line: {nation.Tag} spread {first.Count} formation(s) over {ordered.Count} post(s); " +
-                          $"the most exposed ({worst} hostile neighbours) is held, and asking twice moved nobody.");
+                          $"post {pressed} faces {worst} hostile neighbours, retains {retained} defender(s) " +
+                          $"and was assigned {first.Count(pair => pair.Value == pressed)}. Asking twice moved nobody.");
         return "";
         }
         finally

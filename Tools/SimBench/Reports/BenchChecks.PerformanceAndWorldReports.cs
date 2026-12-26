@@ -1121,6 +1121,8 @@ internal static partial class BenchChecks
         var ukraineId = campaign.NationByTag("UKR")?.Id ?? -1;
         long seenEntry = 0;
         var lastHeld = ukraineIndex >= 0 ? HeldBy(campaign, ukraineIndex) : 0;
+        var losses = new FormationLossWindow(campaign);
+        using (losses)
         for (var day = 0; day < days; day++)
         {
             campaign.TickDay();
@@ -1158,7 +1160,7 @@ internal static partial class BenchChecks
         }
         var failures = Check("the Russo-Ukrainian front is still a stalemate",
             FrontIsAStalemate(campaign, before, trace, days));
-        failures += Check("a war costs formations and an army replaces them", WarCostsFormations(campaign, days));
+        failures += Check("a war costs formations and an army replaces them", WarCostsFormations(campaign, days, losses));
         failures += Check("the peace an AI writes hangs together", ThePeaceAnAiWritesHangsTogether(campaign));
         return failures;
     }

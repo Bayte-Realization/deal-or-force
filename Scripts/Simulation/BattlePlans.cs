@@ -320,48 +320,64 @@ public static class BattlePlanning
         var nation = campaign.NationById(line.NationId);
         if (topology is null || controllers is null || nation is null) return;
 
-        var garrison = line.ArmyIds
-            .Select(id => campaign.Armies.Find(candidate => candidate.Id == id))
-            .Where(army => army is not null && army.NationId == line.NationId)
-            .ToList();
-        if (garrison.Count == 0) return;
+        line.Posts.Clear();
+        if (line.ArmyIds.Count == 0) return;
+        // A drawn border can watch a named neighbour even in peacetime. Other
+        // neutral borders, allied troops and water are not enemy approaches.
+        var watched = line.BorderNationId >= 0 ? campaign.NationById(line.BorderNationId)?.MapIndex ?? 0 : 0;
+        var approaches = new Dictionary<int, float>();
+        foreach (var post in ordered)
+        foreach (var next in topology.Neighbors[post])
+        {
+            var controller = controllers[next];
+            if (controller == 0 || controller == nation.MapIndex || topology.IsWater(next)) continue;
+            if (WarCoalition.IsHostileControllerAnyWar(campaign, nation.Id, controller) ||
+                controller == watched && !MilitaryAccess.CanEnter(campaign, nation.Id, controller))
+                approaches.TryAdd(next, 0f);
+        }
 
-        // What is standing on each post already, and how much pressure each is under.
+        // One roster walk, retaining only this line's ground and its approaches.
+        // Keep the command's own order for ties between formations.
+        var selected = new Dictionary<int, Army>(line.ArmyIds.Count);
+        foreach (var id in line.ArmyIds) selected[id] = null;
         var standing = new Dictionary<int, float>();
         foreach (var army in campaign.Armies)
         {
-            if (army.ProvinceId <= 0) continue;
-            var friendly = army.NationId == line.NationId;
             var key = army.ProvinceId;
-            standing[key] = standing.GetValueOrDefault(key) + (friendly ? army.Power : -army.Power);
+            if (key <= 0 || army.EmbarkedFleetId >= 0) continue;
+            if (army.NationId == line.NationId)
+            {
+                if (selected.ContainsKey(army.Id)) selected[army.Id] = army;
+                if (line.Provinces.Contains(key) && (army.InBattle || army.Route.Count == 0))
+                    standing[key] = standing.GetValueOrDefault(key) + army.Power;
+            }
+            else if (approaches.TryGetValue(key, out var pressure) &&
+                     MilitaryAccess.Hostile(campaign, nation.Id, army.NationId))
+                approaches[key] = pressure + army.Power;
         }
-
-        var people = new Dictionary<int, long>();
-        foreach (var state in campaign.States) people[state.MapIndex] = state.Population;
+        var garrison = new List<Army>(line.ArmyIds.Count);
+        foreach (var id in line.ArmyIds)
+            if (selected[id] is { } member) garrison.Add(member);
+        if (garrison.Count == 0) return;
 
         var need = new float[ordered.Count];
         for (var index = 0; index < ordered.Count; index++)
         {
             var province = ordered[index];
-            float threat = 0f;
+            double threat = 0;
             foreach (var neighbour in topology.Neighbors[province])
             {
-                if (WarCoalition.CanHoldFrontPost(campaign, nation, neighbour)) continue;
-                // Somebody else's ground next door is pressure whether or not an army is
-                // standing on it; an army standing on it is a great deal more.
-                threat += 1f;
-                var hostile = standing.GetValueOrDefault(neighbour);
-                if (hostile < 0f) threat += -hostile * 2.5f;
-                // A river between them is the cheapest defence there is, so a post behind
-                // one needs less holding than the same post on open ground.
-                threat *= M.Lerp(1f, 0.55f, topology.RiverCrossingStrength(province, neighbour));
+                if (!approaches.TryGetValue(neighbour, out var hostile)) continue;
+                // A river protects this crossing only. Applying it to the running
+                // total also discounted every open approach visited before it.
+                threat += (1f + hostile * 2.5f) * M.Lerp(1f, 0.55f, topology.RiverCrossingStrength(province, neighbour));
             }
 
             // What is behind the post, in people. Losing a province with a city in it is
             // not the same as losing one with a hillside.
-            var worth = people.GetValueOrDefault(topology.ProvinceToState[province]) / 4_000_000f;
+            var worth = (campaign.StateByMapIndex(topology.ProvinceToState[province])?.Population ?? 0) / 4_000_000f;
             var held = Math.Max(0f, standing.GetValueOrDefault(province));
-            need[index] = (threat + M.Clamp(worth, 0f, 3f)) / (1f + held);
+            need[index] = ((float)threat + M.Clamp(worth, 0f, 3f)) / (1f + held);
         }
 
         // Where each formation is now, in posts along the line.
@@ -378,7 +394,6 @@ public static class BattlePlanning
             _ => 0
         };
 
-        line.Posts.Clear();
         var taken = new bool[ordered.Count];
         var placed = new HashSet<int>();
 

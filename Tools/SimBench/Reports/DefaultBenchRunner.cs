@@ -120,12 +120,14 @@ internal static class DefaultBenchRunner
         var ukraineTrace = new List<int>();
         var ukraineIndex = campaign.NationByTag("UKR")?.MapIndex ?? -1;
         var traceFront = Environment.GetEnvironmentVariable("DOF_TRACE_FRONT") == "1";
+        var losses = new FormationLossWindow(campaign);
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
         var allocatedBefore = GC.GetTotalAllocatedBytes(true);
         var collectionsBefore = (GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2));
         var run = Stopwatch.StartNew();
+        using (losses)
         for (var day = 0; day < days; day++)
         {
             campaign.TickDay();
@@ -224,7 +226,7 @@ internal static class DefaultBenchRunner
         failures += Check("the world researches, and a technology is a thing somebody can finish",
             TheWorldResearches(campaign, days));
         failures += Check("a war costs formations and an army replaces them",
-            WarCostsFormations(campaign, days));
+            WarCostsFormations(campaign, days, losses));
         failures += Check("the world governs itself", TheWorldGovernsItself(campaign, days));
         failures += Check("governments take decisions written in data",
             GovernmentsTakeScriptedDecisions(campaign, days));

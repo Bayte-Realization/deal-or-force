@@ -146,9 +146,19 @@ public static class AiAdmiralty
             // Co-belligerent navies fighting on our side share the sea-control burden, and a
             // narrow strait crossing (e.g. Taiwan Strait) weighs local active enemy fleets at
             // sea rather than anchored squadrons a thousand kilometres away in another theatre.
-            if (!WalkedTo(campaign, nation, enemy, war) && CanAttemptInvasion(campaign, fleet, nation, enemy, war))
+            if (Delegation.ComputerRuns(nation, Delegation.Command) &&
+                !WalkedTo(campaign, nation, enemy, war) && CanAttemptInvasion(campaign, fleet, nation, enemy, war))
             {
-                if (fleet.Mission != FleetMission.Anchored) { SendHome(campaign, fleet); continue; }
+                if (fleet.Mission != FleetMission.Anchored)
+                {
+                    // This is a return to collect troops. Let the next wave march
+                    // while the empty ships sail home. Boarding still needs a quay
+                    // and a fleet in port, on a later decision.
+                    SendHome(campaign, fleet);
+                    if (fleet.Mission == FleetMission.Anchored && fleet.HasOrder)
+                        foreach (var _ in SummonToPortStages(campaign, fleet, nation)) yield return 0;
+                    continue;
+                }
                 if (TryLoad(campaign, fleet, nation)) LaunchIfPossible(campaign, fleet, nation, enemy, war);
                 else foreach (var _ in SummonToPortStages(campaign, fleet, nation)) yield return 0;
                 continue;
@@ -414,7 +424,9 @@ public static class AiAdmiralty
         foreach (var army in campaign.Armies)
         {
             if (army.NationId != nation.Id || army.EmbarkedFleetId >= 0) continue;
-            if (army.TemplateId == MilitiaCore.TemplateId) continue;
+            if (army.TemplateId == MilitiaCore.TemplateId || army.FrontLineId >= 0 ||
+                army.DirectOrder || army.Route.Count != 0 || army.PlannedRoute.Count != 0 ||
+                SeaLift.Of(campaign, army) is not null) continue;
             if (!NavalInvasion.CanEmbark(campaign, fleet, army, out _)) continue;
             Loadable.Add(army);
         }
@@ -451,22 +463,32 @@ public static class AiAdmiralty
     internal static IEnumerable<int> SummonToPortStages(Campaign campaign, Fleet fleet, Nation nation)
     {
         var topology = campaign.ProvinceMap;
-        var port = fleet.HomeProvinceId;
-        if (topology is null || port <= 0) yield break;
+        var port = fleet.InPort ? fleet.BerthProvinceId : fleet.HomeProvinceId;
+        if (topology is null || port <= 0 || port > topology.ProvinceCount ||
+            campaign.ProvinceController[port] != nation.MapIndex || !Delegation.ComputerRuns(nation, Delegation.Command))
+            yield break;
 
-        var capacity = Math.Clamp((int)MathF.Floor(NavalInvasion.Capacity(campaign, fleet)), 1, 4);
+        var room = NavalInvasion.Capacity(campaign, fleet) - NavalInvasion.CarriedDivisions(campaign, fleet);
+        if (room <= 0f) yield break;
+        var capacity = Math.Clamp((int)MathF.Floor(room), 1, 4);
         var candidates = new List<(Army Army, float Amphibious, float Distance)>();
         var alreadyHeading = 0;
         foreach (var army in campaign.Armies)
         {
             if (army.NationId != nation.Id || army.EmbarkedFleetId >= 0) continue;
             if (army.InBattle || army.ProvinceId <= 0) continue;
-            if (army.TemplateId == MilitiaCore.TemplateId || army.FrontLineId >= 0) continue;
-            if (army.Route.Count > 0)
+            if (army.TemplateId == MilitiaCore.TemplateId || army.FrontLineId >= 0 ||
+                army.Divisions <= 0 || army.Divisions > room + 0.001f || SeaLift.Of(campaign, army) is not null) continue;
+            var enRoute = army.Route.Count > 0 && army.OrderProvinceId == port && army.Route[^1] == port;
+            var waiting = army.ProvinceId == port && !army.DirectOrder &&
+                          army.Route.Count == 0 && army.PlannedRoute.Count == 0;
+            if (enRoute || waiting)
             {
-                if (army.OrderProvinceId == port) alreadyHeading++;
+                room -= army.Divisions;
+                if (++alreadyHeading >= capacity || room <= 0f) yield break;
                 continue;
             }
+            if (army.DirectOrder || army.Route.Count != 0 || army.PlannedRoute.Count != 0) continue;
             if (army.OrderKind is ArmyOrder.AdvanceFront or ArmyOrder.Spearhead or ArmyOrder.DefendFront)
             {
                 if (WalksToFront(campaign, nation, army.AssignedWarId).Contains(army.ProvinceId)) continue;
@@ -494,13 +516,19 @@ public static class AiAdmiralty
             return cmp != 0 ? cmp : left.Army.Id.CompareTo(right.Army.Id);
         });
 
-        for (var i = 0; i < maxSummon && i < candidates.Count; i++)
+        for (var i = 0; maxSummon > 0 && i < candidates.Count; i++)
         {
             if (Campaign.StageOverdue()) yield return 0;
-            new MoveArmyCommand
+            var army = candidates[i].Army;
+            if (army.Divisions > room + 0.001f) continue;
+            var march = new MoveArmyCommand
             {
-                IssuerId = nation.Id, ArmyId = candidates[i].Army.Id, TargetProvinceId = port
-            }.Apply(campaign);
+                IssuerId = nation.Id, ArmyId = army.Id, TargetProvinceId = port
+            };
+            march.Apply(campaign);
+            if (march.Result != ArmyMoveResult.Issued) continue;
+            room -= army.Divisions;
+            maxSummon--;
         }
     }
 
