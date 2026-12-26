@@ -110,7 +110,6 @@ public static class FrontManager
         public int[] DonorLabel = Array.Empty<int>();
         public int[] DonorStamp = Array.Empty<int>();
         public int DonorGeneration = 1;
-        public readonly Queue<int> DonorFrontier = new();
         public readonly List<DrawnFrontLine> Lines = new();
         public readonly HashSet<int> LineEnemies = new();
         public readonly List<Army> Idle = new();
@@ -141,6 +140,7 @@ public static class FrontManager
             public ushort[] Controllers;
             public int OwnershipRevision;
             public int MapRevision;
+            public int AdjacencyRevision;
             public int WarRevision;
             public int AllianceRevision;
             public int StrategicRevision;
@@ -794,7 +794,8 @@ public static class FrontManager
         bool isHuman, bool commandDelegated, ulong postsSurfaceHash, ulong armiesHash,
         ulong lineHash, ulong definesHash, int today)
     {
-        if (!ReferenceEquals(entry.Topology, topology) || !ReferenceEquals(entry.Controllers, controllers))
+        if (!ReferenceEquals(entry.Topology, topology) || !ReferenceEquals(entry.Controllers, controllers) ||
+            entry.AdjacencyRevision != topology.AdjacencyRevision)
             return false;
         if (entry.OwnershipRevision != ownershipRev || entry.WarRevision != warRev ||
             entry.AllianceRevision != allianceRev || entry.StrategicRevision != strategicRev ||
@@ -842,6 +843,7 @@ public static class FrontManager
         entry.Controllers = controllers;
         entry.OwnershipRevision = ownershipRev;
         entry.MapRevision = mapRev;
+        entry.AdjacencyRevision = topology.AdjacencyRevision;
         entry.WarRevision = warRev;
         entry.AllianceRevision = allianceRev;
         entry.StrategicRevision = strategicRev;
@@ -1306,8 +1308,6 @@ public static class FrontManager
         var stamp = board.DonorStamp;
         var label = board.DonorLabel;
         var generation = board.DonorGeneration;
-        var frontier = board.DonorFrontier;
-        frontier.Clear();
         int component;
         if ((uint)hole < (uint)size && stamp[hole] == generation)
         {
@@ -1319,24 +1319,8 @@ public static class FrontManager
             if (!topology.IsWater(hole))
             {
                 component = hole;
-                stamp[hole] = generation;
-                label[hole] = component;
-                frontier.Enqueue(hole);
-            }
-        }
-        while (frontier.Count > 0)
-        {
-            var current = frontier.Dequeue();
-            var adjacent = neighbors[current];
-            for (var ni = 0; ni < adjacent.Length; ni++)
-            {
-                var next = adjacent[ni];
-                var controller = controllers[next];
-                if (controller >= allowedMask.Length || !allowedMask[controller] || topology.IsWater(next) ||
-                    stamp[next] == generation) continue;
-                stamp[next] = generation;
-                label[next] = component;
-                frontier.Enqueue(next);
+                StaffFlood(topology, controllers, allowedMask, board.RouteAllowed, hole, 0,
+                    generation, stamp, label);
             }
         }
         var own = NationArmies(campaign, nation.Id);
@@ -1569,6 +1553,44 @@ public static class FrontManager
         return allowed;
     }
 
+    // The failed forward search and the donor component walk use the same
+    // current access mask. A target requests parent links up to its discovery.
+    // Zero walks the whole component and labels each province with its root.
+    private static ReadOnlySpan<int> StaffFlood(ProvinceTopology topology, ushort[] controllers,
+        bool[] permitted, HashSet<ushort> allowed, int root, int target, int generation, int[] marks, int[] links)
+    {
+        if (permitted is not null && Kernels.NativeProvinceGraph.TryStaffFlood(topology, controllers,
+                permitted, root, target, generation, marks, links, out var native))
+            return native;
+
+        var visited = Active.RouteVisited;
+        visited.Clear();
+        marks[root] = generation;
+        links[root] = root;
+        visited.Add(root);
+        for (var head = 0; head < visited.Count && (target == 0 || marks[target] != generation); head++)
+        {
+            var current = visited[head];
+            var adjacent = topology.Neighbors[current];
+            var link = target == 0 ? root : current;
+            for (var i = 0; i < adjacent.Length; i++)
+            {
+                var next = adjacent[i];
+                if (marks[next] == generation) continue;
+                var controller = controllers[next];
+                if (permitted is not null
+                        ? controller >= permitted.Length || !permitted[controller]
+                        : !allowed.Contains(controller))
+                    continue;
+                if (topology.IsWater(next)) continue;
+                marks[next] = generation;
+                links[next] = link;
+                visited.Add(next);
+            }
+        }
+        return CollectionsMarshal.AsSpan(visited);
+    }
+
     private static bool TryFindRoute(ProvinceTopology topology, int startProvince, int targetProvince,
         HashSet<ushort> allowed, ushort[] controllers, List<int> destination)
     {
@@ -1621,33 +1643,8 @@ public static class FrontManager
         var generation = ++board.RouteGeneration;
         var previous = board.RoutePrevious;
         var stamp = board.RouteStamp;
-        var visited = board.RouteVisited;
-        visited.Clear();
-        stamp[startProvince] = generation;
-        previous[startProvince] = startProvince;
-        visited.Add(startProvince);
-
-        // The visited list is already in BFS order. Consume it directly, retaining
-        // the entire prefix for component labelling if the destination is unreachable.
-        for (var head = 0; head < visited.Count && stamp[targetProvince] != generation; head++)
-        {
-            var current = visited[head];
-            var adj = neighbors[current];
-            for (var i = 0; i < adj.Length; i++)
-            {
-                var next = adj[i];
-                if (stamp[next] == generation) continue;
-                var controller = controllers[next];
-                if (allowedMask is not null
-                        ? controller >= allowedMask.Length || !allowedMask[controller]
-                        : !allowed.Contains(controller))
-                    continue;
-                if (topology.IsWater(next)) continue;
-                stamp[next] = generation;
-                previous[next] = current;
-                visited.Add(next);
-            }
-        }
+        var visited = StaffFlood(topology, controllers, allowedMask, allowed, startProvince, targetProvince,
+            generation, stamp, previous);
 
         if (stamp[targetProvince] != generation)
         {
@@ -1658,7 +1655,7 @@ public static class FrontManager
                 var epoch = board.RouteEpoch;
                 var components = board.RouteComponentStamp;
                 var ids = board.RouteComponent;
-                for (var i = 0; i < visited.Count; i++)
+                for (var i = 0; i < visited.Length; i++)
                 {
                     var province = visited[i];
                     components[province] = epoch;

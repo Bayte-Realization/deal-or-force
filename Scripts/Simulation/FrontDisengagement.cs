@@ -185,6 +185,8 @@ public static class FrontDisengagement
         private ProvinceTopology _map;
         private ushort[] _controllers;
         private int _mapRevision;
+        private int _adjacencyRevision;
+        private int _routeAccessVersion;
         private int _warRevision;
         private int _allianceRevision;
         private int _armyCount;
@@ -212,12 +214,14 @@ public static class FrontDisengagement
             public ProvinceTopology Map;
             public ushort[] Controllers;
             public int MapRevision;
+            public int AdjacencyRevision;
             public int OwnershipRevision;
             public int RouteAllowedCount;
             public ulong RouteAllowedHash;
             public ulong ControllersHash;
             public int LastUseTick;
             public bool Valid;
+            public bool ExhaustedOrigin;
             public FriendlyRouteComponents Components;
             public readonly Dictionary<int, RouteTree> Searches = new();
             public readonly Queue<int> SearchOrder = new();
@@ -225,7 +229,7 @@ public static class FrontDisengagement
             public bool Matches(ProvinceTopology map, ushort[] controllers, int mapRev, int ownershipRev,
                 ulong controllersHash, int routeAllowedCount, ulong routeAllowedHash) =>
                 Valid && ReferenceEquals(Map, map) && ReferenceEquals(Controllers, controllers) &&
-                MapRevision == mapRev && OwnershipRevision == ownershipRev &&
+                MapRevision == mapRev && AdjacencyRevision == map.AdjacencyRevision && OwnershipRevision == ownershipRev &&
                 ControllersHash == controllersHash &&
                 RouteAllowedCount == routeAllowedCount && RouteAllowedHash == routeAllowedHash;
 
@@ -235,6 +239,7 @@ public static class FrontDisengagement
                     foreach (var search in Searches.Values) spareTrees.Push(search);
                 Searches.Clear();
                 SearchOrder.Clear();
+                ExhaustedOrigin = false;
             }
 
             public void Dispose()
@@ -271,6 +276,8 @@ public static class FrontDisengagement
             private readonly Dictionary<int, int> _previous = new();
             private readonly Queue<int> _frontier = new();
             private int _origin;
+
+            internal bool Exhausted => _previous.Count > 0 && _frontier.Count == 0;
 
             internal void Reset(ProvinceTopology map, ushort[] controllers, HashSet<ushort> allowed, int origin)
             {
@@ -376,6 +383,8 @@ public static class FrontDisengagement
             _needsRefresh = false;
             _campaign = c; _war = war; _nation = nation; _map = c.ProvinceMap;
             _controllers = c.ProvinceController; _mapRevision = c.MapRevision;
+            _adjacencyRevision = _map?.AdjacencyRevision ?? -1;
+            _routeAccessVersion = DiplomaticRelation.RouteAccessMutationVersion;
             _warRevision = c.WarRevision; _allianceRevision = c.AllianceRevision;
             _armyCount = c.Armies.Count; _battleCount = c.Battles.Count; _hole = hole;
             _attacker = war.AttackerId; _defender = war.DefenderId;
@@ -443,6 +452,8 @@ public static class FrontDisengagement
         internal bool Matches(Campaign c, StrategicWar war, int nation) =>
             ReferenceEquals(c, _campaign) && ReferenceEquals(war, _war) && nation == _nation &&
             ReferenceEquals(c.ProvinceMap, _map) && ReferenceEquals(c.ProvinceController, _controllers) &&
+            (_map?.AdjacencyRevision ?? -1) == _adjacencyRevision &&
+            DiplomaticRelation.RouteAccessMutationVersion == _routeAccessVersion &&
             c.MapRevision == _mapRevision && c.WarRevision == _warRevision && c.AllianceRevision == _allianceRevision &&
             c.Armies.Count == _armyCount && c.Battles.Count == _battleCount &&
             war.AttackerId == _attacker && war.DefenderId == _defender &&
@@ -543,6 +554,7 @@ public static class FrontDisengagement
             chosen.Map = _map;
             chosen.Controllers = _controllers;
             chosen.MapRevision = _mapRevision;
+            chosen.AdjacencyRevision = _map.AdjacencyRevision;
             chosen.OwnershipRevision = ownershipRev;
             chosen.ControllersHash = controllersHash;
             chosen.RouteAllowedCount = routeAllowedCount;
@@ -568,6 +580,16 @@ public static class FrontDisengagement
             var searchOrder = slot.SearchOrder;
             if (!searches.TryGetValue(from, out var tree))
             {
+                // One exhausted forward tree already answers every remaining
+                // question from that origin. Build a map-wide negative filter
+                // only when another origin can actually benefit from it.
+                // Directed routes still need an ordinary forward search.
+                if (slot.Components is null && slot.ExhaustedOrigin)
+                {
+                    slot.Components = new FriendlyRouteComponents(_map, _controllers, _routeAllowed);
+                    if (!slot.Components.MayReach(from, _hole))
+                        return _holeRoutes[from] = new(0, 0, 0, true);
+                }
                 if (searches.Count >= 8)
                 {
                     var oldest = searchOrder.Dequeue();
@@ -581,9 +603,7 @@ public static class FrontDisengagement
             if (!tree.TryFind(_map, _controllers, _routeAllowed, _hole, _routeSlab, out var offset, out var length) ||
                 length == 0)
             {
-                // Pay for a map-wide connectivity filter only after a failed forward search.
-                // A connected component never supplies the route, since edges may be directed.
-                slot.Components ??= new FriendlyRouteComponents(_map, _controllers, _routeAllowed);
+                if (tree.Exhausted) slot.ExhaustedOrigin = true;
                 return _holeRoutes[from] = new(0, 0, 0, true);
             }
             var firstStep = _routeSlab[offset];

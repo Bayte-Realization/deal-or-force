@@ -100,6 +100,7 @@ internal enum KernelId
     TerritoryLabels,
     PopulationRelocate,
     DemographyProtection,
+    StaffPaths,
 
     Count
 }
@@ -236,6 +237,7 @@ internal static class KernelTelemetry
         "map.territory_labels",
         "demo.relocate",
         "demo.protection",
+        "war.staff_paths",
     };
 
     private static readonly string[] ReasonNames =
