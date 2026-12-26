@@ -2,6 +2,7 @@
 //! One ordered schedule for both sides of all relations due today.
 //! No worker, RNG, allocations or references survive this call.
 
+mod audience;
 mod history;
 
 #[repr(C)]
@@ -34,6 +35,19 @@ pub struct Audience {
 pub struct Targets {
     ab: f32,
     ba: f32,
+}
+
+#[inline]
+fn base(a: &Country, b: &Country, weight: f32, reasons: f32) -> f32 {
+    let affinity = if weight <= 0.0 {
+        0.0
+    } else {
+        let x = a.economy - b.economy;
+        let y = a.authority - b.authority;
+        let d = ((x * x + y * y).sqrt() / 2.8284).clamp(0.0, 1.0);
+        (0.38 - d) * weight
+    };
+    (reasons + affinity).clamp(-100.0, 100.0) / 100.0 * 0.55
 }
 
 #[inline]
@@ -140,15 +154,7 @@ fn schedule(
         }
         let a = &countries[p.a as usize];
         let b = &countries[p.b as usize];
-        let affinity = if weight <= 0.0 {
-            0.0
-        } else {
-            let x = a.economy - b.economy;
-            let y = a.authority - b.authority;
-            let d = ((x * x + y * y).sqrt() / 2.8284).clamp(0.0, 1.0);
-            (0.38 - d) * weight
-        };
-        let value = (p.reasons + affinity).clamp(-100.0, 100.0) / 100.0 * 0.55;
+        let value = base(a, b, weight, p.reasons);
         let score = Targets {
             ab: target(value, b, p.flags, 0),
             ba: target(value, a, p.flags, 2),

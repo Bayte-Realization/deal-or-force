@@ -39,6 +39,11 @@ public sealed class PublicImage
     public string LastReason = "";
     public int LastIncidentDay = -1;
 
+    // A validated lookup hint, outside saves and fingerprints. The
+    // current roster checks the subject key before using this index.
+    [NonSerialized, System.Text.Json.Serialization.JsonIgnore]
+    internal int SubjectSlot = -1;
+
     public void Review(int day, float target, Defines rules)
     {
         if (LastReviewDay >= day || !float.IsFinite(target)) return;
@@ -307,8 +312,9 @@ public static partial class SocialMemory
     // any of them is reviewed (ReviewAudience). Not a batch for the pool any more.
     internal const int RelationBatchSize = 2048;
 
-    private static void ReviewNation(Campaign c, Nation n, RelationReviewTable reviews, int interval, bool habits, bool images)
+    private static void ReviewNation(Campaign c, Nation n, in AudienceReview walk)
     {
+        var (reviews, interval, habits, images) = walk;
         var living = n.Population > 0 || n.Movement is { Dissolved: false };
         if (!living && !c.HasOwnedLand(n))
         {
@@ -338,35 +344,9 @@ public static partial class SocialMemory
         }
         // Scripted narratives may concern a known subject without a diplomatic relationship.
         // Rare, and the walk is long in a long campaign: every fourth review.
-        // Skip completely inert faded images without a relation so ForgetTheGone can prune them cleanly,
-        // and collect active candidates into thread-local scratch before ReviewForeign mutates PublicImages.
         if (((c.ElapsedDays / interval) + n.Id) % 4 == 0)
-        {
-            var pending = UninvolvedScratch; pending.Clear();
-            foreach (var pair in n.PublicImages)
-            {
-                var existing = pair.Value;
-                // ReviewForeign would reject this same image before computing a
-                // target. Avoid the subject and both relation lookups until then.
-                if (!ReviewIntervalPassed(c.ElapsedDays, existing.LastReviewDay, interval)) continue;
-                if (existing.Status == 0 && MathF.Abs(existing.Esteem) < 0.015f &&
-                    MathF.Abs(existing.Incident) < 0.01f &&
-                    (existing.LastIncidentDay < 0 || c.ElapsedDays - existing.LastIncidentDay > 365))
-                    continue;
-                if (reviews.Subjects.TryGetValue(pair.Key, out var subject) &&
-                    subject.Id != n.Id &&
-                    (subject.Population > 0 || subject.Movement is { Dissolved: false }) &&
-                    CampaignDiplomacy.Peek(c, n.Id, subject.Id) is null)
-                    pending.Add(subject);
-            }
-            for (var i = 0; i < pending.Count; i++)
-                ReviewForeign(c, n, pending[i], null);
-            pending.Clear();
-        }
+            ReviewNarratives(c, n, walk);
     }
-
-    [ThreadStatic] private static List<Nation> _uninvolvedScratch;
-    private static List<Nation> UninvolvedScratch => _uninvolvedScratch ??= new();
 
     /// <summary>The same reviews, yielded between countries, regions and relationships.</summary>
     public static IEnumerable<int> TickStages(Campaign c)
@@ -405,18 +385,26 @@ public static partial class SocialMemory
         }
         owners.Reset(maxMap);
         byId.Reset(maxId);
+        var stories = images && reviews.Schedule.BeginNarratives(c) ? reviews.Schedule : null;
         for (var i = 0; i < nations.Count; i++)
         {
             var subject = nations[i];
-            subjects.TryAdd(NationKey(subject), subject);
+            var key = NationKey(subject);
+            if (!subjects.TryAdd(key, subject) || stories?.ObserveSubject(i, subject, key) == false)
+                stories = null;
             owners.TryAdd(subject.MapIndex, subject);
             byId.TryAdd(subject.Id, subject);
         }
         // Warm lazy campaign caches on the coordinator thread before parallel workers read them.
         c.StatesOf(0);
         if (nations.Count > 0) c.HasOwnedLand(nations[0]);
-        if (Campaign.StageOverdue()) yield return 0;
+        if (Campaign.StageOverdue())
+        {
+            stories = null;
+            yield return 0;
+        }
         var nationCount = nations.Count;
+        var walk = new AudienceReview(reviews, interval, habits, images) { Contacts = stories };
         for (var start = 0; start < nationCount; start += NationBatchSize)
         {
             var end = Math.Min(nationCount, start + NationBatchSize);
@@ -425,10 +413,16 @@ public static partial class SocialMemory
                 DeterministicParallel.ForRange(c, start, end, (from, to) =>
                 {
                     for (var idx = from; idx < to; idx++)
-                        ReviewNation(c, nations[idx], reviews, interval, habits, images);
+                        ReviewNation(c, nations[idx], walk);
                 });
             }
-            if (end < nationCount && Campaign.StageOverdue()) yield return 0;
+            if (end < nationCount && Campaign.StageOverdue())
+            {
+                // A command between frames can change contacts or ideology.
+                // Continue against the live dictionaries after a pause.
+                walk = walk with { Contacts = null };
+                yield return 0;
+            }
         }
         if (Campaign.StageOverdue()) yield return 0;
         if (habits && c.States.Count > 0)
@@ -886,23 +880,29 @@ public static partial class SocialMemory
         var subjects = CultureSubjectsScratch; subjects.Clear();
         foreach (var key in populations.Keys) subjects.Add(key);
         var lookup = populations.GetAlternateLookup<ReadOnlySpan<char>>();
+        var known = CultureKeysScratch.GetAlternateLookup<ReadOnlySpan<char>>();
         // Both reviews need the same keys. Culture updates touch only culture images.
         foreach (var key in audience.PublicImages.Keys)
         {
             if (key.StartsWith("culture:", StringComparison.Ordinal))
             {
-                if (!lookup.ContainsKey(key.AsSpan(8))) subjects.Add(key[8..]);
+                var name = key.AsSpan(8);
+                if (lookup.ContainsKey(name)) continue;
+                // A former neighbour is reviewed long after its people
+                // have left. Reuse its exact ordinal spelling across visits.
+                subjects.Add(known.TryGetValue(name, out var culture, out _) ? culture : key[8..]);
             }
             else if (key.StartsWith("coalition:", StringComparison.Ordinal) && !activeCoalitions.Contains(key))
                 staleCoalitions.Add(key);
         }
         subjects.Sort(StringComparer.Ordinal);
         var popScale = (float)Math.Max(1, audience.Population);
+        var primary = DemographyCatalog.PrimarySet(audience.Tag);
         for (var i = 0; i < subjects.Count; i++)
         {
             var culture = subjects[i];
             var contact = M.Clamp(populations.GetValueOrDefault(culture) / popScale, 0f, 1f);
-            var shared = DemographyCatalog.IsPrimary(audience.Tag, culture) ? 0.15f : 0f;
+            var shared = primary?.Contains(culture) == true ? 0.15f : 0f;
             var key = CultureKey(culture);
             var image = Image(audience, key, true);
             image.Review(c.ElapsedDays,

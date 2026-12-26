@@ -100,6 +100,17 @@ pub struct Belief {
 }
 
 impl Belief {
+    // Narrative reviews have no diplomatic reasons or stance. Validate
+    // their new target before publishing a single row to the host.
+    pub(super) fn narrative(&mut self, target: f32, day: i32, minimum: i32) -> bool {
+        self.target = target;
+        if !self.valid() {
+            return false;
+        }
+        self.review(day, minimum);
+        true
+    }
+
     fn valid(&self) -> bool {
         (1..=3650).contains(&self.days)
             && self.esteem.is_finite()

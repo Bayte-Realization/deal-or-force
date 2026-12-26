@@ -26,6 +26,7 @@ public static partial class SocialMemory
     {
         internal readonly Belief[] Rows = new Belief[ImageBatchSize];
         internal readonly PendingImage[] Pending = new PendingImage[ImageBatchSize];
+        internal NativeSocialPlan.Story[] Stories;
         internal int Count;
     }
 
@@ -37,12 +38,41 @@ public static partial class SocialMemory
         internal readonly float Decay = MathF.Exp(-days / MathF.Max(1f, rules.SocialIncidentDecayDays));
         internal readonly float Memory = PublicImage.Step(days, rules.SocialEntrenchmentDays);
         internal readonly float Response = PublicImage.Step(days, rules.SocialResponseDays);
+
+        internal Belief Read(Defines policy, PublicImage image, float target, int elapsed)
+        {
+            var rates = elapsed == Days ? this : new ImageRates(policy, elapsed);
+            var row = new Belief
+            {
+                Target = target, Decay = rates.Decay, Memory = rates.Memory,
+                Response = rates.Response, Days = elapsed, LastIncident = -1
+            };
+            if (image is null) return row;
+            row.Esteem = image.Esteem;
+            row.Incident = image.Incident;
+            row.Familiarity = image.Familiarity;
+            row.Entrenchment = image.Entrenchment;
+            if (image.Entrenchment != 0f)
+                row.Response = PublicImage.Step(elapsed, policy.SocialResponseDays * (1f + image.Entrenchment));
+            row.Consistent = image.ConsistentDays;
+            row.Status = image.Status;
+            row.LastIncident = image.LastIncidentDay;
+            return row;
+        }
+    }
+
+    private readonly struct ImageWalk(Campaign campaign, NativeSocialPlan plan, int interval)
+    {
+        internal readonly NativeSocialPlan Plan = plan;
+        internal readonly int Day = campaign.ElapsedDays, Interval = interval;
+        internal readonly Defines Rules = campaign.Defines;
+        internal readonly ImageRates Rates = new(campaign.Defines, Math.Min(3650, interval));
     }
 
     private static void ReviewImageBatch(Campaign c, NativeSocialPlan plan, int from, int to, int interval)
     {
         var buffer = _imageScratch ??= new();
-        var rates = new ImageRates(c.Defines, Math.Min(3650, interval));
+        var walk = new ImageWalk(c, plan, interval);
         var pack = KernelTelemetry.Begin();
         try
         {
@@ -59,7 +89,7 @@ public static partial class SocialMemory
                 var saved = buffer.Count;
                 if (visits.Length <= ImageBatchSize &&
                     (comparer == StringComparer.Ordinal || comparer == EqualityComparer<string>.Default) &&
-                    PackImages(c, plan, audience, visits, buffer, rates, interval)) continue;
+                    PackImages(walk, audience, visits, buffer)) continue;
                 // A custom comparer or a new tag can merge subjects. Keep
                 // the window-by-window managed semantics for this audience.
                 Array.Clear(buffer.Pending, saved, buffer.Count - saved);
@@ -80,38 +110,25 @@ public static partial class SocialMemory
         }
     }
 
-    private static bool PackImages(Campaign c, NativeSocialPlan plan, Nation audience,
-        ReadOnlySpan<NativeSocialPlan.Visit> visits, ImageScratch buffer, in ImageRates common, int interval)
+    private static bool PackImages(in ImageWalk walk, Nation audience,
+        ReadOnlySpan<NativeSocialPlan.Visit> visits, ImageScratch buffer)
     {
-        var day = c.ElapsedDays;
-        var rules = c.Defines;
         foreach (ref readonly var visit in visits)
         {
-            var subject = plan.SubjectAt(visit.Subject);
+            var subject = walk.Plan.SubjectAt(visit.Subject);
             var key = NationKey(subject);
-            if (!ReferenceEquals(key, plan.KeyAt(visit.Subject))) return false;
+            if (!ReferenceEquals(key, walk.Plan.KeyAt(visit.Subject))) return false;
             if (audience.PublicImages.TryGetValue(key, out var image) && image is null) return false;
             var previous = image?.LastReviewDay ?? -1;
-            if (!Due(day, audience.Id + subject.Id, previous, interval) ||
-                image is null && MathF.Abs(visit.Target) < 0.02f) continue;
-            int days = previous < 0 ? 1 : Math.Min(3650, day - previous);
-            var rates = days == common.Days ? common : new ImageRates(rules, days);
-            float entrenched = image?.Entrenchment ?? 0f;
+            if (!Due(walk.Day, audience.Id + subject.Id, previous, walk.Interval)) continue;
+            if (image is null && MathF.Abs(visit.Target) < 0.02f) continue;
+            int days = previous < 0 ? 1 : Math.Min(3650, walk.Day - previous);
             var slot = buffer.Count++;
             buffer.Pending[slot] = new PendingImage
             {
                 Audience = audience, Key = key, Image = image, Target = visit.Target, Window = visit.Window
             };
-            buffer.Rows[slot] = new Belief
-            {
-                Esteem = image?.Esteem ?? 0f, Incident = image?.Incident ?? 0f,
-                Familiarity = image?.Familiarity ?? 0f, Entrenchment = entrenched, Target = visit.Target,
-                Decay = rates.Decay, Memory = rates.Memory,
-                Response = entrenched == 0f ? rates.Response :
-                    PublicImage.Step(days, rules.SocialResponseDays * (1f + entrenched)),
-                Consistent = image?.ConsistentDays ?? 0, Status = image?.Status ?? 0,
-                Days = days, LastIncident = image?.LastIncidentDay ?? -1
-            };
+            buffer.Rows[slot] = walk.Rates.Read(walk.Rules, image, visit.Target, days);
         }
         return true;
     }
@@ -133,7 +150,16 @@ public static partial class SocialMemory
 #if DOF_KERNEL_TELEMETRY
         if (success && CheckSocialPlan) VerifyImages(c, buffer);
 #endif
-        for (int i = 0; i < count; i++)
+        ApplyImages(c, buffer, success);
+        Array.Clear(buffer.Pending, 0, count);
+        buffer.Count = 0;
+        KernelTelemetry.EndApply(id, apply);
+    }
+
+    private static void ApplyImages(Campaign c, ImageScratch buffer, bool success)
+    {
+        int day = c.ElapsedDays;
+        for (int i = 0; i < buffer.Count; i++)
         {
             ref readonly var request = ref buffer.Pending[i];
             var image = request.Image;
@@ -141,14 +167,7 @@ public static partial class SocialMemory
             // world. Only a second visit in its original window can prune it.
             if (image is not null && image.LastReviewDay == day)
             {
-                for (int previous = 0; previous < i; previous++)
-                {
-                    ref readonly var first = ref buffer.Pending[previous];
-                    if (first.Image != image) continue;
-                    if (first.Audience == request.Audience && first.Window == request.Window)
-                        ApplyForeignReview(c, request.Audience, request.Key, image, request.Target);
-                    break;
-                }
+                ApplyShared(c, buffer.Pending.AsSpan(0, i), request);
                 continue;
             }
             if (!success)
@@ -156,21 +175,33 @@ public static partial class SocialMemory
                 ApplyForeignReview(c, request.Audience, request.Key, image, request.Target);
                 continue;
             }
-            ref readonly var result = ref buffer.Rows[i];
-            image ??= Image(request.Audience, request.Key, true);
-            image.Esteem = result.Esteem;
-            image.Incident = result.Incident;
-            image.Familiarity = result.Familiarity;
-            image.Entrenchment = result.Entrenchment;
-            image.Target = result.Target;
-            image.ConsistentDays = result.Consistent;
-            image.Status = result.Status;
-            image.LastReviewDay = day;
-            if (result.Forget != 0) request.Audience.PublicImages.Remove(request.Key);
+            PublishImage(request, buffer.Rows[i], day);
         }
-        Array.Clear(buffer.Pending, 0, count);
-        buffer.Count = 0;
-        KernelTelemetry.EndApply(id, apply);
+    }
+
+    private static void ApplyShared(Campaign c, ReadOnlySpan<PendingImage> previous, in PendingImage request)
+    {
+        foreach (ref readonly var first in previous)
+        {
+            if (first.Image != request.Image) continue;
+            if (first.Audience == request.Audience && first.Window == request.Window)
+                ApplyForeignReview(c, request.Audience, request.Key, request.Image, request.Target);
+            break;
+        }
+    }
+
+    private static void PublishImage(in PendingImage request, in Belief result, int day)
+    {
+        var image = request.Image ?? Image(request.Audience, request.Key, true);
+        image.Esteem = result.Esteem;
+        image.Incident = result.Incident;
+        image.Familiarity = result.Familiarity;
+        image.Entrenchment = result.Entrenchment;
+        image.Target = result.Target;
+        image.ConsistentDays = result.Consistent;
+        image.Status = result.Status;
+        image.LastReviewDay = day;
+        if (result.Forget != 0) request.Audience.PublicImages.Remove(request.Key);
     }
 
 #if DOF_KERNEL_TELEMETRY
@@ -178,30 +209,36 @@ public static partial class SocialMemory
 
     private static void VerifyImages(Campaign c, ImageScratch buffer)
     {
-        static int Bits(float value) => BitConverter.SingleToInt32Bits(value);
         var oracle = new PublicImage();
+        var empty = new PublicImage();
         for (int i = 0; i < buffer.Count; i++)
         {
             ref readonly var pending = ref buffer.Pending[i];
-            var source = pending.Image;
-            oracle.Esteem = source?.Esteem ?? 0f;
-            oracle.Incident = source?.Incident ?? 0f;
-            oracle.Familiarity = source?.Familiarity ?? 0f;
-            oracle.Entrenchment = source?.Entrenchment ?? 0f;
-            oracle.ConsistentDays = source?.ConsistentDays ?? 0;
-            oracle.Status = source?.Status ?? 0;
-            oracle.LastReviewDay = source?.LastReviewDay ?? -1;
-            oracle.LastIncidentDay = source?.LastIncidentDay ?? -1;
+            var source = pending.Image ?? empty;
+            oracle.Esteem = source.Esteem;
+            oracle.Incident = source.Incident;
+            oracle.Familiarity = source.Familiarity;
+            oracle.Entrenchment = source.Entrenchment;
+            oracle.ConsistentDays = source.ConsistentDays;
+            oracle.Status = source.Status;
+            oracle.LastReviewDay = source.LastReviewDay;
+            oracle.LastIncidentDay = source.LastIncidentDay;
             oracle.Review(c.ElapsedDays, pending.Target, c.Defines);
             ref readonly var result = ref buffer.Rows[i];
-            if (Bits(result.Esteem) != Bits(oracle.Esteem) || Bits(result.Incident) != Bits(oracle.Incident) ||
-                Bits(result.Familiarity) != Bits(oracle.Familiarity) ||
-                Bits(result.Entrenchment) != Bits(oracle.Entrenchment) || Bits(result.Target) != Bits(oracle.Target) ||
-                result.Consistent != oracle.ConsistentDays || result.Status != oracle.Status ||
+            if (!ExactImage(result, oracle) ||
                 (result.Forget != 0) != ShouldForget(c.ElapsedDays, oracle, pending.Target))
                 throw new InvalidOperationException($"Day {c.ElapsedDays}, image {pending.Audience.Id} / {pending.Key} differs.");
         }
         System.Threading.Interlocked.Add(ref VerifiedSocialImages, buffer.Count);
+    }
+
+    private static bool ExactImage(in Belief result, PublicImage oracle)
+    {
+        static int Bits(float value) => BitConverter.SingleToInt32Bits(value);
+        if (result.Consistent != oracle.ConsistentDays || result.Status != oracle.Status) return false;
+        if (Bits(result.Esteem) != Bits(oracle.Esteem) || Bits(result.Incident) != Bits(oracle.Incident)) return false;
+        if (Bits(result.Familiarity) != Bits(oracle.Familiarity) || Bits(result.Target) != Bits(oracle.Target)) return false;
+        return Bits(result.Entrenchment) == Bits(oracle.Entrenchment);
     }
 #endif
 }
