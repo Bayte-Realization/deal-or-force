@@ -327,6 +327,7 @@ public static partial class Warfare
         var activeBattles = EnsureActiveBattles(campaign);
         if (!activeBattles.TryGetValue((war.Id, provinceId), out var battle))
         {
+            if (!FormGarrison(campaign, provinceId, Present)) return;
             battle = new LandBattle { Id = campaign.NextBattleId++, WarId = war.Id, ProvinceId = provinceId,
                 AttackerId = army.NationId, DefenderId = Present[0].NationId, StartedDay = campaign.ElapsedDays };
             campaign.Battles.Add(battle);
@@ -515,6 +516,7 @@ public static partial class Warfare
             activeBattles.TryGetValue((war.Id, target), out var battle);
             if (battle is null)
             {
+                if (!FormGarrison(campaign, target, Present)) return;
                 battle = new LandBattle
                 {
                     Id = campaign.NextBattleId++,
@@ -564,6 +566,8 @@ public static partial class Warfare
         activeBattles.TryGetValue((war.Id, provinceId), out var battle);
         if (battle is null)
         {
+            if (!FormGarrison(campaign, provinceId, DefendingSide))
+                return $"{landed.Count:N0} formation(s) landed on a shore already in battle";
             battle = new LandBattle
             {
                 Id = campaign.NextBattleId++,

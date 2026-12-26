@@ -195,7 +195,7 @@ public static partial class Warfare
         MarkIndexStale(campaign);
         UseBattleBuckets(campaign);
         EnsureIndexed(campaign);
-        var attackers = Side(war, battle.Attackers, battle.AttackerId, AttackingSide);
+        var attackers = Side(war, battle, true, AttackingSide);
         if (attackers.Count == 0) Close(campaign, battle, battle.DefenderId, "Attackers withdrew");
         else
         {
@@ -203,7 +203,7 @@ public static partial class Warfare
             foreach (var remaining in InProvince(battle.ProvinceId))
                 if (!remaining.InBattle && WarCoalition.SameSide(war, remaining.NationId, battle.DefenderId) && remaining.Divisions >= .1f)
                     Join(battle, remaining, false);
-            var defenders = Side(war, battle.Defenders, battle.DefenderId, DefendingSide);
+            var defenders = Side(war, battle, false, DefendingSide);
             if (defenders.Count == 0)
             {
                 var occupied = war is not null && Capture(campaign, war, battle.ProvinceId,

@@ -21,6 +21,7 @@ public static partial class Warfare
         AssignmentBattles.Clear();
         foreach (var battle in campaign.Battles) AssignmentBattles[battle.Id] = battle;
         var repaired = 0;
+        var assigned = 0;
         foreach (var army in campaign.Armies)
         {
             if (!army.InBattle) continue;
@@ -31,7 +32,8 @@ public static partial class Warfare
                 var attacking = battle.Attackers.Contains(army.Id);
                 if (map is null || army.ProvinceId == battle.ProvinceId ||
                     (attacking && army.ProvinceId > 0 && army.ProvinceId < map.Neighbors.Length &&
-                     map.Neighbors[army.ProvinceId].Contains(battle.ProvinceId))) continue;
+                     map.Neighbors[army.ProvinceId].Contains(battle.ProvinceId)))
+                { assigned++; continue; }
                 // Legacy ghost reserves fought from a different province. Release the
                 // bogus assignment without teleportation, rest penalty or healing.
                 battle.Attackers.Remove(army.Id);
@@ -45,6 +47,7 @@ public static partial class Warfare
                 Math.Max(1, campaign.Defines.RestAfterSpentAttackDays));
             repaired++;
         }
+        PruneStaleRosters(campaign, assigned);
         if (repaired > 0)
         {
             Interlocked.Add(ref _repairedBattleAssignments, repaired);
@@ -56,4 +59,69 @@ public static partial class Warfare
 
     internal static void EndBattleWithoutVictory(Campaign campaign, LandBattle battle, string outcome) =>
         Close(campaign, battle, -1, outcome);
+
+    // An advancing army still stands at its departure province. If that
+    // province comes under attack, defending it ends the outgoing assault.
+    // A second war cannot borrow a garrison already defending the same ground.
+    private static bool FormGarrison(Campaign campaign, int province, List<Army> defenders)
+    {
+        bool recalled = false;
+        foreach (var army in defenders)
+        {
+            if (!army.InBattle) continue;
+            if (CurrentBattle(campaign, army.BattleId) is not { } previous) continue;
+            if (previous.ProvinceId == province) return false;
+            recalled = true;
+        }
+        if (!recalled) return true;
+        foreach (var army in defenders)
+        {
+            if (!army.InBattle || CurrentBattle(campaign, army.BattleId) is not { } previous) continue;
+            previous.Attackers.Remove(army.Id);
+            previous.Defenders.Remove(army.Id);
+        }
+        return true;
+    }
+
+    private static LandBattle CurrentBattle(Campaign campaign, int id)
+    {
+        for (int i = campaign.Battles.Count - 1; i >= 0; i--)
+            if (campaign.Battles[i] is { Ended: false } battle && battle.Id == id) return battle;
+        return null;
+    }
+
+    // Every live assignment was checked against its roster above. Matching
+    // counts therefore prove there are no extra rows. A legacy save with a
+    // stale participant needs the reverse lookup only on its first repair.
+    private static void PruneStaleRosters(Campaign campaign, int assigned)
+    {
+        int listed = 0;
+        foreach (var battle in campaign.Battles)
+            if (!battle.Ended) listed += battle.Attackers.Count + battle.Defenders.Count;
+        if (listed == assigned) return;
+        var active = new Dictionary<int, int>(assigned);
+        foreach (var army in campaign.Armies)
+            if (army.InBattle) active[army.Id] = army.BattleId;
+        foreach (var battle in campaign.Battles)
+        {
+            if (battle.Ended) continue;
+            KeepAssigned(battle.Attackers, battle.Id, active);
+            KeepAssigned(battle.Defenders, battle.Id, active);
+        }
+        campaign.MarkStrategicChange();
+    }
+
+    private static void KeepAssigned(List<int> ids, int battle, Dictionary<int, int> active)
+    {
+        int kept = 0;
+        for (int i = 0; i < ids.Count; i++)
+        {
+            int id = ids[i];
+            if (!active.TryGetValue(id, out int current) || current != battle) continue;
+            active.Remove(id);
+            if (kept != i) ids[kept] = id;
+            kept++;
+        }
+        if (kept != ids.Count) ids.RemoveRange(kept, ids.Count - kept);
+    }
 }

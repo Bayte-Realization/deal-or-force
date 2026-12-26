@@ -59,8 +59,8 @@ public static partial class Warfare
             if (war.Opposes(battle.AttackerId, other.NationId) && other.Divisions >= 0.1f) Present.Add(other);
 
         GatherReinforcements(campaign, battle);
-        var attacking = Side(war, battle.Attackers, battle.AttackerId, AttackingSide);
-        var defending = Side(war, battle.Defenders, battle.DefenderId, DefendingSide);
+        var attacking = Side(war, battle, true, AttackingSide);
+        var defending = Side(war, battle, false, DefendingSide);
         var defines = campaign.Defines;
         var terrain = campaign.ProvinceMap?.TerrainAt(battle.ProvinceId) ?? TerrainCatalog.Get("plains");
         var baseWidth = defines.CombatWidth * terrain.CombatWidth;
@@ -164,12 +164,15 @@ public static partial class Warfare
     /// divisions times the ids on each side. It is a dictionary lookup now, and the result
     /// goes into a buffer the caller owns rather than a fresh list.
     /// </summary>
-    private static List<Army> Side(StrategicWar war, List<int> ids, int nationId, List<Army> into)
+    private static List<Army> Side(StrategicWar war, LandBattle battle, bool attacker, List<Army> into)
     {
+        var ids = attacker ? battle.Attackers : battle.Defenders;
+        int nationId = attacker ? battle.AttackerId : battle.DefenderId;
         into.Clear();
         var byId = ArmiesById();
         for (var i = 0; i < ids.Count; i++)
-            if (byId.TryGetValue(ids[i], out var army) && WarCoalition.SameSide(war, army.NationId, nationId) && army.Divisions >= 0.1f)
+            if (byId.TryGetValue(ids[i], out var army) && army.BattleId == battle.Id &&
+                WarCoalition.SameSide(war, army.NationId, nationId) && army.Divisions >= 0.1f)
                 into.Add(army);
         return into;
     }

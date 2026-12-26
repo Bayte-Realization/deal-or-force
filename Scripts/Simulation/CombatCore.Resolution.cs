@@ -33,8 +33,8 @@ public static partial class Warfare
                 if (!army.InBattle && WarCoalition.SameSide(war, army.NationId, battle.DefenderId) && army.Divisions >= 0.1f)
                     Join(battle, army, false);
 
-            var attacking = Side(war, battle.Attackers, battle.AttackerId, AttackingSide);
-            var defending = Side(war, battle.Defenders, battle.DefenderId, DefendingSide);
+            var attacking = Side(war, battle, true, AttackingSide);
+            var defending = Side(war, battle, false, DefendingSide);
             if (attacking.Count == 0) { Close(campaign, battle, battle.DefenderId, "Attackers withdrew"); continue; }
             for (var i = defending.Count - 1; i >= 0; i--)
             {
