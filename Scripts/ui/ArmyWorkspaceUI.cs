@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DealOrForce.Simulation;
 using Godot;
 
@@ -36,6 +37,139 @@ public partial class DealOrForceGame
         "shell.ws.army.col_eqp", "shell.ws.army.col_state"
     };
 
+    private VBoxContainer _armyTypes, _armyComposition;
+    private Label _armyTypeHeading, _armyTypeHint;
+    private bool _choosingTypes;
+    private readonly Dictionary<string, Button> _armyTypeChoices = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (int Total, int Marked)> _armyTypeTally = new(StringComparer.Ordinal);
+    private int _armyTypeSerial;
+
+    private static void FitRosterAction(Button button)
+    {
+        // Keep the theme's plate and focus treatment. In the draft, three captions
+        // share the row with two page arrows, so menu-sized side margins won't fit.
+        foreach (var state in new[] { "normal", "hover", "pressed", "disabled", "hover_pressed" })
+        {
+            if (button.GetThemeStylebox(state)?.Duplicate() is not StyleBox plate) continue;
+            plate.ContentMarginLeft = plate.ContentMarginRight = 5;
+            button.AddThemeStyleboxOverride(state, plate);
+        }
+    }
+
+    private void BuildArmyTypes(VBoxContainer page)
+    {
+        _armyTypeChoices.Clear();
+        _armyTypes = new VBoxContainer { Name = "ArmyTemplateSection" };
+        _armyTypes.AddThemeConstantOverride("separation", 5);
+        page.AddChild(_armyTypes);
+        _armyTypeHeading = Title("army.workspace.type_heading", 14, Ui.Colour("text.accent"));
+        _armyTypeHint = Title("army.workspace.type_hint", 13, Ui.Colour("text.body_soft"));
+        _armyTypes.AddChild(_armyTypeHeading);
+        _armyTypes.AddChild(_armyTypeHint);
+        _armyComposition = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _armyComposition.AddThemeConstantOverride("separation", 5);
+        _armyTypes.AddChild(_armyComposition);
+    }
+
+    private Button CreateArmyTypeChoice(string id)
+    {
+        var button = new Button
+        {
+            Name = "ArmyTemplateChoice_" + _armyTypeSerial++, CustomMinimumSize = new Vector2(0, ArmyCommandHeight),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseDefaultCursorShape = CursorShape.PointingHand,
+            FocusMode = FocusModeEnum.All, AutowrapMode = TextServer.AutowrapMode.WordSmart
+        };
+        button.SetMeta("army_template", id);
+        button.AddThemeFontOverride("font", PresentationFonts.For("shell.sans"));
+        button.AddThemeFontSizeOverride("font_size", Ui.Text(ArmyTouch ? 14 : 13));
+        button.AddThemeStyleboxOverride("normal", Ui.ChromeBox("shell.well_top", 1f, "shell.brass_dim", padX: 5, padY: 3));
+        button.AddThemeStyleboxOverride("hover", Ui.ChromeBox("shell.plate_hover", 1f, "shell.brass_hi", padX: 5, padY: 3));
+        button.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
+        button.Pressed += () =>
+        {
+            var order = _rosterOrder;
+            NavigateWorkspace(_armyPanel, () =>
+            {
+                if (order != _rosterOrder || !IsInstanceValid(button) || !button.IsVisibleInTree() || button.Disabled) return;
+                MarkRosterType(id);
+            });
+        };
+        _armyComposition.AddChild(button);
+        _armyTypeChoices.Add(id, button);
+        return button;
+    }
+
+    private void RefreshComposition(List<Army> divisions, bool mine)
+    {
+        _armyTypeTally.Clear();
+        foreach (var army in divisions)
+        {
+            var key = army.TemplateId ?? "";
+            var count = _armyTypeTally.GetValueOrDefault(key);
+            _armyTypeTally[key] = (count.Total + 1, count.Marked + (_rosterChoice.Contains(army) ? 1 : 0));
+        }
+        foreach (var (key, previous) in _armyTypeChoices)
+        {
+            if (_armyTypeTally.ContainsKey(key)) continue;
+            _armyComposition.RemoveChild(previous);
+            previous.QueueFree();
+            _armyTypeChoices.Remove(key);
+        }
+        bool canMark = mine && divisions.Count > 1;
+        _armyTypeHeading.Visible = canMark;
+        _armyTypeHint.Visible = _choosingTypes;
+        int index = 0;
+        foreach (var (id, count) in _armyTypeTally.OrderByDescending(row => row.Value.Total))
+        {
+            if (!_armyTypeChoices.TryGetValue(id, out var item)) item = CreateArmyTypeChoice(id);
+            if (item.GetIndex() != index) _armyComposition.MoveChild(item, index);
+            index++;
+            var template = UnitTypeCatalog.Get(id);
+            string caption = Loc.Get(template.Name);
+            item.Text = _choosingTypes ? Loc.Format("army.workspace.type_marked", caption, count.Marked, count.Total)
+                : Loc.Format("army.workspace.type_name", caption, count.Total);
+            item.Disabled = !canMark || count.Marked == count.Total;
+            item.AccessibilityName = item.Disabled ? item.Text : Loc.Format("army.workspace.type_action", caption, count.Total);
+            item.TooltipText = Ui.Tip(Loc.Format("{0} × {1}\nSoft attack {2:0.##} · hard attack {3:0.##}\nDefence {4:0.##} · breakthrough {5:0.##}\nArmour {6:0.##} · piercing {7:0.##}\nFrontage {8:0.#} of the 80 a province gives",
+                count.Total, caption, template.SoftAttack, template.HardAttack, template.Defense, template.Breakthrough,
+                template.Armour, template.Piercing, template.CombatWidth));
+        }
+    }
+
+    private bool PrepareRosterTypes()
+    {
+        if (_rosterChoiceSource is null) return StartRosterChoice();
+        if (RosterChoiceCurrent() && !ObserverUiRules.IsObserving(_campaign, _observerMode)) return true;
+        CancelRosterChoice();
+        return false;
+    }
+
+    private void ToggleRosterTypes()
+    {
+        var order = _rosterOrder;
+        var draft = _rosterChoiceSource;
+        NavigateWorkspace(_armyPanel, () =>
+        {
+            if (order != _rosterOrder || draft != _rosterChoiceSource ||
+                !_armyChooseTypes.IsVisibleInTree() || !PrepareRosterTypes()) return;
+            _choosingTypes = !_choosingTypes;
+            SetArmySection(0);
+            RefreshArmyPanel();
+        });
+    }
+
+    // Work on the same draft as manual checkmarks. Only ApplyRosterChoice
+    // commits the subset to the map, in the player's original selection order.
+    private void MarkRosterType(string id)
+    {
+        if (!PrepareRosterTypes()) return;
+        foreach (var unit in _rosterChoiceSource)
+            if ((unit.TemplateId ?? "") == id) _rosterChoice.Add(unit);
+        _choosingTypes = false;
+        SetArmySection(0);
+        RefreshArmyPanel();
+    }
+
     private void BuildArmySections(VBoxContainer shell)
     {
         _armySections = new HBoxContainer { Name = "ArmySections" };
@@ -67,10 +201,10 @@ public partial class DealOrForceGame
     private void BuildRosterHead(VBoxContainer host)
     {
         var row = _armyRosterHeading = new HBoxContainer { Name = "ArmyRosterHeading", ClipContents = true };
-        row.AddThemeConstantOverride("separation", 4);
+        row.AddThemeConstantOverride("separation", ColumnGap);
         host.AddChild(row);
         // Same columns as the rows, including the space for the battle shortcut.
-        var widths = new[] { 0, 32, 30, 30, 80 + 4 + (ArmyTouch ? 44 : 24) };
+        var widths = new[] { 0, OrgWidth, StrengthWidth, EquipmentWidth, ReasonWidth + ColumnGap + (ArmyTouch ? 44 : 24) };
         for (int i = 0; i < widths.Length; i++)
         {
             var label = Title("", 11, Ui.Colour("text.accent"));
@@ -198,7 +332,7 @@ public partial class DealOrForceGame
         _armyLayoutCount = count;
         bool selected = count > 0;
         bool draft = _rosterChoiceSource is not null;
-        _armyRosterFrame.Visible = selected;
+        _armyRosterFrame.Visible = selected && !_choosingTypes;
         _armySections.Visible = selected && !draft;
         _armyMergeHqButton.Visible = _armyHalf.Visible = selected && !draft;
         _armyPanelCount.Visible = true;
@@ -249,8 +383,13 @@ public partial class DealOrForceGame
                 ? Loc.Format("army.workspace.battle_queue", army.BattleId, army.PostBattleWaypoints.Count)
                 : ArmyVocabulary.Situation(_campaign, army);
             brief.Order.Text = Loc.Format("Order: {0} · posture: {1}", OrderName(army.OrderKind), StanceName(army.Stance));
-            brief.Men.Text = Loc.Format("Manpower: {0:N0} of {1:N0}", army.Personnel, army.MaxPersonnel);
-            brief.Equipment.Text = Loc.Format("Equipment: {0:P0} · experience: {1:P0}", army.Equipment, army.Experience);
+            // A Godot input callback can run in a different .NET culture from
+            // the settings screen. Use the active language for the numbers too.
+            var culture = Loc.InterfaceCulture;
+            brief.Men.Text = Loc.Format("Manpower: {0:N0} of {1:N0}",
+                army.Personnel.ToString("N0", culture), army.MaxPersonnel.ToString("N0", culture));
+            brief.Equipment.Text = Loc.Format("Equipment: {0:P0} · experience: {1:P0}",
+                army.Equipment.ToString("P0", culture), army.Experience.ToString("P0", culture));
         }
     }
 
@@ -258,21 +397,22 @@ public partial class DealOrForceGame
     // remaining height to the roster. A draft pins only its confirmation controls.
     private void FitArmyWorkspace()
     {
-        if (_armyOrderDetails is null || _armyHqCaption is null) return;
+        if (_armyOrderDetails is null || _armyHqCaption is null || _armyTypes is null) return;
         bool draft = _rosterChoiceSource is not null;
         bool compact = ArmyTouch && _armyPanel.Size.Y < 494;
         bool orders = _armyCommandTabs.CurrentTab == 0;
         int pitch = Math.Max(_rosterPitch, ArmyRowHeight + RosterGap);
         bool shortList = _armyLayoutCount <= (compact ? 2 : 4) ||
             (_rosterOverview && _armyLayoutCount * pitch + 360 <= _armyPanel.Size.Y);
-        bool listFirst = draft || (_rosterOverview && !shortList);
+        bool listFirst = !_choosingTypes && (draft || (_rosterOverview && !shortList));
         bool tightList = compact && listFirst;
         _armyBanner.Visible = !compact || !draft;
         _armyReadinessStrip.Visible = _armyLayoutCount > 0 && !draft && (!compact || (!listFirst && orders));
         _armyQuickActions.Visible = _armyLayoutCount > 0 && !draft && !tightList;
         _armyRosterHeading.Visible = !compact || (!listFirst && orders);
         _armyPostureCaption.Visible = _armyHqCaption.Visible = !compact;
-        _armyOrderDetails.Visible = !listFirst;
+        _armyOrderDetails.Visible = !listFirst && !_choosingTypes;
+        _armyTypes.Visible = _choosingTypes || (_armyOrderDetails.Visible && orders && _armyLayoutCount > 0);
         _armyCommandTabs.SizeFlagsVertical = listFirst ? SizeFlags.ShrinkEnd : SizeFlags.ExpandFill;
         float deck = ArmyTouch ? 128 : 165;
         if (listFirst)

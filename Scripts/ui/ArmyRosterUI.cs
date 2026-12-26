@@ -7,7 +7,7 @@ using Godot;
 namespace DealOrForce;
 
 /// <summary>
-/// Division roster rows, stack readiness KPIs, template composition pills, condition bars,
+/// Division roster rows, stack readiness KPIs, manual selection, condition bars,
 /// clickable active-battle status pips, and division tooltips for <see cref="ArmyPanelUI"/>.
 /// </summary>
 public partial class DealOrForceGame
@@ -74,41 +74,9 @@ public partial class DealOrForceGame
         }
     }
 
-    private void RefreshComposition(List<Army> divisions)
-    {
-        foreach (var child in _armyComposition.GetChildren()) { _armyComposition.RemoveChild(child); child.QueueFree(); }
-
-        foreach (var group in divisions.GroupBy(army => army.TemplateId).OrderByDescending(group => group.Count()))
-        {
-            var template = UnitTypeCatalog.Get(group.Key);
-            var pill = new PanelContainer
-            {
-                ClipContents = true,
-                MouseFilter = MouseFilterEnum.Stop,
-                TooltipText = Ui.Tip(Simulation.Loc.Format("{0} × {1}\nSoft attack {2:0.##} · hard attack {3:0.##}\nDefence {4:0.##} · breakthrough {5:0.##}\nArmour {6:0.##} · piercing {7:0.##}\nFrontage {8:0.#} of the 80 a province gives",
-                    group.Count(), template.Name, template.SoftAttack, template.HardAttack, template.Defense, template.Breakthrough, template.Armour, template.Piercing, template.CombatWidth))
-            };
-            var sb = new StyleBoxFlat
-            {
-                BgColor = Ui.Colour("surface.inset"), BorderColor = Ui.Colour("surface.line"),
-                ContentMarginLeft = 6, ContentMarginRight = 6, ContentMarginTop = 2, ContentMarginBottom = 2
-            };
-            sb.SetBorderWidthAll(1);
-            sb.SetCornerRadiusAll(3);
-            pill.AddThemeStyleboxOverride("panel", sb);
-
-            var entry = Title($"{CounterGlyph(template.CounterSymbol)} {group.Count()}", 12, Ui.Colour("text.body_soft"));
-            entry.AddThemeFontOverride("font", PresentationFonts.Tabular());
-            entry.MouseFilter = MouseFilterEnum.Ignore;
-            entry.AutowrapMode = TextServer.AutowrapMode.Off;
-            pill.AddChild(entry);
-            _armyComposition.AddChild(pill);
-        }
-    }
-
     // Keep at most the visible roster (120 rows). A button never changes the
     // division it invokes, even across a reorder, a campaign reload or an ID reuse.
-    private sealed record RosterView(HBoxContainer Line, Button Pick, ProgressBar Organisation,
+    private sealed record RosterView(HBoxContainer Line, Button Pick, Button TouchStats, ProgressBar Organisation,
         ProgressBar Strength, ProgressBar Equipment, Label Reason, int Id, bool Lead,
         string ReasonText, RosterStatus Status);
     private readonly record struct RosterStatus(string Glyph, string Token, string Help, int Battle, int Width);
@@ -133,6 +101,7 @@ public partial class DealOrForceGame
     private bool _rosterScrollQueued;
     private const int RosterOverscan = 4;
     private const int CompactRosterLimit = 18;
+    private const int OrgWidth = 32, StrengthWidth = 30, EquipmentWidth = 30, ReasonWidth = 80, ColumnGap = 4;
 
     private (int Start, int End) RosterRange(int count)
     {
@@ -347,7 +316,7 @@ public partial class DealOrForceGame
             var isLead = army.Id == leadArmyId && _rosterOrder.Length > 1;
             var equipment = EquipmentLogistics.Description(_campaign, army);
             var reason = Simulation.StaffReasons.Explain(_campaign, army);
-            var reasonText = Simulation.StaffReasons.Label(_campaign, army);
+            var reasonText = RosterActivity(army);
             var status = ReadRosterStatus(army);
 
             // Recreate a changed status (including its battle target), label metadata
@@ -363,7 +332,7 @@ public partial class DealOrForceGame
                     view.Line.QueueFree();
                 }
                 var line = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
-                line.AddThemeConstantOverride("separation", 4);
+                line.AddThemeConstantOverride("separation", ColumnGap);
 
                 StyleBox rowNormal = isLead
                     ? new StyleBoxFlat
@@ -397,21 +366,22 @@ public partial class DealOrForceGame
                 var captured = army;
                 row.Pressed += () => OnRosterRowPressed(captured);
                 line.AddChild(row);
-                var organisation = RosterMeter(32);
-                var strength = RosterMeter(30);
-                var equipmentBar = RosterMeter(30);
+                var organisation = RosterMeter(OrgWidth);
+                var strength = RosterMeter(StrengthWidth);
+                var equipmentBar = RosterMeter(EquipmentWidth);
                 equipmentBar.Name = "EquipmentBar_" + army.Id;
                 line.AddChild(organisation);
                 line.AddChild(strength);
                 line.AddChild(equipmentBar);
-                var reasonMark = Fixed(Title(reasonText, 12, Ui.Colour("text.caption")), 80);
+                var reasonMark = Fixed(Title(reasonText, 12, Ui.Colour("text.caption")), ReasonWidth);
                 reasonMark.Name = "StaffReason_" + army.Id;
                 reasonMark.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-                reasonMark.CustomMinimumSize = new Vector2(80, 16);
+                reasonMark.CustomMinimumSize = new Vector2(ReasonWidth, 16);
                 reasonMark.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
                 line.AddChild(reasonMark);
                 line.AddChild(StatusPip(army, status));
-                _rosterViews[army] = view = new RosterView(line, row, organisation, strength, equipmentBar,
+                var stats = ArmyTouch ? ExtendRosterTouch(row, army, hover, organisation, strength, equipmentBar, reasonMark) : null;
+                _rosterViews[army] = view = new RosterView(line, row, stats, organisation, strength, equipmentBar,
                     reasonMark, army.Id, isLead, reasonText, status);
             }
             var displayName = RosterDisplayName(army);
@@ -420,6 +390,11 @@ public partial class DealOrForceGame
             ShowRosterCheck(view.Pick, army);
             view.Pick.TooltipText = Ui.Tip((isLead ? Tr("shell.ws.army.lead_tip") + "\n" : "") +
                 DivisionTooltip(army, equipment, reason));
+            if (view.TouchStats is not null)
+            {
+                view.TouchStats.AccessibilityName = displayName + " · " + reasonText;
+                view.TouchStats.TooltipText = view.Pick.TooltipText;
+            }
             view.Reason.TooltipText = Ui.Tip(reason);
             UpdateRosterMeter(view.Organisation, army.Organisation,
                 army.Organisation < 0.35f ? "state.negative" : army.InBattle ? "state.warning" : "state.info",
@@ -448,6 +423,39 @@ public partial class DealOrForceGame
         _rosterMargin.AddThemeConstantOverride("margin_top", _rosterStart * pitch);
         _rosterMargin.AddThemeConstantOverride("margin_bottom", (_rosterOrder.Length - _rosterEnd) * pitch);
         UpdateRosterPages();
+    }
+
+    private string RosterActivity(Army army)
+    {
+        var role = StaffReasons.Label(_campaign, army);
+        // Keep staff assignments, direct orders and supply refusals. Use the
+        // otherwise empty "No staff role" slot for the division's live state.
+        if (army.OrderKind != ArmyOrder.Manual || army.DirectOrder || role != Tr("No staff role")) return role;
+        if (!ArmyInteraction.CanSelect(_campaign, army) || ObserverUiRules.IsObserving(_campaign, _observerMode)) return role;
+        if (army.InBattle) return Tr("In battle");
+        if (army.EmbarkedFleetId >= 0) return Tr("At sea");
+        if (army.LastMoveResult == ArmyMoveResult.RouteInterrupted) return Tr("No route");
+        if (army.IsMoving) return Tr("army.workspace.march");
+        if (army.ReadyDay > _campaign.ElapsedDays)
+            return Loc.Format("army.workspace.regroup", army.ReadyDay - _campaign.ElapsedDays);
+        return Tr(army.FrontLineId >= 0 ? "army.workspace.front" : "army.workspace.holding");
+    }
+
+    // Keep meters as direct children of the row for live telemetry and desktop
+    // tooltips. A real Button lets the touch scroller cancel a press on drag.
+    // The target ends before the separate jump-to-battle shortcut.
+    private Button ExtendRosterTouch(Button row, Army army, StyleBox hover, params Control[] readings)
+    {
+        foreach (var reading in readings) reading.MouseFilter = MouseFilterEnum.Ignore;
+        var stats = new Button { Name = "ArmyRosterStats_" + army.Id, Flat = true, FocusMode = FocusModeEnum.None };
+        stats.AddThemeStyleboxOverride("hover", hover);
+        stats.AddThemeStyleboxOverride("pressed", hover);
+        stats.Pressed += () => { if (!row.Disabled) OnRosterRowPressed(army); };
+        row.AddChild(stats);
+        stats.SetAnchorsAndOffsetsPreset(LayoutPreset.RightWide);
+        stats.OffsetLeft = 0;
+        stats.OffsetRight = OrgWidth + StrengthWidth + EquipmentWidth + ReasonWidth + ColumnGap * 4;
+        return stats;
     }
 
     private static ProgressBar RosterMeter(int width)
@@ -489,7 +497,7 @@ public partial class DealOrForceGame
             army.IsMoving ? ("→", "state.info", "On the march") :
             IsOffensive(army) && army.PlanActive ? ("▶", "state.positive", "Plan executing") :
             IsOffensive(army) ? ("◷", "text.muted", "Plan preparing") :
-            ("▪", "text.faint", "Holding");
+            ("▪", "text.faint", Tr("army.workspace.holding"));
 
         return new RosterStatus(glyph, token, help, army.InBattle ? army.BattleId : -1,
             army.CutOff && stores.Text.Length > 0 ? 28 : 16);
@@ -585,7 +593,7 @@ public partial class DealOrForceGame
 
     // A draft only marks existing rows. The live map selection stays intact until Apply.
     private HBoxContainer _armyRosterChooser;
-    private Button _armyChoose, _armyChooseApply, _armyChooseCancel;
+    private Button _armyChoose, _armyChooseApply, _armyChooseCancel, _armyChooseTypes;
     private Label _armyChooseCount;
     private Army[] _rosterChoiceSource;
     private string _rosterChoiceLanguage;
@@ -610,7 +618,12 @@ public partial class DealOrForceGame
         _armyRosterChooser.Visible = available && (total > 1 || active);
         _armyRosterHint.Visible = !active && !ArmyPointOrderUsesTouch && available;
         _armyChoose.Visible = !active && total > 1;
-        _armyChooseCount.Visible = _armyChooseApply.Visible = _armyChooseCancel.Visible = active;
+        _armyChooseApply.Visible = _armyChooseCancel.Visible = active;
+        _armyChooseCount.Visible = active && _choosingTypes;
+        _armyChooseTypes.Text = !active ? Tr("army.workspace.types") : _choosingTypes ? Tr("army.workspace.to_roster")
+            : Loc.Format("army.workspace.type_count", _rosterChoice.Count, total);
+        _armyChooseTypes.AccessibilityName = _armyChooseTypes.Text;
+        if (_choosingTypes) _rosterPrevious.Visible = _rosterNext.Visible = false;
         if (!active) return;
         _armyChooseCount.Text = Loc.Format("army.workspace.marked", _rosterChoice.Count, total);
         _armyChooseApply.Disabled = _rosterChoice.Count == 0;
@@ -620,23 +633,26 @@ public partial class DealOrForceGame
     {
         if (_rosterChoiceSource is not null && !OrdersVisible) RestoreOrderChrome();
         _rosterChoiceSource = null;
+        _choosingTypes = false;
         _rosterChoiceLanguage = null;
         _rosterChoice.Clear();
         _lastRosterClickId = -1;
         _lastRosterClickMsec = 0;
     }
 
-    private void BeginRosterChoice()
+    private bool StartRosterChoice()
     {
-        if (_selectedArmies.Count < 2 || ObserverUiRules.IsObserving(_campaign, _observerMode)) return;
+        if (_selectedArmies.Count < 2 || ObserverUiRules.IsObserving(_campaign, _observerMode)) return false;
         // A pending target must never consume the next click while choosing a subgroup.
         CancelArmyPointOrder(includeToolbar: true);
         ResetRosterChoice();
         _rosterChoiceSource = _selectedArmies.ToArray();
         _rosterChoiceLanguage = Loc.Language;
         SetArmySection(0);
-        RefreshArmyPanel();
+        return true;
     }
+
+    private void BeginRosterChoice() { if (StartRosterChoice()) RefreshArmyPanel(); }
 
     private void CancelRosterChoice()
     {

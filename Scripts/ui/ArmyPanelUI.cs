@@ -27,7 +27,6 @@ public partial class DealOrForceGame
     private HBoxContainer _armyReadinessStrip = null!;
     private readonly Label[] _armyKpiValues = new Label[4];
     private readonly ColorRect[] _armyKpiFills = new ColorRect[4];
-    private HFlowContainer _armyComposition = null!;
     private VBoxContainer _armyRoster = null!;
     private Label _armyRosterHint = null!;
     private Button _armyTapOrder;
@@ -216,6 +215,7 @@ public partial class DealOrForceGame
         {
             var button = ActionButton(key, action, 0, isTouch ? 44 : 30, primary);
             button.Name = name;
+            FitRosterAction(button);
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             button.ClipText = true;
             button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -224,7 +224,12 @@ public partial class DealOrForceGame
         }
         _armyChoose = ChooseAction("ArmyChooseSeveral", "army.roster.choose", BeginRosterChoice);
         _armyChoose.CustomMinimumSize = new Vector2(isTouch ? 0 : 168, isTouch ? 44 : 32);
+        _armyChooseTypes = ChooseAction("ArmyChooseTypes", "army.workspace.types", ToggleRosterTypes);
+        _armyChooseTypes.SizeFlagsHorizontal = SizeFlags.Fill;
+        _armyChooseTypes.CustomMinimumSize = new Vector2(108, ArmyCommandHeight);
+        _armyChooseTypes.AddThemeFontSizeOverride("font_size", Ui.ChromeText(13));
         _armyChooseApply = ChooseAction("ArmyChooseApply", "army.roster.apply", ApplyRosterChoice, true);
+        _armyChooseApply.AddThemeFontSizeOverride("font_size", Ui.ChromeText(14));
         _armyChooseCancel = ChooseAction("ArmyChooseCancel", "Cancel", CancelRosterChoice);
         _rosterNext = RosterPageButton(true);
         page.AddChild(_armyRosterChooser);
@@ -258,6 +263,7 @@ public partial class DealOrForceGame
         BuildRosterChooser(plansPage);
         BuildArmyQuickActions(plansPage);
         BuildArmyOrderDetails(plansPage);
+        BuildArmyTypes(plansPage);
         BuildArmyStances(doctrinePage);
         BuildArmyOrganisation(organisationPage);
     }
@@ -271,10 +277,6 @@ public partial class DealOrForceGame
         _armyPanelSubtitle.Name = "ArmySelectionDetails";
         _armyPanelSubtitle.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _armyOrderDetails.AddChild(_armyPanelSubtitle);
-        _armyComposition = new HFlowContainer { ClipContents = true, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _armyComposition.AddThemeConstantOverride("h_separation", 5);
-        _armyComposition.AddThemeConstantOverride("v_separation", 4);
-        _armyOrderDetails.AddChild(_armyComposition);
         _armyRosterHint = Title("", 12, Ui.Colour("text.muted"));
         _armyRosterHint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _armyRosterHint.MouseFilter = MouseFilterEnum.Pass;
@@ -341,13 +343,12 @@ public partial class DealOrForceGame
         AddStanceButton(posture, "Force attack", ArmyStance.ForceAttack, "Attack now rather than when ready: the heaviest attack, the worst defence, and the heaviest casualties.");
 
         doctrinePage.AddChild(Title("REINFORCEMENT PRIORITY", (int)Ui.Metric("ui.font.micro", 10), Ui.Colour("text.caption"), upper: true));
-        var priority = new GridContainer { Columns = 3, ClipContents = true };
+        var priority = new HFlowContainer { ClipContents = true };
         priority.AddThemeConstantOverride("h_separation", 4); priority.AddThemeConstantOverride("v_separation", 4);
         doctrinePage.AddChild(priority);
         AddReinforcementPriorityButton(priority, "Low", ReinforcementPriority.Low, "0.45 weight. For quiet sectors and formations that are training rather than fighting.");
         AddReinforcementPriorityButton(priority, "Normal", ReinforcementPriority.Normal, "Standard weight. The sustainable allocation.", true);
         AddReinforcementPriorityButton(priority, "High", ReinforcementPriority.High, "1.90 weight. These recover first, and starve the lower priorities when reserves are short.");
-
     }
 
     private void BuildArmyOrganisation(VBoxContainer organisationPage)
@@ -656,7 +657,7 @@ public partial class DealOrForceGame
         RefreshArmyReadinessStrip(divisions);
         if (timing is not null) timing.Readiness = Time.GetTicksUsec();
         ArrangeArmyWorkspace(divisions.Count);
-        if (_armyOrderDetails.IsVisibleInTree()) RefreshComposition(divisions);
+        if (_armyTypes.IsVisibleInTree()) RefreshComposition(divisions, mine);
         if (timing is not null) timing.Composition = Time.GetTicksUsec();
         // Keep the roster mounted and current on every tab. Hiding just the scroll
         // inside its expanding frame used to leave a large black panel on Doctrines.

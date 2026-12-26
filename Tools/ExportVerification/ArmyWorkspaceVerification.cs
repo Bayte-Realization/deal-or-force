@@ -109,7 +109,7 @@ public partial class ExportVerification
         int many = panel.Size.Y >= 700 ? 12 : touch ? 6 : 7;
         CheckList(small, "fourteen", many);
         foreach (var id in new[] { "ArmyPageRoster", "ArmyPageOrders", "ArmyPageStance", "ArmyPageHQ",
-            "ArmyPageDoctrines", "ArmyChooseSeveral" })
+            "ArmyPageDoctrines", "ArmyChooseSeveral", "ArmyChooseTypes" })
             CheckButton(id);
         Check(!game.VerificationArmyBookPrepared, "the doctrine book is lazy");
         await Capture("army-workspace-roster");
@@ -117,30 +117,24 @@ public partial class ExportVerification
         CheckList(small, "draft", panel.Size.Y >= 700 ? 13 : 8);
         CheckButton("ArmyChooseApply");
         CheckButton("ArmyChooseCancel");
+        CheckButton("ArmyChooseTypes");
         await Capture("army-workspace-draft");
         var first = small.OrderBy(a => a.Name, ArmyRosterNames.Instance).First();
         var last = small.OrderBy(a => a.Name, ArmyRosterNames.Instance).Last();
         if (touch)
-        {
-            var row = game.VerificationRosterButton(first.Id);
-            var start = row.GetGlobalTransformWithCanvas() * (row.Size * .5f);
-            viewport.PushInput(new InputEventScreenTouch { Index = 0, Position = start, Pressed = true }, true);
-            var step = new Vector2(0, -16);
-            for (int i = 1; i <= 6; i++)
-                viewport.PushInput(new InputEventScreenDrag { Index = 0, Position = start + step * i, Relative = step }, true);
-            viewport.PushInput(new InputEventScreenTouch { Index = 0, Position = start + step * 6 }, true);
-            await Wait(.25);
-            Check(list.ScrollVertical > 0 && Btn("ArmyChooseApply").Disabled && game.VerificationOrderSelection(small),
-                "a swipe from a row scrolls without marking or ordering it");
-        }
+            await VerifyRosterTouchSpan(game, first, small);
+        else Check(Find("ArmyRosterStats_" + first.Id) is null && Find("EquipmentBar_" + first.Id)?.MouseFilter ==
+            Control.MouseFilterEnum.Stop, "desktop retains the separate equipment tooltip");
         await Press(game.VerificationRosterButton(first.Id), "mark first");
         await Press(game.VerificationRosterButton(last.Id), "mark last");
         Check(!Btn("ArmyChooseApply").Disabled && game.VerificationOrderSelection(small),
             "a draft preserves the real selection until applied");
         await Press(Btn("ArmyChooseApply"), "apply two");
         CheckList(small.Where(a => a == first || a == last).ToArray(), "pair", 2);
-        Check(Find("ArmyBriefMen_0") is Label men && men.Text == Loc.Format("Manpower: {0:N0} of {1:N0}", first.Personnel, first.MaxPersonnel) &&
-            Find("ArmyBriefActivity_1") is Label activity && activity.Text.Length > 0, "both chosen units have their own activity and live strength");
+        string men = (Find("ArmyBriefMen_0") as Label)?.Text;
+        var expectedMen = string.Format(Loc.InterfaceCulture, Loc.Get("Manpower: {0:N0} of {1:N0}"), first.Personnel, first.MaxPersonnel);
+        Check(men == expectedMen && Find("ArmyBriefActivity_1") is Label activity && activity.Text.Length > 0,
+            $"both chosen units have activity and live strength, men={men} expected={expectedMen}");
         await Capture("army-workspace-pair");
 
         var book = units.Take(93).ToArray();
@@ -173,14 +167,65 @@ public partial class ExportVerification
         await Press(Btn("ArmyRosterPrevious"), "previous roster page");
         Check(list.ScrollVertical == 0 && game.VerificationOrderSelection(units),
             "page up returns to the first row");
+
+        Button[] TypeButtons() => Find("ArmyTemplateSection").FindChildren("ArmyTemplateChoice_*", "Button", true, false)
+            .OfType<Button>().Where(b => b.IsVisibleInTree()).ToArray();
+        static string TypeId(Button b) => b.GetMeta("army_template").AsString();
+        var counts = units.GroupBy(a => a.TemplateId ?? "").ToDictionary(g => g.Key, g => g.Count());
+        await Press(Btn("ArmyChooseTypes"), "choose by division type");
+        var types = TypeButtons();
+        CheckButton("ArmyChooseTypes");
+        CheckButton("ArmyChooseCancel");
+        Check(!frame.IsVisibleInTree() && types.Length == counts.Count && types.Length > 1 &&
+            types.Select(TypeId).Distinct().Count() == types.Length && types.All(b => !b.Disabled &&
+            b.Size.Y >= (touch ? 44 : 34) && counts.TryGetValue(TypeId(b), out int n) &&
+            b.Text == Loc.Format("army.workspace.type_marked", Loc.Get(UnitTypeCatalog.Get(TypeId(b)).Name), 0, n)),
+            $"all {counts.Count} current template names and totals are available, even with repeated icons");
+        Check(Btn("ArmyChooseApply").Disabled && game.VerificationOrderSelection(units),
+            "opening the type picker does not mark, order or change divisions");
+        await Capture("army-workspace-types");
+        await Press(Btn("ArmyChooseTypes"), "return to manual marks");
+        await Press(game.VerificationRosterButton(units[0].Id), "mark one manually");
+        await Press(Btn("ArmyChooseTypes"), "combine types with manual marks");
+        var type = TypeButtons().FirstOrDefault(b => TypeId(b) != units[0].TemplateId);
+        Check(type is not null, "another template can be added to the manual mark");
+        if (type is not null)
+        {
+            string key = TypeId(type);
+            var combined = units.Where(a => a == units[0] || a.TemplateId == key).ToArray();
+            await Press(type, "mark named template");
+            CheckList(units, "marked by type", many);
+            CheckButton("ArmyChooseTypes");
+            Check(!Btn("ArmyChooseApply").Disabled && !game.VerificationOrderArmed && world.Commands.Count == 0 &&
+                Btn("ArmyChooseTypes").Text == Loc.Format("army.workspace.type_count", combined.Length, units.Length),
+                "one tap adds matching divisions to the existing draft and arms no order");
+            await Capture("army-workspace-marked");
+            await Press(Btn("ArmyChooseApply"), "apply combined group");
+            Check(game.VerificationOrderSelection(combined) && game.VerificationPickedArmies(combined),
+                "Apply retains the manual unit and only the chosen template, in original recipient order");
+        }
+        await Pick(units);
+        await Press(Btn("ArmyPageOrders"), "orders for named templates");
+        var shortcut = TypeButtons().FirstOrDefault();
+        Check(shortcut is not null, "the composition on Orders also marks divisions by name");
+        if (shortcut is not null)
+        {
+            int n = counts[TypeId(shortcut)];
+            await Press(shortcut, "mark type from composition");
+            Check(Btn("ArmyChooseTypes").Text == Loc.Format("army.workspace.type_count", n, units.Length) &&
+                game.VerificationOrderSelection(units), "orders shortcut starts an independent draft");
+            await Press(Btn("ArmyChooseCancel"), "discard template marks");
+            CheckList(units, "cancel by type", many);
+        }
         await CheckEntireRoster(game, units);
         var tail = units.OrderBy(a => a.Name, ArmyRosterNames.Instance).Last();
         await Press(game.VerificationRosterButton(tail.Id), "last division");
         CheckList(new[] { tail }, "single", 1);
-        Check(Find("ArmyDivisionBrief_1")?.IsVisibleInTree() == false &&
-            Find("ArmyBriefEquipment_0") is Label equipment && equipment.Text ==
-                Loc.Format("Equipment: {0:P0} · experience: {1:P0}", tail.Equipment, tail.Experience),
-            "single selection replaces previous equipment and hides its former neighbour");
+        string equipment = (Find("ArmyBriefEquipment_0") as Label)?.Text;
+        var expectedEquipment = string.Format(Loc.InterfaceCulture, Loc.Get("Equipment: {0:P0} · experience: {1:P0}"),
+            tail.Equipment, tail.Experience);
+        Check(Find("ArmyDivisionBrief_1")?.IsVisibleInTree() == false && equipment == expectedEquipment,
+            $"single selection hides its neighbour, equipment={equipment} expected={expectedEquipment}");
         await Capture("army-workspace-single");
         game.VerificationResetArmyOrdersPanel();
         game.VerificationOpenArmyDoctrines();
@@ -192,5 +237,67 @@ public partial class ExportVerification
         await Capture("army-workspace-book");
         Check(world.IsPaused && world.Commands.Count == 0 && CampaignFingerprint.Of(world) == expected,
             "all page, draft and selection changes preserve the campaign");
+    }
+
+    private async Task VerifyRosterTouchSpan(DealOrForceGame game, Army first, Army[] original)
+    {
+        var list = game.VerificationRosterScroll;
+        var viewport = game.GetViewport();
+        var world = game.VerificationWorld;
+        Control Part(string name) => game.FindChild(name + first.Id, true, false) as Control;
+        var apply = game.FindChild("ArmyChooseApply", true, false) as Button;
+        async Task Swipe(Control control, string caption)
+        {
+            var start = control.GetGlobalTransformWithCanvas() * (control.Size * .5f);
+            viewport.PushInput(new InputEventScreenTouch { Index = 0, Position = start, Pressed = true }, true);
+            var step = new Vector2(0, -16);
+            for (int i = 1; i <= 6; i++)
+                viewport.PushInput(new InputEventScreenDrag { Index = 0, Position = start + step * i, Relative = step }, true);
+            viewport.PushInput(new InputEventScreenTouch { Index = 0, Position = start + step * 6 }, true);
+            await Wait(.25);
+            Check(list.ScrollVertical > 0 && apply.Disabled && game.VerificationOrderSelection(original),
+                "a swipe from " + caption + " scrolls without marking or ordering");
+            list.ScrollVertical = 0;
+            await Wait(.15);
+        }
+
+        await Swipe(game.VerificationRosterButton(first.Id), "the unit name");
+        var stats = Part("ArmyRosterStats_") as Button;
+        var meter = Part("EquipmentBar_");
+        var status = Part("StaffReason_");
+        Check(stats is not null && meter is not null && status is not null &&
+            stats.GetGlobalRect().Encloses(meter.GetGlobalRect()) && stats.GetGlobalRect().Encloses(status.GetGlobalRect()) &&
+            stats.Size.Y >= 44 && status is Label text && text.Text != Loc.Get("No staff role"),
+            $"full-height target covers the meters and activity caption target={stats?.GetGlobalRect()}");
+        if (stats is null || meter is null) return;
+        await Swipe(meter, "the equipment meter");
+        await PressRosterTarget(stats, "mark from the equipment meter", true);
+        Check(!apply.Disabled && game.VerificationOrderSelection(original), "one meter tap marks only the draft");
+        await PressRosterTarget(stats, "unmark from the equipment meter", true);
+        Check(apply.Disabled && game.VerificationOrderSelection(original), "the second meter tap clears the mark");
+
+        // Simulate the roster's transition into battle, without creating an
+        // engagement or a combat command. Restore the exact ID even on failure.
+        var previous = first.BattleId;
+        void SetBattle(int id)
+        {
+            world.AccessGate.EnterWrite();
+            try { first.BattleId = id; }
+            finally { world.AccessGate.ExitWrite(); }
+            game.VerificationRosterRefresh();
+        }
+        try
+        {
+            SetBattle(int.MaxValue);
+            await Wait(.18);
+            var jump = Part("SupplyStatus_") as Button;
+            Check(jump is not null && jump.Size.X >= 44 && jump.Size.Y >= 44 &&
+                !jump.GetGlobalRect().Intersects(Part("ArmyRosterStats_").GetGlobalRect()),
+                "battle shortcut keeps its own disjoint touch target");
+            await PressRosterTarget(jump, "battle shortcut beside the meters", true);
+            Check(apply.Disabled && game.VerificationOrderSelection(original), "the battle target cannot mark a division");
+        }
+        finally { SetBattle(previous); }
+        await Wait(.15);
     }
 }
