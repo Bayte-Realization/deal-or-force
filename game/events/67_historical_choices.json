@@ -1,0 +1,502 @@
+{
+  "era_confessional_ploughmen": {
+    "era": "confessional",
+    "title": "Two rolls for the same men",
+    "description": "A widow lays two rolls before a steward of the crown. Every ploughman she hired has been called to guard the ford. She has paid half their wages. Her seed grain still stands in sacks by the door.",
+    "picture": "ploughmen",
+    "picture_focus_y": 0.46,
+    "chronicle": "era_choice",
+    "chance": 0.115,
+    "decision_days": 18,
+    "trigger": {
+      "governments": [
+        "absolute_monarchy",
+        "constitutional_monarchy"
+      ],
+      "min_days_in_era": 28
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_credit_confidence": 0.62,
+      "min_weekly_balance": 0
+    },
+    "ai_alternatives": [
+      {
+        "option": 2,
+        "when": {
+          "at_war": true
+        }
+      }
+    ],
+    "options": [
+      {
+        "title": "Send the men home in shifts",
+        "consequence": "The fields get sown. Those left on watch resent the longer shifts.",
+        "effects": {
+          "standard_of_living": 0.006,
+          "war_support": -0.008
+        },
+        "next": "era_confessional_half_days",
+        "next_days": 138
+      },
+      {
+        "title": "Hire other hands at the crown’s expense",
+        "consequence": "The treasury pays for a second crew. The village withdraws its petition against the muster.",
+        "effects": {
+          "income_share": -0.003,
+          "stability": 0.008
+        },
+        "next": "era_confessional_advance",
+        "next_days": 144
+      },
+      {
+        "title": "Keep the whole company at the ford",
+        "consequence": "The captain can drill the whole company. Families short of hands must buy bread on credit.",
+        "effects": {
+          "army_experience": 0.45,
+          "standard_of_living": -0.006
+        },
+        "next": "era_confessional_seed_tithe",
+        "next_days": 150
+      }
+    ]
+  },
+  "era_confessional_half_days": {
+    "era": "confessional",
+    "title": "Half a day at the ford",
+    "description": "The widow brings the first loaf from her harvest to the guardhouse. Six men share it. The captain has docked each a full day’s pay for every morning we let him go to the fields.",
+    "picture": "ploughmen",
+    "picture_focus_y": 0.46,
+    "chronicle": "era_choice",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "min_debt_ratio": 0.35
+    },
+    "options": [
+      {
+        "title": "Pay for every watch they stood",
+        "consequence": "The treasury settles the arrears. The men volunteer for the next watch.",
+        "effects": {
+          "income_share": -0.002,
+          "war_support": 0.009
+        }
+      },
+      {
+        "title": "Credit the missing pay against taxes",
+        "consequence": "The village accepts the settlement. Less tax reaches the treasury this season.",
+        "effects": {
+          "stability": 0.007,
+          "income_penalty": {
+            "share": 0.009,
+            "days": 85
+          }
+        }
+      }
+    ]
+  },
+  "era_confessional_advance": {
+    "era": "confessional",
+    "title": "The widow’s advance",
+    "description": "The crew we hired has stacked the last sheaves. The widow now asks for her advance back. The men at the ford spent it on boots. The steward’s ledger says she has already been paid.",
+    "picture": "ploughmen",
+    "picture_focus_y": 0.46,
+    "chronicle": "era_choice",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_war_support": 0.42
+    },
+    "options": [
+      {
+        "title": "Deduct the advance from guard pay",
+        "consequence": "The village sees its contracts honoured. The guard blames the crown for the pay cut.",
+        "effects": {
+          "credit_confidence": 0.008,
+          "war_support": -0.007
+        }
+      },
+      {
+        "title": "Buy the boots for the garrison",
+        "consequence": "The treasury refunds the widow. The guards keep their boots and their pay, and recruits take heart.",
+        "effects": {
+          "income_share": -0.002,
+          "war_support": 0.008
+        }
+      }
+    ]
+  },
+  "era_confessional_seed_tithe": {
+    "era": "confessional",
+    "title": "A tithe on an empty field",
+    "description": "The guard held the ford. Now every barn has a sheaf tied to its door for the collector, save one. The collector has broken the seal on the widow’s last sack of seed.",
+    "picture": "ploughmen",
+    "picture_focus_y": 0.46,
+    "chronicle": "era_choice",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "min_debt_ratio": 0.4
+    },
+    "options": [
+      {
+        "title": "Remit the levy on unsown land",
+        "consequence": "The village keeps its seed for next year. The treasury goes without part of the harvest tax.",
+        "effects": {
+          "standard_of_living": 0.008,
+          "income_penalty": {
+            "share": 0.012,
+            "days": 90
+          }
+        }
+      },
+      {
+        "title": "Take winter labour in place of grain",
+        "consequence": "Work on the millrace will raise output. Families protest another season of compulsory service.",
+        "effects": {
+          "productivity": 0.004,
+          "stability": -0.007
+        }
+      }
+    ]
+  },
+  "era_industrial_valve_drawing": {
+    "era": "industrial",
+    "title": "One drawing, three offers",
+    "description": "An apprentice at the state works has drawn a valve that cuts the coal bill on our steam engines. A foundry offers cash for the sole licence. The mechanics’ school wants a hundred copies. The director has locked the drawing in his desk.",
+    "picture": "valve_drawing",
+    "picture_focus_y": 0.46,
+    "chronicle": "era_choice",
+    "chance": 0.14,
+    "decision_days": 24,
+    "available": {
+      "requires_technologies": [
+        "steam_power"
+      ]
+    },
+    "trigger": {
+      "governments": [
+        "absolute_monarchy",
+        "constitutional_monarchy",
+        "parliamentary_republic",
+        "presidential_republic",
+        "federation"
+      ]
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_literacy": 0.44,
+      "min_political_points": 4
+    },
+    "ai_alternatives": [
+      {
+        "option": 2,
+        "when": {
+          "min_debt_ratio": 0.5
+        }
+      }
+    ],
+    "options": [
+      {
+        "title": "Reserve the valve for the state works",
+        "consequence": "Our workshops save coal. Private mills wait for parts while the drawing stays under lock and key.",
+        "effects": {
+          "productivity": 0.005,
+          "add_modifier": {
+            "era_trade_delays": 120
+          }
+        },
+        "next": "era_industrial_spare_parts",
+        "next_days": 120
+      },
+      {
+        "title": "Print the drawing for every workshop",
+        "consequence": "Mechanics can now fit the valve locally. The foundry’s backers withdraw their support from the ministry.",
+        "effects": {
+          "political_points": -2,
+          "add_modifier": {
+            "era_trade_flow": 200
+          }
+        },
+        "next": "era_industrial_missing_scale",
+        "next_days": 98
+      },
+      {
+        "title": "Sell the foundry a sole licence",
+        "consequence": "The licence brings in ready cash. Lenders grow wary of mills tied to a single supplier.",
+        "effects": {
+          "income_share": 0.003,
+          "credit_confidence": -0.008
+        },
+        "next": "era_industrial_makers_mark",
+        "next_days": 155
+      }
+    ]
+  },
+  "era_industrial_spare_parts": {
+    "era": "industrial",
+    "title": "An engine in pieces",
+    "description": "A mill owner has found a way round our ban. He buys worn engines at the state auction, removes the new valves and sells the rest for scrap. Our repair shop has just bid against him for its own parts.",
+    "picture": "valve_drawing",
+    "picture_focus_y": 0.46,
+    "chronicle": "era_choice",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "min_debt_ratio": 0.42
+    },
+    "options": [
+      {
+        "title": "Reclaim the valves before each sale",
+        "consequence": "The repair shop gets a steady supply of spares. Buyers pay less for engines sold in pieces.",
+        "effects": {
+          "productivity": 0.004,
+          "income_penalty": {
+            "share": 0.009,
+            "days": 110
+          }
+        }
+      },
+      {
+        "title": "Offer complete engines to the mills",
+        "consequence": "Orders come in from distant towns. The director loses his exclusive supply and calls in political favours.",
+        "effects": {
+          "add_modifier": {
+            "era_trade_flow": 180
+          },
+          "political_points": -2
+        }
+      }
+    ]
+  },
+  "era_industrial_missing_scale": {
+    "era": "industrial",
+    "title": "Where the paper folded",
+    "description": "Our circular reached a hundred workshops. The printer folded each copy through the scale. Two fitters have returned with valves that match the drawing exactly. One fits inside the other.",
+    "picture": "valve_drawing",
+    "picture_focus_y": 0.46,
+    "chronicle": "era_choice",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Send out a set of brass gauges",
+        "consequence": "The treasury buys the gauges. Workshops can finally use each other’s parts without filing them down.",
+        "effects": {
+          "income_share": -0.002,
+          "productivity": 0.006
+        }
+      },
+      {
+        "title": "Have the school certify each pattern",
+        "consequence": "Buyers trust a stamped pattern. Orders wait while the school works through the queue.",
+        "effects": {
+          "credit_confidence": 0.009,
+          "add_modifier": {
+            "era_trade_delays": 100
+          }
+        }
+      }
+    ]
+  },
+  "era_industrial_makers_mark": {
+    "era": "industrial",
+    "title": "The apprentice’s initials",
+    "description": "The foundry has cast the apprentice’s initials on every valve. A cracked batch has come back. The owner points to the letters and asks a boy on a weekly wage to honour the guarantee.",
+    "picture": "valve_drawing",
+    "picture_focus_y": 0.46,
+    "chronicle": "era_choice",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_credit_confidence": 0.52
+    },
+    "options": [
+      {
+        "title": "Make the licence holder pay",
+        "consequence": "The workshops applaud the ruling. The foundry halts deliveries while it recasts the batch.",
+        "effects": {
+          "stability": 0.008,
+          "add_modifier": {
+            "era_trade_delays": 85
+          }
+        }
+      },
+      {
+        "title": "Back the guarantee with public funds",
+        "consequence": "Creditors accept the state guarantee. The treasury replaces every cracked valve.",
+        "effects": {
+          "credit_confidence": 0.011,
+          "income_share": -0.003
+        }
+      }
+    ]
+  },
+  "era_late_cold_war_last_hour": {
+    "era": "late_cold_war",
+    "title": "The last hour on air",
+    "description": "The radio schedule has one blank hour left before polling day. Every party wants it. The producer has a round table, a biscuit tin full of numbered slips and a quote for a week of night shifts.",
+    "picture": "last_hour",
+    "picture_focus_y": 0.44,
+    "chronicle": "era_choice",
+    "weight": 2,
+    "chance": 0.87,
+    "decision_days": 9,
+    "trigger": {
+      "governments": [
+        "parliamentary_republic",
+        "presidential_republic",
+        "federation",
+        "constitutional_monarchy",
+        "direct_democracy"
+      ],
+      "min_political_careers": 1,
+      "min_days_to_contested_election": 12,
+      "max_days_to_contested_election": 180
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "ai_alternatives": [
+      {
+        "option": 2,
+        "when": {
+          "min_weekly_balance": 0.001,
+          "max_stability": 0.52
+        }
+      }
+    ],
+    "options": [
+      {
+        "title": "Seat everyone at one table",
+        "consequence": "Listeners can compare answers to the same question. The cabinet gives up its usual right to speak last.",
+        "effects": {
+          "stability": 0.008,
+          "political_points": -2
+        },
+        "next": "era_late_cold_war_red_light",
+        "next_days": 192
+      },
+      {
+        "title": "Draw lots for the last hour",
+        "consequence": "The cabinet keeps its own slot earlier in the day. Parties left out of the evening broadcast take to the streets.",
+        "effects": {
+          "political_points": 2,
+          "stability": -0.008
+        },
+        "next": "era_late_cold_war_carbon_copy",
+        "next_days": 187
+      },
+      {
+        "title": "Pay for separate recorded statements",
+        "consequence": "Each party gets the same number of minutes. The station charges the treasury for night work.",
+        "effects": {
+          "income_share": -0.002,
+          "stability": 0.01
+        },
+        "next": "era_late_cold_war_tape_boxes",
+        "next_days": 201
+      }
+    ]
+  },
+  "era_late_cold_war_red_light": {
+    "era": "late_cold_war",
+    "title": "Fourteen seconds of silence",
+    "description": "A caller asked the round table about the price of bread. Fourteen seconds of silence followed. The station’s transcript reads ‘no answer’. The engineer’s log says the red light over every microphone went out.",
+    "picture": "last_hour",
+    "picture_focus_y": 0.44,
+    "chronicle": "era_choice",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_political_points": 4
+    },
+    "options": [
+      {
+        "title": "Print the engineer’s log",
+        "consequence": "The station wins back its listeners. The minister who quoted the transcript must retract his remarks.",
+        "effects": {
+          "stability": 0.007,
+          "political_points": -2
+        }
+      },
+      {
+        "title": "Invite the caller back on air",
+        "consequence": "The minister wins support for bringing the parties back. The treasury covers the studio bill.",
+        "effects": {
+          "political_points": 2,
+          "income_share": -0.001
+        }
+      }
+    ]
+  },
+  "era_late_cold_war_carbon_copy": {
+    "era": "late_cold_war",
+    "title": "A slip under the lining",
+    "description": "The producer has emptied the biscuit tin for the next draw. One party’s slip was wedged under the paper lining. Its secretary still has the carbon copy of the receipt.",
+    "picture": "last_hour",
+    "picture_focus_y": 0.44,
+    "chronicle": "era_choice",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_stability": 0.48
+    },
+    "options": [
+      {
+        "title": "Give up the cabinet’s next broadcast",
+        "consequence": "The excluded party gets a full hour. The cabinet loses a chance to defend its budget.",
+        "effects": {
+          "stability": 0.008,
+          "political_points": -2
+        }
+      },
+      {
+        "title": "Buy a replacement hour from the station",
+        "consequence": "The treasury pays the evening rate. The party calls off its protest outside the studio.",
+        "effects": {
+          "income_share": -0.002,
+          "stability": 0.009
+        }
+      }
+    ]
+  },
+  "era_late_cold_war_tape_boxes": {
+    "era": "late_cold_war",
+    "title": "The names on the tape boxes",
+    "description": "The station filed each speech under the speaker’s name. A party now wants its recording back. The speaker has since left the party and sent a courier for the same reel.",
+    "picture": "last_hour",
+    "picture_focus_y": 0.44,
+    "chronicle": "era_choice",
+    "weight": 0,
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Keep copies in the public archive",
+        "consequence": "Both sides get a copy. The archive bills the treasury for preserving every party’s tapes.",
+        "effects": {
+          "stability": 0.008,
+          "income_penalty": {
+            "share": 0.008,
+            "days": 85
+          }
+        }
+      },
+      {
+        "title": "Return the originals to the parties",
+        "consequence": "Party offices back the ministry’s ruling. Former speakers protest that their own words have been locked away.",
+        "effects": {
+          "political_points": 2,
+          "stability": -0.006
+        }
+      }
+    ]
+  }
+}

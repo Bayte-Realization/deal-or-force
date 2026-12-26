@@ -1600,6 +1600,49 @@ is also used in triggers: `min_<key>`, `max_<key>`, plus `at_war` and `tags`. An
 means "any country will do", which is what an ordinary flavour event wants. `weight` sets the
 relative weight when choosing among the events that fit.
 
+Use `"governments": ["absolute_monarchy", "constitutional_monarchy"]` inside a
+`trigger` to allow either form. Use IDs from the active `common/governments` catalogue.
+Omit the key to accept any form. Empty lists, missing IDs and unknown forms report an
+error and match nobody. A local list and a list inherited through `use` must both match.
+
+`"min_political_careers": 1` requires political careers to be active.
+`"min_days_to_contested_election": 12` and `"max_days_to_contested_election": 180`
+include both endpoints. These bounds require a scheduled party vote that can change
+the government, with at least two distinct legal parties on the ballot. Party wings
+do not count. A suspended vote or a pending transfer of power satisfies neither bound.
+
+On an `era` card, set `"chronicle": "era_choice"` to record the title and selected
+answer in that country's private chronicle. The entry appears when the answer takes
+effect, including for automatic answers. It reveals no future chapter. Omit the key
+or set `"record": false` to leave the chronicle unchanged. See
+[`67_historical_choices.json`](../game/events/67_historical_choices.json).
+
+For example, the 1854 scenario defines the additional form `chartered_company`.
+Add these fields to a new event in that scenario to offer a workshop decision to
+the East India Company once it knows steam power.
+
+```json
+{
+  "era": "industrial",
+  "available": { "requires_technologies": ["steam_power"] },
+  "trigger": { "tags": ["EIC"], "governments": ["chartered_company"] },
+  "chronicle": "era_choice"
+}
+```
+
+Give one option `"next": "my_workshop_report"` and `"next_days": 120`. Define
+`my_workshop_report` as a second event with the same era and `"weight": 0` so it
+can only follow that answer. Its conditions are checked when the report comes due.
+
+Run `python Tools/EraReader/build.py --private-choices` to browse the shipped
+examples in `tmp_logs/era-events.html`. This offline index shows both languages,
+the AI rules and every possible ending. It does not load player mods.
+
+The in-game event window shows a wide band of the illustration. Use
+`"picture_focus_y": 0.44` to centre that band slightly above the middle of the
+image without changing the space for answers. Values run from 0 at the top to
+1 at the bottom. Omitting the field keeps the original centred crop.
+
 The old form `"effect": "InvestIndustry"` still works as a preset, so existing content does not
 break — but new content is better written through `effects`.
 

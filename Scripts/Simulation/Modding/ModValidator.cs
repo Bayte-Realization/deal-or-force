@@ -774,7 +774,7 @@ public static class ModValidator
             ScriptedTrigger.Parse(trigEl, $"{relFile}:{recordPath}", triggerErrors);
             foreach (var err in triggerErrors)
                 report.Add(ModDiagnosticSeverity.Error, "ERR_UNKNOWN_TRIGGER", relFile, $"{recordPath}.trigger", err,
-                    "Use supported trigger directives (at_war, is_movement, tags, has_feature, missing_feature, has_grand_project, completed_grand_project, squeezed_chokepoint, officeholders, min_<key>, max_<key>).");
+                    "Use supported trigger directives (at_war, is_movement, tags, governments, has_feature, missing_feature, has_grand_project, completed_grand_project, squeezed_chokepoint, officeholders, min_<key>, max_<key>).");
 
             CheckDisabledFeatureReferences(trigEl, relFile, $"{recordPath}.trigger", disabledFeatures, report);
         }

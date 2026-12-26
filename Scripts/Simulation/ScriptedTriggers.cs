@@ -25,6 +25,8 @@ public sealed class ScriptedTrigger
 
     private readonly List<(string Key, float Value, bool IsMinimum, BoundScale Scale)> _bounds = new();
     private readonly List<string> _tags = new();
+    // Null leaves the form unrestricted. An explicitly empty or invalid list matches nobody.
+    private HashSet<string> _governments;
     private readonly List<OfficeholderCondition> _people = new();
     private readonly List<string> _requiredFeatures = new();
     private readonly List<string> _forbiddenFeatures = new();
@@ -39,7 +41,7 @@ public sealed class ScriptedTrigger
     internal bool HasTagFilter => _tags.Count != 0;
 
     public bool IsEmpty =>
-        _bounds.Count == 0 && _atWar is null && _isMovement is null && _tags.Count == 0 &&
+        _bounds.Count == 0 && _atWar is null && _isMovement is null && _tags.Count == 0 && _governments is null &&
         _people.Count == 0 && _requiredFeatures.Count == 0 && _forbiddenFeatures.Count == 0 &&
         _requiredGrandProjects.Count == 0 && _completedGrandProjects.Count == 0 &&
         _squeezedChokepoints.Count == 0 && _nuclearDoctrines.Count == 0 && !_invalidPeople;
@@ -108,6 +110,26 @@ public sealed class ScriptedTrigger
                             trigger._tags.Add(tag.GetString() ?? "");
                 }
                 else errors?.Add($"{context}: 'tags' must be an array of country tags.");
+                continue;
+            }
+
+            if (name.Equals("governments", StringComparison.OrdinalIgnoreCase))
+            {
+                var forms = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                if (property.Value.ValueKind != JsonValueKind.Array || property.Value.GetArrayLength() == 0)
+                    errors?.Add($"{context}: 'governments' must be a non-empty array of government ids.");
+                else foreach (var item in property.Value.EnumerateArray())
+                {
+                    var id = item.ValueKind == JsonValueKind.String ? item.GetString()?.Trim() : null;
+                    if (string.IsNullOrEmpty(id) || !GovernmentCatalog.Knows(id))
+                    {
+                        errors?.Add($"{context}: unknown or missing government '{id}' in 'governments'.");
+                        forms.Clear();
+                        break;
+                    }
+                    forms.Add(id);
+                }
+                trigger.RequireGovernments(forms);
                 continue;
             }
 
@@ -199,13 +221,13 @@ public sealed class ScriptedTrigger
             {
                 var directives = new[]
                 {
-                    "at_war", "is_movement", "tags", "officeholders", "use",
+                    "at_war", "is_movement", "tags", "governments", "officeholders", "use",
                     "has_feature", "missing_feature", "has_grand_project",
                     "completed_grand_project", "squeezed_chokepoint", "nuclear_doctrine"
                 };
                 var sug = ScriptedEffects.SuggestClosestKey(name, directives);
                 var hint = string.IsNullOrEmpty(sug) ? "" : $" Did you mean '{sug}'?";
-                errors?.Add($"{context}: trigger '{property.Name}' must be min_<key>, max_<key>, at_war, is_movement, tags, has_feature, missing_feature, has_grand_project, completed_grand_project, squeezed_chokepoint, or officeholders.{hint}");
+                errors?.Add($"{context}: trigger '{property.Name}' must be min_<key>, max_<key>, at_war, is_movement, tags, governments, has_feature, missing_feature, has_grand_project, completed_grand_project, squeezed_chokepoint, or officeholders.{hint}");
                 continue;
             }
             if (property.Value.ValueKind != JsonValueKind.Number || !property.Value.TryGetSingle(out var value) || !float.IsFinite(value))
@@ -228,12 +250,20 @@ public sealed class ScriptedTrigger
         return trigger;
     }
 
+    // Each list offers alternatives. A "use" block and the local filter must both hold.
+    private void RequireGovernments(HashSet<string> forms)
+    {
+        if (_governments is null) _governments = new(forms, StringComparer.OrdinalIgnoreCase);
+        else _governments.IntersectWith(forms);
+    }
+
     /// <summary>Accumulate bounds and discrete conditions; keep an already specified war/movement flag.</summary>
     internal void Absorb(ScriptedTrigger other)
     {
         if (other is null) return;
         _bounds.AddRange(other._bounds);
         _tags.AddRange(other._tags);
+        if (other._governments is not null) RequireGovernments(other._governments);
         _people.AddRange(other._people);
         _requiredFeatures.AddRange(other._requiredFeatures);
         _forbiddenFeatures.AddRange(other._forbiddenFeatures);
@@ -256,9 +286,8 @@ public sealed class ScriptedTrigger
             var (key, value, isMinimum, _) = _bounds[i];
             if (!ScriptedValues.TryRead(campaign, nation, key, out var current))
             {
-                // A dated bookmark can deliberately have no era clock. Neither
-                // bound is meaningful there. Retain legacy optional fields.
-                if (key.Equals("days_in_era", StringComparison.Ordinal)) return false;
+                // A missing clock or ballot cannot satisfy either bound, even a maximum.
+                if (key is "days_in_era" or "days_to_contested_election") return false;
                 continue;
             }
             if (isMinimum && current < value) return false;
@@ -298,6 +327,8 @@ public sealed class ScriptedTrigger
     private bool MatchesDiscrete(Campaign campaign, Nation nation)
     {
         if (_invalidPeople) return false;
+        if (_governments is not null && (!_governments.Contains(nation.Government) ||
+            !GovernmentCatalog.Knows(nation.Government))) return false;
         for (var i = 0; i < _people.Count; i++)
             if (!_people[i].Matches(campaign, nation)) return false;
         if (_tags.Count > 0)
@@ -390,6 +421,7 @@ public static class ScriptedValues
     private static readonly HashSet<string> ReadOnly = new(StringComparer.OrdinalIgnoreCase)
     {
         "worst_war_damage", "available_air_formations", "available_fleet_hulls", "coastal_states", "days_in_era",
+        "days_to_contested_election", "political_careers",
         "nuclear_tier", "deterrence_tier", "nuclear_posture", "nuclear_doctrine", "defcon",
         "active_grand_projects", "completed_grand_projects",
         "squeezed_chokepoints", "chokepoint_exposures", "healthy_supply_anchors",
@@ -451,6 +483,27 @@ public static class ScriptedValues
         switch (normalized)
         {
             case "year": value = campaign?.Date.Year ?? 0; return true;
+            case "political_careers": value = PoliticalCareers.Enabled(campaign) ? 1f : 0f; return true;
+            case "days_to_contested_election":
+                if (!ElectoralPolitics.Enabled(campaign) || nation.Population <= 0 || campaign.Fallen.Contains(nation.Id) ||
+                    !GovernmentCatalog.Knows(nation.Government) || !ElectoralPolitics.Eligible(nation) ||
+                    nation.Elections is not { Suspended: false, TransferOnDay: < 0 } election ||
+                    nation.NextElectionDay < campaign.ElapsedDays ||
+                    !string.Equals(election.Government, nation.Government, StringComparison.OrdinalIgnoreCase) ||
+                    !PartyPolitics.ElectsParties(campaign, nation) || !PartyPolitics.ElectionsGovern(campaign, nation) ||
+                    nation.Parties.Dormant) return false;
+                // Match the ballot in PartyPolitics.Vote. A wing is not a second candidate.
+                string firstParty = null;
+                foreach (var party in nation.Parties.Parties)
+                {
+                    if (party is not { Status: PartyStatus.Legal } || party.Role == PartyRole.Wing ||
+                        string.IsNullOrWhiteSpace(party.Id)) continue;
+                    firstParty ??= party.Id;
+                    if (string.Equals(firstParty, party.Id, StringComparison.OrdinalIgnoreCase)) continue;
+                    value = nation.NextElectionDay - campaign.ElapsedDays;
+                    return true;
+                }
+                return false;
             case "days_in_era":
                 // Initial bookmarks have EnteredDay = -1. A world without a clock
                 // must not match an upper bound by pretending to be on day zero.

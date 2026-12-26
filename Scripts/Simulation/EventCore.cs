@@ -96,6 +96,8 @@ public sealed class CampaignEventDefinition
 
     /// <summary>The picture its window shows, as <see cref="EventPictures"/> names one; "" defers to that table.</summary>
     public string Picture { get; init; } = "";
+    /// <summary>Vertical centre of a covered picture, from the top (0) to the bottom (1).</summary>
+    public float PictureFocusY { get; init; } = .5f;
 
     /// <summary>
     /// A dated event from `common/historical_events`, or null for an ambient event. Dated
@@ -637,9 +639,17 @@ public static class EventCatalog
                 alternatives = parsed.ToArray();
             }
 
+            var pictureFocusY = .5f;
+            if (value.TryGetProperty("picture_focus_y", out var focus))
+            {
+                if (focus.ValueKind == JsonValueKind.Number && focus.TryGetSingle(out var y) && y is >= 0f and <= 1f)
+                    pictureFocusY = y;
+                else errors?.Add($"Event '{entry.Name}': picture_focus_y must be a number from 0 to 1.");
+            }
             var definition = new CampaignEventDefinition
             {
                 AiAlternatives = alternatives,
+                PictureFocusY = pictureFocusY,
                 Era = era,
                 Available = available,
                 AiWhen = aiWhen,
@@ -1007,6 +1017,12 @@ public static class EventSystem
             Movements.StateById(campaign, option.RenouncesClaimRegion) is { } given)
             LostLands.Renounce(campaign, nation, given.MapIndex);
         campaign.PendingEvents.Remove(item);
+        // An era story may opt in to a domestic record of the answer. Preserve the
+        // text the player actually saw, with no names or hints from the next chapter.
+        if (!string.IsNullOrEmpty(item.EraEventId) &&
+            PendingEraChoice(nation, item) is { Record: true, ChronicleKind: "era_choice" })
+            campaign.Chronicle.Record(campaign, "era_choice", nation.Id, subject: item.Title,
+                place: option.Title, isPublic: false);
         // The answer's next chapter, for the same country, once this one has left its desk (EventChains).
         if (!string.IsNullOrEmpty(option.Next) && nation is not null)
             EventChains.ContinueAfter(campaign, nation, option.Next, option.NextDays, item);

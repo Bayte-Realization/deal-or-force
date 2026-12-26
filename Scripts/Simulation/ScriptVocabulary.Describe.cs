@@ -26,6 +26,10 @@ public static partial class ScriptVocabulary
         GrandProjectCatalog.All.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)) is { } project
             ? Loc.Get(project.NameKey) : Humanize(id);
 
+    // Keep an inactive mod's original id visible and editable in the picker.
+    public static string GovernmentName(string id) =>
+        GovernmentCatalog.Knows(id) ? Loc.Get(GovernmentCatalog.Of(id).Name) : id;
+
     public static string ModifierName(string id) =>
         ModifierCatalog.All.FirstOrDefault(m => string.Equals(m.Id, id, StringComparison.OrdinalIgnoreCase)) is { Name.Length: > 0 } modifier
             ? Loc.Get(modifier.Name) : Humanize(id);
@@ -84,6 +88,7 @@ public static partial class ScriptVocabulary
                     ? Loc.Get(Yes() ? "At war" : "Not at war")
                     : Loc.Get(Yes() ? "A movement without a state" : "Not a movement");
             case ScriptTermKind.Countries: return Loc.Format("Only: {0}", List(tag => tag.ToUpperInvariant()));
+            case ScriptTermKind.Governments: return term.Label + " · " + List(GovernmentName);
             case ScriptTermKind.Features:
                 return Loc.Format(term.Key == "has_feature" ? "Switched on: {0}" : "Switched off: {0}", List(FeatureName));
             case ScriptTermKind.GrandProjects:

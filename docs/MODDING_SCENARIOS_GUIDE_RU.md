@@ -273,12 +273,43 @@
 
 Скриптовый слой `trigger` / `effects` поддерживает прямое взаимодействие с ключевыми механиками кампании:
 
+- **Форма правления.** Условие `"governments": ["absolute_monarchy", "constitutional_monarchy"]` внутри `trigger` допускает любую из двух форм. Используйте идентификаторы из действующего каталога `common/governments`. Если убрать ключ, ограничение исчезнет. Пустой список, пропущенный или неизвестный идентификатор дают ошибку и не пропускают ни одну страну. Список из `use` и местный список должны выполняться одновременно.
+- **Выборы.** Условие `"min_political_careers": 1` требует включённых политических карьер. Пара `"min_days_to_contested_election": 12` и `"max_days_to_contested_election": 180` задаёт от 12 до 180 дней включительно до голосования, которое может сменить правительство. Нужны как минимум две разные легальные партии. Партийные крылья не считаются. Если выборы приостановлены или ещё идёт передача власти, оба порога не выполняются.
+- **Личная хроника страны.** У события с полем `era` укажите `"chronicle": "era_choice"`. После решения в хронику страны попадут название события и выбранный ответ, в том числе автоматический. Будущая глава останется неизвестной. Чтобы отключить запись, уберите ключ или задайте `"record": false`. См. [примеры сюжетов](../game/events/67_historical_choices.json).
+
 - **Эпохи и механики**: эффекты `"unlock_feature"`, `"restrict_feature"`, `"disable_feature"` (понимают ID и псевдонимы вроде `"nukes"`, `"missiles"`, `"modern_air_force"`), триггеры `"has_feature"` и `"missing_feature"`.
 - **Мегапроекты (`GrandProjects`)**: эффект `"grand_project_progress"` (ускорить/замедлить стройку на N дней), триггеры `"has_grand_project"`, `"completed_grand_project"`, числовые пороги `min_active_grand_projects`, `min_completed_grand_projects`, `min_grand_project.<id>`.
 - **Цепочки поставок (`StrategicChokepoints`)**: триггер `"squeezed_chokepoint": "Oil"`, числовые пороги `min_squeezed_chokepoints`, `min_chokepoint_exposures`, `min_healthy_supply_anchors`.
 - **Сдерживание и ядерная готовность**: чтение `min_deterrence_tier` / `min_nuclear_tier`, `max_nuclear_posture`, `max_defcon` и эффект `"nuclear_posture"` (для держав с ядерным сдерживанием).
 - **Движения, дипломатия и экономика**: `"is_movement": true`, `min_active_movements`, `min_movement.legitimacy`, `min_movement.cadres`, `min_ally_count`, `min_active_wars`, `min_organization_count`, `min_subject_count`, `min_notoriety`, `min_weekly_balance`, а также чтение и изменение стратегических складов через `"stockpile.<good>"` (например, `"stockpile.ammunition": 25`, `"stockpile.oil_mult": 1.15`).
 - **Диагностика опечаток**: неизвестный ключ никогда не отбрасывается молча — загрузчик и `ModValidator` сразу подсказывают ближайший правильный ключ (`Did you mean 'stability'?`).
+
+Например, сценарий 1854 года добавляет форму правления `chartered_company`.
+Вставьте эти поля в своё событие для этого сценария. Тогда вопрос о мастерской
+получит Ост-Индская компания, освоившая паровую энергию.
+
+```json
+{
+  "era": "industrial",
+  "available": { "requires_technologies": ["steam_power"] },
+  "trigger": { "tags": ["EIC"], "governments": ["chartered_company"] },
+  "chronicle": "era_choice"
+}
+```
+
+В один вариант ответа добавьте `"next": "my_workshop_report"` и `"next_days": 120`.
+Создайте для отчёта отдельное событие `my_workshop_report` той же эпохи с полем
+`"weight": 0`. Так оно появится только после этого ответа. Игра проверит условия
+отчёта, когда придёт его срок.
+
+Команда `python Tools/EraReader/build.py --private-choices` создаёт автономный
+каталог `tmp_logs/era-events.html`. В нём можно сравнить обе локализации,
+правила выбора ИИ и все развязки штатных сюжетов. Моды игрока в каталог не входят.
+
+В окне события видна широкая полоса иллюстрации. Поле `"picture_focus_y": 0.44`
+поднимает центр этой полосы чуть выше середины, сохраняя место для ответов.
+Значение 0 соответствует верхнему краю рисунка, 1 — нижнему. Если поле пропущено,
+игра по-прежнему показывает середину рисунка.
 
 ---
 

@@ -245,6 +245,9 @@ public partial class ScriptBlockEditor : VBoxContainer
                 break;
             }
             case ScriptTermKind.Countries: Chips(row, key, value, CountryChoices(), tag => tag.ToUpperInvariant(), asArray: true); break;
+            case ScriptTermKind.Governments:
+                Chips(row, key, value, GovernmentChoices(), ScriptVocabulary.GovernmentName, asArray: true);
+                break;
             case ScriptTermKind.Features: Chips(row, key, value, FeatureChoices(), ScriptVocabulary.FeatureName, asArray: true); break;
             case ScriptTermKind.GrandProjects: Chips(row, key, value, ProjectChoices(), ScriptVocabulary.GrandProjectName, asArray: true); break;
             case ScriptTermKind.Goods: Chips(row, key, value, GoodChoices(), id => Loc.Get(id), asArray: true); break;
@@ -354,6 +357,9 @@ public partial class ScriptBlockEditor : VBoxContainer
     private static IReadOnlyList<(string Id, string Name)> ModifierChoices() =>
         ModifierCatalog.All.Select(m => (m.Id, ScriptVocabulary.ModifierName(m.Id))).OrderBy(c => c.Item2, StringComparer.CurrentCultureIgnoreCase).ToList();
 
+    private static IReadOnlyList<(string Id, string Name)> GovernmentChoices() =>
+        GovernmentCatalog.All.Select(g => (g.Id, Loc.Get(g.Name))).OrderBy(c => c.Item2, StringComparer.CurrentCultureIgnoreCase).ToList();
+
     private static IReadOnlyList<(string Id, string Name)> ProjectChoices() =>
         GrandProjectCatalog.All.Select(p => (p.Id, ScriptVocabulary.GrandProjectName(p.Id))).OrderBy(c => c.Item2, StringComparer.CurrentCultureIgnoreCase).ToList();
 
@@ -449,6 +455,8 @@ public partial class ScriptBlockEditor : VBoxContainer
                 ScriptTermKind.Number => JsonValue.Create(player is not null && ScriptedValues.TryRead(_world, player, term.Key, out var now)
                     ? Math.Round(now, term.Unit == ScriptUnit.Share ? 2 : 0) : 0.0),
                 ScriptTermKind.YesNo => JsonValue.Create(true),
+                ScriptTermKind.Governments when player?.Government is { Length: > 0 } form && GovernmentCatalog.Knows(form)
+                    => new JsonArray(JsonValue.Create(form)),
                 _ => new JsonArray()
             };
         }

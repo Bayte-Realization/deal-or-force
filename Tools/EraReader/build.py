@@ -17,6 +17,7 @@ DECKS = (
     ("64_industry_and_war", "zz_869_industry_and_war"),
     ("65_connected_world", "zz_870_connected_world"),
     ("66_era_branches", "zz_873_era_branches"),
+    ("67_historical_choices", "488_historical_choices"),
 )
 
 
@@ -28,9 +29,32 @@ def merge(items, additions):
     return items
 
 
-def read(path):
-    return json.loads(path.read_text(encoding="utf-8-sig"),
-                      object_pairs_hook=lambda pairs: merge({}, pairs))
+def read(path, *, line_comments=False):
+    source = path.read_text(encoding="utf-8-sig")
+    if line_comments:
+        source = re.sub(r"(?m)^[ \t]*//[^\n]*", "", source)
+    return json.loads(source, object_pairs_hook=lambda pairs: merge({}, pairs))
+
+
+def requirement_names(cards):
+    """Keep only the government and technology names needed by the shipped stories."""
+    forms = {form for c in cards.values() for form in c.get("trigger", {}).get("governments", [])}
+    techs = {tech for c in cards.values() for tech in c.get("available", {}).get("requires_technologies", [])}
+    governments = read(GAME / "common/governments/00_governments.json", line_comments=True)
+    technologies = {}
+    era = GAME / "scenarios/_eras/modern_history/content/common/technologies"
+    for path in sorted(era.glob("*.json")):
+        technologies.update(read(path, line_comments=True))
+    result = {}
+    for lang, folder in LANGUAGES.items():
+        root = GAME / "localization" / folder
+        terms = read(root / f"00_{folder}.json", line_comments=True)
+        terms.update(read(root / "zz_572_historical_technologies.json"))
+        result[lang] = {
+            "forms": {key: terms[governments[key]["name"]] for key in sorted(forms)},
+            "techs": {key: terms[technologies[key]["name"]] for key in sorted(techs)}
+        }
+    return result
 
 
 def catalog():
@@ -99,17 +123,21 @@ def catalog():
                 raise ValueError(f"Missing {lang} translation for {term!r}")
 
     version = ElementTree.parse(ROOT / "GameVersion.props").findtext(".//Version")
-    return dict(cards=cards, strings=strings, pics=pictures, eras=eras, labels=labels,
+    return dict(cards=cards, strings=strings, pics=pictures, eras=eras, labels=labels, requirements=requirement_names(cards),
                 sources=sources, parents=parents, options=count, version=version, modifiers=modifiers)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, nargs="?", default=ROOT / "tmp_logs" / "era-events.html")
-    dest = parser.parse_args().output
+    parser.add_argument("--private-choices", action="store_true",
+                        help="Start with the private chronicle filter selected. Reset still opens the full index.")
+    args = parser.parse_args()
+    dest = args.output
     if dest.suffix.lower() != ".html" or dest.resolve() == HERE / "reader.template.html":
         parser.error("Choose an HTML output file separate from the template.")
     payload = catalog()
+    payload["privateChoices"] = args.private_choices
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
     # The defines file permits line comments, unlike the event packs.
     defines = (GAME / "common" / "defines" / "04_country.json").read_text(encoding="utf-8-sig")

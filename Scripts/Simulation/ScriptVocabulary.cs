@@ -7,7 +7,7 @@ using System.Linq;
 namespace DealOrForce.Simulation;
 
 /// <summary>How a term is entered: a number, yes or no, or a list of ids picked from a catalogue.</summary>
-public enum ScriptTermKind { Number, YesNo, Features, GrandProjects, Countries, Modifiers, Goods, NuclearDoctrines, IncomePenalty }
+public enum ScriptTermKind { Number, YesNo, Features, GrandProjects, Countries, Modifiers, Goods, NuclearDoctrines, IncomePenalty, Governments }
 
 /// <summary>What a number means, so the editor shows and takes it the way a player reads it.</summary>
 public enum ScriptUnit { Plain, Share, Money, People, Points }
@@ -59,6 +59,7 @@ public static partial class ScriptVocabulary
         ["unemployment"] = "Economy", ["debt_ratio"] = "Economy", ["urbanisation"] = "Society",
         ["war_lost_recent"] = "Diplomacy and war", ["occupied_share"] = "Diplomacy and war",
         ["stability"] = "Politics", ["war_support"] = "Politics", ["political_points"] = "Politics", ["prestige"] = "Politics",
+        ["governments"] = "Politics", ["days_to_contested_election"] = "Politics", ["political_careers"] = "Politics",
         ["notoriety"] = "Politics", ["union_cohesion"] = "Politics", ["imperial_overstretch"] = "Politics",
         ["standard_of_living"] = "Society", ["literacy"] = "Society", ["brain_drain"] = "Society", ["population"] = "Society",
         ["army_experience"] = "Military", ["air_experience"] = "Military", ["naval_experience"] = "Military", ["manpower"] = "Military",
@@ -135,6 +136,7 @@ public static partial class ScriptVocabulary
             new("at_war", "Diplomacy and war", ScriptTermKind.YesNo, ScriptUnit.Plain, 0, 1, "Whether the country is at war."),
             new("is_movement", "Movements", ScriptTermKind.YesNo, ScriptUnit.Plain, 0, 1, "Whether the country is a movement without a state of its own."),
             new("tags", "Diplomacy and war", ScriptTermKind.Countries, ScriptUnit.Plain, 0, 0, "Only these countries."),
+            new("governments", "Politics", ScriptTermKind.Governments, ScriptUnit.Plain, 0, 0, "story_filter.forms_help"),
             new("has_feature", "Mechanics", ScriptTermKind.Features, ScriptUnit.Plain, 0, 0, "These mechanics are switched on in the world."),
             new("missing_feature", "Mechanics", ScriptTermKind.Features, ScriptUnit.Plain, 0, 0, "These mechanics are switched off in the world."),
             new("has_grand_project", "World", ScriptTermKind.GrandProjects, ScriptUnit.Plain, 0, 0, "The country is building one of these grand projects."),
@@ -153,9 +155,14 @@ public static partial class ScriptVocabulary
         foreach (var key in numbers)
         {
             var known = fields.TryGetValue(key, out var field);
+            var help = key switch
+            {
+                "political_careers" => "story_filter.careers_help",
+                "days_to_contested_election" => "story_filter.contest_help",
+                _ => known ? field.Help : ""
+            };
             terms.Add(new ScriptTerm(key, Group(key), ScriptTermKind.Number, UnitOf(key),
-                known ? field.Min : float.NegativeInfinity, known ? field.Max : float.PositiveInfinity,
-                known ? field.Help : ""));
+                known ? field.Min : float.NegativeInfinity, known ? field.Max : float.PositiveInfinity, help));
         }
         return Order(terms);
     }
@@ -169,6 +176,8 @@ public static partial class ScriptVocabulary
     private static readonly Dictionary<string, string> ConditionLabels = new(StringComparer.OrdinalIgnoreCase)
     {
         ["at_war"] = "At war", ["is_movement"] = "A movement", ["tags"] = "Countries",
+        ["governments"] = "Form of government", ["days_to_contested_election"] = "story_filter.contest",
+        ["political_careers"] = "story_filter.careers",
         ["has_feature"] = "Mechanic switched on", ["missing_feature"] = "Mechanic switched off",
         ["has_grand_project"] = "Building a grand project", ["completed_grand_project"] = "Finished a grand project",
         ["squeezed_chokepoint"] = "Chokepoint squeezed", ["nuclear_doctrine"] = "Nuclear doctrine",

@@ -12,6 +12,8 @@ public partial class DealOrForceGame
     private Label _eventTitle = null!;
     private Label _eventDescription = null!;
     private TextureRect _eventPicture = null!;
+    private AtlasTexture _eventPictureFrame;
+    private float _eventPictureFocusY;
     private ScrollContainer _eventOptionsScroll = null!;
     private VBoxContainer _eventOptions = null!;
     private ColorRect _eventVeil = null!;
@@ -63,6 +65,7 @@ public partial class DealOrForceGame
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
             CustomMinimumSize = new Vector2(0, 170), MouseFilter = MouseFilterEnum.Ignore, Visible = false
         };
+        _eventPicture.Resized += FrameEventPicture;
         rows.AddChild(_eventPicture);
         _eventTitle = Title("", 28, Ui.Colour("text.accent"));
         rows.AddChild(_eventTitle);
@@ -149,9 +152,8 @@ public partial class DealOrForceGame
             // were translated, because Ui.Tip does its own lookup.
             _eventTitle.Text = Loc.Get(pending.Title);
             _eventDescription.Text = Loc.Get(pending.Description);
-            var picture = EventPictures.PathFor(EventCatalog.All.FirstOrDefault(d => d.Title == pending.Title));
-            _eventPicture.Texture = picture.Length > 0 && ResourceLoader.Exists(picture) ? GD.Load<Texture2D>(picture) : null;
-            _eventPicture.Visible = _eventPicture.Texture is not null;
+            SetEventPicture(EventCatalog.Find(pending.EraEventId) ??
+                EventCatalog.All.FirstOrDefault(d => d.Title == pending.Title));
             // Events and mods may offer one, two or many choices; never assume two.
             _eventChoiceViews.Clear();
             foreach (var child in _eventOptions.GetChildren())
@@ -190,6 +192,33 @@ public partial class DealOrForceGame
         {
             campaign.ExitRead();
         }
+    }
+
+    private void SetEventPicture(CampaignEventDefinition definition)
+    {
+        var path = EventPictures.PathFor(definition);
+        var source = path.Length > 0 && ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
+        _eventPictureFocusY = definition?.PictureFocusY ?? .5f;
+        // Keep ordinary pictures on the existing centred path. An atlas view lets a
+        // story change the framing without resampling the image or displacing the choices.
+        _eventPictureFrame = source is not null && _eventPictureFocusY != .5f
+            ? new AtlasTexture { Atlas = source, FilterClip = true } : null;
+        FrameEventPicture();
+        _eventPicture.Texture = _eventPictureFrame ?? source;
+        _eventPicture.Visible = source is not null;
+    }
+
+    private void FrameEventPicture()
+    {
+        if (_eventPictureFrame?.Atlas is not { } source) return;
+        var size = _eventPicture.Size;
+        if (size.X <= 0f || size.Y <= 0f) return;
+        var width = source.GetWidth();
+        var height = source.GetHeight();
+        var visible = Math.Min(height, width * size.Y / size.X);
+        var top = Math.Clamp(height * _eventPictureFocusY - visible / 2f, 0f, height - visible);
+        var region = new Rect2(0, top, width, visible);
+        if (_eventPictureFrame.Region != region) _eventPictureFrame.Region = region;
     }
 
     private static Label AttachEventChoiceLabels(Button button, string titleKey, string titleText,
