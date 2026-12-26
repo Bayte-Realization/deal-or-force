@@ -174,8 +174,8 @@ static class DatePlateTests
         {
             ("Scripts/ui/PauseMenuUI.cs", "\"PauseOpenHandbook\""),
             ("Scripts/ui/PauseMenuUI.cs", "OpenHandbook(); }"),
-            ("Scripts/DealOrForceGame.cs", "key.Keycode == Key.F1"),
-            ("Scripts/DealOrForceGame.cs", "ToggleHandbook();")
+            ("Scripts/DealOrForceGame.Shortcuts.cs", "key.Keycode == Key.F1"),
+            ("Scripts/DealOrForceGame.Shortcuts.cs", "ToggleHandbook();")
         }),
         new("Find", "\"OpenNavigator\" in the clock row", "pause menu, the rail's search (Enter and \"Find all\") and Ctrl+K", new[]
         {
@@ -183,8 +183,8 @@ static class DatePlateTests
             ("Scripts/ui/PauseMenuUI.cs", "OpenNavigator(); }"),
             ("Scripts/ui/ResponsiveCampaignNavigationUI.cs", "TextSubmitted += _ => OpenNavigatorFromRail();"),
             ("Scripts/ui/ResponsiveCampaignNavigationUI.cs", "\"RailOpenNavigator\""),
-            ("Scripts/DealOrForceGame.cs", "Letter(key) is Key.K or Key.P"),
-            ("Scripts/DealOrForceGame.cs", "ToggleNavigator();")
+            ("Scripts/DealOrForceGame.Shortcuts.cs", "Letter(key) is Key.K or Key.P"),
+            ("Scripts/DealOrForceGame.Shortcuts.cs", "ToggleNavigator();")
         }),
         new("Deals", "\"PendingDiplomaticOffers\" in the clock row", "a chip with its count on the date plate, while offers wait", new[]
         {
@@ -196,12 +196,12 @@ static class DatePlateTests
         {
             ("Scripts/ui/DatePlateUI.cs", "ActionButton(\"Menu\", ShowPauseMenu"),
             ("Scripts/ui/DatePlateUI.cs", "\"OpenPauseMenu\""),
-            ("Scripts/DealOrForceGame.cs", "ShowPauseMenu();")
+            ("Scripts/DealOrForceGame.MapKeys.cs", "ShowPauseMenu();")
         }),
         new("Pause", "\"II\" in the clock row", "the date plate, and Space", new[]
         {
             ("Scripts/ui/DatePlateUI.cs", "_pause = ActionButton(\"II\", TogglePause"),
-            ("Scripts/DealOrForceGame.cs", "TogglePause();")
+            ("Scripts/DealOrForceGame.Shortcuts.cs", "TogglePause();")
         }),
         new("Speeds 1 to 8", "numbered speed buttons", "a click on one of the eight marks on the date plate, and keys 1 to 8", new[]
         {
@@ -269,14 +269,16 @@ static class DatePlateTests
     private static void KeysAreWhereTheyWere()
     {
         var game = Source("Scripts/DealOrForceGame.cs");
+        var shortcuts = Source("Scripts/DealOrForceGame.Shortcuts.cs");
+        var mapKeys = Source("Scripts/DealOrForceGame.MapKeys.cs");
         var keys = HudResourceTests.MemberText(game, "int SpeedKey(InputEventKey key)");
         for (var speed = 1; speed <= 8; speed++)
             Check(keys.Contains($"Key.Key{speed} or Key.Kp{speed} => {speed}"), $"key {speed} still sets speed {speed}");
-        Check(game.Contains("if (step is >= 1 and <= 8) { SetSpeed(step, resume: false);") && game.Contains("SetSpeed(_speed + (step > 0 ? 1 : -1), resume: false);"),
+        Check(shortcuts.Contains("if (step is >= 1 and <= 8) { SetSpeed(step, resume: false);") && shortcuts.Contains("SetSpeed(_speed + (step > 0 ? 1 : -1), resume: false);"),
             "as in Paradox games, digits and plus/minus choose the speed without starting the clock; Space and the pause button start it (owner, 17 November)");
-        Check(game.Contains("if (key.Keycode != Key.Space && key.PhysicalKeycode != Key.Space) return;"), "Space still pauses");
-        Check(game.Contains("else if (_hudLayer.Visible)\n            ShowPauseMenu();") ||
-              game.Contains("else if (_hudLayer.Visible)\r\n            ShowPauseMenu();"), "Escape on the bare map still opens the pause menu");
+        Check(shortcuts.Contains("if (key.Keycode != Key.Space && key.PhysicalKeycode != Key.Space) return;"), "Space still pauses");
+        Check(mapKeys.Contains("else if (_hudLayer.Visible)\n            ShowPauseMenu();") ||
+              mapKeys.Contains("else if (_hudLayer.Visible)\r\n            ShowPauseMenu();"), "Escape on the bare map still opens the pause menu");
     }
 
     private static void Layout()
