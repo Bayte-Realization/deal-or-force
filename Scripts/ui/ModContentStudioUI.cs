@@ -4,8 +4,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using DealOrForce.Platform;
 using DealOrForce.Simulation;
 using Godot;
@@ -39,6 +37,12 @@ public partial class DealOrForceGame
     private Button _studioSaveBtn;
     private Button _studioSaveReloadBtn;
     private bool _studioSuppressJsonSync;
+    private string _studioJsonSnapshot;
+    private bool _studioFormNeedsRefresh;
+    private int _studioFormGeneration;
+    private bool _studioDocumentDirty;
+    private string _studioSavedScript;
+    private (string Path, string Json, string English, string Russian) _studioSavedDraft;
     private readonly Dictionary<ModStudioCategory, Button> _studioCategoryButtons = new();
     private readonly Dictionary<ModStudioSection, Label> _studioSectionHeaders = new();
     private IReadOnlyList<string> _studioSavedFiles = Array.Empty<string>();
@@ -59,9 +63,12 @@ public partial class DealOrForceGame
         var btnH = touch ? 44f : 34f;
         var rows = AuthorWindow(Loc.Get("studio.window_title"),
             reopen: () => OpenModContentStudio(_studioDoc?.Category ?? initialCategory));
-        rows.AddChild(Title(Loc.Get("studio.window_subtitle"), 13, Ui.Colour("text.muted")));
+        if (touch) TouchScrollController.EnsureInstalled(this);
+        else rows.AddChild(Title(Loc.Get("studio.window_subtitle"), 13, Ui.Colour("text.muted")));
 
         _studioDoc = ModStudioDocument.CreateFromTemplate(initialCategory);
+        _studioJsonSnapshot = null;
+        _studioSuppressJsonSync = false;
         _studioCategoryButtons.Clear();
         _studioSectionHeaders.Clear();
 
@@ -73,7 +80,8 @@ public partial class DealOrForceGame
 
         void AddToolSwitch(string nodeName, string labelKey, Action openTarget, bool disabled = false)
         {
-            var btn = ActionButton(Loc.Get(labelKey), () => ConfirmAuthorExit(openTarget), 0, touch ? 42f : 32f);
+            var btn = ActionButton(Loc.Get(touch ? "studio.care." + nodeName : labelKey),
+                () => ConfirmAuthorExit(openTarget), 0, touch ? 44f : 32f);
             btn.Name = nodeName;
             btn.Disabled = disabled;
             toolStrip.AddChild(btn);
@@ -82,11 +90,11 @@ public partial class DealOrForceGame
         string CurrentTag() => (_selectedNation ?? _campaign?.Player)?.Tag ?? "";
         void ReopenSelf() => OpenModContentStudio(_studioDoc?.Category ?? initialCategory);
 
-        var newModBtn = ActionButton(Loc.Get("studio.tool.new_mod"), OpenNewModWizard, 0, touch ? 42f : 32f, true);
+        var newModBtn = ActionButton(Loc.Get(touch ? "studio.care.new_mod" : "studio.tool.new_mod"), OpenNewModWizard, 0, touch ? 44f : 32f, true);
         newModBtn.Name = "StudioToolNewMod";
         toolStrip.AddChild(newModBtn);
 
-        var validateModBtn = ActionButton(Loc.Get("studio.tool.validate_mod"), ValidateWholeModInStudio, 0, touch ? 42f : 32f);
+        var validateModBtn = ActionButton(Loc.Get(touch ? "studio.care.check_mod" : "studio.tool.validate_mod"), ValidateWholeModInStudio, 0, touch ? 44f : 32f);
         validateModBtn.Name = "StudioToolValidateMod";
         toolStrip.AddChild(validateModBtn);
 
@@ -164,7 +172,8 @@ public partial class DealOrForceGame
             foreach (var template in ModStudioDocument.AllTemplates.Where(t => t.Section == section))
             {
                 var captured = template.Category;
-                var btn = ActionButton(Loc.Get(template.TitleKey), () => SelectStudioCategory(captured), 0, btnH);
+                var btn = ActionButton(Loc.Get(template.TitleKey),
+                    () => ConfirmStudioReplacement(() => SelectStudioCategory(captured)), 0, btnH);
                 btn.Name = "StudioCategory_" + captured;
                 btn.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 btn.TooltipText = Ui.Tip(Loc.Get(template.DescriptionKey));
@@ -195,12 +204,16 @@ public partial class DealOrForceGame
         _studioSavedSelect = new OptionButton
         {
             Name = "ModStudioSavedSelect",
+            FitToLongestItem = false,
+            ClipText = true,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
             CustomMinimumSize = new Vector2(210, touch ? 40f : 30f),
             SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         savedBar.AddChild(_studioSavedSelect);
 
-        _studioLoadSavedBtn = ActionButton(Loc.Get("studio.load_saved_btn"), LoadSelectedStudioEntry, 0, touch ? 40f : 30f);
+        _studioLoadSavedBtn = ActionButton(Loc.Get("studio.load_saved_btn"),
+            () => ConfirmStudioReplacement(LoadSelectedStudioEntry), 0, touch ? 40f : 30f);
         _studioLoadSavedBtn.Name = "ModStudioLoadSaved";
         savedBar.AddChild(_studioLoadSavedBtn);
 
@@ -213,23 +226,26 @@ public partial class DealOrForceGame
         snippetBar.AddThemeConstantOverride("v_separation", 6);
         centerCol.AddChild(snippetBar);
 
-        snippetBar.AddChild(Title(Loc.Get("studio.snippet.bar_lbl"), 12, Ui.Colour("text.muted")));
+        if (!touch) snippetBar.AddChild(Title(Loc.Get("studio.snippet.bar_lbl"), 12, Ui.Colour("text.muted")));
         _studioSnippetSelect = new OptionButton
         {
             Name = "ModStudioSnippetSelect",
+            FitToLongestItem = false,
+            ClipText = true,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
             CustomMinimumSize = new Vector2(220, touch ? 40f : 30f),
             SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         foreach (var snip in ModStudioSnippets.All)
-            _studioSnippetSelect.AddItem(Loc.Get(snip.TitleKey));
+            _studioSnippetSelect.AddItem(Loc.Get(touch ? "studio.care." + snip.Id : snip.TitleKey));
         if (ModStudioSnippets.All.Count > 0) _studioSnippetSelect.Select(0);
         snippetBar.AddChild(_studioSnippetSelect);
 
-        var insertSnipBtn = ActionButton(Loc.Get("studio.snippet.insert_btn"), InsertSelectedStudioSnippet, 0, touch ? 40f : 30f);
+        var insertSnipBtn = ActionButton(Loc.Get(touch ? "studio.care.insert" : "studio.snippet.insert_btn"), InsertSelectedStudioSnippet, 0, touch ? 44f : 30f);
         insertSnipBtn.Name = "ModStudioInsertSnippet";
         snippetBar.AddChild(insertSnipBtn);
 
-        _studioResetFormBtn = ActionButton(Loc.Get("studio.snippet.reset_form_btn"), ResetStudioRawOverride, 0, touch ? 40f : 30f);
+        _studioResetFormBtn = ActionButton(Loc.Get("studio.care.reset"), ResetStudioRawOverride, 0, touch ? 44f : 30f);
         _studioResetFormBtn.Name = "ModStudioResetForm";
         _studioResetFormBtn.Disabled = true;
         snippetBar.AddChild(_studioResetFormBtn);
@@ -244,11 +260,17 @@ public partial class DealOrForceGame
 
         var tabs = new TabContainer { Name = "ModStudioTabs", SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true };
         _studioTabs = tabs;
+        tabs.TabChanged += page =>
+        {
+            if (page == 0 && _studioTabs == tabs && _studioFormNeedsRefresh)
+                RebuildStudioForm();
+        };
         centerCol.AddChild(tabs);
 
         var formScroll = new ScrollContainer
         {
             Name = "GuidedForm",
+            FollowFocus = true,
             SizeFlagsVertical = SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             ClipContents = true
@@ -272,7 +294,8 @@ public partial class DealOrForceGame
             SizeFlagsVertical = SizeFlags.ExpandFill
         };
         _studioJsonPreview.AddThemeFontOverride("font", PresentationFonts.Tabular());
-        _studioJsonPreview.TextChanged += OnStudioJsonDraftEdited;
+        var editor = _studioJsonPreview;
+        editor.TextChanged += () => { if (editor == _studioJsonPreview) OnStudioJsonDraftEdited(); };
         tabs.AddChild(_studioJsonPreview);
         tabs.SetTabTitle(1, Loc.Get("studio.tab_json"));
 
@@ -340,6 +363,9 @@ public partial class DealOrForceGame
         _studioScriptDraft.AddThemeFontOverride("font", PresentationFonts.Tabular());
         scriptTab.AddChild(_studioScriptDraft);
         LoadStudioScriptDraft();
+        _studioSavedScript = _studioScriptDraft.Text;
+        var script = _studioScriptDraft;
+        script.TextChanged += () => { if (script == _studioScriptDraft) UpdateStudioDirtyState(); };
 
         // ---- Column 3: Live Validation, Save & Hot-Reload Inspector
         var rightPanel = new PanelContainer
@@ -382,9 +408,10 @@ public partial class DealOrForceGame
             Text = Loc.Get("studio.generate_loc_stubs"),
             ButtonPressed = true
         };
+        _studioWriteLocToggle.Toggled += _ => RefreshStudioValidationAndPreview();
         rightCol.AddChild(_studioWriteLocToggle);
 
-        var validateBtn = ActionButton(Loc.Get("Validate"), RefreshStudioValidationAndPreview, 0, touch ? 42f : 34f);
+        var validateBtn = ActionButton(Loc.Get("Validate"), () => RefreshStudioValidationAndPreview(), 0, touch ? 42f : 34f);
         validateBtn.Name = "ModStudioValidate";
         validateBtn.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         rightCol.AddChild(validateBtn);
@@ -433,15 +460,34 @@ public partial class DealOrForceGame
             hdr.Visible = visibleBySection.GetValueOrDefault(section) > 0;
     }
 
+    private void UpdateStudioDirtyState() =>
+        _authorDirty = _studioDocumentDirty || _studioScriptDraft.Text != _studioSavedScript;
+
+    private void SetStudioDocumentDirty(bool dirty)
+    {
+        _studioDocumentDirty = dirty;
+        UpdateStudioDirtyState();
+    }
+
+    private void ConfirmStudioReplacement(Action replace)
+    {
+        // Switching the template replaces the document, but keeps the script tab.
+        if (!_studioDocumentDirty) { replace(); return; }
+        ConfirmAuthorExit(() =>
+        {
+            replace();
+            UpdateStudioDirtyState();
+        });
+    }
+
     private void SelectStudioCategory(ModStudioCategory category)
     {
         _studioDoc = ModStudioDocument.CreateFromTemplate(category);
-        _authorDirty = false;
         foreach (var (cat, btn) in _studioCategoryButtons)
             StyleButton(btn, cat == category);
         RefreshSavedEntriesDropdown();
         RebuildStudioForm();
-        RefreshStudioValidationAndPreview();
+        RefreshStudioValidationAndPreview(rememberClean: true);
     }
 
     private void RefreshSavedEntriesDropdown()
@@ -460,7 +506,9 @@ public partial class DealOrForceGame
         if (_studioLoadSavedBtn is not null) _studioLoadSavedBtn.Disabled = false;
         foreach (var file in _studioSavedFiles)
             _studioSavedSelect.AddItem(file);
-        _studioSavedSelect.Select(0);
+        var target = _studioDoc.SuggestedRelativePath();
+        var match = _studioSavedFiles.ToList().FindIndex(file => target.EndsWith("/" + file, StringComparison.Ordinal));
+        _studioSavedSelect.Select(Math.Max(0, match));
     }
 
     private void LoadSelectedStudioEntry()
@@ -475,9 +523,8 @@ public partial class DealOrForceGame
             return;
         }
         _studioDoc = loaded;
-        _authorDirty = false;
         RebuildStudioForm();
-        RefreshStudioValidationAndPreview();
+        RefreshStudioValidationAndPreview(rememberClean: true);
         _studioStatusLabel.Text = Loc.Format("studio.loaded_fmt", file);
     }
 
@@ -487,7 +534,6 @@ public partial class DealOrForceGame
         var baseId = _studioDoc.GetField("id").Trim();
         var nextId = baseId.EndsWith("_copy", StringComparison.Ordinal) ? baseId + "_2" : baseId + "_copy";
         _studioDoc = _studioDoc.DuplicateAs(nextId);
-        _authorDirty = true;
         RebuildStudioForm();
         RefreshStudioValidationAndPreview();
         _studioStatusLabel.Text = Loc.Format("studio.duplicated_fmt", _studioDoc.GetField("id"));
@@ -496,7 +542,29 @@ public partial class DealOrForceGame
     private void RebuildStudioForm()
     {
         if (_studioFormRows is null || _studioDoc is null) return;
+        _studioFormNeedsRefresh = false;
+        var generation = ++_studioFormGeneration;
         foreach (var child in _studioFormRows.GetChildren()) child.QueueFree();
+        if (_studioDoc.HasInvalidRaw)
+        {
+            var hint = Title(Loc.Get("studio.care.invalid_raw"), 13, Ui.Colour("state.warning"));
+            hint.Name = "ModStudioRawIssue";
+            hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            _studioFormRows.AddChild(hint);
+            var back = ActionButton(Loc.Get("studio.tab_json"), () => _studioTabs.CurrentTab = 1, 0,
+                PlatformProfile.Current.IsTouchPrimary ? 44f : 34f);
+            back.Name = "ModStudioEditJson";
+            _studioFormRows.AddChild(back);
+            return;
+        }
+
+        void Change(string key, string value)
+        {
+            // Controls from the old form survive until the end of the frame.
+            if (generation != _studioFormGeneration || _studioDoc.GetField(key) == value) return;
+            _studioDoc.SetField(key, value);
+            RefreshStudioValidationAndPreview();
+        }
 
         var tpl = _studioDoc.Template;
         var head = Title(Loc.Get(tpl.TitleKey), 16, Ui.Colour("text.bright"));
@@ -528,10 +596,9 @@ public partial class DealOrForceGame
             presetOpt.ItemSelected += idx =>
             {
                 var pIdx = (int)idx - 1;
-                if (pIdx < 0 || pIdx >= presets.Count) return;
+                if (generation != _studioFormGeneration || pIdx < 0 || pIdx >= presets.Count) return;
                 if (_studioDoc.ApplyPreset(presets[pIdx].Id))
                 {
-                    _authorDirty = true;
                     RebuildStudioForm();
                     RefreshStudioValidationAndPreview();
                 }
@@ -554,6 +621,7 @@ public partial class DealOrForceGame
 
             var lblText = Loc.Get(field.LabelKey) + (field.Required ? " *" : "");
             var lbl = Title(lblText, 12, Ui.Colour("text.bright"));
+            lbl.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             box.AddChild(lbl);
 
             switch (field.Kind)
@@ -566,12 +634,7 @@ public partial class DealOrForceGame
                         Text = Loc.Get(field.LabelKey),
                         ButtonPressed = bool.TryParse(_studioDoc.GetField(field.Key), out var b) && b
                     };
-                    cb.Toggled += on =>
-                    {
-                        _studioDoc.SetField(capturedKey, on ? "true" : "false");
-                        _authorDirty = true;
-                        RefreshStudioValidationAndPreview();
-                    };
+                    cb.Toggled += on => Change(capturedKey, on ? "true" : "false");
                     box.AddChild(cb);
                     break;
                 }
@@ -584,20 +647,25 @@ public partial class DealOrForceGame
                         SizeFlagsHorizontal = SizeFlags.ExpandFill
                     };
                     var cur = _studioDoc.GetField(field.Key);
-                    var selectedIdx = 0;
+                    var selectedIdx = -1;
                     for (var i = 0; i < field.Choices.Length; i++)
                     {
                         opt.AddItem(field.Choices[i]);
                         if (string.Equals(field.Choices[i], cur, StringComparison.OrdinalIgnoreCase)) selectedIdx = i;
+                    }
+                    if (selectedIdx < 0 && !string.IsNullOrWhiteSpace(cur))
+                    {
+                        // Keep a custom value visible until the author replaces it.
+                        // Selecting the first built-in entry would misstate the draft.
+                        selectedIdx = field.Choices.Length;
+                        opt.AddItem(cur);
                     }
                     opt.Select(selectedIdx);
                     opt.ItemSelected += idx =>
                     {
                         if (idx >= 0 && idx < field.Choices.Length)
                         {
-                            _studioDoc.SetField(capturedKey, field.Choices[(int)idx]);
-                            _authorDirty = true;
-                            RefreshStudioValidationAndPreview();
+                            Change(capturedKey, field.Choices[(int)idx]);
                         }
                     };
                     box.AddChild(opt);
@@ -610,7 +678,8 @@ public partial class DealOrForceGame
                         Name = "StudioField_" + field.Key,
                         MinValue = field.Min,
                         MaxValue = field.Max,
-                        Step = field.Kind == ModStudioFieldKind.Number ? 1.0 : 0.005,
+                        Step = field.Kind == ModStudioFieldKind.Number ? 1.0 : 0.000001,
+                        CustomArrowStep = field.Kind == ModStudioFieldKind.Number ? 1.0 : 0.005,
                         AllowGreater = true,
                         AllowLesser = true,
                         CustomMinimumSize = new Vector2(0, PlatformProfile.Current.IsTouchPrimary ? 40f : 32f),
@@ -620,11 +689,9 @@ public partial class DealOrForceGame
                     spin.GetLineEdit()?.AddThemeFontOverride("font", PresentationFonts.Tabular());
                     spin.ValueChanged += val =>
                     {
-                        _studioDoc.SetField(capturedKey, field.Kind == ModStudioFieldKind.Number
+                        Change(capturedKey, field.Kind == ModStudioFieldKind.Number
                             ? ((int)Math.Round(val)).ToString(CultureInfo.InvariantCulture)
-                            : val.ToString("0.####", CultureInfo.InvariantCulture));
-                        _authorDirty = true;
-                        RefreshStudioValidationAndPreview();
+                            : ((float)val).ToString("R", CultureInfo.InvariantCulture));
                     };
                     box.AddChild(spin);
                     break;
@@ -639,12 +706,7 @@ public partial class DealOrForceGame
                         SizeFlagsHorizontal = SizeFlags.ExpandFill
                     };
                     Ui.FocusInputIfDesktop(edit);
-                    edit.TextChanged += txt =>
-                    {
-                        _studioDoc.SetField(capturedKey, txt);
-                        _authorDirty = true;
-                        RefreshStudioValidationAndPreview();
-                    };
+                    edit.TextChanged += txt => Change(capturedKey, txt);
                     box.AddChild(edit);
                     break;
                 }
@@ -717,26 +779,33 @@ public partial class DealOrForceGame
         _studioRefCode.Text = sb.ToString();
     }
 
-    private void RefreshStudioValidationAndPreview()
+    private void RefreshStudioValidationAndPreview(bool rememberClean = false)
     {
         if (_studioDoc is null || _studioValidationRows is null) return;
 
-        var report = _studioDoc.Validate();
+        var report = _studioDoc.Validate(_studioWriteLocToggle?.ButtonPressed ?? true);
         _studioPathLabel.Text = Loc.Format("studio.target_path_fmt", report.SuggestedPath);
 
         if (!_studioSuppressJsonSync && _studioJsonPreview is not null)
         {
             _studioSuppressJsonSync = true;
-            var rendered = _studioDoc.RenderJson();
-            if (!string.Equals(_studioJsonPreview.Text, rendered, StringComparison.Ordinal))
-                _studioJsonPreview.Text = rendered;
-            _studioSuppressJsonSync = false;
+            try
+            {
+                var rendered = _studioDoc.RenderJson();
+                if (!string.Equals(_studioJsonPreview.Text, rendered, StringComparison.Ordinal))
+                    _studioJsonPreview.Text = rendered;
+                _studioJsonSnapshot = _studioJsonPreview.Text;
+            }
+            finally { _studioSuppressJsonSync = false; }
         }
         if (_studioResetFormBtn is not null)
             _studioResetFormBtn.Disabled = !_studioDoc.HasRawOverride;
 
         _studioDoc.RenderLocalizationStubs(out var enStub, out var ruStub);
         _studioLocPreview.Text = "// EN\n" + enStub + "\n// RU\n" + ruStub;
+        var current = (report.SuggestedPath, _studioJsonSnapshot, enStub, ruStub);
+        if (rememberClean) _studioSavedDraft = current;
+        SetStudioDocumentDirty(!rememberClean && (!report.Valid || current != _studioSavedDraft));
 
         foreach (var child in _studioValidationRows.GetChildren()) child.QueueFree();
 
@@ -749,19 +818,22 @@ public partial class DealOrForceGame
         badge.AddChild(badgeLbl);
         _studioValidationRows.AddChild(badge);
 
+        foreach (var issue in report.Issues.OrderByDescending(i => i.IsError))
+        {
+            var message = issue.FieldKey == "JSON" && _studioDoc.RawErrorLine is long line
+                ? Loc.Format("studio.care.bad_line_fmt", line) : Loc.Get(issue.Message);
+            var row = Title($"• [{issue.FieldKey}] {message}", 11,
+                Ui.Colour(issue.IsError ? "state.negative" : "state.warning"));
+            if (issue.FieldKey == "JSON") row.TooltipText = issue.Message;
+            row.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            _studioValidationRows.AddChild(row);
+        }
+
         if (!string.IsNullOrWhiteSpace(report.EngineValidationMessage))
         {
             var engLbl = Title(Loc.Get(report.EngineValidationMessage), 11, Ui.Colour("text.body_soft"));
             engLbl.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             _studioValidationRows.AddChild(engLbl);
-        }
-
-        foreach (var issue in report.Issues)
-        {
-            var row = Title($"• [{issue.FieldKey}] {issue.Message}", 11,
-                Ui.Colour(issue.IsError ? "state.negative" : "state.warning"));
-            row.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            _studioValidationRows.AddChild(row);
         }
 
         var canSave = report.Valid;
@@ -772,18 +844,26 @@ public partial class DealOrForceGame
     private void OnStudioJsonDraftEdited()
     {
         if (_studioSuppressJsonSync || _studioDoc is null || _studioJsonPreview is null) return;
+        // TextChanged can be delivered after a programmatic refresh. A matching
+        // snapshot is a preview, not a second edit or a new raw override.
+        var text = _studioJsonPreview.Text;
+        if (text == _studioJsonSnapshot) return;
+        _studioJsonSnapshot = text;
         _studioSuppressJsonSync = true;
-        _studioDoc.LoadRawOverride(_studioJsonPreview.Text);
-        _authorDirty = true;
-        RefreshStudioValidationAndPreview();
-        _studioSuppressJsonSync = false;
+        try
+        {
+            _studioDoc.LoadRawOverride(text);
+            _studioFormNeedsRefresh = true;
+            RefreshStudioValidationAndPreview();
+        }
+        finally { _studioSuppressJsonSync = false; }
     }
 
     private void ResetStudioRawOverride()
     {
         if (_studioDoc is null) return;
         _studioDoc.ClearRawOverride();
-        _authorDirty = true;
+        RebuildStudioForm();
         RefreshStudioValidationAndPreview();
     }
 
@@ -802,7 +882,7 @@ public partial class DealOrForceGame
                 var cur = _studioScriptDraft.Text ?? "";
                 if (cur.Length > 0 && !cur.EndsWith('\n')) cur += "\n";
                 _studioScriptDraft.Text = cur + "\n" + snip.Code.TrimEnd() + "\n";
-                _authorDirty = true;
+                UpdateStudioDirtyState();
             }
             if (_studioStatusLabel is not null)
                 _studioStatusLabel.Text = Loc.Format("studio.snippet.inserted_fmt", Loc.Get(snip.TitleKey));
@@ -812,42 +892,12 @@ public partial class DealOrForceGame
 
         if (_studioDoc is null) return;
         if (_studioTabs is not null) _studioTabs.CurrentTab = 1;
-        string mergedJson = null;
-        try
+        if (!_studioDoc.TryInsertSnippet(snip, out var error))
         {
-            var baseText = _studioJsonPreview is not null && !string.IsNullOrWhiteSpace(_studioJsonPreview.Text)
-                ? _studioJsonPreview.Text
-                : _studioDoc.RenderJson();
-            var rootNode = JsonNode.Parse(StructuredData.ToJson(_studioDoc.SuggestedRelativePath(), baseText),
-                documentOptions: GameDataLoader.ForgivingJson) as JsonObject;
-            var snipNode = JsonNode.Parse(snip.Code, documentOptions: GameDataLoader.ForgivingJson) as JsonObject;
-            if (rootNode is not null && snipNode is not null)
-            {
-                var targetObj = rootNode
-                    .FirstOrDefault(kv => !kv.Key.StartsWith("//", StringComparison.Ordinal) && kv.Value is JsonObject)
-                    .Value as JsonObject ?? rootNode;
-                var blockKey = snip.Target == ModSnippetTarget.JsonTrigger ? "trigger" : "effects";
-                if (targetObj[blockKey] is not JsonObject subObj)
-                {
-                    subObj = new JsonObject();
-                    targetObj[blockKey] = subObj;
-                }
-                foreach (var kv in snipNode)
-                    subObj[kv.Key] = kv.Value?.DeepClone();
-                mergedJson = rootNode.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n";
-            }
+            _studioStatusLabel.Text = Loc.Get(error);
+            return;
         }
-        catch
-        {
-            mergedJson = null;
-        }
-
-        mergedJson ??= (_studioJsonPreview?.Text ?? "") + "\n" + snip.Code + "\n";
-        _studioSuppressJsonSync = true;
-        _studioDoc.LoadRawOverride(mergedJson);
-        if (_studioJsonPreview is not null) _studioJsonPreview.Text = mergedJson;
-        _studioSuppressJsonSync = false;
-        _authorDirty = true;
+        _studioFormNeedsRefresh = true;
         RefreshStudioValidationAndPreview();
         if (_studioStatusLabel is not null)
             _studioStatusLabel.Text = Loc.Format("studio.snippet.inserted_fmt", Loc.Get(snip.TitleKey));
@@ -892,7 +942,8 @@ public partial class DealOrForceGame
             var body = (_studioScriptDraft.Text ?? "").Replace("\r\n", "\n", StringComparison.Ordinal);
             if (!body.EndsWith('\n')) body += "\n";
             File.WriteAllText(target, body, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-            _authorDirty = false;
+            _studioSavedScript = _studioScriptDraft.Text;
+            UpdateStudioDirtyState();
             if (_studioStatusLabel is not null)
                 _studioStatusLabel.Text = Loc.Format("studio.snippet.saved_script_fmt", target);
             PlayStrategicCue("ui_select");
@@ -1064,17 +1115,16 @@ public partial class DealOrForceGame
         try
         {
             var written = _studioDoc.SaveToMod(AuthorRoot, _studioWriteLocToggle?.ButtonPressed ?? true);
-            _authorDirty = false;
             if (_studioDoc.Category == ModStudioCategory.MapPack)
             {
                 MapCatalog.SetModRoots((_modLoader?.Packages.Select(p => p.PhysicalRoot) ?? Array.Empty<string>())
                     .Concat(new[] { AuthorRoot }));
                 MapCatalog.Refresh();
             }
-            _studioStatusLabel.Text = Loc.Format("studio.saved_fmt", written);
+            _studioStatusLabel.Text = Loc.Format("studio.saved_fmt", Path.GetRelativePath(AuthorRoot, written));
             PlayStrategicCue("ui_select");
             RefreshSavedEntriesDropdown();
-            RefreshStudioValidationAndPreview();
+            RefreshStudioValidationAndPreview(rememberClean: true);
         }
         catch (Exception ex)
         {
@@ -1088,13 +1138,12 @@ public partial class DealOrForceGame
         try
         {
             var written = _studioDoc.SaveToMod(AuthorRoot, _studioWriteLocToggle?.ButtonPressed ?? true);
-            _authorDirty = false;
             var roots = _modLoader?.Packages.Select(p => p.PhysicalRoot);
             var count = ModStudioDocument.HotReloadCatalogs(AuthorRoot, roots, _campaign, out var errors);
             if (_campaign is not null) RefreshLocalisedText();
             RefreshSavedEntriesDropdown();
             RefreshStudioScriptedReference();
-            RefreshStudioValidationAndPreview();
+            RefreshStudioValidationAndPreview(rememberClean: true);
             _studioStatusLabel.Text = errors.Count == 0
                 ? Loc.Format("studio.reloaded_fmt", written, count)
                 : Loc.Format("studio.reloaded_errors_fmt", written, errors.Count, errors[0]);

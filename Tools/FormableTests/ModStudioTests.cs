@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using DealOrForce.Simulation;
 
@@ -20,6 +21,9 @@ static class ModStudioTests
     {
         TestAllTemplatesValidateAndRoundTrip();
         TestValidationRejectsBrokenDrafts();
+        TestHandAuthoredBundle();
+        TestRawAndGuidedEdits();
+        TestStructuredSources();
         TestSaveLoadPresetReloadAndCountryEditor();
         TestScenarioDraftAudit();
         TestSourceAndLocalizationContracts();
@@ -52,6 +56,34 @@ static class ModStudioTests
             var h1 = ModStudioDocument.ComputeDocumentHash(json);
             var h2 = ModStudioDocument.ComputeDocumentHash(json);
             Check(h1 == h2 && h1 != 0UL, $"{tpl.Category} deterministic FNV-1a document hash is stable");
+            Check(ModStudioDocument.TryLoadJsonIntoDraft(tpl.Category, json, doc.GetField("id"), out var loaded, out _) &&
+                JsonNode.DeepEquals(JsonNode.Parse(json), JsonNode.Parse(loaded.RenderJson())),
+                $"{tpl.Category} reopens without adding defaults or dropping fields");
+            var (field, value) = tpl.Category switch
+            {
+                ModStudioCategory.Event => ("opt2_gdp_share", "0"),
+                ModStudioCategory.Decision => ("pp_cost", "37"),
+                ModStudioCategory.Modifier => ("positive", "false"),
+                ModStudioCategory.StrategicDoctrine => ("training_slots", "2"),
+                ModStudioCategory.Disease => ("spread_rate", "0.37"),
+                ModStudioCategory.Disaster => ("instant_damage", "0.07"),
+                ModStudioCategory.Localization => ("en_value", "New line"),
+                ModStudioCategory.Technology => ("requires", "tech_alpha, tech_beta"),
+                ModStudioCategory.UnitType => ("speed", "1.11"),
+                ModStudioCategory.Building => ("days", "173"),
+                ModStudioCategory.Ideology => ("colour", "#AABBCC"),
+                ModStudioCategory.PolicyLaw => ("duration_days", "580"),
+                ModStudioCategory.GrandProject => ("stage_2_days", "235"),
+                ModStudioCategory.DefinesOverride => ("ai_war_chance", "0.11"),
+                ModStudioCategory.FormableNation => ("allowed_cultures", "test_culture"),
+                ModStudioCategory.Country => ("starting_treasury", "103.75"),
+                ModStudioCategory.MapPack => ("inherits_base_hydrology", "false"),
+                _ => throw new InvalidOperationException()
+            };
+            doc.SetField(field, value);
+            loaded.SetField(field, value);
+            Check(loaded.Validate().Valid && JsonNode.DeepEquals(JsonNode.Parse(doc.RenderJson()), JsonNode.Parse(loaded.RenderJson())),
+                $"{tpl.Category} guided edit of '{field}' matches its native schema");
         }
 
         // Verify upgraded Event / Decision / Defines schemas match engine semantics.
@@ -138,6 +170,187 @@ static class ModStudioTests
             "NormalizeId sanitizes arbitrary user input into safe snake_case");
     }
 
+    private static void TestHandAuthoredBundle()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dof-studio-bundle-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var file = ModStudioDocument.CreateFromTemplate(ModStudioCategory.Event, "port_vote").SaveToMod(root);
+            var russian = Path.Combine(root, "localization", "russian", Path.GetFileName(file));
+            var ru = JsonNode.Parse(File.ReadAllText(russian))!.AsObject();
+            ru["studio.ev.port_vote.opt1"] = "Открыть порт";
+            ru["studio.ev.port_vote.con2"] = "Склад останется пустым.";
+            ru["local.extra"] = "Другая запись";
+            File.WriteAllText(russian, ru.ToJsonString());
+
+            var bundle = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+            var vote = bundle["port_vote"]!;
+            vote["trigger"]!["min_prestige"] = 20;
+            vote["options"]![0]!["effects"]!["war_support"] = 0.015;
+            vote["options"]![0]!["ai_weight"] = 3;
+            vote["options"]!.AsArray().Add(JsonNode.Parse("""{"title":"Postpone","effects":{"prestige":1}}"""));
+            bundle["// notes"] = "Keep this group together";
+            bundle["second_vote"] = JsonNode.Parse("""{"weight":3,"title":"Other vote","options":[]}""");
+            File.WriteAllText(file, bundle.ToJsonString());
+            Check(ModStudioDocument.TryLoadFromMod(root, ModStudioCategory.Event, Path.GetFileName(file),
+                out var loaded, out var error), $"load an event bundle ({error})");
+            loaded.SetField("opt1_stability", "0.12");
+            loaded.SetField("opt1_label", "Open the port");
+            Check(loaded.Validate(false).Issues.Any(i => i.Message == "studio.care.translations_required"),
+                "saving without sidecars cannot silently discard a translated field change");
+            vote["options"]![0]!["effects"]!["stability"] = 0.12;
+            Check(JsonNode.DeepEquals(bundle, JsonNode.Parse(loaded.RenderJson())),
+                "guided edit preserves other records, trigger, option metadata, third option and sibling effects");
+            loaded.SaveToMod(root);
+            Check(JsonNode.DeepEquals(ru, JsonNode.Parse(File.ReadAllText(russian))),
+                "changing English option text keeps existing Russian choices and extra translations");
+            loaded.SetField("weight", "2.5");
+            loaded.SaveToMod(root);
+            vote["weight"] = 2.5;
+            Check(JsonNode.DeepEquals(bundle, JsonNode.Parse(File.ReadAllText(file))),
+                "second save of a bundle retains the previous targeted edit");
+            loaded.SetField("opt1_label_ru", "Открыть порт для торговли");
+            loaded.SetField("title", "Revised port council");
+            vote["weight"] = 4;
+            loaded.LoadRawOverride(bundle.ToJsonString());
+            loaded.SaveToMod(root);
+            ru["studio.ev.port_vote.opt1"] = "Открыть порт для торговли";
+            var english = Path.Combine(root, "localization", "english", Path.GetFileName(file));
+            Check(JsonNode.DeepEquals(ru, JsonNode.Parse(File.ReadAllText(russian))) &&
+                JsonNode.Parse(File.ReadAllText(english))!["studio.ev.port_vote.title"]!.GetValue<string>() == "Revised port council",
+                "typing JSON after editing EN/RU form text preserves both pending translations");
+            loaded.LoadRawOverride("{");
+            loaded.ClearRawOverride();
+            Check(!loaded.HasRawOverride && JsonNode.DeepEquals(bundle, JsonNode.Parse(loaded.RenderJson())),
+                "reset after a save restores the last committed bundle, including raw additions");
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    private static void TestRawAndGuidedEdits()
+    {
+        var doc = ModStudioDocument.CreateFromTemplate(ModStudioCategory.Technology, "seed_tech");
+        const string tech = """
+            {"relay":{"name":"Relay","category":"industry","cost":120,"metadata":{"author":"test"},
+              "effects":{"output":0.02,"research_speed":0.03},"requires":["basic"]}}
+            """;
+        doc.LoadRawOverride(tech);
+        doc.SetField("cost", "140");
+        var expected = JsonNode.Parse(tech)!;
+        expected["relay"]!["cost"] = 140;
+        Check(doc.Validate().Valid && JsonNode.DeepEquals(expected, JsonNode.Parse(doc.RenderJson())),
+            "editing a raw single record preserves its metadata, literal name and all effects");
+        doc.SetField("modifier_key", "research_speed");
+        Check(doc.Validate().Issues.Any(i => i.IsError && i.Message == "studio.care.duplicate_key"),
+            "changing a modifier cannot overwrite a second hand-authored effect");
+        doc.SetField("modifier_key", "output");
+        doc.SetField("cost", "-1");
+        Check(!doc.Validate().Valid, "raw JSON does not bypass validation of a subsequent form edit");
+        doc.SetField("cost", "140");
+        doc.LoadRawOverride("{ unfinished");
+        doc.SetField("cost", "150");
+        Check(doc.RenderJson() == "{ unfinished" && !doc.Validate().Valid && doc.RawErrorLine == 1,
+            "unfinished raw draft survives a form edit, names its line and cannot be saved");
+        doc.ClearRawOverride();
+        Check(doc.GetField("id") == "seed_tech" && !doc.HasRawOverride, "reset restores the pre-JSON entry");
+        Check(!ModStudioDocument.TryLoadJsonIntoDraft(ModStudioCategory.Event,
+            """{"vote":{"weight":1,"weight":2}}""", "vote", out _, out _),
+            "duplicate nested JSON keys are rejected instead of silently selecting the last value");
+
+        var ev = ModStudioDocument.CreateFromTemplate(ModStudioCategory.Event, "vote");
+        ev.LoadRawOverride("""{"vote":{"weight":1,"options":[{"title":"Only choice","effects":{"prestige":1}}]}}""");
+        ev.SetField("opt2_label", "Nonexistent choice");
+        Check(ev.Validate().Issues.Any(i => i.IsError && i.Message == "studio.care.option_missing") &&
+            JsonNode.Parse(ev.RenderJson())!["vote"]!["options"]!.AsArray().Count == 1,
+            "unrepresentable nested edits give an actionable error and preserve the original choice");
+        ev.LoadRawOverride("""{"vote":{"weight":1,"options":[{"effects":{"prestige":1}},{"effects":{}},{"title":"Wait"}]}}""");
+        ev.ApplyPreset("ev_crisis");
+        var options = JsonNode.Parse(ev.RenderJson())!["vote"]!["options"]!.AsArray();
+        Check(options.Count == 3 && options[2]!["title"]!.GetValue<string>() == "Wait" &&
+            options[0]!["effects"]!["prestige"]!.GetValue<double>() == 12,
+            "applying a preset edits its fields and keeps a custom third choice");
+        Check(ModStudioDocument.TryLoadJsonIntoDraft(ModStudioCategory.Event,
+            """{"other":{"weight":1},"selected":{"weight":2}}""", "selected", out var selected, out _) &&
+            selected.GetField("opt1_prestige") == "0" && selected.TryInsertSnippet(ModStudioSnippets.Find("trigger_war"), out _),
+            "a bundle selects the filename match and shows an omitted optional effect as zero");
+        var afterSnippet = selected.RenderJson();
+        var inserted = JsonNode.Parse(afterSnippet)!;
+        var insertedReport = selected.Validate();
+        Check(insertedReport.Valid, "the inserted trigger validates against the engine: " +
+            string.Join("; ", insertedReport.Issues.Where(i => i.IsError).Select(i => i.Message)));
+        Check(inserted["other"]!["trigger"] is null && inserted["selected"]!["trigger"]!["at_war"]!.GetValue<bool>() &&
+            !selected.TryInsertSnippet(ModStudioSnippets.Find("trigger_war"), out var conflict) &&
+            conflict == "studio.care.snippet_conflict" && selected.RenderJson() == afterSnippet,
+            "a snippet targets the selected record and refuses to replace existing trigger values");
+        foreach (var snippet in ModStudioSnippets.All.Where(s => s.Target is ModSnippetTarget.JsonEffect or ModSnippetTarget.JsonTrigger))
+        {
+            var sample = ModStudioDocument.CreateFromTemplate(ModStudioCategory.Event);
+            Check(sample.TryInsertSnippet(snippet, out _) && sample.Validate().Valid,
+                $"{snippet.Id} works in an event ({string.Join("; ", sample.Validate().Issues.Select(i => i.Message))})");
+        }
+        const string commented = "{\n // Keep this note\n \"vote\":{\"weight\":1}\n}";
+        ev.LoadRawOverride(commented);
+        ev.SetField("weight", "2");
+        Check(ev.RenderJson() == commented && ev.Validate().Issues.Any(i => i.Message == "studio.care.comments"),
+            "a form edit cannot silently erase JSON comments from a raw draft");
+    }
+
+    private static void TestStructuredSources()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dof-studio-source-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var path = Path.Combine(root, "events", "port_bundle.yml");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            const string yaml = "port_vote:\n  title: 'Port #5'\n  weight: 1.25\n  custom: [1, false, '001']\nnext_vote:\n  weight: 2\n";
+            File.WriteAllText(path, yaml);
+            Check(ModStudioDocument.TryLoadFromMod(root, ModStudioCategory.Event, "port_bundle.yml", out var fromYaml, out var error),
+                $"custom-named YAML event bundle loads ({error})");
+            fromYaml.SetField("weight", "3");
+            var expected = JsonNode.Parse(StructuredData.ToJson(path, yaml))!;
+            expected["port_vote"]!["weight"] = 3;
+            var saved = fromYaml.SaveToMod(root);
+            Check(saved == path && JsonNode.DeepEquals(expected, JsonNode.Parse(StructuredData.ToJson(path, File.ReadAllText(saved)))) &&
+                File.ReadAllText(path + ".bak") == yaml && Directory.GetFiles(Path.GetDirectoryName(path)!, "*.json").Length == 0,
+                "YAML stays at the opened path with all other values and the original backup");
+
+            var commented = "# documented rules\n" + yaml;
+            File.WriteAllText(path, commented);
+            Check(ModStudioDocument.TryLoadFromMod(root, ModStudioCategory.Event, "port_bundle.yml", out var guarded, out _),
+                "a commented source can be inspected");
+            guarded.SetField("weight", "4");
+            var rejected = false;
+            try { guarded.SaveToMod(root); }
+            catch (InvalidDataException) { rejected = true; }
+            Check(rejected && guarded.Validate().Issues.Any(i => i.Message == "studio.care.comments") &&
+                File.ReadAllText(path) == commented, "an edit that would discard YAML comments is stopped before writing");
+
+            var english = Path.Combine(root, "localization", "english", "dialogue.json");
+            var russian = Path.Combine(root, "localization", "russian", "dialogue.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(english)!);
+            Directory.CreateDirectory(Path.GetDirectoryName(russian)!);
+            File.WriteAllText(english, """{"ask":"Ask","other":"Spare"}""");
+            File.WriteAllText(russian, """{"ask":"Спросить","other":"Запасной","extra":"Не трогать"}""");
+            Check(ModStudioDocument.TryLoadFromMod(root, ModStudioCategory.Localization, "dialogue.json", out var loc, out _) &&
+                loc.GetField("ru_value") == "Спросить", "paired custom language filenames load the same record");
+            loc.SetField("loc_key", "other");
+            Check(!loc.Validate().Valid, "a localization rename cannot overwrite an existing translation");
+            loc.SetField("loc_key", "ask_again");
+            loc.SetField("en_value", "Ask again");
+            loc.SaveToMod(root);
+            Check(JsonNode.DeepEquals(JsonNode.Parse(File.ReadAllText(english)), JsonNode.Parse("""{"ask_again":"Ask again","other":"Spare"}""")) &&
+                JsonNode.DeepEquals(JsonNode.Parse(File.ReadAllText(russian)), JsonNode.Parse("""{"ask_again":"Спросить","other":"Запасной","extra":"Не трогать"}""")),
+                "renaming a translation moves it in both languages and keeps unrelated keys");
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
     private static void TestSaveLoadPresetReloadAndCountryEditor()
     {
         var tempRoot = Path.Combine(Path.GetTempPath(), "dof-mod-studio-test-" + Guid.NewGuid().ToString("N"));
@@ -167,6 +380,27 @@ static class ModStudioTests
             Check(reloaded.GetField("id") == "volcanic_ash_cloud" &&
                   reloaded.GetField("title_ru") == "Вулканическое облако пепла",
                 "TryLoadFromMod restores id and RU localization string");
+            var beforeContent = File.ReadAllText(writtenPath);
+            var beforeEnglish = File.ReadAllText(enStub);
+            var beforeRussian = File.ReadAllText(ruStub);
+            var editedRussian = beforeRussian.TrimEnd().TrimEnd('}') + ",\"manual.note\":\"реплика\"}";
+            File.WriteAllText(ruStub, editedRussian);
+            reloaded.SetField("title", "Lava");
+            var rejected = false;
+            try { reloaded.SaveToMod(tempRoot); }
+            catch (InvalidDataException) { rejected = true; }
+            Check(rejected && File.ReadAllText(writtenPath) == beforeContent && File.ReadAllText(enStub) == beforeEnglish &&
+                  File.ReadAllText(ruStub) == editedRussian, "parallel edit to one language prevents partial mod publication");
+            Check(ModStudioDocument.TryLoadFromMod(tempRoot, ModStudioCategory.Disaster,
+                Path.GetFileName(writtenPath), out var again, out _), "reopen after a translation edit");
+            again.SetField("title", "Ash plume");
+            again.SaveToMod(tempRoot);
+            again.SetField("title", "Ash plume II");
+            again.SaveToMod(tempRoot);
+            using var mergedRussian = JsonDocument.Parse(File.ReadAllText(ruStub));
+            Check(mergedRussian.RootElement.GetProperty("manual.note").GetString() == "реплика" &&
+                File.ReadAllText(enStub).Contains("Ash plume II") && File.ReadAllText(enStub + ".bak").Contains("Ash plume"),
+                "repeated saves preserve extra translation keys and update backups");
 
             // Test Preset + Duplicate + HotReloadCatalogs on Technology
             var techDoc = ModStudioDocument.CreateFromTemplate(ModStudioCategory.Technology, "studio_test_fusion", "Studio Test Fusion");
@@ -331,6 +565,15 @@ static class ModStudioTests
         Check(enMap.Count >= 180 && enMap.Count == ruMap.Count,
             $"EN ({enMap.Count}) and RU ({ruMap.Count}) 99_wave6_mod_studio.json have identical key counts across all 14 categories");
         var phRx = new Regex(@"\{(\d+)(?::[^}]+)?\}", RegexOptions.Compiled);
+        using var careEn = JsonDocument.Parse(File.ReadAllText(Path.Combine(dataRoot, "localization", "english", "486_modstudio_care.json")));
+        using var careRu = JsonDocument.Parse(File.ReadAllText(Path.Combine(dataRoot, "localization", "russian", "486_modstudio_care.json")));
+        Check(careEn.RootElement.EnumerateObject().Count() == careRu.RootElement.EnumerateObject().Count() &&
+            careEn.RootElement.EnumerateObject().All(entry =>
+                careRu.RootElement.TryGetProperty(entry.Name, out var translated) &&
+                !string.IsNullOrWhiteSpace(translated.GetString()) && !string.IsNullOrWhiteSpace(entry.Value.GetString()) &&
+                phRx.Matches(entry.Value.GetString()!).Select(m => m.Value)
+                    .SequenceEqual(phRx.Matches(translated.GetString()!).Select(m => m.Value))),
+            "studio recovery, touch labels and option translations share EN/RU keys and placeholders");
         foreach (var (k, enVal) in enMap)
         {
             Check(!string.IsNullOrWhiteSpace(enVal), $"EN key '{k}' non-empty");
