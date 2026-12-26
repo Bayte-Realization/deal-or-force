@@ -100,6 +100,8 @@ public static class FrontManager
         public readonly List<(int Post, float Need)> RankedPosts = new();
         public readonly HashSet<int> PostSet = new();
         public readonly HashSet<int> PostStates = new();
+        public readonly HashSet<int> OtherFrontPosts = new();
+        public readonly HashSet<int> OtherFrontGuards = new();
         public readonly Dictionary<int, float> Need = new();
         public readonly HashSet<int> Refused = new();
         // Donor components as labels by province, valid while their stamp equals this look's
@@ -581,18 +583,44 @@ public static class FrontManager
         Arrange(campaign, nation, war, line);
     }
 
+    private static bool LocalGuard(Army army) => army.TemplateId == MilitiaCore.TemplateId &&
+        army.OrderKind == ArmyOrder.Manual && army.AssignedWarId < 0;
+
+    // Local guards have no war ID. Where two fronts cross one region,
+    // both staffs would treat each other's only guard as a loose donor.
+    // Honour one real posting per other front post (including an inbound
+    // column), leaving any extra guards available to plug gaps.
+    private static bool GuardingAnotherFront(Campaign campaign, Nation nation, StrategicWar war, Army army,
+        ref bool checkedOtherWars)
+    {
+        if (army.FrontLineId >= 0 || army.DirectOrder || army.EmbarkedFleetId >= 0 || army.ProvinceId <= 0) return false;
+        var post = army.Route.Count > 0 && army.Route[^1] == army.OrderProvinceId ?
+            army.OrderProvinceId : army.ProvinceId;
+        if (war.FriendlyFrontSet(nation.Id).Contains(post)) return false;
+        var posts = Active.OtherFrontPosts;
+        if (!checkedOtherWars)
+        {
+            checkedOtherWars = true;
+            posts.Clear();
+            foreach (var other in campaign.ActiveWarsList)
+                if (other != war && !other.Ended && other.Involves(nation.Id))
+                    posts.UnionWith(other.FriendlyFrontSet(nation.Id));
+        }
+        return posts.Remove(post) && WarCoalition.CanHoldFrontPost(campaign, nation, post);
+    }
+
     private static bool Holds(Campaign campaign, Army army, Nation nation, StrategicWar war, DrawnFrontLine line, bool advances)
     {
         if (army.NationId != nation.Id) return false;
         if (army.EmbarkedFleetId >= 0 || army.ProvinceId <= 0 || army.DirectOrder) return false;
-        if (army.TemplateId == MilitiaCore.TemplateId && army.OrderKind == ArmyOrder.Manual && army.AssignedWarId < 0)
+        if (LocalGuard(army))
         {
             // Local guards may plug gaps inside their own region without being marked as
             // detached expeditionary militia (EmergencyFieldArmy). No player commandeering.
             if (line is not null || war is null || army.FrontLineId >= 0 ||
                 campaign.IsHumanControlled(nation) && !Delegation.Holds(nation, Delegation.Command)) return false;
             var region = campaign.ProvinceMap.ProvinceToState[army.ProvinceId];
-            return PostStates.Contains(region);
+            return PostStates.Contains(region) && !Active.OtherFrontGuards.Contains(army.Id);
         }
         var duty = army.OrderKind == ArmyOrder.DefendFront ||
                    (advances && army.OrderKind == ArmyOrder.AdvanceFront);
@@ -652,6 +680,9 @@ public static class FrontManager
         nextWakeDay = int.MaxValue;
         var settleDays = Math.Max(0, defines.FrontSettleDays);
         var ownCount = 0;
+        var guards = Active.OtherFrontGuards;
+        guards.Clear();
+        var checkedOtherWars = false;
         for (var i = 0; i < ownArmies.Count; i++)
         {
             var army = ownArmies[i];
@@ -682,6 +713,15 @@ public static class FrontManager
             h = Mix64(h, BitConverter.SingleToUInt32Bits(army.Power));
             h = Mix64(h, (ulong)army.ReadyDay);
             h = Mix64(h, (ulong)army.OrderIssuedDay);
+
+            // Check before the quiet-cache lookup so even a same-size move of
+            // the other front can release a guard immediately.
+            if (war is not null && line is null && LocalGuard(army) &&
+                GuardingAnotherFront(campaign, nation, war, army, ref checkedOtherWars))
+            {
+                guards.Add(army.Id);
+                h = Mix64(h, (ulong)army.Id);
+            }
 
             if (settleDays > 0 && army.OrderIssuedDay >= 0 && today - army.OrderIssuedDay < settleDays)
             {

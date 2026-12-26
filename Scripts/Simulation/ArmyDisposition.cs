@@ -47,6 +47,8 @@ public static class ArmyDisposition
         public readonly List<Army> Free = new();
         public readonly Dictionary<int, float> Load = new();
         public readonly Dictionary<int, float> Capacity = new();
+        public readonly Dictionary<int, float> Departed = new();
+        public readonly List<Fleet> Blockaders = new();
         public readonly HashSet<int> DisposeHeld = new();
         public readonly Dictionary<int, List<Army>> DisposeHeapsByProv = new();
         public readonly List<List<Army>> DisposeHeaps = new();
@@ -66,6 +68,7 @@ public static class ArmyDisposition
     private static List<Army> Free => Active.Free;
     private static Dictionary<int, float> Load => Active.Load;
     private static Dictionary<int, float> Capacity => Active.Capacity;
+    private static Dictionary<int, float> Departed => Active.Departed;
     private static HashSet<int> _disposeHeld => Active.DisposeHeld;
     private static Dictionary<int, List<Army>> _disposeHeapsByProv => Active.DisposeHeapsByProv;
     private static List<List<Army>> _disposeHeaps => Active.DisposeHeaps;
@@ -204,29 +207,62 @@ public static class ArmyDisposition
                 yield return 0;
             }
         }
-        if (moves < d.DispositionMovesPerWeek && !atWar && HasStackedFreeArmies())
-            foreach (var _ in GarrisonStages(campaign, nation, nationArmies, d.DispositionMovesPerWeek - moves))
-                yield return 0;
+        if (moves >= d.DispositionMovesPerWeek || atWar) yield break;
+        // A formation just sent for supplies already has a march this week.
+        // Do not immediately turn it around to fill a different garrison.
+        if (moves > 0) Free.RemoveAll(static army => army.IsMoving);
+        if (!HasStackedFreeArmies()) yield break;
+        foreach (var _ in GarrisonStages(campaign, nation, nationArmies, d.DispositionMovesPerWeek - moves))
+            yield return 0;
     }
 
     /// <summary>Each hub's load and what it can carry, the way the logistics pass works them out.</summary>
     private static void Measure(Campaign campaign, Nation nation, IReadOnlyList<Army> nationArmies)
     {
         var d = campaign.Defines;
+        var map = campaign.ProvinceMap;
         Load.Clear();
         Capacity.Clear();
+        Departed.Clear();
+        NavalOperations.Blockaders(campaign, nation, Active.Blockaders);
         foreach (var state in campaign.StatesOf(nation))
-            Capacity[state.MapIndex] = d.BaseStateSupplyThroughput + LogisticsSystem.BuildingThroughput(d, state);
+        {
+            // TraceDepots starts at the first connected home province in a
+            // region. Crossing a region boundary alone can leave a formation
+            // supplied by exactly the same depot on both sides.
+            foreach (var post in map.ProvincesOfState(state.MapIndex))
+            {
+                if (campaign.ProvinceController[post] != nation.MapIndex ||
+                    map.ProvinceToNation[post] != nation.MapIndex || map.IsWater(post)) continue;
+                var damage = 1f - MathF.Min(.85f, state.WarDamage * .9f);
+                Capacity[post] = (d.BaseStateSupplyThroughput + LogisticsSystem.BuildingThroughput(d, state)) *
+                    damage * WaterConditions.RoadThroughput(campaign, map.CenterOf(post).Latitude);
+                break;
+            }
+        }
         for (var i = 0; i < nationArmies.Count; i++)
         {
             var army = nationArmies[i];
-            if (army.SupplySourceStateMapIndex > 0)
+            if (army.SupplySourceStateMapIndex > 0 && army.ProvinceId > 0 && army.EmbarkedFleetId < 0)
                 Load[army.SupplySourceStateMapIndex] = Load.GetValueOrDefault(army.SupplySourceStateMapIndex) + Demand(campaign, army);
         }
     }
 
     private static float Demand(Campaign campaign, Army army) =>
         army.Divisions * campaign.Defines.SupplyThroughputPerDivision * UnitTypeCatalog.Get(army.TemplateId).SupplyUse;
+
+    private static float Delivery(Campaign campaign, Nation nation, Army army, int post, float capacity, float demand, int hops)
+    {
+        var d = campaign.Defines;
+        var map = campaign.ProvinceMap;
+        var centre = map.CenterOf(post);
+        var blockade = NavalOperations.BlockadePressure(campaign, Active.Blockaders, centre.Latitude, centre.Longitude);
+        CombatTempoRulesHook.EvaluateSupplyDelivery(capacity, MathF.Max(.01f, demand), hops, Math.Max(1, d.SupplyTraceRange),
+            WaterConditions.LakeSupplyMultiplier(campaign, post), blockade, d.FleetBlockadeSupplyPenalty,
+            map.TerrainAt(post).Supply, NationalModifiers.Factor(nation, "supply"), army.SupplyLevel,
+            out _, out _, out _, out var delivered, out _);
+        return delivered;
+    }
 
     private static HashSet<int> RelieveSeen => Active.RelieveSeen;
     private static List<int> RelieveRingA => Active.RelieveRingA;
@@ -252,8 +288,20 @@ public static class ArmyDisposition
             if (army.CutOff || army.ProvinceId <= 0 || army.ProvinceId >= map.ProvinceToState.Length) continue; // cut off is the staff's problem: it needs breaking out, not spreading
             if (army.SupplyCongestion >= d.DispositionCongestionLimit && army.SupplyLevel >= d.DispositionSupplyLimit) continue;
             var demand = Demand(campaign, army);
-            var from = map.ProvinceToState[army.ProvinceId];
-            // Outwards over our own ground: the nearest province whose hub has room for it.
+            var from = army.SupplySourceStateMapIndex > 0 ? army.SupplySourceStateMapIndex : map.ProvinceToState[army.ProvinceId];
+            var leaving = Departed.GetValueOrDefault(from);
+            var remaining = Load.GetValueOrDefault(from);
+            if (leaving > 0 && army.SupplyCongestion < d.DispositionCongestionLimit &&
+                army.SupplyCongestion * (remaining + leaving) >= d.DispositionCongestionLimit * remaining)
+                continue;
+            // Actual stocks converge gradually on delivery. Two mountain
+            // depots both delivering 45% are not improvements on each other,
+            // even while the column still has less than 45% on hand.
+            var minimum = army.SupplyLevel;
+            if (minimum < d.DispositionSupplyLimit && army.SupplySourceStateMapIndex > 0 && army.SupplyDistance >= 0)
+                minimum = MathF.Max(minimum, Delivery(campaign, nation, army, army.ProvinceId,
+                    army.SupplyCongestion, 1f, army.SupplyDistance));
+            // Outwards over our own ground to a different depot with room.
             RelieveSeen.Clear();
             RelieveRingA.Clear();
             RelieveSeen.Add(army.ProvinceId);
@@ -280,8 +328,11 @@ public static class ArmyDisposition
                 {
                     var p = nextRing[ni];
                     var hub = map.ProvinceToState[p];
-                    if (hub == from || !Capacity.TryGetValue(hub, out var room)) continue;
-                    if (Load.GetValueOrDefault(hub) + demand > room) continue;
+                    if (hub == from || !Capacity.TryGetValue(p, out var room)) continue;
+                    var projected = Load.GetValueOrDefault(hub) + demand;
+                    if (projected > room) continue;
+                    if (army.SupplyLevel < d.DispositionSupplyLimit &&
+                        Delivery(campaign, nation, army, p, room, projected, 0) <= minimum) continue;
                     target = p;
                     break;
                 }
@@ -291,11 +342,25 @@ public static class ArmyDisposition
             }
             if (target == 0 || !Move(campaign, nation, army, target)) continue;
             Load[from] = MathF.Max(0f, Load.GetValueOrDefault(from) - demand);
+            Departed[from] = leaving + demand;
             var to = map.ProvinceToState[target];
             Load[to] = Load.GetValueOrDefault(to) + demand;
             moves++; Relieved++;
             yield return 1;
         }
+    }
+
+    // Both peacetime reviews use the same priorities. An already guarded
+    // border should not take the last city garrison only to send it back.
+    internal static void GarrisonRegions(Campaign campaign, Nation nation, int count, List<ScenarioState> regions)
+    {
+        var wanted = Math.Max(1, (int)MathF.Round(count * campaign.Defines.DispositionGarrisonShare));
+        regions.Clear();
+        foreach (var state in campaign.StatesOf(nation))
+            if (state.Population > 0) regions.Add(state);
+        _garrisonSortCapitalStateMapIndex = nation.CapitalStateMapIndex;
+        regions.Sort(GarrisonOrder);
+        if (regions.Count > wanted) regions.RemoveRange(wanted, regions.Count - wanted);
     }
 
     /// <summary>
@@ -305,18 +370,10 @@ public static class ArmyDisposition
     /// </summary>
     private static IEnumerable<int> GarrisonStages(Campaign campaign, Nation nation, IReadOnlyList<Army> nationArmies, int budget)
     {
-        var d = campaign.Defines;
         var map = campaign.ProvinceMap;
         var controllers = campaign.ProvinceController;
-        var wanted = Math.Max(1, (int)MathF.Round(Free.Count * d.DispositionGarrisonShare));
-        GarrisonScratch.Clear();
-        var states = campaign.StatesOf(nation);
-        for (var i = 0; i < states.Length; i++)
-            if (states[i].Population > 0) GarrisonScratch.Add(states[i]);
+        GarrisonRegions(campaign, nation, Free.Count, GarrisonScratch);
         if (GarrisonScratch.Count == 0) yield break;
-        _garrisonSortCapitalStateMapIndex = nation.CapitalStateMapIndex;
-        GarrisonScratch.Sort(GarrisonOrder);
-        if (GarrisonScratch.Count > wanted) GarrisonScratch.RemoveRange(wanted, GarrisonScratch.Count - wanted);
         var regions = GarrisonScratch;
 
         // Who stands where, any formation of ours: a region with anybody in it is held.
@@ -435,7 +492,7 @@ public static class ArmyDisposition
         order.Apply(campaign);
         // The country's own disposition, not a player's order: the staff can still take it.
         army.DirectOrder = false;
-        return army.OrderProvinceId == province;
+        return order.Result == ArmyMoveResult.Issued;
     }
 
     private static bool AtWar(Campaign campaign, Nation nation)

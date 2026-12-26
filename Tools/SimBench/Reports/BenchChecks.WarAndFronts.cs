@@ -1586,17 +1586,27 @@ internal static partial class BenchChecks
         var circlers = 0;
         var worstRevisits = 0;
         var worstArmy = 0;
+        var repeatPosts = new List<(int Army, int Province, int Visits)>();
         foreach (var (armyId, seen) in visited)
         {
-            var most = 0;
-            foreach (var count in seen.Values) most = Math.Max(most, count);
-            if (most >= 5) circlers++;
+            var (province, most) = seen.MaxBy(pair => pair.Value);
+            if (most >= 5)
+            {
+                circlers++;
+                repeatPosts.Add((armyId, province, most));
+            }
             if (most > worstRevisits) { worstRevisits = most; worstArmy = armyId; }
         }
         var worst = campaign.Armies.Find(a => a.Id == worstArmy);
         Console.WriteLine($"    circling: {circlers:N0} formation(s) entered the same province 5+ times; " +
                           $"the worst re-entered one province {worstRevisits:N0} times " +
-                          $"({campaign.NationById(worst?.NationId ?? -1)?.Tag}, order {worst?.OrderKind})");
+                          $"({TagOfArmy(worstArmy)}, final order {worst?.OrderKind.ToString() ?? "unavailable"})");
+        // Arriving repeatedly at two competing posts and being turned back
+        // half-way there need different fixes. Keep the IDs of losses too.
+        foreach (var row in repeatPosts.OrderByDescending(row => row.Visits).ThenBy(row => row.Army).Take(8))
+            Console.WriteLine($"    repeat {TagOfArmy(row.Army)} army={row.Army} province={row.Province} " +
+                              $"visits={row.Visits} arrivals={arrivals.GetValueOrDefault(row.Army)} " +
+                              $"retargets={retargets.GetValueOrDefault(row.Army)}");
 
         Console.WriteLine($"    engagement-days: {engagedRounds:N0} across {days} days");
         Console.WriteLine($"    wars: {campaign.Wars.Count(war => !war.Ended):N0} running, " +

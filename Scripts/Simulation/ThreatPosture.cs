@@ -49,6 +49,8 @@ public static class ThreatPosture
         public readonly List<Army> Free = new();
         public readonly List<int> BorderScratch = new();
         public readonly Dictionary<int, int> CoveredScratch = new();
+        public readonly List<ScenarioState> GarrisonRegions = new();
+        public readonly Dictionary<int, int> GarrisonCounts = new();
         public readonly Dictionary<int, List<Army>> ArmiesByNation = new();
         public readonly Stack<List<Army>> ArmyListPool = new();
         public readonly HashSet<int> LiveWarNations = new();
@@ -232,12 +234,33 @@ public static class ThreatPosture
             if (desiredSet.Contains(at)) covered[at] = covered.GetValueOrDefault(at) + 1;
         }
 
+        // A short border may ask for several formations on the same post.
+        // Only the first guard can empty a priority home garrison. Otherwise
+        // the weekly disposition review sends its last defender straight back.
+        var garrisons = board.GarrisonCounts;
+        garrisons.Clear();
+        if (defines.ArmyDispositionEnabled && defines.DispositionMovesPerWeek > 0 && desired.Count > desiredSet.Count)
+        {
+            ArmyDisposition.GarrisonRegions(campaign, nation, free.Count, board.GarrisonRegions);
+            foreach (var region in board.GarrisonRegions) garrisons[region.MapIndex] = 0;
+            for (var i = 0; i < nationArmies.Count; i++)
+            {
+                var unit = nationArmies[i];
+                if (unit.ProvinceId <= 0 || unit.EmbarkedFleetId >= 0) continue;
+                var p = unit.IsMoving && unit.OrderProvinceId > 0 ? unit.OrderProvinceId : unit.ProvinceId;
+                if ((uint)p < (uint)map.ProvinceToState.Length &&
+                    garrisons.TryGetValue(map.ProvinceToState[p], out var present))
+                    garrisons[map.ProvinceToState[p]] = present + 1;
+            }
+        }
+
         var moves = 0;
         for (var di = 0; di < desired.Count; di++)
         {
             if (moves >= defines.ThreatPostureMovesPerLook) break;
             var post = desired[di];
-            if (covered.TryGetValue(post, out var there) && there > 0)
+            var guarded = covered.TryGetValue(post, out var there);
+            if (guarded && there > 0)
             {
                 covered[post] = there - 1;
                 continue;
@@ -252,18 +275,32 @@ public static class ThreatPosture
                 if (army.Route.Count > 0 || army.ReadyDay > campaign.ElapsedDays || army.LentById >= 0) continue;
                 var at = army.ProvinceId;
                 if (desiredSet.Contains(at)) continue;
+                if (guarded && garrisons.Count > 0 && map.ProvinceToState[at] != map.ProvinceToState[post] &&
+                    garrisons.TryGetValue(map.ProvinceToState[at], out var count) && count <= 1) continue;
                 var distance = NavalOperations.Distance(army.Latitude, army.Longitude, target.Latitude, target.Longitude);
                 if (distance >= bestDistance) continue;
                 bestDistance = distance;
                 best = army;
             }
-            if (best is null) break;
+            if (best is null)
+            {
+                if (guarded) continue; // a later post might still have no guard at all
+                break;
+            }
             var order = new MoveArmyCommand { IssuerId = nation.Id, ArmyId = best.Id, TargetProvinceId = post };
             order.Apply(campaign);
             // Its own staff's posting, not a player's: the front planners may still take it the
             // day a war begins.
             best.DirectOrder = false;
-            if (best.OrderProvinceId == post) { moves++; Moves++; }
+            if (order.Result == ArmyMoveResult.Issued)
+            {
+                moves++; Moves++;
+                covered.TryAdd(post, 0);
+                var source = map.ProvinceToState[best.ProvinceId];
+                var destination = map.ProvinceToState[post];
+                if (garrisons.ContainsKey(source)) garrisons[source]--;
+                if (garrisons.ContainsKey(destination)) garrisons[destination]++;
+            }
             desiredSet.Add(best.ProvinceId); // never pick it twice in one look
         }
     }
