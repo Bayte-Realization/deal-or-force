@@ -82,25 +82,42 @@ public sealed partial class PeaceLedger
         }
     }
 
+    internal readonly record struct PriceQuote(float DemandCost, float OfferCredit, float NetBalance,
+        MilitaryShortfall Shortfall)
+    {
+        internal float Cost => DemandCost - OfferCredit;
+    }
+
+    internal float NetBalance(PeaceDemand demand, out float cost, out MilitaryShortfall shortfall)
+    {
+        var quote = Quote(demand);
+        cost = quote.Cost;
+        shortfall = quote.Shortfall;
+        return quote.NetBalance;
+    }
+
+    // One assessment for all the figures on the open conference. Never store
+    // the quote on a draft: prices and the ability to pay can change before signing.
+    internal PriceQuote Quote(PeaceDemand demand)
+    {
+        if (demand is null) return new(0f, 0f, Budget, default);
+        var land = LandCost(demand, out var unoccupied);
+        var credit = OfferCredit(demand);
+        var gross = WithTerms(demand, land, out var subject);
+        var score = SignedScore;
+        var floor = !_separate && demand.HasOffers && score < 0f ? -score * .65f : 0f;
+        var balance = Budget - (gross - credit) - floor;
+        if (_separate || balance < 0f) return new(gross, credit, balance, default);
+        var shortfall = MilitaryGap(demand, unoccupied, subject, credit);
+        return new(gross, credit, shortfall.Points > 0f ? -shortfall.Points : balance, shortfall);
+    }
+
     // War weariness and time can pay for an armistice, terms and an occupation.
     // To acquire more, spend positive war score or give something in return.
     // While out-held, the unsupported part must be exchanged in its entirety.
     // The same credit covers the same land once, even when both limits bind.
-    internal float NetBalance(PeaceDemand demand, out float cost, out MilitaryShortfall shortfall)
+    private MilitaryShortfall MilitaryGap(PeaceDemand demand, UnoccupiedLand unoccupied, float subject, float credit)
     {
-        shortfall = default;
-        if (demand is null || _separate)
-        {
-            cost = Cost(demand);
-            return Budget - cost;
-        }
-        var land = LandCost(demand, out var unoccupied);
-        var credit = OfferCredit(demand);
-        cost = WithTerms(demand, land, out var subject) - credit;
-        var score = SignedScore;
-        var floor = demand.HasOffers && score < 0f ? -score * .65f : 0f;
-        var balance = Budget - cost - floor;
-        if (balance < 0f) return balance;
         // A forced dependency spends the same earned points as unoccupied
         // ground. Occupying an ally is no leverage over the leader itself.
         var dependency = subject > 0f && PriceMilitaryClaims(demand);
@@ -112,13 +129,12 @@ public sealed partial class PeaceLedger
             unsupportedSubject = _heldOnLeader == 0 || _heldAgainst > _heldAcross;
             if (unsupportedSubject) unoccupied.Unsupported += subject;
         }
-        if (unoccupied.Cost <= 0f) return balance;
-        var unfunded = unoccupied.Cost - MathF.Max(0f, score);
+        if (unoccupied.Cost <= 0f) return default;
+        var unfunded = unoccupied.Cost - MathF.Max(0f, SignedScore);
         var missing = MathF.Max(unfunded, unoccupied.Unsupported) - credit;
-        if (missing <= 0f) return balance;
+        if (missing <= 0f) return default;
         var local = unoccupied.Unsupported >= unfunded;
-        shortfall = new(missing, local, dependency && (!local || unsupportedSubject));
-        return -missing;
+        return new(missing, local, dependency && (!local || unsupportedSubject));
     }
 
     internal bool Fits(PeaceDemand demand, float budget) =>

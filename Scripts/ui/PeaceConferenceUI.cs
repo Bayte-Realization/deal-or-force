@@ -682,31 +682,9 @@ public partial class DealOrForceGame
         var loser = _peaceLedgerModel.Loser;
         _peaceTitle.Text = Simulation.Loc.Format("Peace treaty: {0}", loser?.DisplayName ?? "?");
 
-        var budget = _peaceLedgerModel.Budget;
         var signed = PeaceConference.Round(_campaign, _peaceWar, _peaceDemand, out bool protectedLastRegion);
         var outcome = PeaceOutcome.Written(_campaign, _peaceWar, signed);
         RefreshPeaceOutcome(outcome, player);
-        var demandCost = _peaceLedgerModel.DemandCost(signed);
-        var offerCredit = _peaceLedgerModel.OfferCredit(signed);
-        var cost = _peaceLedgerModel.Cost(signed);
-        var netBalance = _peaceLedgerModel.NetBalance(signed);
-        _peaceBudget.AddThemeFontOverride("font", PresentationFonts.Tabular());
-        _peaceLeverageValue.AddThemeFontOverride("font", PresentationFonts.Tabular());
-        _peaceDemandValue.AddThemeFontOverride("font", PresentationFonts.Tabular());
-        _peaceBudget.Text = offerCredit > 0.01f
-            ? Simulation.Loc.Format("peace.bilateral.ui.budget_bilateral_fmt", budget, demandCost, offerCredit, netBalance)
-            : Simulation.Loc.Format("This war is worth {0:0.0} · you are asking for {1:0.0}", budget, cost);
-        _peaceBudget.AddThemeColorOverride("font_color",
-            netBalance < 0f ? Ui.Colour("state.negative") : Ui.Colour("state.positive"));
-        _peaceLeverageValue.Text = budget.ToString("0.0");
-        _peaceDemandValue.Text = cost.ToString("0.0");
-        _peaceDemandValue.AddThemeColorOverride("font_color", Ui.Colour(netBalance < 0f ? "state.negative" : "text.bright"));
-        if (IsInstanceValid(_peaceOfferSummary))
-        {
-            _peaceOfferSummary.Text = Simulation.Loc.Format("peace.bilateral.ui.offer_credit_fmt", offerCredit);
-            _peaceOfferSummary.AddThemeColorOverride("font_color",
-                Ui.Colour(offerCredit > 0.01f ? "state.positive" : "text.muted"));
-        }
 
         var added = signed.Provinces.Count(province => !_peaceDemand.Provinces.Contains(province));
         var removed = _peaceDemand.Provinces.Count(province => !signed.Provinces.Contains(province));
@@ -742,10 +720,7 @@ public partial class DealOrForceGame
 
         var block = PeaceConference.BlockReason(_campaign, _peaceWar, _peaceDemand);
         if (block.Length == 0) block = PeaceOffers.DeliveryBlockReason(_campaign, _peaceWar, player, loser);
-        var unaffordable = netBalance < 0f && block.Length > 0;
-        _peaceBudget.AddThemeColorOverride("font_color",
-            unaffordable ? Ui.Colour("state.negative") : Ui.Colour("state.positive"));
-        _peaceDemandValue.AddThemeColorOverride("font_color", Ui.Colour(unaffordable ? "state.negative" : "text.bright"));
+        RefreshPeacePrice(_peaceLedgerModel.Quote(signed), block.Length > 0);
         _peaceVerdict.Text = block.Length == 0
             ? loser is { IsHuman: true } ? Tr("These terms can be offered; a human player must confirm.")
                 : Simulation.Loc.Format("{0} will sign this.", loser?.DisplayName ?? Tr("Unknown"))
@@ -785,6 +760,26 @@ public partial class DealOrForceGame
         else _globe.SetPeacePreview(outcome.Transfers);
     }
 
+    private void RefreshPeacePrice(PeaceLedger.PriceQuote quote, bool blocked)
+    {
+        var budget = _peaceLedgerModel.Budget;
+        var bilateral = quote.OfferCredit > 0.01f;
+        var unaffordable = quote.NetBalance < 0f && blocked;
+        _peaceBudget.AddThemeFontOverride("font", PresentationFonts.Tabular());
+        _peaceLeverageValue.AddThemeFontOverride("font", PresentationFonts.Tabular());
+        _peaceDemandValue.AddThemeFontOverride("font", PresentationFonts.Tabular());
+        _peaceBudget.Text = bilateral
+            ? Simulation.Loc.Format("peace.bilateral.ui.budget_bilateral_fmt", budget, quote.DemandCost, quote.OfferCredit, quote.NetBalance)
+            : Simulation.Loc.Format("This war is worth {0:0.0} · you are asking for {1:0.0}", budget, quote.Cost);
+        _peaceLeverageValue.Text = budget.ToString("0.0");
+        _peaceDemandValue.Text = quote.Cost.ToString("0.0");
+        _peaceBudget.AddThemeColorOverride("font_color", Ui.Colour(unaffordable ? "state.negative" : "state.positive"));
+        _peaceDemandValue.AddThemeColorOverride("font_color", Ui.Colour(unaffordable ? "state.negative" : "text.bright"));
+        if (!IsInstanceValid(_peaceOfferSummary)) return;
+        _peaceOfferSummary.Text = Simulation.Loc.Format("peace.bilateral.ui.offer_credit_fmt", quote.OfferCredit);
+        _peaceOfferSummary.AddThemeColorOverride("font_color", Ui.Colour(bilateral ? "state.positive" : "text.muted"));
+    }
+
     private void RefreshPeaceOutcome(PeaceOutcome outcome, Nation player)
     {
         const int brief = 2;
@@ -794,12 +789,15 @@ public partial class DealOrForceGame
         if (rowCount > brief)
             Recaption(_peaceOutcomeToggle, _peaceOutcomeExpanded ? "peace.outcome.collapse" : "peace.outcome.expand");
         var hint = _peaceWar.OriginalController.Count > 0 ? Tr("peace.outcome.white") : "";
-        if (_peaceDemand.Provinces.Count == 0 && outcome.Changes.Values.Any(change =>
-            change.Controller == player.MapIndex && _peaceClaimableOwners.Contains((ushort)change.Owner) &&
-            change.Kind == PeaceOutcome.Disposition.Return))
+        if (ReturnsUnclaimedOccupation(outcome, player))
             hint += "\n" + Loc.Format("peace.outcome.claim", Tr("Claim held"));
         _peaceOutcomeNote.Text = hint.Length > 0 ? details + "\n" + hint : details;
     }
+
+    private bool ReturnsUnclaimedOccupation(PeaceOutcome outcome, Nation player) =>
+        _peaceDemand.Provinces.Count == 0 && outcome.Changes.Values.Any(change =>
+            change.Controller == player.MapIndex && _peaceClaimableOwners.Contains((ushort)change.Owner) &&
+            change.Kind == PeaceOutcome.Disposition.Return);
 
     private void RefreshPeaceBeneficiaryChoices()
     {

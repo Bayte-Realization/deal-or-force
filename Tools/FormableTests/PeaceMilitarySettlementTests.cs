@@ -16,6 +16,8 @@ internal static class PeaceMilitarySettlementTests
                 Front(attacking);
                 Exchange(attacking);
                 Sovereignty(attacking);
+                Quotes(attacking);
+                AllyPrice(attacking);
                 Field(attacking);
             }
             ActualConcessions();
@@ -29,7 +31,7 @@ internal static class PeaceMilitarySettlementTests
     // Provinces 4..8 have fallen to the enemy. The proposer holds just 9
     // out of 9..12 in the first enemy region. Four provinces cost far less
     // than the ordinary conference budget even before the war drags on.
-    private static Campaign World(bool attacking, bool counterattack = true)
+    private static Campaign World(bool attacking, bool counterattack = true, bool allied = false)
     {
         var c = new Campaign(730) { ScenarioId = "military_conference" };
         var rules = c.Defines;
@@ -43,6 +45,9 @@ internal static class PeaceMilitarySettlementTests
             CapitalStateMapIndex = 1, Treasury = 10f, Gdp = 20f, WarSupport = .65f });
         c.AddNation(new Nation { Tag = "TWO", Name = "East", MapIndex = 2, Population = 300_000,
             CapitalStateMapIndex = 4, Treasury = 10f, Gdp = 20f, WarSupport = .65f });
+        if (allied)
+            c.AddNation(new Nation { Tag = "PAL", Name = "Ally", MapIndex = 3, Population = 100_000,
+                CapitalStateMapIndex = 3, Treasury = 10f, Gdp = 20f, WarSupport = .65f });
         const string layout = "11111555222233334444";
         const int width = 22;
         var regions = new ushort[width * 3];
@@ -52,7 +57,7 @@ internal static class PeaceMilitarySettlementTests
         {
             var at = width + i + 1;
             var region = regions[at] = (ushort)(layout[i] - '0');
-            var owner = owners[at] = (ushort)(region is 1 or 5 ? 1 : 2);
+            var owner = owners[at] = (ushort)(region is 1 or 5 ? 1 : allied && region == 3 ? 3 : 2);
             pixels[at * 3 + 2] = (byte)(i + 1);
             if (c.States.Any(s => s.MapIndex == region)) continue;
             c.States.Add(new ScenarioState { Id = "reg" + region, Name = "District " + region,
@@ -63,6 +68,7 @@ internal static class PeaceMilitarySettlementTests
         var war = new StrategicWar { Id = 17, AttackerId = attacking ? 0 : 1, DefenderId = attacking ? 1 : 0,
             WarScore = attacking ? 29f : -29f, ClaimedStateMapIndex = attacking ? 2 : 5,
             StartedDay = -1100, AttackerWarSupport = .1f, DefenderWarSupport = .1f };
+        if (allied) (attacking ? war.DefenderAllies : war.AttackerAllies).Add(2);
         c.Wars.Add(war);
         c.MarkWarsChanged();
         if (counterattack) for (var p = 4; p <= 8; p++) Occupy(c, p, 2);
@@ -249,6 +255,47 @@ internal static class PeaceMilitarySettlementTests
         Check(PeaceConference.BlockReason(c, war, demand).Length > 0, "time alone cannot finance a dependency");
         demand.OfferReparations = true;
         Check(PeaceConference.BlockReason(c, war, demand) == "", "a bilateral concession can close the gap");
+    }
+
+    private static void Quotes(bool attacking)
+    {
+        var c = World(attacking);
+        var war = c.Wars[0];
+        var ledger = new PeaceLedger(c, war, 0);
+        var demand = Paper(c);
+        var before = CampaignFingerprint.Of(c);
+        var quoted = ledger.Quote(demand);
+        var unheld = ledger.Price(10).Cost + ledger.Price(11).Cost + ledger.Price(12).Cost;
+        Check(quoted.DemandCost == ledger.DemandCost(demand) && quoted.OfferCredit == 0f &&
+              quoted.Cost == ledger.Cost(demand) && quoted.NetBalance == -unheld &&
+              quoted.Shortfall is { Local: true, Dependency: false } && quoted.Shortfall.Points == unheld,
+            "the first consolidated quote matches each displayed tariff and the unsupported territory");
+        demand.OfferReparations = true;
+        quoted = ledger.Quote(demand);
+        Check(quoted.DemandCost == ledger.DemandCost(demand) && quoted.OfferCredit == ledger.OfferCredit(demand) &&
+              quoted.Cost == ledger.Cost(demand) && quoted.NetBalance == ledger.Budget - quoted.Cost &&
+              quoted.Shortfall == default && CampaignFingerprint.Of(c) == before,
+            "a bilateral quote accounts for its offer once and preserves the campaign fingerprint");
+        war.WarScore = attacking ? -8f : 8f;
+        ledger = new PeaceLedger(c, war, 0);
+        quoted = ledger.Quote(demand);
+        Check(quoted.Cost == ledger.Cost(demand) && quoted.NetBalance == ledger.Budget - quoted.Cost - 8f * .65f,
+            "losses apply the original enemy advantage floor to the bilateral display");
+    }
+
+    private static void AllyPrice(bool attacking)
+    {
+        var c = World(attacking, counterattack: false, allied: true);
+        c.Defines.PeaceCostUntouchedAllyFactor = 2f;
+        var ledger = new PeaceLedger(c, c.Wars[0], 0);
+        var untouched = ledger.Price(16).Cost;
+        Occupy(c, 13, 1);
+        var quarter = ledger.Price(16).Cost;
+        Check(quarter > 0f && untouched == quarter * 2f &&
+              quarter == new PeaceLedger(c, c.Wars[0], 0).Price(16).Cost,
+            "the same quote loses the untouched-ally surcharge at one occupied province of four");
+        Occupy(c, 13, 3);
+        Check(ledger.Price(16).Cost == untouched, "the surcharge returns when the ally retakes that province");
     }
 
     private static void Field(bool attacking)

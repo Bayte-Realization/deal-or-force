@@ -1121,6 +1121,7 @@ public sealed partial class PeaceLedger
             _provincesPerState.Clear();
             _statePopulation.Clear();
             _capitalStates.Clear();
+            _allyOccupation?.Clear();
             _resistance = -1f;
         }
         _surveyed = true;
@@ -1140,6 +1141,7 @@ public sealed partial class PeaceLedger
             if (control is not null && province < control.Length && control[province] != title && !topology.IsWater(province))
                 ObserveControl(title, control[province], topology.ProvinceToState[province]);
             if (!_enemies.TryGetValue(title, out var owner)) continue;
+            if (!_separate && owner.Id != _loser.Id) CountAllyLand(owner, province, topology);
             var state = topology.ProvinceToState[province];
             _provincesPerState[state] = _provincesPerState.GetValueOrDefault(state) + 1;
 
@@ -1301,28 +1303,21 @@ public sealed partial class PeaceLedger
         return !TerritorialCoherence.TouchesOwnedGround(campaign, beneficiary, topology.ProvinceToState[province]);
     }
 
-    private Dictionary<int, float> _allyOccupiedShare;
+    private Dictionary<int, (int Owned, int Occupied)> _allyOccupation;
 
-    private float AllyOccupiedShare(Nation holder)
+    // Measure each co-belligerent once during the same survey as the price list.
+    // A changed controller must invalidate the discount as well as local leverage.
+    private void CountAllyLand(Nation owner, int province, ProvinceTopology map)
     {
-        if (holder is null || _campaign?.ProvinceMap is not { } map || _campaign.ProvinceController is not { } controls)
-            return 0f;
-        _allyOccupiedShare ??= new Dictionary<int, float>();
-        if (_allyOccupiedShare.TryGetValue(holder.Id, out var cached)) return cached;
-        var owned = 0;
-        var occupied = 0;
-        var code = (ushort)holder.MapIndex;
-        var count = Math.Min(map.ProvinceCount, controls.Length - 1);
-        for (var p = 1; p <= count; p++)
-        {
-            if (map.ProvinceToNation[p] != code || map.IsWater(p)) continue;
-            owned++;
-            if (controls[p] != code) occupied++;
-        }
-        var share = owned > 0 ? occupied / (float)owned : 0f;
-        _allyOccupiedShare[holder.Id] = share;
-        return share;
+        if (_campaign.ProvinceController is not { } controls || province >= controls.Length || map.IsWater(province)) return;
+        _allyOccupation ??= new();
+        var (owned, occupied) = _allyOccupation.GetValueOrDefault(owner.Id);
+        _allyOccupation[owner.Id] = (owned + 1, occupied + (controls[province] != owner.MapIndex ? 1 : 0));
     }
+
+    private float AllyOccupiedShare(Nation holder) =>
+        _allyOccupation?.TryGetValue(holder.Id, out var count) == true && count.Owned > 0
+            ? count.Occupied / (float)count.Owned : 0f;
 
     /// <summary>Gross warscore cost of demands before subtracting bilateral offers.</summary>
     public float DemandCost(PeaceDemand demand) =>
