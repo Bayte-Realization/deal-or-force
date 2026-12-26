@@ -26,6 +26,7 @@ mod economy_demo;
 mod ffi_v2;
 mod graph;
 mod historical_cohorts;
+mod homeland;
 mod kin_statecraft;
 mod kindred;
 mod passage;

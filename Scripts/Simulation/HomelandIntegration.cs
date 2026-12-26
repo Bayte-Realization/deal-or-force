@@ -46,45 +46,57 @@ public sealed partial class Defines
 /// Monthly, each region on its own day. Owners are noticed at that granularity, which a quarter
 /// of a century does not mind.
 /// </summary>
-public static class HomelandIntegration
+public static partial class HomelandIntegration
 {
     public const int Cycle = 30;
 
     public static void Tick(Campaign c)
     {
-        foreach (var _ in TickStages(c)) { }
+        foreach (var _ in ReviewDay(c, true)) { }
     }
 
     /// <summary>The same monthly pass, yielded between regions so a newly independent world's
     /// first integration sweep does not land in one frame.</summary>
-    public static System.Collections.Generic.IEnumerable<int> TickStages(Campaign c)
+    public static IEnumerable<int> TickStages(Campaign c) => ReviewDay(c, Campaign.IsUnboundedStep);
+
+    private static bool Due(Campaign c, ScenarioState region) =>
+        MovementRules.OnItsDay(c, region.MapIndex, Cycle) && !region.Unclaimed && region.Population > 0;
+
+    private static bool Enabled(Campaign c)
     {
-        if (c is null || !MechanicFeatures.SystemEnabled(c, nameof(HomelandIntegration))) yield break;
+        if (c is null || !MechanicFeatures.SystemEnabled(c, nameof(HomelandIntegration))) return false;
         var d = c.Defines;
-        if (d.HomelandIntegrationYears <= 0 && d.HomelandFadeYears <= 0 && d.AcceptanceWeekly <= 0f) yield break;
+        return !(d.HomelandIntegrationYears <= 0 && d.HomelandFadeYears <= 0 && d.AcceptanceWeekly <= 0f);
+    }
+
+    private static IEnumerable<int> ReviewDay(Campaign c, bool uninterrupted)
+    {
+        if (!Enabled(c)) yield break;
         var owners = c.NationsByMapIndex();
+        using var book = uninterrupted ? Prepare(c, owners) : null;
         var scanned = 0;
         foreach (var region in c.States)
         {
             if (++scanned % 64 == 0 || Campaign.StageOverdue()) yield return 0;
-            if (!MovementRules.OnItsDay(c, region.MapIndex, Cycle)) continue;
-            if (region.Unclaimed || region.Population <= 0) continue;
-            if (region.TrackedOwnerMapIndex != region.NationMapIndex)
-            {
-                // The first look is not a change of hands: whoever holds it at the start has held
-                // it since before the campaign (-1). Any later change starts the clock.
-                var first = region.TrackedOwnerMapIndex == 0;
-                region.TrackedOwnerMapIndex = region.NationMapIndex;
-                region.OwnerSinceDay = first ? -1 : c.ElapsedDays;
-                continue;
-            }
-            if (!owners.TryGetValue(region.NationMapIndex, out var owner) || owner.Movement is not null) continue;
-            // A first owner has held it at least since the campaign began; the years before it are
-            // the scenario's business (its CoreTags), so the clock starts on day 0.
-            var heldDays = c.ElapsedDays - Math.Max(0, region.OwnerSinceDay);
-            Integrate(c, owner, region, heldDays);
-            Fade(c, owner, region, heldDays);
+            if (!Due(c, region) || book?.Apply(c, region) == true) continue;
+            ReviewRegion(c, owners, region);
         }
+    }
+
+    private static void ReviewRegion(Campaign c, Dictionary<int, Nation> owners, ScenarioState region)
+    {
+        if (region.TrackedOwnerMapIndex != region.NationMapIndex)
+        {
+            // First observation counts from day zero. A later handover
+            // starts the clock on the day the new owner was noticed.
+            region.OwnerSinceDay = region.TrackedOwnerMapIndex == 0 ? -1 : c.ElapsedDays;
+            region.TrackedOwnerMapIndex = region.NationMapIndex;
+            return;
+        }
+        if (!owners.TryGetValue(region.NationMapIndex, out var owner) || owner.Movement is not null) return;
+        var heldDays = c.ElapsedDays - Math.Max(0, region.OwnerSinceDay);
+        Integrate(c, owner, region, heldDays);
+        Fade(c, owner, region, heldDays);
     }
 
     private static void Integrate(Campaign c, Nation owner, ScenarioState region, int heldDays)
@@ -101,7 +113,11 @@ public static class HomelandIntegration
         var own = 1f - EconomySystem.ForeignShare(region, owner.Tag);
         var settled = accepted || own >= d.HomelandIntegrationOwnShare ||
                       heldDays >= 2 * d.HomelandIntegrationYears * 365 && region.Radicalism < d.HomelandIntegrationCalmRadicalism;
-        if (!settled) return;
+        if (settled) GainHomeland(c, owner, region);
+    }
+
+    private static void GainHomeland(Campaign c, Nation owner, ScenarioState region)
+    {
         if (!c.Homelands.TryGetValue(owner.Id, out var home)) c.Homelands[owner.Id] = home = new List<int>();
         // This piece, not the region it was cut from: integrating the half a country holds must
         // not hand it a title to the half its neighbour holds.
@@ -122,25 +138,29 @@ public static class HomelandIntegration
             if (TerritorialClaims.TitleOf(c, claimant, region) != TerritorialTitle.Homeland) continue;
             if (1f - EconomySystem.ForeignShare(region, claimant.Tag) >= d.HomelandFadeOwnShare) continue;
             // Never while it still holds a piece of the same region: the memory is of the place.
-            var stillHoldsOrigin = false;
-            var claimantStates = c.StatesOf(claimant);
-            for (var si = 0; si < claimantStates.Length; si++)
-            {
-                if (TerritorialClaims.Origin(claimantStates[si]) == origin)
-                {
-                    stillHoldsOrigin = true;
-                    break;
-                }
-            }
-            if (stillHoldsOrigin) continue;
-            if (c.Homelands.TryGetValue(claimant.Id, out var home))
-                home.RemoveAll(id => id == origin || id == region.MapIndex);
-            region.CoreTags.RemoveAll(tag => string.Equals(tag, claimant.Tag, StringComparison.OrdinalIgnoreCase));
-            Movements.NoteRegionRenamed(c);
-            if (!region.Claims.Contains(claimant.Tag, StringComparer.OrdinalIgnoreCase)) region.Claims.Add(claimant.Tag);
-            c.HomelandChanges++;
-            c.Chronicle.Record(c, "homeland_faded", claimant.Id, owner.Id, place: region.Name);
-            c.MarkStrategicChange();
+            if (!HoldsOrigin(c, claimant, origin)) LoseHomeland(c, owner, region, claimant);
         }
+    }
+
+    private static bool HoldsOrigin(Campaign c, Nation claimant, int origin)
+    {
+        foreach (var state in c.StatesOf(claimant))
+            if (TerritorialClaims.Origin(state) == origin) return true;
+        return false;
+    }
+
+    // Keep the rare writes outside the country scan. A lambda capturing
+    // the loop's claimant used to allocate even for a retired country.
+    private static void LoseHomeland(Campaign c, Nation owner, ScenarioState region, Nation claimant)
+    {
+        int origin = TerritorialClaims.Origin(region);
+        if (c.Homelands.TryGetValue(claimant.Id, out var home))
+            home.RemoveAll(id => id == origin || id == region.MapIndex);
+        region.CoreTags.RemoveAll(tag => string.Equals(tag, claimant.Tag, StringComparison.OrdinalIgnoreCase));
+        Movements.NoteRegionRenamed(c);
+        if (!region.Claims.Contains(claimant.Tag, StringComparer.OrdinalIgnoreCase)) region.Claims.Add(claimant.Tag);
+        c.HomelandChanges++;
+        c.Chronicle.Record(c, "homeland_faded", claimant.Id, owner.Id, place: region.Name);
+        c.MarkStrategicChange();
     }
 }
