@@ -1,0 +1,31 @@
+{
+  "id": "1986_neutral",
+  "name": "1986 · Neutral start",
+  "description": "scenario.brief.1986_neutral",
+  "listed": true,
+  "generated_world": true,
+  "neutral_start": true,
+  "history": "1986",
+  "history_inherits": { "states": "2024", "capitals": "2024" },
+  "start": "1986-01-01",
+  "era_set": "late_modern",
+  "era": "late_cold_war",
+  "player_country": "SOV",
+  "roster": "history/countries/1986/00_roster.csv",
+  "ownership": "history/provinces/1986/ownership.csv",
+  "content": ["content/"],
+  "flags": { "inherit_population_weights": true, "seeds_factions": false },
+  "defines": {
+    "ServicePoolEnabled": true,
+    "ScenarioWarNegotiationLockDays": 240,
+    "OpeningOccupationKeepsFigure": false,
+    "OpeningSubjectTenureDays": 0
+  },
+  "exclude_paths": [
+    "events/99_wave6g_flashpoints.json",
+    "common/movements/40_movements_2024.json",
+    "common/movements/41_real_movements_2024.json",
+    "common/movements/80_territorial_identities.json",
+    "common/movements/85_wave5_world_movements.json"
+  ]
+}

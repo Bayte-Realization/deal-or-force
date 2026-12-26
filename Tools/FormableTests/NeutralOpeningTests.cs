@@ -12,16 +12,27 @@ internal static class NeutralOpeningTests
     }
 
     [TestSuite("--neutral-opening-only", IncludeInDefaultRun = false,
-        Description = "2024 neutral opening on the province map, saved diplomacy and historical restart.")]
+        Description = "Neutral 1986 and 2024, saved diplomacy and historical restart.")]
     public static void Run()
+    {
+        VerifyYear("1986");
+        VerifyYear("2024");
+    }
+
+    private static void VerifyYear(string year)
     {
         var root = Path.Combine(Path.GetTempPath(), "dof-neutral-" + Guid.NewGuid().ToString("N"));
         try
         {
-            var entry = ScenarioLibrary.Find("2024_neutral");
+            var entry = ScenarioLibrary.Find(year + "_neutral");
             Check(entry?.Manifest?.NeutralStart == true && entry.Manifest.Listed, "scenario is playable from the library");
-            var control = Campaign.CreateBootstrap(42);
+            var control = Historical(year);
             var world = ScenarioLibrary.Create(entry, 42);
+            Check(world.ScenarioId == entry.Id && world.Date.Year.ToString() == year &&
+                world.Player?.Tag == control.Player?.Tag, year + " date, scenario identity and player");
+            if (year == "1986")
+                Check(world.NationByTag("SOV") is not null && world.NationByTag("DDR") is not null &&
+                    world.NationByTag("DEU") is not null, "1986 keeps the Soviet Union and both German states");
             Check(ScenarioCatalog.LastWorldErrors.Count == 0, "valid history layers " + string.Join(", ", ScenarioCatalog.LastWorldErrors.Take(3)));
             Console.WriteLine($"NEUTRAL before map nations={world.Nations.Count}/{control.Nations.Count} " +
                 $"armies={world.Armies.Count}/{control.Armies.Count} capitals={world.Nations.Count(n => n.CapitalName?.Length > 0)}/" +
@@ -51,12 +62,17 @@ internal static class NeutralOpeningTests
             for (var day = 0; day < 14; day++) world.TickDay();
             Check(world.SimulationFault.Length == 0 && world.ElapsedDays == 14, "two weeks advance without a simulation fault");
             Check(world.Relations.Count > 1, "countries are free to establish new relations");
-            var historical = Campaign.CreateBootstrap(42);
-            Check(historical.Wars.Count > 0 && historical.Organizations.Count > 0 && historical.Nations.Any(n => n.IsSubject),
-                "the next historical start still has wars, organizations and subjects");
+            var historical = Historical(year);
+            Check(historical.Wars.Count > 0 && historical.Organizations.Count > 0 &&
+                  historical.Nations.Count(n => n.IsSubject) == control.Nations.Count(n => n.IsSubject),
+                year + " historical restart restores wars, organizations and the original subject count");
+            if (year == "2024") Check(historical.Nations.Any(n => n.IsSubject), "2024 retains subjects");
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
+
+    private static Campaign Historical(string year) => year == "2024" ? Campaign.CreateBootstrap(42) :
+        ScenarioLibrary.Create(ScenarioLibrary.Find(year), 42);
 
     private static void Attach(Campaign campaign)
     {

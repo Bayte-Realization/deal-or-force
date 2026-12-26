@@ -1,0 +1,24 @@
+// Germany one country again, a state of the 1986 world only: this folder is the scenario's own
+// content (scenario.json, "content"), so 2024's Germany, which has no GDR beside it, never sees it.
+//
+// Either side may proclaim it - the Federal Republic from Bonn or the Democratic Republic from East
+// Berlin - once it holds the whole ground of both, Berlin one city: by a treaty of accession the
+// other side signs (peaceful_accession, as in 1990), or by force. The united state is called
+// Germany and flies the black-red-gold (gfx/flags/97_historical_1986_flags.json).
+{
+  "german_reunification": {
+    "name": "Germany",
+    "description": "One Germany again: the Federal Republic and the Democratic Republic under one government, and Berlin one city. Bonn or East Berlin proclaims it, whichever holds both - by a treaty of accession or by force.",
+    "eligible_tags": ["DEU", "DDR"],
+    "required_tags": ["DEU", "DDR"],
+    "required_share": 1.0,
+    "minimum_stability": 0.4,
+    "gdp_cost_share": 0.01,
+    "governance_gain": 0.03,
+    "productivity_gain": 0.01,
+    "colour": "#5a5a5a",
+    "peaceful_accession": true,
+    "subject_integration": true,
+    "ai_foundation": true
+  }
+}

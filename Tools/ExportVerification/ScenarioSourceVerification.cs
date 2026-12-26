@@ -58,6 +58,13 @@ public partial class ExportVerification
 
         Find<Button>("ScenariosEditor").EmitSignal(BaseButton.SignalName.Pressed);
         await AwaitBrowser();
+        Card("1986_neutral").EmitSignal(BaseButton.SignalName.Pressed);
+        await Wait(.25);
+        Check(Find<Label>("ScenarioDescription").Text.Contains(Loc.Get("scenario.brief.1986_neutral")) &&
+              Find<TextureRect>("ScenarioPlate").Texture?.GetWidth() == 1550 &&
+              Find<Button>("EditScenarioHistory").IsVisibleInTree(),
+            "neutral 1986 has the period plate, its own brief and editable history");
+        await Capture("scenario-1986-neutral");
         Card("2024_neutral").EmitSignal(BaseButton.SignalName.Pressed);
         Check(Find<Button>("EditScenarioHistory").Visible, "neutral 2024 also exposes source history");
         Card("2024").EmitSignal(BaseButton.SignalName.Pressed);

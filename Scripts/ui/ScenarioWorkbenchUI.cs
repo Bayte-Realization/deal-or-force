@@ -423,9 +423,9 @@ public partial class DealOrForceGame
                 detailsFacts.Text = new GameDate(opening.Year, opening.Month, opening.Day).Display() + "  ·  " + Loc.Get("era." + data.Era);
             detailsFacts.Visible = detailsFacts.Text.Length > 0;
             var brief = chosen?.Description;
-            if (chosen?.Manifest is { WorkshopHistory: not null, HistoryFolder: ScenarioHistory.BaseFolder } selected &&
-                brief is "scenario.brief.2024" or "scenario.brief.2024_neutral")
-                brief = selected.NeutralStart ? "scenario.brief.2024_neutral" : "scenario.brief.2024";
+            if (chosen?.Manifest is { WorkshopHistory: not null } selected &&
+                brief is "scenario.brief.2024" or "scenario.brief.2024_neutral" or "scenario.brief.1986" or "scenario.brief.1986_neutral")
+                brief = brief.Replace("_neutral", "", StringComparison.Ordinal) + (selected.NeutralStart ? "_neutral" : "");
             description.Text = chosen is null ? Loc.Get("Create / select mod") : Loc.Get(brief) +
                 (facts is null ? "" : ScenarioMapLine(chosen));
             textScroll.ScrollVertical = 0;
@@ -994,9 +994,10 @@ public partial class DealOrForceGame
             path = Path.Combine(source.StockDirectory, name);
             if (File.Exists(path)) return path;
         }
-        if (entry.Manifest is { NeutralStart: true, HistoryFolder: ScenarioHistory.BaseFolder } &&
-            GameDataLoader.DataFolder("scenarios", ScenarioHistory.BaseScenarioId) is { } modern)
-            return Path.Combine(modern, name);
+        if (entry.Manifest is { HistoryFolder: "1986" or ScenarioHistory.BaseFolder } manifest &&
+            (manifest.NeutralStart || manifest.WorkshopFiles is not null) &&
+            GameDataLoader.DataFolder("scenarios", manifest.HistoryFolder) is { } bookmark)
+            return Path.Combine(bookmark, name);
         return null;
     }
 
