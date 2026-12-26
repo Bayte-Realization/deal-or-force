@@ -106,6 +106,7 @@ internal enum KernelId
     RegionInk,
     RiverSurface,
     WarDisplacement,
+    ControlTally,
 
     Count
 }
@@ -248,6 +249,7 @@ internal static class KernelTelemetry
         "map.region_ink",
         "map.river_surface",
         "war.displacement",
+        "war.control_tally",
     };
 
     private static readonly string[] ReasonNames =

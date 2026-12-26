@@ -120,15 +120,65 @@ public static class MilitiaCore
         return M.Clamp01(control.OccupiedShare * (weights.ThreatFloor + weights.Threat) + near);
     }
 
-    /// <summary>
-    /// Every flag this country is at war with, read off the day's member lists: the same
-    /// set <see cref="StrategicWar.Involves"/> answers, without asking every war about every
-    /// nation once per country.
-    /// </summary>
-    private static void CollectEnemies(Campaign campaign, Nation nation, HashSet<ushort> into,
-        IReadOnlyDictionary<int, List<int>> warMembers)
+    // The stand-down and readiness passes both ask if anyone else was called
+    // up. Preserve the day's roster by war id, including a co-belligerent on
+    // the same side and the usual last entry for a duplicate legacy war id.
+    private sealed class Roster
     {
-        if (campaign is null || nation is null || warMembers is null) return;
+        internal readonly Dictionary<int, List<int>> Members = new();
+        internal readonly Dictionary<int, int> Standing = new();
+        internal readonly Dictionary<long, int> Here = new();
+        private readonly Stack<List<int>> _pool = new();
+        private bool[] _active = Array.Empty<bool>();
+
+        internal void Start(Campaign campaign)
+        {
+            foreach (var existing in Members.Values)
+            {
+                existing.Clear();
+                _pool.Push(existing);
+            }
+            Members.Clear();
+            var live = Warfare.LiveWars(campaign);
+            for (var i = 0; i < live.Count; i++)
+            {
+                var war = live[i];
+                if (war.Ended) continue;
+                if (!Members.TryGetValue(war.Id, out var members))
+                    Members[war.Id] = members = _pool.Count > 0 ? _pool.Pop() : new List<int>(war.BelligerentCount);
+                else members.Clear();
+                foreach (var id in war.Side(true)) members.Add(id);
+                foreach (var id in war.Side(false)) members.Add(id);
+            }
+        }
+
+        // Re-read membership on each resume. Commands between slices can add
+        // allies or end a conflict without changing the map. This short-lived
+        // filter only rules out absent countries. Sparse ids take the full test.
+        internal void Resume(Campaign campaign)
+        {
+            if (_active.Length < campaign.Nations.Count) _active = new bool[campaign.Nations.Count + 64];
+            else Array.Clear(_active);
+            var active = _active;
+            var live = Warfare.LiveWars(campaign);
+            for (int i = 0; i < live.Count; i++)
+            {
+                var war = live[i];
+                if (war.Ended) continue;
+                if ((uint)war.AttackerId < (uint)active.Length) active[war.AttackerId] = true;
+                if ((uint)war.DefenderId < (uint)active.Length) active[war.DefenderId] = true;
+                foreach (int id in war.AttackerAllies) if ((uint)id < (uint)active.Length) active[id] = true;
+                foreach (int id in war.DefenderAllies) if ((uint)id < (uint)active.Length) active[id] = true;
+            }
+        }
+
+        internal bool Participating(int id) => (uint)id >= (uint)_active.Length || _active[id];
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, Roster> Rosters = new();
+
+    private static bool HasCompanion(Campaign campaign, Nation nation, Dictionary<int, List<int>> warMembers)
+    {
         var live = Warfare.LiveWars(campaign);
         for (var wi = 0; wi < live.Count; wi++)
         {
@@ -138,45 +188,11 @@ public static class MilitiaCore
             for (var mi = 0; mi < members.Count; mi++)
             {
                 var otherId = members[mi];
-                if (otherId == nation.Id) continue;
-                var other = campaign.NationById(otherId);
-                if (other is not null) into.Add((ushort)other.MapIndex);
+                if (otherId != nation.Id && campaign.NationById(otherId) is not null) return true;
             }
         }
+        return false;
     }
-
-    [ThreadStatic] private static Dictionary<int, List<int>> _warMembersScratch;
-    [ThreadStatic] private static Stack<List<int>> _warMembersPool;
-
-    /// <summary>Both sides of every open war as a flat id list, built once per day.</summary>
-    private static Dictionary<int, List<int>> FillWarMembers(Campaign campaign)
-    {
-        var map = _warMembersScratch ??= new Dictionary<int, List<int>>();
-        var pool = _warMembersPool ??= new Stack<List<int>>();
-        foreach (var existing in map.Values)
-        {
-            existing.Clear();
-            pool.Push(existing);
-        }
-        map.Clear();
-        var live = Warfare.LiveWars(campaign);
-        for (var i = 0; i < live.Count; i++)
-        {
-            var war = live[i];
-            if (war.Ended) continue;
-            var members = pool.Count > 0 ? pool.Pop() : new List<int>(war.BelligerentCount);
-            foreach (var id in war.Side(true)) members.Add(id);
-            foreach (var id in war.Side(false)) members.Add(id);
-            map[war.Id] = members;
-        }
-        return map;
-    }
-
-    // Scratch, cleared on the way in. Safe where the readiness was not: nothing is carried
-    // from one call to the next, so two worlds in one process cannot see each other here.
-    private static readonly HashSet<ushort> Enemies = new();
-    private static readonly Dictionary<int, int> Standing = new();
-    private static readonly Dictionary<long, int> Here = new();
 
     /// <summary>
     /// A day of it: who is rising, who has had enough, and who is going home.
@@ -202,22 +218,26 @@ public static class MilitiaCore
             if (!liveWars[i].Ended) { fighting = true; break; }
 
         // Who each war is between, once for the whole day: skip allocating/populating when at peace.
-        Dictionary<int, List<int>> warMembers = fighting ? FillWarMembers(campaign) : null;
+        var roster = fighting ? Rosters.GetValue(campaign, static _ => new Roster()) : null;
+        roster?.Start(campaign);
+        var warMembers = roster?.Members;
 
         foreach (var _ in StandDownStages(campaign, fighting, warMembers)) yield return 0;
         if (!fighting) yield break;
 
         var weights = Weights;
-        Standing.Clear();
-        Here.Clear();
+        var standing = roster.Standing;
+        var here = roster.Here;
+        standing.Clear();
+        here.Clear();
         var scanned = 0;
         foreach (var army in campaign.Armies)
         {
             if (++scanned % 512 == 0) yield return 0;
             if (army.TemplateId != TemplateId) continue;
-            Standing[army.NationId] = Standing.GetValueOrDefault(army.NationId) + 1;
+            standing[army.NationId] = standing.GetValueOrDefault(army.NationId) + 1;
             var key = ((long)army.NationId << 32) | (uint)army.StateMapIndex;
-            Here[key] = Here.GetValueOrDefault(key) + 1;
+            here[key] = here.GetValueOrDefault(key) + 1;
             // The militia's men are the region's own, so its losses come home: the wounded
             // walk back, and the village keeps volunteering while its ground is held. A
             // formation drained holding a line does not stay a muster roll of zeroes - it
@@ -260,18 +280,18 @@ public static class MilitiaCore
 
         yield return 0;
         var tick = 0;
+        bool resumed = true;
         foreach (var nation in campaign.Nations)
         {
-            if (++tick % 8 == 0 || Campaign.StageOverdue()) yield return 0;
-            Enemies.Clear();
-            CollectEnemies(campaign, nation, Enemies, warMembers);
-            if (Enemies.Count == 0)
+            if (++tick % 8 == 0 || Campaign.StageOverdue()) { yield return 0; resumed = true; }
+            if (resumed) { roster.Resume(campaign); resumed = false; }
+            if (!roster.Participating(nation.Id) || !HasCompanion(campaign, nation, warMembers))
             {
                 if (nation.MilitiaReadiness.Count > 0) nation.MilitiaReadiness.Clear();
                 continue;
             }
 
-            var raised = Standing.GetValueOrDefault(nation.Id);
+            var raised = standing.GetValueOrDefault(nation.Id);
             if (raised >= weights.PerCountry) continue;
             // What the government and its beliefs are worth, and what it has prepared: a country
             // that registered and armed its volunteers before the war raises them in days.
@@ -284,7 +304,7 @@ public static class MilitiaCore
                 var threat = Threat(ControlTally.World(campaign, nation.MapIndex, state.MapIndex));
                 if (threat <= 0.0001f) { nation.MilitiaReadiness.Remove(state.MapIndex); continue; }
                 var key = ((long)nation.Id << 32) | (uint)state.MapIndex;
-                if (Here.GetValueOrDefault(key) >= weights.PerRegion) continue;
+                if (here.GetValueOrDefault(key) >= weights.PerRegion) continue;
 
                 var own = 1f - EconomySystem.ForeignShare(state, nation.Tag);
                 var willing = MathF.Pow(M.Clamp01(own), MathF.Max(0.01f, weights.Nationality));
@@ -305,7 +325,7 @@ public static class MilitiaCore
                     continue;
                 }
                 nation.MilitiaReadiness[state.MapIndex] = readiness - 1f;
-                Here[key] = Here.GetValueOrDefault(key) + 1;
+                here[key] = here.GetValueOrDefault(key) + 1;
                 if (++raised >= weights.PerCountry) break;
             }
         }
@@ -489,11 +509,12 @@ public static class MilitiaCore
     /// out of one; they go back to the region they were always in.
     /// </summary>
     private static IEnumerable<int> StandDownStages(Campaign campaign, bool fighting,
-        IReadOnlyDictionary<int, List<int>> warMembers)
+        Dictionary<int, List<int>> warMembers)
     {
         var weights = Weights;
         List<Army> going = null;
         var lastNation = -1;
+        bool mobilised = false;
         var scanned = 0;
         foreach (var army in campaign.Armies)
         {
@@ -502,12 +523,11 @@ public static class MilitiaCore
             var nation = campaign.NationById(army.NationId);
             if (nation is null) continue;
 
-            // The enemy list changes per country, not per army, and militia comes in runs
+            // Mobilisation is shared by a country’s units. Militia comes in runs
             // of the same country because that is the order they were raised in.
             if (army.NationId != lastNation)
             {
-                Enemies.Clear();
-                if (fighting) CollectEnemies(campaign, nation, Enemies, warMembers);
+                mobilised = fighting && HasCompanion(campaign, nation, warMembers);
                 lastNation = army.NationId;
             }
 
@@ -517,7 +537,7 @@ public static class MilitiaCore
                              Threat(ControlTally.World(campaign, nation.MapIndex, state.MapIndex)) > 0.0001f;
             // A new war cancels the quiet-period clock even before the enemy reaches
             // this region. Otherwise a reserve could disappear on the declaration day.
-            if (Enemies.Count > 0 || threatened || army.InBattle)
+            if (mobilised || threatened || army.InBattle)
             { nation.MilitiaQuietSince.Remove(army.Id); continue; }
 
             if (!nation.MilitiaQuietSince.TryGetValue(army.Id, out var since))

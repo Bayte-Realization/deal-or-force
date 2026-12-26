@@ -40,9 +40,7 @@ public static class ControlTally
     /// </summary>
     internal sealed class TallyState
     {
-        internal int Day = int.MinValue;
-        internal int Revision = int.MinValue;
-        internal int WarRevision = int.MinValue;
+        internal Kernels.NativeProvinceGraph.ControlBuffers NativeBuffers;
         // Kept per owner AND region, not by region alone. Nine of the world's regions are cut by
         // a border and hold provinces belonging to two countries; the per-country call counts only
         // its own, and a tally keyed by region alone would hand both owners the sum. That is three
@@ -73,7 +71,13 @@ public static class ControlTally
         /// </summary>
         internal sealed class Stamp
         {
-            internal int Day, Revision, WarRevision;
+            internal int Day, Revision, WarRevision, Ownership, Adjacency;
+            internal ushort[] Controllers;
+
+            internal bool Current(Campaign campaign) => Day == campaign.ElapsedDays &&
+                Revision == campaign.MapRevision && WarRevision == campaign.WarRevision &&
+                Ownership == campaign.OwnershipRevision && Adjacency == campaign.ProvinceMap.AdjacencyRevision &&
+                ReferenceEquals(Controllers, campaign.ProvinceController);
         }
 
         internal readonly Stamp[] Stamps = { new(), new() };
@@ -105,8 +109,7 @@ public static class ControlTally
             tally = System.Threading.Interlocked.CompareExchange(ref campaign.ControlTallyTables, created, null) ?? created;
         }
         var published = System.Threading.Volatile.Read(ref tally.Published);
-        if (published is null || published.Day != campaign.ElapsedDays ||
-            published.Revision != campaign.MapRevision || published.WarRevision != campaign.WarRevision)
+        if (published is null || !published.Current(campaign))
             lock (tally) Refresh(tally, campaign);
         if (region < 0 || region >= tally.RegionOwner.Length) return default;
         var owner = (ushort)ownerMapIndex;
@@ -116,7 +119,7 @@ public static class ControlTally
     }
 
     /// <summary>Where this owner's count for this region is kept, made if it is not there yet.</summary>
-    private static ref RegionControl Slot(TallyState tally, ushort owner, int region)
+    internal static ref RegionControl Slot(TallyState tally, ushort owner, int region)
     {
         ref var first = ref tally.RegionOwner[region];
         if (first == 0) first = owner;
@@ -134,15 +137,31 @@ public static class ControlTally
         var control = campaign?.ProvinceController;
         if (topology is null || control is null) return;
 
-        if (tally.Day == campaign.ElapsedDays &&
-            tally.Revision == campaign.MapRevision &&
-            tally.WarRevision == campaign.WarRevision)
-            return;
+        if (tally.Published?.Current(campaign) == true) return;
 
-        tally.Day = campaign.ElapsedDays;
-        tally.Revision = campaign.MapRevision;
-        tally.WarRevision = campaign.WarRevision;
+        if (tally.RegionOwner.Length == 0)
+        {
+            tally.RegionOwner = new ushort[ushort.MaxValue + 1];
+            tally.ByRegion = new RegionControl[ushort.MaxValue + 1];
+        }
+        // Both readers see the live controller, owner and region arrays. The
+        // graph alone is immutable between topology edits. Publish only after
+        // completing every owner of every split region.
+        if (!Kernels.NativeProvinceGraph.TryControlTally(campaign, tally))
+            CountManaged(tally, campaign, topology, control);
 
+        var stamp = tally.Stamps[tally.StampTurn ^= 1];
+        stamp.Day = campaign.ElapsedDays;
+        stamp.Revision = campaign.MapRevision;
+        stamp.WarRevision = campaign.WarRevision;
+        stamp.Ownership = campaign.OwnershipRevision;
+        stamp.Adjacency = topology.AdjacencyRevision;
+        stamp.Controllers = control;
+        System.Threading.Volatile.Write(ref tally.Published, stamp);
+    }
+
+    private static void CountManaged(TallyState tally, Campaign campaign, ProvinceTopology topology, ushort[] control)
+    {
         // Who is at war with whom, by map flag, so the walk below can ask the question
         // about a province's owner without touching the war list again.
         foreach (var flag in tally.HostileTo.Keys) tally.HostileByFlag[flag] = null;
@@ -195,14 +214,7 @@ public static class ControlTally
             }
         }
 
-        // Every flag and every region a ushort can name, allocated once: a few hundred
-        // kilobytes against a walk of the map every day.
-        if (tally.RegionOwner.Length == 0)
-        {
-            tally.RegionOwner = new ushort[ushort.MaxValue + 1];
-            tally.ByRegion = new RegionControl[ushort.MaxValue + 1];
-            tally.HostileByFlag = new HashSet<ushort>[ushort.MaxValue + 1];
-        }
+        if (tally.HostileByFlag.Length == 0) tally.HostileByFlag = new HashSet<ushort>[ushort.MaxValue + 1];
         foreach (var (flag, enemies) in tally.HostileTo) tally.HostileByFlag[flag] = enemies.Count > 0 ? enemies : null;
         Array.Clear(tally.RegionOwner);
         Array.Clear(tally.ByRegion);
@@ -240,12 +252,6 @@ public static class ControlTally
                 }
             }
         }
-
-        var stamp = tally.Stamps[tally.StampTurn ^= 1];
-        stamp.Day = tally.Day;
-        stamp.Revision = tally.Revision;
-        stamp.WarRevision = tally.WarRevision;
-        System.Threading.Volatile.Write(ref tally.Published, stamp);
     }
 
     public static void Of(Campaign campaign, Nation owner, HashSet<ushort> enemies,

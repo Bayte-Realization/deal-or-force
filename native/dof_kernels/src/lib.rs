@@ -44,6 +44,7 @@ mod scenario_territories;
 mod trade;
 mod research_week;
 mod staff_paths;
+mod control_tally;
 
 pub use graph::{DofGraphScratch, DofProvinceGraph};
 pub use raster::DofRasterBake;
