@@ -51,6 +51,7 @@ public partial class ExportVerification
         c.ConfigureSinglePlayer(own.Id); c.IsPaused = true; enemy.IsHuman = ally.IsHuman = false;
         c.Wars.Clear(); c.Battles.Clear();
         await VerifyOccupiedPeace(game, own, ally);
+        await VerifyChangingLetter(game, enemy, own);
         var war = new StrategicWar { Id = 880040, AttackerId = own.Id, DefenderId = enemy.Id,
             WarScore = 100, DefenderWarSupport = 0, StartedDay = c.ElapsedDays - 1000 };
         war.AttackerAllies.Add(ally.Id); c.Wars.Add(war);
@@ -103,6 +104,8 @@ public partial class ExportVerification
                 await Wait(.1);
                 var body = game.FindChild("PeaceBodyScroll",true,false) as ScrollContainer;
                 var lastTerm = game.VerificationLastPeaceTerm;
+                Check(body is not null && body.Size.Y >= 5 * 44 + 4 * 3,
+                    $"compact treaty has room for five full touch rows, {body?.Size.Y:0} logical pixels at {language}{width}");
                 body?.EnsureControlVisible(lastTerm); await Wait(.2);
                 Check(body!.GetGlobalRect().Grow(1).Encloses(lastTerm.GetGlobalRect()),
                     "treaty page scroll reaches all additional terms in 720p");
@@ -243,6 +246,128 @@ public partial class ExportVerification
             Loc.Language = language; GetTree().Root.Size = size; game.Call("RefreshLocalisedText");
         }
     }
+
+    private async Task VerifyChangingLetter(DealOrForceGame game, Nation sender, Nation player)
+    {
+        var c = game.VerificationWorld;
+        var whole = c.Defines.PeaceWholeRegions;
+        var human = sender.IsHuman;
+        var language = Loc.Language;
+        var target = int.TryParse(System.Environment.GetEnvironmentVariable("DOF_ORDER_WIDTH"), out var width)
+            ? new Vector2I(width, width < 1800 ? 720 : 1080) : GetTree().Root.Size;
+        GetTree().Root.Mode = Window.ModeEnum.Windowed;
+        await Wait(.15);
+        GetTree().Root.Size = target;
+        await Wait(.25);
+        Check(GetTree().Root.Size == target, "the live letter uses the requested window size " + target);
+        // Poland's Ukrainian neighbours have only 1, 2 and 2 provinces on
+        // world_compact. A Polish-German border region admits a real minority
+        // on both maps without changing the half-region rule under test.
+        var war = new StrategicWar { Id = 880043, AttackerId = sender.Id, DefenderId = player.Id,
+            StartedDay = c.ElapsedDays - 1000, WarScore = 30f };
+        c.Wars.Add(war);
+        c.MarkWarsChanged();
+        try
+        {
+            c.Defines.PeaceWholeRegions = true;
+            sender.IsHuman = true;
+            Loc.Language = System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE") ??
+                (Platform.PlatformProfile.Current?.IsMobile == true ? "russian" : "english");
+            game.Call("RefreshLocalisedText");
+            await VerifyChangingOccupation(game, war, sender, player);
+            await VerifyChangedPayment(game, war, sender, player);
+        }
+        finally
+        {
+            game.VerificationClosePeaceOffer();
+            foreach (var (province, before) in war.OriginalController) c.SetProvinceController(province, before);
+            c.Wars.Remove(war);
+            c.MarkWarsChanged();
+            c.Defines.PeaceWholeRegions = whole;
+            sender.IsHuman = human;
+            Loc.Language = language;
+            game.Call("RefreshLocalisedText");
+        }
+    }
+
+    private async Task VerifyChangingOccupation(DealOrForceGame game, StrategicWar war, Nation sender, Nation player)
+    {
+        var c = game.VerificationWorld;
+        var map = c.ProvinceMap;
+        var area = c.StatesOf(sender).ToArray()
+            .Select(state => map.ProvincesOfState(state.MapIndex).ToArray())
+            .Where(land => land.Length > 2 && land.All(p => map.ProvinceToNation[p] == sender.MapIndex &&
+                c.ProvinceController[p] == sender.MapIndex && !map.IsWater(p)))
+            .FirstOrDefault(land => land.Any(p => map.LandNeighbors[p].Any(n => map.ProvinceToNation[n] == player.MapIndex)));
+        Check(area is not null, "a border region can change from minority to whole occupation");
+        if (area is null) return;
+        foreach (var p in area) war.OriginalController[p] = c.ProvinceController[p];
+        war.ClaimedStateMapIndex = map.ProvinceToState[area[0]];
+        c.SetProvinceController(area[0], (ushort)player.MapIndex);
+        game.VerificationFocusProvince(area[0]);
+        Check(PeaceOffers.Put(c, war, sender, player, PeaceTerms.StatusQuo), "a live stalemate letter can be opened");
+        game.VerificationReadPeaceOffer(war.Id);
+        await Wait(.3);
+        var label = game.FindChild("PeaceOfferTerms", true, false) as Label;
+        Check(label?.IsVisibleInTree() == true && label.Text.Contains(Loc.Format("peace.outcome.return", sender.DisplayName)) &&
+              label.Text.Contains(Loc.Get("peace.outcome.status_region")) &&
+              game.VerificationGlobe.VerificationPeaceOwnerAt(area[0]) == 0,
+            "a foothold alone cannot award a whole region in a status quo letter");
+        foreach (var p in area) c.SetProvinceController(p, (ushort)player.MapIndex);
+        var beforeRead = CampaignFingerprint.Of(c);
+        game.VerificationRefreshPeaceOffer();
+        await Wait(.3);
+        Check(label is not null && label.Text.Contains(Loc.Format("peace.outcome.held", area.Length, area.Length)) &&
+              area.All(p => game.VerificationGlobe.VerificationPeaceOwnerAt(p) == player.MapIndex) &&
+              beforeRead == CampaignFingerprint.Of(c) && !war.Ended,
+            "the open letter and its map update when the whole region is occupied");
+        VerifyOfferActions(game, label);
+        await Capture("peace-status-quo-" + Loc.Language);
+        game.VerificationClosePeaceOffer();
+        Check(PeaceOffers.Answer(c, war, player.Id, false), "the stalemate can still be refused");
+    }
+
+    private async Task VerifyChangedPayment(DealOrForceGame game, StrategicWar war, Nation sender, Nation player)
+    {
+        var c = game.VerificationWorld;
+        var original = sender.Treasury;
+        try
+        {
+            sender.Treasury = MathF.Max(.1f, sender.Gdp * .03f);
+            var paper = new PeaceDemand { WarId = war.Id, ProposerId = sender.Id, OfferReparations = true };
+            Check(PeaceOffers.Put(c, war, sender, player, paper), "a real payment can be offered");
+            var revision = c.MapRevision;
+            game.VerificationReadPeaceOffer(war.Id);
+            await Wait(.25);
+            var label = game.FindChild("PeaceOfferTerms", true, false) as Label;
+            var initial = label?.Text;
+            Check(initial?.Contains(Loc.Format("peace.offer.payment", sender.DisplayName, Fmt.Money(sender.Treasury))) == true,
+                "the full offered payment is visible");
+            sender.Treasury = .05f;
+            c.MarkStrategicChange();
+            game.VerificationRefreshPeaceOffer();
+            await Wait(.25);
+            Check(c.MapRevision == revision && label is not null && label.Text != initial &&
+                  label.Text.Contains(Loc.Format("peace.offer.payment", sender.DisplayName, Fmt.Money(sender.Treasury))),
+                "a treasury change updates the visible payment on a stationary front");
+            VerifyOfferActions(game, label);
+            await Capture("peace-counteroffer-" + Loc.Language);
+        }
+        finally { sender.Treasury = original; }
+    }
+
+    private void VerifyOfferActions(DealOrForceGame game, Label body)
+    {
+        var frame = game.GetViewportRect().Grow(1);
+        var buttons = game.VerificationPeaceAccept.GetParent().GetChildren().OfType<Button>().ToArray();
+        var scroll = game.FindChild("PeaceOfferScroll", true, false) as ScrollContainer;
+        Check(body?.IsVisibleInTree() == true && scroll is not null && frame.Encloses(scroll.GetGlobalRect()) &&
+              body.Size.X <= scroll.Size.X + 2 && scroll.Size.Y > 0,
+            "the forecast wraps within the offer scroll area");
+        Check(scroll is not null && buttons.Length == 3 && buttons.All(button => button.IsVisibleInTree() &&
+              frame.Encloses(button.GetGlobalRect()) && !scroll.GetGlobalRect().Intersects(button.GetGlobalRect())),
+            "sign, refuse and later remain visible below the scrolling terms");
+    }
 }
 
 public partial class DealOrForceGame
@@ -256,6 +381,7 @@ public partial class DealOrForceGame
         OpenPeaceOffer(warId);
     }
     internal void VerificationClosePeaceOffer() => ClosePeaceOffer();
+    internal void VerificationRefreshPeaceOffer() => RefreshPeaceOfferInterface();
     internal Button VerificationPeaceAccept => _peaceOfferAccept;
     internal PeaceDemand VerificationPeaceDraft => _peaceDemand;
     internal int VerificationPeacePreviewOwner => _globe.VerificationPeacePreviewOwner;

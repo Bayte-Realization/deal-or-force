@@ -9,6 +9,9 @@ namespace DealOrForce;
 public partial class DealOrForceGame
 {
     private PanelContainer _peaceWorkspacePanel;
+    private GridContainer _peaceRecipientRow;
+    private HBoxContainer _peaceFigures;
+    private bool _peaceFitting;
     private VBoxContainer _peaceTerritoryPage, _peaceTreatyPage;
     private Button _peaceTerritoryTab, _peaceTreatyTab;
     private Label _peaceLeverageValue, _peaceDemandValue;
@@ -49,16 +52,19 @@ public partial class DealOrForceGame
         AtlasSurfaceSkin.Attach(footer, AtlasSurfaceSkin.Level.Inset, "war.card");
         shell.AddChild(footer);
         var rows = new VBoxContainer(); rows.AddThemeConstantOverride("separation", 8); footer.AddChild(rows);
-        var figures = new HBoxContainer(); figures.AddThemeConstantOverride("separation", 16); rows.AddChild(figures);
+        _peaceFigures = new HBoxContainer { Name = "PeaceSummaryFigures" };
+        _peaceFigures.AddThemeConstantOverride("separation", 16);
+        rows.AddChild(_peaceFigures);
         var leverage = NumberCell("War leverage", "—"); leverage.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var demand = NumberCell("Settlement cost", "—"); demand.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        figures.AddChild(leverage); figures.AddChild(demand);
+        _peaceFigures.AddChild(leverage); _peaceFigures.AddChild(demand);
         _peaceLeverageValue = leverage.GetNode<Label>("FigureValue");
         _peaceDemandValue = demand.GetNode<Label>("FigureValue");
         _peaceLeverageCaption = leverage.GetNode<Label>("FigureCaption");
         _peaceDemandCaption = demand.GetNode<Label>("FigureCaption");
         _peaceBudget = Title("", 12, Ui.Colour("text.muted"));
         _peaceBudget.Name = "PeaceBudgetSummary";
+        _peaceBudget.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         rows.AddChild(_peaceBudget);
         _peaceVerdict = Title("", 13, Ui.Colour("state.warning"));
         _peaceVerdict.Name = "PeaceSigningStatus";
@@ -71,6 +77,28 @@ public partial class DealOrForceGame
         _conferenceProposeButton.Name = "ConferencePropose";
         foreach (var button in new[] { _conferenceWhitePeaceButton, _conferenceProposeButton })
         { button.Icon = null; button.SizeFlagsHorizontal = SizeFlags.ExpandFill; actions.AddChild(button); }
+    }
+
+    private void FitPeaceWorkspace(Vector2 canvas, bool compact)
+    {
+        _peaceFitting = true;
+        try
+        {
+            _peaceRecipientRow.Columns = compact && canvas.X >= 720f ? 2 : 1;
+            // The one-sided and separate totals already repeat both figures
+            // in the fixed line. Keep the extra net-cost figure for exchanges.
+            _peaceFigures.Visible = !compact || !PeaceIsSeparate && _peaceDemand is { HasOffers: true };
+            var panel = _peaceWorkspacePanel;
+            if (panel.AnchorLeft != 1f || panel.AnchorRight != 1f || panel.AnchorBottom != 1f) return;
+            // Leave custom skins and the shell's independently placed panel alone.
+            var layout = Simulation.InterfaceSkin.Layout(Ui.ForDevice("hud.peace_panel"));
+            if (layout != new Simulation.InterfaceSkin.PanelRect(1f, 0f, 1f, 1f, -470f, 100f, -18f, -100f)) return;
+            var room = Math.Clamp(canvas.X * .43f, 452f, 620f);
+            panel.OffsetLeft = compact ? layout.OffsetRight - MathF.Round(room) : layout.OffsetLeft;
+            panel.OffsetTop = compact ? Math.Clamp(canvas.Y - 660f, 10f, 72f) : layout.OffsetTop;
+            panel.OffsetBottom = compact ? -10f : layout.OffsetBottom;
+        }
+        finally { _peaceFitting = false; }
     }
 
     private void BuildDiplomacyActionDiscovery(VBoxContainer column)
@@ -168,6 +196,16 @@ public partial class DealOrForceGame
         if (root is null) return;
         if (root == _diplomacyLayer) { FitDiplomacyComfort(full); return; }
         var compact = GetWindow().Size.Y < 900 || GetWindow().Size.X < 1600;
+        var fontScale = 1.4f;
+        if (root == _peaceWorkspacePanel)
+        {
+            var canvas = GetViewportRect().Size;
+            compact |= canvas.Y < 900f;
+            FitPeaceWorkspace(canvas, compact);
+            // Phone profiles can already be laid out one logical pixel to
+            // one physical pixel. Only compensate for an actual downscale.
+            fontScale = Math.Clamp(canvas.Y / Math.Max(1f, GetWindow().Size.Y), 1f, 1.4f);
+        }
         // The walk of every control is for new controls or a changed window, not for a list that
         // only repainted its rows: opening diplomacy spent 40-60 ms on it every time.
         if (!full && _negotiationFitCompact.TryGetValue(root.GetInstanceId(), out var was) && was == compact)
@@ -188,7 +226,8 @@ public partial class DealOrForceGame
             if (!control.HasMeta("negotiation_base_font"))
                 control.SetMeta("negotiation_base_font", control.GetThemeFontSize("font_size"));
             var font = control.GetMeta("negotiation_base_font").AsInt32();
-            control.AddThemeFontSizeOverride("font_size", compact && font <= 15 ? Ui.TypeStep((int)MathF.Ceiling(font * 1.4f)) : font);
+            control.AddThemeFontSizeOverride("font_size", compact && font <= 15
+                ? Ui.TypeStep(Math.Max(14, (int)MathF.Ceiling(font * fontScale))) : font);
             if (control is Button or LineEdit)
             {
                 if (!control.HasMeta("negotiation_base_height"))

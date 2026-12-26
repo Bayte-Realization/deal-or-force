@@ -38,8 +38,8 @@ public partial class DealOrForceGame
     private Button _peaceOfferRefuse = null!;
     private int _shownPeaceOfferWar = -1;
     private int _shownPeaceOfferDay = -1;
-    private int _shownPeaceOfferMapRevision = -1;
-    private string _shownPeaceOfferLanguage = "";
+    private (int Map, int Day, int Strategy, string Language) _shownPeaceOfferState;
+    private IReadOnlyDictionary<int, int> _shownPeaceTransfers;
 
     /// <summary>The war whose terms the player asked to read, or -1 while the window is shut.</summary>
     private int _requestedPeaceOfferWar = -1;
@@ -175,11 +175,11 @@ public partial class DealOrForceGame
         _peaceOfferDeadline.Text = PeaceOffers.Deadline(_campaign, war, waitingCount);
         var sameLetter = _peaceOfferLayer.Visible && _shownPeaceOfferWar == war.Id &&
             _shownPeaceOfferDay == war.PendingOfferDay;
-        var language = Loc.Language;
-        // The letter stays open while the front moves. A new occupation can change what goes back.
-        if (sameLetter && _shownPeaceOfferLanguage == language && _shownPeaceOfferMapRevision == _campaign.MapRevision) return;
-        _shownPeaceOfferLanguage = language;
-        _shownPeaceOfferMapRevision = _campaign.MapRevision;
+        // A static front can still see a payment change or an army demobilise.
+        var state = (_campaign.MapRevision, _campaign.ElapsedDays, _campaign.StrategicRevision, Loc.Language);
+        if (sameLetter && _shownPeaceOfferState == state) return;
+        var redraw = !sameLetter || _shownPeaceOfferState.Map != _campaign.MapRevision;
+        _shownPeaceOfferState = state;
         _shownPeaceOfferWar = war.Id;
         _shownPeaceOfferDay = war.PendingOfferDay;
         var separate = war.PendingOfferIsWritten && war.PendingOffer is { IsSeparate: true };
@@ -187,28 +187,40 @@ public partial class DealOrForceGame
         _peaceOfferTitle.Text = PeaceOffers.Title(_campaign, war);
         _peaceOfferAccept.TooltipText = Ui.Tip(Tr(separate
             ? "peace_offer.sign_separate_tip" : "Accept the terms as written. The war ends today."));
-        _peaceOfferBody.Text = PeaceOffers.DescribeForSigning(_campaign, war, outcome);
+        var body = PeaceOffers.DescribeForSigning(_campaign, war, outcome);
+        if (_peaceOfferBody.Text != body) _peaceOfferBody.Text = body;
         if (!sameLetter) _peaceOfferScroll.ScrollVertical = 0;
 
+        var transfers = outcome?.Transfers;
         if (separate && war.PendingOffer is { ReleaseRegions: false } offered)
         {
             // Each country of their side in its own colour: each keeps the ground it stands on.
             var owners = new Dictionary<int, int>();
             foreach (var (province, receiverId) in SeparatePeace.Receivers(_campaign, war, SeparatePeace.Round(_campaign, war, offered)))
                 if (_campaign.NationById(receiverId) is { } receiver) owners[province] = receiver.MapIndex;
-            if (owners.Count > 0) _globe.SetPeacePreview(owners);
+            transfers = owners;
+        }
+        if (redraw || ChangedPeaceColours(transfers))
+        {
+            _shownPeaceTransfers = transfers;
+            if (transfers is { Count: > 0 }) _globe.SetPeacePreview(transfers);
             else _globe.ClearPeacePreview();
         }
-        else if (outcome is { Transfers.Count: > 0 })
-            _globe.SetPeacePreview(outcome.Transfers);
-        else
-            _globe.ClearPeacePreview();
 
         if (!sameLetter)
         {
             _peaceOfferLayer.Visible = true;
             _peaceOfferLayer.MoveToFront();
         }
+    }
+
+    private bool ChangedPeaceColours(IReadOnlyDictionary<int, int> transfers)
+    {
+        if ((_shownPeaceTransfers?.Count ?? 0) != (transfers?.Count ?? 0)) return true;
+        if (transfers is null) return false;
+        foreach (var (province, recipient) in transfers)
+            if (!_shownPeaceTransfers.TryGetValue(province, out var previous) || previous != recipient) return true;
+        return false;
     }
 
     /// <summary>Put the terms down unanswered. The offer stays in the alerts until it lapses.</summary>
@@ -223,6 +235,7 @@ public partial class DealOrForceGame
         if (_peaceOfferLayer is null || !_peaceOfferLayer.Visible) return;
         _peaceOfferLayer.Visible = false;
         _shownPeaceOfferWar = -1;
+        _shownPeaceTransfers = null;
         _globe.ClearPeacePreview();
     }
 

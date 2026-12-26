@@ -81,6 +81,7 @@ public partial class DealOrForceGame
         panel.Name = "PeaceWorkspacePanel";
         _peaceWorkspacePanel = panel;
         Ui.Place(panel, "hud.peace_panel");
+        panel.GrowHorizontal = GrowDirection.Begin;
 
         var shell = PanelRows(panel, 20, 16, 8);
         var leave = ActionButton("×", ClosePeaceConference, 36, 32);
@@ -90,9 +91,17 @@ public partial class DealOrForceGame
         _peaceTitle = HeaderTitle(peaceHead);
         _peaceTitle.AddThemeFontSizeOverride("font_size", Ui.Text(22));
 
-        shell.AddChild(Title("Peace beneficiary", 12, Ui.Colour("text.caption")));
+        _peaceRecipientRow = new GridContainer { Name = "PeaceRecipientRow", Columns = 1 };
+        _peaceRecipientRow.AddThemeConstantOverride("h_separation", 10);
+        _peaceRecipientRow.AddThemeConstantOverride("v_separation", 4);
+        shell.AddChild(_peaceRecipientRow);
+        var recipientLabel = Title("Peace beneficiary", 12, Ui.Colour("text.caption"));
+        recipientLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        recipientLabel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _peaceRecipientRow.AddChild(recipientLabel);
         _peaceBeneficiaryPicker = new OptionButton { Name = "PeaceBeneficiary", FitToLongestItem = false,
-            SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 34) };
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 34),
+            ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         _peaceBeneficiaryPicker.ItemSelected += index =>
         {
             if (_peaceDemand is null) return;
@@ -100,7 +109,7 @@ public partial class DealOrForceGame
             _peaceDemand.BeneficiaryId = chosen == _peaceDemand.ProposerId ? -1 : chosen;
             RefreshPeaceConference();
         };
-        shell.AddChild(_peaceBeneficiaryPicker);
+        _peaceRecipientRow.AddChild(_peaceBeneficiaryPicker);
         BuildPeaceWorkspaceTabs(shell);
         var body = new ScrollContainer { Name = "PeaceBodyScroll", SizeFlagsVertical = SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
@@ -153,7 +162,11 @@ public partial class DealOrForceGame
         occupied.Name = "ConferenceClaimHeld";
         occupied.TooltipText = Ui.Tip(Tr("Claim every province you currently occupy. The cheapest demand there is."));
         foreach (var button in new[] { clear, occupied, CreatePeaceConferenceAnnexButton() })
-        { button.SizeFlagsHorizontal = SizeFlags.ExpandFill; claims.AddChild(button); }
+        {
+            button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            claims.AddChild(button);
+        }
 
         _peaceHint = Title(
             Platform.PlatformProfile.Current.IsTouchPrimary
@@ -273,7 +286,7 @@ public partial class DealOrForceGame
         offersCol.AddChild(_peaceOfferStateRows);
 
         BuildPeaceSettlementFooter(shell);
-        panel.Resized += () => FitNegotiationTypography(panel);
+        panel.Resized += () => { if (!_peaceFitting) FitNegotiationTypography(panel); };
     }
 
     /// <summary>Brush or frame. Kept between conferences: whoever chose the frame once wants it again.</summary>
