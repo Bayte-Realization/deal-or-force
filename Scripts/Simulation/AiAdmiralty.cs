@@ -56,7 +56,7 @@ public sealed partial class Defines
 /// It is not a naval doctrine. It is enough that the sea is contested, that a blockade is
 /// answered, and that an overseas war is a war rather than a stalemate by geography.
 /// </summary>
-public static class AiAdmiralty
+public static partial class AiAdmiralty
 {
     private static readonly List<Army> Loadable = new();
     private static readonly Dictionary<int, float> Defenders = new();
@@ -90,82 +90,71 @@ public static class AiAdmiralty
         foreach (var fleet in campaign.Fleets)
         {
             if (++ticked % 16 == 0 || Campaign.StageOverdue()) yield return 0;
-            if (fleet.Hulls <= 0) continue;
-            var nation = campaign.NationById(fleet.NationId);
-            // A player's navy is the player's - unless they have handed it to the admiralty,
-            // which then runs it exactly as it runs everybody else's.
-            if (nation is null || (nation.IsHuman && !Delegation.Holds(nation, Delegation.Navy))) continue;
-            // A fleet carrying out a sea lift has its orders already.
-            if (SeaLift.Holds(campaign, fleet)) continue;
-
-            // Each fleet thinks on its own day, so two hundred navies do not all think at
-            // once.
-            if ((campaign.ElapsedDays + fleet.Id) % campaign.Defines.AiFleetDecisionInterval != 0) continue;
-
-            // Home to refill before the stores run out, not after - asked even of a fleet on
-            // its way somewhere, because the way somewhere is where they run out.
-            if (!fleet.IsLoaded && fleet.Mission != FleetMission.Anchored && Spent(campaign, fleet))
-            {
-                NavalOperations.SendHome(campaign, fleet);
-                continue;
-            }
-
-            // A fleet already sailing somewhere is left to get there, and one being repaired
-            // is left to be repaired.
-            if (fleet.HasOrder) continue;
-            if (fleet.InPort && !fleet.IsLoaded && !Fit(campaign, fleet)) continue;
-
+            if (!DueForOrders(campaign, fleet, out var nation) || !AvailableToSail(campaign, fleet)) continue;
             if (warRev != campaign.WarRevision)
             {
                 warRev = campaign.WarRevision;
                 FillOpenWarNations(campaign, atWarSet);
             }
             var war = atWarSet.Contains(nation.Id) ? FindWar(campaign, nation) : null;
-            if (war is null)
-            {
-                SendHome(campaign, fleet);
-                continue;
-            }
-
-            var enemyId = war.EnemyLeaderOf(nation.Id);
-            var enemy = campaign.NationById(enemyId);
-            if (enemy is null) { SendHome(campaign, fleet); continue; }
-
-            if (fleet.IsLoaded)
-            {
-                LaunchIfPossible(campaign, fleet, nation, enemy, war);
-                continue;
-            }
-
-            // A war that cannot be walked to has to be sailed to, and an invasion is the
-            // only thing that can decide such a war - so it takes priority over blockading
-            // and raiding rather than competing with them. It has to be the whole decision
-            // for this fleet: sending it home to load and then, in the same breath, ordering
-            // it out to blockade simply cancels the order it was just given.
-            //
-            // Co-belligerent navies fighting on our side share the sea-control burden, and a
-            // narrow strait crossing (e.g. Taiwan Strait) weighs local active enemy fleets at
-            // sea rather than anchored squadrons a thousand kilometres away in another theatre.
-            if (Delegation.ComputerRuns(nation, Delegation.Command) &&
-                !WalkedTo(campaign, nation, enemy, war) && CanAttemptInvasion(campaign, fleet, nation, enemy, war))
-            {
-                if (fleet.Mission != FleetMission.Anchored)
-                {
-                    // This is a return to collect troops. Let the next wave march
-                    // while the empty ships sail home. Boarding still needs a quay
-                    // and a fleet in port, on a later decision.
-                    SendHome(campaign, fleet);
-                    if (fleet.Mission == FleetMission.Anchored && fleet.HasOrder)
-                        foreach (var _ in SummonToPortStages(campaign, fleet, nation)) yield return 0;
-                    continue;
-                }
-                if (TryLoad(campaign, fleet, nation)) LaunchIfPossible(campaign, fleet, nation, enemy, war);
-                else foreach (var _ in SummonToPortStages(campaign, fleet, nation)) yield return 0;
-                continue;
-            }
-
-            Deploy(campaign, fleet, nation, enemy, war);
+            if (NeedsTroops(campaign, fleet, nation, war))
+                foreach (var _ in SummonToPortStages(campaign, fleet, nation)) yield return 0;
         }
+    }
+
+    private static bool DueForOrders(Campaign campaign, Fleet fleet, out Nation nation)
+    {
+        nation = campaign.NationById(fleet.NationId);
+        if (fleet.Hulls <= 0 || nation is null) return false;
+        if (nation.IsHuman && !Delegation.Holds(nation, Delegation.Navy)) return false;
+        if (SeaLift.Holds(campaign, fleet)) return false;
+        return (campaign.ElapsedDays + fleet.Id) % campaign.Defines.AiFleetDecisionInterval == 0;
+    }
+
+    private static bool AvailableToSail(Campaign campaign, Fleet fleet)
+    {
+        // Check the stores even while sailing. Empty ships can return to
+        // repair, while embarked formations still need a destination.
+        if (!fleet.IsLoaded && fleet.Mission != FleetMission.Anchored && Spent(campaign, fleet))
+        {
+            NavalOperations.SendHome(campaign, fleet);
+            return false;
+        }
+        if (fleet.HasOrder) return false;
+        return !fleet.InPort || fleet.IsLoaded || Fit(campaign, fleet);
+    }
+
+    // True when the ships have room and the staff should call an army to
+    // the quay. A fleet receives one mission on its review day.
+    private static bool NeedsTroops(Campaign campaign, Fleet fleet, Nation nation, StrategicWar war)
+    {
+        if (war is null || campaign.NationById(war.EnemyLeaderOf(nation.Id)) is not { } enemy)
+        {
+            SendHome(campaign, fleet);
+            return false;
+        }
+        if (fleet.IsLoaded)
+        {
+            LaunchIfPossible(campaign, fleet, nation, enemy, war);
+            return false;
+        }
+        if (!Delegation.ComputerRuns(nation, Delegation.Command) ||
+            WalkedTo(campaign, nation, enemy, war) || !CanAttemptInvasion(campaign, fleet, nation, enemy, war))
+        {
+            Deploy(campaign, fleet, nation, enemy, war);
+            return false;
+        }
+        if (new AlliedRelief(campaign, fleet, nation, war).TrySend()) return false;
+        if (fleet.Mission != FleetMission.Anchored)
+        {
+            // Let the next wave march while empty ships sail home. Boarding
+            // still requires both parties at the quay on a later decision.
+            SendHome(campaign, fleet);
+            return fleet.Mission == FleetMission.Anchored && fleet.HasOrder;
+        }
+        if (!TryLoad(campaign, fleet, nation)) return true;
+        LaunchIfPossible(campaign, fleet, nation, enemy, war);
+        return false;
     }
 
     private static void FillOpenWarNations(Campaign campaign, HashSet<int> atWarSet)
@@ -330,7 +319,7 @@ public static class AiAdmiralty
                 if (d < nearestEnemy) nearestEnemy = d;
             }
         }
-        var bridgehead = FriendlyBridgeheadPort(campaign, fleet, nation, war, out _);
+        var bridgehead = new Bridgehead(campaign, fleet, nation, war).Choose().Port;
         var nearestFriendly = float.MaxValue;
         if (bridgehead > 0 && SeaLanes.TryHarbourPoint(campaign.ProvinceMap, bridgehead, out var bLat, out var bLon))
             nearestFriendly = NavalOperations.Distance(fleet.HomeLatitude, fleet.HomeLongitude, bLat, bLon);
@@ -425,14 +414,7 @@ public static class AiAdmiralty
         var capacity = NavalInvasion.Capacity(campaign, fleet);
         var limit = WaveLimit(campaign, capacity);
         foreach (var army in campaign.Armies)
-        {
-            if (army.NationId != nation.Id || army.EmbarkedFleetId >= 0) continue;
-            if (army.TemplateId == MilitiaCore.TemplateId || army.FrontLineId >= 0 ||
-                army.DirectOrder || army.Route.Count != 0 || army.PlannedRoute.Count != 0 ||
-                SeaLift.Of(campaign, army) is not null) continue;
-            if (!NavalInvasion.CanEmbark(campaign, fleet, army, out _)) continue;
-            Loadable.Add(army);
-        }
+            if (CollectAtPort(campaign, fleet, army)) Loadable.Add(army);
         if (Loadable.Count == 0) return false;
 
         // Embark amphibious-trained marines and fresh offensive divisions first.
@@ -471,45 +453,16 @@ public static class AiAdmiralty
             campaign.ProvinceController[port] != nation.MapIndex || !Delegation.ComputerRuns(nation, Delegation.Command))
             yield break;
 
-        var room = NavalInvasion.Capacity(campaign, fleet) - NavalInvasion.CarriedDivisions(campaign, fleet);
-        if (room <= 0f) yield break;
-        var capacity = Math.Clamp((int)MathF.Floor(room), 1, 4);
         var candidates = new List<(Army Army, float Amphibious, float Distance)>();
-        var alreadyHeading = 0;
-        foreach (var army in campaign.Armies)
-        {
-            if (army.NationId != nation.Id || army.EmbarkedFleetId >= 0) continue;
-            if (army.InBattle || army.ProvinceId <= 0) continue;
-            if (army.TemplateId == MilitiaCore.TemplateId || army.FrontLineId >= 0 ||
-                army.Divisions <= 0 || army.Divisions > room + 0.001f || SeaLift.Of(campaign, army) is not null) continue;
-            var enRoute = army.Route.Count > 0 && army.OrderProvinceId == port && army.Route[^1] == port;
-            var waiting = army.ProvinceId == port && !army.DirectOrder &&
-                          army.Route.Count == 0 && army.PlannedRoute.Count == 0;
-            if (enRoute || waiting)
-            {
-                room -= army.Divisions;
-                if (++alreadyHeading >= capacity || room <= 0f) yield break;
-                continue;
-            }
-            if (army.DirectOrder || army.Route.Count != 0 || army.PlannedRoute.Count != 0) continue;
-            if (army.OrderKind is ArmyOrder.AdvanceFront or ArmyOrder.Spearhead or ArmyOrder.DefendFront)
-            {
-                if (WalksToFront(campaign, nation, army.AssignedWarId).Contains(army.ProvinceId)) continue;
-            }
-            var centre = topology.CenterOf(army.ProvinceId);
-            var distance = NavalOperations.Distance(fleet.HomeLatitude, fleet.HomeLongitude,
-                centre.Latitude, centre.Longitude);
-            candidates.Add((army, UnitTypeCatalog.Get(army.TemplateId).Amphibious, distance));
-        }
-        if (candidates.Count == 0 || alreadyHeading >= capacity) yield break;
+        var (free, room, pending) = Assemble(campaign, fleet, nation, candidates);
+        if (free <= 0 || candidates.Count == 0) yield break;
         foreach (var _ in PruneUnreachableFromPortStages(topology, campaign.ProvinceController, port, (ushort)nation.MapIndex, candidates))
             yield return 0;
         if (candidates.Count == 0) yield break;
 
         // Leave at least 2 divisions on the home landmass when summoning an expeditionary wave.
-        var maxSummon = Math.Min(capacity - alreadyHeading, Math.Max(1, candidates.Count - 2));
-        if (candidates.Count <= 2) maxSummon = alreadyHeading > 0 ? 0 : 1;
-        if (maxSummon <= 0) yield break;
+        if (candidates.Count <= 2 && pending) yield break;
+        var maxSummon = Math.Min(free, Math.Max(1, candidates.Count - 2));
 
         candidates.Sort((left, right) =>
         {
@@ -655,8 +608,8 @@ public static class AiAdmiralty
         // has room to expand (not overcrowded in a tiny 1-2 province pocket), shuttle follow-up
         // waves straight into that friendly beachhead port. If our pocket is cramped and already
         // packed with divisions, open a flanking second landing on another weakly defended beach!
-        var wouldCrowd = false;
-        var bridgehead = war is not null ? FriendlyBridgeheadPort(campaign, fleet, nation, war, out wouldCrowd) : -1;
+        var (bridgehead, wouldCrowd) = war is null
+            ? (-1, false) : new Bridgehead(campaign, fleet, nation, war).Choose();
         var beach = bridgehead > 0 && !wouldCrowd ? bridgehead : BestBeach(campaign, fleet, enemy);
         // The extra wave can still land in the friendly port if there is
         // no other enemy shore in range. Do not send it straight home.
@@ -672,94 +625,6 @@ public static class AiAdmiralty
         // the fleet is, which is home only when the fleet is.
         if (fleet.InPort) NavalInvasion.Disembark(campaign, fleet, fleet.BerthProvinceId);
         else NavalOperations.SendHome(campaign, fleet);
-    }
-
-    /// <summary>
-    /// A coastal province already captured from the enemy across water that can walk to our
-    /// overseas front in <paramref name="war"/>, unless that pocket is tiny and already crowded
-    /// (in which case returning -1 lets the fleet open a flanking second landing!).
-    /// </summary>
-    private static int FriendlyBridgeheadPort(Campaign campaign, Fleet fleet, Nation nation, StrategicWar war,
-        out bool wouldCrowd)
-    {
-        wouldCrowd = false;
-        var topology = campaign.ProvinceMap;
-        var control = campaign.ProvinceController;
-        if (topology is null || control is null || war is null) return -1;
-        var reachableFromFront = WalksToFront(campaign, nation, war.Id);
-        if (reachableFromFront.Count == 0) return -1;
-        var basin = SeaLanes.BasinAt(topology, fleet.Latitude, fleet.Longitude);
-        var search = campaign.Defines.AiInvasionSearchDegrees;
-        var own = (ushort)nation.MapIndex;
-
-        // Count how many occupied enemy provinces we hold in this front component and how many
-        // friendly divisions are already crammed inside it.
-        var occupiedProvinces = 0;
-        var occupiedPost = -1;
-        foreach (var p in reachableFromFront)
-            if (p > 0 && p < control.Length && control[p] == own && topology.ProvinceToNation[p] != own)
-            {
-                occupiedProvinces++;
-                occupiedPost = p;
-            }
-        if (occupiedProvinces == 0) return -1;
-        if (occupiedProvinces <= 2)
-        {
-            const int crowdedPocket = 8;
-            var crowded = 0;
-            var waitingReserve = false;
-            var engaged = false;
-            foreach (var army in campaign.Armies)
-                if (army.NationId == nation.Id && army.EmbarkedFleetId < 0 && army.ProvinceId > 0 &&
-                    reachableFromFront.Contains(army.ProvinceId))
-                {
-                    crowded++;
-                    if (army.ProvinceId != occupiedPost) continue;
-                    engaged |= army.InBattle;
-                    if (army.AssignedWarId == war.Id && army.OrderKind == ArmyOrder.ReserveFront &&
-                        army.FrontLineId < 0 && !army.IsMoving && !army.DirectOrder && !army.SupportOnly &&
-                        army.ReadyDay <= campaign.ElapsedDays)
-                        waitingReserve = true;
-                }
-            // Count formations, as on shore. This wave and ships already
-            // ordered to these ports have not yet put their passengers on
-            // the map. Waiting for the next naval review is too late.
-            if (crowded >= crowdedPocket) return -1;
-            crowded += fleet.Carried.Count;
-            foreach (var other in campaign.Fleets)
-                if (other != fleet && other.NationId == nation.Id && other.Mission == FleetMission.Invasion &&
-                    other.HasOrder && other.IsLoaded && reachableFromFront.Contains(other.TargetProvinceId))
-                    crowded += other.Carried.Count;
-            wouldCrowd = crowded >= crowdedPocket;
-            // A lone shore with ready reserves, no battle and no friendly
-            // exit cannot distribute another full wave. Offer the admiral
-            // a flank once the combined force would exceed one shipload.
-            if (!wouldCrowd && fleet.IsLoaded && occupiedProvinces == 1 && waitingReserve && !engaged &&
-                crowded > WaveLimit(campaign, NavalInvasion.Capacity(campaign, fleet)))
-            {
-                wouldCrowd = true;
-                foreach (var next in topology.Neighbors[occupiedPost])
-                    if (WarCoalition.CanHoldFrontPost(campaign, nation, next)) { wouldCrowd = false; break; }
-            }
-        }
-
-        var best = -1;
-        var bestDistance = float.MaxValue;
-        foreach (var province in SeaLanes.CoastalProvinces(topology))
-        {
-            if (province <= 0 || province >= control.Length || control[province] != own) continue;
-            // Must be an occupied enemy-owned coastal bridgehead on the rival's landmass, never
-            // one of our own tiny offshore islands (like Kinmen) where troops would just stack.
-            if (topology.ProvinceToNation[province] == own) continue;
-            if (!reachableFromFront.Contains(province)) continue;
-            if (basin >= 0 && SeaLanes.HarbourBasin(topology, province) != basin) continue;
-            if (!SeaLanes.TryHarbourPoint(topology, province, out var latitude, out var longitude)) continue;
-            var distance = NavalOperations.Distance(fleet.Latitude, fleet.Longitude, latitude, longitude);
-            if (distance >= search || distance >= bestDistance) continue;
-            bestDistance = distance;
-            best = province;
-        }
-        return best;
     }
 
     /// <summary>
