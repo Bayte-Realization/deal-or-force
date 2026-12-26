@@ -62,7 +62,7 @@ public sealed partial class Defines
 /// a friend against a shared rival, or a war it would be signing up to. A country that says
 /// no says why, and will not be asked again for half a year.
 /// </summary>
-public static class AllianceSystem
+public static partial class AllianceSystem
 {
     /// <summary>Reuses the campaign's ally lists for candidate assessments while their membership is stable.
     /// Scores still use live opinion, wars and armed strength.</summary>
@@ -79,9 +79,6 @@ public static class AllianceSystem
 #if DOF_KERNEL_TELEMETRY
         internal int FullScans, SignedUpdates;
 #endif
-        // The sleeping table is only walked again when a row has come or gone; the allied rows in it
-        // (a row sleeps only while it is neutral, so there are almost none) are kept between walks.
-        private readonly List<DiplomaticRelation> _sleepingAllied = new();
         private Dictionary<long, DiplomaticRelation> _sleepingRef;
         private int _sleepingCount = -1, _sleepingMove = int.MinValue;
 
@@ -92,7 +89,8 @@ public static class AllianceSystem
             if (campaign is null || nation is null) return EmptyAllies;
             if (!ReferenceEquals(campaign, _campaign)) return AlliesOf(campaign, nation);
             var stanceVersion = DiplomaticRelation.AllianceStanceVersion;
-            if (_revision != campaign.AllianceRevision || _stanceVersion != stanceVersion)
+            if (_revision != campaign.AllianceRevision || _stanceVersion != stanceVersion ||
+                !ReferenceEquals(_awakeRef, campaign.Relations) || !ReferenceEquals(_sleepingRef, campaign.DormantRelations))
                 Rebuild(campaign, stanceVersion);
             return _allies.TryGetValue(nation.Id, out var allies) ? allies : EmptyAllies;
         }
@@ -152,18 +150,13 @@ public static class AllianceSystem
 
         private void AddSleeping(Campaign campaign)
         {
-            var table = campaign.DormantRelations;
-            if (!ReferenceEquals(_sleepingRef, table) || _sleepingCount != table.Count ||
-                _sleepingMove != campaign.RelationMoveRevision)
-            {
-                _sleepingAllied.Clear();
-                foreach (var relation in table.Values)
-                    if (relation.Stance == DiplomaticStance.Allied) _sleepingAllied.Add(relation);
-                _sleepingRef = table;
-                _sleepingCount = table.Count;
-                _sleepingMove = campaign.RelationMoveRevision;
-            }
-            for (var i = 0; i < _sleepingAllied.Count; i++) AddRow(campaign, _sleepingAllied[i]);
+            // A script can change an archived stance in place. The stance
+            // revision invalidates this membership even with no row moves.
+            _sleepingRef = campaign.DormantRelations;
+            _sleepingCount = _sleepingRef.Count;
+            _sleepingMove = campaign.RelationMoveRevision;
+            foreach (var relation in _sleepingRef.Values)
+                if (relation.Stance == DiplomaticStance.Allied) AddRow(campaign, relation);
         }
 
         private void AddRow(Campaign campaign, DiplomaticRelation relation)
@@ -411,167 +404,6 @@ public static class AllianceSystem
     /// </summary>
     public static float Willingness(Campaign campaign, Nation asked, Nation asking, Breakdown why = null,
         bool refreshAssessment = true) => Willingness(campaign, asked, asking, why, refreshAssessment, null);
-
-    internal static float Willingness(Campaign campaign, Nation asked, Nation asking, Breakdown why,
-        bool refreshAssessment, OfferScan scan)
-    {
-        why?.Begin("Whether they would sign", "share");
-        if (campaign is null || asked is null || asking is null) return 0f;
-        // A number is a read. Get would insert a relation, and a scan that only wants the
-        // number would then be a write. Propose creates the tie when a decision accepts it.
-        // refreshAssessment still updates the strength estimate; it does not open a stance.
-        var relation = CampaignDiplomacy.Peek(campaign, asked.Id, asking.Id);
-        var defines = campaign.Defines;
-
-        var opinion = relation?.Opinion ?? 0f;
-        var willingness = opinion / 100f;
-        why?.Add("How we regard them", opinion / 100f);
-        var image = SocialMemory.Esteem(campaign, asked, asking) * defines.SocialAllianceWeight;
-        willingness += image;
-        why?.Add(Loc.Get("Their standing in our society"), image);
-
-        // An alliance with a country already at war is a war, and everybody knows it.
-        if (campaign.Caches.IsNationAtWar(campaign, asking.Id))
-        {
-            willingness -= defines.AllianceWarPenalty;
-            why?.Add("They are already fighting", -defines.AllianceWarPenalty);
-        }
-
-        // What they are worth as a friend, and what we are worth to them. A small country
-        // wants somebody large to stand behind; a large one gains little from somebody it
-        // would have to carry.
-        var mine = MathF.Max(0.01f, AiStatecraft.StrengthOf(campaign, asked));
-        var theirs = CampaignIntel.EstimatedStrength(campaign, asked.Id, asking, refreshAssessment);
-        var shelter = M.Clamp(theirs / mine - 1f, -0.6f, 1.2f) * defines.AllianceShelterWeight;
-        willingness += shelter;
-        why?.Add("What they bring", shelter);
-
-        // A pariah is a liability: their enemies become yours and their reputation with them.
-        if (asking.Notoriety > 0f)
-        {
-            var cost = -M.Clamp(asking.Notoriety / 100f, 0f, 1f) * defines.AllianceNotorietyWeight;
-            willingness += cost;
-            why?.Add("Their reputation", cost);
-        }
-        var prestigeBonus = PrestigeSystem.DiplomaticBonus(asking);
-        if (prestigeBonus > 0.0001f)
-        {
-            willingness += prestigeBonus;
-            why?.Add("Diplomatic prestige", prestigeBonus);
-        }
-
-        // And the reason most alliances were ever signed: the same country frightens both. A
-        // country that frightens is a great power or one at the door - with two hundred and
-        // sixty countries in the world, any two of them dislike some third, and a shared
-        // dislike of the Falkland Islands is not a reason to go to war for each other.
-        var powers = GreatPowers(campaign);
-        var asksBorders = CampaignDiplomacy.Neighbours(campaign, asked.MapIndex);
-        var askingBorders = CampaignDiplomacy.Neighbours(campaign, asking.MapIndex);
-        var candidates = _sharedRivalCandidates ??= new HashSet<int>();
-        candidates.Clear();
-        foreach (var id in powers) candidates.Add(id);
-        AddBorderNationIds(campaign, asksBorders, candidates);
-        AddBorderNationIds(campaign, askingBorders, candidates);
-        var shared = 0;
-        foreach (var thirdId in candidates)
-        {
-            if (thirdId == asked.Id || thirdId == asking.Id) continue;
-            var ours = CampaignDiplomacy.Peek(campaign, asked.Id, thirdId);
-            var theirsToo = CampaignDiplomacy.Peek(campaign, asking.Id, thirdId);
-            if (ours is null || theirsToo is null) continue;
-            if (ours.Opinion > defines.AiRivalryThreshold || theirsToo.Opinion > defines.AiRivalryThreshold) continue;
-            shared++;
-        }
-        if (shared > 0)
-        {
-            var common = MathF.Min(shared, 3) * defines.AllianceSharedRivalWeight;
-            willingness += common;
-            why?.Add(Loc.Format("We fear the same {0:N0} country(ies)", shared), common);
-        }
-
-        // A country in no state to promise anything does not promise anything.
-        var steady = M.Clamp(asked.Stability - 0.5f, -0.3f, 0.3f);
-        willingness += steady;
-        why?.Add("What we can afford to promise", steady);
-
-        // What kind of government is asking. Opinion already counts it a little; an alliance
-        // counts it a great deal more, because an alliance is a promise to fight for the
-        // other government's survival, and few governments promise that to their opposite.
-        var politics = MathF.Min(defines.AllianceIdeologyBonusCap,
-            (defines.AllianceIdeologyNeutral - PoliticsCore.IdeologicalDistance(asked, asking)) * defines.AllianceIdeologyWeight);
-        if (MathF.Abs(politics) >= 0.01f)
-        {
-            willingness += politics;
-            why?.Add(politics >= 0f ? "Governments alike" : "Governments opposed", politics);
-        }
-
-        // Foreign sway (II.3.4): the asking power's weight here, and a sphere that will not ally with its holder's rival.
-        var sway = ForeignSway.AllianceTerm(campaign, asked, asking);
-        if (sway != 0f)
-        {
-            willingness += sway;
-            why?.Add(sway >= 0f ? "Their influence with us" : "We are in their rival's sphere", sway);
-        }
-
-        // Which camp they are in. An alliance with a friend of our rival is an alliance with
-        // their wars against us, and an ally of ours who cannot stand them will say so.
-        var askedAllies = scan?.Allies(campaign, asked) ?? AlliesOf(campaign, asked);
-        var askingAllies = scan?.Allies(campaign, asking) ?? AlliesOf(campaign, asking);
-        foreach (var friend in askingAllies)
-        {
-            if (friend.Id == asked.Id || askedAllies.Contains(friend)) continue;
-            var view = CampaignDiplomacy.Peek(campaign, asked.Id, friend.Id);
-            if (view is null) continue;
-            if (view.Opinion > defines.AiRivalryThreshold && !CampaignDiplomacy.AtWar(campaign, asked.Id, friend.Id)) continue;
-            willingness -= defines.AllianceRivalCampPenalty;
-            why?.Add(Loc.Format("They are allied to {0}", friend.DisplayName), -defines.AllianceRivalCampPenalty);
-            break;
-        }
-        foreach (var friend in askedAllies)
-        {
-            if (friend.Id == asking.Id) continue;
-            var view = CampaignDiplomacy.Peek(campaign, friend.Id, asking.Id);
-            if (view is null || view.Opinion > defines.AiRivalryThreshold) continue;
-            willingness -= defines.AllianceAllyObjectionPenalty;
-            why?.Add(Loc.Format("Our ally {0} distrusts them", friend.DisplayName), -defines.AllianceAllyObjectionPenalty);
-            break;
-        }
-
-        // How far apart they are. Two small countries on opposite sides of the world can
-        // promise each other nothing an army could deliver; a great power on either side can.
-        if (!powers.Contains(asked.Id) && !powers.Contains(asking.Id) &&
-            CapitalKm(asked, asking) > defines.AllianceReachKm)
-        {
-            willingness -= defines.AllianceDistancePenalty;
-            why?.Add("Too far away to defend each other", -defines.AllianceDistancePenalty);
-        }
-
-        // How bound they are already. A country with thirty allies is not short of friends,
-        // and joining a bloc of thirty is joining thirty countries' wars - counted as the allies
-        // the other does not share, because two members of one bloc signing with each other
-        // take on nobody new.
-        var newToUs = 0;
-        foreach (var friend in askedAllies)
-            if (friend.Id != asking.Id && !askingAllies.Contains(friend)) newToUs++;
-        var newToThem = 0;
-        foreach (var friend in askingAllies)
-            if (friend.Id != asked.Id && !askedAllies.Contains(friend)) newToThem++;
-        var crowded = MathF.Max(0, newToUs - defines.AllianceComfortableAllies) / 10f * defines.AllianceCrowdingWeight;
-        if (crowded > 0.001f)
-        {
-            willingness -= crowded;
-            why?.Add("We have allies enough", -crowded);
-        }
-        var entangled = MathF.Max(0, newToThem - defines.AllianceEntanglementAllies) / 12f *
-                        defines.AllianceEntanglementWeight;
-        if (entangled > 0.001f)
-        {
-            willingness -= entangled;
-            why?.Add("Their bloc's wars would be ours", -entangled);
-        }
-
-        return willingness;
-    }
 
     private sealed class PowerFrame
     {

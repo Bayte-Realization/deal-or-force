@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using DealOrForce.Simulation;
 
 /// <summary>
@@ -18,6 +19,7 @@ static class AllianceWillingnessReadTests
         ProbeDoesNotCreate();
         ExistingRelationKeepsItsAnswer();
         WarmScanFollowsAllianceChanges();
+        BothMinistriesReviewTheSameOffer();
         DecisionOpensOnce();
     }
 
@@ -138,5 +140,88 @@ static class AllianceWillingnessReadTests
         Check(scan.Allies(campaign, asking).Count == 0, "the warm scan sees the alliance end after the relation wakes");
         Check(AllianceSystem.Willingness(campaign, asked, asking, null, false, scan) == baseline,
             "the score recovers when the alliance ends");
+    }
+
+    static void BothMinistriesReviewTheSameOffer()
+    {
+        var c = World();
+        for (int i = 2; i < 14; i++)
+            c.AddNation(new Nation { Tag = "A" + i, Name = "House " + i, MapIndex = 11 + i,
+                Population = 1_000_000, Gdp = 20 + i, Stability = .5f });
+        var left = c.Nations[0];
+        var right = c.Nations[1];
+        left.Gdp = 410;
+        right.Notoriety = 71;
+        right.Stability = .24f;
+        c.Defines.AiGreatPowers = 20;
+        c.Defines.AllianceComfortableAllies = 0;
+        c.Defines.AllianceEntanglementAllies = 1;
+        c.Defines.AllianceCrowdingWeight = .81f;
+        c.Defines.AllianceEntanglementWeight = .25f;
+        var relation = CampaignDiplomacy.Get(c, 0, 1);
+        relation.Opinion = 72;
+        foreach (int i in new[] { 6, 2, 4, 3 }) CampaignDiplomacy.Get(c, 0, i).Stance = DiplomaticStance.Allied;
+        foreach (int i in new[] { 7, 5, 2, 3, 8 }) CampaignDiplomacy.Get(c, 1, i).Stance = DiplomaticStance.Allied;
+        for (int i = 9; i < 14; i++)
+            CampaignDiplomacy.Get(c, 0, i).Opinion = CampaignDiplomacy.Get(c, 1, i).Opinion = c.Defines.AiRivalryThreshold;
+        var objector = CampaignDiplomacy.Get(c, 1, 4);
+        objector.Opinion = c.Defines.AiRivalryThreshold;
+        CampaignDiplomacy.Get(c, 0, 5).Opinion = 10;
+        var war = new StrategicWar { Id = 17, AttackerId = 4, DefenderId = 5 };
+        war.AttackerAllies.Add(left.Id);
+        c.Wars.Add(war);
+
+        var scan = new AllianceSystem.OfferScan(c);
+        var why = new Breakdown();
+        float score = AllianceSystem.Willingness(c, left, right, why, false);
+        Check(why.Entries.Any(e => e.Source == Loc.Format("We fear the same {0:N0} country(ies)", 5)) &&
+              score == AllianceSystem.Willingness(c, left, right, null, false, scan),
+            "an explanation names all five shared rivals while the bonus stops at three");
+        Check(why.Entries.Any(e => e.Source == Loc.Format("They are allied to {0}", c.Nations[5].DisplayName)) &&
+              why.Entries.Any(e => e.Source == Loc.Format("Our ally {0} distrusts them", c.Nations[4].DisplayName)),
+            "a live war and a distrustful ally are independent objections");
+        CheckThresholds(c, left, right, scan);
+        CheckThresholds(c, right, left, scan);
+
+        war.AttackerAllies.Remove(left.Id);
+        war.AttackerAllies.Add(9);
+        float withdrawn = AllianceSystem.Willingness(c, left, right, why, false, scan);
+        Check(withdrawn > score && !why.Entries.Any(e => e.Source == Loc.Format("They are allied to {0}", c.Nations[5].DisplayName)),
+            "a same-size change in belligerents removes the former opponent from the next offer");
+        war.AttackerAllies.Remove(9);
+        war.AttackerAllies.Add(left.Id);
+        Check(AllianceSystem.Willingness(c, left, right, null, false, scan) == score,
+            "the penalty returns when the government rejoins the same war");
+
+        war.Ended = true;
+        objector.Opinion = 20;
+        relation.Opinion = 42;
+        right.IsHuman = true;
+        CampaignDiplomacy.Get(c, 0, 4).Stance = DiplomaticStance.Neutral;
+        CampaignDiplomacy.Get(c, 0, 8).Stance = DiplomaticStance.Allied;
+        CheckThresholds(c, left, right, scan);
+        Check(AllianceSystem.Willingness(c, left, right, null, false, scan) != score,
+            "a fresh offer sees a replacement ally, an ended war and changed opinions");
+    }
+
+    static void CheckThresholds(Campaign c, Nation proposer, Nation target, AllianceSystem.OfferScan scan)
+    {
+        var before = CampaignFingerprint.Of(c);
+        var rng = c.Random.State;
+        float ours = AllianceSystem.Willingness(c, proposer, target, refreshAssessment: false);
+        float theirs = AllianceSystem.Willingness(c, target, proposer, refreshAssessment: false);
+        float old = c.Defines.AllianceWillingness;
+        foreach (float threshold in new[] { ours, MathF.BitDecrement(ours), MathF.BitIncrement(ours),
+                     theirs, MathF.BitDecrement(theirs), MathF.BitIncrement(theirs), float.NaN })
+        {
+            c.Defines.AllianceWillingness = threshold;
+            bool expected = ours > threshold && (target.IsHuman || theirs > threshold);
+            if (AllianceSystem.WorthOffering(c, proposer, target, scan) != expected)
+                throw new Exception($"disagreement at {threshold:R} for {proposer.Id} to {target.Id}");
+        }
+        c.Defines.AllianceWillingness = old;
+        Check(CampaignFingerprint.Of(c) == before && c.Random.State == rng &&
+            proposer.AssessedDay < 0 && target.AssessedDay < 0,
+            $"both directed thresholds match without writes for {proposer.Tag} to {target.Tag}, human {target.IsHuman}");
     }
 }
