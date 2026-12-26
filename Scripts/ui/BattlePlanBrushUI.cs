@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using DealOrForce.Simulation;
+using DealOrForce.Simulation.Shell;
 using Godot;
 
 namespace DealOrForce;
@@ -52,7 +53,10 @@ public partial class DealOrForceGame
     private void ErasePickedPlan(int lineId, bool objectiveOnly)
     {
         if (!_erasingPlans || !CanOrderFromStrip()) return;
-        if (!RemoveOwnedArmyPlans(new[] { lineId }, objectiveOnly)) return;
+        var player = _campaign.Player;
+        var refusal = "army.plan.changed";
+        ApplyBattlePlanCommands(c => refusal = ArmyPlanRemoval.Erase(c, player, lineId, objectiveOnly));
+        if (refusal.Length > 0) { SetArmyFeedback(Tr(refusal)); return; }
         SetArmyFeedback(Tr(IsNetworkClient ? "Order sent to the host. Awaiting confirmation." :
             objectiveOnly ? "Objective erased; departure front retained." : "Plan erased; planned movement stopped."));
         ShowSelectedArmies();
@@ -293,60 +297,6 @@ public partial class DealOrForceGame
             "Whole front: {0:N0} divisions on {1:N0} provinces facing {2:N0} enemy countries.",
             line.ArmyIds.Count, line.Provinces.Count, faced.Count));
         ShowSelectedArmies();
-    }
-
-    /// <summary>Remove entire selected plans, not just the selected entries of their rosters.</summary>
-    private void ClearDrawnLine()
-    {
-        if (!CanOrderFromStrip() || _armyStripMode != ArmyStripMode.Plan || StripDrawing) return;
-        EndDrawing();
-        // A detached division can still occur in the old line's cached roster.
-        // Only a live assignment can select a plan for deletion.
-        var lineIds = SelectedPlayerArmies().Where(a => a.FrontLineId >= 0 && _campaign.Armies.Contains(a))
-            .Select(a => a.FrontLineId).Distinct().OrderBy(id => id).ToArray();
-        if (!RemoveOwnedArmyPlans(lineIds, objectiveOnly: false)) return;
-        SetArmyFeedback(Tr(IsNetworkClient ? "Order sent to the host. Awaiting confirmation." :
-            "Selected plans cleared; planned movement stopped."));
-        ShowSelectedArmies();
-    }
-
-    private bool RemoveOwnedArmyPlans(int[] lineIds, bool objectiveOnly)
-    {
-        if (_campaign?.Player is not { IsHuman: true } player || lineIds.Length == 0)
-        {
-            SetArmyFeedback(Tr("no eligible divisions."));
-            return false;
-        }
-        var sent = false;
-        var refusal = "no eligible divisions.";
-        ApplyBattlePlanCommands(c =>
-        {
-            if (!ReferenceEquals(c.Player, player) || !player.IsHuman || c.ObserverMode) return;
-            var owned = c.FrontLines.Where(l => l.NationId == player.Id && lineIds.Contains(l.Id) &&
-                (!objectiveOnly || l.Kind == FrontLineKind.Offensive)).Select(l => l.Id).ToHashSet();
-            if (owned.Count == 0) return;
-            // Deleting a line halts every member, including those outside the
-            // selection. Unlink manual routes and post-battle orders first.
-            var members = c.Armies.Where(a => a.NationId == player.Id && owned.Contains(a.FrontLineId)).ToArray();
-            var keep = members.Where(a => a.DirectOrder || a.OrderKind == ArmyOrder.Manual ||
-                a.IsRedeploying || a.PostBattleWaypoints.Count > 0).Select(a => a.Id).ToArray();
-            // An objective-only erasure must leave its departure front intact.
-            if (objectiveOnly && keep.Length == members.Length) return;
-            var unlink = new ClearFrontLineCommand { IssuerId = player.Id, ArmyIds = keep };
-            var deletions = owned.OrderBy(id => id).Select(id => new DeleteBattlePlanCommand
-                { IssuerId = player.Id, FrontLineId = id, ObjectiveOnly = objectiveOnly }).ToArray();
-            if ((keep.Length > 0 && !MechanicFeatures.Allows(c, unlink)) ||
-                deletions.Any(command => !MechanicFeatures.Allows(c, command)))
-            {
-                refusal = "This mechanic is disabled in this scenario.";
-                return;
-            }
-            if (keep.Length > 0) c.Commands.Enqueue(unlink);
-            foreach (var command in deletions) c.Commands.Enqueue(command);
-            sent = true;
-        });
-        if (!sent) SetArmyFeedback(Tr(refusal));
-        return sent;
     }
 
     /// <summary>Put the brush down without committing. Escape and closing the panel do this.</summary>

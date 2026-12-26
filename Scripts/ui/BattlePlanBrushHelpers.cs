@@ -196,12 +196,13 @@ public partial class DealOrForceGame
         AddPlanningDrawButton(_planningBarRow, "Defend", "plan_fallback", FrontLineKind.Fallback, height,
             "Defensive line", isTouch ? "mobile.plan.defend_tip" : "plan.pc.defend_tip");
 
-        AddPlanningDrawButton(_planningBarRow, "area to guard", "army_defend", FrontLineKind.AreaDefence, height,
-            "area to guard", "plan.bar.done_tip");
+        AddPlanningDrawButton(_planningBarRow, "army.plan.guard_area", "army_defend", FrontLineKind.AreaDefence, height,
+            "army.plan.guard_area", "plan.bar.done_tip");
         _planningBarRow.AddChild(wholeFront);
         _planEraserButton = ArmyIconButton("Eraser", TogglePlanEraser, isTouch ? 44 : 0, height, false, "plan_erase");
+        _planEraserButton.Name = "ArmyPlanEraser";
         ArmyCommandTip(_planEraserButton, "Eraser",
-            isTouch ? "mobile.plan.eraser_tip" : "Click a plan on the map to erase it. An offensive arrow erases only its objective and keeps the front it leaves from.");
+            isTouch ? "mobile.plan.eraser_tip" : "army.plan.erase_tip");
         _planningBarRow.AddChild(_planEraserButton);
 
 
@@ -219,12 +220,10 @@ public partial class DealOrForceGame
         ArmyCommandTip(_planningPause, "Executing",
             "The offensive is under way. Press to hold it: the divisions stop on their front, dig in and build up the plan again.");
 
-        var clear = StripButton(_stripEditing, "ArmyStripClear", "Clear plans", () =>
-        {
-            if (_armyStripMode == ArmyStripMode.Plan && !StripDrawing && CanOrderFromStrip()) ClearDrawnLine();
-        }, height);
+        var clear = StripButton(_stripEditing, "ArmyStripClear", "army.plan.review",
+            () => ReviewPlanRemoval(country: false), height);
         _stripClear = clear;
-        ArmyCommandTip(clear, "Clear plans", "Delete the plans of the selected divisions and stop their planned movement. Battles already joined go on.");
+        ArmyCommandTip(clear, "army.plan.review", "army.plan.review_tip");
 
 
         _planDoneButton = ActionButton(Tr("plan.bar.done"), CommitDrawnLine, isTouch ? 74 : 64, height, primary: true);

@@ -20,6 +20,8 @@ public partial class DealOrForceGame
     private Label _stripCount;
     private GridContainer _stripDirect, _stripTools, _stripEditing, _stripMore;
     private Button _stripMoreButton, _stripRoster, _stripBack, _stripHalt, _stripPlan, _stripAuto, _stripClear, _stripReturnHome;
+    private Button _stripClearAll;
+    private HBoxContainer _stripHomeCell, _stripWhyCell;
     private HBoxContainer _stripHeader;
     private bool StripPointArmed => _desktopArmyPointOrderArmed || _stripTouchTarget;
     private bool StripDrawing => _drawingKind.HasValue || _erasingPlans;
@@ -138,6 +140,7 @@ public partial class DealOrForceGame
         {
             "ArmyTapOrder" => "army_advance",
             "ArmyStripPlan" => "plan_front",
+            "ArmyStripErase" => "plan_erase",
             "ArmyStripAuto" => "army_defend",
             _ => ""
         };
@@ -174,6 +177,14 @@ public partial class DealOrForceGame
     private void BuildOrderStrip(VBoxContainer column, float height)
     {
         _stripCaptionRevision = -1;
+        BuildOrderSummary(column);
+        BuildDirectOrders(column, height);
+        BuildPlanNavigation(column, height);
+        BuildMoreOrders(column, height);
+    }
+
+    private void BuildOrderSummary(VBoxContainer column)
+    {
         _stripHeader = new HBoxContainer { Name = "ArmyOrderSummary" };
         _stripHeader.AddThemeConstantOverride("separation", Ui.Gap(ArmyPointOrderUsesTouch ? 6 : 10));
         column.AddChild(_stripHeader);
@@ -193,7 +204,10 @@ public partial class DealOrForceGame
             ArmyPointOrderUsesTouch ? 48 : 25);
         _stripRoster.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         _stripRoster.ClipText = false;
+    }
 
+    private void BuildDirectOrders(VBoxContainer column, float height)
+    {
         _stripDirect = OrderGrid(column, "ArmyDirect", 4);
         _armyTapOrder = StripButton(_stripDirect, "ArmyTapOrder", "army.strip.move", ToggleArmyPointOrder, height, true);
         _stripHalt = StripButton(_stripDirect, "ArmyStripHalt", "army.strip.halt", StripStop, height);
@@ -220,6 +234,10 @@ public partial class DealOrForceGame
                 RefreshArmyTapOrder();
             };
 
+    }
+
+    private void BuildPlanNavigation(VBoxContainer column, float height)
+    {
         _stripEditing = OrderGrid(column, "ArmyPlanActions", 3);
         // On touch, Back occupies the same header slot as More. Keep a single button
         // with a stable parent, even while a stroke swaps the controls underneath.
@@ -232,6 +250,10 @@ public partial class DealOrForceGame
             _stripBack.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
             _stripBack.ClipText = false;
         }
+    }
+
+    private void BuildMoreOrders(VBoxContainer column, float height)
+    {
         _stripMore = OrderGrid(column, "ArmyExtraCommands", 3);
         void Extra(string name, string key, Action action) =>
             StripButton(_stripMore, "ArmyStrip" + name, "army.strip." + key, () => MoreOrder(action), height);
@@ -241,13 +263,38 @@ public partial class DealOrForceGame
         Extra("Detach", "detach", DetachSelectedDivisions);
         Extra("Return", "return", ReturnSelectedDivisionsToPlan);
         Extra("Cohesion", "cohesion", CyclePlanCohesion);
-        _stripReturnHome = StripButton(_stripMore, "ArmyStripReturnHome", "army.strip.return_home",
+        BuildReturnHomeCell(height);
+        var erase = StripButton(_stripMore, "ArmyStripErase", "Eraser", ArmEraserFromMore, height);
+        ArmyCommandTip(erase, "Eraser", ArmyPointOrderUsesTouch ? "mobile.plan.eraser_tip" : "army.plan.erase_tip");
+        _stripClearAll = StripButton(_stripMore, "ArmyStripClearAll", "army.plan.clear_all",
+            () => ReviewPlanRemoval(country: true), height);
+        ArmyCommandTip(_stripClearAll, "army.plan.clear_all", "army.plan.all_tip");
+    }
+
+    private void BuildReturnHomeCell(float height)
+    {
+        _stripHomeCell = new HBoxContainer { Name = "ReturnHomeCell", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _stripHomeCell.AddThemeConstantOverride("separation", Ui.Gap(3));
+        _stripMore.AddChild(_stripHomeCell);
+        _stripReturnHome = StripButton(_stripHomeCell, "ArmyStripReturnHome", "army.strip.return_home",
             () => MoreOrder(ReturnSelectedToHomeland), height);
         _stripReturnHome.AddThemeColorOverride("font_disabled_color", Ui.Colour("shell.paper_faint"));
         _stripReturnWhy = BlockedActionHelp.Why("ArmyStripReturnWhy", Tr("Return home"), (int)height, ExplainReturnHome);
         _stripReturnWhy.Visible = false;
-        _stripReturnWhy.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _stripMore.AddChild(_stripReturnWhy);
+        _stripReturnWhy.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        _stripHomeCell.AddChild(_stripReturnWhy);
+        // On a two-column dock the explanatory action needs its own slot. Keep that
+        // slot even while return is available so erase and clear never jump apart.
+        _stripWhyCell = new HBoxContainer { Name = "ReturnWhyCell", SizeFlagsHorizontal = SizeFlags.ExpandFill, Visible = false };
+        _stripMore.AddChild(_stripWhyCell);
+    }
+
+    private void FitReturnHomeCell(bool narrow)
+    {
+        if (_stripWhyCell.Visible == narrow) return;
+        _stripWhyCell.Visible = narrow;
+        _stripReturnWhy.Reparent(narrow ? _stripWhyCell : _stripHomeCell, keepGlobalTransform: false);
+        _stripReturnWhy.SizeFlagsHorizontal = narrow ? SizeFlags.ExpandFill : SizeFlags.ShrinkEnd;
     }
 
     private int _stripCaptionRevision = -1;
@@ -272,27 +319,31 @@ public partial class DealOrForceGame
         _stripCount.Text = Loc.Format("army.strip.units", _stripRecipients.Count);
         _stripCount.TooltipText = _stripRecipients.Count == 1 ? _stripRecipients[0].Name : _stripCount.Text;
         _drawFeedback.Visible = !direct || StripPointArmed || _planningBar.Size.X > 460;
-        if (_stripCaptionRevision != Loc.Revision)
-        {
-            _stripCaptionRevision = Loc.Revision;
-            static void Caption(Button button)
-            {
-                if (button.HasMeta(LocSourceMeta))
-                    button.AccessibilityName = button.Text = Tr(button.GetMeta(LocSourceMeta).AsString());
-            }
-            Caption(_stripRoster);
-            Caption(_stripMoreButton);
-            Caption(_stripHalt);
-            Caption(_stripAuto);
-            Caption(_stripPlan);
-            Caption(_stripBack);
-            foreach (var child in _stripMore.GetChildren())
-                if (child is Button button) Caption(button);
-            BlockedActionHelp.LabelButton(_stripReturnWhy, Tr("Return home"));
-        }
+        if (_stripCaptionRevision != Loc.Revision) RefreshStripCaptions();
         StyleButton(_stripRoster, !_armyRosterCollapsed);
         RefreshArmyTapOrder();
         RefreshOrderAppearance();
+    }
+
+    private void RefreshStripCaptions()
+    {
+        _stripCaptionRevision = Loc.Revision;
+        static void Caption(Button button)
+        {
+            if (button.HasMeta(LocSourceMeta))
+                button.AccessibilityName = button.Text = Tr(button.GetMeta(LocSourceMeta).AsString());
+        }
+        Caption(_stripRoster);
+        Caption(_stripMoreButton);
+        Caption(_stripHalt);
+        Caption(_stripAuto);
+        Caption(_stripPlan);
+        Caption(_stripBack);
+        Caption(_stripClear);
+        Caption(_stripReturnHome);
+        foreach (var child in _stripMore.GetChildren())
+            if (child is Button button) Caption(button);
+        BlockedActionHelp.LabelButton(_stripReturnWhy, Tr("Return home"));
     }
 
     private bool _dockPending;
@@ -335,6 +386,7 @@ public partial class DealOrForceGame
         if (_stripDirect.Columns != columns) _stripDirect.Columns = columns;
         if (_stripTools.Columns != autoColumns) _stripTools.Columns = autoColumns;
         if (_stripMore.Columns != autoColumns) _stripMore.Columns = autoColumns;
+        FitReturnHomeCell(autoColumns < 3);
         if (_planningBarRow.Columns != autoColumns) _planningBarRow.Columns = autoColumns;
     }
 

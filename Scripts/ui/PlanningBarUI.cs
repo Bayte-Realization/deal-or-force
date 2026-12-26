@@ -66,6 +66,7 @@ public partial class DealOrForceGame
     {
         OrderStripSkin.Count(_stripCount);
         if (_armyStripMode != ArmyStripMode.Plan) SetStripHintInk("text.bright");
+        if (_armyStripMode == ArmyStripMode.More) OrderStripSkin.Key(_stripClearAll, "state.negative");
         if (_armyStripMode == ArmyStripMode.Direct)
         {
             if (_stripMoreButton.Visible) OrderStripSkin.Key(_armyTapOrder, "shell.brass_hi");

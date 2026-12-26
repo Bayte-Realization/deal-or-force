@@ -1,0 +1,21 @@
+{
+  "army.plan.guard_area": "Area to guard",
+  "army.plan.review": "Clear plans…",
+  "army.plan.review_tip": "Choose between the plans shared by the selected divisions and all plans of your country. Review the affected units before confirming.",
+  "army.plan.clear_all": "Clear all plans…",
+  "army.plan.all_tip": "Review every plan of your country, including plans without assigned divisions. Confirm to erase them.",
+  "army.plan.erase_tip": "Click a line to erase the plan. Click an offensive arrow to remove its objective and keep the front.",
+  "army.plan.changed": "The plans or their assignments changed. Review them again.",
+  "army.plan.none": "Your country has no battle plans to erase.",
+  "army.plan.country": "All plans of my country",
+  "army.plan.confirm_country": "Erase all of your country’s plans?",
+  "army.plan.confirm_selection": "Erase the selected divisions’ plans?",
+  "army.plan.remove_all": "Erase all",
+  "army.plan.remove": "Erase plans",
+  "army.plan.country_count": "All country plans: {0}. Assigned divisions: {1}.\nOutside the selection: {2}.",
+  "army.plan.selected_count": "Selected plans: {0}. Assigned divisions: {1}.\nOutside the selection: {2}.",
+  "army.plan.keep": "Divisions keeping independent orders: {0}.",
+  "army.plan.battles": "Movement under these plans will stop. Ongoing battles will continue.",
+  "army.plan.done_all": "All of your country’s battle plans were erased.",
+  "army.plan.done_selection": "The selected divisions’ plans were erased."
+}

@@ -645,10 +645,14 @@ public sealed class DrawFrontLineCommand : ICampaignCommand
     internal static void Detach(Campaign campaign, Army army)
     {
         if (army.FrontLineId < 0) return;
-        var previous = campaign.FrontLines.Find(candidate => candidate.Id == army.FrontLineId);
+        var previous = campaign.FrontLines.Find(candidate => candidate.Id == army.FrontLineId &&
+            candidate.NationId == army.NationId);
         previous?.ArmyIds.Remove(army.Id);
         army.FrontLineId = -1;
-        campaign.FrontLines.RemoveAll(candidate => candidate.ArmyIds.Count == 0);
+        // Detaching a division must not also discard an unrelated, currently empty plan.
+        if (previous is { ArmyIds.Count: 0 } &&
+            !campaign.Armies.Exists(a => a.NationId == army.NationId && a.FrontLineId == previous.Id))
+            campaign.FrontLines.Remove(previous);
     }
 }
 

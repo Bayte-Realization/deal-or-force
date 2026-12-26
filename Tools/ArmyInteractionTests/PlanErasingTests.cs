@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using DealOrForce.Simulation;
+using DealOrForce.Simulation.Shell;
 
 static class PlanErasingTests
 {
@@ -54,5 +55,53 @@ static class PlanErasingTests
         var ghost = new DrawnFrontLine { Id = 8102, NationId = own.Id }; ghost.ArmyIds.Add(999999); c.FrontLines.Add(ghost);
         new DeleteBattlePlanCommand { IssuerId = own.Id, FrontLineId = ghost.Id }.Apply(c);
         Check(!c.FrontLines.Contains(ghost), "orphaned plans can be deleted without surviving divisions");
+        RemovalScopes();
+    }
+
+    private static void RemovalScopes()
+    {
+        var c = Campaign.CreateBootstrap(102);
+        var own = c.NationByTag("POL");
+        c.ConfigureSinglePlayer(own.Id);
+        var pair = c.Armies.Where(a => a.NationId == own.Id).Take(2).ToArray();
+        var group = new DrawnFrontLine { Id = 9011, NationId = own.Id };
+        var other = new DrawnFrontLine { Id = 9012, NationId = own.Id };
+        var foreign = new DrawnFrontLine { Id = 9013, NationId = c.NationByTag("BLR").Id };
+        c.FrontLines.Clear();
+        c.FrontLines.AddRange(new[] { other, foreign, group });
+        foreach (var army in pair)
+        {
+            army.FrontLineId = group.Id;
+            army.OrderKind = ArmyOrder.AdvanceFront;
+            army.DirectOrder = false;
+        }
+        pair[1].DirectOrder = true;
+        pair[1].OrderProvinceId = 123;
+        pair[1].Route.Add(123);
+        var selection = new[] { pair[0] };
+        var request = new ArmyPlanRemoval(c, own, selection);
+        Check(request.Country.Lines.SequenceEqual(new[] { 9011, 9012 }) &&
+            request.Selected.Lines.SequenceEqual(new[] { 9011 }), "global scope includes empty home plans only");
+        Check(request.Selected.Members.Length == 2 && request.Selected.OutsideSelection == 1 &&
+            request.Selected.KeepOrders.SequenceEqual(new[] { pair[1].Id }),
+            "preview counts shared plans from current assignments, preserving independent orders");
+        Check(c.Commands.Count == 0 && !request.StillCurrent(c, pair, false), "a preview is inert and a new selection invalidates it");
+        c.ObserverMode = true;
+        Check(request.Submit(c, selection, true) != "" && c.Commands.Count == 0, "observer cannot send a stale order");
+        c.ObserverMode = false;
+        pair[1].FrontLineId = other.Id;
+        Check(request.Submit(c, selection, false) != "" && c.Commands.Count == 0, "changed shared membership requires a fresh preview");
+        pair[1].FrontLineId = group.Id;
+        c.FrontLines[0] = new DrawnFrontLine { Id = 9012, NationId = own.Id };
+        Check(request.Submit(c, selection, true) != "" && c.Commands.Count == 0, "redraw with a reused ID is not a confirmed plan");
+        Check(request.Submit(c, selection, false) == "", "changing another front does not block clearing this one");
+        c.Commands.ApplyAll(c);
+        Check(pair.All(a => a.FrontLineId < 0) && pair[1].OrderProvinceId == 123 && pair[1].Route.Contains(123) &&
+            pair[1].DirectOrder, "clearing a shared plan leaves independent movement intact");
+        Check(c.FrontLines.Count == 2 && c.FrontLines.Contains(foreign), "unlinking never prunes empty lines across armies or nations");
+        var all = new ArmyPlanRemoval(c, own, selection);
+        Check(all.Selected.Lines.Length == 0 && all.Submit(c, selection, true) == "", "can clear all with a detached division selected");
+        c.Commands.ApplyAll(c);
+        Check(c.FrontLines.SequenceEqual(new[] { foreign }), "clear all removes exactly the current player's plans");
     }
 }
