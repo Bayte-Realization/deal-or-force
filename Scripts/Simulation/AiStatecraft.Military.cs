@@ -721,8 +721,7 @@ public static partial class AiStatecraft
         if (!decisive && Reintegration.Reclaiming(campaign, war, nation.Id)) yield break;
         if (!decisive)
         {
-            var treatyBudget = war.Justification is "irredentism" or "reconquest" or "hegemony" or "annexation" or "reunification" or "conquest" or "imperialism"
-                ? ledger.Budget : ledger.Budget * defines.AiPeaceBudgetShare;
+            var treatyBudget = PeaceDraftBudget(campaign, war, ledger);
             foreach (var _ in WriteDemandStages(campaign, nation, war, ledger, demand, treatyBudget))
                 yield return 0;
             if (Campaign.StageOverdue()) yield return 0;

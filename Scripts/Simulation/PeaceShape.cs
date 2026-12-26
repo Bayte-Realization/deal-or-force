@@ -483,7 +483,7 @@ public static class PeaceShape
     [ThreadStatic] private static HashSet<string> _writeWinnerCulturesScratch;
 
     internal static void Write(Campaign campaign, Nation winner, StrategicWar war, PeaceLedger ledger,
-        PeaceDemand demand, float budget)
+        PeaceDemand demand, float budget, bool reserveOccupation = true)
     {
         var topology = campaign.ProvinceMap;
         var controllers = campaign.ProvinceController;
@@ -531,7 +531,8 @@ public static class PeaceShape
         candidates.Clear();
         var heldRegions = _keepHeldScratch ??= new HashSet<int>();
         heldRegions.Clear();
-        var keepHeld = budget > 0f && (war.IsAttacking(winner.Id) ? war.WarScore : -war.WarScore) >= 0f;
+        var keepHeld = reserveOccupation && budget > 0f &&
+            (war.IsAttacking(winner.Id) ? war.WarScore : -war.WarScore) >= 0f;
         // Regions the winner's army mostly stands on. Ground one region past them - or past the
         // winner's own border - may be bought with war score like a player buys it: at the price
         // of ground never taken, which a country still able to fight marks up (PeaceConference.
@@ -642,7 +643,6 @@ public static class PeaceShape
 
         // Prefer the war goal, but a declaration alone cannot create a remote enclave.
         // A non-adjacent goal may be reached through a corridor of occupied regions.
-        List<int> goalPath = null;
         if (war.ClaimedStateMapIndex >= 0 && !chosen.Contains(war.ClaimedStateMapIndex) &&
             candidates.ContainsKey(war.ClaimedStateMapIndex))
         {
@@ -670,11 +670,22 @@ public static class PeaceShape
                         }
                 }
             }
-            goalPath = GoalCorridor(graph, anchors, corridorPool, war.ClaimedStateMapIndex, CostOf);
+            var goalPath = GoalCorridor(graph, anchors, corridorPool, war.ClaimedStateMapIndex, CostOf);
             if (goalPath.Count > 0)
             {
                 for (var gi = 0; gi < goalPath.Count; gi++) chosen.Add(goalPath[gi]);
-                if (Affordable())
+                var fits = Affordable();
+                if (!fits && goalHeld && heldRegions.Count > 0)
+                {
+                    // A partially held goal must be bought whole. Try its
+                    // corridor without unrelated occupations before giving
+                    // up on it. The ordinary border pass can then add back
+                    // as much of the occupation as the same bill allows.
+                    chosen.Clear();
+                    chosen.UnionWith(goalPath);
+                    fits = Affordable();
+                }
+                if (fits)
                 {
                     for (var gi = 0; gi < goalPath.Count; gi++)
                     {
@@ -684,21 +695,10 @@ public static class PeaceShape
                 }
                 else
                 {
-                    chosen.Remove(war.ClaimedStateMapIndex);
-                    if (Affordable())
-                    {
-                        for (var gi = 0; gi < goalPath.Count; gi++)
-                        {
-                            var region = goalPath[gi];
-                            if (region != war.ClaimedStateMapIndex)
-                                candidates[region] = MathF.Max(candidates.GetValueOrDefault(region), 1_000_000f);
-                        }
-                    }
-                    else
-                    {
-                        chosen.Clear();
-                        chosen.UnionWith(heldRegions);
-                    }
+                    // This route cannot deliver the objective. Its regions
+                    // compete on their own merits in the normal border pass.
+                    chosen.Clear();
+                    chosen.UnionWith(heldRegions);
                 }
             }
         }
@@ -744,107 +744,6 @@ public static class PeaceShape
 
         Settle(campaign, war, chosen, winner, loserIndices, candidates, Affordable);
         Apply();
-
-        // If the war goal was not affordable as a whole region, taking its occupied provinces
-        // is allowed (SimBench exempts ClaimedStateMapIndex from the indivisibility rule).
-        if (war.ClaimedStateMapIndex >= 0 &&
-            graph.Provinces.TryGetValue(war.ClaimedStateMapIndex, out var goalAll))
-        {
-            var hasGoalProvince = false;
-            foreach (var p in demand.Provinces)
-                if (topology.ProvinceToState[p] == war.ClaimedStateMapIndex) { hasGoalProvince = true; break; }
-            if (!hasGoalProvince)
-            {
-                var heldGoal = _writeHeldGoalScratch ??= new List<int>();
-                heldGoal.Clear();
-                for (var pi = 0; pi < goalAll.Count; pi++)
-                {
-                    var p = goalAll[pi];
-                    if (loserIndices.Contains(topology.ProvinceToNation[p]) && controllers[p] == (ushort)winner.MapIndex)
-                        heldGoal.Add(p);
-                }
-                if (heldGoal.Count > 0)
-                {
-                    var touches = _writeTouchesScratch ??= new HashSet<int>();
-                    touches.Clear();
-                    foreach (var p in demand.Provinces) touches.Add(p);
-
-                    var reachableGoal = _writeReachableGoalScratch ??= new List<int>();
-                    reachableGoal.Clear();
-                    for (var hi = 0; hi < heldGoal.Count; hi++)
-                    {
-                        var p = heldGoal[hi];
-                        var neighbors = topology.LandNeighbors[p];
-                        var connects = false;
-                        for (var ni = 0; ni < neighbors.Length; ni++)
-                        {
-                            var n = neighbors[ni];
-                            if (topology.ProvinceToNation[n] == (ushort)winner.MapIndex || touches.Contains(n))
-                            {
-                                connects = true;
-                                break;
-                            }
-                        }
-                        if (connects) reachableGoal.Add(p);
-                    }
-                    if (reachableGoal.Count > 0)
-                    {
-                        var trialDemand = _writeTrialDemandScratch ??= new PeaceDemand();
-                        trialDemand.WarId = war.Id;
-                        trialDemand.ProposerId = winner.Id;
-                        trialDemand.Provinces.Clear();
-                        foreach (var p in demand.Provinces) trialDemand.Provinces.Add(p);
-                        for (var ri = 0; ri < reachableGoal.Count; ri++) trialDemand.Provinces.Add(reachableGoal[ri]);
-
-                        var trimmedChosen = _writeTrimmedChosenScratch ??= new HashSet<int>();
-                        trimmedChosen.Clear();
-                        foreach (var r in chosen) trimmedChosen.Add(r);
-
-                        var canTrim = _writeCanTrimScratch ??= new List<int>();
-                        canTrim.Clear();
-                        foreach (var r in trimmedChosen)
-                        {
-                            if (r == war.ClaimedStateMapIndex) continue;
-                            if (goalPath is not null && goalPath.Contains(r)) continue;
-                            canTrim.Add(r);
-                        }
-                        if (canTrim.Count > 1)
-                            canTrim.Sort((a, b) => candidates.GetValueOrDefault(a, 0f).CompareTo(candidates.GetValueOrDefault(b, 0f)));
-
-                        var trimIndex = 0;
-                        while (ledger.Cost(trialDemand) > budget && trimIndex < canTrim.Count)
-                        {
-                            var toRemove = canTrim[trimIndex++];
-                            trimmedChosen.Remove(toRemove);
-                            trialDemand.Provinces.Clear();
-                            foreach (var r in trimmedChosen)
-                            {
-                                var provs = graph.Provinces[r];
-                                for (var pi = 0; pi < provs.Count; pi++)
-                                {
-                                    var p = provs[pi];
-                                    if (loserIndices.Contains(topology.ProvinceToNation[p]))
-                                        trialDemand.Provinces.Add(p);
-                                }
-                            }
-                            for (var ri = 0; ri < reachableGoal.Count; ri++) trialDemand.Provinces.Add(reachableGoal[ri]);
-                        }
-
-                        if (ledger.Cost(trialDemand) <= budget)
-                        {
-                            var rounded = PeaceConference.Round(campaign, war, trialDemand);
-                            if (budget > ledger.Budget || rounded is null || ledger.Cost(rounded) <= ledger.Budget)
-                            {
-                                chosen.Clear();
-                                foreach (var r in trimmedChosen) chosen.Add(r);
-                                demand.Provinces.Clear();
-                                foreach (var p in trialDemand.Provinces) demand.Provinces.Add(p);
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 
     [ThreadStatic] private static List<Nation> _writeLosersScratch;
@@ -856,12 +755,6 @@ public static class PeaceShape
     [ThreadStatic] private static Dictionary<int, float> _writeCandidatesScratch;
     [ThreadStatic] private static HashSet<int> _writeChosenScratch;
     [ThreadStatic] private static HashSet<int> _writeCorridorPoolScratch;
-    [ThreadStatic] private static List<int> _writeHeldGoalScratch;
-    [ThreadStatic] private static HashSet<int> _writeTouchesScratch;
-    [ThreadStatic] private static List<int> _writeReachableGoalScratch;
-    [ThreadStatic] private static PeaceDemand _writeTrialDemandScratch;
-    [ThreadStatic] private static HashSet<int> _writeTrimmedChosenScratch;
-    [ThreadStatic] private static List<int> _writeCanTrimScratch;
 
     [ThreadStatic] private static Dictionary<int, float> _corridorDistScratch;
     [ThreadStatic] private static Dictionary<int, int> _corridorPrevScratch;

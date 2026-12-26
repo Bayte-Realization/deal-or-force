@@ -1081,21 +1081,8 @@ internal static partial class BenchChecks
         // war's whole score on the emptiest ground the winner happened to be standing on. For
         // the same money the new one has to come away with at least as many people, or it is
         // not writing a better treaty, only a tidier one.
-        long PeopleIn(PeaceDemand demand)
-        {
-            long people = 0;
-            foreach (var province in demand.Provinces)
-            {
-                var mapIndex = (int)topology.ProvinceToState[province];
-                var count = ledger.ProvincesPerState.GetValueOrDefault(mapIndex, 1);
-                var state = campaign.States.Find(entry => entry.MapIndex == mapIndex);
-                if (state is not null && count > 0) people += state.Population / count;
-            }
-            return people;
-        }
-
-        var peopleNow = PeopleIn(written);
-        var peopleBefore = PeopleIn(cheapest);
+        var peopleNow = PeaceFrontierOracle.Population(campaign, ledger, written);
+        var peopleBefore = PeaceFrontierOracle.Population(campaign, ledger, cheapest);
 
         // Per province rather than in total, and the reason is a change of rule rather than
         // a lowered bar. A settlement moves whole regions now: a region the winner is in more
@@ -1105,12 +1092,12 @@ internal static partial class BenchChecks
         // two to 12 - and it means a small occupation can now buy less ground than a rule
         // that took whatever it was standing on. What must still hold is the thing the old
         // rule got wrong: the ground it does take must not be the emptiest ground available.
-        var perProvinceNow = written.Provinces.Count == 0 ? 0 : peopleNow / written.Provinces.Count;
         var perProvinceBefore = cheapest.Provinces.Count == 0 ? 0 : peopleBefore / cheapest.Provinces.Count;
-        if (perProvinceNow < perProvinceBefore)
-            return $"for the same {shaping:0.0} of war score the treaty takes {perProvinceNow:N0} people " +
-                   $"a province where the cheapest-first rule it replaced took {perProvinceBefore:N0} " +
-                   $"({peopleNow:N0} against {peopleBefore:N0} in total)";
+        // Keep the old comparison whenever achievable. If a legal treaty cannot
+        // match those fragments, require the best affordable whole settlement.
+        var comparison = PeaceFrontierOracle.Check(campaign, war, winner, ledger, written,
+            shaping, strandedBefore, perProvinceBefore, trace);
+        if (comparison.Length > 0) return comparison;
 
         // And the new guarantee, which is the whole reason the trade above is worth making:
         // no region is left cut in two by the treaty unless it is the one the war was over.
@@ -1136,8 +1123,10 @@ internal static partial class BenchChecks
             var goalTaken = written.Provinces.Count(province =>
                 topology.ProvinceToState[province] == war.ClaimedStateMapIndex);
             if (goalHeld > 0 && goalTaken == 0)
-                return $"{winner.Tag} occupies {goalHeld:N0} province(s) of the region it declared war over " +
-                       "and demanded none of them";
+            {
+                var reason = CheckHeldPeaceGoal(campaign, war, winner, ledger, written, shaping, goalHeld, strandedBefore);
+                if (reason.Length > 0) return reason;
+            }
         }
 
         // And what it would sign for what it has actually won, which in a stalemate is
@@ -1146,7 +1135,9 @@ internal static partial class BenchChecks
         AiStatecraft.WriteDemand(campaign, winner, war, ledger, affordable, ledger.Budget * 0.8f);
         if (affordable.Provinces.Count > 0)
         {
-            var refusal = PeaceConference.BlockReason(campaign, war, affordable);
+            var refusal = PeaceFrontierOracle.Ordinary(campaign, war, winner)
+                ? PeaceFrontierOracle.VerifyBill(campaign, war, winner, ledger, affordable, ledger.Budget * .8f, int.MaxValue)
+                : PeaceConference.BlockReason(campaign, war, affordable);
             if (refusal.Length > 0)
                 return $"the AI wrote a peace the other side refuses: {refusal}";
         }

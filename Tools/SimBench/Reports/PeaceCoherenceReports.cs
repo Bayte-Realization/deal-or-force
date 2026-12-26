@@ -30,13 +30,49 @@ internal static partial class BenchChecks
                Check("reading proposed peace preserves the campaign", CampaignFingerprint.Of(c) == fingerprint ? "" : "fingerprint changed");
     }
 
+    // The historical comparison spends half the bill for the occupation.
+    // If even one whole, signable solution can take the held goal on that
+    // allowance, omitting it is still an error. Otherwise prove both that
+    // the smaller offer respects the cap and that the ordinary AI draft
+    // takes the goal at the actual negotiation budget.
+    internal static string CheckHeldPeaceGoal(Campaign c, StrategicWar war, Nation winner,
+        PeaceLedger ledger, PeaceDemand written, float shaping, int held, int maxStranded)
+    {
+        string failure = $"{winner.Tag} occupies {held:N0} province(s) of the region it declared war over " +
+            "and demanded none of them";
+        if (!PeaceFrontierOracle.Ordinary(c, war, winner)) return failure;
+        var cap = Math.Min(shaping, ledger.Budget);
+        var search = PeaceFrontierOracle.Search(c, war, winner, cap, int.MaxValue, 4096);
+        Console.WriteLine($"PEACE_HELD_GOAL original=FAIL {failure}. goal={war.ClaimedStateMapIndex} " +
+            $"cap={cap:R} floor={search.GoalFloor:R} recipients={search.Recipients} regions={search.Regions} " +
+            $"complete={search.Incomplete.Length == 0} legal={search.Feasible}");
+        if (search.Best is not null) return $"{failure}, attainable [{search.Best}]";
+        if (search.Incomplete.Length > 0 || search.RequiredGoal <= 0)
+            return $"{failure}, no proof of impossibility ({search.Incomplete})";
+        var invalid = PeaceFrontierOracle.VerifyBill(c, war, winner, ledger, written, cap, maxStranded);
+        if (invalid.Length > 0) return $"{failure}, invalid constrained draft ({invalid})";
+
+        var allowance = AiStatecraft.PeaceDraftBudget(c, war, ledger);
+        var ordinary = new PeaceDemand { WarId = war.Id, ProposerId = winner.Id };
+        AiStatecraft.WriteDemand(c, winner, war, ledger, ordinary, allowance);
+        if (ordinary.BeneficiaryId == -1 && !war.Limited && !war.Stalled)
+            AiStatecraft.ConsiderSubjugation(c, winner, war, ledger, ordinary, allowance);
+        var reason = PeaceFrontierOracle.VerifyBill(c, war, winner, ledger, ordinary,
+            Math.Min(ledger.Budget, allowance), maxStranded, war.ClaimedStateMapIndex);
+        var regions = ordinary.Provinces.Select(p => (int)c.ProvinceMap.ProvinceToState[p]).Distinct();
+        Console.WriteLine($"PEACE_HELD_GOAL constrained={ledger.Cost(written):R}/{cap:R} " +
+            $"ordinary={ledger.Cost(ordinary):R}/{allowance:R} receiver={PeaceConference.Beneficiary(c, ordinary)?.Tag} " +
+            $"regions={string.Join(",", regions)} provinces={ordinary.Provinces.Count} verified={reason.Length == 0} {reason}");
+        return reason.Length > 0 ? $"{failure}, ordinary draft failed ({reason})" : "";
+    }
+
     private static void TracePeaceChoice(Campaign c, StrategicWar war, Nation winner, PeaceLedger ledger,
         List<int> held, PeaceDemand cheapest, PeaceDemand written, float shaping)
     {
         var map = c.ProvinceMap;
         Console.WriteLine($"PEACE_WAR id={war.Id} proposer={winner.Tag} other={c.NationById(war.EnemyLeaderOf(winner.Id))?.Tag} " +
             $"score={war.WarScore:0.000} budget={ledger.Budget:0.000} shaping={shaping:0.000} held={held.Count} " +
-            $"goal={war.ClaimedStateMapIndex} aim={war.Justification} limited={war.Limited} stalled={war.Stalled} " +
+            $"attacking={war.IsAttacking(winner.Id)} goal={war.ClaimedStateMapIndex} aim={war.Justification} limited={war.Limited} stalled={war.Stalled} " +
             $"civil={war.CivilConflict} locked={CivilWarPersistence.NegotiationLocked(c, war)} " +
             $"reclaim={Reintegration.Reclaiming(c, war, winner.Id)}");
         var allowance = Math.Min(shaping, ledger.Budget);
@@ -69,6 +105,13 @@ internal static partial class BenchChecks
         Quote("benchmark_80", ledger.Budget * .8f);
         Quote("standard", ledger.Budget * c.Defines.AiPeaceBudgetShare);
         Quote("full", ledger.Budget);
+        // A decisive settlement is drafted before the ordinary spending step.
+        // Quoting each allowance above does not mean the AI sends that offer.
+        var verdict = new PeaceDemand { WarId = war.Id, ProposerId = winner.Id };
+        var decisive = AiStatecraft.WriteDecisiveSettlement(c, winner, war, ledger, verdict);
+        Console.WriteLine($"PEACE_ROUTE defcon={c.DefconLevel} decisive={decisive} ordinary_cap={AiStatecraft.PeaceDraftBudget(c, war, ledger):R} " +
+            $"unconditional={verdict.Unconditional} subject={verdict.Subjugate} reparations={verdict.Reparations}");
+        if (decisive) Describe("decisive", verdict, ledger.Budget);
         if (war.ClaimedStateMapIndex >= 0 && !initial.Provinces.Any(p => map.ProvinceToState[p] == war.ClaimedStateMapIndex))
         {
             var goal = new PeaceDemand { WarId = war.Id, ProposerId = winner.Id };

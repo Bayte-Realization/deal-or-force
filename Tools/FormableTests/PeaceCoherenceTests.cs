@@ -79,6 +79,78 @@ internal static class PeaceCoherenceTests
         narrow.Wars[0].Limited = true;
         Check(Write(narrow, allowance).Provinces.SetEquals(new[] { 2 }),
             "a limited war still asks only for the declared objective");
+
+        // A constrained negotiation still has the full occupied frontier to
+        // choose from when only the goal (or nothing at all) has a title.
+        var plain = World("12.13.14449", 2, 4, 6, 7, 8);
+        plain.Wars[0].ClaimedStateMapIndex = 2;
+        var goalAndNeighbour = Write(plain, Bill(plain, 2, 4));
+        plain.Wars[0].ClaimedStateMapIndex = -1;
+        var noTitles = Write(plain, Bill(plain, 2, 4));
+        Check(goalAndNeighbour.Provinces.SetEquals(new[] { 2, 4 }) &&
+            noTitles.Provinces.SetEquals(new[] { 2, 4 }),
+            "a cheaper connected occupation remains eligible without a special title");
+
+        var inland = World("12344.15559", 2, 3, 4, 5, 7, 8, 9);
+        inland.Wars[0].ClaimedStateMapIndex = 4;
+        Check(Write(inland, Bill(inland, 2, 3, 4, 5)).Provinces.SetEquals(new[] { 2, 3, 4, 5 }),
+            "a tight allocation reaches an inland war goal through the occupied corridor");
+
+        var partial = World("1233339", 2, 3);
+        partial.Wars[0].ClaimedStateMapIndex = 3;
+        Check(Write(partial, Bill(partial, 2, 3)).Provinces.SetEquals(new[] { 2 }) &&
+            Write(partial, Bill(partial, 2, 3, 4, 5, 6)).Provinces.SetEquals(new[] { 2, 3, 4, 5, 6 }),
+            "an inland partial goal is priced at signature against this allocation");
+
+        var competing = World("123333.1449", 2, 3, 8, 9);
+        competing.Wars[0].ClaimedStateMapIndex = 3;
+        Check(Write(competing, Bill(competing, 2, 3, 4, 5, 6)).Provinces.SetEquals(new[] { 2, 3, 4, 5, 6 }),
+            "an ordinary occupation cannot crowd out the affordable corridor to a partly held goal");
+
+        var detour = World("1222223333.1449", 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13);
+        detour.Wars[0].ClaimedStateMapIndex = 3;
+        detour.Defines.PeaceCostCapitalFactor = 1f;
+        var path = Bill(detour, 2, 3, 4, 5, 6);
+        Check(Bill(detour, 12, 13) < path && path < Bill(detour, 2, 3, 4, 5, 6, 7, 8, 9, 10) &&
+            Write(detour, path).Provinces.SetEquals(new[] { 12, 13 }),
+            "an unaffordable goal does not force its empty approach ahead of cheaper, richer ground");
+
+        var crowded = World("12222.13.14.159", 2, 3, 4, 5, 7, 9, 11);
+        crowded.Wars[0].ClaimedStateMapIndex = 2;
+        crowded.Defines.PeaceCostPopulationScale = float.MaxValue;
+        crowded.Defines.PeaceCostWarGoalFactor = 1f;
+        crowded.Defines.PeaceCostHomelandFactor = 1f;
+        foreach (int id in new[] { 3, 4, 5 }) crowded.StateByMapIndex(id).CoreTags.Add(crowded.Nations[0].Tag);
+        Check(Write(crowded, Bill(crowded, 2, 3, 4, 5)).Provinces.SetEquals(new[] { 2, 3, 4, 5 }),
+            "three smaller titles do not crowd an affordable held war goal off the short list");
+
+        var unheld = World("12222.13.14.159");
+        unheld.Wars[0].ClaimedStateMapIndex = 2;
+        unheld.Defines.PeaceShapeReachUnheld = true;
+        unheld.Defines.PeaceCostPerProvince = .1f;
+        unheld.Defines.PeaceCostPopulationScale = float.MaxValue;
+        unheld.Defines.PeaceCostWarGoalFactor = 1f;
+        unheld.Defines.PeaceCostHomelandFactor = 1f;
+        unheld.Defines.PeaceCostCapitalFactor = 1f;
+        foreach (int id in new[] { 3, 4, 5 }) unheld.StateByMapIndex(id).CoreTags.Add(unheld.Nations[0].Tag);
+        var reach = Bill(unheld, 2, 3, 4, 5);
+        Check(Write(unheld, reach).Provinces.SetEquals(new[] { 2, 3, 4, 5 }),
+            "a legal fourth-ranked unoccupied objective still gets a quote");
+        unheld.Defines.PeaceShapeReachUnheld = false;
+        Check(Write(unheld, reach).Provinces.Count == 0,
+            "checking a fourth-ranked objective never grants permission to reach unoccupied land");
+
+        var precise = World("129", 2);
+        precise.Wars[0].ClaimedStateMapIndex = 2;
+        precise.StateByMapIndex(2).Population = 1_004;
+        var both = new PeaceDemand { WarId = precise.Wars[0].Id, ProposerId = precise.Nations[0].Id,
+            Reparations = true, LongTruce = true };
+        both.Provinces.Add(2);
+        var quoted = new PeaceLedger(precise, precise.Wars[0], 0).Cost(both);
+        var below = Write(precise, MathF.BitDecrement(quoted));
+        var exact = Write(precise, quoted);
+        Check(below.Reparations && !below.LongTruce && exact.Reparations && exact.LongTruce,
+            "the last term has to fit in the ledger's addition order down to one float step");
     }
 
     private static PeaceDemand Write(Campaign c, float budget)

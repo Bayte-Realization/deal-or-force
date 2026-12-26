@@ -1282,9 +1282,13 @@ public sealed partial class PeaceLedger
     }
 
     /// <summary>Gross warscore cost of demands before subtracting bilateral offers.</summary>
-    public float DemandCost(PeaceDemand demand)
+    public float DemandCost(PeaceDemand demand) =>
+        demand is null ? 0f : WithTerms(demand, LandCost(demand));
+
+    // Reusable while choosing monetary terms for a fixed border, beneficiary
+    // and political status. Changing any of those requires a fresh land bill.
+    internal float LandCost(PeaceDemand demand)
     {
-        if (demand is null) return 0f;
         var beneficiary = PeaceConference.Beneficiary(_campaign, demand);
         var defines = _campaign.Defines;
         var topology = _campaign.ProvinceMap;
@@ -1356,14 +1360,19 @@ public sealed partial class PeaceLedger
             if (loserGround.Count > 0 && loserGround.All(demand.Provinces.Contains))
                 loserTotal = MathF.Min(loserTotal, Budget);
         }
-        var total = loserTotal + allyTotal;
+        return loserTotal + allyTotal;
+    }
+
+    internal float WithTerms(PeaceDemand demand, float total)
+    {
+        var defines = _campaign.Defines;
         if (demand.Reparations) total += defines.PeaceCostReparations;
         if (demand.TradeConcessions) total += defines.PeaceCostTradeConcessions;
         if (demand.Demilitarise) total += defines.PeaceCostDemilitarise;
         if (demand.Humiliate) total += defines.PeaceCostHumiliate;
         if (demand.LongTruce) total += defines.PeaceCostLongTruce;
         if (demand.Subjugate.Length > 0)
-            total += PeaceConference.SubjugationCost(_campaign, beneficiary, _loser, demand.Subjugate);
+            total += PeaceConference.SubjugationCost(_campaign, PeaceConference.Beneficiary(_campaign, demand), _loser, demand.Subjugate);
         return total;
     }
 

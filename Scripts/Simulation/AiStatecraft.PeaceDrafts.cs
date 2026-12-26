@@ -13,6 +13,10 @@ public static partial class AiStatecraft
         war.Limited || war.Stalled || proposer.WarSupport < c.Defines.AiWarSupportFloor ||
         c.ElapsedDays - war.StartedDay >= c.Defines.AiWearyDays;
 
+    internal static float PeaceDraftBudget(Campaign c, StrategicWar war, PeaceLedger ledger) =>
+        war.Justification is "irredentism" or "reconquest" or "hegemony" or "annexation" or "reunification" or "conquest" or "imperialism"
+            ? ledger.Budget : ledger.Budget * c.Defines.AiPeaceBudgetShare;
+
     private static void NegotiateBorders(Campaign c, Nation proposer, StrategicWar war, PeaceLedger ledger,
         PeaceDemand demand, float budget)
     {
@@ -61,7 +65,7 @@ public static partial class AiStatecraft
                 }
             }
         }
-        if (candidates.Count == 0) return;
+        if (candidates.Count == 0 && (demand.Provinces.Count == 0 || ledger.Cost(demand) <= budget)) return;
         candidates.Sort(static (a, b) =>
         {
             var order = b.Priority.CompareTo(a.Priority);
@@ -78,10 +82,25 @@ public static partial class AiStatecraft
         var rebuild = !limited && baseline.Provinces.Count > 0 && value < 0f;
         var own = rebuild ? null : baseline;
         var ownValue = 0f;
-        // Keep the expensive treaty rounding and pricing bounded even in a world war.
-        for (var i = 0; i < Math.Min(3, candidates.Count); i++)
+        if (rebuild)
+        {
+            // A smaller allowance cannot reserve the entire occupation. Reuse
+            // the normal corridor and compactness rules so an inland objective
+            // and ordinary held ground still compete with the named claims.
+            var compact = new PeaceDemand { WarId = war.Id, ProposerId = proposer.Id };
+            PeaceShape.Write(c, proposer, war, ledger, compact, budget, reserveOccupation: false);
+            Consider(compact, proposer);
+        }
+        // Quote the three highest priorities plus the declared goal if it
+        // qualified but three small claims outranked it on province count.
+        // No other candidate beyond the short list reaches the signing table.
+        var goalPending = war.IsAttacking(proposer.Id) && war.ClaimedStateMapIndex > 0;
+        for (var i = 0; i < candidates.Count && (i < 3 || goalPending); i++)
         {
             var objective = candidates[i];
+            if (goalPending && objective.Recipient == proposer && objective.State == war.ClaimedStateMapIndex)
+                goalPending = false;
+            else if (i >= 3) continue;
             var proposal = new PeaceDemand { WarId = war.Id, ProposerId = proposer.Id,
                 BeneficiaryId = objective.Recipient == proposer ? -1 : objective.Recipient.Id };
             foreach (var p in map.ProvincesOfState(objective.State))
@@ -154,15 +173,23 @@ public static partial class AiStatecraft
         var enemy = c.NationById(war.EnemyLeaderOf(proposer.Id));
         if (beneficiary is null || enemy is null) return;
         var d = c.Defines;
-        var left = budget - ledger.Cost(demand);
+        var land = ledger.LandCost(demand);
+        var credit = ledger.OfferCredit(demand);
         var weary = WantsShortSettlement(c, proposer, war);
         var tradeFirst = beneficiary.TradeDependenceOn(enemy.Id) > .1f && beneficiary.Treasury > 0;
         var slots = weary ? 1 : 2;
         void Ask(ref bool term, float cost)
         {
-            if (term || slots == 0 || !float.IsFinite(cost) || cost < 0 || cost > left) return;
+            if (term || slots == 0 || !float.IsFinite(cost) || cost < 0) return;
             term = true;
-            left -= cost;
+            // Subtracting the previous terms from the allowance can admit
+            // one extra float step. Use the same addition order as signature.
+            var bill = ledger.WithTerms(demand, land) - credit;
+            if (!float.IsFinite(bill) || bill > budget)
+            {
+                term = false;
+                return;
+            }
             slots--;
         }
         if (weary) Ask(ref demand.LongTruce, d.PeaceCostLongTruce);
