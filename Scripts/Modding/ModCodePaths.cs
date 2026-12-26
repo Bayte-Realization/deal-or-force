@@ -15,6 +15,18 @@ namespace DealOrForce.Modding;
 /// </summary>
 public static class ModCodePaths
 {
+    public static string WasmPath(string wasm, string wasmEntry)
+    {
+        if (!string.IsNullOrWhiteSpace(wasm) && !string.IsNullOrWhiteSpace(wasmEntry))
+            throw new InvalidDataException("Declare either wasm or wasm_entry, not both.");
+        var path = (string.IsNullOrWhiteSpace(wasm) ? wasmEntry : wasm)?.Replace('\\', '/');
+        if (string.IsNullOrWhiteSpace(path)) return "";
+        if (Path.IsPathRooted(path) || path.Contains(':') || path.Split('/').Any(p => p is ".." or "." or "") ||
+            !path.EndsWith(".wasm", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("WASM entry must name a .wasm file inside the mod directory.");
+        return path;
+    }
+
     /// <summary>
     /// Returns the relative dll path, or empty when the manifest names no assembly.
     /// Throws <see cref="InvalidDataException"/> when the path escapes the package or is not a dll.

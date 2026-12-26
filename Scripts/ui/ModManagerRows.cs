@@ -205,6 +205,7 @@ public static class ModManagerRows
     private static string CodeLine(ModPackage package)
     {
         var manifest = package.Manifest;
+        if (manifest.DeclaresWasm) return "WebAssembly · dof v1 · " + Loc.Get("Singleplayer");
         var kinds = new List<string>();
         var notHere = new List<string>();
         if (!string.IsNullOrWhiteSpace(manifest.CorecodeAssembly) || !string.IsNullOrWhiteSpace(manifest.CsharpAssembly)) kinds.Add("C#/F#");

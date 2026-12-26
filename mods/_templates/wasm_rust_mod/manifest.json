@@ -1,0 +1,11 @@
+{
+  "id": "rainy_day_reserve",
+  "name": "Rainy Day Reserve",
+  "version": "1.0.0",
+  "supported_game_version": "*",
+  "enabled": false,
+  "wasm": "corecode/rainy_day_reserve.wasm",
+  "wasm_fuel_limit": 50000,
+  "wasm_memory_pages": 24,
+  "wasm_interval_days": 1
+}

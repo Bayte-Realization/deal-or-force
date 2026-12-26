@@ -20,6 +20,7 @@ public partial class MainMenuScene
     // Data packages can be applied to a detached day-zero world. Executable packages
     // require the normal mod host and its lifecycle, which do not exist on this screen.
     private bool EditorNeedsCodeMods() => _menuMods.Packages.Any(p =>
+        p.Manifest.DeclaresWasm ||
         !string.IsNullOrWhiteSpace(p.Manifest.GdscriptEntry) ||
         !string.IsNullOrWhiteSpace(p.Manifest.EngineScriptEntry) ||
         !string.IsNullOrWhiteSpace(p.Manifest.CorecodeAssembly) ||

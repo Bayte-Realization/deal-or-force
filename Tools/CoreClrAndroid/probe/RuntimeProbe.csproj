@@ -17,6 +17,8 @@
     <Compile Include="..\..\..\Scripts\Simulation\**\*.cs" />
     <Compile Include="..\..\..\Scripts\Modding\ModCodePaths.cs" />
     <Compile Include="..\..\..\Scripts\Modding\WorkerModBackend.cs" />
+    <Compile Include="..\..\..\Scripts\Modding\Wasm\**\*.cs" />
+    <Compile Include="..\..\..\Scripts\Modding\WasmModBackend.cs" />
     <Compile Include="..\..\..\Scripts\Modding\ModOperations.cs" />
     <Compile Include="..\..\..\Scripts\Modding\ModContracts.cs" />
     <Compile Include="..\..\..\Scripts\Modding\ContentSelection.cs" />

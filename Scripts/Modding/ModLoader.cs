@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Runtime.Loader;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DealOrForce.Modding.Wasm;
 using DealOrForce.Simulation;
 
 namespace DealOrForce.Modding;
@@ -15,6 +16,7 @@ namespace DealOrForce.Modding;
 /// <c>manifest.json</c> at the root of one package. Data mods usually set only id, name, and enabled.
 /// Code is optional and mutually independent: <c>gdscript_entry</c>, <c>engine_script_entry</c> (Luau),
 /// <c>corecode_assembly</c> or the older <c>csharp_assembly</c> (C# or F#), and <c>worker_executable</c>.
+/// A WebAssembly package uses <c>wasm</c> alone. Its code requires an explicit selection.
 /// Folders whose names start with <c>_</c> are templates and are never discovered.
 /// A data overlay does not need any of the code fields. Naming a code file does not make the package a sandbox.
 /// </summary>
@@ -37,6 +39,12 @@ public sealed class ModManifest
     [JsonPropertyName("worker_script")] public string WorkerScript { get; set; } = "";
     [JsonPropertyName("worker_timeout_ms")] public int WorkerTimeoutMs { get; set; } = 500;
     [JsonPropertyName("worker_interval_days")] public int WorkerIntervalDays { get; set; } = 7;
+    [JsonPropertyName("wasm")] public string Wasm { get; set; } = "";
+    [JsonPropertyName("wasm_entry")] public string WasmEntry { get; set; } = "";
+    [JsonPropertyName("wasm_fuel_limit")] public long WasmFuelLimit { get; set; } = WasmLimitsConfig.DefaultFuelPerCall;
+    [JsonPropertyName("wasm_memory_pages")] public int WasmMemoryPages { get; set; } = WasmLimitsConfig.DefaultMaxMemoryPages;
+    [JsonPropertyName("wasm_interval_days")] public int WasmIntervalDays { get; set; } = 1;
+    [JsonIgnore] public bool DeclaresWasm => !string.IsNullOrWhiteSpace(Wasm) || !string.IsNullOrWhiteSpace(WasmEntry);
     [JsonPropertyName("total_conversion")] public bool TotalConversion { get; set; }
     [JsonPropertyName("replace_paths")] public List<string> ReplacePaths { get; set; } = new();
     [JsonPropertyName("exclude_paths")] public List<string> ExcludePaths { get; set; } = new();
@@ -94,6 +102,7 @@ public sealed class ModLoader
     private readonly List<(IGlobalityMod Instance, ModContext Context)> _csharp = new();
     private readonly List<ManagedModLoadContext> _managedContexts = new();
     private readonly List<WorkerModBackend> _workers = new();
+    private readonly List<WasmModBackend> _wasmMods = new();
     private readonly List<string> _log = new();
     private IModScriptRuntime _scriptRuntime;
     private object _api;
@@ -118,7 +127,9 @@ public sealed class ModLoader
     // Code starts and stops on the main thread; its day hook may come from the simulation thread.
     private readonly object _codeLock = new();
 
-    public bool HasRuntimeCode => _csharp.Count > 0 || _workers.Count > 0 || (_scriptRuntime is not null && _scriptRuntime.HasActiveScripts);
+    public bool HasRuntimeCode => _csharp.Count > 0 || _workers.Count > 0 || _wasmMods.Count > 0 ||
+        (_scriptRuntime is not null && _scriptRuntime.HasActiveScripts);
+    internal IReadOnlyList<WasmModBackend> WasmMods { get { lock (_codeLock) return _wasmMods.ToArray(); } }
     public IReadOnlyList<ModFrontendActionDescriptor> FrontendActions() => _frontendActions.Actions;
     public bool TryRunFrontendAction(string fullActionId, out string note) => _frontendActions.TryRun(fullActionId, out note);
     /// <summary>The mod windows whose code is running for this world (ModPanelCatalog).</summary>
@@ -886,6 +897,7 @@ public sealed class ModLoader
         foreach (var context in _managedContexts) context.Unload();
         _managedContexts.Clear();
         _workers.Clear();
+        _wasmMods.Clear();
         _scriptRuntime?.Stop();
         _api = null;
     }
@@ -895,7 +907,7 @@ public sealed class ModLoader
     /// whenever the campaign is swapped (a loaded save, a joined network game, a rebuilt scenario).
     /// Code bound to the world that was left would keep its pass replacements there, and the new world
     /// would run without them. <paramref name="fromSave"/> sends <c>OnCampaignLoaded</c> instead of
-    /// <c>OnCampaignCreated</c>, so one-time setup is not done twice. Each package may load all four kinds.
+    /// <c>OnCampaignCreated</c>, so one-time setup is not done twice. WASM packages have a separate host.
     /// A throw inside one package is recorded on that package and does not cancel the next package.
     /// </summary>
     public void StartCode(object api, Campaign campaign, bool fromSave = false)
@@ -912,11 +924,16 @@ public sealed class ModLoader
         _panels.BeginRuntime();
         foreach (var package in _packages)
         {
+            if (package.Manifest.DeclaresWasm)
+            {
+                LoadWasm(package, campaign, fromSave);
+                continue;
+            }
             LoadCsharp(package, campaign, fromSave);
             LoadWorker(package, campaign, fromSave);
         }
         _scriptRuntime ??= ModPlatform.CreateScriptRuntime();
-        _scriptRuntime?.Start(_packages, _api, campaign, Try, Write, fromSave);
+        _scriptRuntime?.Start(_packages.Where(p => !p.Manifest.DeclaresWasm).ToArray(), _api, campaign, Try, Write, fromSave);
     }
 
     public Func<byte[]> CaptureCrossoverSurface { get; set; }
@@ -947,7 +964,7 @@ public sealed class ModLoader
     }
 
     /// <summary>
-    /// One campaign day, after the simulation has advanced it. Workers first, then compiled mods, GDScript, Luau.
+    /// One campaign day, after the simulation has advanced it. Workers first, then WASM, compiled mods, GDScript, Luau.
     /// A Luau hook that fails is removed so it cannot throw again every day. The others stay loaded and log the error.
     /// </summary>
     public void OnDayAdvanced(Campaign campaign)
@@ -958,6 +975,13 @@ public sealed class ModLoader
     private void OnDayAdvancedLocked(Campaign campaign)
     {
         foreach (var worker in _workers) worker.Hook(campaign, "day_advanced");
+        for (var i = 0; i < _wasmMods.Count;)
+        {
+            var guest = _wasmMods[i];
+            guest.OnDayAdvanced(campaign);
+            if (guest.Disabled) _wasmMods.RemoveAt(i);
+            else i++;
+        }
         foreach (var plugin in _csharp)
         {
             plugin.Context.Campaign = campaign;
@@ -986,6 +1010,16 @@ public sealed class ModLoader
                 }
 
                 manifest.Name = string.IsNullOrWhiteSpace(manifest.Name) ? manifest.Id : manifest.Name;
+                if (manifest.DeclaresWasm)
+                {
+                    // A package cannot opt itself in. The existing profile is
+                    // the sole switch, and discovery never edits it or the file.
+                    manifest.Enabled = false;
+                    if (new[] { manifest.CorecodeAssembly, manifest.CsharpAssembly, manifest.WorkerExecutable,
+                        manifest.WorkerScript, manifest.GdscriptEntry, manifest.EngineScriptEntry }
+                        .Any(entry => !string.IsNullOrWhiteSpace(entry)))
+                        throw new InvalidDataException("WASM packages cannot declare additional code entry points.");
+                }
                 var folder = Path.GetFileName(directory);
                 candidates[manifest.Id] = new ModPackage
                 {
@@ -1296,6 +1330,36 @@ public sealed class ModLoader
     /// The executable and the optional script must both sit inside the package.
     /// The worker is not a lockstep peer: the first multiplayer seat disables it.
     /// </summary>
+    private void LoadWasm(ModPackage package, Campaign campaign, bool fromSave)
+    {
+        var manifest = package.Manifest;
+        Try(manifest.Id, () =>
+        {
+            if (!WasmModBackend.Supports(campaign))
+                throw new InvalidDataException("WebAssembly mods require a local single-player campaign.");
+            var relative = ModCodePaths.WasmPath(manifest.Wasm, manifest.WasmEntry);
+            var path = SafePath(package, relative);
+            if (path is null || !File.Exists(path))
+                throw new InvalidDataException($"WASM module not found: {relative}.");
+            ContentWorkbench.RejectLinks(path);
+            var limits = new WasmLimitsConfig
+            {
+                MaxFuelPerCall = manifest.WasmFuelLimit,
+                MaxMemoryPages = manifest.WasmMemoryPages
+            }.Clamped();
+            using var stream = File.OpenRead(path);
+            if (stream.Length < 8 || stream.Length > limits.MaxModuleBytes)
+                throw new InvalidDataException($"WASM module must be 8–{limits.MaxModuleBytes} bytes: {relative}.");
+            var bytes = new byte[(int)stream.Length];
+            stream.ReadExactly(bytes);
+            void Log(string message) => Write($"[{manifest.Id}] {message}");
+            var host = new WasmModBackend(manifest.Id, bytes, limits, manifest.WasmIntervalDays, Log,
+                message => { package.Errors.Add(message); Log(message); });
+            host.Start(campaign, fromSave);
+            if (!host.Disabled) _wasmMods.Add(host);
+        });
+    }
+
     private void LoadWorker(ModPackage package, Campaign campaign, bool fromSave)
     {
         if (string.IsNullOrWhiteSpace(package.Manifest.WorkerExecutable)) return;
