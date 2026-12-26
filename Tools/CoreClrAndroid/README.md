@@ -29,6 +29,12 @@ wiping the app's files, so a twin that must give way to the build it replaced ta
 (`adb shell dumpsys package <package> | grep versionCode`); pull the old build first with `adb pull` of its
 `pm path`, and `adb install -r` puts it back afterwards with its saves intact.
 
+`--kernels <path-to-libdof_kernels.so>` checks the ARM64 library from the native build before packaging.
+For example, pass `tmp_logs/native_kernels/android/arm64-v8a/libdof_kernels.so` from the core project.
+The packer validates ELF load segments for 16 KiB pages and checks the exact bytes if the export already
+contains a library. A conflicting or duplicated entry fails the build. Without the option, the original
+export remains authoritative. Run `python -B -m unittest Tools.CoreClrAndroid.test_build` from the project root.
+
 `--r2r <crossgen2.exe>` compiles the game's own assemblies ahead of time. crossgen2 must be of the runtime's version
 (10.0.x, NuGet package `microsoft.netcore.app.crossgen2.win-x64`, 12 MB); it takes about 15 seconds.
 

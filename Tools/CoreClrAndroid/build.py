@@ -29,6 +29,43 @@ OLD_PACKAGE = "com.bayterealization.dealorforce"
 OLD_LABEL = "Deal or Force"
 PUBLISH = "assets/.godot/mono/publish/arm64/"
 LIB = "lib/arm64-v8a/"
+KERNEL = LIB + "libdof_kernels.so"
+
+
+def arm64_kernels(path):
+    """Reject host/emulator binaries and libraries incompatible with 16 KiB pages."""
+    with open(path, "rb") as stream:
+        image = stream.read()
+    if (len(image) < 64 or image[:7] != b"\x7fELF\x02\x01\x01" or
+            struct.unpack_from("<HH", image, 16) != (3, 183)):
+        raise ValueError(f"{path} is not an ARM64 ELF shared library")
+    offset, = struct.unpack_from("<Q", image, 32)
+    size, count = struct.unpack_from("<HH", image, 54)
+    if size != 56 or offset < 64 or offset + size * count > len(image):
+        raise ValueError(f"invalid ELF program headers in {path}")
+    found = False
+    for pos in range(offset, offset + size * count, size):
+        kind, _, start, address, _, length, _, align = struct.unpack_from("<IIQQQQQQ", image, pos)
+        if kind != 1:  # PT_LOAD
+            continue
+        if align < 16384 or align & (align - 1) or (start - address) % align or start + length > len(image):
+            raise ValueError(f"invalid or unaligned ARM64 load segment in {path}")
+        found = True
+    if not found:
+        raise ValueError(f"missing ELF load segments in {path}")
+    return image
+
+
+def include_kernels(source, out, image, bundle=False):
+    """Use a staged library in a plain APK, or verify the one already supplied by Gradle."""
+    if image is None:
+        return
+    name = ("base/" if bundle else "") + KERNEL
+    existing = [i for i in source.infolist() if i.filename == name]
+    if len(existing) > 1 or (existing and source.read(existing[0]) != image):
+        raise ValueError(f"duplicate or mismatched {name} in the Android export")
+    out.writestr(zipfile.ZipInfo(name), image, zipfile.ZIP_DEFLATED if bundle else zipfile.ZIP_STORED)
+    print(f"{name} sha256={hashlib.sha256(image).hexdigest()}")
 
 # The young generation: CoreCLR sizes it from the L3 cache, which Android does not report, so it
 # starts at a few megabytes. On the S22 that was 5.8 collections a second with the game paused
@@ -207,8 +244,11 @@ def bundle(a):
             sys.exit("the bundle would compress coreclr.pack: add 'pack' to noCompress in android/build/build.gradle")
         if not any(n.startswith(publish) for n in source.namelist()):
             sys.exit(f"no managed game under {publish} in {a.source}")
+        include_kernels(source, out, a.kernels, bundle=True)
         for info in source.infolist():
             name = info.filename
+            if a.kernels is not None and name == "base/" + KERNEL:
+                continue
             if name.startswith("META-INF/") and name.upper().endswith((".SF", ".RSA", ".DSA", ".EC", "MANIFEST.MF")):
                 continue
             if name.startswith(lib + "libmono"):
@@ -252,7 +292,13 @@ def main():
                         "--file game/shaders/globe_map.gdshader=game\\shaders\\globe_map.gdshader (repeat for more)")
     p.add_argument("--version-code", type=int, metavar="N",
                    help="give the test app this versionCode, so the build it replaces (of that code) can be put back over it")
+    p.add_argument("--kernels", metavar="libdof_kernels.so",
+                   help="embed this ARM64 kernel build, or check the library staged by Gradle matches exactly")
     a = p.parse_args()
+    if a.kernels:
+        a.kernels = arm64_kernels(a.kernels)
+    if os.path.normcase(os.path.realpath(a.source)) == os.path.normcase(os.path.realpath(a.out)):
+        p.error("the source export and the output must be separate files")
     os.makedirs(a.work, exist_ok=True)
     if a.source.lower().endswith(".aab"):
         return bundle(a)
@@ -267,8 +313,11 @@ def main():
         packed, _, local = pair.partition("=")
         swap_file(source, "assets/" + packed.replace("\\", "/").lstrip("/"), local, swapped)
     with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as out:
+        include_kernels(source, out, a.kernels)
         for info in source.infolist():
             name = info.filename
+            if a.kernels is not None and name == KERNEL:
+                continue
             if name.startswith("META-INF/") and name.upper().endswith((".SF", ".RSA", ".DSA", ".EC", "MANIFEST.MF")):
                 continue
             data = swapped.pop(name, None) or source.read(name)
