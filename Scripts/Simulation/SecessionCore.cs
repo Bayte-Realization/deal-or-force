@@ -231,6 +231,26 @@ public static class SecessionCore
         var federal = foreign < weights.MinimumForeignShare && IsFederalBreakCore(campaign, owner, state, foreign);
         if (!federal && foreign < weights.MinimumForeignShare) return 0f;
 
+        var (losing, torn) = WarStatus(campaign, owner);
+        var identity = federal ? M.Clamp01(state.PoliticalDivergence) : M.Clamp01(foreign);
+        var scale = federal ? MathF.Max(0f, campaign.Defines.FederalPressureScale) : 1f;
+        var overstretchScale = 1f + MathF.Max(0f, owner.ImperialOverstretch) * campaign.Defines.SecessionOverstretchMultiplier;
+        var cycleScale = CycleScale(campaign, owner);
+        return weights.Base
+               * MathF.Pow(identity, MathF.Max(0.01f, weights.Nationality))
+               * (weights.RadicalismFloor + weights.Radicalism * M.Clamp01(state.Radicalism))
+               * (1f - M.Clamp01(state.Stability))
+               * (weights.WeaknessFloor + weights.Weakness * (1f - M.Clamp01(owner.Stability)))
+               * (losing ? weights.WarMultiplier : 1f)
+               * (torn ? campaign.Defines.SecessionCivilWarMultiplier : 1f)
+               * (1f - SocialMemory.BorderRelief(campaign, state))
+               * scale
+               * overstretchScale
+               * cycleScale;
+    }
+
+    internal static (bool Losing, bool Torn) WarStatus(Campaign campaign, Nation owner)
+    {
         var losing = false;
         var torn = false;
         var liveWars = Warfare.LiveWars(campaign);
@@ -248,9 +268,11 @@ public static class SecessionCore
             if (score < 0f) { losing = true; break; }
         }
 
-        var identity = federal ? M.Clamp01(state.PoliticalDivergence) : M.Clamp01(foreign);
-        var scale = federal ? MathF.Max(0f, campaign.Defines.FederalPressureScale) : 1f;
-        var overstretchScale = 1f + MathF.Max(0f, owner.ImperialOverstretch) * campaign.Defines.SecessionOverstretchMultiplier;
+        return (losing, torn);
+    }
+
+    internal static float CycleScale(Campaign campaign, Nation owner)
+    {
         var cycleRamp = M.Clamp01((campaign.ElapsedDays - 730f) / 1095f);
         var cycleScale = 1f;
         if (cycleRamp > 0f)
@@ -261,17 +283,7 @@ public static class SecessionCore
             var sysFrag = GeopoliticalCycle.SystemicFragmentationPressure(campaign, owner);
             cycleScale = M.Lerp(1f, sysFrag * downturnBoost * sclerosisBoost, cycleRamp);
         }
-        return weights.Base
-               * MathF.Pow(identity, MathF.Max(0.01f, weights.Nationality))
-               * (weights.RadicalismFloor + weights.Radicalism * M.Clamp01(state.Radicalism))
-               * (1f - M.Clamp01(state.Stability))
-               * (weights.WeaknessFloor + weights.Weakness * (1f - M.Clamp01(owner.Stability)))
-               * (losing ? weights.WarMultiplier : 1f)
-               * (torn ? campaign.Defines.SecessionCivilWarMultiplier : 1f)
-               * (1f - SocialMemory.BorderRelief(campaign, state))
-               * scale
-               * overstretchScale
-               * cycleScale;
+        return cycleScale;
     }
 
     public static bool IsFederalBreak(Campaign campaign, Nation owner, ScenarioState state)
@@ -300,7 +312,7 @@ public static class SecessionCore
                campaign.FeatureEnabled("secession");
     }
 
-    private static bool TailFederalCheck(Campaign campaign, Nation owner, ScenarioState state)
+    internal static bool TailFederalCheck(Campaign campaign, Nation owner, ScenarioState state)
     {
         var defines = campaign.Defines;
         if (owner.ShortageIndex >= defines.FederalShortageStress) return true;

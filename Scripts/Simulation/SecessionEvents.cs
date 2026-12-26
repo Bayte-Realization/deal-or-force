@@ -1,8 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DealOrForce.Simulation.Kernels;
 
 namespace DealOrForce.Simulation;
+
+#if DOF_KERNEL_TELEMETRY
+public sealed partial class Campaign
+{
+    // The headless check also needs forced transfers delivered directly to
+    // their caller. Keep the optional observation local to its own world.
+    internal List<SecessionReport> SecessionAuditSink;
+}
+#endif
 
 // The path which initiated a transfer is independent of each region's motives.
 internal enum SecessionRoute { Weekly, Forced, CollapseNational, StateFailureUprising, CivilWar }
@@ -92,29 +102,25 @@ public static class SecessionEvents
 
         // ActiveNations is already an immutable Nation[] snapshot that excludes retired nations.
         var nations = campaign.ActiveNations;
-        var scanned = 0;
+        int nextReview = 0;
         for (var ni = 0; ni < nations.Count; ni++)
         {
-            var nation = nations[ni];
-            if (++scanned % 32 == 0 && Campaign.StageOverdue()) yield return 0;
-            if (nation.Population <= 0 || nation.Movement is not null) continue;
-
-            var states = campaign.StatesOf(nation.MapIndex);
-            if (states.Length == 0) continue;
+            if ((ni + 1) % 32 == 0 && Campaign.StageOverdue()) yield return 0;
             List<ScenarioState> ripe = null;
-            for (var si = 0; si < states.Length; si++)
+            if (ni == nextReview)
             {
-                var state = states[si];
-                var gained = SecessionCore.Pressure(campaign, nation, state);
-                if (gained <= 0f)
+                // Stop before the next stage check. A transfer ends the batch
+                // early, so the rest will see any changes it makes to the world.
+                nextReview = Math.Min(nations.Count, ni + 32 - (ni + 1) % 32);
+                if (NativeSecession.TryAdvance(campaign, nations, ni, nextReview, out int last, out ripe))
                 {
-                    if (state.SecessionPressure > 0f)
-                        state.SecessionPressure = MathF.Max(0f, state.SecessionPressure - weights.Base);
-                    continue;
+                    ni = last;
+                    nextReview = ni + 1;
+                    if (ripe is null) continue;
                 }
-                state.SecessionPressure += gained;
-                if (state.SecessionPressure >= 1f) (ripe ??= new List<ScenarioState>()).Add(state);
             }
+            var nation = nations[ni];
+            ripe ??= AdvancePressure(campaign, nation, weights);
 
             // The pressure is still kept while the country is cooling off - what it has not
             // got is anywhere to go. A region that spent the cooling-off period getting
@@ -128,6 +134,25 @@ public static class SecessionEvents
             if (report is not null) Recent.Add(report);
             yield return 0;
         }
+    }
+
+    private static List<ScenarioState> AdvancePressure(Campaign campaign, Nation nation, SecessionWeights weights)
+    {
+        if (nation.Population <= 0 || nation.Movement is not null) return null;
+        List<ScenarioState> ripe = null;
+        foreach (var state in campaign.StatesOf(nation.MapIndex))
+        {
+            var gained = SecessionCore.Pressure(campaign, nation, state);
+            if (gained <= 0f)
+            {
+                if (state.SecessionPressure > 0f)
+                    state.SecessionPressure = MathF.Max(0f, state.SecessionPressure - weights.Base);
+                continue;
+            }
+            state.SecessionPressure += gained;
+            if (state.SecessionPressure >= 1f) (ripe ??= new List<ScenarioState>()).Add(state);
+        }
+        return ripe;
     }
 
     /// <summary>Work out what would leave, and if it is a country, let it.</summary>
@@ -1006,6 +1031,7 @@ public static class SecessionEvents
         };
 #if DOF_KERNEL_TELEMETRY
         Audits.Add(report, audit);
+        campaign.SecessionAuditSink?.Add(report);
 #endif
         onDone(report);
     }
@@ -1020,7 +1046,7 @@ public static class SecessionEvents
     /// facts about the ground rather than about the flag that was over it.
     /// </summary>
     internal static bool CanFoundSettlement(Campaign c, Nation parent, string culture) =>
-        FreeTag(c, culture, parent.Tag).Length > 0 && FreeMapIndex(c) > 0;
+        FoundingIdentity(c, culture, parent.Tag, out var mapIndex).Length > 0 && mapIndex > 0;
 
     internal static Nation FoundSettlement(Campaign c, Nation parent, IReadOnlyList<ScenarioState> regions, string culture) =>
         Found(c, parent, regions.Select(s => new SecessionPiece { MapIndex = s.MapIndex, Name = s.Name,
@@ -1033,10 +1059,8 @@ public static class SecessionEvents
     private static Nation Found(Campaign campaign, Nation parent, List<SecessionPiece> leaving,
         string culture, long people, string revolt = "")
     {
-        var tag = FreeTag(campaign, culture, parent.Tag);
-        if (tag.Length == 0) return null;
-        var mapIndex = FreeMapIndex(campaign);
-        if (mapIndex <= 0) return null;
+        var tag = FoundingIdentity(campaign, culture, parent.Tag, out var mapIndex);
+        if (tag.Length == 0 || mapIndex <= 0) return null;
 
         var weights = SecessionCore.Weights;
         var share = parent.Population <= 0 ? 0f : M.Clamp01(people / (float)parent.Population);
@@ -1103,9 +1127,10 @@ public static class SecessionEvents
         // The circumstances of the birth decide part of the name: a rising calls itself free,
         // a treaty release does not. Set before naming, because naming reads it.
         if (!string.IsNullOrWhiteSpace(revolt)) born.FoundedInRevolt = revolt;
-        NationNaming.ApplyTo(campaign, born, parent,
-            leaving.Select(piece => piece.MapIndex).ToArray(), "auto", culture);
-        EnsureDistinctSplinterName(campaign, parent, born, seat.Name);
+        using var names = new NationNaming.NameScan(campaign, born);
+        NationNaming.ApplyWithNames(campaign, born, parent,
+            leaving.Select(piece => piece.MapIndex).ToArray(), "auto", culture, names);
+        EnsureDistinctSplinterName(campaign, parent, born, seat.Name, names);
         return born;
     }
 
@@ -1113,12 +1138,13 @@ public static class SecessionEvents
     /// Guarantees a newly founded splinter or civil-war survivor never clones its living parent's
     /// or a sibling splinter's display name (eliminating duplicate "Republic of Russia" x4 clones).
     /// </summary>
-    internal static void EnsureDistinctSplinterName(Campaign campaign, Nation parent, Nation born, string seatName)
+    internal static void EnsureDistinctSplinterName(Campaign campaign, Nation parent, Nation born, string seatName,
+        NationNaming.NameScan names = default)
     {
         if (campaign is null || born is null) return;
         if (born.Name.StartsWith("rising:", StringComparison.Ordinal)) return;
-        if (!NameClashesWithLiving(campaign, born, born.Name) &&
-            (string.IsNullOrWhiteSpace(born.CustomName) || !NameClashesWithLiving(campaign, born, born.CustomName)))
+        if (!NameClashesWithLiving(campaign, born, born.Name, names) &&
+            (string.IsNullOrWhiteSpace(born.CustomName) || !NameClashesWithLiving(campaign, born, born.CustomName, names)))
             return;
 
         var cleanSeat = StripAdministrativeSuffix(seatName);
@@ -1128,11 +1154,11 @@ public static class SecessionEvents
         if (string.IsNullOrWhiteSpace(cleanSeat)) cleanSeat = born.Tag;
 
         var candidate = cleanSeat;
-        if (NameClashesWithLiving(campaign, born, candidate))
+        if (NameClashesWithLiving(campaign, born, candidate, names))
             candidate = $"{IdeologyPrefix(born.Ideology)} {cleanSeat}".Trim();
-        if (NameClashesWithLiving(campaign, born, candidate))
+        if (NameClashesWithLiving(campaign, born, candidate, names))
             candidate = $"Free {cleanSeat}";
-        if (NameClashesWithLiving(campaign, born, candidate))
+        if (NameClashesWithLiving(campaign, born, candidate, names))
             candidate = $"{cleanSeat} ({born.Tag})";
 
         born.Name = candidate;
@@ -1193,7 +1219,8 @@ public static class SecessionEvents
                 campaign.StatesOf(survivor).Select(s => s.MapIndex));
     }
 
-    private static bool NameClashesWithLiving(Campaign campaign, Nation self, string candidate)
+    private static bool NameClashesWithLiving(Campaign campaign, Nation self, string candidate,
+        NationNaming.NameScan names = default)
     {
         if (string.IsNullOrWhiteSpace(candidate)) return true;
         var norm = candidate.Trim();
@@ -1203,8 +1230,8 @@ public static class SecessionEvents
             if (other.Population <= 0 && campaign.StatesOf(other).Length == 0) continue;
             if (string.Equals(other.Name, norm, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(other.CustomName, norm, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(CountryNames.Resolve(other, false), norm, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(CountryNames.Resolve(other, true), norm, StringComparison.OrdinalIgnoreCase))
+                string.Equals(names.Resolve(other, false), norm, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(names.Resolve(other, true), norm, StringComparison.OrdinalIgnoreCase))
                 return true;
         }
         return false;
@@ -1345,6 +1372,7 @@ public static class SecessionEvents
     /// </summary>
     internal static string NameFor(Campaign campaign, string culture, string regionId, string seat, Nation parent)
     {
+        using var names = new NationNaming.NameScan(campaign);
         var definition = DemographyCatalog.Culture(culture);
         var country = definition?.Country;
         if (!string.IsNullOrWhiteSpace(country))
@@ -1357,13 +1385,13 @@ public static class SecessionEvents
                 campaign.StatesOf(n).Length > 0);
             // The seat's own name, unless a country already wears it: Nigeria's Niger State
             // does not found a second Niger beside the real one.
-            if ((!homeland || exists) && !WornByAState(campaign, StripAdministrativeSuffix(seat)))
+            if ((!homeland || exists) && !WornByAState(campaign, StripAdministrativeSuffix(seat), names))
                 return StripAdministrativeSuffix(seat);
         }
         var state = campaign.States.Find(candidate =>
             string.Equals(candidate.Id, regionId, StringComparison.OrdinalIgnoreCase));
         var regions = state is null ? Array.Empty<int>() : new[] { state.MapIndex };
-        var (kind, id) = NationNaming.BaseFor(campaign, parent, regions, culture, "auto");
+        var (kind, id) = NationNaming.SelectBase(campaign, parent, regions, culture, "auto", false, names);
         var composed = new Nation
         {
             Name = parent?.Name ?? "",
@@ -1380,13 +1408,13 @@ public static class SecessionEvents
     }
 
     /// <summary>Whether a country that holds ground already goes by this name. A movement that only hopes to does not count.</summary>
-    private static bool WornByAState(Campaign campaign, string name)
+    private static bool WornByAState(Campaign campaign, string name, NationNaming.NameScan names)
     {
         if (string.IsNullOrWhiteSpace(name)) return false;
         foreach (var nation in campaign.Nations)
             if (nation.Movement is null && campaign.StatesOf(nation).Length > 0 &&
-                (string.Equals(CountryNames.Resolve(nation, false), name, StringComparison.OrdinalIgnoreCase) ||
-                 string.Equals(CountryNames.Resolve(nation, true), name, StringComparison.OrdinalIgnoreCase)))
+                (string.Equals(names.Resolve(nation, false), name, StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(names.Resolve(nation, true), name, StringComparison.OrdinalIgnoreCase)))
                 return true;
         return false;
     }
@@ -1459,11 +1487,22 @@ public static class SecessionEvents
     /// the initial with a letter and a digit, then every other initial numbered. A world that
     /// never used the ninety-ninth tag never reaches these lines, so nothing earlier changes.
     /// </summary>
-    internal static string FreeTag(Campaign campaign, string culture, string avoid)
+    internal static string FreeTag(Campaign campaign, string culture, string avoid) =>
+        FoundingIdentity(campaign, culture, avoid, out _, needMap: false);
+
+    private static string FoundingIdentity(Campaign campaign, string culture, string avoid,
+        out int mapIndex, bool needMap = true)
     {
         var letters = new string((culture ?? "").Where(char.IsLetter).ToArray()).ToUpperInvariant();
         if (letters.Length < 2) letters = (avoid ?? "XX").ToUpperInvariant();
+        if (NativeSecession.TryIdentity(campaign, letters, avoid, out var tag, out mapIndex)) return tag;
+        tag = AvailableTag(campaign, letters, avoid);
+        mapIndex = needMap && tag.Length != 0 ? FreeMapIndex(campaign) : 0;
+        return tag;
+    }
 
+    private static string AvailableTag(Campaign campaign, string letters, string avoid)
+    {
         bool Available(string candidate) =>
             !string.Equals(candidate, avoid, StringComparison.OrdinalIgnoreCase) && campaign.NationByTag(candidate) is null;
 

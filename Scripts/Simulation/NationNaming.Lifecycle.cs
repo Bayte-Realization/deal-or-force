@@ -362,7 +362,11 @@ public static partial class NationNaming
     /// are known; a custom name the player typed is left exactly as typed.
     /// </summary>
     public static void ApplyTo(Campaign campaign, Nation born, Nation parent, int[] regions,
-        string convention, string culture)
+        string convention, string culture) =>
+        ApplyWithNames(campaign, born, parent, regions, convention, culture, default);
+
+    internal static void ApplyWithNames(Campaign campaign, Nation born, Nation parent, int[] regions,
+        string convention, string culture, NameScan names)
     {
         if (campaign is null || born is null) return;
         born.ReleasedFromId = parent?.Id ?? -1;
@@ -372,15 +376,15 @@ public static partial class NationNaming
             return;
         }
         convention = KnownConvention(convention) ? convention : "auto";
-        var (kind, id) = BaseFor(campaign, parent, regions ?? Array.Empty<int>(), culture, convention,
-            !string.IsNullOrEmpty(born.FoundedInRevolt));
+        var (kind, id) = SelectBase(campaign, parent, regions ?? Array.Empty<int>(), culture, convention,
+            !string.IsNullOrEmpty(born.FoundedInRevolt), names);
         born.NameConvention = convention;
         born.FoundNameKind = kind;
         born.FoundNameId = id;
         born.FoundNameForm = FormFor(born.Government, born.Ideology, born.DeclaredReligion, culture);
         born.FoundNameBase = BaseName(campaign, born);
         born.NameSettledDay = -1;
-        AvoidClash(campaign, born, regions);
+        AvoidClash(campaign, born, regions, names);
         campaign.MarkStrategicChange();
     }
 
@@ -389,7 +393,7 @@ public static partial class NationNaming
     /// Ukraines at once were what happens when every piece of the same people's ground leaves on
     /// its own: the second piece is called for its largest region instead.
     /// </summary>
-    private static void AvoidClash(Campaign campaign, Nation nation, int[] regions)
+    private static void AvoidClash(Campaign campaign, Nation nation, int[] regions, NameScan names = default)
     {
         if (campaign is null || nation is null || !string.IsNullOrWhiteSpace(nation.CustomName)) return;
         var name = Render(campaign, nation, false);
@@ -404,8 +408,8 @@ public static partial class NationNaming
         {
             if (ReferenceEquals(other, nation) || other.Id == parentId ||
                 (!campaign.HasOwnedLand(other) && other.Movement is not { Dissolved: false })) continue;
-            var full = CountryNames.Resolve(other, false);
-            var shortName = CountryNames.Resolve(other, true);
+            var full = names.Resolve(other, false);
+            var shortName = names.Resolve(other, true);
             if (!string.Equals(full, name, StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(full, basis, StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(shortName, basis, StringComparison.OrdinalIgnoreCase)) continue;
@@ -422,7 +426,7 @@ public static partial class NationNaming
         for (var i = 0; i < nation.FoundedCultures.Count; i++)
         {
             var c = nation.FoundedCultures[i];
-            if (CultureAdjective(c).Length > 0 && !SamePeople(c, parentNation) && !CountryNameTaken(campaign, c))
+            if (CultureAdjective(c).Length > 0 && !SamePeople(c, parentNation) && !CountryNameTaken(campaign, c, names))
             {
                 people = c;
                 break;
@@ -435,7 +439,7 @@ public static partial class NationNaming
             nation.FoundNameKind = "culture_adj";
             nation.FoundNameId = people;
             var renamed = Render(campaign, nation, false);
-            if (!NameAlreadyTaken(campaign, renamed)) { nation.FoundNameBase = BaseName(campaign, nation); return; }
+            if (!NameAlreadyTaken(campaign, renamed, names)) { nation.FoundNameBase = BaseName(campaign, nation); return; }
             nation.FoundNameKind = keptKind;
             nation.FoundNameId = keptId;
         }

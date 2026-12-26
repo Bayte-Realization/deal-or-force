@@ -6,6 +6,7 @@ mod movement_people;
 mod equipment;
 mod escalation;
 mod front_passage;
+mod secession;
 mod economy_stability;
 mod war_rescue;
 mod national_modifiers;

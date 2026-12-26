@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 
 namespace DealOrForce.Simulation;
@@ -76,9 +77,68 @@ public static partial class NationNaming
     public static bool KnownConvention(string id) =>
         !string.IsNullOrEmpty(id) && Array.IndexOf(Conventions, id) >= 0;
 
+    // Founding compares several candidate names against the same roster. A scan
+    // is confined to one synchronous choice, never across adding a nation,
+    // declaring its peoples or yielding a simulation stage. The newborn itself
+    // can still be renamed during this choice and must always be read live.
+    internal readonly ref struct NameScan
+    {
+        private struct Spelling
+        {
+            public Nation Source;
+            public string Full, Map, Basis;
+        }
+
+        private readonly Spelling[] _rows;
+        private readonly Nation _changing;
+        private readonly long _stamp;
+        private readonly string _scenario;
+        private readonly Func<string, string, string> _adapter;
+
+        public NameScan(Campaign campaign, Nation changing = null)
+        {
+            _changing = changing;
+            _stamp = CountryNames.SpellingStamp;
+            _scenario = ScenarioHistory.Folder;
+            _adapter = Loc.TextAdapter;
+            _rows = ArrayPool<Spelling>.Shared.Rent(campaign.Nations.Count);
+        }
+
+        private bool TryRow(Nation nation, out int index)
+        {
+            index = nation.Id;
+            if (_rows is null || (uint)index >= (uint)_rows.Length || ReferenceEquals(nation, _changing) ||
+                _stamp != CountryNames.SpellingStamp || _scenario != ScenarioHistory.Folder ||
+                !ReferenceEquals(_adapter, Loc.TextAdapter)) return false;
+            if (!ReferenceEquals(_rows[index].Source, nation)) _rows[index] = new Spelling { Source = nation };
+            return true;
+        }
+
+        public string Resolve(Nation nation, bool map)
+        {
+            if (!TryRow(nation, out int index)) return CountryNames.Resolve(nation, map);
+            ref var row = ref _rows[index];
+            ref var result = ref (map ? ref row.Map : ref row.Full);
+            return result ??= CountryNames.Resolve(nation, map);
+        }
+
+        public string Basis(Campaign campaign, Nation nation) => TryRow(nation, out int index)
+            ? _rows[index].Basis ??= BaseOf(campaign, nation)
+            : BaseOf(campaign, nation);
+
+        public void Dispose()
+        {
+            if (_rows is not null) ArrayPool<Spelling>.Shared.Return(_rows, clearArray: true);
+        }
+    }
+
     /// <summary>The base a new state is named for, as a kind and an id the save can hold.</summary>
     public static (string Kind, string Id) BaseFor(Campaign campaign, Nation parent, int[] regions,
-        string culture, string convention, bool rising = false)
+        string culture, string convention, bool rising = false) =>
+        SelectBase(campaign, parent, regions, culture, convention, rising, default);
+
+    internal static (string Kind, string Id) SelectBase(Campaign campaign, Nation parent, int[] regions,
+        string culture, string convention, bool rising, NameScan names)
     {
         var region = LargestRegion(campaign, regions);
         switch (convention)
@@ -95,7 +155,7 @@ public static partial class NationNaming
         // adjective. A name an existing country already wears is not founded twice.
         if (!string.IsNullOrWhiteSpace(culture) && HasOwnCountryName(culture) &&
             !SamePeople(culture, parent) && IsPeoplesGround(campaign, regions, culture) &&
-            !CountryNameTaken(campaign, culture))
+            !CountryNameTaken(campaign, culture, names))
             return ("culture", culture);
 
         // 2. The land the ground actually is. Donbas and Crimea are named for themselves even
@@ -107,7 +167,7 @@ public static partial class NationNaming
         var landNameTaken = false;
         if (land is { Macro: false } && DeclaresGround(land, campaign, regions))
         {
-            if (!NameAlreadyTaken(campaign, LandAtlas.Name(land))) return ("land", land.Id);
+            if (!NameAlreadyTaken(campaign, LandAtlas.Name(land), names)) return ("land", land.Id);
             landNameTaken = true;
         }
 
@@ -127,31 +187,31 @@ public static partial class NationNaming
             var isAlive = alive is not null && campaign.StatesOf(alive).Length > 0;
             if (!isAlive) return ("tag", foreignCore);
             if (LandAtlas.BestFor(campaign, regions, foreignCore) is { } landInCore &&
-                !NameAlreadyTaken(campaign, LandAtlas.Name(landInCore)))
+                !NameAlreadyTaken(campaign, LandAtlas.Name(landInCore), names))
                 return ("land", landInCore.Id);
             // A rising calls itself free - "Free Ukraine" is what an uprising writes on its banners.
             if (rising) return ("free_tag", foreignCore);
             var foreignPeople = DemographyCatalog.PrimaryCulture(foreignCore);
-            if (HasIdentity(foreignPeople)) return PeopleBase(campaign, foreignPeople);
+            if (HasIdentity(foreignPeople)) return PeopleBase(campaign, foreignPeople, names);
             return ("free_tag", foreignCore);
         }
 
         // 3. A distinct culture that leads this ground and can carry a name.
         if (!string.IsNullOrWhiteSpace(culture) && HasIdentity(culture) &&
             IsPeoplesGround(campaign, regions, culture) && !SamePeople(culture, parent))
-            return PeopleBase(campaign, culture);
+            return PeopleBase(campaign, culture, names);
 
         // 4. The people who live there, when they are not the parent's own.
         var groundPeople = GroundPeople(campaign, regions);
         if (HasIdentity(groundPeople) && !SamePeople(groundPeople, parent))
-            return PeopleBase(campaign, groundPeople);
+            return PeopleBase(campaign, groundPeople, names);
 
         // 5. A historic predecessor that once held this ground.
         if (convention != "historic" && Predecessor(campaign, regions, culture) is { } historic)
             return IdentitySource(historic);
 
         // 6. A land the catalogue declares or recognises (Siberia, Urals, Far East, Donbas, Texas, etc.).
-        if (land is not null && !landNameTaken && !NameAlreadyTaken(campaign, LandAtlas.Name(land)))
+        if (land is not null && !landNameTaken && !NameAlreadyTaken(campaign, LandAtlas.Name(land), names))
             return ("land", land.Id);
 
         // 7. The region's own seat/city name (Rostov, Samara, Novosibirsk, Odesa, Lyon, Hamburg, etc.)
@@ -188,7 +248,7 @@ public static partial class NationNaming
                 var place = StripAdministrativeSuffix(RegionNames.Resolve(candidate));
                 if (place.Length > 0 && CompassDirection(place).Length == 0 &&
                     !string.Equals(place, parent?.Name, StringComparison.OrdinalIgnoreCase) &&
-                    !NameAlreadyTaken(campaign, place))
+                    !NameAlreadyTaken(campaign, place, names))
                 {
                     candidates.Clear();
                     return ("region", candidate.Id);
@@ -203,7 +263,8 @@ public static partial class NationNaming
         if (region is not null)
         {
             var place = StripAdministrativeSuffix(RegionNames.Resolve(region));
-            if (NameAlreadyTaken(campaign, place) && HasIdentity(groundPeople)) return PeopleBase(campaign, groundPeople);
+            if (NameAlreadyTaken(campaign, place, names) && HasIdentity(groundPeople))
+                return PeopleBase(campaign, groundPeople, names);
             return ("region", region.Id);
         }
         if (!string.IsNullOrWhiteSpace(culture)) return ("culture", culture);
@@ -553,14 +614,14 @@ public static partial class NationNaming
     /// its own ("Kurdistan"), as an adjective when that is how the country is spoken of
     /// ("Ukrainian", "Татарская"). Data decides, because it is a fact about the name.
     /// </summary>
-    private static (string Kind, string Id) PeopleBase(Campaign campaign, string culture)
+    private static (string Kind, string Id) PeopleBase(Campaign campaign, string culture, NameScan names)
     {
         var definition = DemographyCatalog.Culture(culture);
         var noun = definition?.Country ?? "";
         var adjective = CultureAdjective(culture);
         // A state already wearing this name is not founded twice: a Ukrainian region leaving
         // Russia is the Ukrainian Republic, not a second Ukraine.
-        var taken = CountryNameTaken(campaign, culture);
+        var taken = CountryNameTaken(campaign, culture, names);
         var style = definition?.Style ?? (noun.Length > 0 ? "" : "adjective");
         if ((taken || string.Equals(style, "adjective", StringComparison.OrdinalIgnoreCase)) &&
             adjective.Length > 0)
@@ -570,7 +631,7 @@ public static partial class NationNaming
     }
 
     /// <summary>Whether an existing country already wears this people's state name.</summary>
-    private static bool CountryNameTaken(Campaign campaign, string culture)
+    private static bool CountryNameTaken(Campaign campaign, string culture, NameScan names)
     {
         var definition = DemographyCatalog.Culture(culture);
         if (definition is null || string.IsNullOrWhiteSpace(definition.Country) || campaign is null)
@@ -578,7 +639,7 @@ public static partial class NationNaming
         var name = Loc.Get(definition.Country);
         foreach (var nation in campaign.Nations)
             if (campaign.StatesOf(nation).Length > 0 &&
-                string.Equals(CountryNames.Resolve(nation, false), name, StringComparison.OrdinalIgnoreCase))
+                string.Equals(names.Resolve(nation, false), name, StringComparison.OrdinalIgnoreCase))
                 return true;
         return false;
     }
@@ -595,18 +656,18 @@ public static partial class NationNaming
     /// Highlands calling itself Scotland would be the second thing with that name, which is
     /// exactly the duplication this is written against.
     /// </summary>
-    internal static bool NameAlreadyTaken(Campaign campaign, string name)
+    internal static bool NameAlreadyTaken(Campaign campaign, string name, NameScan names = default)
     {
         if (campaign is null || string.IsNullOrWhiteSpace(name)) return false;
         foreach (var nation in campaign.Nations)
         {
             var holds = campaign.StatesOf(nation).Length > 0;
             if (!holds && nation.Movement is not { Dissolved: false }) continue;
-            if (string.Equals(CountryNames.Resolve(nation, false), name, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(names.Resolve(nation, false), name, StringComparison.OrdinalIgnoreCase))
                 return true;
-            if (string.Equals(CountryNames.Resolve(nation, true), name, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(names.Resolve(nation, true), name, StringComparison.OrdinalIgnoreCase))
                 return true;
-            if (string.Equals(BaseOf(campaign, nation), name, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(names.Basis(campaign, nation), name, StringComparison.OrdinalIgnoreCase))
                 return true;
         }
         return false;

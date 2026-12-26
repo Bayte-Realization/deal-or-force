@@ -1789,9 +1789,17 @@ internal static partial class BenchChecks
     /// </summary>
     internal static string RegionsThatAreNotTheirsCanLeave(bool arsOnly = false)
     {
+        var original = new DemographyCatalog.PrimarySnapshot();
+        try { return CheckRegionalSecession(arsOnly, original); }
+        finally { original.Restore(); }
+    }
+
+    private static string CheckRegionalSecession(bool arsOnly, DemographyCatalog.PrimarySnapshot original)
+    {
         var campaign = Campaign.CreateBootstrap(20240707);
         if (!AttachMap(campaign)) return "the secession check needs the province map";
         campaign.IsPaused = false;
+        var transfers = campaign.SecessionAuditSink = new List<SecessionReport>();
 
         static string CheckLimits(SecessionEvents.TransferAudit audit, long people, int regions, long parent)
         {
@@ -1851,6 +1859,10 @@ internal static partial class BenchChecks
             var origin = previous.PreservedOrigin ?? report.Revolt;
             if ((country.FoundedInRevolt ?? "") != origin)
                 return $"{country.Tag} expected founding revolt '{origin}', remembers '{country.FoundedInRevolt}'";
+            if (origins.TryGetValue(country, out var earlier))
+                Console.WriteLine($"  return day={campaign.ElapsedDays} route={SecessionEvents.AuditOf(report)?.Route} " +
+                                  $"country={country.Tag} id={country.Id} parent={report.Parent.Tag} " +
+                                  $"earlier={earlier} restored={previous.PreservedOrigin is not null} now={origin}");
             tags[country.Tag] = country;
             indices[country.MapIndex] = country;
             origins[country] = origin;
@@ -1874,6 +1886,8 @@ internal static partial class BenchChecks
             Console.WriteLine($"  ARS: mm_16, id={ars.Id}, map={ars.MapIndex}, roster={before}, duplicate rejected");
             if (SecessionEvents.AuditOf(report)?.Route != SecessionRoute.Forced)
                 return "the ARS order was not recorded as forced";
+            if (transfers.Count != 1 || !ReferenceEquals(transfers[0], report))
+                return "the campaign transfer audit missed or duplicated the forced ARS order";
 
             // Exercise the actual weekly selection on this disposable map, then
             // pass corrupt figures to the checker without changing the live report.
@@ -1927,8 +1941,14 @@ internal static partial class BenchChecks
         for (var day = 0; day < 365 * 15; day++)
         {
             RememberMovements();
-            campaign.TickDay();
+            transfers.Clear();
+            if (!SimulationReportProgress.TickDay(campaign, out var failure)) return failure;
+            // A union can force a federal departure outside the weekly pass.
+            // That direct report can return an underground to statehood and
+            // legitimately update its founding record. Check all routes here.
             foreach (var report in SecessionEvents.Recent)
+                if (!transfers.Contains(report)) return $"day {campaign.ElapsedDays} missing a public transfer";
+            foreach (var report in transfers)
             {
                 var error = CheckIdentity(report);
                 if (error.Length > 0) return error;
@@ -2047,34 +2067,6 @@ internal static partial class BenchChecks
         var joined = born.Sum(report => report.Pieces.Count(piece => piece.Cause == SecessionCause.Discontent));
         var core = born.Sum(report => report.Pieces.Count(piece => piece.Cause == SecessionCause.Nationality));
 
-        // Two worlds, the same seed, the same answer. A mechanic that adds countries is the
-        // worst possible thing to be non-deterministic about: the peers agree for years and
-        // then one of them has a country the other has never heard of.
-        //
-        // Stepped side by side rather than one after the other, and deliberately. Side by
-        // side is the real case - a multiplayer client rebuilding from a snapshot beside the
-        // world it is replacing - and it is also the only one this can answer cleanly: two
-        // campaigns run one after the other in a single process already diverge slightly
-        // after three years with no secession anywhere in them, so something global outlives
-        // a campaign. That is a real bug and an older one, and testing against it here would
-        // only mean this check failed for somebody else's reason.
-        var left = Campaign.CreateBootstrap(20240808);
-        var right = Campaign.CreateBootstrap(20240808);
-        if (!AttachMap(left) || !AttachMap(right)) return "the paired secession check needs both province maps";
-        left.IsPaused = false;
-        right.IsPaused = false;
-        var founded = left.Nations.Count;
-        for (var day = 0; day < 365 * 15; day++) { left.TickDay(); right.TickDay(); }
-
-        if (left.Nations.Count == founded)
-            return "the world used to check that two peers come apart alike never came apart, " +
-                   "so the check proves nothing";
-        if (left.Nations.Count != right.Nations.Count)
-            return $"two peers stepping together produced {left.Nations.Count:N0} countries and " +
-                   $"{right.Nations.Count:N0}";
-        if (CampaignFingerprint.Of(left) != CampaignFingerprint.Of(right))
-            return "two peers stepping together came apart differently: " + WhatDiffers(left, right);
-
         var accepted = declarations.Count(report => report.Outcome == SecessionOutcome.Accepted);
         Console.WriteLine($"  secession: {born.Count:N0} transfers in fifteen years, {declarations.Count:N0} declarations " +
                           $"({accepted:N0} let go and {contested:N0} contested); {core:N0} region(s) left for their people " +
@@ -2100,7 +2092,50 @@ internal static partial class BenchChecks
             Console.WriteLine($"    {report.Parent.Tag} -> {report.Seceded.Tag} ({report.Seceded.Name}): " +
                               $"{report.Regions} region(s), {report.Population:N0} people, " +
                               $"{report.Revolt}, {report.Reason}");
-        return "";
+        return CheckSecessionPeers(original);
+    }
+
+    // A foundation or merger publishes its primary cultures into a process-wide
+    // catalogue. Each peer must see only its own prior declarations, starting
+    // from the same catalogue as the first world and following the same clock.
+    private static string CheckSecessionPeers(DemographyCatalog.PrimarySnapshot original)
+    {
+        original.Restore();
+        var left = Campaign.CreateBootstrap(20240808);
+        if (!AttachMap(left)) return "the paired secession check needs the left province map";
+        var primaryLeft = new DemographyCatalog.PrimarySnapshot();
+        original.Restore();
+        var right = Campaign.CreateBootstrap(20240808);
+        if (!AttachMap(right)) return "the paired secession check needs the right province map";
+        var primaryRight = new DemographyCatalog.PrimarySnapshot();
+        left.IsPaused = right.IsPaused = false;
+        var founded = left.Nations.Count;
+        for (int day = 1; day <= 365 * 15; day++)
+        {
+            primaryLeft.Restore();
+            if (!SimulationReportProgress.TickDay(left, out var failure)) return "left peer " + failure;
+            primaryLeft.Capture();
+            primaryRight.Restore();
+            if (!SimulationReportProgress.TickDay(right, out failure)) return "right peer " + failure;
+            primaryRight.Capture();
+
+            if (left.Nations.Count != right.Nations.Count)
+                return $"day {day}, two peers stepping together produced {left.Nations.Count:N0} countries and " +
+                       $"{right.Nations.Count:N0}";
+            if (day % 365 != 0) continue;
+            primaryLeft.Restore();
+            var first = CampaignFingerprint.Of(left);
+            primaryRight.Restore();
+            var second = CampaignFingerprint.Of(right);
+            if (first != second || left.Random.State != right.Random.State)
+                return $"two peers stepping together came apart differently on day {day} " +
+                       $"({first:X16}/{second:X16}, RNG {left.Random.State}/{right.Random.State}): " +
+                       WhatDiffers(left, right);
+            Console.WriteLine($"  secession peers day={day} nations={left.Nations.Count} fingerprint={first:X16}");
+        }
+        return left.Nations.Count == founded
+            ? "the world used to check that two peers come apart alike never came apart, so the check proves nothing"
+            : "";
     }
 
     [SimBenchReport("--ars-statehood-only", SimBenchPhase.PreCampaign,

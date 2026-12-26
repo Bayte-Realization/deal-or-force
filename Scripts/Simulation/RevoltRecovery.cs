@@ -18,10 +18,28 @@ public static class RevoltRecovery
     internal const string Prefix = "reintegration_recovery/";
     static string Key(ScenarioState region) => Prefix + TerritorialClaims.Origin(region);
 
+    // The weekly scan checks every eligible region against the saved decision
+    // ledger. Format the very same key without allocating a string per lookup.
+    private static int Until(Nation holder, ScenarioState region)
+    {
+        var days = holder.DecisionAvailableDay;
+        if (days.Count == 0) return 0;
+#if NET9_0_OR_GREATER
+        Span<char> key = stackalloc char[Prefix.Length + 11];
+        if (days.TryGetAlternateLookup<ReadOnlySpan<char>>(out var lookup) &&
+            TerritorialClaims.Origin(region).TryFormat(key[Prefix.Length..], out int written))
+        {
+            Prefix.AsSpan().CopyTo(key);
+            return lookup.TryGetValue(key[..(Prefix.Length + written)], out var until) ? until : 0;
+        }
+#endif
+        return days.GetValueOrDefault(Key(region));
+    }
+
     public static int DaysLeft(Campaign c, Nation holder, ScenarioState region) =>
         c is null || holder is null || region is null || c.Defines.ReintegrationRecoveryDays <= 0 ||
         region.NationMapIndex != holder.MapIndex ? 0 :
-        (int)Math.Clamp((long)holder.DecisionAvailableDay.GetValueOrDefault(Key(region)) - c.ElapsedDays, 0, int.MaxValue);
+        (int)Math.Clamp((long)Until(holder, region) - c.ElapsedDays, 0, int.MaxValue);
 
     internal static void Protect(Campaign c, Nation holder, ScenarioState region, int day)
     {
