@@ -407,7 +407,8 @@ public partial class DealOrForceGame
         var orderRect = touchOrders
             ? PlaceTouchOrders(profile, ref leftRect, dock.BottomStrip, pbarH, anyLeft)
             : default;
-        PlaceLeftPanelIfVisible(_armyPanel, leftRect); PlaceLeftPanelIfVisible(_sidePanel, leftRect);
+        PlaceLeftPanelIfVisible(_armyPanel, leftRect);
+        PlaceLeftPanelIfVisible(_sidePanel, BattleDossierDock(profile, leftRect, touchOrders ? orderRect : dock.PlanningBar));
         PlaceLeftPanelIfVisible(_fleetPanel, leftRect); PlaceLeftPanelIfVisible(_countryCard, leftRect);
         PlaceLeftPanelIfVisible(_formationBar, leftRect);
 

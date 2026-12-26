@@ -46,6 +46,8 @@ public partial class DealOrForceGame
         {
             var headerEnd = local * (_hudTopPanel.GetGlobalTransformWithCanvas() * _hudTopPanel.Size);
             _sidePanel.OffsetTop += Mathf.Max(0, headerEnd.Y + gap - _sidePanel.Position.Y);
+            if (_battleDetailControls is { Visible: true } && !IsNewShellActive && ArmyTouch)
+                FitClassicBattleDock(headerEnd.Y + gap, gap);
         }
     }
 

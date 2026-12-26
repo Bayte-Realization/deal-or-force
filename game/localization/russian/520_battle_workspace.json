@@ -1,0 +1,16 @@
+{
+  "battle.nav.top": "Сводка",
+  "battle.nav.units": "Состав",
+  "battle.nav.losses": "Потери · атака {0} · оборона {1}",
+  "battle.nav.factors": "Факторы",
+  "battle.nav.map": "Карта",
+  "battle.nav.war": "Война",
+  "battle.nav.leave_all": "Вывести все свои",
+  "battle.nav.after": "Точек после боя · {0}",
+  "battle.nav.half": "Отвести ½",
+  "battle.nav.condition": "Боевой дух {0}\nСнаряжение {1}",
+  "battle.nav.retreat": "Отход → {0} · пров. №{1}",
+  "battle.nav.previous": "Предыдущие дивизии",
+  "battle.nav.next": "Следующие дивизии",
+  "battle.nav.range": "{0}–{1} / {2}"
+}

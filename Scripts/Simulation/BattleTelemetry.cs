@@ -242,7 +242,12 @@ public static class BattleTelemetry
     /// Build a complete, read-only telemetry snapshot for any live or finished <see cref="LandBattle"/>.
     /// Zero mutation of <see cref="Campaign"/>, <see cref="LandBattle"/>, or <see cref="CampaignFingerprint"/>.
     /// </summary>
-    public static BattleTelemetrySnapshot Build(Campaign campaign, LandBattle battle)
+    public static BattleTelemetrySnapshot Build(Campaign campaign, LandBattle battle) => Build(campaign, battle, null);
+
+    // The dossier already resolves its cards by ID. Share that same read-only
+    // index for this snapshot, without building any new index for map callers.
+    internal static BattleTelemetrySnapshot Build(Campaign campaign, LandBattle battle,
+        IReadOnlyDictionary<int, Army> byId)
     {
         if (campaign is null || battle is null) return null;
 
@@ -256,10 +261,10 @@ public static class BattleTelemetry
             ? st.DisplayName
             : $"#{battle.ProvinceId}";
 
-        var attackers = CollectArmies(campaign, battle.Attackers);
-        var defenders = CollectArmies(campaign, battle.Defenders);
-        var withdrawnAtk = CollectArmies(campaign, battle.WithdrawnAttackers);
-        var withdrawnDef = CollectArmies(campaign, battle.WithdrawnDefenders);
+        var attackers = CollectArmies(campaign, battle.Attackers, byId);
+        var defenders = CollectArmies(campaign, battle.Defenders, byId);
+        var withdrawnAtk = CollectArmies(campaign, battle.WithdrawnAttackers, byId);
+        var withdrawnDef = CollectArmies(campaign, battle.WithdrawnDefenders, byId);
 
         var directions = battle.LastAttackDirections > 0
             ? battle.LastAttackDirections
@@ -457,13 +462,18 @@ public static class BattleTelemetry
             Formations: formations);
     }
 
-    private static List<Army> CollectArmies(Campaign campaign, List<int> ids)
+    private static List<Army> CollectArmies(Campaign campaign, List<int> ids, IReadOnlyDictionary<int, Army> byId)
     {
         var list = new List<Army>(ids?.Count ?? 0);
         if (ids is null || ids.Count == 0) return list;
         for (var i = 0; i < ids.Count; i++)
         {
             var id = ids[i];
+            if (byId is not null)
+            {
+                if (byId.TryGetValue(id, out var unit) && unit is not null && unit.Id == id) list.Add(unit);
+                continue;
+            }
             for (var j = 0; j < campaign.Armies.Count; j++)
             {
                 var a = campaign.Armies[j];

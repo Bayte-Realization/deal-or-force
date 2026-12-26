@@ -46,6 +46,7 @@ public partial class DealOrForceGame
         ClearDetail();
         _selectedBattleId = battle.Id;
         _battleWithdrawalFeedback = "";
+        ResetBattleReading();
         _openScreen = "";
         _sidePanel.Visible = true;
         SetArmyPanelVisible(false);
@@ -80,15 +81,18 @@ public partial class DealOrForceGame
         hash = HashCode.Combine(hash, _campaign.MapRevision, _campaign.WarRevision,
             GetWindow().Size, InterfaceScale.Applied, _battleRosterExpanded, commandEnabled,
             BattlePixelScale());
-        hash = HashCode.Combine(hash, observing);
+        hash = HashCode.Combine(hash, observing, _battleAttackPage, _battleDefencePage, battle.LastHoldout);
         if (hash == _battleDossierFingerprint) return;
         _battleDossierFingerprint = hash;
+        _battleControlStyles.Clear();
 
         foreach (var child in _battleDetailControls.GetChildren()) { _battleDetailControls.RemoveChild(child); child.QueueFree(); }
         foreach (var child in _battleActions.GetChildren()) { _battleActions.RemoveChild(child); child.QueueFree(); }
         LayoutCampaignDossier();
+        _battleNarrowColumns = IsNewShellActive ? _shell.CurrentProfile().Compact : _sidePanel.Size.X < 520;
 
-        var telemetry = BattleTelemetry.Build(_campaign, battle);
+        var armies = IndexBattleArmies(battle, viewerId);
+        var telemetry = BattleTelemetry.Build(_campaign, battle, armies);
         _sideTitle.Text = Tr(battle.Ended ? "BATTLE REPORT" : "BATTLE IN PROGRESS");
         _sideBody.Text = Loc.Format("{0} · day {1}", BattlePlaceName(battle.ProvinceId), Math.Max(1, telemetry.DaysFought));
 
@@ -102,7 +106,6 @@ public partial class DealOrForceGame
 
         var attacker = _campaign.NationById(battle.AttackerId);
         var defender = _campaign.NationById(battle.DefenderId);
-        var armies = _campaign.Armies.ToDictionary(army => army.Id);
         var ownAttack = viewerId > 0 && battle.Attackers.Any(id => armies.TryGetValue(id, out var unit) && unit.NationId == viewerId);
         var ownDefence = viewerId > 0 && battle.Defenders.Any(id => armies.TryGetValue(id, out var unit) && unit.NationId == viewerId);
         var detailed = viewer is null || !viewer.IsHuman || observing || battle.AttackerId == viewerId ||
@@ -110,7 +113,7 @@ public partial class DealOrForceGame
 
         if (!detailed)
         {
-            body.AddChild(BuildBattleVsStrip(telemetry, attacker, defender, battle));
+            body.AddChild(BuildBattleVsStrip(telemetry, attacker, defender, battle, showTotals: false));
             body.AddChild(BattleText(Tr("Observed battle between foreign countries. Detailed combat reports unavailable."), 12, "text.muted"));
             if (!battle.Ended)
             {
@@ -120,7 +123,7 @@ public partial class DealOrForceGame
                 AddObservedBattleSide(observed, true, attacker, ResolveBattleSide(battle.Attackers, armies));
                 AddObservedBattleSide(observed, false, defender, ResolveBattleSide(battle.Defenders, armies));
             }
-            AddBattleNavigation(battle);
+            AddBattleNavigation(battle, detailed: false);
             FitBattleReading();
             return;
         }
@@ -166,7 +169,8 @@ public partial class DealOrForceGame
                 ? Tr("The last combat round continued despite spent organisation. Losses and supply still matter.")
                 : assessment.Known
                 ? Loc.Format((_campaign.Player?.IsHuman ?? false) && !observing ? "Our endurance balance: {0:P0}" : "Attacker endurance balance: {0:P0}", share)
-                : Tr(battle.Rounds.Count == 0 ? "The first combat round has not resolved yet." : "Assessing battle"),
+                : battle.Rounds.Count == 0 ? Tr("The first combat round has not resolved yet.")
+                : Loc.Format("battle.nav.losses", Fmt.People(battle.AttackerLosses), Fmt.People(battle.DefenderLosses)),
                 12, "text.body_soft", tabular: true);
             caption.Name = "BattleAssessment";
             caption.TooltipText = Ui.Tip(Tr(BattleBalanceExplanation));
@@ -226,6 +230,8 @@ public partial class DealOrForceGame
                 $"{battle.WithdrawnAttackers.Count}/{battle.WithdrawnDefenders.Count}", "surface.line_faint", "text.muted"));
 
         // ---- Visual Combat Modifier Chips + Factor Breakdown ----
+        _battleFactorsAnchor = new Control { Name = "BattleFactorsAnchor", MouseFilter = MouseFilterEnum.Ignore };
+        body.AddChild(_battleFactorsAnchor);
         AddBattleModifierChips(body, telemetry, battle, playerAttacks);
         AddBattleFactors(body, battle, playerAttacks);
 
@@ -269,13 +275,14 @@ public partial class DealOrForceGame
         }
         else body.AddChild(BattleText(Tr("Assessing battle"), 12, "text.muted"));
         if (battle.Ended) body.AddChild(BattleText(Tr(battle.Outcome), 13, tone));
-        AddBattleNavigation(battle);
+        AddBattleNavigation(battle, detailed: true);
         if (_battleWithdrawalFeedback.Length > 0)
             body.AddChild(BattleText(_battleWithdrawalFeedback, 12, "state.warning"));
         FitBattleReading();
     }
 
-    private Control BuildBattleVsStrip(BattleTelemetrySnapshot telemetry, Nation attacker, Nation defender, LandBattle battle)
+    private Control BuildBattleVsStrip(BattleTelemetrySnapshot telemetry, Nation attacker, Nation defender, LandBattle battle,
+        bool showTotals = true)
     {
         var strip = new HBoxContainer { Name = "BattleVsHeader", SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
         strip.AddThemeConstantOverride("separation", 6);
@@ -287,9 +294,12 @@ public partial class DealOrForceGame
         var atkCol = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
         atkCol.AddThemeConstantOverride("separation", 0);
         var atkNm = BattleText(attacker?.DisplayName ?? "?", 12, "text.accent");
+        atkNm.Name = "BattleAttackerCountry";
         atkNm.AutowrapMode = TextServer.AutowrapMode.Off; atkNm.ClipText = true; atkNm.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         atkCol.AddChild(atkNm);
-        var atkCnt = BattleText(Loc.Format("shell.ws.battle.divs_men_fmt", telemetry.Attacker.TotalDivisions, Fmt.People(telemetry.Attacker.TotalPersonnel)), 10, "text.muted", tabular: true);
+        var atkCnt = BattleText(showTotals ? Loc.Format("shell.ws.battle.divs_men_fmt", telemetry.Attacker.TotalDivisions,
+            Fmt.People(telemetry.Attacker.TotalPersonnel)) : Tr("ATTACKER"), 10, "text.muted", tabular: true);
+        atkCnt.Name = "BattleAttackerStrength";
         atkCnt.AutowrapMode = TextServer.AutowrapMode.Off; atkCnt.ClipText = true;
         atkCol.AddChild(atkCnt);
         strip.AddChild(atkCol);
@@ -324,15 +334,18 @@ public partial class DealOrForceGame
         phaseLbl.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         phaseLbl.MouseFilter = MouseFilterEnum.Ignore;
         phaseBadge.AddChild(phaseLbl);
-        strip.AddChild(phaseBadge);
+        if (!_battleNarrowColumns) strip.AddChild(phaseBadge);
 
         var defCol = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
         defCol.AddThemeConstantOverride("separation", 0);
         var defNm = BattleText(defender?.DisplayName ?? "?", 12, "text.accent");
+        defNm.Name = "BattleDefenderCountry";
         defNm.HorizontalAlignment = HorizontalAlignment.Right;
         defNm.AutowrapMode = TextServer.AutowrapMode.Off; defNm.ClipText = true; defNm.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         defCol.AddChild(defNm);
-        var defCnt = BattleText(Loc.Format("shell.ws.battle.divs_men_fmt", telemetry.Defender.TotalDivisions, Fmt.People(telemetry.Defender.TotalPersonnel)), 10, "text.muted", tabular: true);
+        var defCnt = BattleText(showTotals ? Loc.Format("shell.ws.battle.divs_men_fmt", telemetry.Defender.TotalDivisions,
+            Fmt.People(telemetry.Defender.TotalPersonnel)) : Tr("DEFENDER"), 10, "text.muted", tabular: true);
+        defCnt.Name = "BattleDefenderStrength";
         defCnt.HorizontalAlignment = HorizontalAlignment.Right;
         defCnt.AutowrapMode = TextServer.AutowrapMode.Off; defCnt.ClipText = true;
         defCol.AddChild(defCnt);
@@ -341,7 +354,18 @@ public partial class DealOrForceGame
         var defFlag = FlagBadge(defender?.Tag ?? "", 18, defender?.DisplayName ?? "");
         TintBlankFlag(defFlag, defender);
         strip.AddChild(defFlag);
-        return strip;
+        if (!_battleNarrowColumns) return strip;
+        // A central phase badge cut both the name and the leading digits off
+        // each side in the compact shell. Give it its own centred line.
+        var header = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        header.AddThemeConstantOverride("separation", 3);
+        header.AddChild(strip);
+        phaseBadge.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        phaseLbl.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        phaseLbl.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        phaseLbl.HorizontalAlignment = HorizontalAlignment.Center;
+        header.AddChild(phaseBadge);
+        return header;
     }
 
     private void AddCombatWidthRow(VBoxContainer parent, BattleTelemetrySnapshot telemetry, Nation attacker, Nation defender)
@@ -392,7 +416,8 @@ public partial class DealOrForceGame
         column.AddThemeConstantOverride("separation", 4);
         sidePanel.AddChild(column);
 
-        var roleRow = new HBoxContainer { ClipContents = true };
+        BoxContainer roleRow = _battleNarrowColumns ? new VBoxContainer() : new HBoxContainer();
+        roleRow.ClipContents = true;
         roleRow.AddChild(BattleText(Tr(attacking ? "ATTACKER" : "DEFENDER"), 11, "text.caption"));
         var lossLbl = BattleText(Loc.Format("Losses: {0:N0}", attacking ? battle.AttackerLosses : battle.DefenderLosses), 11, "state.warning", tabular: true);
         lossLbl.SizeFlagsHorizontal = SizeFlags.ShrinkEnd; lossLbl.AutowrapMode = TextServer.AutowrapMode.Off;
@@ -410,6 +435,14 @@ public partial class DealOrForceGame
             if (sideSnap.ReserveCount > 0)
                 column.AddChild(BattleText(Loc.Format("battle.depth.ready", deployed.ReadyReserves, sideSnap.ReserveCount,
                     Fmt.People(deployed.ReadyPersonnel)), 11, "text.body_soft", tabular: true));
+            if (!attacking && battle.LastHoldout is { Formations: > 0 } held &&
+                (_campaign.Player?.Id == battle.DefenderId || ObserverUiRules.IsObserving(_campaign, _observerMode)))
+            {
+                var line = BattleText(Loc.Format("battle.depth.holdout", held.Formations, held.SupplySpent,
+                    held.OrganisationSaved), 11, "text.body_soft", tabular: true);
+                line.Name = "BattleDefenceHoldout";
+                column.AddChild(line);
+            }
         }
         if (last is not null)
         {
@@ -433,14 +466,16 @@ public partial class DealOrForceGame
         if (battle.Ended || !_battleRosterExpanded) return;
 
         // Map formation telemetry snapshots by ArmyId for Frontline / Reserve / Retreating partition
-        var snapById = sideSnap.Formations.ToDictionary(f => f.ArmyId);
+        var snapById = new Dictionary<int, BattleFormationSnapshot>();
+        foreach (var formation in sideSnap.Formations) snapById.TryAdd(formation.ArmyId, formation);
         var ordered = armies.OrderBy(a => snapById.TryGetValue(a.Id, out var f) ? (int)f.Role : 0)
             .ThenByDescending(a => a.Organisation)
             .ToList();
-        var limit = Math.Clamp((int)InterfaceSkin.Metric("combat.roster_rows", 6), 1, 30);
         BattleFormationRole? lastRole = null;
+        var viewer = _campaign.Player;
+        var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
 
-        foreach (var army in ordered.Take(limit))
+        foreach (var army in BattleRosterPage(column, attacking, ordered))
         {
             var hasSnap = snapById.TryGetValue(army.Id, out var fSnap);
             var role = hasSnap ? fSnap.Role
@@ -454,9 +489,15 @@ public partial class DealOrForceGame
                 column.AddChild(BattleText(Tr(hdrKey), 10, hdrTone));
             }
 
-            if (army.PostBattleWaypoints.Count > 0)
-                column.AddChild(BattleText(Loc.Format("After battle: {0} waypoint(s). Alt+H cancels the queue; H leaves battle.",
-                    army.PostBattleWaypoints.Count), 10, "state.warning"));
+            bool own = !observing && viewer is { IsHuman: true } && army.NationId == viewer.Id;
+            if (own && army.PostBattleWaypoints.Count > 0)
+            {
+                string key = ArmyTouch ? "battle.nav.after" :
+                    "After battle: {0} waypoint(s). Alt+H cancels the queue; H leaves battle.";
+                var pending = BattleText(Loc.Format(key, army.PostBattleWaypoints.Count), 10, "state.warning");
+                pending.Name = "BattleQueued_" + army.Id;
+                column.AddChild(pending);
+            }
 
             var cardFrame = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
             var cardStyle = new StyleBoxFlat
@@ -477,47 +518,59 @@ public partial class DealOrForceGame
             var template = UnitTypeCatalog.Get(army.TemplateId);
             var header = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
             header.AddThemeConstantOverride("separation", 4);
-            var caption = BattleText($"{CounterGlyph(template.CounterSymbol)} {army.Name}", 11);
+            var caption = BattleText($"{CounterGlyph(template.CounterSymbol)} {RosterDisplayName(army)}", 11);
             caption.MaxLinesVisible = 1; caption.AutowrapMode = TextServer.AutowrapMode.Off;
             caption.ClipText = true; caption.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            caption.TooltipText = Ui.Tip(CanInspectNation(army.NationId) ? DivisionTooltip(army) :
+            caption.TooltipText = Ui.Tip(own && CanInspectNation(army.NationId) ? DivisionTooltip(army) :
                 Loc.Format("Organisation {0:P0} · equipment {1:P0}",
                     BattleReadout.Unit(army.Organisation), BattleReadout.Unit(army.Equipment)) + "\n" +
                 Tr("Foreign formation — orders and route are not available."));
             caption.MouseFilter = MouseFilterEnum.Stop;
             header.AddChild(caption);
 
-            var roleTag = BattleText(Tr(role == BattleFormationRole.Frontline ? "shell.ws.battle.role_frontline"
-                : role == BattleFormationRole.Retreating ? "shell.ws.battle.role_retreating" : "shell.ws.battle.role_reserve"),
-                10, role == BattleFormationRole.Frontline ? "state.positive" : role == BattleFormationRole.Retreating ? "state.negative" : "text.muted");
-            roleTag.SizeFlagsHorizontal = SizeFlags.ShrinkEnd; roleTag.AutowrapMode = TextServer.AutowrapMode.Off;
-            header.AddChild(roleTag);
+            if (!_battleNarrowColumns)
+            {
+                var roleTag = BattleText(Tr(role == BattleFormationRole.Frontline ? "shell.ws.battle.role_frontline"
+                    : role == BattleFormationRole.Retreating ? "shell.ws.battle.role_retreating" : "shell.ws.battle.role_reserve"),
+                    10, role == BattleFormationRole.Frontline ? "state.positive" : role == BattleFormationRole.Retreating ? "state.negative" : "text.muted");
+                roleTag.SizeFlagsHorizontal = SizeFlags.ShrinkEnd; roleTag.AutowrapMode = TextServer.AutowrapMode.Off;
+                header.AddChild(roleTag);
+            }
             card.AddChild(header);
 
-            var viewer = _campaign.Player;
-            var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
-            if (!battle.Ended && !observing && viewer is not null && army.NationId == viewer.Id && viewer.IsHuman)
+            if (own)
             {
-                var actions = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
+                var actions = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
                 actions.AddThemeConstantOverride("separation", 4);
                 card.AddChild(actions);
                 var armyId = army.Id;
-                var quote = BattleWithdrawalPreview.Read(_campaign, viewer.Id, army.Id);
-                var withdrawBtn = ActionButton(quote.Attacking ? "Stop attack" : "Retreat", () => WithdrawBattleFormation(armyId, 1f), 0, 22);
-                withdrawBtn.Name = "WithdrawFormation_" + army.Id;
+                var quote = BattleDeparture(viewer.Id, army.Id);
+                var withdrawBtn = BattleControl("WithdrawFormation_" + army.Id, attacking ? "Stop attack" : "Retreat",
+                    () => WithdrawBattleFormation(armyId, 1f));
                 withdrawBtn.TooltipText = Ui.Tip(WithdrawalTip(quote));
                 withdrawBtn.Disabled = !quote.Available;
                 withdrawBtn.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 actions.AddChild(withdrawBtn);
                 if (army.Divisions >= 2f)
                 {
-                    var half = ActionButton("Withdraw half", () => WithdrawBattleFormation(armyId, .5f), 0, 22);
-                    half.Name = "WithdrawHalf_" + army.Id;
+                    var half = BattleControl("WithdrawHalf_" + army.Id, _battleNarrowColumns ? "battle.nav.half" : "Withdraw half",
+                        () => WithdrawBattleFormation(armyId, .5f));
+                    half.AccessibilityName = Tr("Withdraw half");
                     var halfQuote = BattleWithdrawalPreview.Read(_campaign, viewer.Id, army.Id, .5f);
                     half.TooltipText = Ui.Tip(WithdrawalTip(halfQuote));
                     half.Disabled = !halfQuote.Available;
                     half.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                     actions.AddChild(half);
+                }
+                if (!quote.Available)
+                    card.AddChild(BattleText(Tr(quote.Refusal), 11, "state.warning"));
+                else if (!quote.Attacking)
+                {
+                    // Adjacent provinces can share a nearest town.
+                    var target = BattleText(Loc.Format("battle.nav.retreat", BattlePlaceName(quote.Destination),
+                        quote.Destination), 11, "text.body_soft");
+                    target.Name = "BattleRetreatTo_" + army.Id;
+                    card.AddChild(target);
                 }
             }
 
@@ -531,8 +584,7 @@ public partial class DealOrForceGame
                 (viewer is not null && army.NationId == viewer.Id ? "\n" + EquipmentLogistics.Description(_campaign, army) : ""));
             bars.MouseFilter = MouseFilterEnum.Stop;
 
-            var numbers = BattleText(Loc.Format("Organisation {0:P0} · equipment {1:P0}",
-                BattleReadout.Unit(army.Organisation), BattleReadout.Unit(army.Equipment)), 11, "text.body_soft", tabular: true);
+            var numbers = BattleText(FormationReadiness(army), 11, "text.body_soft", tabular: true);
             numbers.Name = "FormationReadiness_" + army.Id;
             card.AddChild(numbers);
 
@@ -548,7 +600,6 @@ public partial class DealOrForceGame
                 card.AddChild(BattleText(string.Join(" · ", statusParts), 10, warnTone, tabular: true));
             }
         }
-        if (armies.Count > limit) column.AddChild(BattleText(Loc.Format("…and {0:N0} more", armies.Count - limit), 11, tabular: true));
     }
 
     private void AddObservedBattleSide(HBoxContainer parent, bool attacking, Nation nation, List<Army> armies)
@@ -569,21 +620,24 @@ public partial class DealOrForceGame
         AddBattleMeter(column, "Equipment", condition.Equipment, "combat.equipment", "equipment");
         column.AddChild(BattleText(Tr("Observed formations only; unseen reinforcements are not included."), 11, "text.muted"));
         if (!_battleRosterExpanded) return;
-        var limit = Math.Clamp((int)InterfaceSkin.Metric("combat.roster_rows", 6), 1, 30);
-        var shown = 0;
         var viewer = _campaign.Player;
         var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
-        foreach (var army in armies)
+        var visible = armies.Where(a => viewer is null || observing ||
+            MilitaryConditionReadout.CanRead(_campaign, viewer.Id, a)).ToList();
+        foreach (var army in BattleRosterPage(column, attacking, visible))
         {
-            if (viewer is not null && !observing && !MilitaryConditionReadout.CanRead(_campaign, viewer.Id, army)) continue;
-            if (shown++ >= limit) continue;
-            column.AddChild(BattleText(army.Name, 11));
-            var numbers = BattleText(Loc.Format("Organisation {0:P0} · equipment {1:P0}",
-                BattleReadout.Unit(army.Organisation), BattleReadout.Unit(army.Equipment)), 11, "text.body_soft", tabular: true);
+            column.AddChild(BattleText(RosterDisplayName(army), 11));
+            var numbers = BattleText(FormationReadiness(army), 11, "text.body_soft", tabular: true);
             numbers.Name = "ObservedFormationReadiness_" + army.Id;
             column.AddChild(numbers);
         }
-        if (shown > limit) column.AddChild(BattleText(Loc.Format("…and {0:N0} more", shown - limit), 11, tabular: true));
+    }
+
+    private string FormationReadiness(Army army)
+    {
+        static string Percent(float value) => BattleReadout.Unit(value).ToString("P0", Loc.InterfaceCulture).Replace(' ', '\u00A0');
+        return Loc.Format(_battleNarrowColumns ? "battle.nav.condition" : "Organisation {0:P0} · equipment {1:P0}",
+            Percent(army.Organisation), Percent(army.Equipment));
     }
 
     private void WithdrawBattleFormation(int armyId, float share)
@@ -607,7 +661,7 @@ public partial class DealOrForceGame
     private void AddBattleMeter(VBoxContainer parent, string title, float value, string tone, string iconName)
     {
         var row = new HBoxContainer { ClipContents = true };
-        var icon = Symbol(iconName, 13, tone);
+        var icon = _battleNarrowColumns ? null : Symbol(iconName, 13, tone);
         if (icon is not null) row.AddChild(icon);
         var label = BattleText(Tr(title), 11, "text.body_soft");
         label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -645,13 +699,14 @@ public partial class DealOrForceGame
         return bar;
     }
 
-    private void AddBattleNavigation(LandBattle battle)
+    private void AddBattleNavigation(LandBattle battle, bool detailed)
     {
+        var actions = BuildBattleNavigation(battle, detailed);
         var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
         if (!battle.Ended && !observing && _campaign?.Player is { IsHuman: true } player &&
-            _campaign.Armies.Any(army => army.BattleId == battle.Id && army.NationId == player.Id))
+            _battleOwnIds.Count > 0)
         {
-            var leave = ActionButton("Leave this battle", () =>
+            var leave = BattleControl("WithdrawBattleSide", "battle.nav.leave_all", () =>
             {
                 var targets = _campaign.Armies.Where(army => army.BattleId == battle.Id &&
                     army.NationId == player.Id).Select(army => army.Id).ToArray();
@@ -667,32 +722,18 @@ public partial class DealOrForceGame
                     _battleDossierFingerprint = int.MinValue;
                     RefreshBattleDossier();
                 });
-            }, 160, 30);
-            leave.Name = "WithdrawBattleSide";
-            var quotes = _campaign.Armies.Where(army => army.BattleId == battle.Id &&
-                army.NationId == player.Id).Select(army => BattleWithdrawalPreview.Read(_campaign, player.Id, army.Id)).ToArray();
-            leave.Disabled = !quotes.Any(quote => quote.Available);
+            });
+            leave.Disabled = !_battleOwnIds.Any(id => BattleDeparture(player.Id, id).Available);
+            string why = leave.Disabled ? Tr(BattleDeparture(player.Id, _battleOwnIds[0]).Refusal ?? "Not in battle") : "";
             leave.TooltipText = Ui.Tip(Tr("Withdraw our participants only. Defenders without a friendly retreat route remain in combat.") +
-                (leave.Disabled ? "\n" + Tr(quotes.FirstOrDefault().Refusal ?? "Not in battle") : ""));
-            _battleActions.AddChild(leave);
+                (leave.Disabled ? "\n" + why : ""));
+            actions.AddChild(leave);
             if (leave.Disabled)
             {
-                var refusal = BattleText(Tr(quotes.FirstOrDefault().Refusal ?? "Not in battle"), 12, "state.warning");
+                var refusal = BattleText(why, 12, "state.warning");
                 refusal.Name = "BattleWithdrawalRefusal";
                 _battleActions.AddChild(refusal);
             }
-        }
-        var row = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
-        row.AddThemeConstantOverride("h_separation", 5);
-        row.AddThemeConstantOverride("v_separation", 5);
-        _battleActions.AddChild(row);
-        row.AddChild(ActionButton("Focus battle", () => FocusProvince(battle.ProvinceId, 6.5f), 124, 28, true));
-        row.AddChild(ActionButton("War dossier", () => OpenScreen("Wars"), 124, 28));
-        if (!battle.Ended)
-        {
-            var roster = ActionButton(_battleRosterExpanded ? "Hide formations" : "Show formations", ToggleBattleRoster, 144, 28);
-            roster.Name = "BattleRosterToggle";
-            row.AddChild(roster);
         }
     }
 }

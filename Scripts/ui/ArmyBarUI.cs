@@ -148,7 +148,9 @@ public partial class DealOrForceGame
         float left = _armyBarBaseLeft;
         var half = _hudLayer.Size.X * .5f;
         Clear(_armyPanel);
-        Clear(_sidePanel);
+        // A battle report reserves the strip's row by height. Let the actual
+        // rectangle intersection below decide whether it also needs side room.
+        if (_battleDetailControls is not { Visible: true }) Clear(_sidePanel);
         Clear(_hudNavigationPanel);
         left = ClearOfLeftPanels(left, origin);
         if (Math.Abs(_armyBar.OffsetLeft - left) > 0.5f) _armyBar.OffsetLeft = left;

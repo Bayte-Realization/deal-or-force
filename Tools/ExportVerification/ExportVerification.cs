@@ -594,6 +594,8 @@ public partial class ExportVerification : Node
                 throw new InvalidOperationException("Decision history requires an isolated documents profile.");
             if (args.Contains("--verify-local-relief-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("Local relief requires an isolated documents profile.");
+            if (args.Contains("--verify-battle-workspace-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Battle workspace requires an isolated documents profile.");
             if (args.Contains("--verify-succession-brief-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("Succession history verification requires an isolated documents profile.");
             if (args.Contains("--verify-touch-guide-only") && !HasIsolatedDocuments)
@@ -811,6 +813,13 @@ public partial class ExportVerification : Node
                 if (args.Contains("--verify-local-relief-only"))
                 {
                     await VerifyLocalRelief(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-battle-workspace-only"))
+                {
+                    await VerifyBattleWorkspace(game);
                     GD.Print($"EXPORT_VERIFY failures={_failures}");
                     ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                     return;

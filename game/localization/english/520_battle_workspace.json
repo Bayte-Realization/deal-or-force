@@ -1,0 +1,16 @@
+{
+  "battle.nav.top": "Overview",
+  "battle.nav.units": "Units",
+  "battle.nav.losses": "Losses · attacker {0} · defender {1}",
+  "battle.nav.factors": "Factors",
+  "battle.nav.map": "Map",
+  "battle.nav.war": "War",
+  "battle.nav.leave_all": "Withdraw our forces",
+  "battle.nav.after": "After battle · waypoints {0}",
+  "battle.nav.half": "Withdraw ½",
+  "battle.nav.condition": "Organisation {0}\nEquipment {1}",
+  "battle.nav.retreat": "Retreat to {0} · province #{1}",
+  "battle.nav.previous": "Previous formations",
+  "battle.nav.next": "Next formations",
+  "battle.nav.range": "{0}–{1} / {2}"
+}
