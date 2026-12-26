@@ -181,6 +181,7 @@ internal static partial class BenchChecks
         var worstFighting = 0;
         var worstArrived = 0;
         var worstPassing = 0;
+        var worstUnrouted = 0;
         var measured = 0;
         var afloat = 0;
 
@@ -247,25 +248,29 @@ internal static partial class BenchChecks
                 .Take(4)
                 .Select(entry => $"{entry.Value:N0} in province {entry.Key:N0}"));
             worstFighting = fighting;
-            // Standing on your post is holding a line. Standing in a province on the way to
-            // somewhere else is a traffic jam, and the two look identical to a head count.
-            worstArrived = campaign.Armies.Count(other =>
-                other.NationId == nation.Id && other.ProvinceId == stackAt &&
-                other.OrderProvinceId == stackAt);
-            worstPassing = campaign.Armies.Count(other =>
-                other.NationId == nation.Id && other.ProvinceId == stackAt &&
-                other.OrderProvinceId > 0 && other.OrderProvinceId != stackAt);
+            // A destination without a route is still a stationary formation.
+            // Report genuine through traffic separately, as in the count above.
+            worstArrived = worstPassing = worstUnrouted = 0;
+            foreach (var other in campaign.Armies)
+            {
+                if (other.NationId != nation.Id || other.ProvinceId != stackAt ||
+                    other.TemplateId == MilitiaCore.TemplateId || other.OrderKind == ArmyOrder.Manual ||
+                    other.OrderProvinceId <= 0) continue;
+                if (other.OrderProvinceId == stackAt) worstArrived++;
+                else if (other.Route.Count > 0) worstPassing++;
+                else worstUnrouted++;
+            }
         }
 
         if (measured == 0) return "";
         if (worstExcess > 0)
             return $"{worstName} has {worstStack:N0} of its {worstTotal:N0} field divisions standing in " +
                    $"one province, {worstStack - worstFighting:N0} of them not fighting " +
-                   $"({worstShare:P0}, and {Allowed(worstFront):P0} is what a front of " +
-                   $"{worstFront:N0} province(s) allows) - that is a pile, not a front, and the rest of " +
-                   $"the line is held by nobody. Its largest posts: {worstWhere}; of the stack " +
-                   $"{worstArrived:N0} are standing on the post they were given, {worstPassing:N0} " +
-                   $"are passing through on the way somewhere else, {worstFighting:N0} are in a battle";
+                   $"({worstShare:P0} exceeds {Allowed(worstFront):P0} for a front of " +
+                   $"{worstFront:N0} province(s)). Its largest posts are {worstWhere}. At the largest post " +
+                   $"{worstArrived:N0} reached their assigned position, {worstUnrouted:N0} have no route " +
+                   $"to a different assigned position and {worstStack - worstArrived - worstUnrouted:N0} " +
+                   $"have no assigned province. Another {worstPassing:N0} are passing through";
 
         Console.WriteLine($"  fronts: {measured:N0} country(ies) at war with {enough}+ field divisions; " +
                           $"the worst pile is {worstName} with {worstStack:N0} of {worstTotal:N0} in one " +

@@ -330,7 +330,7 @@ public static class AiAdmiralty
                 if (d < nearestEnemy) nearestEnemy = d;
             }
         }
-        var bridgehead = FriendlyBridgeheadPort(campaign, fleet, nation, war);
+        var bridgehead = FriendlyBridgeheadPort(campaign, fleet, nation, war, out _);
         var nearestFriendly = float.MaxValue;
         if (bridgehead > 0 && SeaLanes.TryHarbourPoint(campaign.ProvinceMap, bridgehead, out var bLat, out var bLon))
             nearestFriendly = NavalOperations.Distance(fleet.HomeLatitude, fleet.HomeLongitude, bLat, bLon);
@@ -415,12 +415,15 @@ public static class AiAdmiralty
         new SetFleetOrderCommand { IssuerId = nation.Id, FleetId = fleet.Id, Mission = mission }.Apply(campaign);
     }
 
+    private static int WaveLimit(Campaign campaign, float capacity) =>
+        Math.Clamp(Math.Max(campaign.Defines.AiInvasionMaxFormations, (int)MathF.Floor(capacity)), 1, 6);
+
     /// <summary>Take aboard whatever is standing at the fleet's own port, marines first.</summary>
     private static bool TryLoad(Campaign campaign, Fleet fleet, Nation nation)
     {
         Loadable.Clear();
         var capacity = NavalInvasion.Capacity(campaign, fleet);
-        var limit = Math.Clamp(Math.Max(campaign.Defines.AiInvasionMaxFormations, (int)MathF.Floor(capacity)), 1, 6);
+        var limit = WaveLimit(campaign, capacity);
         foreach (var army in campaign.Armies)
         {
             if (army.NationId != nation.Id || army.EmbarkedFleetId >= 0) continue;
@@ -652,8 +655,12 @@ public static class AiAdmiralty
         // has room to expand (not overcrowded in a tiny 1-2 province pocket), shuttle follow-up
         // waves straight into that friendly beachhead port. If our pocket is cramped and already
         // packed with divisions, open a flanking second landing on another weakly defended beach!
-        var bridgehead = war is not null ? FriendlyBridgeheadPort(campaign, fleet, nation, war) : -1;
-        var beach = bridgehead > 0 ? bridgehead : BestBeach(campaign, fleet, enemy);
+        var wouldCrowd = false;
+        var bridgehead = war is not null ? FriendlyBridgeheadPort(campaign, fleet, nation, war, out wouldCrowd) : -1;
+        var beach = bridgehead > 0 && !wouldCrowd ? bridgehead : BestBeach(campaign, fleet, enemy);
+        // The extra wave can still land in the friendly port if there is
+        // no other enemy shore in range. Do not send it straight home.
+        if (beach <= 0) beach = bridgehead;
         if (beach > 0)
         {
             var launch = new LaunchInvasionCommand { IssuerId = nation.Id, FleetId = fleet.Id, ProvinceId = beach };
@@ -672,8 +679,10 @@ public static class AiAdmiralty
     /// overseas front in <paramref name="war"/>, unless that pocket is tiny and already crowded
     /// (in which case returning -1 lets the fleet open a flanking second landing!).
     /// </summary>
-    private static int FriendlyBridgeheadPort(Campaign campaign, Fleet fleet, Nation nation, StrategicWar war)
+    private static int FriendlyBridgeheadPort(Campaign campaign, Fleet fleet, Nation nation, StrategicWar war,
+        out bool wouldCrowd)
     {
+        wouldCrowd = false;
         var topology = campaign.ProvinceMap;
         var control = campaign.ProvinceController;
         if (topology is null || control is null || war is null) return -1;
@@ -686,19 +695,52 @@ public static class AiAdmiralty
         // Count how many occupied enemy provinces we hold in this front component and how many
         // friendly divisions are already crammed inside it.
         var occupiedProvinces = 0;
+        var occupiedPost = -1;
         foreach (var p in reachableFromFront)
             if (p > 0 && p < control.Length && control[p] == own && topology.ProvinceToNation[p] != own)
+            {
                 occupiedProvinces++;
+                occupiedPost = p;
+            }
         if (occupiedProvinces == 0) return -1;
         if (occupiedProvinces <= 2)
         {
+            const int crowdedPocket = 8;
             var crowded = 0;
+            var waitingReserve = false;
+            var engaged = false;
             foreach (var army in campaign.Armies)
                 if (army.NationId == nation.Id && army.EmbarkedFleetId < 0 && army.ProvinceId > 0 &&
                     reachableFromFront.Contains(army.ProvinceId))
+                {
                     crowded++;
-            // Already 8+ divisions in a 1-2 province beachhead: open a second coastal landing!
-            if (crowded >= 8) return -1;
+                    if (army.ProvinceId != occupiedPost) continue;
+                    engaged |= army.InBattle;
+                    if (army.AssignedWarId == war.Id && army.OrderKind == ArmyOrder.ReserveFront &&
+                        army.FrontLineId < 0 && !army.IsMoving && !army.DirectOrder && !army.SupportOnly &&
+                        army.ReadyDay <= campaign.ElapsedDays)
+                        waitingReserve = true;
+                }
+            // Count formations, as on shore. This wave and ships already
+            // ordered to these ports have not yet put their passengers on
+            // the map. Waiting for the next naval review is too late.
+            if (crowded >= crowdedPocket) return -1;
+            crowded += fleet.Carried.Count;
+            foreach (var other in campaign.Fleets)
+                if (other != fleet && other.NationId == nation.Id && other.Mission == FleetMission.Invasion &&
+                    other.HasOrder && other.IsLoaded && reachableFromFront.Contains(other.TargetProvinceId))
+                    crowded += other.Carried.Count;
+            wouldCrowd = crowded >= crowdedPocket;
+            // A lone shore with ready reserves, no battle and no friendly
+            // exit cannot distribute another full wave. Offer the admiral
+            // a flank once the combined force would exceed one shipload.
+            if (!wouldCrowd && fleet.IsLoaded && occupiedProvinces == 1 && waitingReserve && !engaged &&
+                crowded > WaveLimit(campaign, NavalInvasion.Capacity(campaign, fleet)))
+            {
+                wouldCrowd = true;
+                foreach (var next in topology.Neighbors[occupiedPost])
+                    if (WarCoalition.CanHoldFrontPost(campaign, nation, next)) { wouldCrowd = false; break; }
+            }
         }
 
         var best = -1;

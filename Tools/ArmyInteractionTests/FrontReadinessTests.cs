@@ -206,4 +206,77 @@ static class FrontReadinessTests
         Check(called.All(a => a.EmbarkedFleetId == fleet.Id && fleet.Carried.Contains(a.Id)),
             "the next wave boards only after the fleet and troops meet");
     }
+
+    [TestSuite("--front-sealift-load-only", IncludeInDefaultRun = false)]
+    public static void LandingLoad(ProvinceTopology map)
+    {
+        var c = Campaign.CreateBootstrap(20260927);
+        c.AttachProvinceTopology(map);
+        c.Wars.Clear();
+        c.Battles.Clear();
+        var home = c.NationByTag("GBR");
+        var enemy = c.NationByTag("FRA");
+        home.IsHuman = false;
+        var fleet = c.Fleets.First(f => f.NationId == home.Id);
+        c.Defines.AiFleetDecisionInterval = 1;
+        var war = new StrategicWar { Id = 71, AttackerId = home.Id, DefenderId = enemy.Id };
+        c.Wars.Add(war);
+        c.MarkWarsChanged();
+        var basin = SeaLanes.BasinAt(map, fleet.HomeLatitude, fleet.HomeLongitude);
+        var shores = SeaLanes.CoastalProvinces(map).Where(p => c.ProvinceController[p] == enemy.MapIndex &&
+            (basin < 0 || SeaLanes.HarbourBasin(map, p) == basin) &&
+            SeaLanes.TryHarbourPoint(map, p, out var lat, out var lon) &&
+            NavalOperations.Distance(fleet.HomeLatitude, fleet.HomeLongitude, lat, lon) < c.Defines.AiInvasionSearchDegrees)
+            .OrderBy(p => p).ToArray();
+        Check(shores.Length > 1, "the fleet has at least two accessible enemy shores");
+        var port = shores.First(p => map.Neighbors[p].Length > 0 &&
+            map.Neighbors[p].All(q => c.ProvinceController[q] == enemy.MapIndex));
+        c.SetProvinceController(port, (ushort)home.MapIndex);
+        war.AttackerFront.Add(port);
+
+        bool Reinforces(int stationed, int otherTarget = -1, bool reserve = false, bool battle = false)
+        {
+            c.Armies.Clear();
+            c.Fleets.RemoveAll(f => f != fleet);
+            fleet.Carried.Clear();
+            fleet.Hulls = (int)MathF.Ceiling(6f / c.Defines.FleetDivisionsPerHull);
+            fleet.Strength = fleet.Organisation = fleet.Supply = 1f;
+            fleet.Mission = FleetMission.Anchored;
+            fleet.HasOrder = false;
+            fleet.TargetProvinceId = -1;
+            fleet.BerthProvinceId = fleet.HomeProvinceId;
+            fleet.Latitude = fleet.HomeLatitude;
+            fleet.Longitude = fleet.HomeLongitude;
+            for (int i = 0; i < stationed; i++)
+                AdvanceTargetTests.Unit(c, i + 1, home.Id, port, ArmyOrder.DefendFront);
+            if (reserve) c.Armies[0].OrderKind = ArmyOrder.ReserveFront;
+            if (battle) c.Armies[1].BattleId = 12;
+            for (int i = 0; i < 2; i++)
+                NavalInvasion.Embark(c, fleet, AdvanceTargetTests.Unit(c, 21 + i, home.Id,
+                    fleet.HomeProvinceId, ArmyOrder.ReserveFront));
+            if (otherTarget > 0)
+            {
+                var other = new Fleet { Id = fleet.Id + 1, NationId = home.Id, Hulls = fleet.Hulls,
+                    TargetProvinceId = otherTarget, Mission = FleetMission.Invasion, HasOrder = true };
+                c.Fleets.Add(other);
+                NavalInvasion.Embark(c, other, AdvanceTargetTests.Unit(c, 40, home.Id,
+                    fleet.HomeProvinceId, ArmyOrder.ReserveFront));
+            }
+            AiAdmiralty.Tick(c);
+            Check(fleet.Mission == FleetMission.Invasion && fleet.TargetProvinceId > 0 &&
+                  fleet.Carried.Count == 2 && shores.Contains(fleet.TargetProvinceId),
+                "the loaded wave has a real destination and remains aboard until arrival");
+            return fleet.TargetProvinceId == port;
+        }
+
+        Check(Reinforces(5), "two more can reinforce a bridgehead of five");
+        Check(Reinforces(4, reserve: true), "a single uncongested wave may stand in reserve");
+        Check(!Reinforces(5, reserve: true), "a lone shore with stranded reserves opens a second approach");
+        Check(Reinforces(5, reserve: true, battle: true), "a threatened garrison can still receive battle relief");
+        Check(!Reinforces(6), "a wave that would pack eight on a tiny shore opens another landing");
+        Check(!Reinforces(5, port), "a wave already sailing to this shore occupies its places");
+        Check(Reinforces(5, shores.First(p => p != port)), "an unrelated landing takes no places on this shore");
+        foreach (var p in shores) if (p != port) c.SetProvinceController(p, 0);
+        Check(Reinforces(6), "if there is no other landing, the wave can still reinforce the friendly shore");
+    }
 }
