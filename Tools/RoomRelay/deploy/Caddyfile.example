@@ -1,0 +1,10 @@
+# Replace with a hostname you control. Keep the loopback port private.
+rooms.example.org {
+    handle /dof/rooms {
+        reverse_proxy 127.0.0.1:7271
+    }
+
+    handle {
+        respond 404
+    }
+}

@@ -17,7 +17,11 @@ static class Program
 
     static async Task Main(string[] args)
     {
-        if (args.Length != 1) throw new ArgumentException("Supply the local DealOrForce.RoomRelay.dll path.");
+        if (args.Length > 1) throw new ArgumentException("Supply a local relay executable or its .dll, or leave empty for the bundled relay.");
+        string relayPath = args.Length == 0
+            ? Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "DealOrForce.RoomRelay.exe" : "DealOrForce.RoomRelay")
+            : Path.GetFullPath(args[0]);
+        if (!File.Exists(relayPath)) throw new FileNotFoundException("Missing local room server.", relayPath);
         Invitations();
         int port;
         using (var probe = new TcpListener(Local, 0))
@@ -25,8 +29,13 @@ static class Program
             probe.Start();
             port = ((IPEndPoint)probe.LocalEndpoint).Port;
         }
-        var start = new ProcessStartInfo("dotnet") { UseShellExecute = false, CreateNoWindow = true };
-        start.ArgumentList.Add(Path.GetFullPath(args[0]));
+        bool managed = relayPath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
+        var start = new ProcessStartInfo(managed ? "dotnet" : relayPath)
+        {
+            UseShellExecute = false, CreateNoWindow = true,
+            WorkingDirectory = Path.GetDirectoryName(relayPath)
+        };
+        if (managed) start.ArgumentList.Add(relayPath);
         start.Environment["DOF_RELAY_PORT"] = port.ToString();
         start.Environment["DOF_RELAY_MAX_ROOMS"] = "2";
         using var relay = Process.Start(start) ?? throw new Exception("Could not start the local test relay.");
