@@ -14,10 +14,46 @@ internal static class PeaceOccupation
         if (province > map.ProvinceCount || map.IsWater(province) || campaign.DestroyedProvinces.Contains(province)) return false;
         var owner = campaign.NationByMapIndex(map.ProvinceToNation[province]);
         if (owner is null || !war.Involves(owner.Id)) return false;
+        return !HeldElsewhere(campaign, war, province);
+    }
+
+    // A region can include provinces never entered in this war's control
+    // history. Check the current title and front, not the signing war's log.
+    internal static bool HeldElsewhere(Campaign campaign, StrategicWar war, int province)
+    {
+        if (war is null || campaign?.ProvinceController is not { } control || campaign.ProvinceMap is not { } map ||
+            province < 1 || province >= control.Length || province > map.ProvinceCount ||
+            control[province] == map.ProvinceToNation[province]) return false;
         var holder = campaign.NationByMapIndex(control[province]);
-        if (holder is null || war.Involves(holder.Id)) return true;
+        if (holder is null || war.Involves(holder.Id)) return false;
+        var owner = campaign.NationByMapIndex(map.ProvinceToNation[province]);
+        if (owner is null) return false;
         foreach (var other in Warfare.LiveWars(campaign))
-            if (other != war && !other.Ended && other.Opposes(holder.Id, owner.Id)) return false;
+            if (other != war && !other.Ended && other.Opposes(holder.Id, owner.Id)) return true;
+        return false;
+    }
+
+    // Both re-pricing and the region toggle must recognise a complete
+    // claim when the only missing provinces belong to another active war.
+    internal static bool CoversAvailable(Campaign c, StrategicWar war, int region, HashSet<int> signed)
+    {
+        bool any = false;
+        foreach (var p in c.ProvinceMap.ProvincesOfState(region))
+        {
+            if (signed.Contains(p)) any = true;
+            else if (!HeldElsewhere(c, war, p)) return false;
+        }
+        return any;
+    }
+
+    // Offers are exact payment. A demand for occupied ground alone must
+    // not silently turn into cash or an empty separate withdrawal either.
+    internal static bool MissingTerms(Campaign c, StrategicWar war, PeaceDemand draft, PeaceDemand signed)
+    {
+        if (draft.OfferProvinces.Count != signed.OfferProvinces.Count) return true;
+        if (signed.Provinces.Count > 0 || draft.Provinces.Count == 0) return false;
+        foreach (var p in draft.Provinces)
+            if (!HeldElsewhere(c, war, p)) return false;
         return true;
     }
 }

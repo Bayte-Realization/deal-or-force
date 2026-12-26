@@ -1,4 +1,6 @@
 {
+  "peace.region.other_front": "{0}/{1} provinces in {2} can be transferred. Another country occupies the rest in a separate war. Select again to withdraw the claim.",
+  "peace.err.other_front": "A third country occupies this land in another war. Remove it from the treaty.",
   "peace.err.unoccupied_score": "War score and offers fall {0:0.##} points short for unoccupied land. Reduce the claim or offer more.",
   "peace.err.local_control": "They occupy more ground. Hold at least {0:P0} of each claimed region or offer {1:0.##} more points in concessions.",
   "peace.err.local_provinces": "They occupy more ground. Claim only provinces your side holds or offer {0:0.##} more points in concessions.",

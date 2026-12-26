@@ -448,13 +448,16 @@ public static class Factions
 
         // The fallen government's other wars end with it. What its enemies held of its ground they
         // give back to the new government, which never fought them.
-        var live = Warfare.LiveWars(campaign);
-        for (var wi = 0; wi < live.Count; wi++)
+        // Looking up a rival occupation refreshes the live list in place
+        // after the previous side war ends. Do not skip its next neighbour.
+        var live = Warfare.LiveWars(campaign).ToArray();
+        for (var wi = 0; wi < live.Length; wi++)
         {
             var other = live[wi];
             if (other.Ended || !other.Involves(parent.Id)) continue;
             foreach (var (province, was) in other.OriginalController)
-                campaign.SetProvinceController(province, was == (ushort)parent.MapIndex ? (ushort)faction.MapIndex : was);
+                if (PeaceOccupation.MaySettle(campaign, other, province))
+                    campaign.SetProvinceController(province, was == (ushort)parent.MapIndex ? (ushort)faction.MapIndex : was);
             other.Ended = true;
             other.EndedDay = campaign.ElapsedDays;
             other.WinnerId = -1;
@@ -463,7 +466,7 @@ public static class Factions
             {
                 if (CampaignDiplomacy.Peek(campaign, faction.Id, enemyId) is not { Stance: DiplomaticStance.AtWar } stance) continue;
                 var stillFighting = false;
-                for (var oi = 0; oi < live.Count; oi++)
+                for (var oi = 0; oi < live.Length; oi++)
                 {
                     var w = live[oi];
                     if (!w.Ended && w.Opposes(faction.Id, enemyId)) { stillFighting = true; break; }

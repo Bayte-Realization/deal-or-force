@@ -22,7 +22,11 @@ internal static class StatusQuoOutcomeTests
                 RivalOccupation(attackerSigns, tracked: true);
                 RivalOccupation(attackerSigns, tracked: false);
                 ProvinceLine(attackerSigns);
+                WrittenRival(attackerSigns, separate: false);
+                WrittenRival(attackerSigns, separate: true);
             }
+            SideWarTakeover();
+            RepricedRemainder();
             UnrelatedReturns();
             foreach (var terms in new[] { PeaceTerms.EnforceWarGoal, PeaceTerms.EnforceDemands, PeaceTerms.Capitulate,
                          PeaceTerms.WarReparations, PeaceTerms.TradeConcessions, PeaceTerms.DemilitarizedSettlement,
@@ -59,6 +63,48 @@ internal static class StatusQuoOutcomeTests
         }
         Settle("COD", "TWR", -26.6f);
         Settle("SYR", "SDF", 36.1f);
+        ContestedRegion(c, attackerSigns);
+    }
+
+    // Two provinces missed by the signing war's log on day 1098 of seed 1.
+    // Exercise both the map-painted claim and a whole-region AI draft.
+    private static void ContestedRegion(Campaign c, bool human)
+    {
+        var a = c.NationByTag("RUS");
+        var b = c.NationByTag("UKR");
+        var third = c.NationByTag("POL");
+        var war = c.Wars.Single(w => !w.Ended && w.Opposes(a.Id, b.Id));
+        var map = c.ProvinceMap;
+        var rival = new StrategicWar { Id = 84721, AttackerId = b.Id, DefenderId = third.Id, StartedDay = -1200 };
+        c.Wars.Add(rival);
+        c.MarkWarsChanged();
+        int[] contested = { 14897, 15131 };
+        int region = map.ProvinceToState[contested[0]];
+        Check(!war.Involves(third.Id) && contested.All(p => map.ProvinceToNation[p] == b.MapIndex &&
+            map.ProvinceToState[p] == region), "2024 contested provinces share a Ukrainian title before negotiation");
+        var eligible = map.ProvincesOfState(region).ToArray().Except(contested).ToArray();
+        Check(eligible.Length > 0 && eligible.All(p => map.ProvinceToNation[p] == b.MapIndex),
+            "the rest of the district belongs to a signatory");
+        foreach (var p in contested)
+        {
+            war.OriginalController.Remove(p);
+            Occupy(c, rival, p, (ushort)third.MapIndex);
+        }
+        foreach (var p in eligible) Occupy(c, war, p, (ushort)a.MapIndex);
+        a.IsHuman = human;
+        war.WarScore = war.AttackerId == a.Id ? 100f : -100f;
+        war.ClaimedStateMapIndex = region;
+        var draft = new PeaceDemand { WarId = war.Id, ProposerId = a.Id };
+        draft.Provinces.UnionWith(eligible);
+        if (!human) draft.Provinces.UnionWith(contested);
+        var signed = PeaceConference.Round(c, war, draft);
+        var preview = PeaceOutcome.Written(c, war, signed);
+        Check(signed.Provinces.SetEquals(eligible) && contested.All(p => !preview.Changes.ContainsKey(p)),
+            "a 2024 district award and preview exclude two untracked rival occupations");
+        Check(PeaceConference.Resolve(c, war, draft) && war.AnnexedProvinces == eligible.Length &&
+              eligible.All(p => map.ProvinceToNation[p] == a.MapIndex) &&
+              contested.All(p => map.ProvinceToNation[p] == b.MapIndex && c.ProvinceController[p] == third.MapIndex) &&
+              !rival.Ended, "the 2024 signed district leaves both outside occupations untouched " + war.LastNegotiation);
     }
 
     private static void Sign(Campaign c, StrategicWar war, bool attackerSigns)
@@ -101,12 +147,12 @@ internal static class StatusQuoOutcomeTests
 
     // West (1..3) and East (4..6) have one region each. Another movement (7..9)
     // can contest a province of West during its separate war.
-    private static Campaign Fixture()
+    private static Campaign Fixture(int countries = 3)
     {
         var c = new Campaign(730) { ScenarioId = "status_quo" };
         c.Defines.PeaceWholeRegions = true;
         c.Defines.PeaceRoundUpShare = c.Defines.PeaceRoundDownShare = .5f;
-        foreach (var tag in new[] { "ONE", "TWO", "THR" })
+        foreach (var tag in new[] { "ONE", "TWO", "THR", "FOU", "FIV" }.Take(countries))
         {
             int index = c.Nations.Count + 1;
             c.AddNation(new Nation { Tag = tag, Name = tag, MapIndex = index, Population = 100_000,
@@ -115,16 +161,16 @@ internal static class StatusQuoOutcomeTests
                 NationMapIndex = index, NationId = tag, Population = 100_000 });
         }
         c.Nations[1].SecededFromId = c.Nations[2].SecededFromId = 0;
-        const int width = 11;
+        int width = c.Nations.Count * 3 + 2;
         var states = new ushort[width * 3];
         var pixels = new byte[states.Length * 3];
-        for (byte p = 1; p <= 9; p++)
+        for (byte p = 1; p <= width - 2; p++)
         {
             states[width + p] = (ushort)((p - 1) / 3 + 1);
             pixels[(width + p) * 3 + 2] = p;
         }
         c.AttachProvinceTopology(ProvinceTopology.FromColorRaster(states, (ushort[])states.Clone(), width, 3,
-            new RgbDataMap(width, 3, pixels), Enumerable.Range(1, 9).ToDictionary(p => p)));
+            new RgbDataMap(width, 3, pixels), Enumerable.Range(1, width - 2).ToDictionary(p => p)));
         c.Wars.Add(new StrategicWar { Id = 7, AttackerId = 0, DefenderId = 1, CivilConflict = true,
             WarScore = 36f, StartedDay = -1200, ClaimedStateMapIndex = 2 });
         c.MarkWarsChanged();
@@ -264,6 +310,115 @@ internal static class StatusQuoOutcomeTests
         Check(war.AnnexedProvinces == (keeps ? 2 : 0) && c.ProvinceMap.ProvinceToNation[4] == owner &&
               c.ProvinceMap.ProvinceToNation[5] == owner,
             terms + " applies its own ownership rule only to the two eligible provinces");
+    }
+
+    private static void WrittenRival(bool human, bool separate)
+    {
+        var c = Fixture(separate ? 4 : 3);
+        var war = c.Wars[0];
+        c.Nations[0].IsHuman = human;
+        war.WarScore = 100f;
+        war.CivilConflict = false;
+        if (separate)
+        {
+            c.Defines.SeparatePeaceEnabled = true;
+            war.DefenderId = 3;
+            war.DefenderAllies.Add(1);
+            war.OriginalController[6] = 2;
+        }
+        var rival = new StrategicWar { Id = 8, AttackerId = 1, DefenderId = 2, StartedDay = -1200 };
+        c.Wars.Add(rival);
+        c.MarkWarsChanged();
+        Occupy(c, war, 4, 1);
+        Occupy(c, war, 5, 1);
+        Occupy(c, rival, 6, 3);
+        var draft = new PeaceDemand { WarId = war.Id, ProposerId = 0, SeparateMemberId = separate ? 1 : -1 };
+        draft.Provinces.Add(6);
+        var prefix = (separate ? "separate " : "whole-war ") + (human ? "human " : "AI ");
+        var claimable = separate ? SeparatePeace.Claimable(c, war, draft) : PeaceConference.Claimable(c, war, 0);
+        Check(claimable.Contains(4) && !claimable.Contains(6) &&
+              PeaceConference.Round(c, war, draft).Provinces.Count == 0 &&
+              PeaceConference.BlockReason(c, war, draft) == Loc.Get("peace.err.other_front"),
+            prefix + "a rival occupation alone cannot buy the rest of the goal or an empty withdrawal");
+
+        var payment = new PeaceDemand { WarId = war.Id, ProposerId = 1, SeparateMemberId = draft.SeparateMemberId };
+        payment.OfferProvinces.Add(6);
+        var ledger = new PeaceLedger(c, war, 1);
+        Check(ledger.OfferProvinceCredit(6) == 0f && PeaceConference.Round(c, war, payment).OfferProvinces.Count == 0 &&
+              PeaceConference.BlockReason(c, war, payment) == Loc.Get("peace.err.other_front"),
+            prefix + "no credit or silent signing for a concession occupied in another war");
+        draft.Provinces.Clear();
+        draft.Provinces.Add(4);
+        draft.Provinces.Add(5);
+        var signed = PeaceConference.Round(c, war, draft);
+        Check(signed.Provinces.SetEquals(new[] { 4, 5 }) &&
+              PeaceConference.Round(c, war, signed).Provinces.SetEquals(signed.Provinces),
+            prefix + "re-pricing a negotiated district keeps exactly its available ground");
+        Check(PeaceOccupation.CoversAvailable(c, war, 2, signed.Provinces) &&
+              !PeaceOccupation.CoversAvailable(c, war, 2, new() { 4 }),
+            prefix + "one tap can withdraw a complete eligible claim or extend an incomplete claim");
+        bool ok = separate ? SeparatePeace.SignWritten(c, war, draft, checkWillingness: false)
+                           : PeaceConference.Resolve(c, war, draft);
+        Check(ok && (separate ? !war.Ended && !war.Involves(1) : war.Ended) &&
+              c.ProvinceMap.ProvinceToNation[4] == 1 && c.ProvinceMap.ProvinceToNation[5] == 1 &&
+              c.ProvinceMap.ProvinceToNation[6] == 2 && c.ProvinceController[6] == 3 && !rival.Ended,
+            prefix + "signature transfers only the two eligible provinces " + war.LastNegotiation);
+    }
+
+    private static void RepricedRemainder()
+    {
+        var c = Fixture(4);
+        var war = c.Wars[0];
+        war.DefenderAllies.Add(3);
+        war.ClaimedStateMapIndex = -1;
+        var rival = new StrategicWar { Id = 8, AttackerId = 1, DefenderId = 2 };
+        c.Wars.Add(rival);
+        c.MarkWarsChanged();
+        c.Nations[0].IsHuman = true;
+        Occupy(c, rival, 5, 3);
+        Occupy(c, rival, 6, 3);
+        var draft = new PeaceDemand { WarId = war.Id, ProposerId = 0 };
+        draft.Provinces.UnionWith(new[] { 4, 10, 11, 12 });
+        var signed = PeaceConference.Round(c, war, draft);
+        Check(signed.Provinces.SetEquals(draft.Provinces) &&
+              PeaceConference.Round(c, war, signed).Provinces.SetEquals(signed.Provinces),
+            "an entire available remainder survives a second pricing alongside another region");
+        rival.Ended = true;
+        c.MarkWarsChanged();
+        Check(PeaceConference.Round(c, war, draft).Provinces.SetEquals(new[] { 10, 11, 12 }),
+            "a stale foreign flag without an active war retains ordinary minority rounding");
+    }
+
+    private static void SideWarTakeover()
+    {
+        var c = Fixture(5);
+        var main = c.Wars[0];
+        var secondary = new StrategicWar { Id = 8, AttackerId = 0, DefenderId = 2, CivilConflict = true };
+        var rival = new StrategicWar { Id = 9, AttackerId = 1, DefenderId = 2, CivilConflict = true };
+        var middle = new StrategicWar { Id = 10, AttackerId = 0, DefenderId = 3 };
+        var last = new StrategicWar { Id = 11, AttackerId = 0, DefenderId = 4 };
+        var unrelated = new StrategicWar { Id = 12, AttackerId = 2, DefenderId = 3 };
+        c.Wars.Add(secondary);
+        c.Wars.Add(middle);
+        c.Wars.Add(last);
+        c.Wars.Add(rival);
+        c.Wars.Add(unrelated);
+        c.MarkWarsChanged();
+        secondary.OriginalController[4] = 2;
+        middle.OriginalController[10] = 4;
+        Occupy(c, secondary, 7, 1);
+        Occupy(c, rival, 4, 3);
+        Occupy(c, unrelated, 10, 3);
+        Occupy(c, last, 13, 1);
+        Factions.TakeOver(c, c.Nations[1], c.Nations[0], main);
+        Check(main.Ended && secondary.Ended && !rival.Ended && main.WinnerId == 1 &&
+              c.Nations[1].FoundNameId == "ONE" && c.ProvinceMap.ProvinceToNation[1] == 2,
+            "a successful takeover still inherits the defeated state and closes its secondary war");
+        Check(c.ProvinceController[7] == 3 && c.ProvinceMap.ProvinceToNation[4] == 2 && c.ProvinceController[4] == 3,
+            "a takeover restores the outgoing front and leaves the successor's independent opponent in place");
+        Check(middle.Ended && last.Ended && !unrelated.Ended &&
+              c.ProvinceController[10] == 3 && c.ProvinceController[13] == 5,
+            "a live-war cache refresh during the middle exit cannot skip the final government war");
     }
 
     private static void LimitedVictory()

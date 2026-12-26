@@ -337,6 +337,7 @@ public static class PeaceConference
                     return Loc.Get("The demand includes ground that is not theirs to give");
 
         var rounded = Round(campaign, war, demand);
+        if (PeaceOccupation.MissingTerms(campaign, war, demand, rounded)) return Loc.Get("peace.err.other_front");
         if (rounded.IsEmpty) return Loc.Get("The demand is empty; offer a white peace instead");
         // A mod or a changed map may contain a region with more than one owner.
         // Rounding must not silently add a neutral or friendly country's ground.
@@ -505,7 +506,8 @@ public static class PeaceConference
         if (demand is null) return null;
         if (demand.IsSeparate) return SeparatePeace.Round(campaign, war, demand, out protectedLastRegion);
         var rounded = CopyTerms(demand);
-        foreach (var op in demand.OfferProvinces) rounded.OfferProvinces.Add(op);
+        foreach (var op in demand.OfferProvinces)
+            if (!PeaceOccupation.HeldElsewhere(campaign, war, op)) rounded.OfferProvinces.Add(op);
         var proposer = campaign?.NationById(demand.ProposerId);
         var beneficiary = Beneficiary(campaign, demand);
         if (demand.Provinces.Count == 0 || proposer is null || beneficiary is null)
@@ -522,8 +524,9 @@ public static class PeaceConference
         // islands out of the treaty is how an annexation leaves a rump nobody asked for.
         if (!proposer.IsHuman && !demand.ReleaseRegions && !demand.Unconditional && campaign.Defines.PeaceWholeRegions)
             territory = PeaceShape.SettleProvinces(campaign, war, territory, beneficiary);
+        // The AI's final shape pass expands selected regions again.
         foreach (var province in territory)
-            rounded.Provinces.Add(province);
+            if (!PeaceOccupation.HeldElsewhere(campaign, war, province)) rounded.Provinces.Add(province);
         protectedLastRegion = PeaceAnnexation.KeepLastRegion(campaign, war, rounded.Provinces);
         // Price the fallback before signature. Do not invent a second payment, reverse a
         // bilateral concession or turn a request to release a country into a cash demand.
@@ -867,7 +870,7 @@ public static class PeaceConference
         if (losers.Count == 0) return result;
 
         for (var province = 1; province <= topology.ProvinceCount; province++)
-            if (losers.Contains(topology.ProvinceToNation[province]))
+            if (losers.Contains(topology.ProvinceToNation[province]) && !PeaceOccupation.HeldElsewhere(campaign, war, province))
                 result.Add(province);
         return result;
     }
@@ -892,7 +895,9 @@ public static class PeaceConference
     {
         var topology = campaign?.ProvinceMap;
         var controllers = campaign?.ProvinceController;
-        var wanted = new HashSet<int>(provinces ?? Array.Empty<int>());
+        var wanted = new HashSet<int>(provinces is ICollection<int> collection ? collection.Count : 0);
+        foreach (var p in provinces ?? Array.Empty<int>())
+            if (!PeaceOccupation.HeldElsewhere(campaign, war, p)) wanted.Add(p);
         if (topology is null || controllers is null || wanted.Count == 0) return wanted.ToList();
 
         var defines = campaign.Defines;
@@ -947,12 +952,14 @@ public static class PeaceConference
             {
                 // Whole. Including ground the winner does not stand on: the border follows
                 // the region, which is the entire point, and the alternative is the cut.
-                foreach (var province in members) wanted.Add(province);
+                foreach (var province in members)
+                    if (!PeaceOccupation.HeldElsewhere(campaign, war, province)) wanted.Add(province);
                 continue;
             }
             if (goal && up <= 0f) continue;  // rounding up is forbidden; leave the goal as drawn
             if (share >= down) continue;     // the middle band, left exactly as it was drawn
 
+            if (PeaceOccupation.CoversAvailable(campaign, war, region, wanted)) continue;
             foreach (var province in members) wanted.Remove(province);
         }
 
@@ -974,7 +981,8 @@ public static class PeaceConference
                 bestRegion = region;
             }
             if (bestRegion > 0)
-                foreach (var province in topology.ProvincesOfState(bestRegion)) wanted.Add(province);
+                foreach (var province in topology.ProvincesOfState(bestRegion))
+                    if (!PeaceOccupation.HeldElsewhere(campaign, war, province)) wanted.Add(province);
         }
 
         return wanted.ToList();

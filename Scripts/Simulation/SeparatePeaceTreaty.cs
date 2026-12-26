@@ -154,7 +154,8 @@ public static partial class SeparatePeace
         if (map is null || war is null || demand is not { IsSeparate: true }) return result;
         var owners = MapIndices(c, Givers(c, war, demand));
         for (var province = 1; province <= map.ProvinceCount; province++)
-            if (owners.Contains(map.ProvinceToNation[province])) result.Add(province);
+            if (owners.Contains(map.ProvinceToNation[province]) && !PeaceOccupation.HeldElsewhere(c, war, province))
+                result.Add(province);
         return result;
     }
 
@@ -374,7 +375,8 @@ public static partial class SeparatePeace
         protectedLastRegion = false;
         if (demand is null) return null;
         var rounded = PeaceConference.CopyTerms(demand);
-        foreach (var province in demand.OfferProvinces) rounded.OfferProvinces.Add(province);
+        foreach (var province in demand.OfferProvinces)
+            if (!PeaceOccupation.HeldElsewhere(c, war, province)) rounded.OfferProvinces.Add(province);
         var map = c?.ProvinceMap;
         if (map is null || war is null || demand.Provinces.Count == 0 || !war.Involves(demand.SeparateMemberId))
         {
@@ -403,7 +405,8 @@ public static partial class SeparatePeace
             }
             territory = shaped.Where(province => givers.Contains(map.ProvinceToNation[province])).Distinct().OrderBy(p => p).ToList();
         }
-        foreach (var province in territory) rounded.Provinces.Add(province);
+        foreach (var province in territory)
+            if (!PeaceOccupation.HeldElsewhere(c, war, province)) rounded.Provinces.Add(province);
         // An empty separate settlement is a valid withdrawal on the old frontier.
         protectedLastRegion = PeaceAnnexation.KeepLastRegion(c, war, rounded.Provinces);
         return rounded;
@@ -526,6 +529,7 @@ public static partial class SeparatePeace
                 return Loc.Get("The demand includes ground that is not theirs to give");
 
         rounded = Round(c, war, demand, out protectedLastRegion);
+        if (PeaceOccupation.MissingTerms(c, war, demand, rounded)) return Loc.Get("peace.err.other_front");
 
         // Nobody signs away the ground of a person who is not at this table, as no whole-war peace may be
         // settled over a player's head (PeaceOffers.CanAddress).
@@ -786,7 +790,7 @@ public static partial class SeparatePeace
                 var blocLand = blocMaps.Contains(owner) && !blocMaps.Contains(controller);
                 if (!blocHolds && !blocLand) continue;
                 if (moving.Contains(province)) continue;
-                c.SetProvinceController(province, was);
+                if (PeaceOccupation.MaySettle(c, war, province)) c.SetProvinceController(province, was);
                 war.OriginalController.Remove(province);
             }
 

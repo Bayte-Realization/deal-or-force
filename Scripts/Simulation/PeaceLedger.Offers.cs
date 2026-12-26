@@ -9,7 +9,8 @@ public sealed partial class PeaceLedger
     {
         var topology = _campaign?.ProvinceMap;
         if (topology is null || _proposer is null || province <= 0 || province > topology.ProvinceCount) return 0f;
-        if (topology.ProvinceToNation[province] != (ushort)_proposer.MapIndex) return 0f;
+        if (topology.ProvinceToNation[province] != (ushort)_proposer.MapIndex ||
+            PeaceOccupation.HeldElsewhere(_campaign, _war, province)) return 0f;
         var stateIdx = (int)topology.ProvinceToState[province];
         var state = _campaign.StateByMapIndex(stateIdx);
         var provCount = Math.Max(1, topology.ProvincesOfState(stateIdx).Length);

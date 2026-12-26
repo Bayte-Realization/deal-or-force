@@ -225,7 +225,7 @@ public partial class DealOrForceGame
             SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
         demandsCol.AddThemeConstantOverride("separation", 4);
         bilateral.AddChild(demandsCol);
-        SectionRule(demandsCol, Simulation.Loc.Get("peace.bilateral.ui.we_demand"));
+        PeaceTermsHeading(demandsCol, "PeaceDemandHeading", "peace.bilateral.ui.we_demand");
         var terms = new VBoxContainer { Name = "PeaceTermsList", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         terms.AddThemeConstantOverride("separation", 3);
         demandsCol.AddChild(terms);
@@ -257,7 +257,7 @@ public partial class DealOrForceGame
             SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
         offersCol.AddThemeConstantOverride("separation", 4);
         bilateral.AddChild(offersCol);
-        SectionRule(offersCol, Simulation.Loc.Get("peace.bilateral.ui.we_offer"));
+        PeaceTermsHeading(offersCol, "PeaceOfferHeading", "peace.bilateral.ui.we_offer");
         _peaceOfferSummary = Title(Simulation.Loc.Format("peace.bilateral.ui.offer_credit_fmt", 0f),
             12, Ui.Colour("state.positive"));
         _peaceOfferSummary.Name = "PeaceOfferCreditSummary";
@@ -279,7 +279,7 @@ public partial class DealOrForceGame
         AddPeaceTerm(offerTerms, "offer_truce", "peace.bilateral.ui.offer_truce",
             "peace.bilateral.ui.offer_truce_tip");
 
-        SectionRule(offersCol, Simulation.Loc.Get("peace.bilateral.ui.offer_regions"));
+        PeaceTermsHeading(offersCol, "PeaceOfferRegionsHeading", "peace.bilateral.ui.offer_regions");
         _peaceOfferStateRows = new VBoxContainer { Name = "PeaceOfferStatesList",
             SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _peaceOfferStateRows.AddThemeConstantOverride("separation", 3);
@@ -326,6 +326,14 @@ public partial class DealOrForceGame
         if (IsInstanceValid(_peaceBrushButton)) StyleButton(_peaceBrushButton, !_peaceMapPan && !_peaceFraming);
         if (IsInstanceValid(_peaceFrameButton)) StyleButton(_peaceFrameButton, !_peaceMapPan && _peaceFraming);
         if (IsInstanceValid(_peaceMapButton)) StyleButton(_peaceMapButton, _peaceMapPan);
+    }
+
+    private void PeaceTermsHeading(VBoxContainer column, string name, string key)
+    {
+        // Size the divider from the translated heading, but retain the key for a live language change.
+        var section = SectionRule(column, Loc.Get(key));
+        section.Name = name;
+        section.FindChild("SectionCaption", true, false)?.SetMeta(LocSourceMeta, key);
     }
 
     private void AddPeaceTerm(Container parent, string key, string caption, string help)
@@ -587,7 +595,8 @@ public partial class DealOrForceGame
         // A single painted province may become a whole region at signing. Clicking a row
         // that already appears whole should release it in one click, not claim it twice.
         var preview = PeaceConference.Round(_campaign, _peaceWar, _peaceDemand).Provinces;
-        var whole = provinces.All(preview.Contains);
+        var whole = provinces.All(preview.Contains) ||
+                    PeaceOccupation.CoversAvailable(_campaign, _peaceWar, stateMapIndex, preview);
         foreach (var province in provinces)
             if (whole) _peaceDemand.Provinces.Remove(province);
             else _peaceDemand.Provinces.Add(province);
@@ -899,6 +908,7 @@ public partial class DealOrForceGame
                 : entry.State.DisplayName;
             var ownerTag = multiEnemy && entry.Owner is not null ? $" · {entry.Owner.DisplayName}" : "";
             var whole = entry.Total > 0 && entry.Claimed >= entry.Total;
+            var otherFront = !whole && PeaceOccupation.CoversAvailable(_campaign, _peaceWar, entry.MapIndex, signed.Provinces);
             var unheld = entry.Claimed - entry.Held;
             var row = ActionButton(
                 $"{(whole ? "▣" : "▤")} {name}{ownerTag}\n" +
@@ -910,7 +920,9 @@ public partial class DealOrForceGame
             row.Alignment = HorizontalAlignment.Left;
             row.ClipText = true;
             row.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            row.TooltipText = Ui.Tip((whole
+            row.TooltipText = Ui.Tip((otherFront
+                    ? Loc.Format("peace.region.other_front", entry.Claimed, entry.Total, name)
+                    : whole
                     ? Simulation.Loc.Format(
                         "All {0} provinces of {1} are on the table. Click to give the region back.",
                         entry.Total, name)

@@ -104,6 +104,13 @@ public partial class ExportVerification
                 await Wait(.1);
                 var body = game.FindChild("PeaceBodyScroll",true,false) as ScrollContainer;
                 var lastTerm = game.VerificationLastPeaceTerm;
+                foreach (var (name, key) in new[] { ("PeaceDemandHeading", "we_demand"),
+                             ("PeaceOfferHeading", "we_offer"), ("PeaceOfferRegionsHeading", "offer_regions") })
+                {
+                    var caption = game.FindChild(name, true, false)?.FindChild("SectionCaption", true, false) as Label;
+                    Check(caption is not null && caption.Text == Loc.Get("peace.bilateral.ui." + key).ToUpper(Loc.Culture),
+                        "treaty heading follows a live language change: " + name + " " + language);
+                }
                 Check(body is not null && body.Size.Y >= 5 * 44 + 4 * 3,
                     $"compact treaty has room for five full touch rows, {body?.Size.Y:0} logical pixels at {language}{width}");
                 body?.EnsureControlVisible(lastTerm); await Wait(.2);
@@ -207,6 +214,34 @@ public partial class ExportVerification
                 game.VerificationGlobe.VerificationPeaceOwnerAt(offer) == enemy.MapIndex &&
                 game.VerificationGlobe.VerificationPeaceOwnerAt(ground[0]) == own.MapIndex &&
                 CampaignFingerprint.Of(c) == fingerprint, "terms page shows both sides of the exchange without signing");
+            // A whole-region demand can cover only the part still available
+            // in this war. Its row must release it on a single click or tap.
+            var third = c.Nations.First(n => n.Population > 0 && n.MapIndex > 0 && !war.Involves(n.Id));
+            var rival = new StrategicWar { Id = 880043, AttackerId = third.Id, DefenderId = enemy.Id };
+            c.Wars.Add(rival); c.MarkWarsChanged();
+            try
+            {
+                var contested = ground[^1];
+                c.SetProvinceController(contested, (ushort)third.MapIndex);
+                c.Defines.PeaceWholeRegions = true;
+                game.VerificationPeaceDraft.OfferProvinces.Clear();
+                game.VerificationPeaceDraft.Provinces.UnionWith(ground);
+                (game.FindChild("PeaceTerritoryTab", true, false) as Button)?.EmitSignal(BaseButton.SignalName.Pressed);
+                game.VerificationRefreshPeace(); await Wait(.15);
+                var row = game.VerificationFirstPeaceRow;
+                Check(row is not null && game.VerificationGlobe.VerificationPeaceOwnerAt(contested) == 0 &&
+                      ground.SkipLast(1).All(p => game.VerificationGlobe.VerificationPeaceOwnerAt(p) == own.MapIndex),
+                    "the coloured region excludes another front's current occupation");
+                row?.EmitSignal(BaseButton.SignalName.Pressed);
+                Check(game.VerificationPeaceDraft.Provinces.Count == 0 && c.ProvinceController[contested] == third.MapIndex,
+                    "one ledger tap withdraws all available claims without disturbing a third front");
+            }
+            finally
+            {
+                c.SetProvinceController(ground[^1], (ushort)own.MapIndex);
+                c.Defines.PeaceWholeRegions = false;
+                c.Wars.Remove(rival); c.MarkWarsChanged();
+            }
             game.VerificationCloseFrontier();
 
             war.WarScore = 100;
@@ -388,6 +423,7 @@ public partial class DealOrForceGame
     internal string VerificationPeaceVerdict => _peaceVerdict.Text;
     internal Button VerificationPeaceTerm(string term) => _peaceTermButtons[term];
     internal Button VerificationLastPeaceTerm => _peaceTermButtons.Values.Last();
+    internal Button VerificationFirstPeaceRow => _peaceLedgerRows.GetChildCount() > 0 ? _peaceLedgerRows.GetChild(0) as Button : null;
     internal void VerificationPaintPeace(int province)
     {
         var point = _campaign.ProvinceMap.CenterOf(province);
