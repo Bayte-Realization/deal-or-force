@@ -165,8 +165,12 @@ public static class MilitaryExperience
 
         var maxId = 0;
         var living = campaign.ActiveNations;
+        var countries = living as Nation[];
         for (var i = 0; i < living.Count; i++)
-            if (living[i].Id > maxId) maxId = living[i].Id;
+        {
+            int id = (countries is null ? living[i] : countries[i]).Id;
+            if (id > maxId) maxId = id;
+        }
         var denseLen = Math.Min(Math.Max(maxId + 1, campaign.Nations.Count), 16384);
 
         var engagedArr = EnsureCountBuffer(ref _engagedDenseScratch, denseLen);
@@ -246,32 +250,19 @@ public static class MilitaryExperience
         var trainCostScaled = defines.TrainingCostPerDivisionWeek / 7f * scale;
         if (Campaign.StageOverdue()) yield return 0;
 
-        // Every living country side by side: a country's lesson is read off its own budget,
-        // strategy and four counts. At normal country counts (<= 1024), running serially avoids
-        // allocating closure objects and waking pool threads 24 times every game day.
-        var livingCount = living.Count;
-        if (livingCount >= 2048 && DeterministicParallel.Enabled(campaign))
+        var pass = new ExperiencePass(denseLen, drillingArr, engagedArr, flyingArr, atSeaArr,
+            drillingOverflow, engagedOverflow, flyingOverflow, atSeaOverflow, baseline,
+            fundingWeightScaled, peacetime, battleXpScaled, trainXpScaled, aviation, airXpScaled,
+            navalXpScaled, political, perStability, trainCostScaled, campaign, drillingSize, phase, hours);
+        if (living.Count >= 2048 && DeterministicParallel.Enabled(campaign))
+            pass.ApplyParallel(living);
+        else if (countries is not null)
         {
-            DeterministicParallel.ForRange(campaign, 0, livingCount, (from, to) =>
-            {
-                for (var index = from; index < to; index++)
-                    ApplyHourlyCountryExperience(living[index], denseLen,
-                        drillingArr, engagedArr, flyingArr, atSeaArr,
-                        drillingOverflow, engagedOverflow, flyingOverflow, atSeaOverflow,
-                        baseline, fundingWeightScaled, peacetime, battleXpScaled, trainXpScaled,
-                        aviation, airXpScaled, navalXpScaled, political, perStability, trainCostScaled,
-                        campaign, drillingSize, phase, hours);
-            }, minItems: 256);
+            for (var i = 0; i < countries.Length; i++) pass.Apply(countries[i]);
         }
         else
         {
-            for (var index = 0; index < livingCount; index++)
-                ApplyHourlyCountryExperience(living[index], denseLen,
-                    drillingArr, engagedArr, flyingArr, atSeaArr,
-                    drillingOverflow, engagedOverflow, flyingOverflow, atSeaOverflow,
-                    baseline, fundingWeightScaled, peacetime, battleXpScaled, trainXpScaled,
-                    aviation, airXpScaled, navalXpScaled, political, perStability, trainCostScaled,
-                    campaign, drillingSize, phase, hours);
+            for (var i = 0; i < living.Count; i++) pass.Apply(living[i]);
         }
 
         // A week's cabinet business, not a daily one: which governments keep their army sharp.
@@ -279,8 +270,10 @@ public static class MilitaryExperience
         if (!historical && campaign.ElapsedDays % 7 == 0) AiTraining(campaign);
     }
 
-    private static void ApplyHourlyCountryExperience(
-        Nation nation, int denseLen,
+    // One immutable view of this hour's counts. Keep the parallel closure
+    // out of the usual serial pass, including the hourly training debit.
+    private readonly struct ExperiencePass(
+        int denseLen,
         int[] drillingArr, int[] engagedArr, int[] flyingArr, int[] atSeaArr,
         Dictionary<int, int> drillingOverflow, Dictionary<int, int> engagedOverflow,
         Dictionary<int, int> flyingOverflow, Dictionary<int, int> atSeaOverflow,
@@ -288,40 +281,54 @@ public static class MilitaryExperience
         float trainXpScaled, bool aviation, float airXpScaled, float navalXpScaled, float political,
         float perStability, float trainCostScaled, Campaign campaign, float[] drillingSize, int phase, int hours)
     {
-        var nid = nation.Id;
-        var funding = MathF.Max(0f, nation.MilitarySpending / baseline - 1f) * fundingWeightScaled;
-        var drills = (uint)nid < (uint)denseLen ? drillingArr[nid] : (drillingOverflow?.GetValueOrDefault(nid) ?? 0);
-        // A drill order can survive a handover or a loss of income. At nominal
-        // prices, pause that step's drills and their XP together until cash is
-        // available. Do not clear the order or borrow on the commander's behalf.
-        if (drillingSize is null && drills > 0 && trainCostScaled > 0f &&
-            nation.Treasury < drills * trainCostScaled) drills = 0;
-        var battle = (uint)nid < (uint)denseLen ? engagedArr[nid] : (engagedOverflow?.GetValueOrDefault(nid) ?? 0);
-        var missions = (uint)nid < (uint)denseLen ? flyingArr[nid] : (flyingOverflow?.GetValueOrDefault(nid) ?? 0);
-        var hulls = (uint)nid < (uint)denseLen ? atSeaArr[nid] : (atSeaOverflow?.GetValueOrDefault(nid) ?? 0);
-        var strategy = StrategicDoctrines.Of(nation);
-        nation.ArmyExperience += peacetime + funding +
-            battle * battleXpScaled * (strategy?.BattleExperience ?? 1f) +
-            drills * trainXpScaled * (strategy?.DrillExperience ?? 1f);
-        if (aviation)
-            nation.AirExperience += peacetime +
-                missions * airXpScaled * (strategy?.AirExperience ?? 1f);
-        nation.NavalExperience += peacetime +
-            hulls * navalXpScaled * (strategy?.NavalExperience ?? 1f);
-        nation.PoliticalPoints += political + perStability * M.Clamp01(nation.Stability);
-        if (drills > 0)
+        internal void ApplyParallel(IReadOnlyList<Nation> living)
         {
-            var ledgerBefore = nation.Treasury;
-            var cost = drills * trainCostScaled;
-            if (drillingSize is not null)
+            var pass = this;
+            DeterministicParallel.ForRange(campaign, 0, living.Count, (from, to) =>
             {
-                var weekly = (uint)nid < (uint)denseLen
-                    ? drillingSize[nid] * HistoricalUnitPrice(campaign, nation)
-                    : WeeklyTrainingCost(campaign, nation, out _);
-                cost = HistoricalCharge(ledgerBefore, weekly, phase, hours);
+                for (int i = from; i < to; i++) pass.Apply(living[i]);
+            }, minItems: 256);
+        }
+
+        internal void Apply(Nation nation)
+        {
+            var nid = nation.Id;
+            var funding = MathF.Max(0f, nation.MilitarySpending / baseline - 1f) * fundingWeightScaled;
+            var drills = (uint)nid < (uint)denseLen ? drillingArr[nid] : (drillingOverflow?.GetValueOrDefault(nid) ?? 0);
+            // A drill order can survive a handover or a loss of income. At nominal
+            // prices, pause that step's drills and their XP together until cash is
+            // available. Do not clear the order or borrow on the commander's behalf.
+            if (drillingSize is null && drills > 0 && trainCostScaled > 0f &&
+                nation.Treasury < drills * trainCostScaled) drills = 0;
+            var battle = (uint)nid < (uint)denseLen ? engagedArr[nid] : (engagedOverflow?.GetValueOrDefault(nid) ?? 0);
+            var missions = (uint)nid < (uint)denseLen ? flyingArr[nid] : (flyingOverflow?.GetValueOrDefault(nid) ?? 0);
+            var hulls = (uint)nid < (uint)denseLen ? atSeaArr[nid] : (atSeaOverflow?.GetValueOrDefault(nid) ?? 0);
+            // Doctrine multipliers are positive and finite. With no activity
+            // all four terms stay zero regardless of the current doctrine.
+            var strategy = (battle | drills | missions | hulls) == 0 ? null : StrategicDoctrines.Of(nation);
+            nation.ArmyExperience += peacetime + funding +
+                battle * battleXpScaled * (strategy?.BattleExperience ?? 1f) +
+                drills * trainXpScaled * (strategy?.DrillExperience ?? 1f);
+            if (aviation)
+                nation.AirExperience += peacetime +
+                    missions * airXpScaled * (strategy?.AirExperience ?? 1f);
+            nation.NavalExperience += peacetime +
+                hulls * navalXpScaled * (strategy?.NavalExperience ?? 1f);
+            nation.PoliticalPoints += political + perStability * M.Clamp01(nation.Stability);
+            if (drills > 0)
+            {
+                var ledgerBefore = nation.Treasury;
+                var cost = drills * trainCostScaled;
+                if (drillingSize is not null)
+                {
+                    var weekly = (uint)nid < (uint)denseLen
+                        ? drillingSize[nid] * HistoricalUnitPrice(campaign, nation)
+                        : WeeklyTrainingCost(campaign, nation, out _);
+                    cost = HistoricalCharge(ledgerBefore, weekly, phase, hours);
+                }
+                nation.Treasury -= cost;
+                MoneyLedger.Book(nation, MoneyFlow.Military, nation.Treasury - ledgerBefore);
             }
-            nation.Treasury -= cost;
-            MoneyLedger.Book(nation, MoneyFlow.Military, nation.Treasury - ledgerBefore);
         }
     }
 
