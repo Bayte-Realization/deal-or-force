@@ -83,11 +83,11 @@ Every managed package compiled into `DealOrForce.csproj` (`Scripts/Simulation/St
 | `Equativ.RoaringBitmaps` | 0.1.6 | Equativ.RoaringBitmaps Contributors (Roaring Bitmap format by Daniel Lemire et al.) | https://github.com/equativ/Equativ.RoaringBitmaps | Apache-2.0 |
 | `RBush` | 4.0.0 | Daniel Newman / Turning Code, LLC (`viceroypenguin`; based on JS RBush by Vladimir Agafonkin) | https://github.com/viceroypenguin/RBush | MIT |
 | `K4os.Compression.LZ4` & `K4os.Compression.LZ4.Streams` | 1.3.8 | Milosz Krajewski (port of Yann Collet's LZ4) | https://github.com/MiloszKrajewski/K4os.Compression.LZ4 | MIT (LZ4: BSD-2-Clause) |
-| `YamlDotNet` | 18.1.0 | Antoine Aubry and contributors | https://github.com/aaubry/YamlDotNet | MIT |
+| `YamlDotNet` | 18.1.2 | Antoine Aubry and contributors | https://github.com/aaubry/YamlDotNet | MIT |
 | `Ben.Demystifier` | 0.4.1 | Ben Adams and contributors | https://github.com/benaadams/Ben.Demystifier | Apache-2.0 |
 
-### YamlDotNet 18.1.0
-YAML data parsing uses YamlDotNet (https://github.com/aaubry/YamlDotNet/tree/v18.1.0).
+### YamlDotNet 18.1.2
+YAML data parsing uses YamlDotNet (https://github.com/aaubry/YamlDotNet/tree/v18.1.2).
 
 MIT license, reproduced from upstream `LICENSE.txt`:
 
