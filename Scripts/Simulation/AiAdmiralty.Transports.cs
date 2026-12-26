@@ -14,7 +14,7 @@ public static partial class AiAdmiralty
     private static bool Uncommitted(Army army) =>
         !army.DirectOrder && army.Route.Count == 0 && army.PlannedRoute.Count == 0;
 
-    private static bool CollectAtPort(Campaign campaign, Fleet fleet, Army army)
+    private static bool CanBoardAtPort(Campaign campaign, Fleet fleet, Army army)
     {
         if (army.NationId != fleet.NationId || army.EmbarkedFleetId >= 0) return false;
         if (!Uncommitted(army) || !AvailableForTransport(campaign, army)) return false;
@@ -33,15 +33,16 @@ public static partial class AiAdmiralty
 
     private static bool EligibleToGather(Campaign campaign, Army army, int nation, float room)
     {
-        if (army.NationId != nation || army.InBattle || army.EmbarkedFleetId >= 0) return false;
-        if (army.ProvinceId <= 0 || army.Divisions <= 0 || army.Divisions > room + 0.001f) return false;
+        if (army.NationId != nation || army.ProvinceId <= 0) return false;
+        if (army.InBattle || army.EmbarkedFleetId >= 0) return false;
+        if (army.Divisions <= 0 || army.Divisions > room + 0.001f) return false;
         return AvailableForTransport(campaign, army);
     }
 
     // A formation already marching to the port occupies a place in this
     // wave. Count it before ordering any further marches.
     private static (int Free, float Room, bool Pending) Assemble(Campaign campaign, Fleet fleet, Nation nation,
-        List<(Army Army, float Amphibious, float Distance)> candidates)
+        List<Candidate> candidates)
     {
         var room = NavalInvasion.Capacity(campaign, fleet) - NavalInvasion.CarriedDivisions(campaign, fleet);
         if (room <= 0f) return default;
@@ -58,30 +59,49 @@ public static partial class AiAdmiralty
                 continue;
             }
             if (!Uncommitted(army) || HasLandDuty(campaign, nation, army)) continue;
-            var centre = campaign.ProvinceMap.CenterOf(army.ProvinceId);
-            var distance = NavalOperations.Distance(fleet.HomeLatitude, fleet.HomeLongitude,
-                centre.Latitude, centre.Longitude);
-            candidates.Add((army, UnitTypeCatalog.Get(army.TemplateId).Amphibious, distance));
+            candidates.Add(CandidateAt(campaign, fleet, army));
         }
         return (capacity - called, room, called > 0);
+    }
+
+    private static Candidate CandidateAt(Campaign campaign, Fleet fleet, Army army)
+    {
+        var centre = campaign.ProvinceMap.CenterOf(army.ProvinceId);
+        float distance = NavalOperations.Distance(fleet.HomeLatitude, fleet.HomeLongitude,
+            centre.Latitude, centre.Longitude);
+        return new Candidate(army, UnitTypeCatalog.Get(army.TemplateId).Amphibious, distance);
     }
 
     private static bool WaitingReserve(Campaign campaign, StrategicWar war, Army army)
     {
         if (army.AssignedWarId != war.Id || army.OrderKind != ArmyOrder.ReserveFront) return false;
-        if (army.FrontLineId >= 0 || army.IsMoving || army.DirectOrder || army.SupportOnly) return false;
+        if (army.FrontLineId >= 0 || army.IsMoving) return false;
+        if (army.DirectOrder || army.SupportOnly) return false;
         return army.ReadyDay <= campaign.ElapsedDays;
     }
 
-    private readonly struct Bridgehead(Campaign campaign, Fleet fleet, Nation nation, StrategicWar war)
+    // A single fleet in a specific conflict can reinforce an occupied port
+    // or serve a friendly overseas post. No campaign state survives the review.
+    private readonly struct TransportReview
     {
-        internal (int Port, bool Crowded) Choose()
+        private readonly Campaign campaign;
+        private readonly Fleet fleet;
+        private readonly Nation nation;
+        private readonly StrategicWar war;
+
+        internal TransportReview(Campaign campaign, Fleet fleet, Nation nation, StrategicWar war)
+        {
+            this.campaign = campaign;
+            this.fleet = fleet;
+            this.nation = nation;
+            this.war = war;
+        }
+
+        internal (int Port, bool Crowded) ChooseBridgehead()
         {
             if (campaign.ProvinceMap is null || campaign.ProvinceController is null) return (-1, false);
             var reached = WalksToFront(campaign, nation, war.Id);
-            int occupied = 0, post = -1;
-            foreach (int p in reached)
-                if (Occupied(p)) { occupied++; post = p; }
+            var (occupied, post) = OccupiedPosts(reached);
             if (occupied == 0) return (-1, false);
             if (occupied > 2) return (Nearest(reached), false);
 
@@ -89,10 +109,22 @@ public static partial class AiAdmiralty
             const int crowdedPocket = 8;
             if (load.Here >= crowdedPocket) return (-1, false);
             int total = load.Here + fleet.Carried.Count + Inbound(reached);
-            bool crowded = total >= crowdedPocket;
-            if (!crowded && occupied == 1 && load.Waiting && !load.Fighting)
-                crowded = BlocksReserves(post, total);
+            bool singleQuietPost = occupied == 1 && load.Waiting && !load.Fighting;
+            bool crowded = total >= crowdedPocket || (singleQuietPost && BlocksReserves(post, total));
             return (Nearest(reached), crowded);
+        }
+
+        private (int Count, int Post) OccupiedPosts(HashSet<int> reached)
+        {
+            int occupied = 0, post = -1;
+            foreach (int p in reached)
+            {
+                if (!Occupied(p)) continue;
+                occupied++;
+                post = p;
+                if (occupied > 2) break;
+            }
+            return (occupied, post);
         }
 
         private bool Occupied(int p) =>
@@ -121,11 +153,17 @@ public static partial class AiAdmiralty
             int passengers = 0;
             foreach (var other in campaign.Fleets)
             {
-                if (other == fleet || other.NationId != nation.Id || other.Mission != FleetMission.Invasion) continue;
-                if (other.HasOrder && other.IsLoaded && reached.Contains(other.TargetProvinceId))
-                    passengers += other.Carried.Count;
+                if (other == fleet || other.NationId != nation.Id) continue;
+                if (!EnRoute(other, reached)) continue;
+                passengers += other.Carried.Count;
             }
             return passengers;
+        }
+
+        private static bool EnRoute(Fleet other, HashSet<int> reached)
+        {
+            if (other.Mission != FleetMission.Invasion || !other.HasOrder) return false;
+            return other.IsLoaded && reached.Contains(other.TargetProvinceId);
         }
 
         private bool BlocksReserves(int post, int total)
@@ -146,21 +184,16 @@ public static partial class AiAdmiralty
             {
                 if (!Occupied(province) || !reached.Contains(province)) continue;
                 if (basin >= 0 && SeaLanes.HarbourBasin(map, province) != basin) continue;
-                if (!SeaLanes.TryHarbourPoint(map, province, out var lat, out var lon)) continue;
-                float distance = NavalOperations.Distance(fleet.Latitude, fleet.Longitude, lat, lon);
+                if (!HarbourDistance(fleet, map, province, out float distance)) continue;
                 if (distance >= range) continue;
                 range = distance;
                 best = province;
             }
             return best;
         }
-    }
 
-    // Some assigned defensive posts are overseas on a co-belligerent's
-    // ground. Honour that order through the ordinary sea-lift command.
-    private readonly struct AlliedRelief(Campaign campaign, Fleet fleet, Nation nation, StrategicWar war)
-    {
-        internal bool TrySend()
+        // Honour overseas defensive orders through the ordinary sea lift.
+        internal bool TryRelieveAlly()
         {
             if (war.BelligerentCount <= 2) return false;
             var capacity = NavalInvasion.Capacity(campaign, fleet);
@@ -179,10 +212,7 @@ public static partial class AiAdmiralty
             Dictionary<(int, int), List<Army>> waiting = null;
             foreach (var army in campaign.Armies)
             {
-                if (army.NationId != nation.Id || army.AssignedWarId != war.Id) continue;
-                if (army.OrderKind != ArmyOrder.DefendFront || army.OrderProvinceId <= 0) continue;
-                if (!Uncommitted(army) || !EligibleToGather(campaign, army, nation.Id, capacity)) continue;
-                if (army.ReadyDay > campaign.ElapsedDays || army.SupportOnly) continue;
+                if (!NeedsRelief(army, capacity)) continue;
                 if (!AlliedPost(army.ProvinceId, army.OrderProvinceId)) continue;
                 waiting ??= new();
                 var key = (army.ProvinceId, army.OrderProvinceId);
@@ -190,6 +220,22 @@ public static partial class AiAdmiralty
                 group.Add(army);
             }
             return waiting;
+        }
+
+        private bool NeedsRelief(Army army, float capacity)
+        {
+            if (army.NationId != nation.Id || army.AssignedWarId != war.Id) return false;
+            if (army.OrderKind != ArmyOrder.DefendFront || army.OrderProvinceId <= 0) return false;
+            if (army.ProvinceId <= 0 || army.Divisions <= 0) return false;
+            if (army.Divisions > capacity + 0.001f) return false;
+            return FreeRegular(army);
+        }
+
+        private bool FreeRegular(Army army)
+        {
+            if (army.EmbarkedFleetId >= 0 || army.InBattle) return false;
+            if (army.SupportOnly || army.ReadyDay > campaign.ElapsedDays) return false;
+            return Uncommitted(army) && AvailableForTransport(campaign, army);
         }
 
         private bool AlliedPost(int from, int target)
@@ -209,15 +255,7 @@ public static partial class AiAdmiralty
             var first = group[0];
             int seats = Math.Min(SpareAtOrigin(first.ProvinceId), WaveLimit(campaign, capacity));
             if (seats <= 0 || !NeedsShip(first)) return false;
-            var passengers = new List<int>(seats);
-            float divisions = 0f;
-            foreach (var army in group)
-            {
-                if (divisions + army.Divisions > capacity + 0.001f) continue;
-                divisions += army.Divisions;
-                passengers.Add(army.Id);
-                if (passengers.Count == seats) break;
-            }
+            var (passengers, divisions) = Passengers(group, seats, capacity);
             if (passengers.Count == 0 || !Reachable(first, divisions)) return false;
             var order = new SeaLiftCommand
             {
@@ -227,15 +265,27 @@ public static partial class AiAdmiralty
             return order.Order is not null;
         }
 
+        private static (List<int> Ids, float Divisions) Passengers(List<Army> group, int seats, float capacity)
+        {
+            var passengers = new List<int>(seats);
+            float divisions = 0f;
+            foreach (var army in group)
+            {
+                if (divisions + army.Divisions > capacity + 0.001f) continue;
+                divisions += army.Divisions;
+                passengers.Add(army.Id);
+                if (passengers.Count == seats) break;
+            }
+            return (passengers, divisions);
+        }
+
         private int SpareAtOrigin(int origin)
         {
             int free = 0;
             foreach (var army in campaign.Armies)
             {
                 if (army.NationId != nation.Id || army.ProvinceId != origin) continue;
-                if (army.EmbarkedFleetId >= 0 || army.SupportOnly || army.ReadyDay > campaign.ElapsedDays) continue;
-                if (!Uncommitted(army) || army.InBattle || !AvailableForTransport(campaign, army)) continue;
-                free++;
+                if (FreeRegular(army)) free++;
             }
             return Math.Max(0, free - 2);
         }
