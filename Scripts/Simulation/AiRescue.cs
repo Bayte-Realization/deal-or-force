@@ -40,13 +40,39 @@ public static partial class AiStatecraft
         foreach (var id in war.Side(true))
             if (campaign.NationById(id) is { } enemy && Simulation.Deterrence.TierOf(campaign, enemy) > 0) { nuclearEnemy = true; break; }
         var defencePartners = nuclearEnemy ? InternationalOrganizations.DefencePartners(campaign, nation.Id) : null;
+        var best = RescueDonor(campaign, nation, war, nuclearEnemy, defencePartners);
+        if (best is null) { Count("rescue_nobody"); return false; }
+
+        var outcome = WarInterventions.Submit(campaign, nation.Id, best.Id, war.Id);
+        Count(outcome.State == WarInterventionState.Joined ? "rescue_joined" : "rescue_refused");
+        if (outcome.State == WarInterventionState.Joined && DiagnosticLogs.Enabled)
+            DiagnosticLogs.Write("simulation",
+                $"RESCUE {best.Tag} comes into {war.Name} for {nation.Tag} day={campaign.ElapsedDays}");
+        return true;
+    }
+
+    internal static Nation RescueDonor(Campaign campaign, Nation nation, StrategicWar war,
+        bool nuclearEnemy, IReadOnlyList<int> defencePartners)
+    {
+        // CanSubmit resolves the war by id. Do not apply a different war's
+        // restrictions to a detached proposal, a legacy id or a modded alias.
+        var domestic = (war.CivilConflict || war.Limited) && war.Id >= 0 && war.DefenderId == nation.Id &&
+            ReferenceEquals(campaign.NationById(nation.Id), nation) && ReferenceEquals(Warfare.WarById(campaign, war.Id), war);
+        var narrowed = Kernels.NativeWarRescue.TryCandidates(campaign, nation, war, domestic, nuclearEnemy,
+            defencePartners, out var candidates);
         Nation best = null;
         var bestWillingness = float.NegativeInfinity;
-        foreach (var donor in campaign.Nations)
+        var count = narrowed ? candidates.Length : campaign.Nations.Count;
+        for (var index = 0; index < count; index++)
         {
+            var donor = campaign.Nations[narrowed ? candidates[index] : index];
             // A player is asked through the inbox review, not here: one plea at a time on their table.
             if (donor.IsHuman || donor.Id == nation.Id || donor.Population <= 0 || donor.Movement is not null) continue;
             if (war.Involves(donor.Id)) continue;
+            // The same early refusal as the command. Test this before a full
+            // assessment scans other live wars for every country in the world.
+            if (domestic && !CampaignDiplomacy.MayJoinCivilWar(campaign, war,
+                campaign.NationById(donor.Id), defending: true)) continue;
             // Against a nuclear power only a sworn ally comes in person - a treaty alliance, a
             // defence charter, an overlord. A guarantor or a worried neighbour sends money and
             // arms instead (ForeignAssistance). Without this a guarantor walked into Russia's war
@@ -57,14 +83,7 @@ public static partial class AiStatecraft
             best = donor;
             bestWillingness = assessment.Willingness;
         }
-        if (best is null) { Count("rescue_nobody"); return false; }
-
-        var outcome = WarInterventions.Submit(campaign, nation.Id, best.Id, war.Id);
-        Count(outcome.State == WarInterventionState.Joined ? "rescue_joined" : "rescue_refused");
-        if (outcome.State == WarInterventionState.Joined && DiagnosticLogs.Enabled)
-            DiagnosticLogs.Write("simulation",
-                $"RESCUE {best.Tag} comes into {war.Name} for {nation.Tag} day={campaign.ElapsedDays}");
-        return true;
+        return best;
     }
 
     /// <summary>Bound to come by more than goodwill: an alliance, a shared defence charter, or rule over us.</summary>

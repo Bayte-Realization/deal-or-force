@@ -91,6 +91,7 @@ internal enum KernelId
     EscalationReview,
     FrontPassage,
     EconStability,
+    WarRescue,
 
     Count
 }
@@ -218,6 +219,7 @@ internal static class KernelTelemetry
         "escalation.review",
         "war.front_passage",
         "econ.stability",
+        "war.rescue",
     };
 
     private static readonly string[] ReasonNames =
