@@ -61,5 +61,31 @@ static class BattleCommitmentTests
         Warfare.LandInvasion(c, second, 14, new[] { landed });
         Check(c.Battles.Count == 3 && !landed.InBattle && attacking.BattleId == home.Id &&
               c.ProvinceController[14] == 500, "an overlapping war cannot steal the garrison or take a defended province for free");
+        Stranded(escape: true);
+        Stranded(escape: false);
+    }
+
+    static void Stranded(bool escape)
+    {
+        var c = AdvanceTargetTests.Fixture();
+        if (!escape) c.SetProvinceController(14, 501);
+        var broken = AdvanceTargetTests.Unit(c, 21, 0, 15, ArmyOrder.AdvanceFront);
+        var guard = AdvanceTargetTests.Unit(c, 22, 1, 15, ArmyOrder.DefendFront);
+        broken.Organisation = 0f;
+        broken.ReadyDay = 20;
+        broken.DirectOrder = true;
+        broken.OrderProvinceId = 15;
+        broken.PlannedRoute.Add(15);
+        broken.PostBattleWaypoints.Add(14);
+        Warfare.Tick(c);
+        Check(c.Battles.Count == 0 && !guard.InBattle && guard.Organisation == 1f && c.ProvinceController[15] == 501,
+            "a spent formation on enemy ground cannot start an attack with no organisation");
+        if (escape)
+            Check(c.Armies.Contains(broken) && broken.ProvinceId == 14 && broken.Organisation == 0f &&
+                  broken.ReadyDay >= 20 && !broken.DirectOrder && broken.PlannedRoute.Count == 0 &&
+                  broken.PostBattleWaypoints.SequenceEqual(new[] { 14 }),
+                "fallback preserves the longer rest and queued orders, with no free recovery");
+        else
+            Check(!c.Armies.Contains(broken), "a trapped regular with no organisation and no escape still surrenders");
     }
 }

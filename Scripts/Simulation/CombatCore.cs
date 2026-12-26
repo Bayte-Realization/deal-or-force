@@ -294,11 +294,8 @@ public static partial class Warfare
             if (controller == 0 || controller == armyNation.MapIndex) continue;
             var war = WarCoalition.FindWarAgainstController(campaign, army.NationId, controller);
             if (war is null) continue;
-            if (army.Organisation <= float.Epsilon &&
-                WarCoalition.SpreadRetreatProvince(campaign, war, army, army.ProvinceId, beaten: true) <= 0)
+            if (RecoverFromHostileGround(campaign, war, army))
             {
-                WarLosses.Surrender(campaign, army);
-                Attrition.Destroy(campaign, army, "destroyed: zero morale stranded on enemy ground");
                 MarkIndexStale(campaign);
                 EnsureIndexed(campaign);
                 continue;

@@ -188,40 +188,69 @@ public static partial class Warfare
             }
             DiagnosticLogs.Write("simulation", $"RETREAT army={army.Id} nation={army.NationId} from={provinceId} to={retreat} ready_day={campaign.ElapsedDays + campaign.Defines.RestAfterRetreatDays}");
             if (slipped) Partisans.SlippedAway(campaign, army, provinceId, retreat);
-            var fallback = topology.CenterOf(retreat);
-            army.ProvinceId = retreat;
-            army.StateMapIndex = topology.ProvinceToState[retreat];
-            army.Latitude = fallback.Latitude;
-            army.Longitude = fallback.Longitude;
-            // A formation can be caught defending while it has a direct attack
-            // in progress. The old attack belongs to the position it just lost.
-            // A separate post-battle order must resume from the retreat tile.
-            var oldTarget = army.PlannedRoute.Count > 0 ? army.PlannedRoute[^1] : army.OrderProvinceId;
-            var oldAttack = army.DirectOrder && (army.OrderKind is ArmyOrder.AdvanceFront or ArmyOrder.Spearhead ||
-                army.OrderKind == ArmyOrder.Manual && oldTarget > 0 && oldTarget < controllers.Length &&
-                WarCoalition.HostileController(campaign, war, army.NationId, controllers[oldTarget]));
-            army.Route.Clear();
-            army.PlannedRoute.Clear();
-            army.MoveProgress = 0f;
-            army.Entrenchment = 0f;
-            army.ReadyDay = campaign.ElapsedDays + campaign.Defines.RestAfterRetreatDays;
-            var friendly = WarCoalition.FriendlyController(campaign, war, army.NationId, controllers[retreat]);
-            if (!friendly) army.CutOff = true;
-            if (!friendly || oldAttack)
-            {
-                army.BreakingOut = false;
-                army.DirectOrder = false;
-                army.PlanActive = false;
-                army.SupportOnly = false;
-                army.OrderRouteSteps = 0;
-                army.OrderStepsCompleted = 0;
-                army.OrderKind = ArmyOrder.Manual;
-                army.OrderProvinceId = -1;
-                army.OrderStateMapIndex = -1;
-                army.ObjectiveStateMapIndex = -1;
-            }
+            FallBack(campaign, war, army, retreat);
         }
         return occupying;
+    }
+
+    private static void FallBack(Campaign campaign, StrategicWar war, Army army, int retreat)
+    {
+        var topology = campaign.ProvinceMap;
+        var controllers = campaign.ProvinceController;
+        var fallback = topology.CenterOf(retreat);
+        army.ProvinceId = retreat;
+        army.StateMapIndex = topology.ProvinceToState[retreat];
+        army.Latitude = fallback.Latitude;
+        army.Longitude = fallback.Longitude;
+        // A formation can be caught defending while it has a direct attack
+        // in progress. The old attack belongs to the position it just lost.
+        // A separate post-battle order must resume from the retreat tile.
+        var oldTarget = army.PlannedRoute.Count > 0 ? army.PlannedRoute[^1] : army.OrderProvinceId;
+        var oldAttack = army.DirectOrder && (army.OrderKind is ArmyOrder.AdvanceFront or ArmyOrder.Spearhead ||
+            army.OrderKind == ArmyOrder.Manual && oldTarget > 0 && oldTarget < controllers.Length &&
+            WarCoalition.HostileController(campaign, war, army.NationId, controllers[oldTarget]));
+        army.Route.Clear();
+        army.PlannedRoute.Clear();
+        army.MoveProgress = 0f;
+        army.Entrenchment = 0f;
+        army.ReadyDay = Math.Max(army.ReadyDay, campaign.ElapsedDays + campaign.Defines.RestAfterRetreatDays);
+        var friendly = WarCoalition.FriendlyController(campaign, war, army.NationId, controllers[retreat]);
+        if (!friendly) army.CutOff = true;
+        if (!friendly || oldAttack)
+        {
+            army.BreakingOut = false;
+            army.DirectOrder = false;
+            army.PlanActive = false;
+            army.SupportOnly = false;
+            army.OrderRouteSteps = 0;
+            army.OrderStepsCompleted = 0;
+            army.OrderKind = ArmyOrder.Manual;
+            army.OrderProvinceId = -1;
+            army.OrderStateMapIndex = -1;
+            army.ObjectiveStateMapIndex = -1;
+        }
+    }
+
+    // A formation can lose its own province during an assault elsewhere.
+    // Once spent, it takes the same way out as a defeated garrison. Letting
+    // it start another battle every hour wore down fresh units with zero fire.
+    private static bool RecoverFromHostileGround(Campaign campaign, StrategicWar war, Army army)
+    {
+        if (army.Organisation > MathF.Max(0f, campaign.Defines.BattleBreakOrganisation)) return false;
+        int from = army.ProvinceId;
+        int retreat = WarCoalition.SpreadRetreatProvince(campaign, war, army, from,
+            beaten: true, slipAway: true, out bool slipped);
+        if (retreat > 0)
+        {
+            if (slipped) Partisans.SlippedAway(campaign, army, from, retreat);
+            FallBack(campaign, war, army, retreat);
+            return true;
+        }
+        if (army.Organisation > float.Epsilon) return false;
+        if (Partisans.TryGoToGround(campaign, war, army, from)) return true;
+        WarLosses.Surrender(campaign, army);
+        Attrition.Destroy(campaign, army, "destroyed: zero morale stranded on enemy ground");
+        return true;
     }
 
     private static void SecureOccupation(Campaign campaign)
