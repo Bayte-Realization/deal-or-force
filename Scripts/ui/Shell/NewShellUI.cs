@@ -180,7 +180,7 @@ public partial class DealOrForceGame
         ctx.OpenMapFilm = OpenMapFilm;
         ctx.IsGameDialogOpen = IsGameDialogOpen;
         ctx.IsSidePanelOpen = IsSidePanelOpen;
-        ctx.DossierCoversHeadlines = TouchDossierOpen;
+        ctx.DossierCoversHeadlines = () => TouchDossierOpen() || TouchSupportDockOpen;
     }
 
     private void UndoLastBatchForShell()
@@ -288,8 +288,8 @@ public partial class DealOrForceGame
         if (!_newShellBuilt) BuildNewShell();
         CloseAllNewShellWorkspaces();
         CloseWorkPanel(unpinnedOnly: true, syncDock: false);
-        _newShellModalWasOpen = true;
-        _shell?.SetModalObscured(true);
+        _newShellModalWasOpen = layer != _supportLayer || !TouchSupportDockOpen || EvaluateAnyShellModalOpen();
+        _shell?.SetModalObscured(_newShellModalWasOpen);
         _cachedModalOpenFrame = ulong.MaxValue;
         SyncNewShellLeftAndBottomDock();
         layer?.MoveToFront();
@@ -382,7 +382,7 @@ public partial class DealOrForceGame
             if (_armyPanel is { Visible: true } && IsInstanceValid(_armyPanel)) _armyPanel.Visible = false;
         }
 
-        var legacyLeft = (_armyPanel is { Visible: true }) || (_sidePanel is { Visible: true }) ||
+        var legacyLeft = TouchSupportDockOpen || (_armyPanel is { Visible: true }) || (_sidePanel is { Visible: true }) ||
             (_fleetPanel is { Visible: true }) || (_countryCard is { Visible: true }) ||
             (_formationBar is { Visible: true }) || (_movementPanel is { Visible: true });
         var anyLeft = !modalOpen && (legacyLeft || _shell.WorkPanel.IsVisible);
@@ -641,7 +641,11 @@ public partial class DealOrForceGame
     private bool IsSidePanelOpen() =>
         _shell is not null && (_shell.WorkPanel.IsVisible || _shell.Messages.IsVisible || _shell.MapBar.IsPopoverOpen) ||
         _armyPanel is { Visible: true } || _sidePanel is { Visible: true } || _fleetPanel is { Visible: true } ||
-        _countryCard is { Visible: true } || _movementPanel is { Visible: true };
+        _countryCard is { Visible: true } || _movementPanel is { Visible: true } || TouchSupportDockOpen;
+
+    // The small forces dock leaves the clock, mail and map controls active.
+    // A real dialog over it still obscures the shell through the checks below.
+    private bool TouchSupportDockOpen => _supportLayer is { Visible: true } && IsTouchPrimaryUi;
 
     private bool EvaluateAnyShellModalOpen() =>
         IsMapFilmOpen || IsAnyNewShellWorkspaceOpen() || _handbookLayer is { Visible: true } || _peaceLayer is { Visible: true } ||
@@ -650,7 +654,7 @@ public partial class DealOrForceGame
         _stateAffairsLayer is { Visible: true } || _sovereignFinanceLayer is { Visible: true } || _ledgerLayer is { Visible: true } ||
         _warLedgerLayer is { Visible: true } || _diplomacyLayer is { Visible: true } || _conflictsLayer is { Visible: true } ||
         _policyLayer is { Visible: true } || _tradeScreenLayer is { Visible: true } || _productionLayer is { Visible: true } ||
-        _supportLayer is { Visible: true } || _researchLayer is { Visible: true } || _doctrineLayer is { Visible: true } ||
+        (_supportLayer is { Visible: true } && !IsTouchPrimaryUi) || _researchLayer is { Visible: true } || _doctrineLayer is { Visible: true } ||
         _recruitmentLayer is { Visible: true } || _situationLayer is { Visible: true } || _eventLayer is { Visible: true } ||
         _handoverLayer is { Visible: true } || _countryRankingsLayer is { Visible: true } || _navigatorLayer is { Visible: true } ||
         _subjectsModalLayer is { Visible: true } || _releaseModalLayer is { Visible: true } || _mediaLibraryLayer is { Visible: true } ||

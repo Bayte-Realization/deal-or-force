@@ -55,7 +55,7 @@ public partial class DealOrForceGame
     // The deep-strike target bar (LongRangeStrikes): shown when the selection holds anything that
     // can strike. A kind of target is one click; a region is named by clicking it on the map.
     private VBoxContainer _supportTargetBar = null!;
-    private HBoxContainer _supportTargetKinds = null!;
+    private Container _supportTargetKinds = null!;
     private Button _supportTargetPick = null!;
     private Button _supportTargetClear = null!;
     private Label _supportTargetReadout = null!;
@@ -122,10 +122,11 @@ public partial class DealOrForceGame
 
         var panel = TexturedPanel(_supportLayer, PanelSurface.Command); panel.Name = "SupportForcesPanel";
         Ui.Place(panel, "hud.support_panel");
-        var rows = PanelRows(panel, 16, 12, 7);
+        var rows = IsTouchPrimaryUi ? PanelRows(panel, 8, 6, 4) : PanelRows(panel, 16, 12, 7);
 
-        ScreenHeader(rows, "Long-range forces", "Aircraft, drones, long-range artillery and air-defence squadrons.",
-            false, HandbookButton("long_range"), ActionButton("×", CloseSupportScreen, 34, 30));
+        if (!IsTouchPrimaryUi)
+            ScreenHeader(rows, "Long-range forces", "Aircraft, drones, long-range artillery and air-defence squadrons.",
+                false, HandbookButton("long_range"), ActionButton("×", CloseSupportScreen, 34, 30));
 
         _supportSummary = Title("", 12, Ui.Colour("text.body_soft")); _supportSummary.AutowrapMode = TextServer.AutowrapMode.WordSmart; _supportSummary.CustomMinimumSize = new Vector2(1, 18);
         rows.AddChild(_supportSummary);
@@ -145,7 +146,7 @@ public partial class DealOrForceGame
         rows.AddChild(guidance);
 
         // What arm of the forces the list shows.
-        var filters = new HBoxContainer();
+        BoxContainer filters = IsTouchPrimaryUi ? new VBoxContainer() : new HBoxContainer();
         filters.AddThemeConstantOverride("separation", 4);
         rows.AddChild(filters);
         foreach (var (id, label, _) in SupportFilters)
@@ -279,6 +280,7 @@ public partial class DealOrForceGame
         _supportTrainingRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _supportTrainingRows.AddThemeConstantOverride("separation", 3);
         _supportRaiseBody.AddChild(_supportTrainingRows);
+        if (IsTouchPrimaryUi) BuildPhoneSupport(rows, supportFrame, filters, guidance);
         BuildFormationBar();
     }
 
@@ -446,6 +448,7 @@ public partial class DealOrForceGame
         _globe.SupportOverlay = true;
         _globe.SupportCommandMode = true;
         _globe.SelectSupportFormations(_supportSelected);
+        if (IsTouchPrimaryUi) ShowPhoneSupportSelection();
         RefreshSupportScreen();
         UpdateScreenButtons();
         RefreshNewShell(force: true);
@@ -460,6 +463,7 @@ public partial class DealOrForceGame
     private void CloseSupportRoster(bool keepMapSelection)
     {
         if (_supportLayer is not null) _supportLayer.Visible = false;
+        if (IsTouchPrimaryUi) _phoneSupportOrders = _supportRaiseOpen = false;
         _supportTargetArmed = false;
         if (!keepMapSelection) ClearSupportMapSelection();
         _globe.SupportOverlay = false;
@@ -495,6 +499,7 @@ public partial class DealOrForceGame
     private void ClearSupportMapSelection()
     {
         _supportSelected.Clear();
+        _phoneSupportOrders = false;
         _supportSelectionAnchor = -1;
         _supportTargetArmed = false;
         _globe.SupportRebaseArmed = false;
@@ -564,6 +569,7 @@ public partial class DealOrForceGame
         RefreshSupportSelection(owned);
         RefreshSupportTraining(training);
         RefreshSupportRaise(player);
+        if (IsTouchPrimaryUi) RefreshPhoneSupport(owned);
     }
 
     // ------------------------------------------------------------------ the establishment
@@ -693,10 +699,11 @@ public partial class DealOrForceGame
         section.Caption.TooltipText = Ui.Tip("Show this base on the map.");
         header.AddChild(section.Caption);
         section.SelectAll = ActionButton("ALL", () => ToggleSupportSection(section), 58, 22);
+        if (IsTouchPrimaryUi) FitPhoneSupportTarget(section.SelectAll, 72);
         section.SelectAll.TooltipText = Ui.Tip("Select or deselect every formation at this base.");
         header.AddChild(section.SelectAll);
         section.Formations = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        section.Formations.AddThemeConstantOverride("separation", 3);
+        section.Formations.AddThemeConstantOverride("separation", IsTouchPrimaryUi ? 2 : 3);
         section.Box.AddChild(section.Formations);
         return section;
     }
@@ -731,7 +738,9 @@ public partial class DealOrForceGame
         var button = new Button
         {
             Name = $"SupportRow_{formation.Id}",
-            CustomMinimumSize = new Vector2(0, Ui.Metric("support.roster_row_height", 58)),
+            CustomMinimumSize = new Vector2(0, IsTouchPrimaryUi
+                ? Math.Max(Ui.Metric("support.touch_row_height", 48), Ui.Text(12) * 3 + 10)
+                : Ui.Metric("support.roster_row_height", 58)),
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             FocusMode = FocusModeEnum.None,
             ActionMode = BaseButton.ActionModeEnum.Release
@@ -742,10 +751,11 @@ public partial class DealOrForceGame
         var inner = new VBoxContainer();
         inner.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         inner.OffsetLeft = 9;
-        inner.OffsetTop = 4;
+        var inset = IsTouchPrimaryUi ? 2 : 4;
+        inner.OffsetTop = inset;
         inner.OffsetRight = -8;
-        inner.OffsetBottom = -4;
-        inner.AddThemeConstantOverride("separation", 3);
+        inner.OffsetBottom = -inset;
+        inner.AddThemeConstantOverride("separation", IsTouchPrimaryUi ? 1 : 3);
         inner.MouseFilter = MouseFilterEnum.Ignore;
         button.AddChild(inner);
 
@@ -956,6 +966,7 @@ public partial class DealOrForceGame
     private void SupportSelectionChanged()
     {
         _globe.SelectSupportFormations(_supportSelected);
+        if (IsTouchPrimaryUi && _supportLayer is { Visible: true }) ShowPhoneSupportSelection();
         if (_supportFeedback is not null) _supportFeedback.Text = "";
         RefreshSupportScreen();
         RefreshFormationBar();
@@ -969,11 +980,11 @@ public partial class DealOrForceGame
         _supportSelectionBar.Visible = selected.Count > 0 &&
             (!_supportRaiseOpen || Size.Y >= Ui.Metric("support.compact_height", 840));
         if (selected.Count == 0) _supportTargetArmed = false;
+        RefreshSupportTargetBar(selected);
         // While a strike target is being named the map's clicks are the panel's, not the cards'.
         _globe.SupportRebaseArmed = _supportTargetArmed;
         _supportRebaseBanner.Visible = _supportTargetArmed;
         _supportRebaseBanner.Text = Tr("Click a region of a country we are at war with: the selected strike formations aim there. Esc cancels.");
-        RefreshSupportTargetBar(selected);
         if (selected.Count == 0) return;
         _supportSelectionCaption.Text = Loc.Format("{0} selected", selected.Count);
 
@@ -992,6 +1003,7 @@ public partial class DealOrForceGame
                 var captured = mission;
                 var button = ActionButton(SupportMissionShort(mission),
                     () => SetSupportMission(_supportSelected.ToArray(), captured), 0, 26);
+                if (IsTouchPrimaryUi) FitPhoneSupportTarget(button);
                 button.SetMeta("mission", mission);
                 button.ToggleMode = true;
                 button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -1182,6 +1194,7 @@ public partial class DealOrForceGame
                 box.AddChild(percent);
                 var captured = order.Id;
                 var cancel = ActionButton("×", () => CancelSupportOrder(captured), 26, 22);
+                if (IsTouchPrimaryUi) cancel.CustomMinimumSize = new Vector2(44, 44);
                 cancel.TooltipText = Ui.Tip("Cancel: most of what is left of the money comes back, and all of the men.");
                 box.AddChild(cancel);
                 _supportTrainingRows.AddChild(box);
@@ -1224,6 +1237,7 @@ public partial class DealOrForceGame
 
     private void ToggleSupportRaise()
     {
+        if (IsTouchPrimaryUi) { SetPhoneSupportPage(false, !_supportRaiseOpen); return; }
         _supportRaiseOpen = !_supportRaiseOpen;
         _supportRaiseScroll.Visible = _supportRaiseOpen;
         _supportRaiseBody.Visible = _supportRaiseOpen;
@@ -1247,6 +1261,7 @@ public partial class DealOrForceGame
                 button.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.button_small", 11)));
                 button.ExpandIcon = false;
                 button.AddThemeConstantOverride("icon_max_width", 22);
+                if (IsTouchPrimaryUi) FitPhoneSupportTarget(button);
                 _supportTypeGrid.AddChild(button);
                 _supportTypeButtons[type.Id] = button;
             }
@@ -1388,8 +1403,9 @@ public partial class DealOrForceGame
         Tip(_supportTargetClear, Tr("Forget the named region: the staff finds the best target of the chosen kind in reach."));
         header.AddChild(_supportTargetClear);
 
-        _supportTargetKinds = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _supportTargetKinds.AddThemeConstantOverride("separation", 3);
+        _supportTargetKinds = IsTouchPrimaryUi ? new GridContainer { Columns = 3 } : new HBoxContainer();
+        _supportTargetKinds.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _supportTargetKinds.AddThemeConstantOverride(IsTouchPrimaryUi ? "h_separation" : "separation", 3);
         _supportTargetBar.AddChild(_supportTargetKinds);
         foreach (var (id, label, help) in SupportTargetKinds)
         {
