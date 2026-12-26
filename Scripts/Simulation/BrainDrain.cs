@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace DealOrForce.Simulation;
 
@@ -56,7 +55,7 @@ public sealed partial class Nation
 /// partner countries. Every person who leaves one region arrives in another — global population is
 /// conserved to the exact person, and human capital (literacy and productivity) shifts with them.
 /// </summary>
-public static class BrainDrain
+public static partial class BrainDrain
 {
     public static float CalculatePressure(Campaign c, Nation n, ScenarioState s, bool atWar, Breakdown explain = null)
     {
@@ -202,14 +201,12 @@ public static class BrainDrain
         return best;
     }
 
-    [ThreadStatic] private static List<(ScenarioState State, float Score)> _receptionScoredScratch;
-
-    private static void FillReceptionStates(Campaign c, Nation destination, int count, List<ScenarioState> into)
+    private static void FillReceptionStates(Campaign c, Nation destination, List<ScenarioState> into,
+        List<(ScenarioState State, float Score)> scored)
     {
         into.Clear();
         var states = c.StatesOf(destination);
         if (states.Length == 0) return;
-        var scored = _receptionScoredScratch ??= new List<(ScenarioState State, float Score)>(states.Length);
         scored.Clear();
         var capitalIdx = destination.CapitalStateMapIndex;
         for (var i = 0; i < states.Length; i++)
@@ -227,7 +224,7 @@ public static class BrainDrain
                 var byAttraction = right.Score.CompareTo(left.Score);
                 return byAttraction != 0 ? byAttraction : left.State.MapIndex.CompareTo(right.State.MapIndex);
             });
-        var take = Math.Min(Math.Max(1, count), scored.Count);
+        var take = Math.Min(Math.Max(1, c.Defines.BrainDrainReceptionRegions), scored.Count);
         for (var i = 0; i < take; i++) into.Add(scored[i].State);
         scored.Clear();
     }
@@ -239,13 +236,6 @@ public static class BrainDrain
 
     /// <summary>How many source countries one stage works through before the frame gets its turn back.</summary>
     private const int StageCountries = 32;
-
-    [ThreadStatic] private static HashSet<int> _atWarScratch;
-    [ThreadStatic] private static Dictionary<int, (int SourceId, long Moved)> _topSourceScratch;
-    [ThreadStatic] private static Dictionary<int, long> _intakeRoomScratch;
-    [ThreadStatic] private static Dictionary<int, List<ScenarioState>> _receptionsScratch;
-    [ThreadStatic] private static List<List<ScenarioState>> _receptionsPoolScratch;
-    [ThreadStatic] private static List<DestCandidate> _candidatesScratch;
 
     /// <summary>Day-of-cycle slot on which weekly skilled emigration runs (offset 1 from market day 0).</summary>
     internal static int ScheduleSlot(int cycle) => cycle > 1 ? 1 % cycle : 0;
@@ -260,173 +250,13 @@ public static class BrainDrain
         if (c.ElapsedDays <= 0 || c.ElapsedDays % every != ScheduleSlot(every)) yield break;
         if (c.Nations.Count < 2 || c.States.Count < 2) yield break;
 
-        var atWarNations = _atWarScratch ??= new HashSet<int>();
-        atWarNations.Clear();
-        var liveWars = Warfare.LiveWars(c);
-        for (var i = 0; i < liveWars.Count; i++)
-        {
-            var w = liveWars[i];
-            atWarNations.Add(w.AttackerId);
-            atWarNations.Add(w.DefenderId);
-        }
-
-        for (var i = 0; i < c.States.Count; i++)
-        {
-            c.States[i].ReviewNetMigration = 0;
-            c.States[i].BrainDrainPressure = 0f;
-        }
-
-        var topSourceForDest = _topSourceScratch ??= new Dictionary<int, (int SourceId, long Moved)>();
-        var intakeRoom = _intakeRoomScratch ??= new Dictionary<int, long>();
-        var receptionsCache = _receptionsScratch ??= new Dictionary<int, List<ScenarioState>>();
-        var receptionsPool = _receptionsPoolScratch ??= new List<List<ScenarioState>>();
-        topSourceForDest.Clear();
-        intakeRoom.Clear();
-        foreach (var list in receptionsCache.Values) { list.Clear(); receptionsPool.Add(list); }
-        receptionsCache.Clear();
-
-        var active = c.ActiveNations;
-        for (var i = 0; i < active.Count; i++)
-        {
-            var n = active[i];
-            n.WeeklyNetMigration = 0;
-            n.BrainDrainRate = 0f;
-            n.BrainDrainDestinationId = -1;
-            n.BrainGainSourceId = -1;
-        }
-
-        var maxWeeklyShare = M.Clamp(c.Defines.BrainDrainMaxWeeklyShare, 0f, 0.005f);
-        var literacyWeight = M.Clamp(c.Defines.BrainDrainLiteracyWeight, 0f, 1f);
-
-        var candidates = _candidatesScratch ??= new List<DestCandidate>(active.Count);
-        candidates.Clear();
-        for (var i = 0; i < active.Count; i++)
-        {
-            var candidate = active[i];
-            if (candidate.Movement is not null || candidate.Population <= 0) continue;
-            if (candidate.Stability < 0.52f || atWarNations.Contains(candidate.Id)) continue;
-            if (ModifierSystem.Has(candidate, "strict_border_controls")) continue;
-            if (c.StatesOf(candidate).Length == 0) continue;
-            candidates.Add(new DestCandidate(candidate));
-        }
-
-        for (var i = 0; i < active.Count; i++)
+        using var week = Review.Begin(c);
+        var active = week.Prepare(c);
+        for (int i = 0; i < active.Count; i++)
         {
             if (i > 0 && i % StageCountries == 0 && Campaign.StageOverdue()) yield return 0;
-            var sourceNation = active[i];
-            if (sourceNation.Movement is not null || sourceNation.Population <= 10_000) continue;
-            var states = c.StatesOf(sourceNation);
-            if (states.Length == 0) continue;
-
-            var atWar = atWarNations.Contains(sourceNation.Id);
-            var foodSat = sourceNation.Market.TryGetValue(Commodity.Food, out var foodQ) ? Math.Clamp(foodQ.Satisfaction, 0f, 1f) : 1f;
-            var retentionSpirit = ModifierSystem.Has(sourceNation, "talent_retention") ? 0.22f : 0f;
-            var strictBorders = ModifierSystem.Has(sourceNation, "strict_border_controls");
-            var maxPressure = 0f;
-            for (var sIdx = 0; sIdx < states.Length; sIdx++)
-            {
-                var st = states[sIdx];
-                if (st.Unclaimed || st.Population <= 0) { st.BrainDrainPressure = 0f; continue; }
-                st.BrainDrainPressure = CalculatePressureCore(c, sourceNation, st, atWar, foodSat, retentionSpirit, strictBorders, explain: null);
-                if (st.BrainDrainPressure > maxPressure) maxPressure = st.BrainDrainPressure;
-            }
-
-            if (maxPressure < 0.08f) continue;
-
-            var destNation = BestDestinationFromPool(c, sourceNation, candidates, out var destDoorMultiplier);
-            if (destNation is null) continue;
-            if (!receptionsCache.TryGetValue(destNation.Id, out var receptions))
-            {
-                if (receptionsPool.Count > 0)
-                {
-                    receptions = receptionsPool[^1];
-                    receptionsPool.RemoveAt(receptionsPool.Count - 1);
-                }
-                else receptions = new List<ScenarioState>(Math.Max(1, c.Defines.BrainDrainReceptionRegions));
-                FillReceptionStates(c, destNation, c.Defines.BrainDrainReceptionRegions, receptions);
-                receptionsCache[destNation.Id] = receptions;
-            }
-            if (receptions.Count == 0) continue;
-            // A country takes in only so many a week, whoever they come from.
-            if (!intakeRoom.TryGetValue(destNation.Id, out var room))
-                room = (long)(destNation.Population * (double)M.Clamp(c.Defines.BrainDrainMaxIntakeWeeklyShare, 0f, 0.002f));
-            var arrivals = 0;
-
-            long totalOutflow = 0;
-            double weightedPressure = 0;
-            double doorMultiplier = destDoorMultiplier;
-            for (var sIdx = 0; sIdx < states.Length; sIdx++)
-            {
-                var st = states[sIdx];
-                weightedPressure += st.BrainDrainPressure * st.Population;
-                if (st.BrainDrainPressure < 0.08f || st.Population <= 5_000) continue;
-
-                var moved = (long)Math.Round(st.Population * (double)st.BrainDrainPressure * maxWeeklyShare * doorMultiplier);
-                moved = Math.Clamp(moved, 0L, Math.Min(st.Population / 50L, room));
-                if (moved <= 0) continue;
-                var destState = receptions[arrivals++ % receptions.Count];
-
-                // The people themselves cross: who they are arrives with them.
-                moved = InternalMigration.Move(st, destState, moved, withinCountry: false);
-                if (moved <= 0) continue;
-                MovementRules.MarkPeopleStateDirty(c, st);
-                MovementRules.MarkPeopleStateDirty(c, destState);
-                room -= moved;
-                st.ReviewNetMigration -= moved;
-                destState.ReviewNetMigration += moved;
-                totalOutflow += moved;
-
-                var stateShare = (float)(moved / (double)Math.Max(1L, st.Population));
-                st.Literacy = M.Clamp(st.Literacy - stateShare * literacyWeight * st.Literacy, 0.05f, 0.999f);
-                destState.Literacy = M.Clamp(destState.Literacy + stateShare * literacyWeight * 0.5f * st.Literacy, 0.05f, 0.999f);
-            }
-
-            intakeRoom[destNation.Id] = room;
-            if (totalOutflow <= 0) continue;
-
-            long sourcePop = 0;
-            for (var sIdx = 0; sIdx < states.Length; sIdx++) sourcePop += states[sIdx].Population;
-            sourceNation.Population = Math.Max(1L, sourcePop);
-            var destStates = c.StatesOf(destNation);
-            long destPop = 0;
-            for (var dIdx = 0; dIdx < destStates.Length; dIdx++) destPop += destStates[dIdx].Population;
-            destNation.Population = Math.Max(1L, destPop);
-
-            sourceNation.WeeklyNetMigration -= totalOutflow;
-            sourceNation.CumulativeNetMigration -= totalOutflow;
-            destNation.WeeklyNetMigration += totalOutflow;
-            destNation.CumulativeNetMigration += totalOutflow;
-
-            sourceNation.BrainDrainDestinationId = destNation.Id;
-            if (!topSourceForDest.TryGetValue(destNation.Id, out var prev) || totalOutflow > prev.Moved)
-                topSourceForDest[destNation.Id] = (sourceNation.Id, totalOutflow);
-
-            var avgPressure = (float)(weightedPressure / Math.Max(1.0, sourceNation.Population));
-            sourceNation.BrainDrainRate = -M.Clamp01(avgPressure);
-
-            var nationOutflowShare = (float)(totalOutflow / (double)Math.Max(1L, sourceNation.Population));
-            sourceNation.Literacy = M.Clamp(sourceNation.Literacy - nationOutflowShare * literacyWeight * sourceNation.Literacy, 0.05f, 0.999f);
-            sourceNation.Productivity = M.Clamp(sourceNation.Productivity * (1f - nationOutflowShare * literacyWeight * 0.4f), 0.15f, 4f);
-
-            var destInflowShare = (float)(totalOutflow / (double)Math.Max(1L, destNation.Population));
-            destNation.Literacy = M.Clamp(destNation.Literacy + destInflowShare * literacyWeight * 0.6f * sourceNation.Literacy, 0.05f, 0.999f);
-            destNation.Productivity = M.Clamp(destNation.Productivity * (1f + destInflowShare * literacyWeight * 0.3f), 0.15f, 4f);
+            week.Migrate(c, active[i]);
         }
-
-        foreach (var (destId, (sourceId, moved)) in topSourceForDest)
-        {
-            var dest = c.NationById(destId);
-            if (dest is null) continue;
-            dest.BrainGainSourceId = sourceId;
-            if (dest.WeeklyNetMigration > 0)
-            {
-                var gainRatio = (float)(dest.WeeklyNetMigration / (double)Math.Max(1L, dest.Population)) / MathF.Max(0.00001f, maxWeeklyShare);
-                dest.BrainDrainRate = M.Clamp(gainRatio * 0.35f, 0.01f, 1f);
-            }
-        }
-        topSourceForDest.Clear();
-        intakeRoom.Clear();
-        receptionsCache.Clear();
-        candidates.Clear();
+        week.CreditDestinations(c);
     }
 }
