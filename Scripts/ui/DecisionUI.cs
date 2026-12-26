@@ -11,9 +11,17 @@ public partial class DealOrForceGame
     private VBoxContainer _decisionControls = null!;
     private VBoxContainer _agendaHost;
     private LineEdit _agendaSearch;
-    private OptionButton _agendaSectionPicker, _agendaStatusPicker;
+    private OptionButton _agendaSectionPicker, _agendaStatusPicker, _historyCasePicker;
     private ItemList _agendaList;
-    private Label _agendaResults, _agendaTitle, _agendaDescription, _agendaCost, _agendaEffects, _agendaReason;
+    private Label _agendaIntro, _agendaResults, _agendaTitle, _agendaDescription, _agendaCost, _agendaEffects, _agendaReason;
+    private (bool History, string Language) _agendaLabels;
+    private VBoxContainer _agendaDetail;
+    private bool _compactDecisionHistory;
+    private bool AgendaHistory => _agendaSection == AgendaWorkspace.Section.History;
+    private static readonly string[] AgendaSections = { "Decisions", "Promises", "Goals", "history.decision.tab" };
+    private static readonly string[] AgendaStates = { "All statuses", "Ready", "Active", "Completed" };
+    private static readonly string[] HistoryStates =
+        { "All statuses", "history.decision.open", "history.decision.active", "history.decision.done" };
     private Button _agendaApply;
     private readonly List<AgendaWorkspace.Entry> _agendaPageRows = new();
     private readonly HashSet<string> _goalsSeenComplete = new();
@@ -63,24 +71,74 @@ public partial class DealOrForceGame
         _agendaHost = new VBoxContainer { Name = "AgendaWorkspace" };
         _agendaHost.AddThemeConstantOverride("separation", 7);
         _decisionControls.AddChild(_agendaHost);
-        _agendaHost.AddChild(CardLine("Review initiatives without changing the world. Only the action button issues an order.", "text.muted"));
+        _agendaLabels = default;
+        _agendaIntro = CardLine("", "text.muted");
+        _agendaHost.AddChild(_agendaIntro);
+        BuildAgendaSelectors();
+        BuildAgendaList();
+
+        var detail = _agendaDetail = WorkbenchCard(_agendaHost);
+        detail.Name = "AgendaSelectedDetail";
+        _agendaTitle = CardLine("", "text.accent"); _agendaTitle.Name = "AgendaTitle";
+        _agendaTitle.AddThemeFontSizeOverride("font_size", Ui.Text(17));
+        _agendaDescription = CardLine("", "text.body_soft");
+        _agendaDescription.Name = "AgendaDescription";
+        _agendaCost = CardLine("", "text.accent_dim");
+        _agendaCost.Name = "AgendaCost";
+        _agendaEffects = CardLine("", "text.body"); _agendaEffects.Name = "AgendaEffects";
+        _agendaReason = CardLine("", "state.warning"); _agendaReason.Name = "AgendaReason";
+        _agendaApply = ActionButton("Enact decision", ExecuteSelectedAgenda, 0, 34);
+        foreach (var control in new Control[] { _agendaTitle, _agendaDescription, _agendaCost, _agendaEffects, _agendaReason, _agendaApply })
+            detail.AddChild(control);
+    }
+
+    private void BuildAgendaSelectors()
+    {
         var selectors = new HBoxContainer();
         _agendaHost.AddChild(selectors);
         _agendaSectionPicker = new OptionButton { Name = "AgendaSection", FitToLongestItem = false, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        foreach (var caption in new[] { "Decisions", "Promises", "Goals" }) _agendaSectionPicker.AddItem(Tr(caption));
+        foreach (var caption in AgendaSections) _agendaSectionPicker.AddItem(Tr(caption));
         _agendaSectionPicker.Select((int)_agendaSection);
         _agendaSectionPicker.AccessibilityName = Tr("Agenda section");
         selectors.AddChild(_agendaSectionPicker);
         _agendaStatusPicker = new OptionButton { Name = "AgendaStatus", FitToLongestItem = false, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        foreach (var caption in new[] { "All statuses", "Ready", "Active", "Completed" }) _agendaStatusPicker.AddItem(Tr(caption));
+        foreach (var caption in AgendaStates) _agendaStatusPicker.AddItem(Tr(caption));
         _agendaStatusPicker.Select((int)_agendaFilter);
         _agendaStatusPicker.AccessibilityName = Tr("Agenda status filter");
         selectors.AddChild(_agendaStatusPicker);
+        _historyCasePicker = new OptionButton
+        {
+            Name = "AgendaHistoryCase", FitToLongestItem = false, Visible = false,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+        selectors.AddChild(_historyCasePicker);
+        _historyCasePicker.ItemSelected += index =>
+        {
+            if (!_compactDecisionHistory || index < 0 || index >= _agendaPageRows.Count) return;
+            _agendaSelected = _agendaPageRows[(int)index].Id;
+            RefreshAgendaControls();
+            _dossierScroll.ScrollVertical = 0;
+        };
         _agendaSectionPicker.ItemSelected += index =>
-        { _agendaSection = (AgendaWorkspace.Section)index; _agendaSelected = ""; RefreshAgendaControls(); };
+        {
+            var history = AgendaHistory;
+            _agendaSection = (AgendaWorkspace.Section)index;
+            _agendaSelected = "";
+            if (history != AgendaHistory)
+            {
+                _agendaFilter = AgendaWorkspace.Filter.All;
+                _agendaStatusPicker.Select(0);
+                _agendaSearch.Text = _agendaQuery = "";
+            }
+            RefreshAgendaControls();
+            _dossierScroll.ScrollVertical = 0;
+        };
         _agendaStatusPicker.ItemSelected += index =>
         { _agendaFilter = (AgendaWorkspace.Filter)index; RefreshAgendaControls(); };
+    }
 
+    private void BuildAgendaList()
+    {
         _agendaSearch = Placeholder(new LineEdit { Name = "AgendaSearch", ClearButtonEnabled = true,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, Text = _agendaQuery }, "Find an initiative or ID...");
         _agendaSearch.AccessibilityName = Tr("Agenda search");
@@ -116,19 +174,6 @@ public partial class DealOrForceGame
             }
         };
         _agendaHost.AddChild(_agendaList);
-
-        var detail = WorkbenchCard(_agendaHost);
-        detail.Name = "AgendaSelectedDetail";
-        _agendaTitle = CardLine("", "text.accent"); _agendaTitle.Name = "AgendaTitle";
-        _agendaTitle.AddThemeFontSizeOverride("font_size", Ui.Text(17));
-        _agendaDescription = CardLine("", "text.body_soft");
-        _agendaCost = CardLine("", "text.accent_dim");
-        _agendaCost.Name = "AgendaCost";
-        _agendaEffects = CardLine("", "text.body"); _agendaEffects.Name = "AgendaEffects";
-        _agendaReason = CardLine("", "state.warning"); _agendaReason.Name = "AgendaReason";
-        _agendaApply = ActionButton("Enact decision", ExecuteSelectedAgenda, 0, 34);
-        foreach (var control in new Control[] { _agendaTitle, _agendaDescription, _agendaCost, _agendaEffects, _agendaReason, _agendaApply })
-            detail.AddChild(control);
     }
 
     private float AgendaListHeight()
@@ -145,15 +190,21 @@ public partial class DealOrForceGame
             ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true) is not { } nation)
             return;
         _sideTitle.Text = Tr("Decisions");
-        _sideBody.Text = Simulation.Loc.Format("National agenda · treasury {0}", Fmt.Money(nation.Treasury));
-        var wantedHeight = AgendaListHeight();
-        if (Math.Abs(_agendaList.CustomMinimumSize.Y - wantedHeight) > 0.5f)
+        SyncAgendaLabels();
+        var compact = AgendaHistory && _dossierScroll.Size.Y < 380f;
+        if (compact != _compactDecisionHistory)
         {
-            _agendaList.CustomMinimumSize = new Vector2(0, wantedHeight);
-            _agendaList.Size = new Vector2(_agendaList.Size.X, wantedHeight);
+            _compactDecisionHistory = compact;
+            _agendaSearch.Text = _agendaQuery = "";
+            _agendaFilter = AgendaWorkspace.Filter.All;
+            _agendaStatusPicker.Select(0);
         }
-
-        var entries = AgendaWorkspace.Entries(_campaign, nation, _agendaSection, _agendaQuery, _agendaFilter);
+        // The ordinary agenda may inspect another landed state. A displaced
+        // government still owns its own history, never that state's.
+        var privateHistory = AgendaHistory && (ObserverUiRules.IsObserving(_campaign, _observerMode) ||
+            !_campaign.IsHumanControlled(_campaign.Player));
+        var reader = AgendaHistory ? _campaign.Player : nation;
+        var entries = AgendaWorkspace.Entries(_campaign, privateHistory ? null : reader, _agendaSection, _agendaQuery, _agendaFilter);
         _agendaPageRows.Clear();
         _agendaPageRows.AddRange(entries);
         if (!_agendaPageRows.Any(row => row.Id == _agendaSelected))
@@ -162,9 +213,42 @@ public partial class DealOrForceGame
         var disabled = _agendaSection == AgendaWorkspace.Section.Promises && !_campaign.FeatureEnabled("government_promises") ||
             _agendaSection == AgendaWorkspace.Section.Goals && !_campaign.FeatureEnabled("strategic_goals");
         var readyCount = _agendaPageRows.Count(r => r.State == AgendaWorkspace.Status.Ready);
-        _agendaResults.Text = disabled ? Tr("This mechanic is disabled in this scenario.") : entries.Count == 0 ? Tr("Nothing matches these filters.") :
+        _agendaResults.Text = AgendaHistory ? HistoryCount(entries.Count, privateHistory) :
+            disabled ? Tr("This mechanic is disabled in this scenario.") : entries.Count == 0 ? Tr("Nothing matches these filters.") :
             Simulation.Loc.Format("{0} initiatives · {1} ready", entries.Count, readyCount);
+        _sideBody.Text = _compactDecisionHistory ? _agendaResults.Text : AgendaHistory ? Tr("history.decision.tab") :
+            Simulation.Loc.Format("National agenda · treasury {0}", Fmt.Money(nation.Treasury));
 
+        RefreshAgendaRows();
+        RefreshAgendaDetail(_agendaPageRows.FirstOrDefault(row => row.Id == _agendaSelected));
+        if (_campaign.FeatureEnabled("strategic_goals"))
+            foreach (var goal in nation.Goals)
+                if (goal.CompletedDay >= 0 && _goalsSeenComplete.Add(goal.Id)) PlayStrategicCue("goal_complete");
+                else if (goal.CompletedDay < 0) _goalsSeenComplete.Remove(goal.Id);
+    }
+
+    private void FitAgendaBrowser()
+    {
+        var count = _agendaPageRows.Count;
+        var wantedHeight = AgendaHistory ? Math.Min(AgendaListHeight(), 8 + Math.Max(1, count) * 40) : AgendaListHeight();
+        if (Math.Abs(_agendaList.CustomMinimumSize.Y - wantedHeight) > .5f)
+        {
+            _agendaList.CustomMinimumSize = new Vector2(0, wantedHeight);
+            _agendaList.Size = new Vector2(_agendaList.Size.X, wantedHeight);
+        }
+        _agendaIntro.Visible = _agendaSearch.Visible = _agendaStatusPicker.Visible = !_compactDecisionHistory;
+        _agendaList.Visible = _agendaResults.Visible = !_compactDecisionHistory;
+        _historyCasePicker.Visible = _compactDecisionHistory && count > 1;
+        _historyCasePicker.CustomMinimumSize = new Vector2(0, IsTouchPrimaryUi ? 44 : 34);
+        _agendaSectionPicker.CustomMinimumSize = new Vector2(0, AgendaHistory && IsTouchPrimaryUi ? 44 : 0);
+        _historyCasePicker.AccessibilityName = Tr("history.decision.select");
+        while (_historyCasePicker.ItemCount > (_compactDecisionHistory ? count : 0))
+            _historyCasePicker.RemoveItem(_historyCasePicker.ItemCount - 1);
+    }
+
+    private void RefreshAgendaRows()
+    {
+        FitAgendaBrowser();
         var scroll = _agendaList.GetVScrollBar();
         var prevScroll = scroll?.Value ?? 0;
 
@@ -182,7 +266,19 @@ public partial class DealOrForceGame
                 AgendaWorkspace.Status.Completed => "✓ ",
                 _ => "· "
             };
-            var text = badge + Tr(row.Name) + " · " + Tr("Agenda status: " + row.State);
+            var status = AgendaHistory ? HistoryStates[row.State switch
+            {
+                AgendaWorkspace.Status.Ready => 1,
+                AgendaWorkspace.Status.Active => 2,
+                _ => 3
+            }] : "Agenda status: " + row.State;
+            var text = badge + Tr(row.Name) + " · " + Tr(status);
+            if (_compactDecisionHistory)
+            {
+                var name = (i + 1) + " · " + row.Name;
+                if (_historyCasePicker.ItemCount <= i) _historyCasePicker.AddItem(name);
+                else _historyCasePicker.SetItemText(i, name);
+            }
             if (i >= _agendaList.ItemCount) _agendaList.AddItem(text);
             else _agendaList.SetItemText(i, text);
             _agendaList.SetItemMetadata(i, row.Id);
@@ -197,16 +293,11 @@ public partial class DealOrForceGame
             if (row.Id == _agendaSelected) selectedIdx = i;
         }
 
+        if (_compactDecisionHistory && selectedIdx >= 0) _historyCasePicker.Select(selectedIdx);
         if (selectedIdx >= 0) _agendaList.Select(selectedIdx);
         else _agendaList.DeselectAll();
         if (scroll is not null && prevScroll > 0 && _agendaList.ItemCount > 0)
             scroll.Value = prevScroll;
-
-        RefreshAgendaDetail(_agendaPageRows.FirstOrDefault(row => row.Id == _agendaSelected));
-        if (_campaign.FeatureEnabled("strategic_goals"))
-            foreach (var goal in nation.Goals)
-                if (goal.CompletedDay >= 0 && _goalsSeenComplete.Add(goal.Id)) PlayStrategicCue("goal_complete");
-                else if (goal.CompletedDay < 0) _goalsSeenComplete.Remove(goal.Id);
     }
 
     private void RefreshAgendaViewport()
@@ -220,17 +311,55 @@ public partial class DealOrForceGame
     {
         if (!GodotObject.IsInstanceValid(_agendaHost) || _agendaHost.IsQueuedForDeletion() ||
             _agendaHost.GetParent() != _decisionControls) return;
-        var sections = new[] { "Decisions", "Promises", "Goals" };
-        var statuses = new[] { "All statuses", "Ready", "Active", "Completed" };
-        for (var i = 0; i < sections.Length; i++) _agendaSectionPicker.SetItemText(i, Tr(sections[i]));
-        for (var i = 0; i < statuses.Length; i++) _agendaStatusPicker.SetItemText(i, Tr(statuses[i]));
-        _agendaSearch.PlaceholderText = Tr("Find an initiative or ID...");
+        _agendaLabels = default;
+        SyncAgendaLabels();
         RefreshAgendaControls();
+    }
+
+    private void SyncAgendaLabels()
+    {
+        var stamp = (AgendaHistory, Simulation.Loc.Language);
+        if (_agendaLabels == stamp) return;
+        _agendaLabels = stamp;
+        for (var i = 0; i < AgendaSections.Length; i++) _agendaSectionPicker.SetItemText(i, Tr(AgendaSections[i]));
+        var states = AgendaHistory ? HistoryStates : AgendaStates;
+        for (var i = 0; i < states.Length; i++) _agendaStatusPicker.SetItemText(i, Tr(states[i]));
+        _agendaSearch.PlaceholderText = Tr(AgendaHistory ? "history.decision.search" : "Find an initiative or ID...");
+        _agendaIntro.Text = AgendaHistory
+            ? Simulation.Loc.Format("history.decision.intro", DeferredDecisions.PerCountry)
+            : Tr("Review initiatives without changing the world. Only the action button issues an order.");
+        _agendaCost.Visible = _agendaReason.Visible = !AgendaHistory;
+        _agendaDetail.AddThemeConstantOverride("separation", AgendaHistory ? 3 : 6);
+        var body = Ui.Text(Ui.TypeStep(AgendaHistory ? 14 : 12));
+        _agendaDescription.AddThemeFontSizeOverride("font_size", body);
+        _agendaEffects.AddThemeFontSizeOverride("font_size", body);
+        var card = _agendaDetail.GetParent();
+        if (card?.GetParent() == _agendaHost)
+            _agendaHost.MoveChild(card, AgendaHistory ? 2 : _agendaHost.GetChildCount() - 1);
+    }
+
+    private string HistoryCount(int count, bool observing)
+    {
+        if (observing) return Tr("history.decision.private");
+        if (count > 0) return Simulation.Loc.Format("history.decision.count", count);
+        return Tr(_agendaQuery.Length == 0 && _agendaFilter == AgendaWorkspace.Filter.All
+            ? "history.decision.empty" : "Nothing matches these filters.");
     }
 
     private void RefreshAgendaDetail(AgendaWorkspace.Entry row)
     {
         var has = !string.IsNullOrEmpty(row.Id);
+        if (_agendaDetail.GetParent() is Control card) card.Visible = !AgendaHistory || has;
+        if (AgendaHistory)
+        {
+            _agendaApply.Visible = false;
+            _agendaApply.Disabled = true;
+            _agendaTitle.Text = has ? row.Name : "";
+            _agendaDescription.Text = has ? row.Description : "";
+            _agendaEffects.Text = has ? row.Reason : "";
+            _agendaCost.Text = _agendaReason.Text = "";
+            return;
+        }
         _agendaTitle.Text = has ? Tr(row.Name) : Tr("No initiative selected");
         _agendaDescription.Text = has ? Tr(row.Description) : Tr("Change the search or status filter to see other initiatives.");
         _agendaCost.Text = _agendaEffects.Text = _agendaReason.Text = "";
@@ -310,6 +439,7 @@ public partial class DealOrForceGame
 
     private void ExecuteSelectedAgenda()
     {
+        if (AgendaHistory) return;
         if (ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player is not { } player) return;
         // Revalidate against the live world; displayed state is not command authority.
         var row = AgendaWorkspace.Entries(_campaign, player, _agendaSection)

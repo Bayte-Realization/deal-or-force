@@ -582,6 +582,8 @@ public partial class ExportVerification : Node
                 throw new InvalidOperationException("Army workspace checks requires an isolated documents profile.");
             if (args.Contains("--verify-dispatch-inbox-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("Dispatch and diplomatic inbox requires an isolated documents profile.");
+            if (args.Contains("--verify-deferred-decisions-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Decision history requires an isolated documents profile.");
             if (args.Contains("--verify-succession-brief-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("Succession history verification requires an isolated documents profile.");
             if (args.Contains("--verify-touch-guide-only") && !HasIsolatedDocuments)
@@ -785,6 +787,13 @@ public partial class ExportVerification : Node
                 if (args.Contains("--verify-dispatch-inbox-only"))
                 {
                     await VerifyDispatchInbox(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-deferred-decisions-only"))
+                {
+                    await VerifyDeferredDecisions(game);
                     GD.Print($"EXPORT_VERIFY failures={_failures}");
                     ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                     return;

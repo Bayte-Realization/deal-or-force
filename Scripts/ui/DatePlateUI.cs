@@ -219,6 +219,8 @@ public partial class DealOrForceGame
     private void RefreshDatePlate(Nation player)
     {
         if (_date is null || _campaign is null) return;
+        // A paused language change need not produce a new diplomatic count.
+        _datePlateInbox?.RefreshLanguage();
         // Always show campaign hours (HH:00) alongside the date so hourly and sub-day progression is legible at a glance.
         var currentDate = _simRunner.ReadPresentationDate(_campaign);
         var season = player is null ? "" : Simulation.WaterConditions.SeasonCaption(_campaign, player.CapitalLatitude, currentDate);

@@ -37,7 +37,7 @@ public static class EventChains
         ContinueAfter(campaign, nation, eventId, days, null);
 
     internal static void ContinueAfter(Campaign campaign, Nation nation, string eventId, int days,
-        PendingCampaignEvent previous)
+        PendingCampaignEvent previous, ChronicleEntry answer = null)
     {
         var definition = EventCatalog.Find(eventId);
         if (definition is null)
@@ -63,10 +63,12 @@ public static class EventChains
             }
             return;
         }
-        campaign.ScheduledEvents.Add(new ScheduledCampaignEvent
+        var scheduled = new ScheduledCampaignEvent
         {
             NationId = nation.Id, EventId = definition.Id, Day = campaign.ElapsedDays + Math.Max(days, 1)
-        });
+        };
+        campaign.ScheduledEvents.Add(scheduled);
+        if (answer is not null) campaign.DeferredDecisions.Schedule(campaign, nation, answer, scheduled);
     }
 
     /// <summary>Raise the chapters that have come due. One still waiting behind an open event stays for the next day.</summary>
@@ -78,10 +80,20 @@ public static class EventChains
         {
             var nation = campaign.NationById(item.NationId);
             var definition = EventCatalog.Find(item.EventId);
-            if (nation is null || definition is null) { campaign.ScheduledEvents.Remove(item); continue; }
-            if (campaign.PendingEvents.Exists(pending => pending.NationId == nation.Id)) continue;
+            if (nation is null || definition is null)
+            {
+                campaign.ScheduledEvents.Remove(item);
+                campaign.DeferredDecisions.Due(campaign, item, nation, definition, null);
+                continue;
+            }
+            if (campaign.PendingEvents.Exists(pending => pending.NationId == nation.Id))
+            {
+                campaign.DeferredDecisions.Due(campaign, item, nation, definition, null, busy: true);
+                continue;
+            }
             campaign.ScheduledEvents.Remove(item);
             var raised = Raise(campaign, nation, definition);
+            campaign.DeferredDecisions.Due(campaign, item, nation, definition, raised);
             if (raised is null) continue;
             // Nobody sits at this country's desk: it answers now, as its own events are answered.
             if (definition.Era.Length == 0 && !campaign.HumanSeats.Contains(nation.Id) && !campaign.NobodyPlays)

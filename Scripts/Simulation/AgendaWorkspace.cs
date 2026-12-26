@@ -7,7 +7,7 @@ namespace DealOrForce.Simulation;
 /// <summary>Read-only agenda projection. No commands, forecasts, caches or second world.</summary>
 public static class AgendaWorkspace
 {
-    public enum Section { Decisions, Promises, Goals }
+    public enum Section { Decisions, Promises, Goals, History }
     public enum Filter { All, Ready, Active, Completed }
     public enum Status { Ready, Blocked, Active, Completed }
     public readonly record struct Entry(string Id, string Name, string Description, Status State, string Reason);
@@ -23,7 +23,8 @@ public static class AgendaWorkspace
         {
             if (!Matches(filter, state)) return;
             bool Has(string text) => (text ?? "").Contains(query, StringComparison.OrdinalIgnoreCase);
-            if (query.Length > 0 && !Has(id) && !Has(Loc.Get(name)) && !Has(Loc.Get(description))) return;
+            if (query.Length > 0 && !Has(id) && !Has(Loc.Get(name)) && !Has(Loc.Get(description)) &&
+                !(section == Section.History && Has(reason))) return;
             var row = new Entry(id, name, description, state, reason);
             // Put a short-lived opportunity where it can be found on a phone.
             // Keep the relative order of each group, all filters and all IDs.
@@ -35,6 +36,13 @@ public static class AgendaWorkspace
         }
         switch (section)
         {
+            case Section.History:
+                foreach (var note in c.DeferredDecisions.Read(c, nation))
+                {
+                    var row = DecisionNoteText.Describe(c, note);
+                    Add(row.Id, row.Name, row.Description, row.State, row.Reason);
+                }
+                break;
             case Section.Decisions:
                 foreach (var d in DecisionCatalog.All)
                 {

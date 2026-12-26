@@ -1617,6 +1617,10 @@ effect, including for automatic answers. It reveals no future chapter. Omit the 
 or set `"record": false` to leave the chronicle unchanged. See
 [`67_historical_choices.json`](../game/events/67_historical_choices.json).
 
+If that answer schedules a later chapter with `next` and `next_days`, the player
+can follow its progress under **Decisions → Past decisions**. Each country keeps
+up to 12 such cases in the local save, giving open cases priority.
+
 For example, the 1854 scenario defines the additional form `chartered_company`.
 Add these fields to a new event in that scenario to offer a workshop decision to
 the East India Company once it knows steam power.

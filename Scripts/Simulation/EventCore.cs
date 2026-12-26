@@ -822,7 +822,7 @@ public static class EventSystem
             {
                 var item = snapshot[i];
                 yield return 0;
-                Resolve(campaign, item, 1);
+                ResolveChoice(campaign, item, 1, expired: true);
             }
             snapshot.Clear();
         }
@@ -951,7 +951,10 @@ public static class EventSystem
         return 0;
     }
 
-    public static void Resolve(Campaign campaign, PendingCampaignEvent item, int optionIndex)
+    public static void Resolve(Campaign campaign, PendingCampaignEvent item, int optionIndex) =>
+        ResolveChoice(campaign, item, optionIndex, expired: false);
+
+    private static void ResolveChoice(Campaign campaign, PendingCampaignEvent item, int optionIndex, bool expired)
     {
         if (!campaign.PendingEvents.Contains(item) || item.Options.Length == 0) return;
         optionIndex = M.Clamp(optionIndex, 0, item.Options.Length - 1);
@@ -1017,15 +1020,20 @@ public static class EventSystem
             Movements.StateById(campaign, option.RenouncesClaimRegion) is { } given)
             LostLands.Renounce(campaign, nation, given.MapIndex);
         campaign.PendingEvents.Remove(item);
+        campaign.DeferredDecisions.Answered(campaign, item, option, expired);
         // An era story may opt in to a domestic record of the answer. Preserve the
         // text the player actually saw, with no names or hints from the next chapter.
+        ChronicleEntry answer = null;
         if (!string.IsNullOrEmpty(item.EraEventId) &&
             PendingEraChoice(nation, item) is { Record: true, ChronicleKind: "era_choice" })
+        {
             campaign.Chronicle.Record(campaign, "era_choice", nation.Id, subject: item.Title,
                 place: option.Title, isPublic: false);
+            answer = campaign.Chronicle.Entries[^1];
+        }
         // The answer's next chapter, for the same country, once this one has left its desk (EventChains).
         if (!string.IsNullOrEmpty(option.Next) && nation is not null)
-            EventChains.ContinueAfter(campaign, nation, option.Next, option.NextDays, item);
+            EventChains.ContinueAfter(campaign, nation, option.Next, option.NextDays, item, answer);
         campaign.MarkStrategicChange();
     }
 

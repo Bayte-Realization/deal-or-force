@@ -91,6 +91,11 @@ internal sealed class InboxButtonFace
         _envelope.DrawLine(new(21, 14), new(14, 7), _stroke, 1.1f, true);
     }
 
+    internal void RefreshLanguage()
+    {
+        if (_language != Loc.Language) Show(Math.Max(0, _count));
+    }
+
     internal void Show(int count)
     {
         if (_count == count && _language == Loc.Language) return;

@@ -198,6 +198,7 @@ public static partial class SaveSystem
         payload.History.Clear();
         payload.Chronicle.Clear();
         payload.ChronicleHandovers = null;
+        payload.DeferredDecisions = null;
         payload.Chapters = null;
         payload.MapTimeline = null;
         payload.ScenarioTerritories = ScenarioTerritoriesForExport(campaign, payload.ProvinceOwner);
@@ -613,6 +614,7 @@ public static partial class SaveSystem
         if (campaign?.Player is null || campaign.ProvinceMap is null || campaign.ProvinceController is null ||
             campaign.ProvinceOccupation is null) return Array.Empty<byte>();
         var payload = CampaignSave.Capture(campaign, modFingerprint ?? "");
+        payload.DeferredDecisions = null;
         SaveStringTable.Use(payload.StringTable);
 
         using var jsonBuffer = new ArrayPoolBufferWriter<byte>(DefaultIoBufferBytes);
@@ -1505,6 +1507,10 @@ public static partial class SaveSystem
         public List<ChronicleEntry> Chronicle = new();
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<long, SuccessionBrief> ChronicleHandovers;
+        // Local presentation only, like the era journal. No simulation input or
+        // fingerprint dependency. A v2 reader may omit this table entirely.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DecisionNote[] DeferredDecisions;
         /// <summary>The chronicle's chapters (ChronicleChapters). Absent in a save from before them.</summary>
         public ChapterBookSave Chapters;
         /// <summary>The political map through the years (MapTimeline.Export). Absent in a save from before it.</summary>
@@ -1676,6 +1682,7 @@ public static partial class SaveSystem
             save.PendingEvents = new List<PendingCampaignEvent>(campaign.PendingEvents);
             save.Chronicle = new List<ChronicleEntry>(campaign.Chronicle.Entries);
             save.ChronicleHandovers = WorldChronicle.CaptureHandovers(save.Chronicle);
+            save.DeferredDecisions = campaign.DeferredDecisions.Capture();
             save.Chapters = campaign.Chronicle.ExportChapters();
             save.MapTimeline = campaign.MapTimeline.Export();
             save.ActiveVacancies = campaign.ActiveOrder.Snapshot();
@@ -2030,6 +2037,7 @@ public static partial class SaveSystem
             WarInterventions.Restore(campaign, InterventionRequests, InterventionCooldowns, NextInterventionRequestId);
             campaign.HistoricalEra = LateModernEra.Restore(campaign, HistoricalEra, FreeEraProgression);
             campaign.HistoricalEra?.RestoreJournal(EraJournal, campaign);
+            campaign.DeferredDecisions.Restore(campaign, DeferredDecisions);
             // Old early saves could inherit modern sanctions on exiled courts.
             if (EstateCouncil.BeforeMassPolitics(campaign))
                 foreach (var country in campaign.Nations)
