@@ -27,6 +27,21 @@ public static class PeacefulFormationAi
         foreach (var _ in TickStages(campaign)) { }
     }
 
+    internal static void CollectDefinitions(Campaign campaign, List<FormableNation> destination)
+    {
+        static bool JointProject(FormableNation d) => d.PeacefulAccession || d.SubjectIntegration;
+        destination.Clear();
+        var authored = FormableNations.AllList;
+        for (var i = 0; i < authored.Count; i++)
+        {
+            var definition = authored[i];
+            if (definition.AiFoundation && JointProject(definition)) destination.Add(definition);
+        }
+        // A normal restoration has no accession mechanism. Keep caller edits
+        // to an already published record and the original catalogue order.
+        FormableRestorations.AppendForReview(campaign, destination, JointProject);
+    }
+
     /// <summary>
     /// The same project review, a founding country at a time.
     ///
@@ -44,10 +59,7 @@ public static class PeacefulFormationAi
             campaign.ProvinceMap is null || campaign.ProvinceController is null) yield break;
         var scratch = _tickScratches.GetOrCreateValue(campaign);
         var definitions = scratch.Definitions;
-        definitions.Clear();
-        foreach (var def in FormableNations.AvailableIn(campaign))
-            if (def.AiFoundation && (def.PeacefulAccession || def.SubjectIntegration))
-                definitions.Add(def);
+        CollectDefinitions(campaign, definitions);
         if (definitions.Count == 0) yield break;
 
         var dueFounders = scratch.DueFounders;

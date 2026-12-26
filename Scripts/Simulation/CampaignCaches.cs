@@ -315,6 +315,7 @@ internal sealed partial class CampaignCaches
     {
         public readonly object Gate = new();
         public int Day = int.MinValue;
+        internal int LocaleRevision = int.MinValue;
         public int OwnershipRevision = int.MinValue;
         public int MovementRevision = int.MinValue;
         public int NationCount = -1;

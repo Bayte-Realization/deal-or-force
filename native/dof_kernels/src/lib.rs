@@ -46,6 +46,7 @@ mod trade;
 mod research_week;
 mod staff_paths;
 mod control_tally;
+mod formable_review;
 
 pub use graph::{DofGraphScratch, DofProvinceGraph};
 pub use raster::DofRasterBake;

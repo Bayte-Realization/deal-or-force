@@ -53,78 +53,124 @@ public static class FormableRestorations
         var cache = campaign.Caches.FormableRestorations;
         lock (cache.Gate)
         {
-            if (cache.Day == campaign.ElapsedDays &&
-                cache.OwnershipRevision == campaign.OwnershipRevision &&
-                cache.MovementRevision == campaign.MovementRevision &&
-                cache.NationCount == campaign.Nations.Count &&
-                cache.FallenCount == campaign.Fallen.Count)
-                return cache.Published;
-            cache.Day = campaign.ElapsedDays;
-            cache.OwnershipRevision = campaign.OwnershipRevision;
-            cache.MovementRevision = campaign.MovementRevision;
-            cache.NationCount = campaign.Nations.Count;
-            cache.FallenCount = campaign.Fallen.Count;
-            cache.Building.Clear();
-
-            cache.LivingTags.Clear();
-            cache.ReunitedTags.Clear();
-            var nations = campaign.Nations;
-            for (var i = 0; i < nations.Count; i++)
+            Refresh(campaign, cache);
+            if (cache.Building.Count != 0)
             {
-                var other = nations[i];
-                var formedId = other.FormedNationId;
-                if (!string.IsNullOrEmpty(formedId) && formedId.StartsWith(ReunionPrefix, StringComparison.OrdinalIgnoreCase))
-                    cache.ReunitedTags.Add(formedId[ReunionPrefix.Length..]);
-                if (campaign.HasOwnedLand(other) || other.Movement is { Exile: true, Dissolved: false })
-                {
-                    if (!string.IsNullOrEmpty(other.Tag)) cache.LivingTags.Add(other.Tag);
-                    if (RestoredTag(other.FormedNationId) is { } restored) cache.LivingTags.Add(restored);
-                }
+                // Script callers can retain or edit the arrays on a definition.
+                // Once exposed, none of these records can become tomorrow's drafts.
+                cache.Published = cache.Building.ToArray();
+                cache.Building.Clear();
             }
-
-            for (var i = 0; i < nations.Count; i++)
-            {
-                var gone = nations[i];
-                if (string.IsNullOrEmpty(gone.Tag) || cache.LivingTags.Contains(gone.Tag) ||
-                    Authored(campaign, gone.Tag).Length == 0) continue;
-                if (Restoration(campaign, gone) is { } definition) cache.Building.Add(definition);
-            }
-
-            if (campaign.ProvinceMap is not null)
-            {
-                PrepareRegionIndex(campaign, cache);
-                var rumpShare = (double)campaign.Defines.ReunionRumpShare;
-                for (var i = 0; i < nations.Count; i++)
-                {
-                    var broken = nations[i];
-                    if (broken.Movement is not null || string.IsNullOrEmpty(broken.Tag)) continue;
-                    if (!campaign.HasOwnedLand(broken)) continue;
-                    if (cache.ReunitedTags.Contains(broken.Tag)) continue;
-                    var authored = Authored(campaign, broken.Tag);
-                    if (authored.Length == 0) continue;
-                    var regions = RegionsOnAuthoredGround(campaign, cache, broken.Tag, authored);
-                    cache.SeenStates.Clear();
-                    long all = 0, own = 0;
-                    foreach (var regionId in regions)
-                    {
-                        if (!cache.StatesByRegion.TryGetValue(regionId, out var matched)) continue;
-                        for (var si = 0; si < matched.Count; si++)
-                        {
-                            var state = matched[si];
-                            if (!cache.SeenStates.Add(state.MapIndex)) continue;
-                            all += Math.Max(0L, state.Population);
-                            if (state.NationMapIndex == broken.MapIndex) own += Math.Max(0L, state.Population);
-                        }
-                    }
-                    if (all > 0 && own < all * rumpShare && Restoration(campaign, broken, reunion: true) is { } reunion)
-                        cache.Building.Add(reunion);
-                }
-            }
-            cache.Published = cache.Building.ToArray();
             return cache.Published;
         }
     }
 
+    /// <summary>Only the internal daily review may borrow the unpublished
+    /// definitions. Always copy the list itself while holding the campaign gate.</summary>
+    internal static void AppendForReview(Campaign campaign, List<FormableNation> destination,
+        Predicate<FormableNation> accepts = null)
+    {
+        var cache = campaign.Caches.FormableRestorations;
+        lock (cache.Gate)
+        {
+            Refresh(campaign, cache);
+            IReadOnlyList<FormableNation> source = cache.Building.Count != 0 ? cache.Building : cache.Published;
+            for (var i = 0; i < source.Count; i++)
+            {
+                var definition = source[i];
+                if (definition.AiFoundation && (accepts is null || accepts(definition)))
+                    destination.Add(definition);
+            }
+        }
+    }
+
+    private static bool Current(Campaign campaign, CampaignCaches.FormableRestorationCache cache, int locale) =>
+        cache.Day == campaign.ElapsedDays && cache.LocaleRevision == locale &&
+        cache.OwnershipRevision == campaign.OwnershipRevision &&
+        cache.MovementRevision == campaign.MovementRevision &&
+        cache.NationCount == campaign.Nations.Count &&
+        cache.FallenCount == campaign.Fallen.Count;
+
+    private static void Refresh(Campaign campaign, CampaignCaches.FormableRestorationCache cache)
+    {
+        int locale = Loc.Revision;
+        if (Current(campaign, cache, locale)) return;
+        if (cache.LocaleRevision != locale) cache.Building.Clear();
+        cache.Published = Array.Empty<FormableNation>();
+        CollectLivingIdentities(campaign, cache);
+        int count = 0;
+        var nations = campaign.Nations;
+        for (var i = 0; i < nations.Count; i++)
+        {
+            var gone = nations[i];
+            if (string.IsNullOrEmpty(gone.Tag) || cache.LivingTags.Contains(gone.Tag) ||
+                Authored(campaign, gone.Tag).Length == 0) continue;
+            AddRestoration(campaign, cache.Building, count++, gone, reunion: false);
+        }
+
+        if (campaign.ProvinceMap is not null) count = AddReunions(campaign, cache, count);
+        if (cache.Building.Count > count) cache.Building.RemoveRange(count, cache.Building.Count - count);
+        cache.Day = campaign.ElapsedDays;
+        cache.LocaleRevision = locale;
+        cache.OwnershipRevision = campaign.OwnershipRevision;
+        cache.MovementRevision = campaign.MovementRevision;
+        cache.NationCount = campaign.Nations.Count;
+        cache.FallenCount = campaign.Fallen.Count;
+    }
+
+    private static int AddReunions(Campaign campaign, CampaignCaches.FormableRestorationCache cache, int count)
+    {
+        PrepareRegionIndex(campaign, cache);
+        var nations = campaign.Nations;
+        for (var i = 0; i < nations.Count; i++)
+        {
+            var broken = nations[i];
+            if (broken.Movement is not null || string.IsNullOrEmpty(broken.Tag)) continue;
+            if (!campaign.HasOwnedLand(broken) || cache.ReunitedTags.Contains(broken.Tag)) continue;
+            var authored = Authored(campaign, broken.Tag);
+            if (authored.Length == 0) continue;
+            var regions = RegionsOnAuthoredGround(campaign, cache, broken.Tag, authored);
+            if (IsRump(cache, regions, broken.MapIndex, campaign.Defines.ReunionRumpShare))
+                AddRestoration(campaign, cache.Building, count++, broken, reunion: true);
+        }
+        return count;
+    }
+
+    private static void CollectLivingIdentities(Campaign campaign, CampaignCaches.FormableRestorationCache cache)
+    {
+        cache.LivingTags.Clear();
+        cache.ReunitedTags.Clear();
+        var nations = campaign.Nations;
+        for (var i = 0; i < nations.Count; i++)
+        {
+            var other = nations[i];
+            var formedId = other.FormedNationId;
+            if (!string.IsNullOrEmpty(formedId) && formedId.StartsWith(ReunionPrefix, StringComparison.OrdinalIgnoreCase))
+                cache.ReunitedTags.Add(formedId[ReunionPrefix.Length..]);
+            if (!campaign.HasOwnedLand(other) && other.Movement is not { Exile: true, Dissolved: false }) continue;
+            if (!string.IsNullOrEmpty(other.Tag)) cache.LivingTags.Add(other.Tag);
+            if (RestoredTag(formedId) is { } restored) cache.LivingTags.Add(restored);
+        }
+    }
+
+    private static bool IsRump(CampaignCaches.FormableRestorationCache cache, int[] regions, int owner, double share)
+    {
+        cache.SeenStates.Clear();
+        long all = 0, own = 0;
+        foreach (var regionId in regions)
+        {
+            if (!cache.StatesByRegion.TryGetValue(regionId, out var matched)) continue;
+            for (var si = 0; si < matched.Count; si++)
+            {
+                var state = matched[si];
+                if (!cache.SeenStates.Add(state.MapIndex)) continue;
+                long population = Math.Max(0L, state.Population);
+                all += population;
+                if (state.NationMapIndex == owner) own += population;
+            }
+        }
+        return all > 0 && own < all * share;
+    }
     private static void PrepareRegionIndex(Campaign campaign, CampaignCaches.FormableRestorationCache cache)
     {
         var states = campaign.States;
@@ -380,12 +426,40 @@ public static class FormableRestorations
         if (grew) campaign.MarkStrategicChange();
     }
 
-    private static FormableNation Restoration(Campaign campaign, Nation gone, bool reunion = false)
+    private static void AddRestoration(Campaign campaign, List<FormableNation> drafts, int index, Nation nation, bool reunion)
+    {
+        if (index == drafts.Count) drafts.Add(Restoration(campaign, nation, reunion));
+        else drafts[index] = Restoration(campaign, nation, reunion, drafts[index]);
+    }
+
+    private static bool SameCultureList(string[] previous, IReadOnlyList<string> current)
+    {
+        if (previous.Length != current.Count) return false;
+        for (int i = 0; i < previous.Length; i++)
+            if (previous[i] != current[i]) return false;
+        return true;
+    }
+
+    private static bool SameRules(Defines rules, FormableNation draft) =>
+        Same(draft.MinimumStability, rules.RestorationMinimumStability) &&
+        Same(draft.CostShare, rules.RestorationCostShare) &&
+        Same(draft.GovernanceGain, rules.RestorationGovernanceGain) &&
+        Same(draft.ProductivityGain, rules.RestorationProductivityGain);
+
+    private static bool Same(float a, float b) =>
+        BitConverter.SingleToUInt32Bits(a) == BitConverter.SingleToUInt32Bits(b);
+
+    private static FormableNation Restoration(Campaign campaign, Nation gone, bool reunion = false, FormableNation draft = null)
     {
         var name = CountryNames.Of(gone.Tag);
         if (string.IsNullOrEmpty(name) || name == gone.Tag) name = Loc.Get(gone.Name);
-        var cultures = DemographyCatalog.PrimaryCultures(gone.Tag).ToArray();
-        return new FormableNation((reunion ? ReunionPrefix : Prefix) + gone.Tag.ToLowerInvariant(), name,
+        var cultures = DemographyCatalog.PrimaryCultures(gone.Tag);
+        var prefix = reunion ? ReunionPrefix : Prefix;
+        if (draft is not null && draft.Restores == gone.Tag && draft.Id.StartsWith(prefix, StringComparison.Ordinal) &&
+            draft.Name == name && draft.Colour == (gone.Color ?? "") && SameRules(campaign.Defines, draft) &&
+            SameCultureList(draft.EligibleCultures, cultures))
+            return draft;
+        return new FormableNation(prefix + gone.Tag.ToLowerInvariant(), name,
             reunion
                 ? Loc.Format("{0} put back together by one of its pieces: the successor that holds most of the old ground takes the name and the flag, and the rump that still calls itself {0} becomes a rival government to be brought in by treaty or by force.", name)
                 : Loc.Format("{0} again, on the ground it held when the world began - proclaimed by its own people, by a rising on its old soil, or by its government come home from exile.", name),
@@ -394,7 +468,7 @@ public static class FormableRestorations
             campaign.Defines.RestorationGovernanceGain, campaign.Defines.RestorationProductivityGain,
             Array.Empty<string>(), Array.Empty<string>(), gone.Color ?? "")
         {
-            EligibleCultures = cultures,
+            EligibleCultures = cultures.ToArray(),
             Restores = gone.Tag,
             AiFoundation = true
         };

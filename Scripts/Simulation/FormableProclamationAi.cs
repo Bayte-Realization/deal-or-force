@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using DealOrForce.Simulation.Kernels;
 
 namespace DealOrForce.Simulation;
 
@@ -205,7 +206,9 @@ public static class FormableProclamationAi
     /// </summary>
     [ThreadStatic] private static List<FormableNation> _catalogueScratch;
 
-    public static FormableNation[] ProclamationCatalogue(Campaign campaign)
+    public static FormableNation[] ProclamationCatalogue(Campaign campaign) => Catalogue(campaign, forReview: false);
+
+    private static FormableNation[] Catalogue(Campaign campaign, bool forReview)
     {
         var list = _catalogueScratch ??= new List<FormableNation>(128);
         list.Clear();
@@ -215,11 +218,15 @@ public static class FormableProclamationAi
             var d = baseCatalogue[i];
             if (d.AiFoundation) list.Add(d);
         }
-        var restorations = FormableRestorations.In(campaign);
-        for (var i = 0; i < restorations.Count; i++)
+        if (forReview) FormableRestorations.AppendForReview(campaign, list);
+        else
         {
-            var d = restorations[i];
-            if (d.AiFoundation) list.Add(d);
+            var restorations = FormableRestorations.In(campaign);
+            for (var i = 0; i < restorations.Count; i++)
+            {
+                var d = restorations[i];
+                if (d.AiFoundation) list.Add(d);
+            }
         }
         list.Sort(static (a, b) => string.CompareOrdinal(a.Id, b.Id));
         var result = list.ToArray();
@@ -237,18 +244,22 @@ public static class FormableProclamationAi
         for (var i = 0; i < catalogue.Count; i++)
         {
             var definition = catalogue[i];
-            if (!definition.AiFoundation) continue;
-            if (!FormableNations.CompatibleProclamation(nation, definition)) continue;
-            if (nation.FormedNationHistory.Contains(definition.Id) || nation.Stability < definition.MinimumStability) continue;
-            var estimatedCost = FormableNations.FoundingCost(nation, definition);
-            if (nation.Treasury < estimatedCost || accounts.DiscretionaryCash < estimatedCost) continue;
-            if (definition.RequiredIdeology.Length > 0 && !FormableNations.ContainsIgnoreCase(definition.RequiredIdeology, nation.Ideology)) continue;
-            if (definition.RequiredGovernment.Length > 0 && !FormableNations.ContainsIgnoreCase(definition.RequiredGovernment, nation.Government)) continue;
-            if (!FormableNations.Eligible(campaign, nation, definition)) continue;
+            if (!CanConsider(campaign, nation, definition, accounts.DiscretionaryCash)) continue;
             var candidate = Evaluate(campaign, nation, definition, context, needRefusalText: false, precomputedAccounts: accounts);
             if (candidate.CanProclaim && (best is null || candidate.Score > best.Score)) best = candidate;
         }
         return best;
+    }
+
+    internal static bool CanConsider(Campaign campaign, Nation nation, FormableNation definition, float cash)
+    {
+        if (!definition.AiFoundation || !FormableNations.CompatibleProclamation(nation, definition)) return false;
+        if (nation.Stability < definition.MinimumStability) return false;
+        var estimatedCost = FormableNations.FoundingCost(nation, definition);
+        if (nation.Treasury < estimatedCost || cash < estimatedCost) return false;
+        if (definition.RequiredIdeology.Length > 0 && !FormableNations.ContainsIgnoreCase(definition.RequiredIdeology, nation.Ideology)) return false;
+        if (definition.RequiredGovernment.Length > 0 && !FormableNations.ContainsIgnoreCase(definition.RequiredGovernment, nation.Government)) return false;
+        return FormableNations.Eligible(campaign, nation, definition);
     }
 
     private static bool TryPrepareChoose(Campaign campaign, Nation nation, out AiFiscalAssessment accounts)
@@ -283,7 +294,25 @@ public static class FormableProclamationAi
 
     public static void Tick(Campaign campaign)
     {
-        foreach (var _ in TickStages(campaign)) { }
+        foreach (var _ in Review(campaign, synchronous: true)) { }
+    }
+
+    private static List<Nation> Due(Campaign campaign, int interval)
+    {
+        List<Nation> due = null;
+        var allNations = campaign.Nations;
+        for (var i = 0; i < allNations.Count; i++)
+        {
+            var nation = allNations[i];
+            if ((campaign.ElapsedDays + (long)nation.Id) % interval != 0 ||
+                HumanCountry(campaign, nation) || nation.Population <= 0 || nation.IsSubject || !EstablishedCountry(nation) ||
+                campaign.Fallen.Contains(nation.Id) ||
+                nation.DecisionAvailableDay.GetValueOrDefault(ReviewKey) > campaign.ElapsedDays) continue;
+            due ??= new List<Nation>();
+            due.Add(nation);
+        }
+        due?.Sort(static (a, b) => a.Id.CompareTo(b.Id));
+        return due;
     }
 
     /// <summary>
@@ -294,7 +323,9 @@ public static class FormableProclamationAi
     /// pass that never had one was the one freeze smoothing could not touch. The work and its
     /// order are unchanged - the same countries, the same review, the same stamp.
     /// </summary>
-    public static IEnumerable<int> TickStages(Campaign campaign)
+    public static IEnumerable<int> TickStages(Campaign campaign) => Review(campaign, synchronous: false);
+
+    private static IEnumerable<int> Review(Campaign campaign, bool synchronous)
     {
         if (campaign?.ProvinceMap is null || campaign.ProvinceController is null || !campaign.Defines.AiFormableProclamations ||
             !campaign.FeatureEnabled("formable_nations") || !MechanicFeatures.SystemEnabled(campaign, nameof(FormableProclamationAi))) yield break;
@@ -306,20 +337,12 @@ public static class FormableProclamationAi
         FormableNation[] catalogue = null;
         var catalogueRevision = int.MinValue;
         var catalogueNations = -1;
-        List<Nation> due = null;
-        var allNations = campaign.Nations;
-        for (var i = 0; i < allNations.Count; i++)
-        {
-            var nation = allNations[i];
-            if (HumanCountry(campaign, nation) || nation.Population <= 0 || nation.IsSubject || !EstablishedCountry(nation) ||
-                campaign.Fallen.Contains(nation.Id) ||
-                (campaign.ElapsedDays + (long)nation.Id) % interval != 0 ||
-                nation.DecisionAvailableDay.GetValueOrDefault(ReviewKey) > campaign.ElapsedDays) continue;
-            due ??= new List<Nation>();
-            due.Add(nation);
-        }
+        var due = Due(campaign, interval);
         if (due is null) yield break;
-        due.Sort(static (a, b) => a.Id.CompareTo(b.Id));
+        // A caller walking this iterator directly may edit a rule between
+        // MoveNext calls. Normal campaign commands must first finish the step.
+        using var batch = (synchronous || campaign.MidStep) && Campaign.StageOverdueOverride is null
+            ? NativeFormableReview.Rent() : null;
         for (var di = 0; di < due.Count; di++)
         {
             if (di > 0 && Campaign.StageOverdue()) yield return 0;
@@ -329,24 +352,21 @@ public static class FormableProclamationAi
             {
                 catalogueRevision = campaign.MapRevision;
                 catalogueNations = campaign.Nations.Count;
-                catalogue = ProclamationCatalogue(campaign);
+                catalogue = Catalogue(campaign, forReview: true);
                 if (Campaign.StageOverdue()) yield return 0;
             }
             if (!TryPrepareChoose(campaign, nation, out var accounts)) continue;
             FormableAiAssessment best = null;
             var context = new ReviewContext();
-            for (var i = 0; i < catalogue.Length; i++)
+            int selected = batch is not null && NativeFormableReview.PreferBatch(catalogue.Length)
+                ? batch.Select(campaign, nation, catalogue, accounts.DiscretionaryCash) : -1;
+            int length = selected >= 0 ? selected : catalogue.Length;
+            for (var i = 0; i < length; i++)
             {
                 if (i > 0 && Campaign.StageOverdue()) yield return 0;
-                var definition = catalogue[i];
-                if (!definition.AiFoundation) continue;
-                if (!FormableNations.CompatibleProclamation(nation, definition)) continue;
-                if (nation.FormedNationHistory.Contains(definition.Id) || nation.Stability < definition.MinimumStability) continue;
-                var estimatedCost = FormableNations.FoundingCost(nation, definition);
-                if (nation.Treasury < estimatedCost || accounts.DiscretionaryCash < estimatedCost) continue;
-                if (definition.RequiredIdeology.Length > 0 && !FormableNations.ContainsIgnoreCase(definition.RequiredIdeology, nation.Ideology)) continue;
-                if (definition.RequiredGovernment.Length > 0 && !FormableNations.ContainsIgnoreCase(definition.RequiredGovernment, nation.Government)) continue;
-                if (!FormableNations.Eligible(campaign, nation, definition)) continue;
+                var definition = catalogue[selected >= 0 ? batch.IndexAt(i) : i];
+                if (selected < 0 && !CanConsider(campaign, nation, definition, accounts.DiscretionaryCash)) continue;
+                if (selected >= 0 && batch.InsufficientControl(campaign, nation, definition)) continue;
                 var candidate = Evaluate(campaign, nation, definition, context, needRefusalText: false, precomputedAccounts: accounts);
                 if (candidate.CanProclaim && (best is null || candidate.Score > best.Score)) best = candidate;
             }
@@ -354,6 +374,7 @@ public static class FormableProclamationAi
             {
                 if (Campaign.StageOverdue()) yield return 0;
                 new FormNationCommand { IssuerId = nation.Id, FormableId = best.Definition.Id }.Apply(campaign);
+                batch?.Invalidate();
             }
             yield return 0;
         }
