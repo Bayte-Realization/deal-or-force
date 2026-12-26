@@ -283,6 +283,9 @@ public static class MilitaryExperience
     {
         internal void ApplyParallel(IReadOnlyList<Nation> living)
         {
+            // Ownership is cached lazily. Build the read-only set here so
+            // parallel workers never race while testing a fallen government.
+            if (campaign.Fallen.Count > 0) _ = campaign.HasOwnedLand(living[0]);
             var pass = this;
             DeterministicParallel.ForRange(campaign, 0, living.Count, (from, to) =>
             {
@@ -292,6 +295,7 @@ public static class MilitaryExperience
 
         internal void Apply(Nation nation)
         {
+            if (LongCampaign.FallenGovernment(campaign, nation)) return;
             var nid = nation.Id;
             var funding = MathF.Max(0f, nation.MilitarySpending / baseline - 1f) * fundingWeightScaled;
             var drills = (uint)nid < (uint)denseLen ? drillingArr[nid] : (drillingOverflow?.GetValueOrDefault(nid) ?? 0);
@@ -413,7 +417,8 @@ public static class MilitaryExperience
         for (var ni = 0; ni < active.Count; ni++)
         {
             var nation = active[ni];
-            if (!Delegation.RunByAi(nation, Delegation.Command)) continue;
+            if (LongCampaign.FallenGovernment(campaign, nation) ||
+                !Delegation.RunByAi(nation, Delegation.Command)) continue;
             var limit = Math.Max(0, (int)MathF.Round(baseLimit * StrategicDoctrines.TrainingSlots(nation)));
             // The two tables are kept by id, as the walks they stand for matched by id; a
             // country whose id is outside them is asked the long way.
