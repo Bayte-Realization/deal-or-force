@@ -40,6 +40,7 @@ internal static class NativeWarDisplacementTests
             Aliases();
             Interleaved();
             if (available) MixedWindow();
+            Capacity();
             Console.WriteLine($"PASS war displacement native={available}, slices, accounting, exact bytes. " +
                 NativeKernelsLoader.Diagnostic);
         }
@@ -60,6 +61,9 @@ internal static class NativeWarDisplacementTests
     private static void Day(Campaign c, int day) =>
         typeof(Campaign).GetProperty(nameof(Campaign.ElapsedHours)).SetValue(c, day * 24L);
 
+    private const int RegionsPerCountry = 6;
+    private static readonly string[] Peoples = { "Été", "été", "Край", "朝" };
+
     private static Campaign World(bool closed = true)
     {
         var c = new Campaign(20261227);
@@ -68,96 +72,106 @@ internal static class NativeWarDisplacementTests
         c.Defines.WarDamageReturnPerWeek = .13f;
         c.Defines.WarDamageRefugeesStayHome = .63f;
         c.Defines.WarDamageAiRebuildAbove = .15f;
-        var peoples = new[] { "Été", "été", "Край", "朝" };
-        const int nations = 24, perNation = 6, cell = 4;
-        const int width = nations * cell, height = perNation * cell;
-        var states = new ushort[width * height];
-        var owners = new ushort[width * height];
-        for (int id = 0; id < nations; id++)
+        for (int id = 0; id < 40; id++)
         {
             var n = c.AddNation(new Nation
             {
                 Tag = "D" + id.ToString("D2"), MapIndex = id + 20, Population = 20_000,
                 Treasury = 100f, Gdp = 10f, Stability = .7f
             });
-            for (int j = 0; j < perNation; j++)
-            {
-                int map = id * perNation + j + 1;
-                var r = new ScenarioState
-                {
-                    Id = "reg" + map, MapIndex = map, NationMapIndex = n.MapIndex, NationId = n.Tag,
-                    StandardOfLiving = .83f, DisplacedOwner = j == 2 ? 999 : n.MapIndex,
-                    WarDamage = j switch { 0 => .80f, 1 => .07f, 3 => .4f, 4 => .95f, _ => 0f },
-                    RebuildingUntilDay = j == 3 ? 230 : -1,
-                    LastFoughtDay = j == 4 && id % 2 == 1 ? c.ElapsedDays : -1000
-                };
-                if (j is 1 or 2 or 5)
-                {
-                    r.Displaced["Край"] = 825;
-                    if (j != 5)
-                    {
-                        r.Displaced["été"] = 460;
-                        r.Displaced["Été"] = 180;
-                        r.Displaced["absent"] = 1;
-                    }
-                }
-                for (int gi = 0; gi < 12 && !(j == 5 && id % 3 == 0); gi++)
-                {
-                    int kind = gi == 1 ? 0 : gi;
-                    long size = gi == 0 ? 0 : 360 + (gi * 41 + id * 17 + j * 7) % 450;
-                    r.Population += size;
-                    r.PopulationGroups.Add(new PopulationGroup
-                    {
-                        Class = (SocialClass)(kind % 3), Sector = (Sector)(kind % 4),
-                        Culture = peoples[kind % 4], Religion = "r" + kind % 2, Profession = "job" + kind,
-                        Size = size, Wealth = map / 2f, Employment = gi / 15f,
-                        Radicalism = gi / 12f, StandardOfLiving = j / 9f
-                    });
-                }
-                c.States.Add(r);
-                for (int y = j * cell; y < (j + 1) * cell; y++)
-                    for (int x = id * cell; x < (id + 1) * cell; x++)
-                    {
-                        int pos = y * width + x;
-                        states[pos] = (ushort)map;
-                        owners[pos] = (ushort)n.MapIndex;
-                    }
-            }
+            for (int j = 0; j < RegionsPerCountry; j++) c.States.Add(Region(n, j, c.ElapsedDays));
         }
-        c.AttachProvinceTopology(ProvinceTopology.Build(states, owners, width, height, _ => false));
+        AttachBorders(c);
         if (closed)
         {
             var war = new StrategicWar { Id = 0, AttackerId = 2, DefenderId = 3 };
             war.AttackerAllies.Add(4);
             c.Wars.Add(war);
         }
-        var pop = c.Population;
-        pop.BindAndImportFromStates(c.States);
-        for (int i = 0; i < c.States.Count; i++)
-        {
-            var state = c.States[i];
-            if (state.PopulationGroupCount == 0) continue;
-            if (i % 3 == 0)
-            {
-                pop.Size[pop.StateOffsets[i] + 1] += 5;
-                state.Population += 5;
-                pop.MarkStateModifiedBySoa(i);
-            }
-            else if (i % 3 == 1)
-            {
-                state.PopulationGroups.Add(new PopulationGroup
-                    { Culture = "new", Religion = "Δ", Profession = "edited", Size = 9999, Employment = -0f });
-                state.Population += 9999;
-            }
-            else
-            {
-                var oldHandle = state.PopulationGroups[1];
-                pop.FlushExposedState(i, state);
-                oldHandle.Size += 7;
-                state.Population += 7;
-            }
-        }
+        c.Population.BindAndImportFromStates(c.States);
+        for (int i = 0; i < c.States.Count; i++) Edit(c, i);
         return c;
+    }
+
+    private static ScenarioState Region(Nation owner, int position, int day)
+    {
+        int map = owner.Id * RegionsPerCountry + position + 1;
+        var state = new ScenarioState
+        {
+            Id = "reg" + map, MapIndex = map, NationMapIndex = owner.MapIndex, NationId = owner.Tag,
+            StandardOfLiving = .83f, DisplacedOwner = position == 2 ? 999 : owner.MapIndex,
+            WarDamage = position switch { 0 => .80f, 1 => .07f, 3 => .4f, 4 => .95f, _ => 0f },
+            RebuildingUntilDay = position == 3 ? 230 : -1,
+            LastFoughtDay = position == 4 && owner.Id % 2 == 1 ? day : -1000
+        };
+        if (position is 1 or 2 or 5) state.Displaced["Край"] = 825;
+        if (position is 1 or 2)
+        {
+            state.Displaced["été"] = 460;
+            state.Displaced["Été"] = 180;
+            state.Displaced["absent"] = 1;
+        }
+        if (position != 5 || owner.Id % 3 != 0) Populate(state, owner.Id, position);
+        return state;
+    }
+
+    private static void Populate(ScenarioState state, int id, int position)
+    {
+        for (int gi = 0; gi < 12; gi++)
+        {
+            int kind = gi == 1 ? 0 : gi;
+            long size = gi == 0 ? 0 : 360 + (gi * 41 + id * 17 + position * 7) % 450;
+            state.Population += size;
+            state.PopulationGroups.Add(new PopulationGroup
+            {
+                Class = (SocialClass)(kind % 3), Sector = (Sector)(kind % 4),
+                Culture = Peoples[kind % 4], Religion = "r" + kind % 2, Profession = "job" + kind,
+                Size = size, Wealth = state.MapIndex / 2f, Employment = gi / 15f,
+                Radicalism = gi / 12f, StandardOfLiving = position / 9f
+            });
+        }
+    }
+
+    private static void AttachBorders(Campaign c)
+    {
+        const int cell = 4;
+        int width = c.Nations.Count * cell, height = RegionsPerCountry * cell;
+        var states = new ushort[width * height];
+        var owners = new ushort[width * height];
+        for (int i = 0; i < states.Length; i++)
+        {
+            int id = i % width / cell, region = i / width / cell;
+            var state = c.States[id * RegionsPerCountry + region];
+            states[i] = (ushort)state.MapIndex;
+            owners[i] = (ushort)state.NationMapIndex;
+        }
+        c.AttachProvinceTopology(ProvinceTopology.Build(states, owners, width, height, _ => false));
+    }
+
+    private static void Edit(Campaign c, int i)
+    {
+        var pop = c.Population;
+        var state = c.States[i];
+        if (state.PopulationGroupCount == 0) return;
+        if (i % 3 == 0)
+        {
+            pop.Size[pop.StateOffsets[i] + 1] += 5;
+            state.Population += 5;
+            pop.MarkStateModifiedBySoa(i);
+        }
+        else if (i % 3 == 1)
+        {
+            state.PopulationGroups.Add(new PopulationGroup
+                { Culture = "new", Religion = "Δ", Profession = "edited", Size = 9999, Employment = -0f });
+            state.Population += 9999;
+        }
+        else
+        {
+            var oldHandle = state.PopulationGroups[1];
+            pop.FlushExposedState(i, state);
+            oldHandle.Size += 7;
+            state.Population += 7;
+        }
     }
 
     private static byte[] Exercise(bool enabled, bool sliced, bool expectedNative)
@@ -196,37 +210,82 @@ internal static class NativeWarDisplacementTests
         {
             writer.Write(n.Treasury);
             writer.Write(n.LedgerWeek?.Length ?? 0);
-            if (n.LedgerWeek is not null)
-                foreach (float flow in n.LedgerWeek) writer.Write(flow);
+            if (n.LedgerWeek is null) continue;
+            foreach (float flow in n.LedgerWeek) writer.Write(flow);
         }
+        for (int i = 0; i < c.States.Count; i++) CaptureRegion(c, i, writer);
+        c.Population.FlushExposedStates(c.States);
+        SavePopulationTable.Write(writer, c.Population);
+    }
+
+    private static void CaptureRegion(Campaign c, int i, BinaryWriter writer)
+    {
         var pop = c.Population;
-        for (int i = 0; i < c.States.Count; i++)
+        var s = c.States[i];
+        writer.Write(s.Population);
+        writer.Write(s.WarDamage);
+        writer.Write(s.StandardOfLiving);
+        writer.Write(s.RebuildingUntilDay);
+        writer.Write(s.DisplacedOwner);
+        writer.Write(s.Displaced.Count);
+        foreach (var (culture, count) in s.Displaced) { writer.Write(culture); writer.Write(count); }
+        writer.Write(pop.IsStateExposed(i));
+        bool stale = s.HasDetachedOrStaleGroups(pop.GetStateRevision(i));
+        writer.Write(stale);
+        long total = 0;
+        if (stale)
         {
-            var s = c.States[i];
-            writer.Write(s.Population);
-            writer.Write(s.WarDamage);
-            writer.Write(s.StandardOfLiving);
-            writer.Write(s.RebuildingUntilDay);
-            writer.Write(s.DisplacedOwner);
-            writer.Write(s.Displaced.Count);
-            foreach (var (culture, count) in s.Displaced) { writer.Write(culture); writer.Write(count); }
-            writer.Write(pop.IsStateExposed(i));
-            bool stale = s.HasDetachedOrStaleGroups(pop.GetStateRevision(i));
-            writer.Write(stale);
-            long groupTotal = 0;
-            if (stale)
-            {
-                int offset = pop.StateOffsets[i];
-                for (int j = 0; j < pop.StateLengths[i]; j++) groupTotal += pop.Size[offset + j];
-            }
-            else
-            {
-                foreach (var g in s.ReadRawListUnchecked()) groupTotal += g.Size;
-            }
-            Check(groupTotal == s.Population, "region and resident sizes disagree");
+            int offset = pop.StateOffsets[i];
+            for (int j = 0; j < pop.StateLengths[i]; j++) total += pop.Size[offset + j];
         }
-        pop.FlushExposedStates(c.States);
-        SavePopulationTable.Write(writer, pop);
+        else
+        {
+            foreach (var g in s.ReadRawListUnchecked()) total += g.Size;
+        }
+        Check(total == s.Population, "region and resident sizes disagree");
+    }
+
+    // Large fan-outs force the event log to grow, or require new resident
+    // slots in every destination. No attempted prefix may reach the world.
+    private static byte[] FanOut(int count, bool distinct, bool native)
+    {
+        Unbounded.SetValue(null, true);
+        NativeKernelsLoader.EnableWarDisplacement = native;
+        var c = new Campaign(157);
+        Day(c, 21);
+        var owner = c.AddNation(new Nation { Tag = "FAN", MapIndex = 12, Population = count * 2_000_000L });
+        c.Defines.WarDamageFleePerWeek = .25f;
+        c.Defines.WarDamageRefugeesStayHome = 1;
+        for (int i = 0; i < count * 2; i++)
+        {
+            var state = new ScenarioState
+            {
+                Id = "fan_" + i, MapIndex = i + 1, NationMapIndex = owner.MapIndex,
+                Population = 1_000_000, WarDamage = i < count ? 1f : 0f
+            };
+            state.PopulationGroups.Add(new PopulationGroup { Culture = distinct ? "people" + i : "same", Size = state.Population });
+            c.States.Add(state);
+        }
+        c.Population.BindAndImportFromStates(c.States);
+        WarDamage.Week(c);
+        Check(c.States.Sum(s => s.Population) == count * 2_000_000L &&
+              c.States.Sum(WarDamage.DisplacedTotal) == count * 250_000L, "fan-out changed population or claims");
+        if (native && Environment.GetEnvironmentVariable("DOF_REQUIRE_NATIVE_KERNELS") == "1")
+            Check(WarDamage.NativeDisplacementReviews(c) == (count == 32 ? 1 : 0), "unexpected capacity fallback");
+        using var output = new MemoryStream();
+        using var writer = new BinaryWriter(output);
+        Capture(c, writer);
+        return output.ToArray();
+    }
+
+    private static void Capacity()
+    {
+        foreach (var (count, distinct) in new[] { (8, true), (32, false), (32, true), (96, true) })
+        {
+            var expected = FanOut(count, distinct, false);
+            var actual = FanOut(count, distinct, true);
+            Check(expected.AsSpan().SequenceEqual(actual), "capacity retry changed a resident or ledger");
+        }
     }
 
     private static void Aliases()

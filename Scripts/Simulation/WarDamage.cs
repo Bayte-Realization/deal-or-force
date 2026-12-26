@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using DealOrForce.Simulation.Kernels;
 
 namespace DealOrForce.Simulation;
@@ -129,7 +130,8 @@ public sealed class RebuildRegionCommand : ICampaignCommand
         if (!MechanicFeatures.Allows(campaign, this)) return;
         var nation = campaign.NationById(IssuerId);
         var state = campaign.StateByMapIndex(StateMapIndex);
-        if (nation is null || state is null || WarDamage.RebuildRefusal(campaign, nation, state).Length > 0) return;
+        if (nation is null || state is null) return;
+        if (WarDamage.RebuildRefusal(campaign, nation, state).Length > 0) return;
         { var ledgerBefore = nation.Treasury; nation.Treasury -= WarDamage.RebuildCost(campaign, nation, state); MoneyLedger.Book(nation, MoneyFlow.Construction, nation.Treasury - ledgerBefore); }
         state.RebuildingUntilDay = campaign.ElapsedDays + Math.Max(1, campaign.Defines.WarDamageRebuildDays);
         campaign.MarkStrategicChange();
@@ -161,6 +163,7 @@ public static partial class WarDamage
         public readonly Dictionary<int, ScenarioState> StateByMap = new();
         public readonly HashSet<int> AtWar = new();
         public TransferWindow Transfers;
+        public int NativeReviews;
         public int[] Provinces = Array.Empty<int>();
         public int CountedOnDay = -1;
     }
@@ -192,24 +195,28 @@ public static partial class WarDamage
     public static void Fought(Campaign campaign, int province, float casualties)
     {
         var topology = campaign.ProvinceMap;
-        if (topology is null || province <= 0 || province > topology.ProvinceCount) return;
+        if (topology is null) return;
+        if (province <= 0 || province > topology.ProvinceCount) return;
         var ledger = LedgerOf(campaign);
         var map = topology.ProvinceToState[province];
-        if (!ledger.StateByMap.TryGetValue(map, out var state) || ledger.Provinces.Length <= map ||
-            ledger.Provinces[map] <= 0)
-        {
-            // A region split since the last count, or ground that is nobody's region. Counted
-            // again at most once a day, so fighting on the latter does not recount every battle.
-            if (ledger.CountedOnDay == campaign.ElapsedDays) return;
-            Recount(campaign, ledger);
-            if (!ledger.StateByMap.TryGetValue(map, out state) || ledger.Provinces.Length <= map) return;
-        }
+        if (BattleRegion(campaign, ledger, map) is not { } state) return;
 
         var defines = campaign.Defines;
         state.LastFoughtDay = campaign.ElapsedDays;
         var intensity = M.Clamp(casualties / MathF.Max(1f, defines.WarDamageBattleLosses), 0.25f, 3f);
         var share = defines.WarDamagePerBattleDay * intensity / Math.Max(1, ledger.Provinces[map]);
         state.WarDamage = M.Clamp01(state.WarDamage + share * (1f - state.WarDamage));
+    }
+
+    private static ScenarioState BattleRegion(Campaign campaign, Ledger ledger, int map)
+    {
+        if (map < ledger.Provinces.Length && ledger.Provinces[map] > 0 &&
+            ledger.StateByMap.TryGetValue(map, out var state)) return state;
+        // A split may have changed the province count. Recheck unassigned
+        // land at most once a day even if it sees several battles.
+        if (ledger.CountedOnDay == campaign.ElapsedDays) return null;
+        Recount(campaign, ledger);
+        return map < ledger.Provinces.Length ? ledger.StateByMap.GetValueOrDefault(map) : null;
     }
 
     /// <summary>The week's rebuilding, and what the ruins cost in the meantime. Runs on the economy's week.</summary>
@@ -250,85 +257,156 @@ public static partial class WarDamage
         return atWar;
     }
 
+    [Flags]
+    private enum Work { None = 0, Return = 1, Damage = 2 }
+
+    private static Work Needed(ScenarioState[] states)
+    {
+        Work work = Work.None;
+        foreach (var state in states)
+        {
+            if (state.WarDamage > 0f) work |= Work.Damage;
+            if (state.Displaced.Count > 0) work |= Work.Return;
+        }
+        return work;
+    }
+
+    private struct ReviewWeek
+    {
+        public readonly Campaign World;
+        public readonly Ledger Ledger;
+        public readonly IReadOnlyList<Nation> Active;
+        public int NextWindow;
+        private HashSet<int> _atWar;
+        private bool _counted;
+
+        public ReviewWeek(Campaign campaign)
+        {
+            World = campaign;
+            Ledger = LedgerOf(campaign);
+            Active = campaign.ActiveNations;
+            if (!NativeKernelsLoader.EnableWarDisplacement || !WorthPacking(campaign))
+            {
+                NextWindow = Active.Count;
+                Ledger.Transfers = null;
+            }
+        }
+
+        public HashSet<int> AtWar => _atWar ??= CountriesAtWar(World, Ledger);
+
+        public void RecountOnce()
+        {
+            if (_counted) return;
+            Recount(World, Ledger);
+            _counted = true;
+        }
+    }
+
+    // At the start of a war there can be just a few damaged provinces.
+    // Describing every peaceful neighbour costs more than moving the
+    // people. Count affected regions without materialising a single list.
+    private static bool WorthPacking(Campaign campaign)
+    {
+        int remaining = Math.Clamp(campaign.States.Count / 16, 32, 96);
+        foreach (var state in campaign.States)
+        {
+            if (state.WarDamage <= 0f && state.Displaced.Count == 0) continue;
+            if (--remaining == 0) return true;
+        }
+        return false;
+    }
+
     /// <summary>The same week, yielded between batches of countries.</summary>
     internal static IEnumerable<int> WeekStages(Campaign campaign)
     {
-        var defines = campaign.Defines;
-        var ledger = LedgerOf(campaign);
-        var recounted = false;
-        HashSet<int> atWar = null;
-        var abroad = _abroadScratch ??= new List<ScenarioState>(64);
-
-        var active = campaign.ActiveNations;
-        int nextWindow = 0;
-        for (var i = 0; i < active.Count; i++)
+        var week = new ReviewWeek(campaign);
+        for (int i = 0; i < week.Active.Count; i++)
         {
-            var nation = active[i];
             if (i > 0 && Campaign.StageOverdue()) yield return 0;
+            var nation = week.Active[i];
             var states = campaign.StatesOf(nation);
-            if (states.Length == 0) continue;
-            var anyDamage = false;
-            var anyDisplaced = false;
-            for (var si = 0; si < states.Length; si++)
+            var work = Needed(states);
+            if (work == Work.None) continue;
+            if (TryWindow(ref week, i))
             {
-                var st = states[si];
-                if (st.WarDamage > 0f) anyDamage = true;
-                if (st.Displaced.Count > 0) anyDisplaced = true;
+                i = week.NextWindow - 1;
+                continue;
             }
-            if (!anyDamage && !anyDisplaced) continue;
-            if (i >= nextWindow && !ScenarioState.SuppressPopulationGroupsJson &&
-                NativeWarDisplacement.Available(out var address))
-            {
-                var transfers = ledger.Transfers ??= new TransferWindow();
-                bool complete;
-                using (SimProfiler.Measure("  wd:displacement"))
-                    complete = transfers.TryRun(campaign, ledger, active, i, address, ref atWar, ref recounted, out nextWindow);
-                if (complete)
-                {
-                    i = nextWindow - 1;
-                    continue;
-                }
-            }
-            // What Arrive remembers of the regions is for one country's turn (Arrivals).
-            _arrivals?.Forget();
-            if (anyDisplaced)
-                using (SimProfiler.Measure("  wd:return"))
-                    ReturnBatch(campaign, states);
-            if (!anyDamage) continue;
-            if (!recounted) { Recount(campaign, ledger); recounted = true; }
-            atWar ??= CountriesAtWar(campaign, ledger);
-            using (SimProfiler.Measure("  wd:abroad")) NeighboursAtPeace(campaign, nation, atWar, abroad);
-
-            ScenarioState worst = null;
-            for (var si = 0; si < states.Length; si++)
-            {
-                var state = states[si];
-                var damage = state.WarDamage;
-                if (damage <= 0f) continue;
-
-                state.StandardOfLiving = M.Clamp01(state.StandardOfLiving - damage * defines.WarDamageLivingPerWeek);
-                using (SimProfiler.Measure("  wd:flee"))
-                    Flee(campaign, states, state, (long)(state.Population * damage * defines.WarDamageFleePerWeek), abroad);
-
-                // Proportional, so a ruin is rebuilt fastest where there is most to rebuild, and
-                // a last thousandth a week, so the last of it is rebuilt at all.
-                damage = damage * (1f - RebuiltPerWeek(campaign, nation, state)) - 0.001f;
-                state.WarDamage = damage < 0.0005f ? 0f : damage;
-                if (worst is null || state.WarDamage > worst.WarDamage) worst = state;
-            }
-
-            ConsiderRebuilding(campaign, nation, worst);
+            try { ReviewCountry(ref week, nation, states, work); }
+            finally { ReleaseCountry(); }
         }
+    }
+
+    private static bool TryWindow(ref ReviewWeek week, int start)
+    {
+        if (start < week.NextWindow || ScenarioState.SuppressPopulationGroupsJson) return false;
+        // On unsupported input (including shared resident handles), use
+        // the managed walk for the entire remaining suffix. Only a
+        // successfully published window advances to another native call.
+        week.NextWindow = week.Active.Count;
+        if (!NativeWarDisplacement.Available(out var address)) return false;
+        var transfers = week.Ledger.Transfers ??= new TransferWindow();
+        using (SimProfiler.Measure("  wd:displacement"))
+            if (transfers.TryRun(ref week, start, address)) return true;
+        week.NextWindow = week.Active.Count;
+        return false;
+    }
+
+    private static void ReviewCountry(ref ReviewWeek week, Nation nation, ScenarioState[] states, Work work)
+    {
+        var campaign = week.World;
+        if ((work & Work.Return) != 0)
+            using (SimProfiler.Measure("  wd:return"))
+                ReturnBatch(campaign, states);
+        if ((work & Work.Damage) == 0) return;
+        week.RecountOnce();
+        var abroad = _abroadScratch ??= new List<ScenarioState>(64);
+        using (SimProfiler.Measure("  wd:abroad")) NeighboursAtPeace(campaign, nation, week.AtWar, abroad);
+        RepairAfterFlight(campaign, nation, states, abroad);
+    }
+
+    private static void ReleaseCountry()
+    {
+        // Only capacities are reusable. A cancelled turn must release
+        // references to the country's residents and destination regions.
+        _arrivals?.Forget();
+        _abroadScratch?.Clear();
+        _homeDestScratch?.Clear();
+        _abroadDestScratch?.Clear();
+        _displacedKeysScratch?.Clear();
+        _returnFoundScratch?.Clear();
+        _returnMatchesScratch?.Clear();
+    }
+
+    private static void RepairAfterFlight(Campaign campaign, Nation nation, ScenarioState[] states,
+        List<ScenarioState> abroad)
+    {
+        var defines = campaign.Defines;
+        ScenarioState worst = null;
+        foreach (var state in states)
+        {
+            var damage = state.WarDamage;
+            if (damage <= 0f) continue;
+            state.StandardOfLiving = M.Clamp01(state.StandardOfLiving - damage * defines.WarDamageLivingPerWeek);
+            using (SimProfiler.Measure("  wd:flee"))
+                Flee(campaign, states, state, (long)(state.Population * damage * defines.WarDamageFleePerWeek), abroad);
+
+            // Proportional recovery and a final thousandth so even a small ruin disappears.
+            damage = damage * (1f - RebuiltPerWeek(campaign, nation, state)) - 0.001f;
+            state.WarDamage = damage < 0.0005f ? 0f : damage;
+            if (worst is null || state.WarDamage > worst.WarDamage) worst = state;
+        }
+        ConsiderRebuilding(campaign, nation, worst);
     }
 
     // Both paths pay through the same command at the end of the country's turn.
     private static void ConsiderRebuilding(Campaign campaign, Nation nation, ScenarioState worst)
     {
         var defines = campaign.Defines;
-        if (Delegation.ComputerRuns(nation, Delegation.Construction) && worst is not null &&
-            worst.WarDamage >= defines.WarDamageAiRebuildAbove &&
-            RebuildRefusal(campaign, nation, worst).Length == 0 &&
-            nation.Treasury >= RebuildCost(campaign, nation, worst) * defines.WarDamageAiRebuildReserve)
+        if (worst is null || !(worst.WarDamage >= defines.WarDamageAiRebuildAbove)) return;
+        if (!Delegation.ComputerRuns(nation, Delegation.Construction)) return;
+        if (RebuildRefusal(campaign, nation, worst).Length != 0) return;
+        if (nation.Treasury >= RebuildCost(campaign, nation, worst) * defines.WarDamageAiRebuildReserve)
             new RebuildRegionCommand { IssuerId = nation.Id, StateMapIndex = worst.MapIndex }.Apply(campaign);
     }
 
@@ -351,7 +429,7 @@ public static partial class WarDamage
     /// <summary>Why this country cannot pay to rebuild this region now; empty when it can.</summary>
     public static string RebuildRefusal(Campaign campaign, Nation nation, ScenarioState state)
     {
-        if (nation is null || state is null || state.NationMapIndex != nation.MapIndex)
+        if (nation is null || state?.NationMapIndex != nation.MapIndex)
             return Loc.Get("Only a region of one's own can be rebuilt.");
         if (state.WarDamage < campaign.Defines.WarDamageRebuildMinimum) return Loc.Get("There is nothing here worth rebuilding.");
         if (campaign.ElapsedDays <= state.RebuildingUntilDay)
@@ -466,20 +544,21 @@ public static partial class WarDamage
             gone += moved;
             if (settling > 0)
             {
-                SpreadFiltered(campaign, homeDest, room, group, settling);
+                SpreadFiltered(campaign, (homeDest, room), group, settling);
                 from.Displaced[group.Culture] = from.Displaced.GetValueOrDefault(group.Culture) + settling;
             }
             if (emigrating > 0)
-                SpreadFiltered(campaign, abroadDest, roomAbroad, group, emigrating);
+                SpreadFiltered(campaign, (abroadDest, roomAbroad), group, emigrating);
         }
 
         from.Population -= gone;
         if (gone > 0) MovementRules.MarkPeopleStateDirty(campaign, from);
     }
 
-    private static void SpreadFiltered(Campaign campaign, List<Destination> dests, long room,
+    private static void SpreadFiltered(Campaign campaign, (List<Destination> Regions, long Room) route,
         PopulationGroup like, long people)
     {
+        var (dests, room) = route;
         var remaining = people;
         var largest = dests[0];
         for (var i = 0; i < dests.Count && remaining > 0; i++)
@@ -501,124 +580,157 @@ public static partial class WarDamage
     /// and moved back.
     /// </summary>
     [ThreadStatic] private static List<string> _displacedKeysScratch;
+    private static readonly Comparison<string> OrdinalClaims = string.CompareOrdinal;
     [ThreadStatic] private static Dictionary<string, long> _returnFoundScratch;
     [ThreadStatic] private static List<(ScenarioState State, PopulationGroup Group)> _returnMatchesScratch;
 
     private static void ReturnBatch(Campaign campaign, ScenarioState[] states)
     {
-        for (var si = 0; si < states.Length; si++)
-            Return(campaign, states, states[si]);
+        foreach (var home in states)
+        {
+            if (home.Displaced.Count == 0) continue;
+            if (home.DisplacedOwner != home.NationMapIndex) home.Displaced.Clear();
+            else if (HomeReady(campaign, home)) Return(campaign, states, home);
+        }
     }
 
     private static void Return(Campaign campaign, ScenarioState[] states, ScenarioState home)
     {
-        if (home.Displaced.Count == 0) return;
-        var defines = campaign.Defines;
-        if (home.DisplacedOwner != home.NationMapIndex) { home.Displaced.Clear(); return; }
-        if (home.WarDamage >= defines.WarDamageSafeBelow || !Safe(campaign, home)) return;
-
         var keys = _displacedKeysScratch ??= new List<string>();
         keys.Clear();
         foreach (var key in home.Displaced.Keys) keys.Add(key);
-
-        Dictionary<string, long> foundByCulture = null;
-        if (keys.Count > 1)
+        // Reusing a dictionary slot can change traversal after a save.
+        // Settle cultures in the same order before and after a reload.
+        if (keys.Count > 1) CollectionsMarshal.AsSpan(keys).Sort(OrdinalClaims);
+        var found = keys.Count > 1 ? CountAway(states, home, keys) : null;
+        foreach (var culture in keys)
         {
-            // Arrivals append new population groups. Reusing removed dictionary slots can
-            // change traversal after a save, so process the same cultures in the same order.
-            keys.Sort(StringComparer.Ordinal);
-            foundByCulture = _returnFoundScratch ??= new Dictionary<string, long>(StringComparer.Ordinal);
-            foundByCulture.Clear();
-            for (var ki = 0; ki < keys.Count; ki++) foundByCulture[keys[ki]] = 0;
-            for (var si = 0; si < states.Length; si++)
-            {
-                var state = states[si];
-                if (state == home || state.Population <= 0) continue;
-                var groups = state.PopulationGroups;
-                for (var gi = 0; gi < groups.Count; gi++)
-                {
-                    var group = groups[gi];
-                    if (group.Size > 0 && foundByCulture.TryGetValue(group.Culture, out var existing))
-                        foundByCulture[group.Culture] = existing + group.Size;
-                }
-            }
-        }
-
-        var singleCultureMatches = keys.Count == 1 ? (_returnMatchesScratch ??= new List<(ScenarioState, PopulationGroup)>()) : null;
-        for (var ki = 0; ki < keys.Count; ki++)
-        {
-            var culture = keys[ki];
-            var waiting = home.Displaced[culture];
-            var coming = Math.Min(waiting, Math.Max(1L, (long)MathF.Ceiling(waiting * defines.WarDamageReturnPerWeek)));
-            long found = 0;
-            if (foundByCulture is not null)
-            {
-                found = foundByCulture.GetValueOrDefault(culture);
-                var moving = Math.Min(coming, found / 10);
-                if (moving > 0)
-                {
-                    long moved = 0;
-                    for (var si = 0; si < states.Length; si++)
-                    {
-                        var state = states[si];
-                        if (state == home || state.Population <= 0 || moved >= moving) continue;
-                        var groups = state.PopulationGroups;
-                        for (var gi = 0; gi < groups.Count; gi++)
-                        {
-                            var group = groups[gi];
-                            if (group.Size <= 0 || !string.Equals(group.Culture, culture, StringComparison.Ordinal)) continue;
-                            var part = Math.Min(group.Size, (long)Math.Ceiling(moving * (group.Size / (double)found)));
-                            part = Math.Min(part, moving - moved);
-                            if (part <= 0) continue;
-                            group.Size -= part;
-                            state.Population = Math.Max(0, state.Population - part);
-                            MovementRules.MarkPeopleStateDirty(campaign, state);
-                            Arrive(campaign, home, group, part);
-                            moved += part;
-                            if (moved >= moving) break;
-                        }
-                    }
-                }
-            }
-            else
-            {
-                singleCultureMatches!.Clear();
-                for (var si = 0; si < states.Length; si++)
-                {
-                    var state = states[si];
-                    if (state == home || state.Population <= 0) continue;
-                    var groups = state.PopulationGroups;
-                    for (var gi = 0; gi < groups.Count; gi++)
-                    {
-                        var group = groups[gi];
-                        if (group.Size > 0 && string.Equals(group.Culture, culture, StringComparison.Ordinal))
-                        {
-                            found += group.Size;
-                            singleCultureMatches.Add((state, group));
-                        }
-                    }
-                }
-                var moving = Math.Min(coming, found / 10);
-                if (moving > 0)
-                {
-                    long moved = 0;
-                    for (var mi = 0; mi < singleCultureMatches.Count && moved < moving; mi++)
-                    {
-                        var (state, group) = singleCultureMatches[mi];
-                        var part = Math.Min(group.Size, (long)Math.Ceiling(moving * (group.Size / (double)found)));
-                        part = Math.Min(part, moving - moved);
-                        if (part <= 0) continue;
-                        group.Size -= part;
-                        state.Population = Math.Max(0, state.Population - part);
-                        MovementRules.MarkPeopleStateDirty(campaign, state);
-                        Arrive(campaign, home, group, part);
-                        moved += part;
-                    }
-                }
-                singleCultureMatches.Clear();
-            }
+            long waiting = home.Displaced[culture];
+            long coming = Math.Min(waiting, Math.Max(1L,
+                (long)MathF.Ceiling(waiting * campaign.Defines.WarDamageReturnPerWeek)));
+            var request = new ReturnRequest(campaign, home, culture, coming);
+            if (found is null) ReturnMatches(request, states);
+            else ReturnCulture(request, states, found[culture]);
+            // The displacement claim expires on schedule, even when only
+            // some of the people can be located in the host regions.
             if (waiting - coming <= 0) home.Displaced.Remove(culture);
             else home.Displaced[culture] = waiting - coming;
+        }
+    }
+
+    private static bool HomeReady(Campaign campaign, ScenarioState home) =>
+        !(home.WarDamage >= campaign.Defines.WarDamageSafeBelow) && Safe(campaign, home);
+
+    private readonly record struct ReturnRequest(Campaign Campaign, ScenarioState Home, string Culture, long Coming)
+    {
+        public bool Matches(PopulationGroup group) =>
+            group.Size > 0 && string.Equals(group.Culture, Culture, StringComparison.Ordinal);
+
+        public long Collect(ScenarioState state, List<(ScenarioState, PopulationGroup)> matches)
+        {
+            long total = 0;
+            foreach (var group in state.PopulationGroups)
+            {
+                if (!Matches(group)) continue;
+                total += group.Size;
+                matches.Add((state, group));
+            }
+            return total;
+        }
+    }
+
+    private struct ReturnQuota
+    {
+        private readonly ReturnRequest _request;
+        private readonly long _found, _moving;
+        private long _remaining;
+        public readonly bool Complete => _remaining <= 0;
+
+        public ReturnQuota(ReturnRequest request, long found)
+        {
+            _request = request;
+            _found = found;
+            _remaining = _moving = Math.Min(request.Coming, found / 10);
+        }
+
+        public void Take(ScenarioState source, PopulationGroup group)
+        {
+            long part = Math.Min(group.Size, (long)Math.Ceiling(_moving * (group.Size / (double)_found)));
+            part = Math.Min(part, _remaining);
+            if (part <= 0) return;
+            group.Size -= part;
+            source.Population = Math.Max(0, source.Population - part);
+            MovementRules.MarkPeopleStateDirty(_request.Campaign, source);
+            Arrive(_request.Campaign, _request.Home, group, part);
+            _remaining -= part;
+        }
+
+        public void TakeFrom(ScenarioState state)
+        {
+            foreach (var group in state.PopulationGroups)
+            {
+                if (!_request.Matches(group)) continue;
+                Take(state, group);
+                if (Complete) break;
+            }
+        }
+    }
+
+    // One culture needs a single pass. Keep the exact handles found before
+    // the first return, including their original state and group order.
+    private static void ReturnMatches(ReturnRequest request, ScenarioState[] states)
+    {
+        var matches = _returnMatchesScratch ??= new List<(ScenarioState, PopulationGroup)>();
+        matches.Clear();
+        long found = 0;
+        foreach (var state in states)
+        {
+            if (state == request.Home || state.Population <= 0) continue;
+            found += request.Collect(state, matches);
+        }
+        var quota = new ReturnQuota(request, found);
+        foreach (var (state, group) in matches)
+        {
+            if (quota.Complete) break;
+            quota.Take(state, group);
+        }
+        matches.Clear();
+    }
+
+    // Several cultures share counts from before anyone returned. The
+    // eligible source regions are checked again for each culture.
+    private static Dictionary<string, long> CountAway(ScenarioState[] states, ScenarioState home, List<string> keys)
+    {
+        var found = _returnFoundScratch ??= new Dictionary<string, long>(StringComparer.Ordinal);
+        found.Clear();
+        foreach (var key in keys) found[key] = 0;
+        foreach (var state in states)
+        {
+            if (state == home || state.Population <= 0) continue;
+            CountHosts(state, found);
+        }
+        return found;
+    }
+
+    private static void CountHosts(ScenarioState state, Dictionary<string, long> found)
+    {
+        foreach (var group in state.PopulationGroups)
+        {
+            if (group.Size <= 0) continue;
+            ref long total = ref CollectionsMarshal.GetValueRefOrNullRef(found, group.Culture);
+            if (!Unsafe.IsNullRef(ref total)) total += group.Size;
+        }
+    }
+
+    private static void ReturnCulture(ReturnRequest request, ScenarioState[] states, long found)
+    {
+        var quota = new ReturnQuota(request, found);
+        if (quota.Complete) return;
+        foreach (var state in states)
+        {
+            if (state == request.Home || state.Population <= 0) continue;
+            quota.TakeFrom(state);
+            if (quota.Complete) return;
         }
     }
 
@@ -634,8 +746,8 @@ public static partial class WarDamage
     /// <summary>People a week who come home to this region now: none while it is in ruins or under fire.</summary>
     public static long Returning(Campaign campaign, ScenarioState state)
     {
-        if (state is null || state.Displaced.Count == 0 || state.DisplacedOwner != state.NationMapIndex ||
-            state.WarDamage >= campaign.Defines.WarDamageSafeBelow || !Safe(campaign, state)) return 0;
+        if (state is null || state.Displaced.Count == 0) return 0;
+        if (state.DisplacedOwner != state.NationMapIndex || !HomeReady(campaign, state)) return 0;
         return (long)MathF.Ceiling(DisplacedTotal(state) * campaign.Defines.WarDamageReturnPerWeek);
     }
 
@@ -646,11 +758,15 @@ public static partial class WarDamage
         foreach (var index in CampaignDiplomacy.Neighbours(campaign, nation.MapIndex))
         {
             var neighbour = campaign.NationByMapIndex(index);
-            if (neighbour is null || neighbour.Population <= 0 || atWar.Contains(neighbour.Id)) continue;
-            var states = campaign.StatesOf(neighbour);
-            for (var si = 0; si < states.Length; si++)
-                if (states[si].Population > 0) into.Add(states[si]);
+            if (neighbour is not { Population: > 0 } || atWar.Contains(neighbour.Id)) continue;
+            AddPopulated(campaign.StatesOf(neighbour), into);
         }
+    }
+
+    private static void AddPopulated(ScenarioState[] states, List<ScenarioState> into)
+    {
+        foreach (var state in states)
+            if (state.Population > 0) into.Add(state);
     }
 
     /// <summary>
@@ -675,6 +791,15 @@ public static partial class WarDamage
         public readonly Dictionary<ScenarioState, Kinds> ByState = new();
         public readonly List<Kinds> Spare = new();
 
+        public Kinds For(ScenarioState state)
+        {
+            if (ByState.TryGetValue(state, out var current)) return current;
+            var kinds = Spare.Count == 0 ? new Kinds() : Spare[^1];
+            if (Spare.Count != 0) Spare.RemoveAt(Spare.Count - 1);
+            ByState.Add(state, kinds);
+            return kinds;
+        }
+
         public void Forget()
         {
             if (ByState.Count == 0) return;
@@ -698,6 +823,40 @@ public static partial class WarDamage
         public int Asked;
         public int Listed = -1;
         public PopulationGroup Last;
+
+        private static (SocialClass, Sector, string, string, string) Key(PopulationGroup group) =>
+            (group.Class, group.Sector, group.Culture, group.Religion, group.Profession);
+
+        public PopulationGroup Find(List<PopulationGroup> groups, PopulationGroup like)
+        {
+            int threshold = groups.Count > 8 ? 1 : WalksBeforeTable;
+            if (++Asked <= threshold && Listed < 0) return Walk(groups, like);
+            var last = groups.Count == 0 ? null : groups[^1];
+            if (Listed != groups.Count || !ReferenceEquals(Last, last))
+            {
+                First.Clear();
+                foreach (var group in groups) First.TryAdd(Key(group), group);
+                Listed = groups.Count;
+                Last = last;
+            }
+            return First.GetValueOrDefault(Key(like));
+        }
+
+        private static PopulationGroup Walk(List<PopulationGroup> groups, PopulationGroup like)
+        {
+            var kind = Key(like);
+            foreach (var group in groups)
+                if (Key(group) == kind) return group;
+            return null;
+        }
+
+        public void NoteArrival(PopulationGroup group, int count)
+        {
+            if (Listed < 0) return;
+            First.Add(Key(group), group);
+            Listed = count;
+            Last = group;
+        }
     }
 
     /// <summary>How many times a region is walked in a week before it is given a table.</summary>
@@ -718,52 +877,15 @@ public static partial class WarDamage
         MovementRules.MarkPeopleStateDirty(campaign, state);
         var arrivals = _arrivals ??= new Arrivals();
         var groups = state.PopulationGroups;
-        if (!arrivals.ByState.TryGetValue(state, out var kinds))
+        var kinds = arrivals.For(state);
+        if (kinds.Find(groups, like) is { } existing)
         {
-            if (arrivals.Spare.Count > 0) { kinds = arrivals.Spare[^1]; arrivals.Spare.RemoveAt(arrivals.Spare.Count - 1); }
-            else kinds = new Kinds();
-            arrivals.ByState[state] = kinds;
-        }
-        var threshold = groups.Count > 8 ? 1 : WalksBeforeTable;
-        if (++kinds.Asked <= threshold && kinds.Listed < 0)
-        {
-            // The walk itself, as it always was (only worthwhile on tiny group lists).
-            for (var index = 0; index < groups.Count; index++)
-            {
-                var group = groups[index];
-                if (group.Class != like.Class || group.Sector != like.Sector ||
-                    !string.Equals(group.Culture, like.Culture, StringComparison.Ordinal) ||
-                    !string.Equals(group.Religion, like.Religion, StringComparison.Ordinal) ||
-                    !string.Equals(group.Profession, like.Profession, StringComparison.Ordinal)) continue;
-                group.Size += people;
-                return;
-            }
-            groups.Add(NewArrival(like, people));
+            existing.Size += people;
             return;
         }
-        if (kinds.Listed != groups.Count || (groups.Count > 0 && !ReferenceEquals(kinds.Last, groups[^1])))
-        {
-            // In the list's order and the first of a kind kept: the group a walk would have found.
-            kinds.First.Clear();
-            for (var index = 0; index < groups.Count; index++)
-            {
-                var group = groups[index];
-                kinds.First.TryAdd((group.Class, group.Sector, group.Culture, group.Religion, group.Profession), group);
-            }
-            kinds.Listed = groups.Count;
-            kinds.Last = groups.Count > 0 ? groups[^1] : null;
-        }
-        var kind = (like.Class, like.Sector, like.Culture, like.Religion, like.Profession);
-        if (kinds.First.TryGetValue(kind, out var found))
-        {
-            found.Size += people;
-            return;
-        }
-        var arrived = NewArrival(like, people);
-        groups.Add(arrived);
-        kinds.First.Add(kind, arrived);
-        kinds.Listed = groups.Count;
-        kinds.Last = arrived;
+        var arrival = NewArrival(like, people);
+        groups.Add(arrival);
+        kinds.NoteArrival(arrival, groups.Count);
     }
 
     private static Ledger LedgerOf(Campaign campaign) => Ledgers.GetValue(campaign, _ => new Ledger());

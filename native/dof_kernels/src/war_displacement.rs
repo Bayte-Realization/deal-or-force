@@ -228,12 +228,18 @@ impl Review<'_> {
     }
 
     fn record(&mut self, source: u32, destination: u32, people: i64) -> Result<()> {
-        let next = self.events.get_mut(self.written).ok_or(Failure::LogFull)?;
-        *next = Transfer {
-            source,
-            destination,
-            people,
-        };
+        // A short log never reaches the host. Finish the bounded count so
+        // it can resize once even when many tiny groups flee to many hosts.
+        if self.written == (4 * LIMIT) as usize {
+            return Err(Failure::LogFull);
+        }
+        if let Some(next) = self.events.get_mut(self.written) {
+            *next = Transfer {
+                source,
+                destination,
+                people,
+            };
+        }
         self.written += 1;
         Ok(())
     }
@@ -533,6 +539,9 @@ impl Review<'_> {
             }
             actor.event_end = self.written as i32;
         }
+        if self.written > self.events.len() {
+            return Err(Failure::LogFull);
+        }
         Ok(())
     }
 }
@@ -604,7 +613,8 @@ unsafe fn execute(w: &Window) -> Result<()> {
 
 /// Simulate one ordered window. Return 1 on success, -2 or -3 for a full
 /// resident or transfer buffer, -1 otherwise. On any failure the host
-/// discards all scratch changes and runs the same window in managed code.
+/// discards scratch changes. On -3 the last event_end, if beyond capacity,
+/// gives the required length for replay from the original world.
 ///
 /// # Safety
 /// Keep the descriptor and all arrays pinned, aligned and initialized in

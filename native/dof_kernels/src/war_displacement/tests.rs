@@ -206,7 +206,10 @@ fn inaccessible_regions_and_short_scratch_are_rejected() {
     s.regions[2].first = i32::MAX;
     assert_eq!(s.run(8, 12), Err(Failure::Invalid));
     assert_eq!(chain().run(0, 12), Err(Failure::RowsFull));
-    assert_eq!(chain().run(8, 1), Err(Failure::LogFull));
+    let mut short = chain();
+    assert_eq!(short.run(8, 1), Err(Failure::LogFull));
+    assert_eq!(short.actors.last().unwrap().event_end, 7);
+    assert_eq!(chain().run(8, 7).unwrap().len(), 7);
     assert_eq!(unsafe { dof_war_displacement_v1(std::ptr::null()) }, -1);
 }
 

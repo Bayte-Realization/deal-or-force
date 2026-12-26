@@ -10,7 +10,7 @@ namespace DealOrForce.Simulation.Kernels;
 public static partial class NativeKernelsLoader
 {
     internal static bool EnableWarDisplacement { get; set; } =
-        ReadEnvFlag("DOF_NATIVE_WAR_DISPLACEMENT", false);
+        ReadEnvFlag("DOF_NATIVE_WAR_DISPLACEMENT", true);
 }
 
 /// <summary>Temporary weekly population and reconstruction review. A failed
@@ -84,7 +84,11 @@ internal sealed class NativeWarDisplacement
     internal readonly List<Ledger> Keys = new();
     internal Resident[] Rows;
     internal Transfer[] Events;
-    private int _rowCount;
+    private Resident[] _residents;
+    private Transfer[] _events;
+    private int[] _buckets;
+    private int _rowCount, _rowReserve, _eventReserve;
+    internal bool CanRetry => _rowReserve > 0 || _eventReserve > 0;
 
     internal static bool Available(out nint address)
     {
@@ -97,27 +101,63 @@ internal sealed class NativeWarDisplacement
     internal void Clear()
     {
         Actors.Clear();
-        Regions.Clear();
         Order.Clear();
+        _rowReserve = _eventReserve = 0;
+        ResetData();
+    }
+
+    internal void ResetData()
+    {
+        Regions.Clear();
         Keys.Clear();
-        if (Rows is not null) ArrayPool<Resident>.Shared.Return(Rows);
-        if (Events is not null) ArrayPool<Transfer>.Shared.Return(Events);
+        if (Rows is not null && Rows != _residents) ArrayPool<Resident>.Shared.Return(Rows);
+        if (Events is not null && Events != _events) ArrayPool<Transfer>.Shared.Return(Events);
         Rows = null;
         Events = null;
+    }
+
+    // Keep a single ordinary window per campaign while displacement
+    // remains widespread. Let the pool handle exceptional fan-outs.
+    // The local arrays (residents, events, alias checks, buckets) use
+    // less than 2 MiB together even at their caps on a 64-bit platform.
+    internal static T[] Borrow<T>(ref T[] scratch, int size)
+    {
+        if (size > 32768) return ArrayPool<T>.Shared.Rent(size);
+        if (scratch is null || scratch.Length < size)
+            scratch = new T[BitOperations.RoundUpToPowerOf2((uint)size)];
+        return scratch;
     }
 
     internal void Reserve(int residents)
     {
         _rowCount = residents;
-        Rows = ArrayPool<Resident>.Shared.Rent(Math.Min(Limit, Math.Max(128, residents + residents / 4)));
-        Events = ArrayPool<Transfer>.Shared.Rent(Math.Max(256, residents * 2));
+        int minimum = Math.Max(128, residents + residents / 4);
+        Rows = Borrow(ref _residents, Math.Max(_rowReserve, Math.Min(Limit, minimum)));
+        Events = Borrow(ref _events, Math.Max(_eventReserve, Math.Max(256, minimum)));
+        _rowReserve = _eventReserve = 0;
+    }
+
+    // Older v1 libraries stop at the first event that doesn't fit. Newer
+    // ones also return the exact length in the last actor's end offset.
+    private void CapacityHint(int status)
+    {
+        if (status == -2 && Rows.Length < Limit)
+        {
+            _rowReserve = Math.Min(Limit, Math.Max(4096, Rows.Length * 2));
+            _eventReserve = Math.Max(Events.Length, _rowReserve);
+        }
+        else if (status == -3 && Events.Length < 4 * Limit)
+        {
+            int needed = Actors[^1].EventEnd;
+            _eventReserve = Math.Min(4 * Limit, needed > Events.Length ? needed : Events.Length * 2);
+        }
     }
 
     internal unsafe bool Compute(nint address, Defines rules, int cultures, long pack)
     {
-        int count = Math.Max(64, _rowCount * 2);
+        int count = Math.Max(64, _rowCount);
         int slots = (int)BitOperations.RoundUpToPowerOf2((uint)count);
-        var buckets = ArrayPool<int>.Shared.Rent(slots);
+        var buckets = Borrow(ref _buckets, slots);
         var byCulture = ArrayPool<int>.Shared.Rent(cultures);
         var weights = ArrayPool<long>.Shared.Rent(Order.Count);
         try
@@ -150,6 +190,7 @@ internal sealed class NativeWarDisplacement
             }
             if (status != 1)
             {
+                CapacityHint(status);
                 KernelTelemetry.RecordFallback(Kernel, status is -2 or -3 ?
                     KernelFallbackReason.ScratchMissing : KernelFallbackReason.InvalidArgs, start, _rowCount);
                 return false;
@@ -159,7 +200,7 @@ internal sealed class NativeWarDisplacement
         }
         finally
         {
-            ArrayPool<int>.Shared.Return(buckets);
+            if (buckets != _buckets) ArrayPool<int>.Shared.Return(buckets);
             ArrayPool<int>.Shared.Return(byCulture);
             ArrayPool<long>.Shared.Return(weights);
         }
