@@ -55,7 +55,6 @@ internal sealed partial class ShellWorkPanelView
     private ShellLayoutProfile _profile;
     private string _lastBuildSig = "";
     private string _lastTabSig = "";
-    private (ProvinceTopology Map, int Rev, Dictionary<int, int> Counts) _stateProvinceCache;
     private readonly Dictionary<int, int> _rankByNationCache = new();
     private (Campaign World, int Day, int Rev, int WarRev) _rankCacheStamp;
     private readonly List<(string Caption, bool Primary, Action OnClick)> _pendingFooterActions = new();
@@ -199,6 +198,7 @@ internal sealed partial class ShellWorkPanelView
 
         _backBtn = CreateHeaderIconButton("icon_shell_back", Loc.Get("Back"), () => _ctx.NavigateBack?.Invoke(), touchInit);
         _pinBtn = CreateHeaderIconButton("icon_shell_pin", Loc.Get("Pin or unpin headline"), () => { _pinned = !_pinned; UpdatePinButtonState(); }, touchInit);
+        _pinBtn.Name = "PinShellWorkPanel";
         _closeBtn = CreateHeaderIconButton("icon_shell_close", Loc.Get("Close"), Close, touchInit);
         _closeBtn.Name = "CloseShellWorkPanel";
         _headerActions.AddChild(_backBtn);
@@ -375,21 +375,24 @@ internal sealed partial class ShellWorkPanelView
             ? world.AccessGate.TryEnterPriorityRead(60)
             : world.TryEnterRead(0, requestWindowOnMiss: false);
         if (!entered) return;
+        bool lost = false;
         try
         {
-            RefreshLocked(world);
+            var state = _mode == DossierMode.Region ? LiveRegion(world) : null;
+            lost = _mode == DossierMode.Region && state is null;
+            if (!lost) RefreshLocked(world, state);
         }
         finally
         {
             world.ExitRead();
         }
+        if (lost) Close();
     }
 
-    private void RefreshLocked(Campaign world)
+    private void RefreshLocked(Campaign world, ScenarioState state)
     {
         var canBack = _ctx.CanNavigateBack?.Invoke() ?? false;
         if (_backBtn.Disabled == canBack) _backBtn.Disabled = !canBack;
-        UpdatePinButtonState();
 
         var staffMask = 0;
         var player = world.Player;
@@ -410,6 +413,7 @@ internal sealed partial class ShellWorkPanelView
         var hc = new HashCode();
         hc.Add((int)_mode); hc.Add(_targetNationId); hc.Add(world.Player?.Id ?? -1); hc.Add(observerMode);
         hc.Add(_targetStateMapIndex); hc.Add(_targetProvinceId); hc.Add(_activeTab); hc.Add(staffMask);
+        hc.Add(state?.NationMapIndex);
         hc.Add(inboxCount); hc.Add(compactFlag); hc.Add(prestigeSig);
         hc.Add(world.ElapsedDays); hc.Add(world.MapRevision); hc.Add(world.WarRevision);
         hc.Add(Loc.Language, StringComparer.Ordinal);
@@ -417,23 +421,14 @@ internal sealed partial class ShellWorkPanelView
         if (_lastBuildSig == "ok" && _lastBuildHash == buildHash) return;
         _lastBuildSig = "ok";
         _lastBuildHash = buildHash;
+        UpdatePinButtonState();
 
         if (_mode == DossierMode.Country)
         {
             var nation = world.NationById(_targetNationId) ?? world.Player;
             if (nation is not null) PopulateCountry(world, nation);
         }
-        else if (_mode == DossierMode.Region)
-        {
-            var state = world.StateByMapIndex(_targetStateMapIndex);
-            var owner = _targetNationId >= 0 ? world.NationById(_targetNationId) : null;
-            if (owner is null && state is not null)
-            {
-                for (var i = 0; i < world.Nations.Count; i++)
-                    if (world.Nations[i].MapIndex == state.NationMapIndex) { owner = world.Nations[i]; break; }
-            }
-            if (state is not null) PopulateRegion(world, owner, state);
-        }
+        else if (state is not null) PopulateRegion(world, world.NationById(_targetNationId), state);
         FitTouchDossier();
     }
 
@@ -498,10 +493,10 @@ internal sealed partial class ShellWorkPanelView
     {
         ShowRoundCategoryEmblem("icon_region");
         var observerMode = ObserverUiRules.IsObserving(world, _ctx.IsObserverMode?.Invoke() ?? false);
-        var isOwn = owner is not null && !observerMode && world.Player?.Id == owner.Id;
+        var isOwn = owner is not null && owner.MapIndex == state.NationMapIndex && !observerMode && world.Player?.Id == owner.Id;
 
         _titleLabel.Text = state.DisplayName;
-        var provCount = CountStateProvinces(world, state.MapIndex);
+        var provCount = ShellRegionKpiCardsView.CountStateProvinces(world, state.MapIndex);
         _subtitleLabel.Text = $"{owner?.DisplayName ?? "—"} · {provCount} {Loc.Get("shell.provinces_count")}";
 
         var estGdp = RegionalStatistics.EstimatedGdp(world, state);
@@ -517,15 +512,18 @@ internal sealed partial class ShellWorkPanelView
             : new[] { "Overview", "Population", "shell.tab_build", "shell.tab_recruit" });
         ClearBodyAndFooter();
 
-        if (owner is not null)
+        void CountryLink()
         {
-            var capturedOwner = owner;
-            AddCountryComparisonRow(owner, "", Loc.Get("shell.to_country_link"), "shell.paper_muted", () => OpenCountry(capturedOwner));
+            if (owner is not null)
+                AddCountryComparisonRow(owner, "", Loc.Get("shell.to_country_link"), "shell.paper_muted", () => OpenCountry(owner));
         }
+        bool linkLast = TouchRegion && _activeTab != 0;
+        if (!linkLast) CountryLink();
 
         ShellRegionVisualsView.PopulateRegion(
             _ctx, _bodyRows, _feedbackLabel, world, owner, state, _targetProvinceId, provCount, _activeTab, isOwn,
             () => { _lastBuildSig = ""; Refresh(priority: true); });
+        if (linkLast) CountryLink();
 
         if (isOwn && !observerMode)
         {
@@ -578,19 +576,28 @@ internal sealed partial class ShellWorkPanelView
         return _rankByNationCache.GetValueOrDefault(nationId, 1);
     }
 
-    private int CountStateProvinces(Campaign world, int stateMapIndex)
+    // Keep an open dossier on the picked province across a split or a reunion.
+    // Occupation changes its control card, never its legal owner or orders.
+    private ScenarioState LiveRegion(Campaign world)
     {
-        if (world.ProvinceMap is not { } map) return 1;
-        if (!ReferenceEquals(_stateProvinceCache.Map, map) || _stateProvinceCache.Rev != world.MapRevision)
+        int stateId = _targetStateMapIndex, province = _targetProvinceId, ownerMap = -1;
+        if (province > 0 && world.ProvinceMap is { } map)
         {
-            var counts = _stateProvinceCache.Counts ?? new Dictionary<int, int>();
-            counts.Clear();
-            var arr = map.ProvinceToState;
-            for (var p = 1; p <= map.ProvinceCount && p < arr.Length; p++)
-                counts[arr[p]] = counts.GetValueOrDefault(arr[p]) + 1;
-            _stateProvinceCache = (map, world.MapRevision, counts);
+            if (province >= map.ProvinceToState.Length || province >= map.ProvinceToNation.Length) return null;
+            stateId = map.ProvinceToState[province];
+            ownerMap = map.ProvinceToNation[province];
         }
-        return Math.Max(1, _stateProvinceCache.Counts.GetValueOrDefault(stateMapIndex));
+        var state = world.StateByMapIndex(stateId);
+        if (state is null) return null;
+        if (ownerMap < 0) ownerMap = state.NationMapIndex;
+        int owner = ownerMap > 0 ? world.NationByMapIndex(ownerMap)?.Id ?? -1 : -1;
+        if (stateId == _targetStateMapIndex && owner == _targetNationId) return state;
+        CancelRegionConfirmation();
+        _targetStateMapIndex = stateId;
+        _targetNationId = owner;
+        _bodyScroll.ScrollVertical = _activeTab = 0;
+        _feedbackLabel.Visible = false;
+        return state;
     }
 
     private void ShowFlagEmblem(string tag)

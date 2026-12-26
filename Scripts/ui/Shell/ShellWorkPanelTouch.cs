@@ -42,6 +42,12 @@ internal sealed partial class ShellWorkPanelView
     private void PlaceHeadlineFigures()
     {
         var scroll = TouchRegion;
+        // Keep the tap areas and text; reclaim space between the pinned rows
+        // and inside the scroll well on landscape phones.
+        _headlineRule.GetParent<Control>().AddThemeConstantOverride("separation", scroll ? 3 : 6);
+        _bodyRows.AddThemeConstantOverride("separation", scroll ? 3 : 5);
+        var well = _bodyScroll.GetParent<PanelContainer>().GetThemeStylebox("panel");
+        well.ContentMarginTop = well.ContentMarginBottom = scroll ? 4 : 8;
         var parent = scroll ? _bodyRows : _headlineRule.GetParent();
         if (_figuresRow.GetParent() != parent)
         {
@@ -106,7 +112,7 @@ internal sealed partial class ShellWorkPanelView
     {
         if (_profile?.TouchMode != true || !IsVisible || _workRect.W <= 0 || _dockStyle is not { } style) return;
         var width = _workRect.W - _panel.GetThemeStylebox("panel").GetMinimumSize().X;
-        var target = _workRect.H >= 460 ? 48 : 44;
+        var target = TouchRegion && _workRect.H < 600 ? 44 : _workRect.H >= 460 ? 48 : 44;
         foreach (var action in _headerActions.GetChildren())
             if (action is Button button) button.CustomMinimumSize = new Vector2(target, target);
 

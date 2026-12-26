@@ -136,8 +136,9 @@ internal static class ShellRegionVisualsView
         {
             var running = world.Construction.Count(p => p.NationId == owner.Id);
             var slots = ConstructionCost.Limit(world, owner, world.Defines.MaxConstructionProjects);
-            AddSectionHeader(ctx, bodyRows, Loc.Get("shell.tab_build"), Loc.Format("shell.ws.reg.build_queue_slots_fmt", running, slots));
-            ShellRegionBuildTabView.PopulateBuildRows(ctx, bodyRows, feedbackLabel, world, owner, state, onQueued);
+            var queue = Loc.Format("shell.ws.reg.build_queue_slots_fmt", running, slots);
+            if (!TouchLayout(ctx)) AddSectionHeader(ctx, bodyRows, Loc.Get("shell.tab_build"), queue);
+            ShellRegionBuildTabView.PopulateBuildRows(ctx, bodyRows, feedbackLabel, world, owner, state, queue, onQueued);
         }
 
         AddBuildingsAndQueue(ctx, bodyRows, world, state, showQueueFirst: true);

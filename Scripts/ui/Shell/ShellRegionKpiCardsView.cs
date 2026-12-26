@@ -77,9 +77,12 @@ internal static class ShellRegionKpiCardsView
         stabRow.AddChild(ShellRegionVisualsView.MakeLabel(ctx, Fmt.Percent(state.Stability), "shell.sans", 15, stabTok, tabular: true));
         var unrestLbl = ShellRegionVisualsView.MakeLabel(ctx, Loc.Format("shell.ws.reg.unrest_fmt", Fmt.Percent(state.Radicalism)),
             "shell.sans", 10, state.Radicalism > 0.30f ? "shell.state.warning_text" : "shell.paper_faint", clip: true, expand: true, tabular: true);
+        if (ShellRegionVisualsView.TouchLayout(ctx)) ShellRegionVisualsView.WrapLabel(unrestLbl);
         unrestLbl.HorizontalAlignment = HorizontalAlignment.Right;
         stabRow.AddChild(unrestLbl);
-        stabCol.AddChild(BuildMiniProgressBar(ctx, state.Stability, ShellRegionVisualsView.StabilityColor(state.Stability)));
+        var stability = BuildMiniProgressBar(ctx, state.Stability, ShellRegionVisualsView.StabilityColor(state.Stability));
+        stability.Name = "RegionStabilityMeter";
+        stabCol.AddChild(stability);
 
         // 4. Control & Garrison + Owner/Controller Flags
         AddControlGarrisonCard(ctx, grid, world, owner, state, provCount);
@@ -130,11 +133,14 @@ internal static class ShellRegionKpiCardsView
         var ctrlTextColor = controller is not null
             ? (arrangement is not null ? "shell.state.warning_text" : "shell.state.negative_text")
             : "shell.state.positive";
-        flagsRow.AddChild(ShellRegionVisualsView.MakeLabel(ctx, ctrlStatus, "shell.sans", 11, ctrlTextColor, clip: true, expand: true));
+        var status = ShellRegionVisualsView.MakeLabel(ctx, ctrlStatus, "shell.sans", 11, ctrlTextColor, clip: true, expand: true);
+        status.Name = "RegionControlStatus";
+        if (ShellRegionVisualsView.TouchLayout(ctx)) ShellRegionVisualsView.WrapLabel(status);
+        flagsRow.AddChild(status);
 
         var garSub = Loc.Format("shell.ws.reg.garrison_divs_fmt", $"{visDivs:0.#}", provCount.ToString(CultureInfo.InvariantCulture));
         if (occupiedProvs > 0) garSub = $"{occupiedProvs}/{provCount} · {garSub}";
-        ctrlCol.AddChild(ShellRegionVisualsView.MakeLabel(ctx, garSub, "shell.sans", 10, "shell.paper_faint", clip: true, tabular: true));
+        ctrlCol.AddChild(KpiText(ctx, garSub, "shell.paper_faint", tabular: true));
     }
 
     internal static string ProvinceCountText(int count)
@@ -254,29 +260,31 @@ internal static class ShellRegionKpiCardsView
         }
     }
 
-    private static (Nation DominantOccupier, int OccupiedProvinces) InspectRegionControl(Campaign world, Nation owner, ScenarioState state)
+    internal static int CountStateProvinces(Campaign world, int stateMapIndex) =>
+        world.ProvinceMap is { } map ? Math.Max(1, map.ProvincesOfState(stateMapIndex).Length) : 1;
+
+    internal static (Nation DominantOccupier, int OccupiedProvinces) InspectRegionControl(Campaign world, Nation owner, ScenarioState state)
     {
         if (world.ProvinceMap is not { } map || owner is null) return (null, 0);
         var controllers = world.ProvinceController ?? map.ProvinceToNation;
-        var toState = map.ProvinceToState;
-        if (controllers is null || toState is null) return (null, 0);
+        if (controllers is null || map.ProvinceToState is null) return (null, 0);
 
         var occupied = 0;
-        var occupierCounts = new Dictionary<int, int>();
-        var max = Math.Min(map.ProvinceCount, Math.Min(controllers.Length - 1, toState.Length - 1));
-        for (var p = 1; p <= max; p++)
+        Dictionary<int, int> occupierCounts = null;
+        foreach (int p in map.ProvincesOfState(state.MapIndex))
         {
-            if (toState[p] != state.MapIndex || map.WaterByProvince[p]) continue;
+            if (p > map.ProvinceCount || p >= controllers.Length || p >= map.WaterByProvince.Length || map.WaterByProvince[p]) continue;
             var ctrl = controllers[p];
             if (ctrl > 0 && ctrl != owner.MapIndex)
             {
                 occupied++;
+                occupierCounts ??= new Dictionary<int, int>();
                 occupierCounts[ctrl] = occupierCounts.GetValueOrDefault(ctrl) + 1;
             }
         }
         if (occupied == 0) return (null, 0);
         var topMapIdx = occupierCounts.OrderByDescending(kv => kv.Value).First().Key;
-        return (world.Nations.FirstOrDefault(n => n.MapIndex == topMapIdx), occupied);
+        return (world.NationByMapIndex(topMapIdx), occupied);
     }
 
     private static PanelContainer CreateKpiPlate(ShellContext ctx, string tooltip)
@@ -284,6 +292,13 @@ internal static class ShellRegionKpiCardsView
         var card = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true, TooltipText = Ui.Tip(tooltip) };
         card.AddThemeStyleboxOverride("panel", ctx.BorderedBox("shell.well_bottom", "shell.engrave", 1, 3, 7, 5, 7, 5));
         return card;
+    }
+
+    private static Label KpiText(ShellContext ctx, string text, string tone, bool tabular = false)
+    {
+        var label = ShellRegionVisualsView.MakeLabel(ctx, text, "shell.sans", 10, tone, clip: true, expand: true, tabular: tabular);
+        if (ShellRegionVisualsView.TouchLayout(ctx)) ShellRegionVisualsView.WrapLabel(label);
+        return label;
     }
 
     private static HBoxContainer BuildKpiCardTop(ShellContext ctx, string iconName, string caption)
@@ -301,7 +316,7 @@ internal static class ShellRegionKpiCardsView
                 Modulate = Ui.Colour("shell.paper_faint"), MouseFilter = Control.MouseFilterEnum.Ignore
             });
         }
-        row.AddChild(ShellRegionVisualsView.MakeLabel(ctx, caption, "shell.sans", 10, "shell.paper_faint", clip: true, expand: true));
+        row.AddChild(KpiText(ctx, caption, "shell.paper_faint"));
         return row;
     }
 
@@ -316,7 +331,7 @@ internal static class ShellRegionKpiCardsView
         card.AddChild(col);
         col.AddChild(BuildKpiCardTop(ctx, iconName, caption));
         col.AddChild(ShellRegionVisualsView.MakeLabel(ctx, mainValue, "shell.sans", 15, mainColorTok, clip: true, tabular: true));
-        col.AddChild(ShellRegionVisualsView.MakeLabel(ctx, subValue, "shell.sans", 10, subColorTok, clip: true, tabular: true));
+        col.AddChild(KpiText(ctx, subValue, subColorTok, tabular: true));
     }
 
     private static void AddTerrainPill(ShellContext ctx, GridContainer grid, string shortTag, string fullCaption, float mult)

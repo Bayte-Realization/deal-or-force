@@ -42,8 +42,10 @@ public partial class ExportVerification
         if (province == 0) return;
 
         CloseTourScreens(game);
-        world.ConfigureSinglePlayer(owner.Id);
-        world.IsPaused = true;
+        game.VerificationPause();
+        world.AccessGate.EnterWrite();
+        try { world.FinishStep(); world.ConfigureSinglePlayer(owner.Id); world.IsPaused = true; }
+        finally { world.AccessGate.ExitWrite(); }
         SettingsCatalog.Store("ui_shell", "new");
         game.Call("ApplySetting", "ui_shell");
         game.Call("Refresh");
@@ -176,11 +178,21 @@ public partial class ExportVerification
                 }
                 continue;
             }
+            if (touch)
+            {
+                if (!await ClickCampaignIdentity(Find("PinShellWorkPanel"), "pin the building list")) return;
+                Check(game.VerificationRegionWorkspace.IsPinned, "construction list stays pinned beside the map");
+                CheckRegionalBuildRows(scroll, 5, "opening");
+                await Capture("region-zadar-build");
+                if (!await PressRegionFilter(Find("RegionBuildFilter"), "show building categories")) return;
+            }
             var categories = panel.FindChildren("ShellRegBuildCat_*", "Button", true, false).OfType<Button>().ToArray();
             Check(categories.Length == ShellConstructionCards.Categories.Length &&
-                categories.All(b => !touch || (b.Size.Y >= 44 && !b.ClipText)), "all building categories fit");
-            await Capture("region-zadar-build");
+                categories.All(b => !touch || (b.IsVisibleInTree() && b.Size.Y >= 44 && !b.ClipText &&
+                    scroll.GetGlobalRect().Grow(1).Encloses(b.GetGlobalRect()))), "all building categories fit");
+            await Capture(touch ? "region-zadar-filter" : "region-zadar-build");
             if (!touch) continue;
+            if (!await PressRegionFilter(Find("RegionBuildFilter"), "fold building categories")) return;
             var controls = scroll.FindChildren("RegionBuildControls", "HBoxContainer", true, false).OfType<Control>().ToArray();
             Check(controls.Length > 0 && controls.All(c => c.GetChildren().OfType<Button>().All(b =>
                 b.Size.X >= 44 && b.Size.Y >= 44 && c.GetGlobalRect().Grow(1).Encloses(b.GetGlobalRect()))),
@@ -196,7 +208,8 @@ public partial class ExportVerification
             await Wait(.25);
             Check(SameView(camera, game.VerificationCameraTarget), "swiping on +1 leaves the camera alone");
             await ReachEnd("Full construction catalogue");
-            if (!await ClickCampaignIdentity(Find("ShellRegBuildCat_Industry"), "industry filter")) return;
+            if (!await PressRegionFilter(Find("RegionBuildFilter"), "return to building categories") ||
+                !await PressRegionFilter(Find("ShellRegBuildCat_Industry"), "industry filter")) return;
             var filtered = scroll.FindChildren("RegionBuildControls", "HBoxContainer", true, false).Count;
             Check(filtered > 0 && filtered < controls.Length, "the industry filter changes the catalogue");
             await ReachEnd(caption);
@@ -205,7 +218,214 @@ public partial class ExportVerification
         if (!await ClickCampaignIdentity(Find("CloseShellWorkPanel"), "close Zadar")) return;
         Check(!panel.IsVisibleInTree(), "the region can be closed after scrolling");
         if (touch) await VerifyRegionNavigation(game, pick, panel, scroll, tabs);
+        if (HasIsolatedDocuments) await VerifyLiveRegion(game, pick, panel, scroll, tabs, footer);
         Check(CampaignFingerprint.Of(world) == before, "scrolling, paging and filtering did not issue orders");
+    }
+
+    private async Task<bool> PressRegionFilter(Button button, string name)
+    {
+        if (button is not { Disabled: false } || !button.IsVisibleInTree())
+        {
+            Check(false, "region input available " + name);
+            return false;
+        }
+        await PressRosterTarget(button, name, true);
+        await Wait(.2);
+        return true;
+    }
+
+    private void CheckRegionalBuildRows(ScrollContainer scroll, int required, string stage)
+    {
+        var viewport = scroll.GetGlobalRect();
+        var cards = scroll.FindChildren("RegionBuilding_*", "PanelContainer", true, false).OfType<PanelContainer>().ToArray();
+        int complete = cards.Count(c => c.IsVisibleInTree() && viewport.Encloses(c.GetGlobalRect()));
+        GD.Print($"REGION_BUILD stage={stage} complete={complete}/{cards.Length} body={viewport} " +
+            $"card={cards.FirstOrDefault()?.GetGlobalRect()} total={scroll.GetVScrollBar().MaxValue}");
+        Check(complete >= required, $"{stage} at least {required} whole building rows, saw {complete}");
+        foreach (var card in cards)
+        {
+            var chips = card.FindChild("RegionBuildControls", true, false) as Control;
+            var text = card.FindChildren("*", "Label", true, false).OfType<Label>().ToArray();
+            var bounds = card.GetGlobalRect();
+            bool blocked = text.Any(label => label.Name == "RegionBuildingRefusal" && label.Text.Length > 0);
+            bool actions = chips is not null ? bounds.Grow(1).Encloses(chips.GetGlobalRect()) &&
+                chips.GetChildren().OfType<Button>().All(b => b.Size.X >= 44 && b.Size.Y >= 44 && (!blocked || b.Text == "−")) : blocked;
+            bool readable = actions &&
+                bounds.End.X <= scroll.GetVScrollBar().GetGlobalRect().Position.X + 1 &&
+                text.Any(label => label.Name == "RegionBuildingPrice") &&
+                text.All(label => label.GetVisibleLineCount() == label.GetLineCount() &&
+                    label.Size.X >= 90 && bounds.Grow(1).Encloses(label.GetGlobalRect()) &&
+                    (chips is null || !chips.GetGlobalRect().Intersects(label.GetGlobalRect())));
+            Check(readable, $"{stage} {card.Name} has uncut price, name and refusal clear of its buttons");
+        }
+    }
+
+    private async Task VerifyLiveRegion(DealOrForceGame game, GlobePick pick, Control panel,
+        ScrollContainer scroll, HBoxContainer tabs, Control footer)
+    {
+        var world = game.VerificationWorld;
+        var map = world.ProvinceMap;
+        var dossier = game.VerificationRegionWorkspace;
+        var other = world.NationByTag("ITA");
+        var otherState = world.States.First(s => s.NationMapIndex == other.MapIndex);
+        int p = pick.ProvinceId;
+        var stateIndex = map.ProvinceToState[p];
+        var owner = map.ProvinceToNation[p];
+        var controller = world.ProvinceController[p];
+        var occupation = world.ProvinceOccupation[p];
+        var treasury = pick.Nation.Treasury;
+        var oldFloor = SettingsCatalog.Chosen(Ui.PhoneTextSetting);
+        var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        int commands = world.Commands.Count;
+        Control Find(string name) => panel.FindChild(name, true, false) as Control;
+        bool Offers(string key) => footer.FindChildren("*", "Button", true, false)
+            .OfType<Button>().Any(b => b.IsVisibleInTree() && b.Text == Loc.Get(key));
+        void Change(ushort state, ushort country, ushort control)
+        {
+            world.AccessGate.EnterWrite();
+            try
+            {
+                if (map.ProvinceToState[p] != state)
+                {
+                    map.ProvinceToState[p] = state;
+                    map.InvalidateStateProvinces();
+                }
+                map.ProvinceToNation[p] = country;
+                world.SetProvinceController(p, control);
+                if (control == controller) world.ProvinceOccupation[p] = occupation;
+            }
+            finally { world.AccessGate.ExitWrite(); }
+            dossier.Refresh(priority: true);
+        }
+        game.VerificationInspectPick(pick);
+        await Wait(.25);
+        try
+        {
+            if (!await ClickCampaignIdentity(Find("PinShellWorkPanel") as Button, "pin a province")) return;
+            Check(dossier.IsPinned && dossier.TargetNationId == pick.Nation.Id && Offers("shell.btn_recruit"),
+                "pin starts on the selected province with its own orders");
+            CompareRegionReads(world, pick);
+            var link = Find("RegionCountryLink");
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            const int passes = 60;
+            for (int i = 0; i < passes; i++) dossier.Refresh();
+            var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            Check(link is not null && link == Find("RegionCountryLink"),
+                $"static region reused its controls across {passes} refreshes in {elapsed:0.000} ms");
+
+            if (touch) SettingsCatalog.Store(Ui.PhoneTextSetting, "18");
+            Change(stateIndex, owner, (ushort)other.MapIndex);
+            await Wait(.25);
+            var status = Find("RegionControlStatus") as Label;
+            Check(dossier.TargetNationId == pick.Nation.Id && Offers("shell.btn_recruit") &&
+                status?.Text == Loc.Format("shell.ws.reg.occupied_by_fmt", other.DisplayName),
+                "occupation changes the controller, not the owner or its own province actions");
+            if (status is not null)
+            {
+                var grid = Find("ShellRegionKpiGrid");
+                scroll.EnsureControlVisible(grid ?? status);
+                await Wait(.18);
+                Check(scroll.GetGlobalRect().Grow(1).Encloses(status.GetGlobalRect()) &&
+                    status.GetVisibleLineCount() == status.GetLineCount(), "controller fits the region card");
+                if (touch && grid is not null)
+                {
+                    var values = grid.FindChildren("*", "Label", true, false).OfType<Label>().Where(l => l.IsVisibleInTree()).ToArray();
+                    foreach (var label in values)
+                    {
+                        var width = label.GetThemeFont("font").GetStringSize(label.Text, fontSize: label.GetThemeFontSize("font_size")).X;
+                        Check((label.GetLineCount() > 1 || width <= label.Size.X + 1) &&
+                            label.GetVisibleLineCount() == label.GetLineCount(), $"complete KPI '{label.Text}' at {label.GetGlobalRect()}");
+                    }
+                    var meter = Find("RegionStabilityMeter");
+                    Check(Ui.PhoneTextFloor == 18 && values.Any(l => l.Text == Loc.Get("shell.ws.reg.kpi_stability")) &&
+                        meter is not null && meter.Size.Y >= 7 && scroll.GetGlobalRect().Grow(1).Encloses(meter.GetGlobalRect()) &&
+                        values.All(label => !label.GetGlobalRect().Intersects(meter.GetGlobalRect())),
+                        "large text preserves the stability readout and its dedicated indicator");
+                }
+                await Capture("region-occupied");
+            }
+            if (touch)
+            {
+                world.AccessGate.EnterWrite();
+                try { pick.Nation.Treasury = 0; }
+                finally { world.AccessGate.ExitWrite(); }
+            }
+            if (!await ClickCampaignIdentity(tabs.GetChild<Button>(2), "inspect construction before the border changes")) return;
+            if (touch)
+            {
+                CheckRegionalBuildRows(scroll, 3, "refusal");
+                Check(scroll.FindChildren("RegionBuildingRefusal", "Label", true, false).OfType<Label>().Any(
+                    reason => reason.Text.Contains(Loc.Get("The treasury cannot start it."))),
+                    "the rejection is visible without pressing a disabled order");
+                await Capture("region-build-refusal");
+                world.AccessGate.EnterWrite();
+                try { pick.Nation.Treasury = treasury; }
+                finally { world.AccessGate.ExitWrite(); }
+            }
+            Change((ushort)otherState.MapIndex, (ushort)other.MapIndex, (ushort)other.MapIndex);
+            await Wait(.3);
+            Check(dossier.IsPinned && dossier.TargetNationId == other.Id && !Offers("shell.btn_recruit") && Offers("Diplomacy") &&
+                Find("RegionBuildControls") is null && scroll.ScrollVertical == 0 &&
+                panel.FindChildren("*", "Label", true, false).OfType<Label>().Any(l => l.Text == otherState.DisplayName),
+                "pinned province follows its new legal region and clears stale build and recruitment actions");
+            await Capture("region-reassigned");
+            Change(stateIndex, owner, controller);
+            await Wait(.2);
+            Check(dossier.IsPinned && dossier.TargetNationId == pick.Nation.Id && Offers("shell.btn_recruit") &&
+                !Offers("Diplomacy") && world.Commands.Count == commands, "restoring a province restores only its current actions");
+        }
+        finally
+        {
+            if (touch) SettingsCatalog.Store(Ui.PhoneTextSetting, oldFloor);
+            if (pick.Nation.Treasury != treasury)
+            {
+                world.AccessGate.EnterWrite();
+                try { pick.Nation.Treasury = treasury; }
+                finally { world.AccessGate.ExitWrite(); }
+            }
+            if (map.ProvinceToState[p] != stateIndex || map.ProvinceToNation[p] != owner || world.ProvinceController[p] != controller)
+                Change(stateIndex, owner, controller);
+            game.CloseNewShellWorkPanel(unpinnedOnly: false);
+        }
+    }
+
+    private void CompareRegionReads(Campaign world, GlobePick pick)
+    {
+        var map = world.ProvinceMap;
+        int id = pick.State.MapIndex;
+        (int Count, int Occupied) Scan()
+        {
+            int count = 0, occupied = 0;
+            for (int p = 1; p <= map.ProvinceCount && p < map.ProvinceToState.Length; p++)
+            {
+                if (map.ProvinceToState[p] != id) continue;
+                count++;
+                if (!map.WaterByProvince[p] && world.ProvinceController[p] > 0 &&
+                    world.ProvinceController[p] != pick.Nation.MapIndex) occupied++;
+            }
+            return (count, occupied);
+        }
+        (int Count, int Occupied) Indexed() => (ShellRegionKpiCardsView.CountStateProvinces(world, id),
+            ShellRegionKpiCardsView.InspectRegionControl(world, pick.Nation, pick.State).OccupiedProvinces);
+        var reference = Scan();
+        Check(Indexed() == reference, "indexed region count and occupation agree with the whole-map scan");
+        const int repeats = 48;
+        foreach (bool fast in new[] { false, true })
+        {
+            long bytes = GC.GetAllocatedBytesForCurrentThread();
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            int sum = 0;
+            for (int i = 0; i < repeats; i++)
+            {
+                var (count, occupied) = fast ? Indexed() : Scan();
+                sum += count + occupied;
+            }
+            double elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            bytes = GC.GetAllocatedBytesForCurrentThread() - bytes;
+            Check(sum == (reference.Count + reference.Occupied) * repeats, "stable region lookup, indexed=" + fast);
+            GD.Print($"REGION_READ indexed={fast} provinces={map.ProvinceCount} members={reference.Count} " +
+                $"samples={repeats} total_ms={elapsed:0.000} bytes={bytes}");
+        }
     }
 
     private async Task VerifyRegionNavigation(DealOrForceGame game, GlobePick pick, Control panel,
@@ -286,4 +506,9 @@ public partial class ExportVerification
             SettingsCatalog.Store(Ui.PhoneTextSetting, oldFloor);
         }
     }
+}
+
+public partial class DealOrForceGame
+{
+    internal ShellWorkPanelView VerificationRegionWorkspace => _shell.WorkPanel;
 }

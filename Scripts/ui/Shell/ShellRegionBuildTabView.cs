@@ -15,10 +15,10 @@ internal static class ShellRegionBuildTabView
 {
     public static void PopulateBuildRows(
         ShellContext ctx, VBoxContainer bodyRows, Label feedbackLabel,
-        Campaign world, Nation owner, ScenarioState state, Action onQueued)
+        Campaign world, Nation owner, ScenarioState state, string queue, Action onQueued)
     {
         var observer = ctx.IsObserverMode?.Invoke() ?? world.ObserverMode;
-        AddCategoryAndCatalogBar(ctx, bodyRows, onQueued);
+        AddCategoryAndCatalogBar(ctx, bodyRows, queue, onQueued);
 
         var activeCat = ctx.RegionBuildCategory;
         foreach (var kind in BuildingCatalog.All)
@@ -29,7 +29,46 @@ internal static class ShellRegionBuildTabView
         }
     }
 
-    private static void AddCategoryAndCatalogBar(ShellContext ctx, VBoxContainer bodyRows, Action onQueued)
+    private static HBoxContainer BuildFilterBar(ShellContext ctx, VBoxContainer bodyRows,
+        Container choices, string queue, StyleBox normal)
+    {
+        var row = new HBoxContainer { Name = "RegionBuildFilterBar", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        row.AddThemeConstantOverride("separation", 4);
+        bodyRows.AddChild(row);
+        var key = ShellConstructionCards.Categories.FirstOrDefault(c => c.Category == ctx.RegionBuildCategory).LocKey;
+        string current = ctx.RegionBuildCategory == ConstructionCategory.All || key is null
+            ? Loc.Get("Buildings") + " · " + Loc.Get("shell.ws.build.cat_all") : Loc.Get(key);
+        var filter = new Button
+        {
+            Name = "RegionBuildFilter", Text = current + " ▼", ToggleMode = true,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(0, 44),
+            MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.All
+        };
+        filter.AddThemeFontOverride("font", ctx.Font("shell.sans"));
+        filter.AddThemeFontSizeOverride("font_size", Math.Max(14, Ui.Text(12)));
+        filter.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
+        filter.AddThemeStyleboxOverride("normal", normal);
+        filter.AddThemeStyleboxOverride("pressed", ctx.PressedWellStyle(underlineBottom: true, padX: 4, padY: 2));
+        choices.Visible = false;
+        filter.Toggled += open =>
+        {
+            ctx.PlayCue?.Invoke("ui_select");
+            choices.Visible = open;
+            filter.Text = current + (open ? " ▲" : " ▼");
+        };
+        row.AddChild(filter);
+        var count = ShellRegionVisualsView.MakeLabel(ctx, queue, "shell.sans", 12, "shell.paper_muted", tabular: true);
+        count.Name = "RegionBuildQueue";
+        count.SizeFlagsStretchRatio = .9f;
+        ShellRegionVisualsView.WrapLabel(count);
+        count.HorizontalAlignment = HorizontalAlignment.Center;
+        count.AddThemeFontSizeOverride("font_size", Math.Max(14, Ui.Text(12)));
+        row.AddChild(count);
+        return row;
+    }
+
+    private static void AddCategoryAndCatalogBar(ShellContext ctx, VBoxContainer bodyRows, string queue, Action onQueued)
     {
         var touch = ShellRegionVisualsView.TouchLayout(ctx);
         Container bar = touch ? new GridContainer { Columns = 2 } : new HBoxContainer();
@@ -41,10 +80,10 @@ internal static class ShellRegionBuildTabView
             bar.AddThemeConstantOverride("v_separation", 6);
         }
         else bar.AddThemeConstantOverride("separation", 3);
-        bodyRows.AddChild(bar);
-
         var chipNorm = ctx.NineSlice("button_umber_9s", 8, 4, 2, 4, 2, "shell.plate_top", "shell.engrave", 2);
         var chipOn = ctx.PressedWellStyle(underlineBottom: true, padX: 4, padY: 2);
+        Container top = touch ? BuildFilterBar(ctx, bodyRows, bar, queue, chipNorm) : bar;
+        bodyRows.AddChild(bar);
         foreach (var (cat, locKey) in ShellConstructionCards.Categories)
         {
             var captured = cat;
@@ -70,7 +109,8 @@ internal static class ShellRegionBuildTabView
         var fullBtn = new Button
         {
             Name = "ShellRegBuildOpenFull", Text = Loc.Get("shell.ws.build.open_catalog"),
-            CustomMinimumSize = new Vector2(64, touch ? 46 : 24), ClipText = !touch,
+            CustomMinimumSize = new Vector2(64, touch ? 44 : 24), ClipText = !touch,
+            AutowrapMode = touch ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off,
             SizeFlagsHorizontal = touch ? Control.SizeFlags.ExpandFill : Control.SizeFlags.Fill,
             TooltipText = Ui.Tip(Loc.Get("shell.tab_build")),
             MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None
@@ -80,7 +120,7 @@ internal static class ShellRegionBuildTabView
         fullBtn.AddThemeFontSizeOverride("font_size", touch ? Math.Max(15, Ui.Text(10)) : Ui.Text(10));
         fullBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         fullBtn.Pressed += () => { ctx.PlayCue?.Invoke("ui_select"); ctx.OpenConstruction?.Invoke(); };
-        bar.AddChild(fullBtn);
+        top.AddChild(fullBtn);
     }
 
     private static void AddRegionBuildRow(
@@ -98,25 +138,25 @@ internal static class ShellRegionBuildTabView
         var tipText = $"{Loc.Get(def.Name)} ({Fmt.Money(cost)} · {days} {Loc.Get("days")})\n{Loc.Get(def.Description)}";
         if (!string.IsNullOrEmpty(blockedReason)) tipText += "\n" + Loc.Format("shell.ws.reg.build_blocked_fmt", blockedReason);
 
-        var card = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true, TooltipText = Ui.Tip(tipText) };
-        card.AddThemeStyleboxOverride("panel", ctx.BorderedBox("shell.plate_bottom", disabled ? "shell.rule" : "shell.engrave", 1, 3, 6, 4, 6, 4));
+        var touch = ShellRegionVisualsView.TouchLayout(ctx);
+        var card = new PanelContainer { Name = "RegionBuilding_" + kind, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            ClipContents = true, TooltipText = Ui.Tip(tipText) };
+        int pad = touch ? 1 : 4;
+        card.AddThemeStyleboxOverride("panel", ctx.BorderedBox("shell.plate_bottom", disabled ? "shell.rule" : "shell.engrave", 1, 3, 5, pad, 5, pad));
         bodyRows.AddChild(card);
 
-        // A separate row lets all four controls keep their touch size without
-        // taking space away from the building name, price and duration.
-        var touch = ShellRegionVisualsView.TouchLayout(ctx);
+        // Prices use the flexible left column, orders retain their fixed tap
+        // targets on the right. Refusals get the entire width underneath.
         var row = new HBoxContainer { ClipContents = true };
-        row.AddThemeConstantOverride("separation", 5);
+        row.AddThemeConstantOverride("separation", touch ? 3 : 5);
         var controls = row;
-        if (touch)
+        VBoxContainer column = null;
+        if (touch && !string.IsNullOrEmpty(blockedReason))
         {
-            var column = new VBoxContainer();
-            column.AddThemeConstantOverride("separation", 5);
+            column = new VBoxContainer();
+            column.AddThemeConstantOverride("separation", 2);
             card.AddChild(column);
             column.AddChild(row);
-            controls = new HBoxContainer { Name = "RegionBuildControls" };
-            controls.AddThemeConstantOverride("separation", 6);
-            column.AddChild(controls);
         }
         else card.AddChild(row);
 
@@ -138,7 +178,7 @@ internal static class ShellRegionBuildTabView
         var nm = new Label { Text = Loc.Get(def.Name), VerticalAlignment = VerticalAlignment.Center, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         nm.AddThemeFontOverride("font", ctx.Font("shell.sans"));
         nm.AddThemeFontSizeOverride("font_size", touch ? Math.Max(16, Ui.Text(12)) : Ui.Text(12));
-        nm.AddThemeColorOverride("font_color", Ui.Colour(disabled ? "shell.paper_faint" : "shell.paper"));
+        nm.AddThemeColorOverride("font_color", Ui.Colour(disabled ? touch ? "shell.paper_muted" : "shell.paper_faint" : "shell.paper"));
         infoCol.AddChild(nm);
 
         var meta = new Label { Text = Loc.Format("shell.ws.reg.build_meta_fmt", builtLv, Fmt.Money(cost), days), VerticalAlignment = VerticalAlignment.Center, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
@@ -148,15 +188,24 @@ internal static class ShellRegionBuildTabView
         infoCol.AddChild(meta);
         if (touch)
         {
+            nm.Name = "RegionBuildingName";
+            meta.Name = "RegionBuildingPrice";
             ShellRegionVisualsView.WrapLabel(nm);
             ShellRegionVisualsView.WrapLabel(meta);
-            if (!string.IsNullOrEmpty(blockedReason))
+            infoCol.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            if (column is not null)
             {
-                var why = ShellRegionVisualsView.MakeLabel(ctx, Loc.Format("shell.ws.reg.build_blocked_fmt", blockedReason),
-                    "shell.sans", 11, "shell.state.warning_text");
+                var why = ShellRegionVisualsView.MakeLabel(ctx, blockedReason, "shell.sans", 11, "shell.state.warning_text");
+                why.Name = "RegionBuildingRefusal";
                 ShellRegionVisualsView.WrapLabel(why);
-                infoCol.AddChild(why);
+                column.AddChild(why);
+                // The refusal replaces only unavailable purchase buttons.
+                // An existing building can still be demolished.
+                if (builtLv == 0 || observer) return;
             }
+            controls = new HBoxContainer { Name = "RegionBuildControls", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+            controls.AddThemeConstantOverride("separation", 4);
+            row.AddChild(controls);
         }
 
         var chipNormal = ctx.NineSlice("button_umber_9s", 8, 5, 2, 5, 2, "shell.plate_top", "shell.engrave", 2);
@@ -166,10 +215,12 @@ internal static class ShellRegionBuildTabView
         if (builtLv > 0 && !observer)
         {
             var dem = MakeChip(ctx, "−", false, 24, Loc.Format("shell.ws.build.demolish_tip_fmt", state.DisplayName, Fmt.Money(cost * world.Defines.DemolitionRefund)), chipNormal, chipHover, chipDisabled);
+            if (touch) dem.AddThemeColorOverride("font_color", Ui.Colour("shell.state.negative_text"));
             dem.Pressed += () => { ctx.PlayCue?.Invoke("ui_select"); ImmediateCampaignCommands.Commit(world, new DemolishBuildingCommand { IssuerId = owner.Id, StateMapIndex = state.MapIndex, Building = kind }); onQueued?.Invoke(); ctx.RefreshAll?.Invoke(); };
             controls.AddChild(dem);
         }
 
+        if (touch && column is not null) return;
         foreach (var (chipText, count) in new[] { ("+1", 1), ("×3", 3), (Loc.Get("shell.chip_all"), 99) })
         {
             var cCount = count;
@@ -184,7 +235,7 @@ internal static class ShellRegionBuildTabView
         var touch = ShellRegionVisualsView.TouchLayout(ctx);
         var chip = new Button
         {
-            Text = text, Disabled = disabled, CustomMinimumSize = touch ? new Vector2(46, 46) : new Vector2(minW, 24),
+            Text = text, Disabled = disabled, CustomMinimumSize = touch ? new Vector2(46, 44) : new Vector2(minW, 24),
             SizeFlagsHorizontal = touch ? Control.SizeFlags.ExpandFill : Control.SizeFlags.Fill,
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, TooltipText = Ui.Tip(tip),
             MouseDefaultCursorShape = disabled ? Control.CursorShape.Arrow : Control.CursorShape.PointingHand,
