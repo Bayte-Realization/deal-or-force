@@ -1015,7 +1015,7 @@ public partial class DealOrForceGame
         if (_pickerSeats is null) return;
         foreach (var child in _pickerSeats.GetChildren()) child.QueueFree();
         if (!_pickerHotseatMode) return;
-        _pickerSeats.AddChild(Title($"SEATED PLAYERS ({_campaign.HumanSeats.Count})", 11, MenuChromeTheme.PaperFaint));
+        _pickerSeats.AddChild(Title(Simulation.Loc.Format("picker.human_seats", _campaign.HumanSeats.Count), 11, MenuChromeTheme.PaperFaint));
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 4);
         _pickerSeats.AddChild(row);
@@ -1039,7 +1039,9 @@ public partial class DealOrForceGame
         var region = pick.State is null
             ? Simulation.Loc.Get("Unmapped region")
             : pick.State.DisplayName + " · " + Simulation.Loc.Get(pick.State.Kind);
-        var province = pick.ProvinceId > 0 ? $"tactical province #{pick.ProvinceId:N0}" : "province topology loading";
+        var province = pick.ProvinceId > 0
+            ? Simulation.Loc.Format("picker.province_number", pick.ProvinceId)
+            : Simulation.Loc.Get("picker.loading_provinces");
         _pickerLocation.Text = Simulation.Loc.Format("Selected: {0} · {1}", region, province);
     }
 }

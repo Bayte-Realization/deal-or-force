@@ -315,9 +315,7 @@ public partial class DealOrForceGame
             else
             {
                 if (now - lastChange > 120000)
-                    throw new InvalidOperationException(
-                        $"The map stopped answering while {stage} was in progress. " +
-                        "Close any other copy of the game that is running, then try again.");
+                    throw new InvalidOperationException(Loc.Format("loading.map_timeout", Loc.Get(stage)));
                 await PresentLoadingFrameFast();
             }
         }

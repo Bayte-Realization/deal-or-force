@@ -173,9 +173,9 @@ public partial class DealOrForceGame
             stack.AddChild(BuildGrandStrategyMetricsGrid(
                 ("Population", Fmt.People(subject.Population), "text.bright", ""),
                 ("GDP", Fmt.Money(subject.Gdp), "text.bright", ""),
-                ("Liberty desire", $"{lib:P0} (target {want:P0})", libCol, compact ? Tr("court.compact") : Tr("At 100% the subject breaks free; above 65% it may sabotage tribute or rebel.")),
+                ("Liberty desire", Loc.Format("subjects.liberty_target", lib, want), libCol, compact ? Tr("court.compact") : Tr("At 100% the subject breaks free; above 65% it may sabotage tribute or rebel.")),
                 ("Weekly tribute", Fmt.Money(subject.TributePaidWeekly), "state.positive", ""),
-                ("Integration", subject.SubjectIntegrating ? $"{subject.SubjectIntegrationProgress:P0} (active)" : $"{subject.SubjectIntegrationProgress:P0}",
+                ("Integration", subject.SubjectIntegrating ? Loc.Format("subjects.integration_active", subject.SubjectIntegrationProgress) : $"{subject.SubjectIntegrationProgress:P0}",
                     subject.SubjectIntegrating ? "text.accent" : "text.body_soft",
                     Tr("Administrative integration progress toward full annexation.")),
                 ("Stability", Fmt.Percent(subject.Stability), subject.Stability < 0.35f ? "state.negative" : "text.bright", "")
@@ -534,7 +534,8 @@ public partial class DealOrForceGame
             var picked = _releaseSelectedStates.Contains(state.MapIndex);
             var cultures = EconomySystem.Cultures(state);
             var topCul = cultures.Count > 0 ? DemographyCatalog.CultureName(cultures[0].Culture) : "—";
-            var caption = $"{(picked ? "☑ " : "☐ ")}{state.DisplayName} · {Fmt.People(state.Population)} · {topCul} ({Fmt.Percent( state.Radicalism )} unrest)";
+            var caption = (picked ? "☑ " : "☐ ") + Loc.Format("subjects.release_region",
+                state.DisplayName, Fmt.People(state.Population), topCul, Fmt.Percent(state.Radicalism));
             var btn = ActionButton(caption, () =>
             {
                 if (!_releaseSelectedStates.Remove(captured.MapIndex))

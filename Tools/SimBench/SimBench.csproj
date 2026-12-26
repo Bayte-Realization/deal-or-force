@@ -40,5 +40,11 @@
     <Compile Include="..\..\Scripts\Modding\ModContracts.cs" />
   </ItemGroup>
 
+  <!-- As in CodeAudit, parse source with the compiler bundled with the local SDK.
+       The game and exported builds do not reference the compiler. -->
+  <ItemGroup>
+    <Reference Include="Microsoft.CodeAnalysis" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.dll" Private="true" />
+    <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll" Private="true" />
+  </ItemGroup>
   <Import Project="../../Scripts/Simulation/StructuredData.Dependencies.props" />
 </Project>

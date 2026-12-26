@@ -45,11 +45,11 @@ public partial class DealOrForceGame
         var lines = new System.Collections.Generic.List<string>();
         foreach (var pack in _modLoader.Dlc.Packages)
             lines.Add($"{(pack.Active ? "✓" : "·")} {pack.Manifest.Name} {pack.Manifest.Version}" +
-                      (pack.Active ? "" : pack.Errors.Count > 0 ? $" — {pack.Errors[0]}" : " — not owned"));
+                (pack.Active ? "" : pack.Errors.Count > 0 ? $" — {pack.Errors[0]}" : Tr(" — not owned")));
         foreach (var package in _modLoader.Packages)
             if (!package.IsContentPack)
-                lines.Add($"✓ {package.Manifest.Name} {package.Manifest.Version} (mod)");
-        if (lines.Count == 0) lines.Add("Nothing loaded beyond the base game.");
+                lines.Add(Loc.Format("mods.loaded_item", package.Manifest.Name, package.Manifest.Version));
+        if (lines.Count == 0) lines.Add(Tr("Nothing loaded beyond the base game."));
         lines.Add("");
         lines.Add(Tr("Content packs load after the base game and before mods."));
         _modStatus.TooltipText = Ui.Tip(string.Join(System.Environment.NewLine, lines));

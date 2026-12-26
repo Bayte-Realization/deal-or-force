@@ -91,9 +91,8 @@ public partial class DealOrForceGame
 
         DetailHeading("THE WEEK");
         DetailRow("Taxes", Weekly(player.WeeklyTaxIncome),
-            $"What the tax rate of {player.TaxRate:P0} raises from the economy each week. " +
-            "Raising it fills the treasury and empties the public's patience." +
-            (settled ? "" : " The first economic week has not closed yet."));
+            Loc.Format("budget.weekly_tax_hint", player.TaxRate) +
+            (settled ? "" : " " + Loc.Get("budget.first_week_open")));
         DetailRow("Tariffs", Weekly(player.WeeklyTariffIncome),
             "Duty on goods crossing the border. Trade policy sets the rate.");
         DetailRow("Expenses", Weekly(player.WeeklyExpenses),

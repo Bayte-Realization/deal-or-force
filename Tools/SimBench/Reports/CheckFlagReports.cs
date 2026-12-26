@@ -185,6 +185,11 @@ internal static class CheckFlagReports
         return identityFailures == 0 ? 0 : 1;
     }
 
+    [SimBenchReport("--presentation-copy-only", SimBenchPhase.PostOpening, Order = 664,
+        Description = "Check UI interpolation with compiler syntax trees")]
+    public static int RunPresentationCopy(SimBenchContext ctx) =>
+        Check("the interface composes its prose through the table", TheInterfaceComposesThroughTheTable());
+
     [SimBenchReport("--orders", SimBenchPhase.PostOpening, Order = 665,
         Description = "Check army order persistence until obeyed")]
     public static int RunOrders(SimBenchContext ctx) =>

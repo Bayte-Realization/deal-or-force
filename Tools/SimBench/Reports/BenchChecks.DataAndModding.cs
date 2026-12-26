@@ -2469,57 +2469,19 @@ internal static partial class BenchChecks
             if (relative.StartsWith("LegacySourceMap/", StringComparison.OrdinalIgnoreCase)) continue;
             if (relative.StartsWith("ui/Console/", StringComparison.OrdinalIgnoreCase)) continue;
 
-            var lines = File.ReadAllLines(file);
-            for (var index = 0; index < lines.Length; index++)
+            foreach (var row in PresentationCopyAudit.Lines(File.ReadAllText(file)))
             {
-                var line = lines[index];
-                var trimmed = line.TrimStart();
-                if (trimmed.StartsWith("//", StringComparison.Ordinal)) continue;
-                if (trimmed.Contains("GD.Print", StringComparison.Ordinal)) continue;
-                if (trimmed.Contains("DiagnosticLogs", StringComparison.Ordinal)) continue;
-                if (!line.Contains("$\"", StringComparison.Ordinal)) continue;
-                if (!HasProse(line)) continue;
                 total++;
-                if (offenders.Count < 6)
-                    offenders.Add($"{relative}:{index + 1}");
+                if (offenders.Count < 6) offenders.Add($"{relative}:{row}");
             }
         }
-
+        if (!PresentationCopyAudit.SelfCheck()) return "the interpolation audit failed its diagnostic and UI examples";
         Console.WriteLine($"  localization: {total:N0} interpolated line(s) of prose the table " +
                           $"cannot reach, against a ceiling of {Ceiling:N0}.");
         if (total > Ceiling)
             return $"{total:N0} interpolated line(s) of English the localisation table cannot " +
                    $"reach, over the ceiling of {Ceiling:N0}: {string.Join(", ", offenders)}";
         return "";
-    }
-
-    /// <summary>
-    /// Whether a line of source has actual words in a string rather than only a format.
-    ///
-    /// Two letters in a row outside a brace is the test, and it is deliberately crude: it
-    /// misses nothing that matters and admits the occasional format specifier, which is a
-    /// far better failure than the other way round.
-    /// </summary>
-    internal static bool HasProse(string line)
-    {
-        var start = line.IndexOf("$\"", StringComparison.Ordinal);
-        while (start >= 0)
-        {
-            var depth = 0;
-            var letters = 0;
-            for (var index = start + 2; index < line.Length; index++)
-            {
-                var character = line[index];
-                if (character == '{') { depth++; continue; }
-                if (character == '}') { depth = Math.Max(0, depth - 1); continue; }
-                if (character == '"' && depth == 0) break;
-                if (depth > 0) continue;
-                if (char.IsLetter(character)) { if (++letters >= 3) return true; }
-                else letters = 0;
-            }
-            start = line.IndexOf("$\"", start + 2, StringComparison.Ordinal);
-        }
-        return false;
     }
 
     internal static string EveryFolderOfDataIsRead()

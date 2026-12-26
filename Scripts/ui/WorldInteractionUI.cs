@@ -409,8 +409,8 @@ public partial class DealOrForceGame
         _campaign.Commands.ApplyAll(_campaign);
         _pendingWarTarget = -1;
         _countryActionFeedback.Text = relation.Opinion < before
-            ? $"Public denunciation issued: relations {relation.Opinion:+0;-0;0}."
-            : "Diplomatic action is still on cooldown.";
+            ? Loc.Format("diplomacy.denounced_opinion", relation.Opinion)
+            : Tr("Diplomatic action is still on cooldown.");
         RefreshCountryViews("Diplomatic confrontation");
     }
 

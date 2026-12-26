@@ -288,7 +288,7 @@ public sealed partial class StrategicLineChart : Control
         if (drawn == 0) return;
         // On the span row, right-aligned: the day ticks own the row above, and the count of
         // recorded events beside `day 0` ran into it as soon as the day number had four digits.
-        var caption = drawn == 1 ? "▲ one recorded event" : $"▲ {drawn} recorded events";
+        var caption = Loc.Format("chart.event_count", drawn);
         DrawString(font, new Vector2(_plot.End.X - 160, _plot.End.Y + 27), caption,
             HorizontalAlignment.Right, 160, 9, Ui.Colour("chart.tick"));
     }

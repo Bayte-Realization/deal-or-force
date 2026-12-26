@@ -36,5 +36,17 @@
   "hud.economy.output": "GDP measures annual output. A week's share helps set the tax base. Higher GDP also adds prestige.",
   "hud.clock.paused": "PAUSED · {0}",
   "hud.clock.running": "LIVE · {0}",
-  "hud.economy.short": "GDP is annual output. It affects tax revenue and prestige."
+  "hud.economy.short": "GDP is annual output. It affects tax revenue and prestige.",
+  "picker.human_seats": "SEATED PLAYERS ({0})",
+  "picker.province_number": "province #{0:N0}",
+  "picker.loading_provinces": "loading provinces…",
+  "budget.weekly_tax_hint": "Weekly tax revenue at the current rate of {0:P0}. Raising the rate brings in more money but increases discontent.",
+  "budget.first_week_open": "The first weekly report is still pending.",
+  "loading.map_timeout": "The map stopped responding during “{0}”. Close any other running copy of the game and try again.",
+  "mods.loaded_item": "✓ {0} {1} (mod)",
+  "chart.event_count": "▲ Events · {0:N0}",
+  "subjects.liberty_target": "{0:P0} (target {1:P0})",
+  "subjects.integration_active": "{0:P0} (active)",
+  "subjects.release_region": "{0} · {1} · {2} (unrest {3})",
+  "diplomacy.denounced_opinion": "Public denunciation issued. Relations now stand at {0:+0;-0;0}."
 }
