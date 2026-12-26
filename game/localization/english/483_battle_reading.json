@@ -8,5 +8,7 @@
   "battle.depth.total_org": "Overall organisation",
   "battle.depth.rotated": "The line changed. Its average organisation rose.",
   "battle.depth.restored": "The same units regained organisation between rounds.",
+  "battle.depth.holdout": "Last stand · formations {0}. Average supply spent {1:P1}, organisation saved {2:P1}.",
+  "Hold this ground at any price: the strongest defence and the fastest digging, and the heaviest casualties of any posture.": "Strong defence and fast digging at the cost of heavy casualties. On home ground with no retreat, formations above 30% supply can spend supplies to lose less organisation.",
   "battle.depth.history": "Day {0} · losses {1:N0}/{2:N0} · line organisation {3:P0}/{4:P0}"
 }

@@ -45,6 +45,10 @@
   // This raises the pace for both lines within MaxOrganisationDamage. Zero disables the bonus.
   "ReserveTempoBonus": 1.50,
   "ReserveTempoBuildDays": 7,
+  // Supplied Last Stand on home ground without a retreat. The formations
+  // keep paying the full casualty cost. Zero for either disables the trade.
+  "LastStandOrganisationRetention": 0.65,
+  "LastStandSupplyCost": 0.90,
   "BattleBreakOrganisation": 0.055,
 
   // Movement, ground and fronts

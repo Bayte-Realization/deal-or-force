@@ -7,6 +7,7 @@ public sealed partial class LandBattle
 {
     // Display samples only. A loaded battle rebuilds them during its next
     // exchange, just like the factor breakdown. No change to saved round rows.
+    [System.Text.Json.Serialization.JsonIgnore] public BattleReadout.Holdout LastHoldout { get; internal set; }
     [System.Text.Json.Serialization.JsonIgnore] internal BattleReadout.Endurance AttackerEndurance;
     [System.Text.Json.Serialization.JsonIgnore] internal BattleReadout.Endurance DefenderEndurance;
     [System.Text.Json.Serialization.JsonIgnore] public BattleReadout.LineChange AttackerChange { get; internal set; }
@@ -18,6 +19,18 @@ public sealed partial class LandBattle
 /// estimated time before breaking at the recent organisation-loss rate.</summary>
 public static class BattleReadout
 {
+    // Daily averages over the formations that spent supplies. Presentation
+    // samples are transient and never decide the next exchange.
+    public readonly record struct Holdout(int Formations, float SupplySpent, float OrganisationSaved)
+    {
+        internal Holdout Add(float supply, float organisation)
+        {
+            int n = Formations + 1;
+            return new(n, SupplySpent + (supply - SupplySpent) / n,
+                OrganisationSaved + (organisation - OrganisationSaved) / n);
+        }
+    }
+
     public enum LineChange { None, DifferentUnits, SameUnits }
 
     // Compare membership, not order. Say only what the units on the ground

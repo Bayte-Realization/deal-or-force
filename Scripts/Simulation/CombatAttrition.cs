@@ -120,7 +120,11 @@ public static partial class Warfare
     /// crossing open ground into a prepared position has never cost what holding one does.
     /// </summary>
     private static float ApplyDamage(Campaign campaign, IReadOnlyCollection<Army> side,
-        float organisationLoss, float casualtyScale, out float killed)
+        float organisationLoss, float casualtyScale, out float killed) =>
+        ResolveDamage(campaign, side, new DamageOrder(organisationLoss, casualtyScale), out killed);
+
+    private static float ResolveDamage(Campaign campaign, IReadOnlyCollection<Army> side,
+        DamageOrder order, out float killed)
     {
         var defines = campaign.Defines;
         var list = side as IReadOnlyList<Army>;
@@ -128,7 +132,7 @@ public static partial class Warfare
         // exposure is still sampled before any formation loses organisation.
         // The list belongs to the battle now running. The next battle has its own.
         var exposure = ActiveRows.Damage;
-        var totalPower = SampleDamage(campaign, side, organisationLoss, casualtyScale, exposure);
+        var totalPower = SampleDamage(campaign, side, order.OrganisationLoss, order.CasualtyScale, exposure);
         var lost = 0f;
         killed = 0f;
         var woundedShare = M.Clamp01(defines.WoundedShareOfCasualties);
@@ -139,16 +143,13 @@ public static partial class Warfare
                 var army = list[i];
                 var template = UnitTypeCatalog.Get(army.TemplateId);
                 var share = M.Max(0.01f, army.Power) / totalPower * side.Count;
-                var loss = organisationLoss * share / M.Max(0.2f, template.Organisation);
+                var loss = order.Ground.PayForResistance(army, order.OrganisationLoss * share / M.Max(0.2f, template.Organisation));
                 var (personnel, casualties) = exposure[i];
 
                 army.Organisation = M.Clamp01(army.Organisation - loss);
 
-                // A division that holds the same ground goes on digging even while it is being
-                // shelled - that is what a prepared line is. Shelling costs it a little more
-                // than a day of work is worth only when the fighting is heavy; otherwise the
-                // position slowly deepens. Advancing throws all of it away, which is the price
-                // of an offensive and the reason a static front is so expensive to move.
+                // Credit what work a formation under fire could do today.
+                // WorkUnderFire then deducts time lost on the active line.
                 army.Entrenchment = M.Clamp01(army.Entrenchment
                     - defines.EntrenchmentLostPerCombatDay
                     + defines.EntrenchmentPerDay * defines.EntrenchmentUnderFireShare);
@@ -168,7 +169,7 @@ public static partial class Warfare
         {
             var template = UnitTypeCatalog.Get(army.TemplateId);
             var share = M.Max(0.01f, army.Power) / totalPower * side.Count;
-            var loss = organisationLoss * share / M.Max(0.2f, template.Organisation);
+            var loss = order.Ground.PayForResistance(army, order.OrganisationLoss * share / M.Max(0.2f, template.Organisation));
             var (personnel, casualties) = exposure[index++];
 
             army.Organisation = M.Clamp01(army.Organisation - loss);

@@ -5,7 +5,7 @@ using DealOrForce.Simulation;
 // S22. A plains border with a one-province retreat for each side. Both sides
 // have identical infantry unless an input changes. The seed supplies each
 // country's own commanders, government and fighting spirit in the main matrix.
-static class BattleDepthTests
+static partial class BattleDepthTests
 {
     static void Check(bool ok, string message)
     {

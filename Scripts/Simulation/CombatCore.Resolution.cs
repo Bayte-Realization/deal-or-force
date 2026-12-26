@@ -573,7 +573,8 @@ public static partial class Warfare
                 attackerScale *= defenderDead * trade / attackerDead;
             else if (attackerDead > 0f && defenderDead > attackerDead * trade)
                 defenderScale *= attackerDead * trade / defenderDead;
-            var defenderLoss = ApplyDamage(campaign, DefenderLine, defenderOrgLoss, defenderScale, out var defenderKilled);
+            var defenderDamage = new DamageOrder(defenderOrgLoss, defenderScale, LastStandAtHome(campaign, war, battle));
+            var defenderLoss = ResolveDamage(campaign, DefenderLine, defenderDamage, out var defenderKilled);
             var attackerLoss = ApplyDamage(campaign, AttackerLine, attackerOrgLoss, attackerScale, out var attackerKilled);
             WorkUnderFire(defines, AttackerLine, attackerOrgLoss);
             WorkUnderFire(defines, DefenderLine, defenderOrgLoss);
