@@ -42,8 +42,10 @@ public partial class DealOrForceGame
                 var action = MainMenuScene.WantedScenarioAction;
                 var entry = _workshopEntry;
                 _workshopEntry = null;
-                if (action == ScenarioAction.Play) OpenScenarioLibrary();
-                else RunScenarioAction(action, entry, null);
+                // World mechanics is a modal. A direct launch replaces the front
+                // menu scene, so provide the same opener as an in-game visit.
+                if (action is ScenarioAction.Play or ScenarioAction.Mechanics) OpenScenarioLibrary();
+                if (action != ScenarioAction.Play) RunScenarioAction(action, entry, null);
                 break;
             case MenuIntent.Settings: ShowSettings(); break;
             // Opened directly - from the editor, or by a scene reload - so there is nothing

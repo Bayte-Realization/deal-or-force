@@ -193,14 +193,20 @@ public partial class DealOrForceGame
     /// <summary>Close the window and, when a switch that decides how the world is built changed, build the world again.</summary>
     private async void HideWorldMechanics()
     {
-        if (_mechanicsLayer is not null) _mechanicsLayer.Visible = false;
+        if (!IsInstanceValid(_mechanicsLayer) || !_mechanicsLayer.Visible) return;
+        _mechanicsLayer.Visible = false;
         if (_mechanicsFocusBack is not null && IsInstanceValid(_mechanicsFocusBack) && _mechanicsFocusBack.IsVisibleInTree())
             _mechanicsFocusBack.GrabFocus();
         _mechanicsFocusBack = null;
+        if (_mechanicsFromWorkshop)
+        {
+            // Never strand an author on the globe if the opener was replaced.
+            if (!IsInstanceValid(_authorCanvas) || !_authorCanvas.Visible) OpenScenarioLibrary();
+            return;
+        }
         SyncPickerMechanicsRow();
         RefreshPickerWorldFormatSummary();
-        // Over the workshop the world stays as it is; the picker builds it again before a campaign begins.
-        if (!_mechanicsFromWorkshop) await RebuildPickerWorldForMechanics();
+        await RebuildPickerWorldForMechanics();
     }
 
     /// <summary>Group of a switch as the tabs know it: a group no file names is "other".</summary>
