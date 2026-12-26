@@ -1,0 +1,19 @@
+{
+  "dispatch.inbox.mail": "Inbox",
+  "dispatch.inbox.matters": "Matters · {0}",
+  "dispatch.inbox.standoff": "Standoff · {0}",
+  "dispatch.inbox.review": "Check the terms before signing. Opening a letter commits you to nothing.",
+  "dispatch.inbox.score": "Score {0} · threshold {1}",
+  "dispatch.inbox.deadline": "Sent {0} · Reply before {1} · {2} day left",
+  "dispatch.inbox.deadline|few": "Sent {0} · Reply before {1} · {2} days left",
+  "dispatch.inbox.deadline|many": "Sent {0} · Reply before {1} · {2} days left",
+  "dispatch.inbox.closed": "Sent {0} · Closed {1}",
+  "dispatch.inbox.hide": "▴ Hide",
+  "dispatch.inbox.hide.name": "Hide dispatches",
+  "dispatch.inbox.hide.tip": "Hide pop-up dispatches until you show them again. News still goes to the archive. Requests and decisions stay visible.",
+  "dispatch.inbox.show": "▾ Show dispatches",
+  "dispatch.inbox.show.short": "Show\nnews cards",
+  "dispatch.inbox.show.tip": "Show incoming dispatches on the map again.",
+  "dispatch.inbox.archive": "News · {0}",
+  "dispatch.inbox.archive.name": "News archive ({0})"
+}

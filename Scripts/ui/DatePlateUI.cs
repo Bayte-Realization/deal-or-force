@@ -15,7 +15,7 @@ namespace DealOrForce;
 /// stand in one row at 1920. Where each of those buttons went is the table in
 /// Tools/FormableTests/DatePlateTests.cs, which checks it against the source:
 ///   Handbook - the pause menu and F1;  Find - the pause menu, the rail's search (Enter, "Find all")
-///   and Ctrl+K;  Deals - a chip on this plate, shown while offers wait;  Menu, pause - this plate,
+///   and Ctrl+K;  Deals - the inbox on this plate with its count;  Menu, pause - this plate,
 ///   Esc and Space;  speeds - the marks here (a click on one) and keys 1-5, plus and minus;
 ///   music - the pause menu, beside Settings.
 ///
@@ -27,6 +27,7 @@ public partial class DealOrForceGame
     private PanelContainer _hudDatePlate;
     private SpeedPips _speedPips;
     private Button _datePlateDeals;
+    private InboxButtonFace _datePlateInbox;
     private string _dateFull = "", _dateShort = "";
 
     private void BuildDatePlate()
@@ -44,7 +45,7 @@ public partial class DealOrForceGame
         stack.AddThemeConstantOverride("separation", 4);
         margin.AddChild(stack);
         var row = new HBoxContainer { Name = "DatePlateRow" };
-        row.AddThemeConstantOverride("separation", 8);
+        row.AddThemeConstantOverride("separation", 6);
         stack.AddChild(row);
         BuildWorldStrip(stack);
 
@@ -112,20 +113,24 @@ public partial class DealOrForceGame
         };
         controls.AddChild(_speedPips);
 
-        // An offer waiting for an answer is a problem the player should see without looking for
-        // it: a chip with its count, here where the eye goes for the date, and nothing at all when
-        // nothing waits (DealInboxUI keeps it current). It takes the room left of "Menu" and trims
-        // its caption rather than ask for more, so its coming and going never moves the plate.
-        _datePlateDeals = ActionButton("Deals", OpenDealInbox, 0, 24);
+        // Use the full height of the date and controls together. The number of
+        // incoming papers never moves the target or displaces the speed buttons.
+        _datePlateDeals = ActionButton("Deals", OpenDealInbox, 0, 54);
         _datePlateDeals.Name = "DatePlateDeals";
         _datePlateDeals.Visible = false;
+        _datePlateDeals.Text = "";
+        _datePlateDeals.SetMeta(LocSourceMeta, "");
+        _datePlateDeals.SetMeta(LocAppliedMeta, "");
+        _datePlateDeals.SizeFlagsStretchRatio = .49f;
+        _datePlateDeals.CustomMinimumSize = new Vector2(84, 54);
         _datePlateDeals.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _datePlateDeals.ClipText = true;
         _datePlateDeals.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _datePlateDeals.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _datePlateDeals.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         StyleHudButton(_datePlateDeals, false);
-        controls.AddChild(_datePlateDeals);
+        row.AddChild(_datePlateDeals);
+        _datePlateInbox = new InboxButtonFace(_datePlateDeals, true);
 
         // Square and captioned. The game had two ways out to the main menu, Escape and a drawn
         // glyph, and a tester reported it had none; the word is what tells a player.
@@ -285,17 +290,13 @@ public partial class DealOrForceGame
         }
     }
 
-    /// <summary>The deals chip: shown with its count while offers wait for an answer, gone when none do.</summary>
+    /// <summary>An empty inbox is still available to the player.</summary>
     private void RefreshDatePlateDeals(int count)
     {
         if (_datePlateDeals is null || !GodotObject.IsInstanceValid(_datePlateDeals)) return;
-        var waiting = count > 0 && !_observerMode;
-        if (_datePlateDeals.Visible != waiting) _datePlateDeals.Visible = waiting;
-        if (!waiting) return;
-        _datePlateDeals.Text = Loc.Format("Deals ({0})", count);
-        _datePlateDeals.TooltipText = Ui.Tip(Tr("Incoming offers await your choice. Opening the inbox never signs or spends anything."));
-        // Waiting is a warning, not a failure: amber, the way a figure on the plate turns amber.
-        _datePlateDeals.AddThemeColorOverride("font_color", Ui.Colour("state.warning"));
+        var entitled = !_observerMode && _campaign is { ObserverMode: false, Player: not null };
+        if (_datePlateDeals.Visible != entitled) _datePlateDeals.Visible = entitled;
+        _datePlateInbox?.Show(entitled ? count : 0);
     }
 
     /// <summary>

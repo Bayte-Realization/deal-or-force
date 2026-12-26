@@ -1,0 +1,19 @@
+{
+  "dispatch.inbox.mail": "Диппочта",
+  "dispatch.inbox.matters": "Дела · {0}",
+  "dispatch.inbox.standoff": "Кризис · {0}",
+  "dispatch.inbox.review": "Проверь условия перед подписанием. Просмотр письма ни к чему не обязывает.",
+  "dispatch.inbox.score": "Оценка {0} · порог {1}",
+  "dispatch.inbox.deadline": "Отправлено {0} · Ответить до {1} · Остался {2} день",
+  "dispatch.inbox.deadline|few": "Отправлено {0} · Ответить до {1} · Осталось {2} дня",
+  "dispatch.inbox.deadline|many": "Отправлено {0} · Ответить до {1} · Осталось {2} дней",
+  "dispatch.inbox.closed": "Отправлено {0} · Закрыто {1}",
+  "dispatch.inbox.hide": "▴ Свернуть",
+  "dispatch.inbox.hide.name": "Свернуть сводку",
+  "dispatch.inbox.hide.tip": "Сводки не будут всплывать, пока вы их не вернёте. Новости останутся в архиве. Запросы и решения будут видны.",
+  "dispatch.inbox.show": "▾ Показать сводку",
+  "dispatch.inbox.show.short": "Показать\nсводку",
+  "dispatch.inbox.show.tip": "Снова показывать сводки на карте.",
+  "dispatch.inbox.archive": "Новости · {0}",
+  "dispatch.inbox.archive.name": "Архив новостей ({0})"
+}

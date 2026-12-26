@@ -26,6 +26,135 @@ public partial class DealOrForceGame
     private Campaign _headlineWorld;
     private double _headlineClock;
 
+    private BoxContainer _classicDispatchBar;
+    private Button _classicDispatchToggle, _classicNewsArchive;
+    private (bool Folded, int Count, string Language) _classicDispatchStamp;
+    private int _headlineSeat = -1;
+    private bool _headlineWatching;
+
+    private bool DispatchCardsFolded => _shell?.Alerts.DispatchFolded == true;
+
+    private void BuildClassicDispatchBar()
+    {
+        _classicDispatchBar = new BoxContainer
+        {
+            Name = "ClassicDispatchBar", Visible = false, Alignment = BoxContainer.AlignmentMode.Center,
+            MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ShrinkCenter
+        };
+        _classicDispatchBar.AddThemeConstantOverride("separation", 4);
+        _headlineStack.AddChild(_classicDispatchBar);
+        var height = IsTouchPrimaryUi ? 48 : 34;
+        _classicDispatchToggle = ActionButton("", ToggleClassicDispatch, 0, height);
+        _classicDispatchToggle.Name = "ClassicDispatchToggle";
+        _classicNewsArchive = ActionButton("", OpenClassicDispatches, 0, height);
+        _classicNewsArchive.Name = "ClassicDispatchArchive";
+        foreach (var button in new[] { _classicDispatchToggle, _classicNewsArchive })
+        {
+            StyleHudButton(button, false);
+            button.FocusMode = FocusModeEnum.All;
+            button.AddThemeFontSizeOverride("font_size", Ui.Text(IsTouchPrimaryUi ? 16 : 14));
+            _classicDispatchBar.AddChild(button);
+        }
+        _classicDispatchStamp = default;
+    }
+
+    private void OpenClassicDispatches()
+    {
+        if (_shell is null || IsNewShellActive || _campaign is null || !_campaign.TryEnterRead(50, true)) return;
+        try
+        {
+            _shell.Alerts.CollectClassicDispatches(_campaign);
+            _shell.Messages.Layout(_shell.CurrentProfile());
+            _shell.Messages.ToggleUnder(_hudLayer);
+        }
+        finally { _campaign.ExitRead(); }
+    }
+
+    // Both keyboard Escape and the phone's Back arrive here as Escape.
+    private bool CloseClassicDispatchArchive()
+    {
+        if (IsNewShellActive || !CampaignHudActive || _shell?.Messages.IsVisible != true) return false;
+        if (IsEscapeBlockedBySystemModal() || EvaluateAnyShellModalOpen()) return false;
+        _shell.Messages.Close();
+        return true;
+    }
+
+    private void ToggleClassicDispatch()
+    {
+        if (_shell is null) return;
+        var folded = !DispatchCardsFolded;
+        _shell.Alerts.SetDispatchFolded(folded);
+        if (folded)
+        {
+            _teletypeTween?.Kill();
+            _teletypeTween = null;
+            HideTeletype();
+        }
+        SyncClassicDispatchBar(folded);
+    }
+
+    private void SyncClassicDispatchBar(bool folded)
+    {
+        if (_classicDispatchBar is null) return;
+        _classicDispatchBar.Visible = folded || _headlineCards.Count > 0;
+        var count = _shell?.Messages.DispatchCount ?? 0;
+        var stamp = (folded, count, Loc.Language);
+        if (_classicDispatchStamp != stamp)
+        {
+            _classicDispatchStamp = stamp;
+            _classicDispatchToggle.Text = _classicDispatchToggle.AccessibilityName =
+                Loc.Get(folded ? "dispatch.inbox.show" : "dispatch.inbox.hide.name");
+            _classicDispatchToggle.TooltipText = Ui.Tip(Loc.Get(folded ? "dispatch.inbox.show.tip" : "dispatch.inbox.hide.tip"));
+            _classicNewsArchive.Text = Loc.Format("dispatch.inbox.archive", count);
+            _classicNewsArchive.AccessibilityName = Loc.Format("dispatch.inbox.archive.name", count);
+        }
+        for (int i = 0; i < _headlineCards.Count; i++)
+        {
+            var card = _headlineCards[i].Card;
+            if (IsInstanceValid(card) && card.Visible == folded) card.Visible = !folded;
+        }
+        PlaceClassicHeadlines(folded);
+    }
+
+    // On a two-line resource plate the centre of the first row is free. On
+    // a wide one-line plate two short buttons can often fit after Brief.
+    // Only dock there if both targets really fit the current skin and text.
+    private void PlaceClassicHeadlines(bool folded)
+    {
+        var header = _hudTopPanel?.GetRect() ?? default;
+        var center = _hudLayer.Size.X * .5f;
+        var top = Math.Max(Ui.Metric("headline.top", 142f), header.End.Y + 6f);
+        var vertical = false;
+        if (folded && _hudDatePlate is not null && _hudIdentityBox is not null && _hudStatRow is not null)
+        {
+            var origin = _hudLayer.GlobalPosition;
+            var left = (_hudSecondRow ? _hudIdentityBox.GetGlobalRect().End.X
+                : _hudFiguresButton?.GetGlobalRect().End.X ?? _hudStatRow.GetGlobalRect().End.X) - origin.X;
+            var right = Math.Min(header.End.X, _hudDatePlate.Position.X);
+            var bottom = _hudSecondRow ? _hudStatRow.GetGlobalRect().Position.Y - origin.Y : header.End.Y;
+            var first = _classicDispatchToggle.GetCombinedMinimumSize();
+            var second = _classicNewsArchive.GetCombinedMinimumSize();
+            var width = _hudSecondRow ? first.X + second.X + 4f : Math.Max(first.X, second.X);
+            var height = _hudSecondRow ? Math.Max(first.Y, second.Y) : first.Y + second.Y + 4f;
+            if (right - left >= width + 6f && bottom - header.Position.Y >= height + 2f)
+            {
+                vertical = !_hudSecondRow;
+                center = (left + right) * .5f;
+                top = (header.Position.Y + bottom - height) * .5f;
+            }
+            else top = header.End.Y + 2f;
+        }
+        if (_classicDispatchBar.Vertical != vertical) _classicDispatchBar.Vertical = vertical;
+        var offset = center - _hudLayer.Size.X * .5f;
+        var half = Ui.Metric("headline.width", 480f) * .5f;
+        if (Math.Abs(_headlineStack.OffsetLeft - (offset - half)) > .5f)
+        {
+            _headlineStack.OffsetLeft = offset - half;
+            _headlineStack.OffsetRight = offset + half;
+        }
+        if (Math.Abs(_headlineStack.OffsetTop - top) > .5f) _headlineStack.OffsetTop = top;
+    }
+
     private void KeepHeadlinePopups(double delta)
     {
         if (_campaign is null || _hudLayer is not { Visible: true }) return;
@@ -34,31 +163,48 @@ public partial class DealOrForceGame
             if (_headlineStack is not null && IsInstanceValid(_headlineStack)) _headlineStack.Visible = false;
             return;
         }
+        if (!_newShellBuilt) BuildNewShell();
+        _shell?.Alerts.CollectClassicDispatches(_campaign);
         if (IsAnyShellModalOpen())
         {
             if (_headlineStack is not null && IsInstanceValid(_headlineStack)) _headlineStack.Visible = false;
             return;
         }
-        _headlineClock += delta;
         if (_headlineStack is null || !IsInstanceValid(_headlineStack)) BuildHeadlineStack();
         _headlineStack.Visible = true;
 
         // A loaded or new campaign starts with what is already history, not with a backlog of it.
-        if (!ReferenceEquals(_headlineWorld, _campaign))
+        var seat = _campaign.Player?.Id ?? -1;
+        var watching = _observerMode || _campaign.ObserverMode;
+        if (!ReferenceEquals(_headlineWorld, _campaign) || _headlineSeat != seat || _headlineWatching != watching)
         {
             _headlineWorld = _campaign;
+            _headlineSeat = seat;
+            _headlineWatching = watching;
             _headlineQueue.Clear();
             _headlinePacer.Reset();
             _headlineSeen = _campaign.Chronicle.Entries.Count > 0 ? _campaign.Chronicle.Entries[^1].Sequence : 0;
-            foreach (var (card, _) in _headlineCards) if (IsInstanceValid(card)) card.QueueFree();
+            foreach (var (card, _) in _headlineCards)
+            {
+                if (!IsInstanceValid(card)) continue;
+                card.Visible = false;
+                card.QueueFree();
+            }
             _headlineCards.Clear();
         }
 
+        if (DispatchCardsFolded)
+        {
+            SyncClassicDispatchBar(true);
+            return;
+        }
+        _headlineClock += delta;
         var mode = SettingsCatalog.Chosen(HeadlinePopups.Setting);
         var newest = _headlineSeen;
         foreach (var line in NewsFeed.Lines(_campaign, _headlineSeen, 40))
         {
             if (line.Sequence > newest) newest = line.Sequence;
+            if (_shell?.Messages.MayRead(line) == false) continue;
             var tie = HeadlinePopups.TieOf(_campaign, line);
             var importance = NewsFeed.Importance(line.Kind);
             if (!HeadlinePopups.Worth(mode, importance, tie,
@@ -101,6 +247,7 @@ public partial class DealOrForceGame
             card.QueueFree();
             _headlineCards.RemoveAt(index);
         }
+        SyncClassicDispatchBar(false);
     }
 
     private void BuildHeadlineStack()
@@ -113,6 +260,7 @@ public partial class DealOrForceGame
         _headlineStack.OffsetRight = width / 2f;
         _headlineStack.OffsetTop = Ui.Metric("headline.top", 142f);
         _hudLayer.AddChild(_headlineStack);
+        BuildClassicDispatchBar();
     }
 
     private void ShowHeadline(HeadlineQueue.Card next)

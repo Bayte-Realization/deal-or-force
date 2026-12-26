@@ -88,10 +88,16 @@ internal sealed partial class ShellMessageModalView
             ShellNewsPacer.ClassifyPriority(line, urgent: false, involvesPlayer: false, NewsFeed.Importance(line.Kind)), urgent: false);
     }
 
-    public void Toggle()
+    internal int DispatchCount => _recentNews.Count;
+
+    public void Toggle() => ToggleUnder(_ctx.Root);
+
+    // One archive and set of pins. Classic's map lives outside the inactive Atlas root.
+    internal void ToggleUnder(Control root)
     {
         if (!SameReader(_ctx.World)) { Close(); return; }
         EnsureBuilt();
+        if (_panel.GetParent() != root) _panel.Reparent(root, false);
         _panel.Visible = !_panel.Visible;
         if (_panel.Visible)
         {

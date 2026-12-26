@@ -113,10 +113,6 @@ internal sealed partial class ShellAlertColumnView
         _sheetStack.AddThemeConstantOverride("separation", 0);
         column.AddChild(_sheetStack);
 
-        _inboxHost = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
-        _sheetStack.AddChild(_inboxHost);
-        _inboxBar.Build(_inboxHost);
-
         _alertRows = new VBoxContainer { Name = "ShellAlertRows", MouseFilter = Control.MouseFilterEnum.Pass };
         _alertRows.AddThemeConstantOverride("separation", 0);
         _sheetStack.AddChild(_alertRows);
@@ -251,6 +247,12 @@ internal sealed partial class ShellAlertColumnView
         col.AddThemeConstantOverride("separation", 3);
         _newsCard.AddChild(col);
 
+        BuildClippingHeader(col);
+        BuildClippingBody(col);
+    }
+
+    private void BuildClippingHeader(VBoxContainer col)
+    {
         var kickRow = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass, ClipContents = true };
         kickRow.AddThemeConstantOverride("separation", 6);
         col.AddChild(kickRow);
@@ -293,6 +295,12 @@ internal sealed partial class ShellAlertColumnView
         _newsPinText.Visible = false;
         kickRow.AddChild(_newsPinText);
 
+        AddNewspaperFold(kickRow);
+        AddClippingClose(kickRow);
+    }
+
+    private void AddClippingClose(HBoxContainer kickRow)
+    {
         var touchInit = _ctx.IsTouchMode?.Invoke() ?? (DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true);
         var closeBtn = new Button
         {
@@ -317,7 +325,10 @@ internal sealed partial class ShellAlertColumnView
         closeBtn.AddChild(closeIco);
         kickRow.AddChild(closeBtn);
         _newsCloseBtn = closeBtn;
+    }
 
+    private void BuildClippingBody(VBoxContainer col)
+    {
         _newsTimerRule = new Control { CustomMinimumSize = new Vector2(0, 2), MouseFilter = Control.MouseFilterEnum.Ignore };
         _newsTimerRule.Draw += () =>
         {
@@ -401,7 +412,8 @@ internal sealed partial class ShellAlertColumnView
             return;
         }
         Refresh();
-        if (!_placementActive && _newsPacer.Active is { } cur && _newsCard is not null && _messages.SameReader(_ctx.World))
+        if (_placementActive || _newsCard is null) return;
+        if (_newsPacer.Active is { } cur && _messages.SameReader(_ctx.World))
             PresentActiveNews(cur, playAudioCue: false);
     }
 
@@ -409,8 +421,6 @@ internal sealed partial class ShellAlertColumnView
     {
         var compactChanged = _profile is null || _profile.Compact != profile.Compact || _profile.TouchMode != profile.TouchMode;
         _profile = profile;
-        _sheet.Position = new Vector2(profile.AlertColumn.X, profile.AlertColumn.Y);
-        _sheet.CustomMinimumSize = new Vector2(profile.AlertColumn.W, 0);
         _inboxBar.SetCompact(profile.Compact);
         ApplyBriefingLayout();
         FitSheetBounds();
@@ -441,21 +451,12 @@ internal sealed partial class ShellAlertColumnView
         _newsDateLabel.AddThemeFontSizeOverride("font_size", Ui.Text(12));
         _newsHeadlineLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 15 : 17));
         _newsLeadLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 12 : 13));
-        if (_newsCloseBtn is not null)
-        {
-            _newsCloseBtn.CustomMinimumSize = touch ? new Vector2(34, 34) : new Vector2(26, 26);
-            if (_newsCloseBtn.GetChildCount() > 0 && _newsCloseBtn.GetChild(0) is TextureRect ico)
-            {
-                var inset = touch ? 7f : 5f;
-                ico.OffsetLeft = inset; ico.OffsetRight = -inset; ico.OffsetTop = inset; ico.OffsetBottom = -inset;
-            }
-        }
-        if (_newsQueueLabel is not null) _newsQueueLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 12 : 13));
-        if (_newsPinIcon is not null) _newsPinIcon.CustomMinimumSize = touch ? new Vector2(18, 18) : new Vector2(16, 16);
+        FitClippingHeader(touch);
+        _newsQueueLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 12 : 13));
         _newsCard.ResetSize();
         var cardHeight = Math.Clamp(_newsCard.GetCombinedMinimumSize().Y, compact ? 84f : 100f, compact ? 124f : 148f);
         _newsCard.Size = new Vector2(profile.NewsCard.W, cardHeight);
-        _messages.ReservePinnedHeadline(_newsPacer.IsPinned ? _newsCard : null);
+        _messages.ReservePinnedHeadline(!DispatchFolded && _newsPacer.IsPinned ? _newsCard : null);
     }
 
     private void FitSheetBounds()
@@ -463,14 +464,16 @@ internal sealed partial class ShellAlertColumnView
         if (_sheet is null || _profile is null) return;
         var maxH = ColumnHeight(_profile);
         FitPriorities(maxH);
-        _sheet.CustomMinimumSize = new Vector2(_profile.AlertColumn.W, 0f);
+        var width = AlertWidth(_profile);
+        _sheet.Position = new Vector2(_profile.AlertColumn.Right - width, _profile.AlertColumn.Y);
+        _sheet.CustomMinimumSize = new Vector2(width, 0f);
         _sheet.ResetSize();
         var targetH = Math.Clamp(_sheet.GetCombinedMinimumSize().Y, 40f, maxH);
-        _sheet.OffsetLeft = _profile.AlertColumn.X;
+        _sheet.OffsetLeft = _profile.AlertColumn.Right - width;
         _sheet.OffsetTop = _profile.AlertColumn.Y;
         _sheet.OffsetRight = _profile.AlertColumn.Right;
         _sheet.OffsetBottom = _profile.AlertColumn.Y + targetH;
-        _sheet.Size = new Vector2(_profile.AlertColumn.W, targetH);
+        _sheet.Size = new Vector2(width, targetH);
     }
 
     public void Refresh()
@@ -490,27 +493,7 @@ internal sealed partial class ShellAlertColumnView
         var isObs = ObserverUiRules.IsObserving(world, _ctx.IsObserverMode?.Invoke() ?? false);
         SyncMattersSeat(world, player, isObs);
         var nextHints = SettingsCatalog.Flag("ui_shell_next_hints");
-        var movCount = isObs ? ObserverUiRules.ObservedLandlessMovements(world).Count : 0;
-        var promptHash = HashCode.Combine(
-            HashCode.Combine(player?.Id ?? -1, isObs, _outlinerOpen, nextHints, Loc.Language, _profile?.Compact ?? false, _profile?.TouchMode ?? false, _inboxBar.LastCount),
-            HashCode.Combine(world.ElapsedDays, world.WarRevision, world.PendingEvents.Count, _viewedAlerts.Count, _localMutationRev));
-        var preHash = HashCode.Combine(promptHash, world.MapRevision, world.Armies.Count, movCount);
-        if (!inboxChanged && _hasPreSnapHash && _lastPreSnapHash == preHash) return;
-        // In a war at speed 4 and above the map and the armies change on most refreshes, and each rebuild was about a
-        // millisecond and 120 KB on a computer. Those two wait up to a second; a new day, a war, an event, anything the
-        // player did, and a paused clock still rebuild at once. TickNews does the rebuild that was held back.
-        var nowMsec = Time.GetTicksMsec();
-        if (!inboxChanged && _hasPreSnapHash && _lastPromptPreSnapHash == promptHash && WorldRunningFast() &&
-            nowMsec - _snapshotBuiltMsec < FastWorldRebuildMsec)
-        {
-            _snapshotHeldBack = true;
-            return;
-        }
-        _hasPreSnapHash = true;
-        _lastPreSnapHash = preHash;
-        _lastPromptPreSnapHash = promptHash;
-        _snapshotBuiltMsec = nowMsec;
-        _snapshotHeldBack = false;
+        if (!NeedsMatterRefresh(world, player, isObs, nextHints, inboxChanged)) return;
 
         var snap = isObs
             ? ObserverUiRules.BuildWorldObserverSnapshot(world, _outlinerOpen)
@@ -547,6 +530,32 @@ internal sealed partial class ShellAlertColumnView
 
         // Fit unified sheet height tightly to its actual contents — zero empty hanging box!
         FitSheetBounds();
+    }
+
+    private bool NeedsMatterRefresh(Campaign world, Nation player, bool isObs, bool nextHints, bool inboxChanged)
+    {
+        var movCount = isObs ? ObserverUiRules.ObservedLandlessMovements(world).Count : 0;
+        var promptHash = HashCode.Combine(
+            HashCode.Combine(player?.Id ?? -1, isObs, _outlinerOpen, nextHints, Loc.Language, _profile?.Compact ?? false, _profile?.TouchMode ?? false, _inboxBar.LastCount),
+            HashCode.Combine(world.ElapsedDays, world.WarRevision, world.PendingEvents.Count, _viewedAlerts.Count, _localMutationRev));
+        var preHash = HashCode.Combine(promptHash, world.MapRevision, world.Armies.Count, movCount);
+        if (!inboxChanged && _hasPreSnapHash && _lastPreSnapHash == preHash) return false;
+        // In a war at speed 4 and above the map and the armies change on most refreshes, and each rebuild was about a
+        // millisecond and 120 KB on a computer. Those two wait up to a second; a new day, a war, an event, anything the
+        // player did, and a paused clock still rebuild at once. TickNews does the rebuild that was held back.
+        var nowMsec = Time.GetTicksMsec();
+        if (!inboxChanged && _hasPreSnapHash && _lastPromptPreSnapHash == promptHash && WorldRunningFast() &&
+            nowMsec - _snapshotBuiltMsec < FastWorldRebuildMsec)
+        {
+            _snapshotHeldBack = true;
+            return false;
+        }
+        _hasPreSnapHash = true;
+        _lastPreSnapHash = preHash;
+        _lastPromptPreSnapHash = promptHash;
+        _snapshotBuiltMsec = nowMsec;
+        _snapshotHeldBack = false;
+        return true;
     }
 
     private bool WorldRunningFast() => !(_ctx.IsPaused?.Invoke() ?? true) && (_ctx.GetSpeed?.Invoke() ?? 1) >= 4;
@@ -636,50 +645,18 @@ internal sealed partial class ShellAlertColumnView
             Refresh();
         _newsClock += double.IsFinite(delta) && delta > 0.0 ? delta : 0.0;
 
-        if (!_messages.SameReader(world))
-        {
-            _messages.BindReader(world);
-            _newsPacer.Reset();
-            _newsSeenSeq = world.Chronicle.Entries.Count > 0 ? world.Chronicle.Entries[^1].Sequence : 0;
-            _newsDisplayedSeq = -1;
-            _newsDisplayedQueued = -1;
-            if (_newsCard is not null) _newsCard.Visible = false;
-        }
-
-        // NewsFeed.Lines yields newest-first; ingest oldest->newest so chronological order stays intact.
-        var entries = world.Chronicle.Entries;
-        if (entries.Count > 0 && entries[^1].Sequence > _newsSeenSeq)
-        {
-            _newsBatchBuffer.Clear();
-            foreach (var line in NewsFeed.Lines(world, _newsSeenSeq, 12))
-                if (_messages.MayRead(line)) _newsBatchBuffer.Add(line);
-            // A private entry also advances the source cursor. Otherwise the snapshot
-            // asks for a live world read on every frame until the next public entry.
-            _newsSeenSeq = entries[^1].Sequence;
-            for (var i = _newsBatchBuffer.Count - 1; i >= 0; i--)
-            {
-                var line = _newsBatchBuffer[i];
-                var involvesPlayer = ShellMessages.DirectlyInvolves(line, world.Player);
-                var delivery = _messages.Headline(ShellMessages.ClassifyNewsKind(line.Kind), involvesPlayer);
-                if (delivery.PauseClock) _messages.PauseFor(line);
-                _messages.RecordLine(line, refresh: i == 0);
-                if (delivery.ShowNewspaperCard)
-                {
-                    var urgent = delivery.PauseClock || delivery.Speed5SafetyPause || ShellNewsPacer.IsUrgentKind(line.Kind);
-                    _newsPacer.Offer(line, delivery.PauseClock ? "Urgent dispatch" : "Dispatch",
-                        ShellNewsPacer.ClassifyPriority(line, urgent, involvesPlayer, NewsFeed.Importance(line.Kind)), urgent);
-                }
-            }
-        }
+        EnsureNewsReader(world);
+        CollectDispatches(world, classic: false);
         // A chapter the chronicle has just closed is world news as well; the book keeps it whatever the preset.
         foreach (var chapter in _chapterWatch.Fresh(world)) _messages.AnnounceChapter(chapter, _newsPacer);
+        RefreshArchiveCount();
         StepNewsCardVisuals(delta);
     }
 
     private void StepNewsCardVisuals(double delta)
     {
         // Freeze dwell time on both live and snapshot-only ticks. News ingestion and the inbox stay live.
-        var obscured = _placementActive || _modalObscured || (_ctx.IsAnyModalOpen?.Invoke() ?? false);
+        var obscured = DispatchFolded || _placementActive || _modalObscured || (_ctx.IsAnyModalOpen?.Invoke() ?? false);
         if (obscured) { if (_newsCard is { Visible: true }) _newsCard.Visible = false; return; }
         var hovered = _profile?.TouchMode != true && _newsCard is { Visible: true } &&
                       _newsCard.GetViewport() is { } vp && _newsCard.GetGlobalRect().HasPoint(vp.GetMousePosition());
@@ -698,6 +675,7 @@ internal sealed partial class ShellAlertColumnView
 
     private void PresentActiveNews(ShellNewsItem item, bool playAudioCue)
     {
+        if (DispatchFolded) return;
         var world = _ctx.World;
         var line = item.Line;
         _newsDisplayedSeq = item.Sequence;

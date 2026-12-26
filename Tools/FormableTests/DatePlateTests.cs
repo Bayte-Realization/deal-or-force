@@ -310,30 +310,33 @@ static class DatePlateTests
             }
         }
 
-        // What the plate holds fits the width the data gives it, so the deals chip coming and going
-        // moves nothing: frame 2 + margins 16, "Menu" 58 and 8 beside it, then "−" 28, "II" 34,
-        // "+" 28 and five marks with four gaps, a 4 px separation between each of those four
-        // (three), and one more before the chip. The controls row has exactly those children: an
-        // extra spacer would be one more separation nobody counted.
+        // The inbox and Menu each span both clock lines. Count both rows so
+        // an extra child (and therefore an extra gap) cannot silently move them.
         var src = Source("Scripts/ui/DatePlateUI.cs");
         Check(src.Contains("ActionButton(\"Menu\", ShowPauseMenu, 58, 58)") && src.Contains("ActionButton(\"II\", TogglePause, 34, 28, true)") &&
               src.Contains("StepSpeed(-1), 28, 28)") && src.Contains("StepSpeed(1), 28, 28)") &&
-              src.Contains("controls.AddThemeConstantOverride(\"separation\", 4);"),
+              src.Contains("controls.AddThemeConstantOverride(\"separation\", 4);") &&
+              src.Contains("row.AddThemeConstantOverride(\"separation\", 6);"),
             "the plate's buttons and gaps are the sizes this check adds up");
         var build = HudResourceTests.MemberText(src, "void BuildDatePlate()");
         var children = Regex.Matches(build, @"controls\.AddChild\(").Count;
-        Check(children == 5, $"the controls row holds slower, pause, faster, the marks and the chip, and nothing else ({children})");
+        Check(children == 4 && new[] { "slower", "_pause", "faster", "_speedPips" }.All(
+                name => build.Contains($"controls.AddChild({name});")),
+            $"only slower, pause, faster and the marks sit below the date ({children})");
+        var columns = Regex.Matches(build, @"row\.AddChild\((\w+)\);").Select(m => m.Groups[1].Value);
+        Check(columns.SequenceEqual(new[] { "column", "_datePlateDeals", "menu" }),
+            "the envelope sits between the clock and the menu, outside the speed controls");
         var rawSize = InterfaceSkin.Metric("hud.speed_pips", 8f);
         var size = Math.Clamp(MathF.Round(rawSize * .64f), 5f, 10f);
         var gap = Math.Clamp(MathF.Round(size * .4f), 2f, 4f);
         var marks = size * Fastest + gap * (Fastest - 1);
         var width = plate.OffsetRight - plate.OffsetLeft;
-        var fixedPart = 2 + 16 + 58 + 8 + 28 + 34 + 28 + marks + 3 * 4;
-        var chipRoom = width - fixedPart - 4;
-        // "Сделки (12)" at 12 pt is about 66 px of text, and the HUD button's margins are 8 a side.
-        Check(chipRoom >= 66 + 16, $"the deals chip has {chipRoom:0} px left of \"Menu\" for \"Сделки (12)\" (about 82)");
-        // A longer count or another language trims the caption instead of widening the plate: the
-        // chip's minimum width does not include its text, and it takes what room there is.
+        var fixedPart = 2 + 16 + 58 + 2 * 6 + 28 + 34 + 28 + marks + 3 * 4;
+        var chipRoom = width - fixedPart;
+        Check(chipRoom >= 84 && build.Contains("_datePlateDeals.CustomMinimumSize = new Vector2(84, 54);") &&
+              build.Contains("new InboxButtonFace(_datePlateDeals, true)") &&
+              src.Contains("_datePlateDeals.Visible = entitled;") && src.Contains("_datePlateInbox?.Show(entitled ? count : 0);"),
+            $"labelled inbox has {chipRoom:0} px for an 84 × 54 target, including when empty");
         Check(build.Contains("_datePlateDeals.ClipText = true;") && build.Contains("_datePlateDeals.SizeFlagsHorizontal = SizeFlags.ExpandFill;"),
             "the deals chip takes the room it is given and never asks the plate for more");
 

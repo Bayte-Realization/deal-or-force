@@ -106,7 +106,7 @@ public partial class DealOrForceGame
         _ultimatumNoticeScratch.Clear();
         _assistanceNoticeScratch.Clear();
         _armsNoticeScratch.Clear();
-        if (!_observerMode && playerId > 0)
+        if (!_observerMode && playerId >= 0)
         {
             var offers = _campaign.DealOffers;
             for (var i = 0; i < offers.Count; i++)
@@ -143,10 +143,7 @@ public partial class DealOrForceGame
             PlayStrategicCue("deal_received");
         _dealNoticeViewer = playerId;
         _dealNoticeObserver = _observerMode;
-        // The one way to the inbox on the campaign screen while offers wait: the chip on the date
-        // plate, seen without opening anything. The report's own inbox button said the same and
-        // went in step 4 of the interface plan. The chip keeps the plate's width (DatePlateUI), so
-        // its coming and going moves nothing else.
+        // The date plate keeps the same target even when the last paper expires.
         RefreshDatePlateDeals(count);
         if (IsNewShellActive && _dealInboxLastShellCount != count)
         {
@@ -164,7 +161,8 @@ public partial class DealOrForceGame
 
     internal void OpenDealInbox()
     {
-        if (_campaign?.Player is null || _observerMode) return;
+        if (_campaign?.Player is null || _observerMode || _campaign.ObserverMode) return;
+        _shell?.Messages.Close();
         CloseDealComposer();
         CloseUltimatumComposer();
         _dealReturnFocus = GetViewport().GuiGetFocusOwner();
@@ -184,9 +182,11 @@ public partial class DealOrForceGame
             FitNewShellWorkspaceLayer(_dealComposer);
         }
         var rows = PanelRows(panel, 20, 16, 12);
-        ScreenHeader(rows, "Diplomatic inbox",
-            "Diplomatic letters await your decision. Reading is not consent; review the live terms before approving any transfer.",
-            false, HandbookButton("deals"), ActionButton("×", CloseDealComposer, 38, 32));
+        var closeSize = IsTouchPrimaryUi ? 48 : 36;
+        var close = ActionButton("×", CloseDealComposer, closeSize, closeSize);
+        close.Name = "CloseDiplomaticInbox";
+        close.AccessibilityName = Tr("Close");
+        ScreenHeader(rows, "Diplomatic inbox", Loc.Get("dispatch.inbox.review"), false, HandbookButton("deals"), close);
         BuildDealAnswerStrip(rows);
         var body = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true };
         body.AddThemeConstantOverride("separation", 16); rows.AddChild(body);
@@ -257,6 +257,18 @@ public partial class DealOrForceGame
             RefreshDealInbox(force: true);
         _dealInboxMessage = message;
         RefreshDealInbox(force: true);
+    }
+
+    private void AddInboxDates(bool pending, int created, int expires, int closed, int remaining)
+    {
+        string DateAt(int day) => ShellMessageModalView.DispatchDate(_campaign, day);
+        // Expiry is exclusive. A paper with ExpiresDay == today cannot be signed.
+        var dates = pending
+            ? Loc.Format(Plural.Key("dispatch.inbox.deadline", remaining), DateAt(created), DateAt(expires), remaining)
+            : Loc.Format("dispatch.inbox.closed", DateAt(created), DateAt(closed));
+        var line = WrappedUltimatumText(dates, 14);
+        line.Name = "DiplomaticOfferDates";
+        _dealInboxDetail.AddChild(line);
     }
 
     private void RefreshDealInbox(bool force = false)
@@ -366,9 +378,7 @@ public partial class DealOrForceGame
         var names = WrappedUltimatumText(Loc.Format("{0} → {1}", from?.DisplayName ?? "?", to?.DisplayName ?? "?"), 17);
         countries.AddChild(names); countries.AddChild(FlagBadge(to?.Tag ?? "", 26));
         var remaining = Math.Max(0, selected.ExpiresDay - _campaign.ElapsedDays);
-        _dealInboxDetail.AddChild(WrappedUltimatumText(selected.Pending
-            ? Loc.Format("Reply within {0} days · offered on campaign day {1}", remaining, selected.CreatedDay)
-            : Loc.Format("Closed on campaign day {0}", selected.ClosedDay), 13));
+        AddInboxDates(selected.Pending, selected.CreatedDay, selected.ExpiresDay, selected.ClosedDay, remaining);
         _dealInboxDetail.AddChild(WrappedUltimatumText("Offered money is not reserved. Funds, territorial control and treaties are checked again when signing.", 13));
         _dealInboxDetail.AddChild(new HSeparator());
         if (selected.SwayAsk.Length > 0) { ShowInfluenceAsk(selected, from, to, player, remaining); return; }
@@ -486,9 +496,7 @@ public partial class DealOrForceGame
         countries.AddChild(names);
         countries.AddChild(FlagBadge(to?.Tag ?? "", 26));
         var remaining = Math.Max(0, demand.ExpiresDay - _campaign.ElapsedDays);
-        _dealInboxDetail.AddChild(WrappedUltimatumText(demand.Pending
-            ? Loc.Format("Reply within {0} days · offered on campaign day {1}", remaining, demand.CreatedDay)
-            : Loc.Format("Closed on campaign day {0}", demand.ClosedDay), 13));
+        AddInboxDates(demand.Pending, demand.CreatedDay, demand.ExpiresDay, demand.ClosedDay, remaining);
         _dealInboxDetail.AddChild(WrappedUltimatumText("Nothing has been handed over. Yielding gives them exactly what this paper asks and starts a truce. Refusing keeps everything and gives them a reason for war.", 13));
         _dealInboxDetail.AddChild(new HSeparator());
         _dealInboxDetail.AddChild(WrappedUltimatumText(Ultimatum.Summary(_campaign, demand.Terms), 16));

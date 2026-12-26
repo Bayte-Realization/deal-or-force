@@ -46,7 +46,7 @@ public partial class DealOrForceGame
     /// </summary>
     private void RefreshTeletype()
     {
-        if (_campaign is null)
+        if (_campaign is null || DispatchCardsFolded)
         {
             HideTeletype();
             return;
@@ -81,6 +81,7 @@ public partial class DealOrForceGame
 
     private void ShowTeletype(NewsFeed.Line line)
     {
+        if (DispatchCardsFolded) return;
         _teletypeQueue.RemoveAt(0);
         if (_teletypeBand is null)
         {
@@ -107,6 +108,11 @@ public partial class DealOrForceGame
             _teletypeMasthead.Name = "TeletypeMasthead";
             _teletypeMasthead.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             mast.AddChild(_teletypeMasthead);
+            var fold = ActionButton("dispatch.inbox.hide", ToggleClassicDispatch, 0, IsTouchPrimaryUi ? 44 : 28);
+            fold.Name = "TeletypeHideDispatch";
+            fold.FocusMode = FocusModeEnum.All;
+            fold.AccessibilityName = Tr("dispatch.inbox.hide.name");
+            mast.AddChild(fold);
             _teletypeDismiss = ActionButton("×", DismissTeletype, 30, 26);
             _teletypeDismiss.Name = "TeletypeDismiss";
             mast.AddChild(_teletypeDismiss);

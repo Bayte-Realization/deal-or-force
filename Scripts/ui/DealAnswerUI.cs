@@ -236,10 +236,20 @@ public partial class DealOrForceGame
         var from = _campaign.NationById(paper.FromId);
         var assessment = Ultimatum.AssessNegotiatedDeal(_campaign, from, player, paper.Terms);
         if (!assessment.Valid) return "";
-        var worth = assessment.ToValue.ToString("+0.#;-0.#;0", Simulation.Loc.Culture);
-        return assessment.ToValue >= DealAnswer.Margin(_campaign)
-            ? Simulation.Loc.Format("Beneficial {0}", worth)
-            : Simulation.Loc.Format("Not beneficial {0}", worth);
+        return DealScoreSummary(assessment.ToValue);
+    }
+
+    // The automatic reply threshold is a policy, not the sign of a transfer.
+    // A modest gift can help the recipient and still be below this threshold.
+    private string DealScoreSummary(float value) =>
+        Simulation.Loc.Format("dispatch.inbox.score", DealScore(value), DealScore(DealAnswer.Margin(_campaign)));
+
+    private static string DealScore(float points)
+    {
+        var culture = Simulation.Loc.Culture;
+        if (points != 0f && Math.Abs(points) < .001f)
+            return (points > 0f ? "<+" : ">−") + .001f.ToString("0.000", culture);
+        return points.ToString("+0.###;-0.###;0", culture);
     }
 
     /// <summary>The count itself, term by term, under every incoming offer - the rule's own reading.</summary>
@@ -266,7 +276,7 @@ public partial class DealOrForceGame
             var column = new VBoxContainer { CustomMinimumSize = new Vector2(220, 0) };
             columns.AddChild(column);
             column.AddChild(Title(positive ? "FOR" : "AGAINST", 13, Ui.Colour("text.caption")));
-            var entries = parts.Where(p => Math.Abs(p.Points) >= .05f && (p.Points > 0) == positive).ToArray();
+            var entries = parts.Where(p => positive ? p.Points > 0 : p.Points < 0).ToArray();
             if (entries.Length == 0) column.AddChild(WrappedUltimatumText("Nothing", 13));
             foreach (var (name, points) in entries)
             {
@@ -275,14 +285,14 @@ public partial class DealOrForceGame
                 var label = WrappedUltimatumText(name, 14);
                 label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 row.AddChild(label);
-                row.AddChild(Title(points.ToString("+0.#;-0.#;0", Simulation.Loc.Culture), 14,
+                row.AddChild(Title(DealScore(points), 14,
                     Ui.Colour(points < 0 ? "state.negative" : "state.positive")));
             }
         }
         var margin = DealAnswer.Margin(_campaign);
         var total = assessment.ToValue;
         _dealInboxDetail.AddChild(Title(Simulation.Loc.Format("Total {0} · a rule signs at {1} or more",
-            total.ToString("+0.#;-0.#;0", Simulation.Loc.Culture), margin.ToString("+0.#", Simulation.Loc.Culture)),
+            DealScore(total), DealScore(margin)),
             15, Ui.Colour(total >= margin ? "state.positive" : "text.body")));
         var kind = decision.Kind;
         var rule = kind is null
@@ -310,12 +320,7 @@ public partial class DealOrForceGame
             column.AddChild(WrappedUltimatumText(Simulation.Loc.Format("{0} offers a {1}.", proposer.DisplayName, name), 14));
             var deal = DealAnswer.AgreementDeal(kind);
             var assessment = Ultimatum.AssessNegotiatedDeal(_campaign, proposer, player, deal);
-            if (assessment.Valid)
-            {
-                var worth = assessment.ToValue.ToString("+0.#;-0.#;0", Simulation.Loc.Culture);
-                column.AddChild(WrappedUltimatumText(assessment.ToValue >= DealAnswer.Margin(_campaign)
-                    ? Simulation.Loc.Format("Beneficial {0}", worth) : Simulation.Loc.Format("Not beneficial {0}", worth), 13));
-            }
+            if (assessment.Valid) column.AddChild(WrappedUltimatumText(DealScoreSummary(assessment.ToValue), 13));
             var relation = CampaignDiplomacy.ReadOrNeutral(_campaign, player.Id, proposer.Id);
             var left = Math.Max(0, _campaign.Defines.AgreementReplyDays - (_campaign.ElapsedDays - relation.AgreementOfferedDay));
             column.AddChild(WrappedUltimatumText(Simulation.Loc.Format("Lapses unanswered in {0} day(s).", left), 12));

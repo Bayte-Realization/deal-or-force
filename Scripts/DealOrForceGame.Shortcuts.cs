@@ -69,6 +69,7 @@ public partial class DealOrForceGame
 
     private bool CloseTransientPopover()
     {
+        if (CloseClassicDispatchArchive()) return true;
         if (IsNewShellActive && HasOpenShellTransientPopover && !IsEscapeBlockedBySystemModal() &&
             _subjectsModalLayer is not { Visible: true } && _recruitmentLayer is not { Visible: true })
         {
