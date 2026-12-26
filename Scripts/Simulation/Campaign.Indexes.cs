@@ -20,16 +20,29 @@ public sealed partial class Campaign
         public readonly StrategicWar Head;
         public readonly StrategicWar Tail;
         public readonly bool TailWasEnded;
+        public readonly bool Positional;
+        private readonly List<StrategicWar>.Enumerator _records;
 
-        public ActiveWarsSnapshot(List<StrategicWar> active, int revision, int count, StrategicWar head,
-            StrategicWar tail, bool tailWasEnded)
+        public ActiveWarsSnapshot(List<StrategicWar> active, List<StrategicWar> history, int revision, bool positional)
         {
             Active = active;
             Revision = revision;
-            Count = count;
-            Head = head;
-            Tail = tail;
-            TailWasEnded = tailWasEnded;
+            Count = history.Count;
+            Head = Count > 0 ? history[0] : null;
+            Tail = Count > 0 ? history[^1] : null;
+            TailWasEnded = Tail?.Ended ?? false;
+            Positional = positional;
+            _records = history.GetEnumerator();
+        }
+
+        // A legacy caller can replace a middle record or remove and insert
+        // without reporting a revision. The list invalidates its enumerators
+        // on both edits. Probe a copy so readers never share a mutable cursor.
+        public bool RecordsChanged()
+        {
+            var probe = _records;
+            try { probe.MoveNext(); return false; }
+            catch (InvalidOperationException) { return true; }
         }
     }
 
@@ -50,6 +63,10 @@ public sealed partial class Campaign
     internal StrategicWar WarById(int id)
     {
         var snap = EnsureActiveWarsSnapshot();
+        // Declarations append the next id, and peace retains that record.
+        // The ordinary history is already its own index. Gaps, duplicates
+        // and modded ids retain the first-match dictionary below.
+        if (snap.Positional) return (uint)id < (uint)snap.Count ? Wars[id] : null;
         var byId = System.Threading.Volatile.Read(ref snap.ById);
         if (byId is null)
         {
@@ -84,14 +101,14 @@ public sealed partial class Campaign
         var wars = Wars;
         var count = wars.Count;
         var active = new List<StrategicWar>();
+        var positional = true;
         for (var i = 0; i < count; i++)
         {
             var war = wars[i];
+            if (war is null || war.Id != i) positional = false;
             if (war is { Ended: false }) active.Add(war);
         }
-        var head = count > 0 ? wars[0] : null;
-        var tail = count > 0 ? wars[count - 1] : null;
-        var built = new ActiveWarsSnapshot(active, WarRevision, count, head, tail, tail?.Ended ?? false);
+        var built = new ActiveWarsSnapshot(active, wars, WarRevision, positional);
         _warSnapshot = built;
         return built;
     }
@@ -104,7 +121,7 @@ public sealed partial class Campaign
         var tail = count > 0 ? wars[count - 1] : null;
         if (snap.Revision != WarRevision || snap.Count != count ||
             !ReferenceEquals(snap.Head, head) || !ReferenceEquals(snap.Tail, tail) ||
-            snap.TailWasEnded != (tail?.Ended ?? false))
+            snap.TailWasEnded != (tail?.Ended ?? false) || snap.RecordsChanged())
             return true;
         var active = snap.Active;
         for (var i = 0; i < active.Count; i++)
