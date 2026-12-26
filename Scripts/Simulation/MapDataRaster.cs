@@ -748,7 +748,7 @@ public static class MapRasterCatalog
         }
     }
 
-    private static Dictionary<int, int> LoadDefinitions(string path)
+    internal static Dictionary<int, int> LoadDefinitions(string path)
     {
         var result = new Dictionary<int, int>(40000);
         using var reader = new StreamReader(path, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: 65536);

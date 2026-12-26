@@ -422,11 +422,16 @@ public sealed class ProvinceTopology
         if (raster.Width != width || raster.Height != height || raster.Pixels.Length != width * height * 3)
             throw new InvalidDataException($"provinces.png must be exactly {width}x{height} RGB pixels.");
 
-        var cellToProvince = new int[states.Length];
-        Array.Fill(cellToProvince, -1);
         var maxProvince = colorToProvince.Count == 0 ? 0 : colorToProvince.Values.Max();
         if (maxProvince <= 0 || maxProvince > ushort.MaxValue)
             throw new InvalidDataException("Province IDs must be in the range 1..65535.");
+        if (Kernels.NativeProvinceIndex.TryBuild(states, control, width, height, raster.Pixels, colorToProvince,
+                maxProvince, out var index))
+            return new ProvinceTopology(index.Cells, index.Regions, index.Owners,
+                index.Centers, index.Neighbors, width, height);
+
+        var cellToProvince = new int[states.Length];
+        Array.Fill(cellToProvince, -1);
         var provinceToState = new ushort[maxProvince + 1];
         var provinceToNation = new ushort[maxProvince + 1];
         var seen = new bool[maxProvince + 1];

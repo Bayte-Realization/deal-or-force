@@ -92,6 +92,7 @@ internal enum KernelId
     FrontPassage,
     EconStability,
     WarRescue,
+    ProvinceIndex,
 
     Count
 }
@@ -220,6 +221,7 @@ internal static class KernelTelemetry
         "war.front_passage",
         "econ.stability",
         "war.rescue",
+        "map.province_index",
     };
 
     private static readonly string[] ReasonNames =
