@@ -114,10 +114,17 @@ public static class GameDataLoader
     /// </summary>
     public static IEnumerable<JsonDocument> DataDocuments(params string[] relativeFolder)
     {
+        foreach (var document in DocumentsFromFiles(DataFiles(relativeFolder), relativeFolder))
+            yield return document;
+    }
+
+    // Scenario-local history can substitute a file in its original layer.
+    // Keep one reader, patch order and disposal contract for every caller.
+    internal static IEnumerable<JsonDocument> DocumentsFromFiles(IReadOnlyList<string> files, params string[] relativeFolder)
+    {
         // Владение документом передаётся вызывающему каталогу: его нужно Dispose/using.
         // JsonElement живёт не дольше документа; для хранения вне using нужен Clone
         // или собственная типизированная запись. Это важно при добавлении каталога.
-        var files = DataFiles(relativeFolder);
         if (files.Count == 0) yield break;
         var patchActive = ModJsonPatcher.IsActive;
         var patchCategory = patchActive ? string.Join("/", relativeFolder) : "";

@@ -108,8 +108,8 @@ public sealed class ScenarioWorld
                 world.Flags.Add(flag);
         if (manifest.WorkshopFiles is { } source)
         {
-            // Only the three editable catalogues are private. Roster, borders
-            // and era layers stay anchored to the verified installed scenario.
+            // The private opening and selected history overrides live under
+            // the mod. Roster, borders and era layers keep the installed paths.
             world._historyRoot = world.PackageRoot;
             world.ScenarioDirectory = source.StockDirectory;
             world.PackageRoot = PackageOf(source.StockDirectory);

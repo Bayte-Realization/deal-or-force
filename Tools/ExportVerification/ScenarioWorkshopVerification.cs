@@ -1,0 +1,179 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using DealOrForce.Simulation;
+using Godot;
+
+namespace DealOrForce;
+
+public partial class ExportVerification
+{
+    private async Task VerifyScenarioWorkshop(MainMenuScene menu)
+    {
+        var documents = System.Environment.GetEnvironmentVariable("DOF_VERIFICATION_DOCUMENTS");
+        var root = Path.Combine(GamePaths.Mods, "editor_workspace");
+        var isolated = HasIsolatedDocuments && Path.IsPathFullyQualified(documents) &&
+            Path.GetFullPath(root).StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(documents)) +
+                Path.DirectorySeparatorChar, ScenarioHistorySource.FileComparison);
+        Check(isolated, "scenario workshop verification requires isolated documents");
+        if (!isolated) return;
+        await ConfigureVerificationWindow();
+        var language = System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE");
+        if (language is "english" or "russian")
+        {
+            SettingsCatalog.Store("language", language);
+            menu.Call("ApplyMenuSetting", "language");
+        }
+
+        var probe = new WorkshopProbe(this, menu);
+        await probe.Open();
+        await probe.SetUpCountry();
+        await probe.EditRelations();
+        await probe.Browse();
+        await probe.RoundTrip(root);
+    }
+
+    private sealed class WorkshopProbe(ExportVerification owner, MainMenuScene menu)
+    {
+        private T Find<T>(string name) where T : Control => menu.FindChild(name, true, false) as T
+            ?? throw new InvalidOperationException("Missing workshop control " + name);
+
+        private DealOrForceGame Host => Find<DealOrForceGame>("FrontWorkshop");
+
+        private async Task Click(string name)
+        {
+            var control = Find<BaseButton>(name);
+            owner.CheckFits(control, name);
+            owner.Check(control.IsVisibleInTree() && !control.Disabled, name + " is interactive");
+            var point = control.GetGlobalTransformWithCanvas() * (control.Size * .5f);
+            var view = control.GetViewport();
+            view.PushInput(new InputEventMouseButton { Position = point, ButtonIndex = MouseButton.Left,
+                ButtonMask = MouseButtonMask.Left, Pressed = true }, true);
+            view.PushInput(new InputEventMouseButton { Position = point, ButtonIndex = MouseButton.Left,
+                Pressed = false }, true);
+            await owner.Wait(.2);
+        }
+
+        private void Enter(string name, string text)
+        {
+            var field = Find<LineEdit>(name);
+            field.Text = text;
+            field.EmitSignal(LineEdit.SignalName.TextChanged, text);
+        }
+
+        private void Select(string name, string prefix)
+        {
+            var control = Find<OptionButton>(name);
+            var index = Enumerable.Range(0, control.ItemCount).Single(i =>
+                control.GetItemText(i).StartsWith(prefix, StringComparison.Ordinal));
+            control.Select(index);
+            control.EmitSignal(OptionButton.SignalName.ItemSelected, (long)index);
+        }
+
+        private async Task<Button> Card(string id)
+        {
+            for (var i = 0; i < 80 && menu.FindChild("ScenarioList", true, false) is null; i++) await owner.Wait(.1);
+            await owner.Wait(.25);
+            return Find<ScrollContainer>("ScenarioList").FindChildren("*", "Button", true, false)
+                .OfType<Button>().Single(b => b.HasMeta("scenario_id") && b.GetMeta("scenario_id").AsString() == id);
+        }
+
+        internal async Task Open()
+        {
+            Find<Button>("ScenariosEditor").EmitSignal(BaseButton.SignalName.Pressed);
+            (await Card("2024")).EmitSignal(BaseButton.SignalName.Pressed);
+            await owner.Wait(.2);
+            owner.Check(Find<Button>("EditScenarioHistory").Text == Loc.Get("scenario.sheet.editor"),
+                "the country and history action is translated");
+            await Click("EditScenarioHistory");
+            owner.Check(Host.VerificationWorld is null, "country sheet opens without building a campaign");
+            var panel = Find<ScrollContainer>("HistorySheetBody");
+            owner.Check(panel.IsVisibleInTree(), "country sheet is the first page");
+            foreach (var suffix in new[] { "Country", "CountrySearch", "Cash", "Tax", "Debt", "Army", "Seat",
+                         "Partner", "PartnerSearch", "Kind", "Title", "Add", "Remove", "File" })
+            {
+                var control = Find<Control>("HistorySheet" + suffix);
+                owner.Check(panel.GetGlobalRect().Grow(1).Encloses(control.GetGlobalRect()) && control.Size.Y >= 34,
+                    suffix + " is visible and reachable without scrolling");
+            }
+            await owner.Capture("scenario-workshop-open");
+        }
+
+        internal async Task SetUpCountry()
+        {
+            Enter("HistorySheetCountrySearch", "KOR");
+            owner.Check(Find<LineEdit>("HistorySheetArmy").Text == "500000", "tag search reads the original army figure");
+            Enter("HistorySheetCash", "145,75");
+            Enter("HistorySheetDebt", "56.5");
+            Enter("HistorySheetArmy", "76543");
+            Enter("HistorySheetTax", "90");
+            await Click("HistorySourceSave");
+            owner.Check(string.IsNullOrEmpty(Host.SavedSourceId) &&
+                Find<Label>("HistorySourceStatus").Text == Loc.Get("scenario.sheet.bad_tax"),
+                "invalid tax preserves all edits and creates no copy");
+            Enter("HistorySheetTax", "41");
+            await Click("HistorySheetSeat");
+            owner.Check(Find<Button>("HistorySheetSeat").Disabled, "Korea is the selected seat");
+        }
+
+        internal async Task EditRelations()
+        {
+            Enter("HistorySheetPartnerSearch", "JPN");
+            await Click("HistorySheetAdd");
+            owner.Check(Find<Button>("HistorySheetAdd").Disabled && !Find<Button>("HistorySheetRemove").Disabled,
+                "a pact cannot be added twice");
+            await Click("HistorySheetRemove");
+            await Click("HistorySheetAdd");
+            await owner.Capture("scenario-workshop-pact");
+            await Click("HistorySheetFile");
+            owner.Check(Find<CodeEdit>("HistorySourceCode").GetSelectedText() == "[\"KOR\",\"JPN\"]",
+                "Open file selects the pact and skips an earlier unrelated guarantee");
+        }
+
+        internal async Task Browse()
+        {
+            Select("HistorySourceCategory", Loc.Get("scenario.sheet.states"));
+            Select("HistorySourceFile", "SRB.json");
+            await owner.Wait(.2);
+            owner.Check(Find<Label>("HistorySourcePath").Text.EndsWith("/SRB.json", StringComparison.Ordinal) &&
+                Find<Label>("HistorySourceHint").Text == Loc.Get("scenario.sheet.inherited_hint"),
+                "a region template is marked as inherited");
+            await owner.Capture("scenario-workshop-states");
+            await Click("HistorySheet");
+            await Click("HistorySourceNeutral");
+            owner.Check(Find<Button>("HistorySheetAdd").Disabled && Find<Button>("HistorySheetRemove").Disabled &&
+                Find<Label>("HistorySheetRelation").Text == Loc.Get("scenario.sheet.neutral_action"),
+                "neutral start protects stored agreements and explains how to change them");
+            await owner.Capture("scenario-workshop-neutral");
+        }
+
+        internal async Task RoundTrip(string root)
+        {
+            await Click("HistorySourceSave");
+            var id = Host.SavedSourceId;
+            owner.Check(!string.IsNullOrEmpty(id), "a guided copy has a stable id");
+            if (string.IsNullOrEmpty(id)) return;
+            var manifest = Path.Combine(root, "scenarios", id, "scenario.json");
+            owner.Check(File.Exists(Path.Combine(root, "history", "countries", id, "zz_workshop.json")) &&
+                File.Exists(Path.Combine(root, "history", "units", id, "zz_workshop.json")),
+                "the copy contains native country and personnel files");
+            owner.Check(!Directory.Exists(Path.Combine(root, "history", "states", id)) &&
+                !File.Exists(Path.Combine(root, "scenarios", id, "world.json")),
+                "unmodified templates and a world snapshot are absent");
+            await Click("WorkshopScenarios");
+            owner.Check((await Card(id)).ButtonPressed, "the new bookmark stays selected");
+            await Click("EditScenarioHistory");
+            owner.Check(Find<LineEdit>("HistorySheetTax").Text == "41" &&
+                Find<LineEdit>("HistorySheetArmy").Text == "76543", "the reopened copy restores the visible figures");
+            await Click("HistorySourceNeutral");
+            Enter("HistorySheetPartnerSearch", "JPN");
+            owner.Check(!Find<Button>("HistorySheetRemove").Disabled, "turning off neutrality restores the pact");
+            await Click("HistorySourceSave");
+            owner.Check(Host.SavedSourceId == id && File.Exists(manifest + ".bak"), "save-in-place keeps the id and backs up the manifest");
+            await owner.Capture("scenario-workshop-reopened");
+            await Click("WorkshopScenarios");
+            owner.Check((await Card(id)).ButtonPressed, "no unsaved changes remain");
+        }
+    }
+}

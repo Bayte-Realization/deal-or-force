@@ -70,6 +70,7 @@ public partial class ExportVerification
         Check(host is not null && host.VerificationWorld is null, "history files open in the menu without generating a campaign");
         if (host is null) return;
         var editor = Find<CodeEdit>("HistorySourceCode");
+        if (!editor.Visible) await Click("HistoryDiplomacy");
         var file = Find<OptionButton>("HistorySourceFile");
         var path = Find<Label>("HistorySourcePath");
         var status = Find<Label>("HistorySourceStatus");

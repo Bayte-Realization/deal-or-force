@@ -140,25 +140,29 @@ public static class ScenarioHistory
             return;
         }
         var fromWorkshop = campaign.ScenarioFlags?.Contains(ScenarioHistorySource.Marker + "/" + campaign.ScenarioId) == true;
-        ScenarioWorld world = null;
-        if (fromWorkshop && _loadRoots is not null)
-        {
-            var id = ScenarioHistorySource.Id(campaign.ScenarioId);
-            foreach (var root in _loadRoots.Reverse())
-            {
-                if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) continue;
-                var file = ScenarioHistorySource.PathIn(root, $"scenarios/{id}/scenario.json");
-                if (!File.Exists(file)) continue;
-                world = ScenarioWorld.Read(file);
-                break;
-            }
-        }
-        else world = ScenarioWorld.Locate(campaign.ScenarioId);
-        if (fromWorkshop && (world?.Manifest?.WorkshopFiles is null || world.Id != campaign.ScenarioId ||
-            world.HistoryFolder != campaign.HistoryFolder))
-            throw new InvalidDataException(Loc.Format("scenario.source.missing_fmt", campaign.ScenarioId));
+        var world = fromWorkshop ? WorkshopWorld(campaign) : ScenarioWorld.Locate(campaign.ScenarioId);
         if (world is not null) { UseWorld(world); ScenarioContent.Use(world.ContentFolders()); }
         else Use(campaign.HistoryFolder);
+    }
+
+    private static ScenarioWorld WorkshopWorld(Campaign campaign)
+    {
+        var id = ScenarioHistorySource.Id(campaign.ScenarioId);
+        var world = _loadRoots is null ? ScenarioWorld.Locate(id) : FindInRoots(id, _loadRoots);
+        if (world?.Manifest?.WorkshopFiles is null || world.Id != id || world.HistoryFolder != campaign.HistoryFolder)
+            throw new InvalidDataException(Loc.Format("scenario.source.missing_fmt", id));
+        return world;
+    }
+
+    private static ScenarioWorld FindInRoots(string id, IEnumerable<string> roots)
+    {
+        foreach (var root in roots.Reverse())
+        {
+            if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) continue;
+            var file = ScenarioHistorySource.PathIn(root, $"scenarios/{id}/scenario.json");
+            if (File.Exists(file)) return ScenarioWorld.Read(file);
+        }
+        return null;
     }
 
     /// <summary>Remember where a scenario's manifest is, so a save of it can find its history again.</summary>
@@ -201,13 +205,25 @@ public static class ScenarioHistory
         if (context.Opening?.TryFiles(category, out var local) == true) return local;
         if (ReferenceEquals(context, BaseContext)) return GameDataLoader.DataFiles("history", category, BaseFolder);
         var files = new List<string>();
-        if (context.Inherits.TryGetValue(category, out var inherited) && !string.IsNullOrWhiteSpace(inherited) &&
-            !string.Equals(inherited, context.Folder, StringComparison.OrdinalIgnoreCase))
-            files.AddRange(GameDataLoader.DataFiles("history", category, inherited));
+        if (Inherited(context, category) is { } inherited)
+            files.AddRange(StockFiles(context, category, inherited));
         inheritedCount = files.Count;
-        files.AddRange(GameDataLoader.DataFiles("history", category, context.Folder));
-        files.AddRange(OwnFiles(context, category));
+        AddCurrentFiles(context, category, files);
         return files;
+    }
+
+    private static string Inherited(Context context, string category)
+    {
+        if (!context.Inherits.TryGetValue(category, out var folder)) return null;
+        return string.IsNullOrWhiteSpace(folder) || string.Equals(folder, context.Folder, StringComparison.OrdinalIgnoreCase)
+            ? null : folder;
+    }
+
+    private static IReadOnlyList<string> StockFiles(Context context, string category, string folder)
+    {
+        var files = GameDataLoader.DataFiles("history", category, folder);
+        if (context.Opening?.HasReplacements(files) != true) return files;
+        return files.Select(context.Opening.Replace).ToArray();
     }
 
     /// <summary>
@@ -219,9 +235,16 @@ public static class ScenarioHistory
         var context = _active;
         if (context.Opening?.TryFiles(category, out var local) == true) return local;
         if (ReferenceEquals(context, BaseContext)) return GameDataLoader.DataFiles("history", category, BaseFolder);
-        var files = new List<string>(GameDataLoader.DataFiles("history", category, context.Folder));
-        files.AddRange(OwnFiles(context, category));
+        var files = new List<string>();
+        AddCurrentFiles(context, category, files);
         return files;
+    }
+
+    private static void AddCurrentFiles(Context context, string category, List<string> files)
+    {
+        files.AddRange(StockFiles(context, category, context.Folder));
+        files.AddRange(OwnFiles(context, category));
+        if (context.Opening is not null) files.AddRange(context.Opening.Extras(category));
     }
 
     /// <summary>The scenario package's own files of one category: <c>&lt;package&gt;/history/&lt;category&gt;/&lt;folder&gt;</c>.</summary>
@@ -261,10 +284,19 @@ public static class ScenarioHistory
             foreach (var document in GameDataLoader.DataDocuments("history", category, BaseFolder)) yield return document;
             yield break;
         }
-        if (context.Inherits.TryGetValue(category, out var inherited) && !string.IsNullOrWhiteSpace(inherited) &&
-            !string.Equals(inherited, context.Folder, StringComparison.OrdinalIgnoreCase))
-            foreach (var document in GameDataLoader.DataDocuments("history", category, inherited)) yield return document;
-        foreach (var document in GameDataLoader.DataDocuments("history", category, context.Folder)) yield return document;
+        if (Inherited(context, category) is { } inherited)
+            foreach (var document in StockDocuments(context, category, inherited)) yield return document;
+        foreach (var document in StockDocuments(context, category, context.Folder)) yield return document;
+        foreach (var document in PackageDocuments(context, category)) yield return document;
+        if (context.Opening is not null)
+            foreach (var file in context.Opening.Extras(category)) yield return DataDocumentParser.ParseDataDocument(file);
+    }
+
+    private static IEnumerable<JsonDocument> StockDocuments(Context context, string category, string folder) =>
+        GameDataLoader.DocumentsFromFiles(StockFiles(context, category, folder), "history", category, folder);
+
+    private static IEnumerable<JsonDocument> PackageDocuments(Context context, string category)
+    {
         foreach (var file in OwnFiles(context, category))
         {
             JsonDocument document;

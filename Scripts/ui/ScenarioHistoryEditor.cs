@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using DealOrForce.Simulation;
 using Godot;
 
@@ -15,231 +14,219 @@ public partial class DealOrForceGame
 
     private void OpenScenarioSourceEditor(ScenarioEntry entry)
     {
-        // Open before replacing the browser so a missing source leaves its card and error visible.
+        // Read before replacing the browser. Missing files leave its card visible.
         var draft = ScenarioHistoryDraft.Open(entry, AuthorRoot, "history_" + Guid.NewGuid().ToString("N")[..12]);
-        var rows = AuthorWindow(Loc.Get("scenario.source.title"));
-        var touch = Platform.PlatformProfile.Current.IsTouchPrimary;
-        var height = touch ? 46 : 36;
-        rows.AddThemeConstantOverride("separation", touch ? 6 : 8);
-        var owner = _authorCanvas;
+        var panel = new SourcePanel(this, draft);
+        _saveScenarioSource = panel.Save;
+    }
 
-        HBoxContainer Row()
+    private sealed partial class SourcePanel
+    {
+        private readonly DealOrForceGame _game;
+        private readonly ScenarioHistoryDraft _draft;
+        private readonly VBoxContainer _rows;
+        private readonly CanvasLayer _owner;
+        private readonly bool _touch = Platform.PlatformProfile.Current.IsTouchPrimary;
+        private int Height => _touch ? 46 : 36;
+        private bool Live => _game._authorCanvas == _owner;
+        private readonly Dictionary<string, Button> _tabs = new();
+        private readonly List<string> _details = new();
+        private Label _hint, _status;
+        private LineEdit _name;
+        private Button _save, _check;
+        private OptionButton _more;
+        private bool _changing;
+
+        internal SourcePanel(DealOrForceGame game, ScenarioHistoryDraft draft)
+        {
+            _game = game;
+            _draft = draft;
+            _rows = game.AuthorWindow(Loc.Get("scenario.source.title"));
+            _rows.AddThemeConstantOverride("separation", _touch ? 6 : 8);
+            _owner = game._authorCanvas;
+            Settings();
+            Tabs();
+            BuildFiles();
+            BuildSheet();
+            Footer();
+            ShowSheet();
+        }
+
+        private static HBoxContainer Row(Container parent)
         {
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", 8);
-            rows.AddChild(row);
+            parent.AddChild(row);
             return row;
         }
 
-        var settings = Row();
-        var caption = Title(Loc.Get("scenario.source.name"), 14, Ui.Colour("text.caption"));
-        caption.AutowrapMode = TextServer.AutowrapMode.Off;
-        caption.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-        settings.AddChild(caption);
-        var name = new LineEdit
+        private Button AddButton(Container parent, string name, string text, Action run)
         {
-            Name = "HistorySourceName", Text = draft.Name, SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            CustomMinimumSize = new Vector2(0, height), PlaceholderText = Loc.Get("scenario.source.name")
-        };
-        settings.AddChild(name);
-        var neutral = new CheckButton
-        {
-            Name = "HistorySourceNeutral", Text = Loc.Get("scenario.source.neutral"),
-            ButtonPressed = draft.NeutralStart, CustomMinimumSize = new Vector2(0, height)
-        };
-        settings.AddChild(neutral);
-        var hint = Title("", 14, Ui.Colour("text.body_soft"));
-        hint.Name = "HistorySourceHint";
-        hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        rows.AddChild(hint);
-
-        var tabs = Row();
-        var categories = new Dictionary<string, Button>();
-        var picker = new OptionButton
-        {
-            Name = "HistorySourceFile", FitToLongestItem = false, ClipText = true,
-            SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.65f,
-            CustomMinimumSize = new Vector2(0, height)
-        };
-        var location = Row();
-        var path = Title("", 13, Ui.Colour("text.accent"));
-        path.Name = "HistorySourcePath";
-        path.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        path.AutowrapMode = TextServer.AutowrapMode.Off;
-        path.VerticalAlignment = VerticalAlignment.Center;
-        path.CustomMinimumSize = new Vector2(0, height);
-        path.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        path.ClipText = true;
-        location.AddChild(path);
-        var search = new LineEdit
-        {
-            Name = "HistorySourceSearch", PlaceholderText = Loc.Get("scenario.source.search"),
-            ClearButtonEnabled = true, CustomMinimumSize = new Vector2(touch ? 224 : 272, height)
-        };
-        location.AddChild(search);
-        var editor = new CodeEdit
-        {
-            Name = "HistorySourceCode", GuttersDrawLineNumbers = true, WrapMode = TextEdit.LineWrappingMode.Boundary,
-            SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill
-        };
-        editor.AddThemeFontOverride("font", PresentationFonts.Tabular());
-        editor.AddThemeFontSizeOverride("font_size", touch ? 16 : 15);
-        rows.AddChild(editor);
-        var footer = Row();
-        var status = Title("", 14, Ui.Colour("text.caption"));
-        status.Name = "HistorySourceStatus";
-        status.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        status.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        status.MaxLinesVisible = 3;
-        footer.AddChild(status);
-        string current = "", shown = "", raw = "";
-        string[] paths = [];
-        var selected = new Dictionary<string, int>();
-        var changing = false;
-        Button save = null;
-        save = ActionButton(Loc.Get("scenario.source.create"), Save, touch ? 220 : 205, height, true);
-        save.Name = "HistorySourceSave";
-        var check = ActionButton(Loc.Get("scenario.source.check"), Validate, touch ? 188 : 175, height);
-        check.Name = "HistorySourceValidate";
-        footer.AddChild(check);
-        footer.AddChild(save);
-
-        void Status(string message, bool warning = false)
-        {
-            status.Text = status.TooltipText = message;
-            status.AddThemeColorOverride("font_color", Ui.Colour(warning ? "state.warning" : "text.caption"));
-        }
-
-        void Refresh()
-        {
-            _authorDirty = draft.Dirty;
-            hint.Text = Loc.Get(draft.NeutralStart ? "scenario.source.neutral_hint" :
-                current.StartsWith("history/conflicts/", StringComparison.Ordinal) ? "scenario.source.wars_hint" :
-                current.StartsWith("history/factions/", StringComparison.Ordinal) ? "scenario.source.factions_hint" :
-                "scenario.source.normal_hint");
-            save.Text = Loc.Get(draft.HasSavedVersion ? "scenario.source.save" : "scenario.source.create");
-            path.Text = path.TooltipText = current;
-            Status(Loc.Get(!draft.HasSavedVersion ? "scenario.source.new" :
-                _authorDirty ? "scenario.source.unsaved" : "scenario.source.ready"));
-        }
-
-        void Flush()
-        {
-            if (owner != _authorCanvas || changing || current.Length == 0) return;
-            // Godot normalises CRLF in its buffer and can emit TextChanged after a
-            // programmatic switch. Selecting or revisiting a file is not an edit.
-            var value = editor.Text;
-            var text = value == shown ? raw :
-                raw.Contains("\r\n", StringComparison.Ordinal) ? value.ReplaceLineEndings("\r\n") : value;
-            if (text == draft.Text(current)) return;
-            draft.SetText(current, text);
-            Refresh();
-        }
-
-        void ShowDocument(int index)
-        {
-            if (index < 0 || index >= paths.Length || current == paths[index]) return;
-            Flush();
-            changing = true;
-            current = paths[index];
-            raw = draft.Text(current);
-            editor.Text = raw;
-            shown = editor.Text;
-            editor.ClearUndoHistory();
-            // The stock files have long author notes. Start at the data while keeping
-            // every note editable just above it, including on short phone screens.
-            var first = 0;
-            while (first + 1 < editor.GetLineCount())
-            {
-                var line = editor.GetLine(first).TrimStart();
-                if (line.Length != 0 && !line.StartsWith("//", StringComparison.Ordinal) && !line.StartsWith('#')) break;
-                first++;
-            }
-            editor.SetCaretLine(first);
-            editor.SetCaretColumn(0);
-            editor.SetLineAsFirstVisible(first);
-            changing = false;
-            Refresh();
-        }
-
-        void Switch(string category)
-        {
-            paths = draft.Paths.Where(p => p.StartsWith("history/" + category + "/", StringComparison.Ordinal)).ToArray();
-            if (paths.Length == 0) return;
-            foreach (var (key, button) in categories) StyleButton(button, key == category);
-            picker.Clear();
-            foreach (var file in paths) picker.AddItem(Path.GetFileName(file));
-            var index = selected.GetValueOrDefault(category);
-            picker.Select(index);
-            ShowDocument(index);
-        }
-
-        void Search(string term)
-        {
-            if (string.IsNullOrWhiteSpace(term)) { search.GrabFocus(); return; }
-            var found = editor.Search(term, 0, editor.GetCaretLine(), editor.GetCaretColumn());
-            if (found.Y < 0) { Status(Loc.Get("scenario.source.no_match"), true); return; }
-            var end = found.X + term.EnumerateRunes().Count();
-            editor.SetCaretLine(found.Y);
-            editor.SetCaretColumn(end);
-            editor.Select(found.Y, found.X, found.Y, end);
-            editor.CenterViewportToCaret();
-            Status(Loc.Format("scenario.source.match_fmt", found.Y + 1));
-        }
-
-        void Validate()
-        {
-            Flush();
-            try
-            {
-                draft.ValidateDocument(current);
-                Status(Loc.Format("scenario.source.valid_fmt", Path.GetFileName(current)));
-            }
-            catch (Exception ex) { Status(ex.Message, true); }
-        }
-
-        void Save()
-        {
-            Flush();
-            try
-            {
-                draft.Save();
-                _authorScenarioId = SavedSourceId = draft.Id;
-                name.Text = draft.Name;
-                raw = draft.Text(current);
-                shown = editor.Text;
-                Refresh();
-                Status(Loc.Format("scenario.source.saved_fmt", draft.Name));
-            }
-            catch (Exception ex) { Status(ex.Message, true); }
-        }
-
-        name.TextChanged += text => { draft.Name = text; Refresh(); };
-        neutral.Toggled += value => { draft.NeutralStart = value; Refresh(); };
-        editor.TextChanged += Flush;
-        search.TextSubmitted += Search;
-        var find = ActionButton(Loc.Get("scenario.source.find"), () => Search(search.Text), 104, height);
-        find.Name = "HistorySourceFind";
-        location.AddChild(find);
-        foreach (var category in ScenarioHistorySource.Categories)
-        {
-            var count = draft.Paths.Count(p => p.StartsWith("history/" + category + "/", StringComparison.Ordinal));
-            var button = ActionButton(Loc.Get("scenario.source." + category) + "  ·  " + count,
-                () => Switch(category), 0, height);
-            button.Name = "History" + char.ToUpperInvariant(category[0]) + category[1..];
+            var button = _game.ActionButton(text, run, 0, Height);
+            button.Name = name;
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            button.Disabled = count == 0;
-            tabs.AddChild(button);
-            categories[category] = button;
+            button.ClipText = true;
+            parent.AddChild(button);
+            return button;
         }
-        tabs.AddChild(picker);
-        picker.ItemSelected += index =>
+
+        private OptionButton Choices(Container parent, string name)
         {
-            if (index < 0 || index >= paths.Length) return;
-            selected[paths[0].Split('/')[1]] = (int)index;
-            ShowDocument((int)index);
-        };
-        Switch(categories.First(pair => !pair.Value.Disabled).Key);
-        _saveScenarioSource = Save;
+            var box = new OptionButton
+            {
+                Name = name, FitToLongestItem = false, ClipText = true, AllowReselect = true,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, Height)
+            };
+            box.GetPopup().AddThemeFontSizeOverride("font_size", _touch ? 18 : 15);
+            parent.AddChild(box);
+            return box;
+        }
+
+        private LineEdit Field(Container parent, string name, string placeholder)
+        {
+            var input = new LineEdit
+            {
+                Name = name, SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                CustomMinimumSize = new Vector2(0, Height), PlaceholderText = placeholder
+            };
+            parent.AddChild(input);
+            return input;
+        }
+
+        private void Settings()
+        {
+            var row = Row(_rows);
+            var caption = Title(Loc.Get("scenario.source.name"), 14, Ui.Colour("text.caption"));
+            caption.AutowrapMode = TextServer.AutowrapMode.Off;
+            row.AddChild(caption);
+            _name = Field(row, "HistorySourceName", Loc.Get("scenario.source.name"));
+            _name.Text = _draft.Name;
+            _name.TextChanged += text => { _draft.Name = text; Refresh(); };
+            var neutral = new CheckButton
+            {
+                Name = "HistorySourceNeutral", Text = Loc.Get("scenario.source.neutral"),
+                ButtonPressed = _draft.NeutralStart, CustomMinimumSize = new Vector2(0, Height)
+            };
+            row.AddChild(neutral);
+            neutral.Toggled += value => { _draft.NeutralStart = value; Refresh(); RefreshLink(); };
+            _hint = Title("", 15, Ui.Colour("text.body_soft"));
+            _hint.Name = "HistorySourceHint";
+            _rows.AddChild(_hint);
+        }
+
+        private void Tabs()
+        {
+            var row = Row(_rows);
+            _tabs["sheet"] = AddButton(row, "HistorySheet", Loc.Get("scenario.sheet.tab"), ShowSheet);
+            foreach (var category in ScenarioHistorySource.Categories)
+            {
+                var count = _draft.Paths.Count(p => In(p, category));
+                var label = Loc.Get("scenario.source." + category) + " · " + count;
+                var name = "History" + char.ToUpperInvariant(category[0]) + category[1..];
+                var button = AddButton(row, name, label, () => Switch(category));
+                button.Disabled = count == 0;
+                _tabs[category] = button;
+            }
+            _more = Choices(row, "HistorySourceCategory");
+            _more.SizeFlagsStretchRatio = 1.15f;
+            _more.ItemSelected += index =>
+            {
+                if (index > 0 && index <= _details.Count) Switch(_details[(int)index - 1]);
+            };
+            _file = Choices(row, "HistorySourceFile");
+            _file.SizeFlagsStretchRatio = 1.55f;
+            _file.ItemSelected += index => ShowDocument((int)index);
+            RefreshDetails();
+        }
+
+        private void RefreshDetails()
+        {
+            _more.Clear();
+            _details.Clear();
+            _more.AddItem(Loc.Get("scenario.sheet.more"));
+            foreach (var category in ScenarioHistorySource.Details)
+            {
+                var count = _draft.BrowsePaths.Count(p => In(p, category));
+                if (count == 0) continue;
+                _details.Add(category);
+                _more.AddItem(Loc.Get("scenario.sheet." + category) + " · " + count);
+            }
+            _more.Disabled = _details.Count == 0;
+            _more.Select(_details.IndexOf(_category) + 1);
+        }
+
+        private void Footer()
+        {
+            var row = Row(_rows);
+            _status = Title("", 15, Ui.Colour("text.caption"));
+            _status.Name = "HistorySourceStatus";
+            _status.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            _status.MaxLinesVisible = 3;
+            row.AddChild(_status);
+            _check = _game.ActionButton(Loc.Get("scenario.sheet.apply"), Validate, _touch ? 204 : 190, Height);
+            _check.Name = "HistorySourceValidate";
+            row.AddChild(_check);
+            _save = _game.ActionButton(Loc.Get("scenario.source.create"), Save, _touch ? 220 : 205, Height, true);
+            _save.Name = "HistorySourceSave";
+            row.AddChild(_save);
+        }
+
+        private void Status(string message, bool warning = false)
+        {
+            _status.Text = _status.TooltipText = message;
+            _status.AddThemeColorOverride("font_color", Ui.Colour(warning ? "state.warning" : "text.caption"));
+        }
+
+        private void Refresh()
+        {
+            if (_changing || !Live || _save is null) return;
+            _game._authorDirty = _draft.Dirty || FieldsDirty();
+            _hint.Text = Loc.Get(HintKey());
+            _save.Text = Loc.Get(_draft.HasSavedVersion ? "scenario.source.save" : "scenario.source.create");
+            _check.Text = Loc.Get(_sheet.Visible ? "scenario.sheet.apply" : "scenario.source.check");
+            var state = !_draft.HasSavedVersion ? "new" : _game._authorDirty ? "unsaved" : "ready";
+            Status(Loc.Get("scenario.source." + state));
+        }
+
+        private string HintKey()
+        {
+            if (_draft.NeutralStart) return "scenario.source.neutral_hint";
+            if (_sheet.Visible) return "scenario.sheet.hint";
+            if (_draft.IsInherited(_current)) return "scenario.sheet.inherited_hint";
+            return _category switch
+            {
+                "conflicts" => "scenario.source.wars_hint",
+                "factions" => "scenario.source.factions_hint",
+                _ => "scenario.source.normal_hint"
+            };
+        }
+
+        private void Validate()
+        {
+            if (!Flush()) return;
+            try
+            {
+                if (_sheet.Visible) { Status(Loc.Get("scenario.sheet.applied")); return; }
+                _draft.ValidateDocument(_current);
+                Status(Loc.Format("scenario.source.valid_fmt", Path.GetFileName(_current)));
+            }
+            catch (Exception ex) { Status(ex.Message, true); }
+        }
+
+        internal void Save()
+        {
+            if (!Flush()) return;
+            try
+            {
+                _draft.Save();
+                _game._authorScenarioId = _game.SavedSourceId = _draft.Id;
+                _name.Text = _draft.Name;
+                if (!_sheet.Visible) { _raw = _draft.Text(_current); _shown = _editor.Text; }
+                RefreshDetails();
+                Refresh();
+                Status(Loc.Format("scenario.source.saved_fmt", _draft.Name));
+            }
+            catch (Exception ex) { Status(ex.Message, true); }
+        }
     }
 }

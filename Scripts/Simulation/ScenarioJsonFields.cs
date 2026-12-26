@@ -20,6 +20,117 @@ internal static class ScenarioJsonFields
             ?? throw new InvalidDataException(Loc.Get("scenario.source.invalid_object"));
     }
 
+    // Work in UTF-8 byte offsets from the JSON reader. A matching string in
+    // an author's comment or in another tag must never become the edit target.
+    private static (int Start, int End) Find(byte[] bytes, string field)
+    {
+        var reader = new Utf8JsonReader(bytes, ReaderOptions);
+        reader.Read();
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            var matches = reader.ValueTextEquals(field);
+            reader.Read();
+            var start = (int)reader.TokenStartIndex;
+            reader.Skip();
+            if (matches) return (start, (int)reader.BytesConsumed);
+        }
+        throw new InvalidDataException(Loc.Get("scenario.source.invalid_object"));
+    }
+
+    internal static string EditObject(string original, string field, Func<string, string> change)
+    {
+        var parent = Object(original);
+        if (!parent.ContainsKey(field))
+            return Set(original, new JsonObject { [field] = Object(change("{}")) });
+        if (parent[field] is not JsonObject) throw new InvalidDataException(Loc.Get("scenario.source.invalid_object"));
+        var bytes = Encoding.UTF8.GetBytes(original);
+        var (start, end) = Find(bytes, field);
+        var next = change(Encoding.UTF8.GetString(bytes, start, end - start));
+        Object(next);
+        return Replace(bytes, start, end, next);
+    }
+
+    internal static string Append(string original, string field, IEnumerable<JsonNode> rows)
+    {
+        var additions = rows.ToArray();
+        if (additions.Length == 0) return original;
+        var parent = Object(original);
+        if (!parent.ContainsKey(field))
+            return Set(original, new JsonObject { [field] = new JsonArray(additions) });
+        if (parent[field] is not JsonArray list) throw new InvalidDataException(Loc.Format("Expected a list in {0}.", field));
+        var bytes = Encoding.UTF8.GetBytes(original);
+        var (start, end) = Find(bytes, field);
+        var reader = new Utf8JsonReader(bytes.AsSpan(start, end - start), ReaderOptions);
+        reader.Read();
+        var last = (int)reader.BytesConsumed;
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+        {
+            reader.Skip();
+            last = (int)reader.BytesConsumed;
+        }
+        var comma = list.Count > 0 ? "," : "";
+        var indent = NewLine(original) + "    ";
+        var values = string.Join("," + indent, additions.Select(n => n.ToJsonString()));
+        return Replace(bytes, start + last, start + last, comma + indent + values);
+    }
+
+    private static string NewLine(string text) => text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+
+    private static JsonReaderOptions ReaderOptions =>
+        new() { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip };
+
+    internal static string RemoveItem(string original, string field, int index)
+    {
+        var bytes = Encoding.UTF8.GetBytes(original);
+        return DropRow(bytes, field, FindItem(bytes, field, index), index == 0);
+    }
+
+    internal static (string Before, string Row) RowText(string original, string field, int index)
+    {
+        var bytes = Encoding.UTF8.GetBytes(original);
+        var row = FindItem(bytes, field, index);
+        return (Encoding.UTF8.GetString(bytes, 0, row.First), Encoding.UTF8.GetString(bytes, row.First, row.Last - row.First));
+    }
+
+    private static (int Previous, int First, int Last) FindItem(byte[] bytes, string field, int index)
+    {
+        var (start, end) = Find(bytes, field);
+        var reader = new Utf8JsonReader(bytes.AsSpan(start, end - start), ReaderOptions);
+        reader.Read();
+        var previous = start + (int)reader.BytesConsumed;
+        var i = 0;
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+        {
+            var first = start + (int)reader.TokenStartIndex;
+            reader.Skip();
+            var last = start + (int)reader.BytesConsumed;
+            if (i++ == index) return (previous, first, last);
+            previous = last;
+        }
+        throw new InvalidDataException(Loc.Get("scenario.source.invalid_object"));
+    }
+
+    private static string DropRow(byte[] bytes, string field, (int Previous, int First, int Last) row, bool first)
+    {
+        var separator = first ? row.Last : row.Previous;
+        while (separator < bytes.Length && bytes[separator] is 9 or 10 or 13 or 32) separator++;
+        if (first && bytes[separator] == ']') return Replace(bytes, row.First, row.Last, "");
+        if (bytes[separator] != ',') throw new InvalidDataException(Loc.Format("scenario.source.commented_fmt", field));
+        // Remove exactly the element and one comma. Comments between elements,
+        // including their original indentation and line endings, stay in place.
+        if (first) return Replace(bytes, row.First, separator + 1, "");
+        var notes = Encoding.UTF8.GetString(bytes, separator + 1, row.First - separator - 1);
+        return Replace(bytes, separator, row.Last, string.IsNullOrWhiteSpace(notes) ? "" : notes);
+    }
+
+    private static string Replace(byte[] bytes, int start, int end, string value)
+    {
+        var text = Encoding.UTF8.GetString(bytes, 0, start) + value +
+            Encoding.UTF8.GetString(bytes, end, bytes.Length - end);
+        Object(text);
+        return text;
+    }
+
     internal static string Set(string original, JsonObject fields)
     {
         var current = Object(original);
@@ -27,8 +138,7 @@ internal static class ScenarioJsonFields
             .ToDictionary(p => p.Key, p => p.Value?.ToJsonString() ?? "null", StringComparer.Ordinal);
         if (changes.Count == 0) return original;
         var bytes = Encoding.UTF8.GetBytes(original);
-        var options = new JsonReaderOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip };
-        var reader = new Utf8JsonReader(bytes, options);
+        var reader = new Utf8JsonReader(bytes, ReaderOptions);
         reader.Read();
         var last = (int)reader.BytesConsumed;
         var copied = 0;
@@ -56,7 +166,7 @@ internal static class ScenarioJsonFields
         foreach (var (key, value) in changes)
         {
             if (comma) output.Append(',');
-            output.Append("\n  ").Append(JsonSerializer.Serialize(key)).Append(": ").Append(value);
+            output.Append(NewLine(original)).Append("  ").Append(JsonSerializer.Serialize(key)).Append(": ").Append(value);
             comma = true;
         }
         output.Append(Encoding.UTF8.GetString(bytes, last, bytes.Length - last));

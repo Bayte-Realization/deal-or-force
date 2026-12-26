@@ -333,7 +333,7 @@ public partial class DealOrForceGame
         var edit = ScenarioButton("Edit selected scenario on map", () => open(ScenarioAction.EditFile, chosen, error), 42);
         edit.Name = "EditSelectedScenario";
         launch.AddChild(edit);
-        var history = ScenarioButton("scenario.source.open", () => open(ScenarioAction.SourceHistory, chosen, error), 44);
+        var history = ScenarioButton("scenario.sheet.editor", () => open(ScenarioAction.SourceHistory, chosen, error), 44);
         history.Name = "EditScenarioHistory";
         launch.AddChild(history);
         var items = new List<(Button Card, ScenarioEntry Entry)>();

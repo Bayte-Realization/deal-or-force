@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Nodes;
+
+namespace DealOrForce.Simulation;
+
+public sealed partial class ScenarioHistoryDraft
+{
+    public readonly record struct Country(string Tag, string Name);
+    public readonly record struct Figures(float? Treasury, float? TaxRate, int? Personnel, float? PublicDebt);
+    public IReadOnlyList<Country> Countries => _countries ??= Roster().OrderBy(c => c.Tag, StringComparer.Ordinal).ToArray();
+    private Country[] _countries;
+    private readonly List<string> _orderedStock = new();
+    private const string FiguresFile = "zz_workshop.json";
+    private readonly Dictionary<string, (string Text, JsonObject Data)> _parsed = new(StringComparer.Ordinal);
+
+    private IEnumerable<Country> Roster()
+    {
+        if (string.IsNullOrWhiteSpace(_source.Roster)) return MapRoster();
+        var file = ScenarioHistorySource.PathIn(_tableRoot, _source.Roster);
+        var rows = ScenarioWorldBuilder.ReadRoster(File.ReadAllText(file), Path.GetFileName(file), null);
+        return rows.Select(row => new Country(row.Tag, row.Name));
+    }
+
+    private static IEnumerable<Country> MapRoster()
+    {
+        var merged = CountryMerges.GroundByMapIndex();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in WorldMapTables.CountryRows)
+        {
+            var fields = row.Split('|');
+            if (fields.Length < 10 || !int.TryParse(fields[0], out var index) || merged.ContainsKey(index)) continue;
+            var tag = ScenarioCatalog.CountryTag(fields);
+            if (seen.Add(tag)) yield return new Country(tag, fields[2]);
+        }
+    }
+
+    private string Tag(string input)
+    {
+        var country = Countries.FirstOrDefault(c => string.Equals(c.Tag, input?.Trim(), StringComparison.OrdinalIgnoreCase));
+        return country.Tag ?? throw new InvalidDataException(Loc.Get("scenario.sheet.unknown"));
+    }
+
+    private JsonObject ReadDocument(string path)
+    {
+        var text = Text(path);
+        if (_parsed.TryGetValue(path, out var saved) && ReferenceEquals(text, saved.Text)) return saved.Data;
+        try
+        {
+            var data = ScenarioJsonFields.Object(StructuredData.ToJson(path, text));
+            _parsed[path] = (text, data);
+            return data;
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidDataException or ArgumentException)
+        {
+            throw new InvalidDataException(Loc.Format("scenario.sheet.repair_fmt", path), ex);
+        }
+    }
+
+    private IEnumerable<string> OrderedFiles(string category)
+    {
+        var prefix = "history/" + category + "/";
+        var stock = _orderedStock.Where(p => p.StartsWith(prefix, StringComparison.Ordinal));
+        var added = _documents.Keys.Where(p => p.StartsWith(prefix, StringComparison.Ordinal) && !_orderedStock.Contains(p));
+        return stock.Concat(added.Order(StringComparer.OrdinalIgnoreCase));
+    }
+
+    private static float? Number(JsonNode item) =>
+        item is JsonValue value && value.TryGetValue<float>(out var number) && float.IsFinite(number) ? number : null;
+
+    public Figures CountryFigures(string input)
+    {
+        var tag = Tag(input);
+        float? treasury = null, tax = null, debt = null;
+        int? personnel = null;
+        foreach (var path in OrderedFiles("countries"))
+        {
+            if (ReadDocument(path)[tag] is not JsonObject record) continue;
+            treasury = Number(record["treasury"]) ?? treasury;
+            tax = Number(record["tax_rate"]) ?? tax;
+            debt = Number(record["public_debt"]) ?? debt;
+        }
+        foreach (var path in OrderedFiles("units"))
+            if (Number(ReadDocument(path)[tag]) is { } troops)
+                personnel = (int)troops;
+        return new(treasury, tax, personnel, debt);
+    }
+
+    public void EditCountry(string input, Figures changes, bool makePlayer = false)
+    {
+        var tag = Tag(input);
+        ValidateFigures(changes);
+        var previous = CountryFigures(tag);
+        var fields = new JsonObject();
+        if (changes.Treasury is { } cash && cash != previous.Treasury) fields["treasury"] = cash;
+        if (changes.TaxRate is { } tax && tax != previous.TaxRate) fields["tax_rate"] = tax;
+        if (changes.PublicDebt is { } debt && debt != previous.PublicDebt) fields["public_debt"] = debt;
+        var edits = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (fields.Count > 0) EditFigures("countries", edits, text =>
+            ScenarioJsonFields.EditObject(text, tag, body => ScenarioJsonFields.Set(body, fields)));
+        if (changes.Personnel is { } troops && troops != previous.Personnel)
+            EditFigures("units", edits, text => ScenarioJsonFields.Set(text, new JsonObject { [tag] = troops }));
+        // A bad second file cannot leave a half-applied change or move the player.
+        foreach (var (path, text) in edits) _documents[path] = text;
+        if (makePlayer) PlayerCountry = tag;
+    }
+
+    private static void ValidateFigures(Figures changes)
+    {
+        if (changes.Treasury is { } cash && !float.IsFinite(cash))
+            throw new InvalidDataException(Loc.Get("scenario.sheet.bad_treasury"));
+        if (changes.PublicDebt is { } debt && (!float.IsFinite(debt) || debt < 0))
+            throw new InvalidDataException(Loc.Get("scenario.sheet.bad_debt"));
+        if (changes.TaxRate is { } tax && (!float.IsFinite(tax) || tax is < .05f or > .55f))
+            throw new InvalidDataException(Loc.Get("scenario.sheet.bad_tax"));
+        if (changes.Personnel < 0) throw new InvalidDataException(Loc.Get("scenario.sheet.bad_army"));
+    }
+
+    private void EditFigures(string category, Dictionary<string, string> changes, Func<string, string> edit)
+    {
+        var path = ScenarioHistorySource.Relative(Id, category + "/" + FiguresFile);
+        var target = _documents.Keys.FirstOrDefault(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase)) ?? path;
+        foreach (var other in OrderedFiles(category))
+        {
+            if (other == target || _templates.ContainsKey(other)) continue;
+            if (StringComparer.OrdinalIgnoreCase.Compare(other, target) > 0 || SameStem(other, target))
+                throw new InvalidDataException(Loc.Format("scenario.sheet.later_file_fmt", other));
+        }
+        var original = _documents.GetValueOrDefault(target, "{\n}\n");
+        changes[target] = edit(original);
+    }
+
+    private static bool SameStem(string a, string b) =>
+        string.Equals(Path.GetFileNameWithoutExtension(a), Path.GetFileNameWithoutExtension(b), StringComparison.OrdinalIgnoreCase);
+}
