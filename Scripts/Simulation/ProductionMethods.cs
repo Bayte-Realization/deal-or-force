@@ -55,6 +55,8 @@ public static class ProductionMethods
 
     private static readonly Dictionary<BuildingKind, List<ProductionMethodDefinition>> ByBuilding = new();
     private static readonly Dictionary<BuildingKind, ProductionMethodDefinition> Defaults = new();
+    private static volatile (BuildingKind Kind, ProductionMethodDefinition[] Methods)[] _aiChoices =
+        Array.Empty<(BuildingKind, ProductionMethodDefinition[])>();
     private static bool _loaded;
 
     private static void EnsureLoaded()
@@ -107,6 +109,13 @@ public static class ProductionMethods
         ByBuilding.Clear();
         Defaults.Clear();
     }
+
+    // Called under the recipe catalogue's writer lock. The first qualifying
+    // building wins, so keep numeric building order and each mod's method order.
+    internal static void PublishAiChoices() =>
+        _aiChoices = ByBuilding.Where(static pair => pair.Value.Count > 1)
+            .OrderBy(static pair => (int)pair.Key)
+            .Select(static pair => (pair.Key, pair.Value.ToArray())).ToArray();
 
     internal static bool IsMethodEntry(JsonElement value)
     {
@@ -253,12 +262,18 @@ public static class ProductionMethods
         return items.ToArray();
     }
 
-    public static bool CanUse(Campaign campaign, Nation nation, ProductionMethodDefinition method, out string refusal)
+    public static bool CanUse(Campaign campaign, Nation nation, ProductionMethodDefinition method, out string refusal) =>
+        CanUse(campaign, nation, method, true, out refusal);
+
+    // The industry review uses the same eligibility checks as an order, but
+    // never displays a translated refusal for each rejected candidate.
+    private static bool CanUse(Campaign campaign, Nation nation, ProductionMethodDefinition method,
+        bool explain, out string refusal)
     {
         refusal = "";
         if (campaign is null || nation is null || method is null)
         {
-            refusal = Loc.Get("Production method is unavailable.");
+            if (explain) refusal = Loc.Get("Production method is unavailable.");
             return false;
         }
         // A rule governs the next selection, just like literacy and productivity.
@@ -266,17 +281,17 @@ public static class ProductionMethods
         var verdict = Availability.Verdict(campaign, nation, Availability.ProductionMethods, method.Id, out var detail);
         if (verdict != AvailabilityVerdict.None)
         {
-            refusal = Availability.Describe(verdict, detail);
+            if (explain) refusal = Availability.Describe(verdict, detail);
             return false;
         }
         if (method.MinLiteracy > 0f && nation.Literacy + 1e-4f < method.MinLiteracy)
         {
-            refusal = Loc.Format("Requires literacy of at least {0}; the country has {1}.", $"{method.MinLiteracy:P0}", $"{nation.Literacy:P0}");
+            if (explain) refusal = Loc.Format("Requires literacy of at least {0}; the country has {1}.", $"{method.MinLiteracy:P0}", $"{nation.Literacy:P0}");
             return false;
         }
         if (method.MinProductivity > 0f && nation.Productivity + 1e-4f < method.MinProductivity)
         {
-            refusal = Loc.Format("Requires national productivity of at least {0}; the country has {1}.", $"{method.MinProductivity:0.00}", $"{nation.Productivity:0.00}");
+            if (explain) refusal = Loc.Format("Requires national productivity of at least {0}; the country has {1}.", $"{method.MinProductivity:0.00}", $"{nation.Productivity:0.00}");
             return false;
         }
         return true;
@@ -419,17 +434,14 @@ public static class ProductionMethods
         if ((week + nation.Id) % 4 != 0) return;
         if (nation.LastProductionMethodAiDay >= 0 && campaign.ElapsedDays - nation.LastProductionMethodAiDay < 180)
             return;
-        if (ByBuilding.Count == 0) return;
+        var choices = _aiChoices;
+        if (choices.Length == 0) return;
 
         var states = campaign.StatesOf(nation);
         if (states.Length == 0) return;
 
-        foreach (var pair in ByBuilding.OrderBy(p => (int)p.Key))
+        foreach (var (kind, methods) in choices)
         {
-            var kind = pair.Key;
-            var methods = pair.Value;
-            if (methods.Count <= 1) continue;
-
             var buildingCount = 0;
             for (var s = 0; s < states.Length; s++)
                 buildingCount += states[s].Buildings.GetValueOrDefault(kind);
@@ -440,11 +452,11 @@ public static class ProductionMethods
             ProductionMethodDefinition best = current;
             var bestScore = currentScore;
 
-            for (var i = 0; i < methods.Count; i++)
+            for (var i = 0; i < methods.Length; i++)
             {
                 var candidate = methods[i];
                 if (ReferenceEquals(candidate, current)) continue;
-                if (!CanUse(campaign, nation, candidate, out _)) continue;
+                if (!CanUse(campaign, nation, candidate, false, out _)) continue;
                 var score = ScoreForAi(nation, candidate);
                 if (score > bestScore + 0.10f)
                 {

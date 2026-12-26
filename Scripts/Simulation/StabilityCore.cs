@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 
 namespace DealOrForce.Simulation;
@@ -220,8 +221,95 @@ public static class StabilityCore
         return rate > 0f && target == 0f && next < .00005f ? 0f : next;
     }
 
-    // Scratch, rebuilt on the way in and never read between calls.
-    private static readonly Dictionary<int, RegionControl> Tally = new();
+    // Rebuilt on the calling thread. Only integer IDs and value types are kept:
+    // suspended turns in another campaign must never borrow these counts.
+    internal sealed class WeekIndex
+    {
+        private static readonly ConditionalWeakTable<Campaign, WeekIndex> ByWorld = new();
+        private readonly Dictionary<int, int> _subjects = new();
+        private readonly Dictionary<int, Conflict> _wars = new();
+        internal readonly Kernels.NativeEconomyStability Native = new();
+        private bool _counted;
+
+        internal static WeekIndex Begin(Campaign campaign)
+        {
+            var index = ByWorld.GetOrCreateValue(campaign);
+            index.Invalidate();
+            return index;
+        }
+
+        internal void Invalidate() => _counted = false;
+
+        internal int Subjects(Campaign campaign, int id)
+        {
+            if (!_counted)
+            {
+                _subjects.Clear();
+                // Zero is a valid overlord ID. Just as in Nation.AnswersTo,
+                // the subject type decides whether that number means anything.
+                foreach (var other in campaign.Nations)
+                    if (other.IsSubject)
+                        _subjects[other.OverlordId] = _subjects.GetValueOrDefault(other.OverlordId) + 1;
+                _counted = true;
+            }
+            return _subjects.GetValueOrDefault(id);
+        }
+
+        // The household pass can follow one or more yields during budget
+        // preparation. Start the final settlement from the live subjects and wars.
+        internal void PrepareSettlement(Campaign campaign)
+        {
+            Invalidate();
+            _wars.Clear();
+            var live = Warfare.LiveWars(campaign);
+            for (int i = 0; i < live.Count; i++)
+            {
+                var war = live[i];
+                Include(war.AttackerId, war, i);
+                Include(war.DefenderId, war, i);
+                foreach (var id in war.AttackerAllies) Include(id, war, i);
+                foreach (var id in war.DefenderAllies) Include(id, war, i);
+            }
+        }
+
+        private void Include(int id, StrategicWar war, int index)
+        {
+            var conflict = _wars.GetValueOrDefault(id);
+            conflict.Include(war, index, id);
+            _wars[id] = conflict;
+        }
+
+        internal Conflict Wars(int id) => _wars.GetValueOrDefault(id);
+    }
+
+    internal struct Conflict
+    {
+        private int _last;
+        internal int FirstDay;
+        internal bool Principal;
+        internal bool SingleBorderWar;
+        internal readonly bool Active => _last > 0;
+
+        internal void Include(StrategicWar war, int index, int id)
+        {
+            // A malformed or modded coalition can name a leader as its own ally.
+            // The original scan counted the war once per participating country.
+            if (_last == index + 1) return;
+            if (!Active) FirstDay = war.StartedDay;
+            SingleBorderWar = !Active && war is { Limited: true, CivilConflict: false, Justification: "border_war" };
+            Principal |= war.AttackerId == id || war.DefenderId == id;
+            _last = index + 1;
+        }
+    }
+
+    private static Conflict CurrentWars(Campaign campaign, Nation nation)
+    {
+        Conflict conflict = default;
+        var live = Warfare.LiveWars(campaign);
+        for (int i = 0; i < live.Count; i++)
+            if (live[i].Involves(nation.Id)) conflict.Include(live[i], i, nation.Id);
+        return conflict;
+    }
 
     /// <summary>
     /// What the country's stability is being pulled towards: its capital, weighted far
@@ -231,6 +319,9 @@ public static class StabilityCore
     public static float Target(Campaign campaign, Nation nation, Breakdown drivers = null)
         => CalculateTarget(campaign, nation, drivers, updateState: true);
 
+    internal static float WeeklyTarget(Campaign campaign, Nation nation, Breakdown drivers, WeekIndex week)
+        => CalculateTarget(campaign, nation, drivers, updateState: true, week);
+
     /// <summary>The existing rule's target under current conditions, without writing regional stability
     /// or imperial overstretch. Inspecting conditions on pause must not advance the world.</summary>
     public static float Preview(Campaign campaign, Nation nation, Breakdown drivers = null)
@@ -238,7 +329,8 @@ public static class StabilityCore
     // drivers — заполняемый результат. Для UI передавайте новый Breakdown, а не
     // nation.StabilityDrivers: «без записи состояния» не превращает аргумент в immutable.
 
-    private static float CalculateTarget(Campaign campaign, Nation nation, Breakdown drivers, bool updateState)
+    private static float CalculateTarget(Campaign campaign, Nation nation, Breakdown drivers, bool updateState,
+        WeekIndex week = null)
     {
         if (campaign is null || nation is null) return Weights.Base;
         var weights = Weights;
@@ -275,30 +367,20 @@ public static class StabilityCore
         // it is in is someone else's: the United States joined each of its allies' wars and paid
         // for each as if its own homeland were the front, and fell from 0.75 to 0.12 in ten years
         // of other people's wars.
-        StrategicWar firstWar = null;
-        var stake = 0f;
-        var live = Warfare.LiveWars(campaign);
-        for (var index = 0; index < live.Count; index++)
-        {
-            var war = live[index];
-            if (!war.Involves(nation.Id)) continue;
-            if (firstWar is null) firstWar = war;
-            else localRelief = 0f;
-            stake = Math.Max(stake, war.AttackerId == nation.Id || war.DefenderId == nation.Id ? 1f : M.Clamp01(weights.WarAllyShare));
-        }
-        var warCost = firstWar != null ? weights.War * stake + (1f - nation.WarSupport) * weights.WarSupport : 0f;
+        var wars = week?.Wars(nation.Id) ?? CurrentWars(campaign, nation);
+        var stake = wars.Principal ? 1f : M.Clamp01(weights.WarAllyShare);
+        var warCost = wars.Active ? weights.War * stake + (1f - nation.WarSupport) * weights.WarSupport : 0f;
         // A single short dispute has a smaller national impact. Local occupation
         // still weighs in full on each region. After a year, at 10% exposed
         // population, or when the government moves, the normal cost applies.
-        if (localRelief > 0f && people > 0 && nation.GovernmentSeatProvinceId <= 0 &&
-            firstWar is { Limited: true, CivilConflict: false, Justification: "border_war" })
+        if (localRelief > 0f && people > 0 && nation.GovernmentSeatProvinceId <= 0 && wars.SingleBorderWar)
         {
-            var duration = M.Clamp01((campaign.ElapsedDays - firstWar.StartedDay) / 365f);
+            var duration = M.Clamp01((campaign.ElapsedDays - wars.FirstDay) / 365f);
             var exposure = M.Clamp01((float)(10d * occupiedPeople / people));
             warCost *= 1f - localRelief * (1f - duration) * (1f - exposure);
         }
 
-        var overstretch = Overstretch(campaign, nation);
+        var overstretch = Overstretch(campaign, nation, week);
         if (updateState) nation.ImperialOverstretch = overstretch;
         var overstretchCost = overstretch * weights.ImperialOverstretch;
 
@@ -310,25 +392,31 @@ public static class StabilityCore
         if (consent != 0f) target += consent;
 
         if (drivers is not null)
-        {
-            drivers.Begin("What the country is settled at", "share");
-            drivers.Add("The capital and the region around it", capitalStability * share);
-            drivers.Add("The rest of the country, by population", country * (1f - share));
-            if (warCost > 0f) drivers.Add("The war", -warCost);
-            if (overstretchCost > 0f) drivers.Add(Loc.Get("Imperial overstretch"), -overstretchCost);
-            if (relocationCost > 0f) drivers.Add(Loc.Get("Wartime government relocation"), -relocationCost);
-            drivers.Add("What this country is, beyond its conditions", nation.StabilityBias);
-            if (consent != 0f) drivers.Add(Loc.Get("court.consent"), consent);
-            if (MathF.Abs(nation.StabilityGovernance) > 0.0005f)
-                drivers.Add("How it has been governed lately", nation.StabilityGovernance);
-            if (MathF.Abs(memory) > 0.0005f)
-                drivers.Add(Loc.Get("Institutions and living-standard expectations"), memory);
-            drivers.Settle(M.Clamp(target, weights.Floor, weights.Ceiling),
-                target > weights.Ceiling ? "already as settled as a country gets"
-                    : target < weights.Floor ? "held up off the floor" : "rounding");
-        }
-
+            RecordDrivers(nation, drivers, weights, capitalStability, country, warCost, overstretch, memory, consent, target);
         return M.Clamp(target, weights.Floor, weights.Ceiling);
+    }
+
+    internal static void RecordDrivers(Nation nation, Breakdown drivers, StabilityWeights weights, float capitalStability,
+        float country, float warCost, float overstretch, float memory, float consent, float target)
+    {
+        var share = M.Clamp01(weights.CapitalShare);
+        var overstretchCost = overstretch * weights.ImperialOverstretch;
+        var relocationCost = nation.GovernmentSeatProvinceId > 0 ? 0.05f : 0f;
+        drivers.Begin("What the country is settled at", "share");
+        drivers.Add("The capital and the region around it", capitalStability * share);
+        drivers.Add("The rest of the country, by population", country * (1f - share));
+        if (warCost > 0f) drivers.Add("The war", -warCost);
+        if (overstretchCost > 0f) drivers.Add(Loc.Get("Imperial overstretch"), -overstretchCost);
+        if (relocationCost > 0f) drivers.Add(Loc.Get("Wartime government relocation"), -relocationCost);
+        drivers.Add("What this country is, beyond its conditions", nation.StabilityBias);
+        if (consent != 0f) drivers.Add(Loc.Get("court.consent"), consent);
+        if (MathF.Abs(nation.StabilityGovernance) > 0.0005f)
+            drivers.Add("How it has been governed lately", nation.StabilityGovernance);
+        if (MathF.Abs(memory) > 0.0005f)
+            drivers.Add(Loc.Get("Institutions and living-standard expectations"), memory);
+        drivers.Settle(M.Clamp(target, weights.Floor, weights.Ceiling),
+            target > weights.Ceiling ? "already as settled as a country gets"
+                : target < weights.Floor ? "held up off the floor" : "rounding");
     }
 
     /// <summary>
@@ -336,11 +424,13 @@ public static class StabilityCore
     /// foreign populations beyond its administrative capacity, governance strains, stability
     /// drops, and peripheral radicalism rises until regional movements break away ("nothing is forever").
     /// </summary>
-    public static float Overstretch(Campaign campaign, Nation nation)
+    public static float Overstretch(Campaign campaign, Nation nation) => Overstretch(campaign, nation, null);
+
+    internal static float Overstretch(Campaign campaign, Nation nation, WeekIndex week)
     {
         if (campaign is null || nation is null) return 0f;
         var capacity = campaign.Defines?.BaseImperialCapacity ?? 4;
-        var strainedStates = StrainedWeight(campaign, nation);
+        var strainedStates = StrainedWeight(campaign, nation, week);
         if (strainedStates <= capacity) return 0f;
         return MathF.Min(1.0f, (strainedStates - capacity) * 0.08f);
     }
@@ -352,7 +442,9 @@ public static class StabilityCore
     /// other region whose politics have drifted far from the centre; and subjects beyond two.
     /// Public so the stability breakdown can say what the figure is weighed against.
     /// </summary>
-    public static float StrainedWeight(Campaign campaign, Nation nation)
+    public static float StrainedWeight(Campaign campaign, Nation nation) => StrainedWeight(campaign, nation, null);
+
+    private static float StrainedWeight(Campaign campaign, Nation nation, WeekIndex week)
     {
         if (campaign is null || nation is null) return 0f;
         var strainedStates = 0f;
@@ -375,9 +467,7 @@ public static class StabilityCore
         }
         if (campaign.ElapsedDays > 0)
         {
-            var subjects = 0;
-            foreach (var other in campaign.Nations)
-                if (other.AnswersTo(nation.Id)) subjects++;
+            var subjects = week?.Subjects(campaign, nation.Id) ?? SubjectSystem.SubjectCount(campaign, nation);
             if (subjects > 2) strainedStates += (subjects - 2) * 0.5f;
         }
         return strainedStates;

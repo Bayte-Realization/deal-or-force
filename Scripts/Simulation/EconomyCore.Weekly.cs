@@ -54,6 +54,7 @@ public static partial class EconomySystem
             using var prepList = new HeapPooledList<EconomyNationPrep>(64);
             using var workList = new HeapPooledList<(int PrepIndex, ScenarioState State)>(512);
             var gdpRegions = EconomyValueAdded.WeeklyRegions.Begin(campaign);
+            var stability = StabilityCore.WeekIndex.Begin(campaign);
             var batchYieldLimit = Campaign.IsUnboundedStep ? int.MaxValue : 32;
             var ranInBatch = 0;
             for (var index = 0; index < nationsList.Count; index++)
@@ -69,15 +70,17 @@ public static partial class EconomySystem
                     yield return 0;
                     // Peace or occupation may have changed the committed holders during the pause.
                     gdpRegions.Invalidate();
+                    stability.Invalidate();
                 }
                 ranInBatch++;
                 using var stage = SimProfiler.Measure("economy");
-                ProcessNationEconomyWeek(campaign, nation, maxNationId, atWarById, atWarOverflow, prepList, workList, gdpRegions);
+                ProcessNationEconomyWeek(campaign, nation, maxNationId, atWarById, atWarOverflow,
+                    prepList, workList, gdpRegions, stability);
             }
             if (prepList.Count > 0)
             {
                 using var stage = SimProfiler.Measure("economy");
-                FlushEconomyBatch(campaign, prepList, workList);
+                FlushEconomyBatch(campaign, prepList, workList, stability);
             }
         }
         finally
@@ -125,7 +128,7 @@ public static partial class EconomySystem
         HashSet<int> atWarOverflow,
         HeapPooledList<EconomyNationPrep> prepList,
         HeapPooledList<(int PrepIndex, ScenarioState State)> workList,
-        EconomyValueAdded.WeeklyRegions gdpRegions)
+        EconomyValueAdded.WeeklyRegions gdpRegions, StabilityCore.WeekIndex stability)
     {
         MoneyLedger.Close(campaign, nation);
         IncomePenalties.Expire(campaign, nation);
@@ -167,7 +170,7 @@ public static partial class EconomySystem
                          macroWave * 0.024f - sclerosis * 0.010f;
         nation.Productivity = M.Clamp(nation.Productivity * (1f + conditions / 52f), 0.15f, 4f);
 
-        SecularCycle.Week(campaign, nation, atWar);
+        SecularCycle.Week(campaign, nation, atWar, stability);
         UpdateNationGdpFromProduction(campaign, nation, states, gdpRegions);
 
         var focusRadicalism = cabinet.Radicalism + government.Radicalism + ideology.Radicalism;
@@ -354,7 +357,7 @@ public static partial class EconomySystem
     [ThreadStatic] private static EconomyFlushBatchScratch _flushScratch;
 
     private static void FlushEconomyBatch(Campaign campaign, HeapPooledList<EconomyNationPrep> preps,
-        HeapPooledList<(int PrepIndex, ScenarioState State)> work)
+        HeapPooledList<(int PrepIndex, ScenarioState State)> work, StabilityCore.WeekIndex stability)
     {
         const int FlatStateParallelMin = 16;
         using (SimProfiler.Measure("eco:states"))
@@ -475,12 +478,44 @@ public static partial class EconomySystem
                 }, minItems: FlatStateParallelMin);
             }
 
+            stability.PrepareSettlement(campaign);
+            // A transfer during a budget yield can leave a region in two
+            // countries' earlier work lists. Preserve the old interleaved order
+            // for that pass, including the point at which acceptance is read.
             for (var pi = 0; pi < preps.Count; pi++)
-                SettleNationBatchItem(campaign, preps[pi]);
+            {
+                if (ReferenceEquals(preps[pi].States, campaign.StatesOf(preps[pi].Nation))) continue;
+                Kernels.KernelTelemetry.RecordFallback(Kernels.KernelId.EconStability,
+                    Kernels.KernelFallbackReason.InvalidArgs, 0, preps.Count);
+                for (var i = 0; i < preps.Count; i++)
+                {
+                    PrepareNationSettlement(campaign, preps[i]);
+                    SettleNationBatchItem(campaign, preps[i], i, stability, native: false);
+                }
+                return;
+            }
+
+            // Acceptance, population and living standards must be current when
+            // the regional targets are calculated. War support moves afterwards.
+            // This pass does not yield. Each row reads its own country's inputs.
+            for (var pi = 0; pi < preps.Count; pi++)
+                PrepareNationSettlement(campaign, preps[pi]);
+            var batch = stability.Native;
+            var native = batch.Begin(campaign, preps.Count, work.Count);
+            if (native)
+            {
+                for (var pi = 0; pi < preps.Count; pi++)
+                    batch.Pack(campaign, preps[pi].Nation, pi, stability);
+                native = batch.Evaluate(campaign.Population);
+            }
+            var started = native ? Kernels.KernelTelemetry.Begin() : 0L;
+            for (var pi = 0; pi < preps.Count; pi++)
+                SettleNationBatchItem(campaign, preps[pi], pi, stability, native);
+            if (native) Kernels.KernelTelemetry.EndApply(Kernels.KernelId.EconStability, started);
         }
     }
 
-    private static void SettleNationBatchItem(Campaign campaign, EconomyNationPrep p)
+    private static void PrepareNationSettlement(Campaign campaign, EconomyNationPrep p)
     {
         var nation = p.Nation;
         var states = p.States;
@@ -523,7 +558,16 @@ public static partial class EconomySystem
             nation.StabilityBias = 0.12f + (nation.StabilityBias - 0.12f) * 0.999f;
         else if (nation.StabilityBias < -0.10f)
             nation.StabilityBias = -0.10f + (nation.StabilityBias + 0.10f) * 0.999f;
-        var settledStability = StabilityCore.Target(campaign, nation, nation.IsHuman ? nation.StabilityDrivers : null);
+    }
+
+    private static void SettleNationBatchItem(Campaign campaign, EconomyNationPrep p, int index,
+        StabilityCore.WeekIndex stability, bool native)
+    {
+        var nation = p.Nation;
+        var drivers = nation.IsHuman ? nation.StabilityDrivers : null;
+        var settledStability = native
+            ? stability.Native.Apply(campaign, nation, index, drivers)
+            : StabilityCore.WeeklyTarget(campaign, nation, drivers, stability);
         nation.Stability = StabilityCore.NextReview(campaign, nation, settledStability);
 
         var focusWarSupport = p.Cabinet.WarSupport + p.Government.WarSupport + p.Ideology.WarSupport;

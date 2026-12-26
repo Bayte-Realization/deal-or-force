@@ -121,7 +121,8 @@ public static class SecularCycle
         return breakdown;
     }
 
-    private static float Terms(Campaign campaign, Nation nation, bool atWar, Breakdown explain)
+    private static float Terms(Campaign campaign, Nation nation, bool atWar, Breakdown explain,
+        StabilityCore.WeekIndex week = null)
     {
         var defines = campaign.Defines;
         if (!defines.SecularCycleEnabled || nation.Population <= 0 || nation.Gdp <= 0f) return 0f;
@@ -152,7 +153,7 @@ public static class SecularCycle
                                              Escalation.Roll(campaign.Seed, nation.Id, 0x5EC, year, 0x94) - 1f);
 
         var war = atWar ? -defines.SecularWarDrag : 0f;
-        var empire = -defines.SecularOverstretchDrag * StabilityCore.Overstretch(campaign, nation);
+        var empire = -defines.SecularOverstretchDrag * StabilityCore.Overstretch(campaign, nation, week);
         var drift = M.Clamp(catchUp + wave + luck + war + empire, defines.SecularFloor, defines.SecularCeiling);
         if (explain is not null)
         {
@@ -167,13 +168,15 @@ public static class SecularCycle
     }
 
     /// <summary>A week of it, into the stock that turns what a country makes into what it is worth.</summary>
-    public static void Week(Campaign campaign, Nation nation, bool atWar)
+    public static void Week(Campaign campaign, Nation nation, bool atWar) => Week(campaign, nation, atWar, null);
+
+    internal static void Week(Campaign campaign, Nation nation, bool atWar, StabilityCore.WeekIndex week)
     {
         // The count of a time of troubles: weeks at the bottom add up, a recovery ends it.
         var defines = campaign.Defines;
         if (nation.Stability < defines.TroublesStability) nation.TroublesDays += Math.Max(1, defines.EconomyTickDays);
         else if (nation.Stability >= defines.TroublesOverStability) nation.TroublesDays = 0;
-        var drift = AnnualDrift(campaign, nation, atWar);
+        var drift = Terms(campaign, nation, atWar, null, week);
         nation.SecularDrift = drift;
         if (drift == 0f || nation.OutputScale <= 0f) return;
         nation.OutputScale *= 1f + drift * MathF.Max(1, campaign.Defines.EconomyTickDays) / 365f;

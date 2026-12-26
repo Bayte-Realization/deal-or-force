@@ -6,6 +6,7 @@ mod movement_people;
 mod equipment;
 mod escalation;
 mod front_passage;
+mod economy_stability;
 mod combat_support;
 mod alienation;
 mod culture_counts;

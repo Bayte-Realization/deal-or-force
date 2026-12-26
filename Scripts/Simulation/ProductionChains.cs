@@ -1214,6 +1214,7 @@ public static class ProductionChains
         // Compile at first use only, so C#-only worlds pay no native catalog cost.
         _primaryRegions = Regional.FindAll(static r => !r.SecondaryIndustry);
         IndexInputRows();
+        ProductionMethods.PublishAiChoices();
         var producers = new ProducerMasks(new bool[BuildingKinds], new bool[BuildingKinds]);
         // Match RolesOf: a staffed or raw output factor counts, as does a mine's
         // extraction efficiency. Input bills and deposits alone do not make a producer.

@@ -90,6 +90,7 @@ internal enum KernelId
     MarketWeek,
     EscalationReview,
     FrontPassage,
+    EconStability,
 
     Count
 }
@@ -216,6 +217,7 @@ internal static class KernelTelemetry
         "market.week",
         "escalation.review",
         "war.front_passage",
+        "econ.stability",
     };
 
     private static readonly string[] ReasonNames =
