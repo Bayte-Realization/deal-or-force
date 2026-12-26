@@ -752,6 +752,15 @@ uniform sampler2D fog_visibility : filter_nearest, repeat_disable;
 uniform float fog_tint = 1.0;
 uniform float fog_darkness = 0.74;
 uniform float fog_saturation = 0.65;
+
+// Province ids are discrete. Blend the two visibility bits using the same
+// coverage as the province border, leaving intelligence and picking untouched.
+float fog_known(float first, float second, float cover) {
+    float here = texture(fog_visibility, province_lut_uv(first)).r;
+    if (first == second || cover >= 0.999 || second < 0.5) return here;
+    float there = texture(fog_visibility, province_lut_uv(second)).r;
+    return mix(there, here, cover);
+}
 // The world's state on its own ground, by province (WorldGround): the night. Red is how bright
 // a province's fields burn; alpha how bright the first of the cities that light it, and green
 // and blue where that city stands inside a tile of the world, 128 tiles round it and 64 from
@@ -2372,12 +2381,16 @@ void fragment() {
         highlight_edge);
     // Excavation exposes earth in its exact footprint, never the space behind the globe.
     base = mix(base, vec3(0.20, 0.13, 0.09), clamp(excavation, 0.0, 1.0));
-    float known = 1.0;
-    if (fog_viewer >= 0.0 && political.a > 0.001 && resource_mode < 0.5) {
-        vec2 fog_lookup = (vec2(mod(province, 256.0), floor(province / 256.0)) + 0.5) / 256.0;
-        known = texture(fog_visibility, fog_lookup).r;
+    float fog = 0.0;
+    if (fog_viewer >= 0.0 && fog_tint > 0.001 && political.a > 0.001 && resource_mode < 0.5) {
+        // Even with province lines turned off, reconstruct a magnified edge.
+        // Inside uniform blocks the single province lookup is sufficient.
+        if (!need_province_bounds && !one_province && id_span < 1.0) {
+            province_cover = boundary_coverage(province_ids, map_uv, false, near_province, other_province_id, province_reach);
+        }
+        float known = fog_known(near_province, other_province_id, province_cover);
+        fog = (1.0 - known) * political.a * fog_tint * (1.0 - resource_mode);
     }
-    float fog = step(0.0, fog_viewer) * (1.0 - step(0.5, known)) * political.a * fog_tint * (1.0 - resource_mode);
     base = mix(base, mix(vec3(dot(base, vec3(0.2126, 0.7152, 0.0722))), base, fog_saturation) * fog_darkness, fog);
     // The picked region's edge is the same solid ink; neither it, the picked country's edge nor
     // a front line emits light or pulses any more (the front keeps its red stroke in ALBEDO).

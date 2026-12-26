@@ -847,11 +847,10 @@ public sealed partial class GlobePresentation
         // names left on a whole hemisphere are still big enough to read.
         var glyphScale = _flatMap ? Math.Clamp(_flatZoom / 1.7f, 0.5f, 1f) : Math.Clamp(_distance / 16.5f, 1f, 1.3f);
         _countryGlyphScale = glyphScale;
-        var minimumCells = _flatMap
-            ? _flatZoom > 8.8f ? 26000 : _flatZoom > 6.2f ? 6500 : _flatZoom > 4.0f ? 1500 : _flatZoom > 2.6f ? 150 : 40
-            : _distance > 11.5f ? 26000 : _distance > 9.5f ? 6500 : _distance > 7.4f ? 1500 : 150;
         var viewNormal = _flatMap ? Vector3.Zero : camPos.Normalized();
-        var horizonThreshold = MathF.Max(CityHorizon(), _distance > 11.5f ? 0.72f : _distance > 9.5f ? 0.62f : _distance > 7.4f ? 0.50f : 0.38f);
+        // Keep a small margin for the ends of words at the curved limb. A fixed
+        // cosine here used to hide more of a hemisphere as the camera drew away.
+        float horizonThreshold = _flatMap ? 0f : MapOverlaySyncRules.GlobeHorizonCosine(GlobeRadius, camPos.Length(), .065f);
         var rootBasis = _flatMap ? Basis.Identity : _countryLabelRoot.GlobalTransform.Basis;
         var stepDt = (float)Math.Max(0.016, delta);
         var atlasFill = _mapLookAtlas ? CountryFillColour(1f) : default;
@@ -869,64 +868,23 @@ public sealed partial class GlobePresentation
                 // globe leaves labels from the old hemisphere visible at its rim.
                 var horizonOk = _flatMap || !MapOverlaySyncRules.IsBeyondGlobeHorizon(
                     ToNum(rootBasis * label.Normal), ToNum(viewNormal), horizonThreshold);
-                if (!_mapLookAtlas)
+                int id = label.MapIndex;
+                bool priority = id == _highlightedNation || (playerMapIndex > 0 && id == playerMapIndex);
+                float target = MapLabelPriority.CountryTargetAlpha(_mapLookAtlas, _flatMap, measure, label.Cells, priority, horizonOk);
+                float alpha = target;
+                if (_mapLookAtlas)
                 {
-                    var visible = label.Cells >= minimumCells && horizonOk;
-                    var wasClassicVisible = _countryAppliedVisible.TryGetValue(label.MapIndex, out var cv) && cv;
-                    if (_countryVisNeedsInitialSync || wasClassicVisible != visible)
-                    {
-                        if (label.Node.Visible != visible) label.Node.Visible = visible;
-                        _countryAppliedVisible[label.MapIndex] = visible;
-                        if (wasClassicVisible != visible) _cityDirty = true;
-                    }
-                    if (visible) SyncVisibleCountryScale(label.MapIndex, glyphScale, scaleVec);
-                    continue;
+                    _countryAlphas.TryGetValue(id, out float prev);
+                    alpha = horizonOk ? MapLabelPriority.StepOpacity(prev, target, stepDt) : 0f;
+                    _countryAlphas[id] = alpha;
+                    if (MathF.Abs(alpha - target) > 0.002f) allSettled = false;
                 }
-                var priority = label.MapIndex == _highlightedNation || (playerMapIndex > 0 && label.MapIndex == playerMapIndex);
-                var target = MapLabelPriority.CountryTargetAlpha(true, _flatMap, measure, label.Cells, priority, horizonOk);
-                var prev = _countryAlphas.TryGetValue(label.MapIndex, out var current) ? current : 0f;
-                var next = horizonOk ? MapLabelPriority.StepOpacity(prev, target, stepDt) : 0f;
-                _countryAlphas[label.MapIndex] = next;
-                if (horizonOk && MathF.Abs(next - target) > 0.002f) allSettled = false;
-                var wasVisible = _countryAppliedVisible.TryGetValue(label.MapIndex, out var av) && av;
-                var visibleAtlas = next > 0.01f;
-                if (_countryVisNeedsInitialSync || wasVisible != visibleAtlas)
-                {
-                    if (label.Node.Visible != visibleAtlas) label.Node.Visible = visibleAtlas;
-                    _countryAppliedVisible[label.MapIndex] = visibleAtlas;
-                    if (wasVisible != visibleAtlas) _cityDirty = true;
-                }
-                if (!visibleAtlas) continue;
-
-                var needScale = !_countryAppliedScale.TryGetValue(label.MapIndex, out var appliedScale) ||
-                                MathF.Abs(glyphScale - appliedScale) > 0.02f;
-                var appliedAlpha = _countryAppliedAlpha.TryGetValue(label.MapIndex, out var aa) ? aa : -1f;
-                var atEndpoint = MathF.Abs(next - target) <= 0.005f && MathF.Abs(next - appliedAlpha) > 0.002f;
-                var needModulate = !wasVisible || appliedAlpha < 0f || atEndpoint ||
-                                   MathF.Abs(next - appliedAlpha) >= modulateThreshold;
-                if ((needScale || needModulate) && _countryGroupGlyphs.TryGetValue(label.MapIndex, out var glyphs))
-                {
-                    var fillCol = needModulate ? atlasFill with { A = next } : default;
-                    var outlineCol = needModulate ? atlasOutline with { A = CountryStrokeAlpha(next) } : default;
-                    if (_countryWords.TryGetValue(label.MapIndex, out var word))
-                    {
-                        if (needScale) word.SetScale(glyphScale);
-                        if (needModulate) word.Colour(fillCol, outlineCol);
-                    }
-                    for (var g = 0; g < glyphs.Length; g++)
-                    {
-                        var glyph = glyphs[g];
-                        if (!IsInstanceValid(glyph)) continue;
-                        if (needScale) glyph.Scale = scaleVec;
-                        if (needModulate)
-                        {
-                            glyph.Modulate = fillCol;
-                            glyph.OutlineModulate = outlineCol;
-                        }
-                    }
-                    if (needScale) _countryAppliedScale[label.MapIndex] = glyphScale;
-                    if (needModulate) _countryAppliedAlpha[label.MapIndex] = next;
-                }
+                bool visible = alpha > .01f;
+                bool changed = SetCountryVisibility(id, label.Node, visible);
+                if (!visible) continue;
+                SyncVisibleCountryScale(id, glyphScale, scaleVec);
+                if (_mapLookAtlas && CountryInkChanged(id, alpha, target, changed, modulateThreshold))
+                    ApplyCountryInk(id, alpha, atlasFill, atlasOutline);
             }
 
         _countryVisCachedFlat = _flatMap;
@@ -938,6 +896,38 @@ public sealed partial class GlobePresentation
         _countryVisCachedCamPos = camPos;
         _countryVisAllSettled = allSettled;
         _countryVisNeedsInitialSync = false;
+    }
+
+    private bool SetCountryVisibility(int id, Node3D group, bool visible)
+    {
+        _countryAppliedVisible.TryGetValue(id, out bool previous);
+        if (!_countryVisNeedsInitialSync && previous == visible) return false;
+        if (group.Visible != visible) group.Visible = visible;
+        _countryAppliedVisible[id] = visible;
+        if (previous != visible) _cityDirty = true;
+        return true;
+    }
+
+    private bool CountryInkChanged(int id, float alpha, float target, bool changed, float threshold)
+    {
+        if (changed || !_countryAppliedAlpha.TryGetValue(id, out float applied)) return true;
+        float delta = MathF.Abs(alpha - applied);
+        return delta >= threshold || (delta > .002f && MathF.Abs(alpha - target) <= .005f);
+    }
+
+    private void ApplyCountryInk(int id, float alpha, Color fill, Color outline)
+    {
+        if (!_countryGroupGlyphs.TryGetValue(id, out var glyphs)) return;
+        fill.A = alpha;
+        outline.A = CountryStrokeAlpha(alpha);
+        if (_countryWords.TryGetValue(id, out var word)) word.Colour(fill, outline);
+        foreach (var glyph in glyphs)
+        {
+            if (!IsInstanceValid(glyph)) continue;
+            glyph.Modulate = fill;
+            glyph.OutlineModulate = outline;
+        }
+        _countryAppliedAlpha[id] = alpha;
     }
 
     private void SyncVisibleCountryScale(int mapIndex, float glyphScale, Vector3 scaleVec)

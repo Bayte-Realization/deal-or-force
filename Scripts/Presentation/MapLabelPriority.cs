@@ -78,9 +78,10 @@ public static class MapLabelPriority
         };
     }
 
-    public static float CountryMinimumCells(bool flat, float distanceOrZoom) => flat
-        ? distanceOrZoom > 8.8f ? 26000f : distanceOrZoom > 6.2f ? 6500f : distanceOrZoom > 4.0f ? 1500f : distanceOrZoom > 2.6f ? 150f : 40f
-        : distanceOrZoom > 11.5f ? 26000f : distanceOrZoom > 9.5f ? 6500f : distanceOrZoom > 7.4f ? 1500f : 150f;
+    // Letter shapes are already fitted to the country's usable span. Keep the
+    // regional set on the world map, including the small countries between it.
+    public static float CountryMinimumCells(bool flat, float distanceOrZoom) =>
+        flat && distanceOrZoom <= 2.6f ? 40f : 150f;
 
     /// <summary>
     /// Smooth zoom-band target opacity for country names (countries mid+far).

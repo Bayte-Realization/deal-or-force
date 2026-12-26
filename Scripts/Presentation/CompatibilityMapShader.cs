@@ -58,6 +58,18 @@ float owner_at(vec2 at) {
     vec4 live = texture(province_owner_ids, prov_entry);
     return mix(base_id, code_id(live), step(0.5, live.b));
 }
+float cell_vision(vec2 uv) {
+    vec2 wrapped = vec2(fract(uv.x), clamp(uv.y, 0.0, 1.0));
+    return texture(fog_visibility, lookup(code_id(texture(province_ids, wrapped)))).r;
+}
+float map_vision(vec2 at, vec2 texel) {
+    vec2 grid = at / texel - 0.5;
+    vec2 top = (floor(grid) + 0.5) * texel;
+    vec2 f = fract(grid);
+    float a = mix(cell_vision(top), cell_vision(top + vec2(texel.x, 0.0)), f.x);
+    float b = mix(cell_vision(top + vec2(0.0, texel.y)), cell_vision(top + texel), f.x);
+    return mix(a, b, f.y);
+}
 void fragment() {
     vec2 at = vec2(fract(UV.x), clamp(UV.y, 0.0, 1.0));
     vec4 paint = texture(political_map, at);
@@ -116,7 +128,12 @@ void fragment() {
                                    step(0.5, abs(owner_id - owner_at(vec2(at.x, clamp(at.y - highlight_step.y, 0.0, 1.0)))))));
     highlight_edge = max(national, highlight_edge) * highlighted;
     land = mix(land, clamp(land * 1.10 + vec3(0.045, 0.042, 0.036), vec3(0.0), vec3(1.0)), highlighted * 0.55);
-    float fog = step(0.0, fog_viewer) * (1.0 - step(0.5, texture(fog_visibility, entry).r)) * fog_tint;
+    vec2 footprint = fwidth(UV) / texel;
+    float fog = 0.0;
+    if (fog_viewer >= 0.0 && fog_tint > 0.001 && paint.a > 0.001 && resource_mode < 0.5) {
+        float known = max(footprint.x, footprint.y) < 1.0 ? map_vision(at, texel) : texture(fog_visibility, entry).r;
+        fog = (1.0 - known) * fog_tint;
+    }
     vec3 grey = vec3(dot(land, vec3(0.2126, 0.7152, 0.0722)));
     land = mix(land, mix(grey, land, fog_saturation) * fog_darkness, fog);
     land = mix(land, selection_ink, highlight_edge);

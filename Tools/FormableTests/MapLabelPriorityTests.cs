@@ -108,6 +108,16 @@ static class MapLabelPriorityTests
 
     private static void ZoomBandsAndFade()
     {
+        foreach (bool atlas in new[] { false, true })
+        foreach (bool flat in new[] { false, true })
+        foreach (int area in new[] { 180, 1156, 2232, 7028, 11756, 20656 })
+        {
+            float At(float zoom, bool facing) => MapLabelPriority.CountryTargetAlpha(atlas, flat, zoom, area, false, facing);
+            float regional = At(flat ? 2.8f : 9f, true);
+            float far = flat ? 11.5f : 24f;
+            Check(regional > .5f && At(far, true) >= regional && At(far, false) == 0,
+                $"country stays visible to the horizon atlas={atlas} flat={flat} cells={area}");
+        }
         // Classic stays binary; atlas adds smooth band ramp and reveals mid-zoom regions + rivers.
         Check(MapLabelPriority.CountryTargetAlpha(false, false, 12.5f, 30000, false, true) == 1f &&
               MapLabelPriority.CountryTargetAlpha(false, false, 7.0f, 30000, false, true) == 0f,
