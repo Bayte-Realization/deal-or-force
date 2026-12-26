@@ -35,41 +35,61 @@ internal static partial class BenchChecks
     // allowance, omitting it is still an error. Otherwise prove both that
     // the smaller offer respects the cap and that the ordinary AI draft
     // takes the goal at the actual negotiation budget.
-    internal static string CheckHeldPeaceGoal(Campaign c, StrategicWar war, Nation winner,
-        PeaceLedger ledger, PeaceDemand written, float shaping, int held, int maxStranded)
+    internal static string CheckHeldPeaceGoal(PeaceFrontierOracle table, PeaceDemand written,
+        PeaceFrontierOracle.Limits limits, int held)
     {
+        var (_, war, winner, ledger) = table;
         string failure = $"{winner.Tag} occupies {held:N0} province(s) of the region it declared war over " +
             "and demanded none of them";
-        if (!PeaceFrontierOracle.Ordinary(c, war, winner)) return failure;
-        var cap = Math.Min(shaping, ledger.Budget);
-        var search = PeaceFrontierOracle.Search(c, war, winner, cap, int.MaxValue, 4096);
+        if (!table.Ordinary) return failure;
+        var cap = Math.Min(limits.Budget, ledger.Budget);
+        var search = table.Search(new(cap, int.MaxValue));
         Console.WriteLine($"PEACE_HELD_GOAL original=FAIL {failure}. goal={war.ClaimedStateMapIndex} " +
             $"cap={cap:R} floor={search.GoalFloor:R} recipients={search.Recipients} regions={search.Regions} " +
             $"complete={search.Incomplete.Length == 0} legal={search.Feasible}");
         if (search.Best is not null) return $"{failure}, attainable [{search.Best}]";
         if (search.Incomplete.Length > 0 || search.RequiredGoal <= 0)
             return $"{failure}, no proof of impossibility ({search.Incomplete})";
-        var invalid = PeaceFrontierOracle.VerifyBill(c, war, winner, ledger, written, cap, maxStranded);
+        var invalid = table.VerifyBill(written, new(cap, limits.MaxStranded));
         if (invalid.Length > 0) return $"{failure}, invalid constrained draft ({invalid})";
 
+        var reason = VerifyOrdinaryGoal(table, written, new(cap, limits.MaxStranded));
+        return reason.Length > 0 ? $"{failure}, ordinary draft failed ({reason})" : "";
+    }
+
+    private static string VerifyOrdinaryGoal(PeaceFrontierOracle table, PeaceDemand written,
+        PeaceFrontierOracle.Limits limits)
+    {
+        var (c, war, winner, ledger) = table;
         var allowance = AiStatecraft.PeaceDraftBudget(c, war, ledger);
         var ordinary = new PeaceDemand { WarId = war.Id, ProposerId = winner.Id };
         AiStatecraft.WriteDemand(c, winner, war, ledger, ordinary, allowance);
         if (ordinary.BeneficiaryId == -1 && !war.Limited && !war.Stalled)
             AiStatecraft.ConsiderSubjugation(c, winner, war, ledger, ordinary, allowance);
-        var reason = PeaceFrontierOracle.VerifyBill(c, war, winner, ledger, ordinary,
-            Math.Min(ledger.Budget, allowance), maxStranded, war.ClaimedStateMapIndex);
+        var cap = Math.Min(ledger.Budget, allowance);
+        var reason = table.VerifyBill(ordinary, new(cap, limits.MaxStranded), war.ClaimedStateMapIndex);
         var regions = ordinary.Provinces.Select(p => (int)c.ProvinceMap.ProvinceToState[p]).Distinct();
-        Console.WriteLine($"PEACE_HELD_GOAL constrained={ledger.Cost(written):R}/{cap:R} " +
+        Console.WriteLine($"PEACE_HELD_GOAL constrained={ledger.Cost(written):R}/{limits.Budget:R} " +
             $"ordinary={ledger.Cost(ordinary):R}/{allowance:R} receiver={PeaceConference.Beneficiary(c, ordinary)?.Tag} " +
             $"regions={string.Join(",", regions)} provinces={ordinary.Provinces.Count} verified={reason.Length == 0} {reason}");
-        return reason.Length > 0 ? $"{failure}, ordinary draft failed ({reason})" : "";
+        if (reason.Length > 0) TraceOrdinaryGoalFailure(table, cap);
+        return reason;
     }
 
-    private static void TracePeaceChoice(Campaign c, StrategicWar war, Nation winner, PeaceLedger ledger,
-        List<int> held, PeaceDemand cheapest, PeaceDemand written, float shaping)
+    // Keep an omitted ordinary goal red. Show separately whether another
+    // unchanged, affordable signing order could have delivered the region.
+    private static void TraceOrdinaryGoalFailure(PeaceFrontierOracle table, float cap)
     {
-        var map = c.ProvinceMap;
+        var proof = table.Search(new(cap, int.MaxValue));
+        Console.WriteLine($"PEACE_HELD_GOAL ordinary_proof cap={cap:R} floor={proof.GoalFloor:R} " +
+            $"complete={proof.Incomplete.Length == 0} recipients={proof.Recipients} orders={proof.Orders} " +
+            $"legal={proof.Feasible} witness=[{proof.Best?.ToString() ?? "none"}] {proof.Incomplete}");
+    }
+
+    private static void TracePeaceChoice(PeaceFrontierOracle table, List<int> held,
+        (PeaceDemand Cheapest, PeaceDemand Written) drafts, float shaping)
+    {
+        var (c, war, winner, ledger) = table;
         Console.WriteLine($"PEACE_WAR id={war.Id} proposer={winner.Tag} other={c.NationById(war.EnemyLeaderOf(winner.Id))?.Tag} " +
             $"score={war.WarScore:0.000} budget={ledger.Budget:0.000} shaping={shaping:0.000} held={held.Count} " +
             $"attacking={war.IsAttacking(winner.Id)} goal={war.ClaimedStateMapIndex} aim={war.Justification} limited={war.Limited} stalled={war.Stalled} " +
@@ -78,28 +98,17 @@ internal static partial class BenchChecks
         var allowance = Math.Min(shaping, ledger.Budget);
         var initial = new PeaceDemand { WarId = war.Id, ProposerId = winner.Id };
         if (allowance > 0) PeaceShape.Write(c, winner, war, ledger, initial, allowance);
-        void Describe(string name, PeaceDemand draft, float limit)
-        {
-            var recipient = PeaceConference.Beneficiary(c, draft);
-            var refusal = PeaceConference.BlockReason(c, war, draft, out var approved);
-            var rounded = approved ?? PeaceConference.Round(c, war, draft);
-            var states = draft.Provinces.GroupBy(p => (int)map.ProvinceToState[p]).OrderBy(g => g.Key)
-                .Select(g => $"{c.StateByMapIndex(g.Key)?.Id}[{g.Count()}/{map.ProvincesOfState(g.Key).Length}]");
-            Console.WriteLine($"PEACE_CHOICE {name} receiver={recipient?.Tag} cost={ledger.Cost(draft):0.000} " +
-                $"rounded={ledger.Cost(rounded):0.000} allowance={limit:0.000} " +
-                $"stranded={StrandedProvinces(c, winner, draft.Provinces)} provinces={draft.Provinces.Count} " +
-                $"regions={string.Join(",", states)} refusal={refusal}");
-        }
+        void Describe(string name, PeaceDemand draft, float limit) => DescribeChoice(table, name, draft, limit);
         void Quote(string name, float limit)
         {
             var draft = new PeaceDemand { WarId = war.Id, ProposerId = winner.Id };
             AiStatecraft.WriteDemand(c, winner, war, ledger, draft, limit);
             Describe(name, draft, limit);
         }
-        Describe("cheapest", cheapest, shaping);
+        Describe("cheapest", drafts.Cheapest, shaping);
         Describe("shape", initial, allowance);
         Describe("rounded", PeaceConference.Round(c, war, initial), allowance);
-        Describe("written", written, allowance);
+        Describe("written", drafts.Written, allowance);
         // The benchmark checks an 80% draft. Play uses the configured share or
         // the full budget depending on the war aim, so log both separately.
         Quote("benchmark_80", ledger.Budget * .8f);
@@ -112,20 +121,48 @@ internal static partial class BenchChecks
         Console.WriteLine($"PEACE_ROUTE defcon={c.DefconLevel} decisive={decisive} ordinary_cap={AiStatecraft.PeaceDraftBudget(c, war, ledger):R} " +
             $"unconditional={verdict.Unconditional} subject={verdict.Subjugate} reparations={verdict.Reparations}");
         if (decisive) Describe("decisive", verdict, ledger.Budget);
-        if (war.ClaimedStateMapIndex >= 0 && !initial.Provinces.Any(p => map.ProvinceToState[p] == war.ClaimedStateMapIndex))
+        TraceHeldGoal(table, held, initial, allowance);
+        TraceOccupiedRegions(table, held);
+    }
+
+    private static void DescribeChoice(PeaceFrontierOracle table, string name, PeaceDemand draft, float limit)
+    {
+        var (c, war, winner, ledger) = table;
+        var map = c.ProvinceMap;
+        var recipient = PeaceConference.Beneficiary(c, draft);
+        var refusal = PeaceConference.BlockReason(c, war, draft, out var approved);
+        var rounded = approved ?? PeaceConference.Round(c, war, draft);
+        var states = draft.Provinces.GroupBy(p => (int)map.ProvinceToState[p]).OrderBy(g => g.Key)
+            .Select(g => $"{c.StateByMapIndex(g.Key)?.Id}[{g.Count()}/{map.ProvincesOfState(g.Key).Length}]");
+        Console.WriteLine($"PEACE_CHOICE {name} receiver={recipient?.Tag} cost={ledger.Cost(draft):0.000} " +
+            $"rounded={ledger.Cost(rounded):0.000} allowance={limit:0.000} " +
+            $"stranded={StrandedProvinces(c, winner, draft.Provinces)} provinces={draft.Provinces.Count} " +
+            $"regions={string.Join(",", states)} refusal={refusal}");
+    }
+
+    private static void TraceHeldGoal(PeaceFrontierOracle table, List<int> held, PeaceDemand initial, float allowance)
+    {
+        var (c, war, winner, _) = table;
+        var map = c.ProvinceMap;
+        if (war.ClaimedStateMapIndex < 0 || initial.Provinces.Any(p => map.ProvinceToState[p] == war.ClaimedStateMapIndex))
+            return;
+        var goal = new PeaceDemand { WarId = war.Id, ProposerId = winner.Id };
+        goal.Provinces.UnionWith(initial.Provinces);
+        foreach (var p in held)
         {
-            var goal = new PeaceDemand { WarId = war.Id, ProposerId = winner.Id };
-            goal.Provinces.UnionWith(initial.Provinces);
-            foreach (var p in held)
-                if (map.ProvinceToState[p] == war.ClaimedStateMapIndex &&
-                    map.LandNeighbors[p].Any(n => map.ProvinceToNation[n] == winner.MapIndex || initial.Provinces.Contains(n)))
-                    goal.Provinces.Add(p);
-            if (goal.Provinces.Count > initial.Provinces.Count)
-            {
-                Describe("held_goal", goal, allowance);
-                Describe("rounded_goal", PeaceConference.Round(c, war, goal), allowance);
-            }
+            if (map.ProvinceToState[p] != war.ClaimedStateMapIndex) continue;
+            if (map.LandNeighbors[p].Any(n => map.ProvinceToNation[n] == winner.MapIndex || initial.Provinces.Contains(n)))
+                goal.Provinces.Add(p);
         }
+        if (goal.Provinces.Count <= initial.Provinces.Count) return;
+        DescribeChoice(table, "held_goal", goal, allowance);
+        DescribeChoice(table, "rounded_goal", PeaceConference.Round(c, war, goal), allowance);
+    }
+
+    private static void TraceOccupiedRegions(PeaceFrontierOracle table, List<int> held)
+    {
+        var (c, war, winner, ledger) = table;
+        var map = c.ProvinceMap;
         foreach (var group in held.GroupBy(p => (int)map.ProvinceToState[p]).OrderBy(g => g.Key))
         {
             var region = c.StateByMapIndex(group.Key);

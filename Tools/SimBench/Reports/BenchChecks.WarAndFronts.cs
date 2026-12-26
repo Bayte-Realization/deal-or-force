@@ -1015,7 +1015,8 @@ internal static partial class BenchChecks
 
         var written = new PeaceDemand { WarId = war.Id, ProposerId = winner.Id };
         AiStatecraft.WriteDemand(campaign, winner, war, ledger, written, shaping);
-        if (trace) TracePeaceChoice(campaign, war, winner, ledger, held, cheapest, written, shaping);
+        var frontier = new PeaceFrontierOracle(campaign, war, winner, ledger);
+        if (trace) TracePeaceChoice(frontier, held, (cheapest, written), shaping);
         if (written.Provinces.Count == 0)
         {
             // No land is a real answer now, and this check used to call it a bug.
@@ -1081,8 +1082,8 @@ internal static partial class BenchChecks
         // war's whole score on the emptiest ground the winner happened to be standing on. For
         // the same money the new one has to come away with at least as many people, or it is
         // not writing a better treaty, only a tidier one.
-        var peopleNow = PeaceFrontierOracle.Population(campaign, ledger, written);
-        var peopleBefore = PeaceFrontierOracle.Population(campaign, ledger, cheapest);
+        var peopleNow = frontier.Population(written);
+        var peopleBefore = frontier.Population(cheapest);
 
         // Per province rather than in total, and the reason is a change of rule rather than
         // a lowered bar. A settlement moves whole regions now: a region the winner is in more
@@ -1095,8 +1096,8 @@ internal static partial class BenchChecks
         var perProvinceBefore = cheapest.Provinces.Count == 0 ? 0 : peopleBefore / cheapest.Provinces.Count;
         // Keep the old comparison whenever achievable. If a legal treaty cannot
         // match those fragments, require the best affordable whole settlement.
-        var comparison = PeaceFrontierOracle.Check(campaign, war, winner, ledger, written,
-            shaping, strandedBefore, perProvinceBefore, trace);
+        var limits = new PeaceFrontierOracle.Limits(shaping, strandedBefore);
+        var comparison = frontier.Check(written, limits, perProvinceBefore, trace);
         if (comparison.Length > 0) return comparison;
 
         // And the new guarantee, which is the whole reason the trade above is worth making:
@@ -1124,7 +1125,7 @@ internal static partial class BenchChecks
                 topology.ProvinceToState[province] == war.ClaimedStateMapIndex);
             if (goalHeld > 0 && goalTaken == 0)
             {
-                var reason = CheckHeldPeaceGoal(campaign, war, winner, ledger, written, shaping, goalHeld, strandedBefore);
+                var reason = CheckHeldPeaceGoal(frontier, written, limits, goalHeld);
                 if (reason.Length > 0) return reason;
             }
         }
@@ -1135,8 +1136,8 @@ internal static partial class BenchChecks
         AiStatecraft.WriteDemand(campaign, winner, war, ledger, affordable, ledger.Budget * 0.8f);
         if (affordable.Provinces.Count > 0)
         {
-            var refusal = PeaceFrontierOracle.Ordinary(campaign, war, winner)
-                ? PeaceFrontierOracle.VerifyBill(campaign, war, winner, ledger, affordable, ledger.Budget * .8f, int.MaxValue)
+            var refusal = frontier.Ordinary
+                ? frontier.VerifyBill(affordable, new(ledger.Budget * .8f, int.MaxValue))
                 : PeaceConference.BlockReason(campaign, war, affordable);
             if (refusal.Length > 0)
                 return $"the AI wrote a peace the other side refuses: {refusal}";

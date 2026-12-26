@@ -18,6 +18,13 @@ internal static class SecessionTransferVerification
         void Expect(bool ok, string detail) =>
             failures += BenchChecks.Check("secession integration " + detail, ok ? "" : "unexpected verdict");
 
+        CheckHandover(Expect);
+        CheckInvalidTransfers(Expect);
+        return failures == 0 ? 0 : 1;
+    }
+
+    private static void CheckHandover(Action<bool, string> Expect)
+    {
         var joined = World();
         var c = joined.World;
         var audit = c.SecessionIntegrations;
@@ -25,8 +32,8 @@ internal static class SecessionTransferVerification
         Expect(!audit.AccountsFor(c, country, out _), "requires the end-of-day handover");
         audit.CloseDay(c);
         Expect(audit.AccountsFor(c, country, out var transfer) && transfer.ProvinceCount == 2 &&
-               transfer.FromId == country.Id && transfer.ToId == joined.To.Id &&
-               c.Armies.Single().NationId == joined.To.Id && !country.IsSubject &&
+               transfer.FromId == country.Id && transfer.ToId == joined.To.Id, "confirms the territory and both parties");
+        Expect(c.Armies.Single().NationId == joined.To.Id && !country.IsSubject &&
                !c.Wars.Any(w => w.Involves(country.Id)), "recognises a completed protectorate integration without war");
         var unobserved = World(observe: false);
         Expect(CampaignFingerprint.Of(c) == CampaignFingerprint.Of(unobserved.World),
@@ -35,7 +42,15 @@ internal static class SecessionTransferVerification
         late.CloseDay(unobserved.World);
         Expect(!late.AccountsFor(unobserved.World, unobserved.From, out _),
             "a fallen flag and an empty ledger alone cannot prove a transfer");
+        country.Population = 1;
+        audit.CloseDay(c);
+        country.Population = 0;
+        audit.CloseDay(c);
+        Expect(!audit.AccountsFor(c, country, out _), "revival retires the previous transfer record");
+    }
 
+    private static void CheckInvalidTransfers(Action<bool, string> Expect)
+    {
         void Reject(Action<Campaign, Nation> corrupt, string label)
         {
             var broken = World();
@@ -46,6 +61,9 @@ internal static class SecessionTransferVerification
 
         Reject((w, n) => w.Fallen.Remove(n.Id), "rejects a live government with no ground");
         Reject((w, n) => n.Population = 1, "rejects residents left with a landless country");
+        Reject((w, n) => n.GovernmentSeatProvinceId = 2, "rejects a surviving government seat");
+        Reject((w, n) => w.Fallen.Add(w.Nations[0].Id), "rejects a fallen recipient");
+        Reject((w, n) => w.SetProvinceController(4, (ushort)n.MapIndex), "rejects surviving control outside the union");
         Reject((w, n) => w.Armies.Single().NationId = n.Id, "rejects a stranded army");
         Reject((w, n) => w.SetProvinceController(2, 3), "requires control of each transferred province");
         Reject((w, n) => w.ProvinceMap.ProvinceToNation[3] = 3, "requires ownership of every transferred province");
@@ -59,12 +77,6 @@ internal static class SecessionTransferVerification
             }
             w.StateByMapIndex(2).NationMapIndex = 3;
         }, "rejects a complete handover to the wrong successor");
-        country.Population = 1;
-        audit.CloseDay(c);
-        country.Population = 0;
-        audit.CloseDay(c);
-        Expect(!audit.AccountsFor(c, country, out _), "revival retires the previous transfer record");
-        return failures == 0 ? 0 : 1;
     }
 
     private static string Replay(Campaign c, string from, string to)
