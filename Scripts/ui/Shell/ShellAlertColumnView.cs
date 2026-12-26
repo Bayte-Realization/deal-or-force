@@ -50,7 +50,6 @@ internal sealed partial class ShellAlertColumnView
     private readonly ShellNewsPacer _newsPacer = new();
     private readonly ShellChapterWatch _chapterWatch = new();
     private readonly List<NewsFeed.Line> _newsBatchBuffer = new(12);
-    private Campaign _newsWorld;
     private double _newsClock;
     private double _newsRuleClock;
     private long _newsSeenSeq;
@@ -76,10 +75,11 @@ internal sealed partial class ShellAlertColumnView
     private const ulong FastWorldRebuildMsec = 1000;
 
     public bool NeedsNewsRead(long chronicleLatestSeq, Campaign world) =>
-        !ReferenceEquals(_newsWorld, world) || chronicleLatestSeq > _newsSeenSeq;
+        !_messages.SameReader(world) || chronicleLatestSeq > _newsSeenSeq;
 
     public void TickNewsCardOnly(double delta)
     {
+        if (!_messages.SameReader(_ctx.World)) { _messages.Close(); _newsCard.Visible = false; return; }
         _newsClock += double.IsFinite(delta) && delta > 0.0 ? delta : 0.0;
         StepNewsCardVisuals(delta);
     }
@@ -370,6 +370,7 @@ internal sealed partial class ShellAlertColumnView
     public void DismissNewsCard(bool clearQueue)
     {
         if (_newsCard is not null) _newsCard.Visible = false;
+        _messages.ReservePinnedHeadline(null);
         _newsPacer.Dismiss(clearQueue);
         _newsDisplayedSeq = -1;
         _newsDisplayedQueued = -1;
@@ -393,7 +394,7 @@ internal sealed partial class ShellAlertColumnView
             return;
         }
         Refresh();
-        if (!_placementActive && _newsPacer.Active is { } cur && _newsCard is not null)
+        if (!_placementActive && _newsPacer.Active is { } cur && _newsCard is not null && _messages.SameReader(_ctx.World))
             PresentActiveNews(cur, playAudioCue: false);
     }
 
@@ -447,6 +448,7 @@ internal sealed partial class ShellAlertColumnView
         _newsCard.ResetSize();
         var cardHeight = Math.Clamp(_newsCard.GetCombinedMinimumSize().Y, compact ? 84f : 100f, compact ? 124f : 148f);
         _newsCard.Size = new Vector2(profile.NewsCard.W, cardHeight);
+        _messages.ReservePinnedHeadline(_newsPacer.IsPinned ? _newsCard : null);
     }
 
     private void FitSheetBounds()
@@ -627,9 +629,9 @@ internal sealed partial class ShellAlertColumnView
             Refresh();
         _newsClock += double.IsFinite(delta) && delta > 0.0 ? delta : 0.0;
 
-        if (!ReferenceEquals(_newsWorld, world))
+        if (!_messages.SameReader(world))
         {
-            _newsWorld = world;
+            _messages.BindReader(world);
             _newsPacer.Reset();
             _newsSeenSeq = world.Chronicle.Entries.Count > 0 ? world.Chronicle.Entries[^1].Sequence : 0;
             _newsDisplayedSeq = -1;
@@ -642,17 +644,18 @@ internal sealed partial class ShellAlertColumnView
         if (entries.Count > 0 && entries[^1].Sequence > _newsSeenSeq)
         {
             _newsBatchBuffer.Clear();
-            foreach (var line in NewsFeed.Lines(world, _newsSeenSeq, 12)) _newsBatchBuffer.Add(line);
+            foreach (var line in NewsFeed.Lines(world, _newsSeenSeq, 12))
+                if (_messages.MayRead(line)) _newsBatchBuffer.Add(line);
             // A private entry also advances the source cursor. Otherwise the snapshot
             // asks for a live world read on every frame until the next public entry.
             _newsSeenSeq = entries[^1].Sequence;
             for (var i = _newsBatchBuffer.Count - 1; i >= 0; i--)
             {
                 var line = _newsBatchBuffer[i];
-                _messages.RecordLine(line, refresh: i == 0);
                 var involvesPlayer = ShellMessages.DirectlyInvolves(line, world.Player);
                 var delivery = _messages.Headline(ShellMessages.ClassifyNewsKind(line.Kind), involvesPlayer);
-                if (delivery.PauseClock && !(_ctx.IsPaused?.Invoke() ?? true)) _ctx.TogglePause?.Invoke();
+                if (delivery.PauseClock) _messages.PauseFor(line);
+                _messages.RecordLine(line, refresh: i == 0);
                 if (delivery.ShowNewspaperCard)
                 {
                     var urgent = delivery.PauseClock || delivery.Speed5SafetyPause || ShellNewsPacer.IsUrgentKind(line.Kind);
@@ -692,13 +695,7 @@ internal sealed partial class ShellAlertColumnView
         var line = item.Line;
         _newsDisplayedSeq = item.Sequence;
 
-        string dateTxt = "";
-        if (world is not null)
-        {
-            var start = new HistoricalDate(world.Date.Year, world.Date.Month, world.Date.Day).AddDays(-world.ElapsedDays);
-            var date = start.AddDays(Math.Clamp(line.Day, -36500, 365000));
-            dateTxt = new GameDate(date.Year, date.Month, date.Day).Display();
-        }
+        var dateTxt = ShellMessageModalView.DispatchDate(world, line.Day);
         var reasonTxt = string.IsNullOrEmpty(item.ReasonKey) ? Loc.Get("Dispatch") : Loc.Get(item.ReasonKey);
         _newsKickerLabel.Text = reasonTxt;
         _newsDateLabel.Text = dateTxt;

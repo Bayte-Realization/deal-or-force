@@ -12,10 +12,10 @@ namespace DealOrForce;
 /// stroke, 5 tactile brass-outlined speed chevrons, DEFCON 5-lamp strip with notched 75% tension
 /// bar, and brass-hovered Esc menu button.
 /// </summary>
-internal sealed class ShellDatePlateView
+internal sealed partial class ShellDatePlateView
 {
     private readonly ShellContext _ctx;
-    private readonly Action _onToggleWorldPopover;
+    private readonly ShellMessageModalView _messages;
 
     private PanelContainer _plate;
     private Button _datePauseBtn;
@@ -68,10 +68,11 @@ internal sealed class ShellDatePlateView
     private int _lastDefcon = -1;
     private float _lastTension = -1f;
 
-    public ShellDatePlateView(ShellContext ctx, Action onToggleWorldPopover)
+    public ShellDatePlateView(ShellContext ctx, ShellMessageModalView messages)
     {
         _ctx = ctx;
-        _onToggleWorldPopover = onToggleWorldPopover;
+        _messages = messages;
+        messages.ClockStopped += RefreshClock;
     }
 
     public void Build()
@@ -146,6 +147,7 @@ internal sealed class ShellDatePlateView
 
         _dateLabel = new Label
         {
+            Name = "ShellClockDate",
             Text = "1 Jan 2024",
             VerticalAlignment = VerticalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.Off,
@@ -183,6 +185,7 @@ internal sealed class ShellDatePlateView
         _stateNoteLabel.AddThemeFontOverride("font", PresentationFonts.Tabular());
         _stateNoteLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.pause_amber"));
         row.AddChild(_stateNoteLabel);
+        BuildClockCue();
 
         _ruledStroke = ShellContext.CreateRuledLine(5, "shell.brass_dim", 1.4f, 5f);
         canvas.AddChild(_ruledStroke);
@@ -322,7 +325,7 @@ internal sealed class ShellDatePlateView
         _worldBtn.Pressed += () =>
         {
             _ctx.PlayCue?.Invoke("ui_select");
-            _onToggleWorldPopover?.Invoke();
+            _messages.Toggle();
         };
         _defconVisible = null;
         canvas.AddChild(_worldBtn);
@@ -527,6 +530,7 @@ internal sealed class ShellDatePlateView
         _weekdayLabel.Visible = !compact && !touch;
         _stateNoteLabel.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 15 : (compact ? 11 : 13)));
         _stateNoteLabel.CustomMinimumSize = new Vector2(touch ? 100f : (compact ? 73f : 98f), 0f);
+        _clockCueDirty = true;
 
         ShellContext.PlaceRect(_ruledStroke, new ShellRect(d1X + (compact && !touch ? 22f : 28f), d1Y + d1H - 1f, d1W - (compact && !touch ? 26f : 32f), 5f));
         _ruledStroke.QueueRedraw();
@@ -672,6 +676,7 @@ internal sealed class ShellDatePlateView
             _weekdayLabel.Text = FormatWeekday(date);
         }
 
+        UpdateClockCue(paused, speed, lang);
         if (_lastPaused != paused || _lastSpeed != speed || _lastObserverMode != observing || _lastStateLang != lang)
         {
             _lastPaused = paused;

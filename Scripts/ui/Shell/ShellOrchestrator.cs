@@ -84,7 +84,7 @@ internal sealed class ShellOrchestrator
             Context.Root.TreeExited += OnRootTreeExited;
         Messages = new ShellMessageModalView(ctx);
         Corner = new ShellCornerView(ctx);
-        DatePlate = new ShellDatePlateView(ctx, () => Messages.Toggle());
+        DatePlate = new ShellDatePlateView(ctx, Messages);
         TouchModeBar = new ShellTouchModeBarView(ctx);
         Alerts = new ShellAlertColumnView(ctx, Messages);
         AwayCard = new ShellAwayCardView(ctx);
@@ -98,6 +98,7 @@ internal sealed class ShellOrchestrator
 
     public void Dispose()
     {
+        Messages.EndReader();
         InterfaceSkin.Changed -= _skinChangedHandler;
         if (Context.Root is not null)
             Context.Root.TreeExited -= OnRootTreeExited;

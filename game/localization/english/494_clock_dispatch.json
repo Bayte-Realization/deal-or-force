@@ -1,0 +1,22 @@
+{
+  "clock.dispatch.reason": "Auto-pause · {0} · Tap to resume",
+  "clock.dispatch.ready": "Speed set. Tap here to resume.",
+  "clock.dispatch.auto": "Auto-pause",
+  "clock.dispatch.cause": "Why paused?",
+  "clock.dispatch.header": "Dispatches",
+  "clock.dispatch.news": "News",
+  "clock.dispatch.powers": "Powers",
+  "clock.dispatch.quiet": "QUIET",
+  "clock.dispatch.any": "Pause on any declaration of war.",
+  "clock.dispatch.ours": "Pause if our country enters a war.",
+  "clock.dispatch.none": "New wars leave the clock running.",
+  "clock.dispatch.war": "War declared",
+  "clock.dispatch.defending": "War declared on us",
+  "clock.dispatch.attacking": "We declared war",
+  "clock.dispatch.ultimatum": "Ultimatum",
+  "clock.dispatch.nuclear": "Nuclear strike",
+  "clock.dispatch.peace": "Peace",
+  "clock.dispatch.encirclement": "Encirclement",
+  "clock.dispatch.battle": "Battle lost",
+  "clock.dispatch.research": "Research complete"
+}

@@ -13,7 +13,7 @@ namespace DealOrForce;
 /// color-coded consequence pills, Esc/× focus hygiene, bounded scrolling with >= 15px scrollbar
 /// clearance, and word-wrapped dispatch cards with category pills and pin toggles.
 /// </summary>
-internal sealed class ShellMessageModalView
+internal sealed partial class ShellMessageModalView
 {
     private const int ScrollClearanceRight = 15;
 
@@ -70,8 +70,7 @@ internal sealed class ShellMessageModalView
     public void RecordLine(NewsFeed.Line line, bool refresh = true)
     {
         _recentNews.Insert(0, line);
-        if (_recentNews.Count > 24)
-            _recentNews.RemoveRange(24, _recentNews.Count - 24);
+        TrimOldDispatches();
         // The Chapters tab lists the book, not the dispatches: only a chapter closing changes it.
         if (_activeTab == ChaptersTab && line?.Kind != CampaignChronicle.ChapterKind) return;
         if (refresh && IsVisible) Refresh();
@@ -91,13 +90,16 @@ internal sealed class ShellMessageModalView
 
     public void Toggle()
     {
+        if (!SameReader(_ctx.World)) { Close(); return; }
         EnsureBuilt();
         _panel.Visible = !_panel.Visible;
         if (_panel.Visible)
         {
             // Opened from the date plate or an alert, it shows the dispatches, as it always has.
             _activeTab = 0;
+            Layout(_journalProfile);
             _panel.MoveToFront();
+            _dispatchScroll.ScrollVertical = 0;
             Refresh();
         }
     }
@@ -110,6 +112,7 @@ internal sealed class ShellMessageModalView
 
     public void Layout(ShellLayoutProfile profile)
     {
+        _journalProfile = profile;
         if (_panel is null) return;
         var compact = profile.Compact;
         var touch = profile.TouchMode || (DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true);
@@ -118,11 +121,14 @@ internal sealed class ShellMessageModalView
             _closeBtn.CustomMinimumSize = touch ? new Vector2(42, 42) : new Vector2(32, 32);
             _closeBtn.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 20 : 17));
         }
-        var w = compact ? 372f : 464f;
+        var w = touch ? profile.DatePlate.W : compact ? 372f : 464f;
+        if (touch && _pinnedHeadline?.IsVisibleInTree() == true)
+            w = Math.Min(w, Math.Max(profile.AlertColumn.W, profile.DatePlate.Right - _pinnedHeadline.GetGlobalRect().End.X - 6f));
         var y = profile.DatePlate.Bottom + 4f;
         var maxH = Math.Max(240f, profile.ViewportHeight - y - 16f);
-        var h = Math.Min(compact ? 354f : 444f, maxH);
+        var h = touch ? Math.Min(566f, profile.MapBar.Y - y - 6f) : Math.Min(compact ? 354f : 444f, maxH);
         var x = Math.Max(12f, profile.DatePlate.Right - w);
+        LayoutDispatchTargets(touch, w);
         ShellContext.PlaceRect(_panel, new ShellRect(x, y, w, h));
     }
 
@@ -168,11 +174,13 @@ internal sealed class ShellMessageModalView
 
         var scroll = new ScrollContainer
         {
+            Name = "ShellDispatchScroll",
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             ClipContents = true
         };
         vBox.AddChild(scroll);
+        _dispatchScroll = scroll;
 
         var pad = new MarginContainer
         {
@@ -182,7 +190,7 @@ internal sealed class ShellMessageModalView
         pad.AddThemeConstantOverride("margin_right", ScrollClearanceRight);
         scroll.AddChild(pad);
 
-        _newsRows = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
+        _newsRows = new VBoxContainer { Name = "ShellDispatchRows", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
         _newsRows.AddThemeConstantOverride("separation", 6);
         pad.AddChild(_newsRows);
 
@@ -231,6 +239,7 @@ internal sealed class ShellMessageModalView
         _headerTitle.AddThemeFontSizeOverride("font_size", Ui.Text(15));
         _headerTitle.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         row.AddChild(_headerTitle);
+        BuildCauseLink(row);
 
         var badge = new PanelContainer
         {
@@ -278,6 +287,7 @@ internal sealed class ShellMessageModalView
             var idx = i;
             var b = new Button
             {
+                Name = "ShellDispatchTab_" + idx,
                 Text = Loc.Get(TabKeys[i]),
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 CustomMinimumSize = new Vector2(0, 28),
@@ -294,6 +304,7 @@ internal sealed class ShellMessageModalView
                 if (idx == 1) { Close(); _ctx.OpenDefconOverview?.Invoke(); return; }
                 if (idx == 2) { Close(); _ctx.OpenCountryRankings?.Invoke(_ctx.World?.Player?.Id ?? -1); return; }
                 _activeTab = idx;
+                _dispatchScroll.ScrollVertical = 0;
                 Refresh();
             };
             b.SizeFlagsStretchRatio = TabWeight(b.Text);
@@ -310,15 +321,15 @@ internal sealed class ShellMessageModalView
 
     private void BuildPresetCards(VBoxContainer parent)
     {
-        var cap = new Label
+        _presetCaption = new Label
         {
-            Text = Loc.Get("Message preset:"),
+            Name = "ShellDispatchPolicy", Text = Loc.Get("Message preset:"),
             ClipText = true
         };
-        cap.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        cap.AddThemeFontSizeOverride("font_size", Ui.Text(11));
-        cap.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
-        parent.AddChild(cap);
+        _presetCaption.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
+        _presetCaption.AddThemeFontSizeOverride("font_size", Ui.Text(11));
+        _presetCaption.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
+        parent.AddChild(_presetCaption);
 
         var grid = new HBoxContainer { Name = "ShellMessagePresetCards", ClipContents = true };
         grid.AddThemeConstantOverride("separation", 5);
@@ -410,18 +421,21 @@ internal sealed class ShellMessageModalView
     public void Refresh()
     {
         if (_panel is null || !_panel.Visible) return;
+        if (!SameReader(_ctx.World)) { Close(); return; }
+        RefreshCauseLink();
 
         var curPreset = CurrentPreset;
         var closedChapters = _ctx.World?.Chronicle.Chapters;
         var listed = _activeTab == ChaptersTab ? closedChapters?.Count ?? 0 : _recentNews.Count;
         var newestChapter = closedChapters is { Count: > 0 } ? closedChapters[^1].Number : 0;
         var defcon = _ctx.HudSnapshot is { Version: > 0 } hs ? hs.DefconEnabled : DefconSystem.Enabled(_ctx.World);
-        var chromeSig = HashCode.Combine((int)curPreset, _activeTab, listed, newestChapter, Loc.Language, defcon);
+        var chromeSig = HashCode.Combine((int)curPreset, _activeTab, listed, newestChapter, Loc.Language, defcon,
+            _causeLink.Visible, _touchDispatch);
         if (!_hasChromeSig || _lastChromeSig != chromeSig)
         {
             _hasChromeSig = true;
             _lastChromeSig = chromeSig;
-            var title = Loc.Get("shell.ws.modal.title");
+            var title = Loc.Get(_causeLink.Visible && _touchDispatch ? "clock.dispatch.header" : "shell.ws.modal.title");
             if (_headerTitle.Text != title) _headerTitle.Text = title;
             var cntStr = listed.ToString(CultureInfo.InvariantCulture);
             if (_countBadgeLabel.Text != cntStr) _countBadgeLabel.Text = cntStr;
@@ -430,7 +444,8 @@ internal sealed class ShellMessageModalView
             {
                 var on = p == curPreset;
                 card.TitleLabel.Text = Loc.Get(card.TitleKey);
-                card.PillLabel.Text = Loc.Get(card.PillKey);
+                card.PillLabel.Text = Loc.Get(p == ShellMessagePreset.Calm && Loc.IsTranslated("clock.dispatch.quiet")
+                    ? "clock.dispatch.quiet" : card.PillKey);
                 card.Button.TooltipText = Ui.Tip(Loc.Get(card.TipKey), 48);
                 card.Button.AddThemeStyleboxOverride("normal", on ? _presetActive : _presetNormal);
                 card.Button.AddThemeStyleboxOverride("hover", on ? _presetActive : _presetHover);
@@ -444,8 +459,11 @@ internal sealed class ShellMessageModalView
                 var on = i == _activeTab;
                 var tb = _tabButtons[i];
                 if (i == 1) tb.Visible = defcon;
-                tb.Text = Loc.Get(TabKeys[i]);
-                tb.SizeFlagsStretchRatio = TabWeight(tb.Text);
+                tb.Text = Loc.Get(_touchDispatch && i == 0 ? "clock.dispatch.news" :
+                    _touchDispatch && i == 2 ? "clock.dispatch.powers" : TabKeys[i]);
+                tb.SizeFlagsStretchRatio = _touchDispatch
+                    ? tb.GetThemeFont("font").GetStringSize(tb.Text, fontSize: tb.GetThemeFontSize("font_size")).X + 18f
+                    : TabWeight(tb.Text);
                 var normalTab = on
                     ? _ctx.NineSlice("tab_folder_9s", 10, 8, 4, 8, 4)
                     : _ctx.PressedWellStyle(padX: 8, padY: 4);
@@ -455,7 +473,9 @@ internal sealed class ShellMessageModalView
             }
         }
 
-        foreach (var ch in _newsRows.GetChildren()) ch.QueueFree();
+        foreach (var ch in _newsRows.GetChildren()) { _newsRows.RemoveChild(ch); ch.QueueFree(); }
+        _stopCard = null;
+        _stopTag = null;
         var world = _ctx.World;
         if (_activeTab == ChaptersTab)
         {
@@ -468,16 +488,7 @@ internal sealed class ShellMessageModalView
             return;
         }
 
-        for (var pass = 0; pass < 2; pass++)
-        {
-            for (var i = 0; i < Math.Min(20, _recentNews.Count); i++)
-            {
-                var line = _recentNews[i];
-                var pinned = _pinnedSeqs.Contains(line.Sequence);
-                if ((pass == 0 && !pinned) || (pass == 1 && pinned)) continue;
-                AddDispatchRow(world, line, pinned);
-            }
-        }
+        ListDispatches(world);
     }
 
     private void AddEmptyCard(string text)
@@ -627,6 +638,7 @@ internal sealed class ShellMessageModalView
         var (catKey, accentTok) = ResolveCategoryVisual(ShellMessages.ClassifyNewsKind(line.Kind));
         var card = new PanelContainer
         {
+            Name = "ShellDispatch_" + line.Sequence,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             ClipContents = true
         };
@@ -646,29 +658,31 @@ internal sealed class ShellMessageModalView
         var catPill = new PanelContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
         catPill.AddThemeStyleboxOverride("panel",
             Ui.ChromeBox(accentTok, 0.20f, accentTok, 0.75f, cornerRadius: 2, borderWidth: 1, padX: 5, padY: 0));
-        var catLbl = new Label { Text = Loc.Get(catKey) };
+        var catLbl = new Label { Name = "ShellDispatchCategory", Text = Loc.Get(catKey) };
         catLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        catLbl.AddThemeFontSizeOverride("font_size", Ui.Text(10));
+        catLbl.AddThemeFontSizeOverride("font_size", _touchDispatch ? Ui.ChromeText(14) : Ui.Text(10));
         catLbl.AddThemeColorOverride("font_color", Ui.Colour(accentTok));
         catPill.AddChild(catLbl);
         metaRow.AddChild(catPill);
 
         var dt = new Label
         {
-            Text = world is not null ? LandArrangementSystem.DateOfDay(world, line.Day) : $"d{line.Day}",
+            Name = "ShellDispatchDate", Text = DispatchDate(world, line.Day),
             VerticalAlignment = VerticalAlignment.Center,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             ClipText = true
         };
         dt.AddThemeFontOverride("font", PresentationFonts.Tabular());
-        dt.AddThemeFontSizeOverride("font_size", Ui.Text(11));
+        dt.AddThemeFontSizeOverride("font_size", _touchDispatch ? Ui.ChromeText(14) : Ui.Text(11));
         dt.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         metaRow.AddChild(dt);
 
         var seq = line.Sequence;
         var pinBtn = new Button
         {
-            CustomMinimumSize = new Vector2(22, 20),
+            Name = "ShellDispatchPin_" + line.Sequence,
+            CustomMinimumSize = _touchDispatch ? new Vector2(44, 44) : new Vector2(22, 20),
+            AccessibilityName = Loc.Get(pinned ? "shell.ws.modal.unpin_tip" : "shell.ws.modal.pin_tip"),
             MouseDefaultCursorShape = Control.CursorShape.PointingHand,
             FocusMode = Control.FocusModeEnum.None,
             TooltipText = Ui.Tip(Loc.Get(pinned ? "shell.ws.modal.unpin_tip" : "shell.ws.modal.pin_tip"))
@@ -699,6 +713,7 @@ internal sealed class ShellMessageModalView
 
         var txt = new Label
         {
+            Name = "ShellDispatchText",
             Text = line.Text,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             AutowrapMode = TextServer.AutowrapMode.WordSmart
@@ -708,6 +723,7 @@ internal sealed class ShellMessageModalView
         txt.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         col.AddChild(txt);
 
+        BindStopCard(line, card, catLbl);
         _newsRows.AddChild(card);
     }
 

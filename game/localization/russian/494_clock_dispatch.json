@@ -1,0 +1,22 @@
+{
+  "clock.dispatch.reason": "Автопауза · {0} · Продолжить",
+  "clock.dispatch.ready": "Скорость выбрана. Нажми, чтобы продолжить.",
+  "clock.dispatch.auto": "Автопауза",
+  "clock.dispatch.cause": "Причина паузы",
+  "clock.dispatch.header": "Сводки",
+  "clock.dispatch.news": "Новости",
+  "clock.dispatch.powers": "Державы",
+  "clock.dispatch.quiet": "ТИХО",
+  "clock.dispatch.any": "Пауза при любом объявлении войны.",
+  "clock.dispatch.ours": "Пауза, если наша страна вступает в войну.",
+  "clock.dispatch.none": "При объявлении войны время идёт дальше.",
+  "clock.dispatch.war": "Объявлена война",
+  "clock.dispatch.defending": "Нам объявили войну",
+  "clock.dispatch.attacking": "Мы объявили войну",
+  "clock.dispatch.ultimatum": "Ультиматум",
+  "clock.dispatch.nuclear": "Ядерный удар",
+  "clock.dispatch.peace": "Мир",
+  "clock.dispatch.encirclement": "Окружение",
+  "clock.dispatch.battle": "Поражение",
+  "clock.dispatch.research": "Исследование"
+}
