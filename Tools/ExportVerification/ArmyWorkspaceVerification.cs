@@ -131,14 +131,20 @@ public partial class ExportVerification
             "a draft preserves the real selection until applied");
         await Press(Btn("ArmyChooseApply"), "apply two");
         CheckList(small.Where(a => a == first || a == last).ToArray(), "pair", 2);
-        string men = (Find("ArmyBriefMen_0") as Label)?.Text;
-        var expectedMen = string.Format(Loc.InterfaceCulture, Loc.Get("Manpower: {0:N0} of {1:N0}"), first.Personnel, first.MaxPersonnel);
-        Check(men == expectedMen && Find("ArmyBriefActivity_1") is Label activity && activity.Text.Length > 0,
-            $"both chosen units have activity and live strength, men={men} expected={expectedMen}");
+        Check(Find("ArmyDivisionBrief_0")?.IsVisibleInTree() != true && Find("ArmyDivisionBrief_1") is null,
+            "two units share one roster without a duplicate list of cards");
         Check(Find("ArmySelectionDetails") is Label pair && pair.Text.Contains(
             (first.Personnel + last.Personnel).ToString("N0", Loc.InterfaceCulture), StringComparison.Ordinal),
             "multiple-unit subtitle uses the selected language's manpower grouping");
         await Capture("army-workspace-pair");
+
+        var trio = units.Take(3).ToArray();
+        await Pick(trio);
+        CheckList(trio, "trio", 3);
+        Check(!list.GetVScrollBar().Visible &&
+            Find("ArmyDivisionBrief_0")?.IsVisibleInTree() != true && Find("ArmyDivisionBrief_1") is null,
+            "a three-division roster needs neither paging nor three extra cards");
+        await Capture("army-workspace-trio");
 
         var book = units.Take(93).ToArray();
         await Pick(book);
@@ -227,8 +233,10 @@ public partial class ExportVerification
         string equipment = (Find("ArmyBriefEquipment_0") as Label)?.Text;
         var expectedEquipment = string.Format(Loc.InterfaceCulture, Loc.Get("Equipment: {0:P0} · experience: {1:P0}"),
             tail.Equipment, tail.Experience);
-        Check(Find("ArmyDivisionBrief_1")?.IsVisibleInTree() == false && equipment == expectedEquipment,
-            $"single selection hides its neighbour, equipment={equipment} expected={expectedEquipment}");
+        var expectedMen = string.Format(Loc.InterfaceCulture, Loc.Get("Manpower: {0:N0} of {1:N0}"), tail.Personnel, tail.MaxPersonnel);
+        Check(Find("ArmyDivisionBrief_0")?.IsVisibleInTree() == true && Find("ArmyDivisionBrief_1") is null &&
+            (Find("ArmyBriefMen_0") as Label)?.Text == expectedMen && equipment == expectedEquipment,
+            "one selection shows one brief with localized live strength and equipment");
         await Capture("army-workspace-single");
         var stats = Find("ArmyTemplateStats") as Label;
         var template = UnitTypeCatalog.Get(tail.TemplateId);

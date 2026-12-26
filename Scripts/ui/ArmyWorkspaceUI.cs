@@ -360,14 +360,13 @@ public partial class DealOrForceGame
         FitArmyWorkspace();
     }
 
-    // A single division or small patrol leaves room for the information that otherwise
-    // lives in a mouse tooltip. Reuse up to four cards, always in visible roster order.
-    private sealed record DivisionBrief(PanelContainer Plate, Label Name, Label Activity, Label Order, Label Men, Label Equipment);
-    private readonly List<DivisionBrief> _divisionBriefs = new();
+    // The roster is the only list. A single selection exposes its details without a hover.
+    private sealed record DivisionBrief(PanelContainer Plate, Label Activity, Label Order, Label Men, Label Equipment);
+    private DivisionBrief _divisionBrief;
 
-    private DivisionBrief BuildDivisionBrief(int index)
+    private DivisionBrief BuildDivisionBrief()
     {
-        var plate = new PanelContainer { Name = "ArmyDivisionBrief_" + index };
+        var plate = new PanelContainer { Name = "ArmyDivisionBrief_0" };
         plate.AddThemeStyleboxOverride("panel", Ui.ChromeBox("surface.inset", 1f, "surface.line", padX: 8, padY: 6));
         _armyOrderDetails.AddChild(plate);
         var rows = new VBoxContainer();
@@ -376,42 +375,35 @@ public partial class DealOrForceGame
         Label AddLine(string suffix, string tone)
         {
             var line = Title("", ArmyTouch ? 14 : 13, Ui.Colour(tone));
-            line.Name = "ArmyBrief" + suffix + "_" + index;
+            line.Name = "ArmyBrief" + suffix + "_0";
             line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             line.MouseFilter = MouseFilterEnum.Ignore;
             rows.AddChild(line);
             return line;
         }
-        return new DivisionBrief(plate, AddLine("Unit", "text.accent"), AddLine("Activity", "text.bright"),
+        return new DivisionBrief(plate, AddLine("Activity", "text.bright"),
             AddLine("Order", "text.body"), AddLine("Men", "text.body_soft"), AddLine("Equipment", "text.body_soft"));
     }
 
-    private void RefreshDivisionBriefs(bool mine)
+    private void RefreshDivisionBrief(bool mine)
     {
-        int count = mine && _rosterOrder.Length <= 4 ? _rosterOrder.Length : 0;
-        while (_divisionBriefs.Count < count) _divisionBriefs.Add(BuildDivisionBrief(_divisionBriefs.Count));
-        for (int i = 0; i < _divisionBriefs.Count; i++)
+        if (!mine || _rosterOrder.Length != 1)
         {
-            var brief = _divisionBriefs[i];
-            brief.Plate.Visible = i < count;
-            if (i >= count) continue;
-            var army = _rosterOrder[i];
-            brief.Name.Visible = count > 1;
-            var region = _campaign.StateByMapIndex(army.StateMapIndex)?.DisplayName ?? Tr("unmapped");
-            brief.Name.Text = Loc.Format("{0} · {1} · {2}", RosterDisplayName(army),
-                Loc.Get(UnitTypeCatalog.Get(army.TemplateId).Name), region);
-            brief.Activity.Text = ArmyTouch && army.InBattle && army.PostBattleWaypoints.Count > 0
-                ? Loc.Format("army.workspace.battle_queue", army.BattleId, army.PostBattleWaypoints.Count)
-                : ArmyVocabulary.Situation(_campaign, army);
-            brief.Order.Text = Loc.Format("Order: {0} · posture: {1}", OrderName(army.OrderKind), StanceName(army.Stance));
-            // A Godot input callback can run in a different .NET culture from
-            // the settings screen. Use the active language for the numbers too.
-            var culture = Loc.InterfaceCulture;
-            brief.Men.Text = Loc.Format("Manpower: {0:N0} of {1:N0}",
-                army.Personnel.ToString("N0", culture), army.MaxPersonnel.ToString("N0", culture));
-            brief.Equipment.Text = Loc.Format("Equipment: {0:P0} · experience: {1:P0}",
-                army.Equipment.ToString("P0", culture), army.Experience.ToString("P0", culture));
+            _divisionBrief?.Plate.Hide();
+            return;
         }
+        var brief = _divisionBrief ??= BuildDivisionBrief();
+        brief.Plate.Show();
+        var army = _rosterOrder[0];
+        brief.Activity.Text = ArmyTouch && army.InBattle && army.PostBattleWaypoints.Count > 0
+            ? Loc.Format("army.workspace.battle_queue", army.BattleId, army.PostBattleWaypoints.Count)
+            : ArmyVocabulary.Situation(_campaign, army);
+        brief.Order.Text = Loc.Format("Order: {0} · posture: {1}", OrderName(army.OrderKind), StanceName(army.Stance));
+        var culture = Loc.InterfaceCulture;
+        brief.Men.Text = Loc.Format("Manpower: {0:N0} of {1:N0}",
+            army.Personnel.ToString("N0", culture), army.MaxPersonnel.ToString("N0", culture));
+        brief.Equipment.Text = Loc.Format("Equipment: {0:P0} · experience: {1:P0}",
+            army.Equipment.ToString("P0", culture), army.Experience.ToString("P0", culture));
     }
 
     // Reading a command keeps the lead rows in reach. The overview gives all

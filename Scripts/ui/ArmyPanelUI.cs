@@ -666,7 +666,7 @@ public partial class DealOrForceGame
         if (_armyOrderDetails.IsVisibleInTree())
         {
             RefreshAssaultReadiness(divisions);
-            RefreshDivisionBriefs(mine);
+            RefreshDivisionBrief(mine);
         }
         if (timing is not null) timing.Assault = Time.GetTicksUsec();
         RefreshArmyActions(divisions, player, mine, timing);
