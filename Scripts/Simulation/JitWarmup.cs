@@ -32,8 +32,8 @@ internal static class JitWarmup
         (typeof(MovementPower), nameof(MovementPower.TickStages)), (typeof(MarketSystem), nameof(MarketSystem.TickStages)),
         (typeof(TradeNetwork), nameof(TradeNetwork.RouteStages)), (typeof(EconomySystem), nameof(EconomySystem.TickStages)),
         (typeof(DemographicCycle), nameof(DemographicCycle.Stages)), (typeof(Warfare), nameof(Warfare.TickStages)),
-        (typeof(Warfare), "ResolveAdvancesStages"), (typeof(AiStatecraft), "ThinkTodayStages"),
-        (typeof(AiStatecraft), "DiplomacyStages"), (typeof(SocialMemory), nameof(SocialMemory.TickStages)),
+        (typeof(Warfare), Warfare.AdvanceWarmupTarget), (typeof(AiStatecraft), AiStatecraft.DailyWarmupTarget),
+        (typeof(AiStatecraft), AiStatecraft.DiplomacyWarmupTarget), (typeof(SocialMemory), nameof(SocialMemory.TickStages)),
         (typeof(Shipbuilding), nameof(Shipbuilding.TickStages)), (typeof(DefconSystem), nameof(DefconSystem.TickStages)),
         (typeof(Coups), nameof(Coups.TickStages)), (typeof(Coups), nameof(Coups.Chance)),
         (typeof(BrainDrain), nameof(BrainDrain.Stages)), (typeof(Consolidation), nameof(Consolidation.TickStages)),
@@ -75,4 +75,16 @@ internal static class JitWarmup
         }
         catch { /* A renamed pass simply stays cold until its first week; warmup must never be able to fail a load. */ }
     }
+}
+
+// Keep private entry points type-checked without widening the simulation API.
+public static partial class Warfare
+{
+    internal const string AdvanceWarmupTarget = nameof(ResolveAdvancesChunk);
+}
+
+public static partial class AiStatecraft
+{
+    internal const string DailyWarmupTarget = nameof(ThinkTodayStages);
+    internal const string DiplomacyWarmupTarget = nameof(DiplomacyStages);
 }
