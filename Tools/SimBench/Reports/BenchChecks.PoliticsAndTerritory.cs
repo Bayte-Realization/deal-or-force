@@ -1750,17 +1750,23 @@ internal static partial class BenchChecks
         var relation = CampaignDiplomacy.Get(campaign, first.Id, second.Id);
         relation.Reasons.Clear();
         OpinionSystem.Settle(campaign, relation);
-        // Two countries with no history of each other are not strangers any more: they can
-        // see what the other is. So what is left when the reasons are cleared has to be
-        // politics, declared identity and public reputation. Identity is not a historical
-        // opinion reason either: clearing reasons does not abolish either state church.
+        // Clearing remembered events leaves the live relationship intact. A loaded
+        // campaign can already have foreign sway, claims and post-year-one realignment.
+        // Reconstruct the score independently of the displayed, rounded driver list.
+        static float Standing(float value) => MathF.Abs(value) >= 0.05f ? value : 0f;
+        var sway = ForeignSway.OpinionTerm(relation);
         var politics = PoliticsCore.Affinity(campaign, first.Id, second.Id);
         var identity = StateIdentity.Affinity(campaign, first.Id, second.Id);
         var reputation = SocialMemory.OpinionEffect(campaign, relation);
-        var baseline = Math.Clamp(politics + identity + reputation, -100f, 100f);
-        if (Math.Abs(relation.Opinion - baseline) > 0.01f)
-            return $"a country with no history of another has an opinion of {relation.Opinion:0.0}, " +
-                   $"where politics account for {politics:0.0}, identity for {identity:0.0} and public reputation for {reputation:0.0}";
+        OpinionSystem.StandingClaimAndCycle(campaign, campaign.NationById(relation.A), campaign.NationById(relation.B),
+            out var claims, out var alignment);
+        var baseline = Math.Clamp(sway + Standing(politics) + (identity >= 0.05f ? identity : 0f) +
+            Standing(reputation) + Standing(claims) + Standing(alignment), -100f, 100f);
+        if (!float.IsFinite(relation.Opinion) || !float.IsFinite(baseline) || Math.Abs(relation.Opinion - baseline) > 0.01f)
+            return $"{first.Tag}/{second.Tag} on day {campaign.ElapsedDays} after clearing reasons " +
+                   $"has opinion {relation.Opinion:R}, expected {baseline:R} " +
+                   $"(sway {sway:R}, politics {politics:R}, identity {identity:R}, reputation {reputation:R}, " +
+                   $"claims {claims:R}, alignment {alignment:R})";
 
         OpinionSystem.Remember(campaign, relation, "declared_war_on_us");
         var remembered = relation.Opinion;

@@ -8,6 +8,22 @@ namespace DealOrForce.Simulation.Kernels;
 
 public static partial class NativeDiplomacyKernels
 {
+    // Both diplomacy tables use lexicographic uppercase ASCII tags.
+    // A zero marks tags which must use the managed comparison.
+    internal static uint PackAsciiTag(string? tagText)
+    {
+        if (tagText is not { Length: >= 1 and <= 4 }) return 0u;
+        uint tag = 0u;
+        for (var i = 0; i < tagText.Length; i++)
+        {
+            int c = tagText[i];
+            if (c is <= 0 or > 127) return 0u;
+            if (c is >= 'a' and <= 'z') c -= 32;
+            tag |= (uint)c << (24 - i * 8);
+        }
+        return tag;
+    }
+
     public const uint AiDipPolIdentityOn = 1u << 0;
     public const uint AiDipPolImagesOn = 1u << 1;
     public const uint AiDipPolMissionsEnabled = 1u << 2;

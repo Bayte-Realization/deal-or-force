@@ -397,11 +397,14 @@ internal static class AiDiplomacyKernelTests
             c.Defines.AiDiplomacyLodMode = mode;
             var lod = mode == "full" ? null : AiStatecraft.AcquireDiplomaticLod(c);
             var cadence = lod is null ? 1 : AiStatecraft.BackgroundCadenceWeeks(c, actor, lod);
-            var scan = AiStatecraft.EnsureDipScanTable(c, identityOn, intelligenceOn, multiMask, forceRebuild: true);
-
+            var policy = new AiStatecraft.WeeklyPolicy(identityOn, intelligenceOn, multiMask);
+            var context = new AiStatecraft.CircleContext(c, memory, policy, lod)
+            {
+                Scan = AiStatecraft.EnsureDipScanTable(c, policy, forceRebuild: true)
+            };
             var batchOut = new AiStatecraft.WeeklyPairPrecheck[circle.Count];
-            AiStatecraft.PrecheckWeeklyCircleBatch(c, memory, scan, actor, circle, neighbours, 40f,
-                identityOn, intelligenceOn, multiMask, lod, cadence, batchOut);
+            var participant = new AiStatecraft.CircleActor(actor, neighbours, 40f, cadence);
+            AiStatecraft.PrecheckWeeklyCircleBatch(context, participant, circle, batchOut);
 
             for (var i = 0; i < circle.Count; i++)
             {

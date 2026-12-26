@@ -434,8 +434,11 @@ public static partial class AiStatecraft
             // wars and organisations. The serial commit may change them again.
             var lod = anyDiplomacy && NormalizeDiplomaticLodMode(defines.AiDiplomacyLodMode) != "full"
                 ? GetLodSnapshot(campaign, fastInTick: true) : null;
-            var dipScanTable = anyDiplomacy
-                ? EnsureDipScanTable(campaign, identityOn, intelligenceOn, standingMultiMask) : null;
+            var rules = new WeeklyPolicy(identityOn, intelligenceOn, standingMultiMask);
+            var circleContext = new CircleContext(campaign, scanMemory, rules, lod)
+            {
+                Scan = anyDiplomacy ? EnsureDipScanTable(campaign, rules) : null
+            };
             var minHulls = defines.AiInvasionMinimumHulls;
             var reach = defines.AiInvasionSearchDegrees;
             var wantedOverseas = Math.Max(1, defines.AiOverseasTargetsConsidered);
@@ -467,9 +470,9 @@ public static partial class AiStatecraft
                                     ? SimProfiler.Measure("    dip:precheck-worker") : default;
                                 var cadenceWeeks = lod is null ? 1 : BackgroundCadenceWeeks(campaign, nation, lod);
                                 System.Runtime.InteropServices.CollectionsMarshal.SetCount(slot.Prechecks, circleCount);
-                                PrecheckWeeklyCircleBatch(campaign, scanMemory, dipScanTable, nation, slot.Circle,
-                                    neighbours, myStrength, identityOn, intelligenceOn, standingMultiMask,
-                                    lod, cadenceWeeks, System.Runtime.InteropServices.CollectionsMarshal.AsSpan(slot.Prechecks));
+                                var actor = new CircleActor(nation, neighbours, myStrength, cadenceWeeks);
+                                PrecheckWeeklyCircleBatch(circleContext, actor, slot.Circle,
+                                    System.Runtime.InteropServices.CollectionsMarshal.AsSpan(slot.Prechecks));
                             }
                         }
 
