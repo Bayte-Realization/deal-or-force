@@ -240,9 +240,24 @@ public partial class ExportVerification
             Check(DealOrForceGame.PendingFlagWarmups == 0, "roster warm-up is over before measuring uncached lookups");
             var tags = game.VerificationForgetCounterFiles();
             Check(tags.Length == 100, $"100 different file-backed countries found ({tags.Length})");
+            var requested = new System.Collections.Generic.Dictionary<string, ulong>(StringComparer.Ordinal);
+            var imported = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+            ulong slowestFileUs = 0;
+            string slowestSprite = "";
+            int files = 0;
+            DealOrForceGame.ObserveFlagFile = (sprite, begin) =>
+            {
+                if (begin) { requested[sprite] = Time.GetTicksUsec(); return; }
+                if (!requested.Remove(sprite, out var began)) return;
+                imported.Add(sprite);
+                files++;
+                var elapsedUs = Time.GetTicksUsec() - began;
+                if (elapsedUs > slowestFileUs) (slowestFileUs, slowestSprite) = (elapsedUs, sprite);
+            };
             var start = Time.GetTicksUsec();
             var queued = globe.VerificationCounterRequests(tags);
             var queuedUs = Time.GetTicksUsec() - start;
+            Check(requested.Count == 0 && files == 0, "the stack loop starts and joins no file imports");
             Check(queued == tags.Length, "100 national flags coalesce independently across 1,500 stacks");
             int frames = 0;
             ulong worst = 0;
@@ -264,12 +279,17 @@ public partial class ExportVerification
                 return false;
             }
             var finished = await Ready(tags);
+            DealOrForceGame.ObserveFlagFile = null;
             var elapsed = Time.GetTicksUsec() - start;
             Check(finished, "cold counter requests settle without the armies moving");
+            var outside = tags.Select(DealOrForceGame.FlagSpriteFor).Where(sprite => !imported.Contains(sprite)).ToArray();
+            GD.Print($"COUNTER_IMPORTS collected={files} unobserved={string.Join(",", outside)} slowest_sprite={slowestSprite} request_to_collect_us={slowestFileUs}");
+            Check(outside.Length == 0 && slowestFileUs > 0, "cold PNGs include a separate slowest threaded import measurement");
             GD.Print($"COUNTER_COLD tags={tags.Length} enqueue_us={queuedUs} settle_us={elapsed} frames={frames} worst_frame_us={worst} {globe.VerificationFlagStats()}");
             if (!finished) return;
             Check(tags.All(t => DealOrForceGame.FlagTextureFor(t)?.GetInstanceId() == globe.VerificationFlagId(t)),
                 "every counter matches its country dossier after streaming");
+            await VerifyCounterRoster(game, tags);
 
             var designs = Enumerable.Range(0, 12).Select(i => "STAND" + i).ToArray();
             void Put(string tag, string colour) => FlagDesignCatalog.Put(new FlagDesign
@@ -316,10 +336,15 @@ public partial class ExportVerification
                     "late completion cannot overwrite a newer custom design");
             }
             finally { country.CustomFlagDesignJson = original; }
+            await VerifyCounterEmblems(game, tags);
             Check(world.IsPaused && CampaignFingerprint.Of(world) == startWorld,
                 "flag queue tests leave the paused world unchanged");
         }
-        finally { game.VerifyWindowClear(); }
+        finally
+        {
+            DealOrForceGame.ObserveFlagFile = null;
+            game.VerifyWindowClear();
+        }
     }
 }
 
@@ -332,6 +357,9 @@ public partial class DealOrForceGame
     {
         var tags = new System.Collections.Generic.List<string>();
         var seen = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+        // The HUD is independently entitled to request its own flag immediately.
+        // Keep that always-visible sprite out of the cold counter sample.
+        if (_campaign.Player is { } player) seen.Add(FlagSprite(player.Tag, out _));
         foreach (var nation in _campaign.Nations)
         {
             var sprite = FlagSprite(nation.Tag, out _);

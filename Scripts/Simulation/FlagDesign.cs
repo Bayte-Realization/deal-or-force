@@ -275,7 +275,16 @@ public sealed class FlagDesign
     /// list draws them at as much as at full size.
     /// </summary>
     /// <param name="sprites">Where a sprite emblem's pixels come from; null leaves those out.</param>
-    public FlagRaster Render(int height, Func<string, FlagRaster> sprites = null)
+    public FlagRaster Render(int height, Func<string, FlagRaster> sprites = null) =>
+        RenderLayers(height, sprites, null);
+
+    // A worker must see the same stamps and sprite pixels for the entire design,
+    // even if a mod reload replaces the live catalogue before it finishes.
+    internal FlagRaster RenderPrepared(int height, IReadOnlyDictionary<string, FlagRaster> emblems) =>
+        RenderLayers(height, null, emblems);
+
+    private FlagRaster RenderLayers(int height, Func<string, FlagRaster> sprites,
+        IReadOnlyDictionary<string, FlagRaster> prepared)
     {
         height = Math.Clamp(height, 4, 2048);
         var width = Math.Clamp((int)MathF.Round(height * Ratio), 4, 4096);
@@ -287,7 +296,9 @@ public sealed class FlagDesign
         for (var i = 0; i < layers.Length; i++)
         {
             var emblem = Emblems[i];
-            var sprite = emblem.Sprite.Length == 0 ? null : FlagMarks.Find(emblem.Sprite) ?? sprites?.Invoke(emblem.Sprite);
+            var sprite = emblem.Sprite.Length == 0 ? null : prepared is not null
+                ? prepared.GetValueOrDefault(emblem.Sprite)
+                : FlagMarks.Find(emblem.Sprite) ?? sprites?.Invoke(emblem.Sprite);
             layers[i] = (emblem, sprite, Rgb(emblem.Colour));
         }
         var weightSum = Weights.Sum();

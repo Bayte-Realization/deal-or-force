@@ -605,9 +605,11 @@ public sealed partial class GlobePresentation
 
     private readonly Dictionary<int, Vector3> _previousArmyPositions = new();
 
-    private void ReconcileArmyMarkers(Simulation.Campaign campaign, int? computedFingerprint = null)
+    private void ReconcileArmyMarkers(Simulation.Campaign campaign, int? computedFingerprint = null, int? flagState = null)
     {
         if (!MilitaryMarkersEnabled || !IsInstanceValid(_armyRoot)) return;
+        var flags = flagState ?? CounterFlagState(FlagCatalog.VisualStateHash(campaign));
+        RefreshFlagsOfThisSync(flags, campaign.IsPaused);
 
         _previousArmyPositions.Clear();
         var leavingSnapshot = _lastLockFreeArmyVersion > 0;
@@ -737,7 +739,9 @@ public sealed partial class GlobePresentation
                     templateId = id;
                 }
 
-            if (marker.Node is null || !IsInstanceValid(marker.Node))
+            var creating = marker.Node is null || !IsInstanceValid(marker.Node);
+            var textureChanged = RefreshLiveCounterArt(marker, nation, templateId, creating);
+            if (creating)
             {
                 var initialLoc = ArmyPresentationLocation(marker.Stack);
                 marker.Normal = SurfacePoint(initialLoc.Latitude, initialLoc.Longitude, 1f);
@@ -758,19 +762,9 @@ public sealed partial class GlobePresentation
                     marker.Node.Name = desiredName;
                 }
 
-                var textureChanged = marker.NationId != nation.Id ||
-                    marker.FlagVisualId != NationalFlagVisualId(nation) ||
-                    !string.Equals(marker.TemplateId, templateId, StringComparison.Ordinal);
-                if (textureChanged)
-                {
-                    marker.FullPlateTexture = ArmyCounterTexture(nation, templateId);
-                    marker.NationId = nation.Id;
-                    marker.TemplateId = templateId;
-                }
                 if (textureChanged || !marker.LayoutInitialized || marker.FlatLayout != _flatMap)
                     SizeArmyCounter(marker);
             }
-            marker.FlagVisualId = NationalFlagVisualId(nation);
             if (marker.Node is null) continue;
 
             var location = ArmyPresentationLocation(marker.Stack);
@@ -856,12 +850,13 @@ public sealed partial class GlobePresentation
         }
 
         PruneArmyCounterTextureCaches();
+        FinishCounterPass();
         CoverSharedProvinces(campaign);
         // Reconciliation and the visibility tick run at different rates. Cull new and
         // reused counters before rendering, including the overlays that ignore depth.
         RefreshArmyMarkerVisibility();
 
-        _armyStructureFingerprint = computedFingerprint ?? ArmyStructureFingerprint(campaign);
+        _armyStructureFingerprint = computedFingerprint ?? ArmyStructureFingerprint(campaign, flags);
     }
 
     private readonly HashSet<Node3D> _coveredCounters = new();
@@ -938,7 +933,7 @@ public sealed partial class GlobePresentation
 
             var plate = new Sprite3D
             {
-                Texture = ArmyCounterTexture(nation, templateId),
+                Texture = marker.FullPlateTexture,
                 PixelSize = CounterPlatePixelSize * _counterScale,
                 FixedSize = false,
                 Billboard = BaseMaterial3D.BillboardModeEnum.Disabled,
@@ -1050,22 +1045,50 @@ public sealed partial class GlobePresentation
         // with the world paused and nothing moving. The fingerprint answers the only
         // question that matters here - did any counter's identity, place or size change -
         // and the expensive pass is skipped when it did not.
-        var fp = ArmyStructureFingerprint(_campaign);
+        var flags = CounterFlagState(FlagCatalog.VisualStateHash(_campaign));
+        var fp = ArmyStructureFingerprint(_campaign, flags);
         if (fp == _armyStructureFingerprint)
         {
             SyncArmyMarkerReadouts();
             return;
         }
-        ReconcileArmyMarkers(_campaign, fp);
+        ReconcileArmyMarkers(_campaign, fp, flags);
+    }
+
+    // The live startup/fenced path uses the same deferred art as a published
+    // snapshot. Repeating a country across hundreds of stacks asks only once.
+    private bool RefreshLiveCounterArt(ArmyStackMarker marker, Nation nation, string templateId, bool creating = false)
+    {
+        var flag = FlagThisSync(nation.Tag).Id;
+        if (!creating && marker.NationId == nation.Id && marker.FlagVisualId == flag &&
+            string.Equals(marker.TemplateId, templateId, StringComparison.Ordinal)) return false;
+        marker.FullPlateTexture = CounterTextureThisSync(nation.MapIndex, nation.Tag, templateId,
+            nation.Color, flag, out var drawn);
+        marker.NationId = nation.Id;
+        marker.TemplateId = templateId;
+        marker.FlagVisualId = drawn ? flag : ulong.MaxValue;
+        return true;
+    }
+
+    private void FinishCounterPass()
+    {
+        _changedFlagTags.Clear();
+        if (_pruneChangedCounterCards && !_countersPending) PruneArmyCounterTextureCaches();
     }
 
     private void SyncArmyMarkerReadouts()
     {
+        var refreshCounters = _countersPending || _changedFlagTags.Count > 0;
+        if (refreshCounters) RefreshFlagsOfThisSync(_flagsOfHash, _campaign.IsPaused);
         var budgetClock = System.Diagnostics.Stopwatch.GetTimestamp();
         var updatedLabels = 0;
         foreach (var marker in _armyStacks.Values)
         {
             if (marker.Node is null || !IsInstanceValid(marker.Node)) continue;
+            if (refreshCounters && _campaign.NationById(marker.NationId) is { } nation &&
+                (marker.FlagVisualId == ulong.MaxValue || _changedFlagTags.Contains(nation.Tag)) &&
+                RefreshLiveCounterArt(marker, nation, marker.TemplateId))
+                SizeArmyCounter(marker);
             // Refresh cached motion/geo under the read lock so off-lock motion interpolation
             // never races live Army.Route mutations on the background worker.
             if (marker.Stack.Count > 0)
@@ -1114,15 +1137,15 @@ public sealed partial class GlobePresentation
                 if (divChanged) InvalidateFlatCounterDensity();
             }
         }
+        if (refreshCounters) FinishCounterPass();
     }
 
     private readonly HashSet<int> _liveArmyIds = new();
 
-    private int ArmyStructureFingerprint(Simulation.Campaign campaign)
+    private int ArmyStructureFingerprint(Simulation.Campaign campaign, int flagState)
     {
         var hash = new HashCode();
-        hash.Add(FlagCatalog.VisualStateHash(campaign));
-        hash.Add(SettingsCatalog.Flag("movement_flags"));
+        hash.Add(flagState);
         hash.Add(SettingsCatalog.Chosen("map_divisions"));
         hash.Add(ShownCountryId); hash.Add(FogOfWarActive); hash.Add(campaign.Player?.Id ?? -1); hash.Add(campaign.ObserverMode);
         hash.Add(campaign.Armies.Count);

@@ -26,6 +26,7 @@ public sealed partial class GlobePresentation
         _changedFlagTags.Clear();
         _flagsThisSync.Clear();
         _flagsOfHash = int.MinValue;
+        _pruneChangedCounterCards = true;
         _counterOfNation.Clear();
         _countersBySnapshot.Clear();
         _countersAsked.Clear();

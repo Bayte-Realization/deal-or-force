@@ -45,6 +45,8 @@ public sealed partial class GlobePresentation
         var template = string.IsNullOrWhiteSpace(templateId) ? "line_infantry" : templateId;
         var key = (mapIndex, template + "#" + flagSprite + "#" + flagVisualId);
         if (_armyCounterTextures.TryGetValue(key, out cached) && IsInstanceValid(cached)) return null;
+        var symbol = SymbolArtImage(UnitTypeCatalog.Get(template).CounterSymbol, snapshotFlag is not null, out var pending);
+        if (pending) return null;
         var sketch = new CounterSketch
         {
             Key = key,
@@ -55,17 +57,22 @@ public sealed partial class GlobePresentation
             Brass = Ui.Colour("map.counter_rim"),
             ChipRim = Ui.Colour("map.counter_rim", 0.96f),
             FlagNational = nation is null ? null : new Color(nation.Color),
-            Symbol = Copied(SymbolArtImage(UnitTypeCatalog.Get(template).CounterSymbol))
+            Symbol = Copied(symbol)
         };
         var chipKey = (nation?.Tag ?? flagSprite) + "#" + flagVisualId;
-        if (snapshotFlag is CompressedTexture2D imported &&
-            !FlagChipImages.ContainsKey(chipKey) && imported.LoadPath is { Length: > 0 } path)
+        if (snapshotFlag is null)
+            sketch.Flag = Copied(FlagChipImage(flagSprite, nation));
+        else if (DrawnFlags.TryGetValue(snapshotFlag, out var drawn))
+            sketch.Flag = Copied(drawn);
+        else if (FlagChipImages.TryGetValue(chipKey, out var chip))
+            sketch.Flag = Copied(chip);
+        else
         {
-            sketch.FlagPath = path;
-            sketch.FlagSource = imported.ResourcePath;
+            // Both the stored image and the loose-file fallback belong to the painter.
+            sketch.FlagPath = (snapshotFlag as CompressedTexture2D)?.LoadPath ?? "";
+            sketch.FlagSource = snapshotFlag.ResourcePath;
             sketch.FlagCacheKey = chipKey;
         }
-        else sketch.Flag = Copied(FlagChipImage(flagSprite, nation, snapshotFlag));
         return sketch;
     }
 
@@ -157,7 +164,10 @@ public sealed partial class GlobePresentation
         image.FillRect(new Rect2I(7, 7, 162, 90), new Color(0.115f, 0.142f, 0.171f, 0.98f));
         image.FillRect(new Rect2I(7, 7, 162, 16), national.Darkened(0.08f));
         image.GenerateMipmaps();
-        return _plainCounters[hex] = ImageTexture.CreateFromImage(image);
+        var texture = ImageTexture.CreateFromImage(image);
+        if (_flatMap && _flatStrategicCounters) CompactCounterTexture(texture, ArmySymbolBounds, image, temporary: true);
+        _pruneChangedCounterCards = true;
+        return _plainCounters[hex] = texture;
     }
 
     private const int FlagChipWidth = 96, FlagChipHeight = 60;
@@ -231,14 +241,34 @@ public sealed partial class GlobePresentation
         return image;
     }
 
-    private static Image SymbolArtImage(string symbol)
+    internal static void ReceiveCounterSymbol(string path, FlagRaster pixels)
     {
+        if (SymbolArtImages.ContainsKey(path)) return;
+        SymbolArtImages[path] = pixels is null ? null : Image.CreateFromData(
+            pixels.Width, pixels.Height, false, Image.Format.Rgba8, pixels.Pixels);
+    }
+
+    internal static void ForgetCounterSymbols()
+    {
+        foreach (var image in SymbolArtImages.Values) image?.Dispose();
+        SymbolArtImages.Clear();
+    }
+
+    private static Image SymbolArtImage(string symbol, bool defer, out bool pending)
+    {
+        pending = false;
         if (string.IsNullOrWhiteSpace(symbol)) return null;
         var name = "unit_" + symbol.ToLowerInvariant();
         if (!SpriteCatalog.Has(name)) return null;
         var path = SpriteCatalog.TextureOf(name);
         if (string.IsNullOrWhiteSpace(path)) return null;
-        if (SymbolArtImages.TryGetValue(path, out var art) && art is not null && !art.IsEmpty()) return art;
+        if (SymbolArtImages.TryGetValue(path, out var art)) return art;
+        if (defer)
+        {
+            DealOrForceGame.RequestCounterSymbol(path);
+            pending = true;
+            return null;
+        }
         var loose = path.StartsWith("res://", StringComparison.Ordinal) ? ProjectSettings.GlobalizePath(path) : path;
         if (ResourceLoader.Exists(path)) art = StoredPicture.CpuOnly(GD.Load<Texture2D>(path));
         else if (System.IO.File.Exists(loose)) art = StoredPicture.DecodeOwned(Image.LoadFromFile(loose));

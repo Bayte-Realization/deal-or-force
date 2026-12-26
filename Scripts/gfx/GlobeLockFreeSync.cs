@@ -40,7 +40,6 @@ public sealed partial class GlobePresentation
     // One look-up a country and not one a counter: finding a flag makes three strings, and at speed 8
     // every counter at war was asked again ten times a second (about 3 MB/s of garbage on the S22).
     private readonly Dictionary<string, (Texture2D Texture, ulong Id, int State)> _flagsThisSync = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _deferredCounterFlags = new(StringComparer.Ordinal);
 
     /// <summary>What each part of the sync has allocated on the frame thread since it was last read (DiagnosticsUI).</summary>
     internal readonly long[] LockFreeAllocated = new long[6];
@@ -98,14 +97,17 @@ public sealed partial class GlobePresentation
     // a live campaign read, including requests for countries first seen this frame.
     private void RefreshFlagsOfThisSync(int flagState, bool atRest)
     {
+        // Don't evict an active 1,025-country roster on every pass. Only names
+        // unused through a complete visual revision are candidates for removal.
+        if (_flagsOfHash != flagState && _flagsThisSync.Count > 1024)
+            foreach (var (tag, flag) in _flagsThisSync)
+                if (flag.State != _flagsOfHash && !_queuedFlagTags.Contains(tag)) _flagsThisSync.Remove(tag);
         _flagsOfHash = flagState;
         _firstCounters = _lastLockFreeArmyVersion <= 0;
         _countersLeftToDraw = _firstCounters ? int.MaxValue : atRest ? CountersDrawnAtRest : CountersDrawnPerSync;
         TakePaintedCounters(_countersLeftToDraw);
         // Finish queued work even if its original stack has moved out of sight.
         _countersPending = _countersBeingPainted.Count != 0;
-        _deferredCounterFlags.Clear();
-        if (_flagsThisSync.Count > 1024) _flagsThisSync.Clear();
     }
 
     /// <summary>A running world draws one a reading; one that stands still, with nothing else to do, more.</summary>
@@ -114,7 +116,8 @@ public sealed partial class GlobePresentation
     private int _countersLeftToDraw;
     /// <summary>Counters wear a stand-in whose own picture's turn has not come: they are asked again every frame till it has.</summary>
     private bool _countersPending;
-    private readonly Dictionary<int, Texture2D> _counterOfNation = new();
+    private bool _pruneChangedCounterCards;
+    private readonly Dictionary<int, (string Tag, ulong Flag, Texture2D Texture)> _counterOfNation = new();
     private readonly Dictionary<(int Nation, string Template, ulong Flag), Texture2D> _countersBySnapshot = new();
 
     /// <summary>
@@ -122,17 +125,20 @@ public sealed partial class GlobePresentation
     /// asks for a few; the painting is another thread's (<see cref="PaintLater"/>). Till its picture is there a counter
     /// wears another of its country's, or a plain plate in its colour.
     /// </summary>
-    private Texture2D CounterTextureThisSync(in VisualArmyStack st, string colorHex, ulong flagVisualId, out bool drawn)
+    private Texture2D CounterTextureThisSync(in VisualArmyStack st, string colorHex, ulong flagVisualId, out bool drawn) =>
+        CounterTextureThisSync(st.NationMapIndex, st.NationTag, st.TemplateId, colorHex, flagVisualId, out drawn);
+
+    private Texture2D CounterTextureThisSync(int nationMapIndex, string tag, string template, string colorHex,
+        ulong flagVisualId, out bool drawn)
     {
-        if (flagVisualId == 0 && _deferredCounterFlags.Contains(st.NationTag))
+        if (flagVisualId == 0)
         {
             // Completing the queued request invalidates just this tag, even if its
             // army stood still. A missing optional sprite must not spin forever.
             drawn = true;
-            return _counterOfNation.TryGetValue(st.NationMapIndex, out var previous) && IsInstanceValid(previous)
-                ? previous : PlainCounter(colorHex);
+            return PlainCounter(colorHex);
         }
-        var key = (st.NationMapIndex, st.TemplateId ?? "", flagVisualId);
+        var key = (nationMapIndex, template ?? "", flagVisualId);
         drawn = true;
         if (_countersBySnapshot.TryGetValue(key, out var known) && IsInstanceValid(known)) return known;
         Texture2D ready = null;
@@ -144,22 +150,22 @@ public sealed partial class GlobePresentation
         else if (_countersLeftToDraw > 0)
         {
             _countersLeftToDraw--;
-            if (CounterSketchForSnapshot(st.NationMapIndex, st.NationTag, colorHex, st.TemplateId, out ready) is { } sketch)
+            if (CounterSketchForSnapshot(nationMapIndex, tag, colorHex, template, out ready) is { } sketch)
             {
-                if (_countersAsked.Count > 1024) _countersAsked.Clear();
                 _countersAsked[key] = sketch.Key;
                 PaintLater(sketch, _firstCounters);
             }
         }
         if (ready is not null && IsInstanceValid(ready))
         {
-            if (_countersBySnapshot.Count > 1024) _countersBySnapshot.Clear();
-            return _countersBySnapshot[key] = _counterOfNation[st.NationMapIndex] = ready;
+            _countersAsked.Remove(key);
+            _counterOfNation[nationMapIndex] = (tag, flagVisualId, ready);
+            return _countersBySnapshot[key] = ready;
         }
         drawn = false;
         _countersPending = true;
-        return _counterOfNation.TryGetValue(st.NationMapIndex, out var another) && IsInstanceValid(another)
-            ? another : PlainCounter(colorHex);
+        return _counterOfNation.TryGetValue(nationMapIndex, out var another) && another.Tag == tag &&
+            another.Flag == flagVisualId && IsInstanceValid(another.Texture) ? another.Texture : PlainCounter(colorHex);
     }
 
     /// <summary>A country's sudden armies put up so many counters a reading, forty microseconds to a millisecond each.</summary>
@@ -189,7 +195,6 @@ public sealed partial class GlobePresentation
         var have = _flagsThisSync.TryGetValue(tag, out var known);
         if ((!have || known.State != _flagsOfHash) && _queuedFlagTags.Add(tag))
             _counterFlagQueue.Enqueue(tag);
-        if (known.Texture is null) _deferredCounterFlags.Add(tag);
         return (known.Texture, known.Id);
     }
 
@@ -222,6 +227,7 @@ public sealed partial class GlobePresentation
                 var id = texture?.GetInstanceId() ?? 0;
                 if (!_flagsThisSync.TryGetValue(tag, out var known) || known.Id != id)
                 {
+                    if (known.Id != 0) _pruneChangedCounterCards = true;
                     _changedFlagTags.Add(tag);
                     _countersPending = true;
                 }
@@ -878,7 +884,7 @@ public sealed partial class GlobePresentation
         using (new FrameSeams.Step("army paint")) PaintArmyCountersOnScreen();
         ArmyAllocated[3] += GC.GetAllocatedBytesForCurrentThread() - allocAt;
         _lastCombatSyncHours = visual.ElapsedHours;
-        _changedFlagTags.Clear();
+        FinishCounterPass();
         _lastLockFreeArmyVersion = visual.Version;
         _lastLockFreeArmyHours = visual.ElapsedHours;
         _lastLockFreeArmyMapRev = visual.MapRevision;

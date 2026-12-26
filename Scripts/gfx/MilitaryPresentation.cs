@@ -97,7 +97,7 @@ public sealed partial class GlobePresentation
     }
 
     private CounterSketch CounterSketchOf(Nation nation, string templateId, out Texture2D cached) => nation is null
-        ? CounterSketchForSnapshot(0, "", "", templateId, out cached)
+        ? SketchCounter(0, "", "", 0, templateId, null, out cached)
         : SketchCounter(nation.MapIndex, nation.Color ?? "", FlagSpriteFor(nation), NationalFlagVisualId(nation), templateId, nation, out cached);
 
     private CounterSketch CounterSketchForSnapshot(int nationMapIndex, string nationTag, string colorHex, string templateId,
@@ -105,16 +105,18 @@ public sealed partial class GlobePresentation
     {
         var tag = nationTag ?? "";
         _nationByMapIndex.TryGetValue(nationMapIndex, out var nation);
+        if (nation is not null && !string.Equals(nation.Tag, tag, StringComparison.Ordinal)) nation = null;
         // A newly formed country may not be in the older map lookup yet. The snapshot
         // still identifies its exact flag, including a provisional regional banner.
         if (tag.Length > 0 && _flagsThisSync.TryGetValue(tag, out var flag) &&
             flag.Texture is not null && IsInstanceValid(flag.Texture))
             return SketchCounter(nationMapIndex, colorHex, "flag_" + tag.ToLowerInvariant(), flag.Id,
                 templateId, nation, out cached, flag.Texture);
-        if (nation is not null) return CounterSketchOf(nation, templateId, out cached);
-        var flagTex = tag.Length > 0 ? DealOrForceGame.FlagTextureFor(tag) : null;
-        return SketchCounter(nationMapIndex, colorHex, "flag_" + tag.ToLowerInvariant(), flagTex?.GetInstanceId() ?? 0,
-            templateId, null, out cached);
+        // A cache miss is never permission to join a file request in the stack loop.
+        // Discard a lost resource and let the next flag pass request it again.
+        _flagsThisSync.Remove(tag);
+        cached = null;
+        return null;
     }
 
     /// <summary>A counter's picture. Touches nothing of the scene or the world, so any thread may paint it.</summary>

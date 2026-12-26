@@ -37,16 +37,24 @@ public partial class DealOrForceGame
             using (loaded)
             {
                 using var image = (Image)loaded.Duplicate();
-                if (image.IsCompressed()) image.Decompress();
-                image.Convert(Image.Format.Rgba8);
-                var longest = Math.Max(image.GetWidth(), image.GetHeight());
-                if (longest > 256)
-                    image.Resize(Math.Max(1, image.GetWidth() * 256 / longest), Math.Max(1, image.GetHeight() * 256 / longest),
-                        Image.Interpolation.Lanczos);
-                raster = new FlagRaster(image.GetWidth(), image.GetHeight(), image.GetData());
+                raster = CounterArtPixels(image, emblem: true);
             }
         }
         return FlagEmblemRasters[sprite] = raster;
+    }
+
+    // The editor and streamed counters use the same filter and source pixels.
+    // A FlagRaster owns exactly one RGBA plane, never the texture's mip chain.
+    private static FlagRaster CounterArtPixels(Image image, bool emblem)
+    {
+        if (image is null || image.IsEmpty() || image.IsCompressed() && image.Decompress() != Error.Ok) return null;
+        image.ClearMipmaps();
+        image.Convert(Image.Format.Rgba8);
+        var longest = Math.Max(image.GetWidth(), image.GetHeight());
+        if (emblem && longest > 256)
+            image.Resize(Math.Max(1, image.GetWidth() * 256 / longest), Math.Max(1, image.GetHeight() * 256 / longest),
+                Image.Interpolation.Lanczos);
+        return new FlagRaster(image.GetWidth(), image.GetHeight(), image.GetData());
     }
 
     /// <summary>A described flag as a texture the interface can show, filtered through mipmaps like every flag.</summary>

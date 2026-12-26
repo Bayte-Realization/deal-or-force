@@ -49,6 +49,7 @@ public partial class DealOrForceGame
     // One raster per country, keyed by the saved document rather than an ever-growing series
     // of draft IDs. Campaign designs never enter the shared mod/sprite catalogue.
     private static readonly Dictionary<int, (string Document, ImageTexture Texture)> CampaignFlagCache = new();
+    private static readonly Dictionary<int, (string Document, FlagDesign Design)> WaitingDesigns = new();
 
     /// <summary>
     /// A country's flag.
@@ -113,8 +114,8 @@ public partial class DealOrForceGame
         }
         if (nation is not null && FlagCatalog.NeedsRegionalBanner(FlagWorld, nation, sprite))
             return ProvisionalFlag(nation, deferFile, out pending);
-        if (deferFile && (pending = BeginCounterSprite(sprite))) return null;
-        var texture = FlagSpriteTexture(sprite);
+        var texture = RequestedFlagSprite(sprite, deferFile, out pending);
+        if (pending) return null;
         if (texture is not null || nation is null) return texture;
         return ProvisionalFlag(nation, deferFile, out pending);
     }
@@ -123,6 +124,8 @@ public partial class DealOrForceGame
     {
         pending = false;
         var document = nation.CustomFlagDesignJson ?? "";
+        if (_paintingDocument is not null && _paintingNationId == nation.Id && _paintingDocument != document)
+            _discardFlagPaint = true;
         if (CampaignFlagCache.TryGetValue(nation.Id, out var cached))
         {
             if (cached.Document == document) return cached.Texture;
@@ -130,13 +133,18 @@ public partial class DealOrForceGame
             // Existing HUD/counter controls can still hold the previous resource until
             // their next refresh. Let reference counting retire it after those users.
         }
-        if (document.Length == 0) return null;
+        if (document.Length == 0)
+        {
+            WaitingDesigns.Remove(nation.Id);
+            return null;
+        }
         // Give the regular UI immediate access; a counter can keep its old plate.
         if (defer && _pendingDesign is not null) { pending = true; return null; }
-        var design = CampaignCosmetics.ReadFlagDesign(nation);
-        if (defer && design is not null && !design.Emblems.Any(e => e.Sprite.Length > 0))
+        var design = WaitingDesigns.Remove(nation.Id, out var saved) && saved.Document == document
+            ? saved.Design : CampaignCosmetics.ReadFlagDesign(nation);
+        if (defer && design is not null)
         {
-            StartFlagPaint(design, nation.Id, document);
+            if (!StartFlagPaint(design, nation.Id, document)) WaitingDesigns[nation.Id] = (document, design);
             pending = true;
             return null;
         }
@@ -187,31 +195,54 @@ public partial class DealOrForceGame
     /// moment a campaign starts, on the loader's own threads, so the screen finds them read.
     /// </summary>
     private static readonly Dictionary<string, string> FlagsLoading = new();
+    // Optional export instrumentation distinguishes request-to-collection time
+    // from the foreground cost of a single lookup.
+    internal static Action<string, bool> ObserveFlagFile;
     // Invalidating a UI cache does not cancel the engine's owned load request.
     // Retired requests must still be collected, but must not repopulate that cache.
     private static readonly List<string> RetiredFlagLoads = new();
     private static readonly Queue<string> WaitingFlags = new();
-    // Keep procedural banners out of the ResourceLoader queue. Only pure, sprite-free
-    // designs go to this single worker. Godot textures always stay on the main thread.
+    // Keep procedural banners out of the ResourceLoader queue. Their resolved CPU
+    // pixels can go to the worker. Godot textures always stay on the main thread.
     private const int BadgeHeight = 128;
     private static System.Threading.Tasks.Task<FlagRaster> _pendingDesign;
     private static FlagDesign _preparingDesign;
     private static string _paintingSprite;
     private static int _paintingNationId;
     private static string _paintingDocument;
+    private static bool _discardFlagPaint;
+    private static bool _paintingDynamic;
     internal static int FlagArtRevision { get; private set; }
 
     // One worker for both roster warm-up and live counters. Only copied shapes
     // and colours cross this boundary. Godot resources stay on the frame thread.
-    private static void StartFlagPaint(FlagDesign design, int nationId = -1, string document = null, string sprite = null)
+    private static bool StartFlagPaint(FlagDesign design, int nationId = -1, string document = null, string sprite = null,
+        bool dynamicFlag = false, string regionalLand = null)
     {
+        if (_pendingDesign is not null || !PrepareEmblems(design, out var emblems)) return false;
+        _discardFlagPaint = false;
+        _paintingDynamic = dynamicFlag;
         _paintingSprite = sprite;
         _paintingNationId = nationId;
         _paintingDocument = document;
         _preparingDesign = design;
         var input = design.Clone();
         var height = document is null ? BadgeHeight : FlagDesignHeight;
-        _pendingDesign = System.Threading.Tasks.Task.Run(() => input.Render(height));
+        _pendingDesign = System.Threading.Tasks.Task.Run(() => regionalLand is null
+            ? input.RenderPrepared(height, emblems)
+            : RegionalBanners.Paint(input, regionalLand));
+        return true;
+    }
+
+    // A counter never joins the dossier's synchronous loader, even after a
+    // missing or rejected request. Known missing pictures use the usual fallback.
+    private static Texture2D RequestedFlagSprite(string sprite, bool defer, out bool pending)
+    {
+        pending = false;
+        if (!defer) return FlagSpriteTexture(sprite);
+        if (string.IsNullOrEmpty(sprite)) return null;
+        pending = BeginCounterSprite(sprite);
+        return pending ? null : FlagCache.GetValueOrDefault(sprite);
     }
 
     private static bool BeginCounterSprite(string sprite)
@@ -232,6 +263,7 @@ public partial class DealOrForceGame
             _paintingSprite = sprite;
             _preparingDesign = null;
             _paintingDocument = null;
+            _paintingDynamic = _discardFlagPaint = false;
             _pendingDesign = System.Threading.Tasks.Task.Run(() =>
             {
                 using var image = Image.LoadFromFile(file);
@@ -242,18 +274,17 @@ public partial class DealOrForceGame
             });
             return true;
         }
-        // A sprite-based emblem still needs the game's texture resolver.
-        if (design.Emblems.Any(e => e.Sprite.Length != 0)) return false;
         if (_pendingDesign is null) StartFlagPaint(design, sprite: sprite);
         return true;
     }
 
     internal static int PendingFlagWarmups => FlagsLoading.Count + RetiredFlagLoads.Count +
-        WaitingFlags.Count + (_pendingDesign is null ? 0 : 1);
+        WaitingFlags.Count + CounterArtRequested.Count + (_pendingDesign is null ? 0 : 1);
 
     internal static void PollFlagWarmups()
     {
         if (PendingFlagWarmups == 0) return;
+        if (CounterArtRequested.Count > 0) PollCounterArt();
         if (_pendingDesign is { IsCompleted: true } ready)
         {
             var design = _preparingDesign;
@@ -267,8 +298,13 @@ public partial class DealOrForceGame
             if (document is not null)
             {
                 // Do not overwrite a newer design installed while painting.
-                if (!CampaignFlagCache.ContainsKey(_paintingNationId))
+                if (!_discardFlagPaint && !CampaignFlagCache.ContainsKey(_paintingNationId))
                     CampaignFlagCache[_paintingNationId] = (document, ready.IsCompletedSuccessfully ? FlagDesignTexture(ready.Result) : null);
+            }
+            else if (_paintingDynamic)
+            {
+                if (!FlagCache.ContainsKey(sprite) && ready.IsCompletedSuccessfully && ready.Result is not null)
+                    CacheDynamicFlag(sprite, FlagDesignTexture(ready.Result));
             }
             // A catalogue can use different casing than its caller. Keep the
             // requested cache key, otherwise that caller retries indefinitely.
@@ -284,6 +320,7 @@ public partial class DealOrForceGame
             var result = status == ResourceLoader.ThreadLoadStatus.InvalidResource
                 ? null : ResourceLoader.LoadThreadedGet(pending.Value);
             FlagsLoading.Remove(pending.Key);
+            ObserveFlagFile?.Invoke(pending.Key, false);
             // A failed request is a known miss until the catalogue reloads.
             // Without this entry a bad mod file was reissued on every retry.
             FlagCache.TryAdd(pending.Key, result as Texture2D);
@@ -316,13 +353,7 @@ public partial class DealOrForceGame
             if (string.IsNullOrEmpty(sprite) || FlagCache.ContainsKey(sprite) || FlagsLoading.ContainsKey(sprite)) continue;
             if (SpriteCatalog.ActiveDesign(sprite) is { } design)
             {
-                if (design.Emblems.Any(e => e.Sprite.Length != 0)) continue;
-                if (_pendingDesign is not null)
-                {
-                    WaitingFlags.Enqueue(sprite);
-                    continue;
-                }
-                StartFlagPaint(design, sprite: sprite);
+                if (!StartFlagPaint(design, sprite: sprite)) WaitingFlags.Enqueue(sprite);
                 continue;
             }
             QueueFlagFile(sprite);
@@ -337,6 +368,7 @@ public partial class DealOrForceGame
         if (string.IsNullOrWhiteSpace(path) || !ResourceLoader.Exists(path)) return false;
         if (ResourceLoader.LoadThreadedRequest(path) != Error.Ok) return false;
         FlagsLoading[sprite] = path;
+        ObserveFlagFile?.Invoke(sprite, true);
         return true;
     }
 
@@ -387,13 +419,22 @@ public partial class DealOrForceGame
         {
             // Release previews have no live country row and bypass FlagSprite.
             if (!ReferenceEquals(world.NationByTag(nation.Tag), nation) &&
-                OpeningBanners.TryResolve(world, nation, out var art) && art.Length > 0 &&
-                FlagSpriteTexture(art) is { } authored) return authored;
+                OpeningBanners.TryResolve(world, nation, out var art) && art.Length > 0)
+            {
+                var authored = RequestedFlagSprite(art, defer, out pending);
+                if (pending || authored is not null) return authored;
+            }
             var standard = OpeningBanners.Standard(world, nation, period);
             if (FlagCache.TryGetValue(standard.Key, out var known))
             {
                 TouchDynamicFlag(standard.Key);
                 return known;
+            }
+            if (defer)
+            {
+                if (_pendingDesign is null) StartFlagPaint(standard.Draw(), sprite: standard.Key, dynamicFlag: true);
+                pending = true;
+                return null;
             }
             var banner = FlagDesignTexture(standard.Draw(), BadgeHeight);
             CacheDynamicFlag(standard.Key, banner);
@@ -416,13 +457,13 @@ public partial class DealOrForceGame
             var local = "flag_land_" + land;
             if (SpriteCatalog.Has(local))
             {
-                if (defer && (pending = BeginCounterSprite(local))) return null;
-                if (FlagSpriteTexture(local) is { } own) return own;
+                var own = RequestedFlagSprite(local, defer, out pending);
+                if (pending || own is not null) return own;
             }
             if (RegionalBanners.LocalArt(land) is { } sprite)
             {
-                if (defer && (pending = BeginCounterSprite(sprite))) return null;
-                if (FlagSpriteTexture(sprite) is { } regional) return regional;
+                var regional = RequestedFlagSprite(sprite, defer, out pending);
+                if (pending || regional is not null) return regional;
             }
         }
 
@@ -436,7 +477,17 @@ public partial class DealOrForceGame
             TouchDynamicFlag(key);
             return cached;
         }
-        var texture = RegionalBanners.Draw(nation, land, identity, culture);
+        // Choose the design against live identity data here. Only the detached
+        // geometry and colours go to the painter, never the country or campaign.
+        if (defer)
+        {
+            if (_pendingDesign is null)
+                StartFlagPaint(RegionalBanners.Choose(nation, land, identity, culture),
+                    sprite: key, dynamicFlag: true, regionalLand: land);
+            pending = true;
+            return null;
+        }
+        var texture = FlagDesignTexture(RegionalBanners.Paint(RegionalBanners.Choose(nation, land, identity, culture), land));
         CacheDynamicFlag(key, texture);
         return texture;
     }
@@ -493,9 +544,11 @@ public partial class DealOrForceGame
         private const string Navy = "#002868", Blue = "#005bbb", Sky = "#45a4db";
         private const int Height = 144, Width = Height * 3 / 2;
 
-        internal static Texture2D Draw(Nation nation, string land, string identity, string culture)
+        internal static FlagDesign Choose(Nation nation, string land, string identity, string culture) =>
+            LocalDesign(land) ?? CivicDesign(nation, identity, culture);
+
+        internal static FlagRaster Paint(FlagDesign design, string land)
         {
-            var design = LocalDesign(land) ?? CivicDesign(nation, identity, culture);
             // Straight bands need neither a per-pixel engine call nor supersampling.
             // Geometric devices use the same antialiased raster as the flag editor.
             if (design.Emblems.Count == 0 && design.Pattern is ("horizontal" or "vertical"))
@@ -507,12 +560,12 @@ public partial class DealOrForceGame
                 using var image = Image.CreateFromData(Width, Height, false, Image.Format.Rgba8, raster.Pixels);
                 image.FillRect(new Rect2I(Width / 3, 0, Width * 2 / 3, Height / 2), Colors.White);
                 image.FillRect(new Rect2I(Width / 3, Height / 2, Width * 2 / 3, Height / 2), Color.FromHtml(Red));
-                return Upload(image);
+                return new FlagRaster(Width, Height, image.GetData());
             }
-            return FlagDesignTexture(design, Height);
+            return design.Render(Height);
         }
 
-        private static Texture2D StraightBands(FlagDesign design)
+        private static FlagRaster StraightBands(FlagDesign design)
         {
             using var image = Image.CreateEmpty(Width, Height, false, Image.Format.Rgba8);
             var horizontal = design.Pattern == "horizontal";
@@ -530,15 +583,7 @@ public partial class DealOrForceGame
                 image.FillRect(rect, Color.FromHtml(design.Colours[i]));
                 start = end;
             }
-            return Upload(image);
-        }
-
-        private static Texture2D Upload(Image image)
-        {
-            image.GenerateMipmaps();
-            var texture = ImageTexture.CreateFromImage(image);
-            GlobePresentation.RememberDrawnFlag(texture, image);
-            return texture;
+            return new FlagRaster(Width, Height, image.GetData());
         }
 
         private static FlagDesign Bands(params string[] colours) =>
@@ -718,9 +763,12 @@ public partial class DealOrForceGame
         if (string.IsNullOrEmpty(sprite)) return null;
         if (FlagCache.TryGetValue(sprite, out var cached)) return cached;
         // Asked for in the background already: take it, waiting only for what is left of it.
-        if (FlagsLoading.Remove(sprite, out var loading) &&
-            ResourceLoader.LoadThreadedGet(loading) is Texture2D warmed)
-            return FlagCache[sprite] = warmed;
+        if (FlagsLoading.Remove(sprite, out var loading))
+        {
+            var warmed = ResourceLoader.LoadThreadedGet(loading) as Texture2D;
+            ObserveFlagFile?.Invoke(sprite, false);
+            if (warmed is not null) return FlagCache[sprite] = warmed;
+        }
         // A flag described in common/flag_designs is drawn, not loaded: there is no file.
         if (SpriteCatalog.ActiveDesign(sprite) is { } design)
             return FlagCache[sprite] = FlagDesignTexture(design, BadgeHeight);
@@ -774,8 +822,10 @@ public partial class DealOrForceGame
     private static void ForgetFlags()
     {
         FlagArtRevision++;
+        ForgetCounterArt();
         _paintingSprite = _paintingDocument = null;
         CampaignFlagCache.Clear();
+        WaitingDesigns.Clear();
         FlagCache.Clear();
         DynamicFlagLru.Clear();
         DynamicFlagNodes.Clear();
