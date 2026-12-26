@@ -1,3 +1,5 @@
+using System;
+using DealOrForce.Simulation.Shell;
 using Godot;
 
 namespace DealOrForce;
@@ -6,6 +8,48 @@ public partial class DealOrForceGame
 {
     private bool _campaignDossierLayoutWired;
     private int _campaignDossierLayoutRevision;
+
+    // Keep the map centre free for inspection. The decision browser has two columns
+    // and may use that extra space while it is active.
+    private bool TouchDossierOpen() => ArmyTouch && _sidePanel is { Visible: true } &&
+        _battleDetailControls is not { Visible: true } && _planningBar is not { Visible: true };
+
+    private static float DossierWidth(float viewport, float left, float right, bool agenda)
+    {
+        var target = agenda ? Math.Clamp(viewport * .57f, 718, 904) : Math.Clamp(viewport * .39f, 450, 628);
+        var limit = agenda ? right : Math.Min(right, viewport * .5f - 10);
+        return Math.Min(target, Math.Max(280, limit - left));
+    }
+
+    private ShellRect FitPhoneDossier(ShellLayoutProfile profile, ShellRect box)
+    {
+        if (!profile.TouchMode || !TouchDossierOpen()) return box;
+        var right = profile.AlertColumn.W > 0 ? profile.AlertColumn.X - 10 : profile.ViewportWidth - 10;
+        var width = DossierWidth(profile.ViewportWidth, box.X, right, _decisionControls is { Visible: true });
+        var top = box.Y;
+        if (box.X + width > profile.TouchModeBar.X && profile.TouchModeBar.W > 0)
+            top = Math.Max(top, profile.TouchModeBar.Bottom + 6);
+        var bottom = Math.Min(profile.Strip.Y, profile.MapBar.Y) - 6;
+        return box with { W = width, Y = top, H = Math.Max(200, bottom - top) };
+    }
+
+    private void FitClassicPhoneDossier(float headerBottom, float gap)
+    {
+        var x = _sidePanel.Position.X;
+        var right = _hudLayer.Size.X - gap;
+        if (_outliner is { Visible: true } && _outliner.Position.X > x + 280)
+            right = Math.Min(right, _outliner.Position.X - gap);
+        var width = DossierWidth(_hudLayer.Size.X, x, right, _decisionControls is { Visible: true });
+        var bottom = _hudLayer.Size.Y - gap;
+        if (_armyBar is { Visible: true } && _armyBar.Position.Y > headerBottom + 200)
+            bottom = Math.Min(bottom, _armyBar.Position.Y - gap);
+        if (_mapControlsPanel is { Visible: true } && _mapControlsPanel.Position.X < x + width &&
+            _mapControlsPanel.Position.Y > headerBottom + 200)
+            bottom = Math.Min(bottom, _mapControlsPanel.Position.Y - gap);
+        if (bottom < headerBottom + 200) return;
+        _sidePanel.Position = new Vector2(x, headerBottom);
+        _sidePanel.Size = new Vector2(width, bottom - headerBottom);
+    }
 
     private void LayoutCampaignDossier()
     {
@@ -23,6 +67,11 @@ public partial class DealOrForceGame
         // The rail can grow to fit its controls while canvas stretching still scales the
         // authored dossier rectangle. Reapply that rectangle before reserving the actual
         // rail/header footprint, so a resize or language change never accumulates an inset.
+        if (IsNewShellActive && _newShellBuilt && TouchDossierOpen())
+        {
+            SyncNewShellLeftAndBottomDock();
+            return;
+        }
         Ui.Place(_sidePanel, "hud.side_panel");
         if (_sidePanel.AnchorTop == 0) _sidePanel.OffsetTop += _hudHeaderExtra;
         if (_sidePanel.AnchorBottom == 0) _sidePanel.OffsetBottom += _hudHeaderExtra;
@@ -48,6 +97,8 @@ public partial class DealOrForceGame
             _sidePanel.OffsetTop += Mathf.Max(0, headerEnd.Y + gap - _sidePanel.Position.Y);
             if (_battleDetailControls is { Visible: true } && !IsNewShellActive && ArmyTouch)
                 FitClassicBattleDock(headerEnd.Y + gap, gap);
+            else if (!IsNewShellActive && TouchDossierOpen())
+                FitClassicPhoneDossier(headerEnd.Y + gap, gap);
         }
     }
 

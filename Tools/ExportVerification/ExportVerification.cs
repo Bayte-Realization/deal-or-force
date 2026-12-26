@@ -600,6 +600,8 @@ public partial class ExportVerification : Node
                 throw new InvalidOperationException("Battle workspace requires an isolated documents profile.");
             if (args.Contains("--verify-first-steps-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("First steps requires an isolated documents profile.");
+            if (args.Contains("--verify-phone-agenda-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Phone decisions requires an isolated documents profile.");
             if (args.Contains("--verify-succession-brief-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("Succession history verification requires an isolated documents profile.");
             if (args.Contains("--verify-touch-guide-only") && !HasIsolatedDocuments)
@@ -838,6 +840,13 @@ public partial class ExportVerification : Node
                 if (args.Contains("--verify-first-steps-only"))
                 {
                     await VerifyFirstSteps(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-phone-agenda-only"))
+                {
+                    await VerifyPhoneAgenda(game);
                     GD.Print($"EXPORT_VERIFY failures={_failures}");
                     ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                     return;

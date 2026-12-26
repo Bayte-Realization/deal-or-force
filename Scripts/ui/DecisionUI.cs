@@ -39,6 +39,7 @@ public partial class DealOrForceGame
         var window = GetWindow();
         window.SizeChanged += RefreshAgendaViewport;
         TreeExiting += () => window.SizeChanged -= RefreshAgendaViewport;
+        if (IsTouchPrimaryUi) _dossierScroll.Resized += QueuePhoneAgendaFit;
     }
 
     private void ShowDecisionsScreen()
@@ -53,6 +54,7 @@ public partial class DealOrForceGame
             _agendaWorld = _campaign; _agendaNation = nation.Id;
             _agendaSection = AgendaWorkspace.Section.Decisions; _agendaFilter = AgendaWorkspace.Filter.All;
             _agendaQuery = _agendaSelected = "";
+            _phoneAgendaDetail = false;
             _goalsSeenComplete.Clear();
             if (GodotObject.IsInstanceValid(_agendaHost) && _agendaHost.GetParent() == _decisionControls)
             { _agendaSearch.Text = ""; _agendaSectionPicker.Select(0); _agendaStatusPicker.Select(0); }
@@ -90,6 +92,7 @@ public partial class DealOrForceGame
         _agendaApply = ActionButton("Enact decision", ExecuteSelectedAgenda, 0, 34);
         foreach (var control in new Control[] { _agendaTitle, _agendaDescription, _agendaCost, _agendaEffects, _agendaReason, _agendaApply })
             detail.AddChild(control);
+        if (IsTouchPrimaryUi) BuildPhoneAgenda();
     }
 
     private void BuildAgendaSelectors()
@@ -122,6 +125,7 @@ public partial class DealOrForceGame
         _agendaSectionPicker.ItemSelected += index =>
         {
             var history = AgendaHistory;
+            ResetPhoneAgendaList();
             _agendaSection = (AgendaWorkspace.Section)index;
             _agendaSelected = "";
             if (history != AgendaHistory)
@@ -134,7 +138,7 @@ public partial class DealOrForceGame
             _dossierScroll.ScrollVertical = 0;
         };
         _agendaStatusPicker.ItemSelected += index =>
-        { _agendaFilter = (AgendaWorkspace.Filter)index; RefreshAgendaControls(); };
+        { ResetPhoneAgendaList(); _agendaFilter = (AgendaWorkspace.Filter)index; RefreshAgendaControls(); };
     }
 
     private void BuildAgendaList()
@@ -143,7 +147,7 @@ public partial class DealOrForceGame
             SizeFlagsHorizontal = SizeFlags.ExpandFill, Text = _agendaQuery }, "Find an initiative or ID...");
         _agendaSearch.AccessibilityName = Tr("Agenda search");
         _agendaHost.AddChild(_agendaSearch);
-        _agendaSearch.TextChanged += text => { _agendaQuery = text; RefreshAgendaControls(); };
+        _agendaSearch.TextChanged += text => { ResetPhoneAgendaList(); _agendaQuery = text; RefreshAgendaControls(); };
         _agendaResults = CardLine("", "text.caption"); _agendaResults.Name = "AgendaResults";
         _agendaHost.AddChild(_agendaResults);
 
@@ -191,7 +195,7 @@ public partial class DealOrForceGame
             return;
         _sideTitle.Text = Tr("Decisions");
         SyncAgendaLabels();
-        var compact = AgendaHistory && _dossierScroll.Size.Y < 380f;
+        var compact = AgendaHistory && (IsTouchPrimaryUi || _dossierScroll.Size.Y < 380f);
         if (compact != _compactDecisionHistory)
         {
             _compactDecisionHistory = compact;
@@ -208,7 +212,10 @@ public partial class DealOrForceGame
         _agendaPageRows.Clear();
         _agendaPageRows.AddRange(entries);
         if (!_agendaPageRows.Any(row => row.Id == _agendaSelected))
+        {
+            _phoneAgendaDetail = false;
             _agendaSelected = _agendaPageRows.FirstOrDefault().Id ?? "";
+        }
 
         var disabled = _agendaSection == AgendaWorkspace.Section.Promises && !_campaign.FeatureEnabled("government_promises") ||
             _agendaSection == AgendaWorkspace.Section.Goals && !_campaign.FeatureEnabled("strategic_goals");
@@ -219,8 +226,9 @@ public partial class DealOrForceGame
         _sideBody.Text = _compactDecisionHistory ? _agendaResults.Text : AgendaHistory ? Tr("history.decision.tab") :
             Simulation.Loc.Format("National agenda · treasury {0}", Fmt.Money(nation.Treasury));
 
-        RefreshAgendaRows();
+        if (!IsTouchPrimaryUi || AgendaHistory) RefreshAgendaRows();
         RefreshAgendaDetail(_agendaPageRows.FirstOrDefault(row => row.Id == _agendaSelected));
+        if (IsTouchPrimaryUi) RefreshPhoneAgenda();
         if (_campaign.FeatureEnabled("strategic_goals"))
             foreach (var goal in nation.Goals)
                 if (goal.CompletedDay >= 0 && _goalsSeenComplete.Add(goal.Id)) PlayStrategicCue("goal_complete");
@@ -334,7 +342,7 @@ public partial class DealOrForceGame
         _agendaDescription.AddThemeFontSizeOverride("font_size", body);
         _agendaEffects.AddThemeFontSizeOverride("font_size", body);
         var card = _agendaDetail.GetParent();
-        if (card?.GetParent() == _agendaHost)
+        if (!IsTouchPrimaryUi && card?.GetParent() == _agendaHost)
             _agendaHost.MoveChild(card, AgendaHistory ? 2 : _agendaHost.GetChildCount() - 1);
     }
 
@@ -432,8 +440,11 @@ public partial class DealOrForceGame
         _agendaSection = section; _agendaFilter = AgendaWorkspace.Filter.All; _agendaQuery = ""; _agendaSelected = id;
         EnsureAgendaControls();
         _agendaSectionPicker.Select((int)section); _agendaStatusPicker.Select(0); _agendaSearch.Text = "";
+        _phoneAgendaDetail = IsTouchPrimaryUi && !AgendaHistory;
+        if (_phoneAgendaDetail && GodotObject.IsInstanceValid(_phoneAgendaArticle))
+            _phoneAgendaArticle.ScrollVertical = 0;
         RefreshAgendaControls();
-        if (_agendaList is not null && _agendaList.GetSelectedItems().Length > 0)
+        if (!IsTouchPrimaryUi && _agendaList is not null && _agendaList.GetSelectedItems().Length > 0)
             _agendaList.EnsureCurrentIsVisible();
     }
 

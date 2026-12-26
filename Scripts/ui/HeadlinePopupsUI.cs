@@ -165,7 +165,7 @@ public partial class DealOrForceGame
         }
         if (!_newShellBuilt) BuildNewShell();
         _shell?.Alerts.CollectClassicDispatches(_campaign);
-        if (IsAnyShellModalOpen())
+        if (IsAnyShellModalOpen() || TouchDossierOpen())
         {
             if (_headlineStack is not null && IsInstanceValid(_headlineStack)) _headlineStack.Visible = false;
             return;

@@ -281,27 +281,18 @@ public partial class ExportVerification
         Check(c.ElapsedDays == offset + days && (summary.Contains('✓') || summary.Contains('×')), $"{targetId} has measured votes at the deadline");
         game.Call("OpenScreen", "Decisions");
         await Wait(.6);
-        if (game.FindChild("AgendaEntries", true, false) is not ItemList list || !list.IsVisibleInTree())
-        {
-            Check(false, "the decisions screen exposes the agenda catalogue");
-            return;
-        }
-        int index = Enumerable.Range(0, list.ItemCount).FirstOrDefault(i => list.GetItemMetadata(i).AsString() == targetId, -1);
+        int index = await OpenAgendaDecision(game, targetId);
         Check(index is 0 or 1, $"the player can find {targetId} in the unfiltered agenda");
         if (index < 0) return;
-        list.Select(index);
-        list.EnsureCurrentIsVisible();
-        list.EmitSignal(ItemList.SignalName.ItemSelected, index);
-        await Wait(.3);
         var detail = game.FindChild("AgendaSelectedDetail", true, false) as Control;
         var vote = detail?.GetChildren().OfType<Label>().FirstOrDefault(l => l.Text.Contains(summary, StringComparison.Ordinal));
-        if (vote is null || detail.FindChild("Decision_" + targetId, true, false) is not Button button)
+        if (vote is null || game.FindChild("Decision_" + targetId, true, false) is not Button button)
         {
             Check(false, $"{targetId} selected detail contains both vote indicators and the matching order");
             await Capture($"scenario-{id}-{targetId}-missing");
             return;
         }
-        Check(list.GetSelectedItems().SequenceEqual(new[] { index }) &&
+        Check(game.VerificationAgendaSelection == targetId &&
             (detail.FindChild("AgendaTitle", true, false) as Label)?.Text == Loc.Get(target.Name), $"{targetId} selection and title agree");
         foreach (var name in new[] { "AgendaCost", "AgendaEffects" })
             Check(detail.FindChild(name, true, false) is Label { Text.Length: > 0 } label && label.IsVisibleInTree(), targetId + " " + name);

@@ -314,6 +314,7 @@ public partial class DealOrForceGame
         if (screen != "Region") ForgetDossierReturn();
         if (_dossierTabs is null || _dossierScreen == screen) return;
         _dossierScreen = screen;
+        FitDossierHeader(screen);
         var tabs = CampaignUiCatalog.For(screen).Tabs;
         _dossierTab = tabs.FirstOrDefault()?.Id ?? (screen == "Economy" ? "Budget" : "Overview");
         _dossierScroll.ScrollVertical = 0;
@@ -339,7 +340,7 @@ public partial class DealOrForceGame
                     ApplyDossierTab();
                 }
                 else SelectDossierTab(captured);
-            }, 0, InterfaceSkin.Metric("shell.tab_height", 34));
+            }, 0, ArmyTouch ? 44 : InterfaceSkin.Metric("shell.tab_height", 34));
             button.SetMeta("atlas_tab_button", true);
             button.ClipText = true;
             button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -354,6 +355,22 @@ public partial class DealOrForceGame
             if (screen == "Decisions" && tab.Id == "Formables" && tab.Label == "Formable nations")
                 FitFormationTab(button, tab.Label);
         }
+    }
+
+    private void FitDossierHeader(string screen)
+    {
+        if (!ArmyTouch || _sideTitle?.GetParent() is not HBoxContainer header ||
+            header.GetParent() is not VBoxContainer contents) return;
+        // The first tab is already the title of the decisions page. On a short
+        // screen its tabs can share the heading with help and close.
+        bool inline = screen == "Decisions";
+        if ((_dossierTabs.GetParent() == header) == inline) return;
+        var host = inline ? (BoxContainer)header : contents;
+        _sideTitle.Visible = !inline;
+        _dossierTabs.Reparent(host, false);
+        host.MoveChild(_dossierTabs, 1);
+        _dossierTabs.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _dossierTabs.SizeFlagsVertical = inline ? SizeFlags.ShrinkCenter : SizeFlags.Fill;
     }
 
     private static void FitFormationTab(Button button, string source)

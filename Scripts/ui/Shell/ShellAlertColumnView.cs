@@ -656,7 +656,8 @@ internal sealed partial class ShellAlertColumnView
     private void StepNewsCardVisuals(double delta)
     {
         // Freeze dwell time on both live and snapshot-only ticks. News ingestion and the inbox stay live.
-        var obscured = DispatchFolded || _placementActive || _modalObscured || (_ctx.IsAnyModalOpen?.Invoke() ?? false);
+        var obscured = DispatchFolded || _placementActive || _modalObscured ||
+            _ctx.DossierCoversHeadlines?.Invoke() == true || (_ctx.IsAnyModalOpen?.Invoke() ?? false);
         if (obscured) { if (_newsCard is { Visible: true }) _newsCard.Visible = false; return; }
         var hovered = _profile?.TouchMode != true && _newsCard is { Visible: true } &&
                       _newsCard.GetViewport() is { } vp && _newsCard.GetGlobalRect().HasPoint(vp.GetMousePosition());

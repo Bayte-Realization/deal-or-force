@@ -117,7 +117,15 @@ public partial class ExportVerification
             await VerifyHistorySelection(game, story, picker, list, details);
             Select(AgendaWorkspace.Section.Decisions);
             await Wait(.2);
-            Check(list.ItemCount > 1 && details.FindChildren("*", "Button", true, false).OfType<Button>().Any(b => b.IsVisibleInTree()),
+            if (phone)
+            {
+                var button = game.FindChild("AgendaChoice_0", true, false) as Button;
+                Check(button?.IsVisibleInTree() == true, "returning from history restores the touch list");
+                if (button is not null) PressEventControl(game, button);
+                await Wait(.25);
+                Check(game.VerificationPhoneAction?.IsVisibleInTree() == true, "a touch after history opens the selected action");
+            }
+            else Check(list.ItemCount > 1 && details.FindChildren("*", "Button", true, false).OfType<Button>().Any(b => b.IsVisibleInTree()),
                 "the decisions list still offers its own action after reading history");
             Select(AgendaWorkspace.Section.History);
             game.VerificationOrderObserver(true);

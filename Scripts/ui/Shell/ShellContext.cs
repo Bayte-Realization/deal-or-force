@@ -135,6 +135,7 @@ internal sealed class ShellContext
     public Func<bool> IsGameDialogOpen { get; set; }
     /// <summary>A panel beside the map: a dossier, an army, a popover of the shell.</summary>
     public Func<bool> IsSidePanelOpen { get; set; }
+    public Func<bool> DossierCoversHeadlines { get; set; }
     public Action OpenConstruction { get; set; }
     public Action CloseConstruction { get; set; }
     public Action<BuildingKind> BeginConstructionPlacement { get; set; }

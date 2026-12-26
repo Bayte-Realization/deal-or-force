@@ -150,6 +150,7 @@ public partial class DealOrForceGame
         _battleDetailControls.Visible = false;
         _militarySpending.Visible = screen == "Military";
         _militarySpendingReadout.Visible = screen == "Military";
+        if (TouchDossierOpen()) LayoutCampaignDossier();
         UpdateScreenButtons();
 
         var player = _campaign.Player;

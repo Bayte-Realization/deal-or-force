@@ -248,7 +248,8 @@ public partial class DealOrForceGame
         Ui.Place(_sidePanel, "hud.side_panel");
         _sidePanel.Visible = false;
 
-        var dossierRows = PanelRows(_sidePanel, 16, 12, 10);
+        var touch = ArmyTouch;
+        var dossierRows = touch ? PanelRows(_sidePanel, 10, 7, 5) : PanelRows(_sidePanel, 16, 12, 10);
         var header = new HBoxContainer();
         header.AddThemeConstantOverride("separation", 8);
         dossierRows.AddChild(header);
@@ -265,11 +266,13 @@ public partial class DealOrForceGame
         _sideBackToOrders.TooltipText = Ui.Tip(Tr("Back to the orders of the divisions this dossier was opened from (Esc)."));
         _sideBackToOrders.Visible = false;
         header.AddChild(_sideBackToOrders);
-        var dossierHelp = ActionButton("?", () => OpenHandbook(HandbookCatalog.ForScreen(_openScreen)), 34, 34);
+        var dossierHelp = ActionButton("?", () => OpenHandbook(HandbookCatalog.ForScreen(_openScreen)), touch ? 46 : 34, touch ? 46 : 34);
         dossierHelp.Name = "DossierHandbook";
         Tip(dossierHelp, "Open the handbook at the page about this screen (F1).");
         header.AddChild(dossierHelp);
-        header.AddChild(ActionButton("×", CloseSidePanel, 38, 34));
+        var closeDossier = ActionButton("×", CloseSidePanel, 38, 34);
+        if (touch) closeDossier.CustomMinimumSize = new Vector2(48, 48);
+        header.AddChild(closeDossier);
 
         _dossierTabs = new HBoxContainer();
         _dossierTabs.AddThemeConstantOverride("separation", 4);
@@ -282,7 +285,7 @@ public partial class DealOrForceGame
         };
         dossierRows.AddChild(_dossierScroll);
         var sideRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        sideRows.AddThemeConstantOverride("separation", 10);
+        sideRows.AddThemeConstantOverride("separation", touch ? 5 : 10);
         _dossierScroll.AddChild(sideRows);
 
         _sideBody = Title("", 16, Ui.Colour("text.body"));

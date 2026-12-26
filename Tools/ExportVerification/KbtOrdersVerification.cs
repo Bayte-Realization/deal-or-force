@@ -143,22 +143,17 @@ public partial class ExportVerification
         var cash = player.Treasury;
         game.Call("OpenScreen", "Decisions");
         await Wait(.65);
-        if (DecisionCatalog.Find(id) is not { } opening ||
-            game.FindChild("AgendaEntries", true, false) is not ItemList entries || !entries.IsVisibleInTree())
+        if (DecisionCatalog.Find(id) is not { } opening)
         {
             Check(false, "KBT opening decision and player agenda exist");
             await Capture("kbt-agenda-missing-" + language);
             return;
         }
-        int index = Enumerable.Range(0, entries.ItemCount).FirstOrDefault(i => entries.GetItemMetadata(i).AsString() == id, -1);
+        int index = await OpenAgendaDecision(game, id);
         Check(index >= 0 && DecisionCatalog.Visible(c, player, opening), "KBT fords appear in the opening agenda");
         if (index < 0) return;
-        entries.Select(index);
-        entries.EnsureCurrentIsVisible();
-        entries.EmitSignal(ItemList.SignalName.ItemSelected, index);
-        await Wait(.3);
         var detail = game.FindChild("AgendaSelectedDetail", true, false);
-        var button = detail?.FindChild("Decision_" + id, true, false) as Button;
+        var button = game.FindChild("Decision_" + id, true, false) as Button;
         var cost = DecisionCatalog.Cost(player, opening);
         var refusal = DecisionCatalog.BlockReason(c, player, opening);
         Check((detail?.FindChild("AgendaTitle", true, false) as Label)?.Text == Loc.Get(opening.Name) &&

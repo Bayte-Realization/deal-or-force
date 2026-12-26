@@ -180,6 +180,7 @@ public partial class DealOrForceGame
         ctx.OpenMapFilm = OpenMapFilm;
         ctx.IsGameDialogOpen = IsGameDialogOpen;
         ctx.IsSidePanelOpen = IsSidePanelOpen;
+        ctx.DossierCoversHeadlines = TouchDossierOpen;
     }
 
     private void UndoLastBatchForShell()
@@ -408,7 +409,8 @@ public partial class DealOrForceGame
             ? PlaceTouchOrders(profile, ref leftRect, dock.BottomStrip, pbarH, anyLeft)
             : default;
         PlaceLeftPanelIfVisible(_armyPanel, leftRect);
-        PlaceLeftPanelIfVisible(_sidePanel, BattleDossierDock(profile, leftRect, touchOrders ? orderRect : dock.PlanningBar));
+        var dossier = FitPhoneDossier(profile, leftRect);
+        PlaceLeftPanelIfVisible(_sidePanel, BattleDossierDock(profile, dossier, touchOrders ? orderRect : dock.PlanningBar));
         PlaceLeftPanelIfVisible(_fleetPanel, leftRect); PlaceLeftPanelIfVisible(_countryCard, leftRect);
         PlaceLeftPanelIfVisible(_formationBar, leftRect);
 

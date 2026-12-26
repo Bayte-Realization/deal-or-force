@@ -19,8 +19,15 @@ public partial class ExportVerification
         var search = game.FindChild("AgendaSearch", true, false) as LineEdit;
         var section = game.FindChild("AgendaSection", true, false) as OptionButton;
         var catalogue = game.FindChild("AgendaEntries", true, false) as ItemList;
+        var phone = game.FindChild("AgendaListScroll", true, false) as ScrollContainer;
+        var back = game.FindChild("AgendaBackToList", true, false) as Button;
+        bool touch = phone is not null;
+        bool CompleteList() => touch
+            ? phone.IsVisibleInTree() && game.VerificationAgendaCount == DecisionCatalog.All.Count &&
+              phone.GetVScrollBar().MaxValue >= game.VerificationAgendaTop(game.VerificationAgendaCount) - 1
+            : catalogue.ItemCount == DecisionCatalog.All.Count;
         Check(host is not null && search is not null && section is not null && catalogue is not null, "agenda retained scrolling catalogue loads");
-        Check(catalogue.ItemCount == DecisionCatalog.All.Count && catalogue.ItemCount > 4,
+        Check(CompleteList() && DecisionCatalog.All.Count > 4,
             "agenda contains every decision at once, not four per page");
         Check(game.FindChild("AgendaNext", true, false) is null && game.FindChild("AgendaPrevious", true, false) is null,
             "agenda has no page navigation");
@@ -48,18 +55,35 @@ public partial class ExportVerification
         Check(section.GetPopup().Visible, "agenda dropdown remains open through a refresh");
         section.GetPopup().Hide();
         await Wait(.15);
-        var last = catalogue.ItemCount - 1;
-        catalogue.Select(last); catalogue.EmitSignal(ItemList.SignalName.ItemSelected, last);
-        catalogue.EnsureCurrentIsVisible(); await Wait(.15);
-        var scroll = catalogue.GetVScrollBar();
+        var last = (touch ? game.VerificationAgendaCount : catalogue.ItemCount) - 1;
+        if (touch)
+        {
+            Check(await OpenAgendaDecision(game, target) == last, "touch reaches the last initiative in the unfiltered catalogue");
+            if (back?.IsVisibleInTree() != true) return;
+        }
+        else
+        {
+            catalogue.Select(last); catalogue.EmitSignal(ItemList.SignalName.ItemSelected, last);
+            catalogue.EnsureCurrentIsVisible(); await Wait(.15);
+        }
+        var scroll = touch ? phone.GetVScrollBar() : catalogue.GetVScrollBar();
         var scrollBefore = scroll.Value;
-        var selectedBefore = catalogue.GetItemMetadata(last).AsString();
+        var selectedBefore = touch ? target : catalogue.GetItemMetadata(last).AsString();
         world.IsPaused = false; world.TickDay(); world.TickDay(); world.IsPaused = true;
         before = CampaignFingerprint.Of(world);
-        catalogue.GrabFocus();
+        Control focus = touch ? back : catalogue;
+        focus.GrabFocus();
         game.Call("ShowDecisionsScreen"); await Wait(.15);
-        Check(catalogue.GetSelectedItems().SequenceEqual(new[] { last }) && catalogue.HasFocus(),
+        Check((touch ? game.VerificationAgendaSelection == target :
+            catalogue.GetSelectedItems().SequenceEqual(new[] { last })) && focus.HasFocus(),
             "agenda retains a late-list selection and keyboard focus through two days");
+        if (touch)
+        {
+            PressEventControl(game, back);
+            await Wait(.2);
+            Check(phone.IsVisibleInTree() && game.VerificationAgendaButton(target)?.IsVisibleInTree() == true,
+                "return after two days restores the late initiative");
+        }
         Check(scrollBefore > 0 && Math.Abs(scroll.Value - scrollBefore) < 1,
             "agenda retains its scroll offset through two days");
         Check((game.FindChild("Decision_" + selectedBefore, true, false) as Button) is not null,
@@ -73,16 +97,27 @@ public partial class ExportVerification
             {
                 GetTree().Root.Size = size; await Wait(.25);
                 CheckFits(game.FindChild("CampaignDossier", true, false) as Control, "agenda " + language + " " + size.X);
-                Check(catalogue.ItemCount == DecisionCatalog.All.Count && catalogue.Size.Y <= (size.Y < 800 ? 180 : 280),
+                Check(CompleteList() && (touch ? phone.GetGlobalRect().Size.Y >= 6 * 44 :
+                    catalogue.Size.Y <= (size.Y < 800 ? 180 : 280)),
                     "agenda scroll viewport is bounded but contains the whole catalogue at " + size.X);
-                CheckFits(catalogue, "agenda list " + language + " " + size.X);
+                CheckFits(touch ? phone : catalogue, "agenda list " + language + " " + size.X);
                 await Capture("agenda-" + language + "-" + size.X);
-                Check(search.PlaceholderText == Loc.Get("Find an initiative or ID..."), "agenda search is localised in " + language);
+                Check(search.PlaceholderText == Loc.Get(touch ? "agenda.touch.search" : "Find an initiative or ID..."),
+                    "agenda search is localised in " + language);
             }
             for (var index = 1; index <= 2; index++)
             {
                 section.Select(index); section.EmitSignal(OptionButton.SignalName.ItemSelected, index);
                 await Wait(.1);
+                if (touch)
+                {
+                    var row = game.VerificationAgendaButton(index == 1 ? PromiseCatalog.All.First().Id : GoalCatalog.All.First().Id);
+                    Check(row?.IsVisibleInTree() == true, language + " opens a touch initiative from its own section");
+                    if (row is null) return;
+                    PressEventControl(game, row);
+                    await Wait(.18);
+                    Check(back.IsVisibleInTree() && game.VerificationPhoneAction.IsVisibleInTree(), language + " section details are visible");
+                }
                 if (index == 1)
                 {
                     var reason = (game.FindChild("AgendaReason", true, false) as Label)?.Text;
@@ -93,6 +128,7 @@ public partial class ExportVerification
                     Check((game.FindChild("AgendaTitle", true, false) as Label)?.Text == Loc.Get("The peace dividend"),
                         "agenda Russian goal title has no encoding corruption");
                 await Capture("agenda-" + (index == 1 ? "promises-" : "goals-") + language);
+                if (touch) { PressEventControl(game, back); await Wait(.15); }
             }
             section.Select(0); section.EmitSignal(OptionButton.SignalName.ItemSelected, 0);
         }
@@ -116,18 +152,35 @@ public partial class ExportVerification
         host = game.FindChild("AgendaWorkspace", true, false) as Control;
         catalogue = game.FindChild("AgendaEntries", true, false) as ItemList;
         search = game.FindChild("AgendaSearch", true, false) as LineEdit;
+        if (touch)
+        {
+            phone = game.FindChild("AgendaListScroll", true, false) as ScrollContainer;
+            back = game.FindChild("AgendaBackToList", true, false) as Button;
+            await Wait(.18);
+            PressEventControl(game, back);
+            await Wait(.2);
+        }
         var controlCount = host.FindChildren("*", "", true, false).Count;
         try
         {
             for (var i = 0; i < 500; i++)
                 DecisionCatalog.Override("agenda_ui_mod_" + i, "Mod initiative " + i, "Mod description", 7, 0, DecisionKind.Scripted);
             game.Call("ShowDecisionsScreen"); await Wait(.1);
-            Check(catalogue.ItemCount == DecisionCatalog.All.Count && catalogue.ItemCount > 500,
+            Check(CompleteList() && DecisionCatalog.All.Count > 500,
                 "agenda includes all 500 mod initiatives without pagination");
+            if (touch)
+            {
+                var lastMod = "agenda_ui_mod_499";
+                Check(await OpenAgendaDecision(game, lastMod) == DecisionCatalog.All.Count - 1 &&
+                    game.VerificationAgendaSelection == lastMod, "touch reaches the final mod initiative");
+                PressEventControl(game, back);
+                await Wait(.18);
+            }
             Check(host.FindChildren("*", "", true, false).Count == controlCount,
                 "agenda 500-entry mod adds no control nodes");
             search.Text = "__no_match__"; search.EmitSignal(LineEdit.SignalName.TextChanged, search.Text);
-            Check(catalogue.ItemCount == 0 && !(game.FindChild("AgendaSelectedDetail", true, false) as Control)
+            Check((touch ? game.VerificationAgendaCount == 0 && !game.VerificationPhoneAction.IsVisibleInTree() :
+                catalogue.ItemCount == 0) && !(game.FindChild("AgendaSelectedDetail", true, false) as Control)
                 .FindChildren("*", "Button", true, false).Cast<Button>().Any(b => b.Visible),
                 "agenda empty search exposes no fallback command");
         }
