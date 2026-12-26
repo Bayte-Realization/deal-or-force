@@ -25,6 +25,12 @@ public partial class DealOrForceGame
     private int _ledgerViewedNationId = -1;
     private string _ledgerTabsLanguage = "";
     private readonly Dictionary<string, Button> _ledgerTabButtons = new(StringComparer.Ordinal);
+    private const string LedgerPurpose =
+        "A record of any country in the world. Nothing on this screen changes anything: what you can decide is in State Affairs.";
+
+    private string LedgerTabTitle(CampaignUiCatalog.Tab tab) =>
+        IsTouchPrimaryUi && tab.Id == "Vulnerabilities" && tab.Label == tab.Id && Loc.IsTranslated("ledger.touch.import")
+            ? "ledger.touch.import" : tab.Label;
 
     // Properties rather than fields: a mod's skin is layered in after this class is first
     // touched, and a `static readonly` would have frozen the shipped palette before then.
@@ -96,8 +102,7 @@ public partial class DealOrForceGame
 
         // A ledger is a document, so it opens like one: masthead, a sentence saying what the
         // document is for, the controls that choose whose record is on the desk, then a rule.
-        var head = ScreenHeader(rows, "National ledger",
-            "A record of any country in the world. Nothing on this screen changes anything: what you can decide is in State Affairs.",
+        var head = ScreenHeader(rows, "National ledger", IsTouchPrimaryUi ? "" : LedgerPurpose,
             false, playerView, selectedView, toStateAffairs, HandbookButton("reports"), ActionButton("×", CloseLedger, 38, 32));
         _ledgerTitle = HeaderTitle(head);
 
@@ -106,7 +111,7 @@ public partial class DealOrForceGame
         {
             var tab = definition.Id;
             var captured = tab;
-            var button = TabButton(tabs, definition.Label, () =>
+            var button = TabButton(tabs, LedgerTabTitle(definition), () =>
             {
                 _ledgerTab = captured;
                 RefreshLedger();
@@ -135,7 +140,8 @@ public partial class DealOrForceGame
         // The Market tab's own caption. It used to write into a label that lived in State
         // Affairs - the text was set in a window nobody was looking at. It lives here now,
         // under the charts it belongs to.
-        _ledgerPolicyLine = Title("", 12, Ui.Colour("text.caption"));
+        _ledgerPolicyLine = Title("", IsTouchPrimaryUi ? 15 : 12, Ui.Colour("text.caption"));
+        _ledgerPolicyLine.Name = "LedgerPolicyLine";
         _ledgerPolicyLine.CustomMinimumSize = new Vector2(0, 20);
         rows.AddChild(_ledgerPolicyLine);
 
@@ -285,7 +291,7 @@ public partial class DealOrForceGame
         {
             _ledgerTabsLanguage = Simulation.Loc.Language;
             foreach (var definition in CampaignUiCatalog.For("Ledger").Tabs)
-                if (_ledgerTabButtons.TryGetValue(definition.Id, out var tabButton)) tabButton.Text = Tr(definition.Label);
+                if (_ledgerTabButtons.TryGetValue(definition.Id, out var tabButton)) tabButton.Text = Tr(LedgerTabTitle(definition));
         }
         if (!_ledgerTabButtons.ContainsKey(_ledgerTab))
             _ledgerTab = _ledgerTabButtons.Keys.FirstOrDefault() ?? "";
@@ -316,10 +322,13 @@ public partial class DealOrForceGame
             _ledgerPolicyLine.Text = "";
             return;
         }
+        // The narrow header keeps its title and actions. Put the explanation on
+        // its own line, where the market tab also shows the current tariff.
+        _ledgerPolicyLine.Text = IsTouchPrimaryUi
+            ? Tr(Loc.IsTranslated("ledger.touch.purpose") ? "ledger.touch.purpose" : LedgerPurpose) : "";
         if (report)
         {
             _ledgerTitle.Text = Simulation.Loc.Format("National ledger · {0}", nation.DisplayName);
-            _ledgerPolicyLine.Text = "";
             foreach (var (tab, button) in _ledgerTabButtons) ApplyLedgerButtonState(button, tab == _ledgerTab);
             RefreshStrategicReport(nation);
             return;

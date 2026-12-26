@@ -68,6 +68,18 @@ public partial class ExportVerification
                 var name = $"succession-{language}-{window.Size.X}" + (phone ? "-phone" : "-desktop");
                 Check(label?.IsVisibleInTree() == true && report.IsVisibleInTree(), name + " reached from the ledger");
                 if (label is null || report is null) return;
+                if (phone)
+                {
+                    var ledger = game.FindChild("NationalLedger", true, false);
+                    var purpose = ledger?.FindChild("LedgerPolicyLine", true, false) as Label;
+                    var exposure = ledger?.FindChildren("*", "Button", true, false).OfType<Button>()
+                        .FirstOrDefault(b => b.Text == Loc.Get("ledger.touch.import"));
+                    Check(purpose?.Text == Loc.Get("ledger.touch.purpose") &&
+                          purpose.GetLineCount() <= purpose.GetVisibleLineCount() && exposure?.IsVisibleInTree() == true &&
+                          exposure.GetThemeFont("font").GetStringSize(exposure.Text,
+                              fontSize: exposure.GetThemeFontSize("font_size")).X + 10 <= exposure.Size.X,
+                        name + " language-specific heading and import tab fit");
+                }
                 var expected = CampaignChronicle.Read(c, country).Single(l => l.Sequence == record.Sequence).Text;
                 Check(label.Text == expected && label.Text.Contains(before) && label.Text.Contains(country.HeadOfStateName) &&
                       label.Text.Contains(Loc.Get(decision.Name)) && label.Text.Contains(Loc.Get("Tax efficiency")) &&

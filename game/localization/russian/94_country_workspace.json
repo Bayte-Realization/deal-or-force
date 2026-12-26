@@ -11,7 +11,7 @@
   "Appointment cost: {0}": "Цена назначения: {0}",
   "Insufficient treasury for this appointment.": "В казне недостаточно средств для этого назначения.",
   "chronicle.minister_died": "После смерти министра {3} в стране {0} освободилось место в кабинете.",
-  "chronicle.government_head_died": "Глава правительства страны {0} скончался; должность занимает {3}.",
+  "chronicle.government_head_died": "{0}. После смерти главы правительства этот пост занимает {3}.",
   "{0} initiatives · {1} ready": "Инициатив: {0} · доступно: {1}",
   "No active diplomatic ties.": "Нет действующих дипломатических связей.",
   "Subject status": "Статус зависимости",

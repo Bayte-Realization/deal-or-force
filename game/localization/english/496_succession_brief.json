@@ -8,5 +8,7 @@
   "succession.appointment": "{2} · {1} was appointed to replace {0}.",
   "succession.change": "{2} · {1} succeeded {0}.",
   "succession.policy": "“{0}” remained in force. It began on {1} and was due to end on {2}.",
-  "succession.day": "campaign day {0}"
+  "succession.day": "campaign day {0}",
+  "ledger.touch.import": "Import risk",
+  "ledger.touch.purpose": "Read reports here. Open State Affairs to change policy."
 }
