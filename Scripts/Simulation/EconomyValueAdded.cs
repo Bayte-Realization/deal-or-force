@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace DealOrForce.Simulation;
 
@@ -464,14 +465,50 @@ public static class EconomyValueAdded
         out float netCommodityValueAdded,
         out float servicesValueAdded,
         out float intermediateBurn,
-        bool updateRegionalStamp = true)
+        bool updateRegionalStamp = true) =>
+        ComputeNationWeeklyValueAdded(campaign, nation, out netCommodityValueAdded, out servicesValueAdded,
+            out intermediateBurn, updateRegionalStamp, null);
+
+    // One uninterrupted economy slice. FillEconomyOf reads the same committed occupations as
+    // the standalone query, in region order, without scanning the world once per country.
+    internal sealed class WeeklyRegions(Campaign world)
+    {
+        private static readonly ConditionalWeakTable<Campaign, WeeklyRegions> ByWorld = new();
+        private readonly List<ScenarioState> _regions = new();
+        private readonly HeldRegions.AdministrationIndex _index = new();
+        private Dictionary<int, List<ScenarioState>> _held;
+
+        internal static WeeklyRegions Begin(Campaign campaign)
+        {
+            var slice = ByWorld.GetValue(campaign, static c => new WeeklyRegions(c));
+            slice.Invalidate();
+            return slice;
+        }
+
+        internal void Invalidate() => _held = null;
+
+        internal List<ScenarioState> Of(Campaign campaign, Nation nation) =>
+            ReferenceEquals(world, campaign)
+                ? HeldRegions.FillEconomyOf(campaign, nation, _regions, refresh: false,
+                    administrations: _held ??= HeldRegions.CommittedAdministrations(campaign, _index))
+                : HeldRegions.EconomyOf(campaign, nation, refresh: false);
+    }
+
+    internal static float ComputeNationWeeklyValueAdded(
+        Campaign campaign,
+        Nation nation,
+        out float netCommodityValueAdded,
+        out float servicesValueAdded,
+        out float intermediateBurn,
+        bool updateRegionalStamp,
+        WeeklyRegions slice)
     {
         netCommodityValueAdded = 0f;
         servicesValueAdded = 0f;
         intermediateBurn = 0f;
         if (campaign is null || nation is null) return 0f;
 
-        var states = HeldRegions.EconomyOf(campaign, nation, refresh: false);
+        var states = slice?.Of(campaign, nation) ?? HeldRegions.EconomyOf(campaign, nation, refresh: false);
         var grossCommodity = MathF.Max(0f, nation.GrossOutput);
         var regionGrossSum = 0f;
         var burnSum = 0f;

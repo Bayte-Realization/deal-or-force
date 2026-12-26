@@ -53,6 +53,7 @@ public static partial class EconomySystem
             if (nationsList.Count > 0) ControlTally.World(campaign, 0, 0);
             using var prepList = new HeapPooledList<EconomyNationPrep>(64);
             using var workList = new HeapPooledList<(int PrepIndex, ScenarioState State)>(512);
+            var gdpRegions = EconomyValueAdded.WeeklyRegions.Begin(campaign);
             var batchYieldLimit = Campaign.IsUnboundedStep ? int.MaxValue : 32;
             var ranInBatch = 0;
             for (var index = 0; index < nationsList.Count; index++)
@@ -66,10 +67,12 @@ public static partial class EconomySystem
                     // cross-nation HeldRegions reads never mix flushed batch-1 states with unflushed batch-2 ones.
                     ranInBatch = 0;
                     yield return 0;
+                    // Peace or occupation may have changed the committed holders during the pause.
+                    gdpRegions.Invalidate();
                 }
                 ranInBatch++;
                 using var stage = SimProfiler.Measure("economy");
-                ProcessNationEconomyWeek(campaign, nation, maxNationId, atWarById, atWarOverflow, prepList, workList);
+                ProcessNationEconomyWeek(campaign, nation, maxNationId, atWarById, atWarOverflow, prepList, workList, gdpRegions);
             }
             if (prepList.Count > 0)
             {
@@ -121,7 +124,8 @@ public static partial class EconomySystem
         bool[] atWarById,
         HashSet<int> atWarOverflow,
         HeapPooledList<EconomyNationPrep> prepList,
-        HeapPooledList<(int PrepIndex, ScenarioState State)> workList)
+        HeapPooledList<(int PrepIndex, ScenarioState State)> workList,
+        EconomyValueAdded.WeeklyRegions gdpRegions)
     {
         MoneyLedger.Close(campaign, nation);
         IncomePenalties.Expire(campaign, nation);
@@ -164,7 +168,7 @@ public static partial class EconomySystem
         nation.Productivity = M.Clamp(nation.Productivity * (1f + conditions / 52f), 0.15f, 4f);
 
         SecularCycle.Week(campaign, nation, atWar);
-        UpdateNationGdpFromProduction(campaign, nation, states);
+        UpdateNationGdpFromProduction(campaign, nation, states, gdpRegions);
 
         var focusRadicalism = cabinet.Radicalism + government.Radicalism + ideology.Radicalism;
         var cycleRadicalism = (macroWave < -0.15f ? (-macroWave - 0.15f) * 0.0022f : 0f) + sclerosis * 0.0010f;
@@ -231,12 +235,13 @@ public static partial class EconomySystem
     // per-state RegionalIntermediateBurn / RegionalValueAdded) are read from buildings and markets, not from
     // cohorts, so they need no PopulationGroup; the cohort side of the week runs on PopulationSoA
     // (EconomyCore.SoA.cs, HouseholdEconomy.SoA.cs).
-    private static void UpdateNationGdpFromProduction(Campaign campaign, Nation nation, ScenarioState[] states)
+    private static void UpdateNationGdpFromProduction(Campaign campaign, Nation nation, ScenarioState[] states,
+        EconomyValueAdded.WeeklyRegions gdpRegions)
     {
         float commodityVa = 0f, servicesVa = 0f, burn = 0f;
         var weeklyVa = campaign.Defines.OrganicValueAddedGdpEnabled
             ? EconomyValueAdded.ComputeNationWeeklyValueAdded(
-                campaign, nation, out commodityVa, out servicesVa, out burn)
+                campaign, nation, out commodityVa, out servicesVa, out burn, true, gdpRegions)
             : nation.GrossOutput;
         if (campaign.Defines.OrganicValueAddedGdpEnabled)
         {

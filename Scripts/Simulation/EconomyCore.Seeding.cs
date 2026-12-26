@@ -356,12 +356,13 @@ public static partial class EconomySystem
         foreach (var n in campaign.Nations) ProductionCapacity.Initialize(n);
         MarketSystem.Prime(campaign);
 
+        var gdpRegions = EconomyValueAdded.WeeklyRegions.Begin(campaign);
         foreach (var nation in campaign.Nations)
         {
             float commodityVa = 0f, servicesVa = 0f, burn = 0f;
             var weeklyVa = campaign.Defines.OrganicValueAddedGdpEnabled
                 ? EconomyValueAdded.ComputeNationWeeklyValueAdded(
-                    campaign, nation, out commodityVa, out servicesVa, out burn)
+                    campaign, nation, out commodityVa, out servicesVa, out burn, true, gdpRegions)
                 : nation.GrossOutput;
             if (campaign.Defines.OrganicValueAddedGdpEnabled)
             {

@@ -151,16 +151,36 @@ public static class HeldRegions
     public static List<ScenarioState> EconomyOf(Campaign c, Nation nation, bool refresh = true) =>
         FillEconomyOf(c, nation, _scratch ??= new List<ScenarioState>(), refresh);
 
-    /// <summary>Index the committed administrations once for a whole market pass, in region order.</summary>
-    internal static Dictionary<int, List<ScenarioState>> CommittedAdministrations(Campaign c)
+    /// <summary>Reusable lists owned by a single consumer in a single campaign.
+    /// A slot represents a holder only until the next complete scan, in region order.</summary>
+    internal sealed class AdministrationIndex
     {
-        var heldByNation = new Dictionary<int, List<ScenarioState>>();
+        internal readonly Dictionary<int, List<ScenarioState>> ByHolder = new();
+        internal readonly List<List<ScenarioState>> Rows = new();
+    }
+
+    /// <summary>Index committed administrations for one pass, without changing occupation state.</summary>
+    internal static Dictionary<int, List<ScenarioState>> CommittedAdministrations(Campaign c,
+        AdministrationIndex scratch = null)
+    {
+        var heldByNation = scratch?.ByHolder ?? new Dictionary<int, List<ScenarioState>>();
+        foreach (var old in heldByNation.Values) old.Clear();
+        heldByNation.Clear();
         if (!c.Defines.HeldRegionsWorkForHolder) return heldByNation;
         foreach (var state in c.States)
         {
             if (!Administered(c, state)) continue;
             if (!heldByNation.TryGetValue(state.HeldById, out var held))
-                heldByNation[state.HeldById] = held = new List<ScenarioState>();
+            {
+                var slot = heldByNation.Count;
+                if (scratch is not null && slot < scratch.Rows.Count) held = scratch.Rows[slot];
+                else
+                {
+                    held = new List<ScenarioState>();
+                    scratch?.Rows.Add(held);
+                }
+                heldByNation.Add(state.HeldById, held);
+            }
             held.Add(state);
         }
         return heldByNation;

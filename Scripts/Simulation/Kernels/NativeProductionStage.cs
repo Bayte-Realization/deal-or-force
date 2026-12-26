@@ -184,7 +184,7 @@ public static partial class NativeProductionStage
     private static readonly object UploadGate = new();
     private static int _uploadedVersion = -1;
 
-    private sealed class ChunkScratch
+    internal sealed class ChunkScratch
     {
         public ProductionNationDesc[] Nations = Array.Empty<ProductionNationDesc>();
         public ProductionStateDesc[] States = Array.Empty<ProductionStateDesc>();
@@ -206,30 +206,33 @@ public static partial class NativeProductionStage
         public float[] OutNationProd = Array.Empty<float>();
         public float[] OutNationDemand = Array.Empty<float>();
 
-        public void EnsureSizes(int nationCount, int stateCount, int ng, int nb)
+        public void EnsureSizes(int nationCount, int stateCount, int ng)
         {
-            if (Nations.Length < nationCount) Nations = new ProductionNationDesc[Math.Max(nationCount, 32)];
+            if (Nations.Length < nationCount) Nations = new ProductionNationDesc[Math.Max(nationCount + 8, 32)];
             if (States.Length < stateCount)
             {
-                var cap = Math.Max(stateCount, 128);
+                var cap = Math.Max(stateCount + 32, 128);
                 States = new ProductionStateDesc[cap];
                 OutStateGross = new float[cap];
                 OutStateBurn = new float[cap];
             }
             if (QuotePresent.Length < ng)
             {
-                var cap = Math.Max(ng, 512);
+                var cap = Math.Max(ng + Math.Min(512, Array.MaxLength - ng), 512);
                 QuotePresent = new byte[cap];
                 QuotePrice = new float[cap];
                 QuoteSat = new float[cap];
                 QuoteSupplyResp = new float[cap];
                 OutNationProd = new float[cap];
                 OutNationDemand = new float[cap];
-                LineCivFrac = new float[cap];
-                LineMilFrac = new float[cap];
             }
-            if (MethodFactors.Length < nb)
-                MethodFactors = new float[Math.Max(nb, 256)];
+        }
+
+        public void EnsureLines(int count)
+        {
+            if (LineCivFrac.Length >= count) return;
+            LineCivFrac = new float[QuotePresent.Length];
+            LineMilFrac = new float[QuotePresent.Length];
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -259,8 +262,6 @@ public static partial class NativeProductionStage
             Array.Resize(ref MethodOps, cap);
         }
     }
-
-    [ThreadStatic] private static ChunkScratch? _scratch;
 
     private static unsafe bool EnsureCatalogUploaded(ProductionChains.CompiledCatalogSnapshot snap)
     {
@@ -333,7 +334,7 @@ public static partial class NativeProductionStage
         Campaign campaign,
         ReadOnlySpan<NationChunkInput> nationInputs,
         ReadOnlySpan<ScenarioState> flatStates,
-        int goodStride)
+        int goodStride, ChunkScratch scratch)
     {
         var nationCount = nationInputs.Length;
         var stateCount = flatStates.Length;
@@ -368,13 +369,17 @@ public static partial class NativeProductionStage
         }
 
         var tPack = KernelTelemetry.Begin();
-        var scratch = _scratch ??= new ChunkScratch();
         var buildingKinds = snap.BuildingKinds;
         var commodityKinds = snap.CommodityKinds;
         var bldStride = buildingKinds;
+        if (nationCount > Array.MaxLength / Math.Max(goodStride, bldStride))
+        {
+            KernelTelemetry.RecordFallback(KernelId.ProductionStage, KernelFallbackReason.InvalidArgs, 0, stateCount);
+            return false;
+        }
         var ng = nationCount * goodStride;
         var nb = nationCount * bldStride;
-        scratch.EnsureSizes(nationCount, stateCount, ng, nb);
+        scratch.EnsureSizes(nationCount, stateCount, ng);
 
         var defines = campaign.Defines;
         // Mirror ProductionChains.FillRegion's [ThreadStatic] _defines rule exactly (see #1537).
@@ -387,6 +392,8 @@ public static partial class NativeProductionStage
         var bldUsed = 0;
         var depUsed = 0;
         var mopUsed = 0;
+        var linesUsed = 0;
+        var factorsUsed = 0;
 
         for (var ni = 0; ni < nationCount; ni++)
         {
@@ -404,9 +411,6 @@ public static partial class NativeProductionStage
                 if (q is null)
                 {
                     scratch.QuotePresent[gOff + g] = 0;
-                    scratch.QuotePrice[gOff + g] = 0f;
-                    scratch.QuoteSat[gOff + g] = 0f;
-                    scratch.QuoteSupplyResp[gOff + g] = 1f;
                 }
                 else
                 {
@@ -424,6 +428,11 @@ public static partial class NativeProductionStage
             var hasLines = nation.ProductionLines.Count > 0;
             if (hasLines)
             {
+                if (linesUsed == 0)
+                {
+                    scratch.EnsureLines(ng);
+                    linesUsed = ng;
+                }
                 var alloc = inp.Allocation;
                 for (var ri = 0; ri < regGoods.Length; ri++)
                 {
@@ -442,6 +451,12 @@ public static partial class NativeProductionStage
             var mopStart = mopUsed;
             if (hasMethods)
             {
+                if (factorsUsed == 0)
+                {
+                    if (scratch.MethodFactors.Length < nb)
+                        scratch.MethodFactors = new float[Math.Max(nb, 256)];
+                    factorsUsed = nb;
+                }
                 for (var ui = 0; ui < usedStaffed.Length; ui++)
                 {
                     var k = usedStaffed[ui];
@@ -568,10 +583,10 @@ public static partial class NativeProductionStage
                 var state = flatStates[si];
                 var bldStart = bldUsed;
                 var scale = new EconomyValueAdded.BuildingScale(state, fillDefines);
+                scratch.EnsureBldCapacity(bldUsed + state.Buildings.Count);
                 foreach (var (kind, count) in state.Buildings)
                 {
                     if (count <= 0 || (uint)kind >= (uint)buildingKinds) continue;
-                    scratch.EnsureBldCapacity(bldUsed + 1);
                     scratch.BldKind[bldUsed] = (ushort)kind;
                     scratch.BldRawCount[bldUsed] = count;
                     scratch.BldEffUnits[bldUsed] = scale.EffectiveUnits(kind, count);
@@ -579,13 +594,13 @@ public static partial class NativeProductionStage
                 }
 
                 var depStart = depUsed;
+                scratch.EnsureDepCapacity(depUsed + state.ResourceDeposits.Count);
                 foreach (var kv in state.ResourceDeposits)
                 {
                     var val = kv.Value;
                     if (val == 0f) continue;
                     var g = (int)kv.Key;
                     if ((uint)g >= (uint)commodityKinds) continue;
-                    scratch.EnsureDepCapacity(depUsed + 1);
                     scratch.DepGood[depUsed] = (ushort)g;
                     scratch.DepVal[depUsed] = val;
                     depUsed++;
@@ -637,9 +652,9 @@ public static partial class NativeProductionStage
                 pStates, (uint)stateCount,
                 pBldKind, pBldRaw, pBldEff, (uint)bldUsed,
                 pDepGood, pDepVal, (uint)depUsed,
-                pMethodF, (uint)nb,
+                pMethodF, (uint)factorsUsed,
                 pMethodOps, (uint)mopUsed,
-                pLineCiv, pLineMil, (uint)ng,
+                pLineCiv, pLineMil, (uint)linesUsed,
                 pQPresent, pQPrice, pQSat, pQSr, (uint)ng,
                 pOutGross, pOutBurn, pOutProd, pOutDem);
         }

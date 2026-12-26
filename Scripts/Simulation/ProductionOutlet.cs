@@ -158,7 +158,8 @@ public static class ProductionOutlet
         public bool[] Unstorable = Array.Empty<bool>();
         public string UnstorableList;
         public Commodity[][] Inputs = Array.Empty<Commodity[]>();
-        public int InputsVersion = -1;
+        public CommodityCatalog.SnapshotData Catalog;
+        public double[] LargeTotals = Array.Empty<double>();
     }
 
     private static readonly ConditionalWeakTable<Campaign, Week> Weeks = new();
@@ -169,8 +170,8 @@ public static class ProductionOutlet
         if (campaign is null) return;
         var week = Weeks.GetValue(campaign, _ => new Week());
         var d = campaign.Defines;
-        var size = 0;
-        foreach (var good in CommodityCatalog.Snapshot.AllGoods) size = Math.Max(size, (int)good + 1);
+        var catalog = CommodityCatalog.Snapshot;
+        var size = catalog.ByIndex.Length;
         if (week.ImportPrice.Length < size)
         {
             week.ImportPrice = new float[size];
@@ -180,8 +181,9 @@ public static class ProductionOutlet
         }
         if (!d.OutletEnabled) return;
 
-        if (!ReferenceEquals(week.UnstorableList, d.OutletUnstorableGoods))
+        if (!ReferenceEquals(week.Catalog, catalog) || !ReferenceEquals(week.UnstorableList, d.OutletUnstorableGoods))
         {
+            week.Catalog = catalog;
             Array.Clear(week.Unstorable);
             foreach (var id in (d.OutletUnstorableGoods ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                 if (CommodityCatalog.TryParse(id, out var good) && (int)good < week.Unstorable.Length) week.Unstorable[(int)good] = true;
@@ -189,11 +191,16 @@ public static class ProductionOutlet
         }
         week.Inputs = ProductionChains.InputsByGood(size, ProductionChains.Secondary(campaign));
 
-        Span<double> paid = size <= 256 ? stackalloc double[size] : new double[size];
-        Span<double> bought = size <= 256 ? stackalloc double[size] : new double[size];
-        Span<double> wanted = size <= 256 ? stackalloc double[size] : new double[size];
-        Span<double> spare = size <= 256 ? stackalloc double[size] : new double[size];
-        paid.Clear(); bought.Clear(); wanted.Clear(); spare.Clear();
+        // The common case fits on the stack. Large mod catalogues share one
+        // campaign-owned array instead of allocating four arrays every week.
+        var length = checked(size * 4);
+        if (size > 256 && week.LargeTotals.Length < length) week.LargeTotals = new double[length];
+        Span<double> totals = size <= 256 ? stackalloc double[length] : week.LargeTotals.AsSpan(0, length);
+        totals.Clear();
+        var paid = totals[..size];
+        var bought = totals.Slice(size, size);
+        var wanted = totals.Slice(size * 2, size);
+        var spare = totals[(size * 3)..];
         for (var i = 0; i < nations.Count; i++)
         {
             foreach (var quote in nations[i].Market.Values)
@@ -251,7 +258,7 @@ public static class ProductionOutlet
             quote.Stock = StableMath.Round(stock + stocked, 4);
             quote.Stocked = stocked;
             quote.Drawn = 0f;
-            quote.Outlet = Factor(campaign, nation, quote, week, target, out _);
+            quote.Outlet = Factor(campaign, nation, quote, week, target, out _, explain: false);
         }
     }
 
@@ -312,28 +319,35 @@ public static class ProductionOutlet
             : 1f;
     }
 
-    private static float Factor(Campaign campaign, Nation nation, MarketQuote quote, Week week, float target, out OutletReason reason)
+    private static float Factor(Campaign campaign, Nation nation, MarketQuote quote, Week week, float target,
+        out OutletReason reason, bool explain = true)
     {
         var d = campaign.Defines;
         var response = PriceResponse(d, quote);
         var keepWorking = MathF.Max(0f, d.OutletKeepWorking);
         var g = (int)quote.Commodity;
         var exportOpen = (uint)g < (uint)week.Wanted.Length && week.Wanted[g] != 0;
-        var margin = Margin(d, nation, quote, week);
-        var room = target - quote.Stock;
+        // The weekly calculation only needs the multiplier. An input-price walk
+        // can affect it only when the export floor can raise actual production.
+        // The screen still asks for the precise reason, including a poor margin.
+        if (!explain && (!exportOpen || response >= keepWorking))
+        {
+            reason = OutletReason.None;
+            return response;
+        }
 
         if (quote.Production <= 0.0001f && quote.Demand <= 0.0001f) { reason = OutletReason.None; return response; }
         // Only where the country's own plants already cover its home market. An importer lifted
         // too made at home what it used to buy, and the world's exporters lost the sale: SimBench
         // 730 days, seed 20260830, the United States' exports fell by a third and its GDP by 6.6 %.
         if (!OwnCovered(quote)) { reason = OutletReason.Home; return response; }
-        if (margin < d.OutletMinimumMargin) { reason = OutletReason.NoMargin; return response; }
+        if (Margin(d, nation, quote, week) < d.OutletMinimumMargin) { reason = OutletReason.NoMargin; return response; }
         if (exportOpen) { reason = OutletReason.Export; return MathF.Max(response, keepWorking); }
         // Nobody abroad wants more: the plant follows the price, and what the home market leaves
         // goes into the stock while it has room - it used to be lost. Made on purpose for the
         // stock, it was offered to the world as well and lowered every price: SimBench 730 days,
         // seed 20260830, the world's price index 1-2 points lower all through, GDP 1.4 % lower.
-        reason = room > 0.0001f ? OutletReason.Stock : OutletReason.StockFull;
+        reason = target - quote.Stock > 0.0001f ? OutletReason.Stock : OutletReason.StockFull;
         return response;
     }
 

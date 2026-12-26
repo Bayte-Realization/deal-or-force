@@ -121,12 +121,10 @@ struct ProductionCatalogArena {
     bld_infrastructure: usize,
     bld_extraction: usize,
     bld_arms: usize,
-    used_raw: Vec<u16>,
     used_staffed: Vec<u16>,
-    used_deposits: Vec<u16>,
     regional_recipes: Vec<CompiledRecipeDesc>,
     national_recipes: Vec<CompiledRecipeDesc>,
-    terms: Vec<CompiledTermDesc>,
+    terms: Vec<BoundTerm>,
     term_factors: Vec<u16>,
     needs: Vec<CompiledGoodFloor>,
     shortfalls: Vec<CompiledGoodFloor>,
@@ -142,33 +140,18 @@ fn catalog_lock() -> &'static RwLock<Option<Arc<ProductionCatalogArena>>> {
 struct EvalScratch {
     slots: Vec<f32>,
     raw_counts: Vec<i32>,
-    eff_units: Vec<f32>,
-    dep_vals: Vec<f32>,
-    touched_blds: Vec<u16>,
-    touched_deps: Vec<u16>,
     reg_factor_offsets: Vec<u32>,
     reg_factors: Vec<f32>,
 }
 
 impl EvalScratch {
-    fn prepare(
-        &mut self,
-        slot_count: usize,
-        building_kinds: usize,
-        commodity_kinds: usize,
-        reg_len: usize,
-    ) {
-        if self.slots.len() < slot_count {
-            self.slots.resize(slot_count, 0.0f32);
+    fn prepare(&mut self, slot_count: usize, building_kinds: usize, reg_len: usize) {
+        if self.slots.len() <= slot_count {
+            self.slots.resize(slot_count + 1, 0.0f32);
         }
+        self.slots[slot_count] = 1.0; // identity for constants and single-factor terms
         if self.raw_counts.len() < building_kinds {
             self.raw_counts.resize(building_kinds, 0);
-        }
-        if self.eff_units.len() < building_kinds {
-            self.eff_units.resize(building_kinds, 0.0f32);
-        }
-        if self.dep_vals.len() < commodity_kinds {
-            self.dep_vals.resize(commodity_kinds, 0.0f32);
         }
         if self.reg_factor_offsets.len() < reg_len + 1 {
             self.reg_factor_offsets.resize(reg_len + 1, 0);
@@ -274,12 +257,13 @@ pub fn upload_catalog(
         bld_infrastructure,
         bld_extraction,
         bld_arms,
-        used_raw: used_raw.to_vec(),
         used_staffed: used_staffed.to_vec(),
-        used_deposits: used_deposits.to_vec(),
         regional_recipes: regional_recipes.to_vec(),
         national_recipes: national_recipes.to_vec(),
-        terms: terms.to_vec(),
+        terms: terms
+            .iter()
+            .map(|t| BoundTerm::new(t, term_factors, slot_count as u16))
+            .collect(),
         term_factors: term_factors.to_vec(),
         needs: needs.to_vec(),
         shortfalls: shortfalls.to_vec(),
@@ -291,22 +275,49 @@ pub fn upload_catalog(
     Ok(())
 }
 
-#[inline(always)]
-fn eval_term(term: &CompiledTermDesc, term_factors: &[u16], slots: &[f32]) -> f32 {
-    let mut v = term.weight;
-    let start = term.fac_start as usize;
-    let end = start + (term.fac_len as usize);
-    for &slot in &term_factors[start..end] {
-        v *= slots[slot as usize];
+// Most expressions contain one or two factors. Bind those slots when the
+// catalogue is uploaded. Longer mod expressions keep their full ordered tail.
+struct BoundTerm {
+    weight: f32,
+    first: u16,
+    second: u16,
+    start: u32,
+    len: u16,
+    is_intermediate: u8,
+}
+
+impl BoundTerm {
+    fn new(term: &CompiledTermDesc, factors: &[u16], identity: u16) -> Self {
+        let start = term.fac_start as usize;
+        let slots = &factors[start..start + term.fac_len as usize];
+        Self {
+            weight: term.weight,
+            first: slots.first().copied().unwrap_or(identity),
+            second: slots.get(1).copied().unwrap_or(identity),
+            start: term.fac_start,
+            len: term.fac_len,
+            is_intermediate: term.is_intermediate,
+        }
     }
-    v
+
+    #[inline(always)]
+    fn eval(&self, factors: &[u16], slots: &[f32]) -> f32 {
+        let mut v = (self.weight * slots[self.first as usize]) * slots[self.second as usize];
+        if self.len > 2 {
+            let start = self.start as usize;
+            for &slot in &factors[start + 2..start + self.len as usize] {
+                v *= slots[slot as usize];
+            }
+        }
+        v
+    }
 }
 
 #[inline(always)]
-fn eval_terms_sum(terms: &[CompiledTermDesc], term_factors: &[u16], slots: &[f32]) -> f32 {
+fn eval_terms_sum(terms: &[BoundTerm], term_factors: &[u16], slots: &[f32]) -> f32 {
     let mut total = 0.0f32;
     for term in terms {
-        total += eval_term(term, term_factors, slots);
+        total += term.eval(term_factors, slots);
     }
     total
 }
@@ -397,28 +408,14 @@ pub fn eval_chunk(
 
     EVAL_SCRATCH.with(|cell| {
         let mut scratch = cell.borrow_mut();
-        scratch.prepare(
-            slot_count,
-            building_kinds,
-            commodity_kinds,
-            arena.regional_recipes.len(),
-        );
+        scratch.prepare(slot_count, building_kinds, arena.regional_recipes.len());
 
         let EvalScratch {
             slots,
             raw_counts,
-            eff_units,
-            dep_vals,
-            touched_blds,
-            touched_deps,
             reg_factor_offsets,
             reg_factors,
         } = &mut *scratch;
-
-        // Ensure clean state on entry (every state clears its own touched indices on exit).
-        raw_counts[..building_kinds].fill(0);
-        eff_units[..building_kinds].fill(0.0f32);
-        dep_vals[..commodity_kinds].fill(0.0f32);
 
         for (ni, nation) in nations.iter().enumerate() {
             let st_start = nation.state_start as usize;
@@ -524,43 +521,32 @@ pub fn eval_chunk(
                         || d_start > d_end
                         || d_end > dep_good.len()
                     {
-                        // Clean up before returning error.
-                        for &k in touched_blds.iter() {
-                            raw_counts[k as usize] = 0;
-                            eff_units[k as usize] = 0.0f32;
-                        }
-                        touched_blds.clear();
-                        for &g in touched_deps.iter() {
-                            dep_vals[g as usize] = 0.0f32;
-                        }
-                        touched_deps.clear();
                         return Err(-4);
                     }
 
-                    // Unpack sparse buildings & deposits for this state.
-                    touched_blds.clear();
+                    // Expand directly into recipe slots. Clearing the used prefix
+                    // also isolates a new catalogue from every previous world.
+                    slots[..slot_count].fill(0.0);
+                    if !n_mops.is_empty() {
+                        raw_counts[..building_kinds].fill(0);
+                    }
                     for bi in b_start..b_end {
                         let k = bld_kind[bi] as usize;
                         if k < building_kinds {
-                            raw_counts[k] = bld_raw_count[bi];
-                            eff_units[k] = bld_eff_units[bi];
-                            touched_blds.push(k as u16);
+                            slots[raw_base + k] = bld_eff_units[bi];
+                            if !n_mops.is_empty() {
+                                raw_counts[k] = bld_raw_count[bi];
+                            }
                         }
                     }
-                    touched_deps.clear();
                     for di in d_start..d_end {
                         let g = dep_good[di] as usize;
                         if g < commodity_kinds {
-                            dep_vals[g] = dep_val[di];
-                            touched_deps.push(g as u16);
+                            slots[dep_base + g] = dep_val[di];
                         }
                     }
 
                     // FillRegion (matching ProductionChains.cs:649-689).
-                    slots[0..FIXED_SLOTS].fill(0.0f32);
-                    slots[civ_slot] = 0.0f32;
-                    slots[mil_slot] = 0.0f32;
-
                     let out_factor = st.out_factor;
                     slots[SLOT_POPULATION] = st.pop_m;
                     slots[SLOT_URBANIZATION] = st.urban;
@@ -568,10 +554,6 @@ pub fn eval_chunk(
                     slots[SLOT_OUTPUT_FACTOR] = out_factor;
                     slots[SLOT_INCOME] = nation.income_factor;
 
-                    for &k in &arena.used_raw {
-                        let ku = k as usize;
-                        slots[raw_base + ku] = eff_units[ku];
-                    }
                     if has_methods {
                         for &k in &arena.used_staffed {
                             let ku = k as usize;
@@ -588,14 +570,9 @@ pub fn eval_chunk(
                             slots[FIXED_SLOTS + ku] = slots[raw_base + ku] * out_factor;
                         }
                     }
-                    for &g in &arena.used_deposits {
-                        let gu = g as usize;
-                        slots[dep_base + gu] = dep_vals[gu];
-                    }
-
-                    let infrastructure = eff_units[arena.bld_infrastructure];
-                    let extraction = eff_units[arena.bld_extraction];
-                    let agriculture = eff_units[arena.bld_agriculture];
+                    let infrastructure = slots[raw_base + arena.bld_infrastructure];
+                    let extraction = slots[raw_base + arena.bld_extraction];
+                    let agriculture = slots[raw_base + arena.bld_agriculture];
                     slots[SLOT_EXTRACTION_EFFICIENCY] = ((0.32f32
                         + ((extraction * 0.72f32) * ext_method))
                         + (infrastructure * 0.11f32))
@@ -652,7 +629,7 @@ pub fn eval_chunk(
                             for term in
                                 &arena.terms[recipe.dem_start as usize..recipe.dem_end as usize]
                             {
-                                let amount = eval_term(term, &arena.term_factors, slots);
+                                let amount = term.eval(&arena.term_factors, slots);
                                 demand += amount;
                                 if term.is_intermediate != 0 {
                                     units += max0_f32(amount);
@@ -706,17 +683,6 @@ pub fn eval_chunk(
 
                     out_state_gross[si] = gross;
                     out_state_burn[si] = intermediate_burn;
-
-                    // Clear only touched sparse slots in O(nnz).
-                    for &k in touched_blds.iter() {
-                        raw_counts[k as usize] = 0;
-                        eff_units[k as usize] = 0.0f32;
-                    }
-                    touched_blds.clear();
-                    for &g in touched_deps.iter() {
-                        dep_vals[g as usize] = 0.0f32;
-                    }
-                    touched_deps.clear();
                 }
             }
 
@@ -779,6 +745,26 @@ pub fn eval_chunk(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hot_terms_preserve_constant_single_and_mod_factor_order() {
+        let slots = [0.01, -0.5, 1.1, 0.22, 1.0];
+        let factors = [3u16, 1, 2, 0, 3, 0, 2];
+        for len in 0..=6 {
+            let desc = CompiledTermDesc {
+                weight: 13.091,
+                fac_start: 1,
+                fac_len: len,
+                is_intermediate: 1,
+                _pad0: 0,
+            };
+            let bound = BoundTerm::new(&desc, &factors, 4);
+            let initial = factors[1..1 + len as usize]
+                .iter()
+                .fold(desc.weight, |x, i| x * slots[*i as usize]);
+            assert_eq!(bound.eval(&factors, &slots).to_bits(), initial.to_bits());
+        }
+    }
 
     // Both fixtures replace the process-wide catalog. Keep their setup and
     // assertions together even when cargo test schedules the tests in parallel.

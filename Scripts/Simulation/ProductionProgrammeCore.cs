@@ -31,13 +31,19 @@ public sealed class ProductionAllocation
     public int Military { get; internal set; }
     public int CivilianUsed { get; internal set; }
     public int MilitaryUsed { get; internal set; }
-    private readonly Dictionary<Commodity, int> _assigned = new();
+    private Dictionary<Commodity, int> _assigned;
     public int Capacity(ProductionPool pool) => pool == ProductionPool.Civilian ? Civilian : Military;
     public int Free(ProductionPool pool) => Capacity(pool) - (pool == ProductionPool.Civilian ? CivilianUsed : MilitaryUsed);
-    public int Assigned(Commodity good) => _assigned.GetValueOrDefault(good);
+    public int Assigned(Commodity good) => _assigned?.GetValueOrDefault(good) ?? 0;
+    internal bool HasLine(Commodity good) => _assigned?.ContainsKey(good) == true;
+    internal void ClearLines()
+    {
+        _assigned?.Clear();
+        CivilianUsed = MilitaryUsed = 0;
+    }
     internal void Assign(Commodity good, int units)
     {
-        _assigned[good] = units;
+        (_assigned ??= new())[good] = units;
         if (ProductionProgramme.PoolOf(good) == ProductionPool.Civilian) CivilianUsed += units;
         else MilitaryUsed += units;
     }
@@ -54,8 +60,8 @@ public sealed class ProductionAllocation
         var capacity = Capacity(pool);
         if (capacity <= 0) return 0f;
         var free = Math.Max(0, Free(pool));
-        return Math.Min(capacity, (ProductionProgramme.PoolOf(good) == pool && _assigned.TryGetValue(good, out var units)
-            ? units + free : free)) / (float)capacity;
+        return Math.Min(capacity, ProductionProgramme.PoolOf(good) == pool
+            ? Assigned(good) + free : free) / (float)capacity;
     }
 }
 
@@ -155,27 +161,39 @@ public static class ProductionProgramme
     public static ProductionAllocation Allocate(Campaign campaign, Nation nation) => Allocate(campaign.StatesOf(nation), nation);
     public static ProductionAllocation Allocate(IEnumerable<ScenarioState> states, Nation nation)
     {
-        long civilian = 0, military = 0;
-        foreach (var state in states)
+        var counts = new FactoryCounts();
+        foreach (var state in states) counts.Include(state);
+        return Allocate(counts, nation, new ProductionAllocation());
+    }
+
+    internal struct FactoryCounts
+    {
+        internal long Civilian, Military;
+
+        internal void Include(ScenarioState state)
         {
-            civilian += Math.Max(0, state.Buildings.GetValueOrDefault(BuildingKind.CivilianIndustry));
-            military += Math.Max(0, state.Buildings.GetValueOrDefault(BuildingKind.ArmsIndustry));
+            Civilian += Math.Max(0, state.Buildings.GetValueOrDefault(BuildingKind.CivilianIndustry));
+            Military += Math.Max(0, state.Buildings.GetValueOrDefault(BuildingKind.ArmsIndustry));
         }
-        var result = new ProductionAllocation
-        {
-            CivilianFactories = (int)Math.Min(int.MaxValue, civilian), MilitaryFactories = (int)Math.Min(int.MaxValue, military),
-            RawCivilian = Capacity(civilian)
-        };
+    }
+
+    // Market workers own the result until their chunk has applied all demand scales.
+    // Public callers, including orders and previews, always receive a separate object.
+    internal static ProductionAllocation Allocate(FactoryCounts counts, Nation nation, ProductionAllocation result)
+    {
+        result.ClearLines();
+        result.CivilianFactories = (int)Math.Min(int.MaxValue, counts.Civilian);
+        result.MilitaryFactories = (int)Math.Min(int.MaxValue, counts.Military);
+        result.RawCivilian = Capacity(counts.Civilian);
         result.Converted = nation.ConvertedCivilianUnits < 0 ? FromShare(nation.ArmsFocus, result.RawCivilian)
             : Math.Clamp(nation.ConvertedCivilianUnits, 0, result.RawCivilian);
         // Decimal avoids 1000 * 0.35f becoming 349.999994 and losing a whole unit; the decimal is
         // made from the float's seven digits, not by a cast (see SevenDigits).
         result.ConvertedMilitary = (int)decimal.Floor(result.Converted * _conversionEfficiencyDecimal);
-        result.Military = Capacity(military) + result.ConvertedMilitary;
-        var seen = new HashSet<Commodity>();
+        result.Military = Capacity(counts.Military) + result.ConvertedMilitary;
         foreach (var line in nation.ProductionLines)
         {
-            if (line is null || !IsLineable(line.Good) || !seen.Add(line.Good)) continue;
+            if (line is null || !IsLineable(line.Good) || result.HasLine(line.Good)) continue;
             var pool = PoolOf(line.Good);
             var requested = line.Units == -1 ? FromShare(line.Share, result.Capacity(pool)) : Math.Max(0, line.Units);
             result.Assign(line.Good, Math.Min(requested, result.Free(pool)));

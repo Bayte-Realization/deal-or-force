@@ -547,18 +547,25 @@ public static class MarketSystem
     /// <summary>How many goods one stage of the pricing settles before checking frame budget.</summary>
     private const int PricingStageCommodities = 6;
 
-    [ThreadStatic] private static List<ScenarioState> _stateScratch;
-    [ThreadStatic] private static BalanceChunkScratch _balanceChunkScratch;
     private static readonly ConditionalWeakTable<Campaign, KernelBatchBuffers> KernelBuffers = new();
 
-    private sealed class BalanceChunkScratch
+    // Chunks are leased from one campaign. A worker can change between weeks and
+    // a pooled thread must not keep an exited campaign's regions or quotes alive.
+    private sealed class BalanceChunkScratch(KernelBatchBuffers owner) : IDisposable
     {
         public NativeProductionStage.NationChunkInput[] Nations = Array.Empty<NativeProductionStage.NationChunkInput>();
         public ScenarioState[] FlatStates = Array.Empty<ScenarioState>();
+        public readonly List<ScenarioState> States = new();
+        public readonly ProductionChains.RegionFactors Factors = new();
+        public NativeProductionStage.ChunkScratch Native;
+        public ProductionAllocation[] Allocations = { new() };
 
         public void EnsureNations(int count)
         {
-            if (Nations.Length < count) Nations = new NativeProductionStage.NationChunkInput[Math.Max(count, 32)];
+            if (Nations.Length >= count) return;
+            var size = Math.Max(count + 8, 32);
+            Nations = new NativeProductionStage.NationChunkInput[size];
+            Array.Resize(ref Allocations, size);
         }
 
         public void EnsureStates(int count)
@@ -566,14 +573,37 @@ public static class MarketSystem
             if (FlatStates.Length < count)
                 Array.Resize(ref FlatStates, Math.Max(count, FlatStates.Length == 0 ? 128 : FlatStates.Length * 2));
         }
+
+        public void Dispose()
+        {
+            States.Clear();
+            Array.Clear(Nations);
+            Array.Clear(FlatStates);
+            Factors.Nation = null;
+            Array.Clear(Factors.Quote);
+            owner.ReturnChunk(this);
+        }
     }
 
     private sealed class KernelBatchBuffers
     {
+        public readonly NativeMarketKernels.WeekBuffers Week = new();
+        public readonly HeldRegions.AdministrationIndex Administrations = new();
+        private readonly Stack<BalanceChunkScratch> _chunks = new();
+        public BalanceChunkScratch RentChunk()
+        {
+            lock (_chunks)
+                return _chunks.TryPop(out var chunk) ? chunk : new BalanceChunkScratch(this);
+        }
+        public void ReturnChunk(BalanceChunkScratch chunk)
+        {
+            lock (_chunks) _chunks.Push(chunk);
+        }
         // Both survive yields. A worker thread can run another campaign between
         // slices and must not own the previous world's countries after it exits.
         public readonly List<Nation> PricingNations = new();
         public NationTally[] Tallies = Array.Empty<NationTally>();
+        public Dictionary<int, NationTally> ExtraTallies;
 
         public float[] BasePrices = Array.Empty<float>();
         public byte[] TradedWorld = Array.Empty<byte>();
@@ -597,48 +627,63 @@ public static class MarketSystem
         public float[] WeeklyTradeBalance = Array.Empty<float>();
         public float[] WeeklyTariffIncome = Array.Empty<float>();
 
-        private MarketQuote[][] _nationQuoteRows = Array.Empty<MarketQuote[]>();
-        public MarketQuote[][] ActivePriceQuoteRows = Array.Empty<MarketQuote[]>();
+        private MarketQuote[][] _quoteRows = Array.Empty<MarketQuote[]>();
+        private int _activeRows;
+        public MarketQuote[][] QuoteRows => _quoteRows;
 
-        public void PrepareQuoteTable(IReadOnlyList<Nation> nations)
+        // All workers get disjoint ranges of the active list. Index by range position,
+        // so sparse mod IDs and long-retired countries never determine table storage.
+        public void PrepareQuoteTable(int count)
         {
-            var maxId = -1;
-            for (var i = 0; i < nations.Count; i++)
-                maxId = Math.Max(maxId, nations[i].Id);
-            if (maxId >= _nationQuoteRows.Length)
-                Array.Resize(ref _nationQuoteRows, Math.Max(maxId + 64, 128));
+            if (count > _quoteRows.Length)
+                Array.Resize(ref _quoteRows, Math.Max(count + 32, 128));
+            if (count < _activeRows)
+                Array.Clear(_quoteRows, count, _activeRows - count);
+            _activeRows = count;
         }
 
-        public MarketQuote[] GetNationQuotes(Nation nation, CommodityCatalog.SnapshotData catalogSnap)
+        public MarketQuote[] BeginQuoteRow(int index, CommodityCatalog.SnapshotData catalogSnap)
         {
-            var id = nation.Id;
-            if ((uint)id >= (uint)_nationQuoteRows.Length) return null;
+            if ((uint)index >= (uint)_activeRows) return null;
             // Reuse storage, never cached identity. Seed and mods can replace a quote or a
             // key without changing the count. One walk also drops removed goods and stale holes.
-            var row = _nationQuoteRows[id];
+            var row = _quoteRows[index];
             var size = catalogSnap.ByIndex.Length;
             if (row is null || row.Length != size)
-                _nationQuoteRows[id] = row = new MarketQuote[size];
+                _quoteRows[index] = row = new MarketQuote[size];
             else
                 Array.Clear(row);
-            foreach (var (good, quote) in nation.Market)
-                if ((uint)good < (uint)size) row[(int)good] = quote;
+            return row;
+        }
+
+        public MarketQuote[] GetNationQuotes(int index, Nation nation, CommodityCatalog.SnapshotData catalogSnap)
+        {
+            var row = BeginQuoteRow(index, catalogSnap);
+            if (row is not null)
+                foreach (var (good, quote) in nation.Market)
+                    if ((uint)good < (uint)row.Length) row[(int)good] = quote;
             return row;
         }
 
         public void EnsurePriceCapacity(int goodCount, int nationCount)
         {
+            if (nationCount > _activeRows) PrepareQuoteTable(nationCount);
             if (BasePrices.Length < goodCount) BasePrices = new float[goodCount];
             if (TradedWorld.Length < goodCount) TradedWorld = new byte[goodCount];
-            if (ActivePriceQuoteRows.Length < nationCount) ActivePriceQuoteRows = new MarketQuote[nationCount][];
-            var total = goodCount * nationCount;
-            if (Demand.Length < total) Demand = new float[total];
-            if (Production.Length < total) Production = new float[total];
-            if (Imports.Length < total) Imports = new float[total];
-            if (Relieved.Length < total) Relieved = new float[total];
-            if (Satisfaction.Length < total) Satisfaction = new float[total];
-            if (Prices.Length < total) Prices = new float[total];
-            if (QuoteRefs.Length < total) QuoteRefs = new MarketQuote[total];
+            var total = checked(goodCount * nationCount);
+            var capacity = NativeMarketKernels.CellCapacity(total, goodCount);
+            EnsureAmounts(total, capacity);
+            if (QuoteRefs.Length < total) QuoteRefs = new MarketQuote[capacity];
+        }
+
+        private void EnsureAmounts(int total, int capacity)
+        {
+            if (Demand.Length < total) Demand = new float[capacity];
+            if (Production.Length < total) Production = new float[capacity];
+            if (Imports.Length < total) Imports = new float[capacity];
+            if (Relieved.Length < total) Relieved = new float[capacity];
+            if (Satisfaction.Length < total) Satisfaction = new float[capacity];
+            if (Prices.Length < total) Prices = new float[capacity];
         }
 
         public void EnsureClearCapacity(int nationCount, int goodCount)
@@ -653,14 +698,10 @@ public static class MarketSystem
             if (MarketAccess.Length < nationCount) MarketAccess = new float[nationCount];
             if (WeeklyTradeBalance.Length < nationCount) WeeklyTradeBalance = new float[nationCount];
             if (WeeklyTariffIncome.Length < nationCount) WeeklyTariffIncome = new float[nationCount];
-            var total = nationCount * goodCount;
-            if (Production.Length < total) Production = new float[total];
-            if (Demand.Length < total) Demand = new float[total];
-            if (Imports.Length < total) Imports = new float[total];
-            if (Exports.Length < total) Exports = new float[total];
-            if (Relieved.Length < total) Relieved = new float[total];
-            if (Satisfaction.Length < total) Satisfaction = new float[total];
-            if (Prices.Length < total) Prices = new float[total];
+            var total = checked(nationCount * goodCount);
+            var capacity = NativeMarketKernels.CellCapacity(total, goodCount);
+            EnsureAmounts(total, capacity);
+            if (Exports.Length < total) Exports = new float[capacity];
         }
     }
 
@@ -685,7 +726,8 @@ public static class MarketSystem
         // Warm read-only lookup tables before parallel market passes read them concurrently.
         ControlTally.World(campaign, 0, 0);
         HeldRegions.Refresh(campaign);
-        var administrations = HeldRegions.CommittedAdministrations(campaign);
+        var batchBuffers = KernelBuffers.GetOrCreateValue(campaign);
+        var administrations = HeldRegions.CommittedAdministrations(campaign, batchBuffers.Administrations);
         campaign.NationsByMapIndex();
         campaign.StatesOf(0);
         campaign.StateByMapIndex(1);
@@ -693,13 +735,13 @@ public static class MarketSystem
         EnsureJobOrderCache();
         var active = campaign.ActiveNations;
         var activeCount = active.Count;
-        var batchBuffers = KernelBuffers.GetOrCreateValue(campaign);
         var tallies = CollectTallies(campaign, batchBuffers);
         var catalogSnap = CommodityCatalog.Snapshot;
         // What the world's importers paid last week, read before any country's quotes are cleared
         // (ProductionOutlet). Only a market week moves stocks; priming a new campaign does not.
-        if (adjustPrice) ProductionOutlet.PrepareWeek(campaign, active);
-        batchBuffers.PrepareQuoteTable(campaign.Nations);
+        if (adjustPrice)
+            using (SimProfiler.Measure("    mkt:outlet")) ProductionOutlet.PrepareWeek(campaign, active);
+        batchBuffers.PrepareQuoteTable(activeCount);
         if (activeCount > 0 && Campaign.StageOverdue()) yield return 0;
 
         // A whole-step caller has no frame to hand back: the countries go to the workers as one
@@ -726,6 +768,21 @@ public static class MarketSystem
         // named route to a named country - see TradeNetwork.
         foreach (var _ in TradeNetwork.RouteStages(campaign)) yield return 0;
 
+        // A whole week without a yield can clear directly from one nation-major snapshot.
+        // The sliced path keeps observing edits between prices, commerce and national totals.
+        if (adjustPrice && Campaign.IsUnboundedStep)
+        {
+            using (SimProfiler.Measure("    mkt:week"))
+            {
+                if (batchBuffers.Week.TrySettle(campaign, active, catalogSnap))
+                {
+                    ApplyNationalTotals(campaign, active, 0, activeCount, batchBuffers.Week,
+                        BeginCommerce(campaign), KernelId.MarketWeek);
+                    yield break;
+                }
+            }
+        }
+
         // The national stocks cover what the plants and the imports left short (ProductionOutlet):
         // a reserve, drawn after the week's trade so it neither buys less abroad nor sells less.
         if (adjustPrice)
@@ -745,18 +802,25 @@ public static class MarketSystem
             if (n.Market.Count > 0) marketNations.Add(n);
         }
         var pricingChunk = Campaign.IsUnboundedStep ? catalogue.Length : PricingStageCommodities;
+        var refreshPriceRows = true;
         for (var firstGood = 0; firstGood < catalogue.Length; firstGood += pricingChunk)
         {
             var lastGood = Math.Min(firstGood + pricingChunk, catalogue.Length);
             using (SimProfiler.Measure("    mkt:prices"))
-                SettlePrices(campaign, adjustPrice, catalogSnap, catalogue, firstGood, lastGood, marketNations);
-            if (lastGood < catalogue.Length && Campaign.StageOverdue()) yield return 0;
+                SettlePrices(campaign, adjustPrice, catalogSnap, catalogue, firstGood, lastGood, marketNations, refreshPriceRows);
+            refreshPriceRows = false;
+            if (lastGood < catalogue.Length && Campaign.StageOverdue())
+            {
+                yield return 0;
+                // A command or a mod can replace a quote while this pass is suspended.
+                refreshPriceRows = true;
+            }
         }
         marketNations.Clear();
 
         // And what each country made of its own week - shortages, output, income, tariffs -
         // a chunk of countries at a time, in the same order as before: country by country.
-        var commerce = NavalOperations.BeginCommerceBatch(campaign);
+        var commerce = BeginCommerce(campaign);
         var commerceDay = campaign.ElapsedDays;
         var commerceRev = campaign.MapRevision;
         var commerceFleets = campaign.Fleets.Count;
@@ -766,7 +830,7 @@ public static class MarketSystem
             if (commerceDay != campaign.ElapsedDays || commerceRev != campaign.MapRevision ||
                 commerceFleets != campaign.Fleets.Count)
             {
-                commerce = NavalOperations.BeginCommerceBatch(campaign);
+                commerce = BeginCommerce(campaign);
                 commerceDay = campaign.ElapsedDays;
                 commerceRev = campaign.MapRevision;
                 commerceFleets = campaign.Fleets.Count;
@@ -778,9 +842,32 @@ public static class MarketSystem
         }
     }
 
+    private static NavalOperations.CommerceBatch BeginCommerce(Campaign campaign)
+    {
+        using var sample = SimProfiler.Measure("    mkt:commerce");
+        return NavalOperations.BeginCommerceBatch(campaign);
+    }
+
+    private static void ApplyNationalTotals(Campaign campaign, IReadOnlyList<Nation> active, int from, int to,
+        NativeMarketKernels.WeekBuffers week, NavalOperations.CommerceBatch commerce, KernelId kernel)
+    {
+        var t = KernelTelemetry.Begin();
+        for (int index = from; index < to; index++)
+        {
+            ref readonly var result = ref week.Result(index - from);
+            var nation = active[index];
+            nation.GrossOutput = result.Gross + (campaign.Defines.OutletEnabled ? result.StockSales : 0f);
+            MeasureIncome(campaign, nation, result.Real);
+            nation.ShortageIndex = result.Shortage;
+            nation.MarketAccess = 1f - result.Shortage;
+            SettleTrade(campaign, nation, result.Trade, result.Duties, commerce);
+        }
+        KernelTelemetry.EndApply(kernel, t);
+    }
+
     /// <summary>Goods <paramref name="from"/> to <paramref name="to"/>: the world's price, and each country's share of it.</summary>
     private static void SettlePrices(Campaign campaign, bool adjustPrice, CommodityCatalog.SnapshotData catalogSnap,
-        Commodity[] catalogue, int from, int to, List<Nation> nations)
+        Commodity[] catalogue, int from, int to, List<Nation> nations, bool refreshRows)
     {
         var goodCount = to - from;
         var nationCount = nations.Count;
@@ -789,12 +876,14 @@ public static class MarketSystem
         var tPackPrices = KernelTelemetry.Begin();
         var byIndex = catalogSnap.ByIndex;
         var buf = KernelBuffers.GetOrCreateValue(campaign);
-        buf.PrepareQuoteTable(campaign.Nations);
         buf.EnsurePriceCapacity(goodCount, nationCount);
 
-        var nationQuoteRows = buf.ActivePriceQuoteRows;
-        for (var i = 0; i < nationCount; i++)
-            nationQuoteRows[i] = buf.GetNationQuotes(nations[i], catalogSnap);
+        // Consecutive bands share live references only until the next yield.
+        // If a single band remains, a direct lookup avoids a full table rebuild.
+        var nationQuoteRows = refreshRows && to == catalogue.Length && from != 0 ? null : buf.QuoteRows;
+        if (refreshRows && nationQuoteRows is not null)
+            for (var i = 0; i < nationCount; i++)
+                buf.GetNationQuotes(i, nations[i], catalogSnap);
 
         for (var g = 0; g < goodCount; g++)
         {
@@ -810,7 +899,7 @@ public static class MarketSystem
             for (var i = 0; i < nationCount; i++)
             {
                 var idx = row + i;
-                var qRow = nationQuoteRows[i];
+                var qRow = nationQuoteRows?[i];
                 var quote = qRow is not null && (uint)cidx < (uint)qRow.Length
                     ? qRow[cidx]
                     : nations[i].Market.GetValueOrDefault(commodity);
@@ -880,10 +969,14 @@ public static class MarketSystem
             return;
         }
 
+        var buf = KernelBuffers.GetOrCreateValue(campaign);
+        if (buf.Week.TryClear(campaign, active, catalogSnap, from, to))
+        {
+            ApplyNationalTotals(campaign, active, from, to, buf.Week, commerce, KernelId.MarketClearNations);
+            return;
+        }
         var tPackClear = KernelTelemetry.Begin();
         var byIndex = catalogSnap.ByIndex;
-        var buf = KernelBuffers.GetOrCreateValue(campaign);
-        buf.PrepareQuoteTable(campaign.Nations);
         buf.EnsureClearCapacity(batchCount, goodCount);
 
         for (var g = 0; g < goodCount; g++)
@@ -908,7 +1001,7 @@ public static class MarketSystem
                 continue;
             }
 
-            var qRow = buf.GetNationQuotes(nation, catalogSnap);
+            var qRow = buf.GetNationQuotes(index, nation, catalogSnap);
             var row = packedCount * goodCount;
             var complete = true;
             for (var g = 0; g < goodCount; g++)
@@ -1413,9 +1506,10 @@ public static class MarketSystem
         var needed = maxId + 1;
         var dense = buffers.Tallies;
         if (dense.Length < needed)
-            buffers.Tallies = dense = new NationTally[Math.Max(needed, 64)];
+            buffers.Tallies = dense = new NationTally[Math.Min(DenseNationTallyLimit, Math.Max(needed + 16, 64))];
         if (needed > 0) Array.Clear(dense, 0, needed);
-        Dictionary<int, NationTally> overflow = null;
+        var overflow = buffers.ExtraTallies;
+        overflow?.Clear();
 
         foreach (var project in campaign.Construction)
         {
@@ -1435,13 +1529,23 @@ public static class MarketSystem
             SetAtWarTally(dense, ref overflow, war.AttackerId);
             SetAtWarTally(dense, ref overflow, war.DefenderId);
         }
+        buffers.ExtraTallies = overflow;
         return new TallyTable(dense, overflow);
     }
 
-    private static MarketQuote[] PrepareAndZeroNationQuotes(Nation nation, CommodityCatalog.SnapshotData catalogSnap,
-        KernelBatchBuffers batchBuffers)
+    private static void PrepareAndZeroNationQuotes(Nation nation, CommodityCatalog.SnapshotData catalogSnap, MarketQuote[] row)
     {
-        var row = batchBuffers?.GetNationQuotes(nation, catalogSnap);
+        var covered = 0;
+        foreach (var (good, quote) in nation.Market)
+        {
+            if (quote is null) continue;
+            quote.Production = quote.Demand = quote.Imports = quote.Exports = 0f;
+            var index = (int)good;
+            if ((uint)index >= (uint)catalogSnap.ByIndex.Length) continue;
+            if (row is not null) row[index] = quote;
+            if (catalogSnap.ByIndex[index] is not null) covered++;
+        }
+        if (covered == catalogSnap.AllGoods.Length) return;
         // A save can predate a mod that added a good. Complete the market before
         // either evaluator reads it and put the new quote into this week's row.
         foreach (var good in catalogSnap.AllGoods)
@@ -1453,14 +1557,6 @@ public static class MarketSystem
                 nation.Market[good] = quote = new MarketQuote { Commodity = good, Price = CommodityCatalog.Get(good).BasePrice };
             if (row is not null && (uint)index < (uint)row.Length) row[index] = quote;
         }
-        foreach (var quote in nation.Market.Values)
-        {
-            quote.Production = 0f;
-            quote.Demand = 0f;
-            quote.Imports = 0f;
-            quote.Exports = 0f;
-        }
-        return row;
     }
 
     private static void CalculateNationalBalanceRange(Campaign campaign, IReadOnlyList<Nation> active, int from, int to,
@@ -1470,6 +1566,7 @@ public static class MarketSystem
         var count = to - from;
         if (count <= 0) return;
 
+        using var chunk = batchBuffers.RentChunk();
         var canNative = NativeKernelsLoader.EnableProductionStageDefault &&
                         NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapProductionStage);
         if (!canNative)
@@ -1481,14 +1578,13 @@ public static class MarketSystem
             for (var index = from; index < to; index++)
             {
                 var nation = active[index];
-                CalculateNationalBalance(campaign, nation, tallies.Get(nation.Id), administrations, batchBuffers, week);
+                CalculateNationalBalance(campaign, nation, tallies.Get(nation.Id), administrations, week, chunk);
             }
             return;
         }
 
-        var chunk = _balanceChunkScratch ??= new BalanceChunkScratch();
         chunk.EnsureNations(count);
-        var tempStates = _stateScratch ??= new List<ScenarioState>();
+        var tempStates = chunk.States;
         var goodStride = catalogSnap.ByIndex.Length;
         var flatCount = 0;
         var allQuoteRowsValid = goodStride > 0;
@@ -1498,12 +1594,14 @@ public static class MarketSystem
             var nation = active[from + i];
             var tally = tallies.Get(nation.Id);
             if (week) ProductionOutlet.CloseWeek(campaign, nation);
-            var quoteRow = PrepareAndZeroNationQuotes(nation, catalogSnap, batchBuffers);
+            var quoteRow = batchBuffers.BeginQuoteRow(from + i, catalogSnap);
+            PrepareAndZeroNationQuotes(nation, catalogSnap, quoteRow);
             if (quoteRow is null || quoteRow.Length > goodStride)
                 allQuoteRowsValid = false;
 
             var states = HeldRegions.FillEconomyOf(campaign, nation, tempStates, refresh: false, administrations: administrations);
             var staffing = new NationalStaffing();
+            var factories = new ProductionProgramme.FactoryCounts();
             var stStart = flatCount;
             var stCount = states.Count;
             if (stCount > 0)
@@ -1513,11 +1611,12 @@ public static class MarketSystem
                 {
                     var state = states[si];
                     chunk.FlatStates[flatCount++] = state;
+                    factories.Include(state);
                     staffing.Include(campaign, state);
                 }
             }
             var outputFactor = staffing.Apply(campaign, nation);
-            var allocation = ProductionProgramme.Allocate(states, nation);
+            var allocation = ProductionProgramme.Allocate(factories, nation, chunk.Allocations[i] ??= new ProductionAllocation());
             ProductionProgramme.MigrateLegacy(nation, allocation);
 
             chunk.Nations[i] = new NativeProductionStage.NationChunkInput
@@ -1540,7 +1639,7 @@ public static class MarketSystem
                 campaign,
                 chunk.Nations.AsSpan(0, count),
                 chunk.FlatStates.AsSpan(0, flatCount),
-                goodStride))
+                goodStride, chunk.Native ??= new NativeProductionStage.ChunkScratch()))
         {
             for (var i = 0; i < count; i++)
             {
@@ -1548,8 +1647,6 @@ public static class MarketSystem
                 ProductionChains.ApplyDemandScales(campaign, inp.Nation,
                     chunk.FlatStates.AsSpan(inp.StateStart, inp.StateEnd - inp.StateStart), inp.OutputFactor, inp.Allocation);
             }
-            Array.Clear(chunk.FlatStates, 0, flatCount);
-            Array.Clear(chunk.Nations, 0, count);
             return;
         }
 
@@ -1559,7 +1656,7 @@ public static class MarketSystem
         {
             ref readonly var inp = ref chunk.Nations[i];
             var nation = inp.Nation;
-            var factors = ProductionChains.PrepareRegions(nation, defines, ProductionChains.Secondary(campaign));
+            var factors = ProductionChains.PrepareRegions(nation, defines, ProductionChains.Secondary(campaign), chunk.Factors);
             for (var si = inp.StateStart; si < inp.StateEnd; si++)
             {
                 var state = chunk.FlatStates[si];
@@ -1570,36 +1667,39 @@ public static class MarketSystem
             ProductionChains.ApplyDemandScales(campaign, nation,
                 chunk.FlatStates.AsSpan(inp.StateStart, inp.StateEnd - inp.StateStart), inp.OutputFactor, inp.Allocation);
         }
-        Array.Clear(chunk.FlatStates, 0, flatCount);
-        Array.Clear(chunk.Nations, 0, count);
     }
 
     private static void CalculateNationalBalance(Campaign campaign, Nation nation, NationTally tallies,
-        IReadOnlyDictionary<int, List<ScenarioState>> administrations, KernelBatchBuffers batchBuffers = null, bool week = false)
+        IReadOnlyDictionary<int, List<ScenarioState>> administrations, bool week,
+        BalanceChunkScratch chunk)
     {
         // Last week's leftovers into the stock and this week's output factors, while the quotes
         // still hold last week (ProductionOutlet). Nothing but this country's own quotes.
         if (week) ProductionOutlet.CloseWeek(campaign, nation);
-        PrepareAndZeroNationQuotes(nation, CommodityCatalog.Snapshot, batchBuffers);
+        PrepareAndZeroNationQuotes(nation, CommodityCatalog.Snapshot, null);
 
         // The regions whose economy answers to it: its own, less those another country holds,
         // and those it holds of others (HeldRegions) - held ground is ground.
-        var states = HeldRegions.FillEconomyOf(campaign, nation, _stateScratch ??= new List<ScenarioState>(),
+        var states = HeldRegions.FillEconomyOf(campaign, nation, chunk.States,
             refresh: false, administrations: administrations);
         var defines = campaign.Defines;
 
         var staffing = new NationalStaffing();
+        var factories = new ProductionProgramme.FactoryCounts();
         for (var i = 0; i < states.Count; i++)
+        {
+            factories.Include(states[i]);
             staffing.Include(campaign, states[i]);
+        }
         var outputFactor = staffing.Apply(campaign, nation);
 
-        var allocation = ProductionProgramme.Allocate(states, nation);
+        var allocation = ProductionProgramme.Allocate(factories, nation, chunk.Allocations[0]);
         ProductionProgramme.MigrateLegacy(nation, allocation);
         // A region the war has wrecked makes less of everything (WarDamage).
         // What the country's quotes say to every one of its regions is asked once, here
         // (ProductionChains.RegionFactors); nothing between here and the last region writes
         // a price or a satisfaction.
-        var factors = ProductionChains.PrepareRegions(nation, defines, ProductionChains.Secondary(campaign));
+        var factors = ProductionChains.PrepareRegions(nation, defines, ProductionChains.Secondary(campaign), chunk.Factors);
         for (var i = 0; i < states.Count; i++)
         {
             var state = states[i];

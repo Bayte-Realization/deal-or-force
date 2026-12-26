@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::simd::{clamp01_f32, clamp_f32, lerp_clamped_f32, max0_f32};
 
+mod week;
+
+#[inline]
+fn scarcity(demand: f32, production: f32, wanted: f32, spare: f32, traded: bool) -> f32 {
+    let floor = |value: f32| if value < 0.01 { 0.01 } else { value };
+    let (d, p) = if traded {
+        (wanted, spare)
+    } else {
+        (demand, production)
+    };
+    clamp_f32(floor(d) / floor(p), 0.55, 2.75)
+}
+
 /// Bit-exact batched `MarketSystem.SettleSingleGoodPrice` across `good_count` goods x `nation_count` nations.
 /// Data layout: `[good * nation_stride + nation_idx]`.
 #[allow(clippy::too_many_arguments)]
@@ -73,30 +86,13 @@ pub fn settle_prices_batch(
                 spare_exports += p - d;
             }
         }
-        total_demand = max0_f32(total_demand);
-        if total_demand < 0.01f32 {
-            total_demand = 0.01f32;
-        }
-        total_production = max0_f32(total_production);
-        if total_production < 0.01f32 {
-            total_production = 0.01f32;
-        }
-
-        let world_scarcity = if traded_world_price[g] != 0 {
-            let wi = if wanted_imports > 0.01f32 || wanted_imports.is_nan() {
-                wanted_imports
-            } else {
-                0.01f32
-            };
-            let se = if spare_exports > 0.01f32 || spare_exports.is_nan() {
-                spare_exports
-            } else {
-                0.01f32
-            };
-            clamp_f32(wi / se, 0.55f32, 2.75f32)
-        } else {
-            clamp_f32(total_demand / total_production, 0.55f32, 2.75f32)
-        };
+        let world_scarcity = scarcity(
+            total_demand,
+            total_production,
+            wanted_imports,
+            spare_exports,
+            traded_world_price[g] != 0,
+        );
         if !out_world_scarcity.is_empty() {
             out_world_scarcity[g] = world_scarcity;
         }

@@ -1003,6 +1003,17 @@ public static class NavalOperations
 
         var openWars = Warfare.LiveWars(campaign);
         if (openWars.Count == 0) return CommerceBatch.Inactive;
+        // A war on land alone cannot change shipping. In particular a fleet on
+        // escort only offsets raids; it adds no income in their absence. Avoid
+        // building a world-sized war and escort table just to discard it.
+        var potentialThreat = false;
+        foreach (var fleet in campaign.Fleets)
+        {
+            if (fleet.Hulls <= 0 || fleet.Mission is not (FleetMission.Raid or FleetMission.Blockade)) continue;
+            potentialThreat = true;
+            break;
+        }
+        if (!potentialThreat) return CommerceBatch.Inactive;
         var anyWar = false;
         var maxId = -1;
         for (var i = 0; i < campaign.Nations.Count; i++)

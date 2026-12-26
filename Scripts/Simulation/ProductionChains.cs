@@ -619,9 +619,10 @@ public static class ProductionChains
     [ThreadStatic] private static RegionFactors _regionFactors;
 
     /// <summary>The country's factors for every regional recipe, as this week's quotes stand.</summary>
-    internal static RegionFactors PrepareRegions(Nation nation, Defines defines = null, bool secondary = true)
+    internal static RegionFactors PrepareRegions(Nation nation, Defines defines = null, bool secondary = true,
+        RegionFactors prepared = null)
     {
-        var prepared = _regionFactors ??= new RegionFactors();
+        prepared ??= _regionFactors ??= new RegionFactors();
         prepared.Nation = null;
         if (nation is null) return prepared;
         prepared.Secondary = secondary;
