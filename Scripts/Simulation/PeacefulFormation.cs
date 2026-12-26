@@ -523,10 +523,7 @@ public static partial class PeacefulFormation
             foreach (var culture in DemographyCatalog.PrimaryCultures(founder.Tag).Concat(partner.FoundedCultures)
                          .Concat(DemographyCatalog.PrimaryCultures(partner.Tag)))
                 if (!founder.FoundedCultures.Contains(culture, StringComparer.OrdinalIgnoreCase)) founder.FoundedCultures.Add(culture);
-            foreach (var technology in partner.Technologies)
-                if (!founder.Technologies.Contains(technology)) founder.Technologies.Add(technology);
-            foreach (var progress in partner.ResearchProgress)
-                founder.ResearchProgress[progress.Key] = Math.Max(founder.ResearchProgress.GetValueOrDefault(progress.Key), progress.Value);
+            InheritResearch(founder, partner);
             foreach (var army in campaign.Armies.Where(a => a.NationId == partner.Id)) army.NationId = founder.Id;
             foreach (var group in campaign.ArmyGroups.Where(a => a.NationId == partner.Id)) group.NationId = founder.Id;
             foreach (var line in campaign.FrontLines.Where(a => a.NationId == partner.Id))
@@ -550,6 +547,18 @@ public static partial class PeacefulFormation
         campaign.LocateCapitals(preserveExisting: true);
         SupportCore.IndexReach(campaign);
         campaign.MarkStrategicChange();
+    }
+
+    private static void InheritResearch(Nation founder, Nation partner)
+    {
+        var known = founder.Technologies.Count;
+        foreach (var technology in partner.Technologies)
+            if (!founder.Technologies.Contains(technology)) founder.Technologies.Add(technology);
+        // A warmed modifier total otherwise overlooks the inherited technology
+        // until its next unrelated rebuild. Progress alone grants no bonus.
+        if (founder.Technologies.Count != known) NationalModifiers.Invalidate(founder);
+        foreach (var progress in partner.ResearchProgress)
+            founder.ResearchProgress[progress.Key] = Math.Max(founder.ResearchProgress.GetValueOrDefault(progress.Key), progress.Value);
     }
 
     // SimBench checks a seceding country's entire handover before its former regions
@@ -600,10 +609,7 @@ public static partial class PeacefulFormation
             foreach (var culture in DemographyCatalog.PrimaryCultures(founder.Tag).Concat(partner.FoundedCultures)
                          .Concat(DemographyCatalog.PrimaryCultures(partner.Tag)))
                 if (!founder.FoundedCultures.Contains(culture, StringComparer.OrdinalIgnoreCase)) founder.FoundedCultures.Add(culture);
-        foreach (var technology in partner.Technologies)
-            if (!founder.Technologies.Contains(technology)) founder.Technologies.Add(technology);
-        foreach (var progress in partner.ResearchProgress)
-            founder.ResearchProgress[progress.Key] = Math.Max(founder.ResearchProgress.GetValueOrDefault(progress.Key), progress.Value);
+        InheritResearch(founder, partner);
         foreach (var army in campaign.Armies.Where(a => a.NationId == partner.Id)) army.NationId = founder.Id;
         foreach (var group in campaign.ArmyGroups.Where(a => a.NationId == partner.Id)) group.NationId = founder.Id;
         foreach (var line in campaign.FrontLines.Where(a => a.NationId == partner.Id))

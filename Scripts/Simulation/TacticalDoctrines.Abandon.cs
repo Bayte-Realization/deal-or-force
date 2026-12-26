@@ -97,6 +97,7 @@ public static partial class TacticalDoctrines
             return Loc.Get("This mechanic is disabled in this scenario.");
         var branch = TacticalDoctrineCatalog.Find(branchId);
         if (nation is null || branch is null) return Loc.Get("No such Doctrine is written.");
+        if (LongCampaign.FallenGovernment(campaign, nation)) return Loc.Format("director.title.gone", nation.DisplayName);
         var track = FindHeldTrack(nation, branch, out _, out _);
         if (track is null) return Loc.Get("doctrine.err.not_held");
         var established = string.Equals(track.Branch, branch.Id, StringComparison.Ordinal);
@@ -164,6 +165,7 @@ public static partial class TacticalDoctrines
             return Loc.Get("This mechanic is disabled in this scenario.");
         var branch = TacticalDoctrineCatalog.Find(branchId);
         if (nation is null || branch is null) return Loc.Get("No such Doctrine is written.");
+        if (LongCampaign.FallenGovernment(campaign, nation)) return Loc.Format("director.title.gone", nation.DisplayName);
         if (FindLearningTrack(nation, branch, out _, out _) is null)
             return Loc.Get("doctrine.err.not_studying");
         return "";

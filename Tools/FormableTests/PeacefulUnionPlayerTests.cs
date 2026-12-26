@@ -40,6 +40,7 @@ public static class PeacefulUnionPlayerTests
             SplinterMergerAnswers();
             SplinterMergerOnAPlayersDesk();
             AccessionOffered();
+            InheritedResearch();
             SubjectionRequested();
             PlayerSubjectKeepsItsCountry();
         }
@@ -402,6 +403,31 @@ public static class PeacefulUnionPlayerTests
         Check(c.Fallen.Contains(partner.Id) && OwnerOf(c, 3) == founder.MapIndex,
             "accession: the proclamation takes the player's country into the union");
         Check(SeatMoved(c, partner, founder), "accession: and the person plays on as the union");
+    }
+
+    static void InheritedResearch()
+    {
+        var tech = TechnologyCatalog.All.First(t => t.Effects.GetValueOrDefault("construction_speed") > 0f);
+        foreach (var (accession, known) in new[] { (true, false), (false, false), (false, true) })
+        {
+            var c = UnionWorld(out var founder, out var partner, out _, out var definition);
+            if (accession)
+                Check(PeacefulFormation.OfferAccession(c, partner, founder, definition, out _) == UnionAnswer.Accepted,
+                    "research fixture: a country joins by treaty");
+            partner.Technologies.Add(tech.Id);
+            if (known) founder.Technologies.Add(tech.Id);
+            var before = NationalModifiers.Factor(founder, "construction_speed");
+            var version = founder.ModifierTotalsVersion;
+            if (accession) PeacefulFormation.Integrate(c, founder, definition);
+            else PeacefulFormation.IntegratePartner(c, founder, partner, combineCultures: false);
+            var after = NationalModifiers.Factor(founder, "construction_speed");
+            Check(c.Fallen.Contains(partner.Id) && founder.Technologies.Count(t => t == tech.Id) == 1 &&
+                  (known ? after == before && founder.ModifierTotalsVersion == version : after > before),
+                $"inherited research immediately updates a warmed modifier only for new knowledge, accession={accession}, known={known}");
+            NationalModifiers.Invalidate(founder);
+            Check(after == NationalModifiers.Factor(founder, "construction_speed"),
+                "inherited research agrees with a cold evaluation");
+        }
     }
 
     // ------------------------------------------------------------------ a request to be a subject

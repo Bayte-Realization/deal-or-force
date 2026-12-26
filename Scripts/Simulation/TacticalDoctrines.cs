@@ -691,6 +691,7 @@ public static partial class TacticalDoctrines
     public static string Refusal(Campaign campaign, Nation nation, string branchId, string nodeId, bool rush)
     {
         if (!campaign.FeatureEnabled("tactical_doctrines")) return Loc.Get("This mechanic is disabled in this scenario.");
+        if (LongCampaign.FallenGovernment(campaign, nation)) return Loc.Format("director.title.gone", nation.DisplayName);
         var branch = TacticalDoctrineCatalog.Find(branchId);
         if (branch is null) return Loc.Get("No such Doctrine is written.");
         if (!ShelfEnabled(campaign, branch.Slot)) return Loc.Get("This mechanic is disabled in this scenario.");
@@ -875,8 +876,9 @@ public static partial class TacticalDoctrines
         {
             var nation = nations[ni];
             if (++ticked % 8 == 0 || Campaign.StageOverdue()) yield return 0;
-            // A retired country (LongCampaign) has no shelves to open and studies nothing.
-            if (campaign.IsRetired(nation)) continue;
+            // A fallen government can remain in the roster for years. Preserve
+            // pending courses for a return without finishing or buying more now.
+            if (campaign.IsRetired(nation) || LongCampaign.FallenGovernment(campaign, nation)) continue;
             if (runCourses)
             {
                 EnsureShelves(nation);
