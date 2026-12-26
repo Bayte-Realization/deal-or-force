@@ -510,6 +510,7 @@ public static class ScenarioCatalog
         bool pendingPolitics, bool neutralStart)
     {
         CountryDefinitions.Apply(campaign);
+        CapitalCore.ApplyScenarioCapitals(campaign);
         // An own world's countries as its roster writes them, over the game's common/countries.
         if (campaign.OwnWorld) ScenarioWorldBuilder.ApplyRosterLooks(campaign, LastWorldErrors);
         StateDefinitions.Apply(campaign);
@@ -583,7 +584,7 @@ public static class ScenarioCatalog
         return hash;
     }
 
-    private static string Slug(string value)
+    internal static string Slug(string value)
     {
         if (string.IsNullOrEmpty(value)) return "";
         char[] rented = null;

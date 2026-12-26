@@ -49,6 +49,9 @@ internal sealed partial record ScenarioHistorySource
 
         internal bool TryFiles(string category, out string[] files) => _opening.TryGetValue(category, out files);
 
+        internal bool HasCategory(string category) =>
+            _local.Keys.Any(key => key.StartsWith(category + "/", StringComparison.Ordinal));
+
         // A stock file retains its place in its original layer. This matters for
         // inherited state population weights and for later mods that patch files.
         internal string Replace(string file) => _substitutions.GetValueOrDefault(file, file);

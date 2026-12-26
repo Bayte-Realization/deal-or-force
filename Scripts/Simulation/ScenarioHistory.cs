@@ -295,6 +295,29 @@ public static class ScenarioHistory
     private static IEnumerable<JsonDocument> StockDocuments(Context context, string category, string folder) =>
         GameDataLoader.DocumentsFromFiles(StockFiles(context, category, folder), "history", category, folder);
 
+    // The distributed capital table is a fallback for common/countries. A
+    // scenario's own changes to it are intentional opening choices. Compare
+    // against the same inherited files before replacement: copying a whole
+    // table to rename one city must not undo the other countries' city keys.
+    internal static IEnumerable<KeyValuePair<string, CapitalCatalog.Location>> PrivateCapitals()
+    {
+        var context = _active;
+        if (ReferenceEquals(context, BaseContext)) yield break;
+        if (context.Opening?.HasCategory("capitals") != true && OwnFiles(context, "capitals").Length == 0)
+            yield break;
+        var original = new Dictionary<string, CapitalCatalog.Location>(StringComparer.OrdinalIgnoreCase);
+        void Read(string folder)
+        {
+            foreach (var document in GameDataLoader.DataDocuments("history", "capitals", folder))
+                using (document) CapitalCatalog.Merge(document.RootElement, original, null);
+        }
+        if (Inherited(context, "capitals") is { } inherited) Read(inherited);
+        Read(context.Folder);
+        foreach (var row in CapitalCatalog.All)
+            if (!original.TryGetValue(row.Key, out var previous) || row.Value != previous)
+                yield return row;
+    }
+
     private static IEnumerable<JsonDocument> PackageDocuments(Context context, string category)
     {
         foreach (var file in OwnFiles(context, category))

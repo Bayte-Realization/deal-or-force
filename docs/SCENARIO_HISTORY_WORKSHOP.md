@@ -14,6 +14,14 @@
 
 **Хотите начать без союзов, пактов и войн?** Включите одноимённый переключатель перед сохранением. Страны сохранят контроль над своими землями. Файлы истории останутся на месте. Чтобы снова применять записанные в них договоры и войны, выключите переключатель и начните новую кампанию. У готового варианта **2024 · Нейтральный старт** он уже включён.
 
+### Как изменить область или столицу
+
+В обычном или нейтральном 2024 году выберите `KOR` на вкладке **Страна**, затем **Области и столица**. Найдите Канвондо (`kr_42`). Попробуйте указать население `3187100`, грамотность `96`, инфраструктуру `4` и гражданскую промышленность `2`. Справа можно переименовать столицу и указать широту и долготу в градусах. Столица относится ко всей стране. Границы и владелец области сохранятся.
+
+Сверьте старые и новые значения и нажмите **Применить**. Кнопки **Отменить** и **Повторить** помнят до 32 таких правок, пока вы не сохраните сценарий или не измените файл областей или столиц вручную. **Файл области** и **Файл столиц** покажут соответствующие записи.
+
+Координаты помогают игре выбрать город на своей территории. На карте положение столицы уточняется по городу и провинции, а заданное название сохраняется. Правки в файлах столиц сценария имеют приоритет над исходным городом из `common/countries`. Остальные страны сохраняют свои города, даже если вы скопировали общую таблицу целиком. В прежних эпохах откройте данные через **Другие файлы**. В них игра может распределять население по весам и брать столицу из списка стран.
+
 ### Что можно править
 
 Вкладки **Дипломатия**, **Фракции** и **Конфликты** открывают файлы начала кампании. Например, чтобы переименовать войну, откройте **Конфликты → 05_opening_wars.json**, найдите её в `opening_wars`, измените `name` и нажмите **Проверить файл**. Для остальных разделов используйте **Другие файлы**. Поиск находит текст в текущем документе. При переходе между вкладками правки остаются в черновике.
@@ -56,6 +64,8 @@ history/conflicts/harbour/00_tensions_and_backers.json
 history/conflicts/harbour/05_opening_wars.json
 history/countries/harbour/zz_workshop.json
 history/units/harbour/zz_workshop.json
+history/states/harbour/zz_workshop.json
+history/capitals/harbour/zz_workshop.json
 localization/english/scenario_harbour.json
 localization/russian/scenario_harbour.json
 ```
@@ -84,7 +94,9 @@ localization/russian/scenario_harbour.json
       "conflicts/00_tensions_and_backers.json",
       "conflicts/05_opening_wars.json",
       "countries/zz_workshop.json",
-      "units/zz_workshop.json"
+      "units/zz_workshop.json",
+      "states/zz_workshop.json",
+      "capitals/zz_workshop.json"
     ]
   }
 }
@@ -100,6 +112,24 @@ localization/russian/scenario_harbour.json
 
 ```json
 { "KOR": 76543 }
+```
+
+`history/states/harbour/zz_workshop.json`
+
+```json
+{
+  "kr_42": {
+    "population": 3187100,
+    "literacy": 0.96,
+    "buildings": { "Infrastructure": 4, "CivilianIndustry": 2 }
+  }
+}
+```
+
+`history/capitals/harbour/zz_workshop.json`
+
+```json
+{ "KOR": { "name": "Northern port", "latitude": 37.5, "longitude": 127.25 } }
 ```
 
 `localization/english/scenario_harbour.json`
@@ -125,6 +155,14 @@ localization/russian/scenario_harbour.json
 5. Choose **Save a copy**, then **Back to scenarios**. The browser selects your copy. Saving it again in the same mod keeps its ID. To play on another device, transfer the whole mod and enable it there.
 
 **Want a peaceful opening?** Turn on **No alliances, pacts or wars** before saving. Each country keeps control of its own land. The files retain the authored treaties and wars. Turn the switch off and start a new campaign to use them again. The **2024 · Neutral start** preset already has this switch enabled.
+
+### Edit a region or capital
+
+In the standard or neutral 2024 bookmark, choose `KOR` under **Country**, then select **Regions & capital**. Pick Gangwon (`kr_42`). Try a population of `3187100`, literacy of `96`, infrastructure of `4` and civilian industry of `2`. On the right you can rename the national capital and enter its latitude and longitude in degrees. The region keeps its borders and owner.
+
+Compare the old and new values and choose **Apply figures**. **Undo** and **Redo** remember up to 32 such changes until you save the scenario or manually edit a region or capital file. Use **Region file** and **Capital file** to inspect the entries.
+
+Coordinates guide the choice of a city on the country's own land. The map places the capital at the selected city and province and keeps your name. Changes in the scenario's capital files take precedence over the original city from `common/countries`. Other countries keep their cities even when you copy the entire table. For earlier eras, use **More files** to inspect the source data. The game may distribute populations by weight and take the capital from the country roster.
 
 ### What the files control
 

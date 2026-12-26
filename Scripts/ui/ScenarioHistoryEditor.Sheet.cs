@@ -86,7 +86,9 @@ public partial class DealOrForceGame
             _tax = NumberField(second, "HistorySheetTax", "tax");
             _army = NumberField(second, "HistorySheetArmy", "army");
             _army.VirtualKeyboardType = LineEdit.VirtualKeyboardTypeEnum.Number;
-            _seat = AddButton(panel, "HistorySheetSeat", Sheet("make_player"), () => ApplyFigures(true));
+            var actions = Row(panel);
+            _seat = AddButton(actions, "HistorySheetSeat", Sheet("make_player"), () => ApplyFigures(true));
+            if (_draft.CanEditRegions) AddButton(actions, "HistoryRegions", AreaKey("tab"), ShowAreas);
         }
 
         private void BuildDiplomacy(VBoxContainer panel)
@@ -117,6 +119,7 @@ public partial class DealOrForceGame
         {
             var row = Row(column);
             var input = Field(row, "HistorySheet" + suffix + "Search", Sheet("filter"));
+            if (suffix == "Country") _countrySearch = input;
             input.ClearButtonEnabled = true;
             var picker = Choices(row, "HistorySheet" + suffix);
             picker.SizeFlagsStretchRatio = 1.65f;

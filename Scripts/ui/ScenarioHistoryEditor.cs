@@ -49,6 +49,7 @@ public partial class DealOrForceGame
             BuildFiles();
             BuildSheet();
             BuildCaptions();
+            BuildAreas();
             Footer();
             ShowSheet();
         }
@@ -184,11 +185,12 @@ public partial class DealOrForceGame
         private void Refresh()
         {
             if (_changing || !Live || _save is null) return;
-            _game._authorDirty = _draft.Dirty || FieldsDirty();
+            _game._authorDirty = _draft.Dirty || FieldsDirty() || PendingArea;
+            RefreshArea();
             _hint.Text = Loc.Get(HintKey());
             _save.Text = Loc.Get(_draft.HasSavedVersion ? "scenario.source.save" : "scenario.source.create");
             _check.Text = _texts.Visible ? Sheet("check_texts") :
-                Loc.Get(_sheet.Visible ? "scenario.sheet.apply" : "scenario.source.check");
+                Loc.Get(_editor.Visible ? "scenario.source.check" : "scenario.sheet.apply");
             var state = !_draft.HasSavedVersion ? "new" : _game._authorDirty ? "unsaved" : "ready";
             Status(Loc.Get("scenario.source." + state));
         }
@@ -196,6 +198,7 @@ public partial class DealOrForceGame
         private string HintKey()
         {
             if (_texts.Visible) return "scenario.sheet.texts_hint";
+            if (_areas.Visible) return "scenario.area.hint";
             if (_draft.NeutralStart) return "scenario.source.neutral_hint";
             if (_sheet.Visible) return "scenario.sheet.hint";
             if (_draft.IsInherited(_current)) return "scenario.sheet.inherited_hint";
@@ -213,6 +216,7 @@ public partial class DealOrForceGame
             try
             {
                 if (_sheet.Visible) { Status(Loc.Get("scenario.sheet.applied")); return; }
+                if (_areas.Visible) { Status(AreaKey("applied")); return; }
                 if (_texts.Visible)
                 {
                     _draft.ValidateCaptions();
@@ -231,6 +235,7 @@ public partial class DealOrForceGame
             try
             {
                 _draft.Save();
+                _lastChange = null;
                 _game._authorScenarioId = _game.SavedSourceId = _draft.Id;
                 _name.Text = _draft.Name;
                 if (_editor.Visible) { _raw = _draft.Text(_current); _shown = _editor.Text; }

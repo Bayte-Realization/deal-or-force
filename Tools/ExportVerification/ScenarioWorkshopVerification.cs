@@ -207,6 +207,7 @@ public partial class ExportVerification
                 "the active-language scenario title is restored");
             owner.Check(Find<LineEdit>("HistorySheetTax").Text == "41" &&
                 Find<LineEdit>("HistorySheetArmy").Text == "76543", "the reopened copy restores the visible figures");
+            await RegionEdit();
             await Click("HistorySourceNeutral");
             Enter("HistorySheetPartnerSearch", "JPN");
             owner.Check(!Find<Button>("HistorySheetRemove").Disabled, "turning off neutrality restores the pact");
@@ -222,9 +223,60 @@ public partial class ExportVerification
             owner.Check(File.Exists(en + ".bak") && File.ReadAllText(en).Contains(EnglishTitle + " II") &&
                 !File.Exists(ru + ".bak") && File.ReadAllText(ru).Contains(RussianTitle),
                 "only the edited translation is rewritten");
+            owner.Check(File.Exists(Path.Combine(root, "history", "states", id, "zz_workshop.json")) &&
+                File.Exists(Path.Combine(root, "history", "capitals", id, "zz_workshop.json")),
+                "regional edits save to separate native state and capital files");
             await owner.Capture("scenario-workshop-reopened");
             await Click("WorkshopScenarios");
             owner.Check((await Card(id)).ButtonPressed, "no unsaved changes remain");
+            await Click("EditScenarioHistory");
+            await Click("HistoryRegions");
+            Select("HistoryAreaRegions", "kr_42");
+            owner.Check(Find<LineEdit>("HistoryAreaPopulation").Text == "3187100" &&
+                Find<LineEdit>("HistoryAreaCapital").Text == "Northern port", "the new seat and population reopen together");
+            await Click("WorkshopScenarios");
+            owner.Check((await Card(id)).ButtonPressed, "browsing a saved region keeps its bookmark selected");
+        }
+
+        private async Task RegionEdit()
+        {
+            await Click("HistoryRegions");
+            Select("HistoryAreaRegions", "kr_42");
+            var panel = Find<ScrollContainer>("HistoryAreaBody");
+            foreach (var name in new[] { "Regions", "Population", "Literacy", "Urban", "Roads", "Industry",
+                "Capital", "Latitude", "Longitude", "Undo", "Redo", "Source", "CapitalSource" })
+            {
+                var control = Find<Control>("HistoryArea" + name);
+                owner.Check(control.IsVisibleInTree() && control.Size.Y >= 34 &&
+                    panel.GetGlobalRect().Grow(1).Encloses(control.GetGlobalRect()), "region control visible: " + name);
+            }
+            owner.Check(Find<LineEdit>("HistoryAreaPopulation").Text == "3187089" &&
+                Find<LineEdit>("HistoryAreaCapital").Text == "Seoul", "real state and capital figures load");
+            Enter("HistoryAreaPopulation", "3187100");
+            Enter("HistoryAreaLiteracy", "96");
+            Enter("HistoryAreaRoads", "4");
+            Enter("HistoryAreaIndustry", "2");
+            Enter("HistoryAreaCapital", "Northern port");
+            Enter("HistoryAreaLatitude", "94");
+            await Click("HistorySourceValidate");
+            owner.Check(Find<Label>("HistorySourceStatus").Text == Loc.Get("scenario.area.coordinates_error"),
+                "invalid latitude keeps the whole edit pending");
+            Enter("HistoryAreaLatitude", "37,5");
+            Enter("HistoryAreaLongitude", "127.25");
+            owner.Check(Find<Label>("HistoryAreaPreview").Text.Contains("3187089 → 3187100"),
+                "the preview compares the regional change before applying it");
+            await owner.Capture("scenario-workshop-region");
+            await Click("HistorySourceValidate");
+            await Click("HistoryAreaUndo");
+            owner.Check(Find<LineEdit>("HistoryAreaPopulation").Text == "3187089" &&
+                Find<LineEdit>("HistoryAreaCapital").Text == "Seoul", "undo restores the whole regional edit");
+            await Click("HistoryAreaRedo");
+            owner.Check(Find<LineEdit>("HistoryAreaPopulation").Text == "3187100" &&
+                Find<LineEdit>("HistoryAreaCapital").Text == "Northern port", "redo reapplies both documents");
+            await Click("HistoryAreaSource");
+            owner.Check(Find<Label>("HistorySourcePath").Text.EndsWith("/zz_workshop.json", StringComparison.Ordinal) &&
+                Find<CodeEdit>("HistorySourceCode").Text.Contains("3187100"), "regional source opens at the private change");
+            await Click("HistorySheet");
         }
     }
 }

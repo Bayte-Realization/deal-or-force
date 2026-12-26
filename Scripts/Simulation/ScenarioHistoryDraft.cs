@@ -58,7 +58,9 @@ public sealed partial class ScenarioHistoryDraft
 
     public void SetText(string path, string text)
     {
-        Text(path);
+        if (Text(path) == text) return;
+        if (path.StartsWith("history/states/", StringComparison.Ordinal) ||
+            path.StartsWith("history/capitals/", StringComparison.Ordinal)) ClearSteps();
         if (_originals.TryGetValue(path, out var original) && text == original && !_baseline.ContainsKey(path))
             _documents.Remove(path);
         else _documents[path] = text ?? "";
@@ -159,6 +161,7 @@ public sealed partial class ScenarioHistoryDraft
         }
         _manifest = manifest;
         AcceptCaptions();
+        ClearSteps();
         _savedName = Name = Name.Trim();
         _savedNeutral = NeutralStart;
         _savedPlayer = PlayerCountry;

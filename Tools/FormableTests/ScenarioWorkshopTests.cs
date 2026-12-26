@@ -148,6 +148,9 @@ static class ScenarioWorkshopTests
         if (!MapRasterCatalog.TryBuildProvinceTopology(WorldMapSource.States, WorldMapSource.Control,
                 WorldMapSource.Width, WorldMapSource.Height, out var map, out var why)) throw new InvalidOperationException(why);
         world.AttachProvinceTopology(map);
+        Check(world.NationByTag("KOR").CapitalName == "Harbour seat" &&
+            world.NationByTag("ISL").CapitalCityId == "reykjavik_isl",
+            "a private replacement of the stock capital table changes only the chosen country's name on the map");
         world.IsPaused = false;
         world.TickDay();
         Check(world.ElapsedDays == 1 && world.SimulationFault.Length == 0, "the new start completes one full day");
@@ -160,6 +163,7 @@ static class ScenarioWorkshopTests
         Check(result.Success && result.Campaign.ScenarioId == world.ScenarioId && CampaignFingerprint.Of(result.Campaign) == before,
             "one played day survives a direct save load without opening the chooser: " + result.Warning);
         Check(CapitalCatalog.TryGet("KOR", out var capital) && capital.Name == "Harbour seat" &&
+            result.Campaign.NationByTag("KOR").CapitalName == capital.Name &&
             MilitaryBootstrap.Personnel("KOR", 0) == 76543, "cold load restores the private lazy catalogues");
     }
 

@@ -59,6 +59,7 @@ public partial class DealOrForceGame
         {
             if (_changing || !Live) return false;
             if (_sheet.Visible) return ApplyFigures();
+            if (_areas.Visible) return ApplyArea();
             if (_texts.Visible) { ReadCaptions(); return true; }
             FlushText();
             return true;
@@ -81,9 +82,10 @@ public partial class DealOrForceGame
             _category = category;
             _sheet.Visible = category == "sheet";
             _texts.Visible = category == "texts";
+            _areas.Visible = category == "area";
             _name.Editable = !_texts.Visible;
             StyleButton(_languages, _texts.Visible);
-            _file.Visible = _location.Visible = _editor.Visible = !_sheet.Visible && !_texts.Visible;
+            _file.Visible = _location.Visible = _editor.Visible = !_sheet.Visible && !_texts.Visible && !_areas.Visible;
             foreach (var (key, button) in _tabs) StyleButton(button, key == category);
             RefreshDetails();
         }

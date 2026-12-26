@@ -29,6 +29,11 @@ public sealed partial class Nation
     /// </summary>
     public string CapitalCityId;
 
+    // Set only while generating a new scenario. The first map attachment
+    // consumes it. Saves already contain the resolved city and its own name.
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal bool PendingCapitalName;
+
     /// <summary>
     /// The temporary wartime government seat; 0 uses the legal capital, -1 means none is
     /// usable. Occupation must not move the legal capital a war or civil-war victory is about.
@@ -142,11 +147,26 @@ public static class CapitalCore
     public static void Author(Nation nation, string cityId)
     {
         if (nation is null) return;
+        nation.PendingCapitalName = false;
         nation.CapitalCityId = cityId?.Trim() ?? "";
         if (CityCatalog.Find(nation.CapitalCityId) is not { } city) return;
         nation.CapitalName = city.Name;
         nation.CapitalLatitude = city.Latitude;
         nation.CapitalLongitude = city.Longitude;
+    }
+
+    internal static void ApplyScenarioCapitals(Campaign campaign)
+    {
+        foreach (var (tag, capital) in ScenarioHistory.PrivateCapitals())
+        {
+            var nation = campaign.NationByTag(tag);
+            if (nation is null || string.IsNullOrWhiteSpace(capital.Name)) continue;
+            nation.CapitalCityId = "";
+            nation.CapitalName = capital.Name;
+            nation.CapitalLatitude = M.Clamp(capital.Latitude, -90f, 90f);
+            nation.CapitalLongitude = M.Clamp(capital.Longitude, -180f, 180f);
+            nation.PendingCapitalName = true;
+        }
     }
 
     /// <summary>
@@ -169,8 +189,13 @@ public static class CapitalCore
     {
         var map = campaign?.ProvinceMap;
         if (map is null || nation is null) return false;
+        var named = nation.PendingCapitalName;
+        nation.PendingCapitalName = false;
         var region = nearest > 0 && nearest <= map.ProvinceCount ? map.ProvinceToState[nearest] : 0;
         if (!CityAt(campaign, nation, region, heldOnly: false, out var city, out var anchor)) return false;
+        // An explicit scenario name belongs to the city chosen at that
+        // point. Ordinary later relocations still take the new city's name.
+        if (named) nation.CapitalCityId = CityCatalog.All[city].Id;
         Bind(campaign, nation, city, anchor);
         return true;
     }
