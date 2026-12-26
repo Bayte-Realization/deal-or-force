@@ -1,3 +1,10 @@
 {
-  "agenda.inspected.readonly": "You can inspect this country. Only its government can issue orders here."
+  "agenda.inspected.readonly": "You can inspect this country. Only its government can issue orders here.",
+  "formation.touch.search": "Name or country tag…",
+  "formation.touch.all": "All countries",
+  "formation.touch.treaty": "Treaty routes",
+  "formation.touch.count": "Projects found · {0}     Provinces held / total",
+  "formation.touch.guide": "A stable government needs a mandate and control of the required territory. Partners can join by treaty. A proclamation alone cannot transfer someone else’s land.",
+  "formation.touch.none": "No matching projects. Clear the search or include all countries.",
+  "formation.touch.reference": "Your country cannot found this state. You can still inspect its requirements and territory."
 }

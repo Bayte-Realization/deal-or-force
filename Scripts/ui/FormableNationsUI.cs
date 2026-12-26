@@ -18,6 +18,7 @@ public partial class DealOrForceGame
         if (_campaign?.Player is not { IsHuman: true } || ObserverUiRules.IsObserving(_campaign, _observerMode) ||
             !AtlasHasTab("Formables") || !Simulation.MechanicFeatures.ScreenEnabled(_campaign, "Decisions")) return;
         _formationSearch = _formationConfirmation = "";
+        _phoneFormationId = "";
         _showAllFormables = _peacefulFormablesOnly = false;
         OpenScreen("Decisions");
         if (_dossierScreen == "Decisions") SelectDossierTab("Formables");
@@ -25,6 +26,7 @@ public partial class DealOrForceGame
 
     private void ShowFormableNations()
     {
+        if (IsTouchPrimaryUi) { ShowPhoneFormations(); return; }
         _sideBody.Text = Tr("A shared state needs territory, a stable government and a founding mandate. Partners may join by treaty; a proclamation never grants unowned land.");
         ClearRuntimeChildren(_decisionControls);
         var all = new CheckButton { Text = Tr("Show all formable nations"), ButtonPressed = _showAllFormables };
@@ -58,11 +60,14 @@ public partial class DealOrForceGame
         if (nation?.Id != _formationConfirmNation || !MayIssueAgendaOrder(nation))
             _formationConfirmation = "";
         if (nation is null) return;
+        var phone = IsTouchPrimaryUi;
+        var summary = phone ? _formationOverview : cards;
+        if (phone) ClearRuntimeChildren(summary);
         if (!string.IsNullOrEmpty(nation.FormedNationId))
         {
-            cards.AddChild(Title(Simulation.Loc.Format("Proclaimed: {0} · campaign day {1}", nation.DisplayName,
+            summary.AddChild(Title(Simulation.Loc.Format("Proclaimed: {0} · campaign day {1}", nation.DisplayName,
                 nation.FormedNationDay), 18, Ui.Colour("text.accent")));
-            cards.AddChild(Title("Your state can later grow into a larger one.", 13, Ui.Colour("text.body_soft")));
+            summary.AddChild(Title("Your state can later grow into a larger one.", 13, Ui.Colour("text.body_soft")));
             // How well it holds together. A proclaimed state is not a fact of nature - it is a thing
             // a government does every week - and this is the number to watch to keep it
             // (UnionCohesion). Shown only for a country that has proclaimed something, which is the
@@ -77,7 +82,7 @@ public partial class DealOrForceGame
             caption.Name = "UnionCohesionCaption";
             caption.TooltipText = Ui.Tip(Simulation.Loc.Get(
                 "War, instability and radicalism wear a union down; a quiet, stable year puts it back together. Below the floor a region leaves, and the rest of the claim stays yours to pick up again."));
-            cards.AddChild(caption);
+            summary.AddChild(caption);
             var bar = new ProgressBar
             {
                 Name = "UnionCohesionBar", MinValue = 0, MaxValue = 100, Value = cohesion * 100,
@@ -88,7 +93,7 @@ public partial class DealOrForceGame
             {
                 BgColor = Ui.Colour(cohesion >= 0.6f ? "state.positive" : "state.warning")
             });
-            cards.AddChild(bar);
+            summary.AddChild(bar);
         }
         var term = _formationSearch.Trim();
         var definitions = FormableNations.AvailableIn(_campaign).Where(d => (_showAllFormables || FormableNations.Eligible(_campaign, nation, d)) &&
@@ -100,14 +105,24 @@ public partial class DealOrForceGame
             .ThenByDescending(entry => entry.Status.Total > 0
                 ? entry.Status.Owned / (double)entry.Status.Total : 0d)
             .ThenBy(entry => Simulation.Loc.Get(entry.Definition.Name)).ToArray();
-        cards.AddChild(Title(Simulation.Loc.Format("Foundations shown: {0}", definitions.Length), 12, Ui.Colour("text.body_soft")));
-        if (definitions.Length == 0)
-            cards.AddChild(Title("No foundations match these filters. Clear the search or browse all countries.", 14, Ui.Colour("text.body_soft")));
+        if (phone)
+        {
+            RefreshPhoneFormations(nation, definitions);
+            if (_phoneFormationId.Length == 0) return;
+        }
+        else
+        {
+            cards.AddChild(Title(Simulation.Loc.Format("Foundations shown: {0}", definitions.Length), 12, Ui.Colour("text.body_soft")));
+            if (definitions.Length == 0)
+                cards.AddChild(Title("No foundations match these filters. Clear the search or browse all countries.", 14, Ui.Colour("text.body_soft")));
+        }
         foreach (var entry in definitions)
         {
             var d = entry.Definition;
+            if (phone && _phoneFormationId != d.Id) continue;
             var status = entry.Status;
             var card = WorkbenchCard(cards);
+            if (phone) card.Name = "FormationDetail_" + d.Id;
             var future = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             future.AddThemeConstantOverride("separation", 10);
             var futureSprite = FlagCatalog.ResolveFormationPreview(_campaign, nation, d.Id);
@@ -199,10 +214,11 @@ public partial class DealOrForceGame
                     _globe.SetPeacePreview(FormableNations.Land(_campaign, nation, d), nation.MapIndex);
                 }
                 ShowFormableNations();
-            }, 0, 28);
+            }, 0, phone ? 46 : 28);
             onMap.Name = "FormableOnMap_" + d.Id;
             Tip(onMap, "Paint the foundation territory on the map in your colour, as the new state would stand.");
-            card.AddChild(onMap);
+            if (phone) AddPhoneFormationButton(_formationMapActions, onMap);
+            else card.AddChild(onMap);
             if (d.PeacefulAccession && FormableNations.Eligible(_campaign, nation, d) && FormableNations.CompatibleProclamation(nation, d))
                 AddFormationPartners(card, nation, d);
             // Successful technical checks are not UI content. Failed checks remain explicit.
@@ -242,8 +258,14 @@ public partial class DealOrForceGame
                 : status.CanForm
                     ? "Proclamation spends the displayed cost and integrates consenting partners' declared foundation territory."
                     : string.Join("\n", status.Requirements.Where(r => !r.Met).Select(r => r.Label)));
-            card.AddChild(button);
-            if (confirming) card.AddChild(ActionButton("Cancel", () => { _formationConfirmation = ""; ShowFormableNations(); }, 0, 30));
+            if (phone) AddPhoneFormationButton(_formationSubmit, button);
+            else card.AddChild(button);
+            if (confirming)
+            {
+                var cancel = ActionButton("Cancel", () => { _formationConfirmation = ""; ShowFormableNations(); }, 0, 30);
+                if (phone) AddPhoneFormationButton(_formationSubmit, cancel);
+                else card.AddChild(cancel);
+            }
         }
     }
 
@@ -281,6 +303,8 @@ public partial class DealOrForceGame
                 ShowFormableNations();
             }, Ui.Metric("formation.invite_width", 72), Ui.Metric("formation.invite_height", 30));
             invite.Name = "InviteFoundation_" + definition.Id + "_" + partner.Tag;
+            if (IsTouchPrimaryUi)
+                invite.CustomMinimumSize = new Vector2(Mathf.Max(102, invite.CustomMinimumSize.X), Mathf.Max(44, invite.CustomMinimumSize.Y));
             var readOnly = !MayIssueAgendaOrder(founder);
             invite.Disabled = readOnly || refusal.Length > 0;
             Tip(invite, readOnly ? AgendaReadOnlyText() : refusal.Length > 0 ? Simulation.Loc.Get(refusal) : Simulation.Loc.Format("Willingness: {0:0}/100 · acceptance needs {1:0}. Culture, relations, alliances and trade matter.", willingness, _campaign.Defines.UnionAiAcceptance));

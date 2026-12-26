@@ -56,14 +56,22 @@ public partial class ExportVerification
         await Wait(.45);
         var definition = FormableNations.Find(world, id);
         var search = Find<LineEdit>("FormationSearch");
+        var touchCatalogue = Find<ScrollContainer>("FormationListScroll")?.IsVisibleInTree() == true;
         if (!await Require(definition is not null && FormableNations.Eligible(world, player, definition) &&
-            game.VerificationNormalFormationList && search?.Text == "" && Find<Button>("FormNation_" + id) is not null,
+            game.VerificationNormalFormationList && search?.Text == "" &&
+            (touchCatalogue ? game.VerificationFormationIds.Contains(id) : Find<Button>("FormNation_" + id) is not null),
             "eligible-in-ordinary-list")) return;
         var name = Loc.Get(definition.Name);
         var status = FormableNations.Evaluate(world, player, definition);
         GD.Print($"FORMATION1854 country={tag} map={map} project={id} search={name} owned={status.Owned} required={status.Required} total={status.Total} available={status.CanForm}");
         // No "show all", filtering by a private id or force-opening a hidden card.
         if (!await TypeSearch(search, name, "formation")) return;
+        if (touchCatalogue)
+        {
+            var choice = Find<Button>("FormationChoice_" + id);
+            if (!await Require(choice is not null && OnScreen(choice), "visible-project-after-search")) return;
+            await PressRosterTarget(choice, "open the named unification project", true);
+        }
         var action = Find<Button>("FormNation_" + id);
         var progress = Find<ProgressBar>("FormationTerritory_" + id);
         var flag = Find<TextureRect>("FormationFlag_" + id);
@@ -73,7 +81,8 @@ public partial class ExportVerification
             status.Required > status.Owned && game.VerificationNormalFormationList, "filtered-and-blocked")) return;
         GD.Print($"FORMATION1854_PREVIEW country={tag} visible={flag?.IsVisibleInTree()} texture={flag?.Texture is not null}");
         if (!await Require(flag?.Texture is { } preview && preview.GetWidth() > 0 && preview.GetHeight() > 0 && flag.IsVisibleInTree(), "formation-picture")) return;
-        var card = action.GetParent();
+        var card = touchCatalogue ? Find<Control>("FormationDetail_" + id) : action.GetParent();
+        if (!await Require(card is not null, "project-details")) return;
         var labels = card.FindChildren("*", "Label", true, false).OfType<Label>().Where(l => l.IsVisibleInTree()).ToArray();
         var title = labels.FirstOrDefault(l => l.Text == name);
         var unmet = Loc.Format("Foundation territory secured: {0}/{1}", status.Owned, status.Required);

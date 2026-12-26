@@ -531,6 +531,12 @@ public partial class DealOrForceGame
     private void AtlasOpenTab(string tab, string targetName)
     {
         SelectDossierTab(tab);
+        const string formationPrefix = "FormNation_";
+        if (IsTouchPrimaryUi && tab == "Formables" && targetName.StartsWith(formationPrefix, StringComparison.Ordinal))
+        {
+            OpenPhoneFormation(targetName[formationPrefix.Length..], fromAtlas: true);
+            return;
+        }
         if (tab == "Decisions" && targetName.StartsWith("Decision_", StringComparison.Ordinal))
             SelectAgendaEntry(AgendaWorkspace.Section.Decisions, targetName[9..]);
         var target = _decisionControls.FindChildren("*", "Button", true, false).OfType<Control>().FirstOrDefault(c => c.Name == targetName);
