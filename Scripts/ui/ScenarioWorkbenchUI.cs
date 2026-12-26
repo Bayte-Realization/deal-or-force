@@ -210,11 +210,45 @@ public partial class DealOrForceGame
         return button;
     }
 
+    // On a phone the selected picture already fills the right side. Keep the
+    // other pictures beside their names so a full bookmark list fits at 720p.
+    private static TextureRect ScenarioThumbnail(Button card, ScenarioEntry entry, bool compact, bool phone)
+    {
+        BoxContainer stack = phone ? new HBoxContainer() : new VBoxContainer();
+        stack.MouseFilter = MouseFilterEnum.Ignore;
+        card.AddChild(stack);
+        stack.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, phone ? 5 : 10);
+        stack.AddThemeConstantOverride("separation", phone ? 10 : 6);
+        var thumb = new TextureRect
+        {
+            Name = "ScenarioMiniature", ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, MouseFilter = MouseFilterEnum.Ignore,
+            SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(phone ? 72 : 0, 0)
+        };
+        stack.AddChild(thumb);
+        var name = Title(entry.Name, compact || phone ? 16 : 19, Ui.Colour("text.bright"));
+        name.Name = "ScenarioCardTitle";
+        name.AutowrapMode = phone ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
+        name.CustomMinimumSize = new Vector2(0, compact || phone ? 26 : 31);
+        name.MouseFilter = MouseFilterEnum.Ignore;
+        name.ClipText = true;
+        if (phone)
+        {
+            name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            name.VerticalAlignment = VerticalAlignment.Center;
+            name.MaxLinesVisible = 2;
+            name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        }
+        stack.AddChild(name);
+        return thumb;
+    }
+
     // Shared by the menu and the in-game workshop. Browsing only reads manifests and thumbnails.
     internal static void BuildScenarioBrowser(VBoxContainer rows, IReadOnlyList<ScenarioEntry> entries,
         string preferred, Action<string> remember, Action<ScenarioAction, ScenarioEntry, Label> open,
         Func<ScenarioEntry, string> facts, bool mapReady, bool compact, bool editGenerated = false, string historyWorkspace = null)
     {
+        var phone = Platform.PlatformProfile.Current?.IsTouchPrimary == true || OS.HasFeature("mobile");
         var columns = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         columns.AddThemeConstantOverride("separation", 18);
         rows.AddChild(columns);
@@ -222,7 +256,7 @@ public partial class DealOrForceGame
             SizeFlagsStretchRatio = .8f, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         columns.AddChild(scroll);
         var cards = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        cards.AddThemeConstantOverride("separation", 10);
+        cards.AddThemeConstantOverride("separation", phone ? 4 : 10);
         scroll.AddChild(cards);
         var details = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.65f };
         details.AddThemeConstantOverride("separation", compact ? 6 : 12);
@@ -327,13 +361,13 @@ public partial class DealOrForceGame
         launch.AddThemeConstantOverride("separation", 10);
         details.AddChild(launch);
         void Play() { if (chosen is not null) open(ScenarioAction.Play, chosen, error); }
-        var play = ScenarioButton("Choose country on map", Play, compact ? 42 : 50, true);
+        var play = ScenarioButton("Choose country on map", Play, phone ? 46 : compact ? 42 : 50, true);
         play.Name = "StartSelectedScenario";
         launch.AddChild(play);
-        var edit = ScenarioButton("Edit selected scenario on map", () => open(ScenarioAction.EditFile, chosen, error), 42);
+        var edit = ScenarioButton("Edit selected scenario on map", () => open(ScenarioAction.EditFile, chosen, error), phone ? 46 : 42);
         edit.Name = "EditSelectedScenario";
         launch.AddChild(edit);
-        var history = ScenarioButton("scenario.sheet.editor", () => open(ScenarioAction.SourceHistory, chosen, error), 44);
+        var history = ScenarioButton("scenario.sheet.editor", () => open(ScenarioAction.SourceHistory, chosen, error), phone ? 46 : 44);
         history.Name = "EditScenarioHistory";
         launch.AddChild(history);
         var items = new List<(Button Card, ScenarioEntry Entry)>();
@@ -398,27 +432,12 @@ public partial class DealOrForceGame
         }
         foreach (var entry in WorkshopScenarioLoader.MenuOrder(entries))
         {
-            var card = ScenarioButton("", () => Choose(entry), compact ? 128 : 190);
+            var card = ScenarioButton("", () => Choose(entry), phone ? 58 : compact ? 128 : 190);
             card.ToggleMode = true;
             card.SetMeta("scenario_id", entry.Id);
             card.TooltipText = Loc.Get("Click to choose this scenario, double-click to start it.");
             cards.AddChild(card);
-            var stack = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-            card.AddChild(stack);
-            stack.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, 10);
-            stack.AddThemeConstantOverride("separation", 6);
-            var thumb = new TextureRect { Name = "ScenarioMiniature",
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-                SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
-            stack.AddChild(thumb);
-            thumbnails.Add(entry, thumb);
-            var name = Title(entry.Name, compact ? 16 : 19, Ui.Colour("text.bright"));
-            name.Name = "ScenarioCardTitle";
-            name.AutowrapMode = TextServer.AutowrapMode.Off;
-            name.CustomMinimumSize = new Vector2(0, compact ? 26 : 31);
-            name.MouseFilter = MouseFilterEnum.Ignore;
-            name.ClipText = true;
-            stack.AddChild(name);
+            thumbnails.Add(entry, ScenarioThumbnail(card, entry, compact, phone));
             card.GuiInput += input =>
             {
                 if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left, DoubleClick: true })
@@ -447,9 +466,12 @@ public partial class DealOrForceGame
                 if (picture is null && dated)
                 {
                     var stamp = Calendar(thumbnails[entry], false);
-                    stamp.Date.Text = new GameDate(start.Year, start.Month, start.Day).Display();
-                    stamp.Era.Text = Loc.Get(era);
-                    dates.Add(entry, (stamp.Date.Text, stamp.Era.Text));
+                    var date = new GameDate(start.Year, start.Month, start.Day).Display();
+                    var chapter = Loc.Get(era);
+                    stamp.Date.Text = phone ? start.Year.ToString(Loc.Culture) : date;
+                    stamp.Era.Text = chapter;
+                    stamp.Era.Visible = !phone;
+                    dates.Add(entry, (date, chapter));
                 }
                 if (chosen != entry) continue;
                 ShowPlate(entry);
@@ -467,7 +489,7 @@ public partial class DealOrForceGame
         rows.AddChild(actions);
         void Add(string caption, ScenarioAction action, string nodeName)
         {
-            var button = ScenarioButton(caption, () => open(action, chosen, error), compact ? 36 : 40);
+            var button = ScenarioButton(caption, () => open(action, chosen, error), phone ? 46 : compact ? 36 : 40);
             button.Name = nodeName;
             if (action is ScenarioAction.Copy or ScenarioAction.Map) button.Disabled = !mapReady;
             actions.AddChild(button);

@@ -131,6 +131,8 @@ public partial class ExportVerification
         Check(Find<TextureRect>("ScenarioPlate").Texture is not null, "the saved copy can use the original picture");
         Check(Find<Label>("ScenarioDescription").Text == Loc.Get("scenario.brief.2024_neutral"),
             "a neutral copy displays a peaceful opening brief");
+        if (Platform.PlatformProfile.Current.IsTouchPrimary)
+            CheckScenarioRows(Find<ScrollContainer>("ScenarioList"), Find<GridContainer>("WorkshopActions"));
         await Capture("scenario-source-copy");
         await Click("EditScenarioHistory");
         Check(Find<CheckButton>("HistorySourceNeutral").ButtonPressed &&
@@ -141,5 +143,26 @@ public partial class ExportVerification
         await Wait(.4);
         Check(menu.FindChild("FrontWorkshop", true, false) is null && Card(id).ButtonPressed,
             "browsing a saved file closes without a discard warning or creating another copy");
+    }
+
+    private void CheckScenarioRows(ScrollContainer list, GridContainer actions)
+    {
+        var viewport = list.GetGlobalRect().Grow(1);
+        var cards = list.FindChildren("*", "Button", true, false).OfType<Button>()
+            .Where(item => item.HasMeta("scenario_id")).ToArray();
+        var visible = cards.Where(item => viewport.Encloses(item.GetGlobalRect())).ToArray();
+        Check(visible.Length >= 6, $"six full touch bookmarks after making a copy ({visible.Length}/{cards.Length}, {list.Size.Y}px high)");
+        foreach (var item in visible.Take(6))
+        {
+            var title = item.FindChild("ScenarioCardTitle", true, false) as Label;
+            var picture = item.FindChild("ScenarioMiniature", true, false) as TextureRect;
+            Check(item.Size.Y >= 44 && picture is not null && title is not null && title.Size.Y >= 22 &&
+                picture.GetGlobalRect().End.X < title.GetGlobalRect().Position.X &&
+                item.GetGlobalRect().Grow(1).Encloses(title.GetGlobalRect()) && !string.IsNullOrEmpty(title.Text),
+                item.GetMeta("scenario_id").AsString() + " has a readable name beside its picture");
+        }
+        Check(actions.GetChildren().OfType<Button>().All(button => button.Size.Y >= 44),
+            "all workshop actions retain full touch height");
+        CheckFits(actions, "all workshop rows");
     }
 }

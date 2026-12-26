@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -88,6 +89,7 @@ public partial class ExportVerification
         var tired = language == "russian" ? "Портовые сборы" : "Harbour dues";
         RecoveryFixture(mods, failed, tired, 48);
         RecoveryFixture(mods, healthy, language == "russian" ? "Грузовая ведомость" : "Cargo manifest", 1);
+        if (phone) PackageListFixtures(mods, language);
         var choices = new ContentSelection();
         choices.Mods[failed] = choices.Mods[healthy] = true;
         choices.Dlc["unrelated"] = false;
@@ -167,12 +169,74 @@ public partial class ExportVerification
                   Find<Label>("ModManagerNotice").Text == Loc.Format("MOD_RECOVERY_OFF", tired),
                 label + " only the failed runtime is cleared, with save data intact");
             await Capture(label + "-off");
+            if (phone) await VerifyTouchPackages(game, scroll, profile, label);
         }
         finally
         {
             runtime.StopCode();
             game.VerificationCloseModRecovery();
         }
+    }
+
+    private static void PackageListFixtures(string root, string language)
+    {
+        for (var index = 0; index < 9; index++)
+        {
+            var id = "ports_" + index;
+            var name = (language == "russian" ? "Морские пути" : "Sea routes") + " " + (index + 1);
+            var description = language == "russian" ? "Обновлённые названия портов." : "Updated harbour names.";
+            var folder = Path.Combine(root, id);
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "manifest.json"), JsonSerializer.Serialize(new
+            {
+                id, name, description, enabled = false, load_order = 100 + index
+            }));
+        }
+    }
+
+    private async Task VerifyTouchPackages(DealOrForceGame game, ScrollContainer scroll, string profile, string label)
+    {
+        CheckButton Switch(int index) => scroll.FindChildren("*", "CheckButton", true, false).OfType<CheckButton>()
+            .Single(button => button.HasMeta("mod_id") && button.GetMeta("mod_id").AsString() == "ports_" + index);
+        PanelContainer Card(int index) => (PanelContainer)Switch(index).GetParent().GetParent().GetParent();
+        Button Action(int index, string name) => (Button)Card(index).FindChild(name, true, false);
+        bool Fits(Control control) => scroll.GetGlobalRect().Grow(2).Encloses(control.GetGlobalRect());
+        var saved = File.ReadAllText(profile);
+        scroll.ScrollVertical += (int)MathF.Round(Card(0).GetGlobalRect().Position.Y - scroll.GetGlobalRect().Position.Y);
+        await Wait(.3);
+        var count = Enumerable.Range(0, 9).Count(index => Fits(Card(index)));
+        Check(count >= 6, $"{label} shows {count} full installed package rows in {scroll.Size.Y}px");
+        foreach (var index in Enumerable.Range(0, 6))
+        {
+            var row = Switch(index);
+            var controls = row.GetParent().GetChildren().OfType<BaseButton>().ToArray();
+            Check(controls.Length == 4 && controls.All(button => Fits(button) && button.Size.Y >= 44) &&
+                row.GetThemeFontSize("font_size") * Ui.PixelScale(row) >= 15.9f,
+                label + " package toggle, two order actions and details are readable " + index);
+        }
+        await Capture(label + "-list");
+        var details = Action(0, "ModPackageDetails");
+        PressEventControl(game, details);
+        await Wait(.3);
+        var export = Action(0, "ModPackageExport");
+        Check(export.IsVisibleInTree() && Fits(export) && Fits(details) && export.Size.Y >= 44 &&
+            export.Text == Loc.Get("MOD_MANAGER_EXPORT") && File.ReadAllText(profile) == saved,
+            label + " one tap reveals export and the complete row without touching the profile");
+        await Capture(label + "-package");
+        PressEventControl(game, details);
+        await Wait(.3);
+        Check(!export.IsVisibleInTree() && File.ReadAllText(profile) == saved, label + " details can be folded again");
+        PressEventControl(game, Switch(3));
+        await Wait(.4);
+        Check(Switch(3).ButtonPressed && Fits(Switch(3)) && ContentSelection.Load(profile).Mods.GetValueOrDefault("ports_3"),
+            label + " changing one package keeps its switch in view");
+        PressEventControl(game, Action(3, "ModPackageEarlier"));
+        await Wait(.4);
+        var selected = ContentSelection.Load(profile);
+        var moved = selected.ModOrder.IndexOf("ports_3");
+        Check(moved > 0 && selected.ModOrder[moved - 1] == "ports_1" && selected.ModOrder[moved + 1] == "ports_2" &&
+            selected.Mods.GetValueOrDefault("ports_3") && !selected.Mods["harbour_budget"] && Fits(Switch(3)),
+            label + " the order arrow moves the right package, preserving recovery and focus");
     }
 
     private static void RecoveryFixture(string root, string id, string name, int steps)

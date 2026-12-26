@@ -35,6 +35,9 @@ public static partial class ModManagerRows
         private readonly string _profile;
         private readonly string[] _roots;
         private readonly HashSet<string> _expanded = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _packageDetails = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, CheckButton> _switches = new(StringComparer.OrdinalIgnoreCase);
+        private static bool Phone => Platform.PlatformProfile.Current?.IsTouchPrimary == true || OS.HasFeature("mobile");
         private Label _notice;
         private VBoxContainer _diagnostics;
         private ContentSelection _selection;
@@ -55,6 +58,7 @@ public static partial class ModManagerRows
 
         internal void Draw(string message)
         {
+            _switches.Clear();
             _notice = RecoveryText(message ?? "", MenuChromeTheme.BrassHi);
             _notice.Name = "ModManagerNotice";
             _notice.Visible = !string.IsNullOrEmpty(message);
@@ -80,12 +84,21 @@ public static partial class ModManagerRows
             var heading = DealOrForceGame.RowLabel(
                 Loc.Get(_campaignRunning ? "MOD_RECOVERY_NEXT" : "MOD_MANAGER_HEADING"), 20, MenuChromeTheme.Paper);
             MenuChromeTheme.StyleExistingLabel(heading, 20, MenuChromeTheme.Paper, serif: true);
-            _parent.AddChild(heading);
+            if (Phone)
+            {
+                var header = new HBoxContainer { Name = "ModPackageHeader" };
+                _parent.AddChild(header);
+                heading.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                header.AddChild(heading);
+                header.AddChild(InstallButton());
+            }
+            else _parent.AddChild(heading);
             _parent.AddChild(Caption(Loc.Get(_campaignRunning ? "MOD_MANAGER_APPLY_RESTART_IDLE" : "MOD_MANAGER_APPLY_NEXT"),
                 MenuChromeTheme.BrassHi));
-            BuildFileActions();
+            if (!Phone) BuildFileActions();
             if (_order.Count == 0) _parent.AddChild(Caption(Loc.Get("MOD_MANAGER_EMPTY"), MenuChromeTheme.PaperDim));
-            for (var index = 0; index < _order.Count; index++) AddPackage(_preview.AvailableMods[index], index);
+            else AddPackages();
+            if (Phone) WaitingFiles();
             AddConflicts();
         }
 
@@ -104,6 +117,14 @@ public static partial class ModManagerRows
             if (!string.IsNullOrEmpty(message)) Notice(message);
         }
 
+        private void ReturnToPackage(string id)
+        {
+            if (!Phone) { Rebuild(ApplyMessage); return; }
+            ClearRows(_parent);
+            Draw(ApplyMessage);
+            if (_switches.TryGetValue(id, out var updated)) Reveal(updated);
+        }
+
         private static void ClearRows(VBoxContainer container)
         {
             foreach (var child in container.GetChildren())
@@ -113,25 +134,34 @@ public static partial class ModManagerRows
             }
         }
 
+        private Button InstallButton()
+        {
+            var install = Action(Loc.Get("MOD_MANAGER_INSTALL"), () =>
+                PickModFile(_parent, file => Install(file, Notice, Rebuild, _saved)));
+            if (Phone) install.AddThemeFontSizeOverride("font_size", RecoverySize);
+            return install;
+        }
+
         private void BuildFileActions()
         {
             var actions = Buttons(_parent);
-            actions.AddChild(Action(Loc.Get("MOD_MANAGER_INSTALL"), () =>
-                PickModFile(_parent, file => Install(file, Notice, Rebuild, _saved))));
-            var phone = Platform.PlatformProfile.Current?.IsTouchPrimary == true || OS.HasFeature("mobile");
-            if (!phone)
-                actions.AddChild(Action(Loc.Get("MOD_MANAGER_OPEN_FOLDER"), () =>
-                {
-                    Directory.CreateDirectory(GamePaths.Mods);
-                    OS.ShellOpen(GamePaths.Mods);
-                }));
-            if (_campaignRunning && !phone)
+            actions.AddChild(InstallButton());
+            actions.AddChild(Action(Loc.Get("MOD_MANAGER_OPEN_FOLDER"), () =>
+            {
+                Directory.CreateDirectory(GamePaths.Mods);
+                OS.ShellOpen(GamePaths.Mods);
+            }));
+            if (_campaignRunning)
                 actions.AddChild(Action(Loc.Get("MOD_MANAGER_RESTART"), () =>
                 {
                     OS.SetRestartOnExit(true, OS.GetCmdlineArgs());
                     ApplicationExit.Request(_parent);
                 }));
+            WaitingFiles();
+        }
 
+        private void WaitingFiles()
+        {
             foreach (var file in WaitingModFiles())
             {
                 var row = new HBoxContainer();
@@ -144,16 +174,30 @@ public static partial class ModManagerRows
             _parent.AddChild(Caption(Loc.Format("MOD_MANAGER_WHERE", _roots is null ? WhereToPutMods() : "mods"), MenuChromeTheme.PaperFaint));
         }
 
-        private void AddPackage(ModPackage package, int index)
+        private void AddPackages()
+        {
+            var list = _parent;
+            if (Phone)
+            {
+                list = new VBoxContainer { Name = "ModPackageList", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+                list.AddThemeConstantOverride("separation", 4);
+                _parent.AddChild(list);
+            }
+            for (var index = 0; index < _order.Count; index++) AddPackage(list, _preview.AvailableMods[index], index);
+        }
+
+        private void AddPackage(VBoxContainer list, ModPackage package, int index)
         {
             var id = package.Manifest.Id;
             var requested = _selection.IsEnabled(id, false, package.Manifest.Enabled);
-            var rows = Card(_parent);
+            var rows = Card(list, compact: Phone);
             var top = new HBoxContainer();
             top.AddThemeConstantOverride("separation", 8);
             rows.AddChild(top);
             var toggle = Toggle(package.Manifest.Name, requested);
             toggle.SetMeta("mod_id", id);
+            _switches[id] = toggle;
+            if (Phone) toggle.AddThemeFontSizeOverride("font_size", RecoverySize);
             top.AddChild(toggle);
             toggle.Toggled += enabled =>
             {
@@ -162,17 +206,73 @@ public static partial class ModManagerRows
             };
             top.AddChild(OrderButton(id, -1, index == 0));
             top.AddChild(OrderButton(id, 1, index == _order.Count - 1));
-            rows.AddChild(Caption(StatusLine(package, requested, _selected.Contains(id)), MenuChromeTheme.PaperFaint));
             var code = CodeLine(package);
+            if (Phone)
+            {
+                if (code.Length > 0) rows.AddChild(RecoveryText(code, MenuChromeTheme.Paper));
+                AddTouchDetails(package, rows, top, requested);
+                return;
+            }
+            rows.AddChild(Caption(StatusLine(package, requested, _selected.Contains(id)), MenuChromeTheme.PaperFaint));
             if (code.Length > 0) rows.AddChild(Caption(code, MenuChromeTheme.PaperFaint));
             var description = ReadDescription(package.PhysicalRoot);
             if (description.Length > 0) rows.AddChild(Caption(description, MenuChromeTheme.PaperDim));
             Buttons(rows).AddChild(Action(Loc.Get("MOD_MANAGER_EXPORT"), () => ExportPackage(package)));
         }
 
+        private void AddTouchDetails(ModPackage package, VBoxContainer rows, HBoxContainer top, bool requested)
+        {
+            var id = package.Manifest.Id;
+            var enabled = _selected.Contains(id);
+            var warning = package.Errors.Count > 0 || (requested && !enabled) ||
+                !ModPackageTools.Fits(package.Manifest.SupportedGameVersion, GameBuildInfo.Version);
+            // Warnings and code declarations must be visible before the player switches a package on.
+            if (warning) rows.AddChild(RecoveryText(StatusLine(package, requested, enabled), Ui.Colour("state.warning")));
+            var body = new VBoxContainer { Name = "ModPackageInfo", Visible = false };
+            body.AddThemeConstantOverride("separation", 5);
+            rows.AddChild(body);
+            var details = Action(Loc.Get("MOD_RECOVERY_DETAILS"), null);
+            details.Name = "ModPackageDetails";
+            details.SetMeta("mod_id", id);
+            details.AddThemeFontSizeOverride("font_size", RecoverySize);
+            details.ToggleMode = true;
+            top.AddChild(details);
+            void ShowInfo(bool open)
+            {
+                if (open && body.GetChildCount() == 0) FillDetails(package, body, warning);
+                body.Visible = open;
+                if (open) _packageDetails.Add(id);
+                else _packageDetails.Remove(id);
+            }
+            details.SetPressedNoSignal(_packageDetails.Contains(id));
+            ShowInfo(details.ButtonPressed);
+            details.Toggled += open =>
+            {
+                ShowInfo(open);
+                if (open) Reveal(body);
+            };
+        }
+
+        private void FillDetails(ModPackage package, VBoxContainer body, bool warning)
+        {
+            var id = package.Manifest.Id;
+            var text = package.Manifest.Name + "  ·  " + id;
+            if (!warning) text += "  ·  " + StatusLine(package, _switches[id].ButtonPressed, _selected.Contains(id));
+            body.AddChild(RecoveryText(text, MenuChromeTheme.Paper));
+            foreach (var error in package.Errors.Skip(1))
+                body.AddChild(RecoveryText(error, Ui.Colour("state.warning")));
+            var description = ReadDescription(package.PhysicalRoot);
+            if (description.Length > 0) body.AddChild(RecoveryText(description, MenuChromeTheme.PaperDim));
+            var export = Action(Loc.Get("MOD_MANAGER_EXPORT"), () => ExportPackage(package));
+            export.Name = "ModPackageExport";
+            export.AddThemeFontSizeOverride("font_size", RecoverySize);
+            Buttons(body).AddChild(export);
+        }
+
         private Button OrderButton(string id, int direction, bool edge)
         {
             var button = Action(direction < 0 ? "▲" : "▼", () => ChangeOrder(id, direction), square: true);
+            button.Name = direction < 0 ? "ModPackageEarlier" : "ModPackageLater";
             button.Disabled = edge;
             button.TooltipText = Ui.Tip(Loc.Get(direction < 0 ? "MOD_MANAGER_EARLIER" : "MOD_MANAGER_LATER"));
             return button;
@@ -193,7 +293,7 @@ public static partial class ModManagerRows
             }
             catch (Exception) { Notice(Loc.Get("MOD_RECOVERY_WRITE_ERROR")); return; }
             _saved?.Invoke();
-            Rebuild(ApplyMessage);
+            ReturnToPackage(id);
         }
 
         private void ChangeSwitch(ModPackage package, bool expected, bool enabled, bool recovery)
@@ -210,7 +310,8 @@ public static partial class ModManagerRows
             catch (Exception) { Notice(Loc.Get("MOD_RECOVERY_WRITE_ERROR")); return; }
             if (!enabled) _runtime?.KeepFailedWasmOff(id);
             _saved?.Invoke();
-            Rebuild(recovery ? Loc.Format("MOD_RECOVERY_OFF", package.Manifest.Name) : ApplyMessage);
+            if (recovery) Rebuild(Loc.Format("MOD_RECOVERY_OFF", package.Manifest.Name));
+            else ReturnToPackage(id);
         }
 
         private void ExportPackage(ModPackage package)
@@ -245,10 +346,10 @@ public static partial class ModManagerRows
             return actions;
         }
 
-        private static VBoxContainer Card(VBoxContainer parent)
+        private static VBoxContainer Card(VBoxContainer parent, bool compact = false)
         {
             var panel = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-            panel.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(16, 12));
+            panel.AddThemeStyleboxOverride("panel", compact ? MenuChromeTheme.WellBox(9, 4) : MenuChromeTheme.WellBox(16, 12));
             parent.AddChild(panel);
             var rows = new VBoxContainer();
             rows.AddThemeConstantOverride("separation", 6);
