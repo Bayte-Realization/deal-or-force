@@ -138,15 +138,16 @@ public static class OpinionSystem
         float scale = 1f) =>
         Remember(campaign, relation, id, scale, settle: true);
 
-    internal static void Remember(Campaign campaign, DiplomaticRelation relation, string id,
+    internal static bool Remember(Campaign campaign, DiplomaticRelation relation, string id,
         float scale, bool settle)
     {
-        if (!OpinionCatalog.TryFind(id, out var item) || relation is null) return;
+        if (!OpinionCatalog.TryFind(id, out var item) || relation is null) return false;
 
         OpinionReason held = null;
         foreach (var reason in relation.Reasons)
             if (string.Equals(reason.Id, id, StringComparison.OrdinalIgnoreCase)) { held = reason; break; }
         WriteReason(campaign, relation, item, scale, held, settle);
+        return true;
     }
 
     // Only the live commit pass supplies the first matching reason, never a worker's
@@ -280,6 +281,15 @@ public static class OpinionSystem
         return populatedClaim ? MathF.Max(0.25f, weight) : homeland ? 0.50f : 0f;
     }
 
+    private static float ClaimFriction(Campaign campaign, Nation left, Nation right)
+    {
+        var disputes = campaign.Caches.TerritorialDisputes;
+        if (!ClaimTerms(campaign, left, right, disputes, disputes.IsActiveFor(campaign),
+                out var wLeft, out var wRight, out var claimBonus)) return 0f;
+        var intensity = Math.Clamp(MathF.Max(wLeft, wRight) + MathF.Min(wLeft, wRight) * 0.5f + claimBonus, 0f, 1f);
+        return -(22f + 13f * intensity);
+    }
+
     internal static void StandingClaimAndCycle(Campaign campaign, Nation leftNation, Nation rightNation,
         out float claimFriction, out float geopolitics)
     {
@@ -287,14 +297,7 @@ public static class OpinionSystem
         geopolitics = 0f;
         if (campaign is null || leftNation is null || rightNation is null || leftNation.Id == rightNation.Id) return;
 
-        var disputes = campaign.Caches.TerritorialDisputes;
-        if (ClaimTerms(campaign, leftNation, rightNation, disputes, disputes.IsActiveFor(campaign),
-                out var wLeft, out var wRight, out var claimBonus))
-        {
-            var intensity = Math.Clamp(MathF.Max(wLeft, wRight) + MathF.Min(wLeft, wRight) * 0.5f + claimBonus, 0f, 1f);
-            claimFriction = -(22f + 13f * intensity);
-        }
-
+        claimFriction = ClaimFriction(campaign, leftNation, rightNation);
         var ramp = M.Clamp01((campaign.ElapsedDays - 365f) / 1095f);
         if (ramp > 0f)
         {
@@ -422,6 +425,30 @@ public static class OpinionSystem
     {
         politics = declared = reputation = claims = geopolitics = 0f;
         if (relation is null) return;
+        float total = BaseOpinion(campaign, relation, pass, explain);
+        var terms = StandingTerms.Read(campaign, relation);
+        (politics, declared, reputation) = (terms.Politics, terms.Identity, terms.Reputation);
+        (claims, geopolitics) = (terms.Claims, terms.Alignment);
+        terms.Apply(relation, total, updateOpinion, explain);
+    }
+
+    // Only the weekly batch supplies a projection. The list is still changed
+    // and pruned here, so mod-defined stacks, expiry and driver order match
+    // the individual operation, including a failed lookup or an empty removal.
+    internal static void ApplyNotoriety(Campaign campaign, DiplomaticRelation relation,
+        in NativeOpinionReview.Notoriety.Decision decision, bool images)
+    {
+        bool changed = decision.Remember != 0
+            ? Remember(campaign, relation, "notoriety", decision.Scale, settle: false)
+            : Forget(campaign, relation, "notoriety", settle: false);
+        if (!changed) return;
+        float total = BaseOpinion(campaign, relation, ReasonPass.Settle, explain: true);
+        var terms = StandingTerms.Projected(campaign, relation, decision, images);
+        terms.Apply(relation, total, update: true, explain: true);
+    }
+
+    private static float BaseOpinion(Campaign campaign, DiplomaticRelation relation, ReasonPass pass, bool explain)
+    {
         if (explain) relation.OpinionDrivers.Begin("Opinion", "share");
         var (total, witnessedAgainst, witnessedFor) = ReadReasons(campaign, relation, pass, explain);
 
@@ -454,57 +481,64 @@ public static class OpinionSystem
             total -= witnessedFor - ceiling;
             if (explain) relation.OpinionDrivers.Add(Loc.Get("Other countries' quarrels, beyond what concerns us"), ceiling - witnessedFor);
         }
+        return total;
+    }
 
-        var leftNation = campaign.NationById(relation.A);
-        var rightNation = campaign.NationById(relation.B);
+    // What the two states make of one another now, independent of the list
+    // of remembered events. The score and the panel use the same thresholds.
+    private struct StandingTerms
+    {
+        internal float Politics, Identity, Reputation, Claims, Alignment;
 
-        // What the two of them make of each other's politics.
-        //
-        // Not a remembered reason like the rest: nobody has to be told that a country
-        // changed its government, because this is recomputed from what both countries are
-        // right now. A reason would have to be issued on every change by every observer,
-        // and would be wrong for everybody who was not watching.
-        var affinity = PoliticsCore.Affinity(campaign, leftNation, rightNation);
-        politics = affinity;
-        if (MathF.Abs(affinity) >= 0.05f)
+        internal static StandingTerms Read(Campaign campaign, DiplomaticRelation relation)
         {
-            total += affinity;
-            if (explain) relation.OpinionDrivers.Add(
-                Loc.Get(affinity >= 0f ? "Politics we recognise" : "Politics we do not share"), affinity);
-        }
-
-        // What the two states say they are, over what their peoples are: one declared faith
-        // or one declared people, read from both countries as they stand. Continuous, like
-        // the politics above - a declaration made yesterday is already in today's number.
-        var identity = StateIdentity.Affinity(campaign, leftNation, rightNation);
-        declared = identity;
-        if (identity >= 0.05f)
-        {
-            total += identity;
-            if (explain) relation.OpinionDrivers.Add(Loc.Get("The same church, the same people"), identity);
+            var a = campaign.NationById(relation.A);
+            var b = campaign.NationById(relation.B);
+            var terms = new StandingTerms
+            {
+                Politics = PoliticsCore.Affinity(campaign, a, b),
+                Identity = StateIdentity.Affinity(campaign, a, b),
+                Reputation = SocialMemory.OpinionEffect(campaign, a, b)
+            };
+            StandingClaimAndCycle(campaign, a, b, out terms.Claims, out terms.Alignment);
+            return terms;
         }
 
-        var memory = SocialMemory.OpinionEffect(campaign, leftNation, rightNation);
-        reputation = memory;
-        if (MathF.Abs(memory) >= 0.05f)
+        internal static StandingTerms Projected(Campaign campaign, DiplomaticRelation relation,
+            in NativeOpinionReview.Notoriety.Decision projection, bool images)
         {
-            total += memory;
-            if (explain) relation.OpinionDrivers.Add(Loc.Get("Accumulated public reputation"), memory);
+            var a = campaign.NationById(relation.A);
+            var b = campaign.NationById(relation.B);
+            return new StandingTerms
+            {
+                Politics = projection.Politics, Identity = projection.Identity, Alignment = projection.Alignment,
+                Reputation = images ? SocialMemory.EnabledOpinionEffect(campaign, a, b) : 0f,
+                Claims = ClaimFriction(campaign, a, b)
+            };
         }
-        StandingClaimAndCycle(campaign, leftNation, rightNation, out claims, out geopolitics);
-        if (MathF.Abs(claims) >= 0.05f)
+
+        internal readonly void Apply(DiplomaticRelation relation, float total, bool update, bool explain)
         {
-            total += claims;
-            if (explain) relation.OpinionDrivers.Add(Loc.Get("Unresolved territorial claims"), claims);
+            var drivers = explain ? relation.OpinionDrivers : null;
+            if (MathF.Abs(Politics) >= 0.05f)
+                Add(ref total, Politics, drivers, Politics >= 0f ? "Politics we recognise" : "Politics we do not share");
+            if (Identity >= 0.05f)
+                Add(ref total, Identity, drivers, "The same church, the same people");
+            if (MathF.Abs(Reputation) >= 0.05f)
+                Add(ref total, Reputation, drivers, "Accumulated public reputation");
+            if (MathF.Abs(Claims) >= 0.05f)
+                Add(ref total, Claims, drivers, "Unresolved territorial claims");
+            if (MathF.Abs(Alignment) >= 0.05f)
+                Add(ref total, Alignment, drivers, Alignment >= 0f ? "Geopolitical alignment" : "Geopolitical rivalry");
+            if (update) relation.Opinion = M.Clamp(total, -100f, 100f);
+            drivers?.Settle(relation.Opinion, Loc.Get("aaa.ui.opinion_clamped"));
         }
-        if (MathF.Abs(geopolitics) >= 0.05f)
+
+        private static void Add(ref float total, float value, Breakdown drivers, string caption)
         {
-            total += geopolitics;
-            if (explain) relation.OpinionDrivers.Add(
-                Loc.Get(geopolitics >= 0f ? "Geopolitical alignment" : "Geopolitical rivalry"), geopolitics);
+            total += value;
+            drivers?.Add(Loc.Get(caption), value);
         }
-        if (updateOpinion) relation.Opinion = M.Clamp(total, -100f, 100f);
-        if (explain) relation.OpinionDrivers.Settle(relation.Opinion, Loc.Get("aaa.ui.opinion_clamped"));
     }
 
     /// <summary>
@@ -593,9 +627,8 @@ public static class OpinionSystem
                 row.Base = ForeignSway.OpinionTerm(relation);
                 terms += relation.Reasons.Count;
             }
-            if (NativeOpinionReview.SettlementAvailable)
-                settled = review.TrySettle(scratch.Reasons ??= new(KernelChunkSize), scratch.Pairs,
-                    scratch.Review, terms, scratch.OutOpinion, tPackPairs);
+            var input = new NativeOpinionReview.Settlement(scratch.Pairs, scratch.Review, scratch.OutOpinion);
+            settled = review.TrySettle(ref scratch.Reasons, input, terms, tPackPairs);
         }
 
         // The native batch publishes no edits on rejection. Older v1 DLLs and

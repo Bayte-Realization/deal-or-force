@@ -61,7 +61,7 @@ public sealed partial class Nation
 /// guarantees that are actually honoured - or visibly broken, which is worse for the country
 /// that breaks them and far more interesting than a stance nobody reads.
 /// </summary>
-public static class Statecraft
+public static partial class Statecraft
 {
     /// <summary>Notoriety at which the neighbourhood starts organising against a country.</summary>
     public const float CoalitionThreshold = 42f;
@@ -115,116 +115,7 @@ public static class Statecraft
         foreach (var _ in ReviewCoalitionsStages(campaign)) yield return 0;
     }
 
-    /// <summary>
-    /// Everybody who has an opinion of a notorious country revises it - by as much as its
-    /// appetite concerns them.
-    ///
-    /// Only relations that already exist are touched, deliberately: creating one for every
-    /// pair in the world would leave sixty-eight thousand relationships to settle weekly,
-    /// and a country nobody has ever dealt with has no opinion to revise.
-    ///
-    /// The weight used to be the same for everybody: a country that had taken a province on
-    /// the far side of the world was minus sixty-eight with every capital it had ever spoken
-    /// to, its own allies included. Now it is scaled by what the bystander has at stake
-    /// (OpinionWitnesses.Concern): the neighbours, who could be next, mind in full; its allies
-    /// and friends hardly at all; a country an ocean away with no tie to it notes it and little
-    /// more. The cap stays at one and a half times the declared weight, because a bad name is
-    /// a bystander's grievance and not a victim's.
-    /// </summary>
     [ThreadStatic] private static HashSet<int> _coalitionNeighboursScratch;
-
-    private sealed class NotorietyScratch
-    {
-        public bool[] NotoriousIds = Array.Empty<bool>();
-    }
-
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, NotorietyScratch> _notorietyScratches = new();
-
-    private static IEnumerable<int> RememberNotorietyStages(Campaign campaign)
-    {
-        var scratch = _notorietyScratches.GetOrCreateValue(campaign);
-        var maxId = 0;
-        var nations = campaign.Nations;
-        for (var i = 0; i < nations.Count; i++)
-        {
-            var id = nations[i].Id;
-            if (id > maxId && id < 1_048_576) maxId = id;
-        }
-        if (scratch.NotoriousIds.Length <= maxId)
-            scratch.NotoriousIds = new bool[Math.Max(maxId + 64, 512)];
-        else
-            Array.Clear(scratch.NotoriousIds, 0, Math.Min(maxId + 1, scratch.NotoriousIds.Length));
-        var notoriousFlags = scratch.NotoriousIds;
-        var hasAnyNotorious = false;
-        for (var i = 0; i < nations.Count; i++)
-        {
-            var n = nations[i];
-            if (n.Notoriety >= 8f && (uint)n.Id < (uint)notoriousFlags.Length)
-            {
-                notoriousFlags[n.Id] = true;
-                hasAnyNotorious = true;
-            }
-        }
-
-        var lodSnap = AiStatecraft.AcquireDiplomaticLod(campaign);
-        var week = Math.Max(0, campaign.ElapsedDays / 7);
-        var tick = 0;
-        using var relations = campaign.Relations.Values.GetEnumerator();
-        while (true)
-        {
-            var yielded = false;
-            using (SimProfiler.Measure("  dip:notoriety"))
-            {
-                var defence = hasAnyNotorious ? new InternationalOrganizations.DefenceView(campaign) : default;
-                while (relations.MoveNext())
-                {
-                    var relation = relations.Current;
-                    var aNotorious = hasAnyNotorious && (uint)relation.A < (uint)notoriousFlags.Length && notoriousFlags[relation.A];
-                    var bNotorious = hasAnyNotorious && (uint)relation.B < (uint)notoriousFlags.Length && notoriousFlags[relation.B];
-                    if (!aNotorious && !bNotorious)
-                    {
-                        if (relation.Reasons.Count > 0 && OpinionSystem.Has(relation, "notoriety") &&
-                            campaign.NationById(relation.A) is not null && campaign.NationById(relation.B) is not null)
-                            OpinionSystem.Forget(campaign, relation, "notoriety");
-                    }
-                    else
-                    {
-                        var a = campaign.NationById(relation.A);
-                        var b = campaign.NationById(relation.B);
-                        if (a is not null && b is not null)
-                        {
-                            var worst = MathF.Max(a.Notoriety, b.Notoriety);
-                            if (worst < 8f)
-                            {
-                                if (relation.Reasons.Count > 0 && OpinionSystem.Has(relation, "notoriety"))
-                                    OpinionSystem.Forget(campaign, relation, "notoriety");
-                            }
-                            else
-                            {
-                                // The background quarter is due regardless of the diplomatic tier.
-                                var checkDue = AiStatecraft.IsBackgroundSlotDueForWeek(week, relation.A, relation.B) ||
-                                               AiStatecraft.IsActiveDiplomacyTier(campaign, a, b, relation,
-                                                   bordersKnown: false, borders: false, lodSnapshot: lodSnap);
-                                if (checkDue)
-                                {
-                                    var notorious = a.Notoriety >= b.Notoriety ? a : b;
-                                    var observer = notorious == a ? b : a;
-                                    var concern = OpinionWitnesses.Concern(campaign, observer, notorious, null, 0f, relation, defence);
-                                    var scale = M.Clamp(worst / 60f, 0.1f, 1.5f) * MathF.Min(1f, concern);
-                                    if (scale < campaign.Defines.WitnessThreshold) OpinionSystem.Forget(campaign, relation, "notoriety");
-                                    else OpinionSystem.Remember(campaign, relation, "notoriety", scale);
-                                }
-                            }
-                        }
-                    }
-                    if (++tick % 512 == 0) { yielded = true; break; }
-                }
-            }
-            if (!yielded) break;
-            yield return 0;
-            lodSnap = AiStatecraft.AcquireDiplomaticLod(campaign);
-        }
-    }
 
     /// <summary>
     /// Form a coalition against anybody the neighbourhood has had enough of, and dissolve

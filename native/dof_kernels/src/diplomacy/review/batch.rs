@@ -123,7 +123,7 @@ fn settle(
     }
 }
 
-fn valid<T>(ptr: *const T, len: i32) -> bool {
+pub(super) fn valid<T>(ptr: *const T, len: i32) -> bool {
     len > 0
         && !ptr.is_null()
         && ptr.is_aligned()

@@ -103,13 +103,17 @@ internal static class NativeOpinionBatchTests
         var pairs = new[] { new NativeOpinionReview.Pair { A = 0, B = 1, Base = -.5f },
             new NativeOpinionReview.Pair { A = 0, B = 0, Base = 8f } };
         var results = new float[2];
-        var batch = new NativeOpinionReview.ReasonBatch(2);
-        Check(!snapshot.TrySettle(batch, rows, pairs, before.Length, results, 0), "invalid last pair rejected");
+        NativeOpinionReview.ReasonBatch batch = null;
+        var input = new NativeOpinionReview.Settlement(rows, pairs, results);
+        Check(!snapshot.TrySettle(ref batch, input, -1, 0) && batch is null, "reject impossible size before allocation");
+        Check(!snapshot.TrySettle(ref batch, input, before.Length - 1, 0), "short reason count rejected");
+        Check(!snapshot.TrySettle(ref batch, input, before.Length + 1, 0), "trailing reason count rejected");
+        Check(!snapshot.TrySettle(ref batch, input, before.Length, 0), "invalid last pair rejected");
         Check(first.Reasons.SequenceEqual(before), "rejection publishes no partial removals");
         pairs[0].Base = -.5f;
         pairs[1].B = 2;
         pairs[1].Base = 8f;
-        Check(snapshot.TrySettle(batch, rows, pairs, before.Length, results, 0), "valid data settled");
+        Check(snapshot.TrySettle(ref batch, input, before.Length, 0), "valid data settled");
         Check(first.Reasons.SequenceEqual(new[] { repeated, before[2], before[4], before[5], repeated }),
             "exact threshold, duplicate references and small surviving reasons");
         Check(pairs[1].Base == 8f && pairs[1].Against == 0f && pairs[1].Support == 0f,

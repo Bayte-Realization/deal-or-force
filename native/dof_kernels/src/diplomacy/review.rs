@@ -4,6 +4,7 @@
 use super::{score_one, PAIR_FLAG_BOTH_GP, PAIR_FLAG_CLAIM_OR_HOME, PAIR_FLAG_IMAGES_ON};
 
 mod batch;
+mod notoriety;
 
 #[repr(C)]
 pub struct Policy {
@@ -71,6 +72,56 @@ fn phase(pair: u32, epoch: u32, salt: u32) -> f32 {
     (((v ^ (v >> 16)) & 0xffffff) as f32 / 16777216.0) * 2.0 - 1.0
 }
 
+// All pairs in a synchronous review share the same position in the cycle.
+// The weekly witness pass needs the same bias for the displayed breakdown.
+struct Cycle {
+    seed: u32,
+    decade: u32,
+    century: u32,
+    ramp: f32,
+    blend: f32,
+    shift: f32,
+}
+
+impl Cycle {
+    fn new(policy: &Policy) -> Self {
+        let days = policy.day as u32;
+        let t = (days % 3650) as f32 / 3650.0;
+        Self {
+            seed: word(2166136261, policy.seed),
+            decade: days / 3650,
+            century: days / 36500,
+            ramp: ((policy.day as f32 - 365.0) / 1095.0).clamp(0.0, 1.0),
+            blend: t * t * (3.0 - 2.0 * t),
+            shift: policy.shift,
+        }
+    }
+
+    #[inline]
+    fn bias(&self, a: &Country, b: &Country) -> f32 {
+        let key = tag(tag(self.seed, a.tag.min(b.tag)), a.tag.max(b.tag));
+        let now = phase(key, self.decade, 0xb10c);
+        let next = phase(key, self.decade + 1, 0xb10c);
+        let slow = phase(key, self.century, 0xce47);
+        // PairBias is consumed past day 365, after its 180-day ramp.
+        ((now + (next - now) * self.blend) * 0.68 + slow * 0.32 + self.shift).clamp(-1.0, 1.0)
+    }
+}
+
+#[inline]
+fn identity_affinity(weight: f32, a: &Country, b: &Country) -> f32 {
+    let mut affinity = 0.0;
+    if weight > 0.0 {
+        if a.faith != 0 && a.faith == b.faith {
+            affinity += weight;
+        }
+        if a.culture != 0 && a.culture == b.culture {
+            affinity += weight * 0.5;
+        }
+    }
+    affinity
+}
+
 fn review(p: &Policy, countries: &[Country], pairs: &[Pair], scores: &mut [f32]) -> i32 {
     if scores.len() != pairs.len()
         || p.day < 0
@@ -84,13 +135,7 @@ fn review(p: &Policy, countries: &[Country], pairs: &[Pair], scores: &mut [f32])
     {
         return -2;
     }
-    let days = p.day as u32;
-    let ramp = ((p.day as f32 - 365.0) / 1095.0).clamp(0.0, 1.0);
-    let decade = days / 3650;
-    let century = days / 36500;
-    let t = (days % 3650) as f32 / 3650.0;
-    let blend = t * t * (3.0 - 2.0 * t);
-    let seed = word(2166136261, p.seed);
+    let cycle = Cycle::new(p);
     for (r, out) in pairs.iter().zip(scores) {
         let a = &countries[r.a as usize];
         let b = &countries[r.b as usize];
@@ -99,25 +144,11 @@ fn review(p: &Policy, countries: &[Country], pairs: &[Pair], scores: &mut [f32])
             flags |= PAIR_FLAG_CLAIM_OR_HOME;
         }
         let mut bias = 0.0;
-        if ramp > 0.0 {
+        if cycle.ramp > 0.0 {
             if a.great != 0 && b.great != 0 {
                 flags |= PAIR_FLAG_BOTH_GP;
             }
-            let key = tag(tag(seed, a.tag.min(b.tag)), a.tag.max(b.tag));
-            let now = phase(key, decade, 0xb10c);
-            let next = phase(key, decade + 1, 0xb10c);
-            let slow = phase(key, century, 0xce47);
-            // PairBias is only consumed past day 365, after its 180-day ramp.
-            bias = ((now + (next - now) * blend) * 0.68 + slow * 0.32 + p.shift).clamp(-1.0, 1.0);
-        }
-        let mut affinity = 0.0;
-        if p.identity > 0.0 {
-            if a.faith != 0 && a.faith == b.faith {
-                affinity += p.identity;
-            }
-            if a.culture != 0 && a.culture == b.culture {
-                affinity += p.identity * 0.5;
-            }
+            bias = cycle.bias(a, b);
         }
         *out = score_one(
             flags,
@@ -134,10 +165,10 @@ fn review(p: &Policy, countries: &[Country], pairs: &[Pair], scores: &mut [f32])
             r.base,
             r.against,
             r.support,
-            affinity,
+            identity_affinity(p.identity, a, b),
             p.ideology,
             p.social,
-            ramp,
+            cycle.ramp,
             p.floor.min(0.0),
             p.ceiling.max(0.0),
         )
