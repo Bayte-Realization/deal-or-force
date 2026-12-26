@@ -2,6 +2,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Threading.Tasks;
 using DealOrForce;
@@ -88,11 +89,52 @@ internal static class MobileHydrologyStreamTests
                 Read(out var onlyLake) && onlyLake.HalfResolutionLake && !onlyLake.RiverAtlas.HasValue &&
                 onlyLake.RiverCentreRgba8.Length == 0 && onlyLake.LakeSdfR8.SequenceEqual(compact.LakeSdfR8),
                 "a lake-only cache has no invented river samples");
+            VerifyColdBuilder(root, key, width, height, lake);
         }
         finally
         {
             if (Directory.Exists(root)) Directory.Delete(root, true);
         }
+    }
+
+    private static void VerifyColdBuilder(string root, ulong key, int width, int height, byte[] lake)
+    {
+        HydroPoint[] meridian = [new(0, -89), new(0, 0), new(0, 89)];
+        RiverFeature[] courses =
+        [
+            new("minor", 6, [meridian]),
+            new("major", 1, [meridian]),
+            new("boundary", 3, [[new(-1, -3), new(1, 3)]]),
+            new("seam", 3, [[new(178, 70), new(-178, 43), new(179.99f, -89.99f)]]),
+            new("points", 2, [[new(-31, 45), new(-31, 45)]]),
+            new("hidden", 7, [[new(-20, -20), new(20, 20)]])
+        ];
+        var full = HydrologySurfaceData.BuildCentreline(width, height, courses);
+        var expected = HydrologySurfaceData.PackRiverCentreline(full, width, height).Value;
+        var mobile = HydrologySurfaceData.BuildMobileRiverAtlas(width, height, courses).Value;
+        Check(expected.Width == mobile.Width && expected.Height == mobile.Height &&
+            expected.HeaderRows == mobile.HeaderRows && expected.Pixels.AsSpan().SequenceEqual(mobile.Pixels),
+            "cold bands keep the seam, ties, ranks, zero-length segments and partial tiles exact");
+        var streamed = new HydrologyBootCacheData
+        {
+            LakeSdfR8 = lake, FillRiverRow = HydrologySurfaceData.RiverRowWriter(mobile, width, height)
+        };
+        Check(MapBootCache.TryWriteHydrology(root, key, width, height, streamed, out var error) &&
+            MapBootCache.TryReadHydrology(root, key, width, height, out var restored, out _) &&
+            full.AsSpan().SequenceEqual(restored.RiverCentreRgba8),
+            "cold bands write a complete full-resolution v2 cache " + error);
+        var interrupted = new HydrologyBootCacheData
+        {
+            LakeSdfR8 = lake, FillRiverRow = (_, _) => throw new IOException("interrupted row")
+        };
+        Check(!MapBootCache.TryWriteHydrology(root, key, width, height, interrupted, out _) &&
+            MapBootCache.TryReadHydrology(root, key, width, height, out var warm, out _, null, HydrologySurfaceData.MobileCache) &&
+            warm.RiverAtlas.HasValue && warm.RiverAtlas.Value.Pixels.AsSpan().SequenceEqual(expected.Pixels),
+            "a failed row never replaces the previous cache and a warm restart gets the same atlas");
+        var many = Enumerable.Range(0, 8500).Select(i => new HydroPoint(0, i % 2 == 0 ? -90 : 90)).ToArray();
+        Check(HydrologySurfaceData.BuildMobileRiverAtlas(width, height, [new RiverFeature("dense", 1, [many])]) is null &&
+              HydrologySurfaceData.BuildMobileRiverAtlas(48, 24, courses) is null,
+            "unbounded stroke lists and undersized maps request the existing renderer");
     }
 
     private static byte[] ReferenceLake(byte[] source, int width, int height)
@@ -136,6 +178,106 @@ internal static class MobileHydrologyStreamTests
                 throw new Exception($"changed river sample at {x},{y}");
         }
         Check(maximum > 255 && atlas.HeaderRows == 2, "independent sample check reaches 16-bit indices and partial edge tiles");
+    }
+
+    [TestSuite("--mobile-river-build-bench-only", IncludeInDefaultRun = false,
+        Description = "Build stock river courses and compare with a known cache. Supply --cache <hydrology_v2.bin> [--bands] [--rank-9].")]
+    public static void ColdBench(string[] args)
+    {
+        var index = Array.IndexOf(args, "--cache");
+        if (index < 0 || index + 1 == args.Length) throw new ArgumentException("Supply --cache <hydrology_v2.bin>.");
+        var file = Path.GetFullPath(args[index + 1]);
+        var bands = args.Contains("--bands");
+        var rank = args.Contains("--rank-9") ? 9 : 6;
+        var rivers = StockCourses();
+        // Keep the baseline RGBA field out of the measured process high-water
+        // mark until both painting and writing have finished.
+        using var header = new BinaryReader(File.OpenRead(file));
+        if (header.ReadUInt32() != MapBootCache.HydrologyMagic || header.ReadInt32() != MapBootCache.HydrologyFormatVersion)
+            throw new InvalidDataException("Expected a current hydrology cache.");
+        var fp = header.ReadUInt64();
+        var width = header.ReadInt32();
+        var height = header.ReadInt32();
+        if (width != WorldMapSource.Width || height != WorldMapSource.Height)
+            throw new InvalidDataException("Expected the full world surface.");
+        header.ReadInt32();
+        header.ReadUInt64();
+        using var reader = new BinaryReader(new DeflateStream(header.BaseStream, CompressionMode.Decompress));
+        var source = reader.ReadString();
+        if (reader.ReadInt32() != width * height) throw new InvalidDataException("Wrong lake dimensions.");
+        var lake = reader.ReadBytes(width * height);
+        var root = Path.Combine(Path.GetTempPath(), "dof-cold-water-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var process = Process.GetCurrentProcess();
+            for (var run = -1; run < 3; run++)
+            {
+                GC.Collect(2, GCCollectionMode.Forced, true, false);
+                Measure(run, process);
+            }
+            Check(MapBootCache.TryReadHydrologyFile(file, fp, width, height, out var reference, out var error),
+                "known cache read " + error);
+            Check(MapBootCache.TryReadHydrology(root, fp, width, height, out var cold, out _) &&
+                reference.HydrologySource == cold.HydrologySource &&
+                reference.LakeSdfR8.AsSpan().SequenceEqual(cold.LakeSdfR8) &&
+                reference.RiverCentreRgba8.AsSpan().SequenceEqual(cold.RiverCentreRgba8),
+                "all lake and full river bytes match the existing exported-game file");
+            var expected = HydrologySurfaceData.PackRiverCentreline(reference.RiverCentreRgba8, width, height).Value;
+            Check(MapBootCache.TryReadHydrology(root, fp, width, height, out var warm, out _, null, HydrologySurfaceData.MobileCache) &&
+                warm.RiverAtlas.HasValue && warm.RiverAtlas.Value.Pixels.AsSpan().SequenceEqual(expected.Pixels),
+                "mobile warm atlas matches the exported-game file");
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+
+        void Measure(int run, Process process)
+        {
+            var before = GC.GetTotalAllocatedBytes(true);
+            var start = Stopwatch.GetTimestamp();
+            byte[] raw = null;
+            var atlas = (bands ? HydrologySurfaceData.BuildMobileRiverAtlas(width, height, rivers, rank)
+                : HydrologySurfaceData.PackRiverCentreline(
+                    raw = HydrologySurfaceData.BuildCentreline(width, height, rivers, rank), width, height)) ??
+                throw new InvalidDataException("Expected a sparse stock atlas.");
+            var paintMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            var allocated = GC.GetTotalAllocatedBytes(true) - before;
+            var data = new HydrologyBootCacheData
+            {
+                HydrologySource = source, LakeSdfR8 = lake, RiverCentreRgba8 = raw ?? Array.Empty<byte>(),
+                FillRiverRow = bands ? HydrologySurfaceData.RiverRowWriter(atlas, width, height) : null
+            };
+            if (!MapBootCache.TryWriteHydrology(root, fp, width, height, data, out var error))
+                throw new InvalidDataException(error);
+            var totalMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            var total = GC.GetTotalAllocatedBytes(true) - before;
+            process.Refresh();
+            Console.WriteLine(FormattableString.Invariant(
+                $"COLD run={run} path={(bands ? "B" : "A")} rank={rank} paint_ms={paintMs:F3} total_ms={totalMs:F3} allocated={allocated} total={total} peak={process.PeakWorkingSet64} atlas={MapBootCache.ComputeXxHash3(atlas.Pixels)}"));
+        }
+    }
+
+    private static RiverFeature[] StockCourses()
+    {
+        // PictureWaters also handles engine images. This fixture reads only
+        // its stock vector input without taking a renderer dependency.
+        using var stream = File.OpenRead(GameDataLoader.FindDataFile("gfx", "water", "river_courses.bin.gz"));
+        using var reader = new BinaryReader(new GZipStream(stream, CompressionMode.Decompress));
+        if (reader.ReadUInt32() != 0x52464F44) throw new InvalidDataException("Wrong course header.");
+        var count = reader.ReadInt32();
+        if (count is < 1 or > 100_000) throw new InvalidDataException("Wrong course count.");
+        var rivers = new RiverFeature[count];
+        for (var i = 0; i < count; i++)
+        {
+            var rank = reader.ReadByte();
+            var length = reader.ReadInt32();
+            if (length is < 2 or > 1_000_000) throw new InvalidDataException("Wrong course length.");
+            var points = new HydroPoint[length];
+            for (var p = 0; p < length; p++) points[p] = new HydroPoint(reader.ReadSingle(), reader.ReadSingle());
+            rivers[i] = new RiverFeature("", rank, [points]);
+        }
+        return rivers;
     }
 
     [TestSuite("--mobile-hydrology-bench-only", IncludeInDefaultRun = false,

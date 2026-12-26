@@ -63,6 +63,9 @@ public sealed class HydrologyBootCacheData
     public string HydrologySource { get; init; } = "";
     internal bool HalfResolutionLake { get; init; }
     internal CachedRiverAtlas? RiverAtlas { get; init; }
+    // Cold builder only. Supply full-width RGBA rows without retaining the
+    // entire river layer. Cached projections themselves are never persisted.
+    internal Action<int, byte[]> FillRiverRow { get; init; }
 }
 
 // Optional read-time projection only. The v2 file always contains the full
@@ -1139,8 +1142,10 @@ public static partial class MapBootCache
         }
         var lake = data.LakeSdfR8 ?? Array.Empty<byte>();
         var river = data.RiverCentreRgba8 ?? Array.Empty<byte>();
+        var fillRow = data.FillRiverRow;
         if (data.HalfResolutionLake || data.RiverAtlas.HasValue ||
-            lake.Length != width * height || (river.Length != 0 && river.Length != width * height * 4))
+            lake.Length != (long)width * height ||
+            (river.Length != 0 && (fillRow is not null || river.Length != (long)lake.Length * 4)))
         {
             error = "hydrology buffer length mismatch";
             return false;
@@ -1156,8 +1161,21 @@ public static partial class MapBootCache
                 bw.Write(data.HydrologySource ?? "");
                 bw.Write(lake.Length);
                 bw.Write(lake);
-                bw.Write(river.Length);
-                if (river.Length > 0) bw.Write(river);
+                if (fillRow is null)
+                {
+                    bw.Write(river.Length);
+                    if (river.Length > 0) bw.Write(river);
+                }
+                else
+                {
+                    bw.Write(checked(lake.Length * 4));
+                    var row = new byte[checked(width * 4)];
+                    for (var y = 0; y < height; y++)
+                    {
+                        fillRow(y, row);
+                        bw.Write(row);
+                    }
+                }
                 bw.Flush();
             }
 

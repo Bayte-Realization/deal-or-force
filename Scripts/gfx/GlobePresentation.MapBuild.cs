@@ -53,7 +53,9 @@ public sealed partial class GlobePresentation
         byte[] hydrologyPixels = null;
         byte[] riverCentrePixels = null;
         var halfLakeFromCache = false;
-        Simulation.CachedRiverAtlas? cachedRiverAtlas = null;
+        Simulation.CachedRiverAtlas? stagedRiverAtlas = null;
+        var tryRiverBands = lowMemoryMobile && halfResGpuMaps && compactRivers &&
+            !Simulation.ModOverlayPolicy.IsActive && Simulation.MapCatalog.ActiveEntry is { IsBuiltIn: true, IsMod: false };
         bool cacheHit;
         var hydroCacheHit = false;
         var rasterCacheHit = false;
@@ -67,12 +69,21 @@ public sealed partial class GlobePresentation
                 return false;
             hydroCacheHit = true;
             halfLakeFromCache = water.HalfResolutionLake;
-            cachedRiverAtlas = water.RiverAtlas;
+            stagedRiverAtlas = water.RiverAtlas;
             hydrologyPixels = water.LakeSdfR8;
             riverCentrePixels = water.RiverCentreRgba8.Length > 0 ? water.RiverCentreRgba8 : null;
             if (!string.IsNullOrWhiteSpace(water.HydrologySource)) hydrologySource = water.HydrologySource;
             return true;
         }
+
+        Simulation.HydrologyBootCacheData BuiltWaterLayers() => new()
+        {
+            LakeSdfR8 = hydrologyPixels ?? Array.Empty<byte>(),
+            RiverCentreRgba8 = riverCentrePixels ?? Array.Empty<byte>(),
+            HydrologySource = hydrologySource ?? "",
+            FillRiverRow = stagedRiverAtlas is { } atlas
+                ? HydrologySurfaceData.RiverRowWriter(atlas, MapWidth, MapHeight) : null
+        };
 
         reportProgress?.Invoke("Checking map boot cache", 42);
         stageWatch.Restart();
@@ -112,19 +123,14 @@ public sealed partial class GlobePresentation
                     reportProgress?.Invoke("Building river and lake layers", 47);
                     var hydrology = Simulation.HydrologyCatalog.BuildRaster(sourceWidth, sourceHeight);
                     hydrologySource = hydrology.Source;
-                    BuildHydrologySurfaceLayers(hydrology, lowMemoryMobile, out hydrologyPixels, out riverCentrePixels);
+                    stagedRiverAtlas = BuildHydrologySurfaceLayers(hydrology, lowMemoryMobile, tryRiverBands,
+                        out hydrologyPixels, out riverCentrePixels);
                     hydroMs += stageWatch.Elapsed.TotalMilliseconds;
 
                     stageWatch.Restart();
                     Simulation.MapBootCache.TryWriteHydrology(
                         cacheDirectory, regionFingerprint, MapWidth, MapHeight,
-                        new Simulation.HydrologyBootCacheData
-                        {
-                            LakeSdfR8 = hydrologyPixels ?? Array.Empty<byte>(),
-                            RiverCentreRgba8 = riverCentrePixels ?? Array.Empty<byte>(),
-                            HydrologySource = hydrologySource ?? ""
-                        },
-                        out _);
+                        BuiltWaterLayers(), out _);
                     cacheIoMs += stageWatch.Elapsed.TotalMilliseconds;
                 }
             }
@@ -154,7 +160,8 @@ public sealed partial class GlobePresentation
                 hydrologySource = hydrology.Source;
                 provinces.AttachHydrology(hydrology);
                 if (!reducedMap && !TryReadWaterLayers())
-                    BuildHydrologySurfaceLayers(hydrology, lowMemoryMobile: true, out hydrologyPixels, out riverCentrePixels);
+                    stagedRiverAtlas = BuildHydrologySurfaceLayers(hydrology, lowMemoryMobile, tryRiverBands,
+                        out hydrologyPixels, out riverCentrePixels);
                 hydroMs += stageWatch.Elapsed.TotalMilliseconds;
 
                 reportProgress?.Invoke("Computing territory labels", 49);
@@ -222,13 +229,7 @@ public sealed partial class GlobePresentation
             {
                 Simulation.MapBootCache.TryWriteHydrology(
                     cacheDirectory, regionFingerprint, MapWidth, MapHeight,
-                    new Simulation.HydrologyBootCacheData
-                    {
-                        LakeSdfR8 = hydrologyPixels,
-                        RiverCentreRgba8 = riverCentrePixels ?? Array.Empty<byte>(),
-                        HydrologySource = hydrologySource ?? ""
-                    },
-                    out _);
+                    BuiltWaterLayers(), out _);
             }
             cacheIoMs += stageWatch.Elapsed.TotalMilliseconds;
         }
@@ -485,7 +486,7 @@ public sealed partial class GlobePresentation
         if (provinces.ProvinceCount > ushort.MaxValue)
             throw new InvalidOperationException($"Province count {provinces.ProvinceCount} exceeds the 16-bit map contract.");
 
-        var riverAtlas = cachedRiverAtlas ??
+        var riverAtlas = stagedRiverAtlas ??
             (compactRivers ? HydrologySurfaceData.PackRiverCentreline(riverCentrePixels, MapWidth, MapHeight) : null);
         var riverPixelsOut = riverAtlas?.Pixels ?? riverCentrePixels;
         var riverWidthOut = riverAtlas?.Width ?? MapWidth;
@@ -546,7 +547,7 @@ public sealed partial class GlobePresentation
                  $"cache_io_ms={cacheIoMs:F0} topology_ms={topoMs:F0} hydrology_ms={hydroMs:F0} anchors_ms={anchorMs:F0} " +
                  $"pixel_loop_ms={pixelMs:F0} plate_ms={plateMs:F0} reduced={reducedMap} mobile={lowMemoryMobile} half_res_gpu={halfResGpuMaps} gpu_map={gpuMapWidth}x{gpuMapHeight} id_blocks={idBlockW}x{idBlockH} " +
                  $"mobile_plate_hit={mobilePlateHit} mobile_plate_written={mobilePlateWritten} streamed_terrain={provinces.PendingHalfTerrainSlots.Length > 0} ({cacheReason})");
-        GD.Print($"[dof-boot] river_texture_bytes={riverPixelsOut?.Length ?? 0} compact={riverAtlas.HasValue} streamed={halfLakeFromCache}");
+        GD.Print($"[dof-boot] river_texture_bytes={riverPixelsOut?.Length ?? 0} compact={riverAtlas.HasValue} streamed={halfLakeFromCache} bands={!hydroCacheHit && stagedRiverAtlas.HasValue}");
 
         return new MapBuildResult
         {

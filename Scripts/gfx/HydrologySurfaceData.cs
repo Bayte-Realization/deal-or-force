@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using DealOrForce.Simulation;
 
 namespace DealOrForce;
@@ -50,7 +51,8 @@ public static class HydrologySurfaceData
     // In-memory and compressed sources share wet-tile detection, numbering and layout.
     // Deflate cannot seek back to a tile when the final height becomes known. Hold one
     // band of rows, keeping wet tiles in small pages until the exact atlas can be allocated.
-    private static CachedRiverAtlas? BuildRiverAtlas(int width, int height, byte[] source, Stream input)
+    private static CachedRiverAtlas? BuildRiverAtlas(int width, int height, byte[] source, Stream input,
+        List<RiverStroke>[] strokes = null)
     {
         var columns = (width - 1) / RiverTileSide + 1;
         var rows = (height - 1) / RiverTileSide + 1;
@@ -65,14 +67,20 @@ public static class HydrologySurfaceData
         var stride = width * 4;
         var wetTiles = new List<int>();
         byte[][] band = null;
+        float[][] distances = null;
         List<byte[]> pages = null;
-        if (input is not null)
+        if (source is null)
         {
             // Unusually dense maps go through the full reader before staging
             // more than 16 MiB. They still use the same atlas decision below.
             maxTiles = Math.Min(maxTiles, 16 * 1024 * 1024 / TileBytes);
             band = new byte[Math.Min(RiverTileSide, height)][];
             for (var row = 0; row < band.Length; row++) band[row] = new byte[stride];
+            if (strokes is not null)
+            {
+                distances = new float[band.Length][];
+                for (var row = 0; row < band.Length; row++) distances[row] = new float[width];
+            }
             pages = new List<byte[]>();
         }
 
@@ -82,6 +90,17 @@ public static class HydrologySurfaceData
             var tileHeight = Math.Min(RiverTileSide, height - top);
             if (input is not null)
                 for (var y = 0; y < tileHeight; y++) input.ReadExactly(band[y]);
+            else if (strokes is not null)
+            {
+                if (strokes[ty] is not { } batch) continue;
+                for (var y = 0; y < tileHeight; y++)
+                {
+                    ClearRiverRow(band[y]);
+                    Array.Fill(distances[y], float.MaxValue);
+                }
+                foreach (var stroke in batch)
+                    DrawStroke(stroke, width, height, null, null, top, band, distances);
+            }
             for (var tx = 0; tx < columns; tx++)
             {
                 var left = tx * RiverTileSide;
@@ -89,8 +108,8 @@ public static class HydrologySurfaceData
                 var wet = false;
                 for (var y = 0; y < tileHeight && !wet; y++)
                 {
-                    var bytes = input is null ? source : band[y];
-                    var start = (input is null ? (top + y) * stride : 0) + left * 4;
+                    var bytes = source ?? band[y];
+                    var start = (source is null ? 0 : (top + y) * stride) + left * 4;
                     for (var at = start + 2; at < start + rowBytes; at += 4)
                         if (bytes[at] != 0) { wet = true; break; }
                 }
@@ -403,42 +422,90 @@ public static class HydrologySurfaceData
         var result = new byte[checked(width * height * 4)];
         var best = new float[width * height];
         Array.Fill(best, float.MaxValue);
-        for (var cell = 0; cell < width * height; cell++) { result[cell * 4] = 128; result[cell * 4 + 1] = 128; }
-        if (rivers is null) return result;
-        const float reach = 7.9f;
+        ClearRiverRow(result);
+        foreach (var stroke in Strokes(width, height, rivers, maxRank))
+            DrawStroke(stroke, width, height, result, best);
+        return result;
+    }
+
+    // The rank, input order, dateline wrap and tie rule are shared with the
+    // desktop painter. One stroke may touch several adjacent 32-row bands.
+    private const float RiverReach = 7.9f;
+    private readonly record struct RiverStroke(float Ax, float Ay, float Bx, float By, byte Importance)
+    {
+        public int FirstRow(int height) => Math.Clamp((int)MathF.Floor(MathF.Min(Ay, By) - RiverReach), 0, height - 1);
+        public int LastRow(int height) => Math.Clamp((int)MathF.Ceiling(MathF.Max(Ay, By) + RiverReach), 0, height - 1);
+    }
+
+    private static IEnumerable<RiverStroke> Strokes(
+        int width, int height, IReadOnlyList<RiverFeature> rivers, int maxRank)
+    {
+        if (rivers is null) yield break;
         foreach (var river in rivers)
         {
             if (river.Rank > maxRank) continue;
-            // Ranks past six are the small rivers of the fine data: the shader fades them in close up.
             var importance = (byte)Math.Clamp(225 - river.Rank * 22, river.Rank > 6 ? 24 : 72, 225);
             foreach (var part in river.Parts)
-                for (var index = 1; index < part.Length; index++)
-                    Segment(part[index - 1], part[index], importance);
-        }
-        return result;
-
-        void Segment(HydroPoint start, HydroPoint end, byte importance)
-        {
-            var ax = (start.Longitude + 180f) / 360f * width - .5f;
-            var ay = (90f - start.Latitude) / 180f * height - .5f;
-            var bx = (end.Longitude + 180f) / 360f * width - .5f;
-            var by = (90f - end.Latitude) / 180f * height - .5f;
-            if (MathF.Abs(bx - ax) > width * .5f)
+            for (var index = 1; index < part.Length; index++)
             {
-                if (ax < bx) ax += width;
-                else bx += width;
+                var start = part[index - 1];
+                var end = part[index];
+                var ax = (start.Longitude + 180f) / 360f * width - .5f;
+                var ay = (90f - start.Latitude) / 180f * height - .5f;
+                var bx = (end.Longitude + 180f) / 360f * width - .5f;
+                var by = (90f - end.Latitude) / 180f * height - .5f;
+                if (MathF.Abs(bx - ax) > width * .5f)
+                {
+                    if (ax < bx) ax += width;
+                    else bx += width;
+                }
+                yield return new RiverStroke(ax, ay, bx, by, importance);
             }
-            var dx = bx - ax;
-            var dy = by - ay;
-            var lengthSquared = dx * dx + dy * dy;
-            var angle = MathF.Atan2(dy, dx);
-            if (angle < 0f) angle += MathF.PI;
-            var heading = (byte)Math.Clamp((int)MathF.Round(angle / MathF.PI * 255f), 0, 255);
-            var minX = (int)MathF.Floor(MathF.Min(ax, bx) - reach);
-            var maxX = (int)MathF.Ceiling(MathF.Max(ax, bx) + reach);
-            var minY = Math.Clamp((int)MathF.Floor(MathF.Min(ay, by) - reach), 0, height - 1);
-            var maxY = Math.Clamp((int)MathF.Ceiling(MathF.Max(ay, by) + reach), 0, height - 1);
-            for (var y = minY; y <= maxY; y++)
+        }
+    }
+
+    internal static CachedRiverAtlas? BuildMobileRiverAtlas(
+        int width, int height, IReadOnlyList<RiverFeature> rivers, int maxRank = 6)
+    {
+        if (width <= 0 || height <= 0 || (long)width * height > int.MaxValue / 4 ||
+            Math.Max(width, height) < AtlasWidth) return null;
+        var bandCount = (height - 1) / RiverTileSide + 1;
+        if ((long)bandCount * ((width - 1) / RiverTileSide + 1) > ushort.MaxValue) return null;
+        var bands = new List<RiverStroke>[bandCount];
+        // Stock mobile courses need about 126k entries. Bound list growth
+        // independently of the output atlas and fall back for denser inputs.
+        var budget = 256 * 1024;
+        foreach (var stroke in Strokes(width, height, rivers, maxRank))
+        {
+            var first = stroke.FirstRow(height) / RiverTileSide;
+            var last = stroke.LastRow(height) / RiverTileSide;
+            budget -= last - first + 1;
+            if (budget < 0) return null;
+            for (var band = first; band <= last; band++)
+                (bands[band] ??= new List<RiverStroke>()).Add(stroke);
+        }
+        return BuildRiverAtlas(width, height, null, null, bands);
+    }
+
+    private static void DrawStroke(RiverStroke stroke, int width, int height,
+        byte[] fullPixels, float[] fullDistances, int top = 0, byte[][] rows = null, float[][] distances = null)
+    {
+        var (ax, ay, bx, by, importance) = stroke;
+        var dx = bx - ax;
+        var dy = by - ay;
+        var lengthSquared = dx * dx + dy * dy;
+        var angle = MathF.Atan2(dy, dx);
+        if (angle < 0f) angle += MathF.PI;
+        var heading = (byte)Math.Clamp((int)MathF.Round(angle / MathF.PI * 255f), 0, 255);
+        var minX = (int)MathF.Floor(MathF.Min(ax, bx) - RiverReach);
+        var maxX = (int)MathF.Ceiling(MathF.Max(ax, bx) + RiverReach);
+        var minY = Math.Max(top, stroke.FirstRow(height));
+        var maxY = Math.Min(top + (rows?.Length ?? height) - 1, stroke.LastRow(height));
+        for (var y = minY; y <= maxY; y++)
+        {
+            var result = rows is null ? fullPixels : rows[y - top];
+            var best = distances is null ? fullDistances : distances[y - top];
+            var offset = rows is null ? y * width : 0;
             for (var x = minX; x <= maxX; x++)
             {
                 var t = lengthSquared > .00001f
@@ -446,8 +513,8 @@ public static class HydrologySurfaceData
                 var ox = x - (ax + dx * t);
                 var oy = y - (ay + dy * t);
                 var distance = MathF.Sqrt(ox * ox + oy * oy);
-                if (distance > reach) continue;
-                var cell = y * width + (x % width + width) % width;
+                if (distance > RiverReach) continue;
+                var cell = offset + (x % width + width) % width;
                 // The nearer river owns the texel; at equal distance the greater one.
                 if (distance > best[cell] || distance == best[cell] && importance <= result[cell * 4 + 2]) continue;
                 best[cell] = distance;
@@ -457,6 +524,31 @@ public static class HydrologySurfaceData
                 result[cell * 4 + 3] = heading;
             }
         }
+    }
+
+    // A cold sparse atlas only omits tiles containing the default river texel.
+    // Reconstruct those gaps while deflating v2 for desktop and legacy readers.
+    private static void ClearRiverRow(Span<byte> pixels) =>
+        MemoryMarshal.Cast<byte, uint>(pixels).Fill(BitConverter.IsLittleEndian ? 0x00008080u : 0x80800000u);
+
+    internal static Action<int, byte[]> RiverRowWriter(CachedRiverAtlas atlas, int width, int height)
+    {
+        var columns = (width - 1) / RiverTileSide + 1;
+        return (y, row) =>
+        {
+            if (y < 0 || y >= height || row.Length != width * 4) throw new InvalidDataException("Invalid river row.");
+            var directory = y / RiverTileSide * columns * 4;
+            for (var column = 0; column < columns; column++, directory += 4)
+            {
+                var ordinal = atlas.Pixels[directory] | atlas.Pixels[directory + 1] << 8;
+                var left = column * RiverTileSide;
+                var target = row.AsSpan(left * 4, Math.Min(RiverTileSide, width - left) * 4);
+                if (ordinal == 0) { ClearRiverRow(target); continue; }
+                var x0 = (ordinal - 1) % AtlasColumns * RiverTileSide;
+                var y0 = atlas.HeaderRows + (ordinal - 1) / AtlasColumns * RiverTileSide + y % RiverTileSide;
+                atlas.Pixels.AsSpan((y0 * AtlasWidth + x0) * 4, target.Length).CopyTo(target);
+            }
+        };
     }
 
     /// <summary>

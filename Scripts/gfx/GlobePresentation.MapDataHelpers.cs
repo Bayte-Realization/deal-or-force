@@ -22,22 +22,30 @@ public sealed partial class GlobePresentation
         return holders;
     }
 
-    private static void BuildHydrologySurfaceLayers(
+    private static Simulation.CachedRiverAtlas? BuildHydrologySurfaceLayers(
         Simulation.HydrologyRaster hydrology,
         bool lowMemoryMobile,
+        bool tryRiverBands,
         out byte[] hydrologyPixels,
         out byte[] riverCentrePixels)
     {
         if (lowMemoryMobile)
         {
             hydrologyPixels = PictureWaters.LakeSdf(hydrology);
-            riverCentrePixels = HydrologySurfaceData.BuildCentreline(MapWidth, MapHeight, PictureWaters.Rivers(hydrology));
-            return;
+            var rivers = PictureWaters.Rivers(hydrology);
+            if (tryRiverBands && HydrologySurfaceData.BuildMobileRiverAtlas(MapWidth, MapHeight, rivers) is { } atlas)
+            {
+                riverCentrePixels = null;
+                return atlas;
+            }
+            riverCentrePixels = HydrologySurfaceData.BuildCentreline(MapWidth, MapHeight, rivers);
+            return null;
         }
         var centreTask = Task.Run(() => HydrologySurfaceData.BuildCentreline(MapWidth, MapHeight,
             PictureWaters.Rivers(hydrology), 9));
         hydrologyPixels = PictureWaters.LakeSdf(hydrology);
         riverCentrePixels = centreTask.GetAwaiter().GetResult();
+        return null;
     }
 
     private static Simulation.CachedLabelAnchor[] ToCachedAnchors(Dictionary<int, TerritoryLabelAnchor> source)
