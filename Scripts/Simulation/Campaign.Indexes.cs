@@ -277,6 +277,9 @@ public sealed partial class Campaign
     public void InvalidateStateIndex()
     {
         _statesByNation = null;
+        // A map edit or partition can replace a region while retaining the list
+        // length (and even the same id). Drop the cached references as well.
+        _stateMapIndex = null;
         ProvinceMap?.InvalidateStateProvinces();
         OwnershipRevision++;
     }
