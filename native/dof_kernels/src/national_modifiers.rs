@@ -4,6 +4,9 @@
 //! The caller lends one worker's countries, learned IDs and result rows.
 //! Recipe indices order articles inside each book, independently of study order.
 
+mod programs;
+use programs::{Government, Programs};
+
 const MAX_SLOTS: usize = 64;
 const FORMED: u32 = 1;
 const BUDGET_CUT: u32 = 2;
@@ -78,6 +81,13 @@ struct Book {
 }
 
 impl Book {
+    fn fold(&mut self, terms: &[Term]) {
+        for &Term { slot, value } in terms {
+            self.values[slot as usize] += value;
+            self.present |= 1u64 << slot;
+        }
+    }
+
     fn read(articles: &mut [u32], recipes: &Recipes) -> Self {
         // An article contributes once if it was learned, even if an old save
         // lists it twice. Articles are folded in the branch's declared order.
@@ -94,10 +104,7 @@ impl Book {
                 continue;
             }
             last = id;
-            for &Term { slot, value } in recipes.get(id) {
-                book.values[slot as usize] += value;
-                book.present |= 1u64 << slot;
-            }
+            book.fold(recipes.get(id));
         }
         book
     }
@@ -156,6 +163,7 @@ fn society(out: &mut [f32], n: &Country, keys: &Keys) {
 
 struct Sources<'a> {
     recipes: Recipes<'a>,
+    programs: Option<Programs<'a>>,
     terms: &'a [Term],
     shelves: &'a [Shelf],
     selected: &'a mut [u32],
@@ -167,6 +175,10 @@ impl Sources<'_> {
         if offsets.first() != Some(&0)
             || offsets.last().copied() != Some(self.recipes.terms.len() as u32)
             || !offsets.is_sorted()
+            || self
+                .programs
+                .as_ref()
+                .is_some_and(|p| !p.valid_defaults(offsets.len() - 1))
             || self
                 .selected
                 .iter()
@@ -180,7 +192,7 @@ impl Sources<'_> {
             return false;
         }
         let (mut terms, mut shelves, mut selected) = (0, 0, 0);
-        for n in nations {
+        for (index, n) in nations.iter().enumerate() {
             if !(terms <= n.course_end
                 && n.course_end <= n.strategy_end
                 && n.strategy_end <= n.cabinet_end
@@ -196,7 +208,12 @@ impl Sources<'_> {
                 }
                 selected = shelf.right_end;
             }
-            if selected > n.selected_end {
+            if selected > n.selected_end
+                || self
+                    .programs
+                    .as_ref()
+                    .is_some_and(|p| !p.valid_row(index, selected, n.selected_end))
+            {
                 return false;
             }
             (terms, shelves, selected) = (n.terms_end, n.shelves_end, n.selected_end);
@@ -208,9 +225,10 @@ impl Sources<'_> {
 
     fn evaluate(&mut self, keys: &Keys, nations: &[Country], result: &mut [f32]) {
         let (mut start, mut shelf_start, mut selected) = (0, 0, 0);
-        for (n, out) in nations
+        for (index, (n, out)) in nations
             .iter()
             .zip(result.chunks_exact_mut(keys.count as usize))
+            .enumerate()
         {
             out.fill(0.);
             add(out, &self.terms[start..n.course_end as usize]);
@@ -235,6 +253,9 @@ impl Sources<'_> {
             }
             if n.flags & PEACE_MANDATE != 0 {
                 out[keys.support as usize] -= 0.0005;
+            }
+            if let Some(programs) = &self.programs {
+                selected = programs.apply(index, self.selected, selected, &self.recipes, out);
             }
             add(
                 out,
@@ -292,6 +313,56 @@ pub unsafe extern "C" fn dof_national_modifiers_v1(
     result: *mut f32,
     result_count: u32,
 ) -> i32 {
+    unsafe {
+        dof_national_modifiers_v2(
+            keys,
+            countries,
+            count,
+            terms,
+            term_count,
+            shelves,
+            shelf_count,
+            selected,
+            selected_count,
+            offsets,
+            offset_count,
+            recipes,
+            recipe_count,
+            result,
+            result_count,
+            std::ptr::null(),
+            std::ptr::null(),
+            0,
+        )
+    }
+}
+
+/// # Safety
+/// The v1 buffer contract also applies here. A non-null government column
+/// contains one record per country. The caller lends both new columns
+/// read-only. With both columns absent this evaluates the v1 term stream.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn dof_national_modifiers_v2(
+    keys: *const Keys,
+    countries: *const Country,
+    count: u32,
+    terms: *const Term,
+    term_count: u32,
+    shelves: *const Shelf,
+    shelf_count: u32,
+    selected: *mut u32,
+    selected_count: u32,
+    offsets: *const u32,
+    offset_count: u32,
+    recipes: *const Term,
+    recipe_count: u32,
+    result: *mut f32,
+    result_count: u32,
+    government: *const Government,
+    defaults: *const u32,
+    categories: u32,
+) -> i32 {
     if count == 0 {
         return if result_count == 0 { 0 } else { -1 };
     }
@@ -324,7 +395,19 @@ pub unsafe extern "C" fn dof_national_modifiers_v1(
     ) else {
         return -2;
     };
+    let programs = if government.is_null() {
+        if !defaults.is_null() || categories != 0 {
+            return -2;
+        }
+        None
+    } else {
+        let Some(p) = (unsafe { Programs::read(government, count, defaults, categories) }) else {
+            return -2;
+        };
+        Some(p)
+    };
     let mut source = Sources {
+        programs,
         recipes: Recipes {
             offsets,
             terms: recipes,

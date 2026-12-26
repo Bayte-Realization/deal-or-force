@@ -7,26 +7,31 @@ using System.Text.Json;
 using DealOrForce.Simulation;
 using DealOrForce.Simulation.Kernels;
 
-internal static class NativeNationalModifiersTests
+internal static partial class NativeNationalModifiersTests
 {
     [TestSuite("--native-national-modifiers-only", IncludeInDefaultRun = false,
         Description = "Modifier recipes, doctrine stacking, mod reloads and live edits during weekly payments.")]
     public static void Run()
     {
         var enabled = NativeNationalModifiers.Enabled;
+        var programs = NativeNationalModifiers.EnablePrograms;
         var unavailable = NativeKernelsLoader.SimulateUnavailableForTests;
         var overdue = Campaign.StageOverdueOverride;
         try
         {
             NativeKernelsLoader.SimulateUnavailableForTests = false;
             NativeNationalModifiers.Enabled = true;
+            NativeNationalModifiers.EnablePrograms = true;
             Check(NativeNationalModifiers.CompatibleLayout, "ABI layout");
             var available = NativeKernelsLoader.TryOptionalExport(NativeKernelsLoader.CapAbiV1Base,
                 "dof_national_modifiers_v1", out _);
+            var v2 = available && NativeKernelsLoader.TryOptionalExport(NativeKernelsLoader.CapAbiV1Base,
+                "dof_national_modifiers_v2", out _);
             if (Environment.GetEnvironmentVariable("DOF_REQUIRE_NATIVE_KERNELS") == "1")
                 Check(available, NativeKernelsLoader.Diagnostic);
 
             AddRecipes();
+            ComparePrograms(available, v2);
             var a = World(.37f);
             var b = World(1f);
             Compare(a, available);
@@ -76,11 +81,12 @@ internal static class NativeNationalModifiersTests
             var accelerated = Payments(true);
             Check(CampaignFingerprint.Of(managed) == CampaignFingerprint.Of(accelerated),
                 "live government edit and weekly payments fingerprint");
-            Console.WriteLine($"PASS national modifiers native={available}, slot parity, campaign isolation, custom keys and live government edits");
+            Console.WriteLine($"PASS national modifiers native={available} programs={v2}, slot parity, campaign isolation, custom keys and live government edits");
         }
         finally
         {
             NativeNationalModifiers.Enabled = enabled;
+            NativeNationalModifiers.EnablePrograms = programs;
             NativeKernelsLoader.SimulateUnavailableForTests = unavailable;
             Campaign.StageOverdueOverride = overdue;
             TacticalDoctrineCatalog.ResetCatalog();

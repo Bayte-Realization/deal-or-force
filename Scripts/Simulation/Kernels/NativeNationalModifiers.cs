@@ -11,7 +11,7 @@ namespace DealOrForce.Simulation.Kernels;
 /// UI and mod queries that arrive between payments still rebuild a dirty country
 /// immediately through the ordinary NationalModifiers path.
 /// </summary>
-internal sealed class NativeNationalModifiers
+internal sealed partial class NativeNationalModifiers
 {
     internal static bool Enabled { get; set; } =
         Environment.GetEnvironmentVariable("DOF_NATIVE_NATIONAL_MODIFIERS")?.ToLowerInvariant() is not ("0" or "false");
@@ -73,9 +73,10 @@ internal sealed class NativeNationalModifiers
     private readonly Term[] _recipes;
     private readonly nint _run;
 
-    private NativeNationalModifiers(nint run)
+    private NativeNationalModifiers(nint run, nint v2)
     {
         _run = run;
+        _v2 = v2;
         var offsets = new List<int> { 0 };
         var effects = new List<Term>();
         int Register(IReadOnlyDictionary<string, float> modifiers)
@@ -116,6 +117,17 @@ internal sealed class NativeNationalModifiers
                 _branches.Add(branch.Id, indexed);
             }
         }
+        if (v2 != 0)
+        {
+            int RegisterLaw(PoliticalPolicy policy)
+            {
+                if (!NationalModifiers.TryPolicyTerms(policy, out var terms)) return -1;
+                foreach (var (slot, value) in terms) effects.Add(new Term(slot, value));
+                offsets.Add(effects.Count);
+                return offsets.Count - 2;
+            }
+            _programs = new Programs(names.Count, RegisterLaw, Register);
+        }
         _names = names.ToArray();
         _offsets = offsets.ToArray();
         _recipes = effects.ToArray();
@@ -130,20 +142,12 @@ internal sealed class NativeNationalModifiers
         {
             var definition = all[i];
             if (!_technologies.TryGetValue(definition.Id, out var id)) return false;
-            if (id < 0) continue; // handled live by the managed fallback
-            var index = _offsets[id];
-            if (definition.Effects.Count != _offsets[id + 1] - index) return false;
-            foreach (var (key, value) in definition.Effects)
-            {
-                var term = _recipes[index++];
-                if (term.Slot != NationalModifiers.SlotIndex(key) ||
-                    BitConverter.SingleToInt32Bits(term.Value) != BitConverter.SingleToInt32Bits(value)) return false;
-            }
+            if (!Matches(definition.Effects, id)) return false;
         }
-        return true;
+        return _programs is null || _programs.Current(this);
     }
 
-    internal static NativeNationalModifiers Prepare(int count)
+    internal static unsafe NativeNationalModifiers Prepare(int count)
     {
         if (count == 0) return null;
         if (!Enabled || !CompatibleLayout)
@@ -158,20 +162,24 @@ internal sealed class NativeNationalModifiers
             KernelTelemetry.RecordFallback(Kernel, KernelFallbackReason.NoCapability, elements: count);
             return null;
         }
-        return Snapshot(run);
+        nint v2 = 0;
+        if (EnablePrograms && sizeof(Government) == 16 && PoliticalPolicyCatalog.NationalCategories.Count <= 64)
+            NativeKernelsLoader.TryOptionalExport(NativeKernelsLoader.CapAbiV1Base, "dof_national_modifiers_v2", out v2);
+        return Snapshot(run, v2);
     }
 
     internal static NativeNationalModifiers PrepareDaily(int count) =>
         count > 0 ? Prepare(count) ?? Snapshot(0) : null;
 
-    private static NativeNationalModifiers Snapshot(nint run)
+    private static NativeNationalModifiers Snapshot(nint run, nint v2 = 0)
     {
         var started = run == 0 ? 0L : KernelTelemetry.Begin();
         var snapshot = run == 0 ? _managed : _current;
         if (snapshot is null || snapshot._technologyRevision != TechnologyCatalog.Revision ||
-            snapshot._doctrineRevision != TacticalDoctrineCatalog.Revision || snapshot._run != run || !snapshot.CurrentEffects())
+            snapshot._doctrineRevision != TacticalDoctrineCatalog.Revision || snapshot._run != run ||
+            snapshot._v2 != v2 || !snapshot.CurrentEffects())
         {
-            snapshot = new NativeNationalModifiers(run);
+            snapshot = new NativeNationalModifiers(run, v2);
             if (run == 0) _managed = snapshot;
             else _current = snapshot;
         }
@@ -210,7 +218,10 @@ internal sealed class NativeNationalModifiers
         {
             var id = cached[i];
             var name = tech[i];
-            if ((uint)id < (uint)names.Length && string.Equals(names[id], name, StringComparison.OrdinalIgnoreCase))
+            // Saved names usually have exactly the catalogue spelling. Keep
+            // the case-insensitive comparison for scripts and older grants.
+            if ((uint)id < (uint)names.Length &&
+                (names[id] == name || string.Equals(names[id], name, StringComparison.OrdinalIgnoreCase)))
                 continue;
             if (name is null || !_technologies.TryGetValue(name, out id)) id = names.Length;
             if (id < 0) return false;
@@ -237,7 +248,7 @@ internal sealed class NativeNationalModifiers
 
     // Only numeric storage is kept on the worker. Large one-off mod tables are
     // dropped rather than reserving their peak size on every thread forever.
-    internal sealed class Worker
+    internal sealed partial class Worker
     {
         private readonly Country[] _countries = new Country[BatchSize];
         private readonly float[] _result = new float[BatchSize * Slots.Count];
@@ -294,6 +305,7 @@ internal sealed class NativeNationalModifiers
                 }
             }
 
+            SelectPrograms(table._programs, nation);
             if (!table.BindTechnologies(nation, out var ids)) return false;
             var end = checked(_selectedCount + ids.Length);
             if (_selected.Length < end) Array.Resize(ref _selected, Math.Max(end, _selected.Length * 2));
@@ -329,19 +341,9 @@ internal sealed class NativeNationalModifiers
             }
             KernelTelemetry.EndPack(Kernel, started);
 
-            var run = (delegate* unmanaged[Cdecl]<Keys*, Country*, int, Term*, int, Shelf*, int, int*, int,
-                int*, int, Term*, int, float*, int, int>)table._run;
             var keys = Slots;
             started = KernelTelemetry.Begin();
-            int rc;
-            fixed (Country* countries = _countries)
-            fixed (Term* terms = _terms, recipes = table._recipes)
-            fixed (Shelf* shelves = _shelves)
-            fixed (int* selected = _selected, offsets = table._offsets)
-            fixed (float* result = _result)
-                rc = run(&keys, countries, count, terms, _termCount, shelves, _shelfCount,
-                    selected, _selectedCount, offsets, table._offsets.Length, recipes, table._recipes.Length,
-                    result, count * keys.Count);
+            int rc = Evaluate(table, count, keys);
             if (rc != 0)
             {
                 KernelTelemetry.RecordFallback(Kernel, KernelFallbackReason.NativeError, started, count);
@@ -358,6 +360,32 @@ internal sealed class NativeNationalModifiers
             }
             KernelTelemetry.EndApply(Kernel, started);
             return true;
+        }
+
+        private unsafe int Evaluate(NativeNationalModifiers table, int count, Keys keys)
+        {
+            fixed (Country* countries = _countries)
+            fixed (Term* terms = _terms, recipes = table._recipes)
+            fixed (Shelf* shelves = _shelves)
+            fixed (int* selected = _selected, offsets = table._offsets)
+            fixed (float* result = _result)
+            {
+                if (table._v2 != 0)
+                {
+                    var run = (delegate* unmanaged[Cdecl]<Keys*, Country*, int, Term*, int, Shelf*, int, int*, int,
+                        int*, int, Term*, int, float*, int, Government*, int*, int, int>)table._v2;
+                    fixed (Government* rows = _government)
+                    fixed (int* defaults = table._programs.Defaults)
+                        return run(&keys, countries, count, terms, _termCount, shelves, _shelfCount, selected,
+                            _selectedCount, offsets, table._offsets.Length, recipes, table._recipes.Length,
+                            result, count * keys.Count, rows, defaults, table._programs.Defaults.Length);
+                }
+                var legacy = (delegate* unmanaged[Cdecl]<Keys*, Country*, int, Term*, int, Shelf*, int, int*, int,
+                    int*, int, Term*, int, float*, int, int>)table._run;
+                return legacy(&keys, countries, count, terms, _termCount, shelves, _shelfCount,
+                    selected, _selectedCount, offsets, table._offsets.Length, recipes, table._recipes.Length,
+                    result, count * keys.Count);
+            }
         }
     }
 }

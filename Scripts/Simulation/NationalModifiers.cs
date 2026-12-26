@@ -242,6 +242,15 @@ public static class NationalModifiers
         Fill(totals, null, nation, worker);
     }
 
+    // Both paths use the same compiled law terms. A nonstandard key keeps
+    // the law in the managed collector and the script-visible dictionary.
+    internal static bool TryPolicyTerms(PoliticalPolicy policy, out ReadOnlySpan<(int Slot, float Value)> terms)
+    {
+        var law = CompiledCache.GetValue(policy.Modifiers, static source => CompileDictionary(source));
+        terms = law.Slotted;
+        return law.Custom.Length == 0;
+    }
+
     internal static void Publish(Nation nation)
     {
         unchecked { nation.ModifierTotalsVersion++; }
@@ -310,17 +319,7 @@ public static class NationalModifiers
             sink.Drain(scratch);
         }
         else worker.StrategyDone();
-        if (nation.LawsActive)
-        {
-            var categories = PoliticalPolicyCatalog.NationalCategories;
-            for (int i = 0; i < categories.Count; i++)
-                if (PoliticalPolicies.Effective(nation, categories[i]) is { } law) sink.Compiled(law.Modifiers);
-        }
-        if (nation.AgendasActive && nation.Agenda is { Completed: false } agenda &&
-            PoliticalPolicyCatalog.Find(agenda.Id, true) is { } definition) sink.Compiled(definition.Modifiers);
-        Rulers.AddTo(scratch, nation);
-        GrandProjects.AddTo(scratch, nation);
-        sink.Drain(scratch);
+        if (worker is not { UsesPrograms: true }) AddGovernment(nation, sink, scratch);
         if (worker is null)
         {
             // A lazy refresh can follow a script edit during a yield. Only
@@ -336,6 +335,21 @@ public static class NationalModifiers
         if (GovernmentCatalog.Of(nation.Government) is { } government) sink.Live(government.Modifiers);
         if (IdeologyCatalog.Of(nation.Ideology) is { } ideology) sink.Live(ideology.Modifiers);
         if (GovernmentFocusCatalog.Of(nation.GovernmentFocus) is { } focus) sink.Live(focus.Modifiers);
+    }
+
+    private static void AddGovernment(Nation nation, Collector sink, Dictionary<string, float> scratch)
+    {
+        if (nation.LawsActive)
+        {
+            var categories = PoliticalPolicyCatalog.NationalCategories;
+            for (int i = 0; i < categories.Count; i++)
+                if (PoliticalPolicies.Effective(nation, categories[i]) is { } law) sink.Compiled(law.Modifiers);
+        }
+        if (nation.AgendasActive && nation.Agenda is { Completed: false } agenda &&
+            PoliticalPolicyCatalog.Find(agenda.Id, true) is { } definition) sink.Compiled(definition.Modifiers);
+        Rulers.AddTo(scratch, nation);
+        GrandProjects.AddTo(scratch, nation);
+        sink.Drain(scratch);
     }
 
     /// <summary>
