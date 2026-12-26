@@ -522,22 +522,9 @@ internal sealed partial class WasmInterpreter
         }
     }
 
-    private static int ReadS32(byte[] code, ref int pc)
-    {
-        int result = 0;
-        var shift = 0;
-        while (true)
-        {
-            var b = code[pc++];
-            result |= (b & 0x7F) << shift;
-            shift += 7;
-            if ((b & 0x80) == 0)
-            {
-                if (shift < 32 && (b & 0x40) != 0) result |= ~0 << shift;
-                return result;
-            }
-        }
-    }
+    // Module validation already checked the encoded width. Narrowing the
+    // sign-extended value keeps the low 32 bits of a five-byte i32 constant.
+    private static int ReadS32(byte[] code, ref int pc) => unchecked((int)ReadS64(code, ref pc));
 
     private static long ReadS64(byte[] code, ref int pc)
     {

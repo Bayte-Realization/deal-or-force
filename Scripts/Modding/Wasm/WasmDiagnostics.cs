@@ -17,16 +17,32 @@ internal enum WasmOrderKind
 
 // Data only. No campaign, instance, script bytes, ModState, exception text or host paths
 // escape from a running guest. A failed guest leaves this value behind, not its memory.
-internal readonly record struct WasmDiagnostics(
-    string Id, string Hook, int Day, long Fuel, long FuelLimit, int Pages, int PageLimit,
-    int Submitted, int Queued, WasmOrderKind QueuedKinds, WasmStopReason Stop, WasmTrapKind? Trap, string RejectedImport)
+internal readonly record struct WasmDiagnostics
 {
+    internal string Id { get; init; }
+    internal string Hook { get; init; }
+    internal int Day { get; init; }
+    internal long Fuel { get; init; }
+    internal long FuelLimit { get; init; }
+    internal int Pages { get; init; }
+    internal int PageLimit { get; init; }
+    internal int Submitted { get; init; }
+    internal int Queued { get; init; }
+    internal WasmOrderKind QueuedKinds { get; init; }
+    internal WasmStopReason Stop { get; init; }
+    internal WasmTrapKind? Trap { get; init; }
+    internal string RejectedImport { get; init; }
     internal bool Failed => Stop != WasmStopReason.None;
 
     internal static WasmDiagnostics Blocked(ModManifest manifest, WasmLimitsConfig limits,
         WasmStopReason reason, WasmTrapException trap = null) =>
-        new(manifest.Id, "", -1, 0, limits.MaxFuelPerCall, 0, limits.MaxMemoryPages, 0, 0, WasmOrderKind.None,
-            trap is null ? reason : WasmStopReason.Trap, trap?.Kind, trap?.RejectedImport ?? "");
+        new()
+        {
+            Id = manifest.Id, Hook = "", Day = -1,
+            FuelLimit = limits.MaxFuelPerCall, PageLimit = limits.MaxMemoryPages,
+            Stop = trap is null ? reason : WasmStopReason.Trap,
+            Trap = trap?.Kind, RejectedImport = trap?.RejectedImport ?? ""
+        };
 
     // Guest-supplied import names are useful to an author but may also contain
     // path-like values. Only simple symbols are displayed, never written to logs.

@@ -201,7 +201,7 @@ public static partial class ModManagerRows
             var id = package.Manifest.Id;
             try
             {
-                if (!ContentSelection.TryChangeMod(_profile, id, package.Manifest.Enabled, expected, enabled))
+                if (!ContentSelection.TryChangeMod(_profile, new(id, package.Manifest.Enabled, expected, enabled)))
                 {
                     Rebuild(Loc.Get("MOD_RECOVERY_STALE"));
                     return;

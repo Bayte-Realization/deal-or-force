@@ -15,14 +15,16 @@ namespace DealOrForce.Modding;
 /// </summary>
 public static class ModCodePaths
 {
+    private static bool InsidePackage(string path) =>
+        !Path.IsPathRooted(path) && !path.Contains(':') && !path.Split('/').Any(p => p is ".." or "." or "");
+
     public static string WasmPath(string wasm, string wasmEntry)
     {
         if (!string.IsNullOrWhiteSpace(wasm) && !string.IsNullOrWhiteSpace(wasmEntry))
             throw new InvalidDataException("Declare either wasm or wasm_entry, not both.");
         var path = (string.IsNullOrWhiteSpace(wasm) ? wasmEntry : wasm)?.Replace('\\', '/');
         if (string.IsNullOrWhiteSpace(path)) return "";
-        if (Path.IsPathRooted(path) || path.Contains(':') || path.Split('/').Any(p => p is ".." or "." or "") ||
-            !path.EndsWith(".wasm", StringComparison.OrdinalIgnoreCase))
+        if (!InsidePackage(path) || !path.EndsWith(".wasm", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("WASM entry must name a .wasm file inside the mod directory.");
         return path;
     }
@@ -36,7 +38,7 @@ public static class ModCodePaths
         var modern = !string.IsNullOrWhiteSpace(corecode);
         var path = (modern ? corecode : legacy)?.Replace('\\', '/');
         if (string.IsNullOrWhiteSpace(path)) return "";
-        if (Path.IsPathRooted(path) || path.Contains(':') || path.Split('/').Any(p => p is ".." or "." or ""))
+        if (!InsidePackage(path))
             throw new InvalidDataException("Code assembly must stay inside the mod directory.");
         if (!path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Code assembly must be a compiled .dll.");

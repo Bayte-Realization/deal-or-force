@@ -57,21 +57,9 @@ public sealed partial class ModLoader
 
         try
         {
-            var relative = ModCodePaths.WasmPath(manifest.Wasm, manifest.WasmEntry);
-            var path = SafePath(package, relative);
-            if (path is null || !File.Exists(path)) { Record(WasmStopReason.Missing); return; }
-            ContentWorkbench.RejectLinks(path);
-            using var stream = File.OpenRead(path);
-            if (stream.Length < 8 || stream.Length > limits.MaxModuleBytes) { Record(WasmStopReason.Incompatible); return; }
-            var bytes = new byte[(int)stream.Length];
-            stream.ReadExactly(bytes);
-            // Do not log physical locations, failed guest input or system exceptions.
-            void Log(string message)
-            {
-                if (message.IndexOfAny(['/', '\\', '@', '\r', '\n']) < 0) Write($"[WASM] {message}");
-            }
-            void Error(string message) { package.Errors.Add(message); Log(message); }
-            var host = new WasmModBackend(id, bytes, limits, manifest.WasmIntervalDays, Log, Error);
+            var problem = ReadModule(package, limits.MaxModuleBytes, out var bytes);
+            if (problem != WasmStopReason.None) { Record(problem); return; }
+            var host = new WasmModBackend(manifest, bytes, limits, MessagesFor(package));
             host.Start(campaign, fromSave);
             if (host.Disabled) _stoppedWasm[id] = host.Diagnostics;
             else _wasmMods.Add(host);
@@ -87,5 +75,31 @@ public sealed partial class ModLoader
             package.Errors.Add(message);
             Write(message);
         }
+    }
+
+    private static WasmStopReason ReadModule(ModPackage package, int limit, out byte[] bytes)
+    {
+        bytes = null;
+        var manifest = package.Manifest;
+        var path = SafePath(package, ModCodePaths.WasmPath(manifest.Wasm, manifest.WasmEntry));
+        if (path is null || !File.Exists(path)) return WasmStopReason.Missing;
+        ContentWorkbench.RejectLinks(path);
+        using var stream = File.OpenRead(path);
+        if (stream.Length < 8 || stream.Length > limit) return WasmStopReason.Incompatible;
+        bytes = new byte[(int)stream.Length];
+        stream.ReadExactly(bytes);
+        return WasmStopReason.None;
+    }
+
+    private WasmModBackend.Messages MessagesFor(ModPackage package)
+    {
+        // Filter before logging. Physical paths, account markers and multi-line
+        // text never enter the diagnostics stream.
+        void Log(string message)
+        {
+            if (message.IndexOfAny(['/', '\\', '@', '\r', '\n']) < 0) Write($"[WASM] {message}");
+        }
+        void Error(string message) { package.Errors.Add(message); Log(message); }
+        return new(Log, Error);
     }
 }

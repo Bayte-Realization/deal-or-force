@@ -77,7 +77,8 @@ static partial class WasmModdingTests
             var edited = ContentSelection.Load(profile);
             edited.Mods["later"] = false;
             edited.Save(profile);
-            Check(ContentSelection.TryChangeMod(profile, "tired", false, expected: true, enabled: false),
+            var turnOff = new ContentSelection.ModChange("tired", false, Expected: true, Enabled: false);
+            Check(ContentSelection.TryChangeMod(profile, turnOff),
                 "disable only the failed guest while preserving a launcher edit");
             loader.KeepFailedWasmOff("tired");
             var result = ContentSelection.Load(profile);
@@ -86,7 +87,7 @@ static partial class WasmModdingTests
                   JsonNode.DeepEquals(JsonNode.Parse(raw)["future_profile"], JsonNode.Parse(File.ReadAllText(profile))["future_profile"]),
                   "DLC, order, other switches and unknown profile data survive recovery");
             var saved = File.ReadAllText(profile);
-            Check(!ContentSelection.TryChangeMod(profile, "tired", false, expected: true, enabled: false) &&
+            Check(!ContentSelection.TryChangeMod(profile, turnOff) &&
                   File.ReadAllText(profile) == saved, "stale switch refuses to rewrite the profile");
             loader.StartCode(null, world);
             Check(loader.TryReadWasmDiagnostics(out var rebound) && !rebound.ContainsKey("tired") &&
@@ -102,7 +103,7 @@ static partial class WasmModdingTests
             {
                 File.WriteAllText(profile, invalidProfile);
                 var refused = false;
-                try { ContentSelection.TryChangeMod(profile, "tired", true, true, false); }
+                try { ContentSelection.TryChangeMod(profile, turnOff with { ManifestDefault = true }); }
                 catch (Exception e) when (e is JsonException or InvalidDataException) { refused = true; }
                 Check(refused && File.ReadAllText(profile) == invalidProfile, "invalid or ambiguous profile left intact");
             }

@@ -34,11 +34,16 @@ public sealed class ContentSelection
         if (!File.Exists(path)) return new();
         var value = JsonSerializer.Deserialize<ContentSelection>(File.ReadAllText(path), JsonOptions)
             ?? throw new InvalidDataException("Empty content selection.");
-        if (value.SchemaVersion != 1 || value.Mods is null || value.Dlc is null || value.ModOrder is null)
-            throw new InvalidDataException("Unsupported or invalid content selection.");
-        value.Mods = new(value.Mods, StringComparer.OrdinalIgnoreCase);
-        value.Dlc = new(value.Dlc, StringComparer.OrdinalIgnoreCase);
+        value.Normalize();
         return value;
+    }
+
+    private void Normalize()
+    {
+        if (SchemaVersion != 1 || Mods is null || Dlc is null || ModOrder is null)
+            throw new InvalidDataException("Unsupported or invalid content selection.");
+        Mods = new(Mods, StringComparer.OrdinalIgnoreCase);
+        Dlc = new(Dlc, StringComparer.OrdinalIgnoreCase);
     }
 
     // Writes this profile only. Never rewrites a mod manifest, a dlc.json, or entitlements.
@@ -66,12 +71,14 @@ public sealed class ContentSelection
 
     // The launcher can edit this file while Settings is open. Keep unrelated
     // changes and refuse stale switches instead of reversing someone else's choice.
-    internal static bool TryChangeMod(string path, string id, bool manifestDefault, bool expected, bool enabled)
+    internal readonly record struct ModChange(string Id, bool ManifestDefault, bool Expected, bool Enabled);
+
+    internal static bool TryChangeMod(string path, ModChange change)
     {
         var current = Load(path);
-        if (current.IsEnabled(id, false, manifestDefault) != expected) return false;
-        if (expected == enabled) return true;
-        current.Mods[id] = enabled;
+        if (current.IsEnabled(change.Id, false, change.ManifestDefault) != change.Expected) return false;
+        if (change.Expected == change.Enabled) return true;
+        current.Mods[change.Id] = change.Enabled;
         current.Save(path);
         return true;
     }
@@ -98,28 +105,39 @@ public static class ContentDependencies
     public static List<string> Resolve(IEnumerable<ContentRequirement> entries, out Dictionary<string, string> errors)
     {
         var ordered = entries.ToList();
-        var byId = ordered.ToDictionary(x => x.Id, StringComparer.OrdinalIgnoreCase);
-        var failures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var state = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        var result = new List<string>();
-        bool Visit(string id)
+        var walk = new DependencyWalk(ordered);
+        foreach (var item in ordered) walk.Visit(item);
+        errors = walk.Failures;
+        return walk.Result;
+    }
+
+    private sealed class DependencyWalk(List<ContentRequirement> entries)
+    {
+        private readonly Dictionary<string, ContentRequirement> _byId =
+            entries.ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _active = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _done = new(StringComparer.OrdinalIgnoreCase);
+        internal readonly Dictionary<string, string> Failures = new(StringComparer.OrdinalIgnoreCase);
+        internal readonly List<string> Result = new();
+
+        internal bool Visit(ContentRequirement item) => Visit(item.Id);
+
+        private bool Visit(string id)
         {
-            if (!byId.TryGetValue(id, out var item) || !item.Enabled) return false;
-            if (state.TryGetValue(id, out var status))
+            if (!_byId.TryGetValue(id, out var item) || !item.Enabled) return false;
+            if (_done.Contains(id)) return !Failures.ContainsKey(id);
+            if (!_active.Add(id))
             {
-                if (status == 1) failures[id] = "Dependency cycle / цикл зависимостей";
-                return status == 2 && !failures.ContainsKey(id);
+                Failures[id] = "Dependency cycle / цикл зависимостей";
+                return false;
             }
-            state[id] = 1;
             foreach (var dependency in item.Dependencies)
-                if (!Visit(dependency)) failures[id] = "Unavailable dependency / недоступна зависимость: " + dependency;
-            state[id] = 2;
-            if (failures.ContainsKey(id)) return false;
-            result.Add(id);
+                if (!Visit(dependency)) Failures[id] = "Unavailable dependency / недоступна зависимость: " + dependency;
+            _active.Remove(id);
+            _done.Add(id);
+            if (Failures.ContainsKey(id)) return false;
+            Result.Add(id);
             return true;
         }
-        foreach (var item in ordered) Visit(item.Id);
-        errors = failures;
-        return result;
     }
 }

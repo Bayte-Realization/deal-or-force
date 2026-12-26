@@ -22,7 +22,7 @@ public struct WasmBinaryReader
     {
         _data = data ?? throw new WasmTrapException(WasmTrapKind.ValidationError, "WASM binary buffer is null.");
         var len = length ?? (data.Length - offset);
-        if (offset < 0 || len < 0 || offset + len > data.Length)
+        if ((uint)offset > (uint)data.Length || (uint)len > (uint)(data.Length - offset))
             throw new WasmTrapException(WasmTrapKind.ValidationError, "WASM binary slice out of range.");
         Position = offset;
         _end = offset + len;
@@ -44,14 +44,14 @@ public struct WasmBinaryReader
 
     public void Skip(int count)
     {
-        if (count < 0 || Position + count > _end)
+        if ((uint)count > (uint)Remaining)
             throw new WasmTrapException(WasmTrapKind.ValidationError, "Unexpected end of WASM binary while skipping bytes.");
         Position += count;
     }
 
     public byte[] ReadBytes(int count)
     {
-        if (count < 0 || Position + count > _end)
+        if ((uint)count > (uint)Remaining)
             throw new WasmTrapException(WasmTrapKind.ValidationError, $"Unexpected end of WASM binary reading {count} bytes.");
         var result = new byte[count];
         Buffer.BlockCopy(_data, Position, result, 0, count);
@@ -61,7 +61,7 @@ public struct WasmBinaryReader
 
     public uint ReadFixedU32()
     {
-        if (Position + 4 > _end)
+        if (Remaining < 4)
             throw new WasmTrapException(WasmTrapKind.ValidationError, "Unexpected end of WASM binary reading fixed u32.");
         var value = BinaryPrimitives.ReadUInt32LittleEndian(_data.AsSpan(Position, 4));
         Position += 4;
@@ -70,7 +70,7 @@ public struct WasmBinaryReader
 
     public int ReadF32Bits()
     {
-        if (Position + 4 > _end)
+        if (Remaining < 4)
             throw new WasmTrapException(WasmTrapKind.ValidationError, "Unexpected end of WASM binary reading f32.");
         var value = BinaryPrimitives.ReadInt32LittleEndian(_data.AsSpan(Position, 4));
         Position += 4;
@@ -79,7 +79,7 @@ public struct WasmBinaryReader
 
     public long ReadF64Bits()
     {
-        if (Position + 8 > _end)
+        if (Remaining < 8)
             throw new WasmTrapException(WasmTrapKind.ValidationError, "Unexpected end of WASM binary reading f64.");
         var value = BinaryPrimitives.ReadInt64LittleEndian(_data.AsSpan(Position, 8));
         Position += 8;
@@ -103,83 +103,28 @@ public struct WasmBinaryReader
         throw new WasmTrapException(WasmTrapKind.ValidationError, "Overlong u32 LEB128 integer.");
     }
 
-    public int ReadS32Leb()
-    {
-        int result = 0;
-        var shift = 0;
-        for (var i = 0; i < 5; i++)
-        {
-            var b = ReadByte();
-            result |= (b & 0x7F) << shift;
-            shift += 7;
-            if ((b & 0x80) == 0)
-            {
-                if (i == 4)
-                {
-                    var signBits = b & 0x78;
-                    if (signBits != 0 && signBits != 0x78)
-                        throw new WasmTrapException(WasmTrapKind.ValidationError, "Malformed s32 LEB128 integer.");
-                }
-                else if ((b & 0x40) != 0)
-                {
-                    result |= ~0 << shift;
-                }
-                return result;
-            }
-        }
-        throw new WasmTrapException(WasmTrapKind.ValidationError, "Overlong s32 LEB128 integer.");
-    }
+    // The final byte carries different sign-extension bits for integer
+    // constants and block types. Keep their masks and diagnostics explicit.
+    public int ReadS32Leb() => unchecked((int)ReadSigned(5, 0x78, "s32 LEB128 integer"));
+    public long ReadS33Leb() => ReadSigned(5, 0x70, "s33 LEB128 block type");
+    public long ReadS64Leb() => ReadSigned(10, 0x7E, "s64 LEB128 integer");
 
-    public long ReadS33Leb()
+    private long ReadSigned(int maxBytes, int lastMask, string kind)
     {
         long result = 0;
         var shift = 0;
-        for (var i = 0; i < 5; i++)
+        for (var i = 1; i <= maxBytes; i++)
         {
             var b = ReadByte();
             result |= (long)(b & 0x7F) << shift;
             shift += 7;
-            if ((b & 0x80) == 0)
-            {
-                if (i == 4)
-                {
-                    var signBits = b & 0x70;
-                    if (signBits != 0 && signBits != 0x70)
-                        throw new WasmTrapException(WasmTrapKind.ValidationError, "Malformed s33 LEB128 block type.");
-                }
-                if (shift < 64 && (b & 0x40) != 0)
-                    result |= ~0L << shift;
-                return result;
-            }
+            if ((b & 0x80) != 0) continue;
+            if (i == maxBytes && (b & lastMask) != 0 && (b & lastMask) != lastMask)
+                throw new WasmTrapException(WasmTrapKind.ValidationError, $"Malformed {kind}.");
+            if (shift < 64 && (b & 0x40) != 0) result |= ~0L << shift;
+            return result;
         }
-        throw new WasmTrapException(WasmTrapKind.ValidationError, "Overlong s33 LEB128 block type.");
-    }
-
-    public long ReadS64Leb()
-    {
-        long result = 0;
-        var shift = 0;
-        for (var i = 0; i < 10; i++)
-        {
-            var b = ReadByte();
-            result |= (long)(b & 0x7F) << shift;
-            shift += 7;
-            if ((b & 0x80) == 0)
-            {
-                if (i == 9)
-                {
-                    var signBits = b & 0x7E;
-                    if (signBits != 0 && signBits != 0x7E)
-                        throw new WasmTrapException(WasmTrapKind.ValidationError, "Malformed s64 LEB128 integer.");
-                }
-                else if (shift < 64 && (b & 0x40) != 0)
-                {
-                    result |= ~0L << shift;
-                }
-                return result;
-            }
-        }
-        throw new WasmTrapException(WasmTrapKind.ValidationError, "Overlong s64 LEB128 integer.");
+        throw new WasmTrapException(WasmTrapKind.ValidationError, $"Overlong {kind}.");
     }
 
     // Each vector item consumes at least one byte. Bound both the decoded
@@ -212,16 +157,9 @@ public struct WasmBinaryReader
     public WasmValType ReadValType()
     {
         var b = ReadByte();
-        return b switch
-        {
-            0x7F => WasmValType.I32,
-            0x7E => WasmValType.I64,
-            0x7D => WasmValType.F32,
-            0x7C => WasmValType.F64,
-            0x70 => WasmValType.FuncRef,
-            0x6F => WasmValType.ExternRef,
-            _ => throw new WasmTrapException(WasmTrapKind.ValidationError, $"Unsupported WASM value type 0x{b:X2}.")
-        };
+        var type = (WasmValType)b;
+        if (Enum.IsDefined(type)) return type;
+        throw new WasmTrapException(WasmTrapKind.ValidationError, $"Unsupported WASM value type 0x{b:X2}.");
     }
 
     public WasmLimits ReadLimits()

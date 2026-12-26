@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using DealOrForce.Modding.Wasm;
 using DealOrForce.Simulation;
+using static DealOrForce.Modding.Wasm.WasmValType;
 
 namespace DealOrForce.Modding;
 
@@ -46,43 +47,68 @@ internal sealed class WasmModBackend
     public bool Disabled { get; private set; }
     public long LastFuelUsed => _instance.LastFuelUsed;
     public long TotalFuelUsed => _instance.TotalFuelUsed;
-    internal WasmDiagnostics Diagnostics => new(ModId, _lastHook, _lastHookDay,
-        LastFuelUsed, _instance.Limits.MaxFuelPerCall, _instance.MemoryPageCount, _instance.MemoryMaxPages,
-        _requestedOrders, _queuedOrders, _queuedKinds, !Disabled ? WasmStopReason.None :
-            _lastTrap.HasValue ? WasmStopReason.Trap : WasmStopReason.Host, _lastTrap, "");
-
-    public WasmModBackend(string id, byte[] bytes, WasmLimitsConfig limits, int intervalDays,
-        Action<string> log, Action<string> error)
+    internal WasmDiagnostics Diagnostics => new()
     {
-        ModId = id;
-        IntervalDays = Math.Clamp(intervalDays, 1, 365);
-        _log = log;
-        _error = error;
+        Id = ModId, Hook = _lastHook, Day = _lastHookDay, Fuel = LastFuelUsed,
+        FuelLimit = _instance.Limits.MaxFuelPerCall, Pages = _instance.MemoryPageCount,
+        PageLimit = _instance.MemoryMaxPages, Submitted = _requestedOrders,
+        Queued = _queuedOrders, QueuedKinds = _queuedKinds, Trap = _lastTrap,
+        RejectedImport = "", Stop = StopReason
+    };
+
+    private WasmStopReason StopReason => !Disabled ? WasmStopReason.None :
+        _lastTrap.HasValue ? WasmStopReason.Trap : WasmStopReason.Host;
+
+    internal readonly record struct Messages(Action<string> Log, Action<string> Error);
+
+    public WasmModBackend(ModManifest config, byte[] bytes, WasmLimitsConfig limits, Messages messages)
+    {
+        ModId = config.Id;
+        IntervalDays = Math.Clamp(config.WasmIntervalDays, 1, 365);
+        _log = messages.Log;
+        _error = messages.Error;
         var module = WasmModule.Decode(bytes, limits);
-        // Version and entry points are checked before calling any campaign hook.
         if (module.StartFunctionIndex.HasValue)
             throw new InvalidDataException("Use dof_on_load instead of a WASM start section.");
         _instance = new WasmInstance(module, limits, BuildHostImports());
-        if (!_instance.TryGetExportedFunction("dof_api_version", out var versionIndex, out var version) ||
-            versionIndex < module.ImportedFunctionCount || version.Parameters.Length != 0 ||
+        CheckVersion(module);
+        _dayArgument = CheckHooks(module);
+    }
+
+    private void CheckVersion(WasmModule module)
+    {
+        if (!_instance.TryGetExportedFunction("dof_api_version", out var index, out var version) ||
+            index < module.ImportedFunctionCount || version.Parameters.Length != 0 ||
             version.Results is not [WasmValType.I32])
             throw new InvalidDataException("Required WASM export: dof_api_version() -> i32.");
         var actual = _instance.Invoke("dof_api_version");
         if (actual is not [{ Type: WasmValType.I32 }] || actual[0].AsI32() != AbiVersion)
             throw new InvalidDataException("Unsupported WASM API. This host implements dof v1.");
+    }
 
-        var hooks = 0;
+    private bool CheckHooks(WasmModule module)
+    {
+        var found = false;
+        var dayArgument = false;
         foreach (var name in new[] { "dof_on_load", "dof_on_campaign_init", "dof_on_campaign_loaded", "dof_on_day" })
         {
             if (!module.ExportsByName.ContainsKey(name)) continue;
-            if (!_instance.TryGetExportedFunction(name, out var index, out var signature) ||
-                index < module.ImportedFunctionCount || signature.Results.Length != 0 ||
-                signature.Parameters.Length != 0 && (name != "dof_on_day" || signature.Parameters is not [WasmValType.I32]))
-                throw new InvalidDataException($"Unsupported dof v1 hook signature for {name}.");
-            if (name == "dof_on_day") _dayArgument = signature.Parameters.Length == 1;
-            hooks++;
+            var takesArgument = CheckHook(module, name);
+            if (name == "dof_on_day") dayArgument = takesArgument;
+            found = true;
         }
-        if (hooks == 0) throw new InvalidDataException("The WASM module does not export a dof v1 hook.");
+        if (!found) throw new InvalidDataException("The WASM module does not export a dof v1 hook.");
+        return dayArgument;
+    }
+
+    private bool CheckHook(WasmModule module, string name)
+    {
+        if (!_instance.TryGetExportedFunction(name, out var index, out var signature) ||
+            index < module.ImportedFunctionCount || signature.Results.Length != 0)
+            throw new InvalidDataException($"Unsupported dof v1 hook signature for {name}.");
+        if (signature.Parameters.Length == 0) return false;
+        if (name == "dof_on_day" && signature.Parameters is [WasmValType.I32]) return true;
+        throw new InvalidDataException($"Unsupported dof v1 hook signature for {name}.");
     }
 
     public void Start(Campaign campaign, bool fromSave)
@@ -184,6 +210,9 @@ internal sealed class WasmModBackend
         }
     }
 
+    private delegate void RegisterImport(string name, WasmValType[] parameters, WasmValType[] results,
+        Func<WasmInstance, WasmValue[], WasmValue[]> handler);
+
     private Dictionary<(string Module, string Name), WasmHostFunction> BuildHostImports()
     {
         var map = new Dictionary<(string, string), WasmHostFunction>();
@@ -196,29 +225,41 @@ internal sealed class WasmModBackend
                 return handler(instance, args);
             });
         }
-        const WasmValType i32 = WasmValType.I32, i64 = WasmValType.I64, f64 = WasmValType.F64;
-        var none = Array.Empty<WasmValType>();
-        static WasmValue[] OneI32(int v) => [WasmValue.FromI32(v)];
-        static WasmValue[] OneI64(long v) => [WasmValue.FromI64(v)];
-        static WasmValue[] OneF64(double v) => [WasmValue.FromF64Canonical(v)];
-        static string Text(WasmInstance inst, WasmValue[] args, int offset, int max = MaxIdBytes) =>
-            inst.ReadMemoryUtf8(args[offset].AsI32(), args[offset + 1].AsI32(), max);
+        RegisterCalendar(Add);
+        RegisterRoster(Add);
+        RegisterNationFigures(Add);
+        RegisterRules(Add);
+        RegisterState(Add);
+        RegisterOrders(Add);
+        RegisterLogging(Add);
+        return map;
+    }
 
-        // --- A. Read-only campaign & nation queries ---
-        Add("get_day", none, new[] { i32 }, (_, _) => OneI32(_activeCampaign?.ElapsedDays ?? 0));
-        Add("get_year", none, new[] { i32 }, (_, _) => OneI32(_activeCampaign?.Date.Year ?? 0));
-        Add("get_month", none, new[] { i32 }, (_, _) => OneI32(_activeCampaign?.Date.Month ?? 0));
-        Add("get_day_of_month", none, new[] { i32 }, (_, _) => OneI32(_activeCampaign?.Date.Day ?? 0));
-        Add("get_seed", none, new[] { i32 }, (_, _) => OneI32(_activeCampaign?.Seed ?? 0));
-        Add("get_world_tension", none, new[] { f64 }, (_, _) => OneF64(_activeCampaign is null ? 0.0 : WorldWar.Tension(_activeCampaign)));
+    private static WasmValue[] OneI32(int v) => [WasmValue.FromI32(v)];
+    private static WasmValue[] OneI64(long v) => [WasmValue.FromI64(v)];
+    private static WasmValue[] OneF64(double v) => [WasmValue.FromF64Canonical(v)];
+    private static string Text(WasmInstance inst, WasmValue[] args, int offset, int max = MaxIdBytes) =>
+        inst.ReadMemoryUtf8(args[offset].AsI32(), args[offset + 1].AsI32(), max);
 
-        Add("get_nation_count", none, new[] { i32 }, (_, _) => OneI32(_activeCampaign?.ActiveNations.Count ?? 0));
-        Add("get_player_tag", [i32, i32], [i32], (inst, args) =>
+    private void RegisterCalendar(RegisterImport add)
+    {
+        add("get_day", [], [I32], (_, _) => OneI32(_activeCampaign?.ElapsedDays ?? 0));
+        add("get_year", [], [I32], (_, _) => OneI32(_activeCampaign?.Date.Year ?? 0));
+        add("get_month", [], [I32], (_, _) => OneI32(_activeCampaign?.Date.Month ?? 0));
+        add("get_day_of_month", [], [I32], (_, _) => OneI32(_activeCampaign?.Date.Day ?? 0));
+        add("get_seed", [], [I32], (_, _) => OneI32(_activeCampaign?.Seed ?? 0));
+        add("get_world_tension", [], [F64], (_, _) => OneF64(_activeCampaign is null ? 0.0 : WorldWar.Tension(_activeCampaign)));
+    }
+
+    private void RegisterRoster(RegisterImport add)
+    {
+        add("get_nation_count", [], [I32], (_, _) => OneI32(_activeCampaign?.ActiveNations.Count ?? 0));
+        add("get_player_tag", [I32, I32], [I32], (inst, args) =>
         {
             var tag = _activeCampaign?.Player?.Tag;
             return OneI32(string.IsNullOrEmpty(tag) ? 0 : inst.WriteMemoryUtf8(args[0].AsI32(), args[1].AsI32(), tag));
         });
-        Add("get_nation_tag_by_index", new[] { i32, i32, i32 }, new[] { i32 }, (inst, a) =>
+        add("get_nation_tag_by_index", [I32, I32, I32], [I32], (inst, a) =>
         {
             var active = _activeCampaign?.ActiveNations;
             var idx = a[0].AsI32();
@@ -226,26 +267,32 @@ internal sealed class WasmModBackend
             return OneI32(inst.WriteMemoryUtf8(a[1].AsI32(), a[2].AsI32(), active[idx].Tag ?? ""));
         });
 
-        Add("nation_exists", new[] { i32, i32 }, new[] { i32 }, (inst, a) =>
+        add("nation_exists", [I32, I32], [I32], (inst, a) =>
         {
             var tag = inst.ReadMemoryUtf8(a[0].AsI32(), a[1].AsI32(), MaxTagBytes);
             return OneI32(_activeCampaign?.NationByTag(tag) is not null ? 1 : 0);
         });
+    }
 
-        Add("get_treasury", new[] { i32, i32 }, new[] { f64 }, (inst, a) =>
+    private void RegisterNationFigures(RegisterImport add)
+    {
+        add("get_treasury", [I32, I32], [F64], (inst, a) =>
             OneF64(FindNation(inst, a[0], a[1])?.Treasury ?? 0.0));
-        Add("get_gdp", new[] { i32, i32 }, new[] { f64 }, (inst, a) =>
+        add("get_gdp", [I32, I32], [F64], (inst, a) =>
             OneF64(FindNation(inst, a[0], a[1])?.Gdp ?? 0.0));
-        Add("get_stability", new[] { i32, i32 }, new[] { f64 }, (inst, a) =>
+        add("get_stability", [I32, I32], [F64], (inst, a) =>
             OneF64(FindNation(inst, a[0], a[1])?.Stability ?? 0.0));
-        Add("get_population", new[] { i32, i32 }, new[] { i64 }, (inst, a) =>
+        add("get_population", [I32, I32], [I64], (inst, a) =>
             OneI64(FindNation(inst, a[0], a[1])?.Population ?? 0L));
-        Add("get_war_support", new[] { i32, i32 }, new[] { f64 }, (inst, a) =>
+        add("get_war_support", [I32, I32], [F64], (inst, a) =>
             OneF64(FindNation(inst, a[0], a[1])?.WarSupport ?? 0.0));
-        Add("get_public_debt", new[] { i32, i32 }, new[] { f64 }, (inst, a) =>
+        add("get_public_debt", [I32, I32], [F64], (inst, a) =>
             OneF64(FindNation(inst, a[0], a[1])?.PublicDebt ?? 0.0));
+    }
 
-        Add("get_relation", new[] { i32, i32, i32, i32 }, new[] { f64 }, (inst, a) =>
+    private void RegisterRules(RegisterImport add)
+    {
+        add("get_relation", [I32, I32, I32, I32], [F64], (inst, a) =>
         {
             var na = FindNation(inst, a[0], a[1]);
             var nb = FindNation(inst, a[2], a[3]);
@@ -253,78 +300,88 @@ internal sealed class WasmModBackend
             return OneF64(CampaignDiplomacy.Peek(_activeCampaign, na.Id, nb.Id)?.Opinion ?? 0.0);
         });
 
-        Add("feature_enabled", new[] { i32, i32 }, new[] { i32 }, (inst, a) =>
+        add("feature_enabled", [I32, I32], [I32], (inst, a) =>
         {
             var id = inst.ReadMemoryUtf8(a[0].AsI32(), a[1].AsI32(), MaxIdBytes);
             return OneI32(_activeCampaign?.FeatureEnabled(id) == true ? 1 : 0);
         });
 
-        Add("get_define", new[] { i32, i32, f64 }, new[] { f64 }, (inst, a) =>
+        add("get_define", [I32, I32, F64], [F64], (inst, a) =>
         {
             var name = inst.ReadMemoryUtf8(a[0].AsI32(), a[1].AsI32(), MaxIdBytes);
             return OneF64(ModScalarAccess.GetDefine(_activeCampaign?.Defines, name, a[2].AsF64()));
         });
+    }
 
-        Add("state_get_number", [i32, i32, f64], [f64], (inst, args) =>
+    private void RegisterState(RegisterImport add)
+    {
+        add("state_get_number", [I32, I32, F64], [F64], (inst, args) =>
         {
             var text = ReadState(Text(inst, args, 0, ModCampaignState.MaxKeyLength));
             return OneF64(double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) &&
                 double.IsFinite(value) ? value : args[2].AsF64());
         });
-        Add("state_set_number", [i32, i32, f64], [i32], (inst, args) =>
+        add("state_set_number", [I32, I32, F64], [I32], (inst, args) =>
         {
             var value = args[2].AsF64();
             return OneI32(double.IsFinite(value) && WriteState(Text(inst, args, 0, ModCampaignState.MaxKeyLength),
                 value.ToString("R", CultureInfo.InvariantCulture)) ? 1 : 0);
         });
-        Add("state_get_string", [i32, i32, i32, i32], [i32], (inst, args) =>
+        add("state_get_string", [I32, I32, I32, I32], [I32], (inst, args) =>
         {
             var value = ReadState(Text(inst, args, 0, ModCampaignState.MaxKeyLength));
             if (value is null) return OneI32(-1);
             return OneI32(inst.WriteMemoryUtf8(args[2].AsI32(), Math.Min(MaxTextBytes, args[3].AsI32()), value));
         });
-        Add("state_set_string", [i32, i32, i32, i32], [i32], (inst, args) =>
+        add("state_set_string", [I32, I32, I32, I32], [I32], (inst, args) =>
         {
             var key = Text(inst, args, 0, ModCampaignState.MaxKeyLength);
             var value = args[3].AsI32() == -1 ? null : Text(inst, args, 2, MaxTextBytes);
             return OneI32(WriteState(key, value) ? 1 : 0);
         });
+    }
 
-        Add("cmd_manage_debt", [i32, i32, i32, i32, f64], [i32], (inst, args) =>
+    private void RegisterOrders(RegisterImport add)
+    {
+        add("cmd_manage_debt", [I32, I32, I32, I32, F64], [I32], (inst, args) =>
         {
             var tag = Text(inst, args, 0, MaxTagBytes);
             var action = Text(inst, args, 2, MaxTagBytes);
             var amount = args[4].AsF64();
             return OneI32(Order(WasmOrderKind.Debt, c => ModOperations.QueueDebt(c, tag, action, amount)));
         });
-        Add("cmd_enact_policy", [i32, i32, i32, i32, i32, i32, i32, i32], [i32], (inst, args) =>
+        add("cmd_enact_policy", [I32, I32, I32, I32, I32, I32, I32, I32], [I32], (inst, args) =>
         {
             var tag = Text(inst, args, 0, MaxTagBytes);
             var policy = Text(inst, args, 2);
             var target = Text(inst, args, 4, MaxTagBytes);
             return OneI32(Order(WasmOrderKind.Policy, c => ModOperations.QueuePolicy(c, tag, policy, target, args[6].AsI32(), args[7].AsI32() != 0)));
         });
-        Add("cmd_course_shock", [i32, i32, f64, i32, i32], [i32], (inst, args) =>
+        add("cmd_course_shock", [I32, I32, F64, I32, I32], [I32], (inst, args) =>
         {
             var tag = Text(inst, args, 0, MaxTagBytes);
             var reason = Text(inst, args, 3);
             return OneI32(Order(WasmOrderKind.Course, c => ModOperations.QueueCourseShock(c, tag, args[2].AsF64(), reason)));
         });
-        Add("cmd_study_doctrine", [i32, i32, i32, i32, i32, i32, i32], [i32], (inst, args) =>
+        add("cmd_study_doctrine", [I32, I32, I32, I32, I32, I32, I32], [I32], (inst, args) =>
         {
             var tag = Text(inst, args, 0, MaxTagBytes);
             var branch = Text(inst, args, 2);
             var node = Text(inst, args, 4);
             return OneI32(Order(WasmOrderKind.Doctrine, c => ModOperations.QueueStudyDoctrine(c, tag, branch, node, args[6].AsI32() != 0)));
         });
-        Add("cmd_propose_diplomatic_act", [i32, i32, i32, i32, i32, i32], [i32], (inst, args) =>
+        add("cmd_propose_diplomatic_act", [I32, I32, I32, I32, I32, I32], [I32], (inst, args) =>
         {
             var tag = Text(inst, args, 0, MaxTagBytes);
             var target = Text(inst, args, 2, MaxTagBytes);
             var action = Text(inst, args, 4);
             return OneI32(Order(WasmOrderKind.Diplomacy, c => ModOperations.QueueDiplomaticAct(c, tag, target, action)));
         });
-        Add("log", [i32, i32], none, (inst, args) =>
+    }
+
+    private void RegisterLogging(RegisterImport add)
+    {
+        add("log", [I32, I32], [], (inst, args) =>
         {
             if (_logsThisHook++ < MaxLogLines && _logsThisCampaign < 256)
             {
@@ -333,7 +390,6 @@ internal sealed class WasmModBackend
             }
             return Array.Empty<WasmValue>();
         });
-        return map;
     }
 
     private Nation FindNation(WasmInstance inst, WasmValue ptr, WasmValue len) =>
