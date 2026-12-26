@@ -209,7 +209,7 @@ public static class ArmyHomecoming
             var army = free[i];
             if (army.LentById < 0 && army.ReadyDay <= c.ElapsedDays &&
                 army.ProvinceId > 0 && army.ProvinceId <= map.ProvinceCount && army.ProvinceId < controls.Length &&
-                (controls[army.ProvinceId] != nation.MapIndex || IsStarvingOnEnclave(army)))
+                (controls[army.ProvinceId] != nation.MapIndex || StarvingAndCutOff(army)))
                 return true;
         }
         return false;
@@ -217,7 +217,7 @@ public static class ArmyHomecoming
 
     // Do not pull supplied peacetime garrisons off overseas territories (e.g., Kaliningrad or islands);
     // only automatically evacuate an own-territory enclave once supply has actually failed.
-    private static bool IsStarvingOnEnclave(Army army) =>
+    private static bool StarvingAndCutOff(Army army) =>
         army.CutOff && army.DaysCutOff >= 10 && army.SupplyLevel < 0.5f;
 
     internal static IEnumerable<int> OrderReturnsStages(Campaign c, Nation nation, List<Army> free, int budget)
@@ -236,7 +236,7 @@ public static class ArmyHomecoming
                 army.ProvinceId <= 0 || army.ProvinceId > map.ProvinceCount || army.ProvinceId >= controls.Length)
                 continue;
             var onForeign = controls[army.ProvinceId] != nation.MapIndex;
-            if (!onForeign && !IsStarvingOnEnclave(army)) continue;
+            if (!onForeign && !StarvingAndCutOff(army)) continue;
 
             if (onForeign)
             {
@@ -258,6 +258,11 @@ public static class ArmyHomecoming
                     yield return 1;
                     continue;
                 }
+                // A supplied guest with permission to stay can await a land
+                // corridor. As on an island at home, compulsory evacuation by
+                // the weekly staff is only for a sustained supply failure.
+                // An explicit return and revoked access have their own rules.
+                if (!StarvingAndCutOff(army)) continue;
             }
 
             // Cut off on an isolated enclave/island or foreign ground without a land corridor at peace:

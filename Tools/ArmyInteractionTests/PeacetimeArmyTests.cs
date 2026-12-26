@@ -164,6 +164,24 @@ static class PeacetimeArmyTests
         var stranded = Unit(isolated, 1, 2); var before = Snapshot(stranded);
         ArmyDisposition.Tick(isolated);
         Check(Snapshot(stranded) == before, "an overseas or disconnected guest does not cross neutral land or teleport");
+        var recall = new ReturnArmyHomeCommand { IssuerId = 0, ArmyId = stranded.Id };
+        recall.Apply(isolated);
+        Check(recall.Outcome == ReturnHomeOutcome.Repatriated && stranded.ProvinceId == 14 &&
+              recall.RestDays > 0 && stranded.ReadyDay == isolated.ElapsedDays + recall.RestDays,
+            "an explicit return still brings the guest home with regrouping time");
+
+        var hungry = Unit(isolated, 2, 2);
+        hungry.CutOff = true;
+        hungry.DaysCutOff = 9;
+        hungry.SupplyLevel = .4f;
+        before = Snapshot(hungry);
+        ArmyDisposition.Tick(isolated);
+        Check(Snapshot(hungry) == before, "a short interruption does not trigger an emergency evacuation");
+        hungry.DaysCutOff++;
+        ArmyDisposition.Tick(isolated);
+        Check(hungry.ProvinceId == 14 && hungry.ReadyDay > isolated.ElapsedDays && !hungry.DirectOrder &&
+              !hungry.IsMoving && !hungry.CutOff,
+            "the staff still evacuates a starving guest after ten days with no corridor");
     }
 
     static void BorderReviewPreservesARealMarch()
