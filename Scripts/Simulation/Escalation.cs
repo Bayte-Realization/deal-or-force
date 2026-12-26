@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.Json;
+using DealOrForce.Simulation.Kernels;
 
 namespace DealOrForce.Simulation;
 
@@ -333,7 +335,7 @@ public readonly record struct TensionDrivers(
 /// age and what it has cost. A larger war calls up more men, rallies more, and makes the
 /// compromise that would end it harder to accept - the dead have to have been for something.
 /// </summary>
-public static class Escalation
+public static partial class Escalation
 {
     public static TensionStage StageOf(DiplomaticRelation relation) =>
         relation is null ? TensionStage.Calm : (TensionStage)Math.Clamp(relation.TensionStage, 0, 4);
@@ -357,14 +359,15 @@ public static class Escalation
         using (SimProfiler.Measure("escalation")) candidates = Candidates(c);
         if (Campaign.StageOverdue()) yield return 0;
         var wars = new ReviewWars();
-        for (var start = 0; start < candidates.Count; start += 128)
+        for (var start = 0; start < candidates.Count; start += ReviewSlice)
         {
-            var end = Math.Min(candidates.Count, start + 128);
+            var end = Math.Min(candidates.Count, start + ReviewSlice);
             using (SimProfiler.Measure("escalation"))
             {
                 wars.BeginSlice(c);
-                for (var index = start; index < end; index++)
-                    Review(c, candidates[index], every, wars);
+                if (!TryReviewSlice(c, candidates, start, end, every, wars))
+                    for (var index = start; index < end; index++)
+                        Review(c, candidates[index], every, wars);
             }
             if (end < candidates.Count && Campaign.StageOverdue()) yield return 0;
         }
@@ -481,13 +484,16 @@ public static class Escalation
                 keys.Add(((long)low << 32) | (uint)high);
             }
         }
-        keys.Sort();
+        bool ordered = NativeEscalationReview.TryOrder(CollectionsMarshal.AsSpan(keys), out int visits);
+        if (!ordered) keys.Sort();
+        // Keep the duplicate slots as headroom: a single new neighbour next
+        // week should not double the capacity of this retained list.
         var result = _candidateRelationsScratch ??= new List<DiplomaticRelation>(keys.Count);
         result.Clear();
-        for (var index = 0; index < keys.Count; index++)
+        for (var index = 0; index < visits; index++)
         {
             var key = keys[index];
-            if (index > 0 && keys[index - 1] == key) continue;
+            if (!ordered && index > 0 && keys[index - 1] == key) continue;
             var low = (int)(key >> 32);
             var high = (int)(uint)key;
             var relation = CampaignDiplomacy.Get(c, low, high);
@@ -522,6 +528,15 @@ public static class Escalation
         internal bool Opposed(Campaign c, int first, int second, out float globalCycle)
         {
             var open = Warfare.OpenWars(c);
+            var opposed = OpposedIn(c, first, second, open);
+            globalCycle = opposed ? 0f : Cycle(open);
+            return opposed;
+        }
+
+        internal float Cycle(List<StrategicWar> open) => GeopoliticalCycle.WithWarFeedback(_seeded, open);
+
+        internal bool OpposedIn(Campaign c, int first, int second, List<StrategicWar> open)
+        {
             if (!ReferenceEquals(_open, open) || _first != first)
             {
                 _open = open;
@@ -534,11 +549,8 @@ public static class Escalation
             for (int i = 0; i < _involving.Count; i++)
             {
                 var war = _involving[i];
-                if (war.Ended || !war.Opposes(first, second)) continue;
-                globalCycle = 0f;
-                return true;
+                if (!war.Ended && war.Opposes(first, second)) return true;
             }
-            globalCycle = GeopoliticalCycle.WithWarFeedback(_seeded, open);
             return false;
         }
     }
@@ -692,7 +704,12 @@ public static class Escalation
         else if (facts.Rival && CauseCool(relation.QuarrelRivalDay, today, wait)) cause = "rival";
         else if (facts.Border && CauseCool(relation.QuarrelBorderDay, today, wait)) cause = "border";
         if (cause.Length == 0) return;
+        PressCause(c, relation, a, b, border, cause);
+    }
 
+    private static void PressCause(Campaign c, DiplomaticRelation relation, Nation a, Nation b, bool border, string cause)
+    {
+        var today = c.ElapsedDays;
         var actor = a.IsHuman ? b : a;
         var target = ReferenceEquals(actor, a) ? b : a;
         if (target.IsHuman && DeliverExistingUltimatum(c, actor, target))
@@ -880,6 +897,15 @@ public static class Escalation
         if (border) ModifierSystem.Grant(c, side, "border_clashes", days * 2);
     }
 
+    private static float IncidentScale(GlobalEraRegime regime) => regime switch
+    {
+        GlobalEraRegime.RevisionistTide => 1.22f,
+        GlobalEraRegime.PostImperialTurbulence => 1.18f,
+        GlobalEraRegime.MultipolarConcert => 0.82f,
+        GlobalEraRegime.ArmedDetente => 0.94f,
+        _ => 1f
+    };
+
     private static void MaybeIncident(Campaign c, DiplomaticRelation relation, Nation a, Nation b, bool border, int days,
         GlobalEraRegime regime, float realignment)
     {
@@ -887,14 +913,7 @@ public static class Escalation
         var stage = (int)StageOf(relation);
         if (stage <= 0) return;
         var heat = relation.Tension / 100f;
-        var eraScale = regime switch
-        {
-            GlobalEraRegime.RevisionistTide => 1.22f,
-            GlobalEraRegime.PostImperialTurbulence => 1.18f,
-            GlobalEraRegime.MultipolarConcert => 0.82f,
-            GlobalEraRegime.ArmedDetente => 0.94f,
-            _ => 1f
-        };
+        var eraScale = IncidentScale(regime);
         var pairScale = 1f - realignment * 0.25f;
         var chance = defines.IncidentChance * heat * heat * (border ? 1f : 0.4f) * days / 7f * eraScale * pairScale;
         if (Roll(c.Seed, relation.A, relation.B, c.ElapsedDays, 11) >= chance) return;

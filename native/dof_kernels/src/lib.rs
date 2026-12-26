@@ -4,6 +4,7 @@ mod breakout;
 mod logistics;
 mod movement_people;
 mod equipment;
+mod escalation;
 mod front_passage;
 mod combat_support;
 mod alienation;

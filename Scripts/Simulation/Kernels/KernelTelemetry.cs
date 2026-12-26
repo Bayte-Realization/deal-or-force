@@ -88,6 +88,7 @@ internal enum KernelId
     EquipmentAllocate,
     DipAiPrecheck,
     MarketWeek,
+    EscalationReview,
     FrontPassage,
 
     Count
@@ -213,6 +214,7 @@ internal static class KernelTelemetry
         "equipment.allocate",
         "dip.ai_precheck",
         "market.week",
+        "escalation.review",
         "war.front_passage",
     };
 
