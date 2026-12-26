@@ -6,9 +6,9 @@
 Every country on the map is yours to play, and the computer runs the others with the same
 commands for most actions; the [differences that remain](docs/PLAYER_AI_PARITY_2026_11_18_RU.md)
 are being closed one at a time, peace first. A second world opens on 1 January 1986, in the last years of
-the Cold War. Version **PortAlpha 0.11.11.5**.
+the Cold War. Version **PortAlpha 0.12.2.1**.
 
-[![PortAlpha 0.11.11.5](https://img.shields.io/badge/PortAlpha-0.11.11.5-2f6fb3)](docs/CHANGELOG_0.11.11.5_EN.md)
+[![PortAlpha 0.12.2.1](https://img.shields.io/badge/PortAlpha-0.12.2.1-2f6fb3)](docs/CHANGELOG_0.12.2.1_EN.md)
 [![Engine](https://img.shields.io/badge/Godot-4.8%20.NET-478cbf?logo=godotengine&logoColor=white)](docs/GETTING_STARTED.md)
 [![.NET](https://img.shields.io/badge/.NET-10-512bd4?logo=dotnet&logoColor=white)](docs/GETTING_STARTED.md)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-3a7f3a)](LICENSE)

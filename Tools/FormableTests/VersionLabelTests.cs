@@ -8,8 +8,8 @@ static class VersionLabelTests
     {
         var label = GameBuildInfo.VersionLabel;
         var version = GameBuildInfo.Version;
-        if (!string.Equals(label, "PortAlpha 0.11.11.5", StringComparison.Ordinal) ||
-            !string.Equals(version, "0.11.11.5", StringComparison.Ordinal) ||
+        if (!string.Equals(label, "PortAlpha 0.12.2.1", StringComparison.Ordinal) ||
+            !string.Equals(version, "0.12.2.1", StringComparison.Ordinal) ||
             !string.Equals(GameBuildInfo.VersionSuffix, "", StringComparison.Ordinal) ||
             !Version.TryParse(version, out var numeric) || numeric.ToString(4) != version ||
             label.StartsWith("EntertAlpha ", StringComparison.Ordinal) ||
