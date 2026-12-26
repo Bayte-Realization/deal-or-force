@@ -93,14 +93,15 @@ internal sealed partial class ShellWorkPanelView
 
         BuildHeader(rootCol);
         BuildFiguresRow(rootCol);
-        rootCol.AddChild(ShellContext.CreateRuledLine(11, "shell.ruled_stroke", 1.5f, 4f));
+        _headlineRule = ShellContext.CreateRuledLine(11, "shell.ruled_stroke", 1.5f, 4f);
+        rootCol.AddChild(_headlineRule);
 
         // Flush tab strip joined directly to the recessed body well (zero seam)
         var tabsAndBody = new VBoxContainer { Name = "WorkPanelTabsAndBody", ClipContents = true, SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         tabsAndBody.AddThemeConstantOverride("separation", 0);
         rootCol.AddChild(tabsAndBody);
 
-        _tabsRow = new HBoxContainer { ClipContents = true };
+        _tabsRow = new HBoxContainer { Name = "WorkPanelTabs", ClipContents = true };
         _tabsRow.AddThemeConstantOverride("separation", 3);
         tabsAndBody.AddChild(_tabsRow);
 
@@ -117,6 +118,8 @@ internal sealed partial class ShellWorkPanelView
 
         _bodyScroll = new ScrollContainer { Name = "WorkPanelBodyScroll", ClipContents = true, SizeFlagsVertical = Control.SizeFlags.ExpandFill, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         bodyWell.AddChild(_bodyScroll);
+        _bodyScroll.GetVScrollBar().Changed += UpdateRegionPageButtons;
+        _bodyScroll.GetVScrollBar().ValueChanged += _ => UpdateRegionPageButtons();
 
         // Explicit >=16px right scrollbar clearance so controls never collide with scrollbar/border
         _bodyMargin = new MarginContainer { Name = "WorkPanelBodyMargin", ClipContents = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -263,6 +266,8 @@ internal sealed partial class ShellWorkPanelView
             _ctx.OpenObservedMovement?.Invoke(nation.Id);
             return;
         }
+        CancelRegionConfirmation();
+        if (TouchDossier && _mode != DossierMode.Country) { _activeTab = 0; _bodyScroll.ScrollVertical = 0; }
         if (_mode == DossierMode.Region) _ctx.ClearRegionSelection?.Invoke();
         _mode = DossierMode.Country;
         if (_targetNationId != nation.Id) _activeTab = 0;
@@ -279,6 +284,12 @@ internal sealed partial class ShellWorkPanelView
         if (state is null && owner is not null) { OpenCountry(owner); return; }
         if (state is null) return;
         _ctx.HighlightNation?.Invoke(-1);
+        CancelRegionConfirmation();
+        if (TouchDossier && (_mode != DossierMode.Region || _targetStateMapIndex != state.MapIndex || _targetProvinceId != provinceId))
+        {
+            if (_mode != DossierMode.Region) _activeTab = 0;
+            _bodyScroll.ScrollVertical = 0;
+        }
         _mode = DossierMode.Region;
         if (_targetStateMapIndex != state.MapIndex) _activeTab = 0;
         _targetNationId = owner?.Id ?? -1;
@@ -298,6 +309,7 @@ internal sealed partial class ShellWorkPanelView
         if (_mode == DossierMode.Region) _ctx.ClearRegionSelection?.Invoke();
         if (_mode == DossierMode.Country) _ctx.HighlightNation?.Invoke(-1);
         _mode = DossierMode.None;
+        CancelRegionConfirmation();
         _pinned = false;
         if (_panel is not null) _panel.Visible = false;
         _ctx.RefreshAll?.Invoke();
@@ -500,7 +512,9 @@ internal sealed partial class ShellWorkPanelView
             (Fmt.Pc($"{(int)MathF.Round(state.Stability * 100f)}%"), Loc.Get("Stability"),
                 state.Stability < 0.35f ? "shell.state.negative_text" : state.Stability < 0.55f ? "shell.state.warning_text" : "shell.state.positive"));
 
-        SetFolderTabs(new[] { "Overview", "Population", "shell.tab_build", "shell.tab_recruit" });
+        SetFolderTabs(TouchRegion && Loc.IsTranslated("shell.region.build") && Loc.IsTranslated("shell.region.recruit")
+            ? new[] { "Overview", "Population", "shell.region.build", "shell.region.recruit" }
+            : new[] { "Overview", "Population", "shell.tab_build", "shell.tab_recruit" });
         ClearBodyAndFooter();
 
         if (owner is not null)
@@ -648,7 +662,7 @@ internal sealed partial class ShellWorkPanelView
             b.AddThemeStyleboxOverride("normal", on ? onStyle : offStyle);
             b.AddThemeStyleboxOverride("hover", on ? onStyle : offHover);
             b.AddThemeColorOverride("font_color", Ui.Colour(on ? "shell.paper" : "shell.paper_faint"));
-            b.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); _activeTab = idx; _lastBuildSig = ""; Refresh(priority: true); };
+            b.Pressed += () => SelectFolderTab(idx);
             _tabsRow.AddChild(b);
             _tabButtons.Add(b);
         }
@@ -656,16 +670,18 @@ internal sealed partial class ShellWorkPanelView
 
     private void ClearBodyAndFooter()
     {
-        foreach (var ch in _bodyRows.GetChildren()) { _bodyRows.RemoveChild(ch); ch.QueueFree(); }
+        _regionUp = _regionDown = null;
+        foreach (var ch in _bodyRows.GetChildren()) if (ch != _figuresRow) { _bodyRows.RemoveChild(ch); ch.QueueFree(); }
         foreach (var ch in _footerHost.GetChildren()) { _footerHost.RemoveChild(ch); ch.QueueFree(); }
         _pendingFooterActions.Clear();
+        PlaceHeadlineFigures();
     }
 
     private void AddCountryComparisonRow(Nation nation, string midStat, string rightStat, string rightColorTok, Action onClick)
     {
         var btn = new Button
         {
-            CustomMinimumSize = new Vector2(0, 30), ClipContents = true,
+            Name = "RegionCountryLink", CustomMinimumSize = new Vector2(0, TouchRegion ? 46 : 30), ClipContents = true,
             TooltipText = Ui.Tip($"{nation.DisplayName} · {rightStat}"),
             MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None
         };
@@ -683,7 +699,7 @@ internal sealed partial class ShellWorkPanelView
 
         var nm = new Label { Text = nation.DisplayName, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, VerticalAlignment = VerticalAlignment.Center, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         nm.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        nm.AddThemeFontSizeOverride("font_size", Ui.Text(12));
+        nm.AddThemeFontSizeOverride("font_size", TouchRegion ? Math.Max(16, Ui.Text(12)) : Ui.Text(12));
         nm.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         row.AddChild(nm);
 
@@ -698,7 +714,7 @@ internal sealed partial class ShellWorkPanelView
 
         var r = new Label { Text = rightStat, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         r.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-        r.AddThemeFontSizeOverride("font_size", Ui.Text(11));
+        r.AddThemeFontSizeOverride("font_size", TouchRegion ? Math.Max(14, Ui.Text(11)) : Ui.Text(11));
         r.AddThemeColorOverride("font_color", Ui.Colour(rightColorTok));
         row.AddChild(r);
         _bodyRows.AddChild(btn);
@@ -709,13 +725,16 @@ internal sealed partial class ShellWorkPanelView
 
     private void BuildFooterButtons()
     {
-        if (_pendingFooterActions.Count == 0) return;
+        if (_pendingFooterActions.Count == 0 && !TouchRegion) return;
         if (_pendingFooterActions.Count <= 3)
         {
             var row = new HBoxContainer { ClipContents = true };
             row.AddThemeConstantOverride("separation", 6);
+            if (TouchRegion) row.AddChild(_regionUp = CreateRegionPageButton(-1));
             foreach (var act in _pendingFooterActions) row.AddChild(CreateFooterButton(act.Caption, act.Primary, act.OnClick));
+            if (TouchRegion) row.AddChild(_regionDown = CreateRegionPageButton(1));
             _footerHost.AddChild(row);
+            UpdateRegionPageButtons();
             return;
         }
 

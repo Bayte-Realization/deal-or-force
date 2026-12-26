@@ -1,0 +1,9 @@
+{
+  "shell.region.build": "Стройка",
+  "shell.region.recruit": "Набор",
+  "shell.region.province_count": "{0:N0} провинция",
+  "shell.region.province_count|few": "{0:N0} провинции",
+  "shell.region.province_count|many": "{0:N0} провинций",
+  "shell.region.page_up": "Прокрутить досье региона вверх",
+  "shell.region.page_down": "Прокрутить досье региона вниз"
+}

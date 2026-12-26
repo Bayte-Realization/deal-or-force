@@ -137,6 +137,12 @@ internal static class ShellRegionKpiCardsView
         ctrlCol.AddChild(ShellRegionVisualsView.MakeLabel(ctx, garSub, "shell.sans", 10, "shell.paper_faint", clip: true, tabular: true));
     }
 
+    internal static string ProvinceCountText(int count)
+    {
+        var key = Plural.Key("shell.region.province_count", count);
+        return Loc.IsTranslated(key) ? Loc.Format(key, count) : $"{count} {Loc.Get("Provinces").ToLowerInvariant()}";
+    }
+
     public static void AddTerrainCard(
         ShellContext ctx,
         VBoxContainer parent,
@@ -185,10 +191,12 @@ internal static class ShellRegionKpiCardsView
         metaCol.AddChild(ShellRegionVisualsView.MakeLabel(ctx, tName + capTag, "shell.serif_semibold", 13, "shell.paper", clip: true));
 
         var supSub = Loc.Format("shell.ws.reg.supply_fmt", $"{terrain.Supply:0.00}", infraLv.ToString(CultureInfo.InvariantCulture));
-        metaCol.AddChild(ShellRegionVisualsView.MakeLabel(ctx, $"{supSub} · {provCount} {Loc.Get("Provinces").ToLowerInvariant()}",
-            "shell.sans", 11, "shell.paper_faint", clip: true, tabular: true));
+        var supply = ShellRegionVisualsView.MakeLabel(ctx, $"{supSub} · {ProvinceCountText(provCount)}",
+            "shell.sans", 11, "shell.paper_faint", clip: true, tabular: true);
+        if (ShellRegionVisualsView.TouchLayout(ctx)) ShellRegionVisualsView.WrapLabel(supply);
+        metaCol.AddChild(supply);
 
-        var grid = new GridContainer { Columns = 4, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
+        var grid = new GridContainer { Columns = ShellRegionVisualsView.TouchLayout(ctx) ? 2 : 4, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
         grid.AddThemeConstantOverride("h_separation", 4);
         col.AddChild(grid);
 

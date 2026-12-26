@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using DealOrForce.Platform;
 using DealOrForce.Simulation;
 using Godot;
 
@@ -29,8 +28,8 @@ internal static class ShellRegionActionsCardView
         var content = new VBoxContainer { Name = "ShellRegionActionsContent", ClipContents = true };
         content.AddThemeConstantOverride("separation", 6);
 
-        var isTouch = ctx.IsTouchMode?.Invoke() ?? (PlatformProfile.Current?.IsTouchPrimary == true);
-        var btnH = isTouch ? 38 : 28;
+        var isTouch = ShellRegionVisualsView.TouchLayout(ctx);
+        var btnH = isTouch ? 48 : 28;
         var added = 0;
 
         if (ColonisationCore.IsUnclaimed(state))
@@ -74,7 +73,7 @@ internal static class ShellRegionActionsCardView
         Nation player, ScenarioState state, bool isTouch, int btnH, Action onRefresh)
     {
         var count = 0;
-        var flow = CreateButtonFlow();
+        var flow = CreateButtonFlow(ctx);
 
         // 1. Held-ground Referendum (annex held ground during war)
         if (world.FeatureEnabled("land_arrangements") && state.HeldById == player.Id && HeldRegions.Administered(world, state))
@@ -128,9 +127,9 @@ internal static class ShellRegionActionsCardView
             var allies = OccupationTransfer.WarAlliesForTransfer(world, player, state);
             if (allies.Count > 0)
             {
-                if (flow.GetChildCount() > 0) { parent.AddChild(flow); flow = CreateButtonFlow(); }
+                if (flow.GetChildCount() > 0) { parent.AddChild(flow); flow = CreateButtonFlow(ctx); }
                 parent.AddChild(MakeSubLabel(ctx, Loc.Get("shell.reg_act.occ_transfer_label"), "shell.brass_hi"));
-                var transferFlow = CreateButtonFlow();
+                var transferFlow = CreateButtonFlow(ctx);
                 foreach (var ally in allies.Take(6))
                 {
                     var captured = ally;
@@ -171,7 +170,7 @@ internal static class ShellRegionActionsCardView
         var arrangement = LandArrangementSystem.Covering(world, state.MapIndex);
         var desc = LandArrangementSystem.Describe(world, state);
         var mine = arrangement is not null && arrangement.HolderId == player.Id;
-        var flow = CreateButtonFlow();
+        var flow = CreateButtonFlow(ctx);
         var count = 0;
 
         void AddArr(string caption, string action, string refusal, string explain, bool confirm)
@@ -242,7 +241,7 @@ internal static class ShellRegionActionsCardView
         if (offices.Length > 0) status += "\n" + offices;
         parent.AddChild(MakeBodyLabel(ctx, status, "shell.paper"));
 
-        var flow = CreateButtonFlow();
+        var flow = CreateButtonFlow(ctx);
         var count = 0;
         foreach (var kind in KinStatecraft.Kinds)
         {
@@ -251,7 +250,7 @@ internal static class ShellRegionActionsCardView
             var cost = KinStatecraft.Cost(world, player, state, captured.Id);
             var price = cost > 0f ? Loc.Format("Cost: {0}.", Fmt.Money(cost)) : "";
             var help = Loc.Get(captured.Help) + (price.Length > 0 ? "\n\n" + price : "");
-            flow.AddChild(MakeActionButton(ctx, Loc.Get(captured.Name), refusal, help, isTouch: false, btnH,
+            flow.AddChild(MakeActionButton(ctx, Loc.Get(captured.Name), refusal, help, ShellRegionVisualsView.TouchLayout(ctx), btnH,
                 confirmKey: "", primary: false, onClick: () =>
                 {
                     var cmd = new KinStatecraftCommand { IssuerId = player.Id, Action = captured.Id, RegionMapIndex = state.MapIndex };
@@ -279,13 +278,13 @@ internal static class ShellRegionActionsCardView
             : Loc.Format("shell.reg_act.colony_quote_fmt", Fmt.Money(cost), days);
         parent.AddChild(MakeBodyLabel(ctx, summary, "shell.paper"));
 
-        var flow = CreateButtonFlow();
+        var flow = CreateButtonFlow(ctx);
         var refusal = ours ? "" : ColonisationCore.Refusal(world, player, state);
         var tip = ours
             ? Loc.Get("The settlers come home and the land stays nobody's. What was spent is spent.")
             : Loc.Format("Send settlers for {0}. In {1:N0} days the region is ours, with the people who went.", Fmt.Money(cost), days);
         flow.AddChild(MakeActionButton(ctx, Loc.Get(ours ? "Call the settlers home" : "Found a colony"),
-            refusal, tip, isTouch: false, btnH, confirmKey: "", primary: !ours, onClick: () =>
+            refusal, tip, ShellRegionVisualsView.TouchLayout(ctx), btnH, confirmKey: "", primary: !ours, onClick: () =>
             {
                 if (ours)
                 {
@@ -310,7 +309,7 @@ internal static class ShellRegionActionsCardView
         ShellContext ctx, VBoxContainer parent, Label feedbackLabel, Campaign world,
         Nation player, ScenarioState state, bool isTouch, int btnH, Action onRefresh)
     {
-        var flow = CreateButtonFlow();
+        var flow = CreateButtonFlow(ctx);
         var count = 0;
 
         // 1. End active foreign lease on own region
@@ -464,7 +463,7 @@ internal static class ShellRegionActionsCardView
         if (found.Count == 0) return 0;
         found.Sort((a, b) => b.Support != a.Support ? b.Support.CompareTo(a.Support) : a.Movement.Id.CompareTo(b.Movement.Id));
 
-        var flow = CreateButtonFlow();
+        var flow = CreateButtonFlow(ctx);
         var count = 0;
         foreach (var (mv, _) in found.Take(2))
         {
@@ -474,7 +473,7 @@ internal static class ShellRegionActionsCardView
                 ? Loc.Format("Crack down on {0}", captured.DisplayName)
                 : Loc.Format("Fund {0}", captured.DisplayName);
             var refusal = MovementDealings.Refusal(world, player, captured, action);
-            flow.AddChild(MakeActionButton(ctx, label, refusal, label, isTouch: false, btnH, confirmKey: "", primary: false, onClick: () =>
+            flow.AddChild(MakeActionButton(ctx, label, refusal, label, ShellRegionVisualsView.TouchLayout(ctx), btnH, confirmKey: "", primary: false, onClick: () =>
             {
                 ExecuteCommand(ctx, world, new MovementDealingCommand { IssuerId = player.Id, MovementId = captured.Id, Action = action }, wakeGlobe: false);
                 ShowFeedback(feedbackLabel, Loc.Get("shell.reg_act.done"));
@@ -516,6 +515,12 @@ internal static class ShellRegionActionsCardView
             MouseDefaultCursorShape = disabled ? Control.CursorShape.Arrow : Control.CursorShape.PointingHand,
             FocusMode = Control.FocusModeEnum.None
         };
+        if (isTouch)
+        {
+            btn.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            btn.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            if (disabled && refusal != caption) btn.Text += "\n" + refusal;
+        }
         var borderTok = armed ? "shell.state.warning" : primary && !disabled ? "shell.brass_hi" : "shell.engrave";
         var bgTok = armed ? "shell.well_top" : primary && !disabled ? "shell.plate_top" : "shell.well";
         btn.AddThemeStyleboxOverride("normal", ctx.BorderedBox(bgTok, borderTok, 1, 2, 8, 3, 8, 3));
@@ -523,11 +528,12 @@ internal static class ShellRegionActionsCardView
         btn.AddThemeStyleboxOverride("pressed", ctx.PressedWellStyle(padX: 8, padY: 3));
         btn.AddThemeStyleboxOverride("disabled", ctx.BorderedBox("shell.well_bottom", "shell.engrave", 1, 2, 8, 3, 8, 3));
         btn.AddThemeFontOverride("font", ctx.Font(primary && !disabled ? "shell.serif_semibold" : "shell.sans"));
-        btn.AddThemeFontSizeOverride("font_size", Ui.Text(11));
+        btn.AddThemeFontSizeOverride("font_size", isTouch ? Math.Max(16, Ui.Text(11)) : Ui.Text(11));
         btn.AddThemeColorOverride("font_color", Ui.Colour(armed ? "shell.state.warning_text" : "shell.paper"));
         btn.AddThemeColorOverride("font_disabled_color", Ui.Colour("shell.paper_faint"));
         btn.Pressed += () =>
         {
+            if (armed && ctx.PendingRegionActionKey != confirmKey) return;
             ctx.PlayCue?.Invoke("ui_select");
             if (confirmKey.Length > 0 && !armed)
             {
@@ -544,8 +550,16 @@ internal static class ShellRegionActionsCardView
     private static string ConfirmHint(bool isTouch) =>
         Loc.Get(isTouch ? "shell.reg_act.confirm_touch" : "shell.reg_act.confirm_pc");
 
-    private static HFlowContainer CreateButtonFlow()
+    private static Container CreateButtonFlow(ShellContext ctx)
     {
+        if (ShellRegionVisualsView.TouchLayout(ctx))
+        {
+            // A long place name or confirmation must wrap, never make the
+            // whole scroll wider than its viewport and push the bar outside.
+            var column = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            column.AddThemeConstantOverride("separation", 6);
+            return column;
+        }
         var flow = new HFlowContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
         flow.AddThemeConstantOverride("h_separation", 5);
         flow.AddThemeConstantOverride("v_separation", 5);
@@ -564,7 +578,7 @@ internal static class ShellRegionActionsCardView
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
         lbl.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        lbl.AddThemeFontSizeOverride("font_size", Ui.Text(11));
+        lbl.AddThemeFontSizeOverride("font_size", ShellRegionVisualsView.TouchLayout(ctx) ? Math.Max(14, Ui.Text(11)) : Ui.Text(11));
         lbl.AddThemeColorOverride("font_color", Ui.Colour(colorTok));
         return lbl;
     }
@@ -587,7 +601,7 @@ internal static class ShellRegionActionsCardView
         }
 
         parent.AddChild(MakeSubLabel(ctx, Loc.Get("ui.nuc.sec.deterrence"), "shell.paper_muted"));
-        var flow = CreateButtonFlow();
+        var flow = CreateButtonFlow(ctx);
         var atWar = NuclearTargetingHelper.IsAtWarWith(world, player.Id, owner.Id);
         var tip = atWar
             ? Loc.Format("ui.nuc.btn.region_strike_war_tip", state.DisplayName, owner.DisplayName)

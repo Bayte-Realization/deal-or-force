@@ -22,6 +22,9 @@ internal static class ShellRegionVisualsView
 
     public readonly record struct StackSegment(string Label, double Value, Color Swatch, string Tooltip);
 
+    internal static bool TouchLayout(ShellContext ctx) =>
+        ctx.IsTouchMode?.Invoke() ?? (Platform.PlatformProfile.Current?.IsTouchPrimary == true);
+
     public static void PopulateRegion(
         ShellContext ctx, VBoxContainer bodyRows, Label feedbackLabel, Campaign world,
         Nation owner, ScenarioState state, int provinceId, int provCount,
@@ -31,7 +34,9 @@ internal static class ShellRegionVisualsView
         {
             var hint = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
             hint.AddThemeStyleboxOverride("panel", ctx.BorderedBox("shell.well_bottom", "shell.engrave", 1, 2, 8, 4, 8, 4));
-            hint.AddChild(MakeLabel(ctx, Loc.Get("shell.reg_read_only_hint"), "shell.sans", 11, "shell.paper_faint", clip: true));
+            var message = MakeLabel(ctx, Loc.Get("shell.reg_read_only_hint"), "shell.sans", 11, "shell.paper_faint", clip: true);
+            if (TouchLayout(ctx)) WrapLabel(message);
+            hint.AddChild(message);
             bodyRows.AddChild(hint);
         }
 
@@ -45,8 +50,12 @@ internal static class ShellRegionVisualsView
         ShellContext ctx, VBoxContainer bodyRows, Label feedbackLabel, Campaign world, Nation owner, ScenarioState state,
         int provinceId, int provCount, bool isOwn, Action onQueued)
     {
-        ShellRegionKpiCardsView.AddRegionKpiCards(ctx, bodyRows, world, owner, state, provCount);
+        // On a phone the three headline figures scroll with the actions. Keep
+        // the detailed second set of statistics below the first commands.
+        var touch = TouchLayout(ctx);
+        if (!touch) ShellRegionKpiCardsView.AddRegionKpiCards(ctx, bodyRows, world, owner, state, provCount);
         ShellRegionActionsCardView.AppendRegionActionsCard(ctx, bodyRows, feedbackLabel, world, owner, state, isOwn, onQueued);
+        if (touch) ShellRegionKpiCardsView.AddRegionKpiCards(ctx, bodyRows, world, owner, state, provCount);
 
         AddSectionHeader(ctx, bodyRows, Loc.Get("shell.reg_terrain_ground"));
         ShellRegionKpiCardsView.AddTerrainCard(ctx, bodyRows, world, owner, state, provinceId, provCount);
@@ -169,7 +178,14 @@ internal static class ShellRegionVisualsView
     {
         var h = new HBoxContainer { ClipContents = true };
         h.AddThemeConstantOverride("separation", 6);
-        h.AddChild(MakeLabel(ctx, title, "shell.serif_semibold", 13, "shell.paper_muted", clip: false));
+        var heading = MakeLabel(ctx, title, "shell.serif_semibold", 13, "shell.paper_muted");
+        if (TouchLayout(ctx))
+        {
+            WrapLabel(heading);
+            heading.SizeFlagsStretchRatio = 4;
+            heading.AddThemeFontSizeOverride("font_size", Math.Max(16, Ui.Text(13)));
+        }
+        h.AddChild(heading);
         h.AddChild(new ColorRect
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
@@ -466,6 +482,14 @@ internal static class ShellRegionVisualsView
     private static void AddKvRow(ShellContext ctx, VBoxContainer bodyRows, string key, string value, string valueTok = "shell.paper") =>
         ShellCountryAuditCardsView.AddSafeKvRow(ctx, bodyRows, key, value, valueTok);
 
+    internal static void WrapLabel(Label label)
+    {
+        label.ClipText = false;
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+        label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+    }
+
     internal static Label MakeLabel(
         ShellContext ctx, string text, string fontKey, int size, string colorTok,
         bool clip = false, bool expand = false, bool tabular = false)
@@ -474,7 +498,7 @@ internal static class ShellRegionVisualsView
         if (expand) lbl.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         if (clip) lbl.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         lbl.AddThemeFontOverride("font", ctx.Font(fontKey, tabular));
-        lbl.AddThemeFontSizeOverride("font_size", Ui.Text(size));
+        lbl.AddThemeFontSizeOverride("font_size", TouchLayout(ctx) ? Math.Max(14, Ui.Text(size)) : Ui.Text(size));
         lbl.AddThemeColorOverride("font_color", Ui.Colour(colorTok));
         return lbl;
     }

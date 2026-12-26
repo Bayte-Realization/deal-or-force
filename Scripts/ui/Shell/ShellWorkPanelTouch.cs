@@ -1,4 +1,5 @@
 using System;
+using DealOrForce.Simulation;
 using DealOrForce.Simulation.Shell;
 using Godot;
 
@@ -9,6 +10,75 @@ internal sealed partial class ShellWorkPanelView
     private ShellRect _workRect;
     private ShellLayoutProfile _dockSource, _touchDock;
     private int _dockTextSize;
+    private Control _headlineRule;
+    private Button _regionUp, _regionDown;
+    private bool TouchDossier => _profile?.TouchMode ?? ShellRegionVisualsView.TouchLayout(_ctx);
+    private bool TouchRegion => _mode == DossierMode.Region && TouchDossier;
+
+    // A real navigation ends a two-press confirmation. A passive refresh of
+    // the same view (including the refresh that arms it) must preserve it.
+    private void CancelRegionConfirmation()
+    {
+        if (string.IsNullOrEmpty(_ctx.PendingRegionActionKey)) return;
+        _ctx.PendingRegionActionKey = "";
+        _feedbackLabel.Visible = false;
+    }
+
+    private void SelectFolderTab(int index)
+    {
+        _ctx.PlayCue?.Invoke("ui_select");
+        if (_activeTab != index)
+        {
+            CancelRegionConfirmation();
+            if (TouchRegion) _bodyScroll.ScrollVertical = 0;
+        }
+        _activeTab = index;
+        _lastBuildSig = "";
+        Refresh(priority: true);
+    }
+
+    // Keep the tabs and primary commands within reach. The figures belong at
+    // the start of Overview, instead of taking up a third of a short scroll.
+    private void PlaceHeadlineFigures()
+    {
+        var scroll = TouchRegion;
+        var parent = scroll ? _bodyRows : _headlineRule.GetParent();
+        if (_figuresRow.GetParent() != parent)
+        {
+            _figuresRow.Reparent(parent, false);
+            parent.MoveChild(_figuresRow, scroll ? 0 : _headlineRule.GetIndex());
+        }
+        _figuresRow.Visible = !scroll || _activeTab == 0;
+        _headlineRule.Visible = !scroll;
+        _feedbackLabel.AddThemeFontSizeOverride("font_size", scroll ? Math.Max(14, Ui.Text(11)) : Ui.Text(11));
+    }
+
+    private Button CreateRegionPageButton(int direction)
+    {
+        var up = direction < 0;
+        var button = CreateFooterButton(up ? "▲" : "▼", false, () =>
+        {
+            var page = _bodyScroll.GetVScrollBar().Page;
+            // Retain a line or one action as a landmark between pages.
+            _bodyScroll.ScrollVertical += direction * Math.Max(1, (int)Math.Max(page - 48, page * .75));
+        });
+        button.Name = up ? "RegionPageUp" : "RegionPageDown";
+        var key = up ? "shell.region.page_up" : "shell.region.page_down";
+        button.AccessibilityName = Loc.Get(Loc.IsTranslated(key) ? key : up ? "Previous page" : "Next page");
+        button.TooltipText = Ui.Tip(button.AccessibilityName);
+        button.AddThemeColorOverride("font_color", Ui.Colour("shell.brass_hi"));
+        button.AddThemeColorOverride("font_disabled_color", Ui.Colour("shell.paper_ghost"));
+        button.AddThemeStyleboxOverride("disabled", _ctx.PressedWellStyle(padX: 6, padY: 3));
+        return button;
+    }
+
+    private void UpdateRegionPageButtons()
+    {
+        if (_regionUp is null || _regionDown is null) return;
+        var bar = _bodyScroll.GetVScrollBar();
+        _regionUp.Disabled = bar.Value <= bar.MinValue;
+        _regionDown.Disabled = bar.Value + bar.Page >= bar.MaxValue - .5;
+    }
 
     // News can arrive while a dossier is open. Reserve its full width at layout
     // time and use the same geometry for the strip and any orders beside the panel.
@@ -26,7 +96,7 @@ internal sealed partial class ShellWorkPanelView
         var right = Math.Min(profile.AlertColumn.X - news.W - gap * 2, profile.MapBar.X - 142);
         if (profile.TouchModeBar.W > 0 && profile.TouchModeBar.Bottom > left.Y)
             right = Math.Min(right, profile.TouchModeBar.X - gap);
-        var wanted = Math.Clamp(428f + (textSize - 12) * 12f, 428f, 560f);
+        var wanted = Math.Clamp(MathF.Round(profile.ViewportWidth / 3) + (textSize - 12) * 12f, 480f, 560f);
         left = left with { W = Math.Max(left.W, Math.Min(wanted, right - left.X)) };
         news = news with { X = Math.Max(news.X, left.Right + gap) };
         return _touchDock = profile with { LeftPanel = left, NewsCard = news };
@@ -42,12 +112,19 @@ internal sealed partial class ShellWorkPanelView
 
         // Each title has the flag, two 8 px gaps and three icon buttons beside it.
         var titleWidth = Math.Max(64f, width - _emblemHost.CustomMinimumSize.X - 16 - 3 * target - 12);
-        FitHeading(_titleLabel, titleWidth, style.Title, 1);
+        var wrapTitle = TouchRegion && TextWidth(_titleLabel, _titleLabel.Text, style.Title) > titleWidth - 2;
+        _titleLabel.AutowrapMode = wrapTitle ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
+        _titleLabel.MaxLinesVisible = wrapTitle ? 3 : 1;
+        if (!wrapTitle) _titleLabel.CustomMinimumSize = Vector2.Zero;
+        FitHeading(_titleLabel, titleWidth, style.Title, wrapTitle ? 3 : 1);
         FitHeading(_subtitleLabel, titleWidth, Math.Clamp(Ui.Text(11), 14, 17), 2);
-        FitTouchRow(_figuresRow, width, Math.Max(16, style.Detail), target);
-        FitTouchRow(_tabsRow, width, Math.Max(15, Ui.Text(12)), target);
+        // The scroll well also has its own insets, rail and right clearance.
+        var figuresWidth = TouchRegion ? width - 14 - 16 - _bodyScroll.GetVScrollBar().GetCombinedMinimumSize().X : width;
+        FitTouchRow(_figuresRow, figuresWidth, Math.Max(TouchRegion ? 18 : 16, style.Detail), target);
+        var captionSize = Math.Max(TouchRegion ? 17 : 15, Ui.Text(12));
+        FitTouchRow(_tabsRow, width, captionSize, target);
         foreach (var child in _footerHost.GetChildren())
-            if (child is HBoxContainer row) FitTouchRow(row, width, Math.Max(15, Ui.Text(12)), target);
+            if (child is HBoxContainer row) FitTouchRow(row, width, captionSize, target);
     }
 
     private static void FitHeading(Label label, float width, int size, int lines)
@@ -59,7 +136,8 @@ internal sealed partial class ShellWorkPanelView
         label.AddThemeFontSizeOverride("font_size", size);
         if (lines == 1) return;
         // ClipText and wrapping can leave a VBox subtitle with a one-pixel minimum.
-        var count = font.GetStringSize(label.Text, fontSize: size).X <= width - 2 ? 1 : lines;
+        var height = font.GetMultilineStringSize(label.Text, HorizontalAlignment.Left, width - 2, size).Y;
+        var count = Math.Clamp((int)MathF.Round(height / font.GetHeight(size)), 1, lines);
         var gap = label.GetThemeConstant("line_spacing");
         label.CustomMinimumSize = new Vector2(0, MathF.Ceiling(font.GetHeight(size) * count) + gap * (count - 1));
     }
@@ -102,10 +180,18 @@ internal sealed partial class ShellWorkPanelView
             size--;
         } while (true);
 
-        var extra = Math.Max(0, available - used) / count;
+        var fixedPager = _regionUp is not null && count > 2 && row == _regionUp.GetParent();
+        var extra = Math.Max(0, available - used) / (fixedPager ? count - 2 : count);
         for (var i = 0; i < count; i++)
         {
             var child = row.GetChild<Control>(i);
+            if (fixedPager && (child == _regionUp || child == _regionDown))
+            {
+                child.SizeFlagsHorizontal = Control.SizeFlags.Fill;
+                child.CustomMinimumSize = new Vector2(target, target);
+                child.AddThemeFontSizeOverride("font_size", 18);
+                continue;
+            }
             child.SizeFlagsStretchRatio = widths[i] + extra;
             if (figures)
             {

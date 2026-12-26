@@ -200,7 +200,7 @@ internal static class ShellRegionAuditCardsView
         var btn = new Button
         {
             Name = $"ShellRegionMovement_{m.NationId}",
-            CustomMinimumSize = new Vector2(0, 36),
+            CustomMinimumSize = new Vector2(0, ShellRegionVisualsView.TouchLayout(ctx) ? 48 : 36),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             ClipContents = true,
             MouseDefaultCursorShape = Control.CursorShape.PointingHand,
