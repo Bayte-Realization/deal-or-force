@@ -65,6 +65,12 @@ internal static class NativeNationalModifiersTests
             NativeKernelsLoader.SimulateUnavailableForTests = false;
             NativeNationalModifiers.Enabled = false;
             Compare(b, false);
+            var oldAttack = NationalModifiers.Of(b.Nations[0], "army_attack");
+            MergeTechnology("""{"missing":{"effects":{"army_attack":-0.058}}}""");
+            Compare(b, false);
+            Check(oldAttack != NationalModifiers.Of(b.Nations[0], "army_attack"),
+                "formerly unknown technology in the managed daily table");
+            Compare(a, false, expectCustomRecipe: true);
 
             var managed = Payments(false);
             var accelerated = Payments(true);
@@ -172,7 +178,7 @@ internal static class NativeNationalModifiersTests
             var ok = new NativeNationalModifiers.Worker().Build(table, living, 0, living.Count);
             Check(ok != expectCustomRecipe, "native batch status");
         }
-        NativeNationalModifiers.BuildRange(table, living, 0, living.Count);
+        NativeNationalModifiers.BuildRange(table ?? NativeNationalModifiers.PrepareDaily(living.Count), living, 0, living.Count);
         for (int i = 0; i < living.Count; i++)
             for (int slot = 0; slot < NationalModifiers.Keys.Count; slot++)
             {
@@ -229,7 +235,7 @@ internal static class NativeNationalModifiersTests
             Array.Fill(n.ModifierSlots, float.NaN);
             NationalModifiers.Invalidate(n);
         }
-        NativeNationalModifiers.BuildRange(NativeNationalModifiers.Prepare(nations.Length), nations, 0, nations.Length);
+        NativeNationalModifiers.BuildRange(NativeNationalModifiers.PrepareDaily(nations.Length), nations, 0, nations.Length);
         for (int i = 0; i < nations.Length; i++)
         {
             Check(nations[i].ModifierTotalsVersion == 2 && !nations[i].ModifierTotalsDirty,

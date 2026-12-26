@@ -17,7 +17,7 @@ internal sealed class NativeNationalModifiers
         Environment.GetEnvironmentVariable("DOF_NATIVE_NATIONAL_MODIFIERS")?.ToLowerInvariant() is not ("0" or "false");
     private const KernelId Kernel = KernelId.NationalModifiers;
     private const int BatchSize = 96;
-    private static volatile NativeNationalModifiers _current;
+    private static volatile NativeNationalModifiers _current, _managed;
     [ThreadStatic] private static Worker _worker;
 
     [StructLayout(LayoutKind.Sequential)]
@@ -103,13 +103,18 @@ internal sealed class NativeNationalModifiers
             _technologies[technology.Id] = id;
             if (id >= 0) names.Add(technology.Id);
         }
-        // IDs within one branch must follow article order, regardless of the
-        // order in which the scholar acquired them.
-        foreach (var branch in TacticalDoctrineCatalog.All)
+        // A missing technology contributes no terms. Give it one empty
+        // recipe so the ordered list can be copied without filtering.
+        offsets.Add(offsets[^1]);
+        if (run != 0)
         {
-            var indexed = new Dictionary<string, int>(branch.Nodes.Count, StringComparer.Ordinal);
-            foreach (var node in branch.Nodes) indexed[node.Id] = Register(node.Modifiers);
-            _branches.Add(branch.Id, indexed);
+            // IDs must follow article order within the branch.
+            foreach (var branch in TacticalDoctrineCatalog.All)
+            {
+                var indexed = new Dictionary<string, int>(branch.Nodes.Count, StringComparer.Ordinal);
+                foreach (var node in branch.Nodes) indexed[node.Id] = Register(node.Modifiers);
+                _branches.Add(branch.Id, indexed);
+            }
         }
         _names = names.ToArray();
         _offsets = offsets.ToArray();
@@ -153,11 +158,23 @@ internal sealed class NativeNationalModifiers
             KernelTelemetry.RecordFallback(Kernel, KernelFallbackReason.NoCapability, elements: count);
             return null;
         }
-        var started = KernelTelemetry.Begin();
-        var snapshot = _current;
+        return Snapshot(run);
+    }
+
+    internal static NativeNationalModifiers PrepareDaily(int count) =>
+        count > 0 ? Prepare(count) ?? Snapshot(0) : null;
+
+    private static NativeNationalModifiers Snapshot(nint run)
+    {
+        var started = run == 0 ? 0L : KernelTelemetry.Begin();
+        var snapshot = run == 0 ? _managed : _current;
         if (snapshot is null || snapshot._technologyRevision != TechnologyCatalog.Revision ||
             snapshot._doctrineRevision != TacticalDoctrineCatalog.Revision || snapshot._run != run || !snapshot.CurrentEffects())
-            _current = snapshot = new NativeNationalModifiers(run);
+        {
+            snapshot = new NativeNationalModifiers(run);
+            if (run == 0) _managed = snapshot;
+            else _current = snapshot;
+        }
         KernelTelemetry.EndPack(Kernel, started);
         return snapshot;
     }
@@ -167,15 +184,55 @@ internal sealed class NativeNationalModifiers
         for (int first = from; first < to; first += BatchSize)
         {
             var count = Math.Min(BatchSize, to - first);
-            if (table is not null)
+            if (table is not null && table._run != 0)
             {
                 var worker = _worker ??= new Worker();
                 var success = worker.Build(table, nations, first, count);
                 if (worker.Oversized) _worker = null;
                 if (success) continue;
             }
-            for (int i = first; i < first + count; i++) NationalModifiers.Build(nations[i]);
+            for (int i = first; i < first + count; i++) NationalModifiers.Build(nations[i], table);
         }
+    }
+
+    // Both daily paths bind in acquisition order. Check every public name even
+    // on a same-length edit. An unsupported key falls back before adding any term.
+    private bool BindTechnologies(Nation nation, out ReadOnlySpan<int> ids)
+    {
+        ids = default;
+        var tech = CollectionsMarshal.AsSpan(nation.Technologies);
+        if (tech.IsEmpty) return true;
+        var cached = nation.ModifierTechnologyIds;
+        if (cached is null || cached.Length < tech.Length)
+            nation.ModifierTechnologyIds = cached = new int[tech.Length + 4];
+        var names = _names;
+        for (int i = 0; i < tech.Length; i++)
+        {
+            var id = cached[i];
+            var name = tech[i];
+            if ((uint)id < (uint)names.Length && string.Equals(names[id], name, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (name is null || !_technologies.TryGetValue(name, out id)) id = names.Length;
+            if (id < 0) return false;
+            cached[i] = id;
+        }
+        ids = cached.AsSpan(0, tech.Length);
+        return true;
+    }
+
+    internal bool TryAddTechnologies(Nation nation, float[] slots)
+    {
+        if (!BindTechnologies(nation, out var ids)) return false;
+        foreach (var id in ids)
+        {
+            var end = _offsets[id + 1];
+            for (int i = _offsets[id]; i < end; i++)
+            {
+                var term = _recipes[i];
+                slots[term.Slot] += term.Value;
+            }
+        }
+        return true;
     }
 
     // Only numeric storage is kept on the worker. Large one-off mod tables are
@@ -237,28 +294,11 @@ internal sealed class NativeNationalModifiers
                 }
             }
 
-            var tech = CollectionsMarshal.AsSpan(nation.Technologies);
-            if (!tech.IsEmpty)
-            {
-                // IDs in saves and scripts are public, ordered and replaceable
-                // in place. Check each name even if the count never changed.
-                var cached = nation.ModifierTechnologyIds;
-                if (cached is null || cached.Length < tech.Length)
-                    nation.ModifierTechnologyIds = cached = new int[tech.Length + 4];
-                var names = table._names;
-                for (int i = 0; i < tech.Length; i++)
-                {
-                    var id = cached[i];
-                    var name = tech[i];
-                    if ((uint)id >= (uint)names.Length || !string.Equals(names[id], name, StringComparison.OrdinalIgnoreCase))
-                    {
-                        if (name is null || !table._technologies.TryGetValue(name, out id)) continue;
-                        if (id < 0) return false;
-                        cached[i] = id;
-                    }
-                    Select(id);
-                }
-            }
+            if (!table.BindTechnologies(nation, out var ids)) return false;
+            var end = checked(_selectedCount + ids.Length);
+            if (_selected.Length < end) Array.Resize(ref _selected, Math.Max(end, _selected.Length * 2));
+            ids.CopyTo(_selected.AsSpan(_selectedCount));
+            _selectedCount = end;
 
             ref var row = ref _countries[_index];
             row.ShelvesEnd = _shelfCount;

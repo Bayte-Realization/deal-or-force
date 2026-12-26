@@ -228,11 +228,11 @@ public static class NationalModifiers
             yield return (focus.Name, focus.Modifiers);
     }
 
-    internal static void Build(Nation nation)
+    internal static void Build(Nation nation, NativeNationalModifiers recipes = null)
     {
         var totals = nation.ModifierTotals ??= new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
         var slots = nation.ModifierSlots ??= new float[Keys.Count];
-        Fill(totals, slots, nation);
+        Fill(totals, slots, nation, recipes: recipes);
         Publish(nation);
     }
 
@@ -286,7 +286,7 @@ public static class NationalModifiers
     }
 
     private static void Fill(Dictionary<string, float> totals, float[] slots, Nation nation,
-        NativeNationalModifiers.Worker worker = null)
+        NativeNationalModifiers.Worker worker = null, NativeNationalModifiers recipes = null)
     {
         totals.Clear();
         if (worker is null) Array.Clear(slots);
@@ -323,10 +323,11 @@ public static class NationalModifiers
         sink.Drain(scratch);
         if (worker is null)
         {
-            // TechnologyCatalog.Merge updates entries in place. A slot lookup
-            // cached by dictionary identity alone would replay the old recipe.
-            foreach (var id in nation.Technologies)
-                if (TechnologyCatalog.Of(id) is { } technology) sink.Live(technology.Effects);
+            // A lazy refresh can follow a script edit during a yield. Only
+            // the uninterrupted daily sum can use its verified recipe table.
+            if (recipes is null || !recipes.TryAddTechnologies(nation, slots))
+                foreach (var id in nation.Technologies)
+                    if (TechnologyCatalog.Of(id) is { } technology) sink.Live(technology.Effects);
         }
         else worker.CabinetDone();
         foreach (var active in nation.Modifiers)
@@ -368,7 +369,7 @@ public static class NationalModifiers
         var living = campaign.ActiveNations;
         using (SimProfiler.Measure("  mod:nations"))
         {
-            var table = NativeNationalModifiers.Prepare(living.Count);
+            var table = NativeNationalModifiers.PrepareDaily(living.Count);
             if (living.Count >= 32 && DeterministicParallel.Enabled(campaign))
                 DeterministicParallel.ForRange(campaign, 0, living.Count, (from, to) =>
                 {
