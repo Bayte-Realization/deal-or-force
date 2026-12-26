@@ -1,5 +1,9 @@
 {
   "layout": {
+    "workspace.media.touch": {
+      "anchors": [0.025, 0.025, 0.975, 0.975],
+      "offsets": [0, 0, 0, 0]
+    },
     "workspace.media": {
       "anchors": [
         0.07,

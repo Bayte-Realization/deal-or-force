@@ -1,0 +1,21 @@
+{
+  "cabinet.music.before_the_vote": "Before the Vote",
+  "cabinet.music.before_the_vote.purpose": "Main menu · Piano, bowed tones and a low pulse in four.",
+  "cabinet.music.ferry_at_seven": "The Seven O’Clock Ferry",
+  "cabinet.music.ferry_at_seven.purpose": "Peace and recovery · A six-eight variation on the opening theme.",
+  "Opening music": "Opening music",
+  "Choose the first track in the menu. The rest of the playlist stays on rotation. Manual playback takes priority.": "Choose the first track in the menu. The rest of the playlist stays on rotation. Manual playback takes priority.",
+  "Shuffle": "Shuffle",
+  "Cabinet sounds": "Cabinet sounds",
+  "Use softer clicks, paper and seals for orders, and new countryside, snow and coastal ambience. Switch off to hear the classic recordings.": "Use softer clicks, paper and seals for orders, and new countryside, snow and coastal ambience. Switch off to hear the classic recordings.",
+  "player.keep_playing": "Play in game",
+  "player.back": "Previous",
+  "player.next": "Next",
+  "player.pause": "Pause",
+  "player.resume": "Resume",
+  "player.auto": "Auto",
+  "Tap the waveform to seek.": "Tap the waveform to seek.",
+  "Campaign soundtrack · {0}": "Campaign soundtrack · {0}",
+  "Campaign music is muted during preview.": "Campaign music is muted during preview.",
+  "Restart preview": "Restart preview"
+}

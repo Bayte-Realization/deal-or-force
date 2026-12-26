@@ -25,6 +25,8 @@ public partial class MusicDirector : Node
     private MusicReadout _readout = new(MusicMood.Calm, "No campaign pressure recorded.");
     private bool _started;
     private bool _lastAdaptive;
+    private string _openingSetting;
+    private string _pendingOpening;
     private int _catalogRevision = -1;
     private string _playing = "";
     private double _clock;
@@ -89,9 +91,9 @@ public partial class MusicDirector : Node
         {
             _cueFocus.Advance(delta);
             var completed = Paused ? MusicTransitionCompletion.None : _transition.Advance(delta);
-            if (completed == MusicTransitionCompletion.Track) _decks[1 - _transition.ActiveDeck].Stop();
+            if (completed == MusicTransitionCompletion.Track) ReleaseDeck(_decks[1 - _transition.ActiveDeck]);
             else if (completed == MusicTransitionCompletion.Silence)
-                foreach (var deck in _decks) deck.Stop();
+                foreach (var deck in _decks) ReleaseDeck(deck);
             if (!_transition.IsChanging && _silencePending)
             { _silencePending = false; if (Silenced) FadeToSilence(1.5); }
             DrainSelection();
@@ -107,6 +109,12 @@ public partial class MusicDirector : Node
                 GD.PushWarning($"[music] MusicDirector._Process recovered from error: {ex.Message}");
             }
         }
+    }
+
+    private static void ReleaseDeck(AudioStreamPlayer deck)
+    {
+        deck.Stop();
+        deck.Stream = null;
     }
 
     public override void _ExitTree()
@@ -158,7 +166,13 @@ public partial class MusicDirector : Node
         var requested = adaptive ? _readout.Mood : MusicMood.Any;
         var catalogChanged = _catalogRevision != MusicCatalog.Revision;
         if (catalogChanged) { _catalogRevision = MusicCatalog.Revision; _unavailable.Clear(); }
-        var reset = !_started || moment != _moment || adaptive != _lastAdaptive;
+        var opening = SettingsCatalog.Chosen("menu_music_opening");
+        var openingChanged = moment == MusicCatalog.Moment.Menu && _openingSetting != opening;
+        if (moment != MusicCatalog.Moment.Menu || Manual) _pendingOpening = null;
+        else if (!_started || moment != _moment || openingChanged)
+            _pendingOpening = string.IsNullOrEmpty(opening) || opening == "shuffle" ? null : opening;
+        _openingSetting = opening;
+        var reset = !_started || moment != _moment || adaptive != _lastAdaptive || openingChanged;
         _lastAdaptive = adaptive;
         var regionChanged = _region != _readout.Region || _subRegion != _readout.SubRegion || _country != _readout.Country;
         _region = _readout.Region; _subRegion = _readout.SubRegion; _country = _readout.Country;
@@ -201,7 +215,10 @@ public partial class MusicDirector : Node
     private void PlayNext(IReadOnlyList<MusicCatalog.Track> pool)
     {
         if (Silenced) { FadeToSilence(1.5); return; }
-        foreach (var track in MusicTransport.Rotation(pool, _unavailable, _playing, _order))
+        var opening = _pendingOpening;
+        _pendingOpening = null;
+        if (opening == _playing && _decks[_transition.ActiveDeck].Playing) return;
+        foreach (var track in MusicTransport.Rotation(pool, _unavailable, _playing, _order, opening))
         {
             if (!TryLoadTrack(track, out var stream))
             {

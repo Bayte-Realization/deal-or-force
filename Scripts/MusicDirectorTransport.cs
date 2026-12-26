@@ -25,6 +25,7 @@ public partial class MusicDirector
         var track = MusicCatalog.All.FirstOrDefault(t => string.Equals(t.Name, id, StringComparison.OrdinalIgnoreCase));
         if (string.IsNullOrEmpty(track.Name) || !TryLoadTrack(track, out var stream)) return false;
         if (!_transport.Select(track.Name, MusicCatalog.All.Select(t => t.Name).ToArray())) return false;
+        _pendingOpening = null;
         _requestedStream = stream;
         SetPaused(false); DrainSelection(); return true;
     }
@@ -63,11 +64,9 @@ public partial class MusicDirector
         stream = null;
         if (string.IsNullOrWhiteSpace(track.File) || !AudioAssets.Exists(track.File))
         { _unavailable.Add(track.Name); return false; }
-        try { stream = AudioAssets.Load(track.File); }
+        try { stream = AudioAssets.Load(track.File, privateLoopSettings: true); }
         catch (Exception exception) { GD.PushWarning("[dof] cannot load music '" + track.Name + "': " + exception.Message); }
         if (stream is null) { _unavailable.Add(track.Name); return false; }
-        // Never change the cached imported resource shared by audition and other scenes.
-        stream = (AudioStream)stream.Duplicate();
         if (stream is AudioStreamOggVorbis ogg) ogg.Loop = track.Loop;
         else if (stream is AudioStreamMP3 mp3) mp3.Loop = track.Loop;
         else if (stream is AudioStreamWav wav) wav.LoopMode = track.Loop

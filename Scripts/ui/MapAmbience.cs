@@ -26,6 +26,8 @@ public sealed partial class MapAmbience : Node
     // open water is the sea, and ground with no mix of its own is open country. Which bed is
     // which recording, and which terrain sounds like what, is sound/'s `map_ambience` block.
     private readonly Dictionary<string, AudioStreamPlayer> _beds = new();
+    private readonly Dictionary<AudioStreamPlayer, (string Original, string Recording)> _waiting = new();
+    private bool _alternate;
     private readonly Dictionary<string, float> _ground = new();
     private readonly AudioFocusEnvelope _cueFocus = new();
     private float _frontNear;
@@ -48,26 +50,36 @@ public sealed partial class MapAmbience : Node
 
     public override void _Ready()
     {
+        _alternate = SettingsCatalog.Flag("cabinet_effects");
         var high = string.IsNullOrEmpty(SoundCatalog.HighWindFile) ? Folder + "wind_high.ogg" : SoundCatalog.HighWindFile;
         var front = string.IsNullOrEmpty(SoundCatalog.FrontFile) ? Folder + "front_far.ogg" : SoundCatalog.FrontFile;
         _high = Loop(high, "wind_high");
-        foreach (var (name, file) in SoundCatalog.AmbienceBeds) _beds[name] = Loop(file, name);
+        foreach (var (name, file) in SoundCatalog.AmbienceBeds)
+            _beds[name] = Loop(file, name, SoundCatalog.AmbienceRecording(name, _alternate));
         _front = Loop(front, "front_far");
     }
 
-    private AudioStreamPlayer Loop(string path, string name)
+    private AudioStreamPlayer Loop(string path, string name, string recording = null)
     {
         var player = new AudioStreamPlayer { Name = "Ambience_" + name, VolumeDb = -80f };
-        if (AudioAssets.Load(path) is AudioStream stream)
-        {
-            // The library and the map may share an imported recording. Only this
-            // private playback copy loops; browsing it must not become endless.
-            stream = (AudioStream)stream.Duplicate();
-            if (stream is AudioStreamOggVorbis ogg) ogg.Loop = true;
-            player.Stream = stream;
-        }
+        _waiting[player] = (path, recording ?? path);
         AddChild(player);
         return player;
+    }
+
+    internal void ChooseRecordings(bool alternate)
+    {
+        if (_alternate == alternate) return;
+        _alternate = alternate;
+        foreach (var (name, player) in _beds)
+        {
+            var classic = SoundCatalog.AmbienceRecording(name, false);
+            var other = SoundCatalog.AmbienceRecording(name, true);
+            if (classic == other) continue;
+            Silence(player, true);
+            player.Stream = null;
+            _waiting[player] = (classic, alternate ? other : classic);
+        }
     }
 
     public override void _Process(double delta)
@@ -194,9 +206,16 @@ public sealed partial class MapAmbience : Node
         return (1f - Mathf.SmoothStep(reach * 0.25f, reach, nearest)) * (1f - Mathf.SmoothStep(8.0f, 9.5f, height));
     }
 
-    private static void Mix(AudioStreamPlayer player, float share, float step)
+    private void Mix(AudioStreamPlayer player, float share, float step)
     {
-        if (!GodotObject.IsInstanceValid(player) || player.Stream is null) return;
+        if (!GodotObject.IsInstanceValid(player)) return;
+        if (player.Stream is null)
+        {
+            if (share <= .002f || !_waiting.Remove(player, out var files)) return;
+            var stream = AudioAssets.Recording(files.Recording, files.Original, loop: true);
+            if (stream is null) return;
+            player.Stream = stream;
+        }
         var current = player.VolumeDb <= -79f ? 0f : Mathf.DbToLinear(player.VolumeDb);
         var next = Mathf.Lerp(current, share, step);
         if (next < 0.002f)

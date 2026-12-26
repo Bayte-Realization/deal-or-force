@@ -1,0 +1,24 @@
+{
+  "tracks": {
+    "before_the_vote": {
+      "file": "audio/before_the_vote.ogg",
+      "label": "cabinet.music.before_the_vote",
+      "when": "menu",
+      "weight": 2,
+      "volume_db": 0,
+      "loop": false
+    },
+    "ferry_at_seven": {
+      "file": "audio/ferry_at_seven.ogg",
+      "label": "cabinet.music.ferry_at_seven",
+      "when": "campaign",
+      "weight": 3,
+      "volume_db": 0,
+      "loop": false,
+      "moods": [
+        "calm",
+        "recovery"
+      ]
+    }
+  }
+}

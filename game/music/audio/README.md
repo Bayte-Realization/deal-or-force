@@ -1,5 +1,11 @@
 # The soundtrack
 
+PortAlpha 0.12.2.1 includes two original Cabinet Sessions recordings. `before_the_vote.ogg`
+is a menu opener and `ferry_at_seven.ogg` is its 6/8 companion for calm and recovery.
+The source scores, synthesizers and rendering steps live in `Tools/CabinetSessions`.
+The opening choice affects only the first automatic selection. Both pieces can be
+auditioned in the library without interrupting the player's chosen soundtrack permanently.
+
 The 15 October soft peace alternative is `quiet_current.ogg`; it replaces the two
 earlier universal calm recordings in automatic selection without deleting them.
 Both originals remain in the listening library. See `docs/QUIET_SOUNDTRACK_RU.md`

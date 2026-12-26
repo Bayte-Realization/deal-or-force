@@ -3,5 +3,18 @@
     "category": "audio", "order": 415, "kind": "toggle", "default": true,
     "name": "Music follows the world",
     "description": "Adapt the soundtrack to wars, institutional crises, shortages, the selected region and wider world pressure. Changes settle before a smooth crossfade. Disable for the unrestricted playlist."
+  },
+  "menu_music_opening": {
+    "category": "audio", "order": 412, "kind": "choice",
+    "name": "Opening music",
+    "description": "Choose the first track in the menu. The rest of the playlist stays on rotation. Manual playback takes priority.",
+    "values": ["shuffle", "menu_theme_atlas", "before_the_vote"],
+    "labels": ["Shuffle", "Turning the globe", "cabinet.music.before_the_vote"],
+    "default": "shuffle"
+  },
+  "cabinet_effects": {
+    "category": "audio", "order": 422, "kind": "toggle", "default": true,
+    "name": "Cabinet sounds",
+    "description": "Use softer clicks, paper and seals for orders, and new countryside, snow and coastal ambience. Switch off to hear the classic recordings."
   }
 }

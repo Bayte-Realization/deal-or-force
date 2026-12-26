@@ -12,7 +12,7 @@ public partial class DealOrForceGame
     private LineEdit _mediaLibrarySearch;
     private Label _mediaTitle, _mediaPurpose, _mediaSource, _mediaPreviewStatus;
     private TextureRect _mediaPicture;
-    private CenterContainer _mediaListenHint;
+    private MarginContainer _mediaListenHint;
     private Button _mediaPlay, _mediaStop, _mediaPause;
     private CheckBox _mediaLoop;
     private HSlider _mediaSeek;
@@ -20,6 +20,7 @@ public partial class DealOrForceGame
     private MediaWaveform _mediaWave;
     private Control _mediaTimeline;
     private double _mediaLength;
+    private ulong _nextMediaUpdate;
     private double? _mediaPausedSeek;
     private bool _mediaSeekDragging;
     private bool IsMediaPreviewActive => (_mediaAudio?.HasStreamPlayback() ?? false) || (_mediaVideo?.IsPlaying() ?? false);
@@ -48,13 +49,30 @@ public partial class DealOrForceGame
         _mediaLibraryLayer = FullLayer("MediaLibrary"); _mediaLibraryLayer.Visible = false; AddChild(_mediaLibraryLayer);
         var veil = new ColorRect { Color = Ui.Colour("surface.overlay", .9f), MouseFilter = MouseFilterEnum.Stop };
         veil.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); _mediaLibraryLayer.AddChild(veil);
-        var panel = TexturedPanel(_mediaLibraryLayer); panel.Name = "MediaLibraryPanel"; Ui.Place(panel, "workspace.media");
-        var rows = PanelRows(panel, 22, 16, 10);
+        var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        var panel = TexturedPanel(_mediaLibraryLayer); panel.Name = "MediaLibraryPanel";
+        Ui.Place(panel, touch ? "workspace.media.touch" : "workspace.media");
+        var rows = PanelRows(panel, touch ? 12 : 22, touch ? 8 : 16, touch ? 6 : 10);
         var close = ActionButton("×", CloseMediaLibrary, 38, 32); close.Name = "CloseMediaLibrary";
-        ScreenHeader(rows, "Sound and artwork",
-            "Choose music for the campaign or audition individual materials. Volume follows your audio settings.",
-            false, close);
-        var filters = new HFlowContainer(); filters.AddThemeConstantOverride("h_separation", 6); rows.AddChild(filters);
+        var filters = new HFlowContainer { Name = "MediaFilterBar", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        filters.AddThemeConstantOverride("h_separation", 6);
+        if (touch)
+        {
+            TouchScrollController.EnsureInstalled(this);
+            var line = new HBoxContainer { Name = "MediaTouchHeader" };
+            rows.AddChild(line);
+            line.AddChild(filters);
+            filters.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            close.AccessibilityName = Tr("Close");
+            line.AddChild(close);
+        }
+        else
+        {
+            ScreenHeader(rows, "Sound and artwork",
+                "Choose music for the campaign or audition individual materials. Volume follows your audio settings.",
+                false, close);
+            rows.AddChild(filters);
+        }
         foreach (var kind in new LibraryMediaKind?[] { null, LibraryMediaKind.Music, LibraryMediaKind.Sound, LibraryMediaKind.Image, LibraryMediaKind.Video })
         {
             var capture = kind;
@@ -78,11 +96,23 @@ public partial class DealOrForceGame
         listFrame.AddThemeStyleboxOverride("panel", AtlasSurfaceSkin.Section("surface.inset"));
         AtlasSurfaceSkin.Attach(listFrame, AtlasSurfaceSkin.Level.Inset, "surface.inset");
         left.AddChild(listFrame);
-        var scroll = new ScrollContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
+        var scroll = new ScrollContainer { Name = "MediaLibraryScroll", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true }; listFrame.AddChild(scroll);
         _mediaLibraryList = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; scroll.AddChild(_mediaLibraryList);
-        var right = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
-            SizeFlagsStretchRatio = 1.4f }; right.AddThemeConstantOverride("separation", 10); body.AddChild(right);
+        // The variable-length part can scroll. Transport, seek and the apply action
+        // must stay reachable even when a package supplies a long source record.
+        var deck = new VBoxContainer { Name = "MediaPreviewDeck", SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.4f };
+        deck.AddThemeConstantOverride("separation", touch ? 5 : 8);
+        body.AddChild(deck);
+        var detailsScroll = new ScrollContainer { Name = "MediaDetailScroll", SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ExpandFill, FollowFocus = true,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        deck.AddChild(detailsScroll);
+        var right = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
+        right.AddThemeConstantOverride("separation", touch ? 5 : 10);
+        detailsScroll.AddChild(right);
+        _mediaDetailScroll = detailsScroll;
         _mediaTitle = SituationText("", 23, "text.bright"); _mediaTitle.Name = "MediaTitle"; right.AddChild(_mediaTitle);
         _mediaPurpose = SituationText("", 14, "text.body"); right.AddChild(_mediaPurpose);
         var preview = new PanelContainer { SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill,
@@ -91,28 +121,38 @@ public partial class DealOrForceGame
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore }; preview.AddChild(_mediaPicture);
         _mediaVideo = new VideoStreamPlayer { Name = "MediaVideo", Expand = true, Autoplay = false,
             MouseFilter = MouseFilterEnum.Ignore }; preview.AddChild(_mediaVideo); _mediaVideo.Hide();
-        _mediaListenHint = new CenterContainer { Name = "MediaListenHint", MouseFilter = MouseFilterEnum.Ignore };
+        _mediaListenHint = new MarginContainer { Name = "MediaListenHint", MouseFilter = MouseFilterEnum.Ignore };
+        _mediaListenHint.AddThemeConstantOverride("margin_left", touch ? 8 : 16);
+        _mediaListenHint.AddThemeConstantOverride("margin_right", touch ? 8 : 16);
         preview.AddChild(_mediaListenHint);
-        var hint = new VBoxContainer { CustomMinimumSize = new(360, 0), MouseFilter = MouseFilterEnum.Ignore };
-        hint.AddThemeConstantOverride("separation", 12); _mediaListenHint.AddChild(hint);
-        _mediaWave = new MediaWaveform { Name = "MediaWaveform", CustomMinimumSize = new(360, 110),
-            SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+        var hint = new VBoxContainer { CustomMinimumSize = new(touch ? 280 : 360, 0), MouseFilter = MouseFilterEnum.Ignore };
+        hint.AddThemeConstantOverride("separation", 4); _mediaListenHint.AddChild(hint);
+        _mediaWave = new MediaWaveform { Name = "MediaWaveform", CustomMinimumSize = touch ? new(280, 64) : new(360, 110),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+        _mediaWave.SeekRequested += fraction => SeekMediaPreview(fraction * _mediaLength);
         hint.AddChild(_mediaWave);
-        _mediaWaveCaption = SituationText("", 11, "text.caption");
+        _mediaWaveCaption = SituationText("", 12, "text.caption");
         _mediaWaveCaption.HorizontalAlignment = HorizontalAlignment.Center; hint.AddChild(_mediaWaveCaption);
-        var details = ActionButton("Material details", () => _mediaSource.Visible = !_mediaSource.Visible, 0, 26);
+        var details = ActionButton("Material details", ToggleMediaDetails, 0, 26);
         details.Name = "MediaDetails"; details.TooltipText = Tr("Origin and local file path. The source record remains available here."); right.AddChild(details);
         _mediaSource = SituationText("", 11, "text.caption"); _mediaSource.Name = "MediaSource"; right.AddChild(_mediaSource); _mediaSource.Hide();
-        _mediaPreviewStatus = SituationText("", 12, "text.body_soft"); _mediaPreviewStatus.Name = "MediaPreviewStatus"; right.AddChild(_mediaPreviewStatus);
-        _mediaTimeline = new VBoxContainer(); right.AddChild(_mediaTimeline);
-        _mediaClock = SituationText("", 12, "text.caption"); _mediaClock.Name = "MediaPlaybackClock"; _mediaTimeline.AddChild(_mediaClock);
+        _mediaPreviewStatus = SituationText("", 12, "text.body_soft"); _mediaPreviewStatus.Name = "MediaPreviewStatus"; deck.AddChild(_mediaPreviewStatus);
+        _mediaTimeline = new HBoxContainer(); deck.AddChild(_mediaTimeline);
+        _mediaClock = SituationText("", 12, "text.caption"); _mediaClock.Name = "MediaPlaybackClock";
+        _mediaClock.AutowrapMode = TextServer.AutowrapMode.Off;
+        _mediaClock.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        _mediaClock.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        _mediaTimeline.AddChild(_mediaClock);
         _mediaSeek = new HSlider { Name = "MediaSeek", MinValue = 0, MaxValue = 1, Step = .05,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new(0, 24) };
         _mediaTimeline.AddChild(_mediaSeek);
         _mediaSeek.DragStarted += () => _mediaSeekDragging = true;
         _mediaSeek.DragEnded += _ => { _mediaSeekDragging = false; SeekMediaPreview(_mediaSeek.Value); };
         _mediaSeek.ValueChanged += value => { if (!_mediaSeekDragging) SeekMediaPreview(value); };
-        var actions = new HFlowContainer(); actions.AddThemeConstantOverride("h_separation", 8); right.AddChild(actions);
+        var actions = new HFlowContainer { Name = "MediaPreviewControls" };
+        actions.AddThemeConstantOverride("h_separation", touch ? 5 : 8);
+        actions.AddThemeConstantOverride("v_separation", 4);
+        deck.AddChild(actions);
         _mediaPlay = ActionButton("Play preview", StartMediaPreview, 0, 36, true); _mediaPlay.Name = "PlayMediaPreview";
         _mediaStop = ActionButton("Stop preview", StopMediaPreview, 0, 36); _mediaStop.Name = "StopMediaPreview";
         _mediaPause = ActionButton("Pause preview", PauseMediaPreview, 0, 36); _mediaPause.Name = "PauseMediaPreview";
@@ -121,7 +161,7 @@ public partial class DealOrForceGame
         _mediaLoop.SetMeta(LocAppliedMeta, _mediaLoop.Text);
         Tip(_mediaLoop, "Off by default. Repeat only the recording you selected, not the campaign.");
         actions.AddChild(_mediaPlay); actions.AddChild(_mediaPause); actions.AddChild(_mediaStop); actions.AddChild(_mediaLoop);
-        _soundtrackPlaySelected = ActionButton("Use as soundtrack", PlaySelectedSoundtrack, 0, 36, true);
+        _soundtrackPlaySelected = ActionButton(touch ? "player.keep_playing" : "Use as soundtrack", PlaySelectedSoundtrack, 0, 36, true);
         _soundtrackPlaySelected.Name = "PlaySelectedSoundtrack"; actions.AddChild(_soundtrackPlaySelected);
         _mediaAudio = new AudioStreamPlayer { Name = "MediaAudition", ProcessMode = ProcessModeEnum.Always }; AddChild(_mediaAudio);
         _mediaAudio.Finished += FinishMediaPreview; _mediaVideo.Finished += FinishMediaPreview;
@@ -129,6 +169,19 @@ public partial class DealOrForceGame
     }
     private static string MediaKindName(LibraryMediaKind? kind) => kind switch
     { LibraryMediaKind.Music => "Music", LibraryMediaKind.Sound => "Sound effects", LibraryMediaKind.Image => "Artwork", LibraryMediaKind.Video => "Video", _ => "All materials" };
+    private ScrollContainer _mediaDetailScroll;
+
+    private void ToggleMediaDetails()
+    {
+        _mediaSource.Visible = !_mediaSource.Visible;
+        if (_mediaSource.Visible)
+            Callable.From(() =>
+            {
+                if (IsInstanceValid(_mediaDetailScroll) && _mediaSource.IsVisibleInTree())
+                    _mediaDetailScroll.EnsureControlVisible(_mediaSource);
+            }).CallDeferred();
+    }
+
     private void OpenSoundtrackLibrary()
     {
         _mediaKind = LibraryMediaKind.Music;
@@ -180,6 +233,8 @@ public partial class DealOrForceGame
     private void SelectMedia(LibraryMedia item, bool refreshButtons = true)
     {
         StopMediaPreview(); _mediaSelected = item;
+        _mediaDetailScroll.ScrollVertical = 0;
+        _mediaSource.Hide();
         _mediaLoop.ButtonPressed = false; _mediaLength = item?.DurationSeconds ?? 0;
         _mediaTitle.Text = item is null ? Tr("No matching material.") : Tr(item.Name);
         _mediaPurpose.Text = item is null ? "" : Tr(item.Purpose);
@@ -187,7 +242,6 @@ public partial class DealOrForceGame
         _mediaPicture.Texture = null; _mediaPicture.Show(); _mediaVideo.Hide();
         _mediaListenHint.Visible = item is { Kind: LibraryMediaKind.Music or LibraryMediaKind.Sound };
         _mediaWave.ShowRecording(item?.Peaks);
-        _mediaWaveCaption.Text = Tr(item?.Peaks is { Count: > 0 } ? "Audio waveform" : "This package supplies no waveform.");
         _mediaWaveCaption.TooltipText = Tr("Measured mono amplitude, not a live spectrum.");
         var available = item is not null && (item.Kind is LibraryMediaKind.Music or LibraryMediaKind.Sound
             ? AudioAssets.Exists(item.File) : ResourceLoader.Exists(item.File));
@@ -210,6 +264,16 @@ public partial class DealOrForceGame
             ? AudioAssets.Exists(item.File) : ResourceLoader.Exists(item.File))) return;
         if (_audioChannels.Any(pair => pair.Value.Playing && SoundCatalog.GetChannel(pair.Key).Priority >= Ui.Metric("media.preview_interrupt_priority", 2)))
         { _mediaPreviewStatus.Text = Tr("Wait for the priority alert before auditioning."); return; }
+        if (_mediaAudio.HasStreamPlayback() && _mediaAudio.Stream is not null)
+        {
+            _mediaPausedSeek = null;
+            _mediaAudio.StreamPaused = false;
+            _mediaAudio.Play();
+            UpdateMediaTimeline(0);
+            _nextMediaUpdate = 0;
+            RefreshMediaPreview();
+            return;
+        }
         StopMediaPreview();
         if (item.Kind == LibraryMediaKind.Video)
         {
@@ -222,10 +286,8 @@ public partial class DealOrForceGame
         }
         else if (item.Kind is LibraryMediaKind.Music or LibraryMediaKind.Sound)
         {
-            var stream = AudioAssets.Load(item.File);
+            var stream = AudioAssets.Load(item.File, privateLoopSettings: true);
             if (stream is null) { _mediaPreviewStatus.Text = Tr("This format cannot be previewed by the engine."); return; }
-            // The score director may loop its cached resource. A manual audition owns its own copy.
-            stream = (AudioStream)stream.Duplicate();
             if (stream is AudioStreamOggVorbis ogg) ogg.Loop = false;
             else if (stream is AudioStreamMP3 mp3) mp3.Loop = false;
             else if (stream is AudioStreamWav wav) wav.LoopMode = AudioStreamWav.LoopModeEnum.Disabled;
@@ -248,6 +310,7 @@ public partial class DealOrForceGame
             if (resume && _mediaPausedSeek is { } position) { _mediaPausedSeek = null; _mediaAudio.Seek((float)position); }
         }
         else if (_mediaVideo.IsPlaying()) _mediaVideo.Paused = !_mediaVideo.Paused;
+        _nextMediaUpdate = 0;
         RefreshMediaPreview();
     }
     private void SeekMediaPreview(double position)
@@ -281,19 +344,42 @@ public partial class DealOrForceGame
         if (_mediaSeek is null) return;
         var length = double.IsFinite(_mediaLength) ? Math.Max(0, _mediaLength) : 0;
         position = double.IsFinite(position) ? Math.Clamp(position, 0, length) : 0;
-        _mediaSeek.MaxValue = Math.Max(1, length); _mediaSeek.Editable = _mediaAudio.HasStreamPlayback() && length > 0;
+        var canSeek = _mediaAudio.HasStreamPlayback() && length > 0;
+        _mediaSeek.MaxValue = length > 0 ? length : 1;
+        _mediaSeek.Editable = canSeek;
         if (!_mediaSeekDragging) _mediaSeek.SetValueNoSignal(position);
-        static string Clock(double seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";
+        else position = _mediaSeek.Value;
+        string Clock(double seconds) => length is > 0 and < 2 ? $"{seconds:0.00}" : $"{(int)seconds / 60}:{(int)seconds % 60:00}";
         _mediaClock.Text = Clock(position) + " / " + (length > 0 ? Clock(length) : Tr("Unknown duration"));
-        _mediaWave.ShowProgress(length > 0 ? position / length : 0);
+        _mediaWave.ShowProgress(position, length, canSeek);
+        _mediaWaveCaption.Text = Tr(_mediaSelected?.Peaks is not { Count: > 0 } ? "This package supplies no waveform." :
+            canSeek ? "Tap the waveform to seek." : "Audio waveform");
         var paused = _mediaAudio.HasStreamPlayback() ? _mediaAudio.StreamPaused : _mediaVideo.Paused;
-        _mediaPause.Text = Tr(paused ? "Resume preview" : "Pause preview"); _mediaPause.Disabled = !IsMediaPreviewActive;
+        var active = IsMediaPreviewActive;
+        SetPreviewCaption(_mediaPlay, active ? "Restart preview" : "Play preview");
+        SetPreviewCaption(_mediaPause, paused ? "Resume preview" : "Pause preview");
+        _mediaPause.Disabled = !active;
+    }
+
+    private void SetPreviewCaption(Button button, string key)
+    {
+        var caption = Tr(key);
+        if (button.Text == caption) return;
+        button.Text = caption;
+        button.AccessibilityName = caption;
+        button.SetMeta(LocSourceMeta, key);
+        button.SetMeta(LocAppliedMeta, caption);
     }
     private void StopMediaPreview()
     {
         _mediaAudio?.Stop(); _mediaVideo?.Stop();
         _mediaPausedSeek = null;
-        if (_mediaAudio is not null) { _mediaAudio.StreamPaused = false; _mediaVideo.Paused = false; SetMediaAuditionFocus(false); }
+        if (_mediaAudio is not null)
+        {
+            _mediaAudio.StreamPaused = false; _mediaVideo.Paused = false;
+            _mediaAudio.Stream = null; _mediaVideo.Stream = null;
+            SetMediaAuditionFocus(false);
+        }
         _mediaSeekDragging = false; UpdateMediaTimeline(0);
         if (_mediaStop is not null) _mediaStop.Disabled = true;
         if (_mediaPreviewStatus is not null && _mediaSelected is not null) _mediaPreviewStatus.Text = Tr("Ready for manual preview.");
@@ -310,9 +396,12 @@ public partial class DealOrForceGame
     {
         if (_mediaLibraryLayer is not { Visible: true }) return;
         if (_mediaRevision != MediaLibraryCatalog.Revision) { RebuildMediaList(); return; }
-        UpdateMediaGain();
+        var now = Time.GetTicksMsec();
+        if (now < _nextMediaUpdate) return;
+        _nextMediaUpdate = now + 80;
         var playing = IsMediaPreviewActive; _mediaStop.Disabled = !playing;
         if (!playing || _mediaSelected is null) return;
+        UpdateMediaGain();
         var position = _mediaAudio.HasStreamPlayback() ? _mediaPausedSeek ?? _mediaAudio.GetPlaybackPosition() : _mediaVideo.StreamPosition;
         UpdateMediaTimeline(position);
         var silent = SettingsCatalog.Number("volume_master") * SettingsCatalog.Number(

@@ -14,9 +14,14 @@ public partial class DealOrForceGame
     private string _soundtrackLanguage = "";
     private Button _soundtrackPause, _soundtrackPlaySelected, _soundtrackAuto;
     private double _soundtrackUiClock;
+    private readonly System.Collections.Generic.Dictionary<string, int> _soundtrackOptions = new(StringComparer.Ordinal);
+    private bool? _soundtrackManualStyle;
 
     private void BuildSoundtrackPlayer(VBoxContainer parent)
     {
+        _soundtrackCatalogRevision = -1;
+        _soundtrackManualStyle = null;
+        var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
         var card = new PanelContainer { Name = "SoundtrackPlayer", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         card.AddThemeStyleboxOverride("panel", WarInsetStyle(10, 7)); parent.AddChild(card);
         var rows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -44,15 +49,22 @@ public partial class DealOrForceGame
             RefreshSoundtrackPlayer();
         };
         controls.AddChild(_soundtrackTracks);
-        void Act(string text, string name, Action action)
-        { var b = ActionButton(text, action, 0, 28); b.Name = name; controls.AddChild(b); }
-        Act("Previous track", "SoundtrackPrevious", () => StepSoundtrack(-1));
-        _soundtrackPause = ActionButton("Pause soundtrack", () =>
-        { var music = MusicDirector.Ensure(this); music.SetPaused(!music.Paused); RefreshSoundtrackPlayer(); }, 0, 28);
+        void Act(string text, string small, string name, Action action)
+        {
+            var button = ActionButton(touch ? small : text, action, 0, touch ? 40 : 28);
+            button.Name = name;
+            button.AccessibilityName = Tr(text);
+            if (touch) Tip(button, text);
+            controls.AddChild(button);
+        }
+        Act("Previous track", "player.back", "SoundtrackPrevious", () => StepSoundtrack(-1));
+        _soundtrackPause = ActionButton(touch ? "player.pause" : "Pause soundtrack", () =>
+        { var music = MusicDirector.Ensure(this); music.SetPaused(!music.Paused); RefreshSoundtrackPlayer(); }, 0, touch ? 40 : 28);
         _soundtrackPause.Name = "SoundtrackPause"; controls.AddChild(_soundtrackPause);
-        Act("Next track", "SoundtrackNext", () => StepSoundtrack(1));
-        _soundtrackAuto = ActionButton("Automatic soundtrack", () =>
-        { StopMediaPreview(); MusicDirector.Ensure(this).ResumeAutomatic(); RefreshSoundtrackPlayer(); }, 0, 28);
+        Act("Next track", "player.next", "SoundtrackNext", () => StepSoundtrack(1));
+        _soundtrackAuto = ActionButton(touch ? "player.auto" : "Automatic soundtrack", () =>
+        { StopMediaPreview(); MusicDirector.Ensure(this).ResumeAutomatic(); RefreshSoundtrackPlayer(); }, 0, touch ? 40 : 28);
+        if (touch) Tip(_soundtrackAuto, "Automatic soundtrack");
         _soundtrackAuto.Name = "SoundtrackAutomatic"; controls.AddChild(_soundtrackAuto);
         _soundtrackStatus = SituationText("", 12, "text.caption");
         _soundtrackStatus.Name = "SoundtrackStatus"; rows.AddChild(_soundtrackStatus);
@@ -93,32 +105,44 @@ public partial class DealOrForceGame
         if (_soundtrackCatalogRevision != MusicCatalog.Revision || _soundtrackLanguage != Loc.Language)
         {
             _soundtrackTracks.Clear();
+            _soundtrackOptions.Clear();
+            _soundtrackManualStyle = null;
             foreach (var track in MusicCatalog.All.OrderBy(t => Loc.Get(t.Label), StringComparer.CurrentCultureIgnoreCase))
             {
                 var at = _soundtrackTracks.ItemCount;
                 _soundtrackTracks.AddItem(Loc.Get(track.Label)); _soundtrackTracks.SetItemMetadata(at, track.Name);
-                _soundtrackTracks.SetItemDisabled(at, !ResourceLoader.Exists(track.File));
+                _soundtrackOptions.TryAdd(track.Name, at);
+                _soundtrackTracks.SetItemDisabled(at, !AudioAssets.Exists(track.File));
             }
             _soundtrackCatalogRevision = MusicCatalog.Revision; _soundtrackLanguage = Loc.Language;
         }
         var chosen = music.Manual ? music.RequestedTrackId : music.CurrentTrackId;
-        for (var i = 0; i < _soundtrackTracks.ItemCount; i++)
-            if (_soundtrackTracks.GetItemMetadata(i).AsString() == chosen) { _soundtrackTracks.Select(i); break; }
-        _soundtrackTitle.Text = Loc.Format("Now playing: {0}", string.IsNullOrEmpty(music.CurrentTrack) ? Tr("No recording") : music.CurrentTrack);
+        if (chosen is not null && _soundtrackOptions.TryGetValue(chosen, out var index) && _soundtrackTracks.Selected != index)
+            _soundtrackTracks.Select(index);
+        var previewing = IsMediaPreviewActive;
+        var title = previewing || music.Paused ? "Campaign soundtrack · {0}" : "Now playing: {0}";
+        _soundtrackTitle.Text = Loc.Format(title, string.IsNullOrEmpty(music.CurrentTrack) ? Tr("No recording") : music.CurrentTrack);
         static string Clock(double value) => !double.IsFinite(value) || value < 0 ? "0:00" : $"{(int)value / 60}:{(int)value % 60:00}";
         _soundtrackClock.Text = Clock(music.PlaybackPosition) + " / " + Clock(music.PlaybackLength);
         _soundtrackProgress.Value = music.PlaybackLength > 0 ? Math.Clamp(music.PlaybackPosition / music.PlaybackLength, 0, 1) : 0;
-        var pause = music.Paused ? "Resume soundtrack" : "Pause soundtrack";
+        var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        var action = music.Paused ? "Resume soundtrack" : "Pause soundtrack";
+        var pause = touch ? music.Paused ? "player.resume" : "player.pause" : action;
+        _soundtrackPause.AccessibilityName = Tr(action);
         _soundtrackPause.Text = Tr(pause);
         _soundtrackPause.SetMeta(LocSourceMeta, pause); _soundtrackPause.SetMeta(LocAppliedMeta, _soundtrackPause.Text);
-        StyleButton(_soundtrackAuto, !music.Manual);
-        var presence = MusicTransport.Presence(music.Manual, music.Paused);
+        if (_soundtrackManualStyle != music.Manual)
+        {
+            StyleButton(_soundtrackAuto, !music.Manual);
+            _soundtrackManualStyle = music.Manual;
+        }
+        var presence = previewing ? "Campaign music is muted during preview." : MusicTransport.Presence(music.Manual, music.Paused);
         _soundtrackStatus.Text = Tr(presence);
         if (_soundtrackPlaySelected is not null)
         {
             var selected = SelectedSoundtrack();
             _soundtrackPlaySelected.Visible = _mediaSelected?.Kind == LibraryMediaKind.Music;
-            _soundtrackPlaySelected.Disabled = string.IsNullOrEmpty(selected.Name) || !ResourceLoader.Exists(selected.File);
+            _soundtrackPlaySelected.Disabled = string.IsNullOrEmpty(selected.Name) || _mediaPlay.Disabled;
             _soundtrackPlaySelected.TooltipText = Tr(string.IsNullOrEmpty(selected.Name)
                 ? "Declare this recording in music/tracks to make it available in the soundtrack."
                 : "Play during the campaign. Unlike preview, this continues after closing the library.");

@@ -1,0 +1,21 @@
+{
+  "cabinet.music.before_the_vote": "До голосования",
+  "cabinet.music.before_the_vote.purpose": "Главное меню · Фортепиано, смычковые тембры и низкий пульс в четыре доли.",
+  "cabinet.music.ferry_at_seven": "Паром в семь",
+  "cabinet.music.ferry_at_seven.purpose": "Мир и восстановление · Вариация на тему главного меню в размере 6/8.",
+  "Opening music": "Первая мелодия в меню",
+  "Choose the first track in the menu. The rest of the playlist stays on rotation. Manual playback takes priority.": "Выберите, с чего начнётся музыка в меню. Дальше треки будут чередоваться. Ручной выбор в плеере имеет приоритет.",
+  "Shuffle": "Случайная",
+  "Cabinet sounds": "Звуки кабинета",
+  "Use softer clicks, paper and seals for orders, and new countryside, snow and coastal ambience. Switch off to hear the classic recordings.": "Более мягкие щелчки, шорох бумаги и стук печати при отдаче приказов. Новые звуки полей, заснеженных гор и побережья. Выключите, чтобы вернуть прежнее звучание.",
+  "player.keep_playing": "В игру",
+  "player.back": "Назад",
+  "player.next": "Далее",
+  "player.pause": "Пауза",
+  "player.resume": "Играть",
+  "player.auto": "Авто",
+  "Tap the waveform to seek.": "Коснитесь волны, чтобы перейти к этому моменту.",
+  "Campaign soundtrack · {0}": "Музыка кампании · {0}",
+  "Campaign music is muted during preview.": "На время прослушивания музыка кампании приглушена.",
+  "Restart preview": "С начала"
+}

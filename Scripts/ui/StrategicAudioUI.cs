@@ -10,6 +10,8 @@ public partial class DealOrForceGame
     private readonly Dictionary<string, AudioStreamPlayer> _audioChannels = new();
     private MapAmbience _mapAmbience;
     private readonly Dictionary<string, AudioStream> _strategicCues = new();
+    private readonly HashSet<string> _missingCues = new();
+    private bool _alternateRecordings;
     private readonly HashSet<int> _knownEndedBattles = new();
     private readonly StrategicCueQueue _strategicAudioQueue = new();
     private readonly Dictionary<string, ulong> _lastCueAt = new();
@@ -44,6 +46,12 @@ public partial class DealOrForceGame
     {
         var master = SettingsCatalog.Number("volume_master");
         var effects = SettingsCatalog.Number("volume_effects");
+        if (master * effects <= .0005f)
+        {
+            _strategicAudioQueue.Clear();
+            _mapAmbience?.ClearCueFocus();
+            MusicDirector.Ensure(this).ClearCueFocus();
+        }
 
         static float Decibels(float share) =>
             share <= 0.0005f ? -80f : Mathf.LinearToDb(Mathf.Clamp(share, 0f, 1f));
@@ -142,16 +150,37 @@ public partial class DealOrForceGame
         _mapAmbience = new MapAmbience(() => _hudLayer is { Visible: true } ? _globe : null, () => _campaign);
         AddChild(_mapAmbience);
 
+        RefreshSoundRecordings(force: true);
+    }
+
+    private void RefreshSoundRecordings(bool force = false)
+    {
+        var alternate = SettingsCatalog.Flag("cabinet_effects");
+        if (_audioChannels.Count == 0 || !force && _alternateRecordings == alternate) return;
+        _alternateRecordings = alternate;
+        _strategicCues.Clear();
+        _missingCues.Clear();
+        _mapAmbience?.ChooseRecordings(_alternateRecordings);
+        if (SettingsCatalog.Number("volume_master") * SettingsCatalog.Number("volume_effects") <= .0005f) return;
+        // Warm the tactile response. Battle reports and one-off world events can
+        // stay on disk until their first use, especially on the scenario picker.
         foreach (var cue in SoundCatalog.All)
+            if (SoundCatalog.GetChannel(cue.Channel).Independent) TryRecording(cue, out _);
+    }
+
+    private bool TryRecording(SoundCatalog.Cue cue, out AudioStream stream)
+    {
+        if (_strategicCues.TryGetValue(cue.Name, out stream)) return true;
+        if (_missingCues.Contains(cue.Name)) return false;
+        stream = AudioAssets.Recording(cue.Recording(_alternateRecordings), cue.File);
+        if (stream is not null)
         {
-            if (!AudioAssets.Exists(cue.File))
-            {
-                GD.PushWarning($"[dof] sound cue '{cue.Name}' points at {cue.File}, which is not there");
-                continue;
-            }
-            var stream = AudioAssets.Load(cue.File);
-            if (stream is not null) _strategicCues[cue.Name] = stream;
+            _strategicCues[cue.Name] = stream;
+            return true;
         }
+        _missingCues.Add(cue.Name);
+        GD.PushWarning($"[dof] Sound cue '{cue.Name}' has no playable recording.");
+        return false;
     }
 
     // Some tools name the action more narrowly than the base catalogue does.
@@ -180,12 +209,19 @@ public partial class DealOrForceGame
     {
         var cue = ResolveStrategicCue(name, SoundCatalog.Get);
         name = cue.Name;
-        if (string.IsNullOrEmpty(name) || !_strategicCues.TryGetValue(name, out var stream)) return;
+        if (string.IsNullOrEmpty(name)) return;
         var channel = SoundCatalog.GetChannel(cue.Channel);
         if (!_audioChannels.TryGetValue(cue.Channel, out var player)) return;
 
         var now = Time.GetTicksMsec();
         if (_lastCueAt.TryGetValue(name, out var previous) && now - previous < (ulong)cue.CooldownMs) return;
+        if (SettingsCatalog.Number("volume_master") * SettingsCatalog.Number("volume_effects") <= .0005f)
+        {
+            _lastCueAt[name] = now;
+            return;
+        }
+        if (!channel.Independent && cue.Yielding && Occupied(0)) return;
+        if (!TryRecording(cue, out var stream)) return;
 
         if (channel.Independent)
         {
@@ -193,10 +229,6 @@ public partial class DealOrForceGame
             Speak(player, cue, stream);
             return;
         }
-
-        // Anything that arrives in batches gives way rather than queueing: a hundred
-        // resolved battles must not become a hundred reports waiting their turn.
-        if (cue.Yielding && Occupied(0)) return;
 
         if (player.Playing || Occupied(channel.Priority + 1))
         {
@@ -256,7 +288,11 @@ public partial class DealOrForceGame
             var channel = SoundCatalog.GetChannel(pair.Key);
             _audioChannelScratch[idx++] = new StrategicCueQueue.ChannelState(pair.Key, channel.Priority, channel.Independent, pair.Value.Playing);
         }
-        _strategicAudioQueue.TryDispatch(name => _strategicCues.ContainsKey(name) ? SoundCatalog.Get(name) : null, _audioChannelScratch, cue =>
+        _strategicAudioQueue.TryDispatch(name =>
+        {
+            var cue = SoundCatalog.Get(name);
+            return !string.IsNullOrEmpty(cue.Name) && TryRecording(cue, out _) ? cue : null;
+        }, _audioChannelScratch, cue =>
         {
             foreach (var (other, speaking) in _audioChannels)
             {

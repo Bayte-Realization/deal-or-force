@@ -72,8 +72,38 @@ public partial class ExportVerification
                 "music title is localised " + language);
             Check((game.FindChild("LoopMediaPreview", true, false) as CheckBox)?.Text == Loc.Get("Repeat recording"),
                 "repeat control survives a live language switch " + language);
-            await Capture("audio-library-" + previewId + "-" + language + "-" + size.X);
+            var wave = game.FindChild("MediaWaveform", true, false) as MediaWaveform;
+            var slider = game.FindChild("MediaSeek", true, false) as HSlider;
+            var pause = game.FindChild("PauseMediaPreview", true, false) as Button;
+            Check(wave != null && slider != null && pause != null && wave.Size.X > slider.Size.X * .75f,
+                "waveform uses the available preview width " + language + " " + size.X);
+            if (wave != null && slider != null && pause != null)
+            {
+                pause.EmitSignal(BaseButton.SignalName.Pressed);
+                var middle = wave.Size * .5f;
+                void Tap(bool down) => wave._GuiInput(new InputEventMouseButton
+                    { Pressed = down, ButtonIndex = MouseButton.Left, Position = middle });
+                Tap(true);
+                wave._GuiInput(new InputEventMouseMotion { Position = middle + new Vector2(0, 25) });
+                Tap(false);
+                Check(slider.Value < slider.MaxValue * .25, "scroll gesture does not change the preview position");
+                Tap(true); Tap(false);
+                await Wait(.15);
+                Check(game.VerificationPreviewMidpoint(true), "waveform locates the midpoint without resuming");
+                game.VerificationRefreshSoundtrackForPreview();
+                Check((game.FindChild("SoundtrackStatus", true, false) as Label)?.Text ==
+                      Loc.Get("Campaign music is muted during preview."), "suppressed game music is labelled separately from preview");
+                await Capture("audio-library-" + previewId + "-" + language + "-" + size.X);
+                pause.EmitSignal(BaseButton.SignalName.Pressed);
+                await Wait(.15);
+                Check(game.VerificationPreviewMidpoint(false), "player resumes from the chosen position");
+                var previousStream = (game.FindChild("MediaAudition", true, false) as AudioStreamPlayer)?.Stream;
+                (game.FindChild("PlayMediaPreview", true, false) as Button)?.EmitSignal(BaseButton.SignalName.Pressed);
+                await Wait(.1);
+                Check(game.VerificationPreviewRestarted(previousStream), "restart reuses the loaded sample from the beginning");
+            }
             game.VerificationCloseMusicLibrary();
+            Check(game.VerificationPreviewReleased(), "closing the library releases the preview stream");
         }
         Check(CampaignFingerprint.Of(world) == before, "audio rendering and cue focus change no campaign state");
     }
@@ -97,8 +127,8 @@ public partial class DealOrForceGame
             !SoundCatalog.GetChannel(expected.Channel).Independent ||
             !_audioChannels.TryGetValue(expected.Channel, out var player) ||
             !_audioChannels.TryGetValue(warning.Channel, out var alert) ||
-            !_strategicCues.TryGetValue(expected.Name, out var sound) ||
-            !_strategicCues.TryGetValue(warning.Name, out var alertSound)) return (routing, false, false, false);
+            !TryRecording(expected, out var sound) ||
+            !TryRecording(warning, out var alertSound)) return (routing, false, false, false);
 
         var queued = _strategicAudioQueue.Count;
         PlayStrategicCue(request);
@@ -136,4 +166,12 @@ public partial class DealOrForceGame
             _mediaSelected.Peaks is { Count: > 0 };
     }
     internal void VerificationCloseMusicLibrary() => CloseMediaLibrary();
+    internal bool VerificationPreviewReleased() => _mediaAudio.Stream is null && _mediaVideo.Stream is null;
+    internal void VerificationRefreshSoundtrackForPreview() => RefreshSoundtrackPlayer();
+    internal bool VerificationPreviewRestarted(AudioStream previous) =>
+        previous is not null && ReferenceEquals(previous, _mediaAudio.Stream) &&
+        _mediaAudio.Playing && !_mediaAudio.StreamPaused && _mediaAudio.GetPlaybackPosition() < 1;
+    internal bool VerificationPreviewMidpoint(bool paused) =>
+        _mediaAudio.StreamPaused == paused &&
+        System.Math.Abs((_mediaPausedSeek ?? _mediaAudio.GetPlaybackPosition()) - _mediaLength * .5) < 1;
 }

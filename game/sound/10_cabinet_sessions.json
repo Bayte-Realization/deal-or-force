@@ -1,0 +1,129 @@
+{
+  "channels": {
+    "civil_emergency": {
+      "priority": 3,
+      "volume_db": -7,
+      "independent": false,
+      "music_duck_db": -6,
+      "ambience_duck_db": -9
+    }
+  },
+  "cues": {
+    "action_denied": {
+      "alternate_file": "audio/cabinet/action_denied.wav"
+    },
+    "army_move": {
+      "channel": "interface",
+      "cooldown_ms": 300,
+      "volume_db": -2,
+      "file": "audio/cabinet/army_move.wav"
+    },
+    "battle_lost": {
+      "alternate_file": "audio/cabinet/battle_lost.wav"
+    },
+    "battle_won": {
+      "alternate_file": "audio/cabinet/battle_won.wav"
+    },
+    "campaign_start": {
+      "alternate_file": "audio/cabinet/campaign_start.wav"
+    },
+    "construction_complete": {
+      "alternate_file": "audio/cabinet/construction_complete.wav"
+    },
+    "construction_queued": {
+      "alternate_file": "audio/cabinet/construction_queued.wav"
+    },
+    "country_selected": {
+      "alternate_file": "audio/cabinet/country_selected.wav"
+    },
+    "deal_concluded": {
+      "alternate_file": "audio/cabinet/deal_concluded.wav"
+    },
+    "deal_received": {
+      "alternate_file": "audio/cabinet/deal_received.wav"
+    },
+    "deal_sent": {
+      "alternate_file": "audio/cabinet/deal_sent.wav"
+    },
+    "diplomacy_page": {
+      "alternate_file": "audio/cabinet/diplomacy_page.wav"
+    },
+    "event_alert": {
+      "alternate_file": "audio/cabinet/event_alert.wav"
+    },
+    "game_pause": {
+      "alternate_file": "audio/cabinet/game_pause.wav"
+    },
+    "game_resume": {
+      "alternate_file": "audio/cabinet/game_resume.wav"
+    },
+    "goal_pinned": {
+      "alternate_file": "audio/cabinet/goal_pinned.wav"
+    },
+    "map_focus": {
+      "alternate_file": "audio/cabinet/map_focus.wav"
+    },
+    "map_select": {
+      "alternate_file": "audio/cabinet/map_select.wav"
+    },
+    "network_connected": {
+      "alternate_file": "audio/cabinet/network_connected.wav"
+    },
+    "network_disconnected": {
+      "alternate_file": "audio/cabinet/network_disconnected.wav"
+    },
+    "news_nuclear_detonation": {
+      "channel": "civil_emergency",
+      "alternate_file": "audio/cabinet/news_nuclear_detonation.wav"
+    },
+    "peace_signed": {
+      "alternate_file": "audio/cabinet/peace_signed.wav"
+    },
+    "policy_changed": {
+      "alternate_file": "audio/cabinet/policy_changed.wav"
+    },
+    "promise_seal": {
+      "alternate_file": "audio/cabinet/promise_seal.wav"
+    },
+    "save_complete": {
+      "alternate_file": "audio/cabinet/save_complete.wav"
+    },
+    "shell_dispatch_seal": {
+      "alternate_file": "audio/cabinet/shell_dispatch_seal.wav"
+    },
+    "shell_drawer_slide": {
+      "alternate_file": "audio/cabinet/shell_drawer_slide.wav"
+    },
+    "shell_map_lens": {
+      "alternate_file": "audio/cabinet/shell_map_lens.wav"
+    },
+    "shell_plate_tap": {
+      "alternate_file": "audio/cabinet/shell_plate_tap.wav"
+    },
+    "situation_alert": {
+      "alternate_file": "audio/cabinet/situation_alert.wav"
+    },
+    "support_order": {
+      "alternate_file": "audio/cabinet/support_order.wav"
+    },
+    "ui_error": {
+      "channel": "interface",
+      "cooldown_ms": 500,
+      "volume_db": -2,
+      "file": "audio/cabinet/ui_error.wav"
+    },
+    "ui_select": {
+      "alternate_file": "audio/cabinet/ui_select.wav"
+    },
+    "war_declared": {
+      "alternate_file": "audio/cabinet/war_declared.wav"
+    }
+  },
+  "map_ambience": {
+    "alternate_beds": {
+      "land_calm": "audio/cabinet/land_calm.ogg",
+      "mountain_snow": "audio/cabinet/mountain_snow.ogg",
+      "sea_coast": "audio/cabinet/sea_coast.ogg"
+    }
+  }
+}

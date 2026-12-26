@@ -390,6 +390,9 @@ public partial class DealOrForceGame
             case "volume_effects":
                 ApplyVolumes();
                 break;
+            case "cabinet_effects":
+                RefreshSoundRecordings();
+                break;
         }
     }
 

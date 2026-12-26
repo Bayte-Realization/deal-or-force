@@ -1,5 +1,11 @@
 # Strategic audio mix
 
+PortAlpha 0.12.2.1 ships Cabinet Sessions as a second set of cues. In the sound
+catalogue, `alternate_file` pairs a signal with its classic recording, and
+`alternate_beds` selects the optional ambience layers. Switching the set keeps
+the cue priorities and cooldowns. A mod that provides its own `file` controls the
+cue unless it also defines a variant. The original source is in `Tools/CabinetSessions`.
+
 The modern cue set is deliberately short and uses separate interface, strategic and battle channels.
 
 - Interface cues are quiet and immediate.

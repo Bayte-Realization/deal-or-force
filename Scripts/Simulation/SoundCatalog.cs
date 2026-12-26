@@ -28,10 +28,12 @@ public static class SoundCatalog
     /// <summary>One named moment: what it plays, where, and how it behaves.</summary>
     public readonly struct Cue
     {
-        public Cue(string name, string file, string channel, float volumeDb, int cooldownMs, bool yielding)
+        public Cue(string name, string file, string channel, float volumeDb, int cooldownMs, bool yielding,
+            string alternateFile = "")
         {
             Name = name ?? "";
             File = file ?? "";
+            AlternateFile = alternateFile ?? "";
             Channel = string.IsNullOrWhiteSpace(channel) ? "strategic" : channel;
             VolumeDb = volumeDb;
             CooldownMs = cooldownMs < 0 ? 0 : cooldownMs;
@@ -42,6 +44,9 @@ public static class SoundCatalog
 
         /// <summary>The resolved path, ready for the engine to load.</summary>
         public string File { get; }
+        public string AlternateFile { get; }
+        public string Recording(bool alternate) =>
+            alternate && !string.IsNullOrEmpty(AlternateFile) ? AlternateFile : File;
 
         /// <summary>Which mixing channel it belongs to.</summary>
         public string Channel { get; }
@@ -101,6 +106,7 @@ public static class SoundCatalog
             new Dictionary<string, Cue>(StringComparer.OrdinalIgnoreCase),
             new Dictionary<string, Channel>(StringComparer.OrdinalIgnoreCase),
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
             new Dictionary<string, (string Bed, float Share)[]>(StringComparer.OrdinalIgnoreCase),
             "", "", "", "", "", "",
             baseLoaded: false, dirtyFromOverlay: false, loadedKey: "");
@@ -108,6 +114,7 @@ public static class SoundCatalog
         public readonly Dictionary<string, Cue> Cues;
         public readonly Dictionary<string, Channel> Channels;
         public readonly Dictionary<string, string> Beds;
+        public readonly Dictionary<string, string> AlternateBeds;
         public readonly Dictionary<string, (string Bed, float Share)[]> TerrainMixes;
         public readonly string OpenCountryBed;
         public readonly string SeaBed;
@@ -123,6 +130,7 @@ public static class SoundCatalog
             Dictionary<string, Cue> cues,
             Dictionary<string, Channel> channels,
             Dictionary<string, string> beds,
+            Dictionary<string, string> alternateBeds,
             Dictionary<string, (string Bed, float Share)[]> terrainMixes,
             string openCountryBed, string seaBed, string frozenBed,
             string highWindFile, string frontFile, string staticNoiseFile,
@@ -131,6 +139,7 @@ public static class SoundCatalog
             Cues = cues;
             Channels = channels;
             Beds = beds;
+            AlternateBeds = alternateBeds;
             TerrainMixes = terrainMixes;
             OpenCountryBed = openCountryBed;
             SeaBed = seaBed;
@@ -148,6 +157,7 @@ public static class SoundCatalog
             Cues = new Dictionary<string, Cue>(Cues, StringComparer.OrdinalIgnoreCase),
             Channels = new Dictionary<string, Channel>(Channels, StringComparer.OrdinalIgnoreCase),
             Beds = new Dictionary<string, string>(Beds, StringComparer.OrdinalIgnoreCase),
+            AlternateBeds = new Dictionary<string, string>(AlternateBeds, StringComparer.OrdinalIgnoreCase),
             TerrainMixes = new Dictionary<string, (string Bed, float Share)[]>(TerrainMixes, StringComparer.OrdinalIgnoreCase),
             OpenCountryBed = OpenCountryBed,
             SeaBed = SeaBed,
@@ -163,6 +173,7 @@ public static class SoundCatalog
         public Dictionary<string, Cue> Cues = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, Channel> Channels = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, string> Beds = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, string> AlternateBeds = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, (string Bed, float Share)[]> TerrainMixes = new(StringComparer.OrdinalIgnoreCase);
         public string OpenCountryBed = "";
         public string SeaBed = "";
@@ -172,7 +183,7 @@ public static class SoundCatalog
         public string StaticNoiseFile = "";
 
         public Snapshot Freeze(bool baseLoaded, bool dirtyFromOverlay, string loadedKey) =>
-            new(Cues, Channels, Beds, TerrainMixes,
+            new(Cues, Channels, Beds, AlternateBeds, TerrainMixes,
                 OpenCountryBed, SeaBed, FrozenBed, HighWindFile, FrontFile, StaticNoiseFile,
                 baseLoaded, dirtyFromOverlay, loadedKey);
     }
@@ -186,6 +197,12 @@ public static class SoundCatalog
     /// Open water is <see cref="SeaBed"/>; ground whose terrain names no mix is <see cref="OpenCountryBed"/>.
     /// </summary>
     public static IReadOnlyDictionary<string, string> AmbienceBeds => Volatile.Read(ref _state).Beds;
+    public static string AmbienceRecording(string name, bool alternate)
+    {
+        var state = Volatile.Read(ref _state);
+        return alternate && state.AlternateBeds.TryGetValue(name, out var file)
+            ? file : state.Beds.GetValueOrDefault(name, "");
+    }
     public static IReadOnlyDictionary<string, (string Bed, float Share)[]> TerrainAmbience => Volatile.Read(ref _state).TerrainMixes;
     public static string OpenCountryBed => Volatile.Read(ref _state).OpenCountryBed;
     public static string SeaBed => Volatile.Read(ref _state).SeaBed;
@@ -383,7 +400,17 @@ public static class SoundCatalog
                 ? polite.GetBoolean()
                 : existing.Yielding;
 
-            draft.Cues[name] = new Cue(name, file, channel, volumeDb, cooldown, yielding);
+            // A mod replacing a file owns its sound in either mix. Changing only
+            // gain, routing or cooldown keeps the existing pair of recordings.
+            var alternate = declared.ValueKind == JsonValueKind.String ? "" : existing.AlternateFile;
+            if (value.TryGetProperty("alternate_file", out var alt))
+            {
+                if (alt.ValueKind == JsonValueKind.Null) alternate = "";
+                else if (alt.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(alt.GetString()))
+                    alternate = GameDataLoader.ResolveAssetPath(alt.GetString(), assetRoot);
+                else errors?.Add($"{origin}: cue '{name}' needs a file or null for alternate_file");
+            }
+            draft.Cues[name] = new Cue(name, file, channel, volumeDb, cooldown, yielding, alternate);
         }
     }
 
@@ -397,11 +424,33 @@ public static class SoundCatalog
         if (block.TryGetProperty("beds", out var beds) && beds.ValueKind == JsonValueKind.Object)
             foreach (var bed in beds.EnumerateObject())
             {
-                if (bed.Value.ValueKind == JsonValueKind.Null) { draft.Beds.Remove(bed.Name); continue; }
+                if (bed.Value.ValueKind == JsonValueKind.Null)
+                {
+                    draft.Beds.Remove(bed.Name);
+                    draft.AlternateBeds.Remove(bed.Name);
+                    continue;
+                }
                 if (bed.Value.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(bed.Value.GetString()))
                 { errors?.Add($"{origin}: ambience bed '{bed.Name}' needs a file"); continue; }
                 draft.Beds[bed.Name] = GameDataLoader.ResolveAssetPath(bed.Value.GetString(), assetRoot);
+                draft.AlternateBeds.Remove(bed.Name);
             }
+        if (block.TryGetProperty("alternate_beds", out var alternates))
+        {
+            if (alternates.ValueKind != JsonValueKind.Object)
+                errors?.Add($"{origin}: alternate_beds must be an object");
+            else foreach (var bed in alternates.EnumerateObject())
+            {
+                if (bed.Value.ValueKind == JsonValueKind.Null) { draft.AlternateBeds.Remove(bed.Name); continue; }
+                if (!draft.Beds.ContainsKey(bed.Name) || bed.Value.ValueKind != JsonValueKind.String ||
+                    string.IsNullOrWhiteSpace(bed.Value.GetString()))
+                {
+                    errors?.Add($"{origin}: alternate bed '{bed.Name}' needs an existing bed and a file");
+                    continue;
+                }
+                draft.AlternateBeds[bed.Name] = GameDataLoader.ResolveAssetPath(bed.Value.GetString(), assetRoot);
+            }
+        }
         if (block.TryGetProperty("terrain", out var terrain) && terrain.ValueKind == JsonValueKind.Object)
             foreach (var entry in terrain.EnumerateObject())
             {

@@ -29,18 +29,48 @@ internal static class AudioAssets
 
     // Callers already own catalogue path validation and stream lifetime. Prefer the
     // physical package file, so a loose replacement isn't masked by an old import.
-    internal static AudioStream Load(string path)
+    internal static AudioStream Load(string path, bool privateLoopSettings = false)
     {
         if (string.IsNullOrWhiteSpace(path)) return null;
         var loose = Loose(path);
-        if (File.Exists(loose)) return Remember(Path.GetExtension(loose).ToLowerInvariant() switch
+        if (File.Exists(loose))
         {
-            ".mp3" => AudioStreamMP3.LoadFromFile(loose),
-            ".ogg" => AudioStreamOggVorbis.LoadFromFile(loose),
-            ".wav" => AudioStreamWav.LoadFromFile(loose),
-            _ => ResourceLoader.Exists(path) ? GD.Load<AudioStream>(path) : null
-        }, path, new FileInfo(loose).Length);
-        return Remember(ResourceLoader.Exists(path) ? GD.Load<AudioStream>(path) : null, path, -1);
+            // LoadFromFile creates a private stream. Only an imported Godot resource
+            // can be shared with another scene or the media browser.
+            AudioStream stream = Path.GetExtension(loose).ToLowerInvariant() switch
+            {
+                ".mp3" => AudioStreamMP3.LoadFromFile(loose),
+                ".ogg" => AudioStreamOggVorbis.LoadFromFile(loose),
+                ".wav" => AudioStreamWav.LoadFromFile(loose),
+                _ => null
+            };
+            if (stream is not null) return Remember(stream, path, new FileInfo(loose).Length);
+        }
+        var imported = ResourceLoader.Exists(path) ? GD.Load<AudioStream>(path) : null;
+        if (privateLoopSettings && imported is not null) imported = (AudioStream)imported.Duplicate();
+        return Remember(imported, path, -1);
+    }
+
+    internal static AudioStream Recording(string preferred, string original, bool loop = false)
+    {
+        AudioStream Try(string file)
+        {
+            try { return Load(file, privateLoopSettings: loop); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                GD.PushWarning($"[dof] Cannot read {file}: {ex.Message}");
+                return null;
+            }
+        }
+        var stream = Try(preferred);
+        if (stream is null && preferred != original) stream = Try(original);
+        if (loop)
+        {
+            if (stream is AudioStreamOggVorbis ogg) ogg.Loop = true;
+            else if (stream is AudioStreamMP3 mp3) mp3.Loop = true;
+            else if (stream is AudioStreamWav wav) wav.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
+        }
+        return stream;
     }
 
     // Bookkeeping for the memory census (MemoryCensus): which recordings were loaded and how

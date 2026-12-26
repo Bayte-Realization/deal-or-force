@@ -53,14 +53,16 @@ public sealed class MusicTransport
     // Draw only as far as the first playable recording. A compatible repeat beats silence
     // when every alternative fails, but never copy a track in from a previous context.
     internal static IEnumerable<MusicCatalog.Track> Rotation(IReadOnlyList<MusicCatalog.Track> pool,
-        ISet<string> unavailable, string current, Random order)
+        ISet<string> unavailable, string current, Random order, string preferred = null)
     {
         var available = new List<MusicCatalog.Track>(pool.Count);
         MusicCatalog.Track? repeat = null;
         foreach (var track in pool)
         {
             if (unavailable.Contains(track.Name)) continue;
-            if (string.Equals(track.Name, current, StringComparison.OrdinalIgnoreCase)) repeat = track;
+            if (string.Equals(track.Name, preferred, StringComparison.OrdinalIgnoreCase))
+                yield return track;
+            else if (string.Equals(track.Name, current, StringComparison.OrdinalIgnoreCase)) repeat = track;
             else available.Add(track);
         }
         while (available.Count > 0)
