@@ -12,7 +12,12 @@ public partial class DealOrForceGame
     {
         _formationConfirmation = "";
         ClearRuntimeChildren(_decisionControls);
-        var nation = _campaign.Player;
+        var nation = ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation);
+        if (nation is null)
+        {
+            _sideBody.Text = AgendaReadOnlyText();
+            return;
+        }
         _sideBody.Text = Simulation.Loc.Format("Opportunities for {0} — an overview, not an instruction to spend.", nation.DisplayName);
         var snapshot = OpportunityAtlas.Read(_campaign, nation, InterfaceSkin.Metric("atlas.shortage_threshold", .985f));
         var limit = (int)Math.Clamp(InterfaceSkin.Metric("atlas.cards_per_section", 3), 1, 12);
@@ -153,7 +158,7 @@ public partial class DealOrForceGame
                 {
                     DiseasesAndDisasters.HealthActionCost(_campaign, nation, brief.Id, act, out var cashCost, out var ppCost);
                     var refusal = "";
-                    var canAct = !_observerMode && DiseasesAndDisasters.CanRespondHealth(_campaign, nation, brief.Id, act, out refusal);
+                    var canAct = MayIssueAgendaOrder(nation) && DiseasesAndDisasters.CanRespondHealth(_campaign, nation, brief.Id, act, out refusal);
                     var actLabel = Loc.Get(DiseasesAndDisasters.ActionLocalizationKey(act));
                     var btnText = Loc.Format("wave6.ui.crisis.action_cost_fmt", actLabel, Fmt.Money(cashCost), ppCost);
 
@@ -161,7 +166,7 @@ public partial class DealOrForceGame
                     var capturedAct = act;
                     var btn = ActionButton(btnText, () =>
                     {
-                        if (_observerMode || _campaign?.Player is not { } p) return;
+                        if (!MayIssueAgendaOrder(nation) || _campaign?.Player is not { } p) return;
                         _campaign.Commands.Enqueue(new HealthResponseCommand
                         {
                             IssuerId = p.Id,
@@ -175,7 +180,7 @@ public partial class DealOrForceGame
                     btn.Name = $"HealthAction_{brief.Id}_{act}";
                     btn.Disabled = !canAct;
                     btn.AddThemeFontOverride("font", PresentationFonts.Tabular());
-                    btn.TooltipText = Ui.Tip(_observerMode
+                    btn.TooltipText = Ui.Tip(!MayIssueAgendaOrder(nation)
                         ? Loc.Get("shell.obs.readonly_banner")
                         : (!canAct && refusal.Length > 0 ? refusal : btnText));
                     flow.AddChild(btn);
@@ -240,7 +245,7 @@ public partial class DealOrForceGame
                 {
                     DiseasesAndDisasters.DisasterActionCost(_campaign, nation, brief.Id, act, out var cashCost, out var ppCost);
                     var refusal = "";
-                    var canAct = !_observerMode && DiseasesAndDisasters.CanRespondDisaster(_campaign, nation, brief.Id, act, out refusal);
+                    var canAct = MayIssueAgendaOrder(nation) && DiseasesAndDisasters.CanRespondDisaster(_campaign, nation, brief.Id, act, out refusal);
                     var actLabel = Loc.Get(DiseasesAndDisasters.ActionLocalizationKey(act));
                     var btnText = Loc.Format("wave6.ui.crisis.action_cost_fmt", actLabel, Fmt.Money(cashCost), ppCost);
 
@@ -248,7 +253,7 @@ public partial class DealOrForceGame
                     var capturedAct = act;
                     var btn = ActionButton(btnText, () =>
                     {
-                        if (_observerMode || _campaign?.Player is not { } p) return;
+                        if (!MayIssueAgendaOrder(nation) || _campaign?.Player is not { } p) return;
                         _campaign.Commands.Enqueue(new DisasterReliefCommand
                         {
                             IssuerId = p.Id,
@@ -262,7 +267,7 @@ public partial class DealOrForceGame
                     btn.Name = $"DisasterAction_{brief.Id}_{act}";
                     btn.Disabled = !canAct;
                     btn.AddThemeFontOverride("font", PresentationFonts.Tabular());
-                    btn.TooltipText = Ui.Tip(_observerMode
+                    btn.TooltipText = Ui.Tip(!MayIssueAgendaOrder(nation)
                         ? Loc.Get("shell.obs.readonly_banner")
                         : (!canAct && refusal.Length > 0 ? refusal : btnText));
                     flow.AddChild(btn);
@@ -336,7 +341,7 @@ public partial class DealOrForceGame
             {
                 WorldSituations.ActionCost(_campaign, nation, inst, kind, out var cashCost, out var ppCost);
                 var refusal = "";
-                var canAct = !_observerMode && WorldSituations.CanIntervene(_campaign, nation, inst.Id, kind, out refusal);
+                var canAct = MayIssueAgendaOrder(nation) && WorldSituations.CanIntervene(_campaign, nation, inst.Id, kind, out refusal);
                 var labelText = cashCost > 0f
                     ? Loc.Format("wave6.ui.situations.action_cost_cash_pp_fmt", Loc.Get(locKey), Fmt.Money(cashCost), ppCost)
                     : Loc.Format("wave6.ui.situations.action_cost_pp_fmt", Loc.Get(locKey), ppCost);
@@ -345,7 +350,7 @@ public partial class DealOrForceGame
                 var capturedKind = kind;
                 var btn = ActionButton(labelText, () =>
                 {
-                    if (_observerMode || _campaign?.Player is not { } p) return;
+                    if (!MayIssueAgendaOrder(nation) || _campaign?.Player is not { } p) return;
                     _campaign.Commands.Enqueue(new SituationInterventionCommand
                     {
                         IssuerId = p.Id,
@@ -359,7 +364,7 @@ public partial class DealOrForceGame
                 btn.Name = $"SituationAction_{inst.Id}_{kind}";
                 btn.Disabled = !canAct;
                 btn.AddThemeFontOverride("font", PresentationFonts.Tabular());
-                btn.TooltipText = Ui.Tip(_observerMode
+                btn.TooltipText = Ui.Tip(!MayIssueAgendaOrder(nation)
                     ? Loc.Get("shell.obs.readonly_banner")
                     : (!canAct && refusal.Length > 0 ? Loc.Get(refusal) : labelText));
                 flow.AddChild(btn);
@@ -426,7 +431,7 @@ public partial class DealOrForceGame
             {
                 var def = availableAmbitions[i];
                 var refusal = "";
-                var canSelect = !_observerMode && NationalAmbitions.CanSelectAmbition(_campaign, nation, def.Id, out refusal);
+                var canSelect = MayIssueAgendaOrder(nation) && NationalAmbitions.CanSelectAmbition(_campaign, nation, def.Id, out refusal);
                 var card = AtlasCard(Loc.Get(def.Name), Loc.Get("wave6.ui.ambitions.available_state"), canSelect);
                 card.Name = "OpportunityAvailableAmbition_" + def.Id;
 
@@ -444,7 +449,7 @@ public partial class DealOrForceGame
                 var capturedId = def.Id;
                 var btn = ActionButton(Loc.Get("wave6.ui.ambitions.adopt"), () =>
                 {
-                    if (_observerMode || _campaign?.Player is not { } p) return;
+                    if (!MayIssueAgendaOrder(nation) || _campaign?.Player is not { } p) return;
                     _campaign.Commands.Enqueue(new SelectAmbitionCommand { IssuerId = p.Id, AmbitionId = capturedId });
                     _campaign.Commands.ApplyAll(_campaign);
                     ShowOpportunityAtlas();
@@ -452,7 +457,7 @@ public partial class DealOrForceGame
                 }, 0, 30);
                 btn.Name = "SelectAmbition_" + def.Id;
                 btn.Disabled = !canSelect;
-                btn.TooltipText = Ui.Tip(_observerMode
+                btn.TooltipText = Ui.Tip(!MayIssueAgendaOrder(nation)
                     ? Loc.Get("shell.obs.readonly_banner")
                     : (!canSelect && refusal.Length > 0 ? refusal : Loc.Get(def.Description)));
                 card.AddChild(btn);
@@ -469,7 +474,7 @@ public partial class DealOrForceGame
             var isActive = NationalAmbitions.IsDirectiveActive(_campaign, nation, dir.Id);
             var cooldown = NationalAmbitions.DirectiveCooldownRemaining(_campaign, nation, dir.Id);
             var refusal = "";
-            var canExec = !_observerMode && NationalAmbitions.CanExecuteDirective(_campaign, nation, dir.Id, out refusal);
+            var canExec = MayIssueAgendaOrder(nation) && NationalAmbitions.CanExecuteDirective(_campaign, nation, dir.Id, out refusal);
             var state = isActive
                 ? Loc.Get("wave6.ui.directives.active_state")
                 : cooldown > 0
@@ -495,7 +500,7 @@ public partial class DealOrForceGame
             var capturedDirId = dir.Id;
             var btn = ActionButton(Loc.Get("wave6.ui.directives.enact"), () =>
             {
-                if (_observerMode || _campaign?.Player is not { } p) return;
+                if (!MayIssueAgendaOrder(nation) || _campaign?.Player is not { } p) return;
                 _campaign.Commands.Enqueue(new ExecuteCabinetDirectiveCommand { IssuerId = p.Id, DirectiveId = capturedDirId });
                 _campaign.Commands.ApplyAll(_campaign);
                 ShowOpportunityAtlas();
@@ -503,7 +508,7 @@ public partial class DealOrForceGame
             }, 0, 30);
             btn.Name = "ExecuteDirective_" + dir.Id;
             btn.Disabled = !canExec;
-            btn.TooltipText = Ui.Tip(_observerMode
+            btn.TooltipText = Ui.Tip(!MayIssueAgendaOrder(nation)
                 ? Loc.Get("shell.obs.readonly_banner")
                 : (!canExec && refusal.Length > 0 ? refusal : Loc.Get(dir.Description)));
             card.AddChild(btn);

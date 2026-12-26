@@ -31,6 +31,15 @@ public partial class DealOrForceGame
     private Campaign _agendaWorld;
     private int _agendaNation = -1;
 
+    // A landless seat can inspect a landed country's dossier. The state being
+    // inspected does not inherit the seat's right to issue orders.
+    private bool MayIssueAgendaOrder(Nation nation) =>
+        ObserverUiRules.CanIssuePlayerOrders(_campaign, _observerMode) &&
+        ReferenceEquals(_campaign.Player, nation) && _campaign.IsHumanControlled(nation);
+
+    private string AgendaReadOnlyText() => Tr(ObserverUiRules.IsObserving(_campaign, _observerMode)
+        ? "obs.ui.action.readonly" : "agenda.inspected.readonly");
+
     private void BuildDecisionControls(VBoxContainer parent)
     {
         _decisionControls = new VBoxContainer { Visible = false };
@@ -374,7 +383,7 @@ public partial class DealOrForceGame
         _agendaApply.Visible = has;
         if (!has) return;
         if (ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true) is not { } nation) return;
-        var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
+        var readOnly = !MayIssueAgendaOrder(nation);
         var lines = new List<string>();
         var action = "Enact decision";
         var enabled = row.State == AgendaWorkspace.Status.Ready;
@@ -421,11 +430,11 @@ public partial class DealOrForceGame
             _agendaCost.Text = Tr("A goal is private: nothing in the world changes when it is pinned, dropped or met. The record is the point.");
         }
         _agendaEffects.Text = lines.Count == 0 ? "" : Tr("Result") + ":\n" + string.Join("\n", lines);
-        _agendaReason.Text = observing ? Tr("obs.ui.action.readonly") : Tr(row.Reason);
-        _agendaApply.Text = Tr(action); _agendaApply.Disabled = observing || !enabled;
+        _agendaReason.Text = readOnly ? AgendaReadOnlyText() : Tr(row.Reason);
+        _agendaApply.Text = Tr(action); _agendaApply.Disabled = readOnly || !enabled;
         _agendaApply.Name = (_agendaSection == AgendaWorkspace.Section.Decisions ? "Decision_" :
             _agendaSection == AgendaWorkspace.Section.Promises ? "Promise_" : "Goal_") + row.Id;
-        SetAgendaHighlight(_agendaApply, !observing && enabled);
+        SetAgendaHighlight(_agendaApply, !readOnly && enabled);
     }
 
     private void SetAgendaHighlight(Button button, bool highlighted)
@@ -451,7 +460,8 @@ public partial class DealOrForceGame
     private void ExecuteSelectedAgenda()
     {
         if (AgendaHistory) return;
-        if (ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player is not { } player) return;
+        if (_campaign?.Player is not { } player || _campaign != _agendaWorld || player.Id != _agendaNation ||
+            !MayIssueAgendaOrder(ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true))) return;
         // Revalidate against the live world; displayed state is not command authority.
         var row = AgendaWorkspace.Entries(_campaign, player, _agendaSection)
             .FirstOrDefault(row => row.Id == _agendaSelected);

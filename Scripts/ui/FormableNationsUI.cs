@@ -7,6 +7,7 @@ namespace DealOrForce;
 public partial class DealOrForceGame
 {
     private string _formationConfirmation = "";
+    private int _formationConfirmNation = -1;
     private bool _showAllFormables;
     private string _formationSearch = "";
     private bool _peacefulFormablesOnly;
@@ -54,6 +55,8 @@ public partial class DealOrForceGame
     {
         var nation = ObserverUiRules.ResolveInspectedNation(_campaign, _selectedNation, preferLanded: true);
         ClearRuntimeChildren(cards);
+        if (nation?.Id != _formationConfirmNation || !MayIssueAgendaOrder(nation))
+            _formationConfirmation = "";
         if (nation is null) return;
         if (!string.IsNullOrEmpty(nation.FormedNationId))
         {
@@ -212,24 +215,30 @@ public partial class DealOrForceGame
             card.AddChild(Title(Simulation.Loc.Format("Founding cost: {0} ({1:P1} of GDP)", Fmt.Money(status.Cost), d.CostShare), 14, Ui.Colour("text.accent_dim")));
             card.AddChild(Title(Simulation.Loc.Format("One-off: governance +{0:P0} (cap {2:P0}); productivity +{1:0.000}. Institutions retained; flag follows the new identity.",
                 d.GovernanceGain, d.ProductivityGain, StabilityCore.Weights.GovernanceLimit), 12, Ui.Colour("text.body_soft")));
-            var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
+            var readOnly = !MayIssueAgendaOrder(nation);
             if (!FormableNations.Eligible(_campaign, nation, d)) continue; // Encyclopedia cards have no fake action.
-            if (!status.CanForm || observing) _formationConfirmation = _formationConfirmation == d.Id ? "" : _formationConfirmation;
-            var confirming = !observing && _formationConfirmation == d.Id;
+            if (!status.CanForm || readOnly) _formationConfirmation = _formationConfirmation == d.Id ? "" : _formationConfirmation;
+            var confirming = !readOnly && _formationConfirmation == d.Id;
             var button = ActionButton(confirming ? "Confirm proclamation" : "Proclaim state", () =>
             {
-                if (ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player is null) return;
-                if (_formationConfirmation != d.Id) { _formationConfirmation = d.Id; ShowFormableNations(); return; }
+                if (!MayIssueAgendaOrder(nation) || !status.CanForm) return;
+                if (_formationConfirmation != d.Id || _formationConfirmNation != nation.Id)
+                {
+                    _formationConfirmNation = nation.Id;
+                    _formationConfirmation = d.Id;
+                    ShowFormableNations();
+                    return;
+                }
                 _formationConfirmation = "";
                 _campaign.Commands.Enqueue(new FormNationCommand { IssuerId = nation.Id, FormableId = d.Id });
                 _campaign.Commands.ApplyAll(_campaign);
                 Refresh();
                 ShowFormableNations();
-            }, 0, 36, status.CanForm && !observing);
+            }, 0, 36, status.CanForm && !readOnly);
             button.Name = "FormNation_" + d.Id;
-            button.Disabled = observing || !status.CanForm;
-            Tip(button, observing
-                ? Tr("obs.ui.action.readonly")
+            button.Disabled = readOnly || !status.CanForm;
+            Tip(button, readOnly
+                ? AgendaReadOnlyText()
                 : status.CanForm
                     ? "Proclamation spends the displayed cost and integrates consenting partners' declared foundation territory."
                     : string.Join("\n", status.Requirements.Where(r => !r.Met).Select(r => r.Label)));
@@ -265,14 +274,16 @@ public partial class DealOrForceGame
             var willingness = PeacefulFormation.Willingness(_campaign, founder, partner);
             var invite = ActionButton("Invite", () =>
             {
+                if (!MayIssueAgendaOrder(founder)) return;
                 _campaign.Commands.Enqueue(new InviteFormationCommand { IssuerId = founder.Id, PartnerId = partner.Id, FormableId = definition.Id });
                 _campaign.Commands.ApplyAll(_campaign);
                 Refresh();
                 ShowFormableNations();
             }, Ui.Metric("formation.invite_width", 72), Ui.Metric("formation.invite_height", 30));
             invite.Name = "InviteFoundation_" + definition.Id + "_" + partner.Tag;
-            invite.Disabled = refusal.Length > 0;
-            Tip(invite, refusal.Length > 0 ? Simulation.Loc.Get(refusal) : Simulation.Loc.Format("Willingness: {0:0}/100 · acceptance needs {1:0}. Culture, relations, alliances and trade matter.", willingness, _campaign.Defines.UnionAiAcceptance));
+            var readOnly = !MayIssueAgendaOrder(founder);
+            invite.Disabled = readOnly || refusal.Length > 0;
+            Tip(invite, readOnly ? AgendaReadOnlyText() : refusal.Length > 0 ? Simulation.Loc.Get(refusal) : Simulation.Loc.Format("Willingness: {0:0}/100 · acceptance needs {1:0}. Culture, relations, alliances and trade matter.", willingness, _campaign.Defines.UnionAiAcceptance));
             row.AddChild(invite);
             card.AddChild(row);
             card.AddChild(Title(refusal.Length > 0 ? refusal : Simulation.Loc.Format("Willingness: {0:0}/100", willingness), 12, Ui.Colour("text.body_soft")));
