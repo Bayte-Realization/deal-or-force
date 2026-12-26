@@ -13,7 +13,10 @@ public partial class DealOrForceGame
         var issuer = player.Id;
         var campaign = _campaign;
         var yieldsPosition = share >= 1f && _campaign.Battles.Any(battle => !battle.Ended &&
-            battle.Defenders.Any(ids.Contains) &&
+            // An encircled unit cannot leave. Give the usual refusal instead of
+            // asking the player to confirm a surrender that cannot happen.
+            battle.Defenders.Any(id => ids.Contains(id) &&
+                BattleWithdrawalPreview.Read(campaign, issuer, id, share).Available) &&
             !_campaign.Armies.Any(army => army.Divisions >= .1f && army.ProvinceId == battle.ProvinceId &&
                 WarCoalition.SameSide(_campaign.Wars.Find(war => war.Id == battle.WarId && !war.Ended),
                     army.NationId, battle.DefenderId) && !ids.Contains(army.Id)));
@@ -36,7 +39,8 @@ public partial class DealOrForceGame
             confirm.QueueFree();
             // The user may have changed seats or loaded a different campaign while a
             // dialog was open. Do not issue an order for a newly selected country's units.
-            if (ReferenceEquals(_campaign, campaign) && _campaign?.Player?.Id == issuer) withdraw();
+            if (ReferenceEquals(_campaign, campaign) && _campaign?.Player is { IsHuman: true } current &&
+                current.Id == issuer && !ObserverUiRules.IsObserving(_campaign, _observerMode)) withdraw();
         };
         confirm.Canceled += () => confirm.QueueFree();
         confirm.PopupCentered(new Vector2I(540, 190));

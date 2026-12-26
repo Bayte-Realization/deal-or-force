@@ -123,10 +123,35 @@ public partial class ExportVerification
                 game.VerificationQueueBattleOrder(selected, defending ? home : source);
                 var organisation = selected.Organisation; var equipment = selected.Equipment;
                 var personnel = selected.Personnel; var hours = c.ElapsedHours;
+                var label = $"{language}{size.X} {(defending ? "defender" : "attacker")} {(ownTile ? "own-tile RMB" : "H")}";
+                var beforeH = CampaignFingerprint.Of(c);
                 GetViewport().GuiReleaseFocus();
                 if (ownTile) game.VerificationQueueBattleOrder(selected, selected.ProvinceId);
                 else BattleH();
-                var label = $"{language}{size.X} {(defending ? "defender" : "attacker")} {(ownTile ? "own-tile RMB" : "H")}";
+                if (defending && !ownTile)
+                {
+                    // Stop/withdraw asks only when the last defender can actually leave.
+                    // Resolve this exclusive dialog before sending the next input event.
+                    await Wait(.2);
+                    var warning = game.GetNodeOrNull<ConfirmationDialog>("ConfirmLastDefenderWithdrawal");
+                    Check(warning is { Visible: true } && CampaignFingerprint.Of(c) == beforeH &&
+                        defender.InBattle && !battle.Ended && c.IsPaused,
+                        "H asks before abandoning the last line: " + label);
+                    if (warning is { Visible: true })
+                    {
+                        ClickBattleControl(warning.GetCancelButton(), "cancel H " + label);
+                        await Wait(.2);
+                        Check(CampaignFingerprint.Of(c) == beforeH && defender.InBattle && !battle.Ended,
+                            "cancelling H preserves orders, personnel and territory: " + label);
+                        GetViewport().GuiReleaseFocus();
+                        BattleH();
+                        await Wait(.2);
+                        warning = game.GetNodeOrNull<ConfirmationDialog>("ConfirmLastDefenderWithdrawal");
+                        Check(warning is { Visible: true }, "H can be repeated after cancellation: " + label);
+                        if (warning is { Visible: true }) ClickBattleControl(warning.GetOkButton(), "confirm H " + label);
+                        await Wait(.2);
+                    }
+                }
                 if (defending && ownTile)
                 {
                     // Right-clicking the province one's army is defending means "hold it":
@@ -143,7 +168,7 @@ public partial class ExportVerification
                 {
                     Check(!selected.InBattle && battle.Ended && selected.PostBattleWaypoints.Count == 0 &&
                         !game.GetChildren().OfType<ConfirmationDialog>().Any(d => d.Visible),
-                        "quick exit leaves battle immediately without confirmation: " + label);
+                        "ordered exit leaves battle with no pending confirmation: " + label);
                     Check(selected.Organisation == organisation && selected.Equipment == equipment &&
                         selected.Personnel == personnel && c.ElapsedHours == hours && c.IsPaused &&
                         (defending ? selected.ProvinceId != source && selected.ReadyDay > c.ElapsedDays :
@@ -180,8 +205,9 @@ public partial class ExportVerification
                 game.VerificationSelectBattleOrders(defender);
                 var before = CampaignFingerprint.Of(c);
                 GetViewport().GuiReleaseFocus(); BattleH();
-                Check(CampaignFingerprint.Of(c) == before && defender.InBattle && !battle.Ended,
-                    "H cannot teleport an encircled defender out of combat: " + language + size.X);
+                Check(CampaignFingerprint.Of(c) == before && defender.InBattle && !battle.Ended &&
+                    !game.GetChildren().OfType<ConfirmationDialog>().Any(d => d.Visible),
+                    "H refuses an impossible retreat without a misleading warning: " + language + size.X);
                 game.VerificationQueueBattleOrder(defender, source);
                 Check(CampaignFingerprint.Of(c) == before && defender.InBattle && !battle.Ended,
                     "own-tile RMB cannot teleport an encircled defender out of combat: " + language + size.X);
