@@ -592,127 +592,95 @@ public sealed class PopulationSoA
         // Pull any dirty changes out before rebuilding the state slot layout.
         if (_stateCount > 0) FlushExposedStates(states);
 
-        // A split or reunion may reorder the states. Resolve each old slice
-        // before any slot is overwritten. Size and fill must use the same
-        // source, even if a stale managed list has more rows than the slice.
-        var maxMap = 0;
-        var totalRows = 0;
-        var sources = new (int Offset, int Count, int Revision)[states.Count];
-        for (var i = 0; i < states.Count; i++)
+        // A changed border can reorder the whole table. Resolve every source
+        // before changing a slot. Keep current lists distinct from stale ones
+        // even when a current list contains exactly the same data as its slice.
+        int slots = states.Count;
+        var layout = ArrayPool<int>.Shared.Rent(checked(slots * 4));
+        try
         {
-            var s = states[i];
-            if (s.MapIndex > maxMap) maxMap = s.MapIndex;
-            int oldSlot = s._populationSoaSlot;
-            if (ReferenceEquals(s._populationSoa, this) && (uint)oldSlot < (uint)_stateCount &&
-                s.HasDetachedOrStaleGroups(_stateRevisions[oldSlot]))
+            var offsets = layout.AsSpan(0, slots);
+            var counts = layout.AsSpan(slots, slots);
+            var revisions = layout.AsSpan(slots * 2, slots);
+            var preserve = layout.AsSpan(slots * 3, slots);
+            int total = 0, maxMap = 0;
+            bool reuse = false;
+            bool canonical = _cultures.Count == _cultureIndex.Count &&
+                _religions.Count == _religionIndex.Count && _professions.Count == _professionIndex.Count;
+            for (int i = 0; i < slots; i++)
             {
-                sources[i] = (_stateOffsets[oldSlot], _stateCounts[oldSlot], _stateRevisions[oldSlot]);
-                totalRows += _stateCounts[oldSlot];
-            }
-            else
-            {
-                // A region brought over from another store uses different string IDs.
-                if (s._populationSoa is { } owner && !ReferenceEquals(owner, this))
-                    _ = s.PopulationGroups;
-                sources[i].Offset = -1;
-                totalRows += s.ReadRawListUnchecked().Count;
-            }
-        }
-
-        var nextStateMap = new int[totalRows];
-        var nextCulture = new ushort[totalRows];
-        var nextReligion = new ushort[totalRows];
-        var nextProfession = new ushort[totalRows];
-        var nextClassSector = new byte[totalRows];
-        var nextSize = new long[totalRows];
-        var nextEmp = new float[totalRows];
-        var nextWealth = new float[totalRows];
-        var nextSol = new float[totalRows];
-        var nextRad = new float[totalRows];
-
-        EnsureStateArrays(states.Count, maxMap);
-        Array.Fill(_stateSlotByMapIndex, -1);
-        _stateCount = states.Count;
-
-        var cursor = 0;
-        for (var slot = 0; slot < states.Count; slot++)
-        {
-            var s = states[slot];
-            var mapIdx = s.MapIndex;
-            _stateMapBySlot[slot] = mapIdx;
-            if ((uint)mapIdx < (uint)_stateSlotByMapIndex.Length) _stateSlotByMapIndex[mapIdx] = slot;
-
-            var start = cursor;
-            if (sources[slot].Offset >= 0)
-            {
-                var (oldOffset, oldCount, oldRevision) = sources[slot];
-                for (var j = 0; j < oldCount; j++)
+                var state = states[i];
+                maxMap = Math.Max(maxMap, state.MapIndex);
+                int old = state._populationSoaSlot;
+                bool bound = ReferenceEquals(state._populationSoa, this) && (uint)old < (uint)_stateCount;
+                if (state._populationSoa is { } owner && !ReferenceEquals(owner, this))
+                    _ = state.PopulationGroups; // Another store has different interned IDs.
+                var groups = CollectionsMarshal.AsSpan(state.ReadRawListUnchecked());
+                bool raw = bound && state.HasDetachedOrStaleGroups(_stateRevisions[old]);
+                preserve[i] = raw ? 1 : 0;
+                // Even a current list may have been modified via an old reference.
+                // Reuse it only after confirming every identity and numeric bit.
+                if (raw || (bound && canonical && groups.Length == _stateCounts[old] &&
+                        SliceMatchesGroups(_stateOffsets[old], groups, requireKnownIds: true)))
                 {
-                    var src = oldOffset + j;
-                    nextStateMap[cursor] = mapIdx;
-                    nextCulture[cursor] = _cultureId[src];
-                    nextReligion[cursor] = _religionId[src];
-                    nextProfession[cursor] = _professionId[src];
-                    nextClassSector[cursor] = _classAndSector[src];
-                    nextSize[cursor] = _size[src];
-                    nextEmp[cursor] = _employment[src];
-                    nextWealth[cursor] = _wealth[src];
-                    nextSol[cursor] = _standardOfLiving[src];
-                    nextRad[cursor] = _radicalism[src];
-                    cursor++;
+                    offsets[i] = _stateOffsets[old];
+                    counts[i] = _stateCounts[old];
+                    revisions[i] = _stateRevisions[old];
+                    reuse = true;
                 }
-                _stateOffsets[slot] = start;
-                _stateCounts[slot] = oldCount;
-                _stateCapacities[slot] = oldCount;
-                _stateRevisions[slot] = oldRevision;
-                if (!s.IsBoundToPopulationSoa(this, slot))
-                    s.AttachPopulationSoa(this, slot, -1);
-                _stateExposed[slot] = 0;
-                continue;
+                else
+                {
+                    offsets[i] = -1;
+                    int valid = 0;
+                    foreach (var group in groups) if (group is not null) valid++;
+                    counts[i] = valid;
+                }
+                total = checked(total + counts[i]);
             }
 
-            var groups = s.ReadRawListUnchecked();
-            var gCount = groups.Count;
-            for (var j = 0; j < gCount; j++)
+            if (_size.Length == 0) AllocateRaw(total);
+            else EnsureRowCapacity(total);
+            if (reuse && total > 0) RelocateColumns(offsets, counts, total);
+            EnsureStateArrays(slots, maxMap);
+            Array.Fill(_stateSlotByMapIndex, -1);
+            _stateCount = slots;
+            int cursor = 0;
+            for (int slot = 0; slot < slots; slot++)
             {
-                var g = groups[j];
-                if (g is null) continue;
-                nextStateMap[cursor] = mapIdx;
-                nextCulture[cursor] = InternCulture(g.Culture);
-                nextReligion[cursor] = InternReligion(g.Religion);
-                nextProfession[cursor] = InternProfession(g.Profession);
-                nextClassSector[cursor] = PackClassAndSector(g.Class, g.Sector);
-                nextSize[cursor] = g.Size;
-                nextEmp[cursor] = g.Employment;
-                nextWealth[cursor] = g.Wealth;
-                nextSol[cursor] = g.StandardOfLiving;
-                nextRad[cursor] = g.Radicalism;
-                cursor++;
+                var state = states[slot];
+                int map = state.MapIndex, count = counts[slot];
+                _stateMapBySlot[slot] = map;
+                if ((uint)map < (uint)_stateSlotByMapIndex.Length) _stateSlotByMapIndex[map] = slot;
+                _stateOffsets[slot] = cursor;
+                _stateCapacities[slot] = _stateCounts[slot] = count;
+                _stateExposed[slot] = 0;
+                if (offsets[slot] >= 0)
+                    _stateMapIndex.AsSpan(cursor, count).Fill(map);
+                else
+                {
+                    // Preserve list order and the original first-occurrence
+                    // canonicalisation of duplicate strings in legacy tables.
+                    int dst = cursor;
+                    lock (_stringGate)
+                        foreach (var group in CollectionsMarshal.AsSpan(state.ReadRawListUnchecked()))
+                            if (group is not null) WriteRowLocked(dst++, map, group, -1);
+                }
+                if (preserve[slot] != 0)
+                {
+                    _stateRevisions[slot] = revisions[slot];
+                    if (!state.IsBoundToPopulationSoa(this, slot)) state.AttachPopulationSoa(this, slot, -1);
+                }
+                else
+                {
+                    int rev = _stateRevisions[slot] = ++_globalRevision;
+                    state.AttachPopulationSoa(this, slot, count == state.ReadRawListUnchecked().Count ? rev : -1);
+                }
+                cursor += count;
             }
-
-            var written = cursor - start;
-            _stateOffsets[slot] = start;
-            _stateCounts[slot] = written;
-            _stateCapacities[slot] = written;
-            var rev = ++_globalRevision;
-            _stateRevisions[slot] = rev;
-            _stateExposed[slot] = 0;
-            // If list had the exact elements already, keep materialized revision aligned so reads don't reallocate.
-            s.AttachPopulationSoa(this, slot, written == gCount ? rev : -1);
+            _count = _liveCount = cursor;
+            TrimExcessCapacity();
         }
-
-        _stateMapIndex = nextStateMap;
-        _cultureId = nextCulture;
-        _religionId = nextReligion;
-        _professionId = nextProfession;
-        _classAndSector = nextClassSector;
-        _size = nextSize;
-        _employment = nextEmp;
-        _wealth = nextWealth;
-        _standardOfLiving = nextSol;
-        _radicalism = nextRad;
-        _count = cursor;
-        _liveCount = cursor;
+        finally { ArrayPool<int>.Shared.Return(layout); }
     }
 
     /// <summary>
@@ -1212,27 +1180,7 @@ public sealed class PopulationSoA
             if (monotonic && expected == _count) return;
         }
 
-        // A grown state can be at the tail, ahead of still-live rows in slot
-        // order. Gather one full column before overwriting it. The largest
-        // element is a long, so one rental covers all ten numeric columns.
-        // Keep the existing growth room: allocating exact-length columns here
-        // forced a second full-world allocation on the very next relocation.
-        var buffer = ArrayPool<long>.Shared.Rent(_liveCount);
-        try
-        {
-            CompactColumn(_stateMapIndex, buffer);
-            CompactColumn(_cultureId, buffer);
-            CompactColumn(_religionId, buffer);
-            CompactColumn(_professionId, buffer);
-            CompactColumn(_classAndSector, buffer);
-            CompactColumn(_size, buffer);
-            CompactColumn(_employment, buffer);
-            CompactColumn(_wealth, buffer);
-            CompactColumn(_standardOfLiving, buffer);
-            CompactColumn(_radicalism, buffer);
-        }
-        finally { ArrayPool<long>.Shared.Return(buffer); }
-
+        RelocateColumns(StateOffsets, StateLengths, _liveCount);
         var cursor = 0;
         for (var s = 0; s < _stateCount; s++)
         {
@@ -1243,20 +1191,50 @@ public sealed class PopulationSoA
 
         _count = cursor;
         _liveCount = cursor;
-        // Release genuinely excessive capacity after large-scale population folding.
-        if (_size.Length > InitialRowCapacity && cursor < _size.Length / 3)
-            ResizeRows(Math.Max(InitialRowCapacity, cursor + cursor / 4));
+        TrimExcessCapacity();
     }
 
-    private void CompactColumn<T>(T[] column, long[] buffer) where T : unmanaged
+    private void TrimExcessCapacity()
+    {
+        if (_size.Length > InitialRowCapacity && _liveCount < _size.Length / 3)
+            ResizeRows(Math.Max(InitialRowCapacity, _liveCount + _liveCount / 4));
+    }
+
+    private void RelocateColumns(ReadOnlySpan<int> offsets, ReadOnlySpan<int> counts, int total)
+    {
+        if (total == 0 || Kernels.NativePopulationRelocate.TryMove(this, total, offsets, counts)) return;
+        // A grown state can be at the tail, ahead of still-live rows in slot
+        // order. The fallback gathers one column before overwriting it, which
+        // also handles a repeated source in a legacy or modded state list.
+        var buffer = ArrayPool<long>.Shared.Rent(total);
+        try
+        {
+            Gather(_stateMapIndex, buffer, offsets, counts);
+            Gather(_cultureId, buffer, offsets, counts);
+            Gather(_religionId, buffer, offsets, counts);
+            Gather(_professionId, buffer, offsets, counts);
+            Gather(_classAndSector, buffer, offsets, counts);
+            Gather(_size, buffer, offsets, counts);
+            Gather(_employment, buffer, offsets, counts);
+            Gather(_wealth, buffer, offsets, counts);
+            Gather(_standardOfLiving, buffer, offsets, counts);
+            Gather(_radicalism, buffer, offsets, counts);
+        }
+        finally { ArrayPool<long>.Shared.Return(buffer); }
+    }
+
+    private static void Gather<T>(T[] column, long[] buffer,
+        ReadOnlySpan<int> offsets, ReadOnlySpan<int> counts) where T : unmanaged
     {
         var packed = MemoryMarshal.Cast<long, T>(buffer.AsSpan());
-        var cursor = 0;
-        for (var s = 0; s < _stateCount; s++)
+        int cursor = 0;
+        for (int i = 0; i < offsets.Length; i++)
         {
-            var count = _stateCounts[s];
+            int count = counts[i];
             if (count == 0) continue;
-            column.AsSpan(_stateOffsets[s], count).CopyTo(packed.Slice(cursor, count));
+            var target = packed.Slice(cursor, count);
+            if (offsets[i] < 0) target.Clear();
+            else column.AsSpan(offsets[i], count).CopyTo(target);
             cursor += count;
         }
         packed[..cursor].CopyTo(column);

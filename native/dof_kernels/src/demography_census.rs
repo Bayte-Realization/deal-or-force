@@ -4,6 +4,9 @@
 use crate::culture_counts::CultureCount;
 use std::{mem::size_of, slice};
 
+mod protection;
+mod relocate;
+
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default)]
 pub struct District {

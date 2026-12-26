@@ -125,6 +125,7 @@ public static class PopulationFolding
         // repeated dictionary lookup and deduplication in every region on every day.
         private readonly List<Presence> _footprints = new();
         private int _active;
+        internal NativeDemographyProtection Coverage;
 
         private sealed class Presence
         {
@@ -134,6 +135,7 @@ public static class PopulationFolding
 
         internal void BeginMovements()
         {
+            Coverage?.Reset();
             for (int i = 0; i < _active; i++)
             {
                 _footprints[i].Regions.Clear();
@@ -153,12 +155,23 @@ public static class PopulationFolding
 
         internal bool HasMovement(int region, string culture)
         {
+            if (Coverage is { Ready: true }) return Coverage.Covers(region, culture, homes: false);
             // Queried only for cultures still at risk after the cheap local tests.
             for (int i = 0; i < _active; i++)
             {
                 var entry = _footprints[i];
                 if (entry.Regions.Contains(region) && entry.Definition.HasPeople(culture)) return true;
             }
+            return false;
+        }
+
+        internal bool Protected(int region, string culture)
+        {
+            if (Coverage is { Ready: true }) return Coverage.Covers(region, culture, homes: true);
+            if (HasMovement(region, culture)) return true;
+            if (!Homes.TryGetValue(region, out var homes)) return false;
+            for (int i = 0; i < homes.Count; i++)
+                if (Own(homes[i], culture)) return true;
             return false;
         }
 
@@ -207,10 +220,35 @@ public static class PopulationFolding
         shield.Regions = campaign.States.Count;
         CountWorld(soa, campaign.States, shield, census);
         shield.BeginMovements();
+        foreach (var list in shield.Homes.Values) { list.Clear(); shield.SpareHomes.Add(list); }
+        shield.Homes.Clear();
+        if (NativeDemographyProtection.Available(campaign, out var address))
+        {
+            var pack = KernelTelemetry.Begin();
+            var coverage = shield.Coverage ??= new NativeDemographyProtection();
+            if (CollectCoverage(campaign, shield, coverage) && coverage.Build(address, campaign.States.Count, pack))
+                return shield;
+            coverage.Reset();
+        }
+        CollectCoverage(campaign, shield, null);
+        return shield;
+    }
+
+    private static bool CollectCoverage(Campaign campaign, Shield shield, NativeDemographyProtection batch)
+    {
         foreach (var nation in campaign.ActiveNations)
         {
             var movement = nation.Movement;
             if (movement is null || movement.Dissolved) continue;
+            if (batch is not null)
+            {
+                // ExileDefinition copies this list directly. Gained and lost
+                // traits never affect a movement's peoples. Snapshot the names
+                // before the parallel readers or a suspended review can see edits.
+                var peoples = movement.Exile ? movement.Peoples : Movements.BaseDefinitionOf(nation)?.Peoples;
+                if (peoples is { Count: > 0 } && !batch.Add(movement, peoples)) return false;
+                continue;
+            }
             var definition = Movements.DefinitionOf(nation);
             if (definition is null || definition.Peoples.Count == 0) continue;
             var regions = shield.StartMovement(definition);
@@ -221,13 +259,17 @@ public static class PopulationFolding
         // Whose homeland each region is. A fallen country's people in its own homeland are what
         // it comes back to (FormableRestorations, MovementFall): a retired record counts here as
         // much as a living country, which is why this reads the whole list and not the walked one.
-        foreach (var list in shield.Homes.Values) { list.Clear(); shield.SpareHomes.Add(list); }
-        shield.Homes.Clear();
         foreach (var (id, regions) in campaign.Homelands)
         {
             if (regions is null || regions.Count == 0) continue;
             var nation = campaign.NationById(id);
-            if (nation is null || (DemographyCatalog.PrimarySet(nation.Tag) is null && nation.DeclaredCulture.Length == 0)) continue;
+            if (nation is null || (string.IsNullOrEmpty(nation.DeclaredCulture) &&
+                DemographyCatalog.PrimarySet(nation.Tag) is null)) continue;
+            if (batch is not null)
+            {
+                if (!batch.Add(nation, regions)) return false;
+                continue;
+            }
             foreach (var region in regions)
             {
                 if (!shield.Homes.TryGetValue(region, out var list))
@@ -239,7 +281,7 @@ public static class PopulationFolding
                 if (!list.Contains(nation)) list.Add(nation);
             }
         }
-        return shield;
+        return true;
     }
 
     // Each positive row is visited once, in state order. Translate IDs into
@@ -320,10 +362,10 @@ public static class PopulationFolding
     }
 
     /// <summary>Whether a people is one this country is for: its own by the catalogue or by its founding, or the one it declares.</summary>
-    private static bool Own(Nation nation, string people)
+    internal static bool Own(Nation nation, string people)
     {
         if (nation is null) return false;
-        if (nation.DeclaredCulture.Length > 0 && string.Equals(nation.DeclaredCulture, people, StringComparison.OrdinalIgnoreCase)) return true;
+        if (!string.IsNullOrEmpty(nation.DeclaredCulture) && string.Equals(nation.DeclaredCulture, people, StringComparison.OrdinalIgnoreCase)) return true;
         return DemographyCatalog.PrimarySet(nation.Tag) is { } primary && primary.Contains(people);
     }
 
@@ -600,7 +642,6 @@ public static class PopulationFolding
                     }
 
                     var owner = campaign.NationsByMapIndex().GetValueOrDefault(state.NationMapIndex);
-                    shield.Homes.TryGetValue(state.MapIndex, out var homes);
                     var keep = Math.Max(0, defines.FoldKeepCulturePeople);
                     var ofPeople = Math.Clamp(defines.FoldPeopleSliverOfPeople, 0f, 1f);
                     var cultures = s.CultureNames.Count;
@@ -615,9 +656,7 @@ public static class PopulationFolding
                                    !shield.World.TryGetValue(name, out var world) || world.People < keep ||
                                    world.Anchor == state.MapIndex || world.Anchor < 0 ||
                                    s.CultureTotal[culture] > (long)(world.People * (double)ofPeople);
-                            if (!kept) kept = shield.HasMovement(state.MapIndex, name);
-                            if (!kept && homes is not null)
-                                for (var h = 0; h < homes.Count && !kept; h++) kept = Own(homes[h], name);
+                            if (!kept) kept = shield.Protected(state.MapIndex, name);
                         }
                         s.CultureKept[culture] = kept;
                         if (!kept) leaving = true;
@@ -817,7 +856,6 @@ public static class PopulationFolding
         if (live > maxGroups && campaign.Defines.FoldPeopleSliverPeople > 0)
         {
             var owner = campaign.NationsByMapIndex().GetValueOrDefault(state.NationMapIndex);
-            shield.Homes.TryGetValue(state.MapIndex, out var homes);
             var keep = Math.Max(0, campaign.Defines.FoldKeepCulturePeople);
             var ofPeople = Math.Clamp(campaign.Defines.FoldPeopleSliverOfPeople, 0f, 1f);
 
@@ -853,10 +891,7 @@ public static class PopulationFolding
                 {
                     prot = true;
                 }
-                if (!prot) prot = shield.HasMovement(state.MapIndex, cKey);
-                if (!prot && homes is not null)
-                    for (var h = 0; h < homes.Count; h++)
-                        if (Own(homes[h], cKey)) { prot = true; break; }
+                if (!prot) prot = shield.Protected(state.MapIndex, cKey);
                 cProtected[cid] = prot;
             }
 

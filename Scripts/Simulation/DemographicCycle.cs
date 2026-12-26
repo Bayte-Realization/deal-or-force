@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Concurrent;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -183,6 +183,62 @@ public static class DemographicCycle
     private const int UnboundedStageRegions = 256;
     [ThreadStatic] private static CohortBatchScratch _cohortScratch;
 
+    // At most one overflow per due region. Workers keep their rows until all
+    // the disjoint slices have finished. The owner then publishes growth in
+    // logical slot order, regardless of which worker finished first.
+    private sealed class OverflowBatch : IDisposable
+    {
+        private readonly record struct Entry(int Slot, PopulationSoA.PendingSoaRow[] Rows, int Count)
+            : IComparable<Entry>
+        {
+            public int CompareTo(Entry other) => Slot.CompareTo(other.Slot);
+        }
+
+        private readonly Entry[] _entries;
+        private int _count;
+
+        public OverflowBatch(int capacity) => _entries = ArrayPool<Entry>.Shared.Rent(capacity);
+
+        public Span<PopulationSoA.PendingSoaRow> Reserve(int slot, int count)
+        {
+            var rows = ArrayPool<PopulationSoA.PendingSoaRow>.Shared.Rent(count);
+            int index = Interlocked.Increment(ref _count) - 1;
+            _entries[index] = new Entry(slot, rows, count);
+            return rows.AsSpan(0, count);
+        }
+
+        public void Commit(PopulationSoA soa, int liveDelta)
+        {
+            if (liveDelta != 0) soa.ApplyLiveCountDelta(liveDelta);
+            if (_count == 0) return;
+            if (_count > 1) Array.Sort(_entries, 0, _count);
+            for (int i = 0; i < _count; i++)
+            {
+                var entry = _entries[i];
+                soa.ReplaceStateSliceFromRows(entry.Slot, entry.Rows.AsSpan(0, entry.Count));
+                soa.MarkStateModifiedBySoa(entry.Slot);
+            }
+            Clear();
+            soa.CompactIfHighSlackPublic();
+        }
+
+        private void Clear()
+        {
+            for (int i = 0; i < _count; i++)
+            {
+                ArrayPool<PopulationSoA.PendingSoaRow>.Shared.Return(_entries[i].Rows);
+                _entries[i] = default;
+            }
+            _count = 0;
+        }
+
+        public void Dispose()
+        {
+            Clear();
+            ArrayPool<Entry>.Shared.Return(_entries);
+        }
+    }
+
     private sealed class CohortBatchScratch
     {
         public ScenarioState[] States = Array.Empty<ScenarioState>();
@@ -265,7 +321,7 @@ public static class DemographicCycle
             }
             if (Campaign.StageOverdue()) yield return 0;
         }
-        var kinTable = KinTable(campaign);
+        var kinTable = KinTable(campaign, Campaign.IsUnboundedStep && !DemographyRulesHook.IsCustomInstalled);
         kinTable.CultureIds = soa.CaptureCultureIds();
         kinTable.Census?.Reset();
         if (batchCensus)
@@ -286,23 +342,8 @@ public static class DemographicCycle
         var useParallel = DeterministicParallel.Enabled(campaign);
         var anyChanged = false;
         var dueCount = dueStates.Count;
-        ConcurrentQueue<(int Slot, PopulationSoA.PendingSoaRow[] Rows)> overflows = null;
         var batchSize = Campaign.IsUnboundedStep ? Math.Max(UnboundedStageRegions, dueCount) : StageRegions;
-
-        void CommitOverflowsAndDelta(int liveDelta)
-        {
-            if (liveDelta != 0) soa.ApplyLiveCountDelta(liveDelta);
-            if (overflows is null || overflows.IsEmpty) return;
-            var list = new List<(int Slot, PopulationSoA.PendingSoaRow[] Rows)>(overflows.Count);
-            while (overflows.TryDequeue(out var item)) list.Add(item);
-            list.Sort(static (a, b) => a.Slot.CompareTo(b.Slot));
-            for (var oi = 0; oi < list.Count; oi++)
-            {
-                soa.ReplaceStateSliceFromRows(list[oi].Slot, list[oi].Rows);
-                soa.MarkStateModifiedBySoa(list[oi].Slot);
-            }
-            soa.CompactIfHighSlackPublic();
-        }
+        using var overflows = new OverflowBatch(Math.Min(batchSize, dueCount));
 
         for (var first = 0; first < dueCount; first += batchSize)
         {
@@ -371,7 +412,6 @@ public static class DemographicCycle
                         var bOld = scratch.OutOld;
                         if (active >= DeterministicParallel.MinItems && useParallel)
                         {
-                            overflows ??= new ConcurrentQueue<(int, PopulationSoA.PendingSoaRow[])>();
                             DeterministicParallel.ForRange(campaign, 0, active, (from, to) =>
                             {
                                 var localDelta = 0;
@@ -386,12 +426,11 @@ public static class DemographicCycle
                                 }
                                 if (localDelta != 0) Interlocked.Add(ref batchLiveDelta, localDelta);
                             });
-                            CommitOverflowsAndDelta(batchLiveDelta);
+                            overflows.Commit(soa, batchLiveDelta);
                             anyChanged = true;
                         }
                         else
                         {
-                            overflows ??= new ConcurrentQueue<(int, PopulationSoA.PendingSoaRow[])>();
                             for (var k = 0; k < active; k++)
                             {
                                 var state = bStates[k];
@@ -402,7 +441,7 @@ public static class DemographicCycle
                                 if (MoveCulturesSoA(campaign, state, soa, shield, kinTable, nationsByMap, ref batchLiveDelta, overflows))
                                     MovementRules.MarkPeopleStateDirty(campaign, state);
                             }
-                            CommitOverflowsAndDelta(batchLiveDelta);
+                            overflows.Commit(soa, batchLiveDelta);
                         }
                     }
                 }
@@ -416,7 +455,6 @@ public static class DemographicCycle
 
             if (last - first >= DeterministicParallel.MinItems && useParallel)
             {
-                overflows ??= new ConcurrentQueue<(int, PopulationSoA.PendingSoaRow[])>();
                 DeterministicParallel.ForRange(campaign, first, last, (from, to) =>
                 {
                     var localDelta = 0;
@@ -439,12 +477,11 @@ public static class DemographicCycle
                     }
                     if (localDelta != 0) Interlocked.Add(ref batchLiveDelta, localDelta);
                 });
-                CommitOverflowsAndDelta(batchLiveDelta);
+                overflows.Commit(soa, batchLiveDelta);
                 anyChanged = true;
             }
             else
             {
-                overflows ??= new ConcurrentQueue<(int, PopulationSoA.PendingSoaRow[])>();
                 for (var index = first; index < last; index++)
                 {
                     var state = dueStates[index];
@@ -463,7 +500,7 @@ public static class DemographicCycle
                     if (MoveCulturesSoA(campaign, state, soa, shield, kinTable, nationsByMap, ref batchLiveDelta, overflows))
                         MovementRules.MarkPeopleStateDirty(campaign, state);
                 }
-                CommitOverflowsAndDelta(batchLiveDelta);
+                overflows.Commit(soa, batchLiveDelta);
             }
         }
         if (Campaign.StageOverdue()) yield return 0;
@@ -545,7 +582,7 @@ public static class DemographicCycle
     private static bool MoveCulturesSoA(
         Campaign campaign, ScenarioState state, PopulationSoA soa, PopulationFolding.Shield shield,
         KinCache kinTable, Dictionary<int, Nation> nationsByMap,
-        ref int liveDelta, ConcurrentQueue<(int Slot, PopulationSoA.PendingSoaRow[] Rows)> overflows)
+        ref int liveDelta, OverflowBatch overflows)
     {
         if (!soa.TryGetStateSliceByMapIndex(state.MapIndex, out var slot, out var offset, out var count) ||
             count == 0 || state.Population <= 0)
@@ -651,7 +688,7 @@ public static class DemographicCycle
         }
         else
         {
-            var packed = new PopulationSoA.PendingSoaRow[finalLive];
+            var packed = overflows.Reserve(slot, finalLive);
             for (var i = 0; i < finalLive; i++)
             {
                 packed[i] = new PopulationSoA.PendingSoaRow
@@ -668,7 +705,6 @@ public static class DemographicCycle
                 };
             }
             liveDelta += soa.UpdateStateSliceCountParallelSafe(slot, 0);
-            overflows.Enqueue((slot, packed));
         }
         return true;
     }
@@ -826,6 +862,8 @@ public static class DemographicCycle
         public int Countries = -1;
         public IReadOnlyDictionary<string, ushort> CultureIds;
         public Kernels.NativeDemographyCensus Census;
+        public bool Stable;
+        public readonly Dictionary<string, (int First, bool More)> Living = new(StringComparer.OrdinalIgnoreCase);
         public readonly Dictionary<string, List<Nation>> ByPrimary = new(StringComparer.OrdinalIgnoreCase);
         public readonly List<List<Nation>> Spare = new();
     }
@@ -839,12 +877,32 @@ public static class DemographicCycle
     /// between the stages of one day's cycle founds a country or renames one: orders are carried
     /// out at the top of the step.
     /// </summary>
-    private static KinCache KinTable(Campaign campaign)
+    private static KinCache KinTable(Campaign campaign, bool stable = false)
     {
         var cache = KinCaches.GetValue(campaign, _ => new KinCache());
-        if (cache.Day == campaign.ElapsedDays && cache.Countries == campaign.Nations.Count) return cache;
+        if (!stable && !cache.Stable && cache.Day == campaign.ElapsedDays &&
+            cache.Countries == campaign.Nations.Count) return cache;
+        cache.Stable = stable;
         cache.Day = campaign.ElapsedDays;
         cache.Countries = campaign.Nations.Count;
+        // A synchronous review cannot hand the world back between regions.
+        // Only the first eligible holder and whether a second one exists are
+        // needed to exclude the country asking. Retain the live checks below
+        // for staged turns, mod callbacks and standalone queries.
+        if (stable)
+        {
+            cache.Living.Clear();
+            foreach (var nation in campaign.Nations)
+            {
+                if (nation.Population <= 0 || nation.Movement is not null ||
+                    campaign.Fallen.Contains(nation.Id) || !campaign.HasOwnedLand(nation)) continue;
+                var name = DemographyCatalog.PrimaryCulture(nation.Tag) ?? "";
+                ref var entry = ref CollectionsMarshal.GetValueRefOrAddDefault(cache.Living, name, out bool known);
+                if (!known) entry.First = nation.Id;
+                else if (entry.First != nation.Id) entry.More = true;
+            }
+            return cache;
+        }
         foreach (var list in cache.ByPrimary.Values) { list.Clear(); cache.Spare.Add(list); }
         cache.ByPrimary.Clear();
         foreach (var nation in campaign.Nations)
@@ -864,6 +922,8 @@ public static class DemographicCycle
     /// <summary>SecessionEvents.KinState(campaign, owner, culture) is not null, read off the day's table.</summary>
     private static bool HasKinState(Campaign campaign, KinCache kin, Nation owner, string culture)
     {
+        if (kin.Stable)
+            return kin.Living.TryGetValue(culture, out var entry) && (entry.More || entry.First != owner.Id);
         if (!kin.ByPrimary.TryGetValue(culture, out var list)) return false;
         for (var i = 0; i < list.Count; i++)
         {
