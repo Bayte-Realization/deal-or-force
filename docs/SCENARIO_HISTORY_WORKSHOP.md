@@ -6,26 +6,34 @@
 
 ### Как изменить начало кампании
 
-1. Откройте **Сценарии и мастерская**, выберите мод назначения и сценарий 1619, 1854, 1986 или 2024 года. Нажмите **Файлы истории**.
-2. Дайте копии имя. Выберите **Дипломатия**, **Фракции** или **Конфликты**, затем файл в списке справа. Поиск находит тег страны или текст в текущем файле. Переключение между файлами сохраняет правки в черновике.
-3. Для примера откройте в 2024 году **Конфликты → 05_opening_wars.json**. Внутри `opening_wars` измените `name` у первой войны. Нажмите **Проверить файл**, затем **Сохранить копию**.
-4. Вернитесь **К сценариям**. Игра выделит копию. Выберите страну и откройте список войн в новой кампании. При повторном сохранении той же копии в том же моде игра сохранит её ID.
+1. Откройте **Сценарии и мастерская**, выберите мод назначения и сценарий 1619, 1854, 1986 или 2024 года. Нажмите **Страна и история**.
+2. Для примера выберите 2024 год. Введите слева `KOR`, укажите казну `145,75`, налог `41` и численность армии `76543`. Нажмите **Начать за эту страну**. В файл попадёт ставка `0.41`. Пустые поля с подсказкой «По правилам игры» оставляют расчёт игре.
+3. Справа найдите `JPN`, выберите **Пакт о ненападении** и нажмите **Добавить**. Кнопка **К файлу** покажет запись. В списке также есть союз и война. Для войны нападающей будет страна слева. Многосторонний союз правится в файле, чтобы случайно не убрать всех его участников.
+4. Дайте копии имя. При желании откройте **EN / RU** и заполните названия на двух языках. Чтобы оставить исходное описание, не меняйте оба поля описания. Если добавляете своё, заполните оба.
+5. Нажмите **Сохранить копию** и вернитесь **К сценариям**. Игра выделит копию. При повторном сохранении в том же моде её ID сохранится. Для запуска на другом устройстве перенесите весь мод и включите его на экране модов.
 
 **Хотите начать без союзов, пактов и войн?** Включите одноимённый переключатель перед сохранением. Страны сохранят контроль над своими землями. Файлы истории останутся на месте. Чтобы снова применять записанные в них договоры и войны, выключите переключатель и начните новую кампанию. У готового варианта **2024 · Нейтральный старт** он уже включён.
 
 ### Что можно править
+
+Вкладки **Дипломатия**, **Фракции** и **Конфликты** открывают файлы начала кампании. Например, чтобы переименовать войну, откройте **Конфликты → 05_opening_wars.json**, найдите её в `opening_wars`, измените `name` и нажмите **Проверить файл**. Для остальных разделов используйте **Другие файлы**. Поиск находит текст в текущем документе. При переходе между вкладками правки остаются в черновике.
 
 | Раздел | Данные |
 | --- | --- |
 | `diplomacy` | В `pacts` каждая пара содержит два разных тега стран. В `alliances` список участников называется `members`. Другие файлы содержат гарантии, зависимые государства, организации и соглашения. |
 | `factions` | Поля `tag` и `parent` задают фракцию и родительскую страну. `relation` принимает `war`, `truce` или `peace`. Проверьте также территории и долю армии. |
 | `conflicts` | Игра открывает войны из `opening_wars`. Укажите `attacker` и `defender`. Отдельный список `wars` в исторических сценариях служит справочником. При изменении сторон проверьте ещё `tensions` и `sponsorships`. |
+| `countries`, `units` | Показатели, правители, политика, законы, армия и флот. Вкладка страны записывает только изменённые числа в `zz_workshop.json` соответствующего раздела. |
+| `states`, `capitals` | Области и столицы. Для примера откройте `states/SRB.json` и найдите `rs_00`. Для назначения владельца провинции служит таблица `ownership.csv`, поле `owner` региона допускает только `none`. |
+| `deterrence`, `deposits`, `dynasties` | Сдерживание, ресурсы и династии. Видны доступные для этой эпохи разделы. |
 
 Проверка распознаёт ошибки синтаксиса и структуры, а при сохранении ищет повторяющиеся пары в пактах и стартовых войнах всех файлов. Реальные страны и границы зависят от эпохи и активных модов. Проверьте результат в новой кампании.
 
 ### Как устроена копия
 
-Игра берёт список стран, границы и данные эпохи из установленного исходного сценария. Три раздела истории читает из папок копии. Туда можно добавить свои файлы JSON, YAML или YML непосредственно в папку с ID. Откройте сценарий заново после ручных правок. Файл описания — `scenarios/<id>/scenario.json`. Поле `workshop_history.files` перечисляет обязательные файлы. Если хотите убрать все войны, оставьте нужный файл и укажите `"opening_wars": []`. Не добавляйте к этому формату снимок `world.json` или дублирующие списки `starting_*`.
+Игра берёт список стран, границы и данные эпохи из установленного исходного сценария. Дипломатия, фракции и конфликты читаются из папок копии. В остальных разделах открытие файла ничего не копирует. При первой правке файл получает собственную версию в моде. Одноимённый документ занимает место исходного в порядке чтения. Файл с новым именем добавляется после исходных документов. При изменении области, унаследованной из 2024 года, сохраняется способ распределения населения выбранной эпохи.
+
+Файл описания — `scenarios/<id>/scenario.json`. Поле `workshop_history.files` перечисляет обязательные файлы. Свои JSON, YAML и YML добавляйте прямо в `history/<раздел>/<id>/`. После ручных правок откройте сценарий заново. Для удаления всех войн оставьте обязательный файл и укажите `"opening_wars": []`. В этом формате не нужны ни снимок `world.json`, ни дублирующие списки `starting_*`.
 
 Для уже собранного мира используйте **Править карту**. Этот редактор сохраняет снимок с размещёнными армиями и поддерживает прежние стартовые отношения. Самостоятельный мод с собственным генератором можно править на месте в выбранном моде, если его папка истории совпадает с ID сценария и в ней уже есть файлы.
 
@@ -46,6 +54,10 @@ history/diplomacy/harbour/40_arrangements.json
 history/factions/harbour/00_factions.json
 history/conflicts/harbour/00_tensions_and_backers.json
 history/conflicts/harbour/05_opening_wars.json
+history/countries/harbour/zz_workshop.json
+history/units/harbour/zz_workshop.json
+localization/english/scenario_harbour.json
+localization/russian/scenario_harbour.json
 ```
 
 `scenarios/harbour/scenario.json` (2024)
@@ -53,8 +65,9 @@ history/conflicts/harbour/05_opening_wars.json
 ```json
 {
   "id": "harbour",
-  "name": "Harbour",
-  "player_country": "SRB",
+  "name": "scenario.workshop.harbour.name",
+  "description": "scenario.workshop.harbour.brief",
+  "player_country": "KOR",
   "generated_world": true,
   "history": "2024",
   "neutral_start": false,
@@ -69,36 +82,70 @@ history/conflicts/harbour/05_opening_wars.json
       "diplomacy/40_arrangements.json",
       "factions/00_factions.json",
       "conflicts/00_tensions_and_backers.json",
-      "conflicts/05_opening_wars.json"
+      "conflicts/05_opening_wars.json",
+      "countries/zz_workshop.json",
+      "units/zz_workshop.json"
     ]
   }
 }
+```
+
+`history/countries/harbour/zz_workshop.json`
+
+```json
+{ "KOR": { "treasury": 145.75, "tax_rate": 0.41 } }
+```
+
+`history/units/harbour/zz_workshop.json`
+
+```json
+{ "KOR": 76543 }
+```
+
+`localization/english/scenario_harbour.json`
+
+```json
+{ "scenario.workshop.harbour.name": "Harbour council", "scenario.workshop.harbour.brief": "Choose your first partner." }
+```
+
+`localization/russian/scenario_harbour.json`
+
+```json
+{ "scenario.workshop.harbour.name": "Совет гавани", "scenario.workshop.harbour.brief": "Выберите первого партнёра." }
 ```
 
 ## English
 
 ### Edit a campaign opening
 
-1. Open **Scenarios & workshop**, select the destination mod and choose 1619, 1854, 1986 or 2024. Select **History files**.
-2. Name your copy. Pick **Diplomacy**, **Factions** or **Conflicts**, then use the file menu on the right. Search for a country tag or text in the current document. You can switch documents while keeping edits in the draft.
-3. For a first change, open **Conflicts → 05_opening_wars.json** in 2024. Change the first war’s `name` under `opening_wars`. Select **Check file**, then **Save a copy**.
-4. Select **Back to scenarios**. The browser selects your copy. Choose a country and check the war list in a new campaign. Saving this copy again in the same mod keeps its ID.
+1. Open **Scenarios & workshop**, select the destination mod and choose 1619, 1854, 1986 or 2024. Select **Country & history**.
+2. Try 2024. Enter `KOR` on the left. Set the treasury to `145.75`, the tax rate to `41` and active personnel to `76543`. Pick **Start as this country**. The editor writes `0.41` to the file. Fields showing **Game default** let the game calculate their values.
+3. Find `JPN` on the right, select **Non-aggression pact** and choose **Add**. Use **Open file** to inspect the entry. You can also add an alliance or a war. The country on the left attacks the one on the right. Review group alliances in the source file to avoid removing all members by accident.
+4. Name your copy. To include translations, open **EN / RU** and fill in both titles. Leave both descriptions empty to use the original brief, or enter your own in each language.
+5. Choose **Save a copy**, then **Back to scenarios**. The browser selects your copy. Saving it again in the same mod keeps its ID. To play on another device, transfer the whole mod and enable it there.
 
 **Want a peaceful opening?** Turn on **No alliances, pacts or wars** before saving. Each country keeps control of its own land. The files retain the authored treaties and wars. Turn the switch off and start a new campaign to use them again. The **2024 · Neutral start** preset already has this switch enabled.
 
 ### What the files control
+
+Open **Diplomacy**, **Factions** or **Conflicts** for the opening documents. For example, in **Conflicts → 05_opening_wars.json**, find the first war’s `name` under `opening_wars`. Edit the name and select **Check file**. Use **More files** to browse the other categories. Search looks inside the current document. You can switch tabs without losing draft changes.
 
 | Folder | Data |
 | --- | --- |
 | `diplomacy` | Each pair in `pacts` needs two distinct country tags. Entries in `alliances` use `members`. Other files cover guarantees, subjects, organizations and agreements. |
 | `factions` | Use `tag` for the faction and `parent` for its parent country. Set `relation` to `war`, `truce` or `peace`. Review the territories and army share too. |
 | `conflicts` | The campaign starts wars listed in `opening_wars`. Set `attacker` and `defender`. The separate `wars` lists in historical scenarios are reference material. Review `tensions` and `sponsorships` if you change the participants. |
+| `countries`, `units` | Figures, rulers, politics, laws, armies and fleets. The country sheet saves the changed numbers in each category's `zz_workshop.json`. |
+| `states`, `capitals` | Regions and capitals. Try `states/SRB.json` and find `rs_00`. The province ownership table is `ownership.csv`. The only valid value of a region’s `owner` field is `none`. |
+| `deterrence`, `deposits`, `dynasties` | Deterrence, resources and dynasties. Available categories depend on the bookmark. |
 
 Validation checks syntax and row structure. Saving checks all files for repeated pact pairs and opening wars. The actual countries and borders depend on the era and enabled mods. Test your changes in a new campaign.
 
 ### What you need to keep
 
-The installed source scenario supplies the roster, borders and era content. The copy supplies the three opening folders. Add JSON, YAML or YML files directly under the respective scenario ID folders and reopen after manual edits. The scenario description lives in `scenarios/<id>/scenario.json`. The `workshop_history.files` list names required files. To remove the initial wars, keep the required file and use `"opening_wars": []`. Keep this format separate from a `world.json` snapshot and inline `starting_*` lists.
+The installed source scenario supplies the roster, borders and era content. The copy supplies diplomacy, factions and conflicts. The editor copies files in other categories only when you change them. A matching filename replaces its original in the same position in the load order. Files with new names follow the original documents. A region inherited from 2024 keeps the selected era’s population weighting.
+
+Add JSON, YAML or YML files directly under `history/<category>/<id>/` and reopen after manual edits. The scenario description lives in `scenarios/<id>/scenario.json`. The `workshop_history.files` list names required files. To remove the initial wars, keep the required file and use `"opening_wars": []`. This format needs neither a `world.json` snapshot nor inline `starting_*` lists.
 
 For a world that already has deployed armies, use **Edit map**. That editor saves snapshots and supports the earlier starting relations. A standalone generated mod can edit an existing history folder in place when the folder matches the scenario ID and the author has selected that mod.
 

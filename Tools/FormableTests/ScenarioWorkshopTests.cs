@@ -148,7 +148,9 @@ static class ScenarioWorkshopTests
         if (!MapRasterCatalog.TryBuildProvinceTopology(WorldMapSource.States, WorldMapSource.Control,
                 WorldMapSource.Width, WorldMapSource.Height, out var map, out var why)) throw new InvalidOperationException(why);
         world.AttachProvinceTopology(map);
+        world.IsPaused = false;
         world.TickDay();
+        Check(world.ElapsedDays == 1 && world.SimulationFault.Length == 0, "the new start completes one full day");
         var saveRoot = Path.Combine(root, "saves");
         var before = CampaignFingerprint.Of(world);
         SaveSystem.Save(saveRoot, "workshop", world, "");

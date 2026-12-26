@@ -31,6 +31,7 @@ public partial class ExportVerification
         await probe.SetUpCountry();
         await probe.EditRelations();
         await probe.Browse();
+        await probe.Translate();
         await probe.RoundTrip(root);
     }
 
@@ -60,6 +61,13 @@ public partial class ExportVerification
             var field = Find<LineEdit>(name);
             field.Text = text;
             field.EmitSignal(LineEdit.SignalName.TextChanged, text);
+        }
+
+        private void Brief(string name, string text)
+        {
+            var field = Find<TextEdit>(name);
+            field.Text = text;
+            field.EmitSignal(TextEdit.SignalName.TextChanged);
         }
 
         private void Select(string name, string prefix)
@@ -148,6 +156,34 @@ public partial class ExportVerification
             await owner.Capture("scenario-workshop-neutral");
         }
 
+        private const string EnglishTitle = "Harbour council";
+        private const string RussianTitle = "Совет гавани";
+        private const string EnglishBrief = "Choose your first partner.";
+        private const string RussianBrief = "Выберите первого партнёра.";
+
+        internal async Task Translate()
+        {
+            await Click("HistoryLanguages");
+            foreach (var name in new[] { "HistoryTitleEN", "HistoryTitleRU", "HistoryBriefEN", "HistoryBriefRU" })
+            {
+                var field = Find<Control>(name);
+                owner.CheckFits(field, name);
+                owner.Check(field.IsVisibleInTree() && field.Size.Y >= 34, name + " is readable");
+            }
+            Enter("HistoryTitleEN", EnglishTitle);
+            Enter("HistoryTitleRU", RussianTitle);
+            Brief("HistoryBriefEN", EnglishBrief);
+            await Click("HistorySourceSave");
+            owner.Check(string.IsNullOrEmpty(Host.SavedSourceId) &&
+                Find<Label>("HistorySourceStatus").Text == Loc.Get("scenario.sheet.brief_required"),
+                "an incomplete custom brief leaves the draft and source untouched");
+            Brief("HistoryBriefRU", RussianBrief);
+            await Click("HistorySourceValidate");
+            owner.Check(Find<Label>("HistorySourceStatus").Text == Loc.Get("scenario.sheet.texts_valid"),
+                "both languages validate together");
+            await owner.Capture("scenario-workshop-texts");
+        }
+
         internal async Task RoundTrip(string root)
         {
             await Click("HistorySourceSave");
@@ -163,14 +199,29 @@ public partial class ExportVerification
                 "unmodified templates and a world snapshot are absent");
             await Click("WorkshopScenarios");
             owner.Check((await Card(id)).ButtonPressed, "the new bookmark stays selected");
+            var russian = Loc.Language == "russian";
+            owner.Check(Find<Label>("ScenarioDescription").Text.Contains(russian ? RussianBrief : EnglishBrief),
+                "the local preview uses the new brief before package activation");
             await Click("EditScenarioHistory");
+            owner.Check(Find<LineEdit>("HistorySourceName").Text == (russian ? RussianTitle : EnglishTitle),
+                "the active-language scenario title is restored");
             owner.Check(Find<LineEdit>("HistorySheetTax").Text == "41" &&
                 Find<LineEdit>("HistorySheetArmy").Text == "76543", "the reopened copy restores the visible figures");
             await Click("HistorySourceNeutral");
             Enter("HistorySheetPartnerSearch", "JPN");
             owner.Check(!Find<Button>("HistorySheetRemove").Disabled, "turning off neutrality restores the pact");
+            await Click("HistoryLanguages");
+            owner.Check(Find<LineEdit>("HistoryTitleEN").Text == EnglishTitle &&
+                Find<LineEdit>("HistoryTitleRU").Text == RussianTitle, "both language files reopen together");
+            Enter("HistoryTitleEN", EnglishTitle + " II");
+            await Click("HistorySheet");
             await Click("HistorySourceSave");
             owner.Check(Host.SavedSourceId == id && File.Exists(manifest + ".bak"), "save-in-place keeps the id and backs up the manifest");
+            var en = Path.Combine(root, ScenarioHistoryDraft.CaptionPath(id, "english"));
+            var ru = Path.Combine(root, ScenarioHistoryDraft.CaptionPath(id, "russian"));
+            owner.Check(File.Exists(en + ".bak") && File.ReadAllText(en).Contains(EnglishTitle + " II") &&
+                !File.Exists(ru + ".bak") && File.ReadAllText(ru).Contains(RussianTitle),
+                "only the edited translation is rewritten");
             await owner.Capture("scenario-workshop-reopened");
             await Click("WorkshopScenarios");
             owner.Check((await Card(id)).ButtonPressed, "no unsaved changes remain");

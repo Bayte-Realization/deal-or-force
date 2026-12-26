@@ -46,5 +46,16 @@
   "scenario.sheet.link_fmt": "{0} · {1}",
   "scenario.sheet.group": "Состав союза меняется в файле.",
   "scenario.sheet.updated_fmt": "Изменён файл {0}. Сохраните сценарий.",
-  "scenario.sheet.editor": "Страна и история"
+  "scenario.sheet.editor": "Страна и история",
+  "scenario.sheet.languages": "EN / RU",
+  "scenario.sheet.english": "Название на английском",
+  "scenario.sheet.russian": "Название на русском",
+  "scenario.sheet.brief": "Описание сценария",
+  "scenario.sheet.brief_hint": "Оставьте оба описания пустыми, чтобы сохранить исходный текст.",
+  "scenario.sheet.texts_hint": "Укажите названия на двух языках. Чтобы оставить исходный текст, не заполняйте описания.",
+  "scenario.sheet.title_required": "Укажите название на русском и английском языках.",
+  "scenario.sheet.brief_required": "Заполните описание на обоих языках.",
+  "scenario.sheet.check_texts": "Проверить тексты",
+  "scenario.sheet.texts_valid": "Названия и описания готовы к сохранению.",
+  "scenario.sheet.translation_exists_fmt": "Файл {0} уже есть в моде. Проверьте его перед добавлением переводов."
 }

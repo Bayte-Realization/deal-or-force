@@ -27,12 +27,11 @@ public sealed partial class ScenarioHistoryDraft
     private string _tableRoot;
 
     public string Id { get; }
-    public string Name { get; set; }
     public bool NeutralStart { get; set; }
     public string PlayerCountry { get; private set; }
     public string HistoryFolder => _source.EffectiveHistoryFolder;
     public bool HasSavedVersion => _baseline.ContainsKey(_manifestPath);
-    public bool Dirty => !HasSavedVersion || Name != _savedName || NeutralStart != _savedNeutral ||
+    public bool Dirty => !HasSavedVersion || TextsChanged || NeutralStart != _savedNeutral ||
         PlayerCountry != _savedPlayer || _documents.Any(pair => pair.Value != _baseline.GetValueOrDefault(pair.Key));
     public IReadOnlyCollection<string> Paths => _documents.Keys;
     public IEnumerable<string> BrowsePaths => _documents.Keys.Union(_templates.Keys, StringComparer.OrdinalIgnoreCase);
@@ -71,7 +70,7 @@ public sealed partial class ScenarioHistoryDraft
     {
         if (string.IsNullOrWhiteSpace(Name)) throw new InvalidDataException(Loc.Get("scenario.source.need_name"));
         var edits = new JsonObject();
-        if (Name != _savedName) edits["name"] = Name.Trim();
+        SetCaptionKeys(edits);
         if (NeutralStart != _savedNeutral) edits["neutral_start"] = NeutralStart;
         if (PlayerCountry != _savedPlayer) edits["player_country"] = PlayerCountry;
         var text = edits.Count == 0 ? _manifest : ScenarioJsonFields.Set(_manifest, edits);
@@ -111,7 +110,7 @@ public sealed partial class ScenarioHistoryDraft
                 throw new InvalidDataException(Loc.Get("scenario.source.exists"));
             return;
         }
-        if (!found.SetEquals(_baseline.Keys.Where(k => k != _manifestPath)))
+        if (!found.SetEquals(_baseline.Keys.Where(k => k.StartsWith("history/", StringComparison.Ordinal))))
             throw new InvalidDataException(Loc.Get("scenario.source.external"));
     }
 
@@ -140,6 +139,7 @@ public sealed partial class ScenarioHistoryDraft
             ValidateText(path, text, seen);
             if (text != _baseline.GetValueOrDefault(path)) changes.Add(path, text);
         }
+        StageCaptions(changes);
         if (manifest != _baseline.GetValueOrDefault(_manifestPath)) changes.Add(_manifestPath, manifest);
         return changes;
     }
@@ -158,6 +158,7 @@ public sealed partial class ScenarioHistoryDraft
             foreach (var (key, value) in changes) _baseline[key] = value;
         }
         _manifest = manifest;
+        AcceptCaptions();
         _savedName = Name = Name.Trim();
         _savedNeutral = NeutralStart;
         _savedPlayer = PlayerCountry;

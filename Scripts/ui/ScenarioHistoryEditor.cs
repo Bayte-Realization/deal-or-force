@@ -48,6 +48,7 @@ public partial class DealOrForceGame
             Tabs();
             BuildFiles();
             BuildSheet();
+            BuildCaptions();
             Footer();
             ShowSheet();
         }
@@ -102,6 +103,9 @@ public partial class DealOrForceGame
             _name = Field(row, "HistorySourceName", Loc.Get("scenario.source.name"));
             _name.Text = _draft.Name;
             _name.TextChanged += text => { _draft.Name = text; Refresh(); };
+            _languages = _game.ActionButton(Sheet("languages"), EditCaptions, _touch ? 138 : 120, Height);
+            _languages.Name = "HistoryLanguages";
+            row.AddChild(_languages);
             var neutral = new CheckButton
             {
                 Name = "HistorySourceNeutral", Text = Loc.Get("scenario.source.neutral"),
@@ -183,13 +187,15 @@ public partial class DealOrForceGame
             _game._authorDirty = _draft.Dirty || FieldsDirty();
             _hint.Text = Loc.Get(HintKey());
             _save.Text = Loc.Get(_draft.HasSavedVersion ? "scenario.source.save" : "scenario.source.create");
-            _check.Text = Loc.Get(_sheet.Visible ? "scenario.sheet.apply" : "scenario.source.check");
+            _check.Text = _texts.Visible ? Sheet("check_texts") :
+                Loc.Get(_sheet.Visible ? "scenario.sheet.apply" : "scenario.source.check");
             var state = !_draft.HasSavedVersion ? "new" : _game._authorDirty ? "unsaved" : "ready";
             Status(Loc.Get("scenario.source." + state));
         }
 
         private string HintKey()
         {
+            if (_texts.Visible) return "scenario.sheet.texts_hint";
             if (_draft.NeutralStart) return "scenario.source.neutral_hint";
             if (_sheet.Visible) return "scenario.sheet.hint";
             if (_draft.IsInherited(_current)) return "scenario.sheet.inherited_hint";
@@ -207,6 +213,12 @@ public partial class DealOrForceGame
             try
             {
                 if (_sheet.Visible) { Status(Loc.Get("scenario.sheet.applied")); return; }
+                if (_texts.Visible)
+                {
+                    _draft.ValidateCaptions();
+                    Status(Sheet("texts_valid"));
+                    return;
+                }
                 _draft.ValidateDocument(_current);
                 Status(Loc.Format("scenario.source.valid_fmt", Path.GetFileName(_current)));
             }
@@ -221,7 +233,7 @@ public partial class DealOrForceGame
                 _draft.Save();
                 _game._authorScenarioId = _game.SavedSourceId = _draft.Id;
                 _name.Text = _draft.Name;
-                if (!_sheet.Visible) { _raw = _draft.Text(_current); _shown = _editor.Text; }
+                if (_editor.Visible) { _raw = _draft.Text(_current); _shown = _editor.Text; }
                 RefreshDetails();
                 Refresh();
                 Status(Loc.Format("scenario.source.saved_fmt", _draft.Name));

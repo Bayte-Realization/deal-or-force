@@ -48,10 +48,11 @@ public static class ScenarioLibrary
                     if (!usesBaseWorld && !File.Exists(path)) continue;
                     ScenarioHistory.RegisterScenario(manifest.Id, Path.GetDirectoryName(Path.GetFullPath(file)));
                     if (!manifest.Listed && !includeUnlisted) continue;
+                    var caption = ScenarioHistoryDraft.PreviewCaption(manifest, file, root == localRoot);
                     found[manifest.Id] = new(
                         manifest.Id,
-                        manifest.Name,
-                        manifest.Description ?? "",
+                        caption.Title,
+                        caption.Brief,
                         path,
                         file,
                         manifest.EffectiveSkin ?? "",

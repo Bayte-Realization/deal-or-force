@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Unicode;
 
 namespace DealOrForce.Simulation;
 
@@ -12,6 +14,11 @@ namespace DealOrForce.Simulation;
 /// unknown sections and numeric tokens outside those values stay untouched.</summary>
 internal static class ScenarioJsonFields
 {
+    private static readonly JsonSerializerOptions Readable = new()
+    {
+        Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
+    };
+
     internal static JsonObject Object(string text)
     {
         var options = GameDataLoader.ForgivingJson;
@@ -70,7 +77,7 @@ internal static class ScenarioJsonFields
         }
         var comma = list.Count > 0 ? "," : "";
         var indent = NewLine(original) + "    ";
-        var values = string.Join("," + indent, additions.Select(n => n.ToJsonString()));
+        var values = string.Join("," + indent, additions.Select(n => n.ToJsonString(Readable)));
         return Replace(bytes, start + last, start + last, comma + indent + values);
     }
 
@@ -135,7 +142,7 @@ internal static class ScenarioJsonFields
     {
         var current = Object(original);
         var changes = fields.Where(p => !current.ContainsKey(p.Key) || !JsonNode.DeepEquals(p.Value, current[p.Key]))
-            .ToDictionary(p => p.Key, p => p.Value?.ToJsonString() ?? "null", StringComparer.Ordinal);
+            .ToDictionary(p => p.Key, p => p.Value?.ToJsonString(Readable) ?? "null", StringComparer.Ordinal);
         if (changes.Count == 0) return original;
         var bytes = Encoding.UTF8.GetBytes(original);
         var reader = new Utf8JsonReader(bytes, ReaderOptions);

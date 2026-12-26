@@ -46,5 +46,16 @@
   "scenario.sheet.link_fmt": "{0} · {1}",
   "scenario.sheet.group": "Edit all members together in the file.",
   "scenario.sheet.updated_fmt": "Updated {0}. Save to use this opening.",
-  "scenario.sheet.editor": "Country & history"
+  "scenario.sheet.editor": "Country & history",
+  "scenario.sheet.languages": "EN / RU",
+  "scenario.sheet.english": "English title",
+  "scenario.sheet.russian": "Russian title",
+  "scenario.sheet.brief": "Opening brief",
+  "scenario.sheet.brief_hint": "Leave both briefs empty to keep the original scenario text.",
+  "scenario.sheet.texts_hint": "Edit both titles to create mod translations. Leave both descriptions empty to keep the original brief.",
+  "scenario.sheet.title_required": "Add a title in both English and Russian.",
+  "scenario.sheet.brief_required": "Complete both descriptions for a bilingual brief.",
+  "scenario.sheet.check_texts": "Check translations",
+  "scenario.sheet.texts_valid": "The titles and descriptions are ready to save.",
+  "scenario.sheet.translation_exists_fmt": "The file {0} already belongs to this mod. Check it before adding translations."
 }

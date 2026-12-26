@@ -8,9 +8,9 @@ Main menu → "Singleplayer" → "Scenarios & workshop". Pick a scenario, then a
 directly on the map. From the country picker you can go back with the "Scenarios / editor"
 button.
 
-To change diplomacy, factions or conflicts before the world is built, choose **History files**.
-The [scenario history guide](SCENARIO_HISTORY_WORKSHOP.md#english) covers the neutral switch,
-the mod folder layout and how to reopen a copy.
+Choose **Country & history** to set a country's starting figures, pacts and wars.
+The [scenario history guide](SCENARIO_HISTORY_WORKSHOP.md#english) covers neutral starts,
+editing a region, adding translations and reopening your mod.
 
 "Create scenario from this world" saves an independent copy of the current campaign. It is a
 copy and nothing more: changing the date does not turn modern populations, economies and

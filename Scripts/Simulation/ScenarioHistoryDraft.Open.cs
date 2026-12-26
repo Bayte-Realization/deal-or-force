@@ -88,6 +88,7 @@ public sealed partial class ScenarioHistoryDraft
         var draft = new ScenarioHistoryDraft(origin.Root, origin.InPlace ? entry.Id : copyId);
         draft.ReadFiles(origin);
         draft.PrepareManifest(origin);
+        draft.ReadCaptions(origin);
         return draft;
     }
 
