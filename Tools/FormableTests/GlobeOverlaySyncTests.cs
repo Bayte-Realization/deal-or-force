@@ -292,6 +292,7 @@ public static class GlobeOverlaySyncTests
         var plateSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobePlateRepaint.cs"));
         var simRunnerSrc = File.ReadAllText(Path.Combine(root, "Scripts", "Simulation", "BackgroundSimRunner.cs"));
         var gameSrc = File.ReadAllText(Path.Combine(root, "Scripts", "DealOrForceGame.cs"));
+        var frameSrc = File.ReadAllText(Path.Combine(root, "Scripts", "DealOrForceGame.Frame.cs"));
 
         var tryReadIdx = globeSrc.IndexOf("private bool TryBeginFrameRead(", StringComparison.Ordinal);
         var syncIdx = globeSrc.IndexOf("private void SyncFencedWorldVisuals(", StringComparison.Ordinal);
@@ -453,14 +454,14 @@ public static class GlobeOverlaySyncTests
         var offMainDesk6 = SmoothTimePacer.MainThreadPolicy(SmoothTimeMode.Off, 6, mobileRuntime: false);
         var offMainMob6 = SmoothTimePacer.MainThreadPolicy(SmoothTimeMode.Off, 6, mobileRuntime: true);
         var adaptMainDesk8 = SmoothTimePacer.MainThreadPolicy(SmoothTimeMode.Adaptive, 8, mobileRuntime: false);
-        Check(gameSrc.Contains("SmoothTimePacer.MainThreadPolicy(smoothMode, _speed, _isMobileRuntime)", StringComparison.Ordinal) &&
-              gameSrc.Contains("framePolicy.LiveReadIntervalMs", StringComparison.Ordinal) &&
-              gameSrc.Contains("framePolicy.FrameShieldBudgetMs", StringComparison.Ordinal) &&
+        Check(frameSrc.Contains("SmoothTimePacer.MainThreadPolicy(smoothMode, _speed, _isMobileRuntime)", StringComparison.Ordinal) &&
+              frameSrc.Contains("framePolicy.LiveReadIntervalMs", StringComparison.Ordinal) &&
+              frameSrc.Contains("framePolicy.FrameShieldBudgetMs", StringComparison.Ordinal) &&
               offMainDesk8.LiveReadIntervalMs == 100UL && offMainMob8.LiveReadIntervalMs == 320UL &&
               offMainDesk6.LiveReadIntervalMs == 75UL && offMainMob6.LiveReadIntervalMs == 180UL &&
               adaptMainDesk8.FrameShieldBudgetMs > 0.0 && adaptMainDesk8.LiveReadIntervalMs >= 100UL &&
               gameSrc.Contains("_simRunner.SetDesiredClockState(desiredPaused, _speed);", StringComparison.Ordinal) &&
-              gameSrc.Contains("_globe?.SyncWorldVisualsUnderReadLock(_campaign, delta)", StringComparison.Ordinal),
+              frameSrc.Contains("_globe?.SyncWorldVisualsUnderReadLock(_campaign, delta)", StringComparison.Ordinal),
             "DealOrForceGame routes live read intervals & frame shield through SmoothTimePacer.MainThreadPolicy, uses non-blocking SetDesiredClockState, and shares step-boundary read lock");
     }
 

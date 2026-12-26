@@ -12,18 +12,6 @@ public partial class DealOrForceGame
     private readonly List<double> _frameDurations = new(600);
     private readonly Dictionary<string, (double Time, long Allocations, int Runs)> _lastProfiles = new();
 
-    private double _stEngineGapMs;
-    private double _stProcMs;
-    private double _stDrainMs;
-    private double _stLockFreeMs;
-    private double _stFencedWaitMs;
-    private double _stFencedReadMs;
-    private double _stHudRefreshMs;
-    private double _stNewShellMs;
-    private double _stFencedGlobeMs;
-    private double _stModMs;
-    private double _stAutosaveMs;
-    private double _stSyncClockMs;
     private long _lastProcessEndTicks, _gapStartedTicks, _gapEndedTicks;
     private ulong _pipelinesSeen;
 
@@ -38,25 +26,6 @@ public partial class DealOrForceGame
         var fresh = count >= _pipelinesSeen ? count - _pipelinesSeen : 0;
         _pipelinesSeen = count;
         return fresh;
-    }
-
-    internal void RecordFramePhases(
-        double engineGapMs, double procMs, double drainMs, double lockFreeMs,
-        double fencedWaitMs, double fencedReadMs, double hudRefreshMs, double newShellMs,
-        double fencedGlobeMs, double modMs, double autosaveMs, double syncClockMs)
-    {
-        _stEngineGapMs = engineGapMs;
-        _stProcMs = procMs;
-        _stDrainMs = drainMs;
-        _stLockFreeMs = lockFreeMs;
-        _stFencedWaitMs = fencedWaitMs;
-        _stFencedReadMs = fencedReadMs;
-        _stHudRefreshMs = hudRefreshMs;
-        _stNewShellMs = newShellMs;
-        _stFencedGlobeMs = fencedGlobeMs;
-        _stModMs = modMs;
-        _stAutosaveMs = autosaveMs;
-        _stSyncClockMs = syncClockMs;
     }
 
     private void StartDiagnostics()
@@ -161,7 +130,7 @@ public partial class DealOrForceGame
         _frameReportAccumulator += wall / 1000.0;
         if (_frameDurations.Count < 4096) _frameDurations.Add(wall);
         if (wall >= StallLogMs && (StallLogMs < 100 || !_isBackgroundFramePaced)) DiagnosticLogs.Write("performance", $"FRAME_STALL frame_ms={DiagnosticLogs.N(wall)} speed={_speed} paused={_campaign.IsPaused} pending_seconds={DiagnosticLogs.N(_frameClock.Pending)} " +
-            $"phases=gap={DiagnosticLogs.N(_stEngineGapMs)}/proc={DiagnosticLogs.N(_stProcMs)}/drain={DiagnosticLogs.N(_stDrainMs)}/lf={DiagnosticLogs.N(_stLockFreeMs)}/fw={DiagnosticLogs.N(_stFencedWaitMs)}/fr={DiagnosticLogs.N(_stFencedReadMs)}/hud={DiagnosticLogs.N(_stHudRefreshMs)}/shell={DiagnosticLogs.N(_stNewShellMs)}/globe={DiagnosticLogs.N(_stFencedGlobeMs)}/mod={DiagnosticLogs.N(_stModMs)}/save={DiagnosticLogs.N(_stAutosaveMs)}/clk={DiagnosticLogs.N(_stSyncClockMs)} " +
+            $"phases=gap={DiagnosticLogs.N(_reportedFrame.EngineGap)}/proc={DiagnosticLogs.N(_reportedFrame.Process)}/drain={DiagnosticLogs.N(_reportedFrame.Drain)}/lf={DiagnosticLogs.N(_reportedFrame.LockFree)}/fw={DiagnosticLogs.N(_reportedFrame.FencedWait)}/fr={DiagnosticLogs.N(_reportedFrame.FencedRead)}/hud={DiagnosticLogs.N(_reportedFrame.HudRefresh)}/shell={DiagnosticLogs.N(_reportedFrame.NewShell)}/globe={DiagnosticLogs.N(_reportedFrame.FencedGlobe)}/mod={DiagnosticLogs.N(_reportedFrame.Mods)}/save={DiagnosticLogs.N(_reportedFrame.Autosave)}/clk={DiagnosticLogs.N(_reportedFrame.SyncClock)} " +
             $"after={ButtonMotion.LastPressed} {DiagnosticLogs.N((now - ButtonMotion.LastPressedUsec) / 1000.0)}ms_ago " +
             $"gc={frameGc0}/{frameGc1}/{frameGc2} gc_pause_ms={DiagnosticLogs.N(frameGcPauseMs)} " +
             $"engine=process={DiagnosticLogs.N(engineProcessMs)}/setup={DiagnosticLogs.N(renderSetupMs)}/globe_cpu={DiagnosticLogs.N(globeRenderCpuMs)}/root_cpu={DiagnosticLogs.N(rootRenderCpuMs)} " +
@@ -182,6 +151,7 @@ public partial class DealOrForceGame
             $"{ProcessorUse(seconds)} allocated_by_part=drain={_windowAllocatedDrain}/lf={_windowAllocatedLockFree}/hud={_windowAllocatedHud}/shell={_windowAllocatedShell}/globe={_windowAllocatedGlobe} " +
             $"lf_by_part={LockFreeAllocations()} army_by_part={ArmyAllocations()} {SimulationThreadUse()}");
         (_windowAllocatedDrain, _windowAllocatedLockFree, _windowAllocatedHud, _windowAllocatedShell, _windowAllocatedGlobe) = (0, 0, 0, 0, 0);
+        MapCpuTiming.Flush();
         _windowGpuMs = 0;
         (_windowEngineProcessMs, _windowRenderSetupMs, _windowGlobeRenderCpuMs, _windowRootRenderCpuMs) = (0, 0, 0, 0);
         _windowGcPause = gcPause;

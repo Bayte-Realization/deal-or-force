@@ -266,6 +266,6 @@ public sealed partial class DealOrForceGame
 {
     internal BackgroundSimRunner VerificationFirstPlayRunner => _simRunner;
     internal ExportVerification.FirstPlayPhases VerificationFirstPlayPhases =>
-        new(_stEngineGapMs, _stProcMs, _stSyncClockMs, _stDrainMs, _stLockFreeMs, _stFencedWaitMs,
-            _stFencedReadMs, _stHudRefreshMs, _stNewShellMs, _stFencedGlobeMs, FrameSeams.MapMs);
+        new(_reportedFrame.EngineGap, _reportedFrame.Process, _reportedFrame.SyncClock, _reportedFrame.Drain, _reportedFrame.LockFree, _reportedFrame.FencedWait,
+            _reportedFrame.FencedRead, _reportedFrame.HudRefresh, _reportedFrame.NewShell, _reportedFrame.FencedGlobe, FrameSeams.MapMs);
 }

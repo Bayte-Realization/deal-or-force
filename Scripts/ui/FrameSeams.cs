@@ -17,6 +17,7 @@ internal static class FrameSeams
     private const int Parts = 12;
     private static readonly string[] Names = new string[Parts];
     private static readonly double[] Spent = new double[Parts];
+    private static readonly double[] Cpu = new double[Parts];
     private static int _parts;
     private static long _mapStarted, _partStarted, _drawStarted, _drawEnded;
     private static bool _listening;
@@ -36,6 +37,7 @@ internal static class FrameSeams
     internal static void Listen()
     {
         if (_listening) return;
+        MapCpuTiming.Configure(Parts);
         _listening = true;
         RenderingServer.FramePreDraw += () => _drawStarted = Stopwatch.GetTimestamp();
         RenderingServer.FramePostDraw += () =>
@@ -60,6 +62,7 @@ internal static class FrameSeams
     {
         _mapStarted = _partStarted = Stopwatch.GetTimestamp();
         _parts = 0;
+        if (MapCpuTiming.Active) MapCpuTiming.Begin();
     }
 
     /// <summary>The part of the map's frame that has just been done.</summary>
@@ -69,7 +72,9 @@ internal static class FrameSeams
         if (_parts < Parts)
         {
             Names[_parts] = name;
-            Spent[_parts++] = Stopwatch.GetElapsedTime(_partStarted, now).TotalMilliseconds;
+            Spent[_parts] = Stopwatch.GetElapsedTime(_partStarted, now).TotalMilliseconds;
+            if (MapCpuTiming.Active) Cpu[_parts] = MapCpuTiming.Record(name, Spent[_parts]);
+            _parts++;
         }
         _partStarted = now;
     }
@@ -149,7 +154,12 @@ internal static class FrameSeams
         var text = new StringBuilder(160).Append("seams=map=").Append(DiagnosticLogs.N(MapMs)).Append("/nodes=").Append(DiagnosticLogs.N(tree))
             .Append("/draw=").Append(DiagnosticLogs.N(DrawMs)).Append("/wait=").Append(DiagnosticLogs.N(wait));
         for (var i = 0; i < _parts; i++)
-            if (Spent[i] >= 1.0) text.Append('/').Append(Names[i]).Append('=').Append(DiagnosticLogs.N(Spent[i]));
+        {
+            if (Spent[i] < 1.0) continue;
+            text.Append('/').Append(Names[i]).Append('=').Append(DiagnosticLogs.N(Spent[i]));
+            if (MapCpuTiming.Active && Cpu[i] >= 0)
+                text.Append('/').Append(Names[i]).Append("_cpu=").Append(DiagnosticLogs.N(Cpu[i]));
+        }
         return text.ToString();
     }
 }

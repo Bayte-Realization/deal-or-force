@@ -60,6 +60,7 @@ public sealed partial class GlobePresentation
                                     !camTransform.IsEqualApprox(_overlayLastCamTransform) ||
                                     MathF.Abs(_camera.Size - _overlayLastCamSize) > 1e-4f;
 
+        FrameSeams.MapPart("surface_pose");
         if (camMoved && !_turboRenderThisFrame)
             WakeGlobeRendering();
 
@@ -79,20 +80,25 @@ public sealed partial class GlobePresentation
             SyncBattleMarkerCameraState();
         }
 
+        FrameSeams.MapPart("horizon_markers");
         if (_movementLayer is not null && IsInstanceValid(_movementLayer) &&
             (camMoved || projectionSwitched || _movementLayer.NeedsCameraSync()))
         {
             _movementLayer.SyncCameraLockedTransforms(_camera);
         }
 
+        FrameSeams.MapPart("movement_sync");
         UpdateCityLabels(delta, snap, allowCampaignRead: false);
+        FrameSeams.MapPart("city_names");
 
         var snapPlayerMapIndex = snap is { Version: > 0 }
             ? snap.PlayerMapIndex
             : (_countryVisCachedPlayer >= -1 ? _countryVisCachedPlayer : -1);
         UpdateCountryLabelVisibility(delta, snapPlayerMapIndex);
+        FrameSeams.MapPart("country_names");
         CullRegionLabelsPastHorizon();
         UpdateRegionLabels(delta);
+        FrameSeams.MapPart("region_names");
 
         KeepRegionIconsVisualSync(delta);
         if (PlacementQueueMarkCount != 0)

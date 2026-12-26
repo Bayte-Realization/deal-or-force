@@ -187,24 +187,42 @@ public partial class ExportVerification
         }, observe: async () =>
         {
             var marker = globe.VerificationSelectionCanvas;
+            var status = globe.VerificationSelectionStatus;
+            var priorityAtNotice = false;
+            var textReady = 0L;
+            void ObserveWaitNotice()
+            {
+                if (!status.IsVisibleInTree() || textReady != 0) return;
+                // Measure the lease on the frame that actually shows the text. A
+                // slow present may outlast the 120 ms lease before ProcessFrame.
+                textReady = Stopwatch.GetTimestamp();
+                priorityAtNotice = globe.VerificationMapPriorityHeld &&
+                    world.AccessGate.HasPriorityReaderRequested && dispatches == 0;
+            }
             marker.Draw += OnMarkerDraw;
+            status.VisibilityChanged += ObserveWaitNotice;
             try
             {
                 var until = Time.GetTicksMsec() + 850;
                 while (globe.VerificationSelectionMessage.Length == 0 && Time.GetTicksMsec() < until)
                     await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-                var textReady = Stopwatch.GetTimestamp();
+                var observed = Stopwatch.GetTimestamp();
                 Check(globe.VerificationSelectionMessage == Simulation.Loc.Get("map.pick.waiting") &&
-                    globe.VerificationMapPriorityHeld && world.AccessGate.HasPriorityReaderRequested && dispatches == 0,
+                    priorityAtNotice && globe.VerificationMapPriorityHeld && dispatches == 0,
                     "the waiting explanation appears during contention without a selection or expired priority");
                 var canvas = firstDraw == 0 ? "unobserved" :
                     Stopwatch.GetElapsedTime(firstPress, firstDraw).TotalMilliseconds.ToString("F3", System.Globalization.CultureInfo.InvariantCulture);
-                GD.Print(FormattableString.Invariant($"P04_FIRST input_to_frame_state_ms={Stopwatch.GetElapsedTime(firstPress, frameReady).TotalMilliseconds:F3} input_to_canvas_draw_ms={canvas} input_to_wait_text_observed_ms={Stopwatch.GetElapsedTime(firstPress, textReady).TotalMilliseconds:F3}"));
+                var noticeMs = textReady == 0 ? -1 : Stopwatch.GetElapsedTime(firstPress, textReady).TotalMilliseconds;
+                GD.Print(FormattableString.Invariant($"P04_FIRST input_to_frame_state_ms={Stopwatch.GetElapsedTime(firstPress, frameReady).TotalMilliseconds:F3} input_to_canvas_draw_ms={canvas} input_to_wait_text_ms={noticeMs:F3} input_to_wait_text_observed_ms={Stopwatch.GetElapsedTime(firstPress, observed).TotalMilliseconds:F3} priority_at_notice={priorityAtNotice} priority_after_present={world.AccessGate.HasPriorityReaderRequested}"));
                 Click(globe.VerificationSelectionCancelPoint);
                 Check(!globe.VerificationMapSelectionPending && !globe.VerificationMapPriorityHeld && !globe.HandOnMap,
                     "cancel button consumes its entire click before it reaches the terrain");
             }
-            finally { marker.Draw -= OnMarkerDraw; }
+            finally
+            {
+                status.VisibilityChanged -= ObserveWaitNotice;
+                marker.Draw -= OnMarkerDraw;
+            }
         });
         Check(dispatches == 0 && orders == 0, "cancelling the frame does not change selection or issue orders");
 
@@ -425,6 +443,7 @@ public sealed partial class GlobePresentation
     internal bool VerificationMapSelectionPending => _pendingMapSelection.HasValue;
     internal string VerificationReadMapHover(Vector2 at) => ReadMapHover(at);
     internal Control VerificationSelectionCanvas => _selectionFeedback;
+    internal Label VerificationSelectionStatus => _selectionText;
     internal int VerificationPendingProvince => _pendingMapSelection?.Province ?? -1;
     internal int VerificationPendingOwner => _pendingMapSelection?.ShownOwner ?? -1;
     internal int VerificationPendingRevision => _pendingMapSelection?.ShownRevision ?? -1;

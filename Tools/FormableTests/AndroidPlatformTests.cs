@@ -1577,12 +1577,13 @@ static class AndroidPlatformTests
         var root = FindRepoRoot();
         var datePlate = File.ReadAllText(Path.Combine(root, "Scripts", "ui", "Shell", "ShellDatePlateView.cs"));
         var game = File.ReadAllText(Path.Combine(root, "Scripts", "DealOrForceGame.cs"));
+        var frame = File.ReadAllText(Path.Combine(root, "Scripts", "DealOrForceGame.Frame.cs"));
         Check(datePlate.Contains("_ctx.GetPresentationDate?.Invoke()", StringComparison.Ordinal),
             "ShellDatePlateView uses the same calendar source during ordinary and clock-only refreshes");
         Check(game.Contains("MobilePacing = _isMobileRuntime", StringComparison.Ordinal) &&
               game.Contains("MinSpeed5DayIntervalMs = 0.0", StringComparison.Ordinal) &&
-              game.Contains("SmoothTimePacer.FrameReadWaitMs(_speed, _isMobileRuntime) : 0, requestWindowOnMiss: urgentLive)", StringComparison.Ordinal) &&
-              game.Contains("DatePlate.RefreshClock()", StringComparison.Ordinal),
+              frame.Contains("SmoothTimePacer.FrameReadWaitMs(_speed, _isMobileRuntime) : 0, requestWindowOnMiss: urgentLive)", StringComparison.Ordinal) &&
+              frame.Contains("DatePlate.RefreshClock()", StringComparison.Ordinal),
             "DealOrForceGame configures uncapped mobile Speed-5 pacing, urgent live frame reads, and refreshes clock outside read gate");
     }
 

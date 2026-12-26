@@ -789,7 +789,7 @@ public static class VisualSyncAndKernelTests
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
         if (!File.Exists(Path.Combine(root, "DealOrForce.csproj")))
             root = Directory.GetCurrentDirectory();
-        var gameSrc = File.ReadAllText(Path.Combine(root, "Scripts", "DealOrForceGame.cs"));
+        var gameSrc = File.ReadAllText(Path.Combine(root, "Scripts", "DealOrForceGame.Frame.cs"));
         var syncSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobeLockFreeSync.cs"));
         var gpuSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GpuMapCompute.cs"));
         var plateSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobePlateRepaint.cs"));
@@ -960,7 +960,7 @@ public static class VisualSyncAndKernelTests
 
         var flushSrc = File.ReadAllText(flushPath);
         var entrySrc = File.ReadAllText(entryPath);
-        var gameSrc = File.ReadAllText(Path.Combine(root, "Scripts", "DealOrForceGame.cs"));
+        var gameSrc = File.ReadAllText(Path.Combine(root, "Scripts", "DealOrForceGame.Frame.cs"));
         var saveSrc = File.ReadAllText(Path.Combine(root, "Scripts", "ui", "SaveLoadUI.cs"));
         var lfSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobeLockFreeSync.cs"));
         var unitsSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobePresentation.UnitsAndMarkers.cs"));
@@ -969,7 +969,7 @@ public static class VisualSyncAndKernelTests
         var visIdx = gameSrc.IndexOf("SyncGlobeVisibilityFlags();", StringComparison.Ordinal);
         var lfIdx = gameSrc.IndexOf("_globe?.SyncLockFreeWorldVisuals(_simRunner)", StringComparison.Ordinal);
         Check(visIdx > 0 && lfIdx > visIdx &&
-              gameSrc.Contains("PrepareCampaignEntryVisuals(", StringComparison.Ordinal) &&
+              File.ReadAllText(Path.Combine(root, "Scripts", "DealOrForceGame.cs")).Contains("PrepareCampaignEntryVisuals(", StringComparison.Ordinal) &&
               saveSrc.Contains("PrepareCampaignEntryVisuals(frameOpeningView: true);", StringComparison.Ordinal),
             "DealOrForceGame syncs visibility flags BEFORE Frame-0 SyncLockFreeWorldVisuals and flushes on BeginSession & RestoreCampaignFromSlot");
 
