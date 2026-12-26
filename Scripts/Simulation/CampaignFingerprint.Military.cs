@@ -54,6 +54,14 @@ public static partial class CampaignFingerprint
             MixFloat(ref hash, campaign.Defines.FrontDisengagementMaximumShare); MixFloat(ref hash, campaign.Defines.FrontDisengagementDefenceRatio);
         }
         var eq = campaign.Defines;
+        if (eq.FieldVictoryMinimumWins != 3 || eq.FieldVictoryWindowDays != 180 || eq.FieldVictoryHoldDays != 30 ||
+            eq.FieldVictoryLossShare != .08f || eq.FieldVictoryHomeShare != .85f)
+        {
+            MixText(ref hash, "field_victory_rule");
+            Mix(ref hash, eq.FieldVictoryMinimumWins); Mix(ref hash, eq.FieldVictoryWindowDays);
+            Mix(ref hash, eq.FieldVictoryHoldDays); MixFloat(ref hash, eq.FieldVictoryLossShare);
+            MixFloat(ref hash, eq.FieldVictoryHomeShare);
+        }
         if (!eq.EquipmentReplenishmentEnabled || eq.EquipmentReplenishmentPerDay != .02f ||
             eq.EquipmentCombatDeliveryShare != .4f || eq.EquipmentMinimumSupply != .22f)
         {
@@ -250,6 +258,7 @@ public static partial class CampaignFingerprint
             if (war.SubjectRebellion) MixText(ref hash, "subject_rebellion");
             if (war.PendingOffer is { BeneficiaryId: >= 0 } offer) { MixText(ref hash, "peace_beneficiary"); Mix(ref hash, offer.BeneficiaryId); }
             MixWarPeaceOffers(war, ref hash);
+            if (war.FieldResults is { Count: > 0 }) MixFieldResults(war, ref hash);
             if (war.SeparatePeaces.Count > 0)
             {
                 MixText(ref hash, "separate_peaces");
@@ -265,6 +274,18 @@ public static partial class CampaignFingerprint
                 Mix(ref hash, war.AttackerAllies.Count); foreach (var member in war.AttackerAllies.OrderBy(id => id)) Mix(ref hash, member);
                 Mix(ref hash, war.DefenderAllies.Count); foreach (var member in war.DefenderAllies.OrderBy(id => id)) Mix(ref hash, member);
             }
+        }
+    }
+
+    private static void MixFieldResults(StrategicWar war, ref ulong hash)
+    {
+        MixText(ref hash, "field_results");
+        MixFloat(ref hash, war.AttackerStartStrength); MixFloat(ref hash, war.DefenderStartStrength);
+        Mix(ref hash, war.FieldResults.Count);
+        foreach (var e in war.FieldResults)
+        {
+            Mix(ref hash, e.Day); Mix(ref hash, e.AttackersWon ? 1 : 0); Mix(ref hash, e.HomeWinnerId);
+            MixFloat(ref hash, e.AttackerLosses); MixFloat(ref hash, e.DefenderLosses);
         }
     }
 

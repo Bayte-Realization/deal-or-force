@@ -316,6 +316,7 @@ public static class PeaceOffers
     private static string StandingNote(Campaign campaign, StrategicWar war) => war.PendingOfferTerms switch
     {
         PeaceTerms.Ceasefire => Loc.Get("peace.outcome.freeze"),
+        PeaceTerms.FieldVictory => Loc.Format("peace.offer.field_winner", ProposerName(campaign, war)),
         PeaceTerms.StatusQuo => Loc.Get(campaign.Defines.PeaceWholeRegions
             ? "peace.outcome.status_region" : "peace.outcome.status_province"),
         PeaceTerms.Capitulate => Loc.Format("peace.outcome.surrender", ProposerName(campaign, war),

@@ -168,6 +168,7 @@ internal static class PeaceOutcomeTests
             c.Defines.PeaceWholeRegions = false;
             Check(Read(PeaceTerms.StatusQuo).Contains(Loc.Get("peace.outcome.status_province")),
                 language + " deadlock uses the campaign border mode");
+            VerifyFieldVictoryLetter(c, letter);
             c.FeatureOverrides["land_arrangements"] = true;
             Check(Read(PeaceTerms.Ceasefire).Contains(Loc.Get("peace.outcome.freeze")) &&
                 PeaceOutcome.Incoming(c, letter) is null, language + " armistice explains frozen control without an ownership award");
@@ -186,6 +187,29 @@ internal static class PeaceOutcomeTests
         else c.FeatureOverrides.Remove("land_arrangements");
         Loc.Language = "english";
         Check(CampaignFingerprint.Of(c) == original, "reading preset outcomes never resolves the war");
+    }
+
+    private static void VerifyFieldVictoryLetter(Campaign c, StrategicWar letter)
+    {
+        var sender = letter.PendingOfferFromId;
+        var expected = PeaceOutcome.WhitePeace(c, letter);
+        letter.PendingOfferTerms = PeaceTerms.FieldVictory;
+        foreach (var actor in new[] { letter.AttackerId, letter.DefenderId })
+        {
+            letter.PendingOfferFromId = actor;
+            var before = CampaignFingerprint.Of(c);
+            var result = PeaceOutcome.Incoming(c, letter);
+            var body = PeaceOffers.DescribeForSigning(c, letter, result);
+            var victor = Loc.Format("peace.offer.field_winner", c.NationById(actor).DisplayName);
+            Check(body.Contains(PeaceNegotiation.Description(PeaceTerms.FieldVictory)) &&
+                  !body.Contains("field_victory.") && !body.Contains("Ваша страна победит") && !body.Contains("Your country wins"),
+                Loc.Language + " the recipient is never told they win by recognising the opposing victory");
+            Check(result is { Transfers.Count: 0 } && result.Changes.Count == expected.Changes.Count &&
+                  expected.Changes.All(p => result.Changes[p.Key] == p.Value) && body.Contains(victor) &&
+                  !body.Contains("peace.offer.field_winner") && CampaignFingerprint.Of(c) == before,
+                Loc.Language + " military victory names the proposer and restores every pre-war garrison on either side");
+        }
+        letter.PendingOfferFromId = sender;
     }
 
     private static void Exercise(Treaty treaty, string root)

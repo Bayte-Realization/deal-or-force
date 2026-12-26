@@ -1,0 +1,13 @@
+{
+  "field_victory.title": "Military victory",
+  "field_victory.terms": "Both sides withdraw to the pre-war lines under a four-year truce. No land or money changes hands.",
+  "field_victory.signed": "{0} repelled the opposing army and won the war. Both sides withdrew to their pre-war positions.",
+  "field_victory.record": "Last {4} days · {0} wins in {1} battles · {2} at home over {3} days",
+  "field_victory.leader": "Only a war leader can claim a military victory.",
+  "field_victory.early": "Military victory requires at least {0} days of war.",
+  "field_victory.contests": "Win at least {0} battles and two thirds of the last 16 major engagements.",
+  "field_victory.home": "Win twice on home soil at least {0} days apart.",
+  "field_victory.stale": "The last victory on home soil was over 45 days ago.",
+  "field_victory.cost": "Opposing losses {0:N0} of {1:N0} required. They must exceed your losses by at least 15%.",
+  "field_victory.occupation": "Hold at least {0} of your own land."
+}

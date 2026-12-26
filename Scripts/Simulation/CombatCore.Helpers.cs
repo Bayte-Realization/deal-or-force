@@ -265,6 +265,7 @@ public static partial class Warfare
         if (ArmyIndexes.TryGetValue(campaign, out var index)) index.ActiveBattlesDirty = true;
         battle.WinnerId = winnerId;
         battle.Outcome = outcome;
+        FieldVictory.Record(campaign, battle, winnerId);
         // Who won it, who lost it, and whether the world will remember its name (Generals).
         Generals.AfterBattle(campaign, battle, winnerId,
             outcome.StartsWith("Defenders broke", StringComparison.Ordinal) || outcome.StartsWith("Attack repelled", StringComparison.Ordinal));

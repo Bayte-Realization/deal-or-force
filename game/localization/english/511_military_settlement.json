@@ -15,5 +15,6 @@
   "peace.status.transfers|few": "Neither side won. {0} provinces changed hands.",
   "peace.status.transfers|many": "Neither side won. {0} provinces changed hands.",
   "peace.status.victory": "Victory for {0}. The opposing side ceded its last territory.",
-  "peace.status.last_offer": "Signing now would give {0} victory. The other side would lose its last territory."
+  "peace.status.last_offer": "Signing now would give {0} victory. The other side would lose its last territory.",
+  "peace.offer.field_winner": "The treaty recognises {0} as the victor."
 }

@@ -44,7 +44,7 @@ public sealed class PeaceOutcome
 
     private static bool RestoresControl(Campaign campaign, PeaceTerms terms) => terms switch
     {
-        PeaceTerms.WhitePeace or PeaceTerms.WarReparations or PeaceTerms.TradeConcessions or
+        PeaceTerms.WhitePeace or PeaceTerms.FieldVictory or PeaceTerms.WarReparations or PeaceTerms.TradeConcessions or
             PeaceTerms.DemilitarizedSettlement => true,
         PeaceTerms.Ceasefire => !campaign.FeatureEnabled("land_arrangements"),
         _ => false

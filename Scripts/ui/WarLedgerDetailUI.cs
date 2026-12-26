@@ -500,6 +500,8 @@ public partial class DealOrForceGame
         jumpBtn.TooltipText = Ui.Tip(Tr("shell.ws.war.jump_tip"));
         headRow.AddChild(jumpBtn);
 
+        AddFieldVictoryReadout(war, player);
+
         // Wrapping HFlowContainer for all 7 quick peace-term buttons so they NEVER overflow at 720p/1080p
         var quick = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
         quick.AddThemeConstantOverride("h_separation", 6);
@@ -523,6 +525,30 @@ public partial class DealOrForceGame
         AddWarQuickAnnexButton(quick, war, player);
     }
 
+    private void AddFieldVictoryReadout(StrategicWar war, Nation player)
+    {
+        if (war.AttackerId != player.Id && war.DefenderId != player.Id) return;
+        var result = FieldVictory.Read(_campaign, war, player.Id);
+        if (result.Fought == 0) return;
+        var d = _campaign.Defines;
+        var summary = Simulation.Loc.Format("field_victory.record", result.Wins, result.Fought, result.HomeWins,
+            result.DaysHeld, d.FieldVictoryWindowDays);
+        var reason = result.Ready
+            ? PeaceOffers.DeliveryBlockReason(_campaign, war, player, _campaign.NationById(war.EnemyLeaderOf(player.Id)))
+            : FieldVictory.Requirement(_campaign, result);
+        var line = RowLabel(summary + "\n" + (reason.Length == 0 ? Tr("field_victory.terms") : reason),
+            13, Ui.Colour(reason.Length == 0 ? "state.positive" : "text.body_soft"));
+        line.Name = "WarFieldRecord";
+        line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        line.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _warDetailActions.AddChild(line);
+        if (reason.Length != 0) return;
+        var end = ActionButton("field_victory.title", () => ProposePeace(war, PeaceTerms.FieldVictory), 0, 44, true);
+        end.Name = "WarFieldVictory";
+        end.TooltipText = Ui.Tip(Tr("field_victory.terms"));
+        _warDetailActions.AddChild(end);
+    }
+
     private static string PeaceTermsName(PeaceTerms terms) => terms switch
     {
         PeaceTerms.Ceasefire => "Ceasefire",
@@ -531,6 +557,7 @@ public partial class DealOrForceGame
         PeaceTerms.EnforceWarGoal => "War goal",
         PeaceTerms.EnforceDemands => "Hold occupied",
         PeaceTerms.StatusQuo => "Status quo",
+        PeaceTerms.FieldVictory => "field_victory.title",
         PeaceTerms.Capitulate => "Capitulate",
         PeaceTerms.TradeConcessions => "Trade concessions",
         PeaceTerms.DemilitarizedSettlement => "Demilitarize",

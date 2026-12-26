@@ -15,8 +15,9 @@ public enum PeaceTerms
     EnforceWarGoal,
     EnforceDemands,
     Capitulate,
-    // Last, so every term a save already holds keeps its number.
-    StatusQuo
+    // Keep saved numeric terms stable. New ones are appended.
+    StatusQuo,
+    FieldVictory
 }
 
 
@@ -75,7 +76,8 @@ public static class PeaceTermCatalog
             100f, 100f, 0f, 0, 0f),
         [PeaceTerms.StatusQuo] = new(
             "Each side keeps the enemy ground it holds, drawn into a border, and a four-year truce: the peace of a war nobody is winning.",
-            12f, 50f, 0.35f, 365, 50f)
+            12f, 50f, 0.35f, 365, 50f),
+        [PeaceTerms.FieldVictory] = new("field_victory.terms", 0f, 100f, 0f, 90, 100f)
     };
 
     static PeaceTermCatalog() => ResetCatalog();
@@ -171,6 +173,8 @@ public static class PeaceNegotiation
     public static float Acceptance(Campaign campaign, StrategicWar war, int proposerId, PeaceTerms terms)
     {
         if (war is null || war.Ended || !war.Involves(proposerId)) return 0f;
+        if (terms == PeaceTerms.FieldVictory)
+            return FieldVictory.Read(campaign, war, proposerId).Ready ? 100f : 0f;
         if (terms == PeaceTerms.Capitulate) return 100f;
         if (terms == PeaceTerms.WhitePeace && WarWeariness.NoContactPeaceReady(campaign, war)) return 100f;
         if (campaign?.Defines is { ForcePeaceOnTotalOccupationOrFullScore: true })
@@ -293,6 +297,11 @@ public static class PeaceNegotiation
         var fought = campaign.ElapsedDays - war.StartedDay;
         if (definition.MinimumDays > 0 && fought < definition.MinimumDays)
             return Loc.Format("The war has not lasted {0} days", definition.MinimumDays);
+        if (terms == PeaceTerms.FieldVictory)
+        {
+            var report = FieldVictory.Read(campaign, war, nationId);
+            if (!report.Ready) return FieldVictory.Requirement(campaign, report);
+        }
         return "";
     }
 
@@ -392,7 +401,8 @@ public static class PeaceNegotiation
         var armistice = terms == PeaceTerms.Ceasefire && campaign.FeatureEnabled("land_arrangements")
             ? LandArrangementSystem.FreezeLine(campaign, war) : null;
         if ((terms == PeaceTerms.Ceasefire || terms == PeaceTerms.WhitePeace || terms == PeaceTerms.WarReparations ||
-             terms == PeaceTerms.TradeConcessions || terms == PeaceTerms.DemilitarizedSettlement) &&
+             terms == PeaceTerms.TradeConcessions || terms == PeaceTerms.DemilitarizedSettlement ||
+             terms == PeaceTerms.FieldVictory) &&
             campaign.ProvinceController is not null)
             foreach (var pair in war.OriginalController)
                 if (PeaceOccupation.MaySettle(campaign, war, pair.Key) &&
@@ -524,10 +534,11 @@ public static class PeaceNegotiation
             PeaceTerms.Capitulate => war.EnemyLeaderOf(proposerId),
             PeaceTerms.WhitePeace or PeaceTerms.Ceasefire => -1,
             PeaceTerms.StatusQuo => lineWinner,
+            PeaceTerms.FieldVictory => proposerId,
             _ => sideScore > 0f ? proposerId : -1
         };
 
-        Factions.SettleCivilWarSurvivors(campaign, war);
+        Factions.SettleCivilWarSurvivors(campaign, war, preserveRemnant: terms == PeaceTerms.FieldVictory);
         war.PeaceSummary = (borderIndemnity ? PeaceTerms.WarReparations : terms) switch
         {
             PeaceTerms.Ceasefire => "An armistice froze the line: each side keeps the regions it holds, and no border moves.",
@@ -538,6 +549,7 @@ public static class PeaceNegotiation
             PeaceTerms.EnforceWarGoal => "Secured provinces inside the declared war goal were retained; all other advances were evacuated.",
             PeaceTerms.EnforceDemands => "Secured occupations were retained; unsecured advances were evacuated.",
             PeaceTerms.StatusQuo => StatusQuoSettlement.Summary(campaign, war),
+            PeaceTerms.FieldVictory => Loc.Format("field_victory.signed", campaign.NationById(proposerId)?.DisplayName ?? ""),
             _ => $"{campaign.NationById(proposerId)?.Name ?? "A belligerent"} capitulated."
         };
         war.AttackerFront.Clear();
@@ -592,6 +604,9 @@ public sealed class ProposePeaceCommand : ICampaignCommand
     {
         if (!MechanicFeatures.Allows(campaign, this)) return;
         var war = campaign.Wars.FirstOrDefault(candidate => candidate.Id == WarId);
-        if (war is not null) PeaceNegotiation.Resolve(campaign, war, IssuerId, Terms);
+        if (war is null || !war.Involves(IssuerId) || !Enum.IsDefined(Terms)) return;
+        var proposer = campaign.NationById(IssuerId);
+        var opponent = campaign.NationById(war.EnemyLeaderOf(IssuerId));
+        PeaceOffers.Put(campaign, war, proposer, opponent, Terms);
     }
 }

@@ -552,15 +552,12 @@ public static partial class AiStatecraft
             if (Campaign.StageOverdue()) yield return 0;
             var defOcc = defLeader is not null && PeaceNegotiation.IsTotallyOccupiedInWar(campaign, war, defLeader);
             if (Campaign.StageOverdue()) yield return 0;
-            // A civil war at full score counts as decided once its front has stopped, or once it
-            // has lasted as long as any war must before peace is spoken of (AiMinimumWarDays). The
-            // front alone was the test, and a government that had beaten its breakaway everywhere
-            // but was still mopping up waited out the whole civil-war lock (CivilWarNegotiationDays)
-            // with a settlement the other side would have signed: the Central African Republic held
-            // 99% of a breakaway at a score of 100 for 445 days without writing a line (observer
-            // save of 30 November 2026, SimBench --wars).
+            // A moving civil front needs evidence of near-total occupation. Time alone
+            // cannot turn the points of a still-contested war into capitulation.
+            var occupied = war.WarScore > 0 ? war.DefenderOccupiedValue : war.AttackerOccupiedValue;
             var civilDecided = !war.CivilConflict || war.Stalled ||
-                               campaign.ElapsedDays - war.StartedDay >= defines.AiMinimumWarDays;
+                               (campaign.ProvinceMap is not null && occupied >= defines.WarScoreCollapseOccupation &&
+                                campaign.ElapsedDays - war.StartedDay >= defines.AiMinimumWarDays);
             var fullScoreAttacker = war.WarScore >= 99.5f && civilDecided;
             var fullScoreDefender = war.WarScore <= -99.5f && civilDecided;
 
@@ -623,6 +620,7 @@ public static partial class AiStatecraft
         if (Campaign.StageOverdue()) yield return 0;
         // A decided war is negotiated whatever the scenario's opening lock says: the lock keeps the
         // wars on the map from ending in their first weeks, not a beaten country from surrendering.
+        if (OfferFieldVictory(campaign, nation, war)) yield break;
         if (CivilWarPersistence.NegotiationLocked(campaign, war)) yield break;
         if (campaign.ElapsedDays - war.StartedDay < defines.AiMinimumWarDays) yield break;
         if (campaign.ElapsedDays - war.LastPeaceProposalDay < defines.AiPeaceProposalInterval) yield break;

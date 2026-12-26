@@ -40,5 +40,10 @@
   "WarScoreCollapseArmy": 0.15,
   "WarScorePeopleWeight": 0.5,
   "WarScoreMin": -100,
-  "WarScoreMax": 100
+  "WarScoreMax": 100,
+  "FieldVictoryMinimumWins": 3,
+  "FieldVictoryWindowDays": 180,
+  "FieldVictoryHoldDays": 30,
+  "FieldVictoryLossShare": 0.08,
+  "FieldVictoryHomeShare": 0.85
 }
