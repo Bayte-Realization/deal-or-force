@@ -337,42 +337,16 @@ public static class PeaceNegotiation
     /// </summary>
     internal static bool StatusQuoLeavesNothing(Campaign campaign, StrategicWar war, Nation side)
     {
-        var controllers = campaign?.ProvinceController;
-        var map = campaign?.ProvinceMap;
-        if (controllers is null || map is null || war is null || side is null) return false;
-        var heldBy = new Dictionary<int, List<int>>();
-        foreach (var pair in war.OriginalController)
-        {
-            if (pair.Key <= 0 || pair.Key >= controllers.Length) continue;
-            var holder = campaign.NationByMapIndex(controllers[pair.Key]);
-            if (holder is null || controllers[pair.Key] == pair.Value || !war.Involves(holder.Id) ||
-                !EnemyGround(campaign, war, pair.Key, holder.Id)) continue;
-            if (!heldBy.TryGetValue(holder.Id, out var list)) heldBy[holder.Id] = list = new List<int>();
-            list.Add(pair.Key);
-        }
-        var lost = new HashSet<int>();
-        foreach (var (holderId, held) in heldBy)
-        {
-            if (campaign.NationById(holderId) is not { } holder) continue;
-            var tidied = SettleOccupation(campaign, war, held, holder, out _);
-            if (holder.Id == side.Id)
-            {
-                if (tidied.Count > 0) return false;
-                continue;
-            }
-            foreach (var province in tidied) lost.Add(province);
-        }
-        for (var province = 1; province <= map.ProvinceCount; province++)
-            if (map.ProvinceToNation[province] == side.MapIndex && !map.IsWater(province) &&
-                !campaign.DestroyedProvinces.Contains(province) && !lost.Contains(province)) return false;
-        return true;
+        if (campaign?.ProvinceMap is null || campaign.ProvinceController is null || war is null || side is null) return false;
+        return new StatusQuoSettlement(campaign, war).LeavesNothing(side);
     }
 
-    private static List<int> SettleOccupation(Campaign campaign, StrategicWar war, List<int> held, Nation holder,
+    internal static List<int> SettleOccupation(Campaign campaign, StrategicWar war, List<int> held, Nation holder,
         out bool reserved)
     {
         var regions = PeaceConference.Tidy(campaign, war, held, holder.MapIndex);
         var settled = PeaceShape.SettleProvinces(campaign, war, regions, holder);
+        settled.RemoveAll(p => !PeaceOccupation.MaySettle(campaign, war, p));
         reserved = false;
         if (settled.Count > 0 && PeaceAnnexation.LimitedFrontier(campaign, war))
         {
@@ -421,7 +395,8 @@ public static class PeaceNegotiation
              terms == PeaceTerms.TradeConcessions || terms == PeaceTerms.DemilitarizedSettlement) &&
             campaign.ProvinceController is not null)
             foreach (var pair in war.OriginalController)
-                if (armistice is null || !armistice.Contains(campaign.ProvinceMap.ProvinceToState[pair.Key]))
+                if (PeaceOccupation.MaySettle(campaign, war, pair.Key) &&
+                    (armistice is null || !armistice.Contains(campaign.ProvinceMap.ProvinceToState[pair.Key])))
                     campaign.SetProvinceController(pair.Key, pair.Value);
 
         if (terms is PeaceTerms.WarReparations or PeaceTerms.TradeConcessions)
@@ -493,7 +468,7 @@ public static class PeaceNegotiation
             }
             foreach (var pair in war.OriginalController)
             {
-                if (recoveredSet.Contains(pair.Key)) continue;
+                if (recoveredSet.Contains(pair.Key) || !PeaceOccupation.MaySettle(campaign, war, pair.Key)) continue;
                 var secured = campaign.ProvinceOccupation[pair.Key] >= campaign.Defines.OccupationSecureThreshold;
                 var inGoal = terms != PeaceTerms.EnforceWarGoal ||
                              campaign.ProvinceMap?.ProvinceToState[pair.Key] == war.ClaimedStateMapIndex;
@@ -537,53 +512,20 @@ public static class PeaceNegotiation
                 AiStatecraft.ImposeAfterCapitulation(campaign, winner, beaten);
         }
 
-        // A deadlock: each side keeps the enemy ground it controls. Security used to be the
-        // gate, so a finished occupation was handed back except the one region that had
-        // crossed the line. The border is still drawn afterwards (PeaceShape): a pocket
-        // that does not touch the holder does not become a country.
-        if (terms == PeaceTerms.StatusQuo && campaign.ProvinceController is not null && campaign.ProvinceOccupation is not null)
-        {
-            var heldBy = new Dictionary<int, List<int>>();
-            foreach (var pair in war.OriginalController)
-            {
-                var holder = campaign.Nations.Find(nation => nation.MapIndex == campaign.ProvinceController[pair.Key]);
-                var controlled = holder is not null && campaign.ProvinceController[pair.Key] != pair.Value;
-                if (!controlled || !war.Involves(holder.Id) || !EnemyGround(campaign, war, pair.Key, holder.Id))
-                {
-                    campaign.SetProvinceController(pair.Key, pair.Value);
-                    continue;
-                }
-                if (!heldBy.TryGetValue(holder.Id, out var list)) heldBy[holder.Id] = list = new List<int>();
-                list.Add(pair.Key);
-            }
-            var annexed = 0;
-            var created = 0;
-            foreach (var (holderId, held) in heldBy)
-            {
-                var holder = campaign.NationById(holderId);
-                var tidied = SettleOccupation(campaign, war, held, holder, out _);
-                foreach (var province in held)
-                    if (!tidied.Contains(province) && war.OriginalController.TryGetValue(province, out var was))
-                        campaign.SetProvinceController(province, was);
-                if (tidied.Count == 0) continue;
-                var heldPeople = PeaceTransfers.Before(campaign, tidied);
-                created += StatePartition.Annex(campaign, tidied, holder).Count;
-                PeaceTransfers.After(campaign, heldPeople, holder);
-                annexed += tidied.Count;
-            }
-            war.AnnexedProvinces = annexed;
-            war.CreatedStates = created;
-        }
+        var lineWinner = terms == PeaceTerms.StatusQuo ? new StatusQuoSettlement(campaign, war).Sign() : -1;
 
         war.Ended = true;
         campaign.MarkWarsChanged();
         war.EndedDay = campaign.ElapsedDays;
         war.PeaceProposerId = proposerId;
         var sideScore = war.IsAttacking(proposerId) ? war.WarScore : -war.WarScore;
-        war.WinnerId = terms == PeaceTerms.Capitulate
-            ? war.EnemyLeaderOf(proposerId)
-            : terms is PeaceTerms.WhitePeace or PeaceTerms.Ceasefire ? -1
-            : sideScore > 0f ? proposerId : -1;
+        war.WinnerId = terms switch
+        {
+            PeaceTerms.Capitulate => war.EnemyLeaderOf(proposerId),
+            PeaceTerms.WhitePeace or PeaceTerms.Ceasefire => -1,
+            PeaceTerms.StatusQuo => lineWinner,
+            _ => sideScore > 0f ? proposerId : -1
+        };
 
         Factions.SettleCivilWarSurvivors(campaign, war);
         war.PeaceSummary = (borderIndemnity ? PeaceTerms.WarReparations : terms) switch
@@ -595,7 +537,7 @@ public static class PeaceNegotiation
             PeaceTerms.DemilitarizedSettlement => "Pre-war borders were restored and the defeated armed forces were partially demobilised.",
             PeaceTerms.EnforceWarGoal => "Secured provinces inside the declared war goal were retained; all other advances were evacuated.",
             PeaceTerms.EnforceDemands => "Secured occupations were retained; unsecured advances were evacuated.",
-            PeaceTerms.StatusQuo => Loc.Get("A deadlock: each side kept the ground it held, and the line became the border."),
+            PeaceTerms.StatusQuo => StatusQuoSettlement.Summary(campaign, war),
             _ => $"{campaign.NationById(proposerId)?.Name ?? "A belligerent"} capitulated."
         };
         war.AttackerFront.Clear();

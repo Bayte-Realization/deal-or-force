@@ -662,7 +662,8 @@ public static class PeaceConference
         // Anything not being kept goes back to whoever held it when the war began.
         if (campaign.ProvinceController is not null)
             foreach (var pair in war.OriginalController)
-                if (!demand.Provinces.Contains(pair.Key) && !demand.OfferProvinces.Contains(pair.Key))
+                if (!demand.Provinces.Contains(pair.Key) && !demand.OfferProvinces.Contains(pair.Key) &&
+                    PeaceOccupation.MaySettle(campaign, war, pair.Key))
                     campaign.SetProvinceController(pair.Key, pair.Value);
 
         var offerBalance = demand.OfferProvinces.Count > 0 ? PeaceTransfers.BeforeOffer(campaign, winner) : default;
@@ -786,6 +787,7 @@ public static class PeaceConference
         war.Ended = true;
         campaign.MarkWarsChanged();
         war.EndedDay = campaign.ElapsedDays;
+        war.PeaceProposerId = demand.ProposerId;
         war.WinnerId = winner.Id;
         Factions.SettleCivilWarSurvivors(campaign, war);
         war.PeaceSummary = Summary(campaign, war, demand, winner, loser, beneficiary);

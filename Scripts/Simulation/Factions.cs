@@ -559,7 +559,10 @@ public static class Factions
                 campaign.StatesOf(successor).Select(s => s.MapIndex));
     }
 
-    public static void SettleCivilWarSurvivors(Campaign campaign, StrategicWar war)
+    public static void SettleCivilWarSurvivors(Campaign campaign, StrategicWar war) =>
+        SettleCivilWarSurvivors(campaign, war, preserveRemnant: false);
+
+    internal static void SettleCivilWarSurvivors(Campaign campaign, StrategicWar war, bool preserveRemnant)
     {
         if (campaign is null || war is null) return;
         foreach (var participantId in war.Side(true).Concat(war.Side(false)))
@@ -668,7 +671,7 @@ public static class Factions
             // The former parent must actually be on the winning side against
             // this participant. A neutral country and a ceasefire without a winner
             // would both answer "not attacking", even in a wholly unrelated war.
-            else if (participant.SecededFromId >= 0 && war.WinnerId >= 0 &&
+            else if (!preserveRemnant && participant.SecededFromId >= 0 && war.WinnerId >= 0 &&
                      war.Opposes(war.WinnerId, participant.Id) &&
                      campaign.NationById(participant.SecededFromId) is { } defeatedBy &&
                      war.Opposes(defeatedBy.Id, participant.Id))
@@ -685,6 +688,9 @@ public static class Factions
                 if (!holdsOn && (survivingArmies == 0 || remainingStates.Length <= 2 || !campaign.HasOwnedLand(participant)))
                 {
                     var whole = Reintegration.Everything(campaign, participant);
+                    // This fallback cannot take back a province deliberately
+                    // left to a separate, still active front by the treaty.
+                    if (whole.Any(p => !PeaceOccupation.MaySettle(campaign, war, p))) continue;
                     if (whole.Count > 0)
                     {
                         foreach (var p in whole) campaign.SetProvinceController(p, (ushort)defeatedBy.MapIndex);

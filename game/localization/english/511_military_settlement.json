@@ -9,5 +9,11 @@
   "peace.offer.demobilise": "{0} agrees to partial demobilisation.",
   "peace.offer.renounce": "{0} withdraws its claim to {1}.",
   "peace.err.cannot_renounce": "Only the attacker can withdraw an existing claim. Leave the claimed region out of the demands.",
-  "peace.err.cannot_disarm": "The proposer has no forces left to demobilise. Remove the offer of disarmament."
+  "peace.err.cannot_disarm": "The proposer has no forces left to demobilise. Remove the offer of disarmament.",
+  "peace.status.unchanged": "Neither side won. The border stayed in place.",
+  "peace.status.transfers": "Neither side won. {0} province changed hands.",
+  "peace.status.transfers|few": "Neither side won. {0} provinces changed hands.",
+  "peace.status.transfers|many": "Neither side won. {0} provinces changed hands.",
+  "peace.status.victory": "Victory for {0}. The opposing side ceded its last territory.",
+  "peace.status.last_offer": "Signing now would give {0} victory. The other side would lose its last territory."
 }

@@ -21,6 +21,7 @@ public sealed class PeaceOutcome
     public IReadOnlyDictionary<int, Change> Changes => _changes;
     public IReadOnlyDictionary<int, int> Transfers => _transfers;
     internal PeaceDemand Signed { get; }
+    internal int StatusQuoWinnerId { get; } = -1;
 
     public static PeaceOutcome WhitePeace(Campaign campaign, StrategicWar war) => new(campaign, war, null);
 
@@ -31,6 +32,8 @@ public sealed class PeaceOutcome
     public static PeaceOutcome Incoming(Campaign campaign, StrategicWar war)
     {
         if (war is not { Ended: false } || campaign?.ProvinceMap is not { } map) return null;
+        if (!war.PendingOfferIsWritten && war.PendingOfferTerms == PeaceTerms.StatusQuo)
+            return new PeaceOutcome(campaign, war, null, new StatusQuoSettlement(campaign, war));
         if (!war.PendingOfferIsWritten)
             return RestoresControl(campaign, war.PendingOfferTerms) ? WhitePeace(campaign, war) : null;
         if (war.PendingOffer is not { IsSeparate: false } demand) return null;
@@ -47,14 +50,22 @@ public sealed class PeaceOutcome
         _ => false
     };
 
-    private PeaceOutcome(Campaign campaign, StrategicWar war, PeaceDemand signed)
+    private PeaceOutcome(Campaign campaign, StrategicWar war, PeaceDemand signed, StatusQuoSettlement line = null)
     {
         Signed = signed;
         if (campaign?.ProvinceMap is null || war is null || signed is { IsSeparate: true }) return;
+        if (line is not null)
+        {
+            StatusQuoWinnerId = line.ProjectedWinner();
+            foreach (var (province, receiver, transfer) in line.Changes())
+                Record(campaign, province, receiver, transfer ? Disposition.Cession : Disposition.Return);
+            return;
+        }
         if (signed is not null) RecordTransfers(campaign, war, signed);
         if (campaign.ProvinceController is null) return;
         foreach (var (province, before) in war.OriginalController)
-            if (!_changes.ContainsKey(province)) Record(campaign, province, before, Disposition.Return);
+            if (!_changes.ContainsKey(province) && PeaceOccupation.MaySettle(campaign, war, province))
+                Record(campaign, province, before, Disposition.Return);
     }
 
     private void RecordTransfers(Campaign campaign, StrategicWar war, PeaceDemand signed)
@@ -91,6 +102,8 @@ public sealed class PeaceOutcome
         if (_changes.Count == 0) return "";
         var lines = new List<string>();
         var you = viewer?.MapIndex ?? -1;
+        if (StatusQuoWinnerId >= 0 && campaign.NationById(StatusQuoWinnerId) is { } winner)
+            lines.Add(Loc.Format("peace.status.last_offer", winner.DisplayName));
         SummariseOccupation(lines, you);
         // Keep both halves of a split under one heading above the buttons on a phone.
         foreach (var region in Regions(you))
