@@ -25,8 +25,11 @@ static partial class WasmModdingTests
     public static void TestVm()
     {
         TestArithmeticAndCanonicalNaN();
+        TestSignedConstants();
         TestControlFlowAndIndirectCalls();
+        TestBranchResults();
         TestMemoryAndPostMvpOpcodes();
+        TestMemoryWidths();
     }
 
     [TestSuite("--wasm-modding-only", Order = 2755, IncludeInDefaultRun = false,

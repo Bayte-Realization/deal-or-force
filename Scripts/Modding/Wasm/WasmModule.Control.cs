@@ -5,183 +5,128 @@ namespace DealOrForce.Modding.Wasm;
 
 public sealed partial class WasmModule
 {
+    private readonly record struct OpenBlock(int Offset, byte Op, int BodyStart, (int Params, int Results) Arity)
+    {
+        internal int Else { get; init; } = -1;
+        internal WasmBlockInfo Close(int end) =>
+            new(BodyStart, Else, end, Arity.Params, Arity.Results, Op == 0x03, Op == 0x04);
+    }
+
     private (Dictionary<int, WasmBlockInfo> Blocks, Dictionary<int, int> ElseToEnd) AnalyzeControlFlow(byte[] code)
     {
         var blocks = new Dictionary<int, WasmBlockInfo>();
         var elseToEnd = new Dictionary<int, int>();
-        var stack = new Stack<(int OpPc, int AfterHeaderPc, int ElsePc, int Params, int Results, bool IsLoop, bool IsIf)>();
-
-        var r = new WasmBinaryReader(code);
-        var ended = false;
-        while (!r.EndOfStream)
+        var stack = new Stack<OpenBlock>();
+        var reader = new WasmBinaryReader(code);
+        while (!reader.EndOfStream)
         {
-            var opPc = r.Position;
-            var op = r.ReadByte();
+            var offset = reader.Position;
+            var op = reader.ReadByte();
             switch (op)
             {
-                case 0x00: // unreachable
-                case 0x01: // nop
-                case 0x0F: // return
-                case 0x1A: // drop
-                case 0x1B: // select
-                case 0xD1: // ref.is_null
+                case 0x02 or 0x03 or 0x04: // block, loop, if
+                    BeginBlock(stack, offset, op, ref reader);
                     break;
-
-                case 0x02: // block
-                case 0x03: // loop
-                case 0x04: // if
-                {
-                    var (pCount, rCount) = ReadBlockArity(ref r);
-                    if (++_blockCount > MaxModuleBlocks || stack.Count >= WasmLimitsConfig.DefaultMaxValueStackDepth)
-                        throw new WasmTrapException(WasmTrapKind.ValidationError, "WASM control structure limit exceeded.");
-                    stack.Push((opPc, r.Position, -1, pCount, rCount, op == 0x03, op == 0x04));
-                    break;
-                }
-
                 case 0x05: // else
-                {
-                    if (stack.Count == 0)
-                        throw new WasmTrapException(WasmTrapKind.ValidationError, "Unexpected else outside if block.");
-                    var top = stack.Pop();
-                    if (!top.IsIf || top.ElsePc >= 0)
-                        throw new WasmTrapException(WasmTrapKind.ValidationError, "Malformed else block.");
-                    top.ElsePc = opPc;
-                    stack.Push(top);
+                    RecordElse(stack, offset);
                     break;
-                }
-
                 case 0x0B: // end
-                {
-                    if (stack.Count == 0)
+                    if (!stack.TryPop(out var block))
                     {
-                        if (!r.EndOfStream)
-                            throw new WasmTrapException(WasmTrapKind.ValidationError, "Unexpected trailing bytecode after function end.");
-                        ended = true;
-                        break;
+                        if (!reader.EndOfStream)
+                            throw InvalidControl("Unexpected trailing bytecode after function end.");
+                        return (blocks, elseToEnd);
                     }
-                    var top = stack.Pop();
-                    blocks[top.OpPc] = new WasmBlockInfo(top.AfterHeaderPc, top.ElsePc, opPc, top.Params, top.Results, top.IsLoop, top.IsIf);
-                    if (top.ElsePc >= 0)
-                        elseToEnd[top.ElsePc] = opPc;
+                    blocks.Add(block.Offset, block.Close(offset));
+                    if (block.Else >= 0) elseToEnd.Add(block.Else, offset);
                     break;
-                }
-
-                case 0x0C: // br
-                case 0x0D: // br_if
-                case 0x10: // call
-                case 0x20: // local.get
-                case 0x21: // local.set
-                case 0x22: // local.tee
-                case 0x23: // global.get
-                case 0x24: // global.set
-                case 0x25: // table.get
-                case 0x26: // table.set
-                case 0xD2: // ref.func
-                    _ = r.ReadU32Leb();
-                    break;
-
-                case 0x0E: // br_table
-                {
-                    var tableLen = r.ReadCount(4096, "branch target");
-                    for (uint t = 0; t < tableLen; t++) _ = r.ReadU32Leb();
-                    _ = r.ReadU32Leb(); // default target
-                    break;
-                }
-
-                case 0x11: // call_indirect
-                    _ = r.ReadU32Leb(); // typeidx
-                    _ = r.ReadU32Leb(); // tableidx
-                    break;
-
-                case 0x1C: // select t*
-                {
-                    var tc = r.ReadCount(1, "select type");
-                    for (uint t = 0; t < tc; t++) _ = r.ReadValType();
-                    break;
-                }
-
-                case >= 0x28 and <= 0x3E: // memory load/store
-                    _ = r.ReadU32Leb(); // align
-                    _ = r.ReadU32Leb(); // offset
-                    break;
-
-                case 0x3F: // memory.size
-                case 0x40: // memory.grow
-                    _ = r.ReadByte(); // memidx (0x00)
-                    break;
-
-                case 0x41: // i32.const
-                    _ = r.ReadS32Leb();
-                    break;
-                case 0x42: // i64.const
-                    _ = r.ReadS64Leb();
-                    break;
-                case 0x43: // f32.const
-                    _ = r.ReadF32Bits();
-                    break;
-                case 0x44: // f64.const
-                    _ = r.ReadF64Bits();
-                    break;
-
-                case >= 0x45 and <= 0xC4: // comparisons, numeric, conversions, sign-ext
-                    break;
-
-                case 0xD0: // ref.null
-                    _ = r.ReadValType();
-                    break;
-
-                case 0xFC: // post-MVP prefix (nontrapping-fptoint, bulk-memory, table ops)
-                {
-                    var sub = r.ReadU32Leb();
-                    switch (sub)
-                    {
-                        case <= 7: // trunc_sat_*
-                            break;
-                        case 8: // memory.init
-                            _ = r.ReadU32Leb(); // dataidx
-                            _ = r.ReadByte();   // memidx
-                            break;
-                        case 9: // data.drop
-                            _ = r.ReadU32Leb();
-                            break;
-                        case 10: // memory.copy
-                            _ = r.ReadByte(); // dst memidx
-                            _ = r.ReadByte(); // src memidx
-                            break;
-                        case 11: // memory.fill
-                            _ = r.ReadByte(); // memidx
-                            break;
-                        case 12: // table.init
-                            _ = r.ReadU32Leb(); // elemidx
-                            _ = r.ReadU32Leb(); // tableidx
-                            break;
-                        case 13: // elem.drop
-                            _ = r.ReadU32Leb();
-                            break;
-                        case 14: // table.copy
-                            _ = r.ReadU32Leb(); // dst
-                            _ = r.ReadU32Leb(); // src
-                            break;
-                        case 15: // table.grow
-                        case 16: // table.size
-                        case 17: // table.fill
-                            _ = r.ReadU32Leb(); // tableidx
-                            break;
-                        default:
-                            throw new WasmTrapException(WasmTrapKind.ValidationError, $"Unsupported 0xFC sub-opcode {sub}.");
-                    }
-                    break;
-                }
-
                 default:
-                    throw new WasmTrapException(WasmTrapKind.ValidationError, $"Unsupported WASM opcode 0x{op:X2} at pc {opPc}.");
+                    ReadImmediates(op, offset, ref reader);
+                    break;
             }
         }
+        throw InvalidControl("Unclosed control-flow block in WASM function.");
+    }
 
-        if (!ended || stack.Count != 0)
-            throw new WasmTrapException(WasmTrapKind.ValidationError, "Unclosed control-flow block in WASM function.");
+    private static WasmTrapException InvalidControl(string message) => new(WasmTrapKind.ValidationError, message);
 
-        return (blocks, elseToEnd);
+    private void BeginBlock(Stack<OpenBlock> stack, int offset, byte op, ref WasmBinaryReader reader)
+    {
+        var arity = ReadBlockArity(ref reader);
+        if (++_blockCount > MaxModuleBlocks || stack.Count >= WasmLimitsConfig.DefaultMaxValueStackDepth)
+            throw InvalidControl("WASM control structure limit exceeded.");
+        stack.Push(new(offset, op, reader.Position, arity));
+    }
+
+    private static void RecordElse(Stack<OpenBlock> stack, int offset)
+    {
+        if (!stack.TryPop(out var block)) throw InvalidControl("Unexpected else outside if block.");
+        if (block.Op != 0x04 || block.Else >= 0) throw InvalidControl("Malformed else block.");
+        stack.Push(block with { Else = offset });
+    }
+
+    // Only the structural pass advances this cursor. The interpreter keeps
+    // the original byte offsets and meters each instruction on execution.
+    private static void ReadImmediates(byte op, int offset, ref WasmBinaryReader reader)
+    {
+        if (NoImmediate(op)) return;
+        if (OneIndex(op)) { reader.ReadU32Leb(); return; }
+        switch (op)
+        {
+            case 0x0E: // br_table
+                var count = reader.ReadCount(4096, "branch target");
+                for (uint t = 0; t <= count; t++) reader.ReadU32Leb(); // include default
+                break;
+            case 0x11 or >= 0x28 and <= 0x3E: // call_indirect, loads, stores
+                TwoIndices(ref reader);
+                break;
+            case 0x1C: // typed select
+                if (reader.ReadCount(1, "select type") != 0) reader.ReadValType();
+                break;
+            case 0x3F or 0x40: reader.ReadByte(); break; // memory index
+            case >= 0x41 and <= 0x44: ReadLiteral(op, ref reader); break;
+            case 0xD0: reader.ReadValType(); break; // ref.null
+            case 0xFC: ReadExtended(ref reader); break;
+            default: throw InvalidControl($"Unsupported WASM opcode 0x{op:X2} at pc {offset}.");
+        }
+    }
+
+    private static bool NoImmediate(byte op) =>
+        op is 0x00 or 0x01 or 0x0F or 0x1A or 0x1B or 0xD1 or >= 0x45 and <= 0xC4;
+
+    private static bool OneIndex(byte op) =>
+        op is 0x0C or 0x0D or 0x10 or 0xD2 or >= 0x20 and <= 0x26;
+
+    private static void TwoIndices(ref WasmBinaryReader reader)
+    {
+        reader.ReadU32Leb();
+        reader.ReadU32Leb();
+    }
+
+    private static void ReadLiteral(byte op, ref WasmBinaryReader reader)
+    {
+        switch (op)
+        {
+            case 0x41: reader.ReadS32Leb(); break;
+            case 0x42: reader.ReadS64Leb(); break;
+            case 0x43: reader.ReadF32Bits(); break;
+            case 0x44: reader.ReadF64Bits(); break;
+        }
+    }
+
+    private static void ReadExtended(ref WasmBinaryReader reader)
+    {
+        var sub = reader.ReadU32Leb();
+        switch (sub)
+        {
+            case <= 7: break; // saturating conversion
+            case 8: reader.ReadU32Leb(); reader.ReadByte(); break; // memory.init
+            case 10: reader.ReadByte(); reader.ReadByte(); break; // memory.copy
+            case 11: reader.ReadByte(); break; // memory.fill
+            case 12 or 14: TwoIndices(ref reader); break; // table.init / table.copy
+            case 9 or 13 or 15 or 16 or 17: reader.ReadU32Leb(); break;
+            default: throw InvalidControl($"Unsupported 0xFC sub-opcode {sub}.");
+        }
     }
 
     private (int Params, int Results) ReadBlockArity(ref WasmBinaryReader r)
@@ -192,7 +137,7 @@ public sealed partial class WasmModule
             r.ReadByte();
             return (0, 0);
         }
-        if (peek is 0x7F or 0x7E or 0x7D or 0x7C or 0x70 or 0x6F)
+        if (Enum.IsDefined((WasmValType)peek))
         {
             r.ReadByte();
             return (0, 1);

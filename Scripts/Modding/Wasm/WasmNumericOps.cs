@@ -1,5 +1,4 @@
 using System;
-using System.Numerics;
 
 namespace DealOrForce.Modding.Wasm;
 
@@ -60,18 +59,6 @@ internal static class WasmNumericOps
         if (b == 0) throw new WasmTrapException(WasmTrapKind.IntegerDivideByZero, "i64.rem_u divide by zero.");
         return a % b;
     }
-
-    public static int I32Clz(uint v) => BitOperations.LeadingZeroCount(v);
-    public static int I32Ctz(uint v) => BitOperations.TrailingZeroCount(v);
-    public static int I32Popcnt(uint v) => BitOperations.PopCount(v);
-    public static uint I32Rotl(uint v, int k) => BitOperations.RotateLeft(v, k & 31);
-    public static uint I32Rotr(uint v, int k) => BitOperations.RotateRight(v, k & 31);
-
-    public static long I64Clz(ulong v) => BitOperations.LeadingZeroCount(v);
-    public static long I64Ctz(ulong v) => BitOperations.TrailingZeroCount(v);
-    public static long I64Popcnt(ulong v) => BitOperations.PopCount(v);
-    public static ulong I64Rotl(ulong v, int k) => BitOperations.RotateLeft(v, k & 63);
-    public static ulong I64Rotr(ulong v, int k) => BitOperations.RotateRight(v, k & 63);
 
     // Pure bit operations per WASM spec (preserve NaN payloads, never canonicalize).
     public static WasmValue F32Abs(WasmValue v) => WasmValue.FromF32Bits(v.AsF32Bits() & 0x7FFF_FFFF);
