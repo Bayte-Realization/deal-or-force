@@ -620,6 +620,8 @@ public sealed partial class GlobePresentation
             marker.LockFreeArmyGroupId = st.ArmyGroupId;
             marker.LockFreeNextProvinceId = st.NextProvinceId;
             marker.LockFreeMarchProgress = st.MarchProgress;
+            if (marker.Rebound || marker.LockFreeDisplayArmyIds.Count <= marker.LockFreeArmyIds.Count)
+                marker.DisplayDivisions = st.Divisions;
             marker.LockFreeDivisions = st.Divisions;
             marker.LockFreePersonnel = st.Personnel;
             marker.LockFreeAnyInBattle = ((fogActive ? st.ConditionFlags : st.OmniscientConditionFlags) & 1) != 0;
@@ -892,6 +894,7 @@ public sealed partial class GlobePresentation
         _lastLockFreeArmyShownNation = ShownCountryId;
         _lastLockFreeArmyFlat = _flatMap;
         _lastLockFreeArmySelectionHash = selectionHash;
+        _touchArmyDirty = true;
         RequestMapRedraw();
     }
 
@@ -1133,6 +1136,7 @@ public sealed partial class GlobePresentation
         marker.ConditionBars = new Sprite3D
         {
             Name = "OrganisationEquipmentBars",
+            Layers = marker.Plate.Layers,
             Billboard = BaseMaterial3D.BillboardModeEnum.Disabled,
             RenderPriority = 10,
             NoDepthTest = true,

@@ -781,6 +781,13 @@ public sealed partial class GlobePresentation
             _lastHoverTooltipPos = new Vector2(float.NaN, float.NaN);
             return "";
         }
+        return ReadMapHover(atPosition);
+    }
+
+    // Keep the passive-popup policy separate from the contention rule. A busy
+    // campaign may reuse a reading only at the position that produced it.
+    private string ReadMapHover(Vector2 atPosition)
+    {
         var nowMs = Time.GetTicksMsec();
         var sameSpot = float.IsFinite(_lastHoverTooltipPos.X) &&
             atPosition.DistanceSquaredTo(_lastHoverTooltipPos) < 9f;
@@ -919,7 +926,7 @@ public sealed partial class GlobePresentation
             // gone: a box drawn over the province takes its divisions too (CoverSharedProvinces).
             if (!IsInstanceValid(node) || (!node.IsVisibleInTree() && !_coveredCounters.Contains(node)) ||
                 !marker.Plate.Visible || _camera.IsPositionBehind(node.GlobalPosition)) continue;
-            if (rect.HasPoint(_camera.UnprojectPosition(node.GlobalPosition)))
+            if (rect.HasPoint(ArmyScreenCentre(marker)))
                 selected.AddRange((marker.DisplayStack.Count > 0 ? marker.DisplayStack : marker.Stack)
                     .Where(army => Simulation.ArmyInteraction.CanSelect(_campaign, army)));
         }
@@ -944,7 +951,7 @@ public sealed partial class GlobePresentation
                     continue;
                 if (!_flatMap && node.GlobalPosition.Normalized().Dot(viewNormal) <= 0.05f)
                     continue;
-                if (!rect.HasPoint(_camera.UnprojectPosition(node.GlobalPosition)))
+                if (!rect.HasPoint(ArmyScreenCentre(marker)))
                     continue;
                 var stack = marker.DisplayStack.Count > 0 ? marker.DisplayStack : marker.Stack;
                 foreach (var army in stack)

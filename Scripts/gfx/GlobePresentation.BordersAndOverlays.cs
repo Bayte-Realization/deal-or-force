@@ -195,6 +195,7 @@ public sealed partial class GlobePresentation
     public override void _Draw()
     {
         DrawRegionIcons();
+        DrawTouchArmyCounters();
         DrawSeaLiftBadges();
         DrawFlatCounterLeaders();
         DrawBattleReadouts();

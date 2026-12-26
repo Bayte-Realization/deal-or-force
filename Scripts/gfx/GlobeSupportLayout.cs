@@ -87,6 +87,7 @@ public sealed partial class GlobePresentation
     {
         room=default;
         if(!IsInstanceValid(plate)||plate.Texture is null||!plate.IsVisibleInTree()||_camera.IsPositionBehind(plate.GlobalPosition))return false;
+        if (_touchArmyOverview && _touchCardForPlate.TryGetValue(plate, out var chip)) { room = chip.Room; return true; }
         var bounds=plate.GetAabb();var min=new Vector2(float.MaxValue,float.MaxValue);var max=new Vector2(float.MinValue,float.MinValue);
         for(var c=0;c<4;c++){var w=plate.GlobalTransform*new Vector3((c&1)==0?bounds.Position.X:bounds.End.X,(c&2)==0?bounds.Position.Y:bounds.End.Y,0);if(_camera.IsPositionBehind(w))return false;var s=_camera.UnprojectPosition(w);min=min.Min(s);max=max.Max(s);}
         room=new Rect2(min,max-min);return room.Intersects(new Rect2(-80,-50,Size.X+160,Size.Y+100));

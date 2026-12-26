@@ -77,6 +77,7 @@ public partial class ExportVerification
             await Capture($"army-counter-scale-{(flat ? "flat" : "globe")}-{(distance < 6 ? "near" : "far")}");
         }
         Check(before == CampaignFingerprint.Of(world), "army counter refreshes preserve the campaign fingerprint");
+        if (Platform.PlatformProfile.Current?.IsTouchPrimary == true) await VerifyTouchArmyCounters(game);
     }
 
     private async Task VerifyCounterSizeSetting(DealOrForceGame game, Army army, float original, bool flat, float distance)
@@ -296,7 +297,9 @@ public sealed partial class GlobePresentation
         if (!_armyStacks.TryGetValue(ArmyPresentationBucket(_campaign, army), out var marker) ||
             marker.Plate.Texture is null) return default;
         var half = marker.Plate.Texture.GetSize().X * marker.Plate.PixelSize * .5f;
-        Vector2 At(float x) => _camera.UnprojectPosition(marker.Plate.GlobalTransform * (Vector3.Right * (x * half)));
+        Vector2 At(float x) => _touchArmyOverview && _touchCardForPlate.TryGetValue(marker.Plate, out var card)
+            ? card.Room.GetCenter() + Vector2.Right * (x * card.Room.Size.X / 2)
+            : _camera.UnprojectPosition(marker.Plate.GlobalTransform * (Vector3.Right * (x * half)));
         var picked = TryPickArmyStack(At(.90f), out var stack, selectableOnly: false) && stack.Any(a => a.Id == army.Id);
         return (picked, TryHitSurfaceArmyCard(marker, At(1.1f), out _));
     }

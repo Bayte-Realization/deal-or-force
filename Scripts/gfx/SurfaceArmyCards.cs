@@ -119,7 +119,12 @@ public sealed partial class GlobePresentation
     }
 
     private bool TryHitSurfaceArmyCard(ArmyStackMarker marker, Vector2 pixel, out float distance)
-        => TryHitSurfaceCounter(marker.Plate, pixel, out distance);
+    {
+        if (!_touchArmyOverview) return TryHitSurfaceCounter(marker.Plate, pixel, out distance);
+        distance = 0f;
+        return marker.Plate.IsVisibleInTree() && _touchCardForPlate.TryGetValue(marker.Plate, out var card) &&
+            card.Room.HasPoint(pixel);
+    }
 
     private bool TryHitSurfaceCounter(Sprite3D plate, Vector2 pixel, out float distance)
     {

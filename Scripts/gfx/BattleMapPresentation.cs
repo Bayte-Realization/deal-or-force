@@ -123,7 +123,16 @@ public sealed partial class GlobePresentation
         var visible = marker.Plate.Visible && !(_flatMap && _flatStrategicCounters) && condition.Known;
         if (visible) EnsureConditionBars(marker);
         if (marker.ConditionBars is not null) marker.ConditionBars.Visible = visible;
-        if (!visible) { marker.ConditionKey = -1; return; }
+        if (!visible)
+        {
+            marker.ConditionKey = -1;
+            if (!_touchArmyProfile || !marker.Plate.Visible || !condition.Known)
+            {
+                if (marker.LiveCondition.Known) _touchArmyDirty = true;
+                marker.LiveCondition = default;
+                return;
+            }
+        }
 
         RefreshConditionPalette();
 
@@ -157,6 +166,10 @@ public sealed partial class GlobePresentation
         // Quantized 0..10 bins + 128x64 (32 KiB) canvas + bounded LRU (<=256) eliminates the +822 MiB D3D12 VRAM leak.
         var orgBin = Math.Clamp((int)Math.Round(condition.Organisation * 10), 0, 10);
         var strBin = Math.Clamp((int)Math.Round(avgStrength * 10), 0, 10);
+        var live = (true, (byte)orgBin, (byte)strBin, flags, stance);
+        if (marker.LiveCondition != live) _touchArmyDirty = true;
+        marker.LiveCondition = live;
+        if (!visible) return;
         var key = (orgBin, strBin, flags, stance);
         marker.ConditionKey = HashCode.Combine(orgBin, strBin, flags, stance);
 

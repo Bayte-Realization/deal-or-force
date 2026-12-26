@@ -44,6 +44,11 @@ public sealed partial class GlobePresentation
         public int ShownDivisions = -1;
         public int ShownMenTenths = -1;
         public bool ShownCompact;
+        public Sprite3D TouchPlate;
+        public bool OnTouchCanvas;
+        public (uint Plate, uint Count, uint Glow, uint Bars) OriginalLayers;
+        public float DisplayDivisions;
+        public (bool Known, byte Org, byte Strength, byte Flags, byte Stance) LiveCondition;
         public int ConditionKey = -1;
         public int LastMetaProvinceId = -1;
         public bool Seen;
@@ -120,6 +125,7 @@ public sealed partial class GlobePresentation
 
     private void ClearArmyMarkerPool()
     {
+        LeaveTouchArmyOverview();
         while (_armyMarkerPool.Count > 0)
         {
             var marker = _armyMarkerPool.Pop();
@@ -182,13 +188,15 @@ public sealed partial class GlobePresentation
 
     internal void ApplyCounterSize()
     {
+        _touchArmyProfile = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        _touchArmyDirty = true;
         var scale = Simulation.SettingsCatalog.Chosen("map_counter_size") switch
         {
             "1.0" => 1f,
             "1.2" => 1.2f,
             "1.4" => 1.4f,
             "1.6" => 1.6f,
-            _ => Platform.PlatformProfile.Current?.IsTouchPrimary == true ? 1.2f : 1f
+            _ => _touchArmyProfile ? 1.2f : 1f
         };
         if (_counterSizeFactor == scale) return;
         _counterSizeFactor = scale;
@@ -204,6 +212,7 @@ public sealed partial class GlobePresentation
 
     private void RefreshMapMarkerFonts()
     {
+        _touchArmyDirty = true;
         _counterTextScale = Math.Clamp(PresentationFonts.Scale("map.counters"), .75f, 1.2f);
         _badgeLayoutDue = true;
         var strategic = _flatMap && _flatStrategicCounters;
@@ -237,6 +246,12 @@ public sealed partial class GlobePresentation
         {
             if (_militaryMarkersEnabled == value) return;
             _militaryMarkersEnabled = value;
+            _touchArmyDirty = true;
+            if (!value && _touchArmyProfile)
+            {
+                if (IsInstanceValid(_armyRoot)) _armyRoot.Visible = false;
+                LeaveTouchArmyOverview();
+            }
             // Turning the layer back on must rebuild the counters even if no army moved
             // while it was hidden; the structure fingerprint alone would otherwise say
             // "nothing changed" and leave the map empty.
@@ -252,6 +267,8 @@ public sealed partial class GlobePresentation
     private void SizeArmyCounter(ArmyStackMarker marker)
     {
         if (marker.Plate is null || marker.Count is null) return;
+        TrackTouchArmyPlate(marker);
+        _touchArmyDirty = true;
         marker.Plate.Texture = _flatMap && _flatStrategicCounters
             ? CompactCounterTexture(marker.FullPlateTexture, ArmySymbolBounds)
             : marker.FullPlateTexture;
@@ -453,6 +470,7 @@ public sealed partial class GlobePresentation
     {
         armies = null;
         if (!MilitaryMarkersEnabled || (!_flatMap && _distance > 13.5f) || !IsInstanceValid(_camera)) return false;
+        if (_touchArmyOverview) return TryPickTouchArmyCard(pixel, out armies, selectableOnly);
         // A bigger counter is a bigger target: the radius that finds it follows the size
         // it is actually drawn at, or clicking a close-up counter near its edge misses.
         var bestDistance = float.MaxValue;
@@ -513,6 +531,7 @@ public sealed partial class GlobePresentation
         if (timing is not null) timing.Validate = Time.GetTicksUsec();
         _selectedArmyIds.Clear();
         _selectedArmyIds.UnionWith(selected);
+        _touchArmyDirty = true;
         InvalidateFlatCounterDensity();
         _routeFingerprint = int.MinValue;
         if (timing is not null) timing.Commit = Time.GetTicksUsec();
@@ -829,6 +848,7 @@ public sealed partial class GlobePresentation
                 divisions += army.Divisions;
                 personnel += DivisionPersonnel(army);
             }
+            marker.DisplayDivisions = divisions;
             var divCount = Mathf.CeilToInt(divisions);
             var menTenths = (int)MathF.Round(personnel / 100f);
             if (marker.ShownDivisions != divCount || marker.ShownMenTenths != menTenths)
@@ -1117,6 +1137,8 @@ public sealed partial class GlobePresentation
                 divisions += stack[i].Divisions;
                 personnel += DivisionPersonnel(stack[i]);
             }
+            if (marker.DisplayDivisions != divisions) _touchArmyDirty = true;
+            marker.DisplayDivisions = divisions;
             var divCount = Mathf.CeilToInt(divisions);
             var menTenths = (int)MathF.Round(personnel / 100f);
             if (marker.ShownDivisions == divCount && marker.ShownMenTenths == menTenths) continue;

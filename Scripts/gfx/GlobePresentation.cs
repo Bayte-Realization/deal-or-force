@@ -315,6 +315,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
         if (!DesktopMapHeld || !_mapApplied)
         {
             ProcessMapFrame(delta);
+            PositionTouchArmyCounters();
             PositionSeaBadges();
         }
         FrameSeams.MapEnds();

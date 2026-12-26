@@ -85,6 +85,7 @@ public sealed partial class GlobePresentation
         marker.Node.Position = position;
         marker.HasPendingArrivalGlide = false;
         marker.MotionSettled = true;
+        _touchArmyDirty = true;
         OrientSurfaceArmyCard(marker);
     }
 
@@ -150,6 +151,7 @@ public sealed partial class GlobePresentation
         }
         // Orientation follows the ground under the card, so it has to be recomputed as the
         // card slides rather than left at the bearing it was created with.
+        _touchArmyDirty = true;
         OrientSurfaceArmyCard(marker);
     }
 
@@ -327,6 +329,7 @@ public sealed partial class GlobePresentation
 
     private void InvalidateFlatCounterDensity()
     {
+        _touchArmyDirty = true;
         _counterDensityDirty = true;
         _nextCounterDensityMs = 0;
     }
@@ -453,6 +456,8 @@ public sealed partial class GlobePresentation
             var lfPers = marker.LockFreePersonnel;
             if (merged is not null)
                 foreach (var taken in merged) { lfDivs += taken.LockFreeDivisions; lfPers += taken.LockFreePersonnel; }
+            if (marker.DisplayDivisions != lfDivs) _touchArmyDirty = true;
+            marker.DisplayDivisions = lfDivs;
             var lfDivCount = Mathf.CeilToInt(lfDivs);
             var lfMenTenths = (int)MathF.Round(lfPers / 100f);
             if (marker.ShownDivisions != lfDivCount || (!compact && marker.ShownMenTenths != lfMenTenths) || marker.ShownCompact != compact)
@@ -496,6 +501,8 @@ public sealed partial class GlobePresentation
             fingerprint.Add(army.Id);
         }
         var divCount = Mathf.CeilToInt(divisions);
+        if (marker.DisplayDivisions != divisions) _touchArmyDirty = true;
+        marker.DisplayDivisions = divisions;
         var menTenths = (int)MathF.Round(personnel / 100f);
         if (marker.ShownDivisions != divCount || (!compact && marker.ShownMenTenths != menTenths) || marker.ShownCompact != compact)
         {

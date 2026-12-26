@@ -22,6 +22,13 @@ public partial class ExportVerification
 
     private async Task VerifyVisibleMapSelection(DealOrForceGame game)
     {
+        await ConfigureVerificationWindow();
+        var shell = System.Environment.GetEnvironmentVariable("DOF_ORDER_SHELL");
+        if (shell is "new" or "classic")
+        {
+            Simulation.SettingsCatalog.Store("ui_shell", shell);
+            game.Call("ApplySetting", "ui_shell");
+        }
         var world = game.VerificationWorld;
         var globe = game.VerificationMapControl;
         var player = world.NationByTag("RUS");
@@ -219,7 +226,16 @@ public partial class ExportVerification
             break;
         }
         Check(secondProvince > 0, "two visible provinces are available for the repeat test");
+        // Mobile intentionally suppresses passive mouse popups. Exercise its
+        // actual hover cache below that guard, then verify the public guard too.
+        var mobile = PlatformProfile.Current?.IsMobile == true;
         var tooltip = globe._GetTooltip(centre);
+        if (mobile)
+        {
+            Check(tooltip.Length == 0, "a touch phone suppresses passive mouse popups");
+            tooltip = globe.VerificationReadMapHover(centre);
+        }
+        Check(!string.IsNullOrEmpty(tooltip), "the first real province primes a nonempty hover cache");
         var samples = new double[100];
         var queued = 0;
         var lastPress = 0L;
@@ -240,7 +256,8 @@ public partial class ExportVerification
                 "all 100 viewport clicks frame the requested province and none acts during the write");
             using var hover = new InputEventMouseMotion { Position = centre + new Vector2(48, 0) };
             globe._GuiInput(hover);
-            Check(!string.IsNullOrEmpty(tooltip) && globe._GetTooltip(hover.Position) == "",
+            Check(!string.IsNullOrEmpty(tooltip) && globe.VerificationReadMapHover(hover.Position) == "" &&
+                globe._GetTooltip(hover.Position) == "",
                 "busy world never shows a cached tooltip over a different location");
             var start = Stopwatch.GetTimestamp();
             for (var i = 0; i < 6; i++) globe.VerificationRetryMapSelection();
@@ -304,6 +321,23 @@ public partial class ExportVerification
         });
         Check(dispatches == 2 && selected.ProvinceId == expected.ProvinceId && selected.PointerPosition == centre,
             "the replacement click is served exactly once");
+
+        // The delivered selection opened its own card. A phone drawer can now
+        // cover the target. Expose that same province for the next viewport
+        // click instead of sending a synthetic event straight to the map.
+        Control HoverAtCentre()
+        {
+            using var move = new InputEventMouseMotion { Position = centre, GlobalPosition = centre };
+            viewport.PushInput(move, true);
+            return viewport.GuiGetHoveredControl();
+        }
+        var above = HoverAtCentre()?.Name.ToString();
+        game.VerificationCloseContentionSelection();
+        await Wait(.25);
+        var hit = HoverAtCentre();
+        GD.Print($"P04_TARGET prior={above} now={hit?.Name} point={centre} window={GetTree().Root.Size} mobile={mobile}");
+        Check(hit == globe && globe.VerificationPickAt(centre, out var under) && under.ProvinceId == expected.ProvinceId,
+            "a viewport click again reaches the original province after closing the previous selection");
 
         // Move the actual owner under the write gate, leaving the controller
         // unchanged. Restore the fixture before exercising touch and the army box.
@@ -383,11 +417,13 @@ public partial class ExportVerification
 public partial class DealOrForceGame
 {
     internal GlobePresentation VerificationMapControl => _globe;
+    internal void VerificationCloseContentionSelection() => CloseMapSelection();
 }
 
 public sealed partial class GlobePresentation
 {
     internal bool VerificationMapSelectionPending => _pendingMapSelection.HasValue;
+    internal string VerificationReadMapHover(Vector2 at) => ReadMapHover(at);
     internal Control VerificationSelectionCanvas => _selectionFeedback;
     internal int VerificationPendingProvince => _pendingMapSelection?.Province ?? -1;
     internal int VerificationPendingOwner => _pendingMapSelection?.ShownOwner ?? -1;
