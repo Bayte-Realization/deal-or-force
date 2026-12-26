@@ -169,8 +169,9 @@ public static class PeaceOffers
     /// against another, is always different. Two written settlements are the same paper
     /// unless something in the package changed - the beneficiary, a released country instead
     /// of an annexation, an indemnity, a trade treaty, disarmament, the humiliation, the long
-    /// truce, the subject arrangement - or the ground changed by at least the given share of
-    /// the larger of the two province lists (and by one province at the very least).
+    /// truce, the subject arrangement or a counteroffer - or the ground changed by at least
+    /// the given share of the larger of the two province lists. Compare each direction of
+    /// transfer independently so a large demand cannot hide a new territorial concession.
     /// </summary>
     public static bool MateriallyDifferent(bool refusedWritten, PeaceDemand refused, PeaceTerms refusedTerms,
         bool written, PeaceDemand offer, PeaceTerms terms, float provinceShare)
@@ -178,20 +179,34 @@ public static class PeaceOffers
         if (refusedWritten != written) return true;
         if (!written) return refusedTerms != terms;
         if (refused is null || offer is null) return (refused is null) != (offer is null);
-        if (refused.SeparateMemberId != offer.SeparateMemberId || refused.SwitchSides != offer.SwitchSides ||
-            refused.OfferReparations != offer.OfferReparations ||
-            refused.BeneficiaryId != offer.BeneficiaryId || refused.ReleaseRegions != offer.ReleaseRegions ||
-            refused.Reparations != offer.Reparations || refused.TradeConcessions != offer.TradeConcessions ||
-            refused.Demilitarise != offer.Demilitarise || refused.Humiliate != offer.Humiliate ||
-            refused.LongTruce != offer.LongTruce || (refused.Subjugate ?? "") != (offer.Subjugate ?? ""))
-            return true;
+        if (!SameSettlement(refused, offer) || !SameCounteroffer(refused, offer)) return true;
+        return LandChanged(refused.Provinces, offer.Provinces, provinceShare) ||
+               LandChanged(refused.OfferProvinces, offer.OfferProvinces, provinceShare);
+    }
+
+    private static bool SameSettlement(PeaceDemand a, PeaceDemand b) =>
+        a.SeparateMemberId == b.SeparateMemberId && a.SwitchSides == b.SwitchSides &&
+        a.BeneficiaryId == b.BeneficiaryId && a.ReleaseRegions == b.ReleaseRegions &&
+        (a.Subjugate ?? "") == (b.Subjugate ?? "") && SameTerms(a, b);
+
+    private static bool SameTerms(PeaceDemand a, PeaceDemand b) =>
+        a.Reparations == b.Reparations && a.TradeConcessions == b.TradeConcessions &&
+        a.Demilitarise == b.Demilitarise && a.Humiliate == b.Humiliate && a.LongTruce == b.LongTruce;
+
+    private static bool SameCounteroffer(PeaceDemand a, PeaceDemand b) =>
+        a.OfferReparations == b.OfferReparations && a.OfferTradeConcessions == b.OfferTradeConcessions &&
+        a.OfferDemilitarise == b.OfferDemilitarise && a.OfferDropClaims == b.OfferDropClaims &&
+        a.OfferLongTruce == b.OfferLongTruce;
+
+    private static bool LandChanged(HashSet<int> refused, HashSet<int> offer, float provinceShare)
+    {
         var changed = 0;
-        foreach (var province in offer.Provinces)
-            if (!refused.Provinces.Contains(province)) changed++;
-        foreach (var province in refused.Provinces)
-            if (!offer.Provinces.Contains(province)) changed++;
+        foreach (var province in offer)
+            if (!refused.Contains(province)) changed++;
+        foreach (var province in refused)
+            if (!offer.Contains(province)) changed++;
         if (changed == 0) return false;
-        var larger = System.Math.Max(refused.Provinces.Count, offer.Provinces.Count);
+        var larger = System.Math.Max(refused.Count, offer.Count);
         var needed = System.Math.Max(1, (int)System.Math.Ceiling(System.Math.Max(0f, provinceShare) * larger));
         return changed >= needed;
     }
@@ -414,8 +429,18 @@ public static class PeaceOffers
             lines.Add(Loc.Format("peace.offer.payment", proposer.DisplayName, Fmt.Money(payment)));
         }
         if (demand.OfferTradeConcessions) lines.Add(Loc.Get("peace.offer.trade"));
-        if (demand.OfferDemilitarise) lines.Add(Loc.Format("peace.offer.demobilise", proposer.DisplayName));
-        if (demand.OfferDropClaims) lines.Add(Loc.Get("peace.offer.renounce"));
+        if (demand.OfferDemilitarise)
+            lines.Add(PeaceConference.Demobilise(campaign, proposer, apply: false)
+                ? Loc.Format("peace.offer.demobilise", proposer.DisplayName) : Loc.Get("peace.err.cannot_disarm"));
+        if (demand.OfferDropClaims) lines.Add(Withdrawal(campaign, war, demand, proposer));
+    }
+
+    private static string Withdrawal(Campaign campaign, StrategicWar war, PeaceDemand demand, Nation proposer)
+    {
+        if (!PeaceLedger.CanRenounceObjective(campaign, war, demand)) return Loc.Get("peace.err.cannot_renounce");
+        var goal = war.ClaimedStateMapIndex;
+        var name = campaign.StateByMapIndex(goal)?.DisplayName ?? Loc.Format("peace_offer.region_fallback", goal);
+        return Loc.Format("peace.offer.renounce", proposer.DisplayName, name);
     }
 
     /// <summary>Sign a still-valid offer, or send it away. A stale or unsafe offer stays on the table.</summary>

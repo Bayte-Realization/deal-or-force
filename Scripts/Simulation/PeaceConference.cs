@@ -432,6 +432,10 @@ public static class PeaceConference
             if (demand.OfferReparations && (PeaceAnnexation.LimitedFrontier(campaign, war)
                 ? PeaceAnnexation.Indemnity(campaign, war, proposer, .03f) <= 0f : proposer.Treasury < 0.05f))
                 return Loc.Get("peace.bilateral.err.low_treasury");
+            if (rounded.OfferDropClaims && !PeaceLedger.CanRenounceObjective(campaign, war, rounded))
+                return Loc.Get("peace.err.cannot_renounce");
+            if (rounded.OfferDemilitarise && !Demobilise(campaign, proposer, apply: false))
+                return Loc.Get("peace.err.cannot_disarm");
             if (demand.OfferProvinces.Count > 0)
             {
                 foreach (var p in demand.OfferProvinces)

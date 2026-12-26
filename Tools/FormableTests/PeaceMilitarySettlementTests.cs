@@ -21,6 +21,10 @@ internal static class PeaceMilitarySettlementTests
                 Field(attacking);
             }
             ActualConcessions();
+            FalseWaivers();
+            RevisedOffers();
+            CounterofferFields(pending: true);
+            CounterofferFields(pending: false);
             EarnedScore();
             ReturnHome();
             Unification();
@@ -153,13 +157,27 @@ internal static class PeaceMilitarySettlementTests
             Check(body.Contains(cash) && signed.Contains(cash) && !signed.Contains("peace.offer.") &&
                   (!attacking || signed.Contains(Loc.Get("peace.offer.trade")) &&
                    signed.Contains(Loc.Format("peace.offer.demobilise", proposer.DisplayName)) &&
-                   signed.Contains(Loc.Get("peace.offer.renounce"))),
+                   signed.Contains(Loc.Format("peace.offer.renounce", proposer.DisplayName, c.StateByMapIndex(3).DisplayName))),
                 "the human sees the actual payment and every counteroffer in " + language);
         }
         Check(outcome.Transfers.Keys.Order().SequenceEqual(Enumerable.Range(9, 4)) &&
               outcome.Changes[4].Kind == PeaceOutcome.Disposition.Return,
             "the pending treaty distinguishes the purchased border from the returned front");
-        if (!attacking)
+        if (attacking)
+        {
+            war.ClaimedStateMapIndex = -1;
+            Check(PeaceOffers.Describe(c, war).Contains(Loc.Get("peace.err.cannot_renounce")) &&
+                  !PeaceOffers.Answer(c, war, other.Id, true) && !war.Ended,
+                "a withdrawn objective is no longer advertised as a concession or signed");
+            war.ClaimedStateMapIndex = 3;
+            var army = c.Armies[0];
+            army.Equipment = army.Cohesion = army.Strength = .4f;
+            Check(PeaceOffers.Describe(c, war).Contains(Loc.Get("peace.err.cannot_disarm")) &&
+                  !PeaceOffers.Answer(c, war, other.Id, true) && !war.Ended,
+                "a disarmed force invalidates the displayed offer even when other terms cover its price");
+            army.Equipment = army.Cohesion = army.Strength = 1f;
+        }
+        else
         {
             proposer.Treasury = .05f;
             Check(!PeaceOffers.Answer(c, war, other.Id, true) && !war.Ended && c.ProvinceMap.ProvinceToNation[9] == 2,
@@ -225,6 +243,105 @@ internal static class PeaceMilitarySettlementTests
         Check(PeaceAnnexation.LimitedFrontier(c, war) && MathF.Abs(ledger.OfferCredit(offer)
             - MathF.Max(6f, c.Defines.PeaceCostReparations) * .25f) < .001f,
             "a frontier settlement credits only the permitted quarter of the payment");
+    }
+
+    private static void FalseWaivers()
+    {
+        var c = World(true);
+        var war = c.Wars[0];
+        var demand = Paper(c);
+        demand.OfferDropClaims = demand.OfferReparations = true;
+        Check(PeaceConference.BlockReason(c, war, demand) == Loc.Get("peace.err.cannot_renounce") &&
+              !PeaceConference.Resolve(c, war, demand) && !war.Ended && war.ClaimedStateMapIndex == 2,
+            "a paid paper cannot demand and renounce the same region");
+        var reply = Paper(c, false);
+        reply.ProposerId = war.DefenderId;
+        reply.OfferDropClaims = true;
+        Check(PeaceConference.BlockReason(c, war, reply) == Loc.Get("peace.err.cannot_renounce") &&
+              !PeaceConference.Resolve(c, war, reply) && !war.Ended && war.ClaimedStateMapIndex == 2,
+            "the defender cannot waive the attacker's objective");
+    }
+
+    private static void RevisedOffers()
+    {
+        var c = World(true);
+        var war = c.Wars[0];
+        var sender = c.Nations[0];
+        var other = c.Nations[1];
+        c.ConfigureSinglePlayer(other.Id);
+        Occupy(c, 10, 1);
+        var original = Paper(c);
+        Check(PeaceOffers.Put(c, war, sender, other, original) &&
+              PeaceOffers.Answer(c, war, other.Id, false), "a human can turn down the original border offer");
+        var revised = Paper(c);
+        revised.OfferTradeConcessions = true;
+        Check(!PeaceOffers.Put(c, war, sender, other, revised), "a new counteroffer still respects the interval");
+        c.Defines.AiPeaceOfferToPlayerIntervalDays = 0;
+        Check(!PeaceOffers.Put(c, war, sender, other, original), "the identical refused offer stays blocked");
+        Check(PeaceOffers.Put(c, war, sender, other, revised) && war.PendingOffer.OfferTradeConcessions,
+            "a newly offered trade concession makes this a different proposal");
+
+        static bool Changed(PeaceDemand oldPaper, PeaceDemand newPaper) => PeaceOffers.MateriallyDifferent(
+            true, oldPaper, default, true, newPaper, default, .5f);
+        var previous = Paper(c);
+        var next = Paper(c);
+        previous.OfferProvinces.UnionWith(new[] { 5, 6, 7, 8 });
+        next.OfferProvinces.UnionWith(new[] { 8, 7, 6, 5 });
+        Check(!Changed(previous, next), "reordering the territorial offer alone makes no difference");
+        next.OfferProvinces.Remove(5);
+        Check(!Changed(previous, next), "offered land below the configured change threshold stays blocked");
+        next.OfferProvinces.Remove(6);
+        Check(Changed(previous, next) && Changed(next, previous), "the same threshold applies in either direction");
+    }
+
+    private static void CounterofferFields(bool pending)
+    {
+        var c = World(true);
+        var war = c.Wars[0];
+        var original = Paper(c);
+        void Write(PeaceDemand offer)
+        {
+            if (pending)
+            {
+                war.PendingOffer = offer;
+                war.PendingOfferFromId = offer.ProposerId;
+                war.PendingOfferIsWritten = true;
+            }
+            else
+            {
+                war.RefusedOffer = offer;
+                war.RefusedOfferDay = c.ElapsedDays;
+                war.RefusedOfferWasWritten = true;
+            }
+        }
+
+        Write(original);
+        var baseline = CampaignFingerprint.Of(c);
+        var fingerprints = new System.Collections.Generic.HashSet<ulong> { baseline };
+        void Distinct(string label, Action<PeaceDemand> amend)
+        {
+            var next = Paper(c);
+            amend(next);
+            Write(next);
+            var fingerprint = CampaignFingerprint.Of(c);
+            Check(fingerprints.Add(fingerprint) &&
+                  PeaceOffers.MateriallyDifferent(true, original, default, true, next, default, .5f),
+                (pending ? "pending " : "refused ") + label + " changes both comparison and campaign state");
+        }
+
+        Distinct("payment", d => d.OfferReparations = true);
+        Distinct("trade", d => d.OfferTradeConcessions = true);
+        Distinct("disarmament", d => d.OfferDemilitarise = true);
+        Distinct("renunciation", d => d.OfferDropClaims = true);
+        Distinct("truce", d => d.OfferLongTruce = true);
+        Distinct("territory", d => d.OfferProvinces.UnionWith(new[] { 6, 7, 8 }));
+        var first = CampaignFingerprint.Of(c);
+        var reordered = Paper(c);
+        reordered.OfferProvinces.UnionWith(new[] { 8, 6, 7 });
+        Write(reordered);
+        Check(first == CampaignFingerprint.Of(c), "territory offered in a different order has the same fingerprint");
+        Write(original);
+        Check(CampaignFingerprint.Of(c) == baseline, "removing the concession restores the one-sided state");
     }
 
     private static void Sovereignty(bool attacking)

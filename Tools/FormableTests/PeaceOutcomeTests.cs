@@ -23,6 +23,7 @@ internal static class PeaceOutcomeTests
         try
         {
             foreach (var treaty in Enum.GetValues<Treaty>()) Exercise(treaty, root);
+            ReplayCounteroffers(root);
         }
         finally
         {
@@ -42,6 +43,56 @@ internal static class PeaceOutcomeTests
             map.AttachHydrology(water);
         campaign.AttachProvinceTopology(map);
     }
+
+    private static void ReplayCounteroffers(string root)
+    {
+        var c = Campaign.CreateBootstrap(20261226);
+        Attach(c);
+        var proposer = c.NationByTag("ROU");
+        var other = c.NationByTag("UKR");
+        c.ConfigureSinglePlayer(other.Id);
+        var war = new StrategicWar
+        {
+            Id = 882627, AttackerId = proposer.Id, DefenderId = other.Id,
+            StartedDay = c.ElapsedDays - 1000, WarScore = 16f,
+            ClaimedStateMapIndex = c.States.Single(s => s.Id == "ua_51").MapIndex
+        };
+        c.Wars.Add(war);
+        c.MarkWarsChanged();
+        var paper = new PeaceDemand
+        {
+            WarId = war.Id, ProposerId = proposer.Id, OfferReparations = true, OfferTradeConcessions = true,
+            OfferDemilitarise = true, OfferDropClaims = true, OfferLongTruce = true
+        };
+        var map = c.ProvinceMap;
+        paper.OfferProvinces.Add(Enumerable.Range(1, map.ProvinceCount).First(p => !map.IsWater(p) &&
+            map.ProvinceToNation[p] == proposer.MapIndex && map.ProvinceToState[p] != proposer.CapitalStateMapIndex));
+        Check(PeaceOffers.Put(c, war, proposer, other, paper), "an AI sends the human a paid territorial concession");
+        var pending = ReloadOffer(c, war, root, "pending_concessions");
+        var loadedWar = pending.Wars.Single(w => w.Id == war.Id);
+        Check(SameCounteroffer(paper, loadedWar.PendingOffer), "the pending concessions survive reload");
+        Check(PeaceOffers.Answer(pending, loadedWar, other.Id, false), "a restored bilateral offer can be refused");
+        var refused = ReloadOffer(pending, loadedWar, root, "refused_concessions");
+        var recorded = refused.Wars.Single(w => w.Id == war.Id);
+        Check(recorded.RefusedOfferWasWritten && SameCounteroffer(paper, recorded.RefusedOffer),
+            "the refusal records the actual concessions after reload");
+    }
+
+    private static Campaign ReloadOffer(Campaign c, StrategicWar war, string root, string slot)
+    {
+        var before = CampaignFingerprint.Of(c);
+        SaveSystem.Save(root, slot, c, "");
+        var loaded = SaveSystem.Load(root, slot, "", c.ProvinceMap.ProvinceCount);
+        Check(loaded.Success, slot + " loaded " + loaded.Warning);
+        Attach(loaded.Campaign);
+        Check(CampaignFingerprint.Of(loaded.Campaign) == before && loaded.Campaign.Wars.Any(w => w.Id == war.Id),
+            slot + " restores the campaign fingerprint");
+        return loaded.Campaign;
+    }
+
+    private static bool SameCounteroffer(PeaceDemand expected, PeaceDemand restored) =>
+        restored is { OfferReparations: true, OfferTradeConcessions: true, OfferDemilitarise: true,
+            OfferDropClaims: true, OfferLongTruce: true } && restored.OfferProvinces.SetEquals(expected.OfferProvinces);
 
     private static void VerifyPaintOrder(Campaign c, Nation proposer, Nation other, Nation ally)
     {

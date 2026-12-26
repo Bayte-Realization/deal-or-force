@@ -7,5 +7,7 @@
   "peace.offer.payment": "{0} offers you {1} in reparations.",
   "peace.offer.trade": "You receive trade concessions for ten years.",
   "peace.offer.demobilise": "{0} agrees to partial demobilisation.",
-  "peace.offer.renounce": "The proposer withdraws its territorial claim."
+  "peace.offer.renounce": "{0} withdraws its claim to {1}.",
+  "peace.err.cannot_renounce": "Only the attacker can withdraw an existing claim. Leave the claimed region out of the demands.",
+  "peace.err.cannot_disarm": "The proposer has no forces left to demobilise. Remove the offer of disarmament."
 }

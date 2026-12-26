@@ -288,6 +288,7 @@ public static partial class CampaignFingerprint
                 Mix(ref hash, pending.TradeConcessions ? 1 : 0); Mix(ref hash, pending.Demilitarise ? 1 : 0);
                 Mix(ref hash, pending.Humiliate ? 1 : 0); Mix(ref hash, pending.LongTruce ? 1 : 0);
                 Mix(ref hash, pending.Unconditional ? 1 : 0); MixText(ref hash, pending.Subjugate);
+                if (war.PendingOfferIsWritten) MixCounteroffer(pending, true, ref hash);
             }
         }
         if (war.LastOfferToPlayerDay < 0 && war.RefusedOfferDay < 0) return;
@@ -296,6 +297,23 @@ public static partial class CampaignFingerprint
         if (war.RefusedOffer is not { } refused) return;
         Mix(ref hash, refused.Provinces.Count);
         foreach (var province in refused.Provinces.OrderBy(id => id)) Mix(ref hash, province);
+        if (war.RefusedOfferDay >= 0 && war.RefusedOfferWasWritten) MixCounteroffer(refused, false, ref hash);
+    }
+
+    // Keep the existing stream for one-sided and standing offers. A pending
+    // separate peace already mixes its payment in the separate_offer block.
+    private static void MixCounteroffer(PeaceDemand paper, bool pending, ref ulong hash)
+    {
+        var flags = paper.OfferReparations && !(pending && paper.IsSeparate) ? 1 : 0;
+        if (paper.OfferTradeConcessions) flags |= 2;
+        if (paper.OfferDemilitarise) flags |= 4;
+        if (paper.OfferDropClaims) flags |= 8;
+        if (paper.OfferLongTruce) flags |= 16;
+        if (flags == 0 && paper.OfferProvinces.Count == 0) return;
+        MixText(ref hash, pending ? "pending_peace_counteroffer" : "refused_peace_counteroffer");
+        Mix(ref hash, flags);
+        Mix(ref hash, paper.OfferProvinces.Count);
+        foreach (var province in paper.OfferProvinces.OrderBy(id => id)) Mix(ref hash, province);
     }
 
     private static void MixLongRangeForces(Campaign campaign, ref ulong hash)

@@ -45,23 +45,22 @@ public sealed partial class PeaceLedger
         if (demand.OfferTradeConcessions) credit += MathF.Max(6f, defines.PeaceCostTradeConcessions);
         if (demand.OfferDemilitarise && (_separate || PeaceConference.Demobilise(_campaign, _proposer, apply: false)))
             credit += MathF.Max(8f, defines.PeaceCostDemilitarise);
-        if (demand.OfferDropClaims && CanRenounceObjective(demand)) credit += 10f;
+        if (demand.OfferDropClaims && !_separate && CanRenounceObjective(_campaign, _war, demand)) credit += 10f;
         if (demand.OfferLongTruce) credit += MathF.Max(4f, defines.PeaceCostLongTruce);
         return credit;
     }
 
-    private bool CanRenounceObjective(PeaceDemand demand)
+    internal static bool CanRenounceObjective(Campaign campaign, StrategicWar war, PeaceDemand demand)
     {
-        if (_separate || _war is null || _proposer is null || _loser is null ||
-            _war.AttackerId != _proposer.Id || _war.ClaimedStateMapIndex <= 0 ||
-            _campaign.ProvinceMap is not { } map) return false;
-        var goal = _war.ClaimedStateMapIndex;
+        if (demand is not { IsSeparate: false } || war is not { ClaimedStateMapIndex: > 0 }) return false;
+        if (war.AttackerId != demand.ProposerId || campaign?.ProvinceMap is not { } map) return false;
+        if (campaign.NationById(war.DefenderId) is not { } defender) return false;
         var stillContested = false;
-        foreach (var p in map.ProvincesOfState(goal))
+        foreach (var p in map.ProvincesOfState(war.ClaimedStateMapIndex))
         {
             // One cannot demand the objective and sell its renunciation.
             if (demand.Provinces.Contains(p)) return false;
-            if (map.ProvinceToNation[p] == _loser.MapIndex) stillContested = true;
+            if (map.ProvinceToNation[p] == defender.MapIndex) stillContested = true;
         }
         return stillContested;
     }
