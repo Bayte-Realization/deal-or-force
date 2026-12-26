@@ -1412,7 +1412,7 @@ public sealed partial class PeaceLedger
     /// Provinces in the demand the proposer already controls and that touch the proposer's
     /// own country, through each other. A pocket that does not touch home is not this.
     /// </summary>
-    private HashSet<int> ContiguousHeld(PeaceDemand demand)
+    internal HashSet<int> ContiguousHeld(PeaceDemand demand)
     {
         var kept = new HashSet<int>();
         var map = _campaign.ProvinceMap;

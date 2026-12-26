@@ -72,6 +72,12 @@ public static partial class AiStatecraft
         var baseline = PeaceConference.Round(c, war, demand);
         var best = baseline;
         var value = Value(baseline, proposer);
+        // A broad occupation can cost more than this round of talks allows. Adding
+        // each smaller objective back to the same rejected bill can never rescue it.
+        // Instead combine affordable pieces of that front, still for one recipient.
+        var rebuild = !limited && baseline.Provinces.Count > 0 && value < 0f;
+        var own = rebuild ? null : baseline;
+        var ownValue = 0f;
         // Keep the expensive treaty rounding and pricing bounded even in a world war.
         for (var i = 0; i < Math.Min(3, candidates.Count); i++)
         {
@@ -82,10 +88,12 @@ public static partial class AiStatecraft
                 if (c.NationByMapIndex(map.ProvinceToNation[p]) is { } owner && war.Opposes(proposer.Id, owner.Id))
                     proposal.Provinces.Add(p);
             if (proposal.Provinces.Count == 0) continue;
+            var previous = own;
             Consider(proposal, objective.Recipient);
-            if (objective.Recipient != proposer || limited || baseline.Provinces.Count == 0 ||
-                proposal.Provinces.IsSubsetOf(baseline.Provinces)) continue;
-            proposal.Provinces.UnionWith(baseline.Provinces);
+            if (objective.Recipient != proposer || limited || previous is null || previous.Provinces.Count == 0 ||
+                proposal.Provinces.IsSubsetOf(previous.Provinces) ||
+                (rebuild && !proposal.Provinces.IsSubsetOf(baseline.Provinces))) continue;
+            proposal.Provinces.UnionWith(previous.Provinces);
             Consider(proposal, proposer);
         }
         demand.Provinces.Clear();
@@ -97,6 +105,11 @@ public static partial class AiStatecraft
         {
             var rounded = PeaceConference.Round(c, war, proposal);
             var utility = Value(rounded, recipient);
+            if (rebuild && recipient == proposer && utility > ownValue && rounded.Provinces.IsSubsetOf(baseline.Provinces))
+            {
+                own = rounded;
+                ownValue = utility;
+            }
             if (utility <= value) return;
             best = rounded;
             value = utility;

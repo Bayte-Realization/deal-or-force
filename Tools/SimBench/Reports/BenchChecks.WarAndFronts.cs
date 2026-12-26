@@ -955,7 +955,7 @@ internal static partial class BenchChecks
         }
     }
 
-    internal static string ThePeaceAnAiWritesHangsTogether(Campaign campaign)
+    internal static string ThePeaceAnAiWritesHangsTogether(Campaign campaign, bool trace = false)
     {
         var topology = campaign.ProvinceMap;
         if (topology is null) return "";
@@ -1015,6 +1015,7 @@ internal static partial class BenchChecks
 
         var written = new PeaceDemand { WarId = war.Id, ProposerId = winner.Id };
         AiStatecraft.WriteDemand(campaign, winner, war, ledger, written, shaping);
+        if (trace) TracePeaceChoice(campaign, war, winner, ledger, held, cheapest, written, shaping);
         if (written.Provinces.Count == 0)
         {
             // No land is a real answer now, and this check used to call it a bug.

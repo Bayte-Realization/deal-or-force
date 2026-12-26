@@ -529,6 +529,9 @@ public static class PeaceShape
         foreach (var nr in TouchingSet(graph, winner.CapitalStateMapIndex)) nearCapital.Add(nr);
         var candidates = _writeCandidatesScratch ??= new Dictionary<int, float>();
         candidates.Clear();
+        var heldRegions = _keepHeldScratch ??= new HashSet<int>();
+        heldRegions.Clear();
+        var keepHeld = budget > 0f && (war.IsAttacking(winner.Id) ? war.WarScore : -war.WarScore) >= 0f;
         // Regions the winner's army mostly stands on. Ground one region past them - or past the
         // winner's own border - may be bought with war score like a player buys it: at the price
         // of ground never taken, which a country still able to fight marks up (PeaceConference.
@@ -599,6 +602,7 @@ public static class PeaceShape
             // And the part of any decision nobody can quite explain afterwards.
             value *= 0.8f + 0.45f * MovementRules.Roll(campaign.Seed, war.Id, state.MapIndex, 77);
             candidates[state.MapIndex] = value;
+            if (keepHeld && heldCount == provinces.Count) heldRegions.Add(state.MapIndex);
         }
         if (candidates.Count == 0) return;
 
@@ -631,10 +635,16 @@ public static class PeaceShape
         }
         bool Affordable() { Apply(); return ledger.Cost(demand) <= budget; }
 
+        // Price the corridor and every later addition on top of what the army keeps.
+        // Partial occupations still compete for the rest of the region at the ledger price.
+        KeepHeldConquest(graph, ledger, demand, heldRegions);
+        chosen.UnionWith(heldRegions);
+
         // Prefer the war goal, but a declaration alone cannot create a remote enclave.
         // A non-adjacent goal may be reached through a corridor of occupied regions.
         List<int> goalPath = null;
-        if (war.ClaimedStateMapIndex >= 0 && candidates.ContainsKey(war.ClaimedStateMapIndex))
+        if (war.ClaimedStateMapIndex >= 0 && !chosen.Contains(war.ClaimedStateMapIndex) &&
+            candidates.ContainsKey(war.ClaimedStateMapIndex))
         {
             var corridorPool = _writeCorridorPoolScratch ??= new HashSet<int>();
             corridorPool.Clear();
@@ -687,15 +697,11 @@ public static class PeaceShape
                     else
                     {
                         chosen.Clear();
+                        chosen.UnionWith(heldRegions);
                     }
                 }
             }
         }
-
-        // Ground the army already holds, joined to the country, is the peace. War score
-        // buys what has not been taken. It does not buy the occupation back down to the
-        // one cheap region on the border.
-        KeepHeldConquest(campaign, winner, war, graph, controllers, anchors, candidates, chosen, budget);
 
         // Then outwards from the border, best argument per point of war score first.
         while (true)
@@ -907,48 +913,30 @@ public static class PeaceShape
     }
 
     [ThreadStatic] private static HashSet<int> _keepHeldScratch;
-    [ThreadStatic] private static HashSet<int> _keepReachedScratch;
-    [ThreadStatic] private static Queue<int> _keepQueueScratch;
+    [ThreadStatic] private static List<int> _keepDetachedScratch;
 
     /// <summary>
-    /// Regions the winner already controls, grown from its own border through other ground
-    /// it controls. Added before price, and only for a side that is not losing. A zero
-    /// budget still buys nothing.
+    /// Only whole occupations connected to home qualify for the ledger's held-ground ceiling.
+    /// A secured beach or a homeland can anchor a purchase without earning that discount.
+    /// Losing one detached piece excludes the whole region, which may cut another region off.
     /// </summary>
-    private static void KeepHeldConquest(Campaign campaign, Nation winner, StrategicWar war, Regions graph,
-        ushort[] controllers, HashSet<int> anchors, Dictionary<int, float> candidates, HashSet<int> chosen, float budget)
+    private static void KeepHeldConquest(Regions graph, PeaceLedger ledger, PeaceDemand demand, HashSet<int> held)
     {
-        if (campaign is null || winner is null || controllers is null || budget <= 0f) return;
-        var score = war is null ? 0f : war.IsAttacking(winner.Id) ? war.WarScore : -war.WarScore;
-        if (score < 0f) return;
-        var flag = (ushort)winner.MapIndex;
-        var floor = M.Clamp01(campaign.Defines.PeaceShapeOccupiedShare);
-        var goal = war?.ClaimedStateMapIndex ?? -1;
-        var held = _keepHeldScratch ??= new HashSet<int>();
-        held.Clear();
-        foreach (var region in candidates.Keys)
+        while (held.Count > 0)
         {
-            if (!graph.Provinces.TryGetValue(region, out var provinces) || provinces.Count == 0) continue;
-            var standing = 0;
-            for (var pi = 0; pi < provinces.Count; pi++)
+            demand.Provinces.Clear();
+            foreach (var region in held) demand.Provinces.UnionWith(graph.Provinces[region]);
+            var joined = ledger.ContiguousHeld(demand);
+            if (joined.Count == demand.Provinces.Count) break;
+            var detached = _keepDetachedScratch ??= new List<int>();
+            detached.Clear();
+            foreach (var region in held)
             {
-                var province = provinces[pi];
-                if (province > 0 && province < controllers.Length && controllers[province] == flag) standing++;
+                foreach (var province in graph.Provinces[region])
+                    if (!joined.Contains(province)) { detached.Add(region); break; }
             }
-            var share = standing / (float)provinces.Count;
-            if (share >= floor || (region == goal && share > 0f)) held.Add(region);
+            held.ExceptWith(detached);
         }
-        if (held.Count == 0) return;
-        var reached = _keepReachedScratch ??= new HashSet<int>();
-        reached.Clear();
-        var queue = _keepQueueScratch ??= new Queue<int>();
-        queue.Clear();
-        foreach (var region in held)
-            if (anchors.Contains(region) && reached.Add(region)) queue.Enqueue(region);
-        while (queue.Count > 0)
-            foreach (var next in TouchingSet(graph, queue.Dequeue()))
-                if (held.Contains(next) && reached.Add(next)) queue.Enqueue(next);
-        foreach (var region in reached) chosen.Add(region);
     }
 
     [ThreadStatic] private static HashSet<int> _frontPoolScratch;
