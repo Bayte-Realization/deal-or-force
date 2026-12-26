@@ -40,7 +40,11 @@
   "EntrenchmentPerDay": 0.045,
   "EntrenchmentAtScenarioStart": 0.85,
   "EntrenchmentLostPerCombatDay": 0.020,
-  "EntrenchmentUnderFireShare": 0.75,
+  "EntrenchmentUnderFireShare": 0.40,
+  // Several fresh lines in reserve can sustain more contact after the first day.
+  // This raises the pace for both lines within MaxOrganisationDamage. Zero disables the bonus.
+  "ReserveTempoBonus": 1.50,
+  "ReserveTempoBuildDays": 7,
   "BattleBreakOrganisation": 0.055,
 
   // Movement, ground and fronts

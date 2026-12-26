@@ -750,7 +750,7 @@ public sealed partial class Defines
 	/// Share of a day's digging a division still manages while it is under attack. A
 	/// prepared line does not stop being prepared because somebody is shooting at it.
 	/// </summary>
-	public float EntrenchmentUnderFireShare { get; set; } = 0.75f;
+	public float EntrenchmentUnderFireShare { get; set; } = 0.40f;
 
 	/// <summary>
 	/// Share of a nation's people it can eventually put in uniform over a long war,

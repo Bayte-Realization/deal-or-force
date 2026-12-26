@@ -536,9 +536,8 @@ public static partial class Warfare
             // the mines and the villages it has to pass (GuerrillaWar).
             attackerOrgLoss *= 1f + defines.GuerrillaAmbush * guerrillaCover;
             // Exchange cap on daily organisation loss and casualty rate.
-            var exchange = MathF.Max(1f, defines.MaxOrganisationLossRatio);
-            attackerOrgLoss = MathF.Min(attackerOrgLoss, defenderOrgLoss * exchange);
-            defenderOrgLoss = MathF.Min(defenderOrgLoss, attackerOrgLoss * exchange);
+            LimitExchange(defines, ref attackerOrgLoss, ref defenderOrgLoss);
+            ContinuousPressure(campaign, battle, ref attackerOrgLoss, ref defenderOrgLoss);
             // And the same for the dead. Thin templates, a broken line and an aggressive stance
             // each multiply a side's casualties after the cap above, so the share of its men a
             // side loses in a day is held to at most this many times the other side's share.
@@ -576,6 +575,8 @@ public static partial class Warfare
                 defenderScale *= attackerDead * trade / defenderDead;
             var defenderLoss = ApplyDamage(campaign, DefenderLine, defenderOrgLoss, defenderScale, out var defenderKilled);
             var attackerLoss = ApplyDamage(campaign, AttackerLine, attackerOrgLoss, attackerScale, out var attackerKilled);
+            WorkUnderFire(defines, AttackerLine, attackerOrgLoss);
+            WorkUnderFire(defines, DefenderLine, defenderOrgLoss);
             // Reserve takes a share of shelling exposure.
             if (DefenderReserve.Count > 0)
             {
@@ -696,47 +697,7 @@ public static partial class Warfare
                 Close(campaign, battle, battle.AttackerId, occupied ? "Defenders broke" : "Defenders broke; support did not occupy");
             }
             else if (attackLeft <= 0f)
-            {
-                var extraRest = counterattack > 0.30f ? 2 : 0;
-                var minRest = Math.Max(campaign.Defines.RestAfterSpentAttackDays, campaign.Defines.RetreatReorgMinDays);
-                foreach (var army in attacking)
-                {
-                    army.ReadyDay = Math.Max(army.ReadyDay, campaign.ElapsedDays + minRest + extraRest);
-                    if (counterattack > 0.30f)
-                    {
-                        army.Planning = 0f;
-                        army.Cohesion = M.Clamp01(army.Cohesion - 0.12f);
-                    }
-                }
-                var repelled = counterattack > 0.30f;
-                var outcomeMsg = repelled ? "Attack repelled by counter-attack" : "Attack spent";
-                Close(campaign, battle, battle.DefenderId, outcomeMsg);
-                // A repelled assault does not loiter at the gates: the counter-attack
-                // shoves the spent formations back across the line they came from, which
-                // is what turns a defended province into a recovered one instead of a
-                // siege that resumes the next morning. A merely exhausted attack stops
-                // where it stands.
-                if (repelled)
-                {
-                    var map = campaign.ProvinceMap;
-                    var controls = campaign.ProvinceController;
-                    if (map is not null && controls is not null)
-                        foreach (var army in attacking)
-                        {
-                            if (army.ProvinceId != battle.ProvinceId) continue;
-                            var back = WarCoalition.RetreatProvince(campaign, war, army, battle.ProvinceId, lowestId: true);
-                            if (back <= 0 || back == battle.ProvinceId) continue;
-                            army.ProvinceId = back;
-                            army.StateMapIndex = map.ProvinceToState[back];
-                            (army.Latitude, army.Longitude) = map.CenterOf(back);
-                        }
-                    // The formations were pushed back. Patch the province slots they left
-                    // and entered. The whole index waits until this day's battles have
-                    // all been read.
-                    MarkIndexStale(campaign);
-                    EnsureIndexed(campaign);
-                }
-            }
+                SpentAssault(campaign, war, battle, counterattack > 0.30f);
             if (bi + 1 < battleCount && Campaign.StageOverdue()) yield return 0;
         }
         }
@@ -747,4 +708,43 @@ public static partial class Warfare
         }
     }
 
+    private static void SpentAssault(Campaign campaign, StrategicWar war, LandBattle battle, bool repelled)
+    {
+        var attacking = AttackingSide;
+        var extraRest = repelled ? 2 : 0;
+        var minRest = Math.Max(campaign.Defines.RestAfterSpentAttackDays, campaign.Defines.RetreatReorgMinDays);
+        foreach (var army in attacking)
+        {
+            Regroup(campaign, army);
+            army.ReadyDay = Math.Max(army.ReadyDay, campaign.ElapsedDays + minRest + extraRest);
+            if (repelled)
+            {
+                army.Planning = 0f;
+                army.Cohesion = M.Clamp01(army.Cohesion - 0.12f);
+            }
+        }
+        var outcomeMsg = repelled ? "Attack repelled by counter-attack" : "Attack spent";
+        Close(campaign, battle, battle.DefenderId, outcomeMsg);
+        if (!repelled) return;
+
+        // A counterattack pushes spent formations back across the line.
+        // An exhausted attack without a counterattack stops where it stands.
+        var map = campaign.ProvinceMap;
+        var controls = campaign.ProvinceController;
+        if (map is not null && controls is not null)
+            foreach (var army in attacking)
+            {
+                if (army.ProvinceId != battle.ProvinceId) continue;
+                var back = WarCoalition.RetreatProvince(campaign, war, army, battle.ProvinceId, lowestId: true);
+                if (back <= 0 || back == battle.ProvinceId) continue;
+                army.ProvinceId = back;
+                army.StateMapIndex = map.ProvinceToState[back];
+                (army.Latitude, army.Longitude) = map.CenterOf(back);
+            }
+        // The formations were pushed back. Patch the province slots they left
+        // and entered. The whole index waits until this day's battles have
+        // all been read.
+        MarkIndexStale(campaign);
+        EnsureIndexed(campaign);
+    }
 }

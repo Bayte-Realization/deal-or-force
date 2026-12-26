@@ -243,6 +243,62 @@ static class BattleDepthTests
         Console.WriteLine($"PASS {(swapCountries ? "country" : "human/AI")} swap, seed {seed}, {left.ElapsedDays} identical rounds");
     }
 
+    static void ContactWithReserves()
+    {
+        foreach (var deep in new[] { false, true })
+        {
+            var c = Fixture(555, deep ? 70 : 7, 7, .60f, entrenchment: .85f);
+            var baseline = Fixture(555, deep ? 70 : 7, 7, .60f, entrenchment: .85f);
+            baseline.Defines.ReserveTempoBonus = 0f;
+            var battle = c.Battles.Single();
+            var control = baseline.Battles.Single();
+            Day(c);
+            Day(baseline);
+            SameRound(c, battle, baseline, control);
+            var old = c.Armies[battle.LastDefenderLine[0]].Entrenchment;
+            Day(c);
+            Day(baseline);
+            if (!deep) SameRound(c, battle, baseline, control);
+            else
+            {
+                var round = battle.Rounds[^1];
+                var before = control.Rounds[^1];
+                Check(round.AttackerDamage > before.AttackerDamage && round.DefenderDamage > before.DefenderDamage,
+                    "enough supplied depth extends both sides' contact after the first day");
+                Check(round.AttackerDamage <= c.Defines.MaxOrganisationDamage + .00001f &&
+                      round.DefenderDamage <= c.Defines.MaxOrganisationDamage + .00001f,
+                    "longer contact respects the daily damage limit");
+            }
+            Check(c.Armies[battle.LastDefenderLine[0]].Entrenchment < old,
+                "a line trading fire cannot steadily fortify at full speed");
+        }
+        Console.WriteLine("PASS first exchange, shallow reserves, sustained contact, mod override and field works");
+    }
+
+    static void PausedAfterRepulse()
+    {
+        foreach (var mode in new[] { "staff", "direct", "line", "player", "delegated" })
+        {
+            var c = Fixture(730, 1, 2);
+            var b = c.Battles.Single();
+            c.ConfigureSinglePlayer(mode is "player" or "delegated" ? b.AttackerId : b.DefenderId);
+            if (mode == "delegated")
+                new SetDelegationCommand { IssuerId = b.AttackerId, Portfolio = Delegation.Command, Delegated = true }.Apply(c);
+            var a = c.Armies[0];
+            a.DirectOrder = mode == "direct";
+            if (mode == "line") a.FrontLineId = 12;
+            a.PlanActive = true;
+            a.Organisation = .07f;
+            FixedDamage(c, .05f);
+            Day(c);
+            Check(b.Ended && b.WinnerId == b.DefenderId && a.ReadyDay > c.ElapsedDays,
+                "the assault broke and needs time to recover");
+            Check(a.PlanActive == (mode is "direct" or "line" or "player"),
+                "only an autonomous plan pauses after defeat, " + mode);
+        }
+        Console.WriteLine("PASS staff regroups without cancelling a player, direct or drawn plan");
+    }
+
     static void SavedReserves()
     {
         var c = Fixture(555, 70, 7, .60f);
@@ -306,6 +362,9 @@ static class BattleDepthTests
             Day(c);
         }
         Check(b.Ended, "a held line still resolves");
+        if (label == "open60")
+            Check(c.ElapsedDays is >= 8 and <= 75,
+                $"a 10:1 supplied infantry attack takes sustained contact without a season-long stalemate ({c.ElapsedDays} days)");
         var won = b.WinnerId == b.AttackerId;
         Console.WriteLine(FormattableString.Invariant($"S22 {seed} {label} fire={first.AttackerPower:F2}/{first.DefenderPower:F2} rear={rear:F4} winner={(won ? "attack" : "defence")} days={c.ElapsedDays} loss={b.AttackerLosses:F0}/{b.DefenderLosses:F0} worst_trade={maxTrade:F3}"));
         return new(won, first.AttackerPower, first.DefenderPower, rear, defenderRear);
@@ -347,6 +406,8 @@ static class BattleDepthTests
         ReserveExposureOverride();
         Rotation();
         Mobilisation();
+        ContactWithReserves();
+        PausedAfterRepulse();
         SavedReserves();
     }
 }
