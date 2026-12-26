@@ -113,6 +113,7 @@ public partial class DealOrForceGame
 
         var identityBox = new StructuredMetricCell { CustomMinimumSize = new Vector2(158, 0), AccentToken = "text.accent" };
         _hudIdentityBox = identityBox;
+        _identityBaseWidth = identityBox.CustomMinimumSize.X;
         identityBox.AddThemeConstantOverride("separation", 2);
         identityBox.MouseFilter = MouseFilterEnum.Stop;
         identityBox.MouseDefaultCursorShape = CursorShape.PointingHand;
@@ -258,11 +259,6 @@ public partial class DealOrForceGame
 
         _identity.Text = CountryNames.Compact(player);
         _identity.TooltipText = Ui.Tip(player.DisplayName);
-        var identityFont = _identity.GetThemeFont("font");
-        var identitySize = 18;
-        while (identitySize > 12 && identityFont.GetStringSize(_identity.Text, HorizontalAlignment.Left, -1, identitySize).X >
-               System.Math.Max(154, _identity.Size.X)) identitySize--;
-        _identity.AddThemeFontSizeOverride("font_size", Ui.Text(identitySize));
         // No tag for nobody: "OBS" read in Russian as "НАБ", a word nobody could place.
         var leader = Rulers.HeadOfState(_campaign, player);
         _identityTag.Text = WatchingWorld

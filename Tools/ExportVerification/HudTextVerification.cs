@@ -57,6 +57,8 @@ public partial class ExportVerification
                 game.VerificationRefreshHud();
                 await Wait(.35);
                 Check(game.VerificationMovementClearsHud(), "movement panel clears the actual header " + lang);
+                var report = game.VerificationHudTextReport(narrow.X < 1600);
+                Check(report.Length == 0, "movement figures and identity fit " + lang + " " + report);
                 await Capture("hud-movement-" + lang + "-" + narrow.X);
                 world.ConfigureSinglePlayer(country.Id);
                 game.VerificationCloseMovement();
@@ -154,10 +156,35 @@ public partial class DealOrForceGame
             if (_hudDatePlate.IsVisibleInTree() && _hudDatePlate.GetGlobalRect().Intersects(rect))
                 return stat.CountryCaption + ": overlapped by date and inbox";
         }
+        if (_campaign.Player?.Movement is { Landless: true }) return VerificationMovementReadouts();
         var support = Loc.Format("war support {0}", Fmt.Percent(_campaign.Player.WarSupport));
         if (!_stability.Delta.TooltipText.Contains(support) ||
             !_stability.Delta.Text.Contains(Fmt.Percent(_campaign.Player.WarSupport)))
             return "war support missing from text or full tooltip";
+        return "";
+    }
+
+    private string VerificationMovementReadouts()
+    {
+        if (_hudSecondRow)
+        {
+            var required = _identity.GetThemeFont("font").GetStringSize(_identity.Text,
+                fontSize: _identity.GetThemeFontSize("font_size")).X;
+            if (required > _identity.Size.X + 1f || _identity.GetGlobalRect().Intersects(_hudDatePlate.GetGlobalRect()) ||
+                _identity.GetGlobalRect().Intersects(_hudStatRow.GetGlobalRect()))
+                return $"movement identity needs {required}, got {_identity.GetGlobalRect()} ahead of {_hudDatePlate.GetGlobalRect()}";
+        }
+        var title = _movementPanel.FindChild("MovementIdentity", true, false) as Label;
+        if (title?.IsVisibleInTree() != true || title.Text != _campaign.Player.DisplayName)
+            return "the movement title differs from its active identity";
+        var labels = _movementPanel.FindChildren("MovementFigureCaption_*", "Label", true, false).OfType<Label>().ToArray();
+        if (labels.Length < 5 || !labels.Any(l => l.Name == "MovementFigureCaption_movement_support"))
+            return "the movement's readiness count is missing";
+        foreach (var label in labels.Append(title))
+            if (label.ClipText || label.GetVisibleLineCount() != label.GetLineCount() || label.Size.Y + 1 < label.GetMinimumSize().Y)
+                return "clipped movement heading " + label.Text;
+        if (_population.CaptionKey != "Support" || _population.Caption.TooltipText != Ui.Tip(Tr("Support")))
+            return "the regional support caption lost its meaning";
         return "";
     }
 }

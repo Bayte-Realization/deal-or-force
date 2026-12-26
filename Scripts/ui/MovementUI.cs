@@ -282,8 +282,8 @@ public partial class DealOrForceGame
         var identity = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         identity.AddThemeConstantOverride("separation", 0);
         header.AddChild(identity);
-        var name = Fixed(Title(nation.DisplayName, 21, Ui.Colour("text.accent")));
-        name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        var name = Title(nation.DisplayName, 21, Ui.Colour("text.accent"));
+        name.Name = "MovementIdentity";
         name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         identity.AddChild(name);
         var seat = new HBoxContainer();
@@ -753,7 +753,13 @@ public partial class DealOrForceGame
         text.AddThemeConstantOverride("separation", -3);
         cell.AddChild(text);
         text.AddChild(Ellipsed(value, 17, token, true));
-        text.AddChild(Ellipsed(caption, 11, "text.caption", true));
+        // The figure grid is inside the dossier scroll. Give its explanation
+        // another line if the two-column layout cannot fit the full caption.
+        var meaning = Title(caption, 12, Ui.Colour("text.caption"));
+        meaning.Name = "MovementFigureCaption_" + icon;
+        meaning.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        meaning.MouseFilter = Control.MouseFilterEnum.Ignore;
+        text.AddChild(meaning);
         return cell;
     }
 
@@ -929,7 +935,7 @@ public partial class DealOrForceGame
     // ---- the top bar ------------------------------------------------------------------------
 
     private bool _topBarShowsMovement;
-    private readonly Dictionary<StatReadout, (Func<Breakdown> Explain, string Plain, string Tooltip, Texture2D Icon)> _topBarAsCountry = new();
+    private readonly Dictionary<StatReadout, (Func<Breakdown> Explain, string Plain, string Tooltip, Texture2D Icon, Font Face)> _topBarAsCountry = new();
 
     /// <summary>
     /// A movement without land has no GDP, no population and no prices of its own, and a
@@ -1008,7 +1014,12 @@ public partial class DealOrForceGame
         if (stat?.Value?.GetParent() is not ExplainedStat box) return;
         var glyph = stat.Glyph;
         if (!_topBarAsCountry.ContainsKey(stat))
-            _topBarAsCountry[stat] = (box.Explain, box.Plain, box.TooltipText, glyph?.Texture);
+        {
+            _topBarAsCountry[stat] = (box.Explain, box.Plain, box.TooltipText, glyph?.Texture, stat.Caption.GetThemeFont("font"));
+            // These are mixed-case words. Letter spacing for all-caps country
+            // readouts can push even "Поддержка" past the edge of the cell.
+            stat.Caption.AddThemeFontOverride("font", PresentationFonts.For("ui.default"));
+        }
         box.Explain = null;
         box.Plain = "";
         box.TooltipText = Ui.Tip(tooltip);
@@ -1045,6 +1056,7 @@ public partial class DealOrForceGame
             box.Plain = country.Plain;
             box.TooltipText = country.Tooltip;
             if (box.HasMeta("hud_tip_is_brief")) box.RemoveMeta("hud_tip_is_brief");
+            stat.Caption.AddThemeFontOverride("font", country.Face);
             SetHudCaption(stat, stat.CountryCaption);
             if (stat.Glyph is { } glyph && country.Icon is not null) glyph.Texture = country.Icon;
         }

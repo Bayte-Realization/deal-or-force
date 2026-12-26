@@ -6,6 +6,7 @@ public partial class DealOrForceGame
 {
     private PanelContainer _hudTopPanel, _hudNavigationPanel;
     private VBoxContainer _hudTopStack, _hudIdentityBox;
+    private float _identityBaseWidth;
     private HBoxContainer _hudTopRow, _hudStatRow;
     private Button _mediaButton = null!;
     private Button _hudFiguresButton;
@@ -74,6 +75,7 @@ public partial class DealOrForceGame
         _hudBriefActive = plan.Brief;
         _hudSecondRow = plan.SecondRow;
         _hudHeaderExtra = plan.HeaderExtra;
+        FitHudIdentity(available);
         PaintFigureButton();
         return changed;
     }
@@ -103,6 +105,34 @@ public partial class DealOrForceGame
         if (_situationLayer is not null) LayoutSituationRoom();
     }
 
+    // Measure against the space ahead of the actual date plate, excluding
+    // portraits and other visible controls (including those supplied by mods).
+    // Only the two-row form can use this space without shifting the readouts.
+    private void FitHudIdentity(float room)
+    {
+        if (_identity is null || _hudIdentityBox is null) return;
+        var width = _identityBaseWidth;
+        if (_hudSecondRow)
+        {
+            var gap = _hudTopRow.GetThemeConstant("separation");
+            var free = room - width - 26f; // 12 px side margins and 1 px frame
+            foreach (var child in _hudTopRow.GetChildren())
+                if (child is Control control && control != _hudIdentityBox && control != _hudStatRow && control.Visible)
+                    free -= control.GetCombinedMinimumSize().X + gap;
+            // Leave room for the archive and restore controls even on a day
+            // without a clipping. Once built, their measured widths take priority.
+            var reserved = _classicDispatchBar is { Visible: true } && DispatchCardsFolded
+                ? _classicDispatchToggle.GetCombinedMinimumSize().X + _classicNewsArchive.GetCombinedMinimumSize().X + 16f
+                : 0f;
+            var extra = System.Math.Max(0f, System.Math.Min(free * .5f, free - reserved));
+            var preferred = _identity.GetThemeFont("font").GetStringSize(_identity.Text, fontSize: Ui.Text(18)).X;
+            width += System.Math.Clamp(Mathf.Ceil(preferred + 4f - width), 0f, Mathf.Floor(extra));
+        }
+        if (System.Math.Abs(_hudIdentityBox.CustomMinimumSize.X - width) > .5f)
+            _hudIdentityBox.CustomMinimumSize = new Vector2(width, _hudIdentityBox.CustomMinimumSize.Y);
+        FitHudLine(_identity, _identity.Text, _identity.Text, width - 4f, 18, 12);
+    }
+
     private float MeasuredClockWidth()
     {
         _hudStatRow.UpdateMinimumSize();
@@ -111,7 +141,12 @@ public partial class DealOrForceGame
         var slots = 1;
         foreach (var child in _hudTopRow.GetChildren())
             if (child is Control control && control != _hudStatRow && control.Visible)
-            { required += control.GetCombinedMinimumSize().X; slots++; }
+            {
+                // A long name fitted on an earlier narrow canvas must not
+                // prevent a return to one row when the window grows.
+                required += control == _hudIdentityBox ? _identityBaseWidth : control.GetCombinedMinimumSize().X;
+                slots++;
+            }
         return required + _hudTopRow.GetThemeConstant("separation") * (slots - 1) + 24;
     }
 

@@ -7,7 +7,7 @@ using Godot;
 namespace DealOrForce;
 
 /// <summary>
-/// The handbook (F1, or "Handbook" beside the menu button, or the "?" on a screen): the game
+/// The handbook (F1, Handbook in the pause menu, or the "?" on a screen): the game
 /// explained inside the game.
 ///
 /// A list of articles by topic on the left, searchable; the article on the right, with a
@@ -17,7 +17,7 @@ namespace DealOrForce;
 ///
 /// And the first steps: a short list on the situation rail of the things a new player should
 /// do once - let time run, read the budget, pick a research project, build something, look at
-/// the neighbours, give a division an order, open this handbook - each ticked when it has been
+/// the neighbours, select a unit, open this handbook - each ticked when it has been
 /// done, each a click away from the screen where it is done. Shown until all are done or it is
 /// hidden; the option "First steps" brings it back.
 /// </summary>
@@ -27,7 +27,7 @@ public partial class DealOrForceGame
     private VBoxContainer _handbookList;
     private VBoxContainer _handbookPage;
     private LineEdit _handbookSearch;
-    private ScrollContainer _handbookPageScroll;
+    private ScrollContainer _handbookPageScroll, _handbookIndexScroll;
     private string _handbookArticle = "";
 
     private void BuildHandbook()
@@ -41,14 +41,19 @@ public partial class DealOrForceGame
         _handbookLayer.AddChild(shade);
 
         var panel = TexturedPanel(_handbookLayer);
+        panel.Name = "HandbookPanel";
         Ui.Place(panel, "modal.handbook");
         var rows = PanelRows(panel, 22, 16, 10);
+        var closeSize = IsTouchPrimaryUi ? 48 : 36;
+        var close = ActionButton("×", CloseHandbook, closeSize, closeSize);
+        close.Name = "CloseHandbook";
+        close.AccessibilityName = Tr("Close");
 
         ScreenHeader(rows, "Handbook",
             Platform.PlatformProfile.Current.IsTouchPrimary
                 ? "mobile.override.handbook_subtitle"
                 : "What every screen is for, what its figures mean and what to do about them. F1 opens this from anywhere.",
-            true, ActionButton("×", CloseHandbook, 38, 32));
+            true, close);
 
         var body = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
         body.AddThemeConstantOverride("separation", 16);
@@ -57,17 +62,23 @@ public partial class DealOrForceGame
         var left = new VBoxContainer { CustomMinimumSize = new Vector2(330, 0), SizeFlagsVertical = SizeFlags.ExpandFill };
         left.AddThemeConstantOverride("separation", 6);
         body.AddChild(left);
-        _handbookSearch = Placeholder(new LineEdit { CustomMinimumSize = new Vector2(0, 30), ClearButtonEnabled = true }, "Search the handbook...");
+        _handbookSearch = Placeholder(new LineEdit { CustomMinimumSize = new Vector2(0, IsTouchPrimaryUi ? 44 : 32),
+            ClearButtonEnabled = true }, "Search the handbook...");
         _handbookSearch.Name = "HandbookSearch";
-        _handbookSearch.TextChanged += _ => RebuildHandbookList();
+        _handbookSearch.TextChanged += _ =>
+        {
+            RebuildHandbookList();
+            if (_handbookIndexScroll is not null) _handbookIndexScroll.ScrollVertical = 0;
+        };
         left.AddChild(_handbookSearch);
         var listFrame = new PanelContainer { Name = "HandbookListFrame", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
         listFrame.SetMeta("atlas_section_ground", "surface.inset");
         listFrame.AddThemeStyleboxOverride("panel", AtlasSurfaceSkin.Section("surface.inset"));
         AtlasSurfaceSkin.Attach(listFrame, AtlasSurfaceSkin.Level.Inset, "surface.inset");
         left.AddChild(listFrame);
-        var listScroll = new ScrollContainer
+        var listScroll = _handbookIndexScroll = new ScrollContainer
         {
+            Name = "HandbookIndexScroll", FollowFocus = true,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
@@ -83,6 +94,7 @@ public partial class DealOrForceGame
         body.AddChild(pageFrame);
         _handbookPageScroll = new ScrollContainer
         {
+            Name = "HandbookPageScroll", FollowFocus = true,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
@@ -169,15 +181,23 @@ public partial class DealOrForceGame
             {
                 Text = article.Title,
                 Alignment = HorizontalAlignment.Left,
-                CustomMinimumSize = new Vector2(0, 30),
-                ClipText = true
+                AccessibilityName = article.Title,
+                CustomMinimumSize = new Vector2(0, IsTouchPrimaryUi ? 46 : 32),
+                AutowrapMode = TextServer.AutowrapMode.WordSmart
             };
             StyleButton(button, id == _handbookArticle);
-            button.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.handbook.button", 13)));
+            button.ClipText = false;
+            button.AddThemeFontSizeOverride("font_size", HandbookText("button", 13, 15));
             button.Pressed += () => { PlayStrategicCue("ui_select"); ShowHandbookArticle(id); RebuildHandbookList(); };
             button.Name = "Handbook_" + id;
             _handbookList.AddChild(button);
         }
+    }
+
+    private int HandbookText(string role, int standard, int touchMinimum)
+    {
+        var size = Ui.Text((int)Ui.Metric("ui.font.handbook." + role, standard));
+        return IsTouchPrimaryUi ? Math.Max(touchMinimum, size) : size;
     }
 
     private void ShowHandbookArticle(string id)
@@ -188,7 +208,7 @@ public partial class DealOrForceGame
         _handbookArticle = id;
         ClearRuntimeChildren(_handbookPage);
 
-        var heading = new Label { Text = article.Title, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        var heading = new Label { Name = "HandbookArticleTitle", Text = article.Title, AutowrapMode = TextServer.AutowrapMode.WordSmart };
         heading.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.handbook.heading", 24)));
         heading.AddThemeColorOverride("font_color", Ui.Colour("text.bright"));
         _handbookPage.AddChild(heading);
@@ -200,7 +220,7 @@ public partial class DealOrForceGame
             if (text.StartsWith("## ", StringComparison.Ordinal))
             {
                 var sub = new Label { Text = text[3..].Trim().ToUpperInvariant(), AutowrapMode = TextServer.AutowrapMode.WordSmart };
-                sub.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.handbook.sub", 13)));
+                sub.AddThemeFontSizeOverride("font_size", HandbookText("sub", 13, 15));
                 sub.AddThemeColorOverride("font_color", Ui.Colour("text.accent"));
                 _handbookPage.AddChild(sub);
                 continue;
@@ -218,7 +238,7 @@ public partial class DealOrForceGame
                         AutowrapMode = TextServer.AutowrapMode.WordSmart,
                         SizeFlagsHorizontal = SizeFlags.ExpandFill
                     };
-                    point.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.handbook.point", 15)));
+                    point.AddThemeFontSizeOverride("font_size", HandbookText("point", 15, 16));
                     point.AddThemeColorOverride("font_color", Ui.Colour("text.body"));
                     list.AddChild(point);
                 }
@@ -231,7 +251,7 @@ public partial class DealOrForceGame
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill
             };
-            paragraph.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.handbook.paragraph", 15)));
+            paragraph.AddThemeFontSizeOverride("font_size", HandbookText("paragraph", 15, 16));
             paragraph.AddThemeColorOverride("font_color", Ui.Colour("text.body"));
             _handbookPage.AddChild(paragraph);
         }
@@ -246,7 +266,8 @@ public partial class DealOrForceGame
             MechanicFeatures.ScreenEnabled(_campaign, article.Screen))
         {
             var screen = article.Screen;
-            var open = ActionButton("Open this screen", () => { CloseHandbook(); OpenScreen(screen); }, 0, 34, primary: true);
+            var open = ActionButton("Open this screen", () => { CloseHandbook(); OpenScreen(screen); }, 0,
+                IsTouchPrimaryUi ? 46 : 34, primary: true);
             actions.AddChild(open);
         }
         foreach (var relatedId in article.Related)
@@ -254,9 +275,10 @@ public partial class DealOrForceGame
             var related = HandbookCatalog.Find(relatedId);
             if (related is null) continue;
             var captured = relatedId;
-            var link = new Button { Text = "→ " + related.Title, CustomMinimumSize = new Vector2(0, 34) };
+            var link = new Button { Name = "HandbookRelated_" + captured, Text = "→ " + related.Title,
+                CustomMinimumSize = new Vector2(0, IsTouchPrimaryUi ? 46 : 34) };
             StyleButton(link, false);
-            link.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.handbook.link", 13)));
+            link.AddThemeFontSizeOverride("font_size", HandbookText("link", 13, 15));
             link.Pressed += () => { PlayStrategicCue("ui_select"); ShowHandbookArticle(captured); RebuildHandbookList(); };
             actions.AddChild(link);
         }
@@ -273,13 +295,13 @@ public partial class DealOrForceGame
     /// <summary>The first steps, in order: id, what to do, why, and where it is done.</summary>
     private static readonly (string Id, string Text, string Why, string Screen)[] FirstSteps =
     {
-        ("time", "Let time run: Space, or a speed button", "The campaign opens paused. Nothing happens until the clock runs, and nothing is lost by looking around first.", ""),
+        ("time", "handbook.step.clock", "handbook.step.clock.tip", ""),
         ("budget", "Read the budget", "Income, spending and the balance a week: the first figure that will hurt if nobody looks at it.", "State Affairs"),
         ("research", "Choose a research project", "Research points are spent every week. With no project chosen they are wasted.", "Research"),
         ("construction", "Start building something", "Construction capacity that builds nothing is capacity thrown away. Open a region of yours and build.", "Economy"),
         ("diplomacy", "Look at your neighbours", "Who likes you, who does not and why: the diplomacy screen lists every country with its opinion of you.", "Diplomacy"),
-        ("army", "Select a division and give it an order", "Left click a counter on the map, then right click where it should go. The army panel explains every order.", "Military"),
-        ("handbook", "Open the handbook (F1)", "Every screen has a page here. The \"?\" on a screen opens the page about it.", "")
+        ("army", "handbook.step.army", "handbook.step.army.tip", "Military"),
+        ("handbook", "handbook.step.help", "handbook.step.help.tip", "")
     };
 
     private HashSet<string> _firstStepsDone;
@@ -327,25 +349,27 @@ public partial class DealOrForceGame
         {
             var finished = done.Contains(id);
             var captured = (id, screen);
-            AddOutlinerButton((finished ? "✓ " : "○ ") + Tr(text), () =>
+            var row = AddOutlinerButton((finished ? "✓ " : "○ ") + Tr(text), () =>
             {
                 if (captured.screen.Length > 0) OpenScreen(captured.screen);
                 else if (captured.id == "handbook") OpenHandbook("first_steps");
                 else if (captured.id == "time") TogglePause();
             }, Tr(why));
-            if (_outlinerGroupRows.GetChild(_outlinerGroupRows.GetChildCount() - 1) is Button row)
-            {
-                row.Name = "FirstStep_" + id;
-                row.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-                row.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.handbook.row", 12)));
-                if (finished) row.AddThemeColorOverride("font_color", Ui.Colour("text.caption"));
-            }
+            row.Name = "FirstStep_" + id;
+            row.AccessibilityName = Tr(text);
+            row.ClipText = false;
+            row.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            if (IsTouchPrimaryUi) row.CustomMinimumSize = new Vector2(0, 44);
+            row.AddThemeFontSizeOverride("font_size", HandbookText("row", 12, 14));
+            if (finished) row.AddThemeColorOverride("font_color", Ui.Colour("text.caption"));
         }
-        AddOutlinerButton(Tr("Hide the first steps"), () =>
+        var hide = AddOutlinerButton(Tr("Hide the first steps"), () =>
         {
             SettingsCatalog.Store("show_first_steps", false);
             _strategicHudFingerprint = int.MinValue;
             RefreshStrategicHud();
         }, Tr("They can be brought back in the settings, under First steps."));
+        hide.Name = "HideFirstSteps";
+        if (IsTouchPrimaryUi) hide.CustomMinimumSize = new Vector2(0, 44);
     }
 }
