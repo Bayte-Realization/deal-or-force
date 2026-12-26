@@ -7,6 +7,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using DealOrForce;
 using DealOrForce.Simulation;
+using DealOrForce.Simulation.Kernels;
 
 internal static class MobileHydrologyStreamTests
 {
@@ -234,15 +235,23 @@ internal static class MobileHydrologyStreamTests
 
         void Measure(int run, Process process)
         {
+            var first = NativeRiverSurface.Runs;
             var before = GC.GetTotalAllocatedBytes(true);
             var start = Stopwatch.GetTimestamp();
-            byte[] raw = null;
-            var atlas = (bands ? HydrologySurfaceData.BuildMobileRiverAtlas(width, height, rivers, rank)
-                : HydrologySurfaceData.PackRiverCentreline(
-                    raw = HydrologySurfaceData.BuildCentreline(width, height, rivers, rank), width, height)) ??
-                throw new InvalidDataException("Expected a sparse stock atlas.");
+            // Desktop uses raw RGBA directly. Split out the additional packing
+            // below, needed only to cross-check the mobile reader and report a
+            // common fingerprint for both layouts.
+            var raw = bands ? null : HydrologySurfaceData.BuildCentreline(width, height, rivers, rank);
+            var projected = bands ? HydrologySurfaceData.BuildMobileRiverAtlas(width, height, rivers, rank) : null;
+            var surfaceMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            var surfaceAlloc = GC.GetTotalAllocatedBytes(true) - before;
+            var atlas = (bands ? projected : HydrologySurfaceData.PackRiverCentreline(raw, width, height))
+                ?? throw new InvalidDataException("Expected a sparse stock atlas.");
             var paintMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             var allocated = GC.GetTotalAllocatedBytes(true) - before;
+            var native = NativeRiverSurface.Runs != first;
+            if (args.Contains("--require-river-native") && !native)
+                throw new InvalidOperationException("Required river surface kernel did not run.");
             var data = new HydrologyBootCacheData
             {
                 HydrologySource = source, LakeSdfR8 = lake, RiverCentreRgba8 = raw ?? Array.Empty<byte>(),
@@ -254,7 +263,7 @@ internal static class MobileHydrologyStreamTests
             var total = GC.GetTotalAllocatedBytes(true) - before;
             process.Refresh();
             Console.WriteLine(FormattableString.Invariant(
-                $"COLD run={run} path={(bands ? "B" : "A")} rank={rank} paint_ms={paintMs:F3} total_ms={totalMs:F3} allocated={allocated} total={total} peak={process.PeakWorkingSet64} atlas={MapBootCache.ComputeXxHash3(atlas.Pixels)}"));
+                $"COLD run={run} path={(bands ? "B" : "A")} rank={rank} surface_ms={surfaceMs:F3} surface_alloc={surfaceAlloc} paint_ms={paintMs:F3} total_ms={totalMs:F3} allocated={allocated} total={total} peak={process.PeakWorkingSet64} atlas={MapBootCache.ComputeXxHash3(atlas.Pixels)} native={native} scratch={NativeRiverSurface.LastNativeScratchBytes} stage={NativeRiverSurface.LastStagingBytes} segment_bytes={NativeRiverSurface.LastSegmentBytes}"));
         }
     }
 

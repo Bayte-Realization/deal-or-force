@@ -68,6 +68,7 @@ internal sealed class ShellContext
     public Func<bool> CanNavigateBack { get; set; }
 
     public Action<string> OpenScreen { get; set; }
+    public Action<int, Commodity> RevealHouseholdShortage { get; set; }
     public Action<int> OpenPoliticalCareers { get; set; }
     public Action<string> ToggleScreen { get; set; }
     public Action<StrategicMapMode> SetMapMode { get; set; }

@@ -121,6 +121,10 @@ internal static class DefaultBenchRunner
         var ukraineIndex = campaign.NationByTag("UKR")?.MapIndex ?? -1;
         var traceFront = Environment.GetEnvironmentVariable("DOF_TRACE_FRONT") == "1";
         var losses = new FormationLossWindow(campaign);
+        // Earlier fixtures simulate decades of other worlds. Their cumulative
+        // samples cannot explain the allocation counter for this one campaign.
+        SimProfiler.Reset();
+        var costs = new DailyCosts(days);
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
@@ -130,7 +134,9 @@ internal static class DefaultBenchRunner
         using (losses)
         for (var day = 0; day < days; day++)
         {
+            long start = Stopwatch.GetTimestamp(), local = GC.GetAllocatedBytesForCurrentThread();
             campaign.TickDay();
+            costs.Record(day, start, local);
             if (day % 15 == 0 && ukraineIndex >= 0 && campaign.ProvinceController is not null)
                 ukraineTrace.Add(HeldBy(campaign, ukraineIndex));
             if (traceFront && day % 30 == 0) TraceFront(campaign, day);
@@ -149,6 +155,7 @@ internal static class DefaultBenchRunner
                           $"{GC.GetTotalMemory(true) / 1_048_576.0:0.#} MB live, " +
                           $"{Environment.WorkingSet / 1_048_576.0:0.#} MB resident.");
         Console.WriteLine($"  {campaign.Date} after {campaign.ElapsedDays} day(s).");
+        costs.Report(allocated);
 
         Console.WriteLine();
         Console.WriteLine("Simulation passes, by the garbage they make (average per run):");

@@ -26,7 +26,8 @@ internal sealed class EconomyFiscalRibbonNodes
 internal sealed class EconomyBaseStripNodes
 {
     public GridContainer Root;
-    public PanelContainer GdpCard, PopCard, GdpPcCard, BuildCard;
+    public Button GdpCard, GdpPcCard;
+    public PanelContainer PopCard, BuildCard;
     public Label GdpVal, GdpSub;
     public Label PopVal, PopSub;
     public Label GdpPcVal, GdpPcSub;
@@ -116,10 +117,14 @@ internal static class ShellEconomyCharts
         parent.AddChild(grid);
         nodes.Root = grid;
 
-        nodes.GdpCard = CreateBaseCard(ctx, grid, "icon_gdp", Loc.Get("shell.aaa.eco_base_gdp"), out nodes.GdpVal, out nodes.GdpSub);
+        nodes.GdpCard = OutputLink(ctx, grid, "ShellEconomyGdpLink", "icon_gdp", "shell.aaa.eco_base_gdp",
+            "eco.hh.open_gdp", out nodes.GdpVal, out nodes.GdpSub);
         nodes.PopCard = CreateBaseCard(ctx, grid, "icon_population", Loc.Get("shell.aaa.eco_base_pop"), out nodes.PopVal, out nodes.PopSub);
-        nodes.GdpPcCard = CreateBaseCard(ctx, grid, "icon_economy", Loc.Get("shell.aaa.eco_base_gdp_pc"), out nodes.GdpPcVal, out nodes.GdpPcSub);
+        nodes.GdpPcCard = OutputLink(ctx, grid, "ShellEconomyNeedsLink", "icon_economy", "shell.aaa.eco_base_gdp_pc",
+            "eco.hh.open_needs", out nodes.GdpPcVal, out nodes.GdpPcSub);
         nodes.BuildCard = CreateBaseCard(ctx, grid, "icon_shell_crane", Loc.Get("shell.aaa.eco_base_build"), out nodes.BuildVal, out nodes.BuildSub);
+        nodes.PopVal.Name = "ShellEconomyResidents";
+        nodes.BuildVal.Name = "ShellEconomyBaseSites";
         return nodes;
     }
 
@@ -132,8 +137,9 @@ internal static class ShellEconomyCharts
         var gdpPc = ShellCornerTelemetry.FormatGdpPerCapita(n.Gdp, n.Population);
 
         s.GdpVal.Text = Fmt.Money(n.Gdp);
-        s.GdpSub.Text = Loc.Format("shell.aaa.eco_base_weekly_fmt", Fmt.Money(n.Gdp / 52f));
-        s.GdpCard.TooltipText = Ui.Tip($"{Loc.Get("GDP")}{DealOrForce.Simulation.Loc.Colon}{Fmt.MoneyExact(n.Gdp)}\n{Loc.Format("shell.aaa.tip_weekly_output_fmt", Fmt.Money(n.Gdp / 52f))}");
+        s.GdpSub.Text = Loc.Format("eco.hh.weekly", Fmt.Money(n.Gdp / 52f));
+        s.GdpCard.AccessibilityDescription = $"{Loc.Get("GDP")}{Loc.Colon}{Fmt.MoneyExact(n.Gdp)}\n{s.GdpSub.Text}\n{Loc.Get("eco.hh.gdp_hint")}";
+        s.GdpCard.TooltipText = Ui.Tip(s.GdpCard.AccessibilityDescription);
 
         s.PopVal.Text = Fmt.People(n.Population);
         s.PopSub.Text = Loc.Format("shell.aaa.regions_count_fmt", states.Length);
@@ -141,12 +147,82 @@ internal static class ShellEconomyCharts
 
         s.GdpPcVal.Text = gdpPc;
         s.GdpPcSub.Text = $"{Loc.Get("Standard of living")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(n.StandardOfLiving)}";
-        s.GdpPcCard.TooltipText = Ui.Tip($"{Loc.Get("GDP per head")}{DealOrForce.Simulation.Loc.Colon}{gdpPc}\n{Loc.Get("Standard of living")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(n.StandardOfLiving)}");
+        s.GdpPcCard.AccessibilityDescription = $"{Loc.Get("GDP per head")}{Loc.Colon}{gdpPc}\n{s.GdpPcSub.Text}\n{Loc.Get("eco.hh.open_needs")}";
+        s.GdpPcCard.TooltipText = Ui.Tip(s.GdpPcCard.AccessibilityDescription);
 
         s.BuildVal.Text = $"{running}/{slots}";
         s.BuildVal.AddThemeColorOverride("font_color", Ui.Colour(running > 0 ? "shell.state.info" : "shell.paper"));
         s.BuildSub.Text = Loc.Format("shell.aaa.eco_base_build_slots_fmt", running, slots);
         s.BuildCard.TooltipText = Ui.Tip(Loc.Format("shell.aaa.eco_base_build_tip_fmt", running, slots, working, Fmt.Number(pace)));
+    }
+
+    // The full plate is a button. Its child labels do not intercept a tap or require hover.
+    private static Button OutputLink(ShellContext ctx, GridContainer parent, string name, string icon,
+        string caption, string route, out Label value, out Label detail)
+    {
+        var face = ctx.Font("shell.sans", tabular: true);
+        int small = Ui.Text(12), big = Ui.Text(14);
+        var link = new Button
+        {
+            Name = name, Text = "›", Alignment = HorizontalAlignment.Right, AccessibilityName = Loc.Get(route),
+            CustomMinimumSize = new Vector2(0, Math.Max(44, Mathf.CeilToInt(face.GetHeight(big) + face.GetHeight(small)) + 6)),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseDefaultCursorShape = Control.CursorShape.PointingHand,
+            FocusMode = Control.FocusModeEnum.All, ClipContents = true
+        };
+        link.AddThemeStyleboxOverride("normal", ctx.BorderedBox("shell.well", "shell.brass_dim", 1, 3, 8, 0, 8, 0));
+        link.AddThemeStyleboxOverride("hover", ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 3, 8, 0, 8, 0));
+        link.AddThemeStyleboxOverride("pressed", ctx.BorderedBox("shell.plate_bottom", "shell.brass_hi", 1, 3, 8, 0, 8, 0));
+        link.AddThemeFontOverride("font", ctx.Font("shell.sans"));
+        link.AddThemeFontSizeOverride("font_size", Ui.Text(20));
+        link.AddThemeColorOverride("font_color", Ui.Colour("shell.brass_hi"));
+        parent.AddChild(link);
+        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        link.AddChild(row);
+        row.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        row.OffsetLeft = 9;
+        row.OffsetRight = -25;
+        row.AddThemeConstantOverride("separation", 6);
+        if (ctx.Icon(icon) is { } texture)
+        {
+            var badge = new TextureRect
+            {
+                Texture = texture, CustomMinimumSize = new Vector2(16, 16), MouseFilter = Control.MouseFilterEnum.Ignore,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
+            };
+            ShellContext.ApplyIconRelief(badge, Ui.Colour("shell.brass_hi"), .55f);
+            row.AddChild(badge);
+        }
+        var stack = new VBoxContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        stack.AddThemeConstantOverride("separation", 0);
+        row.AddChild(stack);
+        var top = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        stack.AddChild(top);
+        Label Metric(Container host, string suffix, string tone, int size, bool expand)
+        {
+            var label = new Label
+            {
+                Name = name + suffix, MouseFilter = Control.MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center,
+                SizeFlagsHorizontal = expand ? Control.SizeFlags.ExpandFill : Control.SizeFlags.ShrinkEnd,
+                // Ellipsis permits a one-pixel minimum even on an unclipped label.
+                // Only the caption can yield space. Keep the amount at its measured width.
+                ClipText = expand, TextOverrunBehavior = expand
+                    ? TextServer.OverrunBehavior.TrimEllipsis : TextServer.OverrunBehavior.NoTrimming
+            };
+            label.AddThemeFontOverride("font", face);
+            label.AddThemeFontSizeOverride("font_size", size);
+            label.AddThemeColorOverride("font_color", Ui.Colour(tone));
+            host.AddChild(label);
+            return label;
+        }
+        Metric(top, "Caption", "shell.brass_hi", small, true).Text = Loc.Get(caption);
+        value = Metric(top, "Value", "shell.paper", big, false);
+        detail = Metric(stack, "Detail", "shell.paper_muted", small, true);
+        return link;
     }
 
     private static PanelContainer CreateBaseCard(

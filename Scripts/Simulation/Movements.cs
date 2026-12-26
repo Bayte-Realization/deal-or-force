@@ -534,12 +534,12 @@ public static partial class Movements
         return become;
     }
 
-    /// <summary>The movement as the catalogue (or its exile template) wrote it, before play changed it.</summary>
+    /// <summary>The movement's original definition before it gained or lost traits.</summary>
     public static MovementDefinition BaseDefinitionOf(Nation nation)
     {
         var state = nation?.Movement;
         if (state is null) return null;
-        return state.Exile ? ExileDefinition(nation) : MovementCatalog.Of(state.Id);
+        return state.Exile ? ExileDefinition(nation) : MovementCatalog.Of(state.Id) ?? LocalDefinition(nation);
     }
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MovementState, Tuple<MovementDefinition, int, MovementDefinition>> Become = new();

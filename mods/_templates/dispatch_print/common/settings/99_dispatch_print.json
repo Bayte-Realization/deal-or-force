@@ -1,0 +1,18 @@
+{
+  "dispatch_print": {
+    "values": [
+      "period",
+      "neutral",
+      "folio",
+      "cable",
+      "gazette"
+    ],
+    "labels": [
+      "From the era",
+      "Neutral panels",
+      "Printed folio",
+      "Cable bulletin",
+      "Harbour gazette"
+    ]
+  }
+}

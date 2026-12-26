@@ -197,7 +197,9 @@ public static partial class ScriptedEffects
                 label = label[..1] + label[1..].ToLower(CultureInfo.CurrentCulture);
             var fraction = narrative || Fractions.Contains(field.Name) || field.Name.StartsWith("social.", StringComparison.Ordinal);
             var culture = Loc.Culture;
-            var value = operation switch
+            var value = field.Name is "productivity" or "credit_confidence"
+                ? FormatCompactFieldValue(field.Name, entry.Value, operation)
+                : operation switch
             {
                 Operation.Percent => (entry.Value * 100f).ToString("+0.#;-0.#", culture) + "%",
                 Operation.Mult => "×" + entry.Value.ToString("0.##", culture),
@@ -574,16 +576,25 @@ public static partial class ScriptedEffects
         return pct.ToString(fmt, Loc.Culture);
     }
 
+    // Confidence is a share. A change from 50% to 49.2% costs 0.8 percentage
+    // points, while a scripted _percent acts relative to the starting level.
+    private static string CreditPoints(float delta) =>
+        Loc.Format("fmt.points", Fmt.Number(delta * 100f, "+0.##;−0.##;0"));
+
     private static string FormatCompactFieldValue(string fieldName, float rawValue, Operation operation)
     {
         var narrative = fieldName.StartsWith("reputation.", StringComparison.Ordinal);
         var fraction = narrative || Fractions.Contains(fieldName) || fieldName.StartsWith("social.", StringComparison.Ordinal);
         var culture = Loc.Culture;
+        if (fieldName == "credit_confidence" && operation == Operation.Add)
+            return CreditPoints(rawValue);
         if (operation is Operation.Percent || (operation == Operation.Add && fraction))
             return FormatSignedPct(rawValue) + "%";
-        if (operation == Operation.Mult) return "×" + rawValue.ToString("0.##", culture);
+        if (operation == Operation.Mult)
+            return "×" + rawValue.ToString(fieldName is "productivity" or "credit_confidence" ? "0.###" : "0.##", culture);
         if (operation == Operation.Set)
-            return "= " + (fraction ? (rawValue * 100f).ToString("0.#", culture) + "%" : rawValue.ToString("N0", culture));
+            return "= " + (fraction ? (rawValue * 100f).ToString("0.#", culture) + "%" :
+                rawValue.ToString(fieldName == "productivity" ? "0.###" : "N0", culture));
         if (fieldName is "manpower" or "population" or "state.population" or "movement.cadres")
             return Fmt.PeopleDelta(Math.Round(rawValue));
         return MathF.Abs(rawValue) >= 1000f
@@ -615,6 +626,7 @@ public static partial class ScriptedEffects
 
     private static string FormatPreviewDelta(string fieldName, float delta)
     {
+        if (fieldName == "credit_confidence") return CreditPoints(delta);
         if (fieldName is "treasury" or "public_debt" or "debt_arrears" or "payment_arrears" or "gdp")
             return Fmt.MoneyDelta(delta);
         if (fieldName is "manpower" or "population" or "state.population" or "movement.cadres")

@@ -377,6 +377,10 @@ public partial class DealOrForceGame
                 ApplyDirectorCamera();
                 break;
 
+            case DispatchPrintStyle.Setting:
+                RefreshDispatchPrints();
+                break;
+
             case "ui_shell":
             case "ui_shell_next_hints":
             case "ui_shell_minimap":

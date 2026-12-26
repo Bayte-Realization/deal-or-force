@@ -273,6 +273,14 @@ public static class LongCampaign
         n.Movement is { Dissolved: false } || n.Population > 0 ||
         n.Movement is null && !c.Fallen.Contains(n.Id) || c.HasOwnedLand(n);
 
+    /// <summary>
+    /// A fallen state's cabinet ceases work as soon as its people and territory
+    /// are gone, even if its record stays open for the retirement grace period.
+    /// Movements, including governments in exile, have their own life cycle.
+    /// </summary>
+    internal static bool FallenGovernment(Campaign c, Nation n) =>
+        n is { Population: <= 0, Movement: null } && c.Fallen.Contains(n.Id) && !c.HasOwnedLand(n);
+
     /// <summary>Back into the world: the record is a country again and opens its books as a new one does.</summary>
     internal static void Wake(Campaign c, Nation n)
     {

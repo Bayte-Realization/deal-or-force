@@ -282,6 +282,16 @@ public static class InterfaceSkin
         ("shell.journal_rule",         "#7A756D"),
         ("shell.pause_amber",          "#E2AA52"),
 
+        // game/interface/92_dispatch_print.json
+        ("dispatch.folio.paper",        "#F0E4C9"),
+        ("dispatch.folio.ink",          "#2A221A"),
+        ("dispatch.folio.accent",       "#742D20"),
+        ("dispatch.folio.rule",         "#966F42"),
+        ("dispatch.cable.paper",        "#112B35"),
+        ("dispatch.cable.ink",          "#E6F2F1"),
+        ("dispatch.cable.accent",       "#8FE4CF"),
+        ("dispatch.cable.rule",         "#5EAFBC"),
+
         // game/interface/91_controls_hotkeys.json
         ("controls.focus_border",       "#54a6f2"),
         ("controls.keycap_paper",       "#f4eedc"),
@@ -498,6 +508,7 @@ public static class InterfaceSkin
         // them was the fallback full-screen rectangle - and a mod that removed the data
         // file would have got that instead of the panel the game actually draws.
         ("workspace.situation", new PanelRect(0.07f, 0.115f, 0.94f, 0.90f, 0f, 0f, 0f, 0f)),
+        ("workspace.media.touch", new PanelRect(0.025f, 0.025f, 0.975f, 0.975f, 0f, 0f, 0f, 0f)),
         ("workspace.media",     new PanelRect(0.07f, 0.13f, 0.94f, 0.91f, 0f, 0f, 0f, 0f)),
 
         // The campaign's full pages. The ledger, the war ledger, diplomacy, trade, the policies

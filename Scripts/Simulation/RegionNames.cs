@@ -1,3 +1,5 @@
+using System;
+
 namespace DealOrForce.Simulation;
 
 /// <summary>
@@ -25,9 +27,21 @@ public static class RegionNames
         if (state is null) return "";
         if (!string.IsNullOrEmpty(state.Id))
         {
-            var key = "region." + state.Id + ".name";
+            var key = state.NameLookupKey;
             if (Loc.Has(key)) return Loc.Get(key);
         }
         return Loc.Get(state.Name);
+    }
+
+    // Keep only the key. Translation, fallback, mobile text adaptation and mod
+    // overrides must all remain live. An editor can also reassign the same object.
+    internal static string NameKey(ref string cached, string prefix, string id)
+    {
+        const string suffix = ".name";
+        var current = cached;
+        id ??= "";
+        if (current != null && current.Length == prefix.Length + id.Length + suffix.Length &&
+            current.AsSpan(prefix.Length, id.Length).SequenceEqual(id)) return current;
+        return cached = string.Concat(prefix, id, suffix);
     }
 }

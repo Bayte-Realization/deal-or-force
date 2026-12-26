@@ -399,6 +399,7 @@ public sealed partial class GlobePresentation
             var groupValid = _countryLabelGroups.TryGetValue(mapIndex, out var group) && IsInstanceValid(group);
             if (!groupValid)
             {
+                RemoveCountryWord(mapIndex);
                 _countryGroupGlyphs.Remove(mapIndex);
                 _countryLabelCache.Remove(mapIndex);
             }
@@ -581,6 +582,9 @@ public sealed partial class GlobePresentation
             var cachedGlyphs = new List<(Label3D Node, float Latitude, float Longitude, Basis SurfaceBasis, float FlatRotation, float FootprintRadius)>(glyphCount);
             var fillCol = CountryFillColour(0.88f);
             var outlineCol = CountryOutlineColour(CountryStrokeAlpha(0.88f));
+            var wordPlan = PlanWord(text, countryFont, fontSize);
+            var letterCount = 0;
+            RemoveCountryWord(mapIndex);
             for (var index = 0; index < glyphCount; index++)
             {
                 var character = text[index];
@@ -607,6 +611,16 @@ public sealed partial class GlobePresentation
                 baseline = baseline.LengthSquared() > 0.0000001f ? baseline.Normalized() : wordHeading;
                 var up = normal.Cross(baseline).Normalized();
                 var surfaceBasis = new Basis(baseline, up, normal).Orthonormalized();
+
+                if (wordPlan is not null)
+                {
+                    wordPlan[letterCount++] = new LetterPlacement
+                    {
+                        Art = _wordCharacters[character], Globe = position, Tangent = surfaceBasis,
+                        Latitude = latitude, Longitude = longitude, Radius = footprintRadius
+                    };
+                    continue;
+                }
 
                 var isNew = usedGlyphs >= existingGlyphs.Length || !IsInstanceValid(existingGlyphs[usedGlyphs]);
                 var glyph = isNew ? new Label3D { Name = $"Glyph{usedGlyphs}" } : existingGlyphs[usedGlyphs];
@@ -636,6 +650,15 @@ public sealed partial class GlobePresentation
                 var tuple = (glyph, latitude, longitude, surfaceBasis, flatRotation, footprintRadius);
                 _countryGlyphs.Add(tuple);
                 cachedGlyphs.Add(tuple);
+            }
+            if (wordPlan is not null)
+            {
+                _wordShader ??= new Shader { Code = WordShader };
+                _wordQuad ??= new QuadMesh { Size = Vector2.One };
+                var word = new CountryWord(wordPlan, _wordShader, _wordQuad, pixelSize, flatRotation,
+                    outline, fillCol, outlineCol);
+                _countryWords.Add(mapIndex, word);
+                foreach (var page in word.Pages) group.AddChild(page.Layer);
             }
             for (var index = usedGlyphs; index < existingGlyphs.Length; index++)
             {
@@ -682,6 +705,7 @@ public sealed partial class GlobePresentation
                 var group = _countryLabelGroups[id];
                 if (IsInstanceValid(group)) { _countryLabelRoot.RemoveChild(group); group.QueueFree(); }
                 _countryLabelGroups.Remove(id);
+                _countryWords.Remove(id);
                 _countryGroupGlyphs.Remove(id);
                 _countryLabelCache.Remove(id);
                 _countryAppliedVisible.Remove(id);
@@ -715,23 +739,25 @@ public sealed partial class GlobePresentation
         if (!IsInstanceValid(_countryLabelRoot) || !_countryLabelRoot.IsVisibleInTree()) return;
         var view = new Rect2(Vector2.Zero, new Vector2(viewport.X, viewport.Y));
         var eye = _camera.GlobalPosition;
+        var root = _countryWords.Count == 0 ? default : _countryLabelRoot.GlobalTransform;
         foreach (var label in _countryLabels)
         {
             if (!_countryAppliedVisible.GetValueOrDefault(label.MapIndex) ||
-                !_countryLabelCache.TryGetValue(label.MapIndex, out var word) || word.Glyphs.Length == 0) continue;
-            var centre = word.Glyphs[word.Glyphs.Length / 2].Node;
-            if (!IsInstanceValid(centre)) continue;
-            var middle = centre.GlobalPosition;
+                !_countryLabelCache.TryGetValue(label.MapIndex, out var word)) continue;
+            _countryWords.TryGetValue(label.MapIndex, out var batch);
+            var count = batch?.Letters.Length ?? word.Glyphs.Length;
+            if (count == 0) continue;
+            if (!TryLetterPosition(word, batch, root, count / 2, out var middle)) continue;
             var unit = _flatMap ? flatPixel : fixedPixel * middle.DistanceTo(eye);
             var scale = _countryAppliedScale.GetValueOrDefault(label.MapIndex, 1f);
             var em = word.PixelSize * scale * word.FontSize / MathF.Max(0.000001f, unit);
             var half = MathF.Max(2f, em * 0.58f);
             var anchor = _camera.UnprojectPosition(middle);
             if (_flatMap && !view.Grow(half + em * word.Text.Length * 1.6f).HasPoint(anchor)) continue;
-            foreach (var glyph in word.Glyphs)
+            for (var i = 0; i < count; i++)
             {
-                if (!IsInstanceValid(glyph.Node)) continue;
-                var p = glyph.Node == centre ? anchor : _camera.UnprojectPosition(glyph.Node.GlobalPosition);
+                if (!TryLetterPosition(word, batch, root, i, out var pos)) continue;
+                var p = i == count / 2 ? anchor : _camera.UnprojectPosition(pos);
                 var box = new Rect2(p.X - half, p.Y - half, half * 2f, half * 2f);
                 if (view.Intersects(box)) _countryLetterBoxes.Add(box);
             }
@@ -882,6 +908,11 @@ public sealed partial class GlobePresentation
                 {
                     var fillCol = needModulate ? atlasFill with { A = next } : default;
                     var outlineCol = needModulate ? atlasOutline with { A = CountryStrokeAlpha(next) } : default;
+                    if (_countryWords.TryGetValue(label.MapIndex, out var word))
+                    {
+                        if (needScale) word.SetScale(glyphScale);
+                        if (needModulate) word.Colour(fillCol, outlineCol);
+                    }
                     for (var g = 0; g < glyphs.Length; g++)
                     {
                         var glyph = glyphs[g];
@@ -915,6 +946,7 @@ public sealed partial class GlobePresentation
             MathF.Abs(glyphScale - appliedScale) <= 0.02f)
             return;
         if (!_countryGroupGlyphs.TryGetValue(mapIndex, out var glyphs)) return;
+        if (_countryWords.TryGetValue(mapIndex, out var word)) word.SetScale(glyphScale);
         for (var g = 0; g < glyphs.Length; g++)
         {
             var glyph = glyphs[g];

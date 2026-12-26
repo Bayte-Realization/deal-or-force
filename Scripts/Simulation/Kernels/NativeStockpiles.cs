@@ -53,6 +53,30 @@ public static partial class StrategicStockpiles
 
         private readonly Row[] _rows = new Row[Batch];
         private readonly Supply[] _result = new Supply[Count * Batch];
+        private readonly int[] _indices = new int[Batch];
+        private readonly HashSet<Dictionary<string, float>> _stores = new(ReferenceEqualityComparer.Instance);
+
+        private bool IndependentStores(IReadOnlyList<Nation> nations, int start, int length)
+        {
+            // A script may reuse one dictionary or merge keys with its own
+            // comparer. In those cases every earlier write must remain visible.
+            try
+            {
+                for (int i = start; i < start + length; i++)
+                {
+                    var n = nations[i];
+                    if (n.Population <= 0 || n.Movement is not null) continue;
+                    var stores = n.Stockpiles;
+                    if (!_stores.Add(stores)) return false;
+                    var comparer = stores.Comparer;
+                    if (!ReferenceEquals(comparer, StringComparer.OrdinalIgnoreCase) &&
+                        !ReferenceEquals(comparer, StringComparer.Ordinal) &&
+                        !ReferenceEquals(comparer, EqualityComparer<string>.Default)) return false;
+                }
+                return true;
+            }
+            finally { _stores.Clear(); }
+        }
 
         [LibraryImport(NativeKernelsLoader.LibraryName)]
         [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
@@ -63,6 +87,12 @@ public static partial class StrategicStockpiles
         {
             const KernelId kernel = KernelId.Stockpiles;
             var timer = KernelTelemetry.Begin();
+            if (!IndependentStores(nations, start, length))
+            {
+                KernelTelemetry.EndPack(kernel, timer);
+                KernelTelemetry.RecordFallback(kernel, KernelFallbackReason.InvalidArgs, elements: length);
+                return false;
+            }
             var d = c.Defines;
             var rules = new Rules
             {
@@ -73,11 +103,13 @@ public static partial class StrategicStockpiles
                 ShipSteel = d.StockpileHullDailySteel, Rations = d.StockpileDivisionDailyRations,
                 MarketFuel = d.StockpileFuelFromMarket ? 1u : 0u
             };
+            int used = 0;
             for (int i = 0; i < length; i++)
             {
                 var nation = nations[start + i];
-                ref var row = ref _rows[i];
-                if (nation.Population <= 0 || nation.Movement is not null) { row = default; continue; }
+                if (nation.Population <= 0 || nation.Movement is not null) continue;
+                _indices[i] = used;
+                ref var row = ref _rows[used++];
                 var id = nation.Id;
                 if ((uint)id >= (uint)denseLen)
                 {
@@ -100,7 +132,7 @@ public static partial class StrategicStockpiles
                 row.NavalCombat = scratch.ActionHullsDense[id];
                 for (int j = 0; j < Count; j++)
                 {
-                    var tc = TrackedCommodities[j];
+                    var tc = scratch.Goods[j];
                     ref var market = ref row.Markets[j];
                     if (tc.HasComm && nation.Market.TryGetValue(tc.Comm, out var q))
                     {
@@ -110,27 +142,33 @@ public static partial class StrategicStockpiles
                         market.Satisfaction = q.Satisfaction;
                     }
                     else market = default;
-                    market.Current = MathF.Max(0f, nation.Stockpiles.GetValueOrDefault(TrackedGoods[j]));
+                    nation.Stockpiles.TryGetValue(TrackedGoods[j], out var current);
+                    market.Current = MathF.Max(0f, current);
                 }
             }
             KernelTelemetry.EndPack(kernel, timer);
+            if (used == 0) return true;
             timer = KernelTelemetry.Begin();
             int done;
             fixed (Row* input = _rows)
             fixed (Supply* output = _result)
-                done = dof_stockpiles_v1(&rules, input, output, length);
-            if (done != length)
+                done = dof_stockpiles_v1(&rules, input, output, used);
+            if (done != used)
             {
-                KernelTelemetry.RecordFallback(kernel, KernelFallbackReason.NativeError, timer, length);
+                KernelTelemetry.RecordFallback(kernel, KernelFallbackReason.NativeError, timer, used);
                 return false;
             }
-            KernelTelemetry.RecordSuccess(kernel, timer, length);
+            KernelTelemetry.RecordSuccess(kernel, timer, used);
             return true;
         }
 
+        internal float Shortage(int index, int item) =>
+            1f - M.Clamp01(_result[_indices[index] * Count + item].Coverage);
+
         internal void Apply(Nation n, int index)
         {
-            int offset = index * Count;
+            var timer = KernelTelemetry.Begin();
+            int offset = _indices[index] * Count;
             for (int i = 0; i < Count; i++)
             {
                 ref readonly var r = ref _result[offset + i];
@@ -152,6 +190,7 @@ public static partial class StrategicStockpiles
                 else n.StockpileCoverage[key] = r.Coverage;
                 n.Stockpiles[key] = r.Remaining;
             }
+            KernelTelemetry.EndApply(KernelId.Stockpiles, timer);
         }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using DealOrForce.Simulation.Kernels;
 
 namespace DealOrForce.Simulation;
 
@@ -153,11 +154,13 @@ public sealed class RebuildRegionCommand : ICampaignCommand
 /// The damage is saved with the region. What is rebuilt each time the campaign loads - which
 /// state a province belongs to, how many provinces each region has - is kept per campaign.
 /// </summary>
-public static class WarDamage
+public static partial class WarDamage
 {
     private sealed class Ledger
     {
         public readonly Dictionary<int, ScenarioState> StateByMap = new();
+        public readonly HashSet<int> AtWar = new();
+        public TransferWindow Transfers;
         public int[] Provinces = Array.Empty<int>();
         public int CountedOnDay = -1;
     }
@@ -229,8 +232,23 @@ public static class WarDamage
         foreach (var _ in WeekStages(campaign)) { }
     }
 
-    [ThreadStatic] private static HashSet<int> _atWarScratch;
     [ThreadStatic] private static List<ScenarioState> _abroadScratch;
+
+    private static HashSet<int> CountriesAtWar(Campaign campaign, Ledger ledger)
+    {
+        var atWar = ledger.AtWar;
+        atWar.Clear();
+        var liveWars = Warfare.LiveWars(campaign);
+        for (var wi = 0; wi < liveWars.Count; wi++)
+        {
+            var war = liveWars[wi];
+            atWar.Add(war.AttackerId);
+            atWar.Add(war.DefenderId);
+            foreach (var ally in war.AttackerAllies) atWar.Add(ally);
+            foreach (var ally in war.DefenderAllies) atWar.Add(ally);
+        }
+        return atWar;
+    }
 
     /// <summary>The same week, yielded between batches of countries.</summary>
     internal static IEnumerable<int> WeekStages(Campaign campaign)
@@ -242,6 +260,7 @@ public static class WarDamage
         var abroad = _abroadScratch ??= new List<ScenarioState>(64);
 
         var active = campaign.ActiveNations;
+        int nextWindow = 0;
         for (var i = 0; i < active.Count; i++)
         {
             var nation = active[i];
@@ -257,6 +276,19 @@ public static class WarDamage
                 if (st.Displaced.Count > 0) anyDisplaced = true;
             }
             if (!anyDamage && !anyDisplaced) continue;
+            if (i >= nextWindow && !ScenarioState.SuppressPopulationGroupsJson &&
+                NativeWarDisplacement.Available(out var address))
+            {
+                var transfers = ledger.Transfers ??= new TransferWindow();
+                bool complete;
+                using (SimProfiler.Measure("  wd:displacement"))
+                    complete = transfers.TryRun(campaign, ledger, active, i, address, ref atWar, ref recounted, out nextWindow);
+                if (complete)
+                {
+                    i = nextWindow - 1;
+                    continue;
+                }
+            }
             // What Arrive remembers of the regions is for one country's turn (Arrivals).
             _arrivals?.Forget();
             if (anyDisplaced)
@@ -264,20 +296,7 @@ public static class WarDamage
                     ReturnBatch(campaign, states);
             if (!anyDamage) continue;
             if (!recounted) { Recount(campaign, ledger); recounted = true; }
-            if (atWar is null)
-            {
-                atWar = _atWarScratch ??= new HashSet<int>();
-                atWar.Clear();
-                var liveWars = Warfare.LiveWars(campaign);
-                for (var wi = 0; wi < liveWars.Count; wi++)
-                {
-                    var war = liveWars[wi];
-                    atWar.Add(war.AttackerId);
-                    atWar.Add(war.DefenderId);
-                    foreach (var ally in war.AttackerAllies) atWar.Add(ally);
-                    foreach (var ally in war.DefenderAllies) atWar.Add(ally);
-                }
-            }
+            atWar ??= CountriesAtWar(campaign, ledger);
             using (SimProfiler.Measure("  wd:abroad")) NeighboursAtPeace(campaign, nation, atWar, abroad);
 
             ScenarioState worst = null;
@@ -298,13 +317,19 @@ public static class WarDamage
                 if (worst is null || state.WarDamage > worst.WarDamage) worst = state;
             }
 
-            // A country nobody plays, or whose works ministry has the planning, pays to rebuild its
-            // worst ruin once it can spare the money.
-            if (Delegation.ComputerRuns(nation, Delegation.Construction) && worst is not null && worst.WarDamage >= defines.WarDamageAiRebuildAbove &&
-                RebuildRefusal(campaign, nation, worst).Length == 0 &&
-                nation.Treasury >= RebuildCost(campaign, nation, worst) * defines.WarDamageAiRebuildReserve)
-                new RebuildRegionCommand { IssuerId = nation.Id, StateMapIndex = worst.MapIndex }.Apply(campaign);
+            ConsiderRebuilding(campaign, nation, worst);
         }
+    }
+
+    // Both paths pay through the same command at the end of the country's turn.
+    private static void ConsiderRebuilding(Campaign campaign, Nation nation, ScenarioState worst)
+    {
+        var defines = campaign.Defines;
+        if (Delegation.ComputerRuns(nation, Delegation.Construction) && worst is not null &&
+            worst.WarDamage >= defines.WarDamageAiRebuildAbove &&
+            RebuildRefusal(campaign, nation, worst).Length == 0 &&
+            nation.Treasury >= RebuildCost(campaign, nation, worst) * defines.WarDamageAiRebuildReserve)
+            new RebuildRegionCommand { IssuerId = nation.Id, StateMapIndex = worst.MapIndex }.Apply(campaign);
     }
 
     /// <summary>Whether the region's paid reconstruction is running this week: paid for, and safe.</summary>
@@ -680,6 +705,13 @@ public static class WarDamage
 
     [ThreadStatic] private static Arrivals _arrivals;
 
+    private static PopulationGroup NewArrival(PopulationGroup like, long people) => new()
+    {
+        Class = like.Class, Sector = like.Sector, Culture = like.Culture, Religion = like.Religion,
+        Profession = like.Profession, Size = people, Employment = like.Employment, Wealth = like.Wealth,
+        StandardOfLiving = like.StandardOfLiving, Radicalism = like.Radicalism,
+    };
+
     private static void Arrive(Campaign campaign, ScenarioState state, PopulationGroup like, long people)
     {
         state.Population += people;
@@ -706,12 +738,7 @@ public static class WarDamage
                 group.Size += people;
                 return;
             }
-            groups.Add(new PopulationGroup
-            {
-                Class = like.Class, Sector = like.Sector, Culture = like.Culture, Religion = like.Religion,
-                Profession = like.Profession, Size = people, Employment = like.Employment, Wealth = like.Wealth,
-                StandardOfLiving = like.StandardOfLiving, Radicalism = like.Radicalism,
-            });
+            groups.Add(NewArrival(like, people));
             return;
         }
         if (kinds.Listed != groups.Count || (groups.Count > 0 && !ReferenceEquals(kinds.Last, groups[^1])))
@@ -732,12 +759,7 @@ public static class WarDamage
             found.Size += people;
             return;
         }
-        var arrived = new PopulationGroup
-        {
-            Class = like.Class, Sector = like.Sector, Culture = like.Culture, Religion = like.Religion,
-            Profession = like.Profession, Size = people, Employment = like.Employment, Wealth = like.Wealth,
-            StandardOfLiving = like.StandardOfLiving, Radicalism = like.Radicalism,
-        };
+        var arrived = NewArrival(like, people);
         groups.Add(arrived);
         kinds.First.Add(kind, arrived);
         kinds.Listed = groups.Count;

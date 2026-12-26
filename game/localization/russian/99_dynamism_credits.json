@@ -44,8 +44,8 @@
   "dyn.ui.label_notoriety": "Дурная слава",
   "dyn.ui.label_sol": "Уровень жизни",
   "dyn.ui.label_research": "Наука",
-  "dyn.ui.label_political_credit": "Полит. вес",
-  "dyn.ui.label_construction": "Строительство",
-  "dyn.ui.label_credit_conf": "Кредит. доверие",
-  "dyn.ui.label_prod": "Производит."
+  "dyn.ui.label_political_credit": "Политический вес",
+  "dyn.ui.label_construction": "Строительные мощности",
+  "dyn.ui.label_credit_conf": "Доверие кредиторов",
+  "dyn.ui.label_prod": "Производительность"
 }

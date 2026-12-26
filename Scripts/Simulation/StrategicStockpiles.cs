@@ -267,6 +267,27 @@ public static partial class StrategicStockpiles
             MobilisationMode.TotalMobilisation => 1.50f,
             _ => 1f
         };
+        var costs = DivisionRates(template);
+        void Add(string key, float perDiv)
+        {
+            var total = StableMath.Round(perDiv * count * mult, 2);
+            if (total > 0f) bill[key] = total;
+        }
+        Add("Arms", costs.Arms);
+        Add("Ammunition", costs.Ammo);
+        Add("Steel", costs.Steel);
+        Add("MotorVehicles", costs.Vehicles);
+        Add("Oil", costs.Oil);
+        Add("Electronics", costs.Electronics);
+        Add("Food", costs.Food);
+        return bill;
+    }
+
+    // Both recruitment and daily replacement use this template's rates.
+    // A replacement needs four numbers, with no transient bill dictionary.
+    internal static (float Arms, float Ammo, float Steel, float Vehicles, float Oil, float Electronics, float Food)
+        DivisionRates(UnitTypeDefinition template)
+    {
         var id = template.Id.ToLowerInvariant();
         var arms = 1.2f;
         var ammo = 0.8f;
@@ -297,19 +318,7 @@ public static partial class StrategicStockpiles
             arms = 1.6f; ammo = 1.2f; steel = 0.7f; electronics = 0.5f;
         }
 
-        void Add(string key, float perDiv)
-        {
-            var total = StableMath.Round(perDiv * count * mult, 2);
-            if (total > 0f) bill[key] = total;
-        }
-        Add("Arms", arms);
-        Add("Ammunition", ammo);
-        Add("Steel", steel);
-        Add("MotorVehicles", vehicles);
-        Add("Oil", oil);
-        Add("Electronics", electronics);
-        Add("Food", food);
-        return bill;
+        return (arms, ammo, steel, vehicles, oil, electronics, food);
     }
 
     public static Dictionary<string, float> HullMaterialBill(int hulls, MobilisationMode mode)
@@ -376,21 +385,6 @@ public static partial class StrategicStockpiles
         }
     }
 
-    /// <summary>
-    /// Daily stockpile refill from national production & imports, and daily draw by field armies,
-    /// active battles, marching motorized/armored columns, and fleets at sea.
-    /// When a depot runs dry, the nation's forces suffer real supply, organisation, speed and combat penalties!
-    /// </summary>
-    private static readonly (bool HasComm, Commodity Comm)[] TrackedCommodities = BuildTrackedCommodities();
-
-    private static (bool HasComm, Commodity Comm)[] BuildTrackedCommodities()
-    {
-        var arr = new (bool, Commodity)[TrackedGoods.Length];
-        for (var i = 0; i < TrackedGoods.Length; i++)
-            arr[i] = (CommodityCatalog.TryParse(TrackedGoods[i], out var comm), comm);
-        return arr;
-    }
-
     // A bounded tick can yield while another campaign runs on the same thread.
     // Keep its aggregates and bucket references until this campaign resumes.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, SupplyScratch> Scratch = new();
@@ -411,6 +405,25 @@ public static partial class StrategicStockpiles
         internal Dictionary<int, List<Army>> ArmiesByNationOverflow;
         internal Dictionary<int, List<Fleet>> FleetsByNationOverflow;
         internal StockpilePlanner Planner;
+        internal readonly (bool HasComm, Commodity Comm)[] Goods = new (bool, Commodity)[TrackedGoods.Length];
+        private readonly string[] _keys = new string[TrackedGoods.Length];
+        private CommodityCatalog.SnapshotData _catalog;
+
+        // A mod can reload the commodity names, or replace a depot key
+        // without changing the array's length. Resolve the current spelling
+        // through the normal commodity catalogue, including its aliases.
+        internal void BindMarkets()
+        {
+            var snapshot = CommodityCatalog.Snapshot;
+            for (int i = 0; i < TrackedGoods.Length; i++)
+            {
+                var name = TrackedGoods[i];
+                if (ReferenceEquals(snapshot, _catalog) && ReferenceEquals(name, _keys[i])) continue;
+                _keys[i] = name;
+                Goods[i] = (CommodityCatalog.TryParse(name, out var commodity), commodity);
+            }
+            _catalog = snapshot;
+        }
     }
 
     private static T[] EnsureDenseBuffer<T>(ref T[] buf, int len)
@@ -420,6 +433,10 @@ public static partial class StrategicStockpiles
         return buf;
     }
 
+    /// <summary>
+    /// Daily stockpile refill from national production and imports, followed by
+    /// field, battle and naval consumption. Shortages affect forces in the field.
+    /// </summary>
     public static void TickDay(Campaign campaign)
     {
         foreach (var _ in TickDayStages(campaign)) { }
@@ -543,6 +560,7 @@ public static partial class StrategicStockpiles
         if (Campaign.StageOverdue()) yield return 0;
         var baseMil = MathF.Max(0.01f, defines.BaselineMilitarySpending);
         var rootGdpWeight = MathF.Max(0f, defines.StockpileIndustryPerRootGdp);
+        work.BindMarkets();
         var useBatch = activeNations.Count >= 512 || NativeKernelsLoader.StockpilesAllSizes || CheckNativeStockpiles;
         var planner = useBatch && StockpilePlanner.Available ? (work.Planner ??= new StockpilePlanner()) : null;
         int start = 0, end = 0;
@@ -554,6 +572,9 @@ public static partial class StrategicStockpiles
             {
                 yield return 0;
                 end = ni;
+                work.BindMarkets();
+                if (planner is not null && !StockpilePlanner.Available) planner = null;
+                native = false;
             }
             if (planner != null && ni == end)
             {
@@ -577,23 +598,26 @@ public static partial class StrategicStockpiles
             var nid = nation.Id;
             var inDense = (uint)nid < (uint)denseLen;
             var divs = inDense ? totalDivsArr[nid] : (totalDivsOv?.GetValueOrDefault(nid) ?? 0f);
-            var fighting = inDense ? fightingArr[nid] : (fightingOv?.GetValueOrDefault(nid) ?? 0f);
-            var marching = inDense ? marchingArr[nid] : (marchingOv?.GetValueOrDefault(nid) ?? 0f);
             var afloat = inDense ? seaArr[nid] : (seaOv?.GetValueOrDefault(nid) ?? 0);
-            var navalCombat = inDense ? actionArr[nid] : (actionOv?.GetValueOrDefault(nid) ?? 0);
 
             if (!native || CheckNativeStockpiles)
             {
-                ApplyDailyStores(campaign, nation, defines, baseMil, rootGdpWeight, divs, fighting, marching, afloat, navalCombat);
+                var fighting = inDense ? fightingArr[nid] : (fightingOv?.GetValueOrDefault(nid) ?? 0f);
+                var marching = inDense ? marchingArr[nid] : (marchingOv?.GetValueOrDefault(nid) ?? 0f);
+                var navalCombat = inDense ? actionArr[nid] : (actionOv?.GetValueOrDefault(nid) ?? 0);
+                ApplyDailyStores(campaign, nation, defines, baseMil, rootGdpWeight, divs, fighting, marching,
+                    afloat, navalCombat, work.Goods);
             }
             if (native) planner.Apply(nation, ni - start);
+            if (!(divs > 0f) && afloat <= 0) continue;
 
             // 2. The field pays for the part of the need that went unmet, in proportion to it.
-            var armsShort = 1f - Coverage(nation, "Arms");
-            var ammoShort = 1f - Coverage(nation, "Ammunition");
-            var oilShort = 1f - Coverage(nation, "Oil");
-            var foodShort = 1f - Coverage(nation, "Food");
-            var electronicsShort = 1f - Coverage(nation, "Electronics");
+            var direct = native && ReferenceEquals(nation.StockpileCoverage.Comparer, StringComparer.OrdinalIgnoreCase);
+            var armsShort = direct ? planner.Shortage(ni - start, 0) : 1f - Coverage(nation, "Arms");
+            var ammoShort = direct ? planner.Shortage(ni - start, 1) : 1f - Coverage(nation, "Ammunition");
+            var oilShort = direct ? planner.Shortage(ni - start, 2) : 1f - Coverage(nation, "Oil");
+            var foodShort = direct ? planner.Shortage(ni - start, 6) : 1f - Coverage(nation, "Food");
+            var electronicsShort = direct ? planner.Shortage(ni - start, 5) : 1f - Coverage(nation, "Electronics");
 
             if (divs > 0f && (armsShort > 0f || ammoShort > 0f || oilShort > 0f || foodShort > 0f || electronicsShort > 0f))
             {
@@ -646,7 +670,8 @@ public static partial class StrategicStockpiles
     }
 
     private static void ApplyDailyStores(Campaign campaign, Nation nation, Defines defines, float baseMil,
-        float rootGdpWeight, float divs, float fighting, float marching, int afloat, int navalCombat)
+        float rootGdpWeight, float divs, float fighting, float marching, int afloat, int navalCombat,
+        (bool HasComm, Commodity Comm)[] goods)
     {
         // 1. Refill from national production and imports (single walk of owned states' buildings)
         ReadInfrastructure(campaign, nation, out var plants, out var baseCap, includeCapacity: true);
@@ -657,7 +682,7 @@ public static partial class StrategicStockpiles
         for (var gi = 0; gi < TrackedGoods.Length; gi++)
         {
             var goodId = TrackedGoods[gi];
-            var tc = TrackedCommodities[gi];
+            var tc = goods[gi];
             var cap = Capacity(baseCap, goodId);
             var current = Get(campaign, nation, goodId);
             var gain = IntakePrepared(defines, nation, goodId, plants, tc.HasComm, tc.Comm, spendScale, baseGain, arms);

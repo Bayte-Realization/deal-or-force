@@ -1,4 +1,5 @@
 {
+  "Movement · {0}": "地方運動 · {0}",
   "movement.basque_civic_assembly.name": "巴斯克公民大會",
   "country.EUS.name": "艾斯卡迪",
   "movement.breton_cultural_league.name": "布列塔尼文化同盟",
@@ -24,5 +25,17 @@
   "movement.santa_cruz_civic_committee.name": "聖克魯斯公民委員會",
   "country.SCZ.name": "聖克魯斯",
   "movement.suwayda_druze_assembly.name": "蘇韋達德魯茲會議",
-  "country.DRZ.name": "阿拉伯山區"
+  "country.DRZ.name": "阿拉伯山區",
+  "movement.dry_zone_peoples_defense.name": "乾旱地帶人民防衛軍",
+  "movement.dry_zone_peoples_defense.state_name": "阿尼亞爾",
+  "movement.euphrates_tribal_coalition.name": "幼發拉底河部落聯盟",
+  "movement.euphrates_tribal_coalition.state_name": "上幼發拉底河",
+  "movement.kasai_constitutional_front.name": "開賽憲政陣線",
+  "movement.kasai_constitutional_front.state_name": "大開賽",
+  "movement.katanga_federal_league.name": "卡坦加聯邦聯盟",
+  "movement.katanga_federal_league.state_name": "上卡坦加",
+  "movement.shan_autonomous_congress.name": "撣邦自治大會",
+  "movement.shan_autonomous_congress.state_name": "撣邦邦聯",
+  "movement.wazalendo_kivu_defense.name": "基伍瓦札倫多防衛陣線",
+  "movement.wazalendo_kivu_defense.state_name": "基伍高地"
 }

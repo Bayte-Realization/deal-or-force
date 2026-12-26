@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DealOrForce.Simulation;
 using static DealOrForce.Tools.BenchChecks;
@@ -73,9 +74,102 @@ internal static class OpeningReferencesReport
                 failures += Check("campaign-only names require a valid founding or uprising recipe in " + name,
                     founded && uprising && !literal && !broken ? "" : $"founding={founded}, uprising={uprising}, literal={literal}, unknown={broken}");
             }
+            failures += Check("dormant movements retain their own identity through statehood in every shipped language",
+                MovementIdentities(c, english));
+            failures += Check("a local movement requires its actual people, homeland and typed identity",
+                LocalMovementOrigin(english));
         }
         finally { Loc.Language = language; }
         Console.WriteLine($"OPENING_REFERENCES failures={failures}");
         return failures == 0 ? 0 : 1;
+    }
+
+    private static string LocalMovementOrigin(Dictionary<string, string> english)
+    {
+        var fixture = new Campaign(16);
+        fixture.States.Add(new ScenarioState { Id = "charter_home", Name = "Founding district", MapIndex = 3201 });
+        var actor = fixture.AddNation(new Nation
+        {
+            Tag = "E42", Iso = "E42", Name = "Stored snapshot", MapIndex = Movements.FirstMapIndex,
+            FoundNameKind = "culture", FoundNameId = "english", FoundNameForm = "republic",
+            Movement = new MovementState { Id = "e42" }
+        });
+        actor.FoundedCultures.Add("english");
+        actor.Movement.Peoples.Add("english");
+        actor.Movement.Homeland.Add("charter_home");
+        bool Valid() => GeneratedNameResolves(fixture, actor, english);
+        if (!Valid()) return "the home, people and founding identity did not resolve";
+        actor.Movement.Homeland[0] = "unknown";
+        if (Valid()) return "an invented homeland passed";
+        actor.Movement.Homeland[0] = "charter_home";
+        actor.Movement.Peoples[0] = "french";
+        if (Valid()) return "a different founding people passed";
+        actor.Movement.Peoples[0] = "english";
+        actor.FoundNameKind = "";
+        if (Valid()) return "a snapshot without a recipe passed";
+        actor.FoundNameKind = "culture";
+        actor.GraduatedMovementId = actor.Movement.Id;
+        actor.Movement = null;
+        if (Valid()) return "graduation without a remembered homeland passed";
+        fixture.Homelands[actor.Id] = new List<int> { 3201 };
+        if (!Valid()) return "the recorded post-graduation identity did not resolve";
+        actor.GraduatedMovementId = "";
+        return Valid() ? "a matching temporary tag passed without a founding record" : "";
+    }
+
+    private static string MovementIdentities(Campaign c, Dictionary<string, string> english)
+    {
+        var dormant = MovementCatalog.All.Where(d => !d.Template && !d.StartActive && d.CanEmerge &&
+            d.BelongsTo(c) && !english.ContainsKey($"country.{d.Tag}.name") &&
+            !english.ContainsKey($"country.{d.Tag}.map")).ToArray();
+        if (dormant.Length < 6) return $"only {dormant.Length} unreserved movement tags remain";
+        foreach (var language in Loc.Languages.ToArray())
+        {
+            Loc.Language = language;
+            foreach (var source in dormant)
+            {
+                var name = Loc.TextIn(language, $"movement.{source.Id}.name");
+                var state = Loc.TextIn(language, $"movement.{source.Id}.state_name");
+                var actor = new Nation
+                {
+                    Tag = source.Tag, Name = source.Name, MapIndex = Movements.FirstMapIndex,
+                    Movement = new MovementState { Id = source.Id }
+                };
+                if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(state) || name == state ||
+                    !AuthoredMovementResolves(actor, english) || actor.DisplayName != name)
+                    return $"{language} {source.Id}: civic identity {actor.DisplayName} / {name}";
+                actor.Movement = null;
+                actor.Name = source.StateName;
+                actor.GraduatedMovementId = source.Id;
+                if (!AuthoredMovementResolves(actor, english) || CountryNames.Resolve(actor, true) != state)
+                    return $"{language} {source.Id}: state identity {actor.DisplayName} / {state}";
+                actor.GraduatedMovementId = "";
+                if (AuthoredMovementResolves(actor, english) || CountryNames.TryMovementName(actor, out _, out _))
+                    return $"{language} {source.Id}: unrelated reuse of {source.Tag} inherited the movement's name";
+            }
+        }
+
+        Loc.Language = "russian";
+        var definition = MovementCatalog.Of("kasai_constitutional_front");
+        Movements.Activate(c, definition);
+        var movement = c.NationByTag(definition.Tag);
+        if (movement?.Movement?.Id != definition.Id || !AuthoredMovementResolves(movement, english))
+            return "the movement was not identified on actual emergence";
+        var incomplete = new Dictionary<string, string>(english);
+        incomplete.Remove($"movement.{definition.Id}.state_name");
+        if (AuthoredMovementResolves(movement, incomplete)) return "a missing state-name key was accepted";
+        var seat = Movements.StateById(c, definition.Headquarters);
+        var owner = c.NationByMapIndex(seat.NationMapIndex);
+        if (!MovementRules.TakeRegion(c, movement, seat, owner, settle: false))
+            return "the movement did not acquire its seat";
+        MovementRules.GraduateToStatehood(c, movement);
+        if (movement.Movement is not null || movement.GraduatedMovementId != definition.Id ||
+            !AuthoredMovementResolves(movement, english) || CountryNames.Resolve(movement, true) != Loc.Get(definition.StateName))
+            return "statehood lost the stable movement id or its title";
+        var saved = movement.Name;
+        movement.Name = "An unrelated English snapshot";
+        bool rejected = !AuthoredMovementResolves(movement, english);
+        movement.Name = saved;
+        return rejected ? "" : "a stale movement id was accepted after an unrelated rename";
     }
 }

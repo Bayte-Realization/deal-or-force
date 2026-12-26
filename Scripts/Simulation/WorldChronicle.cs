@@ -71,6 +71,14 @@ public sealed partial class WorldChronicle
         PartyPolitics.Witness(campaign, kind, actor, target);
     }
 
+    internal const string SubjectIntegrated = "subject_integrated";
+
+    // Report the completed transfer without applying a second political or
+    // social effect. Two states born in the same region can have the same name.
+    internal void RecordSubjectIntegration(Campaign c, Nation overlord, Nation subject) =>
+        Push(new(_next++, c.ElapsedDays, c.Date, SubjectIntegrated, overlord.Id, subject.Id,
+            overlord.Name, subject.Name, $"({subject.Tag})", $"({overlord.Tag})", true));
+
     public ChronicleEntry[] Read(int viewerId, int countryId, bool world) => Entries
         .Where(e => (e.Public || e.ActorId == viewerId) &&
             (world ? e.Public : e.ActorId == countryId || e.TargetId == countryId))

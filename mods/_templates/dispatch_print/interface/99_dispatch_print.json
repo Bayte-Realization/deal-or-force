@@ -1,0 +1,15 @@
+{
+  "colors": {
+    "dispatch.gazette.paper": "#392336",
+    "dispatch.gazette.ink": "#F9EEDC",
+    "dispatch.gazette.accent": "#F6CD8C",
+    "dispatch.gazette.rule": "#C79F72"
+  },
+  "metrics": {
+    "dispatch.gazette.heading_face": 1,
+    "dispatch.gazette.body_face": 2,
+    "dispatch.gazette.capitals": 0,
+    "dispatch.gazette.frame": 3,
+    "dispatch.gazette.era.industrial": 20
+  }
+}

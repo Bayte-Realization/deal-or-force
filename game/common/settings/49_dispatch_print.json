@@ -1,0 +1,23 @@
+{
+  "dispatch_print": {
+    "category": "interface",
+    "order": 238,
+    "kind": "choice",
+    "scope": "player",
+    "name": "Dispatch style",
+    "description": "Choose a typeface and frame for events and news. “From the era” follows the original period when known.",
+    "values": [
+      "period",
+      "neutral",
+      "folio",
+      "cable"
+    ],
+    "labels": [
+      "From the era",
+      "Neutral panels",
+      "Printed folio",
+      "Cable bulletin"
+    ],
+    "default": "period"
+  }
+}

@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: GPL-3.0-only
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading.Tasks;
+using DealOrForce.Simulation;
+using Godot;
+using RegionInkKernel = DealOrForce.Simulation.Kernels.NativeRegionInk;
+
+namespace DealOrForce;
+
+public partial class ExportVerification
+{
+    private async Task VerifyRegionInk(DealOrForceGame game)
+    {
+        await ConfigureVerificationWindow();
+        game.VerificationPause();
+        var globe = game.VerificationMapControl;
+        var world = game.VerificationWorld;
+        var language = System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE");
+        if (language is "english" or "russian")
+        {
+            Loc.Language = language;
+            game.Call("RefreshLocalisedText");
+        }
+        var fingerprint = CampaignFingerprint.Of(world);
+        var saved = RegionInkKernel.Enabled;
+        var available = RegionInkKernel.Available;
+        if (System.Environment.GetEnvironmentVariable("DOF_REQUIRE_NATIVE_KERNELS") == "1")
+            Check(available, "region ink module available");
+        try
+        {
+            var names = 0;
+            foreach (var (id, flat, latitude, longitude, distance) in new[]
+            {
+                ("europe", false, 51f, 19f, 8.3f),
+                ("pacific", true, 39f, 172f, 1.8f),
+                ("india", false, 22f, 79f, 7.6f),
+                ("baltic", true, 55f, 17f, 1.5f),
+                ("sahara", false, 22f, 10f, 8f),
+                ("africa", true, 13f, 5f, 2.15f)
+            })
+            {
+                game.VerificationContinuityView(flat, latitude, longitude, distance);
+                if (flat) globe.VerificationInkZoom(distance);
+                await Wait(.7);
+                var until = Time.GetTicksMsec() + 12000;
+                while (!game.VerificationCountryLabelReady && Time.GetTicksMsec() < until) await Wait(.12);
+                Check(game.VerificationCountryLabelReady, id + " country positions have settled");
+                var check = globe.VerificationInkTrial(id, available);
+                Check(check.Equivalent, id + " selected names, opacity, projection and reserved outlines agree");
+                Check(check.Finite, id + " projections stay finite");
+                names += check.Letters;
+                await Capture("region-ink-" + id);
+            }
+            Check(names > 0, "regional labels were actually painted");
+            Check(CampaignFingerprint.Of(world) == fingerprint, "projection does not affect the simulation");
+        }
+        finally { RegionInkKernel.Enabled = saved; }
+    }
+}
+
+public sealed partial class GlobePresentation
+{
+    internal void VerificationInkZoom(float distance)
+    {
+        _targetFlatZoom = _flatZoom = distance;
+        ApplyCamera();
+    }
+
+    internal (bool Equivalent, bool Finite, int Letters) VerificationInkTrial(string name, bool available)
+    {
+        void Repaint(double elapsed)
+        {
+            _regionVisSettled = false;
+            _regionLastProcessFrame = ulong.MaxValue;
+            _regionLastDeltaFrame = ulong.MaxValue;
+            UpdateRegionLabels(elapsed);
+        }
+
+        string[] Titles() => _regionSlotStates.Take(_regionLastUsed).Select(item => item.Text).ToArray();
+        void Restore(Dictionary<int, float> values)
+        {
+            _regionAlphas.Clear();
+            foreach (var (key, value) in values) _regionAlphas[key] = value;
+        }
+
+        var equivalent = true;
+        var finite = true;
+        var discrepancy = 0f;
+        var calls = RegionInkKernel.Runs;
+        var labels = 0;
+        var expected = new Dictionary<int, float>(_regionAlphas);
+        foreach (var delta in new[] { .0167, .05, .5 })
+        {
+            RegionInkKernel.Enabled = false;
+            Restore(expected);
+            Repaint(delta);
+            var titles = Titles();
+            var alpha = _regionAlphas.ToArray();
+            var boxes = _regionTaken.ToArray();
+
+            RegionInkKernel.Enabled = true;
+            Restore(expected);
+            Repaint(delta);
+            labels += _regionLastUsed;
+            equivalent &= titles.SequenceEqual(Titles()) && alpha.SequenceEqual(_regionAlphas) &&
+                boxes.Length == _regionTaken.Count;
+            for (int j = 0; j < Math.Min(boxes.Length, _regionTaken.Count); j++)
+            {
+                var rect = _regionTaken[j];
+                finite &= rect.Position.IsFinite() && rect.Size.IsFinite();
+                discrepancy = Math.Max(discrepancy, Math.Max(rect.Position.DistanceTo(boxes[j].Position),
+                    rect.Size.DistanceTo(boxes[j].Size)));
+            }
+            equivalent &= discrepancy <= .02f;
+            expected = new Dictionary<int, float>(_regionAlphas);
+        }
+        if (available && labels > 0) equivalent &= RegionInkKernel.Runs > calls;
+
+        // Freeze one view across ABBA rounds. Charge the complete region pass,
+        // including text lookup, projection buffers, collision and node updates.
+        var timings = new List<double>[2] { new(), new() };
+        var allocated = new long[2];
+        foreach (var mode in new[] { 0, 1, 1, 0, 1, 0, 0, 1 })
+        {
+            RegionInkKernel.Enabled = mode == 1;
+            Repaint(.05);
+            var initial = GC.GetAllocatedBytesForCurrentThread();
+            for (var k = 0; k < 12; k++)
+            {
+                var stamp = Stopwatch.GetTimestamp();
+                Repaint(.05);
+                var cost = Stopwatch.GetElapsedTime(stamp).TotalMicroseconds;
+                var after = GC.GetAllocatedBytesForCurrentThread();
+                allocated[mode] += after - initial;
+                timings[mode].Add(cost);
+                initial = GC.GetAllocatedBytesForCurrentThread();
+            }
+        }
+        for (var lane = 0; lane < 2; lane++)
+        {
+            var values = timings[lane];
+            values.Sort();
+            GD.Print(FormattableString.Invariant(
+                $"REGION_INK view={name} flat={_flatMap} candidates={_regionFrustumCandidates.Count} shown={_regionLastUsed} requested={lane} available={available} total_calls={RegionInkKernel.Runs - calls} samples={values.Count} median_us={(values[23] + values[24]) / 2:F3} p95_us={values[45]:F3} bytes={allocated[lane] / values.Count} worst_pixels={discrepancy:F5}"));
+        }
+        return (equivalent, finite, labels);
+    }
+}

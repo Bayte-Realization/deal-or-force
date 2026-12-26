@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using DealOrForce.Simulation;
+using DealOrForce.Simulation.Kernels;
 
 namespace DealOrForce;
 
@@ -419,6 +420,7 @@ public static class HydrologySurfaceData
     /// </summary>
     public static byte[] BuildCentreline(int width, int height, IReadOnlyList<RiverFeature> rivers, int maxRank = 6)
     {
+        if (TryNativeSurface(width, height, rivers, maxRank, packed: false, out var surface)) return surface.Pixels;
         var result = new byte[checked(width * height * 4)];
         var best = new float[width * height];
         Array.Fill(best, float.MaxValue);
@@ -433,6 +435,16 @@ public static class HydrologySurfaceData
     private const float RiverReach = 7.9f;
     private readonly record struct RiverStroke(float Ax, float Ay, float Bx, float By, byte Importance)
     {
+        public byte Heading
+        {
+            get
+            {
+                var angle = MathF.Atan2(By - Ay, Bx - Ax);
+                if (angle < 0f) angle += MathF.PI;
+                return (byte)Math.Clamp((int)MathF.Round(angle / MathF.PI * 255f), 0, 255);
+            }
+        }
+
         public int FirstRow(int height) => Math.Clamp((int)MathF.Floor(MathF.Min(Ay, By) - RiverReach), 0, height - 1);
         public int LastRow(int height) => Math.Clamp((int)MathF.Ceiling(MathF.Max(Ay, By) + RiverReach), 0, height - 1);
     }
@@ -467,6 +479,7 @@ public static class HydrologySurfaceData
     internal static CachedRiverAtlas? BuildMobileRiverAtlas(
         int width, int height, IReadOnlyList<RiverFeature> rivers, int maxRank = 6)
     {
+        if (TryNativeSurface(width, height, rivers, maxRank, packed: true, out var sheet)) return sheet;
         if (width <= 0 || height <= 0 || (long)width * height > int.MaxValue / 4 ||
             Math.Max(width, height) < AtlasWidth) return null;
         var bandCount = (height - 1) / RiverTileSide + 1;
@@ -487,6 +500,38 @@ public static class HydrologySurfaceData
         return BuildRiverAtlas(width, height, null, null, bands);
     }
 
+    // Keep source order, projection, rank filtering and the libm-dependent
+    // heading identical across backends. Only materialized catalogues can be
+    // enumerated twice safely. Other providers keep the ordinary single pass.
+    private static bool TryNativeSurface(int width, int height, IReadOnlyList<RiverFeature> rivers,
+        int maxRank, bool packed, out CachedRiverAtlas surface)
+    {
+        surface = default;
+        if (!NativeRiverSurface.TryBegin(width, height, packed, out var request)) return false;
+        if (rivers is not RiverFeature[] && rivers?.GetType() != typeof(List<RiverFeature>))
+            return NativeRiverSurface.Unsupported(request);
+        var count = 0;
+        foreach (var river in rivers)
+        {
+            if (river.Rank > maxRank) continue;
+            foreach (var part in river.Parts)
+            {
+                var added = Math.Max(0, part.Length - 1);
+                if (added > NativeRiverSurface.MaxSegments - count) return NativeRiverSurface.Unsupported(request);
+                count += added;
+            }
+        }
+        if (count == 0) return NativeRiverSurface.Unsupported(request);
+        var segments = new NativeRiverSurface.Segment[count];
+        var index = 0;
+        foreach (var s in Strokes(width, height, rivers, maxRank))
+        {
+            if (index >= count) return NativeRiverSurface.Unsupported(request);
+            segments[index++] = new(s.Ax, s.Ay, s.Bx, s.By, s.Importance, s.Heading);
+        }
+        return index == count && NativeRiverSurface.TryRender(request, segments, out surface);
+    }
+
     private static void DrawStroke(RiverStroke stroke, int width, int height,
         byte[] fullPixels, float[] fullDistances, int top = 0, byte[][] rows = null, float[][] distances = null)
     {
@@ -494,9 +539,7 @@ public static class HydrologySurfaceData
         var dx = bx - ax;
         var dy = by - ay;
         var lengthSquared = dx * dx + dy * dy;
-        var angle = MathF.Atan2(dy, dx);
-        if (angle < 0f) angle += MathF.PI;
-        var heading = (byte)Math.Clamp((int)MathF.Round(angle / MathF.PI * 255f), 0, 255);
+        var heading = stroke.Heading;
         var minX = (int)MathF.Floor(MathF.Min(ax, bx) - RiverReach);
         var maxX = (int)MathF.Ceiling(MathF.Max(ax, bx) + RiverReach);
         var minY = Math.Max(top, stroke.FirstRow(height));

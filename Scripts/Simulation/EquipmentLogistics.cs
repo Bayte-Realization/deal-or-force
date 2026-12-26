@@ -37,13 +37,13 @@ public static class EquipmentLogistics
     {
         internal readonly Dictionary<string, Bill> Kits = new(StringComparer.OrdinalIgnoreCase);
         internal readonly Dictionary<int, List<Request>> ByNation = new();
+        internal DailyBatch Queues;
     }
 
     /// <summary>Read-only daily ceiling. No seeding, random draw, spending or personnel change.</summary>
     public static float DailyLimit(Campaign c, Army army)
     {
-        if (Blocker(c, army).Length > 0) return 0f;
-        var n = c.NationById(army.NationId);
+        if (Blocker(c, army, out var n).Length > 0) return 0f;
         var funding = Math.Clamp(n.MilitarySpending / MathF.Max(.01f, c.Defines.BaselineMilitarySpending), 0f, 2.5f);
         var electronicsFactor = 1f;
         if (c.Defines.StrategicStockpilesEnabled && n.Market.TryGetValue(Commodity.Electronics, out var eq))
@@ -54,13 +54,14 @@ public static class EquipmentLogistics
         return float.IsFinite(limit) ? Math.Min(1f - army.Equipment, limit) : 0f;
     }
 
-    private static string Blocker(Campaign c, Army army)
+    private static string Blocker(Campaign c, Army army, out Nation n)
     {
+        n = null;
         if (c is null || !c.Defines.StrategicStockpilesEnabled || !c.Defines.EquipmentReplenishmentEnabled)
             return "Equipment replacements are disabled.";
         if (army is null || !float.IsFinite(army.Equipment) || !float.IsFinite(army.Divisions) ||
             army.Divisions <= 0 || army.Equipment >= 1f) return "Equipment establishment is complete.";
-        var n = c.NationById(army.NationId);
+        n = c.NationById(army.NationId);
         if (n is null || n.Population <= 0 || n.Movement is not null || n.MilitarySpending <= 0)
             return "No funded national equipment delivery.";
         if (army.EmbarkedFleetId >= 0) return "Equipment deliveries resume after landing.";
@@ -77,8 +78,19 @@ public static class EquipmentLogistics
     {
         // Same template-dependent durable bill as recruitment; ammunition, food and
         // fuel are consumables, not the percentage of rifles/vehicles in a formation.
-        var bill = StrategicStockpiles.DivisionMaterialBill(UnitTypeCatalog.Get(army.TemplateId), 1, MobilisationMode.Standard);
+        var type = UnitTypeCatalog.Get(army.TemplateId);
         Bill result = default;
+        if (type is null) return result;
+        if (StandardGoods)
+        {
+            var rates = StrategicStockpiles.DivisionRates(type);
+            result[0] = StableMath.Round(rates.Arms, 2);
+            result[1] = StableMath.Round(rates.Vehicles, 2);
+            result[2] = StableMath.Round(rates.Steel, 2);
+            result[3] = StableMath.Round(rates.Electronics, 2);
+            return result;
+        }
+        var bill = StrategicStockpiles.DivisionMaterialBill(type, 1, MobilisationMode.Standard);
         for (var g = 0; g < Goods.Length; g++)
             result[g] = Math.Max(0f, bill.GetValueOrDefault(Goods[g]));
         return result;
@@ -91,24 +103,131 @@ public static class EquipmentLogistics
         return false;
     }
 
+    private static bool StandardGoods => Goods is ["Arms", "MotorVehicles", "Steel", "Electronics"];
+
+    /// <summary>One campaign's numeric claims, without any references into
+    /// the world after the pass. Zero-cost and empty queues are valid.</summary>
+    internal sealed class DailyBatch
+    {
+        private readonly Dictionary<int, int> _owners = new();
+        private readonly HashSet<Dictionary<string, float>> _stores = new(ReferenceEqualityComparer.Instance);
+        private NativeEquipment.DailyClaim[] _claims = Array.Empty<NativeEquipment.DailyClaim>();
+        private NativeEquipment.Depot[] _depots = Array.Empty<NativeEquipment.Depot>();
+        private Request[] _output = Array.Empty<Request>();
+
+        private static void Grow<T>(ref T[] buffer, int used)
+        {
+            if (buffer.Length <= used) Array.Resize(ref buffer, Math.Max(32, used * 2));
+        }
+
+        internal bool Run(Campaign c, Dictionary<string, Bill> kits, nint run)
+        {
+            const KernelId kernel = KernelId.EquipmentAllocate;
+            var timer = KernelTelemetry.Begin();
+            var armies = c.Armies;
+            _owners.Clear();
+            int count = 0;
+            try
+            {
+                for (int i = 0; i < armies.Count; i++)
+                {
+                    var army = armies[i];
+                    if (army.Equipment >= 1f || army.Divisions <= 0f || Blocker(c, army, out var n).Length != 0) continue;
+                    var key = army.TemplateId ?? "";
+                    if (!kits.TryGetValue(key, out var kit)) kits[key] = kit = KitOf(army);
+                    if (!AnyPositive(kit)) continue;
+                    if (!_owners.TryGetValue(n.Id, out var owner))
+                    {
+                        // Script-created shared stores must see each preceding
+                        // withdrawal. Defer that unusual case to the serial path.
+                        if (!_stores.Add(n.Stockpiles))
+                        {
+                            KernelTelemetry.EndPack(kernel, timer);
+                            KernelTelemetry.RecordFallback(kernel, KernelFallbackReason.InvalidArgs, elements: count);
+                            return false;
+                        }
+                        owner = _owners.Count;
+                        _owners.Add(n.Id, owner);
+                        Grow(ref _depots, owner);
+                        ref var depot = ref _depots[owner];
+                        depot.NationId = n.Id;
+                        depot.Spending = n.MilitarySpending;
+                        depot.Electronics = n.Market.TryGetValue(Commodity.Electronics, out var q) ? q.Satisfaction : 1f;
+                        for (int g = 0; g < 4; g++)
+                            depot.Available[g] = Math.Max(0f, n.Stockpiles.GetValueOrDefault(Goods[g]));
+                    }
+                    Grow(ref _claims, count);
+                    _claims[count++] = new NativeEquipment.DailyClaim
+                    {
+                        Owner = owner, ArmyId = army.Id, Index = i, Divisions = army.Divisions,
+                        Combat = army.InBattle ? 1 : 0, Equipment = army.Equipment, Kit = kit,
+                        Supply = army.SupplyLevel, Priority = ReinforcementDoctrine.Weight(army.ReinforcementPriority)
+                    };
+                }
+            }
+            finally { _stores.Clear(); }
+            var rates = new NativeEquipment.DeliveryRates
+            {
+                Daily = c.Defines.EquipmentReplenishmentPerDay, Baseline = c.Defines.BaselineMilitarySpending,
+                Combat = c.Defines.EquipmentCombatDeliveryShare
+            };
+            if (_output.Length < count) _output = new Request[_claims.Length];
+            KernelTelemetry.EndPack(kernel, timer);
+            if (count == 0) return true;
+            if (!NativeEquipment.TryQueues(run, rates, _claims.AsSpan(0, count),
+                    _depots.AsSpan(0, _owners.Count), _output)) return false;
+            timer = KernelTelemetry.Begin();
+            for (int i = 0; i < count; i++)
+            {
+                ref readonly var row = ref _output[i];
+                var army = armies[row.Index];
+                if (row.Equipment > army.Equipment) army.Equipment = row.Equipment;
+            }
+            for (int i = 0; i < _owners.Count; i++)
+            {
+                ref readonly var depot = ref _depots[i];
+                Debit(c.NationById(depot.NationId), depot.Available);
+            }
+            KernelTelemetry.EndApply(kernel, timer);
+            return true;
+        }
+    }
+
+    private static void Debit(Nation n, ReadOnlySpan<double> ledger)
+    {
+        for (var g = 0; g < Goods.Length; g++)
+        {
+            if (ledger[g] <= 0) continue;
+            var good = Goods[g];
+            n.Stockpiles[good] = (float)Math.Max(0d, n.Stockpiles.GetValueOrDefault(good) - ledger[g]);
+            n.DailyEquipmentReplacement[good] = (float)ledger[g];
+            n.DailyStockpileBurn[good] = n.DailyStockpileBurn.GetValueOrDefault(good) + (float)ledger[g];
+        }
+    }
+
     /// <summary>Called once by the daily depot pass, after ordinary military/naval upkeep.</summary>
     internal static void ReplenishDay(Campaign c)
     {
         if (!c.Defines.EquipmentReplenishmentEnabled) return;
         const KernelId kernel = KernelId.EquipmentAllocate;
         var native = NativeEquipment.Available;
-        var timer = native ? KernelTelemetry.Begin() : 0;
         var workspace = c.EquipmentScratch ??= new Workspace();
         var kits = workspace.Kits;
         kits.Clear();
-        var byNation = workspace.ByNation;
-        foreach (var bucket in byNation.Values) bucket.Clear();
         var blocked = 0;
         var blockedReason = "";
         // The trace switch is the process's environment, read once for the pass: asked per
         // formation it was a system call for every division that needed nothing that day,
         // which is nearly all two thousand of them, every day.
         var trace = Environment.GetEnvironmentVariable("DOF_TRACE_EQUIP") == "1";
+        if (!trace && native && StandardGoods && NativeEquipment.TryQueueExport(out var run))
+        {
+            if ((workspace.Queues ??= new DailyBatch()).Run(c, kits, run)) return;
+            kits.Clear();
+        }
+        var timer = native ? KernelTelemetry.Begin() : 0;
+        var byNation = workspace.ByNation;
+        foreach (var bucket in byNation.Values) bucket.Clear();
         var armies = c.Armies;
         for (var ai = 0; ai < armies.Count; ai++)
         {
@@ -123,7 +242,7 @@ public static class EquipmentLogistics
                     army.Equipment < 0.95f && blockedReason.Length == 0)
                 {
                     blocked++;
-                    blockedReason = Blocker(c, army);
+                    blockedReason = Blocker(c, army, out _);
                     if (blockedReason.Length == 0) blockedReason = $"limit={limit:0.000}";
                     Console.WriteLine($"EQUIPMENT_REFILL_BLOCKED nation={c.NationById(army.NationId)?.Tag} army={army.Id} tpl={army.TemplateId} eq={army.Equipment:0.00} why={blockedReason}");
                     blockedReason = "*"; // one line per nation per day
@@ -176,14 +295,7 @@ public static class EquipmentLogistics
                 }
             }
             else ApplyManaged(c, requests, ledger);
-            for (var g = 0; g < Goods.Length; g++)
-            {
-                if (ledger[g] <= 0) continue;
-                var good = Goods[g];
-                n.Stockpiles[good] = (float)Math.Max(0d, n.Stockpiles.GetValueOrDefault(good) - ledger[g]);
-                n.DailyEquipmentReplacement[good] = (float)ledger[g];
-                n.DailyStockpileBurn[good] = n.DailyStockpileBurn.GetValueOrDefault(good) + (float)ledger[g];
-            }
+            Debit(n, ledger);
             if (allocated) KernelTelemetry.EndApply(kernel, timer);
         }
     }
@@ -249,10 +361,9 @@ public static class EquipmentLogistics
 
     public static string Description(Campaign c, Army army)
     {
-        var blocker = Blocker(c, army);
+        var blocker = Blocker(c, army, out var n);
         if (blocker.Length > 0) return Loc.Get(blocker);
         var limit = DailyLimit(c, army);
-        var n = c.NationById(army.NationId);
         var kit = KitOf(army);
         var missing = new List<string>();
         var cost = new List<string>();

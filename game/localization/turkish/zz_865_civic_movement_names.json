@@ -1,4 +1,5 @@
 {
+  "Movement · {0}": "Hareket · {0}",
   "movement.basque_civic_assembly.name": "Bask Yurttaş Meclisi",
   "country.EUS.name": "Euskadi",
   "movement.breton_cultural_league.name": "Breton Kültür Ligi",
@@ -24,5 +25,17 @@
   "movement.santa_cruz_civic_committee.name": "Santa Cruz Yurttaş Komitesi",
   "country.SCZ.name": "Santa Cruz",
   "movement.suwayda_druze_assembly.name": "Süveyda Dürzi Meclisi",
-  "country.DRZ.name": "Cebelü'l-Arab"
+  "country.DRZ.name": "Cebelü'l-Arab",
+  "movement.dry_zone_peoples_defense.name": "Kuru Bölge Halk Savunma Kuvveti",
+  "movement.dry_zone_peoples_defense.state_name": "Anyar",
+  "movement.euphrates_tribal_coalition.name": "Fırat Aşiret Koalisyonu",
+  "movement.euphrates_tribal_coalition.state_name": "Yukarı Fırat",
+  "movement.kasai_constitutional_front.name": "Kasai Anayasal Cephesi",
+  "movement.kasai_constitutional_front.state_name": "Büyük Kasai",
+  "movement.katanga_federal_league.name": "Katanga Federal Ligi",
+  "movement.katanga_federal_league.state_name": "Yukarı Katanga",
+  "movement.shan_autonomous_congress.name": "Şan Özerk Kongresi",
+  "movement.shan_autonomous_congress.state_name": "Şan Konfederasyonu",
+  "movement.wazalendo_kivu_defense.name": "Wazalendo Kivu Savunma Cephesi",
+  "movement.wazalendo_kivu_defense.state_name": "Kivu Yaylaları"
 }

@@ -230,6 +230,45 @@ public partial class ExportVerification : Node
                 ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                 return;
             }
+            if (developmentProbe && args.Contains("--verify-river-surface-only"))
+            {
+                if (!HasIsolatedDocuments) throw new InvalidOperationException("River surface checks require isolated settings.");
+                VerifyRiverSurface();
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
+            if (developmentProbe && args.Contains("--verify-province-index-only"))
+            {
+                if (!HasIsolatedDocuments) throw new InvalidOperationException("Map index checks require isolated settings.");
+                VerifyProvinceIndex();
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
+            if (args.Contains("--verify-mod-studio-touch-only"))
+            {
+                if (!HasIsolatedDocuments) throw new InvalidOperationException("Workshop checks require an isolated documents profile.");
+                await VerifyModStudioTouch((MainMenuScene)tree.CurrentScene);
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
+            if (args.Contains("--verify-scenario-source-only"))
+            {
+                if (!HasIsolatedDocuments) throw new InvalidOperationException("Scenario editor checks require an isolated documents profile.");
+                await VerifyScenarioSourceEditor((MainMenuScene)tree.CurrentScene);
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
+            if (args.Contains("--verify-mod-history-only") && HasIsolatedDocuments)
+            {
+                await VerifyScenarioHistoryEditor((MainMenuScene)tree.CurrentScene);
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
             if (args.Contains("--verify-editor-entry-only") && HasIsolatedDocuments)
             {
                 await VerifyMenuMapEntry((MainMenuScene)tree.CurrentScene);
@@ -446,7 +485,8 @@ public partial class ExportVerification : Node
                 return;
             }
             // The tour photographs the menu too: its language (DOF_TOUR_LANGUAGE) goes on first, so no picture is in the wrong one.
-            if (args.Contains("--verify-tour-only") && HasIsolatedDocuments &&
+            if ((args.Contains("--verify-tour-only") || args.Contains("--verify-settings-gestures-only") ||
+                 args.Contains("--verify-menu-music-only")) && HasIsolatedDocuments &&
                 System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE") is { Length: > 0 } tourLanguage)
             {
                 SettingsCatalog.Store("language", tourLanguage);
@@ -454,6 +494,22 @@ public partial class ExportVerification : Node
                 await Wait(.3);
             }
             await Capture("menu");
+            if (args.Contains("--verify-menu-music-only"))
+            {
+                Check(HasIsolatedDocuments && DisplayServer.GetName() != "headless", "Menu player needs an isolated rendered menu");
+                if (_failures == 0) await VerifyMenuMusic((MainMenuScene)tree.CurrentScene);
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
+            if (args.Contains("--verify-settings-gestures-only"))
+            {
+                Check(HasIsolatedDocuments && DisplayServer.GetName() != "headless", "Settings gestures require an isolated rendered menu");
+                if (_failures == 0) await VerifyMenuSettingsGestures((MainMenuScene)tree.CurrentScene);
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
             if (args.Contains("--verify-credits-only") && HasIsolatedDocuments)
             {
                 await VerifyCreditsGestures((MainMenuScene)tree.CurrentScene);
@@ -492,6 +548,32 @@ public partial class ExportVerification : Node
                 throw new InvalidOperationException("Map film verification writes films: it requires an isolated documents profile.");
             if (args.Contains("--verify-three-matters-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("Three-matters verification switches settings and watches the world: it requires an isolated documents profile.");
+            if (args.Contains("--verify-region-touch-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Region interaction checks require an isolated documents profile.");
+            if (args.Contains("--verify-economy-cause-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Budget checks require an isolated documents profile.");
+            if (args.Contains("--verify-era-choices-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Era choices require an isolated documents profile.");
+            if (args.Contains("--verify-mod-recovery-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Mod profile recovery requires an isolated documents profile.");
+            if (args.Contains("--verify-input-routing-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Keyboard dispatch requires an isolated documents profile.");
+            if (args.Contains("--verify-blocked-actions-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Blocked orders help requires an isolated documents profile.");
+            if (args.Contains("--verify-dispatch-style-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Dispatch styling requires an isolated documents profile.");
+            if (args.Contains("--verify-region-ink-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Regional lettering requires an isolated documents profile.");
+            if (args.Contains("--verify-households-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Household verification requires an isolated documents profile.");
+            if (args.Contains("--verify-army-strip-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Army bar verification requires an isolated documents profile.");
+            if (args.Contains("--verify-succession-brief-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Succession history verification requires an isolated documents profile.");
+            if (args.Contains("--verify-touch-guide-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Touch orders require an isolated documents profile.");
+            if (args.Contains("--verify-clock-dispatch-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Clock and journal verification requires an isolated documents profile.");
             if (args.Contains("--verify-observer-saved-world-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("Observer saved-world verification writes and loads a save: it requires an isolated documents profile.");
             if (args.Contains("--verify-release-0530-only")) MainMenuScene.Wanted = MenuIntent.Multiplayer;
@@ -598,6 +680,97 @@ public partial class ExportVerification : Node
                 if (developmentProbe && args.Contains("--verify-relief-shots-only"))
                 {
                     await CaptureReliefShots(game, args);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-economy-cause-only"))
+                {
+                    await VerifyEconomyCause(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-clock-dispatch-only"))
+                {
+                    await VerifyClockDispatch(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-touch-guide-only"))
+                {
+                    await VerifyTouchGuide(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-mod-recovery-only"))
+                {
+                    await RunModRecoveryVerificationAsync(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-input-routing-only"))
+                {
+                    await VerifyInputRouting(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-blocked-actions-only"))
+                {
+                    await VerifyBlockedActions(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-dispatch-style-only"))
+                {
+                    await VerifyDispatchStyle(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-region-ink-only"))
+                {
+                    await VerifyRegionInk(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-households-only"))
+                {
+                    await VerifyHouseholds(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-army-strip-only"))
+                {
+                    await VerifyArmyStrip(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-succession-brief-only"))
+                {
+                    await VerifySuccessionBrief(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-era-choices-only"))
+                {
+                    await VerifyEraChoices(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-region-touch-only"))
+                {
+                    await VerifyRegionTouch(game);
                     GD.Print($"EXPORT_VERIFY failures={_failures}");
                     ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                     return;
@@ -770,6 +943,13 @@ public partial class ExportVerification : Node
                 if (developmentProbe && HasIsolatedDocuments && args.Contains("--verify-sea-badges-only"))
                 {
                     await VerifySeaLiftBadges(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (developmentProbe && HasIsolatedDocuments && args.Contains("--verify-label-batch-only"))
+                {
+                    await VerifyCountryWords(game);
                     GD.Print($"EXPORT_VERIFY failures={_failures}");
                     ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                     return;
@@ -1081,6 +1261,14 @@ public partial class ExportVerification : Node
                 if (args.Contains("--verify-occupation-map-only"))
                 {
                     await VerifyOccupationMap(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (developmentProbe && args.Contains("--verify-cabinet-sound-only"))
+                {
+                    if (!HasIsolatedDocuments) throw new InvalidOperationException("Mix checks require isolated settings.");
+                    await VerifyCabinetSound(game);
                     GD.Print($"EXPORT_VERIFY failures={_failures}");
                     ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                     return;

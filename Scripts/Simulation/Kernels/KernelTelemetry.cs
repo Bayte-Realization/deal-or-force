@@ -103,6 +103,9 @@ internal enum KernelId
     DemographyProtection,
     StaffPaths,
     KinStatecraft,
+    RegionInk,
+    RiverSurface,
+    WarDisplacement,
 
     Count
 }
@@ -242,6 +245,9 @@ internal static class KernelTelemetry
         "demo.protection",
         "war.staff_paths",
         "kin.statecraft",
+        "map.region_ink",
+        "map.river_surface",
+        "war.displacement",
     };
 
     private static readonly string[] ReasonNames =

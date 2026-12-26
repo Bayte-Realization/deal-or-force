@@ -78,6 +78,8 @@ internal sealed partial class ShellEconomyWorkspaceView
     {
         _builtLanguage = Loc.Language;
         _productionPage = false;
+        _showHouseholds = false;
+        _householdPanels = null;
         _layer = new Control { Name = "ShellEconomyWorkspaceLayer", Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore, ZIndex = 25 };
         _layer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _ctx.Root.AddChild(_layer);
@@ -99,6 +101,8 @@ internal sealed partial class ShellEconomyWorkspaceView
         _ribbon = ShellEconomyCharts.BuildFiscalSummaryRibbon(_ctx, rootCol);
         _ribbon.DebtVal.MouseFilter = _ribbon.DebtSub.MouseFilter = Control.MouseFilterEnum.Pass;
         _baseStrip = ShellEconomyCharts.BuildBaseMetricsStrip(_ctx, rootCol);
+        _baseStrip.GdpCard.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); SelectPage(true); };
+        _baseStrip.GdpPcCard.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); SelectPage(true, households: true); };
         BuildEstateStrip(rootCol);
         BuildBody(rootCol);
         BuildFooter(rootCol);
@@ -129,10 +133,15 @@ internal sealed partial class ShellEconomyWorkspaceView
         h2.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         titleCol.AddChild(h2);
 
-        _subtitleLabel = new Label { Text = Loc.Get("shell.budget_weekly_sub"), ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
+        _subtitleLabel = new Label
+        {
+            Name = "ShellEconomyCountry", MouseFilter = Control.MouseFilterEnum.Pass,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart, MaxLinesVisible = 2,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
+        };
         _subtitleLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        _subtitleLabel.AddThemeFontSizeOverride("font_size", Ui.Text(11));
-        _subtitleLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
+        _subtitleLabel.AddThemeFontSizeOverride("font_size", StatementSize(13));
+        _subtitleLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         titleCol.AddChild(_subtitleLabel);
 
         var tabs = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkEnd, ClipContents = true };
@@ -533,7 +542,14 @@ internal sealed partial class ShellEconomyWorkspaceView
     {
         var observer = ObserverUiRules.IsObserving(_ctx.World, _ctx.IsObserverMode?.Invoke() ?? false);
         var n = ObserverUiRules.ResolveInspectedNation(_ctx.World, _ctx.GetSelectedNation?.Invoke(), preferLanded: true);
-        if (n is null) return;
+        if (n is null)
+        {
+            if (_householdPanels is not null) _householdPanels.Visible = false;
+            _subtitleLabel.Text = _subtitleLabel.AccessibilityName = "";
+            _subtitleLabel.TooltipText = _subtitleLabel.AccessibilityDescription = "";
+            _hasEcoSig = false;
+            return;
+        }
         var atWar = false;
         if (_ctx.HudSnapshot is { Version: > 0 } hs && hs.PlayerId == n.Id)
             atWar = hs.OpenPlayerWars.Length > 0;
@@ -562,6 +578,16 @@ internal sealed partial class ShellEconomyWorkspaceView
         var lang = Loc.Language;
 
         var ecoHc = new HashCode();
+        ecoHc.Add(world);
+        ecoHc.Add(n.DisplayName, StringComparer.Ordinal);
+        ecoHc.Add(n.StandardOfLiving);
+        ecoHc.Add(_showHouseholds);
+        var households = _showHouseholds ? HouseholdReading.Read(world, n) : default;
+        if (_showHouseholds)
+        {
+            ecoHc.Add(households);
+            ecoHc.Add(MechanicFeatures.ScreenEnabled(world, "Trade"));
+        }
         ecoHc.Add(n.Id); ecoHc.Add(n.Treasury); ecoHc.Add(n.WeeklyBalance); ecoHc.Add(n.Gdp);
         ecoHc.Add(n.Population); ecoHc.Add(n.Inflation); ecoHc.Add(sheet.Principal); ecoHc.Add(sheet.Cash);
         ecoHc.Add(atWar); ecoHc.Add(runningSites); ecoHc.Add(siteSlots); ecoHc.Add(gpActive); ecoHc.Add(gpDone);
@@ -595,8 +621,11 @@ internal sealed partial class ShellEconomyWorkspaceView
         var gdpPerCapita = ShellCornerTelemetry.FormatGdpPerCapita(n.Gdp, n.Population);
         var baseSubtitle = Loc.Format("shell.aaa.eco_sub_base_fmt",
             Fmt.Money(n.Gdp), Fmt.People(n.Population), gdpPerCapita, runningSites, siteSlots);
-        if (_subtitleLabel.Text != baseSubtitle) _subtitleLabel.Text = baseSubtitle;
-        _subtitleLabel.TooltipText = Ui.Tip(baseSubtitle);
+        // All four values are visible in the metric strip. Keep the compact summary
+        // for desktop and assistive readers and use the heading for the country.
+        _subtitleLabel.Text = _subtitleLabel.AccessibilityName = n.DisplayName;
+        _subtitleLabel.AccessibilityDescription = baseSubtitle;
+        _subtitleLabel.TooltipText = Ui.Tip(n.DisplayName + "\n" + baseSubtitle);
 
         _atWar = atWar;
         var reading = BudgetReading.Of(n, weeklyOut, atWar);
@@ -612,6 +641,7 @@ internal sealed partial class ShellEconomyWorkspaceView
             }
             RefreshProductionSummary(world, n);
             RefreshEconomyCause(world, n, reading, sheet);
+            if (_showHouseholds) RefreshHouseholdReport(world, n, households);
             ShellEconomyProductionMethods.Refresh(_ctx, _productionMethodsBox, world, n, () => { _localEcoRev++; Refresh(); _ctx.RefreshAll?.Invoke(); });
         }
         else

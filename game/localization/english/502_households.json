@@ -1,0 +1,23 @@
+{
+  "eco.hh.open_gdp": "See how GDP affects weekly revenue",
+  "eco.hh.open_needs": "GDP per head and household needs",
+  "eco.hh.weekly": "Weekly base · {0}",
+  "eco.hh.gdp_hint": "Open the calculation to see how much of this output goes to the budget at current rates.",
+  "eco.hh.title": "Households · {0}",
+  "eco.hh.coverage": "Basic needs covered",
+  "eco.hh.per_head": "GDP per head is annual output per resident. A family's living standard also depends on work, wealth and access to essentials.",
+  "eco.hh.review": "Latest regional reviews cover {0} of {1} residents. The average is weighted by population.",
+  "eco.hh.review_all": "Regional reviews cover all {0} residents. The average is weighted by population.",
+  "eco.hh.pending": "Waiting for the first regional household review.",
+  "eco.hh.disabled": "This scenario has household reviews turned off. The weights shown are for reference.",
+  "eco.hh.empty": "No residents to assess in the current regions.",
+  "eco.hh.market": "Essentials on the market now",
+  "eco.hh.good": "Goods",
+  "eco.hh.weight": "Weight",
+  "eco.hh.met": "Demand met",
+  "eco.hh.trade": "Open market ›",
+  "eco.hh.trade_good": "Market · {0} ›",
+  "eco.hh.shortage": "The largest gap in the basket comes from {0}. More domestic production or imports could help.",
+  "eco.hh.ok": "No market shortages among these three essentials.",
+  "eco.hh.no_market": "Market data is incomplete. A dash means no demand figure is available."
+}

@@ -1,4 +1,5 @@
 {
+  "Movement · {0}": "Движение · {0}",
   "movement.basque_civic_assembly.name": "Баскская гражданская ассамблея",
   "country.EUS.name": "Эускади",
   "movement.breton_cultural_league.name": "Бретонская культурная лига",
@@ -24,5 +25,17 @@
   "movement.santa_cruz_civic_committee.name": "Гражданский комитет Санта-Круса",
   "country.SCZ.name": "Санта-Крус",
   "movement.suwayda_druze_assembly.name": "Друзская ассамблея Эс-Сувейды",
-  "country.DRZ.name": "Джебель-аль-Араб"
+  "country.DRZ.name": "Джебель-аль-Араб",
+  "movement.dry_zone_peoples_defense.name": "Силы народной обороны Сухой зоны",
+  "movement.dry_zone_peoples_defense.state_name": "Аньяр",
+  "movement.euphrates_tribal_coalition.name": "Евфратская племенная коалиция",
+  "movement.euphrates_tribal_coalition.state_name": "Верхний Евфрат",
+  "movement.kasai_constitutional_front.name": "Конституционный фронт Касаи",
+  "movement.kasai_constitutional_front.state_name": "Большой Касаи",
+  "movement.katanga_federal_league.name": "Федеративная лига Катанги",
+  "movement.katanga_federal_league.state_name": "Верхняя Катанга",
+  "movement.shan_autonomous_congress.name": "Автономный конгресс Шана",
+  "movement.shan_autonomous_congress.state_name": "Шанская конфедерация",
+  "movement.wazalendo_kivu_defense.name": "Фронт обороны Вазалендо в Киву",
+  "movement.wazalendo_kivu_defense.state_name": "Нагорье Киву"
 }

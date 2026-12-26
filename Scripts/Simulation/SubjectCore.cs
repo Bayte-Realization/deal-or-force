@@ -539,13 +539,27 @@ public static class SubjectSystem
         // way an integrated one is: by consent, with its treasury, debts, armies and fleets. It used to
         // count as a conquest - infamy, no acceptance, its armies left behind and a government in exile -
         // while the same subject integrated a week earlier joined as a friend.
-        PeacefulFormation.IntegratePartner(campaign, overlord, subject, combineCultures: false);
+        IntegrateSubject(campaign, overlord, subject, taken);
         campaign.MarkMapChanged();
         campaign.MarkStrategicChange();
         DiagnosticLogs.Write("simulation",
             $"SUBJECT_ANNEX overlord={overlord.Tag} subject={subject.Tag} kind={kind} " +
             $"provinces={taken.Count} day={campaign.ElapsedDays}");
         return true;
+    }
+
+    // Both years of service and paid integration end here, including when a
+    // weekly review completes the process without a button press.
+    internal static void IntegrateSubject(Campaign c, Nation overlord, Nation subject, List<int> provinces)
+    {
+        var wasSubject = subject.AnswersTo(overlord.Id);
+        PeacefulFormation.IntegratePartner(c, overlord, subject, combineCultures: false);
+        if (!wasSubject || provinces.Count == 0 || !c.Fallen.Contains(subject.Id) ||
+            subject.IsSubject || subject.Population != 0 || c.HasOwnedLand(subject)) return;
+        foreach (var p in provinces)
+            if (c.ProvinceMap.ProvinceToNation[p] != overlord.MapIndex || c.ProvinceController?[p] != overlord.MapIndex)
+                return;
+        c.Chronicle.RecordSubjectIntegration(c, overlord, subject);
     }
 
     /// <summary>

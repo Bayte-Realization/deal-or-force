@@ -1,0 +1,9 @@
+{
+  "id": "example_dispatch_print",
+  "name": "Harbour Gazette · Портовая газета",
+  "version": "1.0.0",
+  "supported_game_version": "*",
+  "enabled": false,
+  "load_order": 170,
+  "dependencies": []
+}

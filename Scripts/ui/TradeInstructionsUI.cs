@@ -256,7 +256,7 @@ public partial class DealOrForceGame
 
         _tradeGoodMark = Symbol("good_food", 20, "icon.commodity");
         if (_tradeGoodMark is not null) heading.AddChild(_tradeGoodMark);
-        _tradeGoodPicker = new OptionButton { CustomMinimumSize = new Vector2(190, 32),
+        _tradeGoodPicker = new OptionButton { Name = "TradeGoodPicker", CustomMinimumSize = new Vector2(190, 32),
             FitToLongestItem = false, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _tradeGoodPicker.ItemSelected += _ => RefreshTradeInstructions();
         heading.AddChild(_tradeGoodPicker);
@@ -265,6 +265,7 @@ public partial class DealOrForceGame
         // against. A meter rather than five figures in a row: whether we make enough of this
         // is a shape, and the figures are underneath it for whoever wants them.
         _tradeGoodBalance = Title("", 12, Ui.Colour("text.body_soft"));
+        _tradeGoodBalance.Name = "TradeGoodBalance";
         _tradeGoodBalance.AutowrapMode = TextServer.AutowrapMode.Off;
         _tradeGoodBalance.ClipText = true;
         card.AddChild(_tradeGoodBalance);
@@ -286,6 +287,7 @@ public partial class DealOrForceGame
         card.AddChild(_tradeGoodMeter);
 
         _tradeGoodFlow = Title("", 11, Ui.Colour("text.caption"));
+        _tradeGoodFlow.Name = "TradeGoodFlow";
         _tradeGoodFlow.AutowrapMode = TextServer.AutowrapMode.Off;
         _tradeGoodFlow.ClipText = true;
         card.AddChild(_tradeGoodFlow);

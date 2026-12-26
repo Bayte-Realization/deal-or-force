@@ -64,6 +64,7 @@ public partial class DealOrForceGame
         _eventPanel.Name = "EventDialog";
         Ui.Place(_eventPanel, "modal.event");
         _eventPanel.MouseFilter = MouseFilterEnum.Stop;
+        _eventPrint = new DispatchPrintView(_eventPanel);
         var rows = PanelRows(_eventPanel, 26, 22, 12);
 
         // The title bar is the handle. Dragging anywhere else would fight the buttons.
@@ -120,6 +121,10 @@ public partial class DealOrForceGame
         _eventDescription = Title("", 16, Ui.Colour("text.body"));
         _eventDescription.Name = "EventStory";
         article.AddChild(_eventDescription);
+        _eventPrint.Include(_eventGrip, DispatchPrintView.Type.Ink);
+        _eventPrint.Include(_eventDeadline, DispatchPrintView.Type.Accent);
+        _eventPrint.Include(_eventTitle, DispatchPrintView.Type.Heading);
+        _eventPrint.Include(_eventDescription, DispatchPrintView.Type.Body);
         var answers = new VBoxContainer
         {
             Name = "EventResponses", SizeFlagsHorizontal = SizeFlags.ExpandFill,
@@ -292,8 +297,9 @@ public partial class DealOrForceGame
             // were translated, because Ui.Tip does its own lookup.
             _eventTitle.Text = Loc.Get(pending.Title);
             _eventDescription.Text = Loc.Get(pending.Description);
-            SetEventPicture(EventCatalog.Find(pending.EraEventId) ??
-                EventCatalog.All.FirstOrDefault(d => d.Title == pending.Title));
+            var source = EventCatalog.Find(pending.EraEventId);
+            SetEventPicture(source ?? EventCatalog.All.FirstOrDefault(d => d.Title == pending.Title));
+            _eventPrint.Present(DispatchPrintStyle.OriginalEra(campaign, pending.CreatedDay, source?.Era));
             ShowEventArt(alreadyOpen && _eventFullPicture.Visible);
             // Events and mods may offer one, two or many choices; never assume two.
             _eventChoiceViews.Clear();

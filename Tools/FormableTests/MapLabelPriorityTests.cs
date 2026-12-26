@@ -28,8 +28,39 @@ static class MapLabelPriorityTests
         CollisionAvoidance();
         ZoomBandsAndFade();
         RiverAnchorsAndLocalization();
+        LiveGeographicNames();
         AtmosphereAndTypographyContracts();
         Console.WriteLine($"map labels: {_passed} PASS");
+    }
+
+    private static void LiveGeographicNames()
+    {
+        var previous = Loc.Language;
+        try
+        {
+            var city = new CityDefinition { Id = "tokyo_jpn", Name = "Tokyo" };
+            var region = new ScenarioState { Id = "ru_alt", Name = "Altai Krai" };
+            Loc.Language = "russian";
+            Check(city.DisplayName == "Токио" && region.DisplayName == "Алтайский край",
+                "map names use the active language at both scales");
+            int checksum = 0;
+            long start = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 2048; ++i)
+                checksum += city.DisplayName.Length + region.DisplayName.Length;
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - start;
+            Check(checksum > 0 && allocated < 4096, $"warm geographic lookups reuse their keys ({allocated} bytes)");
+            Loc.Language = "english";
+            Check(city.DisplayName == "Tokyo" && region.DisplayName != "Алтайский край",
+                "the key cache never freezes a translation");
+            city.Id = "qa_no_key";
+            region.Id = "qa_key";
+            region.Name = "A renamed region";
+            city.Name = "Rebuilt";
+            Loc.Language = "russian";
+            Check(city.DisplayName == "Rebuilt" && region.DisplayName == "A renamed region",
+                "reusing an editor row with another same-length ID drops the previous key");
+        }
+        finally { Loc.Language = previous; }
     }
 
     private static void Ordering()
@@ -164,14 +195,17 @@ static class MapLabelPriorityTests
         var globeAll = string.Concat(Array.ConvertAll(globeFiles, File.ReadAllText));
         var cities = File.ReadAllText(Path.Combine(root, "GlobeCities.cs"));
         var regions = File.ReadAllText(Path.Combine(root, "GlobeRegionLabels.cs"));
+        var layout = File.ReadAllText(Path.Combine(root, "GlobeRegionLayout.cs"));
         var atmo = File.ReadAllText(Path.Combine(root, "GlobeAtmosphere.cs"));
         Check(globeAll.Contains("BuildRegionAnchorsDownsampled") && globeAll.Contains("RiverLabelLayout.BuildAnchors"),
             "region and river anchors build on worker threads inside BuildPoliticalMap");
         Check(cities.Contains("MapLabelPriority.OrderCityCandidates") && cities.Contains("PlaceRivers("),
             "city placement follows priority order and gives rivers lowest collision priority");
-        Check(regions.Contains("_cityTaken") && regions.Contains("_placedCityNames") &&
-              globe.IndexOf("UpdateCityLabels(visualStep)", StringComparison.Ordinal) <
-              globe.IndexOf("UpdateRegionLabels(visualStep)", StringComparison.Ordinal),
+        var citiesAt = globe.IndexOf("UpdateCityLabels(visualStep)", StringComparison.Ordinal);
+        var regionsAt = globe.IndexOf("UpdateRegionLabels(visualStep)", StringComparison.Ordinal);
+        Check(citiesAt >= 0 && regionsAt > citiesAt &&
+              regions.Contains("PlaceRegionNames(pass)") && regions.Contains("in _cityTaken)") &&
+              layout.Contains("in _cityTaken)") && layout.Contains("!_placedCityNames.Contains("),
             "region labels run after city placement and yield on _cityTaken / matching city names");
         var fpRealistic = MapLabelPriority.AtmospherePolishForMood("realistic", "forward_plus", 0.38f);
         var compatRealistic = MapLabelPriority.AtmospherePolishForMood("realistic", "gl_compatibility", 0.38f);

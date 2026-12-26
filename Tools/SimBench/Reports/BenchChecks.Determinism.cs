@@ -502,8 +502,8 @@ internal static partial class BenchChecks
             .OrderByDescending(entry => entry.AllocatedBytes)
             .FirstOrDefault();
         var blame = worst is null ? "" :
-            $" The largest single pass is '{worst.Name}' at " +
-            $"{worst.AllocatedBytes / (double)Math.Max(1, worst.Runs) / 1024.0:N0} kB a run.";
+            $" The largest cumulative sample is '{worst.Name}' with {worst.AllocatedBytes / 1048576d:N1} MiB in " +
+            $"{worst.Runs:N0} calls ({worst.AllocatedBytes / (double)Math.Max(1, worst.Runs) / 1024.0:N1} KiB per call).";
 
         if (perStep > perStepBudget)
             return $"one step allocated {perStep / 1024.0:N0} kB, over the {perStepBudget / 1024:N0} kB " +

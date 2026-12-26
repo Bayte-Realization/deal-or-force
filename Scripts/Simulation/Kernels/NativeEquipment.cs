@@ -5,8 +5,8 @@ using System.Runtime.InteropServices;
 
 namespace DealOrForce.Simulation.Kernels;
 
-/// <summary>One country's sorted list is also the native input. The first two fields
-/// identify the army in the campaign. Only local numeric buffers are changed here.</summary>
+/// <summary>The daily queue groups eligible claims into distinct national ledgers.
+/// The legacy single-owner route accepts one already sorted list of requests.</summary>
 internal static partial class NativeEquipment
 {
     [InlineArray(4)]
@@ -33,6 +33,68 @@ internal static partial class NativeEquipment
 
     // One FFI call is worthwhile only for a sufficiently large national queue.
     internal const int MinimumBatch = 8;
+
+    // Independent owner ledgers share a single issue call. An older host can
+    // continue using its one-owner export and the managed small-queue route.
+    internal static bool EnableQueues { get; set; } =
+        Environment.GetEnvironmentVariable("DOF_NATIVE_EQUIPMENT_QUEUES") is "1" or "true";
+
+    [InlineArray(4)]
+    internal struct Stock { private double _first; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct DailyClaim
+    {
+        public int ArmyId, Index, Owner, Combat;
+        public float Divisions, Equipment, Supply, Priority;
+        public Bill Kit;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct Depot
+    {
+        public Stock Available;
+        public float Spending, Electronics;
+        public int NationId, First, End;
+        public float Rate;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct DeliveryRates
+    {
+        public float Daily, Baseline, Combat;
+    }
+
+    internal static unsafe bool QueueLayout => sizeof(DailyClaim) == 48 && sizeof(Depot) == 56 &&
+        sizeof(DeliveryRates) == 12 && sizeof(Request) == 48;
+
+    internal static bool TryQueueExport(out nint run)
+    {
+        run = 0;
+        return EnableQueues && NativeKernelsLoader.EnableEquipment && QueueLayout &&
+            NativeKernelsLoader.TryOptionalExport(NativeKernelsLoader.CapEquipment, "dof_equipment_queues_v1", out run);
+    }
+
+    internal static unsafe bool TryQueues(nint run, DeliveryRates rates, ReadOnlySpan<DailyClaim> claims,
+        Span<Depot> depots, Span<Request> output)
+    {
+        if (run == 0 || !QueueLayout || claims.IsEmpty || depots.IsEmpty || output.Length < claims.Length) return false;
+        const KernelId kernel = KernelId.EquipmentAllocate;
+        var call = (delegate* unmanaged[Cdecl]<DeliveryRates*, DailyClaim*, int, Depot*, int, Request*, int, int>)run;
+        var timer = KernelTelemetry.Begin();
+        int rc;
+        fixed (DailyClaim* input = claims)
+        fixed (Depot* owners = depots)
+        fixed (Request* result = output)
+            rc = call(&rates, input, claims.Length, owners, depots.Length, result, output.Length);
+        if (rc != 0)
+        {
+            KernelTelemetry.RecordFallback(kernel, KernelFallbackReason.InvalidArgs, timer, claims.Length);
+            return false;
+        }
+        KernelTelemetry.RecordSuccess(kernel, timer, claims.Length);
+        return true;
+    }
 
     internal static bool TryDispatch(Span<Request> rows, Span<double> ledger)
     {

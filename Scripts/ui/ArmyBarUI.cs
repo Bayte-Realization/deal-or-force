@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DealOrForce.Simulation;
+using DealOrForce.Simulation.Controls;
 using Godot;
 
 namespace DealOrForce;
@@ -25,19 +26,21 @@ public partial class DealOrForceGame
 {
     private PanelContainer _armyBar;
     private HBoxContainer _armyBarCards;
-    private int _armyBarFingerprint;
+    private readonly ArmyBarRoster _armyStripRoster = new();
+    private readonly List<(ArmyBarCard Summary, Control Card)> _shownArmyCards = new();
+    private int _armyBarLanguage = -1;
+    private Control _newArmyAction;
+    private bool _armyBarHadSelection;
     private double _armyBarClock;
     private float _armyBarBaseLeft = float.NaN;
     private ulong _armyBarLastClick;
     private int _armyBarLastClickGroup = int.MinValue;
 
-    /// <summary>The army id the bar uses for divisions in no army.</summary>
-    private const int ReserveArmyId = -1;
-
-    private enum ArmyBarStatus { Idle, Moving, Holding, Attacking, Battle, Sea }
-
     private void BuildArmyBar()
     {
+        _shownArmyCards.Clear();
+        _newArmyAction = null;
+        _armyBarBaseLeft = float.NaN;
         _armyBar = new PanelContainer { Name = "ArmyBar", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         _armyBar.AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
         _hudLayer.AddChild(_armyBar);
@@ -122,69 +125,83 @@ public partial class DealOrForceGame
             return;
         }
         var player = _campaign.Player;
-        var show = _hudLayer is { Visible: true } && player.IsHuman &&
-                   _campaign.Armies.Any(army => army.NationId == player.Id);
+        var show = _hudLayer is { Visible: true } && player.IsHuman;
+        if (show)
+        {
+            _armyStripRoster.Update(_campaign, player.Id, _selectedArmies, _controlGroups);
+            show = _armyStripRoster.Count > 0;
+        }
         if (_armyBar.Visible != show) _armyBar.Visible = show;
         if (!show) return;
 
-        // Beside the orders panel or an open dossier rather than over it.
+        RepositionArmyBar();
+        var redraw = force || _armyBarLanguage != Loc.Revision;
+        _armyBarLanguage = Loc.Revision;
+        ReconcileArmyCards(redraw);
+        UpdateNewArmyAction(redraw);
+    }
+
+    private void RepositionArmyBar()
+    {
         if (float.IsNaN(_armyBarBaseLeft)) _armyBarBaseLeft = _armyBar.OffsetLeft;
-        var left = _armyBarBaseLeft;
-        var origin = _hudLayer.GetGlobalRect().Position.X;
-        // The rail too: it is as wide as its longest caption, which in Russian ("ГОСУДАРСТВЕННЫЕ
-        // ДЕЛА") put it sixty pixels past the bar's authored edge and the first card over "Reports".
-        foreach (var panel in new Control[] { _armyPanel, _sidePanel, _hudNavigationPanel })
-            // Only what stands on the left half: a panel on the right is not in the bar's way.
-            if (IsInstanceValid(panel) && panel.Visible && panel.GetGlobalRect().Position.X - origin < _hudLayer.Size.X * 0.5f)
-                left = MathF.Max(left, panel.GetGlobalRect().End.X - origin + Ui.Gap(8));
+        float origin = _hudLayer.GetGlobalRect().Position.X;
+        float left = _armyBarBaseLeft;
+        var half = _hudLayer.Size.X * .5f;
+        Clear(_armyPanel);
+        Clear(_sidePanel);
+        Clear(_hudNavigationPanel);
         left = ClearOfLeftPanels(left, origin);
         if (Math.Abs(_armyBar.OffsetLeft - left) > 0.5f) _armyBar.OffsetLeft = left;
 
-        var groups = ArmyBarGroups();
-        // The campaign itself is part of it: a new campaign or a loaded save brings new Army objects
-        // in the same numbers, and cards built for the old ones answered every click with nothing.
-        var fingerprint = HashCode.Combine(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(_campaign),
-            groups.Count, _selectedArmies.Count, _selectedArmies.Count == 0 ? -1 : _selectedArmies[0].Id);
-        foreach (var (id, divisions) in groups)
+        void Clear(Control panel)
         {
-            fingerprint = HashCode.Combine(fingerprint, id, divisions.Count, (int)StatusOf(divisions),
-                Mathf.RoundToInt(divisions.Average(a => a.Organisation) * 20), Mathf.RoundToInt(divisions.Average(a => a.Strength) * 20),
-                divisions.Count(a => _selectedArmies.Contains(a)));
+            if (!IsInstanceValid(panel) || !panel.Visible) return;
+            var bounds = panel.GetGlobalRect();
+            if (bounds.Position.X - origin < half)
+                left = MathF.Max(left, bounds.End.X - origin + Ui.Gap(8));
         }
-        if (!force && fingerprint == _armyBarFingerprint) return;
-        _armyBarFingerprint = fingerprint;
-
-        foreach (var child in _armyBarCards.GetChildren()) child.QueueFree();
-        foreach (var (id, divisions) in groups) _armyBarCards.AddChild(ArmyCard(id, divisions));
-        _armyBarCards.AddChild(NewArmyCard());
     }
 
-    /// <summary>The player's armies in id order, then the Reserve - each with its divisions.</summary>
-    private List<(int Id, List<Army> Divisions)> ArmyBarGroups()
+    private void ReconcileArmyCards(bool redraw)
     {
-        var player = _campaign.Player;
-        var known = _campaign.ArmyGroups.Where(group => group.NationId == player.Id).Select(group => group.Id).ToHashSet();
-        var byGroup = new SortedDictionary<int, List<Army>>();
-        foreach (var army in _campaign.Armies)
+        // Preserve unchanged controls and scroll targets. The old checksum did
+        // not cover localisation, commander replacements or control-group badges.
+        for (int i = 0; i < _armyStripRoster.Count; ++i)
         {
-            if (army.NationId != player.Id) continue;
-            var id = known.Contains(army.ArmyGroupId) ? army.ArmyGroupId : ReserveArmyId;
-            if (!byGroup.TryGetValue(id, out var list)) byGroup[id] = list = new List<Army>();
-            list.Add(army);
+            var next = _armyStripRoster[i];
+            if (i < _shownArmyCards.Count)
+            {
+                var old = _shownArmyCards[i];
+                if (!redraw && old.Summary == next) continue;
+                RetireArmyCard(old.Card);
+            }
+            var card = ArmyCard(next);
+            _armyBarCards.AddChild(card);
+            _armyBarCards.MoveChild(card, i);
+            if (i == _shownArmyCards.Count) _shownArmyCards.Add((next, card));
+            else _shownArmyCards[i] = (next, card);
         }
-        var result = byGroup.Where(pair => pair.Key != ReserveArmyId).Select(pair => (pair.Key, pair.Value)).ToList();
-        if (byGroup.TryGetValue(ReserveArmyId, out var reserve)) result.Add((ReserveArmyId, reserve));
-        return result;
+        while (_shownArmyCards.Count > _armyStripRoster.Count)
+        {
+            RetireArmyCard(_shownArmyCards[^1].Card);
+            _shownArmyCards.RemoveAt(_shownArmyCards.Count - 1);
+        }
     }
 
-    private ArmyBarStatus StatusOf(List<Army> divisions)
+    private void UpdateNewArmyAction(bool redraw)
     {
-        if (divisions.Any(a => a.EmbarkedFleetId >= 0 || SeaLift.Of(_campaign, a) is not null)) return ArmyBarStatus.Sea;
-        if (divisions.Any(a => a.InBattle)) return ArmyBarStatus.Battle;
-        if (divisions.Any(a => a.PlanActive && a.OrderKind is ArmyOrder.AdvanceFront or ArmyOrder.Spearhead)) return ArmyBarStatus.Attacking;
-        if (divisions.Any(a => a.FrontLineId >= 0 || a.OrderKind == ArmyOrder.DefendFront)) return ArmyBarStatus.Holding;
-        if (divisions.Any(a => a.IsMoving)) return ArmyBarStatus.Moving;
-        return ArmyBarStatus.Idle;
+        var selection = _selectedArmies.Count > 0;
+        if (!redraw && _newArmyAction is not null && selection == _armyBarHadSelection) return;
+        _armyBarHadSelection = selection;
+        if (_newArmyAction is not null) RetireArmyCard(_newArmyAction);
+        _newArmyAction = NewArmyCard();
+        _armyBarCards.AddChild(_newArmyAction);
+    }
+
+    private void RetireArmyCard(Control card)
+    {
+        _armyBarCards.RemoveChild(card);
+        card.QueueFree();
     }
 
     private static string StatusKey(ArmyBarStatus status) => status switch
@@ -207,11 +224,12 @@ public partial class DealOrForceGame
         _ => Loc.Get("Idle")
     };
 
-    private Control ArmyCard(int id, List<Army> divisions)
+    private Control ArmyCard(ArmyBarCard summary)
     {
-        var group = _campaign.ArmyGroups.Find(candidate => candidate.Id == id);
-        var status = StatusOf(divisions);
-        var selected = divisions.Count > 0 && divisions.All(a => _selectedArmies.Contains(a));
+        int id = summary.Id;
+        var status = summary.Status;
+        var selected = summary.Selected > 0 && summary.Selected == summary.Count;
+        var commander = id == ArmyBarCard.Reserve ? "" : Loc.Get(summary.Commander);
         var accent = Ui.Colour("army_bar.status." + StatusKey(status));
 
         var card = new PanelContainer
@@ -242,18 +260,18 @@ public partial class DealOrForceGame
         column.AddThemeConstantOverride("separation", 2);
         row.AddChild(column);
 
-        var name = id == ReserveArmyId ? Loc.Get("Reserve") : group is null ? "?" : ArmyGroupNames.Display(group);
+        var name = id == ArmyBarCard.Reserve ? Loc.Get("Reserve") : ArmyGroupNames.Display(summary.Title);
         var head = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         var title = BarLabel(name, Ui.Metric("army_bar.title_font", 13), Ui.Colour("army_bar.title"));
         title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         head.AddChild(title);
-        var count = BarLabel("×" + divisions.Count.ToString("N0"), Ui.Metric("army_bar.title_font", 13), Ui.Colour("army_bar.count"));
+        var count = BarLabel("×" + summary.Count.ToString("N0"), Ui.Metric("army_bar.title_font", 13), Ui.Colour("army_bar.count"));
         count.AddThemeFontOverride("font", Ui.NumberFont);
         // A number is never cut: the name gives way to it.
         count.ClipText = false;
         count.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
         head.AddChild(count);
-        var groupBadge = divisions.Select(a => _controlGroups.BadgeForArmy(a.Id)).FirstOrDefault(b => b.Length > 0) ?? "";
+        var groupBadge = summary.Badge;
         if (groupBadge.Length > 0)
         {
             var badge = BarLabel($"[{groupBadge}]", 11, Ui.Colour("controls.focus_border"));
@@ -262,18 +280,18 @@ public partial class DealOrForceGame
         }
         column.AddChild(head);
 
-        var line = BarLabel(StatusCaption(status) + (group is null ? "" : " · " + group.Commander),
+        var line = BarLabel(StatusCaption(status) + (commander.Length == 0 ? "" : " · " + commander),
             Ui.Metric("army_bar.body_font", 11), Ui.Colour("army_bar.body"));
         column.AddChild(line);
 
-        column.AddChild(ArmyBarGauge(divisions.Average(a => a.Organisation), Ui.Colour("combat.organisation")));
-        column.AddChild(ArmyBarGauge(divisions.Average(a => a.Strength), Ui.Colour("combat.strength")));
+        column.AddChild(ArmyBarGauge(summary.Organisation, Ui.Colour("combat.organisation")));
+        column.AddChild(ArmyBarGauge(summary.Strength, Ui.Colour("combat.strength")));
 
         card.TooltipText = Ui.Tip(name + "\n" + StatusCaption(status) +
-                                  (group is null ? "" : "\n" + group.Commander) + "\n" +
-                                  Loc.Format("{0:N0} divisions · {1:N0} men", divisions.Count, divisions.Sum(a => (long)(a.Personnel * a.Strength))) + "\n\n" +
+                                  (commander.Length == 0 ? "" : "\n" + commander) + "\n" +
+                                  Loc.Format("{0:N0} divisions · {1:N0} men", summary.Count, summary.Personnel) + "\n\n" +
                                   Tr("Click: command this army · double-click: go to it · Ctrl+click: move the selected divisions into it"));
-        card.GuiInput += input => OnArmyCardInput(input, id, divisions);
+        card.GuiInput += input => OnArmyCardInput(input, id);
         return card;
     }
 
@@ -319,19 +337,21 @@ public partial class DealOrForceGame
         return card;
     }
 
-    private void OnArmyCardInput(InputEvent input, int id, List<Army> divisions)
+    private void OnArmyCardInput(InputEvent input, int id)
     {
         if (input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click) return;
         GetViewport().SetInputAsHandled();
         // The army as it is now, not as the card was built: a card outlives the Army objects it was
         // drawn from (a new campaign, a load, divisions merged or destroyed), and filtering the old
         // list against the campaign left a player clicking an army that did nothing at all.
-        var live = ArmyBarGroups().FirstOrDefault(group => group.Id == id).Divisions ?? new List<Army>();
+        if (_campaign?.Player is not { IsHuman: true } player || _observerMode) return;
+        var live = ArmyBarRoster.Resolve(_campaign, player.Id, id);
+        if (live.Count == 0) return;
         if (click.CtrlPressed)
         {
             // Ctrl+click: the selection joins this army (the Reserve: leaves its army).
             if (SelectedPlayerDivisions().Length == 0) return;
-            AssignSelectionToGroup(id == ReserveArmyId ? -1 : id);
+            AssignSelectionToGroup(id);
             RefreshArmyBar(force: true);
             return;
         }
@@ -339,13 +359,13 @@ public partial class DealOrForceGame
         var twice = _armyBarLastClickGroup == id && now - _armyBarLastClick < 450;
         _armyBarLastClick = now;
         _armyBarLastClickGroup = id;
-        if (live.Count == 0) return;
         OnArmiesBoxPicked(live);
         if (twice)
         {
             // Double click: the camera goes to the army - the middle of its divisions.
             var on = live.Where(army => army.ProvinceId > 0 || army.EmbarkedFleetId >= 0).ToList();
-            if (on.Count > 0) _globe.FocusOn(on.Average(a => a.Latitude), on.Average(a => a.Longitude), 6.5f);
+            if (ArmySelectionRules.ComputeCentroid(on, null, out var latitude, out var longitude))
+                _globe.FocusOn(latitude, longitude, 6.5f);
         }
         RefreshArmyBar(force: true);
     }

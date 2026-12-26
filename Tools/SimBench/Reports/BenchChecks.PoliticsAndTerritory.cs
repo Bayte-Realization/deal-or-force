@@ -93,7 +93,8 @@ internal static partial class BenchChecks
             if (named) continue;
             // T02 in one campaign can be an unrelated country in another. A literal
             // country.T02.name would override the very recipe that makes it localisable.
-            if (!bookmarkTags.Contains(nation.Tag) && GeneratedNameResolves(campaign, nation, english))
+            if (!bookmarkTags.Contains(nation.Tag) &&
+                (AuthoredMovementResolves(nation, english) || GeneratedNameResolves(campaign, nation, english)))
                 generated++;
             else byFallback.Add($"{nation.Tag} ({nation.Name})");
         }
@@ -112,14 +113,50 @@ internal static partial class BenchChecks
         return "";
     }
 
+    internal static bool AuthoredMovementResolves(Nation nation, IReadOnlyDictionary<string, string> english)
+    {
+        if (nation.MapIndex < Movements.FirstMapIndex ||
+            !CountryNames.TryMovementName(nation, out var origin, out var expected)) return false;
+        bool Valid(string label) => !string.IsNullOrWhiteSpace(label) && !NationNaming.LooksLikeKey(label) &&
+            !label.StartsWith("movement.", StringComparison.Ordinal) &&
+            !string.Equals(label, nation.Tag, StringComparison.OrdinalIgnoreCase);
+        // A stored English name alone proves nothing. Both identities must be
+        // declared under the same catalogue id, including after statehood.
+        return Valid(english.GetValueOrDefault($"movement.{origin}.name")) &&
+               Valid(english.GetValueOrDefault($"movement.{origin}.state_name")) &&
+               Valid(expected) && CountryNames.Resolve(nation, true) == expected &&
+               Valid(CountryNames.Resolve(nation, false)) && Valid(nation.DisplayName);
+    }
+
+    private static bool KinOriginResolves(Campaign campaign, Nation nation)
+    {
+        // A movement has a charter, not a secession parent. Verify the actual
+        // charter and a recorded homeland, even after dissolution or retirement.
+        if (nation.Movement is { Exile: false } movement)
+        {
+            if (!Movements.HasKinRecord(nation) || MovementCatalog.Of(movement.Id) is not null ||
+                Movements.BaseDefinitionOf(nation) is not { } charter) return false;
+            return charter.Id == movement.Id && charter.Tag == nation.Tag &&
+                charter.Peoples.SequenceEqual(movement.Peoples) && charter.Homeland.SequenceEqual(movement.Homeland) &&
+                Movements.StateById(campaign, movement.Homeland[0]) is not null;
+        }
+        // Graduation removes the live movement but preserves its founding id
+        // and geographic record. A subsequent exile is still the same country.
+        return Movements.HasKinOrigin(nation, nation.GraduatedMovementId) &&
+            campaign.Homelands.TryGetValue(nation.Id, out var homes) &&
+            homes.Any(index => campaign.StateByMapIndex(index) is not null);
+    }
+
     internal static bool GeneratedNameResolves(Campaign campaign, Nation nation, IReadOnlyDictionary<string, string> english)
     {
-        if (nation.MapIndex < SecessionEvents.FirstDynamicMapIndex ||
-            (nation.SecededFromId < 0 && nation.ReleasedFromId < 0 && nation.RevoltParentId < 0)) return false;
+        bool secession = nation.MapIndex >= SecessionEvents.FirstDynamicMapIndex &&
+            (nation.SecededFromId >= 0 || nation.ReleasedFromId >= 0 || nation.RevoltParentId >= 0);
+        if (!secession && !KinOriginResolves(campaign, nation)) return false;
         bool Readable(string name) => !string.IsNullOrWhiteSpace(name) &&
             !string.Equals(name, nation.Tag, StringComparison.OrdinalIgnoreCase) && !NationNaming.LooksLikeKey(name);
         if (nation.Name?.StartsWith("rising:", StringComparison.Ordinal) == true)
         {
+            if (!secession) return false;
             var template = nation.Name.Split(':', 3)[1].Split('@', 2)[0];
             if (string.IsNullOrWhiteSpace(english.GetValueOrDefault("rising." + template)) ||
                 !CountryNames.TryResolveRising(nation.Name, out var rising) || !Readable(rising)) return false;
@@ -1938,6 +1975,7 @@ internal static partial class BenchChecks
         // govern itself unusually well.
         var born = new List<SecessionReport>();
         var bornOn = new Dictionary<SecessionReport, int>();
+        var integrations = campaign.SecessionIntegrations = new SecessionTransferAudit();
         for (var day = 0; day < 365 * 15; day++)
         {
             RememberMovements();
@@ -1966,6 +2004,7 @@ internal static partial class BenchChecks
                 bornOn.Add(report, campaign.ElapsedDays);
                 born.Add(report);
             }
+            integrations.CloseDay(campaign);
         }
 
         if (born.Count == 0)
@@ -2026,6 +2065,14 @@ internal static partial class BenchChecks
             var country = report.Seceded;
             var held = campaign.StatesOf(country.MapIndex).Length;
             var conquered = campaign.Wars.Any(war => war.Involves(country.Id));
+            // A completed integration leaves the historical nation in the roster.
+            // Require a witnessed transfer and a government that stayed gone.
+            if (held == 0 && !conquered && integrations.AccountsFor(campaign, country, out var transfer))
+            {
+                Console.WriteLine($"  integrated day={transfer.Day} {country.Tag}->{campaign.NationById(transfer.ToId).Tag} " +
+                    $"map={transfer.FromMap}->{transfer.ToMap} provinces={transfer.ProvinceCount} owner and control verified");
+                continue;
+            }
             if (held == 0 && !conquered)
                 return $"{country.Tag} ({country.Name}, map index {country.MapIndex}) exists, is at " +
                        $"peace, and owns no ground: it was founded on {report.Regions} region(s) and " +

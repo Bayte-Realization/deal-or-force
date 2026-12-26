@@ -118,6 +118,7 @@ public partial class DealOrForceGame
         ctx.ResolveFlag = FlagTexture;
         ctx.BuildLeaderPortrait = BuildLeaderPortraitBadge;
         ctx.OpenScreen = OpenScreen;
+        ctx.RevealHouseholdShortage = RevealHouseholdShortage;
         ctx.OpenPoliticalCareers = OpenCareersFor;
         ctx.ToggleScreen = ToggleCampaignScreen;
         ctx.SetMapMode = mode => { _globe?.SetMapMode(mode); RefreshNewShell(force: true); };

@@ -125,6 +125,125 @@ static class KinStatecraftTests
         Check(KinStatecraft.ScanSummary(reversed).Contains("0:KAA@3101=1"), "a reordered roster finds the claimant by its own id");
     }
 
+    static void CheckLocalMovement(Campaign c, Nation sponsor, Nation host, Nation born, ScenarioState abroad, ScenarioState home)
+    {
+        var state = born.Movement;
+        var sourceReport = MovementReportPrivacy.Founding(true, abroad.DisplayName, sponsor.DisplayName);
+        Check(!state.LastReport.Contains(sponsor.DisplayName) &&
+            !c.Chronicle.Read(host.Id, sponsor.Id, false).Any(e => e.Kind == "proxy_founded"),
+            "an undiscovered founding stores a public notice without the sponsor");
+        var source = Movements.BaseDefinitionOf(born);
+        Check(source is not null && source.Id == state.Id && source.Tag == born.Tag &&
+            source.Peoples.SequenceEqual(state.Peoples) && source.Homeland.SequenceEqual(state.Homeland) &&
+            source.Sponsors.Count == 0 && source.RecognisedBy.Count == 0 && source.Support.Count == 0,
+            "a local charter uses the recorded people and homeland without inventing sponsorship or support");
+        Check(ReferenceEquals(source, Movements.DefinitionOf(born)) &&
+            MovementReach.CanClaimTerritory(c, born, abroad) && !MovementReach.CanClaimTerritory(c, born, home),
+            "ordinary territorial rules permit its homeland, not the sponsor's land");
+        var prior = Loc.Language;
+        try
+        {
+            var stamp = CampaignFingerprint.Of(c);
+            foreach (var language in new[] { "english", "russian" })
+            {
+                Loc.Language = language;
+                var name = born.DisplayName;
+                Check(name == Loc.Format("Movement · {0}", Loc.Get(abroad.Name)) &&
+                    !name.Contains(sponsor.Name) && !name.Contains(sponsor.Tag) && !name.Contains(born.Tag),
+                    language + " civic name identifies the locality without disclosing the sponsor");
+            }
+            Check(CampaignFingerprint.Of(c) == stamp, "presentation and definition lookups do not mutate a campaign");
+        }
+        finally { Loc.Language = prior; }
+
+        var savedId = state.Id;
+        state.Id = "unloaded_mod";
+        Check(Movements.DefinitionOf(born) is null, "an unknown movement id does not create a local charter");
+        state.Id = savedId;
+        var people = state.Peoples[0];
+        state.Peoples[0] = "unrelated";
+        Check(Movements.DefinitionOf(born) is null, "a matching tag without matching peoples is insufficient");
+        state.Peoples[0] = people;
+        var originalName = born.FoundNameId;
+        born.FoundNameId = "";
+        Check(Movements.DefinitionOf(born) is null, "an incomplete identity cannot activate a missing definition");
+        born.FoundNameId = originalName;
+
+        var cash = sponsor.Treasury;
+        var pledged = state.SponsoredBy[sponsor.Id];
+        MovementRules.Week(c, born);
+        Check(state.SponsorsWeekly > 0 && Math.Abs(state.SponsorsWeekly - pledged / 52f) < 1e-6f &&
+            Math.Abs(cash - sponsor.Treasury - state.SponsorsWeekly) < 2e-6f,
+            "the weekly movement tick transfers its existing pledge exactly once");
+        state.SponsoredBy.Clear();
+        MovementRules.Week(c, born);
+        Check(state.SponsorsWeekly == 0 && Movements.DefinitionOf(born) is not null,
+            "the local charter survives withdrawal of its donor");
+
+        // A legacy save already holds the translated founding line.
+        state.LastReport = sourceReport;
+        Movements.Activate(c, MovementCatalog.Of(MovementId));
+        using var buffer = new System.IO.MemoryStream();
+        SaveSystem.WriteBinary(buffer, SaveSystem.CampaignSave.Capture(c, ""), null, SaveContainer.BrotliCodec, 1);
+        buffer.Position = 0;
+        var loaded = SaveSystem.ReadBinary(buffer).Restore();
+        var restored = loaded.NationById(born.Id);
+        Check(Movements.DefinitionOf(loaded.NationByTag("KTM"))?.Id == MovementId &&
+            Movements.DefinitionOf(restored)?.Homeland.Single() == abroad.Id && restored.DisplayName == born.DisplayName &&
+            restored.Movement.SponsoredBy.Count == 0 && restored.FoundNameId == born.FoundNameId,
+            "a mixed binary save restores authored and generated movements independently");
+        Check(MovementReportPrivacy.Visible(loaded, restored, false) == sourceReport,
+            "the founder retains the private receipt even after funding stops");
+        loaded.ConfigureSinglePlayer(host.Id);
+        Check(MovementReportPrivacy.Visible(loaded, restored, false) != sourceReport &&
+            MovementReportPrivacy.Visible(loaded, restored, true) == sourceReport,
+            "the host cannot read the legacy sponsor notice, the movement or observer can");
+        foreach (var language in Loc.Languages)
+        {
+            var message = Loc.TextIn(language, "Founded in {0}, with {1} behind it.");
+            restored.Movement.LastReport = string.Format(message, "Marches", "Undisclosed donor");
+            Check(!MovementReportPrivacy.Visible(loaded, restored, false).Contains("Undisclosed donor") &&
+                restored.Movement.LastReport.Contains("Undisclosed donor"),
+                "legacy " + language + " founding notice is filtered without rewriting the save");
+        }
+        restored.Movement.LastReport = "Founded in Marches, with a full assembly attending.";
+        Check(MovementReportPrivacy.Visible(loaded, restored, false) == restored.Movement.LastReport,
+            "an ordinary notice sharing the opening words remains visible");
+        restored.Movement.LastReport = sourceReport;
+        loaded.Chronicle.Record(loaded, "proxy_founded_exposed", sponsor.Id, host.Id, abroad.DisplayName);
+        Check(MovementReportPrivacy.Visible(loaded, restored, false) == sourceReport,
+            "an actual public disclosure about the same place and actor remains visible");
+        var legitimacy = restored.Movement.Legitimacy;
+        MovementRules.Week(loaded, restored);
+        Check(restored.Movement.Legitimacy != legitimacy, "the restored local movement still has a weekly review");
+        MovementFall.Dissolve(loaded, restored, "test", record: false);
+        loaded.Defines.RetireDeadAfterDays = 1;
+        DomesticCrisesTests.Day(loaded, loaded.ElapsedDays + 2);
+        LongCampaign.Run(loaded);
+        Check(restored.RetiredDay >= 0 && Movements.HasKinRecord(restored) && restored.DisplayName == born.DisplayName,
+            "retiring a dissolved movement preserves its founding record");
+
+        var custom = JsonSerializer.SerializeToElement(new Dictionary<string, object>
+        {
+            [savedId] = new { tag = born.Tag, name = "Authored override", start_active = false }
+        });
+        MovementCatalog.Merge(custom, null);
+        Check(Movements.BaseDefinitionOf(born) == MovementCatalog.Of(savedId) &&
+            Movements.DefinitionOf(born)?.Name == "Authored override",
+            "a mod's exact movement id supersedes the local fallback");
+        c.ConfigureSinglePlayer(host.Id);
+        Check(MovementReportPrivacy.Visible(c, born, false) == sourceReport,
+            "an authored mod notice is not filtered as a generated founding");
+        c.ConfigureSinglePlayer(sponsor.Id);
+        DeclareCatalog();
+        Check(MovementRules.TakeRegion(c, born, abroad, host, settle: false), "a local movement can take its own recorded seat");
+        MovementRules.Week(c, born);
+        Check(born.Movement is null && born.GraduatedMovementId == savedId && Movements.HasKinOrigin(born, savedId) &&
+            c.Homelands[born.Id].Contains(abroad.MapIndex) && !c.Homelands[born.Id].Contains(home.MapIndex) &&
+            born.DisplayName != born.Tag && born.DisplayName != Loc.Format("Movement · {0}", Loc.Get(abroad.Name)),
+            "graduation preserves provenance and replaces the civic title with the state identity");
+    }
+
     public static void Run()
     {
         try
@@ -225,8 +344,9 @@ static class KinStatecraftTests
         // ---- a movement of our own people, founded on their ground -------------------
         {
             // Half the region ours: enough for a movement, and none of ours fighting there yet.
-            var c = Fixture(out var ours, out var host, out var abroad, out _, ourShareAbroad: 0.5f,
+            var c = Fixture(out var ours, out var host, out var abroad, out var home, ourShareAbroad: 0.5f,
                 oursTreasury: 20f, ourPoliticalPoints: 40f);
+            c.Defines.KinProxyDiscovery = 0f;
             Check(KinStatecraft.Refusal(c, ours, abroad, "found_proxy").Length == 0,
                 "a firm footing, a shared border and credit are enough to found a movement");
             var before = c.Nations.Count;
@@ -254,6 +374,7 @@ static class KinStatecraftTests
                 "the founding is written down");
             Check(KinStatecraft.Refusal(c, ours, abroad, "found_proxy").Length > 0,
                 "a second movement in the same region is refused, because the first is still there");
+            CheckLocalMovement(c, ours, host, born, abroad, home);
             _ = beforeMovements;
         }
 

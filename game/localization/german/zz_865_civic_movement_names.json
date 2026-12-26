@@ -1,4 +1,5 @@
 {
+  "Movement · {0}": "Bewegung · {0}",
   "movement.basque_civic_assembly.name": "Baskische Bürgerversammlung",
   "country.EUS.name": "Euskadi",
   "movement.breton_cultural_league.name": "Bretonische Kulturliga",
@@ -24,5 +25,17 @@
   "movement.santa_cruz_civic_committee.name": "Bürgerkomitee Santa Cruz",
   "country.SCZ.name": "Santa Cruz",
   "movement.suwayda_druze_assembly.name": "Drusische Versammlung von as-Suwaida",
-  "country.DRZ.name": "Dschabal al-Arab"
+  "country.DRZ.name": "Dschabal al-Arab",
+  "movement.dry_zone_peoples_defense.name": "Volksverteidigungskräfte der Trockenzone",
+  "movement.dry_zone_peoples_defense.state_name": "Anyar",
+  "movement.euphrates_tribal_coalition.name": "Euphrat-Stammeskoalition",
+  "movement.euphrates_tribal_coalition.state_name": "Oberer Euphrat",
+  "movement.kasai_constitutional_front.name": "Verfassungsfront Kasai",
+  "movement.kasai_constitutional_front.state_name": "Groß-Kasai",
+  "movement.katanga_federal_league.name": "Föderale Liga Katangas",
+  "movement.katanga_federal_league.state_name": "Oberkatanga",
+  "movement.shan_autonomous_congress.name": "Autonomer Kongress von Shan",
+  "movement.shan_autonomous_congress.state_name": "Shan-Konföderation",
+  "movement.wazalendo_kivu_defense.name": "Wazalendo-Verteidigungsfront Kivu",
+  "movement.wazalendo_kivu_defense.state_name": "Kivu-Hochland"
 }

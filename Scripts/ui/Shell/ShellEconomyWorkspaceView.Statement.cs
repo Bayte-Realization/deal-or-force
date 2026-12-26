@@ -12,11 +12,17 @@ internal sealed partial class ShellEconomyWorkspaceView
     private Label _commodityOutput, _serviceOutput, _inputCost, _annualOutput, _outputGuide;
     private VBoxContainer _valueAddedRows;
 
-    private void SelectPage(bool production)
+    private void SelectPage(bool production, bool households = false)
     {
-        if (_productionPage == production) return;
+        if (_productionPage == production && _showHouseholds == households)
+        {
+            if (production) _leftScroll.ScrollVertical = 0;
+            return;
+        }
         CancelPreviews();
         _productionPage = production;
+        _showHouseholds = production && households;
+        if (_householdPanels is not null) _householdPanels.Visible = false;
         _budgetPage.Visible = !production;
         _productionCol.Visible = production;
         _leftScroll.ScrollVertical = 0;

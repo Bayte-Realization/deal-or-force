@@ -691,6 +691,7 @@ public sealed partial class GlobePresentation
         if (!force && !cacheInvalid && float.IsFinite(_lastFlatGlyphX) && MathF.Abs(_flatX - _lastFlatGlyphX) <= 1e-5f)
             return;
 
+        ReprojectWords(true, cacheInvalid || force);
         if (cacheInvalid)
         {
             var glyphBias = _reliefDisplacement > 0.0001f ? 0.008f : 0f;
@@ -752,6 +753,7 @@ public sealed partial class GlobePresentation
             if (IsInstanceValid(node)) node.Position = LocalSurfacePointFromNormal(normal, SurfaceMarkerRadius);
         ReprojectSupportMarkers();
         SnapArmyMarkerPositions();
+        ReprojectWords(false, true);
         foreach (var glyph in _countryGlyphs)
         {
             if (!IsInstanceValid(glyph.Node)) continue;

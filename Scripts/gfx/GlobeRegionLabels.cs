@@ -28,6 +28,14 @@ public sealed partial class GlobePresentation
         public readonly float PixelSize;
         public readonly float Height;
         public readonly int Cells;
+        private string _name, _upper;
+
+        internal string UpperName(string display)
+        {
+            if (_name != display) { _name = display; _upper = display.ToUpperInvariant(); }
+            return _upper;
+        }
+
         public Vector3 GlobePos;
         public Vector3 FlatPos;
         public float GlobeRelief = -1f;
@@ -100,8 +108,6 @@ public sealed partial class GlobePresentation
     private (bool Flat, int LatBucket, int LonBucket, int SpanBucket, int TreeVersion) _regionFrustumKey;
     private readonly Dictionary<int, float> _regionAlphas = new();
     private readonly Dictionary<int, float> _countryAlphas = new();
-    private readonly Dictionary<int, string> _regionUpperNames = new();
-    private string _regionUpperLanguage = "";
     private readonly List<Rect2> _regionTaken = new();
     private bool _regionBucketsReady;
     private float _regionLastAlpha = -1f;
@@ -145,6 +151,8 @@ public sealed partial class GlobePresentation
         {
             if (!IsInstanceValid(label.Node)) continue;
             var alpha = _countryAlphas.TryGetValue(label.MapIndex, out var current) ? current : 0.88f;
+            if (_countryWords.TryGetValue(label.MapIndex, out var word))
+                word.Colour(new Color(fill, alpha), new Color(outline, CountryStrokeAlpha(alpha)));
             if (_countryGroupGlyphs.TryGetValue(label.MapIndex, out var glyphs))
             {
                 for (var i = 0; i < glyphs.Length; i++)
@@ -303,191 +311,10 @@ public sealed partial class GlobePresentation
         var stepDt = _regionLastDeltaFrame == frame ? 0f : (float)Math.Max(0.016, delta);
         _regionLastDeltaFrame = frame;
         var rootTransform = _regionLabelRoot.GlobalTransform;
-        var lang = Simulation.Loc.Language ?? "";
-        if (!string.Equals(_regionUpperLanguage, lang, StringComparison.Ordinal))
-        {
-            _regionUpperLanguage = lang;
-            _regionUpperNames.Clear();
-        }
-
-        ComputeGeoFrustumBounds(viewport, rootBasis, 6f,
-            out var rMinLat, out var rMaxLat, out var rMinLon, out var rMaxLon, out var rFullLon,
-            out var rLatB, out var rLonB, out var rSpanB);
-        var regionKey = (_flatMap, rLatB, rLonB, rSpanB, _regionRTreeVersion);
-        if (regionKey != _regionFrustumKey)
-        {
-            _regionFrustumKey = regionKey;
-            SearchGeoRTree(_regionRTree, _regionQueryScratch, rMinLat, rMaxLat, rMinLon, rMaxLon, rFullLon);
-            _regionFrustumCandidates.Clear();
-            _regionFrustumCandidates.AddRange(_regionQueryScratch);
-            _regionFrustumCandidates.Sort(static (a, b) => b.Cells.CompareTo(a.Cells));
-        }
-
-        var used = 0;
-        var maxAlpha = 0f;
-        var allSettled = true;
-        _regionTaken.Clear();
-        for (var i = 0; i < _regionFrustumCandidates.Count && used < MaxActiveRegionLabels; i++)
-        {
-            var item = _regionFrustumCandidates[i];
-            // Its static anchor covers the whole original region, including land under another flag.
-            if (_dividedRegionLabels.Contains(item.State.MapIndex)) continue;
-                    var horizonVisible = _flatMap || (rootBasis * item.Normal).Dot(cameraNormal) > horizon;
-                    var prev = _regionAlphas.TryGetValue(item.State.MapIndex, out var a) ? a : 0f;
-                    if (!horizonVisible && prev <= 0.01f) continue;
-
-                    var target = horizonVisible
-                        ? MapLabelPriority.RegionTargetAlpha(_mapLookAtlas, _flatMap, measure, item.Cells, true)
-                        : 0f;
-
-                    string display = null;
-                    if (target > 0.01f)
-                    {
-                        // Skip region names matching their country or an already-visible city pin (e.g. Saratov).
-                        var ownerMap = item.State.NationMapIndex;
-                        if (_lastLabelNames.TryGetValue(ownerMap, out var countryName) &&
-                            string.Equals(countryName, item.State.Name, StringComparison.OrdinalIgnoreCase))
-                            target = 0f;
-                        else
-                        {
-                            display = item.State.DisplayName;
-                            if (string.IsNullOrWhiteSpace(display) || _placedCityNames.Contains(display))
-                                target = 0f;
-                        }
-                    }
-
-                    if (target <= 0.01f && prev <= 0.01f)
-                    {
-                        if (prev > 0f) _regionAlphas[item.State.MapIndex] = 0f;
-                        continue;
-                    }
-
-                    Vector3 pos = default;
-                    var hasPos = false;
-                    if (target > 0.01f)
-                    {
-                        pos = RegionLabelPosition(item);
-                        hasPos = true;
-                        var worldPos = rootTransform * pos;
-                        if (_camera.IsPositionBehind(worldPos)) target = 0f;
-                        else
-                        {
-                            var screen = _camera.UnprojectPosition(worldPos);
-                            if (screen.X < -60f || screen.Y < -30f || screen.X > viewport.X + 60f || screen.Y > viewport.Y + 30f)
-                                target = 0f;
-                        }
-                    }
-
-                    string upperDisplay = null;
-                    Rect2 screenBox = default;
-                    if (target > 0.01f)
-                    {
-                        if (!_regionUpperNames.TryGetValue(item.State.MapIndex, out upperDisplay))
-                        {
-                            upperDisplay = display!.ToUpperInvariant();
-                            _regionUpperNames[item.State.MapIndex] = upperDisplay;
-                        }
-                        screenBox = RegionScreenBox(item, upperDisplay, font, scale, pos, in rootTransform);
-                        if (RegionCollidesWithHigherPriority(screenBox))
-                            target = 0f;
-                    }
-
-                    var next = horizonVisible ? MapLabelPriority.StepOpacity(prev, target, stepDt) : 0f;
-                    _regionAlphas[item.State.MapIndex] = next;
-                    if (horizonVisible && MathF.Abs(next - target) > 0.002f) allSettled = false;
-                    if (next <= 0.01f) continue;
-
-                    if (!hasPos)
-                        pos = RegionLabelPosition(item);
-                    if (upperDisplay is null && !_regionUpperNames.TryGetValue(item.State.MapIndex, out upperDisplay))
-                    {
-                        display ??= item.State.DisplayName;
-                        upperDisplay = string.IsNullOrWhiteSpace(display) ? "" : display.ToUpperInvariant();
-                        _regionUpperNames[item.State.MapIndex] = upperDisplay;
-                    }
-                    if (target > 0.01f) _regionTaken.Add(screenBox);
-                    var slot = used++;
-                    var label = RegionLabelAt(slot);
-                    var slotState = _regionSlotStates[slot];
-                    var wasVisible = slotState.Visible;
-                    var textValue = upperDisplay ?? "";
-                    if (!string.Equals(slotState.Text, textValue, StringComparison.Ordinal))
-                    {
-                        slotState.Text = textValue;
-                        label.Text = textValue;
-                    }
-                    if (!ReferenceEquals(slotState.Font, font))
-                    {
-                        slotState.Font = font;
-                        label.Font = font;
-                    }
-                    if (slotState.FontSize != 36)
-                    {
-                        slotState.FontSize = 36;
-                        label.FontSize = 36;
-                    }
-                    if (slotState.OutlineSize != 6)
-                    {
-                        slotState.OutlineSize = 6;
-                        label.OutlineSize = 6;
-                    }
-                    if (!Mathf.IsEqualApprox(slotState.PixelSize, item.PixelSize))
-                    {
-                        slotState.PixelSize = item.PixelSize;
-                        label.PixelSize = item.PixelSize;
-                    }
-                    if (MathF.Abs(scale - slotState.Scale) > 0.005f)
-                    {
-                        slotState.Scale = scale;
-                        label.Scale = Vector3.One * scale;
-                    }
-                    if (!slotState.HasPosition || slotState.Position != pos)
-                    {
-                        slotState.Position = pos;
-                        slotState.HasPosition = true;
-                        label.Position = pos;
-                    }
-                    if (_flatMap)
-                    {
-                        if (!slotState.HasFlatRotation || slotState.FlatRotation != item.FlatRotation)
-                        {
-                            slotState.FlatRotation = item.FlatRotation;
-                            slotState.HasFlatRotation = true;
-                            slotState.HasSurfaceBasis = false;
-                            label.Rotation = new Vector3(0f, 0f, item.FlatRotation);
-                        }
-                    }
-                    else
-                    {
-                        if (!slotState.HasSurfaceBasis || slotState.SurfaceBasis != item.SurfaceBasis)
-                        {
-                            slotState.SurfaceBasis = item.SurfaceBasis;
-                            slotState.HasSurfaceBasis = true;
-                            slotState.HasFlatRotation = false;
-                            label.Basis = item.SurfaceBasis;
-                        }
-                    }
-                    slotState.Normal = item.Normal;
-                    var atEndpoint = next <= 0.015f || MathF.Abs(next - target) <= 0.005f;
-                    var colorChanged = !string.Equals(slotState.FillHex, fillHex, StringComparison.Ordinal) ||
-                                       !string.Equals(slotState.OutlineHex, outlineHex, StringComparison.Ordinal);
-                    if (!wasVisible || colorChanged || slotState.Alpha < 0f ||
-                        (atEndpoint && MathF.Abs(next - slotState.Alpha) > 0.002f) ||
-                        MathF.Abs(next - slotState.Alpha) >= modulateThreshold)
-                    {
-                        label.Modulate = fillBase with { A = next };
-                        label.OutlineModulate = outlineBase with { A = Math.Min(0.85f, next * 1.15f) };
-                        slotState.Alpha = next;
-                        slotState.FillHex = fillHex;
-                        slotState.OutlineHex = outlineHex;
-                    }
-                    if (!wasVisible)
-                    {
-                        slotState.Visible = true;
-                        label.Visible = true;
-                    }
-                    if (next > maxAlpha) maxAlpha = next;
-        }
+        SelectRegionCandidates(viewport, rootBasis);
+        var pass = new RegionPass(rootTransform, viewport, font, scale, horizon, cameraNormal,
+            measure, stepDt, fillBase, outlineBase, fillHex, outlineHex, modulateThreshold);
+        var (used, maxAlpha, allSettled) = PlaceRegionNames(pass);
         for (var i = used; i < _regionLabelPool.Count; i++)
         {
             if (_regionSlotStates[i].Visible)
@@ -538,36 +365,111 @@ public sealed partial class GlobePresentation
         return item.GlobePos;
     }
 
-    private Rect2 RegionScreenBox(RegionLabelCandidate item, string upperDisplay, Font font, float scale, Vector3 localPos, in Transform3D xform)
+    private void SelectRegionCandidates(Vector2I viewport, Basis rootBasis)
     {
-        var halfW = CityTextWidth(font, 36, upperDisplay) * item.PixelSize * scale * 0.5f;
-        var halfH = 36f * item.PixelSize * scale * 0.62f;
-        Vector3 right;
-        Vector3 up;
+        ComputeGeoFrustumBounds(viewport, rootBasis, 6f,
+            out var rMinLat, out var rMaxLat, out var rMinLon, out var rMaxLon, out var rFullLon,
+            out var rLatB, out var rLonB, out var rSpanB);
+        var regionKey = (_flatMap, rLatB, rLonB, rSpanB, _regionRTreeVersion);
+        if (regionKey != _regionFrustumKey)
+        {
+            _regionFrustumKey = regionKey;
+            SearchGeoRTree(_regionRTree, _regionQueryScratch, rMinLat, rMaxLat, rMinLon, rMaxLon, rFullLon);
+            _regionFrustumCandidates.Clear();
+            _regionFrustumCandidates.AddRange(_regionQueryScratch);
+            _regionFrustumCandidates.Sort(static (a, b) => b.Cells.CompareTo(a.Cells));
+        }
+    }
+
+    private void ApplyRegionLabel(int slot, RegionLabelCandidate item, string textValue,
+        Vector3 pos, float next, float target, in RegionPass pass)
+    {
+        var label = RegionLabelAt(slot);
+        var slotState = _regionSlotStates[slot];
+        var wasVisible = slotState.Visible;
+        var font = pass.Font;
+        var scale = pass.Scale;
+        if (!string.Equals(slotState.Text, textValue, StringComparison.Ordinal))
+        {
+            slotState.Text = textValue;
+            label.Text = textValue;
+        }
+        if (!ReferenceEquals(slotState.Font, font))
+        {
+            slotState.Font = font;
+            label.Font = font;
+        }
+        if (slotState.FontSize != 36)
+        {
+            slotState.FontSize = 36;
+            label.FontSize = 36;
+        }
+        if (slotState.OutlineSize != 6)
+        {
+            slotState.OutlineSize = 6;
+            label.OutlineSize = 6;
+        }
+        if (!Mathf.IsEqualApprox(slotState.PixelSize, item.PixelSize))
+        {
+            slotState.PixelSize = item.PixelSize;
+            label.PixelSize = item.PixelSize;
+        }
+        if (MathF.Abs(scale - slotState.Scale) > 0.005f)
+        {
+            slotState.Scale = scale;
+            label.Scale = Vector3.One * scale;
+        }
+        if (!slotState.HasPosition || slotState.Position != pos)
+        {
+            slotState.Position = pos;
+            slotState.HasPosition = true;
+            label.Position = pos;
+        }
         if (_flatMap)
         {
-            var cos = Mathf.Cos(item.FlatRotation);
-            var sin = Mathf.Sin(item.FlatRotation);
-            right = new Vector3(cos, sin, 0f) * halfW;
-            up = new Vector3(-sin, cos, 0f) * halfH;
+            if (!slotState.HasFlatRotation || slotState.FlatRotation != item.FlatRotation)
+            {
+                slotState.FlatRotation = item.FlatRotation;
+                slotState.HasFlatRotation = true;
+                slotState.HasSurfaceBasis = false;
+                label.Rotation = new Vector3(0f, 0f, item.FlatRotation);
+            }
         }
         else
         {
-            right = item.SurfaceBasis.X * halfW;
-            up = item.SurfaceBasis.Y * halfH;
+            if (!slotState.HasSurfaceBasis || slotState.SurfaceBasis != item.SurfaceBasis)
+            {
+                slotState.SurfaceBasis = item.SurfaceBasis;
+                slotState.HasSurfaceBasis = true;
+                slotState.HasFlatRotation = false;
+                label.Basis = item.SurfaceBasis;
+            }
         }
-        var min = new Vector2(float.MaxValue, float.MaxValue);
-        var max = new Vector2(float.MinValue, float.MinValue);
-        for (var sx = -1; sx <= 1; sx += 2)
-        for (var sy = -1; sy <= 1; sy += 2)
+        slotState.Normal = item.Normal;
+        ApplyRegionInk(label, slotState, next, target, wasVisible, pass);
+        if (!wasVisible)
         {
-            var corner = xform * (localPos + right * sx + up * sy);
-            if (_camera.IsPositionBehind(corner)) return new Rect2(-10000f, -10000f, 1f, 1f);
-            var pt = _camera.UnprojectPosition(corner);
-            min = min.Min(pt);
-            max = max.Max(pt);
+            slotState.Visible = true;
+            label.Visible = true;
         }
-        return new Rect2(min, max - min).Grow(4f);
+    }
+
+    private static void ApplyRegionInk(Label3D label, RegionLabelSlotState slotState,
+        float next, float target, bool wasVisible, in RegionPass pass)
+    {
+        var atEndpoint = next <= 0.015f || MathF.Abs(next - target) <= 0.005f;
+        var colorChanged = !string.Equals(slotState.FillHex, pass.FillHex, StringComparison.Ordinal) ||
+                           !string.Equals(slotState.OutlineHex, pass.OutlineHex, StringComparison.Ordinal);
+        if (!wasVisible || colorChanged || slotState.Alpha < 0f ||
+            (atEndpoint && MathF.Abs(next - slotState.Alpha) > 0.002f) ||
+            MathF.Abs(next - slotState.Alpha) >= pass.Threshold)
+        {
+            label.Modulate = pass.Fill with { A = next };
+            label.OutlineModulate = pass.Outline with { A = Math.Min(0.85f, next * 1.15f) };
+            slotState.Alpha = next;
+            slotState.FillHex = pass.FillHex;
+            slotState.OutlineHex = pass.OutlineHex;
+        }
     }
 
     private bool RegionCollidesWithHigherPriority(Rect2 box)

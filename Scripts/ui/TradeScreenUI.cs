@@ -321,6 +321,7 @@ public partial class DealOrForceGame
         _tradeShortages.Alignment = HorizontalAlignment.Center;
         desk.AddChild(_tradeShortages);
         _tradeInstructionScroll = instructionsScroll;
+        _tradeInstructionScroll.Name = "TradeInstructionScroll";
         desk.AddChild(instructionsScroll);
         var instructionRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         instructionRows.AddThemeConstantOverride("separation", 9);
@@ -772,12 +773,38 @@ public partial class DealOrForceGame
                 BindTradeScreen(player);
                 return;
             }
-            SelectTradeGood(goods[index]);
-            _tradeMatrixScroll.ScrollVertical = Math.Max(0, index * TradeStride - TradeStride);
-            _tradeInstructionScroll.EnsureControlVisible(_tradeGoodPicker);
+            ShowTradeGood(index);
             _shortageCursor++;
             ShowShortageTarget();
         });
+    }
+
+    // The trade desk has already opened normally. A stale report must leave that
+    // choice alone, even if a simulation step delayed navigation to another frame.
+    private void RevealHouseholdShortage(int nationId, Commodity good)
+    {
+        if (_openScreen != "Trade" || _tradeGoods is not { } goods) return;
+        NavigateWorkspace(_tradeScreenLayer, () =>
+        {
+            if (_openScreen != "Trade" || InspectedTradeNation() is not { } player) return;
+            if (player != _shortageNation || !ReferenceEquals(CommodityCatalog.Snapshot.AllGoods, goods))
+            {
+                BindTradeScreen(player);
+                return;
+            }
+            if (player.Id != nationId || !ReferenceEquals(_tradeGoods, goods) ||
+                HouseholdReading.Read(_campaign, player).MainShortage != good) return;
+            int index = Array.IndexOf(goods, good);
+            if (index >= 0 && _tradeGoodOrder.Contains(good)) ShowTradeGood(index);
+        });
+    }
+
+    private void ShowTradeGood(int index)
+    {
+        SelectTradeGood(_tradeGoods[index]);
+        _tradeMatrixScroll.ScrollVertical = Math.Max(0, index * TradeStride - TradeStride);
+        _tradeInstructionScroll.EnsureControlVisible(_tradeGoodFlow);
+        _tradeInstructionScroll.EnsureControlVisible(_tradeGoodPicker);
     }
 
     private void MarkSelectedTradeGood(Commodity good)
@@ -788,7 +815,7 @@ public partial class DealOrForceGame
         var button = _tradeGoodButtons[index];
         if (_tradeSelection is null)
         {
-            _tradeSelection = new ColorRect { MouseFilter = MouseFilterEnum.Ignore };
+            _tradeSelection = new ColorRect { Name = "TradeSelectedGood", MouseFilter = MouseFilterEnum.Ignore };
             button.AddChild(_tradeSelection);
             _tradeSelection.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.LeftWide);
             _tradeSelection.OffsetLeft = 2;

@@ -246,6 +246,7 @@ internal sealed partial class ShellAlertColumnView
             _newsCard.AddChild(grain);
         }
 
+        _newsPrint = new DispatchPrintView(_newsCard);
         var col = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
         col.AddThemeConstantOverride("separation", 3);
         _newsCard.AddChild(col);
@@ -321,12 +322,12 @@ internal sealed partial class ShellAlertColumnView
         _newsTimerRule.Draw += () =>
         {
             var w = _newsTimerRule.Size.X;
-            _newsTimerRule.DrawLine(new Vector2(0, 1), new Vector2(w, 1), Ui.Colour("shell.ink", 0.24f), 1f);
+            _newsTimerRule.DrawLine(new Vector2(0, 1), new Vector2(w, 1), NewsInk with { A = 0.24f }, 1f);
             if (!_newsPacer.IsPinned && _newsPacer.Active is { } cur)
             {
                 var maxLife = Math.Max(ShellNewsPacer.MinDwellSec, ShellNewsPacer.LifetimeSec);
                 var frac = Math.Clamp(1f - (float)(cur.Age / Math.Max(1f, maxLife)), 0f, 1f);
-                _newsTimerRule.DrawRect(new Rect2(0, 0, w * frac, 2f), Ui.Colour("shell.ink_muted"));
+                _newsTimerRule.DrawRect(new Rect2(0, 0, w * frac, 2f), NewsAccent);
             }
         };
         col.AddChild(_newsTimerRule);
@@ -355,6 +356,12 @@ internal sealed partial class ShellAlertColumnView
         _newsLeadLabel.AddThemeConstantOverride("line_spacing", 0);
         _newsLeadLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.ink_muted"));
         col.AddChild(_newsLeadLabel);
+        _newsPrint.Include(_newsKickerLabel, DispatchPrintView.Type.Accent);
+        _newsPrint.Include(_newsDateLabel, DispatchPrintView.Type.Ink);
+        _newsPrint.Include(_newsQueueLabel, DispatchPrintView.Type.Ink);
+        _newsPrint.Include(_newsPinText, DispatchPrintView.Type.Ink);
+        _newsPrint.Include(_newsHeadlineLabel, DispatchPrintView.Type.Headline);
+        _newsPrint.Include(_newsLeadLabel, DispatchPrintView.Type.Body);
     }
 
     public void ToggleOutliner()
@@ -718,6 +725,8 @@ internal sealed partial class ShellAlertColumnView
             _newsLeadLabel.Visible = false;
         }
 
+        _newsPrint.Present(DispatchPrintStyle.OriginalEra(world, line.Day));
+        PaintNewsControls();
         SyncQueueLabel(_newsPacer.QueuedCount);
         UpdateNewsPinVisual(force: true);
         if (playAudioCue && _newsPacer.ShouldPlayNewsCue(_newsClock, item.Urgent))
@@ -744,7 +753,7 @@ internal sealed partial class ShellAlertColumnView
         var pinned = _newsPacer.IsPinned;
         if (!force && _newsDisplayedPinned == pinned) return;
         _newsDisplayedPinned = pinned;
-        _newsPinIcon.Modulate = Ui.Colour(pinned ? "shell.ink" : "shell.ink_muted");
+        _newsPinIcon.Modulate = pinned ? NewsInk : NewsAccent;
         _newsPinText.Visible = pinned;
         _newsPinText.Text = Loc.Get("shell.pinned");
         if (!force) PlaceNewsCard();

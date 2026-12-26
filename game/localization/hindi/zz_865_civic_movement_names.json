@@ -1,4 +1,5 @@
 {
+  "Movement · {0}": "आंदोलन · {0}",
   "movement.basque_civic_assembly.name": "बास्क नागरिक सभा",
   "country.EUS.name": "एउस्काडी",
   "movement.breton_cultural_league.name": "ब्रिटनी सांस्कृतिक लीग",
@@ -24,5 +25,17 @@
   "movement.santa_cruz_civic_committee.name": "सांता क्रूज़ नागरिक समिति",
   "country.SCZ.name": "सांता क्रूज़",
   "movement.suwayda_druze_assembly.name": "सुवैदा द्रुज़ सभा",
-  "country.DRZ.name": "जबल अल-अरब"
+  "country.DRZ.name": "जबल अल-अरब",
+  "movement.dry_zone_peoples_defense.name": "शुष्क क्षेत्र जन रक्षा बल",
+  "movement.dry_zone_peoples_defense.state_name": "अन्यार",
+  "movement.euphrates_tribal_coalition.name": "फ़रात कबाइली गठबंधन",
+  "movement.euphrates_tribal_coalition.state_name": "ऊपरी फ़रात",
+  "movement.kasai_constitutional_front.name": "कसाई संवैधानिक मोर्चा",
+  "movement.kasai_constitutional_front.state_name": "वृहत् कसाई",
+  "movement.katanga_federal_league.name": "कटंगा संघीय लीग",
+  "movement.katanga_federal_league.state_name": "ऊपरी कटंगा",
+  "movement.shan_autonomous_congress.name": "शान स्वायत्त कांग्रेस",
+  "movement.shan_autonomous_congress.state_name": "शान परिसंघ",
+  "movement.wazalendo_kivu_defense.name": "वाज़ालेंडो किवु रक्षा मोर्चा",
+  "movement.wazalendo_kivu_defense.state_name": "किवु उच्चभूमि"
 }

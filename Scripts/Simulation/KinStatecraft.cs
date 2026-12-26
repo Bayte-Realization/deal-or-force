@@ -466,7 +466,7 @@ public static class KinStatecraft
                     country.Id, host.Id, region.DisplayName, isPublic: caught);
                 DiagnosticLogs.Write("simulation",
                     $"KIN_PROXY by={country.Tag} host={host.Tag} movement={born.Tag} region={region.Name} share={share:0.###} caught={(caught ? 1 : 0)} day={campaign.ElapsedDays}");
-                born.Movement.LastReport = Loc.Format("Founded in {0}, with {1} behind it.", region.DisplayName, country.DisplayName);
+                born.Movement.LastReport = MovementReportPrivacy.Founding(caught, region.DisplayName, country.DisplayName);
                 break;
             }
             default:

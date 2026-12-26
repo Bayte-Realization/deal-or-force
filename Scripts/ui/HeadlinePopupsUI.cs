@@ -124,6 +124,7 @@ public partial class DealOrForceGame
 
         var card = new PanelContainer { Name = "Headline", MouseFilter = MouseFilterEnum.Stop };
         card.AddThemeStyleboxOverride("panel", ShellPanelStyle());
+        var print = new DispatchPrintView(card);
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 10);
         card.AddChild(row);
@@ -146,6 +147,14 @@ public partial class DealOrForceGame
         var headline = Title(sentence, 14, Ui.Colour("text.bright"));
         headline.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         text.AddChild(headline);
+        print.Include(reason, next.Tie is HeadlineTie.Enemy or HeadlineTie.Ally or HeadlineTie.Neighbour
+            ? DispatchPrintView.Type.Relationship : DispatchPrintView.Type.Accent);
+        // The classic stack is sized by each sentence. A rewrap would move the
+        // Show and close buttons on every card below it while the player reads.
+        print.Include(headline, DispatchPrintView.Type.Ink);
+        print.Present(DispatchPrintStyle.OriginalEra(_campaign, line.Day));
+        _headlinePrints.Add(print);
+        card.TreeExiting += () => _headlinePrints.Remove(print);
         var buttons = new VBoxContainer();
         buttons.AddThemeConstantOverride("separation", 4);
         row.AddChild(buttons);

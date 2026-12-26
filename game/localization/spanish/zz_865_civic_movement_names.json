@@ -1,4 +1,5 @@
 {
+  "Movement · {0}": "Movimiento · {0}",
   "movement.basque_civic_assembly.name": "Asamblea Cívica Vasca",
   "country.EUS.name": "Euskadi",
   "movement.breton_cultural_league.name": "Liga Cultural Bretona",
@@ -24,5 +25,17 @@
   "movement.santa_cruz_civic_committee.name": "Comité Cívico de Santa Cruz",
   "country.SCZ.name": "Santa Cruz",
   "movement.suwayda_druze_assembly.name": "Asamblea Drusa de Suwayda",
-  "country.DRZ.name": "Yebel al-Arab"
+  "country.DRZ.name": "Yebel al-Arab",
+  "movement.dry_zone_peoples_defense.name": "Fuerza de Defensa Popular de la Zona Seca",
+  "movement.dry_zone_peoples_defense.state_name": "Anyar",
+  "movement.euphrates_tribal_coalition.name": "Coalición Tribal del Éufrates",
+  "movement.euphrates_tribal_coalition.state_name": "Alto Éufrates",
+  "movement.kasai_constitutional_front.name": "Frente Constitucional de Kasai",
+  "movement.kasai_constitutional_front.state_name": "Gran Kasai",
+  "movement.katanga_federal_league.name": "Liga Federal de Katanga",
+  "movement.katanga_federal_league.state_name": "Alto Katanga",
+  "movement.shan_autonomous_congress.name": "Congreso Autónomo Shan",
+  "movement.shan_autonomous_congress.state_name": "Confederación Shan",
+  "movement.wazalendo_kivu_defense.name": "Frente de Defensa Wazalendo de Kivu",
+  "movement.wazalendo_kivu_defense.state_name": "Tierras Altas de Kivu"
 }

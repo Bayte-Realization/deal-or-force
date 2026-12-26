@@ -72,7 +72,8 @@ public static class CountryNames
             string Tag, string Name, string CustomName, string FormableId,
             string FoundKind, string FoundId, string FoundForm, string FoundBase,
             string Government, string Ideology, string StartGovernment, string StartIdeology,
-            string Religion, string Culture, bool HasMovement, string ActiveMovementId,
+            string Religion, string Culture, bool HasMovement, string ActiveMovementId, string MovementOrigin,
+            string LocalHome, string Headquarters,
             bool HasTakeoverRecipe, bool ExplicitName, string EvolutionRule);
 
         private readonly record struct Entry(NameInputs Inputs, string Name);
@@ -81,6 +82,7 @@ public static class CountryNames
         private int _count;
         private int _localizationVersion = -1;
         private int _nameCatalogVersion = -1;
+        private int _movementVersion = -1;
         private Func<string, string, string> _textAdapter;
 
         public void Prepare(int count)
@@ -89,11 +91,13 @@ public static class CountryNames
             var nameCatalogVersion = System.Threading.Volatile.Read(ref _catalogVersion);
             var textAdapter = Loc.TextAdapter;
             if (localizationVersion != _localizationVersion || nameCatalogVersion != _nameCatalogVersion ||
+                _movementVersion != MovementCatalog.Version ||
                 !ReferenceEquals(textAdapter, _textAdapter))
             {
                 Array.Clear(_entries, 0, _count);
                 _localizationVersion = localizationVersion;
                 _nameCatalogVersion = nameCatalogVersion;
+                _movementVersion = MovementCatalog.Version;
                 _textAdapter = textAdapter;
             }
             else if (count < _count)
@@ -106,10 +110,12 @@ public static class CountryNames
 
         public string Get(Nation nation, int row)
         {
+            var local = nation.Movement is { Landless: true, Exile: false, Homeland.Count: 1 };
             var inputs = new NameInputs(nation.Tag, nation.Name, nation.CustomName, nation.FormedNationId,
                 nation.FoundNameKind, nation.FoundNameId, nation.FoundNameForm, nation.FoundNameBase,
                 nation.Government, nation.Ideology, nation.StartGovernment, nation.StartIdeology,
                 nation.DeclaredReligion, nation.DeclaredCulture, nation.Movement is not null, LandlessMovementId(nation),
+                MovementOriginId(nation), local ? nation.Movement.Homeland[0] : null, local ? nation.CapitalName : null,
                 HasTakeoverRecipe(nation), nation.ExplicitCampaignName, StateEvolution.Key(nation));
             ref var entry = ref _entries[row];
             if (entry.Name is not null && entry.Inputs.Equals(inputs)) return entry.Name;
@@ -221,6 +227,29 @@ public static class CountryNames
     private static string LandlessMovementId(Nation nation) =>
         nation?.Movement is { Landless: true, Dissolved: false, Exile: false } movement ? movement.Id : "";
 
+    private static string MovementOriginId(Nation nation) =>
+        nation.Movement is { Exile: false, Id.Length: > 0 } m &&
+        !m.Id.StartsWith(MovementCatalog.UndergroundPrefix, StringComparison.Ordinal) ? m.Id : nation.GraduatedMovementId;
+
+    // A dormant movement's tag can already belong to an unrelated state when it
+    // tries to emerge. Its own catalogue id survives graduation and a later exile.
+    // Only an authored pair of names can follow it through that transition.
+    internal static bool TryMovementName(Nation nation, out string origin, out string name)
+    {
+        origin = MovementOriginId(nation);
+        name = "";
+        if (string.IsNullOrEmpty(origin) || !string.IsNullOrEmpty(nation.FormedNationId) ||
+            !string.IsNullOrEmpty(nation.FoundNameKind) || !string.IsNullOrWhiteSpace(nation.CustomName) ||
+            MovementCatalog.Of(origin) is not { Template: false, Name.Length: > 0, StateName.Length: > 0 } source ||
+            !string.Equals(source.Tag, nation.Tag, StringComparison.OrdinalIgnoreCase) ||
+            (nation.Name != source.Name && nation.Name != source.StateName)) return false;
+        if (!Loc.TryGet($"movement.{origin}.name", out var civic) ||
+            !Loc.TryGet($"movement.{origin}.state_name", out var state) ||
+            string.IsNullOrWhiteSpace(civic) || string.IsNullOrWhiteSpace(state)) return false;
+        name = nation.Movement is { Landless: true, Exile: false } current && current.Id == origin ? civic : state;
+        return true;
+    }
+
     internal static string ForDisplay(Nation nation)
     {
         // A civic movement can already have its future state's constitution. Show the
@@ -229,6 +258,18 @@ public static class CountryNames
         {
             var movementKey = $"movement.{id}.name";
             if (Loc.TryGet(movementKey, out var movementName) && movementName != movementKey) return movementName;
+        }
+        // Two committees of the same people can have identical prospective state
+        // names. Until they govern, distinguish them by their own recorded locality.
+        // No sponsoring government, current owner or support estimate belongs here.
+        if (nation?.Movement is { Landless: true, Exile: false, Homeland.Count: 1 } state &&
+            string.IsNullOrWhiteSpace(nation.CustomName) && string.IsNullOrEmpty(nation.FormedNationId) &&
+            MovementCatalog.Of(state.Id) is null && Movements.HasKinRecord(nation))
+        {
+            var place = Loc.TryGet($"region.{state.Homeland[0]}.name", out var region)
+                ? region : Loc.Get(nation.CapitalName ?? "");
+            if (!string.IsNullOrWhiteSpace(place) && !NationNaming.LooksLikeKey(place))
+                return Loc.Format("Movement · {0}", place);
         }
         if (StateEvolution.Current(nation) is { } rule && Evolved(nation, rule) is { Length: > 0 } display)
             return display;
@@ -402,6 +443,7 @@ public static class CountryNames
         // is West Germany, and 2024's world keeps "country.DEU.name".
         if (useDatedName && !ScenarioHistory.IsBase && Loc.TryGet(key + "." + ScenarioHistory.Folder, out var thenText)) return thenText;
         if (Loc.TryGet(key, out var kText)) return kText;
+        if (TryMovementName(nation, out _, out var movement)) return movement;
         if (map) return Plain(nation, false, key[..^".map".Length] + ".name", variant, useDatedName);
         // A proclaimed state whose identity row was never written is still the state its
         // catalogue names. Eighty-one of the eighty-six formables carry a name in their data

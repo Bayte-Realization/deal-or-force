@@ -42,6 +42,8 @@ public sealed partial class ScenarioState
     /// a region can ship its own translation the same day it ships the rename.
     /// </summary>
     public string DisplayName => RegionNames.Resolve(this);
+    private string _nameKey;
+    internal string NameLookupKey => RegionNames.NameKey(ref _nameKey, "region.", Id);
 
     /// <summary>
     /// The region this one was cut out of, or 0 for a region the scenario authored.

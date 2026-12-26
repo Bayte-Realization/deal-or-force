@@ -1,4 +1,5 @@
 {
+  "Movement · {0}": "Movement · {0}",
   "movement.basque_civic_assembly.name": "Basque Civic Assembly",
   "country.EUS.name": "Euskadi",
   "movement.breton_cultural_league.name": "Breton Cultural League",
@@ -24,5 +25,17 @@
   "movement.santa_cruz_civic_committee.name": "Santa Cruz Civic Committee",
   "country.SCZ.name": "Santa Cruz",
   "movement.suwayda_druze_assembly.name": "Suwayda Druze Assembly",
-  "country.DRZ.name": "Jabal al-Arab"
+  "country.DRZ.name": "Jabal al-Arab",
+  "movement.dry_zone_peoples_defense.name": "Dry Zone People's Defense Force",
+  "movement.dry_zone_peoples_defense.state_name": "Anyar",
+  "movement.euphrates_tribal_coalition.name": "Euphrates Tribal Coalition",
+  "movement.euphrates_tribal_coalition.state_name": "Upper Euphrates",
+  "movement.kasai_constitutional_front.name": "Kasai Constitutional Front",
+  "movement.kasai_constitutional_front.state_name": "Grand Kasai",
+  "movement.katanga_federal_league.name": "Katanga Federal League",
+  "movement.katanga_federal_league.state_name": "Upper Katanga",
+  "movement.shan_autonomous_congress.name": "Shan Autonomous Congress",
+  "movement.shan_autonomous_congress.state_name": "Shan Confederacy",
+  "movement.wazalendo_kivu_defense.name": "Wazalendo Kivu Defense Front",
+  "movement.wazalendo_kivu_defense.state_name": "Kivu Highlands"
 }

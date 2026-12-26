@@ -839,7 +839,7 @@ public static class SubjectInteractions
         // when the subject was once a breakaway of the overlord (ConquestAcceptance.ChangedHands).
         // The whole country joins - treasury and debts, armies, fleets, research - and it is counted
         // among the fallen at once, so no government in exile is born of a friendly merger.
-        if (taken.Count > 0) PeacefulFormation.IntegratePartner(campaign, overlord, subject, combineCultures: false);
+        if (taken.Count > 0) SubjectSystem.IntegrateSubject(campaign, overlord, subject, taken);
         else SubjectSystem.Release(campaign, subject);
         campaign.MarkMapChanged();
         campaign.MarkStrategicChange();

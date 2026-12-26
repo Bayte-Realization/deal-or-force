@@ -270,6 +270,7 @@ public partial class DealOrForceGame
         var definition = Movements.DefinitionOf(nation);
         var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
         var mine = ObserverUiRules.CanIssueMovementOrders(_campaign, _observerMode, nation);
+        var report = MovementReportPrivacy.Visible(_campaign, nation, mine || observing);
         var defines = _campaign.Defines;
         var host = Movements.HostOf(_campaign, nation);
 
@@ -339,7 +340,7 @@ public partial class DealOrForceGame
             foreach (var trait in definition.Traits)
                 chips.AddChild(MovementChip(Tr(MovementTraits.Label(_campaign, trait)), "text.accent_dim"));
 
-        if (definition is not null)
+        if (definition is { Description.Length: > 0 })
         {
             var whole = Simulation.Loc.Get(definition.Description);
             var about = Title(FirstSentence(whole), 12, Ui.Colour("text.body_soft"));
@@ -359,8 +360,8 @@ public partial class DealOrForceGame
                 Math.Max(0, journey.ArrivesOnDay - _campaign.ElapsedDays)), "state.warning"));
         if (state.Dissolved)
         {
-            if (!string.IsNullOrWhiteSpace(state.LastReport))
-                _movementRows.AddChild(MovementNotice("unrest", state.LastReport, "state.negative"));
+            if (!string.IsNullOrWhiteSpace(report))
+                _movementRows.AddChild(MovementNotice("unrest", report, "state.negative"));
             return;
         }
 
@@ -450,8 +451,8 @@ public partial class DealOrForceGame
             _movementRows.AddChild(MovementFollowingRow(nation, region, support));
         }
 
-        if (!string.IsNullOrWhiteSpace(state.LastReport))
-            _movementRows.AddChild(MovementNotice("alert_event", state.LastReport, "text.body"));
+        if (!string.IsNullOrWhiteSpace(report))
+            _movementRows.AddChild(MovementNotice("alert_event", report, "text.body"));
 
         // ---- its money ------------------------------------------------------------------
         // Every income and expense of the movement's last week (MoneyLedgerView).

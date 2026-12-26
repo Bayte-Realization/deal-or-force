@@ -42,10 +42,10 @@
   "dyn.ui.inline_field_fmt": "{0} {1}",
   "dyn.ui.label_treasury": "Treasury",
   "dyn.ui.label_notoriety": "Notoriety",
-  "dyn.ui.label_sol": "SoL",
+  "dyn.ui.label_sol": "Standard of living",
   "dyn.ui.label_research": "Research",
-  "dyn.ui.label_political_credit": "Pol. credit",
-  "dyn.ui.label_construction": "Build cap.",
-  "dyn.ui.label_credit_conf": "Credit conf.",
+  "dyn.ui.label_political_credit": "Political credit",
+  "dyn.ui.label_construction": "Construction capacity",
+  "dyn.ui.label_credit_conf": "Lender confidence",
   "dyn.ui.label_prod": "Productivity"
 }

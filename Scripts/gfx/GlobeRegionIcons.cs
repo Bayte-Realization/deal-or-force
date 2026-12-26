@@ -465,11 +465,11 @@ public sealed partial class GlobePresentation
     }
 
     /// <summary>
-    /// The letters of the country names, as boxes on the screen a badge must not cover. Each letter
-    /// is a node of its own; its size is read off the distance to the next letter of the same name.
+    /// Reserve each visible letter at the spacing of its neighbours in both label renderers.
     /// </summary>
     private void ReserveCountryNames(Rect2 screenRect, List<Rect2> into)
     {
+        ReserveWordBounds(screenRect, into);
         Vector2? previous = null;
         for (var index = 0; index < _countryGlyphs.Count; index++)
         {

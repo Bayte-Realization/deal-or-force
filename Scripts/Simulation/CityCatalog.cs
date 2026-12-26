@@ -17,8 +17,17 @@ public sealed class CityDefinition
     public float Latitude;
     public float Longitude;
 
+    private string _nameKey;
+
     /// <summary>What the map calls it: city.&lt;id&gt;.name when the language has it, else the name.</summary>
-    public string DisplayName => Loc.Has($"city.{Id}.name") ? Loc.Get($"city.{Id}.name") : Name;
+    public string DisplayName
+    {
+        get
+        {
+            var key = RegionNames.NameKey(ref _nameKey, "city.", Id);
+            return Loc.Has(key) ? Loc.Get(key) : Name;
+        }
+    }
 }
 
 /// <summary>

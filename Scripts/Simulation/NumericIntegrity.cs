@@ -73,7 +73,9 @@ public static class NumericIntegrity
         nameof(Nation.SubjectIntegrationProgress), nameof(Nation.SubjectLibertyModifier),
         nameof(Nation.ArmyExperience), nameof(Nation.AirExperience), nameof(Nation.NavalExperience),
         nameof(Nation.PoliticalPoints), nameof(Nation.ImportValue), nameof(Nation.ExportValue),
-        nameof(Nation.RecessionDepth), nameof(Nation.UnionCohesion), nameof(Nation.Prestige)
+        nameof(Nation.RecessionDepth), nameof(Nation.UnionCohesion), nameof(Nation.Prestige),
+        nameof(Nation.WeeklyCommodityValueAdded), nameof(Nation.WeeklyServicesValueAdded),
+        nameof(Nation.WeeklyIntermediateBurn), nameof(Nation.SettledPlanBalance), nameof(Nation.ResearchPerWeek)
     });
 
     private static readonly FieldInfo[] MovementUnknownFields = UnknownScalarFieldsFor(typeof(MovementState), new HashSet<string>(StringComparer.Ordinal)
@@ -96,7 +98,8 @@ public static class NumericIntegrity
         nameof(ScenarioState.RegionalOutputValue), nameof(ScenarioState.Stability),
         nameof(ScenarioState.Literacy), nameof(ScenarioState.StandardOfLiving), nameof(ScenarioState.Radicalism),
         nameof(ScenarioState.SecessionPressure), nameof(ScenarioState.Urbanization),
-        nameof(ScenarioState.BorderHabit), nameof(ScenarioState.WarDamage)
+        nameof(ScenarioState.BorderHabit), nameof(ScenarioState.WarDamage),
+        nameof(ScenarioState.RegionalIntermediateBurn), nameof(ScenarioState.RegionalValueAdded)
     });
 
     private static readonly FieldInfo[] ArmyUnknownFields = UnknownScalarFieldsFor(typeof(Army), new HashSet<string>(StringComparer.Ordinal)
@@ -114,7 +117,8 @@ public static class NumericIntegrity
         nameof(LandBattle.AttackerLosses), nameof(LandBattle.DefenderLosses),
         nameof(LandBattle.AttackerWidth), nameof(LandBattle.DefenderWidth),
         nameof(LandBattle.RiverCrossingStrength), nameof(LandBattle.AttackerSupport),
-        nameof(LandBattle.DefenderSupport)
+        nameof(LandBattle.DefenderSupport), nameof(LandBattle.LastFlankingBypass),
+        nameof(LandBattle.LastAttackerCombinedArms), nameof(LandBattle.LastDefenderCombinedArms)
     });
 
     private static readonly FieldInfo[] WarUnknownFields = UnknownScalarFieldsFor(typeof(StrategicWar), new HashSet<string>(StringComparer.Ordinal)
@@ -155,7 +159,7 @@ public static class NumericIntegrity
         nameof(DiplomaticRelation.Tension), nameof(DiplomaticRelation.StructuralTension),
         nameof(DiplomaticRelation.GrievanceA), nameof(DiplomaticRelation.GrievanceB),
         nameof(DiplomaticRelation.ClashLosses), nameof(DiplomaticRelation.TensionBaseline),
-        nameof(DiplomaticRelation.TensionAnchor)
+        nameof(DiplomaticRelation.TensionAnchor), nameof(DiplomaticRelation.SwayOpinion)
     });
 
     private static string Bad(string kind, object id, string field, float v) => kind + id + "." + field + " = " + v;
@@ -249,6 +253,13 @@ public static class NumericIntegrity
         if (!float.IsFinite(n.RecessionDepth)) return Bad("country ", n.Tag, nameof(n.RecessionDepth), n.RecessionDepth);
         if (!float.IsFinite(n.UnionCohesion)) return Bad("country ", n.Tag, nameof(n.UnionCohesion), n.UnionCohesion);
         if (!float.IsFinite(n.Prestige)) return Bad("country ", n.Tag, nameof(n.Prestige), n.Prestige);
+        // Keep the former reflection order for simultaneous faults. Future public
+        // numeric fields still go through the fallback until checked directly.
+        if (!float.IsFinite(n.WeeklyCommodityValueAdded)) return Bad("country ", n.Tag, nameof(n.WeeklyCommodityValueAdded), n.WeeklyCommodityValueAdded);
+        if (!float.IsFinite(n.WeeklyServicesValueAdded)) return Bad("country ", n.Tag, nameof(n.WeeklyServicesValueAdded), n.WeeklyServicesValueAdded);
+        if (!float.IsFinite(n.WeeklyIntermediateBurn)) return Bad("country ", n.Tag, nameof(n.WeeklyIntermediateBurn), n.WeeklyIntermediateBurn);
+        if (!float.IsFinite(n.SettledPlanBalance)) return Bad("country ", n.Tag, nameof(n.SettledPlanBalance), n.SettledPlanBalance);
+        if (!float.IsFinite(n.ResearchPerWeek)) return Bad("country ", n.Tag, nameof(n.ResearchPerWeek), n.ResearchPerWeek);
         return NationUnknownFields.Length == 0 ? null : CheckFallbackFields(n, "country ", n.Tag, NationUnknownFields);
     }
 
@@ -294,6 +305,8 @@ public static class NumericIntegrity
         if (!float.IsFinite(s.Urbanization)) return Bad("region ", s.Id, nameof(s.Urbanization), s.Urbanization);
         if (!float.IsFinite(s.BorderHabit)) return Bad("region ", s.Id, nameof(s.BorderHabit), s.BorderHabit);
         if (!float.IsFinite(s.WarDamage)) return Bad("region ", s.Id, nameof(s.WarDamage), s.WarDamage);
+        if (!float.IsFinite(s.RegionalIntermediateBurn)) return Bad("region ", s.Id, nameof(s.RegionalIntermediateBurn), s.RegionalIntermediateBurn);
+        if (!float.IsFinite(s.RegionalValueAdded)) return Bad("region ", s.Id, nameof(s.RegionalValueAdded), s.RegionalValueAdded);
         return StateUnknownFields.Length == 0 ? null : CheckFallbackFields(s, "region ", s.Id, StateUnknownFields);
     }
 
@@ -334,6 +347,9 @@ public static class NumericIntegrity
         if (!float.IsFinite(b.RiverCrossingStrength)) return Bad("battle ", b.Id, nameof(b.RiverCrossingStrength), b.RiverCrossingStrength);
         if (!float.IsFinite(b.AttackerSupport)) return Bad("battle ", b.Id, nameof(b.AttackerSupport), b.AttackerSupport);
         if (!float.IsFinite(b.DefenderSupport)) return Bad("battle ", b.Id, nameof(b.DefenderSupport), b.DefenderSupport);
+        if (!float.IsFinite(b.LastFlankingBypass)) return Bad("battle ", b.Id, nameof(b.LastFlankingBypass), b.LastFlankingBypass);
+        if (!float.IsFinite(b.LastAttackerCombinedArms)) return Bad("battle ", b.Id, nameof(b.LastAttackerCombinedArms), b.LastAttackerCombinedArms);
+        if (!float.IsFinite(b.LastDefenderCombinedArms)) return Bad("battle ", b.Id, nameof(b.LastDefenderCombinedArms), b.LastDefenderCombinedArms);
         return BattleUnknownFields.Length == 0 ? null : CheckFallbackFields(b, "battle ", b.Id, BattleUnknownFields);
     }
 
@@ -416,6 +432,7 @@ public static class NumericIntegrity
         if (!float.IsFinite(r.ClashLosses)) return Bad("relation", "", nameof(r.ClashLosses), r.ClashLosses);
         if (!float.IsFinite(r.TensionBaseline)) return Bad("relation", "", nameof(r.TensionBaseline), r.TensionBaseline);
         if (!float.IsFinite(r.TensionAnchor)) return Bad("relation", "", nameof(r.TensionAnchor), r.TensionAnchor);
+        if (!float.IsFinite(r.SwayOpinion)) return Bad("relation", "", nameof(r.SwayOpinion), r.SwayOpinion);
         return RelationUnknownFields.Length == 0 ? null : CheckFallbackFields(r, "relation", "", RelationUnknownFields);
     }
 

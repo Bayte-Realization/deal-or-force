@@ -1,0 +1,32 @@
+{
+  "colors": {
+    "dispatch.folio.paper": "#F0E4C9",
+    "dispatch.folio.ink": "#2A221A",
+    "dispatch.folio.accent": "#742D20",
+    "dispatch.folio.rule": "#966F42",
+    "dispatch.cable.paper": "#112B35",
+    "dispatch.cable.ink": "#E6F2F1",
+    "dispatch.cable.accent": "#8FE4CF",
+    "dispatch.cable.rule": "#5EAFBC"
+  },
+  "metrics": {
+    "dispatch.folio.heading_face": 1,
+    "dispatch.folio.body_face": 2,
+    "dispatch.folio.capitals": 0,
+    "dispatch.folio.frame": 1,
+    "dispatch.folio.era.confessional": 10,
+    "dispatch.folio.era.absolutism": 10,
+    "dispatch.folio.era.revolutions": 10,
+    "dispatch.folio.era.industrial": 10,
+    "dispatch.folio.era.imperialism": 10,
+    "dispatch.cable.heading_face": 4,
+    "dispatch.cable.body_face": 3,
+    "dispatch.cable.capitals": 1,
+    "dispatch.cable.frame": 2,
+    "dispatch.cable.era.total_war": 10,
+    "dispatch.cable.era.cold_war": 10,
+    "dispatch.cable.era.late_cold_war": 10,
+    "dispatch.cable.era.globalisation": 10,
+    "dispatch.cable.era.multipolar": 10
+  }
+}

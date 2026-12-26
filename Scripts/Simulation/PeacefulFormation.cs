@@ -13,7 +13,7 @@ public enum UnionAnswer { Refused, Asked, Declined, Accepted }
 
 /// <summary>Accession is a treaty before it is a border change. Consent is stored in the
 /// existing saved cooldown ledger, and expires: an invitation is not a permanent claim.</summary>
-public static class PeacefulFormation
+public static partial class PeacefulFormation
 {
     public static string ConsentKey(int founder, string formable) => "union_consent/" + founder + "/" + formable;
     private static string OfferKey(int founder, string formable) => "union_offer/" + founder + "/" + formable;
@@ -552,15 +552,20 @@ public static class PeacefulFormation
         campaign.MarkStrategicChange();
     }
 
+    // SimBench checks a seceding country's entire handover before its former regions
+    // change again. With no observer implementation in the game this call is erased.
+    static partial void ObserveIntegration(Campaign campaign, Nation founder, Nation partner, IReadOnlyList<int> provinces);
+
     /// <summary>Direct bilateral integration of a partner state (e.g. cultural shard or consented merger).</summary>
     public static void IntegratePartner(Campaign campaign, Nation founder, Nation partner, bool transferPlayerSeat = true,
         bool combineCultures = true)
     {
         if (campaign is null || founder is null || partner is null || founder.Id == partner.Id) return;
         var map = campaign.ProvinceMap;
+        List<int> provinces = null;
         if (map is not null)
         {
-            var provinces = new List<int>();
+            provinces = new List<int>();
             for (var p = 1; p <= map.ProvinceCount; p++)
             {
                 if (map.ProvinceToNation[p] == partner.MapIndex && !map.WaterByProvince[p])
@@ -622,6 +627,7 @@ public static class PeacefulFormation
         campaign.LocateCapitals(preserveExisting: true);
         SupportCore.IndexReach(campaign);
         campaign.MarkStrategicChange();
+        ObserveIntegration(campaign, founder, partner, provinces);
     }
 }
 
