@@ -275,8 +275,15 @@ public partial class DealOrForceGame
         var returnHome = ArmyIconButton("Return home", ReturnSelectedToHomeland, 118, 36, false, "army_withdraw");
         _returnHomeButton = returnHome;
         returnHome.Name = "ReturnSelectedToHomeland";
+        returnHome.AddThemeColorOverride("font_disabled_color", Ui.Colour("shell.paper_faint"));
         returnHome.TooltipText = Ui.Tip(Tr("army.return_home.tip"));
-        plans.AddChild(returnHome);
+        var returnRow = new HBoxContainer();
+        returnRow.AddThemeConstantOverride("separation", 2);
+        plans.AddChild(returnRow);
+        returnRow.AddChild(returnHome);
+        _returnWhy = BlockedActionHelp.Why("ArmyReturnWhy", Tr("Return home"), isTouch ? 44 : 36, ExplainReturnHome);
+        _returnWhy.Visible = false;
+        returnRow.AddChild(_returnWhy);
         _armyNuclearStrikeButton = ActionButton(Tr("ui.nuc.btn.tactical"), OpenTacticalNuclearFromArmyPanel, 134, 36, false);
         _armyNuclearStrikeButton.Name = "ArmyTacticalNuclearStrike";
         _armyNuclearStrikeButton.Visible = false;
@@ -586,6 +593,9 @@ public partial class DealOrForceGame
             _armyRosterCollapsed = false;
             LeaveArmyOrderMode();
         }
+        // More can be used without opening the roster. Keep its reason in sync in that case too.
+        if ((_armyRosterCollapsed || readingDoctrine) && _armyStripMode == ArmyStripMode.More)
+            RefreshReturnHome(divisions, StripSelectionMatches());
         if (_armyRosterCollapsed && !readingDoctrine) { RefreshPlanningBar(); return; }
         if (readingDoctrine) _armyRosterCollapsed = false;
         if (InterfaceInteractionGuard.Busy(_armyPanel)) { RefreshPlanningBar(); return; }

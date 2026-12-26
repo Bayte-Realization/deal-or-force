@@ -219,13 +219,13 @@ internal static class ShellConstructionCards
             col.AddChild(estimate);
         }
 
-        BuildCardActionRow(ctx, col, world, nation, targetState, kind, id, cost, standingHere, observer, isTouch, actions);
+        BuildCardActionRow(ctx, col, world, nation, targetState, kind, id, cost, costLbl.Text, standingHere, observer, isTouch, actions);
         return card;
     }
 
     private static void BuildCardActionRow(
         ShellContext ctx, VBoxContainer col, Campaign world, Nation nation, ScenarioState targetState,
-        BuildingKind kind, string id, float cost, int standingHere, bool observer, bool isTouch, ConstructionCardActions actions)
+        BuildingKind kind, string id, float cost, string price, int standingHere, bool observer, bool isTouch, ConstructionCardActions actions)
     {
         var row = new HBoxContainer { ClipContents = true };
         row.AddThemeConstantOverride("separation", 5);
@@ -269,6 +269,32 @@ internal static class ShellConstructionCards
             canBuild ? Loc.Format("shell.ws.build.build_three_tip_fmt", targetState.DisplayName, Fmt.Money(cost)) : admissionRefusal,
             () => actions.BuildThree(kind));
         row.AddChild(threeBtn);
+        oneBtn.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 16 : 14));
+        threeBtn.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 16 : 14));
+        oneBtn.AddThemeColorOverride("font_disabled_color", Ui.Colour("shell.paper_faint"));
+        threeBtn.AddThemeColorOverride("font_disabled_color", Ui.Colour("shell.paper_faint"));
+
+        if (!canBuild)
+        {
+            string action = "+1 · " + Loc.Get(BuildingEraPresentation.Definition(world, kind).Name);
+            string subject = targetState is null ? action : action + " · " + targetState.DisplayName;
+            string hint = observer ? Loc.Get("blocked.build.observer")
+                : targetState is null || admissionRefusal == Loc.Get("Select an owned region.") ||
+                  admissionRefusal == Loc.Get("Buildings need a land region.") ? Loc.Get("blocked.build.land")
+                : !world.FeatureEnabled("construction") ? Loc.Get("blocked.build.scenario")
+                : ruleRefusal.Length > 0 ? Loc.Get("blocked.build.rules")
+                : admissionRefusal == Loc.Get("The treasury cannot start it.") ? Loc.Get("blocked.build.funds")
+                : Loc.Get("blocked.build.queue");
+            bool needsSite = !observer && targetState is not null && ruleRefusal.Length == 0 &&
+                world.FeatureEnabled("construction") && Waterfront.Refusal(world, targetState.MapIndex, kind).Length > 0;
+            row.AddChild(BlockedActionHelp.Why("ShellBuildWhy_" + id, action, btnH, button =>
+            {
+                if (!ReferenceEquals(ctx.World, world)) return;
+                string route = needsSite ? SuggestBuildSite(world, nation, kind) : hint;
+                BlockedActionHelp.Show(button, Loc.Get("blocked.build"), subject, Loc.Format("blocked.build.cost", price),
+                    new[] { new BlockedActionHelp.Issue(admissionRefusal, route) });
+            }));
+        }
 
         var canDemolish = !observer && standingHere > 0 && targetState is not null;
         var demolishTip = observer ? Loc.Get("obs.ui.action.readonly")
@@ -277,6 +303,33 @@ internal static class ShellConstructionCards
         var demBtn = CreateSmallActionBtn(ctx, "ShellDemolishOne_" + id, "−", isTouch ? 44 : 34, btnH, !canDemolish,
             demolishTip, () => actions.DemolishOne(kind));
         row.AddChild(demBtn);
+    }
+
+    // Alternative sites are checked only on inspection. Never pick a new target for the player.
+    private static string SuggestBuildSite(Campaign world, Nation nation, BuildingKind kind)
+    {
+        bool needRead = !world.AccessGate.IsHeldByCurrentThread;
+        if (needRead && !world.TryEnterRead(0, requestWindowOnMiss: true)) return Loc.Get("blocked.build.water");
+        try
+        {
+            if (world.Player != nation) return Loc.Get("blocked.build.water");
+            ScenarioState inland = null;
+            foreach (var site in world.States)
+            {
+                if (site.NationMapIndex != nation.MapIndex && site.HeldById != nation.Id) continue;
+                var water = Waterfront.OfRegion(world, site.MapIndex);
+                if (water == WaterAccess.None || (water == WaterAccess.Inland && inland is not null)) continue;
+                if (ConstructionAdmission.Refusal(world, nation, site, kind).Length > 0) continue;
+                if (water == WaterAccess.Inland) { inland = site; continue; }
+                return Loc.Format("blocked.build.site", site.DisplayName, Fmt.Money(ConstructionCost.Of(world, nation, site, kind)));
+            }
+            if (inland is not null)
+                return Loc.Format("blocked.build.inland", inland.DisplayName,
+                    Fmt.Money(ConstructionCost.Of(world, nation, inland, kind)),
+                    Fmt.Percent(Waterfront.Yield(world, inland.MapIndex, kind)));
+            return Loc.Get("blocked.build.no_site");
+        }
+        finally { if (needRead) world.ExitRead(); }
     }
 
     public static PanelContainer BuildQueueItemCard(

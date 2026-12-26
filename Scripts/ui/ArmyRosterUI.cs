@@ -173,10 +173,39 @@ public partial class DealOrForceGame
         finally { if (needRead) world.ExitRead(); }
     }
 
-    private void RefreshRoster(List<Army> divisions, bool mine)
+    private Button _returnWhy, _stripReturnWhy;
+    private readonly Dictionary<string, int> _returnRefusals = new();
+    private int _returnDivisionCount;
+
+    private void ExplainReturnHome(Button source)
     {
-        if (_withdrawSelectedButton is not null)
-            _withdrawSelectedButton.Disabled = !mine || !divisions.Any(army => army.InBattle);
+        var issues = new List<BlockedActionHelp.Issue>();
+        foreach (var (refusal, count) in _returnRefusals)
+        {
+            string hint = refusal switch
+            {
+                ArmyHomecoming.RefusalAlreadyHome => Loc.Format("blocked.return.march", Loc.Get("army.strip.move")),
+                ArmyHomecoming.RefusalInBattle => Loc.Format("blocked.return.battle", Loc.Get("Leave battle")),
+                ArmyHomecoming.RefusalAtSea => Loc.Get("blocked.return.sea"),
+                ArmyHomecoming.RefusalVolunteers => Loc.Get("blocked.return.volunteer"),
+                ArmyHomecoming.RefusalNoHomeland => Loc.Get("blocked.return.control"),
+                ArmyHomecoming.RefusalEncircled => Loc.Get("blocked.return.relieve"),
+                _ => Loc.Get("blocked.return.own")
+            };
+            string reason = Loc.Get(refusal);
+            if (_returnDivisionCount > 1) reason = Loc.Format("blocked.return.group", count, reason);
+            issues.Add(new(reason, hint));
+        }
+        BlockedActionHelp.Show(source, Loc.Get("blocked.order"),
+            Loc.Format("blocked.return.subject", Loc.Get("Return home"), _returnDivisionCount),
+            Loc.Get("blocked.return.price"), issues);
+    }
+
+    private void RefreshReturnHome(List<Army> divisions, bool mine)
+    {
+        // Keep only the refusal keys from the existing preview. Inspection needs no army or world reads.
+        _returnRefusals.Clear();
+        _returnDivisionCount = divisions.Count;
         if (_returnHomeButton is not null || _stripReturnHome is not null)
         {
             var canReturn = false;
@@ -194,9 +223,18 @@ public partial class DealOrForceGame
                         if (assess.UsesLandMarch) anyMarch = true;
                         else if (assess.RestDays > maxRest) maxRest = assess.RestDays;
                     }
-                    else if (refusal.Length == 0 && assess.Refusal.Length > 0)
-                        refusal = assess.Refusal;
+                    else if (assess.Refusal.Length > 0)
+                    {
+                        if (refusal.Length == 0) refusal = assess.Refusal;
+                        _returnRefusals[assess.Refusal] = _returnRefusals.GetValueOrDefault(assess.Refusal) + 1;
+                    }
                 }
+            }
+            else if (_campaign is not null && divisions.Count > 0)
+            {
+                refusal = ObserverUiRules.IsObserving(_campaign, _observerMode)
+                    ? "obs.ui.action.readonly" : "This formation does not answer to you.";
+                _returnRefusals[refusal] = divisions.Count;
             }
             var tip = Ui.Tip(canReturn
                 ? (maxRest > 0
@@ -213,7 +251,23 @@ public partial class DealOrForceGame
                 _stripReturnHome.Disabled = !canReturn;
                 _stripReturnHome.TooltipText = tip;
             }
+            void RefreshWhy(Button why)
+            {
+                if (why is null) return;
+                why.Visible = !canReturn && _returnRefusals.Count > 0;
+                if (why.Visible && why.Text != Loc.Get("blocked.why"))
+                    BlockedActionHelp.LabelButton(why, Tr("Return home"));
+            }
+            RefreshWhy(_returnWhy);
+            RefreshWhy(_stripReturnWhy);
         }
+    }
+
+    private void RefreshRoster(List<Army> divisions, bool mine)
+    {
+        if (_withdrawSelectedButton is not null)
+            _withdrawSelectedButton.Disabled = !mine || !divisions.Any(army => army.InBattle);
+        RefreshReturnHome(divisions, mine);
         var look = (RosterTheme.Revision, Loc.Language, Ui.TooltipMeasure, Ui.Text(Ui.TypeStep(10)),
             Ui.Text(Ui.TypeStep(12)), Ui.Text((int)Ui.Metric("ui.font.button", 12)));
         if (_rosterHost != _armyRoster || _rosterLook != look)

@@ -141,7 +141,9 @@ public partial class DealOrForceGame
             "ArmyStripAuto" => "army_defend",
             _ => ""
         };
-        var b = ActionButton(Tr(key), action, 0, height, primary, symbol.Length == 0 ? "" : Icon(symbol));
+        // ActionButton stores the source key for live language changes. A previously
+        // translated caption would leave all secondary orders in the startup language.
+        var b = ActionButton(key, action, 0, height, primary, symbol.Length == 0 ? "" : Icon(symbol));
         b.SetMeta(name.StartsWith("ArmyOpen", StringComparison.Ordinal) || name == "ArmyEndSelection" ?
             "atlas_tab_button" : "atlas_nav_tile", true);
         if (symbol.Length > 0)
@@ -171,6 +173,7 @@ public partial class DealOrForceGame
 
     private void BuildOrderStrip(VBoxContainer column, float height)
     {
+        _stripCaptionRevision = -1;
         _stripHeader = new HBoxContainer { Name = "ArmyOrderSummary" };
         _stripHeader.AddThemeConstantOverride("separation", Ui.Gap(ArmyPointOrderUsesTouch ? 6 : 10));
         column.AddChild(_stripHeader);
@@ -240,7 +243,14 @@ public partial class DealOrForceGame
         Extra("Cohesion", "cohesion", CyclePlanCohesion);
         _stripReturnHome = StripButton(_stripMore, "ArmyStripReturnHome", "army.strip.return_home",
             () => MoreOrder(ReturnSelectedToHomeland), height);
+        _stripReturnHome.AddThemeColorOverride("font_disabled_color", Ui.Colour("shell.paper_faint"));
+        _stripReturnWhy = BlockedActionHelp.Why("ArmyStripReturnWhy", Tr("Return home"), (int)height, ExplainReturnHome);
+        _stripReturnWhy.Visible = false;
+        _stripReturnWhy.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _stripMore.AddChild(_stripReturnWhy);
     }
+
+    private int _stripCaptionRevision = -1;
 
     private void RefreshOrderStripLayout()
     {
@@ -262,14 +272,25 @@ public partial class DealOrForceGame
         _stripCount.Text = Loc.Format("army.strip.units", _stripRecipients.Count);
         _stripCount.TooltipText = _stripRecipients.Count == 1 ? _stripRecipients[0].Name : _stripCount.Text;
         _drawFeedback.Visible = !direct || StripPointArmed || _planningBar.Size.X > 460;
-        _stripRoster.Text = Tr("army.strip.show");
-        _stripMoreButton.Text = Tr("army.strip.orders_more");
+        if (_stripCaptionRevision != Loc.Revision)
+        {
+            _stripCaptionRevision = Loc.Revision;
+            static void Caption(Button button)
+            {
+                if (button.HasMeta(LocSourceMeta))
+                    button.AccessibilityName = button.Text = Tr(button.GetMeta(LocSourceMeta).AsString());
+            }
+            Caption(_stripRoster);
+            Caption(_stripMoreButton);
+            Caption(_stripHalt);
+            Caption(_stripAuto);
+            Caption(_stripPlan);
+            Caption(_stripBack);
+            foreach (var child in _stripMore.GetChildren())
+                if (child is Button button) Caption(button);
+            BlockedActionHelp.LabelButton(_stripReturnWhy, Tr("Return home"));
+        }
         StyleButton(_stripRoster, !_armyRosterCollapsed);
-        _stripHalt.Text = Tr("army.strip.halt");
-        _stripAuto.Text = Tr("army.strip.automatic");
-        _stripPlan.Text = Tr("army.strip.plan");
-        _stripBack.Text = Tr("army.strip.back");
-        if (_stripReturnHome is not null) _stripReturnHome.Text = Tr("army.strip.return_home");
         RefreshArmyTapOrder();
         RefreshOrderAppearance();
     }
