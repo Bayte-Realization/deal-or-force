@@ -2610,19 +2610,20 @@ static class AndroidPlatformTests
               !supportLayout.Contains("AlphaCutMode.Disabled"),
             "support cards set one depth prepass material on creation and never switch alpha modes on layout or repaint");
         Check(supportPres.Contains("CrowdedSupportTint=new(.72f,.75f,.78f,.45f);") &&
-              supportLayout.Contains("m.DisplayFaded=!found;") &&
-              supportLayout.Contains("varmod=found?Colors.White:CrowdedSupportTint;") &&
-              supportLayout.Contains("m.Plate.Modulate=mod;") &&
+              supportLayout.Contains("marker.DisplayFaded=!clear;") &&
+              supportLayout.Contains("vartint=clear?Colors.White:CrowdedSupportTint;") &&
+              supportLayout.Contains("marker.Plate.Modulate=tint;") &&
               supportPres.Contains("vartargetMod=marker.DisplayFaded?CrowdedSupportTint:Colors.White;") &&
               supportPres.Contains("marker.Plate.Modulate=targetMod;"),
             "occupied support cards retain the same 45% tint through selection and repaint, clear cards restore white");
-        Check(supportLayout.Contains("KeepOrFindSupportOffset(m,room.Grow(2),InsideBase,outoffset)") &&
-              supportLayout.Contains("off=m.DisplayOffset;if(off!=Vector2.Zero&&!CounterRoomOccupied(newRect2(grown.Position+off,grown.Size))&&ok(off))returntrue;") &&
-              supportLayout.Contains("m.LayoutPosition=m.Node.Position;") &&
-              supportLayout.Contains("m.HasLayoutPosition=found&&!_flatMap&&offset!=Vector2.Zero;") &&
-              supportPres.Contains("varkeepLayout=!_flatMap&&marker.HasLayoutPosition;") &&
-              supportPres.Contains("varposition=keepLayout?marker.LayoutPosition:SupportPoint("),
-            "support markers retain only free in-province offsets and reproject their globe position");
+        Check(supportLayout.Contains("marker.Node.Position=anchor;") &&
+              supportLayout.Contains("!CounterRoomOccupied(newRect2(room.Position+previous,room.Size))") &&
+              supportLayout.Contains("TryFindFreeCounterOffset(room,outoffset,AtBase)") &&
+              supportLayout.Contains("marker.Plate.Position=local;") &&
+              supportLayout.Contains("TrySupportLeader(") &&
+              supportPres.Contains("varposition=SupportPoint(marker.Latitude,marker.Longitude);") &&
+              supportPres.Contains("rect.HasPoint(_camera.UnprojectPosition(m.Plate.GlobalPosition))"),
+            "support anchors follow the base while linked plates prefer local space and keep their own hit targets");
         Check(plate.Contains("RenderPriority=6,NoDepthTest=false") &&
               readiness.Contains("RenderPriority=8,OutlineRenderPriority=7,") && readiness.Contains("NoDepthTest=false") &&
               readiness.Contains("FontSize=CounterFontSize(40),") &&
@@ -2814,7 +2815,7 @@ static class AndroidPlatformTests
                   supportPresSrc.Contains("!marker.DisplayFaded", StringComparison.Ordinal) &&
                   supportPresSrc.Contains("Offset = new Vector2(48f, -17f)", StringComparison.Ordinal) &&
                   supportPresSrc.Contains("platePixel * .34f", StringComparison.Ordinal) &&
-                  supportLayoutSrc.Contains("SupportReadinessVisible(m)", StringComparison.Ordinal) &&
+                  supportLayoutSrc.Contains("SupportReadinessVisible(marker)", StringComparison.Ordinal) &&
                   supportLayoutSrc.Contains("!CounterRoomOccupied(room.Grow(2))", StringComparison.Ordinal) &&
                   unitsMarkersSrc.Contains("SupportReadinessVisible(marker)", StringComparison.Ordinal),
                 "Support readiness label hides when overlapped/faded behind divisions and fits inside the support card bay");

@@ -43,14 +43,27 @@ public partial class ExportVerification
             var stamp=CampaignFingerprint.Of(world);
             var result=game.VerificationSupportAudit();
             GD.Print($"SUPPORT_LAYOUT flat={flat} distance={distance} nodes={result.Visible} misplaced={result.Misplaced} overlaps={result.Overlaps} crowded={result.Crowded}");
-            Check(result.Visible>=3,"co-located support fixture renders in both projections and zoom levels");
-            Check(result.Misplaced==0,"support anchors and rendered centres remain in their actual base province");
-            Check(result.Overlaps==0,"uncrowded support cards do not cover land counters; crowded cards stay behind them");
-            Check(result.Unpickable==0,"separated support cards retain their real formation hit targets");
+            Check(result.Visible >= 3 && game.VerificationGlobe.VerificationSupportGroup(firstId),
+                "all three planted formations render at this location, in both projections and zoom levels");
+            Check(result.Misplaced==0,"support anchors remain at the real base and displaced cards have leader lines");
+            Check(result.Overlaps==0 && result.Crowded==0,"every on-screen support card fits beside land counters without fading");
+            Check(result.Unpickable==0,"every support card can be picked and box-selected without hitting an army or fleet");
             game.VerificationRepeatSupportLayout();var again=game.VerificationSupportAudit();
             Check(result.Positions==again.Positions,"repeated support layout is stable at rest");
             Check(stamp==CampaignFingerprint.Of(world),"support layout does not alter units, commands or RNG");
             await Capture("support-anchored-"+(flat?"flat":"globe")+"-"+distance.ToString("0.00",System.Globalization.CultureInfo.InvariantCulture));
+            if (standalone)
+            {
+                foreach (float pan in new[] { .04f, -.06f, .11f, 0f })
+                {
+                    game.VerificationContinuityView(flat, centre.Latitude, centre.Longitude + pan, distance);
+                    await Wait(.22);
+                    var moved = game.VerificationSupportAudit();
+                    Check(moved.Visible >= 3 && game.VerificationGlobe.VerificationSupportGroup(firstId) &&
+                        moved is { Misplaced: 0, Crowded: 0, Overlaps: 0, Unpickable: 0 },
+                        $"pan {flat}/{distance}/{pan} retains separate selectable cards {moved}");
+                }
+            }
             if (standalone && distance == 5.35f)
                 await VerifySupportDeselection(game, world.SupportFormations.First(f => f.Id == firstId), flat);
         }
@@ -160,6 +173,10 @@ public partial class DealOrForceGame
 
 public sealed partial class GlobePresentation
 {
+    internal bool VerificationSupportGroup(int firstId) => Enumerable.Range(firstId, 3).All(id =>
+        _supportMapMarkers.TryGetValue(id, out var marker) && !marker.DisplayFaded &&
+        TryCounterScreenRoom(marker.Plate, out var room) && new Rect2(Vector2.Zero, Size).Encloses(room));
+
     internal bool VerificationReachVisible => _supportRangeNode.Visible;
     internal bool VerificationReachHasGeometry => _supportRangeMesh.GetSurfaceCount() != 0;
     internal void VerificationRepeatSupportLayout()=>LayoutSupportCounters();
@@ -168,18 +185,26 @@ public sealed partial class GlobePresentation
     internal (int Visible,int Misplaced,int Overlaps,int Crowded,int Unpickable,int Positions) VerificationSupportAudit()
     {
         var visible=0;var misplaced=0;var overlaps=0;var crowded=0;var unpickable=0;var hash=new HashCode();
+        var rooms = new System.Collections.Generic.List<Rect2>();
         foreach(var marker in _supportMapMarkers.Values)
         {
             if(!TryCounterScreenRoom(marker.Plate,out var room))continue;
             visible++;hash.Add(marker.Formation.Id);hash.Add(marker.Node.Position);
+            hash.Add(marker.Plate.Position);
             var standing=LongRangeMovement.At(marker.Formation);
             var centre=LongRangeMovement.Position(_campaign,marker.Formation);
+            var origin = _camera.UnprojectPosition(marker.Node.GlobalPosition);
+            var target = _camera.UnprojectPosition(marker.Plate.GlobalPosition);
+            if (marker.DisplayOffset != Vector2.Zero && (!_supportLeaders.Contains(marker) ||
+                !TrySupportLeader(marker, out var from, out var edge) ||
+                from.DistanceTo(origin) >= 1f || !room.Grow(1).HasPoint(edge))) misplaced++;
             if(Math.Abs(centre.Latitude-marker.Latitude)>.00001f||Math.Abs(centre.Longitude-marker.Longitude)>.00001f||
                !TryLocate(_camera.UnprojectPosition(marker.Node.GlobalPosition),out _,out _,out _,out var under)||
                under!=standing)misplaced++;
             if(marker.DisplayFaded)
             {
                 crowded++;
+                GD.Print($"SUPPORT_CROWD id={marker.Formation.Id} at={origin} bounds={room} viewport={Size}");
                 // Both counters rise with local terrain. Measure the actual separation
                 // at this anchor and check the whole intended bias, including on hills.
                 var landPoint = PresentationPoint(marker.Latitude, marker.Longitude, SurfaceMarkerRadius);
@@ -195,7 +220,12 @@ public sealed partial class GlobePresentation
             {
                 foreach(var army in _armyStacks.Values)
                     if(TryCounterScreenRoom(army.Plate,out var ground)&&room.Intersects(ground)){overlaps++;break;}
-                if(!TryPickSupport(_camera.UnprojectPosition(marker.Node.GlobalPosition),out var picked)||picked.Id!=marker.Formation.Id)unpickable++;
+                if (rooms.Any(other => room.Intersects(other))) overlaps++;
+                rooms.Add(room);
+                var hits = SupportInScreenRect(new Rect2(target - Vector2.One * 2, Vector2.One * 4));
+                if (TryPickArmyStack(target, out _) || TryPickFleet(target, out _) ||
+                    !TryPickSupport(target, out var picked) || picked.Id != marker.Formation.Id ||
+                    hits.Count != 1 || hits[0].Id != marker.Formation.Id) unpickable++;
             }
         }
         return(visible,misplaced,overlaps,crowded,unpickable,hash.ToHashCode());

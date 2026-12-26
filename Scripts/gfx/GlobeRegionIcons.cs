@@ -380,6 +380,7 @@ public sealed partial class GlobePresentation
         _regionIconTaken.Clear();
         foreach (var marker in _armyStacks.Values) ReserveIconRoom(marker.Plate);
         foreach (var parts in _fleetNodes.Values) ReserveIconRoom(parts.Plate);
+        if (SupportCardsVisible()) _regionIconTaken.AddRange(_supportScreenRooms);
         if (CityLabelsEnabled) _regionIconTaken.AddRange(_cityTaken);
         _regionIconTaken.AddRange(_capitalNameBoxes);
         ReserveCountryNames(screenRect, _regionIconTaken);
@@ -427,7 +428,8 @@ public sealed partial class GlobePresentation
             {
                 var kept = new Rect2(point.X + badge.Offset.X - badge.Width / 2f, point.Y + badge.Offset.Y - iconSize / 2f,
                     badge.Width, iconSize).Grow(spacing);
-                if (screenRect.Encloses(kept)) { _regionIconTaken.Add(kept); keep.Add(state.MapIndex); placed++; return; }
+                if (screenRect.Encloses(kept) && !CoversSupportCard(kept))
+                { _regionIconTaken.Add(kept); keep.Add(state.MapIndex); placed++; return; }
             }
             var step = iconSize + 6f;
             var tries = _regionTryOffsetsScratch;
@@ -502,6 +504,19 @@ public sealed partial class GlobePresentation
         return _camera.UnprojectPosition(world);
     }
 
+    private bool SupportCardsVisible() => _supportScreenRooms.Count > 0 && MilitaryMarkersEnabled &&
+        IsInstanceValid(_supportMarkerRoot) && _supportMarkerRoot.IsVisibleInTree();
+
+    // Badge positions are deliberately updated more slowly than troop positions.
+    // Between layouts a fading building badge must yield its pixels and tooltip.
+    private bool CoversSupportCard(Rect2 box)
+    {
+        if (!SupportCardsVisible()) return false;
+        foreach (var room in _supportScreenRooms)
+            if (room.Intersects(box)) return true;
+        return false;
+    }
+
     private void DrawRegionIcons()
     {
         if (_regionBadges.Count == 0) return;
@@ -514,6 +529,7 @@ public sealed partial class GlobePresentation
             var a = badge.Alpha;
             point += badge.Offset;
             var box = new Rect2(point.X - badge.Width / 2f, point.Y - iconSize / 2f, badge.Width, iconSize);
+            if (CoversSupportCard(box.Grow(2f))) continue;
             DrawRect(box.Grow(2f), new Color(0.03f, 0.05f, 0.08f, 0.82f * a), true);
             DrawRect(box.Grow(2f), Ui.Colour("map.counter_rim", 0.55f * a), false, 1f);
             var x = box.Position.X + 2f;
@@ -553,7 +569,7 @@ public sealed partial class GlobePresentation
             if (badge.Alpha < 0.5f || BadgeScreenPoint(badge.Latitude, badge.Longitude) is not { } point) continue;
             point += badge.Offset;
             var box = new Rect2(point.X - badge.Width / 2f, point.Y - iconSize / 2f, badge.Width, iconSize).Grow(2f);
-            if (!box.HasPoint(at)) continue;
+            if (!box.HasPoint(at) || CoversSupportCard(box)) continue;
             var state = _campaign.States.Find(candidate => candidate.MapIndex == badge.Region);
             if (state is null) return "";
             var lines = new List<string> { state.DisplayName };

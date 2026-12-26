@@ -8,88 +8,162 @@ public sealed partial class GlobePresentation
 {
     private readonly List<SupportMapMarker> _supportLayoutOrder = new();
 
-    /// <summary>Actual base wins over free pixels. Divisions retain priority when a
-    /// province is too small for separate cards; zooming in reveals more local room.</summary>
+    private readonly List<SupportMapMarker> _supportLeaders = new();
+    private readonly List<Rect2> _supportScreenRooms = new();
+
+    // The parent stays over the real base or route. Only the plate and its text
+    // may move to make room. Selection, hit tests and marquee follow the plate.
     private void LayoutSupportCounters()
     {
+        bool hadLeaders = _supportLeaders.Count != 0;
+        _supportLeaders.Clear();
+        _supportScreenRooms.Clear();
+        if (hadLeaders) QueueRedraw();
         if (_supportMarkerRoot is null || !_supportMarkerRoot.IsVisibleInTree() || _camera is null) return;
-        ClearCounterRooms();
-        foreach (var army in _armyStacks.Values) if (TryCounterScreenRoom(army.Plate, out var room)) TakeCounterRoom(room.Grow(2));
-        foreach (var fleet in _fleetNodes.Values) if (TryCounterScreenRoom(fleet.Plate, out var room)) TakeCounterRoom(room.Grow(2));
         _supportLayoutOrder.Clear();
-        foreach (var marker in _supportMapMarkers.Values) if (marker.Node.IsVisibleInTree()) _supportLayoutOrder.Add(marker);
+        foreach (var marker in _supportMapMarkers.Values)
+            if (marker.Node.IsVisibleInTree()) _supportLayoutOrder.Add(marker);
+        if (_supportLayoutOrder.Count == 0) return;
+
+        ClearCounterRooms();
+        foreach (var army in _armyStacks.Values) ReserveCounter(army.Plate);
+        foreach (var fleet in _fleetNodes.Values) ReserveCounter(fleet.Plate);
+        foreach (var capital in _capitalPrevVisible)
+            if (capital is Sprite3D star) ReserveCounter(star);
         _supportLayoutOrder.Sort((a, b) => a.Formation.Id.CompareTo(b.Formation.Id));
         foreach (var marker in _supportLayoutOrder) LayoutSingleSupportMarker(marker);
+        if (!hadLeaders && _supportLeaders.Count != 0) QueueRedraw();
     }
+
+    private void ReserveCounter(Sprite3D plate)
+    {
+        if (TryCounterScreenRoom(plate, out var room)) TakeCounterRoom(room.Grow(2));
+    }
+
+    private Vector3 SupportPoint(float lat, float lon) => _flatMap
+        ? LocalFlatPoint(lat, lon, FlatLineZ - SupportMarkerDepthBias)
+        : LocalSurfacePoint(lat, lon, SurfaceMarkerRadius * SupportSurfaceDepthFactor);
 
     private void LayoutSingleSupportMarker(SupportMapMarker marker)
     {
         var anchor = SupportPoint(marker.Latitude, marker.Longitude);
         marker.Node.Position = anchor;
         OrientSurfaceCounter(marker.Node, anchor.Normalized());
-        // Preserve the last candidate until KeepOrFindSupportOffset has checked
-        // both its room and province. Reset only when it cannot be projected.
-        if (!TryCounterScreenRoom(marker.Plate, out var room))
+        var previous = marker.DisplayOffset;
+        SetSupportOffset(marker, Vector2.Zero, Vector3.Zero);
+        if (!TryCounterScreenRoom(marker.Plate, out var room)) return;
+        var origin = _camera.UnprojectPosition(marker.Node.GlobalPosition);
+        bool clear = !CounterRoomOccupied(room.Grow(2));
+        if (!clear && TrySupportSlot(marker, room.Grow(3), previous, out var offset))
         {
-            marker.DisplayOffset = Vector2.Zero;
-            marker.HasLayoutPosition = false;
-            return;
+            var target = origin + offset;
+            if (TryLocate(target, out var lat, out var lon, out _, out _))
+            {
+                // Use the target terrain depth so a hill cannot bury the displaced card.
+                var surface = _supportMarkerRoot.ToGlobal(SupportPoint(lat, lon));
+                float depth = -_camera.ToLocal(surface).Z;
+                var position = marker.Node.ToLocal(_camera.ProjectPosition(target, depth));
+                SetSupportOffset(marker, offset, position);
+                if (TryCounterScreenRoom(marker.Plate, out var placed) && !CounterRoomOccupied(placed.Grow(1)))
+                {
+                    room = placed;
+                    clear = true;
+                    _supportLeaders.Add(marker);
+                }
+                else SetSupportOffset(marker, Vector2.Zero, Vector3.Zero);
+            }
         }
-        if (marker.Formation.Route.Count > 0 && marker.Formation.MoveProgress > 0f)
-        { ApplySupportFade(marker, anchor, found: !CounterRoomOccupied(room.Grow(2)), offset: Vector2.Zero, takeRoom: room); return; }
-        var found = TryOffsetSupportMarker(marker, anchor, Simulation.LongRangeMovement.At(marker.Formation), room, out var offset);
-        ApplySupportFade(marker, anchor, found, offset, takeRoom: TryCounterScreenRoom(marker.Plate, out var placed) ? placed : (Rect2?)null);
+        marker.DisplayFaded = !clear;
+        // Only extreme crowds can exhaust the local slots. Never switch alpha
+        // mode during a pan on mobile GLES3.
+        var tint = clear ? Colors.White : CrowdedSupportTint;
+        if (marker.Plate.Modulate != tint) marker.Plate.Modulate = tint;
+        marker.Readiness.Visible = SupportReadinessVisible(marker);
+        _supportScreenRooms.Add(room.Grow(2));
+        TakeCounterRoom(room.Grow(2));
     }
 
-    // ArmyPresentationPoint uses the line layer on flat maps. Capitals have
-    // a separate, higher layer. Use the same relief sample as the army here.
-    private Vector3 SupportPoint(float lat, float lon) => _flatMap
-        ? LocalFlatPoint(lat, lon, FlatLineZ - SupportMarkerDepthBias)
-        : LocalSurfacePoint(lat, lon, SurfaceMarkerRadius * SupportSurfaceDepthFactor);
-
-    private bool TryOffsetSupportMarker(SupportMapMarker m, Vector3 anchor, int standing, Rect2 room, out Vector2 offset)
+    private static void SetSupportOffset(SupportMapMarker marker, Vector2 offset, Vector3 local)
     {
-        var at = _camera.UnprojectPosition(m.Node.GlobalPosition);
-        bool InsideBase(Vector2 off) => TryLocate(at + off, out _, out _, out _, out var prov) && prov == standing;
-        var found = KeepOrFindSupportOffset(m, room.Grow(2), InsideBase, out offset);
-        if (!found || offset == Vector2.Zero || !TryLocate(at + offset, out var lat, out var lon, out _, out _)) return found;
-        m.Node.Position = SupportPoint(lat, lon);
-        if (!_flatMap) OrientSurfaceCounter(m.Node, m.Node.Position.Normalized());
-        if (TryLocate(_camera.UnprojectPosition(m.Node.GlobalPosition), out _, out _, out _, out var actual) && actual == standing &&
-            (!TryCounterScreenRoom(m.Plate, out var r) || !CounterRoomOccupied(r.Grow(2)))) return true;
-        m.Node.Position = anchor;
-        OrientSurfaceCounter(m.Node, anchor.Normalized());
-        offset = Vector2.Zero;
-        return false;
+        marker.DisplayOffset = offset;
+        marker.Plate.Position = local;
+        marker.Readiness.Position = local + new Vector3(0, 0, .02f);
     }
 
-    private void ApplySupportFade(SupportMapMarker m, Vector3 anchor, bool found, Vector2 offset, Rect2? takeRoom)
+    private bool TrySupportSlot(SupportMapMarker marker, Rect2 room, Vector2 previous, out Vector2 offset)
     {
-        m.DisplayOffset = offset;
-        m.LayoutPosition = m.Node.Position;
-        m.HasLayoutPosition = found && !_flatMap && offset != Vector2.Zero;
-        m.DisplayFaded = !found;
-        // Change opacity only. Switching alpha modes here caused flicker on mobile GLES3.
-        var mod = found ? Colors.White : CrowdedSupportTint;
-        if (m.Plate.Modulate != mod) m.Plate.Modulate = mod;
-        if (IsInstanceValid(m.Readiness)) m.Readiness.Visible = SupportReadinessVisible(m);
-        if (takeRoom is { } r) TakeCounterRoom(r.Grow(2));
+        var origin = _camera.UnprojectPosition(marker.Node.GlobalPosition);
+        int province = Simulation.LongRangeMovement.At(marker.Formation);
+        var viewport = new Rect2(Vector2.Zero, Size);
+        bool Fits(Vector2 delta) => viewport.Encloses(new Rect2(room.Position + delta, room.Size));
+        bool AtBase(Vector2 delta) => Fits(delta) && TryLocate(origin + delta, out _, out _, out _, out var id) && id == province;
+        bool OnMap(Vector2 delta) => Fits(delta) && TryLocate(origin + delta, out _, out _, out _, out _);
+
+        // A one-pixel pan must not reshuffle an already separated group.
+        offset = previous;
+        float reach = Math.Min(190f, room.Size.Length() * 1.8f);
+        if (previous != Vector2.Zero && previous.LengthSquared() <= reach * reach &&
+            !CounterRoomOccupied(new Rect2(room.Position + previous, room.Size)) && OnMap(previous)) return true;
+        return TryFindFreeCounterOffset(room, out offset, AtBase) ||
+               TryFindFreeCounterOffset(room, out offset, OnMap, reach);
     }
 
-    private bool KeepOrFindSupportOffset(SupportMapMarker m,Rect2 grown,Func<Vector2,bool> ok,out Vector2 off)
+    private bool TrySupportLeader(SupportMapMarker marker, out Vector2 origin, out Vector2 end)
     {
-        off=m.DisplayOffset;
-        if(off!=Vector2.Zero && !CounterRoomOccupied(new Rect2(grown.Position+off,grown.Size)) && ok(off))return true;
-        return TryFindFreeCounterOffset(grown,out off,ok);
+        origin = end = default;
+        if (!IsInstanceValid(marker.Node) || marker.DisplayOffset == Vector2.Zero ||
+            !TryCounterScreenRoom(marker.Plate, out var room)) return false;
+        origin = _camera.UnprojectPosition(marker.Node.GlobalPosition);
+        var centre = room.GetCenter();
+        var delta = origin - centre;
+        var half = room.Size * .5f;
+        float edge = Math.Min(half.X / Math.Max(.01f, Math.Abs(delta.X)), half.Y / Math.Max(.01f, Math.Abs(delta.Y)));
+        if (edge >= 1f || !float.IsFinite(edge)) return false;
+        end = centre + delta * edge;
+        return true;
     }
 
-    private bool TryCounterScreenRoom(Sprite3D plate,out Rect2 room)
+    private void DrawSupportLeaders()
     {
-        room=default;
-        if(!IsInstanceValid(plate)||plate.Texture is null||!plate.IsVisibleInTree()||_camera.IsPositionBehind(plate.GlobalPosition))return false;
-        if (_touchArmyOverview && _touchCardForPlate.TryGetValue(plate, out var chip)) { room = chip.Room; return true; }
-        var bounds=plate.GetAabb();var min=new Vector2(float.MaxValue,float.MaxValue);var max=new Vector2(float.MinValue,float.MinValue);
-        for(var c=0;c<4;c++){var w=plate.GlobalTransform*new Vector3((c&1)==0?bounds.Position.X:bounds.End.X,(c&2)==0?bounds.Position.Y:bounds.End.Y,0);if(_camera.IsPositionBehind(w))return false;var s=_camera.UnprojectPosition(w);min=min.Min(s);max=max.Max(s);}
-        room=new Rect2(min,max-min);return room.Intersects(new Rect2(-80,-50,Size.X+160,Size.Y+100));
+        if (!MilitaryMarkersEnabled || !IsInstanceValid(_supportMarkerRoot) || !_supportMarkerRoot.IsVisibleInTree()) return;
+        foreach (var marker in _supportLeaders)
+        {
+            if (!TrySupportLeader(marker, out var anchor, out var edge)) continue;
+            float distance = anchor.DistanceTo(edge);
+            if (distance < 3 || distance > 210) continue;
+            var start = anchor.MoveToward(edge, Math.Min(distance * .6f, 18f));
+            bool selected = _selectedSupportIds.Contains(marker.Formation.Id);
+            var ink = selected ? new Color(1f, .84f, .39f, .96f) : new Color(.93f, .90f, .76f, .65f);
+            DrawLine(start, edge, new Color(.04f, .055f, .08f, .75f), 3f, true);
+            DrawLine(start, edge, ink, 1.25f, true);
+        }
+    }
+
+    private bool TryCounterScreenRoom(Sprite3D plate, out Rect2 room)
+    {
+        room = default;
+        if (!IsInstanceValid(plate) || plate.Texture is null || !plate.IsVisibleInTree()) return false;
+        if (_touchArmyOverview && _touchCardForPlate.TryGetValue(plate, out var chip))
+        {
+            room = chip.Room;
+            return true;
+        }
+        var bounds = plate.GetAabb();
+        var transform = plate.GlobalTransform;
+        var min = new Vector2(float.MaxValue, float.MaxValue);
+        var max = new Vector2(float.MinValue, float.MinValue);
+        for (int c = 0; c < 4; c++)
+        {
+            var corner = transform * new Vector3((c & 1) == 0 ? bounds.Position.X : bounds.End.X,
+                (c & 2) == 0 ? bounds.Position.Y : bounds.End.Y, 0);
+            if (_camera.IsPositionBehind(corner)) return false;
+            var pixel = _camera.UnprojectPosition(corner);
+            min = min.Min(pixel);
+            max = max.Max(pixel);
+        }
+        room = new Rect2(min, max - min);
+        // A base fully outside the viewport must not pull a neighbouring card
+        // onto the map just because an off-screen army occupies its anchor.
+        return room.Intersects(new Rect2(Vector2.Zero, Size));
     }
 }

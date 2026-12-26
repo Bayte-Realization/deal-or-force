@@ -8,7 +8,7 @@ namespace DealOrForce;
 public sealed partial class GlobePresentation
 {
     private readonly Dictionary<Vector2I, List<Rect2>> _occupiedCounterCells = new();
-    private readonly List<(Node3D Node, Sprite3D Plate, Vector3 Anchor, int Id, SupportMapMarker Support)> _auxiliaryCounters = new();
+    private readonly List<(Node3D Node, Sprite3D Plate, Vector3 Anchor, int Id)> _auxiliaryCounters = new();
     private readonly Dictionary<int, Vector2> _flatFleetOffsets = new();
     private ulong _nextCounterDensityMs;
     private Vector3 _densityView = new(float.NaN, float.NaN, float.NaN);
@@ -291,22 +291,13 @@ public sealed partial class GlobePresentation
             if (!IsInstanceValid(counter.Node) || !counter.Node.IsVisibleInTree() ||
                 counter.Plate?.Texture is null)
                 continue;
-            Vector3 localAnchor;
-            if (counter.Support is { } support)
+            if (!GlobeLineSanity.IsFinite(ToNum(counter.Anchor))) continue;
+            var localAnchor = counter.Anchor with
             {
-                if (!GlobeLineSanity.IsValidGeo(support.Latitude, support.Longitude)) continue;
-                localAnchor = SupportPoint(support.Latitude, support.Longitude);
-            }
-            else
-            {
-                if (!GlobeLineSanity.IsFinite(ToNum(counter.Anchor))) continue;
-                localAnchor = counter.Anchor with
-                {
-                    X = DateLineSeam.NearestCopy(counter.Anchor.X, counter.Node.Position.X, FlatMapWidth)
-                };
-            }
+                X = DateLineSeam.NearestCopy(counter.Anchor.X, counter.Node.Position.X, FlatMapWidth)
+            };
             if (!GlobeLineSanity.IsValidEmittedVertex(ToNum(localAnchor), true, _flatX)) continue;
-            var anchor = counter.Support is not null ? _supportMarkerRoot.ToGlobal(localAnchor) : _fleetRoot.ToGlobal(localAnchor);
+            var anchor = _fleetRoot.ToGlobal(localAnchor);
             var nodeWorld = counter.Node.GlobalPosition;
             if (!GlobeLineSanity.IsFinite(ToNum(anchor)) || !GlobeLineSanity.IsFinite(ToNum(nodeWorld))) continue;
             if (_camera.IsPositionBehind(anchor) || _camera.IsPositionBehind(nodeWorld)) continue;
@@ -536,11 +527,12 @@ public sealed partial class GlobePresentation
         return false;
     }
 
-    private bool TryFindFreeCounterOffset(Rect2 room, out Vector2 result, Func<Vector2,bool> allowed = null)
+    private bool TryFindFreeCounterOffset(Rect2 room, out Vector2 result, Func<Vector2,bool> allowed = null,
+        float minimumReach = 0)
     {
         result = Vector2.Zero;
         if (!CounterRoomOccupied(room) && (allowed is null || allowed(Vector2.Zero))) return true;
-        var limit = Math.Clamp(Ui.Metric("map.flat_counter_local_radius", 96), 48, 160);
+        var limit = Math.Max(minimumReach, Math.Clamp(Ui.Metric("map.flat_counter_local_radius", 96), 48, 160));
         // Bounded rectangular spiral; prefer the nearest free slot on each ring.
         // Stable auxiliary-id ordering keeps base/port layout deterministic.
         for (var ring = 1; ring <= 3; ring++)
@@ -576,50 +568,29 @@ public sealed partial class GlobePresentation
     private void LayoutFlatAuxiliaryCounters()
     {
         _auxiliaryCounters.Clear();
-        // Support uses a province-constrained layout in both projections, after army
-        // placement. The unconstrained fleet/port spiral must never move an airbase.
+        // Land, then fleets, then the common support layout in both projections.
         foreach (var (id, parts) in _fleetNodes)
         {
             if (!parts.Node.IsVisibleInTree() || !_fleetByMarker.TryGetValue(parts.Node, out var fleet)) continue;
-            _auxiliaryCounters.Add((parts.Node, parts.Plate, LocalFlatPoint(fleet.Latitude, fleet.Longitude, FlatMarkerZ), id, null));
+            _auxiliaryCounters.Add((parts.Node, parts.Plate, LocalFlatPoint(fleet.Latitude, fleet.Longitude, FlatMarkerZ), id));
         }
-        _auxiliaryCounters.Sort((a, b) => (a.Support is null) != (b.Support is null)
-            ? (a.Support is null ? 1 : -1) : a.Id.CompareTo(b.Id));
+        _auxiliaryCounters.Sort((a, b) => a.Id.CompareTo(b.Id));
         foreach (var counter in _auxiliaryCounters)
         {
-            var root = counter.Support is null ? _fleetRoot : _supportMarkerRoot;
-            var at = _camera.UnprojectPosition(root.ToGlobal(counter.Anchor));
-            if (counter.Support is { } support) support.DisplayOffset = Vector2.Zero;
-            else _flatFleetOffsets[counter.Id] = Vector2.Zero;
+            var at = _camera.UnprojectPosition(_fleetRoot.ToGlobal(counter.Anchor));
             var offset = Vector2.Zero;
-            var crowded = false;
             if (at.X >= -80 && at.Y >= -50 && at.X <= Size.X + 80 && at.Y <= Size.Y + 50)
             {
                 var gap = Math.Clamp(Ui.Metric("map.flat_counter_gap", 4f), 0f, 16f);
                 var size = new Vector2(counter.Plate.Texture.GetWidth(), counter.Plate.Texture.GetHeight()) *
                     counter.Plate.PixelSize * _counterFlatFar + Vector2.One * gap;
                 var room = new Rect2(at - size * .5f, size);
-                // Long-range support belongs behind the line, not on top of it. Its card gets a
-                // one-card tail bias only when a land counter already holds the province centre;
-                // a base with no army still draws its support card at the base itself.
-                var supportBias = counter.Support is null || !CounterRoomOccupied(room)
-                    ? Vector2.Zero
-                    : new Vector2(0f, -size.Y * Math.Clamp(Ui.Metric("map.flat_support_bias", 1f), 0f, 2.5f));
-                room.Position += supportBias;
-                var found = TryFindFreeCounterOffset(room, out var slot);
-                offset = found ? slot : supportBias;
-                if (!found && counter.Support is not null) crowded = true;
+                TryFindFreeCounterOffset(room, out offset);
                 room.Position += offset;
                 TakeCounterRoom(room);
-                offset += supportBias;
             }
-            if (counter.Support is { } marker) marker.DisplayOffset = offset;
-            else _flatFleetOffsets[counter.Id] = offset;
+            _flatFleetOffsets[counter.Id] = offset;
             counter.Node.Position = counter.Anchor + new Vector3(offset.X, -offset.Y, 0f) * (_camera.Size / Math.Max(1f, Size.Y));
-            // A crowded auxiliary card recedes instead of masking a division: it draws
-            // behind the line already, and the fade keeps even that behind-line legible.
-            counter.Plate.Modulate = Colors.White with { A = crowded ? 0.45f : 1f };
-            if (counter.Support is { } supportMarker) supportMarker.DisplayFaded = crowded;
         }
     }
 

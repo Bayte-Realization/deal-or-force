@@ -32,7 +32,7 @@ public sealed partial class GlobePresentation
         public float Longitude;
         public Vector3 Normal;
         public Vector2 DisplayOffset;
-        public bool DisplayFaded; public Vector3 LayoutPosition; public bool HasLayoutPosition;
+        public bool DisplayFaded;
     }
 
     private Node3D _supportMarkerRoot = null!;
@@ -40,7 +40,7 @@ public sealed partial class GlobePresentation
     private ArrayMesh _supportRangeMesh = null!;
     private const int SupportPlateCap = 256;
     private readonly record struct SupportFlag(Nation Owner, Texture2D Texture, ulong VisualId, string FallbackSprite);
-    private readonly record struct SupportPlateKey(string Icon, bool Selected, Color Accent, string NationalColor,
+    private readonly record struct SupportPlateKey(string Icon, bool Selected, bool Compact, Color Accent, string NationalColor,
         ulong FlagId, string FallbackSprite);
     private readonly Dictionary<SupportPlateKey, (Texture2D Texture, LinkedListNode<SupportPlateKey> Node)> _supportPlates = new();
     private readonly LinkedList<SupportPlateKey> _supportPlatesLru = new();
@@ -356,7 +356,6 @@ public sealed partial class GlobePresentation
         marker.Latitude = latitude;
         marker.Longitude = longitude;
         marker.Normal = SurfacePoint(latitude, longitude, 1f).Normalized();
-        marker.DisplayOffset = Vector2.Zero; marker.HasLayoutPosition = false;
         PlaceSupportMarker(marker);
         return true;
     }
@@ -374,8 +373,8 @@ public sealed partial class GlobePresentation
 
     private void PlaceSupportMarker(SupportMapMarker marker)
     {
-        marker.HasLayoutPosition = false;
         marker.DisplayOffset = Vector2.Zero;
+        marker.Plate.Position = Vector3.Zero;
         marker.Node.Position = SupportPoint(marker.Latitude, marker.Longitude);
         var flatScale = MathF.Max(.00001f, _counterWorldPixel);
         marker.Node.Scale = Vector3.One * (_flatMap ? flatScale * _counterFlatFar : SurfaceCounterWidth(marker.Node, "support"));
@@ -432,10 +431,9 @@ public sealed partial class GlobePresentation
             var owner = _campaign.NationById(formation.NationId);
             if (!ReferenceEquals(flag.Owner, owner)) flag = ResolveSupportFlag(owner);
             var selected = _selectedSupportIds.Contains(formation.Id);
-            var baseTex = SupportPlate(icon, selected,
-                displaced ? Ui.Colour("support.displaced") : SupportArmColour(type.Kind), flag);
             var compact = _flatMap && (_flatStrategicCounters || !selected);
-            var targetTex = compact ? CompactCounterTexture(baseTex, new Rect2I(7, 13, 28, 30)) : baseTex;
+            var targetTex = SupportPlate(icon, selected, compact,
+                displaced ? Ui.Colour("support.displaced") : SupportArmColour(type.Kind), flag);
             if (!ReferenceEquals(marker.Plate.Texture, targetTex)) marker.Plate.Texture = targetTex;
             marker.Plate.PixelSize = _flatMap
                 ? Math.Clamp(Ui.Metric(compact ? "support.flat_idle_width" : "support.flat_counter_width", compact ? 34f : 64f), 24f, 96f) / targetTex.GetWidth()
@@ -491,11 +489,9 @@ public sealed partial class GlobePresentation
                 if (forceLayout) PlaceSupportMarker(marker);
                 else
                 {
-                    var keepLayout = !_flatMap && marker.HasLayoutPosition;
-                    var position = keepLayout ? marker.LayoutPosition : SupportPoint(marker.Latitude, marker.Longitude);
+                    var position = SupportPoint(marker.Latitude, marker.Longitude);
                     if (_flatMap)
                     {
-                        position += new Vector3(marker.DisplayOffset.X, -marker.DisplayOffset.Y, 0f) * (_camera.Size / Math.Max(1f, Size.Y));
                         if (marker.Node.Position != position) marker.Node.Position = position;
                         continue;
                     }
@@ -529,7 +525,7 @@ public sealed partial class GlobePresentation
 
     private List<SupportFormation> SupportInScreenRect(Rect2 rect) =>
         _supportMapMarkers.Values.Where(m => IsInstanceValid(m.Node) && m.Plate.IsVisibleInTree() &&
-            !_camera.IsPositionBehind(m.Node.GlobalPosition) && rect.HasPoint(_camera.UnprojectPosition(m.Node.GlobalPosition)))
+            !_camera.IsPositionBehind(m.Plate.GlobalPosition) && rect.HasPoint(_camera.UnprojectPosition(m.Plate.GlobalPosition)))
             .Select(m => m.Formation).ToList();
 
     private string SupportMapTooltip(Vector2 pixel)
@@ -599,10 +595,10 @@ public sealed partial class GlobePresentation
     /// is inside the frame by construction - it used to be a sprite of its own parked over
     /// the card, and a wide drawing simply overran the frame it was meant to sit in.
     /// </summary>
-    private Texture2D SupportPlate(string path, bool selected, Color accent, in SupportFlag flag)
+    private Texture2D SupportPlate(string path, bool selected, bool compact, Color accent, in SupportFlag flag)
     {
         var nation = flag.Owner;
-        var key = new SupportPlateKey(path, selected, accent, nation?.Color, flag.VisualId, flag.FallbackSprite);
+        var key = new SupportPlateKey(path, selected, compact, accent, nation?.Color, flag.VisualId, flag.FallbackSprite);
         if (_supportPlates.TryGetValue(key, out var cached))
         {
             if (cached.Node != _supportPlatesLru.First)
@@ -612,73 +608,32 @@ public sealed partial class GlobePresentation
             }
             return cached.Texture;
         }
-        const int width = 96, height = 56;
-        const int s = 3;
-        var w = width * s;
-        var h = height * s;
-        var national = nation is not null ? new Color(nation.Color) : accent;
-        var brass = Ui.Colour("map.counter_rim");
-        var line = selected ? Ui.Colour("text.accent") : national.Lightened(0.28f);
-        var ink = new Color(0.025f, 0.035f, 0.045f, 0.99f);
-        var topBg = new Color(0.13f, 0.165f, 0.20f, 0.96f);
-        var botBg = new Color(0.055f, 0.080f, 0.105f, 0.96f);
-        const float radius = 5.5f * s;
-        const float bandBottom = 15.5f * s;
+        var plateTex = PaintSupportPlate(key, flag);
+        var lruNode = _supportPlatesLru.AddFirst(key);
+        _supportPlates[key] = (plateTex, lruNode);
+        while (_supportPlatesLru.Count > SupportPlateCap && _supportPlatesLru.Last is { } oldest)
+        {
+            _supportPlatesLru.RemoveLast();
+            // A live Sprite3D may still reference an evicted variant.
+            _supportPlates.Remove(oldest.Value);
+        }
+        return plateTex;
+    }
+
+    private const int SupportSamples = 3;
+    private const int SupportWidth = 96 * SupportSamples;
+    private const int SupportHeight = 56 * SupportSamples;
+
+    private Texture2D PaintSupportPlate(SupportPlateKey key, in SupportFlag flag)
+    {
+        const int s = SupportSamples, w = SupportWidth, h = SupportHeight;
+        var nation = flag.Owner;
+        var national = nation is not null ? new Color(nation.Color) : key.Accent;
+        var line = key.Selected ? Ui.Colour("text.accent") : national.Lightened(.28f);
         var data = new byte[w * h * 4];
-        for (var y = 0; y < h; y++)
-        for (var x = 0; x < w; x++)
-        {
-            var inward = -RoundedBox(x + 0.5f, y + 0.5f, w, h, radius);
-            if (inward < 0f)
-            {
-                WritePixel(data, w, x, y, new Color(ink.R, ink.G, ink.B, 0f));
-                continue;
-            }
-            Color colour;
-            if (inward < 0.9f * s) colour = ink;
-            else if (inward < 3.6f * s) colour = line;
-            else if (inward < 4.5f * s) colour = selected ? Colors.White : brass.Lerp(national.Lightened(0.42f), 0.4f);
-            else
-            {
-                colour = topBg.Lerp(botBg, y / (float)h);
-                if (y < bandBottom)
-                {
-                    colour = national.Lightened(0.10f).Lerp(national.Darkened(0.24f), y / bandBottom);
-                    if (x > 36 * s) colour = colour.Lerp(accent.Darkened(0.15f), 0.55f);
-                }
-                else if (y < bandBottom + 1.2f * s)
-                {
-                    colour = accent.Lightened(0.25f);
-                }
-                else if (x >= 4.5f * s && x < 7.5f * s)
-                {
-                    colour = accent;
-                }
-            }
-            WritePixel(data, w, x, y, colour);
-        }
-
-        // Left glowing arm medallion slot (x = 8.5..36.5, y = 18..50).
-        const float slotLeft = 8.5f * s, slotTop = 18f * s, slotRight = 36.5f * s, slotBottom = 50f * s;
-        for (var y = (int)slotTop; y <= (int)slotBottom; y++)
-        for (var x = (int)slotLeft; x <= (int)slotRight; x++)
-        {
-            var inside = -RoundedBoxAt(x + 0.5f, y + 0.5f, slotLeft, slotTop, slotRight, slotBottom, 3.2f * s);
-            if (inside < 0f) continue;
-            var col = inside < 1.1f * s ? accent.Lightened(0.32f) : accent.Darkened(0.55f);
-            BlendPixel(data, w, x, y, col, 0.94f);
-        }
-
-        // Right recessed readiness bay (x = 39..90, y = 18..50).
-        const float rLeft = 39f * s, rTop = 18f * s, rRight = 90f * s, rBottom = 50f * s;
-        for (var y = (int)rTop; y <= (int)rBottom; y++)
-        for (var x = (int)rLeft; x <= (int)rRight; x++)
-        {
-            var inside = -RoundedBoxAt(x + 0.5f, y + 0.5f, rLeft, rTop, rRight, rBottom, 2.8f * s);
-            if (inside < 0f) continue;
-            var col = inside < 0.9f * s ? new Color(0.22f, 0.28f, 0.34f, 0.90f) : new Color(0.04f, 0.055f, 0.075f, 0.92f);
-            BlendPixel(data, w, x, y, col, 0.92f);
-        }
+        PaintSupportFrame(data, key, national, line);
+        PaintSupportBay(data, (8.5f, 36.5f, 3.2f, 1.1f, .94f), key.Accent.Lightened(.32f), key.Accent.Darkened(.55f));
+        PaintSupportBay(data, (39f, 90f, 2.8f, .9f, .92f), new Color(.22f, .28f, .34f, .90f), new Color(.04f, .055f, .075f, .92f));
 
         // Prominent National Flag badge in the top-left canton (x = 6..34, y = 3.5..15.5).
         if (nation is not null)
@@ -695,44 +650,77 @@ public sealed partial class GlobePresentation
         StrokeLine(data, w, 82f * s, 14.5f * s, 88f * s, 9.5f * s, 1.8f * s, supportGold);
 
         using var card = Image.CreateFromData(w, h, false, Image.Format.Rgba8, data);
-        card.Resize(width, height, Image.Interpolation.Lanczos);
-        var icon = SupportCutoutImage(path);
+        card.Resize(w / s, h / s, Image.Interpolation.Lanczos);
+        var icon = SupportCutoutImage(key.Icon);
         if (icon is not null)
         {
-            const float slot = 24f;
-            var iconWidth = icon.GetWidth();
-            var iconHeight = icon.GetHeight();
-            var span = MathF.Max(iconWidth, iconHeight);
-            if (span > slot)
-            {
-                using var resized = icon.Duplicate() as Image;
-                if (resized is not null)
-                {
-                    resized.Resize(Mathf.RoundToInt(iconWidth * slot / span), Mathf.RoundToInt(iconHeight * slot / span),
-                        Image.Interpolation.Lanczos);
-                    iconWidth = resized.GetWidth();
-                    iconHeight = resized.GetHeight();
-                    card.BlendRect(resized, new Rect2I(0, 0, iconWidth, iconHeight),
-                        new Vector2I(22 - iconWidth / 2, 34 - iconHeight / 2));
-                }
-            }
-            else
-            {
-                card.BlendRect(icon, new Rect2I(0, 0, iconWidth, iconHeight),
-                    new Vector2I(22 - iconWidth / 2, 34 - iconHeight / 2));
-            }
+            int width = icon.GetWidth(), height = icon.GetHeight();
+            card.BlendRect(icon, new Rect2I(0, 0, width, height), new Vector2I(22 - width / 2, 34 - height / 2));
         }
-        card.GenerateMipmaps();
-        var plateTex = ImageTexture.CreateFromImage(card);
-        var lruNode = _supportPlatesLru.AddFirst(key);
-        _supportPlates[key] = (plateTex, lruNode);
-        while (_supportPlatesLru.Count > SupportPlateCap && _supportPlatesLru.Last is { } oldest)
+        return SupportTexture(card, key.Compact, line);
+    }
+
+    private static void PaintSupportFrame(byte[] data, SupportPlateKey key, Color national, Color line)
+    {
+        const int s = SupportSamples, w = SupportWidth, h = SupportHeight;
+        const float band = 15.5f * s;
+        var ink = new Color(.025f, .035f, .045f, .99f);
+        var trim = key.Selected ? Colors.White : Ui.Colour("map.counter_rim").Lerp(national.Lightened(.42f), .4f);
+        var light = national.Lightened(.10f);
+        var dark = national.Darkened(.24f);
+        var accent = key.Accent.Darkened(.15f);
+        var edge = key.Accent.Lightened(.25f);
+        var top = new Color(.13f, .165f, .20f, .96f);
+        var bottom = new Color(.055f, .080f, .105f, .96f);
+        for (int y = 0; y < h; y++)
         {
-            _supportPlatesLru.RemoveLast();
-            if (_supportPlates.Remove(oldest.Value, out var evicted))
-                evicted.Texture?.Dispose();
+            var fill = y < band ? light.Lerp(dark, y / band) :
+                y < band + 1.2f * s ? edge : top.Lerp(bottom, y / (float)h);
+            var right = y < band ? fill.Lerp(accent, .55f) : fill;
+            var stripe = y < band + 1.2f * s ? fill : key.Accent;
+            for (int x = 0; x < w; x++)
+            {
+                float depth = -RoundedBox(x + .5f, y + .5f, w, h, 5.5f * s);
+                var color = depth < 0 ? ink with { A = 0 } :
+                    depth < .9f * s ? ink : depth < 3.6f * s ? line : depth < 4.5f * s ? trim :
+                    x > 36 * s ? right : x >= 4.5f * s && x < 7.5f * s ? stripe : fill;
+                WritePixel(data, w, x, y, color);
+            }
         }
-        return plateTex;
+    }
+
+    private static void PaintSupportBay(byte[] data, (float Left, float Right, float Radius, float Border, float Opacity) bay,
+        Color rim, Color fill)
+    {
+        const int s = SupportSamples, top = 18 * s, bottom = 50 * s;
+        float left = bay.Left * s, right = bay.Right * s;
+        for (int y = top; y <= bottom; y++)
+        for (int x = (int)left; x <= right; x++)
+        {
+            float depth = -RoundedBoxAt(x + .5f, y + .5f, left, top, right, bottom, bay.Radius * s);
+            if (depth < 0) continue;
+            BlendPixel(data, SupportWidth, x, y, depth < bay.Border * s ? rim : fill, bay.Opacity);
+        }
+    }
+
+    // The full support plate is 96 x 56. The compact army template expects a
+    // different source and leaves an empty count and silhouette on this one.
+    private static Texture2D SupportTexture(Image card, bool compact, Color rim)
+    {
+        if (!compact)
+        {
+            card.GenerateMipmaps();
+            return ImageTexture.CreateFromImage(card);
+        }
+        using var badge = Image.CreateEmpty(68, 40, false, Image.Format.Rgba8);
+        badge.Fill(new Color(.025f, .035f, .045f));
+        badge.FillRect(new Rect2I(1, 1, 66, 38), rim);
+        badge.FillRect(new Rect2I(3, 3, 62, 34), new Color(.06f, .08f, .10f));
+        badge.BlitRect(card, new Rect2I(8, 18, 29, 32), new Vector2I(4, 4));
+        badge.BlitRect(card, new Rect2I(6, 3, 28, 13), new Vector2I(35, 5));
+        badge.BlitRect(card, new Rect2I(71, 4, 22, 12), new Vector2I(38, 21));
+        badge.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(badge);
     }
 
     private Image SupportCutoutImage(string path)
@@ -740,43 +728,39 @@ public sealed partial class GlobePresentation
         if (_supportCutoutIcons.TryGetValue(path, out var cached)) return cached;
         var source = GD.Load<Texture2D>(path);
         if (source is null) return null;
-        var image = StoredPicture.Of(source);
-        image.Convert(Image.Format.Rgba8);
-        // Most catalogue icons are opaque black-on-gold UI tiles. On the world map,
-        // their black backing would become a conspicuous square; only the symbol belongs
-        // on the marker plate. Mods can supply genuinely transparent icons unchanged.
-        if (image.GetPixel(0, 0).A > .95f)
-            for (var y = 0; y < image.GetHeight(); y++)
-            for (var x = 0; x < image.GetWidth(); x++)
-            {
-                var color = image.GetPixel(x, y);
-                var brightness = MathF.Max(color.R, MathF.Max(color.G, color.B));
-                if (brightness < .12f)
-                    image.SetPixel(x, y, new Color(color.R, color.G, color.B, 0));
-            }
-        // Cut to the symbol's own bounds. The tiles are square canvases with the drawing
-        // at whatever size suited it, so fitting by canvas alone let a wide plane stride
-        // across the frame while a compact bomb sat small in a corner. Cut to the symbol,
-        // every icon arrives with the same kind of bounds to be fitted into the slot.
-        var width = image.GetWidth();
-        var height = image.GetHeight();
-        var left = width; var top = height; var right = -1; var bottom = -1;
-        for (var y = 0; y < height; y++)
-        for (var x = 0; x < width; x++)
+        using var sourceImage = StoredPicture.Of(source);
+        if (sourceImage is null || sourceImage.IsEmpty()) return null;
+        sourceImage.Convert(Image.Format.Rgba8);
+        if (sourceImage.HasMipmaps()) sourceImage.ClearMipmaps();
+        int width = sourceImage.GetWidth(), height = sourceImage.GetHeight();
+        var pixels = sourceImage.GetData();
+        var rect = SupportSymbolBounds(pixels, width, height);
+        if (!rect.HasArea()) return null;
+        using var cutout = Image.CreateFromData(width, height, false, Image.Format.Rgba8, pixels);
+        var icon = cutout.GetRegion(rect);
+        int span = Math.Max(rect.Size.X, rect.Size.Y);
+        if (span > 24)
+            icon.Resize(Math.Max(1, Mathf.RoundToInt(rect.Size.X * 24f / span)),
+                Math.Max(1, Mathf.RoundToInt(rect.Size.Y * 24f / span)), Image.Interpolation.Lanczos);
+        return _supportCutoutIcons[path] = icon;
+    }
+
+    // One CPU pass per icon. The stock tiles have opaque black corners. A mod
+    // with an alpha channel keeps dark paint inside its silhouette.
+    private static Rect2I SupportSymbolBounds(byte[] pixels, int width, int height)
+    {
+        bool tile = pixels[3] >= 243;
+        int left = width, top = height, right = -1, bottom = -1;
+        for (int i = 0; i < pixels.Length; i += 4)
         {
-            if (image.GetPixel(x, y).A < 0.03f) continue;
-            if (x < left) left = x;
-            if (x > right) right = x;
-            if (y < top) top = y;
-            if (y > bottom) bottom = y;
+            if (tile && Math.Max(pixels[i], Math.Max(pixels[i + 1], pixels[i + 2])) < 31) pixels[i + 3] = 0;
+            if (pixels[i + 3] < 8) continue;
+            int x = (i / 4) % width, y = (i / 4) / width;
+            left = Math.Min(x, left);
+            right = Math.Max(x, right);
+            top = Math.Min(y, top);
+            bottom = y;
         }
-        if (right >= left && bottom >= top &&
-            (left > 0 || top > 0 || right < width - 1 || bottom < height - 1))
-        {
-            var cropped = image.GetRegion(new Rect2I(left, top, right - left + 1, bottom - top + 1));
-            image.Dispose();
-            image = cropped;
-        }
-        return _supportCutoutIcons[path] = image;
+        return right < left ? default : new Rect2I(left, top, right - left + 1, bottom - top + 1);
     }
 }

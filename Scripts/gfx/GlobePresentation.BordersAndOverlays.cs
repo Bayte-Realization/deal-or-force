@@ -198,6 +198,7 @@ public sealed partial class GlobePresentation
         DrawTouchArmyCounters();
         DrawSeaLiftBadges();
         DrawFlatCounterLeaders();
+        DrawSupportLeaders();
         DrawBattleReadouts();
         if (PlacementQueueMarkCount != 0) DrawPlacementQueueMarks();
         if (!_boxSelecting) return;
