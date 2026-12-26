@@ -289,6 +289,12 @@ public partial class ExportVerification
             if (!finished) return;
             Check(tags.All(t => DealOrForceGame.FlagTextureFor(t)?.GetInstanceId() == globe.VerificationFlagId(t)),
                 "every counter matches its country dossier after streaming");
+            var sample = DealOrForceGame.VerificationFlagThumbnails(tags);
+            GD.Print($"COUNTER_MIPS small={sample.Small} large={tags.Length - sample.Small} bytes={sample.Bytes} full={sample.Full}");
+            Check(Platform.PlatformProfile.Current?.IsMobile == true
+                    ? sample.Small >= 85 && sample.Full && sample.Pixels
+                    : sample.Small == 0,
+                "phone cache uses the imported flag mip, preserving the original in the editor and on desktop");
             await VerifyCounterRoster(game, tags);
 
             var designs = Enumerable.Range(0, 12).Select(i => "STAND" + i).ToArray();
@@ -353,6 +359,33 @@ public partial class DealOrForceGame
     internal static bool VerificationCounterAlias(string sprite) =>
         !BeginCounterSprite(sprite) && FlagCache.TryGetValue(sprite, out var texture) && texture is not null;
 
+    internal static (int Small, long Bytes, bool Full, bool Pixels) VerificationFlagThumbnails(string[] tags)
+    {
+        var small = 0;
+        var full = false;
+        var pixels = false;
+        long bytes = 0;
+        foreach (var tag in tags)
+        {
+            var sprite = FlagSpriteFor(tag);
+            var texture = FlagTextureFor(tag);
+            if (texture is null) continue;
+            bytes += (long)texture.GetWidth() * texture.GetHeight() * 4;
+            if (!FlagThumbnails.TryGetValue(sprite, out var cached) || cached != texture ||
+                texture.GetWidth() != FlagThumbnailWidth) continue;
+            if (++small > 1) continue;
+            var original = FlagSpriteTexture(sprite);
+            full = original != texture && original?.GetWidth() > FlagThumbnailWidth;
+            using var expected = StoredPicture.CpuOnly(original, FlagThumbnailWidth);
+            using var actual = texture.GetImage();
+            if (expected is null || actual is null) continue;
+            expected.Convert(Image.Format.Rgba8);
+            actual.ClearMipmaps();
+            pixels = expected.GetData().AsSpan().SequenceEqual(actual.GetData());
+        }
+        return (small, bytes, full, pixels);
+    }
+
     internal string[] VerificationForgetCounterFiles()
     {
         var tags = new System.Collections.Generic.List<string>();
@@ -368,6 +401,7 @@ public partial class DealOrForceGame
                 !ResourceLoader.Exists(SpriteCatalog.TextureOf(sprite, $"res://game/gfx/flags/{sprite}.png")) ||
                 !seen.Add(sprite)) continue;
             FlagCache.Remove(sprite);
+            FlagThumbnails.Remove(sprite);
             tags.Add(nation.Tag);
             if (tags.Count == 100) break;
         }

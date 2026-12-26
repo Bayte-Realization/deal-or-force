@@ -239,6 +239,7 @@ public partial class DealOrForceGame
     private static Texture2D RequestedFlagSprite(string sprite, bool defer, out bool pending)
     {
         pending = false;
+        if (!string.IsNullOrEmpty(sprite) && FlagThumbnails.TryGetValue(sprite, out var small)) return small;
         if (!defer) return FlagSpriteTexture(sprite);
         if (string.IsNullOrEmpty(sprite)) return null;
         pending = BeginCounterSprite(sprite);
@@ -248,7 +249,7 @@ public partial class DealOrForceGame
     private static bool BeginCounterSprite(string sprite)
     {
         if (string.IsNullOrEmpty(sprite) || FlagCache.ContainsKey(sprite)) return false;
-        if (FlagsLoading.ContainsKey(sprite)) return true;
+        if (FlagsLoading.ContainsKey(sprite) || ReadingThumbnails.ContainsKey(sprite)) return true;
         var design = SpriteCatalog.ActiveDesign(sprite);
         if (design is null)
         {
@@ -279,11 +280,13 @@ public partial class DealOrForceGame
     }
 
     internal static int PendingFlagWarmups => FlagsLoading.Count + RetiredFlagLoads.Count +
+        ReadingThumbnails.Count + RetiredThumbnails.Count +
         WaitingFlags.Count + CounterArtRequested.Count + (_pendingDesign is null ? 0 : 1);
 
     internal static void PollFlagWarmups()
     {
         if (PendingFlagWarmups == 0) return;
+        PollFlagThumbnails();
         if (CounterArtRequested.Count > 0) PollCounterArt();
         if (_pendingDesign is { IsCompleted: true } ready)
         {
@@ -348,9 +351,11 @@ public partial class DealOrForceGame
 
     private static void RequestNextFlags(int budget)
     {
-        while (budget-- > 0 && FlagsLoading.Count < 36 && WaitingFlags.TryDequeue(out var sprite))
+        while (budget-- > 0 && FlagsLoading.Count < 36 && ReadingThumbnails.Count < FlagThumbnailWorkers &&
+               WaitingFlags.TryDequeue(out var sprite))
         {
-            if (string.IsNullOrEmpty(sprite) || FlagCache.ContainsKey(sprite) || FlagsLoading.ContainsKey(sprite)) continue;
+            if (string.IsNullOrEmpty(sprite) || FlagCache.ContainsKey(sprite) || FlagsLoading.ContainsKey(sprite) ||
+                FlagThumbnails.ContainsKey(sprite) || ReadingThumbnails.ContainsKey(sprite)) continue;
             if (SpriteCatalog.ActiveDesign(sprite) is { } design)
             {
                 if (!StartFlagPaint(design, sprite: sprite)) WaitingFlags.Enqueue(sprite);
@@ -366,6 +371,7 @@ public partial class DealOrForceGame
         if (FlagsLoading.ContainsKey(sprite) || FlagsLoading.Count >= 36) return true;
         var path = SpriteCatalog.TextureOf(sprite, $"res://game/gfx/flags/{sprite}.png");
         if (string.IsNullOrWhiteSpace(path) || !ResourceLoader.Exists(path)) return false;
+        if (QueueFlagThumbnail(sprite, path)) return true;
         if (ResourceLoader.LoadThreadedRequest(path) != Error.Ok) return false;
         FlagsLoading[sprite] = path;
         ObserveFlagFile?.Invoke(sprite, true);
@@ -822,6 +828,7 @@ public partial class DealOrForceGame
     private static void ForgetFlags()
     {
         FlagArtRevision++;
+        ForgetFlagThumbnails();
         ForgetCounterArt();
         _paintingSprite = _paintingDocument = null;
         CampaignFlagCache.Clear();

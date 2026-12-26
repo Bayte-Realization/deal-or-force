@@ -61,13 +61,13 @@ public partial class DealOrForceGame
     internal static ImageTexture FlagDesignTexture(FlagDesign design, int height) =>
         FlagDesignTexture(design.Render(height, FlagEmblemRaster));
 
-    private static ImageTexture FlagDesignTexture(FlagRaster raster)
+    private static ImageTexture FlagDesignTexture(FlagRaster raster, bool forCounter = false)
     {
         var height = raster.Height;
         using var image = Image.CreateFromData(raster.Width, raster.Height, false, Image.Format.Rgba8, raster.Pixels);
-        if (height >= 64) image.GenerateMipmaps();
+        if (height >= 64 || forCounter) image.GenerateMipmaps();
         var texture = ImageTexture.CreateFromImage(image);
-        if (height >= 64) GlobePresentation.RememberDrawnFlag(texture, image);
+        if (height >= 64 || forCounter) GlobePresentation.RememberDrawnFlag(texture, image);
         return texture;
     }
 
