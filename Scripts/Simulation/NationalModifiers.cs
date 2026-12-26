@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using DealOrForce.Simulation.Kernels;
 
 namespace DealOrForce.Simulation;
 
@@ -81,7 +82,7 @@ public static class NationalModifiers
         return map.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
     }
 
-    private static int SlotIndex(string id) => SlotById.TryGetValue(id, out var idx) ? idx : -1;
+    internal static int SlotIndex(string id) => SlotById.TryGetValue(id, out var idx) ? idx : -1;
 
     internal static readonly int SlotOutput = SlotIndex("output");
     internal static readonly int SlotTaxEfficiency = SlotIndex("tax_efficiency");
@@ -141,6 +142,7 @@ public static class NationalModifiers
     public static float Of(Nation nation, string key)
     {
         if (nation is null) return 0f;
+        if (SlotById.TryGetValue(key, out var slot)) return OfSlot(nation, slot);
         var totals = nation.ModifierTotals;
         if (totals is null || System.Threading.Volatile.Read(ref nation.ModifierTotalsDirty))
         {
@@ -226,110 +228,113 @@ public static class NationalModifiers
             yield return (focus.Name, focus.Modifiers);
     }
 
-    private static Dictionary<string, float> Build(Nation nation)
+    internal static void Build(Nation nation)
     {
-        // The dictionary is the country's own, kept and refilled: it is rebuilt every day
-        // for every country, and a fresh dictionary a day for two hundred and sixty
-        // countries is the collector's whole budget. Values are refilled from scratch, so
-        // the sum is exactly what a new dictionary would have held.
         var totals = nation.ModifierTotals ??= new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
         var slots = nation.ModifierSlots ??= new float[Keys.Count];
         Fill(totals, slots, nation);
+        Publish(nation);
+    }
+
+    internal static void Pack(Nation nation, NativeNationalModifiers.Worker worker)
+    {
+        var totals = nation.ModifierTotals ??= new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        Fill(totals, null, nation, worker);
+    }
+
+    internal static void Publish(Nation nation)
+    {
         unchecked { nation.ModifierTotalsVersion++; }
         System.Threading.Volatile.Write(ref nation.ModifierTotalsDirty, false);
-        return totals;
     }
 
-    private static void Fill(Dictionary<string, float> totals, Nation nation)
+    // One selector for the daily native pass, the managed fallback and a lazy
+    // refresh after a command. No script-visible key is folded into another key.
+    private readonly struct Collector(Dictionary<string, float> custom, float[] slots, NativeNationalModifiers.Worker worker)
     {
-        var scratchSlots = new float[Keys.Count];
-        Fill(totals, scratchSlots, nation);
-    }
-
-    private static void DrainScratch(Dictionary<string, float> scratch, Dictionary<string, float> totals,
-        float[] slots, ref ulong slotMask)
-    {
-        if (scratch.Count == 0) return;
-        foreach (var (key, value) in scratch)
+        private void Add(int slot, float value)
         {
-            if (SlotById.TryGetValue(key, out var slot))
+            if (worker is null) slots[slot] += value;
+            else worker.Add(slot, value);
+        }
+
+        internal void Live(Dictionary<string, float> values)
+        {
+            if (values is null || values.Count == 0) return;
+            foreach (var (key, value) in values)
             {
-                slots[slot] += value;
-                if ((uint)slot < 64u) slotMask |= 1UL << slot;
-            }
-            else
-            {
-                CollectionsMarshal.GetValueRefOrAddDefault(totals, key, out _) += value;
+                if (SlotById.TryGetValue(key, out var slot)) Add(slot, value);
+                else CollectionsMarshal.GetValueRefOrAddDefault(custom, key, out _) += value;
             }
         }
-        scratch.Clear();
-    }
 
-    private static void AddCompiled(IReadOnlyDictionary<string, float> modifiers, Dictionary<string, float> totals,
-        float[] slots, ref ulong slotMask)
-    {
-        if (modifiers is null || modifiers.Count == 0) return;
-        var compiled = CompiledCache.GetValue(modifiers, static m => CompileDictionary(m));
-        var slotted = compiled.Slotted;
-        for (var i = 0; i < slotted.Length; i++)
+        internal void Drain(Dictionary<string, float> scratch)
         {
-            var entry = slotted[i];
-            slots[entry.Slot] += entry.Value;
-            if ((uint)entry.Slot < 64u) slotMask |= 1UL << entry.Slot;
+            if (scratch.Count == 0) return;
+            Live(scratch);
+            scratch.Clear();
         }
-        var custom = compiled.Custom;
-        for (var i = 0; i < custom.Length; i++)
+
+        internal void Compiled(IReadOnlyDictionary<string, float> modifiers)
         {
-            var entry = custom[i];
-            CollectionsMarshal.GetValueRefOrAddDefault(totals, entry.Key, out _) += entry.Value;
+            if (modifiers is null || modifiers.Count == 0) return;
+            var compiled = CompiledCache.GetValue(modifiers, static m => CompileDictionary(m));
+            foreach (var (slot, value) in compiled.Slotted) Add(slot, value);
+            foreach (var (key, value) in compiled.Custom)
+                CollectionsMarshal.GetValueRefOrAddDefault(custom, key, out _) += value;
         }
     }
 
-    private static void Fill(Dictionary<string, float> totals, float[] slots, Nation nation)
+    private static void Fill(Dictionary<string, float> totals, float[] slots, Nation nation,
+        NativeNationalModifiers.Worker worker = null)
     {
         totals.Clear();
-        Array.Clear(slots);
-        ulong slotMask = 0;
+        if (worker is null) Array.Clear(slots);
+        var sink = new Collector(totals, slots, worker);
         var scratch = _dynamicScratch ??= new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
         scratch.Clear();
 
         NationalCourses.AddTo(scratch, nation);
-        UnionCohesion.AddTo(scratch, nation);
-        DemographicCycle.AddTo(scratch, nation);
-        // Same-shelf books share a ceiling here, on this sum. Sources still names each book whole.
-        TacticalDoctrines.AddTo(scratch, nation);
-        DrainScratch(scratch, totals, slots, ref slotMask);
-        if (StrategicDoctrines.Of(nation) is { } stratDoc) AddCompiled(stratDoc.Modifiers, totals, slots, ref slotMask);
-        ParliamentaryPolitics.AddTo(scratch, nation);
-        DrainScratch(scratch, totals, slots, ref slotMask);
+        if (worker is null)
+        {
+            UnionCohesion.AddTo(scratch, nation);
+            DemographicCycle.AddTo(scratch, nation);
+            TacticalDoctrines.AddTo(scratch, nation);
+        }
+        sink.Drain(scratch);
+        worker?.CourseDone();
+        if (StrategicDoctrines.Of(nation) is { } stratDoc) sink.Compiled(stratDoc.Modifiers);
+        if (worker is null)
+        {
+            ParliamentaryPolitics.AddTo(scratch, nation);
+            sink.Drain(scratch);
+        }
+        else worker.StrategyDone();
         if (nation.LawsActive)
-            foreach (var category in PoliticalPolicyCatalog.NationalCategories)
-                if (PoliticalPolicies.Effective(nation, category) is { } law) AddCompiled(law.Modifiers, totals, slots, ref slotMask);
+        {
+            var categories = PoliticalPolicyCatalog.NationalCategories;
+            for (int i = 0; i < categories.Count; i++)
+                if (PoliticalPolicies.Effective(nation, categories[i]) is { } law) sink.Compiled(law.Modifiers);
+        }
         if (nation.AgendasActive && nation.Agenda is { Completed: false } agenda &&
-            PoliticalPolicyCatalog.Find(agenda.Id, true) is { } definition) AddCompiled(definition.Modifiers, totals, slots, ref slotMask);
+            PoliticalPolicyCatalog.Find(agenda.Id, true) is { } definition) sink.Compiled(definition.Modifiers);
         Rulers.AddTo(scratch, nation);
         GrandProjects.AddTo(scratch, nation);
-        DrainScratch(scratch, totals, slots, ref slotMask);
-        foreach (var id in nation.Technologies)
-            if (TechnologyCatalog.Of(id) is { } technology) AddCompiled(technology.Effects, totals, slots, ref slotMask);
+        sink.Drain(scratch);
+        if (worker is null)
+        {
+            // TechnologyCatalog.Merge updates entries in place. A slot lookup
+            // cached by dictionary identity alone would replay the old recipe.
+            foreach (var id in nation.Technologies)
+                if (TechnologyCatalog.Of(id) is { } technology) sink.Live(technology.Effects);
+        }
+        else worker.CabinetDone();
         foreach (var active in nation.Modifiers)
-            if (ModifierCatalog.Get(active.Id) is { } spirit) AddCompiled(spirit.Modifiers, totals, slots, ref slotMask);
-        if (GovernmentCatalog.Of(nation.Government) is { } government) AddCompiled(government.Modifiers, totals, slots, ref slotMask);
-        if (IdeologyCatalog.Of(nation.Ideology) is { } ideology) AddCompiled(ideology.Modifiers, totals, slots, ref slotMask);
-        if (GovernmentFocusCatalog.Of(nation.GovernmentFocus) is { } focus) AddCompiled(focus.Modifiers, totals, slots, ref slotMask);
-
-        var remaining = slotMask;
-        while (remaining != 0UL)
-        {
-            var bit = System.Numerics.BitOperations.TrailingZeroCount(remaining);
-            remaining &= remaining - 1UL;
-            totals[Keys[bit].Id] = slots[bit];
-        }
-        if (Keys.Count > 64)
-        {
-            for (var i = 64; i < Keys.Count; i++)
-                if (slots[i] != 0f) totals[Keys[i].Id] = slots[i];
-        }
+            if (ModifierCatalog.Get(active.Id) is { } spirit) sink.Compiled(spirit.Modifiers);
+        // The three government dictionaries are public and script-editable.
+        if (GovernmentCatalog.Of(nation.Government) is { } government) sink.Live(government.Modifiers);
+        if (IdeologyCatalog.Of(nation.Ideology) is { } ideology) sink.Live(ideology.Modifiers);
+        if (GovernmentFocusCatalog.Of(nation.GovernmentFocus) is { } focus) sink.Live(focus.Modifiers);
     }
 
     /// <summary>
@@ -363,13 +368,14 @@ public static class NationalModifiers
         var living = campaign.ActiveNations;
         using (SimProfiler.Measure("  mod:nations"))
         {
+            var table = NativeNationalModifiers.Prepare(living.Count);
             if (living.Count >= 32 && DeterministicParallel.Enabled(campaign))
                 DeterministicParallel.ForRange(campaign, 0, living.Count, (from, to) =>
                 {
-                    for (var i = from; i < to; i++) Build(living[i]);
+                    NativeNationalModifiers.BuildRange(table, living, from, to);
                 }, minItems: 16);
             else
-                for (var i = 0; i < living.Count; i++) Build(living[i]);
+                NativeNationalModifiers.BuildRange(table, living, 0, living.Count);
         }
         if (Campaign.StageOverdue()) yield return 0;
         var ticked = 0;
@@ -459,11 +465,13 @@ public static class NationalModifiers
 
 public sealed partial class Nation
 {
-    /// <summary>What <see cref="NationalModifiers"/> added up for this country, until a source changes. Not saved.</summary>
+    /// <summary>Script-defined keys. Standard keys are read directly from ModifierSlots.
+    /// The table and slot array are published together and are not saved.</summary>
     internal Dictionary<string, float> ModifierTotals;
     internal Dictionary<string, float> _modifierSwap;
     internal float[] ModifierSlots;
     internal float[] _modifierSlotSwap;
+    internal int[] ModifierTechnologyIds;
     internal bool ModifierTotalsDirty;
 
     /// <summary>

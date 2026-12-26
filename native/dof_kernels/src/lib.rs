@@ -8,6 +8,7 @@ mod escalation;
 mod front_passage;
 mod economy_stability;
 mod war_rescue;
+mod national_modifiers;
 mod province_index;
 mod combat_support;
 mod alienation;

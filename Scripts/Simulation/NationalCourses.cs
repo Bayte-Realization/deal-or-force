@@ -316,8 +316,7 @@ public static class NationalCourses
             dict.Clear();
             foreach (var p in m.Convictions)
                 if (NationalCourseCatalog.Find(p.Key) is { } d)
-                    foreach (var effect in d.Modifiers)
-                        dict[effect.Key] = dict.GetValueOrDefault(effect.Key) + effect.Value * p.Value;
+                    AddEffects(dict, d.Modifiers, p.Value);
             m.ModifierRevision = NationalCourseCatalog.Revision;
             m.ModifiersDirty = false;
             m.Modifiers = dict;
@@ -325,6 +324,22 @@ public static class NationalCourses
         if (m.Modifiers is not null)
             foreach (var (key, value) in m.Modifiers)
                 totals[key] = totals.GetValueOrDefault(key) + value;
+    }
+
+    // Loaded definitions normally carry a Dictionary. Avoid boxing an enumerator
+    // per conviction, but keep the ordered fold for other catalogue providers.
+    private static void AddEffects(Dictionary<string, float> totals, IReadOnlyDictionary<string, float> source, float weight)
+    {
+        if (source is Dictionary<string, float> effects)
+        {
+            foreach (var (key, value) in effects)
+                totals[key] = totals.GetValueOrDefault(key) + value * weight;
+        }
+        else
+        {
+            foreach (var (key, value) in source)
+                totals[key] = totals.GetValueOrDefault(key) + value * weight;
+        }
     }
 
     public static IEnumerable<(string Source, IReadOnlyDictionary<string, float> Modifiers)> Sources(Nation n)
@@ -336,8 +351,7 @@ public static class NationalCourses
             m.Modifiers = new(StringComparer.Ordinal); m.ModifierRevision = NationalCourseCatalog.Revision;
             foreach (var p in m.Convictions)
                 if (NationalCourseCatalog.Find(p.Key) is { } d)
-                    foreach (var effect in d.Modifiers)
-                        m.Modifiers[effect.Key] = m.Modifiers.GetValueOrDefault(effect.Key) + effect.Value * p.Value;
+                    AddEffects(m.Modifiers, d.Modifiers, p.Value);
         }
         yield return (NationalCourseCatalog.Find(m.Dominant)?.Name ?? "National agenda", m.Modifiers);
     }

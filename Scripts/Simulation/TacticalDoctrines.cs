@@ -1059,7 +1059,7 @@ public static partial class TacticalDoctrines
         foreach (var nation in campaign.Nations) BindHome(campaign, nation);
     }
 
-    private static float SameShelfFraction(Nation nation)
+    internal static float SameShelfFraction(Nation nation)
     {
         if (nation is null || !Homes.TryGetValue(nation, out var home) ||
             !home.TryGetTarget(out var campaign) || campaign.Defines is null)

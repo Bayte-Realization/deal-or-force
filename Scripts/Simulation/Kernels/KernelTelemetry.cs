@@ -94,6 +94,7 @@ internal enum KernelId
     OpinionDisputes,
     WarRescue,
     OpinionSeaZones,
+    NationalModifiers,
     ProvinceIndex,
 
     Count
@@ -225,6 +226,7 @@ internal static class KernelTelemetry
         "dip.disputes",
         "war.rescue",
         "dip.sea_zones",
+        "national.modifiers",
         "map.province_index",
     };
 
