@@ -35,6 +35,8 @@ static class MapBootCacheTests
         try
         {
             TestBinaryRoundTripAndReducedMode(tempRoot);
+            TestHalfTerrain(tempRoot);
+            TestMobilePlate(tempRoot);
             TestShippedFallbackAndCorruptionSafety(tempRoot);
             TestModOverlayBypass(tempRoot);
             TestAndroidGcSettingsAndFastLoadSourceContracts();
@@ -183,6 +185,95 @@ static class MapBootCacheTests
             "read ReducedMap cache");
         Check(!reducedData!.HasTerrainSurfaceSlots && reducedData.Provinces.TerrainSurfaceSlots.Length == 0,
             "ReducedMap cache omits TerrainSurfaceSlots");
+    }
+
+    private static void TestHalfTerrain(string tempRoot)
+    {
+        var (topology, _, fp, bundle) = BuildSyntheticFixture();
+        int w = topology.Width, h = topology.Height;
+        var slots = topology.TerrainSurfaceSlots;
+        var expected = new byte[slots.Length / 4];
+        Array.Clear(slots);
+        // Every possible 2x2 arrangement of four distinct slot IDs. The tail
+        // has a zero run across row pairs to catch stale data in the row buffer.
+        for (var i = 0; i < 256; i++)
+        {
+            var x = i % (w / 2) * 2;
+            var y = i / (w / 2) * 2;
+            var four = new byte[4];
+            for (var j = 0; j < four.Length; j++)
+                slots[(y + j / 2) * w + x + j % 2] = four[j] = (byte)(((i >> (2 * j)) & 3) * 85);
+            expected[i] = four.GroupBy(v => v).OrderByDescending(group => group.Count()).First().Key;
+        }
+        var dir = Path.Combine(tempRoot, "half_terrain");
+        Check(MapBootCache.TryWrite(dir, fp, bundle, out _), "write terrain runs and zeros spanning row pairs");
+        Check(MapBootCache.TryRead(dir, fp, w, h, out var mobile, out _, null, attachCrossings: false, halfTerrain: true) &&
+              mobile.HasTerrainSurfaceSlots && mobile.Provinces.TerrainSurfaceSlots.Length == 0 &&
+              mobile.Provinces.PendingHalfTerrainSlots.AsSpan().SequenceEqual(expected),
+            "streamed terrain keeps the majority and first row-major winner for every tie");
+        Check(!MapBootCache.TryWrite(dir, fp, mobile, out _) &&
+              MapBootCache.TryRead(dir, fp, w, h, out var desktop, out _, attachCrossings: false) &&
+              desktop.Provinces.TerrainSurfaceSlots.AsSpan().SequenceEqual(slots) &&
+              desktop.Provinces.PendingHalfTerrainSlots.Length == 0 &&
+              mobile.Provinces.CellToProvince.AsSpan().SequenceEqual(desktop.Provinces.CellToProvince),
+            "a mobile read cannot overwrite full slots or change province IDs");
+        Check(MapBootCache.TryWrite(dir, fp, bundle, out _, includeTerrainSurfaceSlots: false) &&
+              MapBootCache.TryRead(dir, fp, w, h, out var reduced, out _, null, attachCrossings: false, halfTerrain: true) &&
+              !reduced.HasTerrainSurfaceSlots && reduced.Provinces.PendingHalfTerrainSlots.Length == 0,
+            "no projection invented for reduced cache without terrain slots");
+    }
+
+    private static void TestMobilePlate(string tempRoot)
+    {
+        var (topology, _, fp, _) = BuildSyntheticFixture();
+        var root = Path.Combine(tempRoot, "mobile_plate");
+        var path = Path.Combine(root, MapBootCache.MobilePlateFileName);
+        int w = topology.Width, h = topology.Height;
+        const int scale = 3;
+        var cells = w / scale * (h / scale);
+        var layer = new PoliticalRasterBootCacheData
+        {
+            PlateProvinces = Enumerable.Range(0, cells).Select(i => (ushort)(i % (topology.ProvinceCount + 1))).ToArray(),
+            PlateHolders = Enumerable.Range(0, cells).Select(i => (ushort)(i * 3)).ToArray(),
+            PlateGeography = Enumerable.Range(0, cells).Select(i => (byte)(i % 4)).ToArray()
+        };
+        bool Write(out string reason) =>
+            MapBootCache.TryWriteMobilePlate(root, fp, topology, w, h, scale, layer, out reason);
+        bool Read() => MapBootCache.TryReadMobilePlate(root, fp, topology, w, h, scale, out var cached, out _) &&
+            cached.PlateProvinces.SequenceEqual(layer.PlateProvinces) &&
+            cached.PlateHolders.SequenceEqual(layer.PlateHolders) &&
+            cached.PlateGeography.SequenceEqual(layer.PlateGeography) &&
+            cached.PlateClass.Length + cached.NationIds.Length + cached.RegionIds.Length + cached.ProvinceIds.Length == 0;
+        Check(Write(out var error) && Read(), "warm mobile plate restores only the three painting layers " + error);
+        Check(!MapBootCache.TryReadMobilePlate(root, fp ^ 1, topology, w, h, scale, out _, out _) &&
+              !MapBootCache.TryReadMobilePlate(root, fp, topology, w, h, 2, out _, out _) &&
+              !MapBootCache.TryReadMobilePlate(root, fp, topology, h, w, scale, out _, out _) &&
+              !MapBootCache.TryReadPoliticalRastersFile(path, fp, w, h, scale, out _, out _),
+            "plate rejects stale regions, wrong scale or dimensions and cannot stand in for the seven-layer file");
+        foreach (var values in new[] { topology.CellToProvince, topology.ProvinceToState, topology.ProvinceToNation })
+        {
+            values[1] ^= 1;
+            Check(!Read(), "changed province cells, states or owners invalidate the phone plate");
+            values[1] ^= 1;
+        }
+        var bytes = File.ReadAllBytes(path);
+        layer.PlateProvinces[0] = ushort.MaxValue;
+        Check(!Write(out _), "unknown province cannot replace a warm plate");
+        layer.PlateProvinces[0] = 0;
+        ModOverlayPolicy.Configure(new[]
+        {
+            new ModLayerSpec("plate_scenario", TotalConversion: true, ReplacePaths: [], ExcludePaths: [])
+        });
+        try { Check(!Read() && !Write(out _), "active mod overlays cannot read or replace stock plate"); }
+        finally { ModOverlayPolicy.Reset(); }
+        Check(Read() && bytes.AsSpan().SequenceEqual(File.ReadAllBytes(path)), "stock plate survives bypass intact");
+        bytes[^1] ^= 1;
+        File.WriteAllBytes(path, bytes);
+        Check(!Read(), "corrupt plate is a cache miss");
+        using (var file = File.OpenWrite(path)) file.SetLength(MapBootCache.MobilePlateMaxBytes + 1);
+        Check(!Read() && Write(out _) && Read() && new FileInfo(path).Length <= MapBootCache.MobilePlateMaxBytes &&
+              Directory.GetFiles(root, "*", SearchOption.AllDirectories).Length == 1,
+            "one bounded atomic replacement repairs a bad phone plate");
     }
 
     private static void TestShippedFallbackAndCorruptionSafety(string tempRoot)
@@ -538,6 +629,10 @@ static class MapBootCacheTests
               loaded.LakeSdfR8.SequenceEqual(lake) &&
               loaded.RiverCentreRgba8.SequenceEqual(river),
             "hydrology_v2.bin LakeSdfR8, RiverCentreRgba8, and HydrologySource round-trip bit-identically");
+        Check(MapBootCache.TryReadHydrology(dir, fp, w, h, out var portable, out _, null, HydrologySurfaceData.MobileCache) &&
+            !portable.HalfResolutionLake && !portable.RiverAtlas.HasValue &&
+            portable.LakeSdfR8.SequenceEqual(lake) && portable.RiverCentreRgba8.SequenceEqual(river),
+            "small maps retain full buffers when the mobile atlas cannot fit");
 
         // Wrong fingerprint & dimension mismatch rejection
         Check(!MapBootCache.TryReadHydrology(dir, fp ^ 1UL, w, h, out _, out _),

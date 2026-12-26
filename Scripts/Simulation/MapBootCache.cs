@@ -61,7 +61,16 @@ public sealed class HydrologyBootCacheData
     public byte[] LakeSdfR8 { get; init; } = Array.Empty<byte>();
     public byte[] RiverCentreRgba8 { get; init; } = Array.Empty<byte>();
     public string HydrologySource { get; init; } = "";
+    internal bool HalfResolutionLake { get; init; }
+    internal CachedRiverAtlas? RiverAtlas { get; init; }
 }
+
+// Optional read-time projection only. The v2 file always contains the full
+// source buffers, so desktop, mobile and old builds can use the same cache.
+internal readonly record struct CachedRiverAtlas(byte[] Pixels, int Width, int Height, int HeaderRows);
+internal sealed record HydrologyProjection(
+    Func<Stream, int, int, byte[]> ReadHalfLake,
+    Func<Stream, int, int, CachedRiverAtlas?> ReadRiverAtlas);
 
 /// <summary>Cached LZ4-compressed packed political &amp; plate raster buffers restored from <c>political_rasters_v1.bin</c>.</summary>
 public sealed class PoliticalRasterBootCacheData
@@ -81,7 +90,7 @@ public sealed class PoliticalRasterBootCacheData
 /// <see cref="ArrayPoolBufferWriter{T}"/> writers, SIMD run-length scans, and zero-LOH LZ4 framing.
 /// Automatically bypassed whenever <see cref="ModOverlayPolicy.IsActive"/> is true.
 /// </summary>
-public static class MapBootCache
+public static partial class MapBootCache
 {
     public const string FileName = "map_boot_v2.bin";
     public const uint Magic = 0x43424D44u; // "DMBC"
@@ -266,6 +275,11 @@ public static class MapBootCache
         error = "";
         if (ModOverlayPolicy.IsActive) { error = "bypassed: mod overlay active"; return false; }
         if (string.IsNullOrWhiteSpace(targetPath) || data?.Provinces is null) { error = "invalid cache write arguments"; return false; }
+        if (data.Provinces.PendingHalfTerrainSlots.Length != 0)
+        {
+            error = "cannot persist projected terrain slots";
+            return false;
+        }
 
         try
         {
@@ -302,7 +316,13 @@ public static class MapBootCache
         out MapBootCacheData data,
         out string reason,
         string shippedFallbackPath = null,
-        bool attachCrossings = true)
+        bool attachCrossings = true) =>
+        TryRead(writableCacheDirectory, expectedFingerprint, expectedWidth, expectedHeight,
+            out data, out reason, shippedFallbackPath, attachCrossings, halfTerrain: false);
+
+    internal static bool TryRead(
+        string writableCacheDirectory, ulong expectedFingerprint, int expectedWidth, int expectedHeight,
+        out MapBootCacheData data, out string reason, string shippedFallbackPath, bool attachCrossings, bool halfTerrain)
     {
         data = null;
         if (ModOverlayPolicy.IsActive) { reason = "bypassed: mod overlay active"; return false; }
@@ -311,11 +331,11 @@ public static class MapBootCache
         var provinces = expectedWidth == WorldMapSource.Width && expectedHeight == WorldMapSource.Height
             ? MapCatalog.ActiveEntry?.CompiledProvinceCount ?? 0 : 0;
         if (TryResolveReadableWritable(writableCacheDirectory, FileName, out var writable) &&
-            TryReadFile(writable, expectedFingerprint, expectedWidth, expectedHeight, out data, out reason, attachCrossings) &&
+            TryReadFile(writable, expectedFingerprint, expectedWidth, expectedHeight, out data, out reason, attachCrossings, halfTerrain) &&
             OfThisMap(data, provinces))
             return true;
         if (CanUseShippedFallback(FileName, shippedFallbackPath) &&
-            TryReadFile(shippedFallbackPath, expectedFingerprint, expectedWidth, expectedHeight, out data, out reason, attachCrossings) &&
+            TryReadFile(shippedFallbackPath, expectedFingerprint, expectedWidth, expectedHeight, out data, out reason, attachCrossings, halfTerrain) &&
             OfThisMap(data, provinces))
             return true;
 
@@ -335,7 +355,13 @@ public static class MapBootCache
         int expectedHeight,
         out MapBootCacheData data,
         out string reason,
-        bool attachCrossings = true)
+        bool attachCrossings = true) =>
+        TryReadFile(filePath, expectedFingerprint, expectedWidth, expectedHeight, out data, out reason,
+            attachCrossings, halfTerrain: false);
+
+    internal static bool TryReadFile(
+        string filePath, ulong expectedFingerprint, int expectedWidth, int expectedHeight,
+        out MapBootCacheData data, out string reason, bool attachCrossings, bool halfTerrain)
     {
         data = null;
         if (!HasTopologyReflection()) { reason = "topology reflection contract unavailable"; return false; }
@@ -358,7 +384,7 @@ public static class MapBootCache
                 return false;
             }
 
-            data = DecodePayload(payload, expectedWidth, expectedHeight, provinceCount, attachCrossings, out reason);
+            data = DecodePayload(payload, expectedWidth, expectedHeight, provinceCount, attachCrossings, halfTerrain, out reason);
             if (data is null) return false;
             reason = $"hit ({Path.GetFileName(filePath)}, {payloadLength / 1024:N0} KB)";
             return true;
@@ -613,6 +639,7 @@ public static class MapBootCache
         int height,
         int provinceCount,
         bool attachCrossings,
+        bool halfTerrain,
         out string reason)
     {
         reason = "";
@@ -638,7 +665,10 @@ public static class MapBootCache
         if (terrainByProvince is null) return null;
 
         var hasSlots = r.ReadBoolean();
-        var surfaceSlots = hasSlots ? ReadByteRle(ref r, cellCount) : Array.Empty<byte>();
+        var project = hasSlots && halfTerrain && width >= 2 && height >= 2 && ((width | height) & 1) == 0;
+        var surfaceSlots = !hasSlots ? Array.Empty<byte>() : project
+            ? ReadHalfTerrainRle(ref r, width, cellCount)
+            : ReadByteRle(ref r, cellCount);
         if (hasSlots && surfaceSlots is null) { reason = "corrupt TerrainSurfaceSlots RLE"; return null; }
 
         var provinceSource = r.ReadString(intern: true);
@@ -650,7 +680,8 @@ public static class MapBootCache
         var topology = AssembleTopology(
             cellToProvince, provinceToState, provinceToNation, provinceCenterCell,
             neighbors, width, height, riverIntensity, lakeAccess, terrainByProvince,
-            surfaceSlots, crossings, attachCrossings);
+            project ? Array.Empty<byte>() : surfaceSlots, crossings, attachCrossings);
+        if (project) topology.PendingHalfTerrainSlots = surfaceSlots;
 
         return new MapBootCacheData
         {
@@ -869,6 +900,40 @@ public static class MapBootCache
         return cursor == expectedLength ? result : null;
     }
 
+    // Surface RLE runs may cross any number of rows. Hold just one pair of
+    // source rows, including explicit zero fills when reusing the buffer.
+    private static byte[] ReadHalfTerrainRle(ref SpanReader r, int width, int expectedLength)
+    {
+        var runCount = r.ReadInt32();
+        if (runCount < 0 || runCount > expectedLength) return null;
+        var rows = new byte[width * 2];
+        var result = new byte[expectedLength / 4];
+        int cursor = 0, filled = 0, output = 0;
+        for (var i = 0; i < runCount; i++)
+        {
+            var value = r.ReadByte();
+            int run = r.ReadUInt16();
+            if (run == 0 || run > expectedLength - cursor) return null;
+            cursor += run;
+            while (run > 0)
+            {
+                var count = Math.Min(run, rows.Length - filled);
+                rows.AsSpan(filled, count).Fill(value);
+                filled += count;
+                run -= count;
+                if (filled != rows.Length) continue;
+                for (var x = 0; x < width; x += 2)
+                    result[output++] = TerrainSlotWinner(rows[x], rows[x + 1], rows[x + width], rows[x + width + 1]);
+                filled = 0;
+            }
+        }
+        return cursor == expectedLength ? result : null;
+    }
+
+    // Majority of 2x2. Ties go to the first occurrence in row-major order.
+    internal static byte TerrainSlotWinner(byte a, byte b, byte c, byte d) =>
+        a == b || a == c || a == d ? a : b == c || b == d ? b : c == d ? c : a;
+
     private static void WriteUShortSpan(ArrayPoolBufferWriter<byte> w, ReadOnlySpan<ushort> data)
     {
         if (BitConverter.IsLittleEndian) { WriteBytes(w, MemoryMarshal.AsBytes(data)); return; }
@@ -1074,7 +1139,8 @@ public static class MapBootCache
         }
         var lake = data.LakeSdfR8 ?? Array.Empty<byte>();
         var river = data.RiverCentreRgba8 ?? Array.Empty<byte>();
-        if (lake.Length != width * height || (river.Length != 0 && river.Length != width * height * 4))
+        if (data.HalfResolutionLake || data.RiverAtlas.HasValue ||
+            lake.Length != width * height || (river.Length != 0 && river.Length != width * height * 4))
         {
             error = "hydrology buffer length mismatch";
             return false;
@@ -1123,15 +1189,21 @@ public static class MapBootCache
         int expectedHeight,
         out HydrologyBootCacheData data,
         out string reason,
-        string shippedFallbackPath = null)
+        string shippedFallbackPath = null) =>
+        TryReadHydrology(writableCacheDirectory, expectedFingerprint, expectedWidth, expectedHeight,
+            out data, out reason, shippedFallbackPath, null);
+
+    internal static bool TryReadHydrology(
+        string writableCacheDirectory, ulong expectedFingerprint, int expectedWidth, int expectedHeight,
+        out HydrologyBootCacheData data, out string reason, string shippedFallbackPath, HydrologyProjection projection)
     {
         data = null;
         if (ModOverlayPolicy.IsActive) { reason = "bypassed: mod overlay active"; return false; }
         if (TryResolveReadableWritable(writableCacheDirectory, HydrologyFileName, out var writable) &&
-            TryReadHydrologyFile(writable, expectedFingerprint, expectedWidth, expectedHeight, out data, out reason))
+            TryReadHydrologyFile(writable, expectedFingerprint, expectedWidth, expectedHeight, out data, out reason, projection))
             return true;
         if (CanUseShippedFallback(HydrologyFileName, shippedFallbackPath))
-            return TryReadHydrologyFile(shippedFallbackPath, expectedFingerprint, expectedWidth, expectedHeight, out data, out reason);
+            return TryReadHydrologyFile(shippedFallbackPath, expectedFingerprint, expectedWidth, expectedHeight, out data, out reason, projection);
 
         reason = "hydrology cache file not found";
         return false;
@@ -1144,7 +1216,12 @@ public static class MapBootCache
         int expectedWidth,
         int expectedHeight,
         out HydrologyBootCacheData data,
-        out string reason)
+        out string reason) =>
+        TryReadHydrologyFile(filePath, expectedFingerprint, expectedWidth, expectedHeight, out data, out reason, null);
+
+    private static bool TryReadHydrologyFile(
+        string filePath, ulong expectedFingerprint, int expectedWidth, int expectedHeight,
+        out HydrologyBootCacheData data, out string reason, HydrologyProjection projection)
     {
         data = null;
         if (!CanReadCachePath(filePath, "hydrology cache file not found", out reason)) return false;
@@ -1165,7 +1242,7 @@ public static class MapBootCache
                 return false;
             }
 
-            data = DecodeHydrologyPayload(rentedCompressed, payloadLength, expectedWidth, expectedHeight, out reason);
+            data = DecodeHydrologyPayload(rentedCompressed, payloadLength, expectedWidth, expectedHeight, projection, out reason);
             if (data is null) return false;
             reason = $"hit ({Path.GetFileName(filePath)}, {payloadLength / 1024:N0} KB)";
             return true;
@@ -1225,29 +1302,50 @@ public static class MapBootCache
         int payloadLength,
         int expectedWidth,
         int expectedHeight,
+        HydrologyProjection projection,
         out string reason)
     {
-        var expectedLakeLen = expectedWidth * expectedHeight;
-        var expectedRiverLen = expectedWidth * expectedHeight * 4;
-        using var ms = RecyclableStreams.FromBytes("MapBootCache.DecodeHydrology", compressed.AsSpan(0, payloadLength));
+        var expectedLakeLen = checked(expectedWidth * expectedHeight);
+        var expectedRiverLen = checked(expectedLakeLen * 4);
+        // The compressed buffer stays rented until this method returns.
+        // Expose its valid prefix as a read-only stream without another copy.
+        using var ms = new MemoryStream(compressed, 0, payloadLength, writable: false);
         using var deflate = new DeflateStream(ms, CompressionMode.Decompress);
         using var br = new BinaryReader(deflate, Encoding.UTF8);
 
         var source = br.ReadString();
         var lakeLen = br.ReadInt32();
         if (lakeLen != expectedLakeLen) { reason = $"invalid lake buffer length {lakeLen}"; return null; }
-        var lake = new byte[lakeLen];
-        br.BaseStream.ReadExactly(lake, 0, lakeLen);
+        var compact = projection is not null && expectedWidth >= 2 && expectedHeight >= 2 &&
+            (expectedWidth & 1) == 0 && (expectedHeight & 1) == 0;
+        var lake = compact ? projection.ReadHalfLake(deflate, expectedWidth, expectedHeight) : new byte[lakeLen];
+        if (!compact) deflate.ReadExactly(lake);
         var riverLen = br.ReadInt32();
         if (riverLen != 0 && riverLen != expectedRiverLen) { reason = $"invalid river buffer length {riverLen}"; return null; }
-        var river = riverLen > 0 ? new byte[riverLen] : Array.Empty<byte>();
-        if (riverLen > 0) br.BaseStream.ReadExactly(river, 0, riverLen);
+        CachedRiverAtlas? atlas = null;
+        var river = Array.Empty<byte>();
+        if (riverLen > 0 && compact)
+        {
+            atlas = projection.ReadRiverAtlas(deflate, expectedWidth, expectedHeight);
+            // A dense map may not fit the atlas. Replay the already checked
+            // payload once through the original full-resolution path.
+            if (!atlas.HasValue)
+                return DecodeHydrologyPayload(compressed, payloadLength, expectedWidth, expectedHeight, null, out reason);
+            river = atlas.Value.Pixels;
+        }
+        else if (riverLen > 0)
+        {
+            river = new byte[riverLen];
+            deflate.ReadExactly(river);
+        }
 
         reason = "";
         return new HydrologyBootCacheData
         {
             LakeSdfR8 = lake,
             RiverCentreRgba8 = river,
+            HalfResolutionLake = compact,
+            RiverAtlas = atlas,
             HydrologySource = source
         };
     }
@@ -1279,7 +1377,13 @@ public static class MapBootCache
         int height,
         int politicalScale,
         PoliticalRasterBootCacheData data,
-        out string error)
+        out string error) =>
+        WritePoliticalRasters(targetPath, regionFingerprint, width, height, politicalScale, data,
+            out error, mobilePlateOnly: false);
+
+    private static bool WritePoliticalRasters(
+        string targetPath, ulong regionFingerprint, int width, int height, int politicalScale,
+        PoliticalRasterBootCacheData data, out string error, bool mobilePlateOnly)
     {
         error = "";
         if (ModOverlayPolicy.IsActive) { error = "bypassed: mod overlay active"; return false; }
@@ -1289,7 +1393,7 @@ public static class MapBootCache
             error = "invalid political raster cache arguments";
             return false;
         }
-        if (!ValidatePoliticalBuffers(data, plateCount, fullRgBytes))
+        if (!ValidatePoliticalBuffers(data, plateCount, fullRgBytes, mobilePlateOnly))
         {
             error = "political raster buffer length mismatch";
             return false;
@@ -1301,16 +1405,24 @@ public static class MapBootCache
             WriteLz4UShortBlock(payloadWriter, data.PlateProvinces);
             WriteLz4UShortBlock(payloadWriter, data.PlateHolders);
             WriteLz4Block(payloadWriter, data.PlateGeography);
-            WriteLz4Block(payloadWriter, data.PlateClass);
-            WriteLz4Block(payloadWriter, data.RegionIds);
-            WriteLz4Block(payloadWriter, data.ProvinceIds);
-            WriteLz4Block(payloadWriter, data.NationIds);
+            if (!mobilePlateOnly)
+            {
+                WriteLz4Block(payloadWriter, data.PlateClass);
+                WriteLz4Block(payloadWriter, data.RegionIds);
+                WriteLz4Block(payloadWriter, data.ProvinceIds);
+                WriteLz4Block(payloadWriter, data.NationIds);
+            }
 
             var payloadSpan = payloadWriter.WrittenSpan;
+            if (mobilePlateOnly && payloadSpan.Length > MobilePlateMaxBytes - PoliticalRasterHeaderSizeBytes)
+            {
+                error = "mobile plate exceeds cache budget";
+                return false;
+            }
             var checksum = ComputeFnv1a64(payloadSpan);
             Span<byte> header = stackalloc byte[PoliticalRasterHeaderSizeBytes];
             var hw = new SpanWriter(header);
-            hw.WriteUInt32(PoliticalRasterMagic);
+            hw.WriteUInt32(mobilePlateOnly ? MobilePlateMagic : PoliticalRasterMagic);
             hw.WriteInt32(PoliticalRasterFormatVersion);
             hw.WriteUInt64(regionFingerprint);
             hw.WriteInt32(width);
@@ -1373,7 +1485,8 @@ public static class MapBootCache
 
     private static bool TryReadPoliticalRastersFile(
         string filePath, ulong expectedFingerprint, int expectedWidth, int expectedHeight,
-        int expectedPoliticalScale, out PoliticalRasterBootCacheData data, out string reason, bool retainDerivedIds)
+        int expectedPoliticalScale, out PoliticalRasterBootCacheData data, out string reason,
+        bool retainDerivedIds, bool mobilePlateOnly = false)
     {
         data = null;
         if (!CanReadCachePath(filePath, "political raster cache file not found", out reason)) return false;
@@ -1387,8 +1500,14 @@ public static class MapBootCache
         try
         {
             using var stream = OpenReadStream(filePath);
+            if (mobilePlateOnly && stream.Length > MobilePlateMaxBytes)
+            {
+                reason = "mobile plate exceeds cache budget";
+                return false;
+            }
             if (!TryReadPoliticalHeader(stream, expectedFingerprint, expectedWidth, expectedHeight, expectedPoliticalScale,
-                    out var payloadLength, out var expectedChecksum, out reason))
+                    mobilePlateOnly ? MobilePlateMagic : PoliticalRasterMagic, out var payloadLength,
+                    out var expectedChecksum, out reason))
                 return false;
 
             rentedPayload = ArrayPool<byte>.Shared.Rent(payloadLength);
@@ -1400,7 +1519,7 @@ public static class MapBootCache
                 return false;
             }
 
-            data = DecodePoliticalRasters(payloadSpan, plateCount, fullRgBytes, retainDerivedIds);
+            data = DecodePoliticalRasters(payloadSpan, plateCount, fullRgBytes, retainDerivedIds, mobilePlateOnly);
             if (data is null) { reason = "corrupt political raster LZ4 payload"; return false; }
             reason = $"hit ({Path.GetFileName(filePath)}, {payloadLength / 1024:N0} KB)";
             return true;
@@ -1417,14 +1536,16 @@ public static class MapBootCache
         }
     }
 
-    private static bool ValidatePoliticalBuffers(PoliticalRasterBootCacheData data, int plateCount, int fullRgBytes) =>
+    private static bool ValidatePoliticalBuffers(PoliticalRasterBootCacheData data, int plateCount, int fullRgBytes,
+        bool mobilePlateOnly) =>
         data.PlateProvinces is not null && data.PlateProvinces.Length == plateCount &&
         data.PlateHolders is not null && data.PlateHolders.Length == plateCount &&
         data.PlateGeography is not null && data.PlateGeography.Length == plateCount &&
-        data.PlateClass is not null && data.PlateClass.Length == plateCount &&
-        data.RegionIds is not null && data.RegionIds.Length == fullRgBytes &&
-        data.ProvinceIds is not null && data.ProvinceIds.Length == fullRgBytes &&
-        data.NationIds is not null && data.NationIds.Length == fullRgBytes;
+        (mobilePlateOnly || (
+            data.PlateClass is not null && data.PlateClass.Length == plateCount &&
+            data.RegionIds is not null && data.RegionIds.Length == fullRgBytes &&
+            data.ProvinceIds is not null && data.ProvinceIds.Length == fullRgBytes &&
+            data.NationIds is not null && data.NationIds.Length == fullRgBytes));
 
     private static bool TryReadPoliticalHeader(
         FileStream stream,
@@ -1432,6 +1553,7 @@ public static class MapBootCache
         int expectedWidth,
         int expectedHeight,
         int expectedPoliticalScale,
+        uint expectedMagic,
         out int payloadLength,
         out ulong expectedChecksum,
         out string reason)
@@ -1443,7 +1565,7 @@ public static class MapBootCache
         stream.ReadExactly(header);
         var r = new SpanReader(header);
         var magic = r.ReadUInt32();
-        if (magic != PoliticalRasterMagic) { reason = $"bad political raster magic 0x{magic:X8}"; return false; }
+        if (magic != expectedMagic) { reason = $"bad political raster magic 0x{magic:X8}"; return false; }
         var version = r.ReadInt32();
         if (version != PoliticalRasterFormatVersion) { reason = $"political raster version mismatch {version} != {PoliticalRasterFormatVersion}"; return false; }
         if (r.ReadUInt64() != expectedFingerprint)
@@ -1471,19 +1593,26 @@ public static class MapBootCache
     }
 
     private static PoliticalRasterBootCacheData DecodePoliticalRasters(
-        ReadOnlySpan<byte> payloadSpan, int plateCount, int fullRgBytes, bool retainDerivedIds)
+        ReadOnlySpan<byte> payloadSpan, int plateCount, int fullRgBytes, bool retainDerivedIds, bool mobilePlateOnly)
     {
         var plateProvinces = new ushort[plateCount];
         var plateHolders = new ushort[plateCount];
         var plateGeography = new byte[plateCount];
-        var plateClass = new byte[plateCount];
 
         var offset = 0;
         if (!TryReadLz4UShortBlock(payloadSpan, ref offset, plateProvinces) ||
             !TryReadLz4UShortBlock(payloadSpan, ref offset, plateHolders) ||
-            !TryReadLz4ByteBlock(payloadSpan, ref offset, plateGeography) ||
-            !TryReadLz4ByteBlock(payloadSpan, ref offset, plateClass))
+            !TryReadLz4ByteBlock(payloadSpan, ref offset, plateGeography))
             return null;
+        if (mobilePlateOnly)
+            return offset != payloadSpan.Length ? null : new PoliticalRasterBootCacheData
+            {
+                PlateProvinces = plateProvinces,
+                PlateHolders = plateHolders,
+                PlateGeography = plateGeography
+            };
+        var plateClass = new byte[plateCount];
+        if (!TryReadLz4ByteBlock(payloadSpan, ref offset, plateClass)) return null;
 
         // The three independent v1 blocks stay in file order. Decode the province layer last
         // so its 5760x2880 RG8 buffer can also validate both derived layers (63.28 MiB saved).

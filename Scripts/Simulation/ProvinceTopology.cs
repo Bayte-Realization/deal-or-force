@@ -205,6 +205,10 @@ public sealed class ProvinceTopology
     public int RiverCrossingCount => _riverCrossings.Count;
     public TerrainDefinition[] TerrainByProvince { get; private set; } = Array.Empty<TerrainDefinition>();
     public byte[] TerrainSurfaceSlots { get; internal set; } = Array.Empty<byte>();
+
+    // Display-only staging from a mobile boot cache. Never used for terrain
+    // queries, campaign copies, saves or the full-resolution cache writer.
+    internal byte[] PendingHalfTerrainSlots { get; set; } = Array.Empty<byte>();
     public TerrainDefinition TerrainAt(int province) => province > 0 && province < TerrainByProvince.Length
         ? TerrainByProvince[province] : TerrainCatalog.Get("plains");
     public void AttachTerrain() => TerrainByProvince = TerrainCatalog.Bind(this);

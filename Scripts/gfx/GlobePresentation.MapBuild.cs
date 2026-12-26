@@ -52,15 +52,34 @@ public sealed partial class GlobePresentation
         IReadOnlyList<RiverLabelAnchor> riverAnchors;
         byte[] hydrologyPixels = null;
         byte[] riverCentrePixels = null;
+        var halfLakeFromCache = false;
+        Simulation.CachedRiverAtlas? cachedRiverAtlas = null;
         bool cacheHit;
         var hydroCacheHit = false;
         var rasterCacheHit = false;
+
+        bool TryReadWaterLayers()
+        {
+            if (!Simulation.MapBootCache.TryReadHydrology(
+                    cacheDirectory, regionFingerprint, MapWidth, MapHeight,
+                    out var water, out _, shippedHydrologyCachePath,
+                    lowMemoryMobile && halfResGpuMaps && compactRivers ? HydrologySurfaceData.MobileCache : null))
+                return false;
+            hydroCacheHit = true;
+            halfLakeFromCache = water.HalfResolutionLake;
+            cachedRiverAtlas = water.RiverAtlas;
+            hydrologyPixels = water.LakeSdfR8;
+            riverCentrePixels = water.RiverCentreRgba8.Length > 0 ? water.RiverCentreRgba8 : null;
+            if (!string.IsNullOrWhiteSpace(water.HydrologySource)) hydrologySource = water.HydrologySource;
+            return true;
+        }
 
         reportProgress?.Invoke("Checking map boot cache", 42);
         stageWatch.Restart();
         if (Simulation.MapBootCache.TryRead(
                 cacheDirectory, regionFingerprint, sourceWidth, sourceHeight,
-                out var cached, out var cacheReason, shippedCachePath))
+                out var cached, out var cacheReason, shippedCachePath, attachCrossings: true,
+                halfTerrain: lowMemoryMobile && halfResGpuMaps && !reducedMap))
         {
             cacheHit = true;
             Simulation.MapRasterCatalog.ReleasePrefetch();
@@ -72,7 +91,8 @@ public sealed partial class GlobePresentation
             regionAnchors = FromCachedAnchors(cached.RegionAnchors);
             riverAnchors = FromCachedRiverAnchors(cached.RiverAnchors);
 
-            if (!reducedMap && provinces.TerrainSurfaceSlots.Length != sourceWidth * sourceHeight)
+            if (!reducedMap && provinces.PendingHalfTerrainSlots.Length == 0 &&
+                provinces.TerrainSurfaceSlots.Length != sourceWidth * sourceHeight)
             {
                 stageWatch.Restart();
                 provinces.AttachTerrain();
@@ -83,15 +103,8 @@ public sealed partial class GlobePresentation
             {
                 reportProgress?.Invoke("Loading cached river and lake layers", 47);
                 stageWatch.Restart();
-                if (Simulation.MapBootCache.TryReadHydrology(
-                        cacheDirectory, regionFingerprint, MapWidth, MapHeight,
-                        out var cachedHydro, out _, shippedHydrologyCachePath))
+                if (TryReadWaterLayers())
                 {
-                    hydroCacheHit = true;
-                    hydrologyPixels = cachedHydro.LakeSdfR8;
-                    riverCentrePixels = cachedHydro.RiverCentreRgba8.Length > 0 ? cachedHydro.RiverCentreRgba8 : null;
-                    if (!string.IsNullOrWhiteSpace(cachedHydro.HydrologySource))
-                        hydrologySource = cachedHydro.HydrologySource;
                     cacheIoMs += stageWatch.Elapsed.TotalMilliseconds;
                 }
                 else
@@ -140,23 +153,8 @@ public sealed partial class GlobePresentation
                 var hydrology = Simulation.HydrologyCatalog.BuildRaster(sourceWidth, sourceHeight);
                 hydrologySource = hydrology.Source;
                 provinces.AttachHydrology(hydrology);
-                if (!reducedMap)
-                {
-                    if (Simulation.MapBootCache.TryReadHydrology(
-                            cacheDirectory, regionFingerprint, MapWidth, MapHeight,
-                            out var cachedHydro, out _, shippedHydrologyCachePath))
-                    {
-                        hydroCacheHit = true;
-                        hydrologyPixels = cachedHydro.LakeSdfR8;
-                        riverCentrePixels = cachedHydro.RiverCentreRgba8.Length > 0 ? cachedHydro.RiverCentreRgba8 : null;
-                        if (!string.IsNullOrWhiteSpace(cachedHydro.HydrologySource))
-                            hydrologySource = cachedHydro.HydrologySource;
-                    }
-                    else
-                    {
-                        BuildHydrologySurfaceLayers(hydrology, lowMemoryMobile: true, out hydrologyPixels, out riverCentrePixels);
-                    }
-                }
+                if (!reducedMap && !TryReadWaterLayers())
+                    BuildHydrologySurfaceLayers(hydrology, lowMemoryMobile: true, out hydrologyPixels, out riverCentrePixels);
                 hydroMs += stageWatch.Elapsed.TotalMilliseconds;
 
                 reportProgress?.Invoke("Computing territory labels", 49);
@@ -220,7 +218,7 @@ public sealed partial class GlobePresentation
             };
             Simulation.MapBootCache.TryWrite(
                 cacheDirectory, regionFingerprint, cacheBundle, out _, includeTerrainSurfaceSlots: !reducedMap);
-            if (!reducedMap && hydrologyPixels is not null)
+            if (!reducedMap && !hydroCacheHit && hydrologyPixels is not null)
             {
                 Simulation.MapBootCache.TryWriteHydrology(
                     cacheDirectory, regionFingerprint, MapWidth, MapHeight,
@@ -246,14 +244,23 @@ public sealed partial class GlobePresentation
         byte[] plateGeography = null;
         byte[] plateClass = null;
         byte[] provinceIds = null;
+        // The extra frontier pass needs the full control grid. Only the
+        // packed phone renderer can start with the three plate inputs alone.
+        var allowMobilePlate = lowMemoryMobile && halfResGpuMaps && !buildFrontier && !reducedMap;
+        var mobilePlateHit = false;
+        var mobilePlateWritten = false;
 
         if (cacheHit)
         {
             reportProgress?.Invoke("Checking packed raster cache", 50);
             stageWatch.Restart();
-            if (Simulation.MapBootCache.TryReadPoliticalRasters(
+            Simulation.PoliticalRasterBootCacheData cachedRasters = null;
+            mobilePlateHit = allowMobilePlate && Simulation.MapBootCache.TryReadMobilePlate(
+                cacheDirectory, regionFingerprint, provinces, MapWidth, MapHeight, PoliticalScale,
+                out cachedRasters, out _);
+            if (mobilePlateHit || Simulation.MapBootCache.TryReadPoliticalRasters(
                     cacheDirectory, regionFingerprint, MapWidth, MapHeight, PoliticalScale,
-                    out var cachedRasters, out _, shippedPoliticalRasterCachePath, retainDerivedIds: false))
+                    out cachedRasters, out _, shippedPoliticalRasterCachePath, retainDerivedIds: false))
             {
                 rasterCacheHit = true;
                 plateProvinces = cachedRasters.PlateProvinces;
@@ -284,9 +291,8 @@ public sealed partial class GlobePresentation
             ? Task.Run(() => FrontierImage(frontierAuthored, provinces, provinces.ProvinceToNation, provinces.ProvinceToNation))
             : null;
 
-        // A phone does not write a full political cache on a miss. Its one GPU ID layer
-        // can be sampled from the topology without staging another 5760x2880 RG8 array.
-        var directProvinceIds = !rasterCacheHit && lowMemoryMobile && halfResGpuMaps;
+        // Both cold and warm phone plates use the same direct 2x2 ID projection.
+        var directProvinceIds = (!rasterCacheHit || mobilePlateHit) && lowMemoryMobile && halfResGpuMaps;
         if (!rasterCacheHit)
         {
             plateProvinces = new ushort[politicalWidth * politicalHeight];
@@ -423,7 +429,21 @@ public sealed partial class GlobePresentation
             }
             pixelMs = stageWatch.Elapsed.TotalMilliseconds;
 
-            if (regionIds is not null && nationIds is not null)
+            if (allowMobilePlate)
+            {
+                stageWatch.Restart();
+                mobilePlateWritten = Simulation.MapBootCache.TryWriteMobilePlate(
+                    cacheDirectory, regionFingerprint, provinces, MapWidth, MapHeight, PoliticalScale,
+                    new Simulation.PoliticalRasterBootCacheData
+                    {
+                        PlateProvinces = plateProvinces,
+                        PlateHolders = plateHolders,
+                        PlateGeography = plateGeography
+                    },
+                    out _);
+                cacheIoMs += stageWatch.Elapsed.TotalMilliseconds;
+            }
+            else if (regionIds is not null && nationIds is not null)
             {
                 stageWatch.Restart();
                 Simulation.MapBootCache.TryWritePoliticalRasters(
@@ -465,7 +485,8 @@ public sealed partial class GlobePresentation
         if (provinces.ProvinceCount > ushort.MaxValue)
             throw new InvalidOperationException($"Province count {provinces.ProvinceCount} exceeds the 16-bit map contract.");
 
-        var riverAtlas = compactRivers ? HydrologySurfaceData.PackRiverCentreline(riverCentrePixels, MapWidth, MapHeight) : null;
+        var riverAtlas = cachedRiverAtlas ??
+            (compactRivers ? HydrologySurfaceData.PackRiverCentreline(riverCentrePixels, MapWidth, MapHeight) : null);
         var riverPixelsOut = riverAtlas?.Pixels ?? riverCentrePixels;
         var riverWidthOut = riverAtlas?.Width ?? MapWidth;
         var riverHeightOut = riverAtlas?.Height ?? MapHeight;
@@ -491,7 +512,12 @@ public sealed partial class GlobePresentation
                     out _, out provinceIds, out _,
                     out gpuMapWidth, out gpuMapHeight);
             }
-            if (!reducedMap && hydrologyPixels is not null)
+            if (halfLakeFromCache)
+            {
+                gpuHydrologyWidth = MapWidth / 2;
+                gpuHydrologyHeight = MapHeight / 2;
+            }
+            else if (!reducedMap && hydrologyPixels is not null)
             {
                 hydrologyPixels = DownsampleMobileHydrologyHalfRes(
                     hydrologyPixels, MapWidth, MapHeight,
@@ -518,8 +544,9 @@ public sealed partial class GlobePresentation
 
         GD.Print($"[dof-boot] map_worker total_ms={totalWatch.Elapsed.TotalMilliseconds:F0} cache_hit={cacheHit} hydro_cache={hydroCacheHit} raster_cache={rasterCacheHit} " +
                  $"cache_io_ms={cacheIoMs:F0} topology_ms={topoMs:F0} hydrology_ms={hydroMs:F0} anchors_ms={anchorMs:F0} " +
-                 $"pixel_loop_ms={pixelMs:F0} plate_ms={plateMs:F0} reduced={reducedMap} mobile={lowMemoryMobile} half_res_gpu={halfResGpuMaps} gpu_map={gpuMapWidth}x{gpuMapHeight} id_blocks={idBlockW}x{idBlockH} ({cacheReason})");
-        GD.Print($"[dof-boot] river_texture_bytes={riverPixelsOut?.Length ?? 0} compact={riverAtlas.HasValue}");
+                 $"pixel_loop_ms={pixelMs:F0} plate_ms={plateMs:F0} reduced={reducedMap} mobile={lowMemoryMobile} half_res_gpu={halfResGpuMaps} gpu_map={gpuMapWidth}x{gpuMapHeight} id_blocks={idBlockW}x{idBlockH} " +
+                 $"mobile_plate_hit={mobilePlateHit} mobile_plate_written={mobilePlateWritten} streamed_terrain={provinces.PendingHalfTerrainSlots.Length > 0} ({cacheReason})");
+        GD.Print($"[dof-boot] river_texture_bytes={riverPixelsOut?.Length ?? 0} compact={riverAtlas.HasValue} streamed={halfLakeFromCache}");
 
         return new MapBuildResult
         {

@@ -514,6 +514,8 @@ public sealed partial class GlobePresentation
     private void ApplyTerrainPresentation(ProvinceTopology topology)
     {
         _crossoverGroundPixels = null;
+        var halfSlots = topology.PendingHalfTerrainSlots;
+        topology.PendingHalfTerrainSlots = Array.Empty<byte>();
         if (ReducedMap)
         {
             // Province terrain data stays intact for combat/marching. This byte
@@ -549,14 +551,17 @@ public sealed partial class GlobePresentation
             _globeMaterial.SetShaderParameter("terrain_tiles", CreateArray(grain, 1));
         }
         else UploadTerrainTiles(definitions, prepared);
-        if (topology.TerrainSurfaceSlots is null || topology.TerrainSurfaceSlots.Length != topology.Width * topology.Height)
+        // A mode change between map worker and upload may need the full raster again.
+        var useHalfSlots = halfResGpuMaps && halfSlots.Length > 0 &&
+            halfSlots.Length == (topology.Width / 2) * (topology.Height / 2);
+        if (!useHalfSlots && topology.TerrainSurfaceSlots?.Length != topology.Width * topology.Height)
             topology.AttachTerrain();
-        var hasSlots = topology.TerrainSurfaceSlots is { Length: > 0 } slotsData && slotsData.Length == topology.Width * topology.Height;
+        var hasSlots = useHalfSlots || topology.TerrainSurfaceSlots?.Length == topology.Width * topology.Height;
         if (hasSlots)
         {
-            var surfW = topology.Width;
-            var surfH = topology.Height;
-            var surfBytes = halfResGpuMaps
+            var surfW = useHalfSlots ? topology.Width / 2 : topology.Width;
+            var surfH = useHalfSlots ? topology.Height / 2 : topology.Height;
+            var surfBytes = useHalfSlots ? halfSlots : halfResGpuMaps
                 ? DownsampleMobileTerrainSlotsHalfRes(topology.TerrainSurfaceSlots, topology.Width, topology.Height, out surfW, out surfH)
                 : topology.TerrainSurfaceSlots;
             if (oldGroundWaits)
@@ -704,21 +709,7 @@ public sealed partial class GlobePresentation
                 var b = source[row0 + sx0 + 1];
                 var c = source[row1 + sx0];
                 var d = source[row1 + sx0 + 1];
-                if (a == b && a == c && a == d)
-                {
-                    dst[dstRow + hx] = a;
-                    continue;
-                }
-                var c0 = 1 + (a == b ? 1 : 0) + (a == c ? 1 : 0) + (a == d ? 1 : 0);
-                var c1 = 1 + (b == a ? 1 : 0) + (b == c ? 1 : 0) + (b == d ? 1 : 0);
-                var c2 = 1 + (c == a ? 1 : 0) + (c == b ? 1 : 0) + (c == d ? 1 : 0);
-                var c3 = 1 + (d == a ? 1 : 0) + (d == b ? 1 : 0) + (d == c ? 1 : 0);
-                var best = a;
-                var bestCount = c0;
-                if (c1 > bestCount) { bestCount = c1; best = b; }
-                if (c2 > bestCount) { bestCount = c2; best = c; }
-                if (c3 > bestCount) best = d;
-                dst[dstRow + hx] = best;
+                dst[dstRow + hx] = MapBootCache.TerrainSlotWinner(a, b, c, d);
             }
         });
         return dst;

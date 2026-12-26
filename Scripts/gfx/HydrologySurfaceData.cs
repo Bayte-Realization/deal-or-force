@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using DealOrForce.Simulation;
 
@@ -9,61 +10,123 @@ namespace DealOrForce;
 public static class HydrologySurfaceData
 {
     internal const int RiverTileSide = 32;
+    private const int AtlasWidth = 2048;
+    private const int AtlasColumns = AtlasWidth / RiverTileSide;
+    private const int TileBytes = RiverTileSide * RiverTileSide * 4;
+    private const int TilesPerPage = 16; // 64 KiB, below the large-object threshold
 
-    internal readonly record struct RiverCentreAtlas(byte[] Pixels, int Width, int Height, int HeaderRows);
+    internal static readonly HydrologyProjection MobileCache = new(ReadHalfLake, ReadRiverAtlas);
 
-    /// <summary>Pack only tiles that contain river samples. The first rows map source tiles
-    /// to atlas tiles using a little-endian, one-based index in RG. Zero means dry land.</summary>
-    internal static RiverCentreAtlas? PackRiverCentreline(byte[] source, int width, int height)
+    /// <summary>Same 2x2 filter as the full raster path. Only two source rows are live.</summary>
+    private static byte[] ReadHalfLake(Stream input, int width, int height)
+    {
+        var rows = new byte[checked(width * 2)];
+        var pixels = new byte[checked(width / 2 * (height / 2))];
+        var write = 0;
+        for (var y = 0; y < height; y += 2)
+        {
+            input.ReadExactly(rows);
+            for (var x = 0; x < width; x += 2)
+            {
+                var sum = rows[x] + rows[x + 1] + rows[width + x] + rows[width + x + 1];
+                pixels[write++] = (byte)((sum + 2) >> 2);
+            }
+        }
+        return pixels;
+    }
+
+    /// <summary>Pack only tiles containing river samples. The header maps source tiles
+    /// to one-based atlas indices in little-endian RG. Zero means dry land.</summary>
+    internal static CachedRiverAtlas? PackRiverCentreline(byte[] source, int width, int height)
     {
         if (source is null || width <= 0 || height <= 0 || source.Length != (long)width * height * 4)
             return null;
+        return BuildRiverAtlas(width, height, source, null);
+    }
 
-        const int atlasWidth = 2048;
-        const int atlasColumns = atlasWidth / RiverTileSide;
+    private static CachedRiverAtlas? ReadRiverAtlas(Stream input, int width, int height) =>
+        BuildRiverAtlas(width, height, null, input);
+
+    // In-memory and compressed sources share wet-tile detection, numbering and layout.
+    // Deflate cannot seek back to a tile when the final height becomes known. Hold one
+    // band of rows, keeping wet tiles in small pages until the exact atlas can be allocated.
+    private static CachedRiverAtlas? BuildRiverAtlas(int width, int height, byte[] source, Stream input)
+    {
         var columns = (width - 1) / RiverTileSide + 1;
         var rows = (height - 1) / RiverTileSide + 1;
         var tileCount = columns * rows;
-        if (tileCount > ushort.MaxValue) return null;
-        var headerRows = (tileCount + atlasWidth - 1) / atlasWidth;
-
+        var maxSide = Math.Max(width, height);
+        if (tileCount > ushort.MaxValue || maxSide < AtlasWidth) return null;
+        var headerRows = (tileCount + AtlasWidth - 1) / AtlasWidth;
+        var sourceBytes = checked(width * height * 4);
+        var maxHeight = Math.Min(maxSide, (sourceBytes - 1) / (AtlasWidth * 4));
+        if (maxHeight < headerRows) return null;
+        var maxTiles = (maxHeight - headerRows) / RiverTileSide * AtlasColumns;
+        var stride = width * 4;
         var wetTiles = new List<int>();
-        for (var tile = 0; tile < tileCount; tile++)
+        byte[][] band = null;
+        List<byte[]> pages = null;
+        if (input is not null)
         {
-            var left = tile % columns * RiverTileSide;
-            var top = tile / columns * RiverTileSide;
-            var right = Math.Min(left + RiverTileSide, width);
-            var bottom = Math.Min(top + RiverTileSide, height);
-            var wet = false;
-            for (var y = top; y < bottom && !wet; y++)
-                for (var at = (y * width + left) * 4 + 2; at < (y * width + right) * 4; at += 4)
-                    if (source[at] != 0) { wet = true; break; }
-            if (wet) wetTiles.Add(tile);
+            // Unusually dense maps go through the full reader before staging
+            // more than 16 MiB. They still use the same atlas decision below.
+            maxTiles = Math.Min(maxTiles, 16 * 1024 * 1024 / TileBytes);
+            band = new byte[Math.Min(RiverTileSide, height)][];
+            for (var row = 0; row < band.Length; row++) band[row] = new byte[stride];
+            pages = new List<byte[]>();
         }
 
-        var atlasHeight = headerRows + (wetTiles.Count + atlasColumns - 1) / atlasColumns * RiverTileSide;
-        var size = (long)atlasWidth * atlasHeight * 4;
-        if (size >= source.Length || Math.Max(atlasWidth, atlasHeight) > Math.Max(width, height)) return null;
-        var pixels = new byte[(int)size];
+        for (var ty = 0; ty < rows; ty++)
+        {
+            var top = ty * RiverTileSide;
+            var tileHeight = Math.Min(RiverTileSide, height - top);
+            if (input is not null)
+                for (var y = 0; y < tileHeight; y++) input.ReadExactly(band[y]);
+            for (var tx = 0; tx < columns; tx++)
+            {
+                var left = tx * RiverTileSide;
+                var rowBytes = Math.Min(RiverTileSide, width - left) * 4;
+                var wet = false;
+                for (var y = 0; y < tileHeight && !wet; y++)
+                {
+                    var bytes = input is null ? source : band[y];
+                    var start = (input is null ? (top + y) * stride : 0) + left * 4;
+                    for (var at = start + 2; at < start + rowBytes; at += 4)
+                        if (bytes[at] != 0) { wet = true; break; }
+                }
+                if (!wet) continue;
+                if (wetTiles.Count == maxTiles) return null;
+                var index = wetTiles.Count;
+                wetTiles.Add(ty * columns + tx);
+                if (pages is null) continue;
+                var slot = index % TilesPerPage;
+                if (slot == 0) pages.Add(new byte[TilesPerPage * TileBytes]);
+                for (var y = 0; y < tileHeight; y++)
+                    Buffer.BlockCopy(band[y], left * 4, pages[^1], slot * TileBytes + y * RiverTileSide * 4, rowBytes);
+            }
+        }
+
+        var atlasHeight = headerRows + (wetTiles.Count + AtlasColumns - 1) / AtlasColumns * RiverTileSide;
+        var pixels = new byte[AtlasWidth * atlasHeight * 4];
         for (var index = 0; index < wetTiles.Count; index++)
         {
             var tile = wetTiles[index];
             var ordinal = index + 1;
             pixels[tile * 4] = (byte)ordinal;
             pixels[tile * 4 + 1] = (byte)(ordinal >> 8);
-
             var sourceX = tile % columns * RiverTileSide;
             var sourceY = tile / columns * RiverTileSide;
-            var targetX = index % atlasColumns * RiverTileSide;
-            var targetY = headerRows + index / atlasColumns * RiverTileSide;
+            var targetX = index % AtlasColumns * RiverTileSide;
+            var targetY = headerRows + index / AtlasColumns * RiverTileSide;
             var rowBytes = Math.Min(width - sourceX, RiverTileSide) * 4;
             var tileHeight = Math.Min(height - sourceY, RiverTileSide);
+            var from = pages is null ? source : pages[index / TilesPerPage];
+            var start = pages is null ? sourceY * stride + sourceX * 4 : index % TilesPerPage * TileBytes;
+            var pitch = pages is null ? stride : RiverTileSide * 4;
             for (var y = 0; y < tileHeight; y++)
-                Buffer.BlockCopy(source, ((sourceY + y) * width + sourceX) * 4, pixels,
-                    ((targetY + y) * atlasWidth + targetX) * 4, rowBytes);
+                Buffer.BlockCopy(from, start + y * pitch, pixels, ((targetY + y) * AtlasWidth + targetX) * 4, rowBytes);
         }
-
-        return new RiverCentreAtlas(pixels, atlasWidth, atlasHeight, headerRows);
+        return new CachedRiverAtlas(pixels, AtlasWidth, atlasHeight, headerRows);
     }
 
     /// <summary>
