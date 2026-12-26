@@ -259,7 +259,7 @@ public static class OpinionSystem
 
     // Shared by individual settles and batch packing. A stale dispute index can only
     // cost a scan. Never use it to rule out a claim after an ownership change.
-    private static bool ClaimTerms(Campaign campaign, Nation left, Nation right,
+    internal static bool ClaimTerms(Campaign campaign, Nation left, Nation right,
         TerritorialDisputeIndex disputes, bool useDisputes, out float wLeft, out float wRight, out float bonus)
     {
         wLeft = wRight = bonus = 0f;
@@ -335,6 +335,30 @@ public static class OpinionSystem
         if (relation is null) return;
         Explain(campaign, relation, true, out politics, out identity, out social, out claims, out geopolitics,
             explain, ReasonPass.Settle);
+    }
+
+    /// <summary>
+    /// Fast non-explaining settle for AI pairs whose five continuous additives were already
+    /// evaluated by the batched weekly diplomacy precheck kernel. Operation order is identical
+    /// to <see cref="Explain"/> with <c>explain: false</c>.
+    /// </summary>
+    internal static void SettleWithAdditives(Campaign campaign, DiplomaticRelation relation,
+        float politics, float identity, float social, float claims, float geopolitics)
+    {
+        if (relation is null) return;
+        var (total, witnessedAgainst, witnessedFor) = ReadReasons(campaign, relation, ReasonPass.Settle, explain: false);
+        var sway = ForeignSway.OpinionTerm(relation);
+        if (sway != 0f) total += sway;
+        var floor = MathF.Min(0f, campaign.Defines.ThirdPartyOpinionFloor);
+        if (witnessedAgainst < floor) total += floor - witnessedAgainst;
+        var ceiling = MathF.Max(0f, campaign.Defines.ThirdPartyOpinionCeiling);
+        if (witnessedFor > ceiling) total -= witnessedFor - ceiling;
+        if (MathF.Abs(politics) >= 0.05f) total += politics;
+        if (identity >= 0.05f) total += identity;
+        if (MathF.Abs(social) >= 0.05f) total += social;
+        if (MathF.Abs(claims) >= 0.05f) total += claims;
+        if (MathF.Abs(geopolitics) >= 0.05f) total += geopolitics;
+        relation.Opinion = M.Clamp(total, -100f, 100f);
     }
 
     internal static void PruneInertReasons(Campaign campaign, DiplomaticRelation relation) =>

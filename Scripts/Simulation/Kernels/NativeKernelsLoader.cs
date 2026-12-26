@@ -58,6 +58,9 @@ public static partial class NativeKernelsLoader
         ReadEnvFlag("DOF_NATIVE_COHORT_MERGE", defaultValue: false);
     public const uint CapRegionAlienation = 1u << 19;
     public const uint CapEquipment = 1u << 30;
+    public const uint CapAiDiplomacyPrecheck = 1u << 31;
+    public static bool EnableAiPrecheck { get; set; } =
+        ReadEnvFlag("DOF_NATIVE_AI_PRECHECK", defaultValue: false);
     internal static bool EnableEquipment { get; set; } =
         ReadEnvFlag("DOF_NATIVE_EQUIPMENT", defaultValue: OperatingSystem.IsWindows() &&
             RuntimeInformation.ProcessArchitecture == Architecture.X64);
@@ -183,6 +186,20 @@ public static partial class NativeKernelsLoader
         if (SimulateUnavailableForTests) return false;
         EnsureInitialized();
         return _available && (_capabilities & capMask) == capMask;
+    }
+
+    // The verified handle is retained for the process lifetime. Optional additions to a
+    // feature can be absent on an older DLL. Probe each name just once, including misses.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, nint> OptionalExports =
+        new(StringComparer.Ordinal);
+
+    internal static bool TryOptionalExport(uint capabilities, string name, out nint address)
+    {
+        address = 0;
+        if (!HasCapability(capabilities) || string.IsNullOrEmpty(name)) return false;
+        address = OptionalExports.GetOrAdd(name, static symbol =>
+            NativeLibrary.TryGetExport(_libraryHandle, symbol, out var entry) ? entry : 0);
+        return address != 0;
     }
 
     // This pair shares an allocation. Resolve both entry points on the verified
@@ -334,6 +351,9 @@ public static partial class NativeKernelsLoader
             if ((_capabilities & CapEquipment) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_equipment_allocate_v1", out _))
                 _capabilities &= ~CapEquipment;
+            if ((_capabilities & CapAiDiplomacyPrecheck) != 0 &&
+                !NativeLibrary.TryGetExport(handle, "dof_dip_ai_precheck_batch_v1", out _))
+                _capabilities &= ~CapAiDiplomacyPrecheck;
             if ((_capabilities & CapMovementPeople) != 0 &&
                 !NativeLibrary.TryGetExport(handle, "dof_movement_support_v1", out _))
                 _capabilities &= ~CapMovementPeople;

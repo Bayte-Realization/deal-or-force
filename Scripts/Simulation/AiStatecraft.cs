@@ -434,6 +434,8 @@ public static partial class AiStatecraft
             // wars and organisations. The serial commit may change them again.
             var lod = anyDiplomacy && NormalizeDiplomaticLodMode(defines.AiDiplomacyLodMode) != "full"
                 ? GetLodSnapshot(campaign, fastInTick: true) : null;
+            var dipScanTable = anyDiplomacy
+                ? EnsureDipScanTable(campaign, identityOn, intelligenceOn, standingMultiMask) : null;
             var minHulls = defines.AiInvasionMinimumHulls;
             var reach = defines.AiInvasionSearchDegrees;
             var wantedOverseas = Math.Max(1, defines.AiOverseasTargetsConsidered);
@@ -460,26 +462,14 @@ public static partial class AiStatecraft
                             if (circleCount > 0)
                             {
                                 var neighbours = NeighboursOf(campaign, nation.MapIndex);
-                                var borderSet = neighbours as HashSet<int>;
                                 var myStrength = M.Max(0.01f, Strength(campaign, nation));
                                 using var batchProbe = ProfileDiplomacyBoundary
                                     ? SimProfiler.Measure("    dip:precheck-worker") : default;
                                 var cadenceWeeks = lod is null ? 1 : BackgroundCadenceWeeks(campaign, nation, lod);
-                                for (var ci = 0; ci < circleCount; ci++)
-                                {
-                                    var partner = slot.Circle[ci];
-                                    if (partner is null || partner.Id == nation.Id)
-                                    {
-                                        slot.Prechecks.Add(new WeeklyPairPrecheck { Unchanged = true });
-                                        continue;
-                                    }
-                                    var borders = borderSet is not null
-                                        ? borderSet.Contains(partner.MapIndex)
-                                        : neighbours.Contains(partner.MapIndex);
-                                    var pre = PrecheckWeeklyPair(campaign, scanMemory, nation, partner, borders, myStrength,
-                                        identityOn, intelligenceOn, standingMultiMask, lod, cadenceWeeks);
-                                    slot.Prechecks.Add(pre);
-                                }
+                                System.Runtime.InteropServices.CollectionsMarshal.SetCount(slot.Prechecks, circleCount);
+                                PrecheckWeeklyCircleBatch(campaign, scanMemory, dipScanTable, nation, slot.Circle,
+                                    neighbours, myStrength, identityOn, intelligenceOn, standingMultiMask,
+                                    lod, cadenceWeeks, System.Runtime.InteropServices.CollectionsMarshal.AsSpan(slot.Prechecks));
                             }
                         }
 

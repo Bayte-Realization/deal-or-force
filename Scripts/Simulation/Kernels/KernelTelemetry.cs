@@ -86,6 +86,8 @@ internal enum KernelId
     SocialPlan,
     Passage,
     EquipmentAllocate,
+    DipAiPrecheck,
+    MarketWeek,
 
     Count
 }
@@ -208,6 +210,8 @@ internal static class KernelTelemetry
         "social.plan",
         "war.passage",
         "equipment.allocate",
+        "dip.ai_precheck",
+        "market.week",
     };
 
     private static readonly string[] ReasonNames =
@@ -381,7 +385,7 @@ internal static class KernelTelemetry
             "LOADER_DIAG {0}",
             NativeKernelsLoader.Diagnostic));
         sb.AppendLine(string.Format(inv,
-            "FLAGS Raster={0} DistField={1} Trade={2} Diplomacy={3} Market={4} Distance={5} EconDemo={6} DemoAgg={7} IncRaster={8} WartimeGraph={9} PolCohorts={10} EconCombat={11} WideMig={12} ProdStage={13}",
+            "FLAGS Raster={0} DistField={1} Trade={2} Diplomacy={3} Market={4} Distance={5} EconDemo={6} DemoAgg={7} IncRaster={8} WartimeGraph={9} PolCohorts={10} EconCombat={11} WideMig={12} ProdStage={13} AiPrecheck={14}",
             B(NativeKernelsLoader.EnableRasterDefault),
             B(NativeKernelsLoader.EnableDistanceFieldDefault),
             B(NativeKernelsLoader.EnableTradeDefault),
@@ -395,7 +399,8 @@ internal static class KernelTelemetry
             B(NativeKernelsLoader.EnablePoliticalCohortsDefault),
             B(NativeKernelsLoader.EnableEconCombatDefault),
             B(NativeKernelsLoader.EnableWideMigrationDefault),
-            B(NativeKernelsLoader.EnableProductionStageDefault)));
+            B(NativeKernelsLoader.EnableProductionStageDefault),
+            B(NativeKernelsLoader.EnableAiPrecheck)));
 
         sb.AppendLine($"REGION_WEEK fuse_when_parallel={B(NativeKernelsLoader.FuseRegionWeek)}");
         sb.AppendLine($"HOUSEHOLD_PACK lists={Volatile.Read(ref _householdLists)} slices={Volatile.Read(ref _householdSlices)}");

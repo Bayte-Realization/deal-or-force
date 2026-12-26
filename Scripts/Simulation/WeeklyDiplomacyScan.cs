@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 
@@ -98,6 +99,12 @@ public static partial class AiStatecraft
         internal bool SkipFriendly;
         internal float Strength;
         internal float Fear;
+        internal bool HasAdditives;
+        internal float Politics;
+        internal float Identity;
+        internal float Social;
+        internal float Claims;
+        internal float Geopolitics;
     }
 
     internal static int ComputeStandingMultiMask()
@@ -221,7 +228,20 @@ public static partial class AiStatecraft
         else if (heldFear is not null && (strength >= 0.95f || (!borders && !pre.Awake && fear < 0.25f)))
             OpinionSystem.Forget(campaign, relation, "fear_of_strength", settle: false);
         var explain = nation.IsHuman || other.IsHuman;
-        OpinionSystem.Settle(campaign, relation, explain, out var politics, out var identity, out var social, out var claims, out var geopolitics);
+        float politics, identity, social, claims, geopolitics;
+        if (!explain && pre.HasAdditives)
+        {
+            politics = pre.Politics;
+            identity = pre.Identity;
+            social = pre.Social;
+            claims = pre.Claims;
+            geopolitics = pre.Geopolitics;
+            OpinionSystem.SettleWithAdditives(campaign, relation, politics, identity, social, claims, geopolitics);
+        }
+        else
+        {
+            OpinionSystem.Settle(campaign, relation, explain, out politics, out identity, out social, out claims, out geopolitics);
+        }
         CampaignDiplomacy.RefreshExpiredTruce(campaign, relation);
         RememberWeeklyPair(memory, nation.Id, other.Id, borders, relation, politics, identity, social, claims, geopolitics);
         return true;

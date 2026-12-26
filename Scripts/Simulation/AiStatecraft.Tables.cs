@@ -67,6 +67,7 @@ public static partial class AiStatecraft
         internal int ExportersDay = int.MinValue;
         internal int ExportersNationCount = -1;
         internal readonly DiplomaticOutreach.OfferScan MissionScan = new();
+        internal AiDiplomacyScanTable DipScanTable;
 
         internal bool[] ActiveNationDense = Array.Empty<bool>();
         internal int ActiveNationCap;

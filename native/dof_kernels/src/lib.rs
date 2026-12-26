@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+mod ai_diplomacy;
 mod breakout;
 mod logistics;
 mod movement_people;
@@ -100,6 +101,7 @@ pub extern "C" fn dof_kernels_simd_level() -> u32 {
 ///   bit 29 (536870912): bidirectional reputation targets and audience schedule
 ///   bit 23 (8388608): assimilation transfers and exact/micro cohort merges
 ///   bit 25 (33554432): combined world and regional demography census
+///   bit 31 (2147483648): batched AI diplomacy precheck and country-indexed additive scoring
 #[no_mangle]
 pub extern "C" fn dof_kernels_capabilities() -> u32 {
     let mut caps = 1u32 | 2u32 | 4u32 | 8u32 | 64u32 | 128u32 | 256u32 | 512u32 | 1024u32 | 2048u32 | 4096u32 | 8192u32 | 16384u32 | 32768u32 | 65536u32 | 131072u32 | 1048576u32;
@@ -115,6 +117,7 @@ pub extern "C" fn dof_kernels_capabilities() -> u32 {
     caps |= 1u32 << 28;
     caps |= 1u32 << 23;
     caps |= 1u32 << 25;
+    caps |= 1u32 << 31;
     let simd = dof_kernels_simd_level();
     if simd == 2 {
         caps |= 16;
