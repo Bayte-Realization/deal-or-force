@@ -74,7 +74,7 @@ public sealed partial class LateModernEra
                 : Loc.Format("era.log.calendar", gate.From, gate.Latest);
             var evidence = new List<string>(4);
             var statuses = new List<string>(4);
-            void Line(string status, string text)
+            void Line(string text, string status)
             {
                 statuses.Add(status);
                 evidence.Add(text);
@@ -83,8 +83,8 @@ public sealed partial class LateModernEra
             var now = completed ? default : Observe(world);
             if (!completed)
             {
-                if (beforeWindow) Line("note", Loc.Format("era.log.window", gate.From - ObservationLeadYears));
-                else if (!now.HasBase) Line("note", Loc.Get("era.log.base"));
+                if (beforeWindow) Line(Loc.Format("era.log.window", gate.From - ObservationLeadYears), "note");
+                else if (!now.HasBase) Line(Loc.Get("era.log.base"), "note");
                 else if ((now.Signs & ~met) != 0) reason += " " + Loc.Get("era.log.next_check");
             }
             void Sign(ulong bit, EraEvidence first, string label, double value, double target, bool percentage)
@@ -93,7 +93,7 @@ public sealed partial class LateModernEra
                 {
                     if (!now.HasBase)
                     {
-                        Line("missing", Loc.Format("era.log.missing", label));
+                        Line(Loc.Format("era.log.missing", label), "missing");
                         return;
                     }
                     // Only the clock grants a sign. Today's survey can already
@@ -107,8 +107,8 @@ public sealed partial class LateModernEra
                         progress = Loc.Format("era.log.below", progress);
                     else if (percentage && value > 0 && progress == Percent(0))
                         progress = Loc.Format("era.log.below", Percent(.0001));
-                    Line(ready ? "ready" : "missing",
-                        Loc.Format(ready ? "era.log.ready" : "era.log.pending", label, progress));
+                    Line(Loc.Format(ready ? "era.log.ready" : "era.log.pending", label, progress),
+                        ready ? "ready" : "missing");
                     return;
                 }
                 var stamp = first is null ? Loc.Get("era.log.earlier") : first.Date.Display(world.Calendar);
@@ -117,7 +117,7 @@ public sealed partial class LateModernEra
                 var line = Loc.Format("era.log.earned", label, stamp);
                 if (bit == Technology && !string.IsNullOrWhiteSpace(first?.Leader))
                     line += " " + Loc.Format("era.log.leader", Loc.Get(first.Leader));
-                Line("earned", line);
+                Line(line, "earned");
             }
 
             Sign(Technology, row?.Adoption,

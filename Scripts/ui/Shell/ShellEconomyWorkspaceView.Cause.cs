@@ -126,11 +126,11 @@ internal sealed partial class ShellEconomyWorkspaceView
         grid.AddThemeConstantOverride("h_separation", 10);
         grid.AddThemeConstantOverride("v_separation", 4);
         _regionalPanel.AddChild(grid);
-        Label Cell(string name, bool heading = false)
+        Label CreateRegionLabel(string nodeName, bool heading = false)
         {
             var label = new Label
             {
-                Name = name, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right,
+                Name = nodeName, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right,
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 AutowrapMode = heading ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off
             };
@@ -140,12 +140,12 @@ internal sealed partial class ShellEconomyWorkspaceView
             grid.AddChild(label);
             return label;
         }
-        var heading = Cell("RegionHeader", true);
+        var heading = CreateRegionLabel("RegionHeader", true);
         heading.HorizontalAlignment = HorizontalAlignment.Left;
         heading.Text = Loc.Get("eco.cause.regions");
-        Cell("FactoriesHeader", true).Text = Loc.Get("eco.cause.factories");
-        Cell("SitesHeader", true).Text = Loc.Get("eco.cause.sites");
-        Cell("EstimateHeader", true).Text = Loc.Get("eco.cause.estimate");
+        CreateRegionLabel("FactoriesHeader", true).Text = Loc.Get("eco.cause.factories");
+        CreateRegionLabel("SitesHeader", true).Text = Loc.Get("eco.cause.sites");
+        CreateRegionLabel("EstimateHeader", true).Text = Loc.Get("eco.cause.estimate");
         for (var i = 0; i < _regionRows.Length; i++)
         {
             var row = _regionRows[i] = new RegionRow();
@@ -158,9 +158,9 @@ internal sealed partial class ShellEconomyWorkspaceView
             row.Open.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             row.Open.AddThemeFontSizeOverride("font_size", StatementSize(13));
             grid.AddChild(row.Open);
-            row.Factories = Cell("ShellEconomyFactories_" + i);
-            row.Sites = Cell("ShellEconomySites_" + i);
-            row.Gdp = Cell("ShellEconomyRegionGdp_" + i);
+            row.Factories = CreateRegionLabel("ShellEconomyFactories_" + i);
+            row.Sites = CreateRegionLabel("ShellEconomySites_" + i);
+            row.Gdp = CreateRegionLabel("ShellEconomyRegionGdp_" + i);
         }
         _regionalSource = StatementLabel(_regionalPanel, "shell.paper_muted");
         _sitesNote = StatementLabel(_productionCol, "shell.paper");

@@ -232,8 +232,8 @@ internal static class DefaultBenchRunner
             EverySystemRunsOnItsOwnCadence());
         failures += Check("an army at war holds a line rather than a province",
             ArmiesHoldLinesRatherThanProvinces(campaign));
-        failures += Check("a country is named by its tag, not by an English sentence",
-            CountriesAreNamedByTag(campaign));
+        failures += Check("country tags and generated naming rules resolve",
+            CountriesAreNamedByTag(campaign, bookmarkTags));
         failures += Check("a country whose name is an argument answers to the option that settles it",
             ANamingOptionRenamesTheCountry(campaign));
 

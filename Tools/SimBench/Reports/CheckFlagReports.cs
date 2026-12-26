@@ -180,7 +180,7 @@ internal static class CheckFlagReports
         ctx.Campaign.IsPaused = false;
         while (ctx.Campaign.ElapsedDays < 2) ctx.Campaign.TickDay();
         var identityFailures = Check("a country flies a flag that answers to what it has become", FlagsFollowWhatACountryIs());
-        identityFailures += Check("a country is named by its tag, not by an English sentence", CountriesAreNamedByTag(ctx.Campaign));
+        identityFailures += Check("country tags and generated naming rules resolve", CountriesAreNamedByTag(ctx.Campaign, ctx.BookmarkTags));
         identityFailures += Check("a country remembers why it dislikes another", OpinionIsRememberedAndForgotten(ctx.Campaign));
         return identityFailures == 0 ? 0 : 1;
     }

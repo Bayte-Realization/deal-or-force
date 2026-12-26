@@ -61,7 +61,8 @@ internal static partial class BenchChecks
     /// half of it said Russia, and the interface had to pick one of them to believe.
     /// </summary>
     /// <summary>
-    /// Whether every country is named by its tag.
+    /// Whether each authored country has a stable tag row and each newly allocated
+    /// identity can be composed independently of its temporary tag.
     ///
     /// `CountryNames.Resolve` asks for `country.&lt;TAG&gt;.name` first and falls back to the
     /// English name only when there is no such row. The fallback works, and it is what every
@@ -73,27 +74,33 @@ internal static partial class BenchChecks
     /// Three letters mean one country. This check is what keeps it that way: a country added
     /// without a tag row still WORKS, and says so here rather than being found by a player.
     /// </summary>
-    internal static string CountriesAreNamedByTag(Campaign campaign)
+    internal static string CountriesAreNamedByTag(Campaign campaign, IReadOnlySet<string> bookmarkTags)
     {
         var english = ReadLocalizationTable("english");
         if (english is null) return "";
 
         var byFallback = new List<string>();
         var checkedCount = 0;
+        var generated = 0;
         foreach (var nation in campaign.Nations)
         {
             if (string.IsNullOrEmpty(nation.Tag)) continue;
             checkedCount++;
             // The same question Resolve asks, in the same order: anything more specific
             // first, then the plain tag. A country named by any of them is named by its tag.
-            var named = english.ContainsKey($"country.{nation.Tag}.name") ||
-                        english.ContainsKey($"country.{nation.Tag}.map");
-            if (!named) byFallback.Add($"{nation.Tag} ({nation.Name})");
+            var named = !string.IsNullOrWhiteSpace(english.GetValueOrDefault($"country.{nation.Tag}.name")) ||
+                        !string.IsNullOrWhiteSpace(english.GetValueOrDefault($"country.{nation.Tag}.map"));
+            if (named) continue;
+            // T02 in one campaign can be an unrelated country in another. A literal
+            // country.T02.name would override the very recipe that makes it localisable.
+            if (!bookmarkTags.Contains(nation.Tag) && GeneratedNameResolves(campaign, nation, english))
+                generated++;
+            else byFallback.Add($"{nation.Tag} ({nation.Name})");
         }
         if (checkedCount == 0) return "";
         if (byFallback.Count > 0)
-            return $"{byFallback.Count:N0} country(ies) are named only by their English name and " +
-                   $"would lose their translation if that name were edited: {string.Join(", ", byFallback.Take(8))}" +
+            return $"{byFallback.Count:N0} country(ies) lack a stable tag row or a working generated name: " +
+                   $"{string.Join(", ", byFallback.Take(8))}" +
                    (byFallback.Count > 8 ? ", …" : "");
 
         // And the tag route has to actually be the one taken, not merely present.
@@ -101,9 +108,29 @@ internal static partial class BenchChecks
         if (sample is not null && string.IsNullOrEmpty(CountryNames.Resolve(sample, false)))
             return $"{sample.Tag} resolves to nothing at all";
 
-        Console.WriteLine($"  countries: {checkedCount:N0} named by tag (country.<TAG>.name), " +
-                          "so renaming one in common/countries keeps its translation.");
+        Console.WriteLine($"  countries: {checkedCount - generated:N0} named by tag, {generated:N0} named from their founding data.");
         return "";
+    }
+
+    internal static bool GeneratedNameResolves(Campaign campaign, Nation nation, IReadOnlyDictionary<string, string> english)
+    {
+        if (nation.MapIndex < SecessionEvents.FirstDynamicMapIndex ||
+            (nation.SecededFromId < 0 && nation.ReleasedFromId < 0 && nation.RevoltParentId < 0)) return false;
+        bool Readable(string name) => !string.IsNullOrWhiteSpace(name) &&
+            !string.Equals(name, nation.Tag, StringComparison.OrdinalIgnoreCase) && !NationNaming.LooksLikeKey(name);
+        if (nation.Name?.StartsWith("rising:", StringComparison.Ordinal) == true)
+        {
+            var template = nation.Name.Split(':', 3)[1].Split('@', 2)[0];
+            if (string.IsNullOrWhiteSpace(english.GetValueOrDefault("rising." + template)) ||
+                !CountryNames.TryResolveRising(nation.Name, out var rising) || !Readable(rising)) return false;
+        }
+        // BaseOf intentionally falls back to the stored name for unknown old recipes.
+        // That is useful on load, but an English snapshot cannot pass this audit.
+        else if (nation.FoundNameKind is not ("culture" or "culture_adj" or "land" or "region" or
+                     "tag" or "free_tag" or "formable" or "literal" or "direction") ||
+                 string.IsNullOrWhiteSpace(nation.FoundNameId) ||
+                 !Readable(NationNaming.Render(campaign, nation, false))) return false;
+        return Readable(CountryNames.Resolve(nation, false)) && Readable(CountryNames.Resolve(nation, true));
     }
 
     /// <summary>
@@ -2505,8 +2532,8 @@ internal static partial class BenchChecks
     internal static ProvinceTopology ProvinceTopologyClone(ProvinceTopology source) => source.CloneForOverrides();
 
     /// <summary>
-    /// Every authored region correction has to have produced a region with ground under it
-    /// and people on it. A rule whose bounding box missed, or whose donor was wrong, leaves
+    /// Every authored region correction must produce land and respect the population
+    /// specified in history. A rule whose bounding box missed, or whose donor was wrong, leaves
     /// a region that exists in the list and nowhere on the map - which is exactly the state
     /// Nakhchivan was in before it had a rule at all, only harder to notice.
     /// </summary>
@@ -2526,19 +2553,32 @@ internal static partial class BenchChecks
             .ToList();
         if (authored.Count == 0) return "no authored region corrections were applied at all";
 
+        var history = HistoryDataLoader.StatedRegions(campaign);
         var broken = new List<string>();
         foreach (var state in authored)
         {
             var provinces = counts.GetValueOrDefault(state.MapIndex);
             if (provinces == 0) broken.Add($"{state.Name} holds no province");
-            // Land that belongs to nobody - Antarctica's lands - has nobody on it by design.
-            else if (state.Population <= 0 && !ColonisationCore.IsUnclaimed(state)) broken.Add($"{state.Name} has no people");
+            // A recorded zero is different from an absent figure or a relative population
+            // weight. An owned, uninhabited reef still needs provinces and must start empty.
+            var problem = AuthoredPopulationProblem(state.Population, history.GetValueOrDefault(state.MapIndex),
+                ColonisationCore.IsUnclaimed(state), campaign.ElapsedDays == 0);
+            if (problem.Length > 0) broken.Add($"{state.Name} {problem}");
         }
         if (broken.Count > 0) return string.Join("; ", broken);
 
         Console.WriteLine("  authored regions: " + string.Join(", ", authored.Select(state =>
             $"{state.Name} {counts.GetValueOrDefault(state.MapIndex)}p/{Fmt.People(state.Population)}")));
         return "";
+    }
+
+    internal static string AuthoredPopulationProblem(long population, HistoryDataLoader.RegionFigures source,
+        bool unclaimed, bool opening)
+    {
+        if (population < 0) return "has negative population";
+        if (source is { Population: 0, IsWeight: false })
+            return opening && population != 0 ? "has residents despite an explicitly empty opening" : "";
+        return population == 0 && !unclaimed ? "has no people" : "";
     }
 
     /// <summary>
