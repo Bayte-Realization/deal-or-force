@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+mod week;
+
 pub struct DofTradeArena {
     pub max_slots: usize,
 }

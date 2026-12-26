@@ -62,6 +62,7 @@ internal enum KernelId
     // NativeTradeArena
     TradeUpdateDistances,
     TradeComputeAffinity,
+    TradeOffers,
     TradeRouteMatrix,
 
     // NativeDistanceKernels
@@ -207,6 +208,7 @@ internal static class KernelTelemetry
 
         "trade.update_distances",
         "trade.compute_affinity",
+        "trade.offers",
         "trade.route_matrix",
 
         "distance.haversine",

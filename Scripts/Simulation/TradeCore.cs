@@ -81,7 +81,7 @@ public sealed partial class Nation
 /// A thin grey market remains underneath, because a country with no friends should be poor
 /// rather than instantly dead, and because smuggling is older than customs.
 /// </summary>
-public static class TradeNetwork
+public static partial class TradeNetwork
 {
     /// <summary>
     /// How many exporters of one good the world's buyers actually shop among.
@@ -91,7 +91,7 @@ public static class TradeNetwork
     /// of exporters, and the two-hundredth largest surplus of natural gas is not a supplier
     /// anybody is choosing between.
     /// </summary>
-    private const int SellersPerGood = 24;
+    private const int SellersPerGood = Kernels.NativeTradeWeek.Seats;
 
     /// <summary>Distance at which a partner is half as attractive, in kilometres.</summary>
     private const float HalfReachKilometres = 4200f;
@@ -122,6 +122,9 @@ public static class TradeNetwork
         internal int[] BuyerIds = Array.Empty<int>();
         internal float[] BuyerKeys = Array.Empty<float>();
         internal int Buyers;
+        // On uninterrupted weeks BuyerIds can first collect the non-flat
+        // quotes for this good. Selection then overwrites it with buyer IDs.
+        internal int Candidates;
         internal readonly List<TradeDelta> Deltas = new();
         internal readonly List<TradeRoute> Pool = new();
         internal int Used;
@@ -130,10 +133,10 @@ public static class TradeNetwork
         internal Commodity Good;
         internal float SurplusOfAllSellers, PoolCapacityAtStart;
         // The share of its weighted shortfall each buyer may take when the pool is short
-        // (PrepCommodity); infinity when there is enough for everyone.
+        // (CommodityPreparation); infinity when there is enough for everyone.
         internal float RationPerWeight = float.PositiveInfinity;
         // What each buyer was handed this week under a supply guarantee before the queue formed
-        // (PrepCommodity): it is no longer short of that, so the queue and the ration see less.
+        // (CommodityPreparation): it is no longer short of that, so the queue and the ration see less.
         internal readonly Dictionary<int, float> GuaranteedTake = new();
         // What each guarantor already gave under its promises of this good this week, so two
         // guarantees on one seller cannot hand out the same spare twice.
@@ -179,6 +182,7 @@ public static class TradeNetwork
         internal bool CustomsUnionOverflow;
         internal float GlobalTradeMultiplier = 1f;
         internal float[] AffinityValues = Array.Empty<float>();
+        internal readonly PartnerGrid Partners = new();
         internal int AffinityStride;
         internal int[] SellerSlots = Array.Empty<int>();
         internal readonly List<int> UniqueSellers = new();
@@ -325,7 +329,7 @@ public static class TradeNetwork
     /// </summary>
     public static void Route(Campaign campaign)
     {
-        foreach (var _ in RouteStages(campaign)) { }
+        foreach (var _ in RouteWeek(campaign, synchronous: true)) { }
     }
 
     /// <summary>
@@ -333,7 +337,9 @@ public static class TradeNetwork
     /// Commodity-local scratch is reused only during a single MoveNext. Route records,
     /// affinity, reach and distance survive yields in each campaign's own workspace.
     /// </summary>
-    public static IEnumerable<int> RouteStages(Campaign campaign)
+    public static IEnumerable<int> RouteStages(Campaign campaign) => RouteWeek(campaign, synchronous: false);
+
+    private static IEnumerable<int> RouteWeek(Campaign campaign, bool synchronous)
     {
         var nations = campaign.ActiveNations;
         var work = Workspace(campaign);
@@ -351,12 +357,6 @@ public static class TradeNetwork
             nation.ExportValue = 0f;
             if (nation.Market.Count == 0) continue;
             work.TradingNations.Add(nation);
-            foreach (var quote in nation.Market.Values)
-            {
-                quote.Imports = 0f;
-                quote.Exports = 0f;
-                quote.Relieved = 0f;
-            }
         }
         var idSlots = maxNationId + 1;
         if (work.NationByIdDense.Length < idSlots) work.NationByIdDense = new Nation[idSlots + 64];
@@ -367,8 +367,11 @@ public static class TradeNetwork
             if ((uint)n.Id < (uint)idSlots) work.NationByIdDense[n.Id] = n;
         }
 
+        Commodity[] indexed;
         using (SimProfiler.Measure("    mkt:trade"))
         {
+            using (SimProfiler.Measure("      trade:quotes"))
+                indexed = ResetQuotes(work, idSlots, synchronous || Campaign.IsUnboundedStep);
             MeasureReach(campaign, work, idSlots);
             CampaignDiplomacy.SharesLandBorder(campaign, 0, 0);
             if (work.CustomsUnionMaskById.Length < idSlots) work.CustomsUnionMaskById = new ulong[idSlots + 64];
@@ -432,6 +435,7 @@ public static class TradeNetwork
         yield return 0;
 
         var catalog = CommodityCatalog.Snapshot.AllGoods;
+        bool reuse = ReferenceEquals(catalog, indexed) && (synchronous || Campaign.IsUnboundedStep);
         while (work.CommodityBuffers.Count < catalog.Length) work.CommodityBuffers.Add(new CommodityBuffer());
         var parallelTrade = DeterministicParallel.Enabled(campaign) && catalog.Length >= 8 &&
                             System.Environment.GetEnvironmentVariable("BDOF_NO_PARALLEL_TRADE") != "1";
@@ -519,10 +523,11 @@ public static class TradeNetwork
 
         void PrepareCommodities(int from, int to)
         {
+            using var batch = new CommodityPreparation(campaign, work, idSlots, reuse);
             for (var ci = from; ci < to; ci++)
             {
                 var buffer = work.CommodityBuffers[ci];
-                buffer.Buyers = PrepCommodity(campaign, catalog[ci], work, buffer, idSlots);
+                buffer.Buyers = batch.Prepare(catalog[ci], buffer);
             }
         }
     }
@@ -576,6 +581,7 @@ public static class TradeNetwork
             if (work.SellerSlots[bid] < 0) work.HasPartnerRules[bid] = HasAnyPartnerSetting(buyer);
             distanceParticipants.Add(buyer);
         }
+        work.Partners.Index(work, commodityCount, activeBuyerCount);
         return activeBuyerCount;
     }
 
@@ -597,11 +603,12 @@ public static class TradeNetwork
         var activeBuyers = work.ActiveBuyers;
         var affinityValues = work.AffinityValues;
 
-        if (!Kernels.NativeKernelsLoader.EnableTradeDefault)
+        var slice = work.Partners.Prepare(work, activeBuyerCount);
+        if (slice == 0 && !Kernels.NativeKernelsLoader.EnableTradeDefault)
         {
             Kernels.KernelTelemetry.RecordFallback(Kernels.KernelId.TradeComputeAffinity, Kernels.KernelFallbackReason.FlagDisabled, 0, (long)activeBuyerCount * stride);
         }
-        else if (Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapAbiV1Base) &&
+        else if (slice == 0 && Kernels.NativeKernelsLoader.HasCapability(Kernels.NativeKernelsLoader.CapAbiV1Base) &&
             Kernels.NativeTradeArena.ForCampaign(campaign, Math.Max(4096, Math.Max(activeBuyerCount, stride) + 64)) is { } arena)
         {
             var tPackTradeAff = Kernels.KernelTelemetry.Begin();
@@ -781,6 +788,7 @@ public static class TradeNetwork
 
         void FillRows(int from, int to)
         {
+            if (work.Partners.TryFill(campaign, work, from..to, slice)) return;
             var cuOverflow = work.CustomsUnionOverflow;
             var cuMaskById = work.CustomsUnionMaskById;
             var cuInside = campaign.Defines.CustomsUnionInsideTrade;
@@ -796,6 +804,7 @@ public static class TradeNetwork
                 if (dense[bid] is not { } buyer) continue;
                 var row = bi * stride;
                 var bMap = buyer.MapIndex;
+                var neighbours = CampaignDiplomacy.Neighbours(campaign, bMap);
                 var bReach = (uint)bid < (uint)reachArr.Length && reachArr[bid] >= 0f ? reachArr[bid] : 0.5f;
                 var bSlot = distTable is not null && (uint)bid < (uint)distSlots.Length ? distSlots[bid] : -1;
                 var bSlotValid = (uint)bSlot < (uint)distSlotCount;
@@ -817,7 +826,7 @@ public static class TradeNetwork
                 {
                     var sid = uniqueSellers[s];
                     var seller = dense[sid];
-                    if (seller is null || sid == bid)
+                    if (seller is null || sid == bid || !work.Partners.CanMeet(bi, s))
                     {
                         affinityValues[row + s] = 0f;
                         continue;
@@ -855,7 +864,7 @@ public static class TradeNetwork
                             score *= shared ? cuInside : cuOutside;
                         }
                     }
-                    if (!CampaignDiplomacy.SharesLandBorder(campaign, bMap, seller.MapIndex))
+                    if (!HasBorder(campaign, neighbours, bMap, seller.MapIndex))
                     {
                         float km;
                         if (bSlotValid && (uint)sid < (uint)distSlots.Length)
@@ -881,114 +890,7 @@ public static class TradeNetwork
         }
     }
 
-    private static int PrepCommodity(Campaign campaign, Commodity commodity, TradeWorkspace work, CommodityBuffer buf, int idSlots)
-    {
-        var trading = CollectionsMarshal.AsSpan(work.TradingNations);
-        var expById = work.ExportAccessById;
-        var impById = work.ImportAccessById;
-        var ceilById = work.CeilingById;
-        var dense = work.NationByIdDense;
-        if (buf.NationQuotes.Length < idSlots) buf.NationQuotes = new MarketQuote[idSlots + 64];
-        else Array.Clear(buf.NationQuotes, 0, idSlots);
-        var nQuotes = buf.NationQuotes;
-
-        // Who has a surplus, biggest first. Only the top few matter, so the list is
-        // trimmed rather than sorted in full.
-        buf.SellerIds.Clear();
-        buf.SellerNations.Clear();
-        buf.SellerQuotes.Clear();
-        buf.SellerPrices.Clear();
-        buf.SellerCapacity.Clear();
-        buf.Deltas.Clear();
-        buf.Used = 0;
-        buf.SurplusOfAllSellers = 0f;
-        var orderedCapacity = true;
-        for (var index = 0; index < trading.Length; index++)
-        {
-            var nation = trading[index];
-            if (!nation.Market.TryGetValue(commodity, out var quote)) continue;
-            if ((uint)nation.Id < (uint)nQuotes.Length) nQuotes[nation.Id] = quote;
-            var expAccess = (uint)nation.Id < (uint)expById.Length
-                ? expById[nation.Id]
-                : TradePolicyRules.ExportAccess(nation.TradePolicy);
-            // What is left after the country has kept back whatever it told itself to
-            // keep. At a reserve of one nothing leaves, whatever anybody offers, which is
-            // what "do not export food while my own people are short" has to mean.
-            var capacity = Exportable(quote, expAccess, TradeDesk.ForGood(nation, commodity, TradeDesk.ExportReserve));
-            if (PoolTraceSink is not null && quote.Production > quote.Demand) buf.SurplusOfAllSellers += quote.Production - quote.Demand;
-            if (capacity <= 0.0001f) continue;
-            // A full, ordered shortlist rejects most candidates at its last place.
-            // Keep the original comparisons if a damaged quote puts NaN in the list.
-            if (float.IsNaN(capacity)) orderedCapacity = false;
-            if (orderedCapacity && buf.SellerCapacity.Count == SellersPerGood &&
-                buf.SellerCapacity[^1] >= capacity) continue;
-            Insert(buf.SellerIds, buf.SellerCapacity, nation.Id, capacity, SellersPerGood);
-        }
-        if (PoolTraceSink is not null)
-        {
-            buf.Good = commodity;
-            buf.PoolCapacityAtStart = 0f;
-            foreach (var capacity in buf.SellerCapacity) buf.PoolCapacityAtStart += capacity;
-        }
-        buf.GuaranteedTake.Clear();
-        buf.GuaranteeUsed.Clear();
-        buf.Deliveries.Clear();
-        if (work.Guarantees.TryGetValue(commodity, out var lanes) && lanes.Count > 0)
-            RunGuarantees(campaign, commodity, work, buf, lanes);
-        if (buf.SellerIds.Count == 0)
-        {
-            GreyMarketOnly(campaign, commodity, work);
-            return 0;
-        }
-        for (var s = 0; s < buf.SellerIds.Count; s++)
-        {
-            var sid = buf.SellerIds[s];
-            var seller = (uint)sid < (uint)dense.Length ? dense[sid] : campaign.NationById(sid);
-            var sq = (uint)sid < (uint)nQuotes.Length ? nQuotes[sid] : null;
-            if (sq is null && seller is not null) seller.Market.TryGetValue(commodity, out sq);
-            buf.SellerNations.Add(seller);
-            buf.SellerQuotes.Add(sq);
-            buf.SellerPrices.Add(sq is not null ? sq.Price : 0f);
-        }
-
-        // Who is short, biggest shortfall first. Order matters - the sellers run out - and
-        // serving the largest economies first is both the realistic answer and a stable
-        // one, since it does not depend on where a country sits in a list.
-        if (buf.BuyerIds.Length < trading.Length)
-        {
-            buf.BuyerIds = new int[trading.Length + 32];
-            buf.BuyerKeys = new float[trading.Length + 32];
-        }
-        var buyers = 0;
-        for (var index = 0; index < trading.Length; index++)
-        {
-            var nation = trading[index];
-            var quote = (uint)nation.Id < (uint)nQuotes.Length ? nQuotes[nation.Id] : null;
-            if (quote is null) continue;
-            var impAccess = (uint)nation.Id < (uint)impById.Length
-                ? impById[nation.Id]
-                : TradePolicyRules.ImportAccess(nation.TradePolicy);
-            var ceil = (uint)nation.Id < (uint)ceilById.Length
-                ? ceilById[nation.Id]
-                : Ceiling(campaign, nation, work);
-            var shortfall = Importable(quote, impAccess, ceil, TradeDesk.ForGood(nation, commodity, TradeDesk.ImportCeiling));
-            // What a guarantee already brought is not sought again, and does not weigh in the ration.
-            if (buf.GuaranteedTake.Count > 0) shortfall -= buf.GuaranteedTake.GetValueOrDefault(nation.Id);
-            if (shortfall <= 0.0001f) continue;
-            buf.BuyerIds[buyers] = nation.Id;
-            buf.BuyerKeys[buyers] = -shortfall *
-                MathF.Max(0.0001f, TradeDesk.ForGood(nation, commodity, TradeDesk.ImportPriority));
-            buyers++;
-        }
-        var weighted = 0f;
-        for (var i = 0; i < buyers; i++) weighted -= buf.BuyerKeys[i];
-        var pool = 0f;
-        for (var i = 0; i < buf.SellerCapacity.Count; i++) pool += buf.SellerCapacity[i];
-        buf.RationPerWeight = weighted > pool && weighted > 0.0001f ? pool / weighted : float.PositiveInfinity;
-        if (buyers > 1) Array.Sort(buf.BuyerKeys, buf.BuyerIds, 0, buyers);
-        return buyers;
-    }
-
+    // The order book is prepared in TradeCore.Offers before routing buyers.
     private static void RunBuyers(Campaign campaign, Commodity commodity, TradeWorkspace work, CommodityBuffer buf, int from, int to)
     {
         var impById = work.ImportAccessById;
