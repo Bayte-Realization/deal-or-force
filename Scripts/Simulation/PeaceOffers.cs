@@ -269,14 +269,52 @@ public static class PeaceOffers
     /// than province counts, because "eleven provinces" is a number and "Donetsk and most of
     /// Luhansk" is a decision.
     /// </summary>
-    public static string Describe(Campaign campaign, StrategicWar war)
+    public static string Describe(Campaign campaign, StrategicWar war) =>
+        DescribeTerms(campaign, war, war?.PendingOffer, "");
+
+    /// <summary>The open letter already has a title. Put exact transfers first and list the other terms once.</summary>
+    internal static string DescribeForSigning(Campaign campaign, StrategicWar war, PeaceOutcome outcome)
+    {
+        if (campaign is null || war is null || war.PendingOfferFromId < 0) return "";
+        var details = outcome?.Describe(campaign, campaign.Player, int.MaxValue, out _) ?? "";
+        if (war.PendingOfferIsWritten)
+            return DescribeTerms(campaign, war, outcome?.Signed ?? war.PendingOffer, details);
+        var terms = StandingTerms(campaign, war);
+        return details.Length > 0 ? details + "\n" + terms : terms;
+    }
+
+    // These presets settle the live front in stages. Explain the conditions without
+    // colouring all occupied land as an award, or applying the settlement to preview it.
+    private static string StandingTerms(Campaign campaign, StrategicWar war)
+    {
+        var terms = war.PendingOfferTerms;
+        if (terms == PeaceTerms.Ceasefire && !campaign.FeatureEnabled("land_arrangements"))
+            return Loc.Get("peace.outcome.ceasefire_return");
+        var note = terms switch
+        {
+            PeaceTerms.Ceasefire => Loc.Get("peace.outcome.freeze"),
+            PeaceTerms.StatusQuo => Loc.Get(campaign.Defines.PeaceWholeRegions
+                ? "peace.outcome.status_region" : "peace.outcome.status_province"),
+            PeaceTerms.Capitulate => Loc.Format("peace.outcome.surrender", ProposerName(campaign, war),
+                campaign.NationById(war.EnemyLeaderOf(war.PendingOfferFromId))?.DisplayName ?? Loc.Get("Unknown")),
+            PeaceTerms.EnforceWarGoal => Loc.Format("peace.outcome.objective",
+                campaign.StateByMapIndex(war.ClaimedStateMapIndex)?.DisplayName ?? Loc.Get("Unknown")),
+            _ => ""
+        };
+        if (terms is PeaceTerms.Capitulate or PeaceTerms.EnforceDemands or PeaceTerms.EnforceWarGoal)
+            note = (note.Length > 0 ? note + " " : "") +
+                Loc.Format("peace.outcome.secured", campaign.Defines.OccupationSecureThreshold);
+        var description = PeaceNegotiation.Description(terms);
+        return note.Length > 0 ? description + "\n" + note : description;
+    }
+
+    private static string DescribeTerms(Campaign campaign, StrategicWar war, PeaceDemand demand, string details)
     {
         if (campaign is null || war is null || war.PendingOfferFromId < 0) return "";
         var name = ProposerName(campaign, war);
         if (!war.PendingOfferIsWritten)
-            return Loc.Format("peace_offer.legacy", name, PeaceNegotiation.Description(war.PendingOfferTerms));
+            return Loc.Format("peace_offer.legacy", name, StandingTerms(campaign, war));
 
-        var demand = war.PendingOffer;
         var topology = campaign.ProvinceMap;
         var intro = Loc.Format("peace_offer.intro", name);
         if (demand is null) return intro;
@@ -288,13 +326,16 @@ public static class PeaceOffers
 
         var lines = new List<string>();
         var beneficiary = PeaceConference.Beneficiary(campaign, demand);
-        if (demand.BeneficiaryId >= 0 && beneficiary is not null)
+        if (details.Length > 0) lines.Add(details);
+        if (demand.BeneficiaryId >= 0 && beneficiary is not null &&
+            (details.Length == 0 || demand.Reparations || demand.TradeConcessions || demand.Subjugate.Length > 0))
             lines.Add(Loc.Format("Peace beneficiary: {0}.", beneficiary.DisplayName));
-        if (demand.Provinces.Count > 0 && topology is not null)
+        if (details.Length == 0 && demand.Provinces.Count > 0 && topology is not null)
         {
             var perState = new Dictionary<int, int>();
             foreach (var province in demand.Provinces)
             {
+                if (province < 1 || province > topology.ProvinceCount) continue;
                 var state = (int)topology.ProvinceToState[province];
                 perState[state] = perState.GetValueOrDefault(state) + 1;
             }
@@ -323,6 +364,9 @@ public static class PeaceOffers
             }
         }
 
+        if (details.Length == 0 && demand.OfferProvinces.Count > 0 &&
+            campaign.NationById(war.EnemyLeaderOf(demand.ProposerId)) is { } receiver)
+            lines.Add(Loc.Format("peace.outcome.offered", name, receiver.DisplayName, demand.OfferProvinces.Count));
         var extras = new List<string>();
         if (demand.Reparations) extras.Add(Loc.Get("peace_offer.extra_indemnity"));
         if (demand.TradeConcessions) extras.Add(Loc.Get("peace_offer.extra_trade"));
@@ -336,9 +380,11 @@ public static class PeaceOffers
                 : Loc.Format("peace_offer.extra_subject", subjectName));
         }
         if (extras.Count > 0) lines.Add(Loc.Format("peace_offer.extras", string.Join(", ", extras)));
-        if (lines.Count == 0 && demand.Provinces.Count == 0) lines.Add(Loc.Get("peace_offer.prewar"));
+        if (lines.Count == 0 && demand.Provinces.Count == 0 && demand.OfferProvinces.Count == 0)
+            lines.Add(Loc.Get("peace_offer.prewar"));
         var truce = PeaceConference.TruceLine(demand);
         if (truce.Length > 0) lines.Add(truce);
+        if (details.Length > 0) return string.Join("\n", lines);
         return lines.Count == 0 ? intro : intro + "\n\n" + string.Join("\n", lines);
     }
 

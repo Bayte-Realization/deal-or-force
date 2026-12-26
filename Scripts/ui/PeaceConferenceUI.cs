@@ -25,6 +25,9 @@ public partial class DealOrForceGame
     private Label _peaceTitle = null!;
     private Label _peaceBudget = null!;
     private Label _peaceBorderNote = null!;
+    private Label _peaceOutcomeNote = null!;
+    private Button _peaceOutcomeToggle = null!;
+    private bool _peaceOutcomeExpanded;
     private Label _peaceVerdict = null!;
     private VBoxContainer _peaceLedgerRows = null!;
     private VBoxContainer _peaceOfferStateRows = null!;
@@ -183,7 +186,21 @@ public partial class DealOrForceGame
         // One scroll viewport, two pages. Hidden pages must not reserve minimum height.
         body.RemoveChild(rows);
         var pages = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        body.AddChild(pages); pages.AddChild(rows); pages.AddChild(treatyRows);
+        body.AddChild(pages);
+        // One result above both pages, including concessions edited on the terms page.
+        _peaceOutcomeNote = Title("", 13, Ui.Colour("text.bright"));
+        _peaceOutcomeNote.Name = "PeaceOutcome";
+        _peaceOutcomeNote.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _peaceOutcomeNote.AddThemeConstantOverride("line_spacing", 0);
+        pages.AddChild(_peaceOutcomeNote);
+        _peaceOutcomeToggle = ActionButton("peace.outcome.expand", () =>
+        {
+            _peaceOutcomeExpanded = !_peaceOutcomeExpanded;
+            RefreshPeaceConference();
+        }, 0, 34);
+        _peaceOutcomeToggle.Name = "PeaceOutcomeToggle";
+        pages.AddChild(_peaceOutcomeToggle);
+        pages.AddChild(rows); pages.AddChild(treatyRows);
         _peaceTreatyPage = treatyRows;
         var bilateral = new GridContainer { Name = "PeaceBilateralGrid", Columns = 2,
             SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -331,6 +348,7 @@ public partial class DealOrForceGame
         if (war is null || war.Ended || _campaign?.Player is null || !war.Involves(_campaign.Player.Id)) return;
         EnsureScreen("peace", BuildPeaceConference);
         _peaceWar = war;
+        _peaceOutcomeExpanded = false;
         _peaceSeparateMember = separateMemberId >= 0 && war.Involves(separateMemberId) ? separateMemberId : -1;
         ForgetSeparateExitFigures();
         _peaceDemand = new PeaceDemand { WarId = war.Id, ProposerId = _campaign.Player.Id, SeparateMemberId = _peaceSeparateMember };
@@ -647,6 +665,7 @@ public partial class DealOrForceGame
         _conferenceAnnex.TooltipText = Ui.Tip(Tr(limited ? "peace.frontier.rule" : "peace.annex.conference_tip"));
         if (PeaceIsSeparate)
         {
+            _peaceOutcomeNote.Visible = _peaceOutcomeToggle.Visible = false;
             RefreshSeparatePeaceTable();
             return;
         }
@@ -665,6 +684,8 @@ public partial class DealOrForceGame
 
         var budget = _peaceLedgerModel.Budget;
         var signed = PeaceConference.Round(_campaign, _peaceWar, _peaceDemand, out bool protectedLastRegion);
+        var outcome = PeaceOutcome.Written(_campaign, _peaceWar, signed);
+        RefreshPeaceOutcome(outcome, player);
         var demandCost = _peaceLedgerModel.DemandCost(signed);
         var offerCredit = _peaceLedgerModel.OfferCredit(signed);
         var cost = _peaceLedgerModel.Cost(signed);
@@ -759,10 +780,27 @@ public partial class DealOrForceGame
         RefreshPeaceLedgerRows(signed);
         RefreshPeaceOfferStates();
         FitNegotiationTypography(_peaceWorkspacePanel);
-        // An independent state has no final map colour yet: do not misrepresent it as annexation.
-        if (signed.ReleaseRegions) _globe.ClearPeacePreview();
-        else if (beneficiary is not null) _globe.SetPeacePreview(signed.Provinces, beneficiary.MapIndex);
-        else _globe.ClearPeacePreview();
+        // The two legs of a swap go to different countries. An independent state has no colour yet.
+        if (outcome.Transfers.Count == 0) _globe.ClearPeacePreview();
+        else if (signed.OfferProvinces.Count == 0 && beneficiary is not null)
+            _globe.SetPeacePreview(signed.Provinces, beneficiary.MapIndex);
+        else _globe.SetPeacePreview(outcome.Transfers);
+    }
+
+    private void RefreshPeaceOutcome(PeaceOutcome outcome, Nation player)
+    {
+        const int brief = 2;
+        var details = outcome.Describe(_campaign, player, _peaceOutcomeExpanded ? int.MaxValue : brief, out var rowCount);
+        _peaceOutcomeNote.Visible = details.Length > 0;
+        _peaceOutcomeToggle.Visible = rowCount > brief;
+        if (rowCount > brief)
+            Recaption(_peaceOutcomeToggle, _peaceOutcomeExpanded ? "peace.outcome.collapse" : "peace.outcome.expand");
+        var hint = _peaceWar.OriginalController.Count > 0 ? Tr("peace.outcome.white") : "";
+        if (_peaceDemand.Provinces.Count == 0 && outcome.Changes.Values.Any(change =>
+            change.Controller == player.MapIndex && _peaceClaimableOwners.Contains((ushort)change.Owner) &&
+            change.Kind == PeaceOutcome.Disposition.Return))
+            hint += "\n" + Loc.Format("peace.outcome.claim", Tr("Claim held"));
+        _peaceOutcomeNote.Text = hint.Length > 0 ? details + "\n" + hint : details;
     }
 
     private void RefreshPeaceBeneficiaryChoices()
@@ -785,6 +823,7 @@ public partial class DealOrForceGame
         }
         _peaceBeneficiaryPicker.Select(selected);
         _peaceBeneficiaryPicker.TooltipText = Ui.Tip(Tr("One recipient per proposal. Territory, reparations, trade and subject terms go to the selected country."));
+        _peaceBeneficiaryNote.Visible = PeaceIsSeparate || _peaceDemand.ReleaseRegions || !_peaceDemand.IsEmpty;
         _peaceBeneficiaryNote.Text = _peaceDemand.ReleaseRegions
             ? Tr("Independent release is not an award to an ally; choose your own country for this term.")
             : PeaceIsSeparate && _peaceSeparateMember == _peaceDemand.ProposerId
@@ -792,7 +831,13 @@ public partial class DealOrForceGame
                 : PeaceIsSeparate
                     ? Loc.Format("Each country on your side keeps the ground it stands on; the rest, and the money, go to {0}.", current?.DisplayName ?? Tr("Unknown"))
                     : Loc.Format("The whole package goes to {0}.", current?.DisplayName ?? Tr("Unknown"));
-        _peaceLegend.Text = Tr("Striped ground is occupation, not ownership. The solid preview uses the beneficiary's colour; nothing changes until acceptance.");
+        if (!PeaceIsSeparate && !_peaceDemand.ReleaseRegions && _peaceDemand.OfferProvinces.Count > 0 &&
+            _campaign.NationById(_peaceWar.EnemyLeaderOf(_peaceDemand.ProposerId)) is { } other)
+        {
+            _peaceBeneficiaryNote.Text = Loc.Format("peace.outcome.exchange", current?.DisplayName ?? Tr("Unknown"), other.DisplayName);
+            _peaceBeneficiaryPicker.TooltipText = Ui.Tip(_peaceBeneficiaryNote.Text);
+        }
+        _peaceLegend.Text = Tr("peace.outcome.legend");
     }
 
     private void RefreshPeaceLedgerRows(PeaceDemand signed)

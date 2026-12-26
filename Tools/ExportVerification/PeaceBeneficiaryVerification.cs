@@ -50,6 +50,7 @@ public partial class ExportVerification
         if (own is null || enemy is null || ally is null || c.ProvinceMap is null) return;
         c.ConfigureSinglePlayer(own.Id); c.IsPaused = true; enemy.IsHuman = ally.IsHuman = false;
         c.Wars.Clear(); c.Battles.Clear();
+        await VerifyOccupiedPeace(game, own, ally);
         var war = new StrategicWar { Id = 880040, AttackerId = own.Id, DefenderId = enemy.Id,
             WarScore = 100, DefenderWarSupport = 0, StartedDay = c.ElapsedDays - 1000 };
         war.AttackerAllies.Add(ally.Id); c.Wars.Add(war);
@@ -79,6 +80,10 @@ public partial class ExportVerification
         {
             Loc.Language = language; GetTree().Root.Size = new(width,height); game.Call("RefreshLocalisedText");
             game.VerificationRefreshPeace(); await Wait(.35);
+            var award = game.FindChild("PeaceOutcome", true, false) as Label;
+            Check(award?.IsVisibleInTree() == true && award.Text.Contains(Loc.Format("peace.outcome.ally",
+                enemy.DisplayName, ally.DisplayName)),
+                "award names the current holder and allied recipient " + language + width);
             var propose = game.FindChild("ConferencePropose", true, false) as Button;
             var leave = game.FindChild("ConferenceLeave", true, false) as Button;
             Check(propose is { Disabled:false } && propose.Text == Loc.Get("Propose") && leave is not null,
@@ -137,6 +142,107 @@ public partial class ExportVerification
         Check(ally.Treasury > allyCash && own.Treasury == ownCash && CampaignDiplomacy.Peek(c,ally.Id,enemy.Id).TradeAgreement,
             "actual signing gives cash and trade to the named beneficiary, not the author");
     }
+
+    private async Task VerifyOccupiedPeace(DealOrForceGame game, Nation own, Nation ally)
+    {
+        var c = game.VerificationWorld;
+        var enemy = c.NationByTag("UKR");
+        var region = c.States.Find(state => state.Id == "ua_51");
+        var map = c.ProvinceMap;
+        Check(enemy is not null && region is not null, "2024 Odesa region is available for a peace preview");
+        if (enemy is null || region is null) return;
+        var ground = map.ProvincesOfState(region.MapIndex).ToArray();
+        var offer = Enumerable.Range(1, map.ProvinceCount).First(p => map.ProvinceToNation[p] == own.MapIndex &&
+            !map.IsWater(p) && map.ProvinceToState[p] != own.CapitalStateMapIndex);
+        var war = new StrategicWar { Id = 880042, AttackerId = enemy.Id, DefenderId = own.Id,
+            StartedDay = c.ElapsedDays - 1000, WarScore = -100 };
+        war.AttackerAllies.Add(ally.Id);
+        var whole = c.Defines.PeaceWholeRegions; var human = enemy.IsHuman;
+        var language = Loc.Language; var size = GetTree().Root.Size;
+        c.Wars.Add(war); c.MarkWarsChanged();
+        try
+        {
+            enemy.IsHuman = true;
+            c.Defines.PeaceWholeRegions = false;
+            foreach (var province in ground)
+            {
+                war.OriginalController[province] = c.ProvinceController[province];
+                c.SetProvinceController(province, (ushort)own.MapIndex);
+            }
+            var fingerprint = CampaignFingerprint.Of(c);
+            Loc.Language = "russian"; GetTree().Root.Size = new(1280, 720);
+            game.Call("RefreshLocalisedText");
+            game.VerificationOpenPeace(war);
+            game.VerificationFocusProvince(ground[0]); await Wait(.3);
+            var result = game.FindChild("PeaceOutcome", true, false) as Label;
+            var returned = Loc.Format("peace.outcome.return", enemy.DisplayName);
+            Check(result?.IsVisibleInTree() == true && result.Text.Contains(region.DisplayName) &&
+                result.Text.Contains(returned) && result.Text.Contains(Loc.Get("peace.outcome.white")) &&
+                result.Text.Contains(Loc.Get("Claim held")), "unclaimed Odesa goes back and the claim action is named");
+            await Capture("peace-odesa-return");
+
+            game.VerificationPaintPeace(ground[0]); await Wait(.15);
+            var previewScroll = game.FindChild("PeaceBodyScroll", true, false) as ScrollContainer;
+            Check(previewScroll is not null && result is not null &&
+                previewScroll.GetGlobalRect().Grow(2).Encloses(result.GetGlobalRect()),
+                "the split and white peace reminder fit together above the signing controls");
+            Check(result is not null && result.Text.Contains(Loc.Format("peace.outcome.control", region.DisplayName, own.DisplayName)) &&
+                result.Text.Contains(Loc.Format("peace.outcome.part", 1, ground.Length)) &&
+                result.Text.Contains(returned) && result.Text.Contains(Loc.Format("peace.outcome.held", ground.Length, 1)) &&
+                game.VerificationGlobe.VerificationPeaceOwnerAt(ground[0]) == own.MapIndex &&
+                game.VerificationGlobe.VerificationPeaceOwnerAt(ground[1]) == 0,
+                "one province is kept while the rest return under province rules");
+            await Capture("peace-odesa-split");
+            game.VerificationPeaceDraft.OfferProvinces.Add(offer); game.VerificationRefreshPeace();
+            var expand = game.FindChild("PeaceOutcomeToggle", true, false) as Button;
+            Check(expand?.IsVisibleInTree() == true, "long peace preview exposes its details on touch");
+            expand?.EmitSignal(BaseButton.SignalName.Pressed);
+            (game.FindChild("PeaceTreatyTab", true, false) as Button)?.EmitSignal(BaseButton.SignalName.Pressed);
+            await Wait(.15);
+            Check(result?.IsVisibleInTree() == true && result.Text.Contains(Loc.Format("peace.outcome.offer",
+                own.DisplayName, enemy.DisplayName)) &&
+                game.VerificationGlobe.VerificationPeaceOwnerAt(offer) == enemy.MapIndex &&
+                game.VerificationGlobe.VerificationPeaceOwnerAt(ground[0]) == own.MapIndex &&
+                CampaignFingerprint.Of(c) == fingerprint, "terms page shows both sides of the exchange without signing");
+            game.VerificationCloseFrontier();
+
+            war.WarScore = 100;
+            var terms = new PeaceDemand { WarId = war.Id, ProposerId = enemy.Id, BeneficiaryId = ally.Id };
+            terms.Provinces.Add(offer); terms.OfferProvinces.Add(ground[0]);
+            var delivered = PeaceOffers.Put(c, war, enemy, own, terms);
+            Check(delivered, "incoming allied exchange is available");
+            if (!delivered) return;
+            fingerprint = CampaignFingerprint.Of(c);
+            foreach (var locale in new[] { "english", "russian" })
+            {
+                Loc.Language = locale; game.Call("RefreshLocalisedText");
+                game.VerificationReadPeaceOffer(war.Id); await Wait(.3);
+                var body = game.FindChild("PeaceOfferTerms", true, false) as Label;
+                var accept = game.VerificationPeaceAccept;
+                var scroll = game.FindChild("PeaceOfferScroll", true, false) as ScrollContainer;
+                Check(body?.IsVisibleInTree() == true && body.Text.Contains(region.DisplayName) &&
+                    body.Text.StartsWith(Loc.Format("peace.outcome.held", ground.Length, 1), StringComparison.Ordinal) &&
+                    body.Text.Contains(Loc.Format("peace.outcome.ally", own.DisplayName, ally.DisplayName)) &&
+                    body.Text.Contains(Loc.Format("peace.outcome.offer", enemy.DisplayName, own.DisplayName)) &&
+                    scroll is not null && scroll.GetGlobalRect().Grow(2).Encloses(body.GetGlobalRect()) &&
+                    game.VerificationGlobe.VerificationPeaceOwnerAt(offer) == ally.MapIndex &&
+                    game.VerificationGlobe.VerificationPeaceOwnerAt(ground[0]) == own.MapIndex &&
+                    accept.IsVisibleInTree() && game.GetViewportRect().Grow(1).Encloses(accept.GetGlobalRect()),
+                    "incoming letter names and colours the actual recipients, with signing in view " + locale);
+                await Capture("peace-odesa-offer-" + locale);
+            }
+            Check(!war.Ended && CampaignFingerprint.Of(c) == fingerprint, "reading both localized letters preserves the war");
+        }
+        finally
+        {
+            game.VerificationClosePeaceOffer();
+            if (game.VerificationPeaceDraft is not null) game.VerificationCloseFrontier();
+            foreach (var (province, controller) in war.OriginalController) c.SetProvinceController(province, controller);
+            c.Wars.Remove(war); c.MarkWarsChanged();
+            c.Defines.PeaceWholeRegions = whole; enemy.IsHuman = human;
+            Loc.Language = language; GetTree().Root.Size = size; game.Call("RefreshLocalisedText");
+        }
+    }
 }
 
 public partial class DealOrForceGame
@@ -144,6 +250,13 @@ public partial class DealOrForceGame
     internal void VerificationCloseFrontier() => ClosePeaceConference();
     internal void VerificationOpenPeace(StrategicWar war) => OpenPeaceConference(war);
     internal void VerificationRefreshPeace() => RefreshPeaceConference();
+    internal void VerificationReadPeaceOffer(int warId)
+    {
+        EnsureScreen("peace_offer", BuildPeaceOfferInterface);
+        OpenPeaceOffer(warId);
+    }
+    internal void VerificationClosePeaceOffer() => ClosePeaceOffer();
+    internal Button VerificationPeaceAccept => _peaceOfferAccept;
     internal PeaceDemand VerificationPeaceDraft => _peaceDemand;
     internal int VerificationPeacePreviewOwner => _globe.VerificationPeacePreviewOwner;
     internal string VerificationPeaceVerdict => _peaceVerdict.Text;
@@ -159,4 +272,6 @@ public partial class DealOrForceGame
 public sealed partial class GlobePresentation
 {
     internal int VerificationPeacePreviewOwner => _peacePreviewOwner;
+    internal int VerificationPeaceOwnerAt(int province) => !_peacePreview.Contains(province) ? 0 :
+        _peacePreviewOwners.TryGetValue(province, out var owner) ? owner : _peacePreviewOwner;
 }

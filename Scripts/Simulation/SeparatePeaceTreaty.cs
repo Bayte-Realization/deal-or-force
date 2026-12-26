@@ -383,11 +383,12 @@ public static partial class SeparatePeace
         }
         var givers = MapIndices(c, Givers(c, war, demand));
         var beneficiary = MemberProposes(demand) ? c.NationById(demand.SeparateMemberId) : PeaceConference.Beneficiary(c, demand);
-        var territory = PeaceConference.Tidy(c, war, demand.Provinces, beneficiary?.MapIndex ?? 0)
+        var proposer = c.NationById(demand.ProposerId);
+        var claims = PeaceConference.ProvincesForRounding(c, proposer, demand);
+        var territory = PeaceConference.Tidy(c, war, claims, beneficiary?.MapIndex ?? 0)
             .Where(province => province > 0 && province <= map.ProvinceCount && givers.Contains(map.ProvinceToNation[province]))
             .OrderBy(province => province)
             .ToList();
-        var proposer = c.NationById(demand.ProposerId);
         if (proposer is { IsHuman: false } && !demand.ReleaseRegions && c.Defines.PeaceWholeRegions)
         {
             var shaped = new List<int>();

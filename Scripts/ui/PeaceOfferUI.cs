@@ -32,11 +32,13 @@ public partial class DealOrForceGame
     private Control _peaceOfferLayer = null!;
     private Label _peaceOfferTitle = null!;
     private Label _peaceOfferBody = null!;
+    private ScrollContainer _peaceOfferScroll = null!;
     private Label _peaceOfferDeadline = null!;
     private Button _peaceOfferAccept = null!;
     private Button _peaceOfferRefuse = null!;
     private int _shownPeaceOfferWar = -1;
     private int _shownPeaceOfferDay = -1;
+    private int _shownPeaceOfferMapRevision = -1;
     private string _shownPeaceOfferLanguage = "";
 
     /// <summary>The war whose terms the player asked to read, or -1 while the window is shut.</summary>
@@ -63,14 +65,19 @@ public partial class DealOrForceGame
         Ui.Place(panel, "modal.peace_offer");
         var rows = PanelRows(panel, 30, 26, 12);
 
-        var offerHead = ScreenHeader(rows, "Peace offer",
-            "Review the proposed settlement border on the map before signing or refusing.");
+        var offerHead = ScreenHeader(rows, "Peace offer", "");
         _peaceOfferTitle = HeaderTitle(offerHead);
 
+        _peaceOfferScroll = new ScrollContainer { Name = "PeaceOfferScroll", SizeFlagsVertical = SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Auto, MouseForcePassScrollEvents = false };
+        rows.AddChild(_peaceOfferScroll);
         _peaceOfferBody = Title("", 15, Ui.Colour("text.body_soft"));
+        _peaceOfferBody.Name = "PeaceOfferTerms";
         _peaceOfferBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _peaceOfferBody.SizeFlagsVertical = SizeFlags.ExpandFill;
-        rows.AddChild(_peaceOfferBody);
+        _peaceOfferBody.AddThemeConstantOverride("line_spacing", 0);
+        _peaceOfferBody.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _peaceOfferScroll.AddChild(_peaceOfferBody);
 
         _peaceOfferDeadline = Title("", 12, Ui.Colour("text.faint"));
         _peaceOfferDeadline.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -169,22 +176,20 @@ public partial class DealOrForceGame
         var sameLetter = _peaceOfferLayer.Visible && _shownPeaceOfferWar == war.Id &&
             _shownPeaceOfferDay == war.PendingOfferDay;
         var language = Loc.Language;
-        if (!sameLetter || _shownPeaceOfferLanguage != language)
-        {
-            _shownPeaceOfferLanguage = language;
-            _peaceOfferTitle.Text = PeaceOffers.Title(_campaign, war);
-            _peaceOfferAccept.TooltipText = Ui.Tip(Tr(war.PendingOfferIsWritten && war.PendingOffer is { IsSeparate: true }
-                ? "peace_offer.sign_separate_tip" : "Accept the terms as written. The war ends today."));
-            _peaceOfferBody.Text = Tr("The border shown on the map is a proposal. Nothing changes ownership until you sign it.") +
-                "\n\n" + PeaceOffers.Describe(_campaign, war);
-        }
-        if (sameLetter) return;
+        // The letter stays open while the front moves. A new occupation can change what goes back.
+        if (sameLetter && _shownPeaceOfferLanguage == language && _shownPeaceOfferMapRevision == _campaign.MapRevision) return;
+        _shownPeaceOfferLanguage = language;
+        _shownPeaceOfferMapRevision = _campaign.MapRevision;
         _shownPeaceOfferWar = war.Id;
         _shownPeaceOfferDay = war.PendingOfferDay;
-
-        var proposer = _campaign.NationById(war.PendingOfferFromId);
         var separate = war.PendingOfferIsWritten && war.PendingOffer is { IsSeparate: true };
-        // The ground they are asking for, in their colours, on the map behind the panel.
+        var outcome = PeaceOutcome.Incoming(_campaign, war);
+        _peaceOfferTitle.Text = PeaceOffers.Title(_campaign, war);
+        _peaceOfferAccept.TooltipText = Ui.Tip(Tr(separate
+            ? "peace_offer.sign_separate_tip" : "Accept the terms as written. The war ends today."));
+        _peaceOfferBody.Text = PeaceOffers.DescribeForSigning(_campaign, war, outcome);
+        if (!sameLetter) _peaceOfferScroll.ScrollVertical = 0;
+
         if (separate && war.PendingOffer is { ReleaseRegions: false } offered)
         {
             // Each country of their side in its own colour: each keeps the ground it stands on.
@@ -194,13 +199,16 @@ public partial class DealOrForceGame
             if (owners.Count > 0) _globe.SetPeacePreview(owners);
             else _globe.ClearPeacePreview();
         }
-        else if (war.PendingOfferIsWritten && war.PendingOffer is { ReleaseRegions: false } && proposer is not null)
-            _globe.SetPeacePreview(war.PendingOffer.Provinces, proposer.MapIndex);
+        else if (outcome is { Transfers.Count: > 0 })
+            _globe.SetPeacePreview(outcome.Transfers);
         else
             _globe.ClearPeacePreview();
 
-        _peaceOfferLayer.Visible = true;
-        _peaceOfferLayer.MoveToFront();
+        if (!sameLetter)
+        {
+            _peaceOfferLayer.Visible = true;
+            _peaceOfferLayer.MoveToFront();
+        }
     }
 
     /// <summary>Put the terms down unanswered. The offer stays in the alerts until it lapses.</summary>

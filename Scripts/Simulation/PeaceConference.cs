@@ -465,7 +465,7 @@ public static class PeaceConference
             foreach (var province in demand.Provinces) rounded.Provinces.Add(province);
             return rounded;
         }
-        var territory = Tidy(campaign, war, demand.Provinces, beneficiary.MapIndex);
+        var territory = Tidy(campaign, war, ProvincesForRounding(campaign, proposer, demand), beneficiary.MapIndex);
         // AI drafts pass through the same shape gate at signature, not only while the
         // initial demand is being written. Liberation is not annexation: an independent
         // country need not border its sponsor. A player's explicit painted border stays theirs.
@@ -481,6 +481,23 @@ public static class PeaceConference
         if (protectedLastRegion && rounded.IsEmpty && !rounded.ReleaseRegions)
             rounded.Reparations = true;
         return rounded;
+    }
+
+    /// <summary>
+    /// Both written commands transmit sorted IDs. If two small claims tie, Tidy keeps the
+    /// first region it encounters. A human painting them in reverse must see the command's
+    /// result. AI drafts retain their own selection order and never pay for this sort.
+    /// </summary>
+    internal static IEnumerable<int> ProvincesForRounding(Campaign campaign, Nation proposer, PeaceDemand demand)
+    {
+        if (proposer is not { IsHuman: true } || !campaign.Defines.PeaceWholeRegions) return demand.Provinces;
+        var last = 0;
+        foreach (var province in demand.Provinces)
+        {
+            if (province < last) return demand.Provinces.OrderBy(id => id);
+            last = province;
+        }
+        return demand.Provinces;
     }
 
     /// <summary>Every term of a demand but its two province lists, copied.</summary>
