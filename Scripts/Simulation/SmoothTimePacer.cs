@@ -41,7 +41,15 @@ public readonly record struct MainThreadFramePolicy(
     ulong FastHudRefreshGapMs,
     double FrameShieldBudgetMs,
     int MaxDeferredFencedFrames,
-    int CountryNameRefreshDays);
+    int CountryNameRefreshDays)
+{
+    public bool CountryNamesDue(int lastDay, int currentDay, bool fastForward)
+    {
+        if (lastDay == int.MinValue) return true;
+        if (!fastForward) return lastDay != currentDay;
+        return Math.Abs((long)currentDay - lastDay) >= CountryNameRefreshDays;
+    }
+}
 
 /// <summary>
 /// Smooth Time 2.0 adaptive real-time pacer and frame-shield policy engine.

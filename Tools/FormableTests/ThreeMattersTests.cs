@@ -338,7 +338,7 @@ static class ThreeMattersTests
         Check(shell.Contains("AddClassicNode(_alertListPanel, showWhenClassic: false);") &&
               shell.Contains("\"SituationDesk\" or \"CampaignAlertPopup\")"), "switching to the classic shell shows neither the alert list nor the whole list by itself");
         Check(shell.Contains("_situationCheckedAt = 0; LayoutCampaignShell(); Refresh();"), "it is read anew at once instead");
-        Check(Source("Scripts/DealOrForceGame.cs").Contains("else RefreshAlertsOfNobody();"), "and a world with nobody in the seat refreshes it too");
+        Check(Source("Scripts/DealOrForceGame.HudRefresh.cs").Contains("else RefreshAlertsOfNobody();"), "and a world with nobody in the seat refreshes it too");
         var ui = Source("Scripts/ui/CampaignAlertsUI.cs");
         Check(ui.Contains("RefreshCampaignAlerts(Array.Empty<SituationItem>());"), "with no country's report");
     }

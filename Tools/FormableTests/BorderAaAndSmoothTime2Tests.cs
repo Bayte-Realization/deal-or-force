@@ -307,6 +307,11 @@ public static class BorderAaAndSmoothTime2Tests
                 $"at the top speeds a computer's frame waits a moment for the world instead of the world for the frame; a phone's never does (mobile={mobile})");
             var mc = SmoothTimePacer.MainThreadPolicy(SmoothTimeMode.Cinema60Fps, 8, mobile);
             var ma = SmoothTimePacer.MainThreadPolicy(SmoothTimeMode.Adaptive, 8, mobile);
+            Check(ma.CountryNamesDue(int.MinValue, 0, true) &&
+                  ma.CountryNamesDue(8, 8 + ma.CountryNameRefreshDays, true) &&
+                  ma.CountryNamesDue(8 + ma.CountryNameRefreshDays, 8, true) &&
+                  !ma.CountryNamesDue(8, 8, true) && ma.CountryNamesDue(8, 9, false),
+                $"campaign name refresh handles a fast day-zero start and rewinds (mobile={mobile})");
             var mm = SmoothTimePacer.MainThreadPolicy(SmoothTimeMode.MaxThroughput, 8, mobile);
             var mo = SmoothTimePacer.MainThreadPolicy(SmoothTimeMode.Off, 8, mobile);
             Check(mc.FrameShieldBudgetMs > 0.0 && mc.FrameShieldBudgetMs < ma.FrameShieldBudgetMs &&

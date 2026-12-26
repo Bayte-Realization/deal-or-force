@@ -1145,10 +1145,15 @@ static class AndroidPlatformTests
                     $"98_mobile_ux.json ({lang}) defines non-empty '{key}'");
             }
         }
-        // 5. Ready-screen deadlock guard: DealOrForceGame.Refresh checks IsHeldByCurrentThread
-        var gameSrc = File.ReadAllText(Path.Combine(root, "Scripts", "DealOrForceGame.cs"));
-        Check(gameSrc.Contains("!_campaign.AccessGate.IsHeldByCurrentThread", StringComparison.Ordinal),
-            "DealOrForceGame.Refresh checks AccessGate.IsHeldByCurrentThread before calling RunWrite");
+        // 5. A callback already inside the gate must use the held world immediately.
+        var refresh = File.ReadAllText(Path.Combine(root, "Scripts", "DealOrForceGame.HudRefresh.cs"));
+        int held = refresh.IndexOf("world.AccessGate.IsHeldByCurrentThread", StringComparison.Ordinal);
+        int read = refresh.IndexOf("world.TryEnterRead(0, requestWindowOnMiss: false)", StringComparison.Ordinal);
+        Check(held >= 0 && read > held &&
+              refresh[held..read].Contains("RefreshLiveHud();", StringComparison.Ordinal) &&
+              refresh[held..read].Contains("return;", StringComparison.Ordinal) &&
+              refresh[read..].Contains("finally { world.ExitRead(); }", StringComparison.Ordinal),
+            "HUD reuses a held gate, only requests a nonblocking read otherwise and releases the same world");
     }
 
     private static void RunBackgroundSimReadToWriteUpgradeTests()
