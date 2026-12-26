@@ -68,7 +68,7 @@ public partial class DealOrForceGame
         {
             var occupied = _networkPeerNations.Any(p => p.Key != localPeer && p.Value == nation.Id);
             var button = ActionButton($"{nation.DisplayName} · {nation.Tag}" + (occupied ? " · " + Tr("Occupied") : ""),
-                () => SelectNetworkCountry(nation, true), 0, 38);
+                () => SelectNetworkCountry(nation, true), 0, SettingsCatalog.TouchDevice ? 46 : 38);
             button.Name = "LobbyCountry_" + nation.Tag;
             button.Icon = FlagTexture(nation.Tag);
             button.ExpandIcon = true;
@@ -110,8 +110,7 @@ public partial class DealOrForceGame
         _networkStart.Visible = _networkIsHost && !_networkGameStarted;
         _networkStart.Disabled = _networkPeerNations.Count < 2 || !_networkPeerNations.Keys.All(id => _networkReadyPeers.Contains(id));
         _networkStart.TooltipText = Tr("At least two players must choose different countries and confirm readiness. Country or roster changes reset readiness.");
-        _networkHost.Visible = _networkJoin.Visible = _networkPeer is null;
-        _networkPlayerName.Editable = _networkAddress.Editable = _networkPort.Editable = _networkPeer is null;
+        RefreshNetworkRoute();
         RenderNetworkCountries();
     }
 

@@ -368,10 +368,10 @@ public partial class MainMenuScene : Control
         ChromePlateArt.ApplyMenuButtonIcon(btnScen, "icon_menu_scenarios");
         ways.AddChild(btnScen);
 
-        var offlineAndroid = OS.GetName() == "Android";
+        var offlineAndroid = OS.GetName() == "Android" && !OS.HasFeature("dof_net_qa");
         var btnMulti = offlineAndroid
             ? MenuAction("Multiplayer · PC only", () => { }, mainHeight)
-            : MenuAction("Multiplayer · LAN / IP", () => Enter(MenuIntent.Multiplayer), mainHeight);
+            : MenuAction("network.play", () => Enter(MenuIntent.Multiplayer), mainHeight);
         if (offlineAndroid)
         {
             btnMulti.Disabled = true;

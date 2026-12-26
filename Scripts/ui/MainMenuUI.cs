@@ -137,9 +137,9 @@ public partial class DealOrForceGame
         MenuChromeTheme.StyleWellButton(loadLatest, selected: false, fontSize: 14);
         rows.AddChild(loadLatest);
 
-        var multiplayer = ActionButton("Multiplayer · LAN / IP", OpenNetworkMultiplayer, 330, 40);
+        var multiplayer = ActionButton("network.play", OpenNetworkMultiplayer, 330, 40);
         MenuChromeTheme.StyleWellButton(multiplayer, selected: false, fontSize: 14);
-        multiplayer.TooltipText = Ui.Tip(Tr("Host or join a campaign over LAN, by IPv4 address, or through a virtual LAN such as Radmin VPN."));
+        multiplayer.TooltipText = Ui.Tip(Tr("network.routes"));
         rows.AddChild(multiplayer);
 
         _mainProjectionButton = ActionButton("Map view: 3D globe", ToggleProjection, 330, 38);

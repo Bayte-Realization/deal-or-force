@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>DealOrForce.RoomRelay</AssemblyName>
+    <UseAppHost>false</UseAppHost>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Scripts/Platform/NetworkRooms/RoomWire.cs" Link="RoomWire.cs" />
+    <Compile Include="../../Scripts/Platform/NetworkRooms/RoomInvite.cs" Link="RoomInvite.cs" />
+    <Compile Include="../../Scripts/Platform/NetworkRooms/RoomPipe.cs" Link="RoomPipe.cs" />
+  </ItemGroup>
+</Project>

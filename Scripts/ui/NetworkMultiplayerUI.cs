@@ -7,7 +7,7 @@ using Godot;
 namespace DealOrForce;
 
 /// <summary>
-/// Authoritative ENet session for direct IP, physical LAN and virtual LAN tools such as Radmin VPN.
+/// The same authoritative ENet session serves direct addresses and private rooms.
 /// Commands use the deterministic campaign queue; peers never receive arbitrary CLR payload types.
 /// </summary>
 public partial class DealOrForceGame
@@ -111,77 +111,73 @@ public partial class DealOrForceGame
         var panel = TexturedPanel(_networkLayer);
         panel.AddThemeStyleboxOverride("panel", ShellPanelStyle());
         Ui.Place(panel, "multiplayer.connection");
-        var outer = PanelRows(panel, 16, 16, 8);
+        var touch = SettingsCatalog.TouchDevice;
+        var outer = touch ? PanelRows(panel, 12, 9, 5) : PanelRows(panel, 16, 16, 8);
         var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         outer.AddChild(scroll);
         var rows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        rows.AddThemeConstantOverride("separation", 8);
+        rows.AddThemeConstantOverride("separation", touch ? 5 : 8);
         scroll.AddChild(rows);
-        rows.AddChild(Title("MULTIPLAYER", 24, Ui.Colour("text.accent")));
-        var explanation = Title("Host a campaign or join one by IPv4 address. Radmin/Hamachi work as a virtual LAN: enter the host's VPN IPv4 address.", 13, Ui.Colour("text.muted"));
-        explanation.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        rows.AddChild(explanation);
-
+        if (!touch) rows.AddChild(Title("MULTIPLAYER", 24, Ui.Colour("text.accent")));
         BuildNetworkScenarioChoice(rows);
 
-        rows.AddChild(Title("1 · Connect", 16, Ui.Colour("text.accent")));
-        rows.AddChild(Title("Player name", 12, Ui.Colour("text.caption")));
+        if (!touch) rows.AddChild(Title("1 · Connect", 16, Ui.Colour("text.accent")));
+        var playerLine = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        playerLine.AddThemeConstantOverride("separation", 10);
+        rows.AddChild(playerLine);
+        playerLine.AddChild(Title("Player name", 12, Ui.Colour("text.caption")));
         _networkPlayerName = NetworkField("Player name", "Player");
         _networkPlayerName.MaxLength = 32;
-        rows.AddChild(_networkPlayerName);
+        _networkPlayerName.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        playerLine.AddChild(_networkPlayerName);
         _networkCountryTag = NetworkField("Country tag", "SRB");
         _networkCountryTag.Visible = false;
         rows.AddChild(_networkCountryTag);
-        rows.AddChild(Title("Host address · LAN / VPN / Internet", 12, Ui.Colour("text.caption")));
-        _networkAddress = NetworkField("Host IPv4", "127.0.0.1");
-        rows.AddChild(_networkAddress);
-        rows.AddChild(Title("UDP port · must match the host", 12, Ui.Colour("text.caption")));
-        _networkPort = NetworkField("UDP port", DefaultNetworkPort.ToString());
-        rows.AddChild(_networkPort);
+        BuildNetworkRoutes(rows);
 
         var connection = new HBoxContainer();
         connection.AddThemeConstantOverride("separation", 8);
         rows.AddChild(connection);
-        _networkHost = ActionButton("Create lobby", HostNetworkGame, 0, 38, true);
-        _networkJoin = ActionButton("Join lobby", JoinNetworkGame, 0, 38);
+        _networkHost = ActionButton("Create lobby", HostNetworkGame, 0, 46, true);
+        _networkJoin = ActionButton("Join lobby", JoinNetworkGame, 0, 46);
         _networkHost.Name = "LobbyHost";
         _networkJoin.Name = "LobbyJoin";
         _networkHost.SizeFlagsHorizontal = _networkJoin.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         connection.AddChild(_networkHost);
         connection.AddChild(_networkJoin);
+        BuildNetworkInvitation(rows);
 
         _networkStart = ActionButton("START CAMPAIGN", StartHostedNetworkCampaign, 0, 44, true);
         _networkStart.Disabled = true;
-        _networkReady = ActionButton("Ready", ToggleNetworkReady, 0, 38);
+        _networkReady = ActionButton("Ready", ToggleNetworkReady, 0, touch ? 46 : 38);
         _networkReady.Name = "LobbyReady";
         _networkStart.Name = "LobbyStart";
-        rows.AddChild(_networkReady);
-        rows.AddChild(_networkStart);
+        outer.AddChild(_networkReady);
+        outer.AddChild(_networkStart);
         _networkStatus = Title("Not connected.", 13, Ui.Colour("text.body_soft"));
         _networkStatus.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        rows.AddChild(_networkStatus);
+        outer.AddChild(_networkStatus);
         rows.AddChild(Title("3 · Players and countries", 16, Ui.Colour("text.accent")));
         _networkRoster = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         rows.AddChild(_networkRoster);
         var lobbyActions = new HBoxContainer();
         lobbyActions.AddThemeConstantOverride("separation", 6);
-        rows.AddChild(lobbyActions);
-        var disconnect = ActionButton("DISCONNECT / BACK", CloseNetworkMultiplayer, 0, 36);
+        outer.AddChild(lobbyActions);
+        var disconnect = ActionButton(touch ? "Back" : "DISCONNECT / BACK", CloseNetworkMultiplayer, 0, touch ? 46 : 36);
+        disconnect.Name = "LobbyBack";
         disconnect.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         lobbyActions.AddChild(disconnect);
         // Same reason as the country picker: a player waiting in a lobby has time to change
         // their language and nowhere to do it.
-        lobbyActions.AddChild(ActionButton("Settings", ShowSettings, 120, 36));
-        var help = Title("UDP must be allowed through Windows Firewall. Internet play also requires UDP port forwarding; virtual LAN normally does not.", 11, Ui.Colour("text.muted"));
-        help.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        rows.AddChild(help);
+        lobbyActions.AddChild(ActionButton("Settings", ShowSettings, 120, touch ? 46 : 36));
 
         var countryPanel = TexturedPanel(_networkLayer);
         countryPanel.AddThemeStyleboxOverride("panel", ShellPanelStyle());
         Ui.Place(countryPanel, "multiplayer.countries");
-        var countryRows = PanelRows(countryPanel, 16, 16, 8);
+        var countryRows = touch ? PanelRows(countryPanel, 12, 9, 5) : PanelRows(countryPanel, 16, 16, 8);
         countryRows.AddChild(Title("2 · Choose your country", 18, Ui.Colour("text.accent")));
-        var mapHelp = Title("Click a country on the globe, or search below. Drag to rotate; scroll to zoom.", 12, Ui.Colour("text.muted"));
+        var mapHelp = Title(touch ? "network.touch.country" :
+            "Click a country on the globe, or search below. Drag to rotate; scroll to zoom.", 12, Ui.Colour("text.muted"));
         mapHelp.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         countryRows.AddChild(mapHelp);
         _networkSelection = Title("", 16, Ui.Colour("text.accent"));
@@ -193,7 +189,8 @@ public partial class DealOrForceGame
         countryRows.AddChild(_networkSearch);
         var countryScroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         countryRows.AddChild(countryScroll);
-        _networkCountries = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _networkCountries = new VBoxContainer { Name = "LobbyCountries", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        if (touch) _networkCountries.AddThemeConstantOverride("separation", 3);
         countryScroll.AddChild(_networkCountries);
 
         Multiplayer.PeerConnected += OnNetworkPeerConnected;
@@ -206,7 +203,7 @@ public partial class DealOrForceGame
     private static LineEdit NetworkField(string placeholder, string value) => Placeholder(new LineEdit
     {
         Text = value,
-        CustomMinimumSize = new Vector2(0, 38),
+        CustomMinimumSize = new Vector2(0, SettingsCatalog.TouchDevice ? 46 : 38),
         ClearButtonEnabled = true
     }, placeholder);
 
@@ -231,8 +228,7 @@ public partial class DealOrForceGame
 
     private void HostNetworkGame()
     {
-        if (_isLoading || _networkPeer is not null) return;
-        if (!ValidateNetworkPort()) return;
+        if (_isLoading || NetworkBusy || !_networkByRoom && !ValidateNetworkPort()) return;
         ShutdownNetworkPeer();
         var nation = RequestedNetworkNation();
         if (nation is null)
@@ -240,6 +236,7 @@ public partial class DealOrForceGame
             _networkStatus.Text = Tr("Unknown country tag. Use a three-letter tag such as KOR, USA or DEU.");
             return;
         }
+        if (_networkByRoom) { BeginRoom(host: true); return; }
         var peer = new ENetMultiplayerPeer();
         var error = peer.CreateServer(RequestedNetworkPort(), 8);
         if (error != Error.Ok)
@@ -248,6 +245,14 @@ public partial class DealOrForceGame
             peer.Close();
             return;
         }
+        ActivateNetworkHost(peer, nation);
+    }
+
+    private void ActivateNetworkHost(ENetMultiplayerPeer peer, Nation nation)
+    {
+        // A guest rehydrates the scenario's cultural identities on snapshot import.
+        // Do the same once on the host for edited rosters and newly founded tags.
+        ScenarioWorldBuilder.ReapplyDemography(_campaign);
         _networkPeer = peer;
         Multiplayer.MultiplayerPeer = peer;
         _networkIsHost = true;
@@ -258,27 +263,36 @@ public partial class DealOrForceGame
         _networkNames[1] = NetworkPlayerName();
         PlayStrategicCue("network_connected");
         _networkStart.Disabled = true;
-        _networkStatus.Text = Simulation.Loc.Format("Hosting on UDP {0}. Share this machine's LAN/Radmin IPv4 address.", RequestedNetworkPort());
+        _networkStatus.Text = _networkByRoom ? Tr("network.room.waiting") :
+            Simulation.Loc.Format("network.direct.waiting", RequestedNetworkPort());
         RefreshNetworkRoster();
     }
 
     private void JoinNetworkGame()
     {
-        if (!ValidateNetworkPort()) return;
+        if (_isLoading || NetworkBusy || !_networkByRoom && !ValidateNetworkPort()) return;
         ShutdownNetworkPeer();
         if (RequestedNetworkNation() is null)
         {
             _networkStatus.Text = Tr("Unknown country tag. Use a three-letter tag such as KOR, USA or DEU.");
             return;
         }
+        if (_networkByRoom) { BeginRoom(host: false); return; }
         var address = _networkAddress.Text.Trim();
         if (string.IsNullOrWhiteSpace(address)) address = "127.0.0.1";
+        ConnectNetworkGuest(address, RequestedNetworkPort());
+    }
+
+    private void ConnectNetworkGuest(string address, int port)
+    {
         var peer = new ENetMultiplayerPeer();
-        var error = peer.CreateClient(address, RequestedNetworkPort());
+        if (_networkByRoom) peer.SetBindIP("127.0.0.1");
+        var error = peer.CreateClient(address, port);
         if (error != Error.Ok)
         {
             _networkStatus.Text = Simulation.Loc.Format("Could not start connection: {0}.", error);
             peer.Close();
+            ShutdownNetworkPeer();
             return;
         }
         _networkPeer = peer;
@@ -286,7 +300,8 @@ public partial class DealOrForceGame
         _networkIsHost = false;
         _networkConnected = false;
         _networkGameStarted = false;
-        _networkStatus.Text = Simulation.Loc.Format("Connecting to {0}:{1}…", address, RequestedNetworkPort());
+        _networkStatus.Text = _networkByRoom ? Tr("network.room.joining") :
+            Simulation.Loc.Format("Connecting to {0}:{1}…", address, port);
         RenderNetworkLobby();
     }
 
@@ -347,7 +362,7 @@ public partial class DealOrForceGame
     private void OnNetworkConnectionFailed()
     {
         PlayStrategicCue("action_denied");
-        _networkStatus.Text = Tr("Connection failed. Check IPv4 address, UDP port and firewall.");
+        _networkStatus.Text = Tr(_networkByRoom ? "network.room.closed" : "Connection failed. Check IPv4 address, UDP port and firewall.");
         ShutdownNetworkPeer();
     }
 
@@ -683,6 +698,7 @@ public partial class DealOrForceGame
 
     private void NetworkProcess(double delta)
     {
+        if (_roomLink is not null) PollRoomLink();
         _networkSessionClock += delta;
         if (_networkIsHost && _networkAwaitingHello.Count > 0)
         {
@@ -873,6 +889,7 @@ public partial class DealOrForceGame
 
     private void ShutdownNetworkPeer()
     {
+        CloseRoomLink();
         if (_campaign is not null) _campaign.Commands.SubmitInterceptor = null;
         _networkPeer?.Close();
         _networkPeer = null;

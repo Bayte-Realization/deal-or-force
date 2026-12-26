@@ -18,7 +18,7 @@ public partial class DealOrForceGame
     {
         rows.AddChild(Title("Scenario · selected by the host", 16, Ui.Colour("text.accent")));
         _networkScenarioChoice = new OptionButton { Name = "LobbyScenario", FitToLongestItem = false,
-            CustomMinimumSize = new(0, 38), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            CustomMinimumSize = new(0, SettingsCatalog.TouchDevice ? 46 : 38), SizeFlagsHorizontal = SizeFlags.ExpandFill,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         rows.AddChild(_networkScenarioChoice);
         _networkScenarioCaption = Title("", 12, Ui.Colour("text.muted"));
@@ -27,7 +27,7 @@ public partial class DealOrForceGame
         rows.AddChild(_networkScenarioCaption);
         _networkScenarioChoice.ItemSelected += async index =>
         {
-            if (_networkPeer is not null || _isLoading || index < 0 || index >= _networkScenarioEntries.Count) return;
+            if (NetworkBusy || _isLoading || index < 0 || index >= _networkScenarioEntries.Count) return;
             var entry = _networkScenarioEntries[(int)index];
             var previousTag = RequestedNetworkNation()?.Tag;
             _networkScenarioChoice.Disabled = true;
@@ -72,8 +72,9 @@ public partial class DealOrForceGame
             _networkScenarioChoice.AddItem(Tr(_networkScenarioTitle));
             _networkScenarioChoice.Select(0);
         }
-        _networkScenarioChoice.Disabled = _networkPeer is not null || _isLoading;
-        _networkScenarioCaption.Text = Loc.Format("{0} · {1}\n{2}", Tr(_networkScenarioTitle), _campaign.Date.Display(),
+        _networkScenarioChoice.Disabled = NetworkBusy || _isLoading;
+        _networkScenarioCaption.Text = SettingsCatalog.TouchDevice ? _campaign.Date.Display() :
+            Loc.Format("{0} · {1}\n{2}", Tr(_networkScenarioTitle), _campaign.Date.Display(),
             Tr(_networkPeer is null ? "Choose before creating the lobby. Connected players receive the host's world."
                 : "The host's scenario is locked for this lobby. Disconnect to choose another."));
     }

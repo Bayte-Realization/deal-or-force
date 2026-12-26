@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using DealOrForce.Simulation;
@@ -53,12 +54,24 @@ public partial class ExportVerification
         var at = Array.IndexOf(args, "--verify-scenario-peer");
         var host = at + 1 < args.Length && args[at + 1] == "host";
         var port = at + 2 < args.Length ? int.Parse(args[at + 2]) : 17270;
+        var room = args.Contains("--verify-room-transport");
+        if (room && (!HasIsolatedDocuments || !args.Contains("--verify-development")))
+            throw new InvalidOperationException("The private room probe needs an isolated development profile.");
         if (host)
         {
-            game.VerificationPrepareAncientLobby(port);
+            game.VerificationPrepareAncientLobby(port, room);
+            if (room)
+            {
+                var until = Time.GetTicksMsec() + 20_000;
+                while (Time.GetTicksMsec() < until && !game.VerificationRoomReady) await Wait(.05);
+                Check(game.VerificationRoomReady, "the owner registered a loopback-only room");
+                if (!game.VerificationRoomReady) return;
+                var path = Path.Combine(System.Environment.GetEnvironmentVariable("DOF_VERIFICATION_DOCUMENTS"), "room.txt");
+                File.WriteAllText(path, game.VerificationRoomInvitation);
+            }
             GD.Print("LOBBY_VERIFY host-ready");
         }
-        else game.VerificationJoinAncientLobby(port);
+        else game.VerificationJoinAncientLobby(port, room);
         var deadline = Time.GetTicksMsec() + 180_000;
         while (Time.GetTicksMsec() < deadline && !game.VerificationNetworkStarted)
         {
@@ -74,7 +87,11 @@ public partial class ExportVerification
         Check(game.VerificationNetworkStarted, "two real ENet peers start the chosen scenario: " + (host ? "host" : "client"));
         Check(game.VerificationWorld.ScenarioId == "verification_ancient_lobby" && game.VerificationWorld.Date.Year == -3499 &&
             game.VerificationWorld.NationByTag("QAZ") is not null, "host's BCE date and custom country roster reach the peer unchanged");
+        var edited = game.VerificationWorld.NationByTag("QAZ");
+        Check(edited is not null && DemographyCatalog.IsPrimary(edited.Tag, edited.DeclaredCulture),
+            "both peers classify the edited country's primary culture before the first review");
         Check(game.VerificationNetworkSeats == 2, "both players keep different reserved countries");
+        Check(game.VerificationRoomReady == room, "the requested network route started the campaign");
         if (host) await Wait(4); // let the client acknowledge the start snapshot before closing this owned server
     }
 }
@@ -83,17 +100,35 @@ public partial class DealOrForceGame
 {
     internal bool VerificationNetworkStarted => _networkGameStarted;
     internal int VerificationNetworkSeats => _networkPeerNations.Count;
-    internal void VerificationPrepareAncientLobby(int port)
+    internal bool VerificationRoomReady => _roomLink?.State == Rooms.RoomState.Ready && _networkPeer != null;
+    internal string VerificationRoomInvitation => Rooms.RoomInvite.CopyText(_roomLink.Endpoint, _roomLink.Code);
+    internal void VerificationPrepareAncientLobby(int port, bool room = false)
     {
         _campaign.ScenarioId = "verification_ancient_lobby";
         _campaign.Date = new GameDate(-3499, 1, 1);
         _campaign.NationByTag("KOR").Tag = "QAZ";
         _campaign.SetPlayer(_campaign.NationByTag("JPN").Id);
         OpenNetworkMultiplayer(); _networkPort.Text = port.ToString(); _networkScenarioTitle = "BCE verification scenario";
+        SetNetworkRoute(room);
+        if (room) _roomEndpoint.Text = $"ws://127.0.0.1:{port}";
         HostNetworkGame();
     }
-    internal void VerificationJoinAncientLobby(int port)
-    { OpenNetworkMultiplayer(); _networkPort.Text = port.ToString(); _networkAddress.Text = "127.0.0.1"; JoinNetworkGame(); }
+    internal void VerificationJoinAncientLobby(int port, bool room = false)
+    {
+        OpenNetworkMultiplayer();
+        _networkPort.Text = port.ToString();
+        _networkAddress.Text = "127.0.0.1";
+        SetNetworkRoute(room);
+        if (room)
+        {
+            var invitation = System.Environment.GetEnvironmentVariable("DOF_TEST_INVITATION");
+            if (!Rooms.RoomInvite.TrySplit(invitation, out var address, out _) ||
+                address.AbsoluteUri != $"ws://127.0.0.1:{port}{Rooms.RoomWire.Path}")
+                throw new InvalidOperationException("Room QA only uses an isolated localhost endpoint.");
+            ImportInvitation(invitation);
+        }
+        JoinNetworkGame();
+    }
     internal void VerificationSelectAncientSeat()
     {
         var nation = _campaign.NationByTag("QAZ");

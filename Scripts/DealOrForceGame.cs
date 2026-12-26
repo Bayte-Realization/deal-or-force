@@ -92,6 +92,7 @@ public partial class DealOrForceGame : Control
 
     private void OnGameTreeExiting()
     {
+        CloseRoomLink();
         InterfaceSkin.Changed -= InvalidateWorkspaceStyle;
         SpriteCatalog.Changed -= InvalidateWorkspaceStyle;
         Simulation.SpriteCatalog.Changed -= ForgetFlags;
