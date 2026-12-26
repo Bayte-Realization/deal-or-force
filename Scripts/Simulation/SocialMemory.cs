@@ -63,7 +63,7 @@ public sealed class PublicImage
     internal static float Approach(float current, float target, int days, float responseDays) =>
         current + (target - current) * Step(days, responseDays);
 
-    private static float Step(int days, float responseDays) => 1f - MathF.Exp(-days / MathF.Max(1f, responseDays));
+    internal static float Step(int days, float responseDays) => 1f - MathF.Exp(-days / MathF.Max(1f, responseDays));
 }
 
 public sealed partial class Nation
@@ -134,7 +134,7 @@ public static class SocialIncidentCatalog
     public static bool Find(string kind, out SocialIncidentDefinition value) => Entries.TryGetValue(kind, out value);
 }
 
-public static class SocialMemory
+public static partial class SocialMemory
 {
     public static string NationKey(Nation nation) => nation.CachedSocialKey();
     public static string CoalitionKey(Coalition group) => $"coalition:{group.TargetId}:{group.FormedDay}";
@@ -305,7 +305,7 @@ public static class SocialMemory
 
     // The stretch of the relation table whose images are asked "are you due" together, before
     // any of them is reviewed (ReviewAudience). Not a batch for the pool any more.
-    private const int RelationBatchSize = 2048;
+    internal const int RelationBatchSize = 2048;
 
     private static void ReviewNation(Campaign c, Nation n, RelationReviewTable reviews, int interval, bool habits, bool images)
     {
@@ -394,6 +394,7 @@ public static class SocialMemory
         var owners = reviews.Owners;
         var byId = reviews.ById;
         var nations = c.Nations;
+        var indexedCount = nations.Count;
         var maxMap = 0;
         var maxId = 0;
         for (var i = 0; i < nations.Count; i++)
@@ -491,31 +492,27 @@ public static class SocialMemory
             // Six relations in seven are not due today, and the table's key already says which:
             // it is the two ids (CampaignDiplomacy.Get), so the day's sum is read off the key and
             // a relation that is not due is never opened.
-            var due = reviews.Due;
-            bool native;
+            bool native, history;
             using (SimProfiler.Measure("  soc:relations"))
             {
                 reviews.Begin();
-                var position = -1;
-                foreach (var entry in c.Relations)
+                history = indexedCount == nations.Count && reviews.Schedule.TryHistoryPlan(c, byId, subjects, interval);
+                native = history;
+                if (!history)
                 {
-                    position++;
-                    if (((c.ElapsedDays + (int)(entry.Key >> 32) + (int)entry.Key) % interval) != 0) continue;
-                    var relation = entry.Value;
-                    var a = byId.GetOrDefault(relation.A);
-                    var b = byId.GetOrDefault(relation.B);
-                    if (a is null || b is null) continue;
-                    var liveA = a.Population > 0 || a.Movement is { Dissolved: false };
-                    var liveB = b.Population > 0 || b.Movement is { Dissolved: false };
-                    if (!liveA || !liveB) continue;
-                    due.Add(new DueRelation(a, b, relation, position));
+                    CollectDue(c, reviews, interval);
+                    var due = reviews.Due;
+                    if (reviews.Targets.Length < due.Count)
+                        reviews.Targets = new RelationReviewResult[Math.Max(due.Count, reviews.Targets.Length * 2)];
+                    native = reviews.Schedule.TryPlan(c, due, reviews.Targets);
+                    if (!native) BuildManagedPlan(c, reviews, reviews.Targets);
                 }
-                if (reviews.Targets.Length < due.Count)
-                    reviews.Targets = new RelationReviewResult[Math.Max(due.Count, reviews.Targets.Length * 2)];
-                native = reviews.Schedule.TryPlan(c, due, reviews.Targets);
-                if (!native) BuildManagedPlan(c, reviews, reviews.Targets);
 #if DOF_KERNEL_TELEMETRY
-                else if (CheckSocialPlan) VerifyPlan(c, reviews);
+                if (native && CheckSocialPlan)
+                {
+                    if (history) CollectDue(c, reviews, interval);
+                    VerifyPlan(c, reviews, history);
+                }
 #endif
             }
             if (Campaign.StageOverdue()) yield return 0;
@@ -533,9 +530,16 @@ public static class SocialMemory
                 {
                     DeterministicParallel.ForRange(c, start, end, (from, to) =>
                     {
+                        if (history && schedule.ReviewsImages)
+                        {
+                            ReviewImageBatch(c, schedule, from, to, interval);
+                            return;
+                        }
                         for (var index = from; index < to; index++)
                         {
-                            if (native)
+                            if (history)
+                                ReviewVisits(c, schedule, schedule.AudienceAt(index), schedule.VisitsAt(index), interval);
+                            else if (native)
                                 ReviewAudience(c, reviews, schedule.AudienceAt(index), schedule.WorkAt(index), interval);
                             else
                                 ReviewAudience(c, reviews, audiences[index].Audience,
@@ -545,6 +549,25 @@ public static class SocialMemory
                 }
                 if (end < count && Campaign.StageOverdue()) yield return 0;
             }
+        }
+    }
+
+    private static void CollectDue(Campaign c, RelationReviewTable reviews, int interval)
+    {
+        var position = -1;
+        var day = c.ElapsedDays;
+        foreach (var entry in c.Relations)
+        {
+            position++;
+            if ((day + (int)(entry.Key >> 32) + (int)entry.Key) % interval != 0) continue;
+            var relation = entry.Value;
+            var a = reviews.ById.GetOrDefault(relation.A);
+            var b = reviews.ById.GetOrDefault(relation.B);
+            if (a is null || b is null) continue;
+            var liveA = a.Population > 0 || a.Movement is { Dissolved: false };
+            var liveB = b.Population > 0 || b.Movement is { Dissolved: false };
+            if (!liveA || !liveB) continue;
+            reviews.Due.Add(new DueRelation(a, b, relation, position));
         }
     }
 
@@ -577,7 +600,7 @@ public static class SocialMemory
     internal static bool CheckSocialPlan =
         Environment.GetEnvironmentVariable("DOF_VERIFY_SOCIAL_PLAN") == "1";
     internal static long VerifiedSocialPairs;
-    private static void VerifyPlan(Campaign c, RelationReviewTable reviews)
+    private static void VerifyPlan(Campaign c, RelationReviewTable reviews, bool history)
     {
         var oracle = new RelationReviewResult[reviews.Due.Count];
         BuildManagedPlan(c, reviews, oracle);
@@ -587,10 +610,25 @@ public static class SocialMemory
         {
             var row = reviews.Audiences[i];
             if (row.Audience != plan.AudienceAt(i) ||
-                !plan.WorkAt(i).SequenceEqual(CollectionsMarshal.AsSpan(row.Reviews)))
+                (!history && !plan.WorkAt(i).SequenceEqual(CollectionsMarshal.AsSpan(row.Reviews))))
                 throw new InvalidOperationException($"Different review order for {row.Audience.Id}.");
+            if (!history) continue;
+            var visits = plan.VisitsAt(i);
+            if (visits.Length != row.Reviews.Count) throw new InvalidOperationException("Different visit count.");
+            for (int j = 0; j < visits.Length; j++)
+            {
+                var code = row.Reviews[j];
+                var item = reviews.Due[code >> 1];
+                var forward = (code & 1) == 0;
+                var target = forward ? oracle[code >> 1].TargetAB : oracle[code >> 1].TargetBA;
+                var visit = visits[j];
+                if (plan.SubjectAt(visit.Subject) != (forward ? item.B : item.A) ||
+                    visit.Window != item.Position / RelationBatchSize ||
+                    BitConverter.SingleToInt32Bits(visit.Target) != BitConverter.SingleToInt32Bits(target))
+                    throw new InvalidOperationException($"Day {c.ElapsedDays}, audience {i}, mismatched visit {j}.");
+            }
         }
-        for (int i = 0; i < oracle.Length; i++)
+        for (int i = 0; !history && i < oracle.Length; i++)
         {
             var actual = reviews.Targets[i];
             if (BitConverter.SingleToInt32Bits(oracle[i].TargetAB) != BitConverter.SingleToInt32Bits(actual.TargetAB) ||
@@ -602,6 +640,34 @@ public static class SocialMemory
 #endif
 
     [ThreadStatic] private static List<(string Key, PublicImage Image, float Target)> _audienceScanScratch;
+
+    // The usual single visit to this audience in a window needs no list.
+    // In a shared window all due tests precede the first dictionary mutation.
+    private static void ReviewVisits(Campaign c, NativeSocialPlan schedule, Nation audience,
+        ReadOnlySpan<NativeSocialPlan.Visit> visits, int interval)
+    {
+        var day = c.ElapsedDays;
+        var scan = _audienceScanScratch ??= new();
+        scan.Clear();
+        int next = 0;
+        while (next < visits.Length)
+        {
+            var window = visits[next].Window;
+            do
+            {
+                ref readonly var visit = ref visits[next++];
+                var subject = schedule.SubjectAt(visit.Subject);
+                var key = NationKey(subject);
+                audience.PublicImages.TryGetValue(key, out var image);
+                if (!Due(day, audience.Id + subject.Id, image?.LastReviewDay ?? -1, interval)) continue;
+                if (scan.Count == 0 && (next == visits.Length || visits[next].Window != window))
+                    ApplyForeignReview(c, audience, key, image, visit.Target);
+                else
+                    scan.Add((key, image, visit.Target));
+            } while (next < visits.Length && visits[next].Window == window);
+            if (scan.Count != 0) SettleScan(c, audience, scan);
+        }
+    }
 
     /// <summary>
     /// One country's reviews of the day, in the order the walk of the relations met them.
@@ -617,11 +683,11 @@ public static class SocialMemory
         var due = reviews.Due;
         var targets = reviews.Targets;
         var scan = _audienceScanScratch ??= new();
+        scan.Clear();
         var next = 0;
         while (next < mine.Length)
         {
             var stretch = due[mine[next] >> 1].Position / RelationBatchSize;
-            scan.Clear();
             for (; next < mine.Length && due[mine[next] >> 1].Position / RelationBatchSize == stretch; next++)
             {
                 var slot = mine[next] >> 1;
@@ -632,16 +698,20 @@ public static class SocialMemory
                 if (Due(c.ElapsedDays, item.A.Id + item.B.Id, image?.LastReviewDay ?? -1, interval))
                     scan.Add((key, image, forward ? targets[slot].TargetAB : targets[slot].TargetBA));
             }
-            // The image the scan found is the one the review settles, unless a review before it
-            // in this stretch made an image or forgot one - the shared image again - after which
-            // the rest of the stretch looks its own up afresh.
-            var changed = false;
-            for (var index = 0; index < scan.Count; index++)
-            {
-                var (key, image, target) = scan[index];
-                if (changed) audience.PublicImages.TryGetValue(key, out image);
-                changed |= ApplyForeignReview(c, audience, key, image, target);
-            }
+            SettleScan(c, audience, scan);
+        }
+    }
+
+    private static void SettleScan(Campaign c, Nation audience,
+        List<(string Key, PublicImage Image, float Target)> scan)
+    {
+        // After a creation or removal, later visits to the same tag must look it up afresh.
+        var changed = false;
+        for (var index = 0; index < scan.Count; index++)
+        {
+            var (key, image, target) = scan[index];
+            if (changed) audience.PublicImages.TryGetValue(key, out image);
+            changed |= ApplyForeignReview(c, audience, key, image, target);
         }
         scan.Clear();
     }
@@ -721,14 +791,17 @@ public static class SocialMemory
             made = true;
         }
         image.Review(c.ElapsedDays, target, c.Defines);
-        if (image.Status == 0 && MathF.Abs(image.Esteem) < 0.01f && MathF.Abs(image.Incident) < 0.01f &&
-            MathF.Abs(target) < 0.02f && (image.LastIncidentDay < 0 || c.ElapsedDays - image.LastIncidentDay > 365))
+        if (ShouldForget(c.ElapsedDays, image, target))
         {
             audience.PublicImages.Remove(key);
             return true;
         }
         return made;
     }
+
+    private static bool ShouldForget(int day, PublicImage image, float target) =>
+        image.Status == 0 && MathF.Abs(image.Esteem) < 0.01f && MathF.Abs(image.Incident) < 0.01f &&
+        MathF.Abs(target) < 0.02f && (image.LastIncidentDay < 0 || day - image.LastIncidentDay > 365);
 
     [ThreadStatic] private static List<string> _forgottenScratch;
     private static List<string> ForgottenScratch => _forgottenScratch ??= new();

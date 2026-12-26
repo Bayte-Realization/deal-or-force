@@ -7,8 +7,8 @@ using static DealOrForce.Simulation.SocialMemory;
 
 namespace DealOrForce.Simulation.Kernels;
 
-/// <summary>Buffers belong to one campaign. Only the ordered slices survive
-/// until the audience stage. They contain slots into the same day's Due list.</summary>
+/// <summary>Buffers belong to one campaign. Audience slices contain complete
+/// visits on the history path or slots in the day's Due list on the v1 path.</summary>
 internal sealed partial class NativeSocialPlan
 {
     [StructLayout(LayoutKind.Sequential)]
@@ -50,34 +50,83 @@ internal sealed partial class NativeSocialPlan
         return _work.AsSpan(row.Start, row.End - row.Start);
     }
 
-    private static uint MovementFlags(Nation subject, int audience)
+    private static uint MovementFlags(MovementState m, int audience)
     {
-        var m = subject.Movement;
         return m is null ? 0u : (m.RecognisedBy.Contains(audience) ? 8u : 0u)
             | (m.DesignatedBy.Contains(audience) ? 16u : 0u);
     }
 
     // Reading the opinion catalog stays on the managed side. The original
     // traversal order determines rounding and belongs to the relationship.
+    private static Edge PackEdge(Campaign c, DiplomaticRelation r, int a, int b, MovementState left, MovementState right)
+    {
+        float sum = 0;
+        for (int j = 0; j < r.Reasons.Count; j++)
+            sum += OpinionSystem.Weight(c, r.Reasons[j]);
+        uint flags = r.Stance == DiplomaticStance.Allied ? 1u : r.Stance == DiplomaticStance.AtWar ? 2u : 0u;
+        if (r.TradeAgreement) flags |= 4;
+        flags |= MovementFlags(right, a) | (MovementFlags(left, b) << 2);
+        return new Edge { A = a, B = b, Reasons = sum, Flags = flags };
+    }
+
     private void Pack(Campaign c, List<DueRelation> due, int from, int to)
     {
         for (int i = from; i < to; i++)
         {
             var item = due[i];
-            var r = item.Relation;
-            float sum = 0;
-            for (int j = 0; j < r.Reasons.Count; j++)
-                sum += OpinionSystem.Weight(c, r.Reasons[j]);
-            uint flags = r.Stance == DiplomaticStance.Allied ? 1u : r.Stance == DiplomaticStance.AtWar ? 2u : 0u;
-            if (r.TradeAgreement) flags |= 4;
-            flags |= MovementFlags(item.B, item.A.Id) | (MovementFlags(item.A, item.B.Id) << 2);
-            _edges[i] = new Edge { A = item.A.Id, B = item.B.Id, Reasons = sum, Flags = flags };
+            _edges[i] = PackEdge(c, item.Relation, item.A.Id, item.B.Id, item.A.Movement, item.B.Movement);
         }
+    }
+
+    // Consecutive days differ by just a handful of countries and edges.
+    // Leave room for drift without doubling every large packed array.
+    private static int Capacity(int count) => count + Math.Max(16, count / 8);
+
+    private bool PrepareCountries(Campaign campaign, int n, DenseIntTable<Nation> byId = null,
+        Dictionary<string, Nation> subjects = null)
+    {
+        if (_countries.Length < n)
+        {
+            var size = Capacity(n);
+            _countries = new Country[size];
+            _rows = new Range[size];
+            _order = new int[size];
+            _audiences = new Nation[size];
+        }
+        if (byId is not null && _alive.Length < n)
+        {
+            _alive = new bool[_countries.Length];
+            _movements = new MovementState[_countries.Length];
+        }
+        if (subjects is not null && _keys.Length < n) _keys = new string[_countries.Length];
+        for (int i = 0; i < n; i++)
+        {
+            var nation = campaign.Nations[i];
+            if (nation.Id != i || byId is not null && byId.GetOrDefault(i) != nation) return false;
+            _audiences[i] = nation;
+            if (byId is not null)
+            {
+                var movement = _movements[i] = nation.Movement;
+                _alive[i] = nation.Population > 0 || movement is { Dissolved: false };
+                if (!_alive[i]) continue;
+                if (subjects is not null)
+                {
+                    var key = _keys[i] = SocialMemory.NationKey(nation);
+                    if (!subjects.TryGetValue(key, out var owner) || owner != nation) _review = 0;
+                }
+            }
+            var ideology = PoliticsCore.IdeologyOf(nation);
+            if (ideology is null) return false;
+            _countries[i] = new Country { Economy = ideology.Economic, Authority = ideology.Authority,
+                Living = nation.StandardOfLiving, Notoriety = nation.Notoriety };
+        }
+        return true;
     }
 
     internal unsafe bool TryPlan(Campaign campaign, List<DueRelation> due, RelationReviewResult[] targets)
     {
         Count = 0;
+        _review = 0;
         var n = campaign.Nations.Count;
         var m = due.Count;
         if (!NativeKernelsLoader.EnableSocialPlan || n is < 1 or > 1048576 ||
@@ -85,39 +134,13 @@ internal sealed partial class NativeSocialPlan
             !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapSocialPlan)) return false;
         const KernelId id = KernelId.SocialPlan;
         var pack = KernelTelemetry.Begin();
-        for (int i = 0; i < n; i++)
+        if (!PrepareCountries(campaign, n))
         {
-            if (campaign.Nations[i].Id == i) continue;
             KernelTelemetry.RecordFallback(id, KernelFallbackReason.InvalidArgs, pack, m);
             return false;
         }
-        if (_countries.Length < n)
-        {
-            var size = Math.Max(n, _countries.Length * 2);
-            _countries = new Country[size];
-            _rows = new Range[size];
-            _order = new int[size];
-            _audiences = new Nation[size];
-        }
-        for (int i = 0; i < n; i++)
-        {
-            var nation = campaign.Nations[i];
-            var ideology = PoliticsCore.IdeologyOf(nation);
-            if (ideology is null)
-            {
-                KernelTelemetry.RecordFallback(id, KernelFallbackReason.InvalidArgs, pack, m);
-                return false;
-            }
-            _audiences[i] = nation;
-            _countries[i] = new Country { Economy = ideology.Economic, Authority = ideology.Authority,
-                Living = nation.StandardOfLiving, Notoriety = nation.Notoriety };
-        }
-        if (_edges.Length < m)
-        {
-            int size = Math.Max(m, _edges.Length * 2);
-            _edges = new Edge[size];
-            _work = new int[size * 2];
-        }
+        if (_edges.Length < m) _edges = new Edge[Math.Max(m, _edges.Length * 2)];
+        if (_work.Length < m * 2) _work = new int[Math.Max(m * 2, _work.Length * 2)];
         DeterministicParallel.ForRange(campaign, 0, m, (from, to) => Pack(campaign, due, from, to));
         KernelTelemetry.EndPack(id, pack);
         var t = KernelTelemetry.Begin();

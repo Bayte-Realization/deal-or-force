@@ -2,6 +2,8 @@
 //! One ordered schedule for both sides of all relations due today.
 //! No worker, RNG, allocations or references survive this call.
 
+mod history;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Country {
@@ -65,12 +67,46 @@ fn plan(
     work: &mut [u32],
     scores: &mut [Targets],
 ) -> i32 {
+    schedule(
+        countries,
+        pairs,
+        weight,
+        rows,
+        order,
+        false,
+        |i, _, score, [a, b]| {
+            scores[i] = score;
+            work[a] = (i << 1) as u32;
+            work[b] = (i << 1 | 1) as u32;
+        },
+    )
+}
+
+// Both ABIs share the stable first-encounter order and the exact f32 evaluation.
+// The original ABI returns pair numbers. History emits complete audience rows.
+fn schedule(
+    countries: &[Country],
+    pairs: &[Relation],
+    weight: f32,
+    rows: &mut [Audience],
+    order: &mut [u32],
+    windowed: bool,
+    mut emit: impl FnMut(usize, &Relation, Targets, [usize; 2]),
+) -> i32 {
     if !weight.is_finite()
         || pairs.iter().any(|p| {
+            if windowed && p.flags == history::INACTIVE {
+                return false;
+            }
+            let invalid_flags = if windowed {
+                p.flags & history::INACTIVE != 0
+            } else {
+                p.flags > 127
+            };
             p.a as usize >= countries.len()
                 || p.b as usize >= countries.len()
                 || p.a == p.b
-                || p.flags > 127
+                || invalid_flags
         })
     {
         return -2;
@@ -78,6 +114,9 @@ fn plan(
     rows.fill(Audience::default());
     let mut active = 0;
     for pair in pairs {
+        if windowed && pair.flags == history::INACTIVE {
+            continue;
+        }
         for id in [pair.a, pair.b] {
             let row = &mut rows[id as usize];
             if row.end == 0 {
@@ -95,7 +134,10 @@ fn plan(
         row.end = cursor;
         cursor += degree;
     }
-    for (i, (p, score)) in pairs.iter().zip(scores).enumerate() {
+    for (i, p) in pairs.iter().enumerate() {
+        if windowed && p.flags == history::INACTIVE {
+            continue;
+        }
         let a = &countries[p.a as usize];
         let b = &countries[p.b as usize];
         let affinity = if weight <= 0.0 {
@@ -107,13 +149,17 @@ fn plan(
             (0.38 - d) * weight
         };
         let value = (p.reasons + affinity).clamp(-100.0, 100.0) / 100.0 * 0.55;
-        score.ab = target(value, b, p.flags, 0);
-        score.ba = target(value, a, p.flags, 2);
-        for (side, id) in [p.a, p.b].into_iter().enumerate() {
+        let score = Targets {
+            ab: target(value, b, p.flags, 0),
+            ba: target(value, a, p.flags, 2),
+        };
+        let offsets = [p.a, p.b].map(|id| {
             let row = &mut rows[id as usize];
-            work[row.end as usize] = ((i << 1) | side) as u32;
+            let index = row.end as usize;
             row.end += 1;
-        }
+            index
+        });
+        emit(i, p, score, offsets);
     }
     active as i32
 }
@@ -226,13 +272,38 @@ mod tests {
         assert_eq!(std::mem::size_of::<Audience>(), 8);
         assert_eq!(std::mem::size_of::<Targets>(), 8);
         let countries = [
-            Country { economy: -0.25, authority: 0.75, living: 0.125, notoriety: -10.0 },
-            Country { economy: 0.5, authority: -0.25, living: 0.875, notoriety: 37.5 },
-            Country { economy: -0.5, authority: 0.5, living: 0.55, notoriety: 135.0 },
+            Country {
+                economy: -0.25,
+                authority: 0.75,
+                living: 0.125,
+                notoriety: -10.0,
+            },
+            Country {
+                economy: 0.5,
+                authority: -0.25,
+                living: 0.875,
+                notoriety: 37.5,
+            },
+            Country {
+                economy: -0.5,
+                authority: 0.5,
+                living: 0.55,
+                notoriety: 135.0,
+            },
         ];
         let pairs = [
-            Relation { a: 0, b: 1, reasons: -8.375, flags: 1 | 4 | 8 | 64 },
-            Relation { a: 1, b: 2, reasons: 205.25, flags: 2 | 16 | 32 },
+            Relation {
+                a: 0,
+                b: 1,
+                reasons: -8.375,
+                flags: 1 | 4 | 8 | 64,
+            },
+            Relation {
+                a: 1,
+                b: 2,
+                reasons: 205.25,
+                flags: 2 | 16 | 32,
+            },
         ];
         let mut rows = [Audience::default(); 3];
         let mut order = [0; 3];
@@ -244,8 +315,15 @@ mod tests {
             // including four schedule entries. They outlive the synchronous call.
             let active = unsafe {
                 dof_social_plan_v1(
-                    countries.as_ptr(), 3, batch.as_ptr(), batch.len() as i32, 32.5,
-                    rows.as_mut_ptr(), order.as_mut_ptr(), work.as_mut_ptr(), scores.as_mut_ptr(),
+                    countries.as_ptr(),
+                    3,
+                    batch.as_ptr(),
+                    batch.len() as i32,
+                    32.5,
+                    rows.as_mut_ptr(),
+                    order.as_mut_ptr(),
+                    work.as_mut_ptr(),
+                    scores.as_mut_ptr(),
                 )
             };
             assert_eq!(active, 3 - skip as i32);
@@ -270,20 +348,35 @@ mod tests {
     #[test]
     fn exported_plan_rejects_invalid_data_before_writing() {
         let countries = [Country {
-            economy: 0.0, authority: 0.0, living: 0.5, notoriety: 0.0,
+            economy: 0.0,
+            authority: 0.0,
+            living: 0.5,
+            notoriety: 0.0,
         }; 2];
         let mut rows = [Audience { start: 7, end: 9 }; 2];
         let mut order = [7; 2];
         let mut work = [7; 2];
         let mut scores = [Targets { ab: 7.0, ba: 9.0 }];
         for (b, flags, weight) in [(0, 0, 1.0), (2, 0, 1.0), (1, 128, 1.0), (1, 0, f32::NAN)] {
-            let pair = Relation { a: 0, b, reasons: 0.0, flags };
+            let pair = Relation {
+                a: 0,
+                b,
+                reasons: 0.0,
+                flags,
+            };
             // SAFETY: Only the contents are invalid. All inputs and outputs are
             // disjoint and live for two country slots and one complete pair.
             let status = unsafe {
                 dof_social_plan_v1(
-                    countries.as_ptr(), 2, &pair, 1, weight, rows.as_mut_ptr(),
-                    order.as_mut_ptr(), work.as_mut_ptr(), scores.as_mut_ptr(),
+                    countries.as_ptr(),
+                    2,
+                    &pair,
+                    1,
+                    weight,
+                    rows.as_mut_ptr(),
+                    order.as_mut_ptr(),
+                    work.as_mut_ptr(),
+                    scores.as_mut_ptr(),
                 )
             };
             assert_eq!(status, -2);
