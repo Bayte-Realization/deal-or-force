@@ -102,6 +102,7 @@ internal enum KernelId
     ResearchWeek,
     DemographyProtection,
     StaffPaths,
+    KinStatecraft,
 
     Count
 }
@@ -240,6 +241,7 @@ internal static class KernelTelemetry
         "research.week",
         "demo.protection",
         "war.staff_paths",
+        "kin.statecraft",
     };
 
     private static readonly string[] ReasonNames =

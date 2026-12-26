@@ -25,6 +25,15 @@ public static partial class AiStatecraft
         private const int MaxDenseCap = 65536;
 
         internal int Day = int.MinValue;
+        internal int BuildingDay, Readers;
+        internal IEnumerator<int> Building;
+
+        internal void DiscardBuild()
+        {
+            Building?.Dispose();
+            Building = null;
+        }
+
         /// <summary>False until the first <see cref="EnsureDailyTables"/> has filled the maps.</summary>
         internal bool Built;
         internal float[] StrengthDense = Array.Empty<float>();
@@ -336,8 +345,10 @@ public static partial class AiStatecraft
             }
             else
             {
-                Array.Clear(HasStrengthDense, 0, idCap);
-                Array.Clear(ActiveNationDense, 0, idCap);
+                // Lookups use the backing length. A retired high ID can
+                // sit above today's smaller cap in these retained arrays.
+                Array.Clear(HasStrengthDense);
+                Array.Clear(ActiveNationDense);
             }
             ActiveNationCap = idCap;
             StrengthOverflow?.Clear();
@@ -350,8 +361,8 @@ public static partial class AiStatecraft
             }
             else
             {
-                Array.Clear(NationByMapDense, 0, mapCap);
-                Array.Clear(RegionCountDense, 0, mapCap);
+                Array.Clear(NationByMapDense);
+                Array.Clear(RegionCountDense);
             }
             NationByMapOverflow?.Clear();
             RegionCountOverflow?.Clear();
@@ -418,6 +429,9 @@ public static partial class AiStatecraft
 
         internal void ResetSignedWith(int maxId)
         {
+            // Cancellation can leave a partially repopulated index. Even
+            // a roster returning to its former size must then rebuild it.
+            SignedWithRelationCount = -1;
             var idCap = Math.Min(Math.Max(maxId + 1, 256), MaxDenseCap);
             if (SignedWithDense.Length < idCap)
             {
@@ -704,6 +718,7 @@ public static partial class AiStatecraft
     /// </summary>
     private static void EnsureDailyTables(Campaign campaign)
     {
+        if (TablesOf(campaign).Day == campaign.ElapsedDays) return;
         foreach (var _ in EnsureDailyTablesStages(campaign)) { }
     }
 
@@ -729,6 +744,46 @@ public static partial class AiStatecraft
     {
         var tables = TablesOf(campaign);
         if (tables.Day == campaign.ElapsedDays) yield break;
+        // A synchronous intelligence query can arrive between any two slices.
+        // All readers advance the same cursor. A second reader starting again
+        // from nation zero could erase the regions already counted by the first.
+        tables.Readers++;
+        try
+        {
+            while (tables.Day != campaign.ElapsedDays)
+            {
+                if (tables.Building is null || tables.BuildingDay != campaign.ElapsedDays)
+                {
+                    tables.DiscardBuild();
+                    tables.BuildingDay = campaign.ElapsedDays;
+                    tables.Building = BuildDailyTables(campaign, tables);
+                }
+                // End the scope only after the iterator has suspended. A
+                // diagnostic observer at scope exit may itself need the tables.
+                var cursor = tables.Building;
+                bool more;
+                try
+                {
+                    using (SimProfiler.Measure("  ai:tables")) more = cursor.MoveNext();
+                }
+                catch
+                {
+                    if (ReferenceEquals(cursor, tables.Building)) tables.DiscardBuild();
+                    throw;
+                }
+                if (!ReferenceEquals(cursor, tables.Building)) continue;
+                if (!more) { tables.DiscardBuild(); continue; }
+                yield return 0;
+            }
+        }
+        finally
+        {
+            if (--tables.Readers == 0) tables.DiscardBuild();
+        }
+    }
+
+    private static IEnumerator<int> BuildDailyTables(Campaign campaign, DailyTables tables)
+    {
         // Mark incomplete until every slice finishes: CachedStrength and synchronous mid-day
         // EnsureDailyTables calls must not observe a half-built StrengthCache or skip completion
         // if the frame budget yields between slices.
@@ -757,105 +812,97 @@ public static partial class AiStatecraft
         // Who is where, and how strong, a few countries at a time.
         for (var first = 0; first < active.Count; first += TableStageItems)
         {
-            if (tables.Day == campaign.ElapsedDays) yield break;
             var last = Math.Min(active.Count, first + TableStageItems);
-            using (SimProfiler.Measure("  ai:tables"))
-                for (var index = first; index < last; index++)
-                {
-                    var candidate = active[index];
-                    tables.SetNationAndStrength(candidate.Id, candidate.MapIndex, candidate,
-                        candidate.Gdp * campaign.Defines.AiEconomicWeight);
-                }
+            for (var index = first; index < last; index++)
+            {
+                var candidate = active[index];
+                tables.SetNationAndStrength(candidate.Id, candidate.MapIndex, candidate,
+                    candidate.Gdp * campaign.Defines.AiEconomicWeight);
+            }
             yield return 0;
         }
-        if (tables.Day == campaign.ElapsedDays) yield break;
 
         // How much ground each of them holds.
         for (var first = 0; first < campaign.States.Count; first += TableStageItems)
         {
-            if (tables.Day == campaign.ElapsedDays) yield break;
             var last = Math.Min(campaign.States.Count, first + TableStageItems);
-            using (SimProfiler.Measure("  ai:tables"))
-                for (var index = first; index < last; index++)
-                {
-                    var state = campaign.States[index];
-                    tables.AddRegionCount(state.NationMapIndex);
-                }
+            for (var index = first; index < last; index++)
+            {
+                var state = campaign.States[index];
+                tables.AddRegionCount(state.NationMapIndex);
+            }
             yield return 0;
         }
-        if (tables.Day == campaign.ElapsedDays) yield break;
 
         // And what stands in the field.
         for (var first = 0; first < campaign.Armies.Count; first += TableStageItems)
         {
-            if (tables.Day == campaign.ElapsedDays) yield break;
             var last = Math.Min(campaign.Armies.Count, first + TableStageItems);
-            using (SimProfiler.Measure("  ai:tables"))
-                for (var index = first; index < last; index++)
-                {
-                    var army = campaign.Armies[index];
-                    tables.AddStrength(army.NationId, ArmyStrengthTerm(army));
-                }
+            for (var index = first; index < last; index++)
+            {
+                var army = campaign.Armies[index];
+                tables.AddStrength(army.NationId, ArmyStrengthTerm(army));
+            }
             yield return 0;
         }
-        if (tables.Day == campaign.ElapsedDays) yield break;
 
         // The great powers: one list built and sorted, small enough to be a slice of its own.
-        using (SimProfiler.Measure("  ai:tables"))
+        var powers = tables.GreatPowers;
+        powers.Clear();
+        for (var i = 0; i < active.Count; i++)
         {
-            var powers = tables.GreatPowers;
-            powers.Clear();
-            for (var i = 0; i < active.Count; i++)
-            {
-                var candidate = active[i];
-                if (candidate.Population <= 0) continue;
-                powers.Add(candidate);
-            }
-            powers.Sort((left, right) =>
-            {
-                tables.TryGetStrength(right.Id, out var rStr);
-                tables.TryGetStrength(left.Id, out var lStr);
-                var difference = rStr.CompareTo(lStr);
-                return difference != 0 ? difference : left.Id.CompareTo(right.Id);
-            });
-            if (powers.Count > campaign.Defines.AiGreatPowers)
-                powers.RemoveRange(campaign.Defines.AiGreatPowers,
-                    powers.Count - campaign.Defines.AiGreatPowers);
+            var candidate = active[i];
+            if (candidate.Population <= 0) continue;
+            powers.Add(candidate);
         }
+        powers.Sort((left, right) =>
+        {
+            tables.TryGetStrength(right.Id, out var rStr);
+            tables.TryGetStrength(left.Id, out var lStr);
+            var difference = rStr.CompareTo(lStr);
+            return difference != 0 ? difference : left.Id.CompareTo(right.Id);
+        });
+        if (powers.Count > campaign.Defines.AiGreatPowers)
+            powers.RemoveRange(campaign.Defines.AiGreatPowers,
+                powers.Count - campaign.Defines.AiGreatPowers);
         yield return 0;
-        if (tables.Day == campaign.ElapsedDays) yield break;
 
         // Who has already signed what: only rebuild when a treaty flag (Allied/NAP/Trade/Guarantee)
         // or the relation table count actually changed since yesterday.
-        var treatyVer = DiplomaticRelation.TreatyMutationVersion;
-        var relCount = campaign.Relations.Count;
-        if (tables.SignedWithTreatyVersion != treatyVer || tables.SignedWithRelationCount != relCount)
+        while (tables.SignedWithTreatyVersion != DiplomaticRelation.TreatyMutationVersion ||
+               tables.SignedWithRelationCount != campaign.Relations.Count)
         {
+            int revision = campaign.RelationTableRevision;
+            int treatyVer = DiplomaticRelation.TreatyMutationVersion;
+            int relCount = campaign.Relations.Count;
             tables.ResetSignedWith(maxId);
             using (var relations = campaign.Relations.Values.GetEnumerator())
             {
                 var exhausted = false;
                 while (!exhausted)
                 {
-                    if (tables.Day == campaign.ElapsedDays) yield break;
-                    using (SimProfiler.Measure("  ai:tables"))
+                    for (var step = 0; step < TableStageRelations; step++)
                     {
-                        for (var step = 0; step < TableStageRelations; step++)
-                        {
-                            if (!relations.MoveNext()) { exhausted = true; break; }
-                            var relation = relations.Current;
-                            var isSigned = relation.Stance == DiplomaticStance.Allied ||
-                                           relation.NonAggressionPact || relation.TradeAgreement ||
-                                           relation.GuaranteeByA || relation.GuaranteeByB;
-                            if (!isSigned) continue;
-                            tables.AddSignedWith(relation.A, relation.B);
-                        }
+                        if (!relations.MoveNext()) { exhausted = true; break; }
+                        var relation = relations.Current;
+                        var isSigned = relation.Stance == DiplomaticStance.Allied ||
+                                       relation.NonAggressionPact || relation.TradeAgreement ||
+                                       relation.GuaranteeByA || relation.GuaranteeByB;
+                        if (!isSigned) continue;
+                        tables.AddSignedWith(relation.A, relation.B);
                     }
-                    if (!exhausted) yield return 0;
+                    if (exhausted) break;
+                    yield return 0;
+                    // A nested query may wake or create a relation before
+                    // asking for today's tables. Never resume its stale cursor.
+                    if (revision != campaign.RelationTableRevision || relCount != campaign.Relations.Count ||
+                        treatyVer != DiplomaticRelation.TreatyMutationVersion) break;
                 }
+                if (!exhausted) continue;
             }
-            tables.SignedWithTreatyVersion = DiplomaticRelation.TreatyMutationVersion;
-            tables.SignedWithRelationCount = campaign.Relations.Count;
+            tables.SignedWithTreatyVersion = treatyVer;
+            tables.SignedWithRelationCount = relCount;
+            break;
         }
         EnsureNationSpatialTree(tables, active, campaign.ElapsedDays);
         tables.Day = campaign.ElapsedDays;

@@ -23,6 +23,7 @@ mod economy_demo;
 mod ffi_v2;
 mod graph;
 mod historical_cohorts;
+mod kin_statecraft;
 mod kindred;
 mod passage;
 mod peace_anchors;

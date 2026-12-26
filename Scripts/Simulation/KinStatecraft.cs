@@ -1,6 +1,8 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Linq;
+using DealOrForce.Simulation.Kernels;
 
 namespace DealOrForce.Simulation;
 
@@ -591,220 +593,222 @@ public static class KinStatecraft
     private sealed class ScanState
     {
         public int Month = -1;
-        public readonly Dictionary<int, List<Candidate>> Candidates = new();
-        public List<(Nation Country, float Share)>[] Findings = Array.Empty<List<(Nation, float)>>();
-        public int[] EvalCounts = Array.Empty<int>();
-    }
-
-    private sealed class ScanThreadScratch
-    {
-        public long RunId;
-        public readonly Dictionary<string, int> CultureToClaim = new(ReferenceEqualityComparer.Instance);
-        public long[] Sums = Array.Empty<long>();
-        public int[] Stamps = Array.Empty<int>();
-        public int Tick;
-        public readonly List<Nation> Order = new();
+        public int Evaluations;
+        public Dictionary<int, List<Candidate>> Candidates = new();
+        public readonly ScanWork Work = new();
+        public int Readers;
     }
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, ScanState> Scans = new();
-    // The scratch belongs to a worker thread. Its dictionary maps culture
-    // references to indices in exactly one scan's claimBuckets. A per-world
-    // counter reused 1 in every new campaign and could leave a stale index
-    // after a roster change. This stamp holds no world data or references.
-    private static long _nextScanRunId;
     internal static int LastScanKinEvaluations { get; private set; }
 
     private readonly record struct Candidate(Nation Host, ScenarioState Region, float Share);
 
+    // A snapshot requested between two slices continues the same unpublished
+    // review. A cancelled last reader discards it. No worker holds a lock or
+    // a reference into the population columns across a frame boundary.
+    private sealed class ScanWork
+    {
+        private int _month = -1;
+        private int _next, _count, _roster, _evaluations;
+        private float _minimum;
+        private Dictionary<int, List<Candidate>> _pending;
+        private readonly NativeKinStatecraft _batch = new();
+        private readonly Dictionary<string, int> _claims = new(StringComparer.OrdinalIgnoreCase);
+        private readonly List<List<Nation>> _claimants = new();
+        private readonly HashSet<Nation> _seen = new(ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<int, int> _slots = new();
+        private readonly List<int> _ids = new();
+        private readonly Dictionary<int, Nation> _holders = new();
+        private List<Candidate>[] _lists = Array.Empty<List<Candidate>>();
+        private byte[] _owners = Array.Empty<byte>();
+        private bool _grouped;
+        private readonly (Nation Host, ScenarioState Region)[] _regions =
+            new (Nation, ScenarioState)[NativeKinStatecraft.BatchSize];
+
+        public void Clear()
+        {
+            if (_pending is null) return;
+            _month = -1;
+            _pending = null;
+            _claims.Clear();
+            _holders.Clear();
+            _seen.Clear();
+            foreach (var list in _claimants) list.Clear();
+            _slots.Clear();
+            Array.Clear(_lists);
+            _ids.Clear();
+            _batch.Ends.Clear();
+            _batch.Countries.Clear();
+            Array.Clear(_regions);
+        }
+
+        public void Advance(Campaign campaign, ScanState state)
+        {
+            int month = campaign.ElapsedDays / 30;
+            if (_month != month || _count != campaign.States?.Count || _roster != campaign.Nations?.Count)
+            {
+                Clear();
+                _month = month;
+                _next = _evaluations = 0;
+                _pending = new Dictionary<int, List<Candidate>>(state.Candidates.Count);
+                _roster = campaign.Nations?.Count ?? 0;
+                _count = Prepare(campaign) ? campaign.States.Count : 0;
+                _minimum = campaign.Defines?.KinAgitationMinShare ?? 0.15f;
+            }
+            if (_next < _count)
+            {
+                int end = Math.Min(_count, _next + NativeKinStatecraft.BatchSize);
+                int evaluated = Review(campaign, _next, end, _minimum, _pending);
+                if (evaluated < 0)
+                {
+                    // Someone granted a previously landless claimant a
+                    // region between slices. Rebuild its host exclusions.
+                    Clear();
+                    return;
+                }
+                _evaluations += evaluated;
+                _next = end;
+                if (_next < _count) return;
+            }
+            state.Candidates = _pending;
+            state.Evaluations = LastScanKinEvaluations = _evaluations;
+            state.Month = month;
+            Clear();
+        }
+
+        private bool Prepare(Campaign campaign)
+        {
+            if (campaign.States is null || campaign.Nations is null) return false;
+            foreach (var nation in campaign.Nations)
+            {
+                if (nation is null) continue;
+                // The first holder wins, including movements. Only founding countries
+                // claim peoples, even a country which currently holds no ground.
+                if (nation.MapIndex >= 0) _holders.TryAdd(nation.MapIndex, nation);
+                if (nation.Movement is not null || string.IsNullOrEmpty(nation.Tag) || !_seen.Add(nation))
+                    continue;
+                var cultures = DemographyCatalog.PrimaryCultures(nation.Tag);
+                for (int i = 0; i < cultures.Count; i++)
+                {
+                    var culture = cultures[i];
+                    if (string.IsNullOrWhiteSpace(culture)) continue;
+                    if (!_claims.TryGetValue(culture, out int index))
+                    {
+                        index = _claims.Count;
+                        _claims.Add(culture, index);
+                        if (index == _claimants.Count) _claimants.Add(new List<Nation>(2));
+                    }
+                    var list = _claimants[index];
+                    if (list.Count == 0 || !ReferenceEquals(list[^1], nation)) list.Add(nation);
+                }
+            }
+
+            // Compact slots bound both paths by the roster, even for sparse mod IDs.
+            for (int i = 0; i < _claims.Count; i++)
+            {
+                foreach (var country in _claimants[i])
+                {
+                    if (!_slots.TryGetValue(country.Id, out int slot))
+                    {
+                        slot = _ids.Count;
+                        _slots.Add(country.Id, slot);
+                        _ids.Add(country.Id);
+                    }
+                    _batch.Countries.Add(slot);
+                }
+                _batch.Ends.Add(_batch.Countries.Count);
+            }
+            if (_ids.Count == 0) return false;
+            long pack = KernelTelemetry.Begin();
+            if (_lists.Length < _ids.Count)
+            {
+                _lists = new List<Candidate>[_ids.Count + 64];
+                _owners = new byte[_lists.Length];
+            }
+            Array.Clear(_owners);
+            foreach (var region in campaign.States)
+                if (region is not null && _holders.TryGetValue(region.NationMapIndex, out var host)
+                    && _slots.TryGetValue(host.Id, out int slot)) _owners[slot] = 1;
+            _grouped = _batch.TryGroup(_owners.AsSpan(0, _ids.Count), pack);
+            return true;
+        }
+
+        private int Review(Campaign campaign, int start, int end, float minimum,
+            Dictionary<int, List<Candidate>> candidates)
+        {
+            long pack = KernelTelemetry.Begin();
+            var population = campaign.Population;
+            _batch.Begin(population, _claims);
+            for (int i = start; i < end; i++)
+            {
+                var region = campaign.States[i];
+                if (region is null || region.Population <= 0 ||
+                    !_holders.TryGetValue(region.NationMapIndex, out var host) || !Answerable(host)) continue;
+                int owner = _slots.GetValueOrDefault(host.Id, -1);
+                if (_grouped && owner >= 0 && _owners[owner] == 0) return -1;
+                _regions[_batch.RegionCount] = (host, region);
+                _batch.Add(region, owner, population, _claims);
+            }
+            int count = _batch.ReviewSlice(population, _ids.Count, minimum, pack, out int evaluations, out _);
+            long apply = KernelTelemetry.Begin();
+            for (int i = 0; i < count; i++)
+            {
+                var hit = _batch.Result(i);
+                int slot = hit.Country;
+                int first = _grouped ? _batch.Representative(slot) : slot;
+                // Insertion order belongs to each country, even when a group
+                // of landless countries sees exactly the same foreign regions.
+                if (first != slot)
+                {
+                    if (_lists[slot] is null)
+                    {
+                        _lists[slot] = _lists[first] ??= new List<Candidate>(2);
+                        candidates.Add(_ids[slot], _lists[slot]);
+                    }
+                    continue;
+                }
+                var list = _lists[slot] ??= new List<Candidate>(2);
+                if (list.Count == 0) candidates.Add(_ids[slot], list);
+                var (host, region) = _regions[hit.Region];
+                // Keep the first host position, and the first region on a tie.
+                int j = 0;
+                while (j < list.Count && list[j].Host.Id != host.Id) j++;
+                if (j == list.Count) list.Add(new Candidate(host, region, hit.Share));
+                else if (list[j].Share < hit.Share) list[j] = new Candidate(host, region, hit.Share);
+            }
+            KernelTelemetry.EndApply(KernelId.KinStatecraft, apply);
+            return evaluations;
+        }
+    }
+
     /// <summary>Once a month: which countries have enough of their own people in whose ground.</summary>
     private static Dictionary<int, List<Candidate>> Scan(Campaign campaign)
     {
-        var month = campaign.ElapsedDays / 30;
         var state = Scans.GetValue(campaign, _ => new ScanState());
-        if (state.Month == month) return state.Candidates;
-        foreach (var _ in ScanStages(campaign, state)) { }
+        if (state.Month != campaign.ElapsedDays / 30)
+            foreach (var _ in ScanStages(campaign, state)) { }
+        LastScanKinEvaluations = state.Evaluations;
         return state.Candidates;
     }
 
-    /// <summary>The same month scan, yielded between regions so one frame does not carry it all.</summary>
+    /// <summary>Only a complete review can answer a query for this month.</summary>
     private static IEnumerable<int> ScanStages(Campaign campaign, ScanState state)
     {
-        state.Month = campaign.ElapsedDays / 30;
-        var Candidates = state.Candidates;
-        Candidates.Clear();
-        LastScanKinEvaluations = 0;
-        if (campaign.States is null || campaign.Nations is null) yield break;
-
-        // Which countries claim which people, built once: the reverse of the demography's own
-        // table, so a region's population groups are read once each rather than once per
-        // country in the world.
-        var claims = new Dictionary<string, List<Nation>>(StringComparer.OrdinalIgnoreCase);
-        foreach (var nation in campaign.Nations)
+        state.Readers++;
+        try
         {
-            if (nation is null || nation.Movement is not null || string.IsNullOrEmpty(nation.Tag)) continue;
-            foreach (var culture in DemographyCatalog.PrimaryCultures(nation.Tag))
+            while (state.Month != campaign.ElapsedDays / 30)
             {
-                if (string.IsNullOrWhiteSpace(culture)) continue;
-                if (!claims.TryGetValue(culture, out var list)) claims[culture] = list = new List<Nation>(2);
-                if (!list.Contains(nation)) list.Add(nation);
+                using (SimProfiler.Measure("kin:scan")) state.Work.Advance(campaign, state);
+                if (state.Month != campaign.ElapsedDays / 30) yield return 0;
             }
         }
-        if (claims.Count == 0) yield break;
-
-        var minimum = campaign.Defines?.KinAgitationMinShare ?? 0.15f;
-        var claimBuckets = new Nation[claims.Count][];
-        var claimIds = new Dictionary<string, int>(claims.Count, StringComparer.OrdinalIgnoreCase);
-        var nextClaimId = 0;
-        var maxNationId = 0;
-        var maxMapIndex = 0;
-        for (var i = 0; i < campaign.Nations.Count; i++)
+        finally
         {
-            var n = campaign.Nations[i];
-            if (n is null) continue;
-            if (n.Id > maxNationId) maxNationId = n.Id;
-            if (n.MapIndex > maxMapIndex) maxMapIndex = n.MapIndex;
-        }
-        foreach (var (culture, list) in claims)
-        {
-            claimIds[culture] = nextClaimId;
-            claimBuckets[nextClaimId] = list.ToArray();
-            nextClaimId++;
-        }
-        // Who holds what, once: dense array by MapIndex (first nation wins on duplicate, matching TryAdd).
-        var holdersByMap = new Nation[maxMapIndex + 1];
-        for (var i = 0; i < campaign.Nations.Count; i++)
-        {
-            var nation = campaign.Nations[i];
-            if (nation is not null && (uint)nation.MapIndex < (uint)holdersByMap.Length && holdersByMap[nation.MapIndex] is null)
-                holdersByMap[nation.MapIndex] = nation;
-        }
-        var runId = System.Threading.Interlocked.Increment(ref _nextScanRunId);
-        var denseNationLen = maxNationId + 1;
-        var states = campaign.States;
-        var stateCount = states.Count;
-        if (state.Findings.Length < stateCount) state.Findings = new List<(Nation, float)>[stateCount + 64];
-        if (state.EvalCounts.Length < stateCount) state.EvalCounts = new int[stateCount + 64];
-        var findings = state.Findings;
-        var evalCounts = state.EvalCounts;
-        const int batchSize = 256;
-        for (var start = 0; start < stateCount; start += batchSize)
-        {
-            var end = Math.Min(stateCount, start + batchSize);
-            using (SimProfiler.Measure("kin:scan"))
-            {
-                DeterministicParallel.For(campaign, start, end, si =>
-                {
-                    var region = states[si];
-                    if (findings[si] is { } existing) existing.Clear();
-                    evalCounts[si] = 0;
-                    if (region is null || region.Population <= 0) return;
-                    var hostMap = region.NationMapIndex;
-                    var host = (uint)hostMap < (uint)holdersByMap.Length ? holdersByMap[hostMap] : null;
-                    if (host is null || !Answerable(host)) return;
-                    var scratch = _scanScratch ??= new ScanThreadScratch();
-                    if (scratch.RunId != runId)
-                    {
-                        scratch.CultureToClaim.Clear();
-                        scratch.RunId = runId;
-                    }
-                    if (scratch.Sums.Length < denseNationLen)
-                    {
-                        scratch.Sums = new long[denseNationLen + 64];
-                        scratch.Stamps = new int[denseNationLen + 64];
-                        scratch.Tick = 0;
-                    }
-                    var tick = ++scratch.Tick;
-                    if (tick == 0)
-                    {
-                        Array.Clear(scratch.Stamps);
-                        tick = scratch.Tick = 1;
-                    }
-                    var sums = scratch.Sums;
-                    var stamps = scratch.Stamps;
-                    var order = scratch.Order;
-                    var refMap = scratch.CultureToClaim;
-                    order.Clear();
-                    string lastCulture = null;
-                    var lastClaimId = -1;
-                    var groups = region.PopulationGroups;
-                    for (var gi = 0; gi < groups.Count; gi++)
-                    {
-                        var group = groups[gi];
-                        if (group is null || group.Size <= 0) continue;
-                        var culture = group.Culture;
-                        if (string.IsNullOrEmpty(culture)) continue;
-                        int claimId;
-                        if (ReferenceEquals(culture, lastCulture))
-                        {
-                            claimId = lastClaimId;
-                        }
-                        else
-                        {
-                            if (!refMap.TryGetValue(culture, out claimId))
-                            {
-                                claimId = claimIds.TryGetValue(culture, out var cid) ? cid : -1;
-                                refMap[culture] = claimId;
-                            }
-                            lastCulture = culture;
-                            lastClaimId = claimId;
-                        }
-                        if (claimId < 0) continue;
-                        var claimants = claimBuckets[claimId];
-                        for (var ci = 0; ci < claimants.Length; ci++)
-                        {
-                            var country = claimants[ci];
-                            if (country.Id == host.Id) continue;
-                            var id = country.Id;
-                            if (stamps[id] != tick)
-                            {
-                                stamps[id] = tick;
-                                sums[id] = group.Size;
-                                order.Add(country);
-                            }
-                            else
-                            {
-                                sums[id] += group.Size;
-                            }
-                        }
-                    }
-                    evalCounts[si] = order.Count;
-                    for (var oi = 0; oi < order.Count; oi++)
-                    {
-                        var country = order[oi];
-                        var ours = sums[country.Id];
-                        var share = M.Clamp01(ours / (float)region.Population);
-                        if (ours <= 0 || share < minimum) continue;
-                        var bucket = findings[si] ??= new List<(Nation, float)>(2);
-                        bucket.Add((country, share));
-                    }
-                    order.Clear();
-                }, minItems: 64);
-                for (var si = start; si < end; si++)
-                {
-                    LastScanKinEvaluations += evalCounts[si];
-                    var bucket = findings[si];
-                    if (bucket is null || bucket.Count == 0) continue;
-                    var region = states[si];
-                    var host = holdersByMap[region.NationMapIndex];
-                    for (var bi = 0; bi < bucket.Count; bi++)
-                    {
-                        var (country, share) = bucket[bi];
-                        if (!Candidates.TryGetValue(country.Id, out var list))
-                            Candidates[country.Id] = list = new List<Candidate>(2);
-                        var foundAt = -1;
-                        for (var li = 0; li < list.Count; li++)
-                            if (list[li].Host.Id == host.Id) { foundAt = li; break; }
-                        if (foundAt < 0) list.Add(new Candidate(host, region, share));
-                        else if (list[foundAt].Share < share) list[foundAt] = new Candidate(host, region, share);
-                    }
-                    bucket.Clear();
-                }
-            }
-            if (end < stateCount) yield return 0;
+            if (--state.Readers == 0) state.Work.Clear();
         }
     }
-
-    [ThreadStatic] private static ScanThreadScratch _scanScratch;
 
     /// <summary>
     /// What every country the game runs does about its kin abroad: rarely, and only against a
@@ -828,49 +832,59 @@ public static class KinStatecraft
         // modified; enumeration operation may not execute." A nation founded this month joins
         // next month's deliberations - which is what MovementDealings already does with its
         // own day list, and for the same reason.
-        var nations = campaign.Nations.ToArray();
-        foreach (var country in nations)
+        int count = campaign.Nations.Count;
+        var nations = ArrayPool<Nation>.Shared.Rent(count);
+        try
         {
-            using (SimProfiler.Measure("kin:ai"))
+            campaign.Nations.CopyTo(nations, 0);
+            for (int i = 0; i < count; i++)
             {
-            if (country is null || country.IsHuman || country.Movement is not null) continue;
-            if (!Candidates.TryGetValue(country.Id, out var list) || list.Count == 0) continue;
-            if (!MovementRules.OnItsDay(campaign, country.Id, cycle)) continue;
-            var annual = MathF.Max(0.01f, country.WeeklyTaxIncome * 52f);
-            if (country.Treasury < defines.AiKinTreasuryYears * annual) continue;
-            if (!CovertBudget.AiMaySpend(campaign, country)) continue;
-            var treasuryBefore = country.Treasury;
-            foreach (var candidate in list)
-            {
-                var tie = CampaignDiplomacy.Peek(campaign, country.Id, candidate.Host.Id);
-                if (tie is null || tie.Opinion > defines.AiKinOpinion) continue;
-                if (tie.Stance is DiplomaticStance.Allied or DiplomaticStance.AtWar) continue;
-                var roll = MovementRules.Roll(campaign.Seed, country.Id, campaign.ElapsedDays, candidate.Region.MapIndex);
-                // The rarest act first, and the one that changes the map: a movement of our own
-                // people, founded in their ground. Its band is the smallest, so the same roll that
-                // would only have paid for leaflets can instead buy a standard.
-                if (roll < defines.AiKinProxyChance &&
-                    Refusal(campaign, country, candidate.Region, "found_proxy").Length == 0 &&
-                    Do(campaign, country, candidate.Region, "found_proxy")) continue;
-                // Then the slow one: offices that outlive any single rising, when our people are
-                // already a quarter of the region and nobody has got there first.
-                if (roll < defines.AiKinAdminChance &&
-                    Refusal(campaign, country, candidate.Region, "open_administration").Length == 0 &&
-                    Do(campaign, country, candidate.Region, "open_administration")) continue;
-                // Volunteers next when somebody of ours is already fighting there: a rising
-                // that fails for want of men is a chance spent.
-                if (roll < defines.AiKinVolunteersChance &&
-                    KinMovement(campaign, country, candidate.Region) is not null &&
-                    Refusal(campaign, country, candidate.Region, "volunteers").Length == 0 &&
-                    Do(campaign, country, candidate.Region, "volunteers")) continue;
-                if (roll < defines.AiKinAgitationChance &&
-                    Refusal(campaign, country, candidate.Region, "agitate").Length == 0)
-                    Do(campaign, country, candidate.Region, "agitate");
+                var country = nations[i];
+                using (SimProfiler.Measure("kin:ai"))
+                {
+                    if (country is null || country.IsHuman || country.Movement is not null) continue;
+                    if (!Candidates.TryGetValue(country.Id, out var list) || list.Count == 0) continue;
+                    if (!MovementRules.OnItsDay(campaign, country.Id, cycle)) continue;
+                    var annual = MathF.Max(0.01f, country.WeeklyTaxIncome * 52f);
+                    if (country.Treasury < defines.AiKinTreasuryYears * annual) continue;
+                    if (!CovertBudget.AiMaySpend(campaign, country)) continue;
+                    var treasuryBefore = country.Treasury;
+                    foreach (var candidate in list)
+                    {
+                        var tie = CampaignDiplomacy.Peek(campaign, country.Id, candidate.Host.Id);
+                        if (tie is null || tie.Opinion > defines.AiKinOpinion) continue;
+                        if (tie.Stance is DiplomaticStance.Allied or DiplomaticStance.AtWar) continue;
+                        var roll = MovementRules.Roll(campaign.Seed, country.Id, campaign.ElapsedDays, candidate.Region.MapIndex);
+                        // The rarest act first, and the one that changes the map: a movement of our own
+                        // people, founded in their ground. Its band is the smallest, so the same roll that
+                        // would only have paid for leaflets can instead buy a standard.
+                        if (roll < defines.AiKinProxyChance &&
+                            Refusal(campaign, country, candidate.Region, "found_proxy").Length == 0 &&
+                            Do(campaign, country, candidate.Region, "found_proxy")) continue;
+                        // Then the slow one: offices that outlive any single rising, when our people are
+                        // already a quarter of the region and nobody has got there first.
+                        if (roll < defines.AiKinAdminChance &&
+                            Refusal(campaign, country, candidate.Region, "open_administration").Length == 0 &&
+                            Do(campaign, country, candidate.Region, "open_administration")) continue;
+                        // Volunteers next when somebody of ours is already fighting there: a rising
+                        // that fails for want of men is a chance spent.
+                        if (roll < defines.AiKinVolunteersChance &&
+                            KinMovement(campaign, country, candidate.Region) is not null &&
+                            Refusal(campaign, country, candidate.Region, "volunteers").Length == 0 &&
+                            Do(campaign, country, candidate.Region, "volunteers")) continue;
+                        if (roll < defines.AiKinAgitationChance &&
+                            Refusal(campaign, country, candidate.Region, "agitate").Length == 0)
+                            Do(campaign, country, candidate.Region, "agitate");
+                    }
+                    // What the month's kin work took is earned back from the covert allowance like any purchase.
+                    CovertBudget.AiSpent(campaign, country, treasuryBefore - country.Treasury);
+                }
+                yield return 0;
             }
-            // What the month's kin work took is earned back from the covert allowance like any purchase.
-            CovertBudget.AiSpent(campaign, country, treasuryBefore - country.Treasury);
-            }
-            yield return 0;
+        }
+        finally
+        {
+            ArrayPool<Nation>.Shared.Return(nations, clearArray: true);
         }
     }
 
