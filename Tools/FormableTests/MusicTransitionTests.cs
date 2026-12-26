@@ -13,9 +13,33 @@ static class MusicTransitionTests
     private static float Power(MusicPlaybackTransition mix) =>
         mix.Mix(0) * mix.Mix(0) + mix.Mix(1) * mix.Mix(1);
 
+    private static void CheckManualRetiming()
+    {
+        var mix = new MusicPlaybackTransition();
+        mix.BeginTrack(1, false);
+        mix.Advance(1);
+        int next = mix.BeginTrack(7, true);
+        mix.Advance(.7);
+        var start = mix.Mix(next);
+        mix.RequestSelection(true);
+        mix.FinishSoonForInput();
+        Check(mix.Mix(next) == start && !mix.TryTakeSelection(false),
+            "a skip preserves both live decks and their instantaneous gains");
+        mix.Advance(.09);
+        Check(Near(Power(mix), 1) && Near(mix.Mix(next), MathF.Sqrt(.55f)),
+            "retiming continues the equal-power curve at its original progress");
+        mix.FinishSoonForInput();
+        Check(mix.Advance(.091) == MusicTransitionCompletion.Track && mix.TryTakeSelection(true) &&
+            !mix.TryTakeSelection(true), "repeated Next does not extend the tail or drain a request twice");
+        mix.BeginTrack(.1, true);
+        mix.FinishSoonForInput();
+        Check(mix.Advance(.1) == MusicTransitionCompletion.Track, "a shorter authored fade stays shorter");
+    }
+
     public static void Run()
     {
         _checks = 0;
+        CheckManualRetiming();
         var mix = new MusicPlaybackTransition();
         Check(!mix.IsChanging && !mix.SelectionPending && mix.Mix(0) == 0 && mix.Mix(1) == 0,
             "unstarted director is silent");

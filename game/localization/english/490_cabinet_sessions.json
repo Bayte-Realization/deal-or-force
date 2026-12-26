@@ -17,5 +17,7 @@
   "Tap the waveform to seek.": "Tap the waveform to seek.",
   "Campaign soundtrack · {0}": "Campaign soundtrack · {0}",
   "Campaign music is muted during preview.": "Campaign music is muted during preview.",
-  "Restart preview": "Restart preview"
+  "Restart preview": "Restart preview",
+  "menu.player.playing": "Now playing",
+  "menu.player.paused": "Music paused"
 }

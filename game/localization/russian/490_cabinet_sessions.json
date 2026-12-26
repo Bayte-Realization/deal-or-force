@@ -17,5 +17,7 @@
   "Tap the waveform to seek.": "Коснитесь волны, чтобы перейти к этому моменту.",
   "Campaign soundtrack · {0}": "Музыка кампании · {0}",
   "Campaign music is muted during preview.": "На время прослушивания музыка кампании приглушена.",
-  "Restart preview": "С начала"
+  "Restart preview": "С начала",
+  "menu.player.playing": "Сейчас играет",
+  "menu.player.paused": "Музыка на паузе"
 }

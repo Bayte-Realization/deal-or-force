@@ -168,6 +168,7 @@ public partial class MusicDirector : Node
         if (catalogChanged) { _catalogRevision = MusicCatalog.Revision; _unavailable.Clear(); }
         var opening = SettingsCatalog.Chosen("menu_music_opening");
         var openingChanged = moment == MusicCatalog.Moment.Menu && _openingSetting != opening;
+        if (_started && openingChanged && !Manual) _transition.FinishSoonForInput();
         if (moment != MusicCatalog.Moment.Menu || Manual) _pendingOpening = null;
         else if (!_started || moment != _moment || openingChanged)
             _pendingOpening = string.IsNullOrEmpty(opening) || opening == "shuffle" ? null : opening;

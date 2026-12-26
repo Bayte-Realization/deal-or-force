@@ -27,6 +27,7 @@ public partial class MusicDirector
         if (!_transport.Select(track.Name, MusicCatalog.All.Select(t => t.Name).ToArray())) return false;
         _pendingOpening = null;
         _requestedStream = stream;
+        _transition.FinishSoonForInput();
         SetPaused(false); DrainSelection(); return true;
     }
 
@@ -40,6 +41,18 @@ public partial class MusicDirector
         foreach (var next in MusicTransport.StepOrder(tracks, current, direction))
             if (!_unavailable.Contains(next) && PlayTrack(next)) return true;
         return false;
+    }
+
+    // The title screen has a small Next button. Browsing its music must keep
+    // automatic peace/war transitions intact when the campaign opens.
+    internal void NextMenuTrack()
+    {
+        if (_shuttingDown || Silenced || _moment != MusicCatalog.Moment.Menu) return;
+        if (Manual) { StepTrack(1); return; }
+        _pendingOpening = null;
+        _transition.FinishSoonForInput();
+        RequestNext(advance: true);
+        if (Paused) SetPaused(false);
     }
 
     public void SetPaused(bool paused)

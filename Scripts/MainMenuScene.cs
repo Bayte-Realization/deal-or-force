@@ -205,7 +205,8 @@ public partial class MainMenuScene : Control
         try
         {
             if (MusicCatalog.Count == 0) MusicCatalog.Load();
-            MusicDirector.Ensure(this).FollowScene(this, () => MusicCatalog.Moment.Menu);
+            _menuMusic = MusicDirector.Ensure(this);
+            _menuMusic.FollowScene(this, () => MusicCatalog.Moment.Menu);
         }
         catch (Exception ex) { LogMenuError("MusicInit", ex); }
 
@@ -442,6 +443,12 @@ public partial class MainMenuScene : Control
         AddChild(_modActions);
 
         BuildCopyright();
+        if (IsInstanceValid(_menuMusic))
+        {
+            _nowPlaying = new MenuMusicStrip();
+            AddChild(_nowPlaying);
+            _nowPlaying.Bind(_menuMusic, _menu, _modActions, touch);
+        }
         BuildCreditsModal();
         BuildSettings();
         BuildArchive();
@@ -1136,6 +1143,8 @@ public partial class MainMenuScene : Control
     /// now opens inside itself. Debug builds only - see <see cref="LayoutAudit.Watch"/>.
     /// </summary>
     private int _fontThemeRevision;
+    private MusicDirector _menuMusic;
+    private MenuMusicStrip _nowPlaying;
     // Only the collection count crosses the scene switch. No timer holds either scene.
     private static int? _generationAtReturn;
     private AndroidMenuMemory _returnMemory;
@@ -1145,6 +1154,7 @@ public partial class MainMenuScene : Control
         if (_fontThemeRevision != PresentationFonts.Revision)
             _fontThemeRevision = PresentationFonts.ApplyTheme(this);
         if (_paceMobileMenu) PaceMenu(Time.GetTicksMsec());
+        _nowPlaying?.Tick(delta);
         LayoutAudit.Watch(this, delta);
         TickCompatShaderPrewarm();
         if (_returnMemory is { } request)
@@ -1492,6 +1502,7 @@ public partial class MainMenuScene : Control
             if (_logoRect is not null && need > height)
                 _logoRect.CustomMinimumSize = new Vector2(0, MathF.Max(84f, _logoRect.CustomMinimumSize.Y - (need - height)));
             WindowFit.Contain(_menu);
+            _nowPlaying?.Fit(view);
         }
 
         if (_archivePanel is not null)

@@ -23,6 +23,17 @@ public sealed class MusicPlaybackTransition
     public bool SelectionPending => _pending != Selection.None;
     public float Mix(int deck) => _mix[deck];
 
+    // Both decks can be audible when the listener presses Next. Keep the
+    // current mix continuous and make the other deck reusable within 180 ms.
+    public void FinishSoonForInput()
+    {
+        const double tail = .18;
+        if (!IsChanging || _duration - _elapsed <= tail) return;
+        var progress = _elapsed / _duration;
+        _duration = tail / (1 - progress);
+        _elapsed = _duration * progress;
+    }
+
     /// <summary>Advance/reload requests survive coalescing; context is evaluated when taken.</summary>
     public void RequestSelection(bool advance)
     {

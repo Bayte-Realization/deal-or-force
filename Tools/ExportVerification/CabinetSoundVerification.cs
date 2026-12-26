@@ -8,6 +8,80 @@ namespace DealOrForce;
 
 public partial class ExportVerification
 {
+    private async Task VerifyMenuMusic(MainMenuScene menu)
+    {
+        await ConfigureVerificationWindow();
+        var viewport = menu.GetViewport();
+        var player = MusicDirector.Ensure(menu);
+        var opening = SettingsCatalog.Chosen("menu_music_opening");
+        var volume = SettingsCatalog.Number("volume_music");
+        var fade = MusicCatalog.Director.FadeSeconds;
+        var row = menu.FindChild("MenuMusicStrip", true, false) as Control;
+        var pause = row?.FindChild("MenuMusicPause", true, false) as Button;
+        var next = row?.FindChild("MenuMusicNext", true, false) as Button;
+        var title = row?.FindChild("MenuTrack", true, false) as Label;
+        var stamp = menu.FindChild("GameVersion", true, false) as Label;
+        Check(row is not null && pause is not null && next is not null && title is not null && stamp is not null,
+            "menu player is part of the title screen");
+        if (row is null || pause is null || next is null || title is null || stamp is null) return;
+        void Tap(Button button)
+        {
+            var point = button.GetGlobalTransformWithCanvas() * (button.Size * .5f);
+            using var move = new InputEventMouseMotion { Position = point, GlobalPosition = point };
+            using var down = new InputEventMouseButton { Position = point, GlobalPosition = point, ButtonIndex = MouseButton.Left,
+                Pressed = true, ButtonMask = MouseButtonMask.Left };
+            using var up = new InputEventMouseButton { Position = point, GlobalPosition = point, ButtonIndex = MouseButton.Left };
+            viewport.PushInput(move, true);
+            viewport.PushInput(down, true);
+            viewport.PushInput(up, true);
+        }
+        try
+        {
+            MusicCatalog.Director.FadeSeconds = .25f;
+            SettingsCatalog.Store("menu_music_opening", "before_the_vote");
+            player.FollowScene(menu, () => MusicCatalog.Moment.Menu);
+            await Wait(.95);
+            Check(row.IsVisibleInTree() && !row.GetGlobalRect().Intersects(stamp.GetGlobalRect()) &&
+                menu.GetGlobalRect().Encloses(row.GetGlobalRect()), "music controls clear the build stamp and fit on screen");
+            Check(!pause.GetGlobalRect().Intersects(next.GetGlobalRect()) && pause.Size.X >= 46 && next.Size.X >= 46 &&
+                pause.AccessibilityName == Loc.Get("Pause soundtrack") && next.AccessibilityName == Loc.Get("Next track"),
+                "playback controls have distinct hit targets and localized accessible names");
+            Check(player.CurrentTrackId == "before_the_vote" && title.Text == player.CurrentTrack && title.Visible,
+                "opening title is taken from the playing deck");
+            await Capture("menu-music");
+            Tap(pause);
+            await Wait(.2);
+            Check(player.Paused && pause.AccessibilityName == Loc.Get("Resume soundtrack"),
+                "pause acts on the shared deck and flips to resume");
+            Tap(next);
+            await Wait(.95);
+            Check(!player.Manual && !player.Paused && player.CurrentTrackId is not ("before_the_vote" or "") &&
+                title.Text == player.CurrentTrack, "next resumes in the menu pool and stays automatic");
+            menu.Call("ShowSettings");
+            await Wait(.15);
+            Check(!row.IsVisibleInTree(), "player never covers settings");
+            menu.Call("HideSettings");
+            await Wait(.15);
+            Check(row.IsVisibleInTree(), "player returns with the menu");
+            SettingsCatalog.Store("volume_music", 0f);
+            await Wait(.65);
+            Check(!row.IsVisibleInTree(), "zero music volume leaves no phantom controls");
+            SettingsCatalog.Store("volume_music", volume);
+            player.FollowScene(menu, () => MusicCatalog.Moment.Campaign,
+                () => new MusicReadout(MusicMood.War, "test"));
+            await Wait(.95);
+            Check(!player.Manual && player.CurrentTrackId is not ("before_the_vote" or "ferry_at_seven" or "") &&
+                player.GetChildren().OfType<AudioStreamPlayer>().Count(p => p.Stream is not null) == 1,
+                "automatic campaign music uses one deck after leaving the menu");
+        }
+        finally
+        {
+            MusicCatalog.Director.FadeSeconds = fade;
+            SettingsCatalog.Store("menu_music_opening", opening);
+            SettingsCatalog.Store("volume_music", volume);
+        }
+    }
+
     private async Task VerifyCabinetSound(DealOrForceGame game)
     {
         game.VerificationPause();
