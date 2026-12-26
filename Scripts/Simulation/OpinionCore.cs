@@ -537,8 +537,6 @@ public static class OpinionSystem
     {
         public readonly List<(DiplomaticRelation Relation, Nation Left, Nation Right)> Pairs = new(KernelChunkSize);
         public readonly NativeOpinionReview.Pair[] Review = new NativeOpinionReview.Pair[KernelChunkSize];
-        public readonly int[] ReasonStart = new int[KernelChunkSize];
-        public readonly int[] ReasonCount = new int[KernelChunkSize];
 
         public readonly float[] LeftEcon = new float[KernelChunkSize];
         public readonly float[] LeftAuth = new float[KernelChunkSize];
@@ -563,34 +561,7 @@ public static class OpinionSystem
         public readonly float[] OutGeopolitics = new float[KernelChunkSize];
         public readonly float[] OutOpinion = new float[KernelChunkSize];
         public readonly float[] OutFear = new float[KernelChunkSize];
-
-        public float[] BaseOpinion = new float[512];
-        public int[] Stacks = new int[512];
-        public float[] Scale = new float[512];
-        public int[] GrantedDay = new int[512];
-        public int[] ExpiresDay = new int[512];
-        public int[] DecayDays = new int[512];
-        public byte[] ReasonFlags = new byte[512];
-        public bool[] ReasonThirdParty = new bool[512];
-        public float[] OutWeight = new float[512];
-        public byte[] OutPrune = new byte[512];
-
-        public void EnsureReasonCapacity(int needed)
-        {
-            if (needed <= BaseOpinion.Length) return;
-            var cap = BaseOpinion.Length * 2;
-            if (cap < needed) cap = needed;
-            Array.Resize(ref BaseOpinion, cap);
-            Array.Resize(ref Stacks, cap);
-            Array.Resize(ref Scale, cap);
-            Array.Resize(ref GrantedDay, cap);
-            Array.Resize(ref ExpiresDay, cap);
-            Array.Resize(ref DecayDays, cap);
-            Array.Resize(ref ReasonFlags, cap);
-            Array.Resize(ref ReasonThirdParty, cap);
-            Array.Resize(ref OutWeight, cap);
-            Array.Resize(ref OutPrune, cap);
-        }
+        public NativeOpinionReview.ReasonBatch Reasons;
     }
 
     [ThreadStatic]
@@ -603,131 +574,59 @@ public static class OpinionSystem
         var count = scratch.Pairs.Count;
         if (count == 0) return;
 
-        var totalReasons = 0;
-        for (var i = 0; i < count; i++)
-        {
-            var reasonCount = scratch.Pairs[i].Relation.Reasons.Count;
-            scratch.ReasonStart[i] = totalReasons;
-            scratch.ReasonCount[i] = reasonCount;
-            totalReasons += reasonCount;
-        }
-
-        var today = campaign.ElapsedDays;
-        if (totalReasons > 0)
-        {
-            var tPackReasons = KernelTelemetry.Begin();
-            scratch.EnsureReasonCapacity(totalReasons);
-            var cursor = 0;
-            for (var i = 0; i < count; i++)
-            {
-                if (scratch.ReasonCount[i] == 0) continue;
-                var reasons = scratch.Pairs[i].Relation.Reasons;
-                for (var ri = 0; ri < reasons.Count; ri++)
-                {
-                    var reason = reasons[ri];
-                    if (!OpinionCatalog.TryFind(reason.Id, out var item))
-                    {
-                        scratch.BaseOpinion[cursor] = 0f;
-                        scratch.Stacks[cursor] = reason.Stacks;
-                        scratch.Scale[cursor] = reason.Scale;
-                        scratch.GrantedDay[cursor] = reason.GrantedDay;
-                        scratch.ExpiresDay[cursor] = reason.ExpiresDay;
-                        scratch.DecayDays[cursor] = 0;
-                        scratch.ReasonFlags[cursor] = 0;
-                        scratch.ReasonThirdParty[cursor] = false;
-                    }
-                    else
-                    {
-                        scratch.BaseOpinion[cursor] = item.Opinion;
-                        scratch.Stacks[cursor] = reason.Stacks;
-                        scratch.Scale[cursor] = reason.Scale;
-                        scratch.GrantedDay[cursor] = reason.GrantedDay;
-                        scratch.ExpiresDay[cursor] = reason.ExpiresDay;
-                        scratch.DecayDays[cursor] = item.Days;
-                        scratch.ReasonFlags[cursor] = (byte)(item.Decays ? 1 : 0);
-                        scratch.ReasonThirdParty[cursor] = item.ThirdParty;
-                    }
-                    cursor++;
-                }
-            }
-            KernelTelemetry.EndPack(KernelId.DipEvalReasonDecay, tPackReasons);
-
-            NativeDiplomacyKernels.EvalReasonDecay(
-                scratch.BaseOpinion.AsSpan(0, totalReasons),
-                scratch.Stacks.AsSpan(0, totalReasons),
-                scratch.Scale.AsSpan(0, totalReasons),
-                scratch.GrantedDay.AsSpan(0, totalReasons),
-                scratch.ExpiresDay.AsSpan(0, totalReasons),
-                scratch.DecayDays.AsSpan(0, totalReasons),
-                scratch.ReasonFlags.AsSpan(0, totalReasons),
-                today,
-                scratch.OutWeight.AsSpan(0, totalReasons),
-                scratch.OutPrune.AsSpan(0, totalReasons));
-        }
-
-        var ramp = M.Clamp01((today - 365f) / 1095f);
-
+        var ramp = M.Clamp01((campaign.ElapsedDays - 365f) / 1095f);
         var review = queue?.Review;
         var tPackPairs = KernelTelemetry.Begin();
-        for (var i = 0; i < count; i++)
+        var settled = false;
+        if (review is not null)
         {
-            var (relation, left, right) = scratch.Pairs[i];
-            var reasons = relation.Reasons;
-            var start = scratch.ReasonStart[i];
-            var reasonCount = scratch.ReasonCount[i];
-            var baseSum = 0f;
-            var wAgainst = 0f;
-            var wFor = 0f;
-            if (reasonCount > 0)
+            int terms = 0;
+            for (var i = 0; i < count; i++)
             {
-                var write = 0;
-                for (var ri = 0; ri < reasonCount; ri++)
-                {
-                    var flatIdx = start + ri;
-                    if (scratch.OutPrune[flatIdx] != 0) continue;
-                    var weight = scratch.OutWeight[flatIdx];
-                    if (Math.Abs(weight) >= 0.05f)
-                    {
-                        baseSum += weight;
-                        if (scratch.ReasonThirdParty[flatIdx])
-                        {
-                            if (weight < 0f) wAgainst += weight;
-                            else wFor += weight;
-                        }
-                    }
-                    if (write != ri) reasons[write] = reasons[ri];
-                    write++;
-                }
-                if (write < reasonCount) reasons.RemoveRange(write, reasonCount - write);
-            }
-
-            // The pair's sway term (ForeignSway.OpinionTerm) joins the reasons' sum here, as Explain adds it.
-            var sway = ForeignSway.OpinionTerm(relation);
-            if (sway != 0f) baseSum += sway;
-            if (review is not null)
-            {
+                var (relation, left, right) = scratch.Pairs[i];
                 ref var row = ref scratch.Review[i];
                 row.A = (uint)left.Id;
                 row.B = (uint)right.Id;
                 row.Ab = imagesEnabled ? SocialMemory.EsteemOf(left, right) : 0f;
                 row.Ba = imagesEnabled ? SocialMemory.EsteemOf(right, left) : 0f;
                 ClaimTerms(campaign, left, right, disputes, useDisputes, out row.Left, out row.Right, out row.Bonus);
-                row.Base = baseSum;
-                row.Against = wAgainst;
-                row.Support = wFor;
+                row.Base = ForeignSway.OpinionTerm(relation);
+                terms += relation.Reasons.Count;
             }
-            else
-            {
-                scratch.BaseReasonSum[i] = baseSum;
-                scratch.WitnessAgainst[i] = wAgainst;
-                scratch.WitnessFor[i] = wFor;
-                PackPair(i);
-            }
+            if (NativeOpinionReview.SettlementAvailable)
+                settled = review.TrySettle(scratch.Reasons ??= new(KernelChunkSize), scratch.Pairs,
+                    scratch.Review, terms, scratch.OutOpinion, tPackPairs);
         }
-        KernelTelemetry.EndPack(review is not null ? KernelId.OpinionReview : KernelId.DipScorePairs, tPackPairs);
-        // Keep the original scorer as a fallback. Do not rewind the reason pass:
-        // expired entries have already been pruned exactly once.
-        if (review is null || !review.TryScore(scratch.Review, count, scratch.OutOpinion))
+
+        // The native batch publishes no edits on rejection. Older v1 DLLs and
+        // managed-only builds can share the panel's ordered pruning pass.
+        if (!settled)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                var relation = scratch.Pairs[i].Relation;
+                var (sum, against, support) = ReadReasons(campaign, relation, ReasonPass.Settle, explain: false);
+                var sway = ForeignSway.OpinionTerm(relation);
+                if (sway != 0f) sum += sway;
+                if (review is not null)
+                {
+                    ref var row = ref scratch.Review[i];
+                    row.Base = sum;
+                    row.Against = against;
+                    row.Support = support;
+                }
+                else
+                {
+                    scratch.BaseReasonSum[i] = sum;
+                    scratch.WitnessAgainst[i] = against;
+                    scratch.WitnessFor[i] = support;
+                    PackPair(i);
+                }
+            }
+            KernelTelemetry.EndPack(review is not null ? KernelId.OpinionReview : KernelId.DipScorePairs, tPackPairs);
+        }
+
+        if (!settled && (review is null || !review.TryScore(scratch.Review, count, scratch.OutOpinion)))
         {
             if (review is not null)
             {
@@ -853,7 +752,7 @@ public static class OpinionSystem
             var count = Campaign.Nations.Count;
             Review = NativeOpinionReview.UseFor(Campaign.ElapsedDays, Waiting.Count, count) &&
                 _snapshot.Begin(Campaign, Regime) ? _snapshot : null;
-            if (Ideologies.Length < count) Ideologies = new IdeologyDefinition[count];
+            if (Ideologies.Length < count) Ideologies = new IdeologyDefinition[count + Math.Min(64, Array.MaxLength - count)];
             else Array.Clear(Ideologies, 0, count);
             foreach (var relation in Waiting)
             {
@@ -988,6 +887,41 @@ public static class OpinionSystem
         waiting.Clear();
     }
 
+    // The pair sum has just thirteen possible signed remainders. Evaluate the
+    // day's second remainder once for each, including the original wrapping
+    // arithmetic for extreme modded dates or country ids.
+    internal readonly struct WeeklySchedule
+    {
+        private readonly int _due;
+
+        internal WeeklySchedule(int day)
+        {
+            _due = 0;
+            for (int slot = -6; slot <= 6; slot++)
+                if (unchecked(day + slot) % 7 == 0) _due |= 1 << (slot + 6);
+        }
+
+        internal bool Includes(int a, int b) => (_due & (1 << (unchecked(a + b) % 7 + 6))) != 0;
+    }
+
+    private static bool SettleCommitment(Campaign campaign, DiplomaticRelation relation, int today,
+        WeeklySchedule schedule)
+    {
+        var expired = relation.Stance == DiplomaticStance.Truce && today >= relation.TruceUntil &&
+            CampaignDiplomacy.RefreshExpiredTruce(campaign, relation);
+        var mission = relation.MissionByA is not null || relation.MissionByB is not null;
+        if (!mission && !expired) return false;
+        bool settle = expired || schedule.Includes(relation.A, relation.B);
+        if (mission) DiplomaticOutreach.Tick(campaign, relation);
+        if (settle)
+        {
+            var explain = campaign.NationById(relation.A)?.IsHuman == true ||
+                          campaign.NationById(relation.B)?.IsHuman == true;
+            Settle(campaign, relation, explain);
+        }
+        return true;
+    }
+
     /// <summary>The same weekly fade, yielded between batches of relationships.</summary>
     public static IEnumerable<int> TickStages(Campaign campaign)
     {
@@ -1010,31 +944,16 @@ public static class OpinionSystem
         queue.Waiting.Clear();
         var scanned = 0;
         var today = campaign.ElapsedDays;
+        var schedule = new WeeklySchedule(today);
         foreach (var relation in campaign.Relations.Values)
         {
             if (++scanned % 512 == 0) yield return 0;
-            var expiredTruce = relation.Stance == DiplomaticStance.Truce && today >= relation.TruceUntil &&
-                CampaignDiplomacy.RefreshExpiredTruce(campaign, relation);
-            var due = (today + (relation.A + relation.B) % 7) % 7 == 0;
-            if (relation.MissionByA is not null || relation.MissionByB is not null)
-            {
-                DiplomaticOutreach.Tick(campaign, relation);
-                if (due || expiredTruce)
-                {
-                    var explain = campaign.NationById(relation.A)?.IsHuman == true ||
-                                  campaign.NationById(relation.B)?.IsHuman == true;
-                    Settle(campaign, relation, explain);
-                }
-                continue;
-            }
-            if (expiredTruce)
-            {
-                var explain = campaign.NationById(relation.A)?.IsHuman == true ||
-                              campaign.NationById(relation.B)?.IsHuman == true;
-                Settle(campaign, relation, explain);
-                continue;
-            }
-            if (!due) continue;
+            // Read commitments live after the yield. The two mission slots
+            // are independent and almost always both empty.
+            if (((relation.MissionByA is not null) | (relation.MissionByB is not null) |
+                 (relation.Stance == DiplomaticStance.Truce && today >= relation.TruceUntil)) &&
+                SettleCommitment(campaign, relation, today, schedule)) continue;
+            if (!schedule.Includes(relation.A, relation.B)) continue;
             queue.Waiting.Add(relation);
             if (queue.Waiting.Count >= SettleBatch) SettleWaiting(queue);
         }

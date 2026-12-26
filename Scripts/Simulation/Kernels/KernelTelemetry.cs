@@ -91,7 +91,9 @@ internal enum KernelId
     EscalationReview,
     FrontPassage,
     EconStability,
+    OpinionDisputes,
     WarRescue,
+    OpinionSeaZones,
     ProvinceIndex,
 
     Count
@@ -220,7 +222,9 @@ internal static class KernelTelemetry
         "escalation.review",
         "war.front_passage",
         "econ.stability",
+        "dip.disputes",
         "war.rescue",
+        "dip.sea_zones",
         "map.province_index",
     };
 

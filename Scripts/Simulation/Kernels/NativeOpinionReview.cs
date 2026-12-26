@@ -67,7 +67,9 @@ internal sealed partial class NativeOpinionReview
         if (_slots is < 1 or > 1048576 || !float.IsFinite(d.SocialOpinionWeight) ||
             !float.IsFinite(d.IdentityOpinionWeight) || !float.IsFinite(d.IdeologyOpinionWeight) ||
             !float.IsFinite(d.ThirdPartyOpinionFloor) || !float.IsFinite(d.ThirdPartyOpinionCeiling)) return false;
-        if (_countries.Length < _slots) _countries = new Country[_slots];
+        // A newly founded country should not force another copy of a late
+        // campaign's country table. Refresh only the active prefix below.
+        if (_countries.Length < _slots) _countries = new Country[(_slots + 63) & ~63];
         _cultures.Clear();
         _faiths.Clear();
         _policy = new Policy
@@ -106,6 +108,134 @@ internal sealed partial class NativeOpinionReview
             Culture = Code(_cultures, n.DeclaredCulture),
             Faith = Code(_faiths, StateIdentity.CanonicalFaith(n.DeclaredReligion))
         };
+        return true;
+    }
+
+    // The v2 settlement uses compact records for just the reasons in this
+    // worker's chunk. A missing export keeps the v1 scorer and the ordinary
+    // managed reason pass available on older desktop and phone builds.
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct Reason
+    {
+        internal float Opinion, Scale;
+        internal int Stacks, Granted, Expires, Flags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct Segment
+    {
+        internal int End, Kept;
+    }
+
+    private const int MaxTerms = 65_536;
+
+    internal sealed class ReasonBatch
+    {
+        internal readonly Segment[] Segments;
+        internal Reason[] Terms;
+        internal int[] Survivors;
+
+        internal ReasonBatch(int count)
+        {
+            Segments = new Segment[count];
+            Terms = new Reason[count * 2];
+            Survivors = new int[Terms.Length];
+        }
+
+        internal void Resize(int needed)
+        {
+            if (needed <= Terms.Length) return;
+            Terms = new Reason[Math.Max(needed, Math.Min(MaxTerms, Terms.Length * 2))];
+            Survivors = new int[Terms.Length];
+        }
+    }
+
+    private const string Settlement = "dof_opinion_settle_v2";
+    internal static bool SettlementAvailable => Available &&
+        NativeKernelsLoader.TryOptionalExport(NativeKernelsLoader.CapOpinionReview, Settlement, out _);
+
+    internal unsafe bool TrySettle(ReasonBatch batch,
+        List<(DiplomaticRelation Relation, Nation Left, Nation Right)> source, Pair[] pairs,
+        int total, float[] scores, long packStart)
+    {
+        const KernelId id = KernelId.OpinionReview;
+        int count = source.Count;
+        // A very large mod list can still run through the streaming pass
+        // without leaving oversized buffers on every thread.
+        if (count is < 1 or > 16384 || count > pairs.Length || count > scores.Length ||
+            count > batch.Segments.Length || (uint)total > MaxTerms || _slots < 1 ||
+            !NativeKernelsLoader.EnableDiplomacyDefault || !NativeKernelsLoader.EnableOpinionReview ||
+            !NativeKernelsLoader.TryOptionalExport(NativeKernelsLoader.CapOpinionReview, Settlement, out var address))
+            return false;
+        batch.Resize(total);
+        var terms = batch.Terms;
+        var segments = batch.Segments;
+        var rows = CollectionsMarshal.AsSpan(source);
+        int next = 0;
+        for (int i = 0; i < rows.Length; i++)
+        {
+            var reasons = CollectionsMarshal.AsSpan(rows[i].Relation.Reasons);
+            if (reasons.Length > total - next) return false;
+            foreach (var reason in reasons)
+            {
+                OpinionCatalog.TryFind(reason.Id, out var item);
+                terms[next++] = new Reason
+                {
+                    Opinion = item.Opinion,
+                    Scale = reason.Scale,
+                    Stacks = reason.Stacks,
+                    Granted = reason.GrantedDay,
+                    Expires = reason.ExpiresDay,
+                    Flags = (item.Decays && item.Days > 0 ? 1 : 0) | (item.ThirdParty ? 2 : 0)
+                };
+            }
+            segments[i].End = next;
+        }
+        if (next != total) return false;
+        KernelTelemetry.EndPack(id, packStart);
+        var policy = _policy;
+        var call = (delegate* unmanaged[Cdecl]<Policy*, Country*, int, Pair*, int, Segment*,
+            Reason*, int, int*, float*, int>)address;
+        var timer = KernelTelemetry.Begin();
+        int dropped;
+        fixed (Country* nations = _countries)
+        fixed (Pair* input = pairs)
+        fixed (Segment* blocks = segments)
+        fixed (Reason* flat = terms)
+        fixed (int* survivors = batch.Survivors)
+        fixed (float* output = scores)
+            dropped = call(&policy, nations, _slots, input, count, blocks, flat, total, survivors, output);
+        if ((uint)dropped > (uint)total)
+        {
+#if DOF_KERNEL_TELEMETRY
+            System.Threading.Interlocked.Increment(ref Rejected);
+#endif
+            KernelTelemetry.RecordFallback(id, KernelFallbackReason.NativeError, timer, count);
+            return false;
+        }
+#if DOF_KERNEL_TELEMETRY
+        System.Threading.Interlocked.Increment(ref Calls);
+#endif
+        KernelTelemetry.RecordSuccess(id, timer, count);
+        if (dropped == 0) return true;
+        timer = KernelTelemetry.Begin();
+        int first = 0;
+        for (int i = 0; i < count; i++)
+        {
+            ref readonly var segment = ref segments[i];
+            var reasons = rows[i].Relation.Reasons;
+            if (segment.Kept < reasons.Count)
+            {
+                for (int j = 0; j < segment.Kept; j++)
+                {
+                    int original = batch.Survivors[first + j];
+                    if (original != j) reasons[j] = reasons[original];
+                }
+                reasons.RemoveRange(segment.Kept, reasons.Count - segment.Kept);
+            }
+            first = segment.End;
+        }
+        KernelTelemetry.EndApply(id, timer);
         return true;
     }
 

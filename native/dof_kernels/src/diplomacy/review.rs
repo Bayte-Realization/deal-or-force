@@ -3,6 +3,8 @@
 //! gathering the immutable country terms directly in the order of the pairs.
 use super::{score_one, PAIR_FLAG_BOTH_GP, PAIR_FLAG_CLAIM_OR_HOME, PAIR_FLAG_IMAGES_ON};
 
+mod batch;
+
 #[repr(C)]
 pub struct Policy {
     seed: u32,

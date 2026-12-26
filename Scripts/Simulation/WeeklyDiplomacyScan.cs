@@ -1,8 +1,11 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using DealOrForce.Simulation.Kernels;
 
 namespace DealOrForce.Simulation;
 
@@ -428,6 +431,19 @@ public static partial class AiStatecraft
             }
             _tail[_used++] = (a, b);
         }
+
+        internal uint[] Pack()
+        {
+            int count = 0;
+            for (int i = 0; i < BlockCount; i++) count += Block(i).Length;
+            if (count == 0) return Array.Empty<uint>();
+            var packed = new uint[count];
+            int at = 0;
+            for (int i = 0; i < BlockCount; i++)
+                foreach (var (a, b) in Block(i))
+                    packed[at++] = ((uint)a << 16) | (uint)b;
+            return packed;
+        }
     }
 
     private sealed class StaticSeaGraph
@@ -437,9 +453,10 @@ public static partial class AiStatecraft
         public readonly int[] Provinces;
         public readonly StaticSeaCell[] Cells;
         public readonly StaticSeaLinks Interior, Boundary;
+        public readonly NativeOpinionSeaZones.Graph Compact;
 
         public StaticSeaGraph(int thresholdBits, int harbourCount, int[] provinces, StaticSeaCell[] cells,
-            StaticSeaLinks interior, StaticSeaLinks boundary)
+            StaticSeaLinks interior, StaticSeaLinks boundary, NativeOpinionSeaZones.Graph compact = null)
         {
             ThresholdBits = thresholdBits;
             HarbourCount = harbourCount;
@@ -447,7 +464,92 @@ public static partial class AiStatecraft
             Cells = cells;
             Interior = interior;
             Boundary = boundary;
+            Compact = compact;
         }
+    }
+
+    // A worker can still be reading yesterday's snapshot when another scan
+    // opens. Each result owns its ids and pair bits, never the build scratch.
+    internal sealed class SeaZonePairs : IReadOnlyCollection<long>
+    {
+        internal static readonly SeaZonePairs Empty = new(Array.Empty<int>(), 0);
+        private readonly int[] _ids;
+        private readonly ushort[] _dense;
+        private readonly HashSet<long> _sparse;
+        internal readonly ulong[] Bits;
+        internal bool Projected { get; private set; }
+        public int Count { get; private set; }
+
+        internal SeaZonePairs(int[] countries, int count)
+        {
+            _ids = countries.AsSpan(0, count).ToArray();
+            int max = -1;
+            bool compact = count <= 2048;
+            foreach (int id in _ids)
+            {
+                if ((uint)id > ushort.MaxValue) compact = false;
+                if (id > max) max = id;
+            }
+            if (compact)
+            {
+                _dense = new ushort[max + 1];
+                for (int i = 0; i < count; i++)
+                {
+                    if (_dense[_ids[i]] != 0) { compact = false; break; }
+                    _dense[_ids[i]] = (ushort)(i + 1);
+                }
+            }
+            if (compact) Bits = new ulong[(count * count + 63) / 64];
+            else _sparse = new HashSet<long>(PairKeyComparer.Instance);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void Add(int a, int b)
+        {
+            if (Bits is null) { _sparse.Add(WeeklyPairKey(_ids[a], _ids[b])); return; }
+            int at = Math.Min(a, b) * _ids.Length + Math.Max(a, b);
+            Bits[at >> 6] |= 1UL << (at & 63);
+        }
+
+        internal void Complete(bool projected)
+        {
+            Projected = projected;
+            if (Bits is null) { Count = _sparse.Count; return; }
+            int total = 0;
+            foreach (ulong word in Bits) total += BitOperations.PopCount(word);
+            Count = total;
+        }
+
+        public bool Contains(long key)
+        {
+            if (Bits is null) return _sparse.Contains(key);
+            int a = (int)(key >> 32), b = (int)key;
+            if ((uint)a >= (uint)_dense.Length || (uint)b >= (uint)_dense.Length || a >= b) return false;
+            int first = _dense[a] - 1, second = _dense[b] - 1;
+            if (first < 0 || second < 0) return false;
+            int at = Math.Min(first, second) * _ids.Length + Math.Max(first, second);
+            return (Bits[at >> 6] & (1UL << (at & 63))) != 0;
+        }
+
+        public bool SetEquals(IEnumerable<long> other) =>
+            new HashSet<long>(other, PairKeyComparer.Instance).SetEquals(this);
+
+        public IEnumerator<long> GetEnumerator()
+        {
+            if (Bits is null)
+            {
+                foreach (long key in _sparse) yield return key;
+                yield break;
+            }
+            for (int i = 0; i < Bits.Length; i++)
+                for (ulong word = Bits[i]; word != 0; word &= word - 1)
+                {
+                    int at = i * 64 + BitOperations.TrailingZeroCount(word);
+                    yield return WeeklyPairKey(_ids[at / _ids.Length], _ids[at % _ids.Length]);
+                }
+        }
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     private sealed class StaticSeaGraphCache
@@ -481,18 +583,16 @@ public static partial class AiStatecraft
         public int SeaPassageRevision = -1;
         public int SeaNationsCount = -1;
         public float SeaThreshold = -1f;
-        public HashSet<long> SeaZoneNeighbors;
+        public SeaZonePairs SeaZoneNeighbors;
+        public readonly NativeOpinionSeaZones Zones = new();
         public StaticSeaGraph PrevSeaGraph;
         public int[] PrevHarbourNationIds;
         public int[] CurHarbourNationIds;
         public int[] CurHarbourDense;
-        public int[] MapToDense;
-        public int MaxMapIndexSeen = -1;
+        public readonly Dictionary<int, int> MapToDense = new();
         public int[] DenseNationIds = Array.Empty<int>();
-        public int[] CellSingleDense = Array.Empty<int>();
         public int[] CellOwnerStart = Array.Empty<int>();
         public int[] CellOwners = Array.Empty<int>();
-        public ulong[] SeenMatrix = Array.Empty<ulong>();
     }
 
     internal sealed class DiplomaticLodSnapshot
@@ -515,7 +615,7 @@ public static partial class AiStatecraft
         public HashSet<int> GreatPowers;
         public HashSet<int> NationsAtWar;
         public HashSet<long> DefencePartners;
-        public HashSet<long> SeaZoneNeighbors;
+        public SeaZonePairs SeaZoneNeighbors;
         public HashSet<int> PlayerSphere;
 
         public bool MatchesFast(Campaign campaign, int warCount, float seaThreshold, string lodMode) =>
@@ -708,6 +808,15 @@ public static partial class AiStatecraft
         var cCount = cells.Length;
         var interior = new StaticSeaLinks();
         var boundary = new StaticSeaLinks();
+        // A wide neighbourhood has many more links than occupied cells.
+        // Keep smaller radii and oversized mod maps on the sparse storage.
+        NativeOpinionSeaZones.Graph compact = null;
+        if (h <= 65536 && cCount <= 4096 && (cCount <= 512 || seaThreshold >= 15f))
+        {
+            compact = new NativeOpinionSeaZones.Graph(cCount);
+            for (int i = 0; i < cCount; i++)
+                compact.Cells[i] = new(cells[i].HarbourStart, cells[i].HarbourEnd);
+        }
 
         var threshLow = MathF.Max(0f, seaThreshold - 1e-3f);
         var threshHigh = seaThreshold + 1e-3f;
@@ -754,12 +863,9 @@ public static partial class AiStatecraft
                     var scaledMaxLon = dLonMax * cosMax;
                     if (scaledMaxLon <= threshLow && dLatMax * dLatMax + scaledMaxLon * scaledMaxLon <= threshLowSq)
                     {
-                        if (i == j)
-                            c1.SelfAllConnected = true;
-                        else
-                        {
-                            interior.Add(i, j);
-                        }
+                        if (i == j) c1.SelfAllConnected = true;
+                        if (compact is not null) compact.Connect(i, j);
+                        else if (i != j) interior.Add(i, j);
                         continue;
                     }
                 }
@@ -780,32 +886,15 @@ public static partial class AiStatecraft
             }
         }
 
+        if (compact is not null)
+        {
+            compact.Boundary = boundary.Pack();
+            return new StaticSeaGraph(thresholdBits, h, provinces, cells, null, null, compact);
+        }
         return new StaticSeaGraph(thresholdBits, h, provinces, cells, interior, boundary);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void RecordSeaZonePair(int u, int v, int liveCount, int[] denseNationIds, ulong[] seen, HashSet<long> pairs)
-    {
-        if (seen is not null)
-        {
-            var a = u < v ? u : v;
-            var b = u < v ? v : u;
-            var bit = a * liveCount + b;
-            var word = bit >> 6;
-            var mask = 1UL << (bit & 63);
-            if ((seen[word] & mask) != 0) return;
-            seen[word] |= mask;
-            pairs.Add(WeeklyPairKey(denseNationIds[u], denseNationIds[v]));
-        }
-        else
-        {
-            var key = WeeklyPairKey(denseNationIds[u], denseNationIds[v]);
-            if (!pairs.Contains(key))
-                pairs.Add(key);
-        }
-    }
-
-    private static HashSet<long> RefreshSeaZoneNeighbors(Campaign campaign, DiplomaticLodState state, float seaThreshold)
+    private static SeaZonePairs RefreshSeaZoneNeighbors(Campaign campaign, DiplomaticLodState state, float seaThreshold)
     {
         var map = campaign.ProvinceMap;
         var controllers = campaign.ProvinceController;
@@ -814,259 +903,143 @@ public static partial class AiStatecraft
         {
             state.PrevSeaGraph = null;
             state.PrevHarbourNationIds = null;
-            return state.SeaZoneNeighbors is { Count: 0 } emptyReuse
-                ? emptyReuse
-                : new HashSet<long>(PairKeyComparer.Instance);
+            return SeaZonePairs.Empty;
         }
 
-        var harbours = SeaLanes.Harbours(map);
-        if (harbours.Province.Length == 0)
-        {
-            state.PrevSeaGraph = null;
-            state.PrevHarbourNationIds = null;
-            return state.SeaZoneNeighbors is { Count: 0 } emptyReuse
-                ? emptyReuse
-                : new HashSet<long>(PairKeyComparer.Instance);
-        }
-
-        var graph = GetStaticSeaGraph(harbours, seaThreshold);
-        var h = graph.HarbourCount;
+        var graph = GetStaticSeaGraph(SeaLanes.Harbours(map), seaThreshold);
+        int h = graph.HarbourCount;
         if (h < 2)
         {
             state.PrevSeaGraph = graph;
             state.PrevHarbourNationIds = null;
-            return state.SeaZoneNeighbors is { Count: 0 } emptyReuse
-                ? emptyReuse
-                : new HashSet<long>(PairKeyComparer.Instance);
+            return SeaZonePairs.Empty;
         }
 
-        const int MapDenseLimit = 4096;
-        if (state.MapToDense is null)
-        {
-            state.MapToDense = new int[MapDenseLimit];
-            Array.Fill(state.MapToDense, -1);
-            state.MaxMapIndexSeen = -1;
-        }
-        else if (state.MaxMapIndexSeen >= 0)
-        {
-            Array.Fill(state.MapToDense, -1, 0, Math.Min(MapDenseLimit, state.MaxMapIndexSeen + 1));
-            state.MaxMapIndexSeen = -1;
-        }
-
-        var mapToDense = state.MapToDense;
-        var denseNationIds = state.DenseNationIds;
-        var maxMiSeen = -1;
-        var liveCount = 0;
-        Dictionary<int, int> overflowToDense = null;
-
-        foreach (var kv in campaign.NationsByMapIndex())
-        {
-            var owner = kv.Value;
-            if (owner.Population <= 0 || kv.Key == 0) continue;
-            var dense = liveCount++;
-            if (dense >= denseNationIds.Length)
-            {
-                var nextCap = Math.Max(64, Math.Max(liveCount, denseNationIds.Length * 2));
-                Array.Resize(ref denseNationIds, nextCap);
-                state.DenseNationIds = denseNationIds;
-            }
-            denseNationIds[dense] = owner.Id;
-
-            if ((uint)kv.Key < (uint)mapToDense.Length)
-            {
-                mapToDense[kv.Key] = dense;
-                if (kv.Key > maxMiSeen) maxMiSeen = kv.Key;
-            }
-            else
-            {
-                (overflowToDense ??= new Dictionary<int, int>())[kv.Key] = dense;
-            }
-        }
-        state.MaxMapIndexSeen = maxMiSeen;
-
-        if (liveCount < 2)
-        {
-            state.PrevSeaGraph = graph;
-            state.PrevHarbourNationIds = null;
-            return state.SeaZoneNeighbors is { Count: 0 } emptyReuse
-                ? emptyReuse
-                : new HashSet<long>(PairKeyComparer.Instance);
-        }
-
-        var canReusePrev = state.SeaZoneNeighbors is not null && ReferenceEquals(state.PrevSeaGraph, graph) &&
-                           state.PrevHarbourNationIds is not null && state.PrevHarbourNationIds.Length == h;
+        long start = KernelTelemetry.Begin();
+        var prevOwners = state.PrevHarbourNationIds;
+        bool changed = state.SeaZoneNeighbors is null || !ReferenceEquals(state.PrevSeaGraph, graph) ||
+                       prevOwners is null || prevOwners.Length != h;
         if (state.CurHarbourNationIds is null || state.CurHarbourNationIds.Length != h)
             state.CurHarbourNationIds = new int[h];
         if (state.CurHarbourDense is null || state.CurHarbourDense.Length != h)
             state.CurHarbourDense = new int[h];
 
-        var provinces = graph.Provinces;
-        var prevOwners = state.PrevHarbourNationIds;
+        // Assign dense slots only to countries actually controlling a port.
+        // Sparse controller codes are common after a long campaign. Resolve
+        // each distinct code once, including codes with no surviving owner.
+        var byMap = campaign.NationsByMapIndex();
+        int maxOwners = Math.Min(h, byMap.Count);
+        if (state.DenseNationIds.Length < maxOwners)
+            state.DenseNationIds = new int[maxOwners + 64];
+        var ids = state.DenseNationIds;
+        var mapToDense = state.MapToDense;
+        mapToDense.Clear();
         var curOwners = state.CurHarbourNationIds;
         var curDense = state.CurHarbourDense;
-        var anyChanged = !canReusePrev;
-        var ctrlLen = controllers.Length;
-
-        for (var k = 0; k < h; k++)
+        int liveCount = 0;
+        for (int k = 0; k < h; k++)
         {
-            var province = provinces[k];
-            var nationId = -1;
-            var dense = -1;
-            if (province > 0 && province < ctrlLen)
+            int province = graph.Provinces[k];
+            int code = province > 0 && province < controllers.Length ? controllers[province] : 0;
+            int dense = -1;
+            if (code != 0 && !mapToDense.TryGetValue(code, out dense))
             {
-                var ownerMapIndex = controllers[province];
-                if (ownerMapIndex != 0)
+                dense = -1;
+                if (byMap.TryGetValue(code, out var owner) && owner.Population > 0)
                 {
-                    if ((uint)ownerMapIndex < (uint)mapToDense.Length)
-                    {
-                        dense = mapToDense[ownerMapIndex];
-                        if (dense >= 0) nationId = denseNationIds[dense];
-                    }
-                    else if (overflowToDense is not null && overflowToDense.TryGetValue(ownerMapIndex, out var found))
-                    {
-                        dense = found;
-                        nationId = denseNationIds[dense];
-                    }
+                    dense = liveCount++;
+                    ids[dense] = owner.Id;
                 }
+                mapToDense.Add(code, dense);
             }
-            curOwners[k] = nationId;
+            int nation = dense < 0 ? -1 : ids[dense];
             curDense[k] = dense;
-            if (!anyChanged && prevOwners[k] != nationId)
-                anyChanged = true;
+            curOwners[k] = nation;
+            if (!changed && prevOwners[k] != nation) changed = true;
         }
+        if (!changed) return state.SeaZoneNeighbors;
 
-        if (!anyChanged)
-            return state.SeaZoneNeighbors;
-
-        var pairs = new HashSet<long>(PairKeyComparer.Instance);
-        const int DenseMatrixLimit = 2048;
-        ulong[] seen = null;
-        if (liveCount <= DenseMatrixLimit)
+        var pairs = SeaZonePairs.Empty;
+        if (liveCount >= 2)
         {
-            var wordCount = (liveCount * liveCount + 63) >> 6;
-            if (state.SeenMatrix.Length < wordCount)
-                state.SeenMatrix = new ulong[Math.Max(wordCount, state.SeenMatrix.Length * 2)];
-            seen = state.SeenMatrix;
-            Array.Clear(seen, 0, wordCount);
+            pairs = new SeaZonePairs(ids, liveCount);
+            bool projected = state.Zones.TryProject(graph.Compact, curDense, liveCount, pairs.Bits, start);
+            if (!projected) ProjectSeaZonesManaged(graph, state, pairs);
+            pairs.Complete(projected);
         }
 
-        var cells = graph.Cells;
-        var cCount = cells.Length;
-        if (state.CellSingleDense.Length < cCount)
-            state.CellSingleDense = new int[cCount];
-        if (state.CellOwnerStart.Length < cCount + 1)
-            state.CellOwnerStart = new int[cCount + 1];
-        if (state.CellOwners.Length < h)
-            state.CellOwners = new int[h];
-
-        var cellSingle = state.CellSingleDense;
-        var cellOwnerStart = state.CellOwnerStart;
-        var cellOwners = state.CellOwners;
-        var cellOwnerWrite = 0;
-
-        for (var c = 0; c < cCount; c++)
-        {
-            cellOwnerStart[c] = cellOwnerWrite;
-            ref readonly var cell = ref cells[c];
-            var hEnd = cell.HarbourEnd;
-            var startWrite = cellOwnerWrite;
-            for (var p = cell.HarbourStart; p < hEnd; p++)
-            {
-                var d = curDense[p];
-                if (d < 0) continue;
-                var duplicate = false;
-                for (var q = startWrite; q < cellOwnerWrite; q++)
-                {
-                    if (cellOwners[q] == d) { duplicate = true; break; }
-                }
-                if (!duplicate)
-                    cellOwners[cellOwnerWrite++] = d;
-            }
-
-            var uniqueCount = cellOwnerWrite - startWrite;
-            if (uniqueCount == 0)
-                cellSingle[c] = -1;
-            else if (uniqueCount == 1)
-                cellSingle[c] = cellOwners[startWrite];
-            else
-            {
-                cellSingle[c] = -2;
-                if (cell.SelfAllConnected)
-                {
-                    for (var i = startWrite; i < cellOwnerWrite; i++)
-                    for (var j = i + 1; j < cellOwnerWrite; j++)
-                        RecordSeaZonePair(cellOwners[i], cellOwners[j], liveCount, denseNationIds, seen, pairs);
-                }
-            }
-        }
-        cellOwnerStart[cCount] = cellOwnerWrite;
-
-        for (var block = 0; block < graph.Interior.BlockCount; block++)
-        foreach (var (c1, c2) in graph.Interior.Block(block))
-        {
-            var s1 = cellSingle[c1];
-            if (s1 == -1) continue;
-            var s2 = cellSingle[c2];
-            if (s2 == -1) continue;
-
-            if (s1 >= 0 && s2 >= 0)
-            {
-                if (s1 != s2)
-                    RecordSeaZonePair(s1, s2, liveCount, denseNationIds, seen, pairs);
-                continue;
-            }
-
-            if (s1 >= 0)
-            {
-                for (int k = cellOwnerStart[c2], kEnd = cellOwnerStart[c2 + 1]; k < kEnd; k++)
-                {
-                    var v = cellOwners[k];
-                    if (v != s1)
-                        RecordSeaZonePair(s1, v, liveCount, denseNationIds, seen, pairs);
-                }
-            }
-            else if (s2 >= 0)
-            {
-                for (int k = cellOwnerStart[c1], kEnd = cellOwnerStart[c1 + 1]; k < kEnd; k++)
-                {
-                    var u = cellOwners[k];
-                    if (u != s2)
-                        RecordSeaZonePair(u, s2, liveCount, denseNationIds, seen, pairs);
-                }
-            }
-            else
-            {
-                int iStart = cellOwnerStart[c1], iEnd = cellOwnerStart[c1 + 1];
-                int jStart = cellOwnerStart[c2], jEnd = cellOwnerStart[c2 + 1];
-                for (var i = iStart; i < iEnd; i++)
-                {
-                    var u = cellOwners[i];
-                    for (var j = jStart; j < jEnd; j++)
-                    {
-                        var v = cellOwners[j];
-                        if (u != v)
-                            RecordSeaZonePair(u, v, liveCount, denseNationIds, seen, pairs);
-                    }
-                }
-            }
-        }
-
-        for (var block = 0; block < graph.Boundary.BlockCount; block++)
-        foreach (var (a, b) in graph.Boundary.Block(block))
-        {
-            var u = curDense[a];
-            if (u < 0) continue;
-            var v = curDense[b];
-            if (v < 0 || u == v) continue;
-            RecordSeaZonePair(u, v, liveCount, denseNationIds, seen, pairs);
-        }
-
-        if (state.PrevHarbourNationIds is null || state.PrevHarbourNationIds.Length != h)
-            state.PrevHarbourNationIds = new int[h];
-        state.CurHarbourNationIds = prevOwners is not null && prevOwners.Length == h ? prevOwners : new int[h];
+        state.CurHarbourNationIds = prevOwners;
         state.PrevHarbourNationIds = curOwners;
         state.PrevSeaGraph = graph;
         return pairs;
+    }
+
+    private static void ProjectSeaZonesManaged(StaticSeaGraph graph, DiplomaticLodState state, SeaZonePairs pairs)
+    {
+        var cells = graph.Cells;
+        var ports = state.CurHarbourDense;
+        if (state.CellOwnerStart.Length <= cells.Length) state.CellOwnerStart = new int[cells.Length + 1];
+        if (state.CellOwners.Length < ports.Length) state.CellOwners = new int[ports.Length];
+        var starts = state.CellOwnerStart;
+        var owners = state.CellOwners;
+        int write = 0;
+
+        for (int i = 0; i < cells.Length; i++)
+        {
+            starts[i] = write;
+            ref readonly var cell = ref cells[i];
+            for (int p = cell.HarbourStart; p < cell.HarbourEnd; p++)
+            {
+                int owner = ports[p];
+                if (owner < 0) continue;
+                int q = starts[i];
+                while (q < write && owners[q] != owner) q++;
+                if (q == write) owners[write++] = owner;
+            }
+            if (cell.SelfAllConnected)
+                for (int a = starts[i]; a < write; a++)
+                    for (int b = a + 1; b < write; b++) pairs.Add(owners[a], owners[b]);
+        }
+        starts[cells.Length] = write;
+
+        if (graph.Compact is { } compact)
+        {
+            for (int index = 0; index < compact.Interior.Length; index++)
+            {
+                ulong word = compact.Interior[index];
+                if (word == 0) continue;
+                int left = index / compact.Stride;
+                int baseCell = index % compact.Stride * 64;
+                for (; word != 0; word &= word - 1)
+                {
+                    int right = baseCell + BitOperations.TrailingZeroCount(word);
+                    if (left != right) Connect(left, right);
+                }
+            }
+            foreach (uint link in compact.Boundary)
+                Boundary((int)(link >> 16), (int)(link & 65535));
+        }
+        else
+        {
+            for (int block = 0; block < graph.Interior.BlockCount; block++)
+                foreach (var (a, b) in graph.Interior.Block(block)) Connect(a, b);
+            for (int block = 0; block < graph.Boundary.BlockCount; block++)
+                foreach (var (a, b) in graph.Boundary.Block(block)) Boundary(a, b);
+        }
+
+        void Connect(int first, int second)
+        {
+            int end = starts[first + 1], otherEnd = starts[second + 1];
+            for (int i = starts[first]; i < end; i++)
+                for (int j = starts[second]; j < otherEnd; j++)
+                    if (owners[i] != owners[j]) pairs.Add(owners[i], owners[j]);
+        }
+
+        void Boundary(int first, int second)
+        {
+            int a = ports[first], b = ports[second];
+            if (a >= 0 && b >= 0 && a != b) pairs.Add(a, b);
+        }
     }
 
     private static DiplomaticLodSnapshot GetLodSnapshot(Campaign campaign, bool fastInTick = false)
