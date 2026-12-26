@@ -102,11 +102,35 @@ static class KinStatecraftTests
         return c;
     }
 
+    // Both scans run on this thread with interned culture names, just like
+    // opening two scenarios in one game process. A country can be absent or
+    // turn up at a different index in the second scenario.
+    private static void CheckRosterSwitch()
+    {
+        static Campaign Roster(params string[] tags)
+        {
+            var campaign = new Campaign(42);
+            foreach (var tag in tags)
+                campaign.AddNation(new Nation { Tag = tag, Name = tag, MapIndex = tag == "KAA" ? 601 : 602 });
+            var region = new ScenarioState { Id = "abroad", MapIndex = 3101, NationMapIndex = 601, Population = 1000 };
+            region.PopulationGroups.Add(new PopulationGroup { Culture = "french", Size = 1000 });
+            campaign.States.Add(region);
+            return campaign;
+        }
+        var first = Roster("KAA", "KHB");
+        var lone = Roster("KAA");
+        var reversed = Roster("KHB", "KAA");
+        Check(KinStatecraft.ScanSummary(first).Contains("1:KAA@3101=1"), "the second country can claim the foreign group");
+        Check(KinStatecraft.ScanSummary(lone) == "candidates=0 []", "a smaller roster drops the previous claimant");
+        Check(KinStatecraft.ScanSummary(reversed).Contains("0:KAA@3101=1"), "a reordered roster finds the claimant by its own id");
+    }
+
     public static void Run()
     {
         try
         {
             DeclareCatalog();
+            CheckRosterSwitch();
 
             // Many cohort rows describe the same culture. Candidate selection must not
             // depend on whether a mod stores 1 row or 1,500 class/sector/religion rows.

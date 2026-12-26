@@ -198,7 +198,6 @@ internal sealed partial class CampaignCaches
         }
     }
     public LongRangeMovement.RepositionScratch RepositionScratch { get; } = new();
-    public int NextKinScanRunId;
 
     internal sealed class AiStrategyPostureCache
     {

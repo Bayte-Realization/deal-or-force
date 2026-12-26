@@ -598,7 +598,7 @@ public static class KinStatecraft
 
     private sealed class ScanThreadScratch
     {
-        public int RunId = -1;
+        public long RunId;
         public readonly Dictionary<string, int> CultureToClaim = new(ReferenceEqualityComparer.Instance);
         public long[] Sums = Array.Empty<long>();
         public int[] Stamps = Array.Empty<int>();
@@ -607,6 +607,11 @@ public static class KinStatecraft
     }
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, ScanState> Scans = new();
+    // The scratch belongs to a worker thread. Its dictionary maps culture
+    // references to indices in exactly one scan's claimBuckets. A per-world
+    // counter reused 1 in every new campaign and could leave a stale index
+    // after a roster change. This stamp holds no world data or references.
+    private static long _nextScanRunId;
     internal static int LastScanKinEvaluations { get; private set; }
 
     private readonly record struct Candidate(Nation Host, ScenarioState Region, float Share);
@@ -673,7 +678,7 @@ public static class KinStatecraft
             if (nation is not null && (uint)nation.MapIndex < (uint)holdersByMap.Length && holdersByMap[nation.MapIndex] is null)
                 holdersByMap[nation.MapIndex] = nation;
         }
-        var runId = System.Threading.Interlocked.Increment(ref campaign.Caches.NextKinScanRunId);
+        var runId = System.Threading.Interlocked.Increment(ref _nextScanRunId);
         var denseNationLen = maxNationId + 1;
         var states = campaign.States;
         var stateCount = states.Count;
