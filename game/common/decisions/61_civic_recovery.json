@@ -1,0 +1,16 @@
+{
+  "emergency_local_relief": {
+    "name": "Local relief committees",
+    "description": "Lend building crews and depots to the towns to reopen kitchens and repair essential services. Stability rises by 4 points immediately. For 90 days, stability gains another 0.3 points a week and construction speed falls by 15%. No cash or political points required.",
+    "cooldown_days": 365,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0,
+    "unavailable": "Available at 10% stability or less",
+    "trigger": { "max_stability": 0.10 },
+    "effects": {
+      "stability": 0.04,
+      "add_modifier": { "local_relief_crews": 90 }
+    },
+    "ai_will_do": "ai_emergency_local_relief"
+  }
+}

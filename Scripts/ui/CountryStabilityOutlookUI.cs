@@ -41,7 +41,7 @@ public partial class DealOrForceGame
             var column = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1 };
             column.AddThemeConstantOverride("separation", 1); figures.AddChild(column);
             column.AddChild(Text(Tr(caption), 14, "text.caption", name + "Caption"));
-            var value = Text(Fmt.Percent(amount), 22, "text.bright", name);
+            var value = Text(Fmt.StabilityPercent(amount), 22, "text.bright", name);
             value.AddThemeFontOverride("font", Ui.NumberFont); column.AddChild(value);
         }
         Figure("Current stability", outlook.Current, "OutlookCurrent");
@@ -58,6 +58,7 @@ public partial class DealOrForceGame
         rows.AddChild(Text(Loc.Format("Next stability review: {0:+0.0;-0.0;0.0} pp",
             outlook.NextReviewChange * 100f), 14, outlook.Tone, "OutlookNextReview"));
         var shownWorld = _campaign;
+        AddReliefAction(rows, nation);
         if (MayRespondToCrisis(shownWorld, nation) && shownWorld.FeatureEnabled("domestic_crises") &&
             MechanicFeatures.ScreenEnabled(shownWorld, "Laws"))
         {
@@ -72,6 +73,33 @@ public partial class DealOrForceGame
         }
         AddOutlookCalculation(rows, nation, outlook, explanation);
         _countryCardRows.AddChild(card);
+    }
+
+    private void AddReliefAction(VBoxContainer rows, Nation nation)
+    {
+        const string id = "emergency_local_relief";
+        var world = _campaign;
+        bool CanReview() => ReferenceEquals(_campaign, world) &&
+            MayRespondToCrisis(world, nation) && MechanicFeatures.ScreenEnabled(world, "Decisions") &&
+            DecisionCatalog.Find(id) is { } decision && !DecisionCatalog.IsBlocked(world, nation, decision);
+        if (!CanReview()) return;
+
+        void Review()
+        {
+            if (!CanReview() || !rows.IsVisibleInTree()) return;
+            OpenScreen("Decisions");
+            if (_dossierScreen == "Decisions" && _decisionControls is { Visible: true })
+                AtlasOpenTab("Decisions", "Decision_" + id);
+        }
+
+        var open = ActionButton("relief.review", () => NavigateWorkspace(rows, Review), 0, 44);
+        open.Name = "OutlookLocalRelief";
+        open.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        open.TooltipText = Ui.Tip(Loc.Get("relief.free"));
+        rows.AddChild(open);
+        var note = Title(Loc.Get("relief.summary"), 13, Ui.Colour("text.caption"));
+        note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        rows.AddChild(note);
     }
 
     private static bool IsOverstretch(Breakdown.Entry entry) =>

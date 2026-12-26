@@ -136,13 +136,15 @@ internal static class ShellCountryOutlookView
         kpiGrid.AddThemeConstantOverride("v_separation", 4);
         cardCol.AddChild(kpiGrid);
 
-        AddMiniFigure(ctx, kpiGrid, Loc.Get("Current stability"), Fmt.Percent(outlook.Current), "shell.paper");
+        AddMiniFigure(ctx, kpiGrid, Loc.Get("Current stability"), Fmt.StabilityPercent(outlook.Current), "shell.paper");
         var targetTok = outlook.Target < outlook.Current - 0.005f
             ? "shell.state.warning_text"
             : outlook.Target > outlook.Current + 0.005f
                 ? "shell.state.positive"
                 : "shell.paper";
-        AddMiniFigure(ctx, kpiGrid, Loc.Get("Under current conditions"), Fmt.Percent(outlook.Target), targetTok);
+        AddMiniFigure(ctx, kpiGrid, Loc.Get("Under current conditions"), Fmt.StabilityPercent(outlook.Target), targetTok);
+
+        if (isOwn && !observing) ctx.AddReliefAction?.Invoke(cardCol, nation);
 
         if (outlook.MainDrag is { } drag)
         {

@@ -223,7 +223,7 @@ internal static class ShellCountryDossierView
 
             var socCard = MakeSectionCard(ctx, root, "ShellSocietyMetersCard", "icon_stability",
                 Loc.Get("shell.society_profile"), null, "shell.brass_hi");
-            AddSocietyMeter(ctx, socCard, "icon_stability", Loc.Get("Stability"), nation.Stability, Fmt.Percent(nation.Stability), StabilityColor(nation.Stability));
+            AddSocietyMeter(ctx, socCard, "icon_stability", Loc.Get("Stability"), nation.Stability, Fmt.StabilityPercent(nation.Stability), StabilityColor(nation.Stability));
             AddSocietyMeter(ctx, socCard, "icon_living", Loc.Get("Standard of living"), nation.StandardOfLiving, Fmt.Percent(nation.StandardOfLiving), GoodHighColor(nation.StandardOfLiving));
             AddSocietyMeter(ctx, socCard, "icon_urbanisation", Loc.Get("Urbanisation"), nation.Urbanisation, Fmt.Percent(nation.Urbanisation), Ui.Colour("shell.state.info"));
             AddSocietyMeter(ctx, socCard, "icon_literacy", Loc.Get("Literacy"), nation.Literacy, Fmt.Percent(nation.Literacy), Ui.Colour("shell.brass_hi"));

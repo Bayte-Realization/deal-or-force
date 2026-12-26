@@ -92,6 +92,9 @@ public static class Fmt
     /// <summary>A share of one, as whole percent.</summary>
     public static string Percent(float share) => Unit("fmt.percent", "{0}%", (share * 100f).ToString("0.#", Digits));
 
+    public static string StabilityPercent(float share) =>
+        share is > 0 and < .0005f ? "<" + Percent(.001f) : Percent(share);
+
     /// <summary>
     /// Writes the percent sign of a ready-made string the reader's way: "20%" reads "20 %" where the
     /// table says "{0} %". English (and a table that names no unit) keeps the string as it came.

@@ -621,7 +621,7 @@ public static partial class AiStatecraft
             var definition = decisions[di];
             if (string.IsNullOrEmpty(definition.AiWillDo)) continue;
             if (hasCooldowns && nation.DecisionAvailableDay.GetValueOrDefault(definition.Id) > today) continue;
-            if (nation.Treasury < DecisionCatalog.Cost(nation, definition)) continue;
+            if (!DecisionCatalog.CanPay(nation, definition)) continue;
             if (!DecisionResources.CanAfford(nation, definition, keepAiReserve: true)) continue;
             if (DecisionCatalog.IsBlockedAfterCost(campaign, nation, definition, nationInWar)) continue;
             var score = ScriptLibrary.Score(campaign, nation, definition.AiWillDo);

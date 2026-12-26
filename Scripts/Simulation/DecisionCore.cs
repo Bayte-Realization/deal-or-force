@@ -212,6 +212,14 @@ public static class DecisionCatalog
     public static float Cost(Nation nation, DecisionDefinition definition) =>
         Math.Max(definition.MinimumCost ?? 0.05f, nation.Gdp * definition.GdpCostShare);
 
+    // A programme paid for in kind has no cash requirement, including during a deficit.
+    internal static bool CanPay(Nation nation, DecisionDefinition definition)
+    {
+        var amount = Cost(nation, definition);
+        return float.IsFinite(amount) && float.IsFinite(nation.Treasury) &&
+            (amount == 0 || amount > 0 && nation.Treasury >= amount);
+    }
+
     public static bool Visible(Campaign campaign, Nation nation, DecisionDefinition d) =>
         d.Chapter is null || d.Chapter.Visible(campaign, nation);
 
@@ -228,7 +236,7 @@ public static class DecisionCatalog
         }
         if (nation.DecisionAvailableDay.GetValueOrDefault(definition.Id) > campaign.ElapsedDays)
             return $"Available in {nation.DecisionAvailableDay[definition.Id] - campaign.ElapsedDays} days";
-        if (nation.Treasury < Cost(nation, definition)) return "Insufficient treasury";
+        if (!CanPay(nation, definition)) return "Insufficient treasury";
         var resourceRefusal = DecisionResources.Refusal(nation, definition);
         if (resourceRefusal.Length > 0) return resourceRefusal;
         if (definition.Kind == DecisionKind.EmergencyMobilisation && !AtWar(campaign, nation))
@@ -253,7 +261,7 @@ public static class DecisionCatalog
     /// </summary>
     public static bool IsBlocked(Campaign campaign, Nation nation, DecisionDefinition definition) =>
         !campaign.FeatureEnabled("decisions") || nation.DecisionAvailableDay.GetValueOrDefault(definition.Id) > campaign.ElapsedDays ||
-        nation.Treasury < Cost(nation, definition) ||
+        !CanPay(nation, definition) ||
         !DecisionResources.CanAfford(nation, definition) ||
         IsBlockedAfterCost(campaign, nation, definition, nationInWar: null);
 
