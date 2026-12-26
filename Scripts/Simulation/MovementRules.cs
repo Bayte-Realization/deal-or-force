@@ -176,6 +176,7 @@ public static partial class MovementRules
         // has exactly one week in any seven days - on its day rather than on everybody's.
         // An uprising can found a nation mid-pass, so walk the pinned snapshot array;
         // founders join on their next day rather than mid-list.
+        var exileReview = hasDueMovement ? Kernels.NativeMovementUpdates.Begin(campaign, week) : null;
         for (var i = 0; i < active.Count; i++)
         {
             var nation = active[i];
@@ -202,7 +203,7 @@ public static partial class MovementRules
             using (SimProfiler.Measure("movements"))
             using (SimProfiler.Measure("  mov:rules"))
             using (SimProfiler.Measure("    mov:endure"))
-                MovementFall.Endure(campaign, nation);
+                MovementFall.Endure(campaign, nation, exileReview);
             yield return 0;
         }
     }
@@ -230,6 +231,29 @@ public static partial class MovementRules
 
     internal static Nation OwnerOf(Campaign campaign, ScenarioState region) =>
         region is not null && campaign != null ? campaign.NationByMapIndex(region.NationMapIndex) : null;
+
+    // Scope this to one support or campaign search. A nonpositive map index
+    // requires a walk of every historical nation, often for the same unclaimed
+    // ground. Keep its first answer, including a real match or a missing owner.
+    internal struct OwnerLookup
+    {
+        private bool _known;
+        private int _index;
+        private Nation _owner;
+
+        internal Nation Of(Campaign campaign, ScenarioState region)
+        {
+            var index = region.NationMapIndex;
+            if (index > 0) return OwnerOf(campaign, region);
+            if (!_known || _index != index)
+            {
+                _known = true;
+                _index = index;
+                _owner = OwnerOf(campaign, region);
+            }
+            return _owner;
+        }
+    }
 
     [ThreadStatic] private static HashSet<int> _liveRegions;
     [ThreadStatic] private static MovementReach.HomelandScan _weeklyHomelands;
@@ -299,7 +323,11 @@ public static partial class MovementRules
             var homelands = _weeklyHomelands ??= new MovementReach.HomelandScan();
             homelands.Reset();
             var homelandOnly = MovementReach.HomelandOnly(state, definition);
+            if (homelandOnly && people.Count >= 64 &&
+                (campaign.MovementPeople.Local ??= new()).TrySelect(campaign, definition, people, out people))
+                homelandOnly = false;
             var scan = new MovementReach.SupportScan(campaign, nation, definition, homelands);
+            var owners = new OwnerLookup();
             foreach (var (region, known) in people)
             {
                 var own = known.Own;
@@ -308,7 +336,7 @@ public static partial class MovementRules
                 // Most weekly audiences are abroad. Reject them before looking up an owner,
                 // especially on unclaimed land where the search walks every historical nation.
                 if (homelandOnly && !MovementReach.IsHomeland(campaign, definition, region, homelands)) continue;
-                var owner = OwnerOf(campaign, region);
+                var owner = owners.Of(campaign, region);
                 var supportCeiling = scan.Review(region, own, owner, out var foreign, out var rawEsteem);
                 if (supportCeiling <= 0f) continue;
                 liveRegions.Add(region.MapIndex);

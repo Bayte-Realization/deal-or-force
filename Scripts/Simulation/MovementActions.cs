@@ -104,6 +104,13 @@ public static class MovementActions
         };
     }
 
+    private const float MinimumCampaignSize = 0.3f;
+
+    // A mod may make the action free or even pay the movement. Only a
+    // nonnegative price has its minimum in the smallest constituency.
+    internal static bool BelowMinimumCampaignCost(Defines defines, Nation nation) =>
+        defines.MovementCampaignCost >= 0f && nation.Treasury < defines.MovementCampaignCost * MinimumCampaignSize;
+
     private static float SizeOf(Campaign campaign, int stateMapIndex)
     {
         if (stateMapIndex <= 0) return 1f;
@@ -112,7 +119,7 @@ public static class MovementActions
         // into the negative (Siachen, a save of 2034) made this NaN, MathF.Max passed the NaN
         // on, the campaign's price was NaN and the movement that paid it had a NaN treasury -
         // which is what the weekly integrity check then stopped the whole world for.
-        return region is null ? 1f : MathF.Max(0.3f, MathF.Sqrt(MathF.Max(0f, region.Population) / 1_000_000f));
+        return region is null ? 1f : MathF.Max(MinimumCampaignSize, MathF.Sqrt(MathF.Max(0f, region.Population) / 1_000_000f));
     }
 
     private static float RecruitThousands(Nation nation) => 2f;

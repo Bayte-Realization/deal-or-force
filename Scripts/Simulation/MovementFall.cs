@@ -768,7 +768,7 @@ public static class MovementFall
     }
 
     /// <summary>Whether a landless movement has come to its end this week, and ends it if so.</summary>
-    internal static void Endure(Campaign campaign, Nation nation)
+    internal static void Endure(Campaign campaign, Nation nation, Kernels.NativeMovementUpdates review = null)
     {
         var state = nation.Movement;
         if (state is null || state.Dissolved || !state.Landless) return;
@@ -791,6 +791,8 @@ public static class MovementFall
             return;
         }
         // And an underground from such a save may still be written down as a front of its war.
+        if (review is not null && nation.Name?.StartsWith("rising:", StringComparison.Ordinal) == true)
+            review.Invalidate();
         SettleName(campaign, nation);
         // An underground from a save made before undergrounds were stamped at their founding: the
         // day of this review stands in for it, so the crushed and folded endings, which now reach
@@ -801,7 +803,7 @@ public static class MovementFall
             state.ReadyOnDay["lifecycle_born"] = campaign.ElapsedDays;
         // Two for one lost state, from a save made before the second was refused: the government
         // abroad is kept before an underground, and the older country before the younger.
-        if (state.Exile && OutrankedBy(campaign, nation) is { } elder)
+        if (state.Exile && OutrankedBy(campaign, nation, review) is { } elder)
         {
             Dissolve(campaign, nation, Loc.Format("{0} already speaks for this country: this one has passed into history.", elder.DisplayName));
             return;
@@ -906,8 +908,9 @@ public static class MovementFall
     /// government abroad before an underground, then the older country. The same state is most
     /// of each one's homeland shared, or one having taken the other's name and seat.
     /// </summary>
-    private static Nation OutrankedBy(Campaign campaign, Nation nation)
+    internal static Nation OutrankedBy(Campaign campaign, Nation nation, Kernels.NativeMovementUpdates review = null)
     {
+        if (review is not null && review.TryGetElder(campaign, nation, out var elderNation)) return elderNation;
         var state = nation.Movement;
         foreach (var other in campaign.Nations)
         {

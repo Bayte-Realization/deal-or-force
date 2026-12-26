@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Count supporters of a faith by region without counting members of the
-//! movement's own peoples again. Input order determines dictionary order.
+//! Regional movement census, faith support and exile reviews. All batches
+//! preserve the source order used by the campaign's managed rules.
+mod census;
+mod exiles;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Group {

@@ -651,6 +651,8 @@ public static partial class Movements
         public List<ScenarioState> List;
         public int Count = -1;
         public int Generation;
+        public ScenarioState[] IndexedRegions;
+        public int LayoutRevision;
     }
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, StateIdCache> StateIdCaches = new();
@@ -679,6 +681,20 @@ public static partial class Movements
         return cache.Generation;
     }
 
+    // A sparse homeland query starts from names instead of visiting every
+    // region. Ambiguous names need the full walk (each match counts). The
+    // census also detects a replacement in place without a change of count.
+    internal static bool UniqueRegionIds(Campaign campaign)
+    {
+        var cache = StateIdCaches.GetOrCreateValue(campaign);
+        var states = campaign.States;
+        if (!ReferenceEquals(cache.List, states) || cache.Count != states.Count ||
+            !ReferenceEquals(cache.IndexedRegions, campaign.MovementPeople.SortedStates) ||
+            cache.LayoutRevision != campaign.RegionLayoutRevision)
+            RebuildStateIds(cache, campaign);
+        return cache.ById.Count == states.Count;
+    }
+
     /// <summary>
     /// A region by its id, the first in the list with it - which is what a search of the list
     /// gave. The index is this campaign's. An id the list does not have is remembered, so the
@@ -691,13 +707,13 @@ public static partial class Movements
         var states = campaign.States;
         var cache = StateIdCaches.GetOrCreateValue(campaign);
         if (!ReferenceEquals(cache.List, states) || cache.Count != states.Count)
-            RebuildStateIds(cache, states);
+            RebuildStateIds(cache, campaign);
         if (cache.ById.TryGetValue(id, out var found))
         {
             if (found is not null && string.Equals(found.Id, id, StringComparison.OrdinalIgnoreCase))
                 return found;
             // The region kept its place and took a new id. The absent set may name that id.
-            RebuildStateIds(cache, states);
+            RebuildStateIds(cache, campaign);
             if (cache.ById.TryGetValue(id, out found) && found is not null &&
                 string.Equals(found.Id, id, StringComparison.OrdinalIgnoreCase))
                 return found;
@@ -716,8 +732,11 @@ public static partial class Movements
         return located;
     }
 
-    static void RebuildStateIds(StateIdCache cache, List<ScenarioState> states)
+    static void RebuildStateIds(StateIdCache cache, Campaign campaign)
     {
+        var states = campaign.States;
+        cache.IndexedRegions = campaign.MovementPeople.SortedStates;
+        cache.LayoutRevision = campaign.RegionLayoutRevision;
         cache.ById.Clear();
         cache.Absent.Clear();
         for (var i = 0; i < states.Count; i++)

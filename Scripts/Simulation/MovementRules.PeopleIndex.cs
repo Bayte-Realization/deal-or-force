@@ -201,25 +201,7 @@ public static partial class MovementRules
                 cache.ParallelSlots[i] = new MovementPeopleCache.ParallelStateSlot();
         }
         var slots = cache.ParallelSlots;
-        var cultCap = cache.CanonicalCultures.Count;
-        var relCap = cache.ReligionBucketsById.Count;
-
-        DeterministicParallel.ForRange(campaign, start, end, (from, to) =>
-        {
-            var worker = _peopleWorkerScratch ??= new PeopleWorkerScratch();
-            if (worker.CultureStamp.Length < cultCap)
-            {
-                var nextCap = Math.Max(64, cultCap * 2);
-                worker.CultureStamp = new int[nextCap];
-                worker.CultureSum = new long[nextCap];
-                worker.CultureRowHead = new int[nextCap];
-            }
-            if (worker.NewRelStamp.Length < relCap)
-                worker.NewRelStamp = new int[Math.Max(64, relCap * 2)];
-
-            for (var idx = from; idx < to; idx++)
-                AccumulateWorkerSlot(cache, worker, orderedStates[idx], slots[idx - start]);
-        }, minItems: 32);
+        ReadPeopleSlots(campaign, cache, orderedStates, null, start, end);
 
         for (var idx = start; idx < end; idx++)
         {
@@ -254,6 +236,37 @@ public static partial class MovementRules
             cache.StateCultIds[idx] = StorePeopleIds(cache.StateCultIds[idx], slot.CultIds.AsSpan(0, slot.CultCount), out cache.StateCultCounts[idx]);
             cache.StateRelIds[idx] = StorePeopleIds(cache.StateRelIds[idx], slot.NewRelIds.AsSpan(0, slot.NewRelCount), out cache.StateRelCounts[idx]);
         }
+    }
+
+    private static void ReadPeopleSlots(Campaign campaign, MovementPeopleCache cache,
+        IReadOnlyList<ScenarioState> orderedStates, List<int> dirty, int start, int end)
+    {
+        var slots = cache.ParallelSlots;
+        var census = Kernels.NativeMovementCensus.Prepare(campaign, cache);
+        var cultCap = cache.CanonicalCultures.Count;
+        var relCap = cache.ReligionBucketsById.Count;
+
+        DeterministicParallel.ForRange(campaign, start, end, (from, to) =>
+        {
+            var worker = _peopleWorkerScratch ??= new PeopleWorkerScratch();
+            if (worker.CultureStamp.Length < cultCap)
+            {
+                var nextCap = Math.Max(64, cultCap * 2);
+                worker.CultureStamp = new int[nextCap];
+                worker.CultureSum = new long[nextCap];
+                worker.CultureRowHead = new int[nextCap];
+            }
+            if (worker.NewRelStamp.Length < relCap)
+                worker.NewRelStamp = new int[Math.Max(64, relCap * 2)];
+
+            for (var first = from; first < to; first += Kernels.NativeMovementCensus.BatchSize)
+            {
+                int last = Math.Min(to, first + Kernels.NativeMovementCensus.BatchSize);
+                if (census is not null && census.TryRead(campaign, orderedStates, dirty, first, last, start)) continue;
+                for (int i = first; i < last; i++)
+                    AccumulateWorkerSlot(cache, worker, orderedStates[dirty is null ? i : dirty[i]], slots[i - start]);
+            }
+        }, minItems: 32);
     }
 
     private static void AccumulateWorkerSlot(MovementPeopleCache cache, PeopleWorkerScratch worker,
@@ -384,8 +397,7 @@ public static partial class MovementRules
 
         // Stable ties are ordered by the original row. Write the final slot
         // directly, without staging and copying the same tuples a second time.
-        slot.RelCultCount = rows;
-        if (slot.RelCults.Length < rows) slot.RelCults = new (int, string, long)[rows];
+        slot.EnsureCapacity(worker.TouchedCultures.Count, worker.NewRelIds.Count, rows);
         var keys = worker.RowKeys;
         if (!ordered) Array.Sort(keys, 0, rows);
         for (var k = 0; k < rows; k++)
@@ -395,13 +407,7 @@ public static partial class MovementRules
         }
         Array.Clear(worker.RowRaw, 0, rows);
 
-        var cultCount = worker.TouchedCultures.Count;
-        slot.CultCount = cultCount;
-        if (slot.CultIds.Length < cultCount)
-        {
-            slot.CultIds = new int[cultCount];
-            slot.CultSums = new long[cultCount];
-        }
+        var cultCount = slot.CultCount;
         for (var i = 0; i < cultCount; i++)
         {
             var cid = worker.TouchedCultures[i];
@@ -409,9 +415,6 @@ public static partial class MovementRules
             slot.CultSums[i] = worker.CultureSum[cid];
         }
 
-        var relCount = worker.NewRelIds.Count;
-        slot.NewRelCount = relCount;
-        if (slot.NewRelIds.Length < relCount) slot.NewRelIds = new int[relCount];
         CollectionsMarshal.AsSpan(worker.NewRelIds).CopyTo(slot.NewRelIds);
     }
 
@@ -579,25 +582,7 @@ public static partial class MovementRules
         }
         var slots = cache.ParallelSlots;
         var dirty = cache.DirtySlots;
-        var cultCap = cache.CanonicalCultures.Count;
-        var relCap = cache.ReligionBucketsById.Count;
-
-        DeterministicParallel.ForRange(campaign, start, end, (from, to) =>
-        {
-            var worker = _peopleWorkerScratch ??= new PeopleWorkerScratch();
-            if (worker.CultureStamp.Length < cultCap)
-            {
-                var nextCap = Math.Max(64, cultCap * 2);
-                worker.CultureStamp = new int[nextCap];
-                worker.CultureSum = new long[nextCap];
-                worker.CultureRowHead = new int[nextCap];
-            }
-            if (worker.NewRelStamp.Length < relCap)
-                worker.NewRelStamp = new int[Math.Max(64, relCap * 2)];
-
-            for (var di = from; di < to; di++)
-                AccumulateWorkerSlot(cache, worker, orderedStates[dirty[di]], slots[di - start]);
-        }, minItems: 32);
+        ReadPeopleSlots(campaign, cache, orderedStates, dirty, start, end);
 
         for (var di = start; di < end; di++)
         {

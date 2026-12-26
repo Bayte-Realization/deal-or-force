@@ -20,7 +20,10 @@ public static partial class MovementRules
         public int States = -1;
         public int IndexBuilds;
         internal Kernels.NativeMovementPeople SupportKernel;
-        public readonly Dictionary<MovementDefinition, Dictionary<ScenarioState, (long Own, long Faithful)>> PeopleToday = new();
+        internal Kernels.NativeMovementUpdates ExileReview;
+        internal Kernels.NativeMovementCensus NativeCensus;
+        internal LocalAudience Local;
+        internal readonly Dictionary<Audience, Dictionary<ScenarioState, (long Own, long Faithful)>> PeopleToday = new();
         public readonly Dictionary<string, List<PopulationGroupAt>> ByCulture = new(StringComparer.OrdinalIgnoreCase);
         public readonly Dictionary<string, Dictionary<ScenarioState, long>> CultureTotals = new(StringComparer.OrdinalIgnoreCase);
         internal readonly Stack<Dictionary<ScenarioState, (long Own, long Faithful)>> PeoplePool = new();
@@ -46,6 +49,20 @@ public static partial class MovementRules
             public int RelCultCount;
             public int[] NewRelIds = Array.Empty<int>();
             public int NewRelCount;
+
+            internal void EnsureCapacity(int cultures, int religions, int pairs)
+            {
+                CultCount = cultures;
+                NewRelCount = religions;
+                RelCultCount = pairs;
+                if (CultIds.Length < cultures)
+                {
+                    CultIds = new int[cultures];
+                    CultSums = new long[cultures];
+                }
+                if (NewRelIds.Length < religions) NewRelIds = new int[religions];
+                if (RelCults.Length < pairs) RelCults = new (int, string, long)[pairs];
+            }
         }
         internal readonly Dictionary<string, (int Id, string Canonical)> CultureIdMap = new(StringComparer.Ordinal);
         internal readonly Dictionary<string, (int Id, string Canonical)> CultureIdIgnoreCase = new(StringComparer.OrdinalIgnoreCase);
@@ -145,6 +162,113 @@ public static partial class MovementRules
 
     internal readonly record struct PopulationGroupAt(ScenarioState Region, PopulationGroup Group);
 
+    // A local movement often has only a handful of constituencies among
+    // thousands of regions sharing the same culture. Look up its homeland
+    // and partitions directly. The full census remains available to the AI.
+    internal sealed class LocalAudience
+    {
+        private readonly HashSet<int> _origins = new();
+        private readonly List<ScenarioState> _matches = new();
+        private readonly Dictionary<ScenarioState, (long Own, long Faithful)> _local = new();
+
+        // Use the very region objects the census counted, even when a mod
+        // replaced a parent while leaving both its ID and map index unchanged.
+        private static ScenarioState Parent(ScenarioState[] ordered, int origin)
+        {
+            int low = 0, high = ordered.Length - 1;
+            while (low <= high)
+            {
+                var middle = low + ((high - low) >> 1);
+                var region = ordered[middle];
+                if (region.MapIndex == origin) return region;
+                if (region.MapIndex < origin) low = middle + 1;
+                else high = middle - 1;
+            }
+            return null;
+        }
+
+        internal bool TrySelect(Campaign campaign, MovementDefinition definition,
+            Dictionary<ScenarioState, (long Own, long Faithful)> source,
+            out Dictionary<ScenarioState, (long Own, long Faithful)> selected)
+        {
+            selected = source;
+            if (!campaign.MovementPeople.StrictMapIndexOrder || !Movements.UniqueRegionIds(campaign)) return false;
+            _origins.Clear();
+            _matches.Clear();
+            foreach (var id in definition.Homeland)
+            {
+                if (string.IsNullOrWhiteSpace(id)) return false;
+                var home = Movements.StateById(campaign, id);
+                if (home is null) continue;
+                var origin = TerritorialClaims.Origin(home);
+                if (origin <= 0) return false;
+                if (!_origins.Add(origin)) continue;
+                var parent = home.ParentMapIndex > 0 ? Parent(campaign.MovementPeople.SortedStates, origin) : home;
+                if (parent is { ParentMapIndex: <= 0 } && source.ContainsKey(parent)) _matches.Add(parent);
+                var pieces = Restoration.HomelandPieces(campaign, origin);
+                if (pieces is null) continue;
+                foreach (var piece in pieces)
+                    if (source.ContainsKey(piece)) _matches.Add(piece);
+            }
+            if (_matches.Count > 1)
+            {
+                // A single culture or faith is inserted in strict map order.
+                // With several sources the first one with people wins, so use
+                // the original iteration for an order-sensitive intersection.
+                if (definition.DistinctPeoples.Length + definition.DistinctFaiths.Length != 1) return false;
+                _matches.Sort(static (a, b) => a.MapIndex.CompareTo(b.MapIndex));
+            }
+            _local.Clear();
+            foreach (var region in _matches) _local.Add(region, source[region]);
+            selected = _local;
+            return true;
+        }
+    }
+
+    // Exiles with the same peoples and faiths draw from the exact same census.
+    // The order matters: a new region enters the result at its first culture
+    // or faith, and both the AI and momentum calculation visit it in that order.
+    // Definition lookups replace these arrays when the definition changes.
+    internal readonly struct Audience : IEquatable<Audience>
+    {
+        private readonly string[] _peoples, _faiths;
+        private readonly bool _nativeFaith;
+
+        internal Audience(MovementDefinition definition)
+        {
+            _peoples = definition.DistinctPeoples;
+            _faiths = definition.DistinctFaiths;
+            // A runtime fallback or an explicit parity check must exercise
+            // the selected faith counter, even within the same census.
+            _nativeFaith = _faiths.Length > 0 && Kernels.NativeMovementPeople.Available;
+        }
+
+        private static bool Same(string[] a, string[] b)
+        {
+            if (ReferenceEquals(a, b)) return true;
+            if (a is null || b is null || a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++)
+                if (!string.Equals(a[i], b[i], StringComparison.OrdinalIgnoreCase)) return false;
+            return true;
+        }
+
+        public bool Equals(Audience other) => _nativeFaith == other._nativeFaith &&
+            Same(_peoples, other._peoples) && Same(_faiths, other._faiths);
+        public override bool Equals(object obj) => obj is Audience other && Equals(other);
+
+        public override int GetHashCode()
+        {
+            var hash = new HashCode();
+            hash.Add(_nativeFaith);
+            if (_peoples is not null)
+                foreach (var people in _peoples) hash.Add(people, StringComparer.OrdinalIgnoreCase);
+            hash.Add(_peoples?.Length ?? -1);
+            if (_faiths is not null)
+                foreach (var faith in _faiths) hash.Add(faith, StringComparer.OrdinalIgnoreCase);
+            return hash.ToHashCode();
+        }
+    }
+
     /// <summary>
     /// Set BDOF_NO_CANONICAL_PEOPLE_ORDER=1 to leave the people index in whatever order the
     /// scratch dictionaries produced. Only attribution runs use it: the canonical order is
@@ -173,8 +297,9 @@ public static partial class MovementRules
     {
         EnsurePeopleCache(campaign);
         var cache = campaign.MovementPeople;
-        if (!cache.PeopleToday.TryGetValue(definition, out var regions))
-            cache.PeopleToday[definition] = regions = CountPeople(campaign, definition);
+        var audience = new Audience(definition);
+        if (!cache.PeopleToday.TryGetValue(audience, out var regions))
+            cache.PeopleToday[audience] = regions = CountPeople(campaign, definition);
         return regions;
     }
 
@@ -433,7 +558,7 @@ public static partial class MovementRules
     private static ulong Mix(ulong sig, ulong value) => unchecked((sig ^ value) * 1099511628211UL);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong DemographyHeader(ScenarioState state) =>
+    internal static ulong DemographyHeader(ScenarioState state) =>
         Mix(Mix(14695981039346656037UL, (ulong)(uint)state.MapIndex), (ulong)state.Population);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -487,7 +612,7 @@ public static partial class MovementRules
 
     /// <summary>The row of this very string object, or -1 if it is not the one that stands for its text. Null is row 0.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int FindRawRow(MovementPeopleCache cache, string value)
+    internal static int FindRawRow(MovementPeopleCache cache, string value)
     {
         if (value is null) return 0;
         var keys = cache.RawKeys;

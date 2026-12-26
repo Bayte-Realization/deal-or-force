@@ -13,15 +13,13 @@ public static class MovementReach
     // expression, including Acos at the boundary of the movement's reach.
     private readonly struct Point
     {
-        public readonly float Latitude, Longitude;
-        private readonly float _sin, _cos;
+        private readonly float _longitude, _sin, _cos;
         private const float Radians = MathF.PI / 180f;
         public static readonly Point Origin = new(0f, 0f);
 
         public Point(float latitude, float longitude)
         {
-            Latitude = latitude;
-            Longitude = longitude;
+            _longitude = longitude;
             var angle = latitude * Radians;
             _sin = MathF.Sin(angle);
             _cos = MathF.Cos(angle);
@@ -29,7 +27,7 @@ public static class MovementReach
 
         public float DistanceTo(Point other)
         {
-            var cosine = _sin * other._sin + _cos * other._cos * MathF.Cos((Longitude - other.Longitude) * Radians);
+            var cosine = _sin * other._sin + _cos * other._cos * MathF.Cos((_longitude - other._longitude) * Radians);
             return 6371f * MathF.Acos(Math.Clamp(cosine, -1f, 1f));
         }
     }
@@ -87,31 +85,35 @@ public static class MovementReach
     public static bool CanOperate(Campaign campaign, Nation nation, ScenarioState region, MovementDefinition definition,
         Nation owner = null)
     {
-        if (campaign is null || nation?.Movement is not { } movement || region is null || definition is null) return false;
-        owner ??= MovementRules.OwnerOf(campaign, region);
+        if (campaign is null || nation?.Movement is null || region is null || definition is null) return false;
+        return CanOperateWithOwner(campaign, nation, region, definition, owner ?? MovementRules.OwnerOf(campaign, region), out _);
+    }
+
+    // An AI scan already knows the owner, including a null owner, and needs
+    // the same homeland answer once more when it scores a reachable region.
+    internal static bool CanOperateWithOwner(Campaign campaign, Nation nation, ScenarioState region,
+        MovementDefinition definition, Nation owner, out bool home)
+    {
+        home = MovementDefinition.Listed(definition.Homeland, region.Id);
+        if (nation.Movement is not { } movement) return false;
         // A movement that already governs ground can organise anywhere on its own soil;
         // checking its distance from a homeland it has already won is a question with no
         // possible answer but no.
         if (owner is not null && owner.Id == nation.Id) return true;
-        if (MovementDefinition.Listed(definition.Homeland, region.Id) || region.MapIndex == movement.HeadquartersStateMapIndex)
-            return true;
+        if (home || region.MapIndex == movement.HeadquartersStateMapIndex) return true;
 
         if (owner is not null && Permission(campaign, nation, movement, definition, owner, definition.Has("humanitarian")) is bool allowed)
             return allowed;
 
         var reach = definition.Has("diaspora_lobby") ? definition.DiasporaReachKm : definition.OutreachKm;
         var point = Centre(campaign, region);
-        if (Distance(movement.HeadquartersLatitude, movement.HeadquartersLongitude, point.Latitude, point.Longitude) <= reach)
-            return true;
+        var headquarters = new Point(movement.HeadquartersLatitude, movement.HeadquartersLongitude);
+        if (headquarters.DistanceTo(point) <= reach) return true;
         // The homeland's place on the map does not move when a region's people do.
         // Resolving each homeland id, for every region asked, was the walk.
         var homes = HomelandCentresOf(campaign, definition);
         for (var i = 0; i < homes.Count; i++)
-        {
-            var home = homes.Points[i];
-            if (Distance(home.Latitude, home.Longitude, point.Latitude, point.Longitude) <= reach)
-                return true;
-        }
+            if (homes.Points[i].DistanceTo(point) <= reach) return true;
         return false;
     }
 
@@ -237,6 +239,7 @@ public static class MovementReach
         private readonly Dictionary<int, OwnerReview> _owners;
         private readonly HomelandScan _homelands;
         private readonly bool _humanitarian;
+        private readonly bool _imagesEnabled;
         private readonly float _reach;
         private readonly Point _headquarters;
         private Dictionary<int, Point> _centres;
@@ -253,6 +256,7 @@ public static class MovementReach
             _centres = null;
             _homes = null;
             _humanitarian = definition.Has("humanitarian");
+            _imagesEnabled = SocialMemory.ImagesEnabled(campaign);
             _reach = definition.Has("diaspora_lobby") ? definition.DiasporaReachKm : definition.OutreachKm;
             _headquarters = nation.Movement is { } m ? new Point(m.HeadquartersLatitude, m.HeadquartersLongitude) : Point.Origin;
         }
@@ -279,7 +283,7 @@ public static class MovementReach
             if (!row.CheckedSupport)
             {
                 row.Foreign = owner is not null && owner.Id != _nation.Id && !MovementRules.OwnState(owner, _definition);
-                row.Esteem = SocialMemory.Esteem(_campaign, owner, _nation);
+                row.Esteem = _imagesEnabled ? SocialMemory.EsteemOf(owner, _nation) : 0f;
                 row.CheckedSupport = true;
             }
             foreign = row.Foreign;

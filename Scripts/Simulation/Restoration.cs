@@ -189,6 +189,7 @@ public static class Restoration
     sealed class OrderIndex
     {
         public int Generation = int.MinValue;
+        public int LayoutRevision = int.MinValue;
         public int Count = -1;
         public List<ScenarioState> List;
         public readonly Dictionary<int, List<ScenarioState>> Children = new();
@@ -198,12 +199,17 @@ public static class Restoration
 
     static readonly ConditionalWeakTable<Campaign, OrderIndex> OrderIndexes = new();
 
+    /// <summary>Pieces of an original region, shared by restoration and local movements.</summary>
+    internal static List<ScenarioState> HomelandPieces(Campaign campaign, int origin) =>
+        OrderIndexOf(campaign).Children.GetValueOrDefault(origin);
+
     static OrderIndex OrderIndexOf(Campaign campaign)
     {
         var index = OrderIndexes.GetValue(campaign, static _ => new OrderIndex());
         var states = campaign.States;
         var generation = Movements.RegionListGeneration(campaign);
-        if (index.Generation == generation && index.Count == states.Count && ReferenceEquals(index.List, states))
+        if (index.Generation == generation && index.LayoutRevision == campaign.RegionLayoutRevision &&
+            index.Count == states.Count && ReferenceEquals(index.List, states))
             return index;
         foreach (var list in index.Children.Values) { list.Clear(); index.Pool.Push(list); }
         foreach (var list in index.ByCore.Values) { list.Clear(); index.Pool.Push(list); }
@@ -236,6 +242,7 @@ public static class Restoration
             }
         }
         index.List = states;
+        index.LayoutRevision = campaign.RegionLayoutRevision;
         index.Count = states.Count;
         index.Generation = Movements.RegionListGeneration(campaign);
         return index;

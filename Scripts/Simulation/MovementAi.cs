@@ -35,9 +35,6 @@ public static class MovementAi
     [ThreadStatic] private static bool _lowStabilityValid;
     [ThreadStatic] private static List<ScenarioState> _hospitalEligibleStates;
     [ThreadStatic] private static bool _hospitalEligibleValid;
-    [ThreadStatic] private static int[] _recOpinionTokens;
-    [ThreadStatic] private static float[] _recOpinions;
-    [ThreadStatic] private static int _recOpinionToken;
 
     private static void EnsureAtWarCache(Campaign campaign)
     {
@@ -439,33 +436,42 @@ public static class MovementAi
             foreach (var _ in MovementRules.EnsurePeopleIndexedStages(campaign, insideMovRules: false))
                 yield return 0;
         yield return 0;
-        ScenarioState ground = null;
-        var groundScore = 0f;
-        var groundVisited = 0;
-        foreach (var (region, known) in MovementRules.PeopleIn(campaign, definition))
+        // Skip the search only when no campaign can be ordered. The winner
+        // still faces the usual cost and cooldown checks, even if a cheaper
+        // lower-scoring region would have been affordable.
+        if (done < 2 && state.Heat < 0.6f && nation.Movement.MovingToStateMapIndex < 0 &&
+            !MovementActions.BelowMinimumCampaignCost(defines, nation))
         {
-            if (region.NationMapIndex == nation.MapIndex) continue;
-            var people = known.Own;
-            if (people <= 0) continue;
-            // The cadence of the stage is kept before the prune, so a cheaper loop does not
-            // become a longer stage.
-            if (++groundVisited % 64 == 0 || Campaign.StageOverdue()) yield return 0;
-            // A region's score cannot exceed its own people times the homeland weight, however
-            // well everything else falls out - support is a share and the weight is at most
-            // three. So a region that cannot beat the best so far by that ceiling does not need
-            // the reach question, and the reach question is the expensive half: a great-circle
-            // distance to the headquarters and to every remembered homeland. Ties keep the
-            // earlier region, as they did, because the ceiling is not strictly greater.
-            if (people * 3f <= groundScore) continue;
-            using (SimProfiler.Measure("        mov:think:ground-can"))
-                if (!MovementReach.CanOperate(campaign, nation, region, definition)) continue;
-            var score = people * (1f - state.Support.GetValueOrDefault(region.MapIndex)) *
-                        (MovementDefinition.Listed(definition.Homeland, region.Id) ? 3f : 1f);
-            if (score <= groundScore) continue;
-            groundScore = score;
-            ground = region;
+            ScenarioState ground = null;
+            var groundScore = 0f;
+            var groundVisited = 0;
+            var owners = new MovementRules.OwnerLookup();
+            foreach (var (region, known) in MovementRules.PeopleIn(campaign, definition))
+            {
+                if (region.NationMapIndex == nation.MapIndex) continue;
+                var people = known.Own;
+                if (people <= 0) continue;
+                // The cadence of the stage is kept before the prune, so a cheaper loop does not
+                // become a longer stage.
+                if (++groundVisited % 64 == 0 || Campaign.StageOverdue()) yield return 0;
+                // A region's score cannot exceed its own people times the homeland weight, however
+                // well everything else falls out - support is a share and the weight is at most
+                // three. So a region that cannot beat the best so far by that ceiling does not need
+                // the reach question, and the reach question is the expensive half: a great-circle
+                // distance to the headquarters and to every remembered homeland. Ties keep the
+                // earlier region, as they did, because the ceiling is not strictly greater.
+                if (people * 3f <= groundScore) continue;
+                bool home;
+                using (SimProfiler.Measure("        mov:think:ground-can"))
+                    if (!MovementReach.CanOperateWithOwner(campaign, nation, region, definition,
+                            owners.Of(campaign, region), out home)) continue;
+                var score = people * (1f - state.Support.GetValueOrDefault(region.MapIndex)) * (home ? 3f : 1f);
+                if (score <= groundScore) continue;
+                groundScore = score;
+                ground = region;
+            }
+            if (ground is not null) TryAction(campaign, nation, ref done, "campaign", ground.MapIndex);
         }
-        if (ground is not null && state.Heat < 0.6f) TryAction(campaign, nation, ref done, "campaign", ground.MapIndex);
 
         if (state.Cadres < defines.MovementUprisingCadres * 2f && nation.Treasury > 0.1f) TryAction(campaign, nation, ref done, "recruit");
         if (nation.Treasury < 0.05f) TryAction(campaign, nation, ref done, "fundraise");
@@ -502,11 +508,57 @@ public static class MovementAi
     sealed class OpinionIndex
     {
         public bool Built;
+        public int Generation;
         public int KnownPairCount = -1;
-        /// <summary>The campaign's RelationCreateRevision when every created relation was last in the index.</summary>
         public int CreateKnown = -1;
-        public List<DiplomaticRelation>[] ByNation = Array.Empty<List<DiplomaticRelation>>();
-        public readonly HashSet<long> Seen = new();
+        // Only a movement asks for recognition. Index its links by counterpart,
+        // avoiding two lists and a global key for every unrelated country pair.
+        public Dictionary<int, DiplomaticRelation>[] ByNation = Array.Empty<Dictionary<int, DiplomaticRelation>>();
+
+        public void Clear()
+        {
+            Generation++;
+            Built = false;
+            foreach (var links in ByNation) links?.Clear();
+        }
+
+        public void Prepare(Campaign campaign)
+        {
+            Clear();
+            var nations = campaign.Nations;
+            if (ByNation.Length < nations.Count)
+                Array.Resize(ref ByNation, Math.Max(nations.Count, ByNation.Length * 2));
+            for (int i = 0; i < nations.Count; i++)
+            {
+                if (nations[i].Movement is { Dissolved: false }) ByNation[i] ??= new();
+                else ByNation[i] = null;
+            }
+        }
+
+        public void Add(DiplomaticRelation relation)
+        {
+            if (relation is null) return;
+            if ((uint)relation.A < (uint)ByNation.Length) ByNation[relation.A]?.TryAdd(relation.B, relation);
+            if ((uint)relation.B < (uint)ByNation.Length) ByNation[relation.B]?.TryAdd(relation.A, relation);
+        }
+
+        public void Finish(Campaign campaign)
+        {
+            KnownPairCount = campaign.Relations.Count + campaign.DormantRelations.Count;
+            CreateKnown = campaign.RelationCreateRevision;
+            Built = true;
+        }
+
+        public bool Current(Campaign campaign) => Built && CreateKnown == campaign.RelationCreateRevision &&
+            KnownPairCount == campaign.Relations.Count + campaign.DormantRelations.Count;
+
+        public void Rebuild(Campaign campaign)
+        {
+            Prepare(campaign);
+            foreach (var relation in campaign.Relations.Values) Add(relation);
+            foreach (var relation in campaign.DormantRelations.Values) Add(relation);
+            Finish(campaign);
+        }
     }
 
     static readonly ConditionalWeakTable<Campaign, OpinionIndex> OpinionIndexes = new();
@@ -515,7 +567,8 @@ public static class MovementAi
     internal static void NoteNewRelation(Campaign campaign, DiplomaticRelation relation)
     {
         if (campaign is null || relation is null || !OpinionIndexes.TryGetValue(campaign, out var index) || !index.Built) return;
-        if (AddRelation(index, relation) && index.KnownPairCount >= 0) index.KnownPairCount++;
+        index.Add(relation);
+        index.KnownPairCount++;
         if (index.CreateKnown == campaign.RelationCreateRevision - 1) index.CreateKnown = campaign.RelationCreateRevision;
     }
 
@@ -525,9 +578,9 @@ public static class MovementAi
     /// </summary>
     internal static void NoteDroppedRelation(Campaign campaign, long key, DiplomaticRelation relation)
     {
-        if (!OpinionIndexes.TryGetValue(campaign, out var index) || !index.Seen.Remove(key)) return;
-        if ((uint)relation.A < (uint)index.ByNation.Length) index.ByNation[relation.A]?.Remove(relation);
-        if ((uint)relation.B < (uint)index.ByNation.Length) index.ByNation[relation.B]?.Remove(relation);
+        if (!OpinionIndexes.TryGetValue(campaign, out var index) || !index.Built) return;
+        if ((uint)relation.A < (uint)index.ByNation.Length) index.ByNation[relation.A]?.Remove(relation.B);
+        if ((uint)relation.B < (uint)index.ByNation.Length) index.ByNation[relation.B]?.Remove(relation.A);
         if (index.KnownPairCount > 0) index.KnownPairCount--;
     }
 
@@ -537,7 +590,10 @@ public static class MovementAi
     /// </summary>
     internal static void ForgetRelationIndex(Campaign campaign)
     {
-        if (campaign is not null) OpinionIndexes.Remove(campaign);
+        if (campaign is null || !OpinionIndexes.TryGetValue(campaign, out var index)) return;
+        // Release all relations now, keeping only the empty tables for the
+        // next sweep. A half-built snapshot must not publish after a reset.
+        index.Clear();
     }
 
     internal static bool SharesOpinionIndex(Campaign left, Campaign right)
@@ -564,50 +620,12 @@ public static class MovementAi
         var visits = 0;
         var covered = false;
 
-        // Scatter the movement's recorded relations into a thread-local stamped dense array
-        // so the prefix walk reads O(1) opinions without per-nation dictionary hashing.
-        var maxOpId = nations.Count;
-        var token = 0;
-        var tokens = _recOpinionTokens;
-        var opinions = _recOpinions;
-        if (links is not null && links.Count > 0)
-        {
-            for (var li = 0; li < links.Count; li++)
-            {
-                var oid = links[li].Other(nation.Id);
-                if (oid >= maxOpId && oid < 65536) maxOpId = oid + 1;
-            }
-            if (tokens is null || tokens.Length < maxOpId)
-            {
-                _recOpinionTokens = tokens = new int[Math.Max(maxOpId, 256)];
-                _recOpinions = opinions = new float[tokens.Length];
-            }
-            if (++_recOpinionToken == int.MaxValue)
-            {
-                Array.Clear(tokens, 0, tokens.Length);
-                _recOpinionToken = 1;
-            }
-            token = _recOpinionToken;
-            for (var li = 0; li < links.Count; li++)
-            {
-                var rel = links[li];
-                var oid = rel.Other(nation.Id);
-                if ((uint)oid < (uint)tokens.Length)
-                {
-                    tokens[oid] = token;
-                    opinions[oid] = rel.Opinion;
-                }
-            }
-        }
-
         for (var i = 0; i < nations.Count; i++)
         {
             visits++;
             var other = nations[i];
             if (!CanRecognise(campaign, nation, state, other)) continue;
-            var opinion = token != 0 && (uint)other.Id < (uint)tokens.Length
-                ? (tokens[other.Id] == token ? opinions[other.Id] : 0f)
-                : (token == 0 && other.Id >= 0 ? 0f : CampaignDiplomacy.Peek(campaign, other.Id, nation.Id)?.Opinion ?? 0f);
+            var opinion = links?.GetValueOrDefault(other.Id)?.Opinion ?? 0f;
             if (asked is null || opinion > warmest)
             {
                 warmest = opinion;
@@ -623,11 +641,10 @@ public static class MovementAi
         if (!covered) CountryWalks++;
         if (covered && links is not null)
         {
-            for (var i = 0; i < links.Count; i++)
+            foreach (var (otherId, relation) in links)
             {
-                var relation = links[i];
                 var opinion = relation.Opinion;
-                var other = campaign.NationById(relation.Other(nation.Id));
+                var other = campaign.NationById(otherId);
                 if (!CanRecognise(campaign, nation, state, other)) continue;
                 // Id is the list index, so the smaller id is the earlier country.
                 if (opinion > warmest || (opinion == warmest && other.Id < asked.Id))
@@ -658,25 +675,12 @@ public static class MovementAi
     {
         if (campaign is null) yield break;
         var index = OpinionIndexes.GetValue(campaign, static _ => new OpinionIndex());
-        var totalPairs = campaign.Relations.Count + campaign.DormantRelations.Count;
-        if (index.Built && index.KnownPairCount == totalPairs) yield break;
+        if (index.Current(campaign)) yield break;
+        index.Prepare(campaign);
+        var generation = index.Generation;
         var awake = campaign.Relations.Count;
         var asleep = campaign.DormantRelations.Count;
-        if (index.Built)
-        {
-            // Rows were dropped and none made since the index last heard of every one: a walk of
-            // both tables would find nothing new, so only the count moves.
-            if (totalPairs < index.KnownPairCount && index.CreateKnown == campaign.RelationCreateRevision)
-            {
-                index.KnownPairCount = totalPairs;
-                yield break;
-            }
-            foreach (var relation in campaign.Relations.Values) AddRelation(index, relation);
-            foreach (var relation in campaign.DormantRelations.Values) AddRelation(index, relation);
-            index.KnownPairCount = campaign.Relations.Count + campaign.DormantRelations.Count;
-            index.CreateKnown = campaign.RelationCreateRevision;
-            yield break;
-        }
+        var created = campaign.RelationCreateRevision;
         var rows = System.Buffers.ArrayPool<DiplomaticRelation>.Shared.Rent(Math.Max(1, awake + asleep));
         try
         {
@@ -685,68 +689,37 @@ public static class MovementAi
             for (var i = 0; i < awake + asleep; i++)
             {
                 if ((i & 1023) == 1023 && Campaign.StageOverdue()) yield return 0;
-                // Somebody asked LinksOf between two slices and it built the whole index itself.
-                if (index.Built) yield break;
-                AddRelation(index, rows[i]);
+                // A reader rebuilt the index or a sweep invalidated this snapshot between slices.
+                if (index.Generation != generation) yield break;
+                index.Add(rows[i]);
             }
         }
         finally
         {
             System.Buffers.ArrayPool<DiplomaticRelation>.Shared.Return(rows, clearArray: true);
         }
-        if (campaign.Relations.Count != awake || campaign.DormantRelations.Count != asleep)
-        {
-            foreach (var relation in campaign.Relations.Values) AddRelation(index, relation);
-            foreach (var relation in campaign.DormantRelations.Values) AddRelation(index, relation);
-        }
-        index.KnownPairCount = campaign.Relations.Count + campaign.DormantRelations.Count;
-        index.CreateKnown = campaign.RelationCreateRevision;
-        index.Built = true;
+        if (campaign.Relations.Count != awake || campaign.DormantRelations.Count != asleep ||
+            campaign.RelationCreateRevision != created)
+            index.Rebuild(campaign);
+        else index.Finish(campaign);
     }
 
-    static List<DiplomaticRelation> LinksOf(Campaign campaign, int nationId)
+    static Dictionary<int, DiplomaticRelation> LinksOf(Campaign campaign, int nationId)
     {
         var index = OpinionIndexes.GetValue(campaign, static _ => new OpinionIndex());
-        var totalPairs = campaign.Relations.Count + campaign.DormantRelations.Count;
-        if (index.Built && index.KnownPairCount != totalPairs && totalPairs < index.KnownPairCount &&
-            index.CreateKnown == campaign.RelationCreateRevision)
-        {
-            index.KnownPairCount = totalPairs;
-        }
-        else if (!index.Built || index.KnownPairCount != totalPairs)
-        {
-            foreach (var relation in campaign.Relations.Values) AddRelation(index, relation);
-            foreach (var relation in campaign.DormantRelations.Values) AddRelation(index, relation);
-            index.KnownPairCount = totalPairs;
-            index.CreateKnown = campaign.RelationCreateRevision;
-            index.Built = true;
-        }
-        if ((uint)nationId >= (uint)index.ByNation.Length) return null;
-        return index.ByNation[nationId];
-    }
-
-    static bool AddRelation(OpinionIndex index, DiplomaticRelation relation)
-    {
-        if (relation is null) return false;
-        var key = ((long)relation.A << 32) | (uint)relation.B;
-        if (!index.Seen.Add(key)) return false;
-        Push(index, relation.A, relation);
-        if (relation.B != relation.A) Push(index, relation.B, relation);
-        return true;
-    }
-
-    static void Push(OpinionIndex index, int id, DiplomaticRelation relation)
-    {
-        if (id < 0) return;
-        if (id >= index.ByNation.Length)
-        {
-            var grown = new List<DiplomaticRelation>[Math.Max(id + 1, index.ByNation.Length * 2)];
-            Array.Copy(index.ByNation, grown, index.ByNation.Length);
-            index.ByNation = grown;
-        }
-        var list = index.ByNation[id];
-        if (list is null) index.ByNation[id] = list = new List<DiplomaticRelation>(4);
-        list.Add(relation);
+        if (!index.Current(campaign)) index.Rebuild(campaign);
+        if ((uint)nationId >= (uint)campaign.Nations.Count) return null;
+        if (nationId >= index.ByNation.Length)
+            Array.Resize(ref index.ByNation, Math.Max(campaign.Nations.Count, index.ByNation.Length * 2));
+        if (index.ByNation[nationId] is { } known) return known;
+        // A country may lose its last land and become a movement after the
+        // last sweep. Seed just this row, including dormant opinions, without
+        // creating or waking any relation.
+        var links = index.ByNation[nationId] = new();
+        foreach (var other in campaign.Nations)
+            if (CampaignDiplomacy.Peek(campaign, nationId, other.Id) is { } relation)
+                links[other.Id] = relation;
+        return links;
     }
 
     /// <summary>How many times this campaign has thought a movement. A second campaign has its own count.</summary>
