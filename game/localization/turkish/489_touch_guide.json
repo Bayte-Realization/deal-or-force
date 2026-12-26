@@ -1,0 +1,17 @@
+{
+  "mobile.guide.open": "Dokunmatik kontrol yardımını göster",
+  "mobile.guide.close": "«?» simgesine tekrar dokunana kadar ipuçlarını gizle",
+  "mobile.guide.next": "Sonraki ipucu",
+  "mobile.guide.first": "Orduna dokun.\nGrup için Kutu’yu seç.",
+  "mobile.guide.hold": "Bir ordu seç.\nHedefe basılı tut.",
+  "mobile.guide.roster": "Birlikler →\nÇoklu seçim.",
+  "mobile.guide.scroll": "Listeyi kaydır.\nSatıra dokunarak seç.",
+  "mobile.guide.draft": "Listeyi kaydır.\nİşaretle → Uygula.",
+  "mobile.guide.cancel": "Hedeften önce İptal.\n“Dur” yürüyüşü keser.",
+  "mobile.guide.series": "Emir’e tekrar dokun.\n1× veya Emir Kilidi.",
+  "mobile.guide.pause": "Duraklatıp emir ver.\nSonra oyunu sürdür.",
+  "mobile.guide.selected": "Seçili birlik · {0}.\nİlerle / saldır → hedef.",
+  "mobile.guide.selected.paused": "Seçili {0} · Durdu.\nİlerle / saldır → hedef.",
+  "mobile.guide.route": "Rota belirlendi.\nOyunu sürdür.",
+  "mobile.guide.no_army": "Hedefe dokun.\nBirlik yoksa menü gelir."
+}

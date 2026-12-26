@@ -1,0 +1,17 @@
+{
+  "mobile.guide.open": "Показать подсказки по управлению",
+  "mobile.guide.close": "Скрыть подсказки до следующего нажатия «?»",
+  "mobile.guide.next": "Следующая подсказка",
+  "mobile.guide.first": "Коснись своей армии.\n«Рамка» для группы.",
+  "mobile.guide.hold": "Выбери армию.\nУдерживай цель.",
+  "mobile.guide.roster": "В «Составе» нажми\n«Выбрать несколько».",
+  "mobile.guide.scroll": "Листай список.\nКоснись для выбора.",
+  "mobile.guide.draft": "Листай состав.\nОтметь → Применить.",
+  "mobile.guide.cancel": "«Отмена» — до цели.\n«Стоп» — в пути.",
+  "mobile.guide.series": "«Приказ» ещё раз\nменяет режим 1× / ●.",
+  "mobile.guide.pause": "Приказ на паузе.\nМарш после паузы.",
+  "mobile.guide.selected": "Выбрано {0}.\nМарш / атака → цель.",
+  "mobile.guide.selected.paused": "Выбрано {0} · Пауза.\nМарш / атака → цель.",
+  "mobile.guide.route": "Маршрут задан.\nСними паузу.",
+  "mobile.guide.no_army": "Войскам — приказ.\nБез них — меню."
+}

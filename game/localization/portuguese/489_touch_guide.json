@@ -1,0 +1,17 @@
+{
+  "mobile.guide.open": "Mostrar ajuda dos controles de toque",
+  "mobile.guide.close": "Ocultar dicas até você tocar em «?» de novo",
+  "mobile.guide.next": "Próxima dica",
+  "mobile.guide.first": "Toque no seu exército.\nCaixa para um grupo.",
+  "mobile.guide.hold": "Escolha um exército.\nSegure o dedo no alvo.",
+  "mobile.guide.roster": "Abra Unidades, depois\nSelecionar várias.",
+  "mobile.guide.scroll": "Arraste para rolar.\nToque em uma linha.",
+  "mobile.guide.draft": "Role a lista.\nMarque e toque Aplicar.",
+  "mobile.guide.cancel": "Cancelar ao mirar.\nParar detém a marcha.",
+  "mobile.guide.series": "Ordem de novo →\n1× ou Ordem Fixa.",
+  "mobile.guide.pause": "Dê ordens na pausa.\nRetome para avançar.",
+  "mobile.guide.selected": "Seleção de {0}.\nMover / atacar → alvo.",
+  "mobile.guide.selected.paused": "Seleção de {0} · Pausa.\nMover / atacar → alvo.",
+  "mobile.guide.route": "Rota definida.\nRetome para avançar.",
+  "mobile.guide.no_army": "Toque no destino.\nSem tropas → menu."
+}

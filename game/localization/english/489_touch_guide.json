@@ -1,0 +1,17 @@
+{
+  "mobile.guide.open": "Show touch controls help",
+  "mobile.guide.close": "Hide hints until you tap ? again",
+  "mobile.guide.next": "Next tip",
+  "mobile.guide.first": "Tap your army.\nUse Box for a group.",
+  "mobile.guide.hold": "Select an army.\nHold its destination.",
+  "mobile.guide.roster": "Open Roster, then\nSelect multiple.",
+  "mobile.guide.scroll": "Drag to scroll.\nTap a row to select.",
+  "mobile.guide.draft": "Drag to scroll.\nMark units, tap Apply.",
+  "mobile.guide.cancel": "Cancel before aiming.\nStop ends a march.",
+  "mobile.guide.series": "Tap Order again\nto switch 1× / Lock.",
+  "mobile.guide.pause": "Order while paused.\nResume to march.",
+  "mobile.guide.selected": "Selected {0}.\nMove / attack → target.",
+  "mobile.guide.selected.paused": "Selected {0} · Paused.\nMove / attack → target.",
+  "mobile.guide.route": "Route set.\nResume to march.",
+  "mobile.guide.no_army": "Tap a target for orders.\nNo units? Local menu."
+}

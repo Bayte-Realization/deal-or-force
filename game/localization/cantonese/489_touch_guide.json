@@ -1,0 +1,17 @@
+{
+  "mobile.guide.open": "顯示觸控操作提示",
+  "mobile.guide.close": "收埋提示，直至你再點「?」",
+  "mobile.guide.next": "下一個提示",
+  "mobile.guide.first": "點自己嘅軍隊。\n用「框選」揀多隊。",
+  "mobile.guide.hold": "揀好軍隊。\n長按目的地落指令。",
+  "mobile.guide.roster": "開「部隊編成」，\n再點「揀多個」。",
+  "mobile.guide.scroll": "掃一下捲動清單。\n點一行就揀到。",
+  "mobile.guide.draft": "掃一下睇清單。\n剔選，再點「套用」。",
+  "mobile.guide.cancel": "揀目標前可以「取消」。\n行軍途中撳「停低」。",
+  "mobile.guide.series": "再點「指令」，\n切換 1× 同指令鎖定。",
+  "mobile.guide.pause": "暫停緊都落到指令。\n繼續遊戲先會行軍。",
+  "mobile.guide.selected": "揀咗 {0} 隊。\n移動 / 進攻 → 目標。",
+  "mobile.guide.selected.paused": "揀咗 {0} 隊 · 暫停。\n移動 / 進攻 → 目標。",
+  "mobile.guide.route": "路線定好咗。\n繼續遊戲就會行軍。",
+  "mobile.guide.no_army": "點目標落指令。\n未揀部隊就開省份選單。"
+}

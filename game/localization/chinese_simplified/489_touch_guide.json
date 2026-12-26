@@ -1,0 +1,17 @@
+{
+  "mobile.guide.open": "显示触控操作提示",
+  "mobile.guide.close": "隐藏提示，直到再次轻触“?”",
+  "mobile.guide.next": "下一条提示",
+  "mobile.guide.first": "轻触己方军队。\n用“框选”选择多支部队。",
+  "mobile.guide.hold": "选择军队。\n长按目的地下令。",
+  "mobile.guide.roster": "打开“部队编成”，\n再轻触“多选”。",
+  "mobile.guide.scroll": "滑动列表可滚动。\n轻触一行即可选择。",
+  "mobile.guide.draft": "滑动列表。\n勾选部队，轻触“应用”。",
+  "mobile.guide.cancel": "选定目标前可“取消”。\n用“停止”中断行军。",
+  "mobile.guide.series": "再次轻触“指令”，\n切换 1× 和锁定指令。",
+  "mobile.guide.pause": "暂停时也能下令。\n继续游戏后开始行军。",
+  "mobile.guide.selected": "已选 {0} 支部队。\n移动 / 进攻 → 目标。",
+  "mobile.guide.selected.paused": "已选 {0} 支 · 暂停。\n移动 / 进攻 → 目标。",
+  "mobile.guide.route": "路线已定。\n继续游戏即可行军。",
+  "mobile.guide.no_army": "轻触目标下令。\n无部队时打开省份菜单。"
+}

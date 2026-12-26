@@ -149,6 +149,9 @@ internal sealed class ShellContext
     public Action<TouchTapMode> SetTouchTapMode { get; set; }
     public Action PressTouchOrderMode { get; set; }
     public Func<bool> IsTouchStickyOrder { get; set; }
+    public Func<bool> PrefersStickyOrder { get; set; }
+    public Func<bool> IsChoosingArmies { get; set; }
+    public Func<bool> CanTouchMarch { get; set; }
 
     public bool ExplicitRegionIconsToggle { get; set; }
     public bool AltKeycapsVisible { get; set; }

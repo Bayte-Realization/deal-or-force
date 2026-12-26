@@ -1,0 +1,17 @@
+{
+  "mobile.guide.open": "Hilfe zur Touchsteuerung anzeigen",
+  "mobile.guide.close": "Hinweise ausblenden, bis du wieder auf „?“ tippst",
+  "mobile.guide.next": "Nächster Hinweis",
+  "mobile.guide.first": "Tippe auf deine Armee.\nRahmen für Gruppen.",
+  "mobile.guide.hold": "Wähle eine Armee.\nHalte das Ziel gedrückt.",
+  "mobile.guide.roster": "Öffne „Einheiten“, dann\n„Mehrfachauswahl“.",
+  "mobile.guide.scroll": "Ziehen zum Scrollen.\nTippe auf eine Zeile.",
+  "mobile.guide.draft": "Ziehe zum Scrollen.\nWählen → Anwenden.",
+  "mobile.guide.cancel": "Zielwahl → Abbrechen.\nHalt stoppt den Marsch.",
+  "mobile.guide.series": "Tippe erneut auf Befehl.\n1× oder Dauerbefehl.",
+  "mobile.guide.pause": "Befehle in der Pause.\nMarsch nach der Pause.",
+  "mobile.guide.selected": "Ausgewählt {0}.\nMarsch/Angriff → Ziel.",
+  "mobile.guide.selected.paused": "Auswahl {0} · Pause.\nMarsch/Angriff → Ziel.",
+  "mobile.guide.route": "Route festgelegt.\nSpiel fortsetzen.",
+  "mobile.guide.no_army": "Ziel für den Befehl.\nOhne Truppen → Menü."
+}

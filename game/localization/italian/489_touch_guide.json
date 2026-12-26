@@ -1,0 +1,17 @@
+{
+  "mobile.guide.open": "Mostra la guida ai comandi touch",
+  "mobile.guide.close": "Nascondi i consigli finché non tocchi di nuovo «?»",
+  "mobile.guide.next": "Consiglio successivo",
+  "mobile.guide.first": "Tocca la tua armata.\nRiquadro per gruppi.",
+  "mobile.guide.hold": "Scegli un’armata.\nTieni premuta la meta.",
+  "mobile.guide.roster": "Apri Reparti, poi\nSelezione multipla.",
+  "mobile.guide.scroll": "Trascina per scorrere.\nTocca una riga.",
+  "mobile.guide.draft": "Scorri la lista.\nSpunta e tocca Applica.",
+  "mobile.guide.cancel": "Annulla prima del via.\nAlt ferma la marcia.",
+  "mobile.guide.series": "Tocca ancora Ordine.\n1× o Ordine fisso.",
+  "mobile.guide.pause": "Dai ordini in pausa.\nRiprendi per marciare.",
+  "mobile.guide.selected": "Selezione di {0}.\nMarcia/attacco → meta.",
+  "mobile.guide.selected.paused": "Unità {0} · Pausa.\nMarcia/attacco → meta.",
+  "mobile.guide.route": "Percorso tracciato.\nRiprendi per marciare.",
+  "mobile.guide.no_army": "Tocca la meta.\nSenza truppe → menu."
+}

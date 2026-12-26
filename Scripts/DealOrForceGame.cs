@@ -1623,6 +1623,9 @@ public partial class DealOrForceGame : Control
         shellCtx.SetTouchTapMode = mode => _globe?.TouchAdapter?.SetTapMode(mode);
         shellCtx.PressTouchOrderMode = () => _globe?.TouchAdapter?.PressOrderModeButton();
         shellCtx.IsTouchStickyOrder = () => _globe?.TouchAdapter?.IsStickyOrder ?? false;
+        shellCtx.PrefersStickyOrder = () => _globe?.TouchAdapter?.OneShotOrderMode == false;
+        shellCtx.IsChoosingArmies = () => _rosterChoiceSource is not null;
+        shellCtx.CanTouchMarch = () => _armyTapOrder is { Disabled: false } && _armyTapOrder.IsVisibleInTree();
     }
 
     private void BeginSession()

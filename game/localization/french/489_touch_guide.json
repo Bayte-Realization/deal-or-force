@@ -1,0 +1,17 @@
+{
+  "mobile.guide.open": "Afficher l’aide tactile",
+  "mobile.guide.close": "Masquer les astuces jusqu’au prochain appui sur « ? »",
+  "mobile.guide.next": "Astuce suivante",
+  "mobile.guide.first": "Touche ton armée.\nZone pour un groupe.",
+  "mobile.guide.hold": "Choisis une armée.\nAppui long sur la cible.",
+  "mobile.guide.roster": "Ouvre Effectifs, puis\nSélection multiple.",
+  "mobile.guide.scroll": "Glisse pour défiler.\nTouche une ligne.",
+  "mobile.guide.draft": "Glisse pour défiler.\nCoche, puis Appliquer.",
+  "mobile.guide.cancel": "Annuler avant de viser.\nHalte arrête la marche.",
+  "mobile.guide.series": "Touche encore Ordre.\n1× ou Ordre fixe.",
+  "mobile.guide.pause": "Ordonne en pause.\nReprends pour avancer.",
+  "mobile.guide.selected": "Sélection de {0}.\nMarche/assaut → cible.",
+  "mobile.guide.selected.paused": "Sélection · {0} · Pause.\nMarche/assaut → cible.",
+  "mobile.guide.route": "Itinéraire tracé.\nReprends pour avancer.",
+  "mobile.guide.no_army": "Touche la cible.\nSans troupes → menu."
+}

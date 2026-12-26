@@ -13,7 +13,7 @@ namespace DealOrForce;
 /// corner minimap remains 100% unobstructed. Built and shown ONLY on touch-primary platforms
 /// during active campaigns (completely absent on Desktop, Main Menu, and Country Picker).
 /// </summary>
-internal sealed class ShellTouchModeBarView
+internal sealed partial class ShellTouchModeBarView
 {
     private const double ToastDurationSec = 3.5;
     private const double ToastFadeSec = 0.6;
@@ -34,8 +34,6 @@ internal sealed class ShellTouchModeBarView
     private bool? _lastSticky;
     private string _lastLang = "";
     private double _toastRemaining;
-    private TouchTapMode _toastMode;
-    private bool _toastSticky;
 
     public bool IsVisible => _panel is { Visible: true };
     public bool HasActiveToast => _toastRemaining > 0.0 || _toastPanel is { Visible: true };
@@ -113,9 +111,7 @@ internal sealed class ShellTouchModeBarView
                 if (captured == TouchTapMode.Order) _ctx.PressTouchOrderMode?.Invoke();
                 else _ctx.SetTouchTapMode?.Invoke(captured);
                 Refresh();
-                var curMode = _ctx.GetTouchTapMode?.Invoke() ?? captured;
-                var sticky = _ctx.IsTouchStickyOrder?.Invoke() ?? false;
-                ShowModeToast(curMode, sticky);
+                ShowModeToast();
             };
             grid.AddChild(btn);
             _buttons[captured] = btn;
@@ -125,26 +121,27 @@ internal sealed class ShellTouchModeBarView
         {
             Name = "ShellTouchModeToast",
             Visible = false,
-            ClipContents = false,
+            ClipContents = true,
             MouseFilter = Control.MouseFilterEnum.Ignore,
             ZIndex = 13
         };
         _toastPanel.AddThemeStyleboxOverride("panel",
-            _ctx.NineSlice("plate_umber_9s", 10, 10, 6, 10, 6, "shell.plate_bottom", "shell.brass_dim", 2));
+            _ctx.BorderedBox("shell.plate_bottom", "shell.brass_dim", 1, 2, 5, 1, 5, 1));
         _toastLabel = new Label
         {
             Name = "ShellTouchModeToastLabel",
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            AutowrapMode = TextServer.AutowrapMode.Off, ClipText = true, MaxLinesVisible = 2,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             MouseFilter = Control.MouseFilterEnum.Ignore,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            CustomMinimumSize = new Vector2(260, 0)
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
         };
         _toastLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
         _toastLabel.AddThemeFontSizeOverride("font_size", Ui.ChromeText(13));
         _toastLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         _toastPanel.AddChild(_toastLabel);
         _ctx.Root.AddChild(_toastPanel);
-
+        BuildGuideControls();
         Refresh();
     }
 
@@ -201,6 +198,7 @@ internal sealed class ShellTouchModeBarView
 
     public void Layout(ShellLayoutProfile profile)
     {
+        var resized = _lastProfile?.TouchModeBar != profile.TouchModeBar;
         _lastProfile = profile;
         if (_panel is null) return;
         if (!profile.TouchMode || profile.TouchModeBar.W <= 0f || profile.TouchModeBar.H <= 0f)
@@ -210,7 +208,9 @@ internal sealed class ShellTouchModeBarView
             return;
         }
         ShellContext.PlaceRect(_panel, profile.TouchModeBar);
-        LayoutToast(profile);
+        if (resized) _toastLabel.LinesSkipped = 0;
+        _guideBelowXp = TouchGuideLayout.NeedsMapRow(profile, ShellXpStripView.ResolveStripRect(profile));
+        _guideLayoutDirty = true;
     }
 
     public void Refresh()
@@ -220,13 +220,15 @@ internal sealed class ShellTouchModeBarView
         var obscured = _modalObscured || (_ctx.IsAnyModalOpen?.Invoke() ?? false);
         var vis = touch && !obscured;
         var curMode = _ctx.GetTouchTapMode?.Invoke() ?? TouchTapMode.Select;
-        var sticky = _ctx.IsTouchStickyOrder?.Invoke() ?? false;
+        // The toolbar remembers its series setting even while Select or Map
+        // is active. The army strip's temporary target still uses one order.
+        var sticky = curMode == TouchTapMode.Order ? _ctx.IsTouchStickyOrder?.Invoke() == true
+            : _ctx.PrefersStickyOrder?.Invoke() == true;
         var lang = Loc.Language;
 
         if (_lastVisible == vis && _lastMode == curMode && _lastSticky == sticky && _lastLang == lang)
             return;
 
-        var langChanged = _lastLang != lang;
         _lastVisible = vis;
         _lastMode = curMode;
         _lastSticky = sticky;
@@ -238,17 +240,13 @@ internal sealed class ShellTouchModeBarView
             return;
         }
 
-        if (langChanged && _toastRemaining > 0.0 && _toastLabel is not null)
-        {
-            _toastLabel.Text = ToastFor(_toastMode, _toastSticky);
-            LayoutToast(_lastProfile);
-        }
-
         foreach (var (mode, btn) in _buttons)
         {
             var on = mode == curMode;
             btn.Text = CaptionFor(mode, sticky);
             btn.TooltipText = TooltipFor(mode, sticky);
+            btn.AccessibilityName = btn.Text;
+            btn.AccessibilityDescription = btn.TooltipText;
             btn.AddThemeStyleboxOverride("normal", on ? _activeStyle : _normalStyle);
             btn.AddThemeStyleboxOverride("hover", on ? _activeStyle : _hoverStyle);
             btn.AddThemeStyleboxOverride("pressed", _activeStyle);
@@ -259,18 +257,8 @@ internal sealed class ShellTouchModeBarView
 
     public void Tick(double delta)
     {
-        if (_toastPanel is null || _toastRemaining <= 0.0)
-        {
-            if (_toastPanel is { Visible: true }) _toastPanel.Visible = false;
-            return;
-        }
-        var touch = _ctx.IsTouchMode?.Invoke() ?? (PlatformProfile.Current?.IsTouchPrimary == true);
-        var obscured = _modalObscured || (_ctx.IsAnyModalOpen?.Invoke() ?? false);
-        if (!touch || obscured || !IsVisible)
-        {
-            HideToast();
-            return;
-        }
+        if (_toastPanel is null || !RefreshGuide()) return;
+        if (_guidePinned) return;
         _toastRemaining -= Math.Max(0.0, delta);
         if (_toastRemaining <= 0.0)
         {
@@ -282,38 +270,24 @@ internal sealed class ShellTouchModeBarView
         if (!_toastPanel.Visible) _toastPanel.Visible = true;
     }
 
-    private void ShowModeToast(TouchTapMode mode, bool stickyOrder)
+    private void ShowModeToast()
     {
-        if (_toastPanel is null || _toastLabel is null || !IsVisible) return;
-        _toastMode = mode;
-        _toastSticky = stickyOrder;
+        if (_toastPanel is null || _guideMuted || !IsVisible) return;
+        _guidePage = 0;
+        _toastLabel.LinesSkipped = 0;
+        _firstStep = false;
         _toastRemaining = ToastDurationSec;
-        _toastLabel.Text = ToastFor(mode, stickyOrder);
-        _toastPanel.Modulate = Colors.White;
-        _toastPanel.Visible = true;
-        LayoutToast(_lastProfile);
+        _guideLayoutDirty = true;
+        RefreshGuide();
     }
 
     private void HideToast()
     {
         _toastRemaining = 0.0;
         if (_toastPanel is not null) _toastPanel.Visible = false;
-    }
-
-    private void LayoutToast(ShellLayoutProfile profile)
-    {
-        if (_toastPanel is null || _toastLabel is null || profile is null ||
-            !profile.TouchMode || profile.TouchModeBar.W <= 0f || profile.TouchModeBar.H <= 0f)
-            return;
-        var toastW = MathF.Min(308f, MathF.Max(220f, profile.TouchModeBar.Right - 16f));
-        if (profile.AlertColumn.W > 0f && profile.AlertColumn.X < profile.TouchModeBar.Right)
-            toastW = MathF.Min(toastW, MathF.Max(180f, profile.AlertColumn.X - 16f));
-        var toastX = MathF.Max(12f, profile.TouchModeBar.Right - toastW);
-        var toastY = profile.TouchModeBar.Bottom + 6f;
-        _toastLabel.CustomMinimumSize = new Vector2(MathF.Max(160f, toastW - 20f), 0f);
-        _toastPanel.Position = new Vector2(toastX, toastY);
-        _toastPanel.Size = new Vector2(toastW, 0f);
-        _toastPanel.ResetSize();
+        if (_guideNext is not null) _guideNext.Visible = false;
+        if (_guideToggle is not null) _guideToggle.Visible = false;
+        _guideLayoutDirty = true;
     }
 
     private static string L(string key, string fallback)
@@ -344,7 +318,7 @@ internal sealed class ShellTouchModeBarView
             TouchTapMode.Order => stickyOrder
                 ? L("mobile.mode.order.sticky.tip", L("mobile.mode.order.tip", "Order Lock: every tap keeps issuing orders continuously until you tap Order again or switch mode."))
                 : L("mobile.mode.order.oneshot.tip", L("mobile.mode.order.tip", "Order 1×: next tap issues one march or context order and returns to Select. Tap Order again to lock.")),
-            TouchTapMode.BoxSelect => L("mobile.mode.box.tip", "Drag with one finger to draw a selection rectangle for divisions. Two fingers move the map."),
+            TouchTapMode.BoxSelect => L("mobile.mode.box.tip", "Drag around units with one finger. Pinch to zoom. Use Map to pan."),
             TouchTapMode.Pan => L("mobile.mode.pan.tip", "Safe map navigation lock: taps and holds never select or issue orders while browsing the map."),
             _ => ""
         };
@@ -358,7 +332,7 @@ internal sealed class ShellTouchModeBarView
             TouchTapMode.Order => stickyOrder
                 ? L("mobile.mode.order.sticky.toast", "Order Lock: every tap issues orders until switched off. Tap again to return to 1×.")
                 : L("mobile.mode.order.oneshot.toast", "Order 1×: next tap issues one order and returns to Select. Tap again to lock."),
-            TouchTapMode.BoxSelect => L("mobile.mode.box.toast", "Box mode: drag one finger to box-select divisions. Two fingers move the map."),
+            TouchTapMode.BoxSelect => L("mobile.mode.box.toast", "Drag around your units. Use Map to pan."),
             TouchTapMode.Pan => L("mobile.mode.pan.toast", "Map mode: safe camera navigation — taps never select or issue orders."),
             _ => ""
         };
