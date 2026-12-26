@@ -65,7 +65,7 @@ public static partial class AiStatecraft
                 }
             }
         }
-        if (candidates.Count == 0 && (demand.Provinces.Count == 0 || ledger.Cost(demand) <= budget)) return;
+        if (candidates.Count == 0 && (demand.Provinces.Count == 0 || ledger.Fits(demand, budget))) return;
         candidates.Sort(static (a, b) =>
         {
             var order = b.Priority.CompareTo(a.Priority);
@@ -150,8 +150,7 @@ public static partial class AiStatecraft
         {
             if (proposal.Provinces.Count == 0) return 0f;
             // This is the same rounded, recipient-specific bill the player sees.
-            var price = ledger.Cost(proposal);
-            if (!float.IsFinite(price) || price > budget) return -1f;
+            if (ledger.NetBalance(proposal, out var price) < 0f || !float.IsFinite(price) || price > budget) return -1f;
             var value = 0f;
             var regions = new HashSet<int>();
             foreach (var p in proposal.Provinces)

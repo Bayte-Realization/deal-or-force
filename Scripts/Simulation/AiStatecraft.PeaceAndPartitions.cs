@@ -75,16 +75,19 @@ public static partial class AiStatecraft
         if (takenFromSubject * 2 >= claimable) return;
 
         var left = budget - ledger.Cost(demand);
+        var previous = demand.Subjugate;
         SubjectType best = null;
         var bestCost = 0f;
         foreach (var kind in SubjectCatalog.Imposable)
         {
             var cost = PeaceConference.SubjugationCost(campaign, nation, loser, kind.Id);
             if (cost > left || cost <= bestCost) continue;
+            demand.Subjugate = kind.Id;
+            if (!ledger.Fits(demand, budget)) continue;
             best = kind;
             bestCost = cost;
         }
-        if (best is not null) demand.Subjugate = best.Id;
+        demand.Subjugate = best?.Id ?? previous;
     }
 
     /// <summary>

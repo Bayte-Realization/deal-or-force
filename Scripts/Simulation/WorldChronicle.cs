@@ -90,14 +90,16 @@ public sealed partial class WorldChronicle
         ClearRing();
         if (entries is not null)
             foreach (var entry in entries.Where(e => e is not null).OrderBy(e => e.Sequence).TakeLast(Capacity))
-            {
-                if (entry is { Public: false, Kind: SuccessionBrief.Kind } && handovers is not null &&
-                    handovers.TryGetValue(entry.Sequence, out var note) && note is not null &&
-                    note.Owner == entry.ActorId && note.Began <= entry.Day && entry.Day < note.Expires)
-                    Push(entry with { Handover = note });
-                else Push(entry);
-            }
+                Push(RestoreHandover(entry, handovers));
         _next = _count == 0 ? 1 : Entries.Max(e => e.Sequence) + 1;
+    }
+
+    private static ChronicleEntry RestoreHandover(ChronicleEntry entry, IReadOnlyDictionary<long, SuccessionBrief> handovers)
+    {
+        if (entry is not { Public: false, Kind: SuccessionBrief.Kind } || handovers is null) return entry;
+        if (!handovers.TryGetValue(entry.Sequence, out var note) || note is null) return entry;
+        if (note.Owner != entry.ActorId || entry.Day < note.Began || entry.Day >= note.Expires) return entry;
+        return entry with { Handover = note };
     }
 }
 

@@ -634,7 +634,7 @@ public static class PeaceShape
                 }
             }
         }
-        bool Affordable() { Apply(); return ledger.Cost(demand) <= budget; }
+        bool Affordable() { Apply(); return ledger.Fits(demand, budget); }
 
         // Price the corridor and every later addition on top of what the army keeps.
         // Partial occupations still compete for the rest of the region at the ledger price.
@@ -920,7 +920,7 @@ public static class PeaceShape
                 if (best < 0) break;
                 pool.Remove(best);
                 demand.Provinces.Add(best);
-                if (ledger.Cost(demand) > budget)
+                if (!ledger.Fits(demand, budget))
                 {
                     demand.Provinces.Remove(best);
                     progress = true;

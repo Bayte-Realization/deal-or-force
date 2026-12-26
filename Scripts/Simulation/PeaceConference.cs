@@ -232,6 +232,27 @@ public static class PeaceConference
         return kind.DemandCost * (0.6f + 0.6f * size);
     }
 
+    // The preview and the signed terms share the caps. An empty or already
+    // demobilised army cannot finance a claim by offering to disarm again.
+    internal static bool Demobilise(Campaign campaign, Nation country, bool apply)
+    {
+        if (country is null) return false;
+        const float equipment = .45f, cohesion = .55f, strength = .72f;
+        var changed = false;
+        foreach (var division in campaign.Armies)
+        {
+            if (division.NationId != country.Id ||
+                (division.Equipment <= equipment && division.Cohesion <= cohesion && division.Strength <= strength))
+                continue;
+            if (!apply) return true;
+            division.Equipment = MathF.Min(division.Equipment, equipment);
+            division.Cohesion = MathF.Min(division.Cohesion, cohesion);
+            division.Strength = MathF.Min(division.Strength, strength);
+            changed = true;
+        }
+        return changed;
+    }
+
     /// <summary>What one province costs. Builds a ledger; prefer a ledger for many.</summary>
     public static ProvinceCost Price(Campaign campaign, StrategicWar war, int proposerId, int province,
         int beneficiaryId = -1) => new PeaceLedger(campaign, war, proposerId, beneficiaryId).Price(province);
@@ -304,14 +325,16 @@ public static class PeaceConference
         var topology = campaign.ProvinceMap;
         if (topology is null) return Loc.Get("The map is not ready");
 
+        var proposer = campaign.NationById(demand.ProposerId);
         var enemyOwners = _blockEnemyOwnersScratch ??= new HashSet<int>();
         enemyOwners.Clear();
         foreach (var enemyId in war.EnemiesOf(demand.ProposerId))
             if (campaign.NationById(enemyId) is { } en) enemyOwners.Add(en.MapIndex);
-        foreach (var province in demand.Provinces)
-            if (province <= 0 || province > topology.ProvinceCount ||
-                !enemyOwners.Contains(topology.ProvinceToNation[province]))
-                return Loc.Get("The demand includes ground that is not theirs to give");
+        if (!RestorationOnly(campaign, war, proposer, demand))
+            foreach (var province in demand.Provinces)
+                if (province <= 0 || province > topology.ProvinceCount ||
+                    !enemyOwners.Contains(topology.ProvinceToNation[province]))
+                    return Loc.Get("The demand includes ground that is not theirs to give");
 
         var rounded = Round(campaign, war, demand);
         if (rounded.IsEmpty) return Loc.Get("The demand is empty; offer a white peace instead");
@@ -365,7 +388,6 @@ public static class PeaceConference
         // not asked this.
         // Every member of the beaten side is asked, not only its leader, which signs for them all;
         // one the treaty takes nothing from has nothing to sign away.
-        var proposer = campaign.NationById(demand.ProposerId);
         var beatenId = war.EnemyLeaderOf(demand.ProposerId);
         var beaten = campaign.NationById(beatenId);
         var beatenScore = beaten is null ? 0f : (war.IsAttacking(beatenId) ? war.WarScore : -war.WarScore);
@@ -433,10 +455,13 @@ public static class PeaceConference
         if (!demand.Unconditional && !forcePeace)
         {
             var ledger = new PeaceLedger(campaign, war, demand.ProposerId, demand.BeneficiaryId);
-            if (ledger.NetBalance(rounded, out var cost) < 0f)
+            if (ledger.NetBalance(rounded, out var cost, out var shortfall) < 0f)
+            {
+                if (shortfall.Points > 0f) return shortfall.Explain(campaign.Defines);
                 return beatenTotallyOcc && !allTargetedOwnersOccupied
                     ? Loc.Format("peace.err.ally_unoccupied_cost", cost, ledger.Budget)
                     : Loc.Format("They will not sign: the demand is worth {0:0} and the war is worth {1:0}", cost, ledger.Budget);
+            }
         }
         approved = rounded;
         return "";
@@ -450,6 +475,25 @@ public static class PeaceConference
     /// </summary>
     public static PeaceDemand Round(Campaign campaign, StrategicWar war, PeaceDemand demand) =>
         Round(campaign, war, demand, out _);
+
+    internal static bool ReturnsHome(Campaign c, StrategicWar war, Nation owner, int province) =>
+        c?.ProvinceMap is { } map && c.ProvinceController is { } control &&
+        province > 0 && province <= map.ProvinceCount && province < control.Length && !map.IsWater(province) &&
+        map.ProvinceToNation[province] == owner.MapIndex &&
+        war.OriginalController.TryGetValue(province, out var before) && before == owner.MapIndex &&
+        c.NationByMapIndex(control[province]) is { } holder && war.Opposes(owner.Id, holder.Id);
+
+    // A repelled invasion names occupied home ground as a military objective.
+    // Only that exact return qualifies. A mixed, stale or third-party demand
+    // must still pass every ownership check on the original and signed border.
+    private static bool RestorationOnly(Campaign c, StrategicWar war, Nation proposer, PeaceDemand demand)
+    {
+        if (war is null || proposer is null || demand.Provinces.Count == 0 || demand.Unconditional ||
+            demand.HasOffers || demand.ReleaseRegions || demand.BeneficiaryId != -1) return false;
+        foreach (var p in demand.Provinces)
+            if (!ReturnsHome(c, war, proposer, p)) return false;
+        return true;
+    }
 
     public static PeaceDemand Round(Campaign campaign, StrategicWar war, PeaceDemand demand, out bool protectedLastRegion)
     {
@@ -465,6 +509,7 @@ public static class PeaceConference
             foreach (var province in demand.Provinces) rounded.Provinces.Add(province);
             return rounded;
         }
+        if (RestorationOnly(campaign, war, proposer, demand)) return rounded;
         var territory = Tidy(campaign, war, ProvincesForRounding(campaign, proposer, demand), beneficiary.MapIndex);
         // AI drafts pass through the same shape gate at signature, not only while the
         // initial demand is being written. Liberation is not annexation: an independent
@@ -696,15 +741,7 @@ public static class PeaceConference
             DealTally.Count("trade_agreement.source.peace_conference");
         }
 
-        if (demand.OfferDemilitarise)
-            for (var i = 0; i < campaign.Armies.Count; i++)
-            {
-                var division = campaign.Armies[i];
-                if (division.NationId != winner.Id) continue;
-                division.Equipment = MathF.Min(division.Equipment, 0.45f);
-                division.Cohesion = MathF.Min(division.Cohesion, 0.55f);
-                division.Strength = MathF.Min(division.Strength, 0.72f);
-            }
+        if (demand.OfferDemilitarise) Demobilise(campaign, winner, apply: true);
 
         if (demand.OfferDropClaims)
             war.ClaimedStateMapIndex = -1;
@@ -727,15 +764,7 @@ public static class PeaceConference
             DealTally.Count("trade_agreement.source.peace_conference");
         }
 
-        if (demand.Demilitarise)
-            for (var i = 0; i < campaign.Armies.Count; i++)
-            {
-                var division = campaign.Armies[i];
-                if (division.NationId != loser.Id) continue;
-                division.Equipment = MathF.Min(division.Equipment, 0.45f);
-                division.Cohesion = MathF.Min(division.Cohesion, 0.55f);
-                division.Strength = MathF.Min(division.Strength, 0.72f);
-            }
+        if (demand.Demilitarise) Demobilise(campaign, loser, apply: true);
 
         if (demand.Humiliate)
         {
@@ -1085,8 +1114,18 @@ public sealed partial class PeaceLedger
     /// </summary>
     private void EnsureSurveyed()
     {
-        if (_surveyed) return;
+        if (_surveyed && _surveyMapRevision == _campaign.MapRevision &&
+            _surveyOwnershipRevision == _campaign.OwnershipRevision) return;
+        if (_surveyed)
+        {
+            _provincesPerState.Clear();
+            _statePopulation.Clear();
+            _capitalStates.Clear();
+            _resistance = -1f;
+        }
         _surveyed = true;
+        _surveyMapRevision = _campaign.MapRevision;
+        _surveyOwnershipRevision = _campaign.OwnershipRevision;
 
         var campaign = _campaign;
         var topology = campaign.ProvinceMap;
@@ -1094,9 +1133,13 @@ public sealed partial class PeaceLedger
 
         var capitals = _surveyCapitalsScratch ??= new Dictionary<int, (int Province, float Distance)>();
         capitals.Clear();
+        var control = StartControlSurvey();
         for (var province = 1; province <= topology.ProvinceCount; province++)
         {
-            if (!_enemies.TryGetValue(topology.ProvinceToNation[province], out var owner)) continue;
+            var title = topology.ProvinceToNation[province];
+            if (control is not null && province < control.Length && control[province] != title && !topology.IsWater(province))
+                ObserveControl(title, control[province], topology.ProvinceToState[province]);
+            if (!_enemies.TryGetValue(title, out var owner)) continue;
             var state = topology.ProvinceToState[province];
             _provincesPerState[state] = _provincesPerState.GetValueOrDefault(state) + 1;
 
@@ -1146,6 +1189,7 @@ public sealed partial class PeaceLedger
         if (!_enemies.TryGetValue(topology.ProvinceToNation[province], out var holder))
             return new PeaceConference.ProvinceCost(province, 0f, "not theirs to give");
 
+        EnsureSurveyed();
         var defines = _campaign.Defines;
         var cost = defines.PeaceCostPerProvince;
         string reason;
@@ -1201,7 +1245,6 @@ public sealed partial class PeaceLedger
             if (explain) reason += ", inside the declared war goal";
         }
 
-        EnsureSurveyed();
         if (_provincesPerState.TryGetValue(stateMapIndex, out var provinces) && provinces > 0 &&
             _statePopulation.TryGetValue(stateMapIndex, out var population))
         {
@@ -1287,8 +1330,12 @@ public sealed partial class PeaceLedger
 
     // Reusable while choosing monetary terms for a fixed border, beneficiary
     // and political status. Changing any of those requires a fresh land bill.
-    internal float LandCost(PeaceDemand demand)
+    internal float LandCost(PeaceDemand demand) => LandCost(demand, out _);
+
+    private float LandCost(PeaceDemand demand, out UnoccupiedLand unoccupied)
     {
+        unoccupied = default;
+        var checkControl = PriceMilitaryClaims(demand);
         var beneficiary = PeaceConference.Beneficiary(_campaign, demand);
         var defines = _campaign.Defines;
         var topology = _campaign.ProvinceMap;
@@ -1314,6 +1361,7 @@ public sealed partial class PeaceLedger
             }
             else
             {
+                if (checkControl) CountUnoccupied(ref unoccupied, province, price);
                 if (isLoser) loserOtherBill += price;
                 else allyOtherBill += price;
             }
@@ -1332,6 +1380,8 @@ public sealed partial class PeaceLedger
                 var scale = 1f + Resistance * M.Max(0f, defines.PeaceResistanceShareWeight) * over * 4f;
                 loserOtherBill *= scale;
                 allyOtherBill *= scale;
+                unoccupied.Cost *= scale;
+                unoccupied.Unsupported *= scale;
             }
         }
         // Ground the army already holds, joined to the country, has been paid for by the
@@ -1363,7 +1413,9 @@ public sealed partial class PeaceLedger
         return loserTotal + allyTotal;
     }
 
-    internal float WithTerms(PeaceDemand demand, float total)
+    internal float WithTerms(PeaceDemand demand, float total) => WithTerms(demand, total, out _);
+
+    private float WithTerms(PeaceDemand demand, float total, out float subject)
     {
         var defines = _campaign.Defines;
         if (demand.Reparations) total += defines.PeaceCostReparations;
@@ -1371,9 +1423,10 @@ public sealed partial class PeaceLedger
         if (demand.Demilitarise) total += defines.PeaceCostDemilitarise;
         if (demand.Humiliate) total += defines.PeaceCostHumiliate;
         if (demand.LongTruce) total += defines.PeaceCostLongTruce;
-        if (demand.Subjugate.Length > 0)
-            total += PeaceConference.SubjugationCost(_campaign, PeaceConference.Beneficiary(_campaign, demand), _loser, demand.Subjugate);
-        return total;
+        subject = demand.Subjugate.Length > 0
+            ? PeaceConference.SubjugationCost(_campaign, PeaceConference.Beneficiary(_campaign, demand), _loser, demand.Subjugate)
+            : 0f;
+        return total + subject;
     }
 
     /// <summary>Net bill of the treaty (demands minus bilateral offer credits; identical to gross when no offers).</summary>
@@ -1382,19 +1435,7 @@ public sealed partial class PeaceLedger
     /// <summary>Net balance (&gt;= 0 means acceptable): war budget minus net treaty cost and any enemy advantage floor.</summary>
     public float NetBalance(PeaceDemand demand) => NetBalance(demand, out _);
 
-    internal float NetBalance(PeaceDemand demand, out float cost)
-    {
-        if (_separate)
-        {
-            cost = Cost(demand);
-            return Budget - cost;
-        }
-        var score = _war is null || _proposer is null ? 0f
-            : _war.IsAttacking(_proposer.Id) ? _war.WarScore : -_war.WarScore;
-        var enemyAdvantageFloor = demand is { HasOffers: true } && score < 0f ? -score * 0.65f : 0f;
-        cost = Cost(demand);
-        return Budget - cost - enemyAdvantageFloor;
-    }
+    internal float NetBalance(PeaceDemand demand, out float cost) => NetBalance(demand, out cost, out _);
 
     /// <summary>The share of the losing side's people the demand would take, by region population.</summary>
     public float PeopleShare(PeaceDemand demand)

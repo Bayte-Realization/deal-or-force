@@ -212,13 +212,13 @@ public static partial class AiStatecraft
         if (preferred is not null)
         {
             demand.Subjugate = preferred.Id;
-            if (ledger.Cost(demand) <= ledger.Budget) return true;
+            if (ledger.Fits(demand, ledger.Budget)) return true;
         }
         SubjectType bestAffordable = null;
         foreach (var k in SubjectCatalog.Imposable)
         {
             demand.Subjugate = k.Id;
-            if (ledger.Cost(demand) > ledger.Budget) continue;
+            if (!ledger.Fits(demand, ledger.Budget)) continue;
             if (bestAffordable is null || k.DemandCost > bestAffordable.DemandCost ||
                 (k.DemandCost == bestAffordable.DemandCost && string.CompareOrdinal(k.Id, bestAffordable.Id) < 0))
                 bestAffordable = k;
@@ -264,6 +264,44 @@ public static partial class AiStatecraft
         if (SubjectSystem.Subjugate(campaign, winner, beaten, kind.Id, out _))
             PeaceConference.Tally["capitulation:subject_" + kind.Id] =
                 PeaceConference.Tally.TryGetValue("capitulation:subject_" + kind.Id, out var n) ? n + 1 : 1;
+    }
+
+    /// <summary>
+    /// A battlefield victory without a surrender. The caller establishes the result.
+    /// The conference restores both sides' occupations and credits the signatory.
+    /// </summary>
+    internal static bool WriteFieldSettlement(Campaign campaign, Nation winner, StrategicWar war,
+        PeaceLedger ledger, PeaceDemand demand)
+    {
+        if (campaign?.ProvinceMap is null || winner is null || war is not { Ended: false, CivilConflict: false } ||
+            (winner.Id != war.AttackerId && winner.Id != war.DefenderId) ||
+            demand is not { IsEmpty: true, Unconditional: false, ReleaseRegions: false, IsSeparate: false, BeneficiaryId: -1 } ||
+            demand.WarId != war.Id || demand.ProposerId != winner.Id || ledger?.Loser is not { Population: > 0 } loser ||
+            loser.Id != war.EnemyLeaderOf(winner.Id) || !float.IsFinite(ledger.Budget) || ledger.Budget <= 0f)
+            return false;
+
+        var rules = campaign.Defines;
+        if (rules.PeaceCostReparations >= 0f && rules.PeaceCostReparations <= ledger.Budget &&
+            PeaceAnnexation.Indemnity(campaign, war, loser, .03f) > 0f)
+            demand.Reparations = true;
+        else if (rules.PeaceCostLongTruce >= 0f && rules.PeaceCostLongTruce <= ledger.Budget)
+            demand.LongTruce = true;
+        else return false;
+        if (PeaceConference.BlockReason(campaign, war, demand).Length == 0) return true;
+        demand.Reparations = demand.LongTruce = false;
+        return false;
+    }
+
+    // The defender's aim can include recovering occupied home provinces.
+    // Their pre-war controller is already restored by signing the treaty.
+    private static void WriteRestoration(Campaign campaign, Nation winner, StrategicWar war,
+        PeaceLedger ledger, PeaceDemand demand)
+    {
+        demand.Unconditional = false;
+        foreach (var (province, before) in war.OriginalController)
+            if (before == winner.MapIndex && PeaceConference.ReturnsHome(campaign, war, winner, province))
+                demand.Provinces.Add(province);
+        WriteTerms(campaign, winner, war, ledger, demand, ledger.Budget);
     }
 
     /// <summary>
@@ -369,12 +407,7 @@ public static partial class AiStatecraft
             var bar = MathF.Max(campaign.Defines.AiPeaceRepelledScore,
                 campaign.Defines.AiPeaceDecisiveScore - brink * 10f);
             if (score < bar) return false;
-            demand.Unconditional = false;
-            for (var province = 1; province <= map.ProvinceCount; province++)
-                if (ptn[province] == winnerMap && !map.IsWater(province) &&
-                    controllers[province] == loserMap)
-                    demand.Provinces.Add(province);
-            WriteTerms(campaign, winner, war, ledger, demand, ledger.Budget);
+            WriteRestoration(campaign, winner, war, ledger, demand);
             return true;
         }
 
@@ -390,14 +423,7 @@ public static partial class AiStatecraft
             score >= campaign.Defines.AiPeaceRepelledScore &&
             campaign.ElapsedDays - war.StartedDay >= campaign.Defines.AiPeaceDecisivePatienceDays / 2)
         {
-            demand.Unconditional = false;
-            for (var province = 1; province <= map.ProvinceCount; province++)
-                if (ptn[province] == winnerMap && !map.IsWater(province) &&
-                    controllers[province] == loserMap)
-                    demand.Provinces.Add(province);
-            // The verdict's money half is written by the terms from the ledger's budget;
-            // the demand here carries only the ground.
-            WriteTerms(campaign, winner, war, ledger, demand, ledger.Budget);
+            WriteRestoration(campaign, winner, war, ledger, demand);
             return true;
         }
         if (absorbing)
@@ -417,7 +443,13 @@ public static partial class AiStatecraft
             }
             var rebelBroken = reclaiming && (rebelArmiesLeft == 0 ||
                                              heldShare >= 0.75f || (heldShare >= 0.50f && score >= 40f));
-            if (!rebelBroken && score < scoreFloor &&
+            // A common people can make a union desirable, but a sovereign
+            // neighbour still has to be beaten. At the higher military bar a
+            // real occupation can count before its paperwork is complete.
+            var sovereignUnion = reunification && !civilWar && !reclaiming && !seatTaken;
+            var wonByScore = score >= scoreFloor && (!sovereignUnion ||
+                score >= campaign.Defines.AiPeaceDecisiveScore && heldShare >= occupationFloor);
+            if (!rebelBroken && !wonByScore &&
                 securedShare < occupationFloor &&
                 heldShare < 0.65f &&
                 !SideOverrun(campaign, war, war.IsAttacking(loser.Id))) return false;

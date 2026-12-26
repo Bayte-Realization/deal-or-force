@@ -37,12 +37,14 @@ public sealed partial class PeaceLedger
         if (demand.OfferReparations && _proposer is not null)
         {
             // Credit only the fraction which Resolve could actually transfer.
-            var promised = MathF.Max(.10f, _proposer.Gdp * .03f);
-            var paid = _separate ? 1f : M.Clamp01(_proposer.Treasury / promised);
+            var promised = MathF.Max(PeaceAnnexation.LimitedFrontier(_campaign, _war) ? 0f : .10f, _proposer.Gdp * .03f);
+            var paid = _separate ? 1f : promised <= 0f ? 0f :
+                M.Clamp01(PeaceAnnexation.Indemnity(_campaign, _war, _proposer, .03f) / promised);
             credit += MathF.Max(6f, defines.PeaceCostReparations) * paid;
         }
         if (demand.OfferTradeConcessions) credit += MathF.Max(6f, defines.PeaceCostTradeConcessions);
-        if (demand.OfferDemilitarise) credit += MathF.Max(8f, defines.PeaceCostDemilitarise);
+        if (demand.OfferDemilitarise && (_separate || PeaceConference.Demobilise(_campaign, _proposer, apply: false)))
+            credit += MathF.Max(8f, defines.PeaceCostDemilitarise);
         if (demand.OfferDropClaims && CanRenounceObjective(demand)) credit += 10f;
         if (demand.OfferLongTruce) credit += MathF.Max(4f, defines.PeaceCostLongTruce);
         return credit;
