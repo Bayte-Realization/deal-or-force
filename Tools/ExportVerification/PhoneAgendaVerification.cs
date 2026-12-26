@@ -113,13 +113,42 @@ public partial class ExportVerification
         await Wait(.25);
         foreach (var picker in new[] { section, status })
         {
-            PressEventControl(game, picker);
-            await Wait(.15);
             var popup = picker.GetPopup();
+            int opens = 0, hides = 0, touchDown = 0, mouseDown = 0;
+            void Opened() => opens++;
+            void Hidden() => hides++;
+            void Delivered(InputEvent input)
+            {
+                if (input is InputEventScreenTouch { Pressed: true }) touchDown++;
+                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) mouseDown++;
+            }
+            popup.AboutToPopup += Opened;
+            popup.PopupHide += Hidden;
+            picker.GuiInput += Delivered;
+            // Feed a single physical contact into Godot. A direct PushInput
+            // plus a second, hand-delivered mouse down may dismiss a menu
+            // that already opened on the first input.
+            var view = game.GetViewport();
+            var point = picker.GetGlobalTransformWithCanvas() * (picker.Size * .5f);
+            view.PushInput(new InputEventMouseMotion { Position = point }, true);
+            var hit = view.GuiGetHoveredControl();
+            Check(hit == picker, $"{slug} touch target {picker.Name} hit={hit?.Name}");
+            var position = view.GetFinalTransform() * point;
+            Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = position, Pressed = true });
+            await Wait(.08);
+            bool held = popup.Visible;
+            Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = position, Pressed = false });
+            await Wait(.18);
+            bool released = popup.Visible;
             game.Call("ShowDecisionsScreen");
             await Wait(.12);
+            popup.AboutToPopup -= Opened;
+            popup.PopupHide -= Hidden;
+            picker.GuiInput -= Delivered;
+            GD.Print($"AGENDA_POPUP {slug} {picker.Name} emulate={Input.EmulateMouseFromTouch} touch={touchDown} mouse={mouseDown} openings={opens} hides={hides} held={held} released={released} refreshed={popup.Visible}");
             var area = new Rect2(popup.Position - (popup.IsEmbedded() ? Vector2I.Zero : GetTree().Root.Position), popup.Size);
-            Check(popup.Visible && popup.ItemCount == 4 && game.GetViewportRect().Grow(1).Encloses(area) &&
+            Check(opens == 1 && hides == 0 && released && popup.Visible && popup.ItemCount == 4 &&
+                game.GetViewportRect().Grow(1).Encloses(area) &&
                 (date is null || !area.Intersects(date.GetGlobalRect())) && (mail is null || !area.Intersects(mail.GetGlobalRect())),
                 $"{slug} touch opens {picker.Name} above the live dossier within the screen and clear of the clock {area}");
             if (picker == section && language == "russian") await Capture("agenda-menu-" + slug);

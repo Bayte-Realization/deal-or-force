@@ -10,6 +10,26 @@ public partial class ExportVerification
 {
     private async Task VerifyAgendaWorkspace(DealOrForceGame game)
     {
+        var window = GetTree().Root;
+        var mode = window.Mode;
+        var size = window.Size;
+        try
+        {
+            // A maximized window ignores Size writes. Test the physical size
+            // used by AgendaListHeight, independently of logical canvas scale.
+            window.Mode = Window.ModeEnum.Windowed;
+            await Wait(.2);
+            await VerifyAgendaWorkspaceWindow(game);
+        }
+        finally
+        {
+            window.Size = size;
+            window.Mode = mode;
+        }
+    }
+
+    private async Task VerifyAgendaWorkspaceWindow(DealOrForceGame game)
+    {
         var world = game.VerificationWorld;
         world.ConfigureSinglePlayer(world.NationByTag("POL").Id);
         world.IsPaused = true;
@@ -96,10 +116,11 @@ public partial class ExportVerification
             foreach (var size in new[] { new Vector2I(1920,1080), new Vector2I(1280,720) })
             {
                 GetTree().Root.Size = size; await Wait(.25);
+                Check(GetTree().Root.Size == size, $"agenda physical window {GetTree().Root.Size}, requested {size}");
                 CheckFits(game.FindChild("CampaignDossier", true, false) as Control, "agenda " + language + " " + size.X);
                 Check(CompleteList() && (touch ? phone.GetGlobalRect().Size.Y >= 6 * 44 :
                     catalogue.Size.Y <= (size.Y < 800 ? 180 : 280)),
-                    "agenda scroll viewport is bounded but contains the whole catalogue at " + size.X);
+                    $"agenda viewport {(touch ? phone.Size : catalogue.Size)} contains the whole catalogue at {size.X}");
                 CheckFits(touch ? phone : catalogue, "agenda list " + language + " " + size.X);
                 await Capture("agenda-" + language + "-" + size.X);
                 Check(search.PlaceholderText == Loc.Get(touch ? "agenda.touch.search" : "Find an initiative or ID..."),
@@ -191,7 +212,6 @@ public partial class ExportVerification
         }
         game.Call("OpenScreen", "Nation"); await Wait(.1);
         Check(!(game.FindChild("AgendaWorkspace", true, false) as Control).IsVisibleInTree(), "agenda actions do not leak into another dossier");
-        GetTree().Root.Size = new(1920,1080);
         Loc.Language = "english"; game.Call("RefreshLocalisedText");
     }
 }
