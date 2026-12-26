@@ -2,6 +2,7 @@ using System;
 using System.Buffers;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 
 namespace DealOrForce.Simulation;
 
@@ -69,14 +70,15 @@ public static partial class AiAdmiralty
 
     [ThreadStatic] private static Dictionary<(int Nation, int Berth), List<Fleet>> _concentrateGroupsScratch;
     [ThreadStatic] private static Stack<List<Fleet>> _concentratePoolScratch;
-    [ThreadStatic] private static HashSet<int> _openWarNationsScratch;
+    private static readonly ConditionalWeakTable<Campaign, ReviewState> Reviews = new();
 
     /// <summary>The same daily admiralty pass, yielded between batches of fleets.</summary>
     public static IEnumerable<int> TickStages(Campaign campaign)
     {
         if (!ReviewDay(campaign)) yield break;
-        ForgetGround();
-        var atWarSet = _openWarNationsScratch ??= new HashSet<int>();
+        var review = Reviews.GetOrCreateValue(campaign);
+        review.ForgetGround();
+        var atWarSet = review.NationsAtWar;
         var warRev = campaign.WarRevision;
         FillOpenWarNations(campaign, atWarSet);
         if (campaign.ElapsedDays % 7 == 0) Concentrate(campaign, atWarSet);
@@ -647,57 +649,63 @@ public static partial class AiAdmiralty
         return WalksToFront(campaign, nation, war.Id).Contains(capital);
     }
 
-    // Kept for one pass of the admiralty (Tick clears it): the ground does not change while it
-    // thinks, and it does between one pass and the next. The sets are handed back rather than
-    // dropped - a country's ground is thousands of provinces, every day.
-    private static readonly Dictionary<(int Nation, int War), HashSet<int>> Walkable = new();
-    private static readonly Stack<HashSet<int>> SpareGround = new();
-    private static readonly Queue<int> Flood = new();
+    private static HashSet<int> WalksToFront(Campaign campaign, Nation nation, int warId) =>
+        Reviews.GetOrCreateValue(campaign).Reached(campaign, nation, warId);
 
-    private static void ForgetGround()
+    // The review yields between fleets. Another world can use the same
+    // thread and the same nation and war ids before this review resumes.
+    private sealed class ReviewState
     {
-        foreach (var reached in Walkable.Values)
+        internal readonly HashSet<int> NationsAtWar = new();
+        private readonly Dictionary<(int Nation, int War), HashSet<int>> Walkable = new();
+        private readonly Stack<HashSet<int>> SpareGround = new();
+        private readonly Queue<int> Flood = new();
+
+        internal void ForgetGround()
         {
-            reached.Clear();
-            SpareGround.Push(reached);
+            foreach (var reached in Walkable.Values)
+            {
+                reached.Clear();
+                SpareGround.Push(reached);
+            }
+            Walkable.Clear();
         }
-        Walkable.Clear();
-    }
 
-    /// <summary>
-    /// The ground from which a country's divisions can walk to its own posts on one war's front:
-    /// flooded out from the posts over what it holds, which is the ground its routes may cross.
-    /// Once per country and war per pass, rather than a route search for every division asked.
-    /// </summary>
-    private static HashSet<int> WalksToFront(Campaign campaign, Nation nation, int warId)
-    {
-        if (Walkable.TryGetValue((nation.Id, warId), out var reached)) return reached;
-        Walkable[(nation.Id, warId)] = reached = SpareGround.Count > 0 ? SpareGround.Pop() : new HashSet<int>();
-        var topology = campaign.ProvinceMap;
-        var control = campaign.ProvinceController;
-        if (topology is null || control is null) return reached;
-        var war = ActiveWar(campaign, warId);
-        if (war is null) return reached;
-        var own = (ushort)nation.MapIndex;
-        Flood.Clear();
-        foreach (var post in war.FriendlyFront(nation.Id))
-            if (control[post] == own && reached.Add(post)) Flood.Enqueue(post);
-        ExpandFromFront(topology, control, own, reached);
-        return reached;
-    }
+        /// <summary>
+        /// The ground from which a country's divisions can walk to its own posts on one war's front:
+        /// flooded out from the posts over what it holds, which is the ground its routes may cross.
+        /// Once per country and war per pass, rather than a route search for every division asked.
+        /// </summary>
+        internal HashSet<int> Reached(Campaign campaign, Nation nation, int warId)
+        {
+            if (Walkable.TryGetValue((nation.Id, warId), out var reached)) return reached;
+            Walkable[(nation.Id, warId)] = reached = SpareGround.Count > 0 ? SpareGround.Pop() : new HashSet<int>();
+            var topology = campaign.ProvinceMap;
+            var control = campaign.ProvinceController;
+            if (topology is null || control is null) return reached;
+            var war = ActiveWar(campaign, warId);
+            if (war is null) return reached;
+            var own = (ushort)nation.MapIndex;
+            Flood.Clear();
+            foreach (var post in war.FriendlyFront(nation.Id))
+                if (control[post] == own && reached.Add(post)) Flood.Enqueue(post);
+            ExpandFromFront(topology, control, own, reached);
+            return reached;
+        }
 
-    private static StrategicWar ActiveWar(Campaign campaign, int warId)
-    {
-        foreach (var candidate in Warfare.OpenWars(campaign))
-            if (!candidate.Ended && candidate.Id == warId) return candidate;
-        return null;
-    }
+        private static StrategicWar ActiveWar(Campaign campaign, int warId)
+        {
+            foreach (var candidate in Warfare.OpenWars(campaign))
+                if (!candidate.Ended && candidate.Id == warId) return candidate;
+            return null;
+        }
 
-    private static void ExpandFromFront(ProvinceTopology topology, ushort[] control, ushort own, HashSet<int> reached)
-    {
-        while (Flood.TryDequeue(out int province))
-            foreach (var next in topology.Neighbors[province])
-                if (control[next] == own && reached.Add(next)) Flood.Enqueue(next);
+        private void ExpandFromFront(ProvinceTopology topology, ushort[] control, ushort own, HashSet<int> reached)
+        {
+            while (Flood.TryDequeue(out int province))
+                foreach (var next in topology.Neighbors[province])
+                    if (control[next] == own && reached.Add(next)) Flood.Enqueue(next);
+        }
     }
 
     private static void LaunchIfPossible(Campaign campaign, Fleet fleet, NavalConflict sides)

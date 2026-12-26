@@ -13,6 +13,12 @@ static class AlliedReliefTests
     [TestSuite("--allied-relief-only", IncludeInDefaultRun = false)]
     public static void Run(ProvinceTopology map)
     {
+        Exercise(map, interleave: false);
+        Exercise(map, interleave: true);
+    }
+
+    static void Exercise(ProvinceTopology map, bool interleave)
+    {
         var c = Campaign.CreateBootstrap(20240707);
         c.AttachProvinceTopology(map);
         c.Armies.Clear();
@@ -54,7 +60,9 @@ static class AlliedReliefTests
         Check(c.SeaLifts.Count == 0 && units.All(a => !a.IsMoving),
             "human commands and their ships stay untouched");
         home.IsHuman = false;
-        AiAdmiralty.Tick(c);
+        if (interleave) ReviewWithInterruption(c, map);
+        else AiAdmiralty.Tick(c);
+        Check(c.SeaLifts.Count == 1, "another world's peaceful roster cannot cancel an allied lift");
         var order = c.SeaLifts.Single();
         Check(order.TargetProvinceId == target && order.FleetId == fleet.Id &&
               NavalOperations.FriendlyPort(c, home.Id, order.LandingProvinceId),
@@ -66,5 +74,18 @@ static class AlliedReliefTests
             "the wave marches to a real port before boarding");
         AiAdmiralty.Tick(c);
         Check(c.SeaLifts.Count == 1 && SeaLift.Holds(c, fleet), "the assigned fleet cannot be ordered away");
+    }
+
+    static void ReviewWithInterruption(Campaign c, ProvinceTopology map)
+    {
+        var other = Campaign.CreateBootstrap(730);
+        other.AttachProvinceTopology(map);
+        other.Wars.Clear();
+        other.Fleets.Clear();
+        other.MarkWarsChanged();
+        using var pass = AiAdmiralty.TickStages(c).GetEnumerator();
+        Check(pass.MoveNext(), "the admiralty has prepared the day's roster");
+        AiAdmiralty.Tick(other);
+        while (pass.MoveNext()) { }
     }
 }
