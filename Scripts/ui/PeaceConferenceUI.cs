@@ -710,10 +710,8 @@ public partial class DealOrForceGame
 
         var added = signed.Provinces.Count(province => !_peaceDemand.Provinces.Contains(province));
         var removed = _peaceDemand.Provinces.Count(province => !signed.Provinces.Contains(province));
-        _peaceBorderNote.Text = _peaceDemand.Provinces.Count == 0 ? "" : added + removed > 0
-            ? Simulation.Loc.Format("Treaty border: {0} provinces · {1} added, {2} released by region rounding.",
-                signed.Provinces.Count, added, removed)
-            : Simulation.Loc.Format("Treaty border: {0} provinces, as drawn.", signed.Provinces.Count);
+        _peaceBorderNote.Text = _peaceDemand.Provinces.Count == 0 ? "" :
+            PeaceProvinceText.Border(signed.Provinces.Count, added, removed);
         if (_peaceDemand.ReleaseRegions) _peaceBorderNote.Text += "\n" + Tr("Selected regions become independent, not your territory. Homeland claims are retained after a compelled release.");
         else if (beneficiary is not null)
         {

@@ -969,7 +969,7 @@ public static class PeaceConference
                 .ToList();
             var named = states.Count == 0 ? Loc.Get("territory") : string.Join(", ", states.Select(Loc.Get));
             parts.Add(demand.ReleaseRegions ? Loc.Format("An independent country was established in {0}", named)
-                : Loc.Format("{0} took {1} provinces in {2}", beneficiary.DisplayName, demand.Provinces.Count, named) +
+                : PeaceProvinceText.Took(beneficiary.DisplayName, demand.Provinces.Count, named) +
                   (war.CreatedStates > 0 ? Loc.Format(", splitting {0} regions", war.CreatedStates) : ""));
         }
         if (demand.Reparations) parts.Add(Loc.Format("{0} received {1} in reparations", beneficiary.DisplayName, Fmt.Money(war.Reparations)));

@@ -800,7 +800,7 @@ public static partial class SeparatePeace
                 TransferGround(c, war, provinces, receiver);
                 foreach (var province in provinces) war.OriginalController.Remove(province);
                 if (receiver.Id == memberId) record.ProvincesGained += provinces.Count; else record.ProvincesCeded += provinces.Count;
-                parts.Add(Loc.Format("{0} received {1} provinces in {2}", receiver.DisplayName, provinces.Count, RegionNames(c, provinces)));
+                parts.Add(PeaceProvinceText.Received(receiver.DisplayName, provinces.Count, RegionNames(c, provinces)));
                 groundMoved = true;
             }
             if (rounded.ReleaseRegions && rounded.Provinces.Count > 0)
@@ -1093,7 +1093,7 @@ public static partial class SeparatePeace
         if (c.ProvinceMap is not null)
         {
             foreach (var group in Receivers(c, war, rounded).GroupBy(pair => pair.Value).OrderBy(group => group.Key))
-                lines.Add(Loc.Format("{0} takes {1} provinces: {2}.", c.NationById(group.Key)?.DisplayName ?? "?",
+                lines.Add(PeaceProvinceText.Takes(c.NationById(group.Key)?.DisplayName ?? "?",
                     group.Count(), RegionNames(c, group.Select(pair => pair.Key))));
             if (rounded.ReleaseRegions && rounded.Provinces.Count > 0)
                 lines.Add(Loc.Format("They require an independent country in {0}.", RegionNames(c, rounded.Provinces)));

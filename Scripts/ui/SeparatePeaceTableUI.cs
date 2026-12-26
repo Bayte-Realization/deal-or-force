@@ -159,11 +159,9 @@ public partial class DealOrForceGame
         var added = signed.Provinces.Count(province => !_peaceDemand.Provinces.Contains(province));
         var removed = _peaceDemand.Provinces.Count(province => !signed.Provinces.Contains(province));
         if (_peaceDemand.Provinces.Count > 0)
-            lines.Add(added + removed > 0
-                ? Simulation.Loc.Format("Treaty border: {0} provinces · {1} added, {2} released by region rounding.", signed.Provinces.Count, added, removed)
-                : Simulation.Loc.Format("Treaty border: {0} provinces, as drawn.", signed.Provinces.Count));
+            lines.Add(PeaceProvinceText.Border(signed.Provinces.Count, added, removed));
         foreach (var group in receivers.GroupBy(pair => pair.Value).OrderBy(group => group.Key))
-            lines.Add(Simulation.Loc.Format("{0} receives {1} provinces.", _campaign.NationById(group.Key)?.DisplayName ?? "?", group.Count()));
+            lines.Add(PeaceProvinceText.Receives(_campaign.NationById(group.Key)?.DisplayName ?? "?", group.Count()));
         if (signed.ReleaseRegions) lines.Add(Tr("Selected regions become independent, not your territory. Homeland claims are retained after a compelled release."));
         if (SeparatePeace.IsLeader(war, _peaceSeparateMember) && SeparatePeace.Successor(_campaign, war, _peaceSeparateMember) is var next && next >= 0)
             lines.Add(Simulation.Loc.Format("{0} leads the war on.", _campaign.NationById(next)?.DisplayName ?? "?"));

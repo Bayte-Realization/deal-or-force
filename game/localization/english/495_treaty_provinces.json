@@ -1,0 +1,20 @@
+{
+  "peace.transfer.received": "{0} received {1} province in {2}",
+  "peace.transfer.received|few": "{0} received {1} provinces in {2}",
+  "peace.transfer.received|many": "{0} received {1} provinces in {2}",
+  "peace.transfer.took": "{0} took {1} province in {2}",
+  "peace.transfer.took|few": "{0} took {1} provinces in {2}",
+  "peace.transfer.took|many": "{0} took {1} provinces in {2}",
+  "peace.transfer.takes": "{0} takes {1} province in {2}.",
+  "peace.transfer.takes|few": "{0} takes {1} provinces in {2}.",
+  "peace.transfer.takes|many": "{0} takes {1} provinces in {2}.",
+  "peace.transfer.receives": "{0} receives {1} province.",
+  "peace.transfer.receives|few": "{0} receives {1} provinces.",
+  "peace.transfer.receives|many": "{0} receives {1} provinces.",
+  "peace.border.drawn": "Treaty border · {0} province as drawn.",
+  "peace.border.drawn|few": "Treaty border · {0} provinces as drawn.",
+  "peace.border.drawn|many": "Treaty border · {0} provinces as drawn.",
+  "peace.border.rounded": "Treaty border · {0} province. Regional boundaries add {1} and remove {2}.",
+  "peace.border.rounded|few": "Treaty border · {0} provinces. Regional boundaries add {1} and remove {2}.",
+  "peace.border.rounded|many": "Treaty border · {0} provinces. Regional boundaries add {1} and remove {2}."
+}
