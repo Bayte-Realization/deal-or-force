@@ -117,6 +117,7 @@ public partial class DealOrForceGame
         _authorDirty = false;
         _authorExit = null;
         _authorRefreshFiles = null; _authorMap = null;
+        _saveScenarioSource = null;
         _authorCode = null; _authorTree = null; _authorLayout = null; _authorTabs = null;
         _authorStatus = null; _authorDocumentHeading = null; _authorFormatBadge = null;
         // The workshop pauses the campaign to open, and used to leave it that way: the world
@@ -162,7 +163,7 @@ public partial class DealOrForceGame
 
     internal enum ScenarioAction
     {
-        Play, EditFile, Studio, Content, Layout, Country, Flag, Events, Mechanics, Copy, Map
+        Play, EditFile, Studio, Content, Layout, Country, Flag, Events, Mechanics, Copy, Map, SourceHistory
     }
 
     private void OpenScenarioLibrary()
@@ -173,7 +174,7 @@ public partial class DealOrForceGame
             () => { CloseAuthorWindow(); ShowMainMenu(); }, "Back to the main menu", scenarioLibrary: true);
         BuildScenarioBrowser(rows, ScenarioLibrary.Discover(ScenarioRoots, Path.Combine(AuthorRoot, "scenarios")),
             _authorScenarioId, id => _authorScenarioId = id, RunScenarioAction, ScenarioFacts,
-            _campaign?.ProvinceMap is not null, InterfaceScale.CompactCanvas, editGenerated: true);
+            _campaign?.ProvinceMap is not null, InterfaceScale.CompactCanvas, editGenerated: true, historyWorkspace: AuthorRoot);
     }
 
     private void RunScenarioAction(ScenarioAction action, ScenarioEntry entry, Label error)
@@ -192,6 +193,10 @@ public partial class DealOrForceGame
             case ScenarioAction.Mechanics: ShowWorldMechanics(fromWorkshop: true); break;
             case ScenarioAction.Copy: CreateScenarioCopy(); break;
             case ScenarioAction.Map: OpenScenarioMapEditor(); break;
+            case ScenarioAction.SourceHistory:
+                try { OpenScenarioSourceEditor(entry); }
+                catch (Exception ex) { error.Text = ex.Message; error.Show(); }
+                break;
         }
     }
 
@@ -208,7 +213,7 @@ public partial class DealOrForceGame
     // Shared by the menu and the in-game workshop. Browsing only reads manifests and thumbnails.
     internal static void BuildScenarioBrowser(VBoxContainer rows, IReadOnlyList<ScenarioEntry> entries,
         string preferred, Action<string> remember, Action<ScenarioAction, ScenarioEntry, Label> open,
-        Func<ScenarioEntry, string> facts, bool mapReady, bool compact, bool editGenerated = false)
+        Func<ScenarioEntry, string> facts, bool mapReady, bool compact, bool editGenerated = false, string historyWorkspace = null)
     {
         var columns = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         columns.AddThemeConstantOverride("separation", 18);
@@ -328,6 +333,9 @@ public partial class DealOrForceGame
         var edit = ScenarioButton("Edit selected scenario on map", () => open(ScenarioAction.EditFile, chosen, error), 42);
         edit.Name = "EditSelectedScenario";
         launch.AddChild(edit);
+        var history = ScenarioButton("scenario.source.open", () => open(ScenarioAction.SourceHistory, chosen, error), 44);
+        history.Name = "EditScenarioHistory";
+        launch.AddChild(history);
         var items = new List<(Button Card, ScenarioEntry Entry)>();
         var thumbnails = new Dictionary<ScenarioEntry, TextureRect>();
         // Keep only the selected large plate. A fast scroll or a closed menu cancels pending work.
@@ -339,7 +347,7 @@ public partial class DealOrForceGame
             if (entry is null || detailsPicture.Texture is null || !HasLocalPlate(entry)) return;
             await rows.ToSignal(rows.GetTree(), SceneTree.SignalName.ProcessFrame);
             if (ticket != selection || !IsInstanceValid(rows) || !rows.IsVisibleInTree() || rows.IsQueuedForDeletion()) return;
-            var path = Path.Combine(Path.GetDirectoryName(entry.ManifestFile)!, "preview.jpg");
+            var path = ScenarioPlatePath(entry, "preview.jpg");
             if (File.Exists(path) && LoadingScreen.Picture(path) is { } plate) detailsPicture.Texture = plate;
         }
         void Choose(ScenarioEntry entry)
@@ -363,6 +371,9 @@ public partial class DealOrForceGame
             }
             play.Disabled = chosen is null;
             edit.Visible = chosen is not null && (editGenerated || !string.IsNullOrEmpty(chosen.WorldFile));
+            history.Visible = ScenarioHistoryDraft.CanOpen(chosen, historyWorkspace);
+            play.Text = Loc.Get(history.Visible ? "scenario.source.choose" : "Choose country on map");
+            edit.Text = Loc.Get(history.Visible ? "scenario.source.map" : "Edit selected scenario on map");
             edit.Disabled = !mapReady || !edit.Visible;
             edit.TooltipText = Loc.Get(edit.Disabled ? "Generated scenarios: use Edit current world on map to create a copy."
                 : "Workspace scenarios save in place; base and mod scenarios become independent copies.");
@@ -374,10 +385,14 @@ public partial class DealOrForceGame
             detailsFacts.Text = chosen is null ? "" : facts?.Invoke(chosen) ?? "";
             if (detailsFacts.Text.Length == 0 && chosen?.Manifest is { } data &&
                 data.TryResolveStartDate(out var opening, out _) && Loc.Has("era." + data.Era) && HasLocalPlate(chosen) &&
-                File.Exists(Path.Combine(Path.GetDirectoryName(chosen.ManifestFile)!, "preview.jpg")))
+                File.Exists(ScenarioPlatePath(chosen, "preview.jpg")))
                 detailsFacts.Text = new GameDate(opening.Year, opening.Month, opening.Day).Display() + "  ·  " + Loc.Get("era." + data.Era);
             detailsFacts.Visible = detailsFacts.Text.Length > 0;
-            description.Text = chosen is null ? Loc.Get("Create / select mod") : Loc.Get(chosen.Description) +
+            var brief = chosen?.Description;
+            if (chosen?.Manifest is { WorkshopHistory: not null, HistoryFolder: ScenarioHistory.BaseFolder } selected &&
+                brief is "scenario.brief.2024" or "scenario.brief.2024_neutral")
+                brief = selected.NeutralStart ? "scenario.brief.2024_neutral" : "scenario.brief.2024";
+            description.Text = chosen is null ? Loc.Get("Create / select mod") : Loc.Get(brief) +
                 (facts is null ? "" : ScenarioMapLine(chosen));
             textScroll.ScrollVertical = 0;
         }
@@ -946,13 +961,29 @@ public partial class DealOrForceGame
         return sprite.Length == 0 || sprite.StartsWith("res://game/gfx/interface/scenarios/", StringComparison.OrdinalIgnoreCase);
     }
 
+    // Let a copy inherit its original picture without writing duplicate assets.
+    // Local plates and explicit mod sprites still take precedence.
+    private static string ScenarioPlatePath(ScenarioEntry entry, string name)
+    {
+        var path = Path.Combine(Path.GetDirectoryName(entry.ManifestFile)!, name);
+        if (File.Exists(path)) return path;
+        if (entry.Manifest?.WorkshopFiles is { } source)
+        {
+            path = Path.Combine(source.StockDirectory, name);
+            if (File.Exists(path)) return path;
+        }
+        if (entry.Manifest is { NeutralStart: true, HistoryFolder: ScenarioHistory.BaseFolder } &&
+            GameDataLoader.DataFolder("scenarios", ScenarioHistory.BaseScenarioId) is { } modern)
+            return Path.Combine(modern, name);
+        return null;
+    }
+
     private static Texture2D LocalThumbnail(ScenarioEntry entry)
     {
         if (!HasLocalPlate(entry)) return null;
-        var folder = Path.GetDirectoryName(entry.ManifestFile)!;
         foreach (var name in new[] { "thumbnail.jpg", "preview.jpg" })
         {
-            var path = Path.Combine(folder, name);
+            var path = ScenarioPlatePath(entry, name);
             if (File.Exists(path) && LoadingScreen.Picture(path) is { } image) return image;
         }
         return null;

@@ -36,14 +36,43 @@ public static class ScenarioHistory
     /// <summary>The scenario the base world is.</summary>
     public const string BaseScenarioId = "2024";
 
-    private sealed record Context(string Folder, string Root, IReadOnlyDictionary<string, string> Inherits)
+    private sealed record Context(string Folder, string Root, IReadOnlyDictionary<string, string> Inherits,
+        ScenarioHistorySource.Binding Opening = null)
     {
         public string Key { get; } = Folder + "|" + Root + "|" +
-            string.Join(",", (Inherits ?? new Dictionary<string, string>()).OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Key + "=" + p.Value));
+            string.Join(",", (Inherits ?? new Dictionary<string, string>()).OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Key + "=" + p.Value)) +
+            (Opening is null ? "" : "|opening=" + Opening.Generation);
     }
 
     private static readonly Context BaseContext = new(BaseFolder, "", new Dictionary<string, string>());
     private static Context _active = BaseContext;
+
+    internal static Action Capture()
+    {
+        var previous = _active;
+        return () => Activate(previous);
+    }
+
+    // A cold save load can precede the scenario chooser. Scope the roots to
+    // that synchronous read, ignoring stale entries from previous workspaces.
+    [ThreadStatic] private static string[] _loadRoots;
+    internal static T ReadWithRoots<T>(string[] roots, Func<T> read)
+    {
+        var previous = _loadRoots;
+        _loadRoots = roots;
+        try { return read(); }
+        finally { _loadRoots = previous; }
+    }
+
+    internal static void UseWorld(ScenarioWorld world)
+    {
+        if (world.Manifest.WorkshopFiles is { } opening)
+        {
+            opening.ValidateOpening();
+            Activate(new(world.HistoryFolder, world.Root, world.Inherits, opening));
+        }
+        else Use(world.HistoryFolder, world.Root, world.Inherits);
+    }
 
     private static void Activate(Context context)
     {
@@ -110,8 +139,25 @@ public static class ScenarioHistory
             ScenarioContent.Clear();
             return;
         }
-        var world = ScenarioWorld.Locate(campaign.ScenarioId);
-        if (world is not null) { Use(world.HistoryFolder, world.Root, world.Inherits); ScenarioContent.Use(world.ContentFolders()); }
+        var fromWorkshop = campaign.ScenarioFlags?.Contains(ScenarioHistorySource.Marker + "/" + campaign.ScenarioId) == true;
+        ScenarioWorld world = null;
+        if (fromWorkshop && _loadRoots is not null)
+        {
+            var id = ScenarioHistorySource.Id(campaign.ScenarioId);
+            foreach (var root in _loadRoots.Reverse())
+            {
+                if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) continue;
+                var file = ScenarioHistorySource.PathIn(root, $"scenarios/{id}/scenario.json");
+                if (!File.Exists(file)) continue;
+                world = ScenarioWorld.Read(file);
+                break;
+            }
+        }
+        else world = ScenarioWorld.Locate(campaign.ScenarioId);
+        if (fromWorkshop && (world?.Manifest?.WorkshopFiles is null || world.Id != campaign.ScenarioId ||
+            world.HistoryFolder != campaign.HistoryFolder))
+            throw new InvalidDataException(Loc.Format("scenario.source.missing_fmt", campaign.ScenarioId));
+        if (world is not null) { UseWorld(world); ScenarioContent.Use(world.ContentFolders()); }
         else Use(campaign.HistoryFolder);
     }
 
@@ -152,6 +198,7 @@ public static class ScenarioHistory
     {
         inheritedCount = 0;
         var context = _active;
+        if (context.Opening?.TryFiles(category, out var local) == true) return local;
         if (ReferenceEquals(context, BaseContext)) return GameDataLoader.DataFiles("history", category, BaseFolder);
         var files = new List<string>();
         if (context.Inherits.TryGetValue(category, out var inherited) && !string.IsNullOrWhiteSpace(inherited) &&
@@ -170,6 +217,7 @@ public static class ScenarioHistory
     public static IReadOnlyList<string> OwnFiles(string category)
     {
         var context = _active;
+        if (context.Opening?.TryFiles(category, out var local) == true) return local;
         if (ReferenceEquals(context, BaseContext)) return GameDataLoader.DataFiles("history", category, BaseFolder);
         var files = new List<string>(GameDataLoader.DataFiles("history", category, context.Folder));
         files.AddRange(OwnFiles(context, category));
@@ -203,6 +251,11 @@ public static class ScenarioHistory
     public static IEnumerable<JsonDocument> Documents(string category)
     {
         var context = _active;
+        if (context.Opening?.TryFiles(category, out var local) == true)
+        {
+            foreach (var file in local) yield return DataDocumentParser.ParseDataDocument(file);
+            yield break;
+        }
         if (ReferenceEquals(context, BaseContext))
         {
             foreach (var document in GameDataLoader.DataDocuments("history", category, BaseFolder)) yield return document;

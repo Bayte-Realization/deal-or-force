@@ -544,7 +544,8 @@ public partial class MainMenuScene : Control
             {
                 if (_enteringScenario) return;
                 if (action is DealOrForceGame.ScenarioAction.Studio or DealOrForceGame.ScenarioAction.Flag
-                    or DealOrForceGame.ScenarioAction.Content or DealOrForceGame.ScenarioAction.Layout)
+                    or DealOrForceGame.ScenarioAction.Content or DealOrForceGame.ScenarioAction.Layout
+                    or DealOrForceGame.ScenarioAction.SourceHistory)
                 {
                     OpenFrontWorkshop(action, entry, root, error);
                     return;
@@ -568,7 +569,7 @@ public partial class MainMenuScene : Control
                     ? root : _scenarioModRoot;
                 Enter(action == DealOrForceGame.ScenarioAction.Play ? MenuIntent.NewCampaign : MenuIntent.Scenarios,
                     entry?.Id ?? "");
-            }, null, entries.Count > 0, compact, editGenerated: true);
+            }, null, entries.Count > 0, compact, editGenerated: true, historyWorkspace: root);
         GD.Print($"[scenario-menu] entries={entries.Count} build_us={Time.GetTicksUsec() - started}");
     }
 

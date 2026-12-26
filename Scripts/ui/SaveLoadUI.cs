@@ -603,7 +603,11 @@ public partial class DealOrForceGame
     {
         var root = SaveRoot;
         var fingerprint = ModFingerprint;
-        var result = await System.Threading.Tasks.Task.Run(() => SaveSystem.Load(root, slot, fingerprint, provinces));
+        // The editor workspace is a mod too. A disabled workspace must not
+        // override the campaigns of any enabled package with the same id.
+        var sourceRoots = ScenarioRoots.ToArray();
+        var result = await System.Threading.Tasks.Task.Run(() => ScenarioHistory.ReadWithRoots(sourceRoots,
+            () => SaveSystem.Load(root, slot, fingerprint, provinces)));
         EnsureLoadingAlive();
         DiagnosticLogs.Write(result.Success ? "system" : "errors", $"LOAD_RESULT slot={slot} success={result.Success} detail={result.Warning}");
         if (!result.Success)

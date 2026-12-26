@@ -21,7 +21,7 @@ internal static class WorkshopScenarioLoader
 
     internal static Action CaptureCatalogs()
     {
-        var history = (ScenarioHistory.Folder, ScenarioHistory.Root, ScenarioHistory.Inherits);
+        var restoreHistory = ScenarioHistory.Capture();
         var content = ScenarioContent.Folders;
         var layer = ModOverlayPolicy.ScenarioLayer;
         var previousMap = MapCatalog.ActiveMapId;
@@ -29,7 +29,7 @@ internal static class WorkshopScenarioLoader
         {
             MapCatalog.SetActiveMap(previousMap);
             ModOverlayPolicy.SetScenarioLayer(layer);
-            ScenarioHistory.Use(history.Folder, history.Root, history.Inherits);
+            restoreHistory();
             ScenarioContent.Use(content);
         };
     }

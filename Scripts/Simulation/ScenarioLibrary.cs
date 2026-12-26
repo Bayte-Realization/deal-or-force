@@ -101,6 +101,14 @@ public static class ScenarioLibrary
         IReadOnlyDictionary<string, bool> startSwitches = null)
     {
         var manifest = entry.Manifest;
+        if (manifest?.WorkshopHistory is not null)
+        {
+            // Revalidate the actual files. A chooser card can outlive a manual
+            // change, a removed source folder or an installed scenario update.
+            if (!ScenarioManifestLoader.TryParseFile(entry.ManifestFile, out manifest, out var errors) ||
+                manifest.WorkshopFiles is null || manifest.Id != entry.Id)
+                throw new InvalidDataException(Loc.Format("scenario.source.missing_fmt", entry.Id) + " " + string.Join(" ", errors));
+        }
         if (manifest is null && !string.IsNullOrWhiteSpace(entry.ManifestFile) && File.Exists(entry.ManifestFile))
             ScenarioManifestLoader.TryParseFile(entry.ManifestFile, out manifest, out _);
 
@@ -223,7 +231,7 @@ public static class ScenarioLibrary
     {
         var prefix = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         var path = Path.GetFullPath(Path.Combine(prefix, relative ?? ""));
-        if (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Path leaves its package.");
+        if (!path.StartsWith(prefix, ScenarioHistorySource.FileComparison)) throw new InvalidDataException("Path leaves its package.");
         return path;
     }
 }

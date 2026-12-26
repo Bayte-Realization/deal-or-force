@@ -8,6 +8,10 @@ Main menu → "Singleplayer" → "Scenarios & workshop". Pick a scenario, then a
 directly on the map. From the country picker you can go back with the "Scenarios / editor"
 button.
 
+To change diplomacy, factions or conflicts before the world is built, choose **History files**.
+The [scenario history guide](SCENARIO_HISTORY_WORKSHOP.md#english) covers the neutral switch,
+the mod folder layout and how to reopen a copy.
+
 "Create scenario from this world" saves an independent copy of the current campaign. It is a
 copy and nothing more: changing the date does not turn modern populations, economies and
 borders into a historically plausible world. Those have to be edited separately.
@@ -37,10 +41,8 @@ nations. They are not replaced with modern borders in authored scenarios. A scen
 is independent; ElapsedDays preserves the origin for the internal deadlines of orders and
 events. Do not zero it without recomputing the deadlines that depend on it.
 
-Only the built-in `2024` scenario, which has no world file, uses the old modern generator. A
-full scenario does not call it and does not receive modern armies, wars, country histories or
-border corrections on load. The modern generator is still in C# for now: not all of its
-original geography has been moved into a single world.json. Saves and network snapshots keep
+Generated scenarios use the selected era’s roster, borders and history when building a new
+campaign. A full snapshot already contains its armies, wars and borders. Saves and network snapshots keep
 the scenario identifier, and authored ones keep its rules as well. Old saves with no
 identifier are treated as the 2024 scenario.
 

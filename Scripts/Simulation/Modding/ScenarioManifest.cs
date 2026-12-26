@@ -302,6 +302,8 @@ public sealed class ScenarioManifest
     /// base world (<see cref="BaseWorld"/>).
     /// </summary>
     public string HistoryFolder { get; set; } = "";
+    internal ScenarioHistorySource WorkshopHistory { get; set; }
+    internal ScenarioHistorySource.Binding WorkshopFiles { get; set; }
 
     /// <summary>
     /// <c>"roster"</c>: the scenario's country list, a CSV path from the scenario's package
@@ -474,10 +476,17 @@ public static class ScenarioManifestLoader
         try
         {
             var json = ScenarioStartingHistory.Expand(StructuredData.ReadJson(filePath), filePath);
-            return TryParseJson(json, filePath, out manifest, out errors);
+            var valid = TryParseJson(json, filePath, out manifest, out errors);
+            if (manifest?.WorkshopHistory is { } source)
+            {
+                if (!valid) { manifest = null; return false; }
+                manifest.WorkshopFiles = source.Bind(manifest, filePath);
+            }
+            return valid;
         }
         catch (Exception ex)
         {
+            manifest = null;
             errors.Add($"{Path.GetFileName(filePath)}: {ex.Message}");
             return false;
         }
@@ -644,6 +653,7 @@ public static class ScenarioManifestLoader
                 }
             if (diplomacy.Count > 0) result.StartingDiplomacyJson = diplomacy.ToJsonString();
 
+            result.WorkshopHistory = ScenarioHistorySource.Parse(root, result);
             manifest = result;
             return !string.IsNullOrWhiteSpace(result.Id) && errors.Count == 0;
         }

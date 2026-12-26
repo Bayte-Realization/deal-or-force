@@ -262,7 +262,7 @@ public static class ScenarioCatalog
         var described = ScenarioWorld.Read(manifestPath);
         var world = described is { OwnWorld: true } ? described : null;
         if (world is null) ScenarioHistory.UseBase();
-        else ScenarioHistory.Use(world.HistoryFolder, world.Root, world.Inherits);
+        else ScenarioHistory.UseWorld(world);
         LastWorldErrors = new List<string>();
         // Its content folders (the era add-on, its own) lie over the base game's data from here; none for 2024.
         var missingContent = new List<string>();

@@ -1,0 +1,144 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using DealOrForce.Simulation;
+using Godot;
+
+namespace DealOrForce;
+
+public partial class ExportVerification
+{
+    private async Task VerifyScenarioSourceEditor(MainMenuScene menu)
+    {
+        var documents = System.Environment.GetEnvironmentVariable("DOF_VERIFICATION_DOCUMENTS");
+        var root = Path.Combine(GamePaths.Mods, "editor_workspace");
+        var isolated = HasIsolatedDocuments && Path.IsPathFullyQualified(documents) &&
+            Path.GetFullPath(root).StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(documents)) +
+                Path.DirectorySeparatorChar, ScenarioHistorySource.FileComparison);
+        Check(isolated, "scenario source verification needs an isolated workspace");
+        if (!isolated) return;
+        await ConfigureVerificationWindow();
+        var language = System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE");
+        if (language is "english" or "russian")
+        {
+            SettingsCatalog.Store("language", language);
+            menu.Call("ApplyMenuSetting", "language");
+        }
+
+        T Find<T>(string name) where T : Control => menu.FindChild(name, true, false) as T
+            ?? throw new InvalidOperationException("Missing history editor control " + name);
+        async Task Click(string name)
+        {
+            var control = Find<BaseButton>(name);
+            CheckFits(control, name);
+            var point = control.GetGlobalTransformWithCanvas() * (control.Size * .5f);
+            var viewport = control.GetViewport();
+            viewport.PushInput(new InputEventMouseButton { Position = point, ButtonIndex = MouseButton.Left,
+                ButtonMask = MouseButtonMask.Left, Pressed = true }, true);
+            viewport.PushInput(new InputEventMouseButton { Position = point, ButtonIndex = MouseButton.Left,
+                Pressed = false }, true);
+            await Wait(.2);
+        }
+        async Task AwaitBrowser()
+        {
+            for (var i = 0; i < 80 && menu.FindChild("ScenarioList", true, false) is null; ++i) await Wait(.1);
+            await Wait(.2);
+        }
+        Button Card(string id) => Find<ScrollContainer>("ScenarioList").FindChildren("*", "Button", true, false)
+            .OfType<Button>().Single(b => b.HasMeta("scenario_id") && b.GetMeta("scenario_id").AsString() == id);
+        async Task ReplaceText(string value)
+        {
+            var code = Find<CodeEdit>("HistorySourceCode");
+            code.GrabFocus();
+            code.SelectAll();
+            code.InsertTextAtCaret(value);
+            await Wait(.2);
+        }
+
+        Find<Button>("ScenariosEditor").EmitSignal(BaseButton.SignalName.Pressed);
+        await AwaitBrowser();
+        Card("2024_neutral").EmitSignal(BaseButton.SignalName.Pressed);
+        Check(Find<Button>("EditScenarioHistory").Visible, "neutral 2024 also exposes source history");
+        Card("2024").EmitSignal(BaseButton.SignalName.Pressed);
+        await Wait(.2);
+        CheckFits(Find<Button>("StartSelectedScenario"), "choose country beside history");
+        CheckFits(Find<Button>("EditSelectedScenario"), "map beside history");
+        await Capture("scenario-source-chooser");
+        await Click("EditScenarioHistory");
+        var host = menu.FindChild("FrontWorkshop", true, false) as DealOrForceGame;
+        Check(host is not null && host.VerificationWorld is null, "history files open in the menu without generating a campaign");
+        if (host is null) return;
+        var editor = Find<CodeEdit>("HistorySourceCode");
+        var file = Find<OptionButton>("HistorySourceFile");
+        var path = Find<Label>("HistorySourcePath");
+        var status = Find<Label>("HistorySourceStatus");
+        foreach (var control in new Control[] { editor, file, path, status, Find<LineEdit>("HistorySourceName"),
+            Find<LineEdit>("HistorySourceSearch"), Find<Label>("HistorySourceHint") })
+            CheckFits(control, control.Name.ToString());
+        Check(path.Size.Y >= 20 && path.Size.X >= 300 && path.GetLineCount() == 1, "full relative path has a readable line");
+        Check(editor.Size.Y >= 145 && file.ItemCount == 5 && path.Text.StartsWith("history/diplomacy/") &&
+            editor.Text.Contains("\"pacts\""), "five editable diplomacy files and a usable code area");
+        Check(!Find<Button>("HistorySourceSave").Text.Contains("scenario.source.") &&
+            Find<Button>("HistorySourceSave").Text == Loc.Get("scenario.source.create"), "translated copy action");
+        GD.Print($"SCENARIO_SOURCE lang={Loc.Language} touch={Platform.PlatformProfile.Current.IsTouchPrimary} " +
+            $"canvas={menu.GetViewport().GetVisibleRect().Size} editor={editor.GetGlobalRect()} status={status.GetGlobalRect()} path={path.GetGlobalRect()}");
+        await Capture("scenario-source-diplomacy");
+        await Click("HistoryFactions");
+        Check(file.ItemCount == 1 && path.Text.StartsWith("history/factions/"), "factions use their own source folder");
+        Find<LineEdit>("HistorySourceSearch").Text = "Ansar Allah";
+        await Click("HistorySourceFind");
+        Check(editor.GetSelectedText() == "Ansar Allah", "the search button selects a named faction");
+        await Capture("scenario-source-search");
+        await ReplaceText(editor.Text.Replace("Ansar Allah", "Harbour council"));
+        await Click("HistoryConflicts");
+        Check(file.ItemCount == 2 && path.Text.StartsWith("history/conflicts/"), "the conflicts folder contains both documents");
+        file.Select(1);
+        file.EmitSignal(OptionButton.SignalName.ItemSelected, 1L);
+        await Wait(.15);
+        var original = editor.Text;
+        Check(original.Contains("Russo-Ukrainian War"), "the second conflict document contains the original opening war");
+        await ReplaceText("{");
+        await Click("HistorySourceSave");
+        Check(string.IsNullOrEmpty(host.SavedSourceId) && status.Text.Contains("05_opening_wars.json"),
+            "invalid JSON names the file and keeps all edits in the draft");
+        await ReplaceText(original.Replace("Russo-Ukrainian War", "Harbour conflict"));
+        await Click("HistorySourceValidate");
+        Check(status.Text == Loc.Format("scenario.source.valid_fmt", "05_opening_wars.json"), "the corrected file validates");
+        await Click("HistoryDiplomacy");
+        await Click("HistoryConflicts");
+        Check(file.Selected == 1 && editor.Text.Contains("Harbour conflict"), "document choice and unsaved edits survive tab changes");
+        await Click("HistorySourceNeutral");
+        Check(Find<CheckButton>("HistorySourceNeutral").ButtonPressed &&
+            Find<Label>("HistorySourceHint").Text == Loc.Get("scenario.source.neutral_hint"),
+            "the neutral start explains home control and retains editable files");
+        await Click("HistorySourceSave");
+        var id = host.SavedSourceId;
+        Check(!string.IsNullOrEmpty(id), "a new history copy has a stable id");
+        if (string.IsNullOrEmpty(id)) return;
+        var manifest = Path.Combine(root, "scenarios", id, "scenario.json");
+        var wars = Path.Combine(root, "history", "conflicts", id, "05_opening_wars.json");
+        var factions = Path.Combine(root, "history", "factions", id, "00_factions.json");
+        Check(ScenarioManifestLoader.TryParseFile(manifest, out var saved, out _) &&
+            saved.NeutralStart && saved.WorkshopFiles is not null && saved.World.Length == 0 &&
+            File.ReadAllText(wars).Contains("Harbour conflict") && File.ReadAllText(factions).Contains("Harbour council") &&
+            !File.Exists(Path.Combine(root, "scenarios", id, "world.json")), "the copy saves two edited source files without a world snapshot");
+        await Capture("scenario-source-saved");
+        await Click("WorkshopScenarios");
+        await AwaitBrowser();
+        Check(Card(id).ButtonPressed, "the new copy is selected after closing the editor");
+        Check(Find<TextureRect>("ScenarioPlate").Texture is not null, "the saved copy can use the original picture");
+        Check(Find<Label>("ScenarioDescription").Text == Loc.Get("scenario.brief.2024_neutral"),
+            "a neutral copy displays a peaceful opening brief");
+        await Capture("scenario-source-copy");
+        await Click("EditScenarioHistory");
+        Check(Find<CheckButton>("HistorySourceNeutral").ButtonPressed &&
+            Find<Button>("HistorySourceSave").Text == Loc.Get("scenario.source.save"), "reopening the copy restores its settings");
+        await Click("HistoryFactions");
+        Check(Find<CodeEdit>("HistorySourceCode").Text.Contains("Harbour council"), "custom history reopens without falling back to stock");
+        await Click("WorkshopScenarios");
+        await Wait(.4);
+        Check(menu.FindChild("FrontWorkshop", true, false) is null && Card(id).ButtonPressed,
+            "browsing a saved file closes without a discard warning or creating another copy");
+    }
+}

@@ -70,7 +70,8 @@ public sealed class ScenarioWorld
     public readonly HashSet<string> Flags = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The history root the resolver reads after the base game's: empty for the base game's own scenarios.</summary>
-    public string Root => PackageRoot;
+    public string Root => _historyRoot ?? PackageRoot;
+    private string _historyRoot;
 
     /// <summary>The world a manifest describes, or null when there is no readable manifest.</summary>
     public static ScenarioWorld Read(string manifestPath)
@@ -105,6 +106,16 @@ public sealed class ScenarioWorld
         foreach (var (flag, on) in DefaultFlags)
             if (manifest.Flags.TryGetValue(flag, out var stated) ? stated : on)
                 world.Flags.Add(flag);
+        if (manifest.WorkshopFiles is { } source)
+        {
+            // Only the three editable catalogues are private. Roster, borders
+            // and era layers stay anchored to the verified installed scenario.
+            world._historyRoot = world.PackageRoot;
+            world.ScenarioDirectory = source.StockDirectory;
+            world.PackageRoot = PackageOf(source.StockDirectory);
+            world.Flags.Add(ScenarioHistorySource.SaveFlag(world.Id));
+        }
+        if (world.OwnWorld && manifest.NeutralStart) world.Flags.Remove(SeedsFactions);
         return world;
     }
 

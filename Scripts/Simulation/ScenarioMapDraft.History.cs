@@ -36,8 +36,8 @@ public sealed partial class ScenarioMapDraft
             foreach (var (path, keys) in files)
             {
                 if (!documents.TryGetValue(path, out var text)) continue;
-                var doc = JsonNode.Parse(text, documentOptions: GameDataLoader.ForgivingJson) as JsonObject;
-                if (doc is null || doc.Count != keys.Length || !keys.All(doc.ContainsKey))
+                var doc = ScenarioJsonFields.Object(text);
+                if (doc.Count != keys.Length || !keys.All(doc.ContainsKey))
                     throw new InvalidDataException(Loc.Format("Expected lists in {0}: {1}", path, string.Join(", ", keys)));
                 foreach (var key in keys)
                 {

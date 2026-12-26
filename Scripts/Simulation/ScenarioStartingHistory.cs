@@ -72,8 +72,7 @@ internal sealed class ScenarioStartingHistory
     {
         try
         {
-            return JsonNode.Parse(text, documentOptions: GameDataLoader.ForgivingJson) as JsonObject
-                ?? throw new InvalidDataException($"{path}: expected an object.");
+            return ScenarioJsonFields.Object(text);
         }
         catch (JsonException ex) { throw new InvalidDataException($"{path}: {ex.Message}", ex); }
     }
@@ -81,29 +80,28 @@ internal sealed class ScenarioStartingHistory
     // Stage a new baseline. Until the entire batch has committed, the editor must
     // compare against the original files, including on a second attempt after an error.
     internal static ScenarioStartingHistory Stage(string id, JsonObject manifest, ScenarioStartingHistory prior,
-        Dictionary<string, string> writes, Dictionary<string, string> expected)
+        Dictionary<string, string> writes, Dictionary<string, string> expected, bool detached = false)
     {
         var next = new ScenarioStartingHistory();
         manifest[Switch] = true;
         foreach (var (path, keys) in Files(id))
         {
-            var baseline = prior?._sources.GetValueOrDefault(path);
-            var doc = baseline is null ? new JsonObject() : Parse(baseline, path);
-            var changed = false;
+            var baseline = detached ? null : prior?._sources.GetValueOrDefault(path);
+            var source = baseline ?? prior?._sources.FirstOrDefault(pair =>
+                Path.GetFileName(pair.Key) == Path.GetFileName(path)).Value;
+            var doc = source is null ? new JsonObject() : Parse(source, path);
+            var edits = new JsonObject();
             foreach (var key in keys)
             {
                 var name = ManifestKey(key);
                 var values = manifest[name] as JsonArray ?? new JsonArray();
-                if (!JsonNode.DeepEquals(doc[key], values))
-                {
-                    changed = true;
-                    doc[key] = values.DeepClone();
-                }
+                if (source is null || doc.ContainsKey(key) || values.Count > 0)
+                    edits[key] = values.DeepClone();
                 manifest.Remove(name);
             }
             // A change elsewhere in the draft does not strip comments, spacing or
             // extension properties from a hand-edited history document.
-            writes[path] = changed ? doc.ToJsonString(Pretty) : baseline;
+            writes[path] = source is null ? edits.ToJsonString(Pretty) : ScenarioJsonFields.Set(source, edits);
             expected[path] = baseline;
             next._sources[path] = writes[path];
         }

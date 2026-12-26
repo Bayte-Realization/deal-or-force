@@ -21,6 +21,8 @@ public partial class MainMenuScene
         void ReturnToMenu(DealOrForceGame.ScenarioAction? next, string destination)
         {
             if (_frontWorkshop is null) return;
+            if (!string.IsNullOrEmpty(_frontWorkshop.SavedSourceId))
+                _selectedScenarioId = _frontWorkshop.SavedSourceId;
             _frontWorkshop.QueueFree();
             _frontWorkshop = null;
             _enteringScenario = false;
@@ -45,7 +47,7 @@ public partial class MainMenuScene
         {
             _frontWorkshop = DealOrForceGame.CreateFrontWorkshop(ReturnToMenu, root);
             AddChild(_frontWorkshop);
-            _frontWorkshop.OpenFrontTool(action);
+            _frontWorkshop.OpenFrontTool(action, entry);
             GD.Print($"[workshop] route=menu action={action} campaign=false build_us={Time.GetTicksUsec() - start}");
         }
         catch (Exception ex)
@@ -70,7 +72,7 @@ public partial class DealOrForceGame
     internal static DealOrForceGame CreateFrontWorkshop(Action<ScenarioAction?, string> exit, string root) =>
         new() { Name = "FrontWorkshop", MouseFilter = MouseFilterEnum.Ignore, _menuWorkshopExit = exit, _authorSelectedRoot = root };
 
-    internal void OpenFrontTool(ScenarioAction action)
+    internal void OpenFrontTool(ScenarioAction action, ScenarioEntry entry = null)
     {
         _modLoader.Discover();
         switch (action)
@@ -79,6 +81,7 @@ public partial class DealOrForceGame
             case ScenarioAction.Flag: OpenFlagEditor(""); break;
             case ScenarioAction.Content: OpenContentEditor(); break;
             case ScenarioAction.Layout: OpenVisualLayoutEditor(); break;
+            case ScenarioAction.SourceHistory: OpenScenarioSourceEditor(entry); break;
             default: throw new ArgumentOutOfRangeException(nameof(action));
         }
     }
@@ -89,6 +92,12 @@ public partial class DealOrForceGame
         var save = (key.CtrlPressed || key.MetaPressed) && Letter(key) == Key.S;
         if (!save && key.Keycode != Key.Escape) return;
         if (_authorCanvas.FindChildren("*", "Window", true, false).OfType<Window>().Any(w => w.Visible)) return;
+        if (save && _saveScenarioSource is { } saveHistory)
+        {
+            GetViewport().SetInputAsHandled();
+            saveHistory();
+            return;
+        }
         if (save && (!IsInstanceValid(_authorCode) || !IsInstanceValid(_authorTabs) || !_authorTabs.IsVisibleInTree())) return;
         GetViewport().SetInputAsHandled();
         if (save) AuthorOperation(true);

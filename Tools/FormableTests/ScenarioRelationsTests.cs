@@ -124,8 +124,62 @@ static class ScenarioRelationsTests
         updated.Save(mod);
         Check(File.ReadAllText(wars) == edit && ScenarioManifestLoader.TryParseFile(manifestPath, out var saved, out _) &&
             saved.StartingWars.Single().Name == "Changed on disk", "the game sees the manual edit after another save");
+        VerifyHandAuthoredCopy(mod, manifestPath, entry, updated, pacts, wars);
         File.Delete(wars);
         Check(!ScenarioManifestLoader.TryParseFile(manifestPath, out var missing, out _) && missing is null,
             "missing history fails closed instead of silently losing wars");
+    }
+
+    private static void VerifyHandAuthoredCopy(string mod, string manifestPath, ScenarioEntry entry, ScenarioMapDraft draft,
+        string pacts, string wars)
+    {
+        const string extra = "\"unrelated\" : { \"private_number\" : 1.2300000, \"title\":\"Привет\" },";
+        const string note = "// Keep my scenario notes.\n";
+        var metadata = note + File.ReadAllText(manifestPath).Insert(1, extra);
+        var text = note + File.ReadAllText(pacts).Insert(1, extra);
+        var warText = note + File.ReadAllText(wars).Insert(1, extra);
+        File.WriteAllText(manifestPath, metadata);
+        File.WriteAllText(pacts, text);
+        File.WriteAllText(wars, warText);
+        var destination = Path.Combine(mod, "another-mod");
+        const string id = "other_copy";
+        var copy = ScenarioMapDraft.OpenForEditing(entry, draft.ProvinceCount, destination, id);
+        copy.SetNeutralStart(false);
+        copy.AddStartingRelation("pact", "USA", "JPN");
+        var copyPath = copy.Save(destination);
+        var copyPacts = Path.Combine(destination, "history", "diplomacy", id, "00_pacts.json");
+        var copyWars = Path.Combine(destination, "history", "conflicts", id, "05_opening_wars.json");
+        Check(new[] { copyPath, copyPacts, copyWars }.All(file => File.ReadAllText(file).StartsWith(note) &&
+            File.ReadAllText(file).Contains(extra)) && File.ReadAllText(copyWars) == warText,
+            "a detached history copy keeps comments, unknown fields and exact unrelated numbers");
+        Check(File.ReadAllText(pacts) == text && File.ReadAllText(wars) == warText && File.ReadAllText(manifestPath) == metadata &&
+            ScenarioManifestLoader.TryParseFile(copyPath, out var copyMetadata, out _) && !copyMetadata.NeutralStart &&
+            copyMetadata.Id == id && copyMetadata.StartingDiplomacyJson.Contains("USA"),
+            "detaching never writes to the original and the new manifest uses its own history");
+
+        var commented = text.Replace("\"pacts\": [", "\"pacts\": [ /* my manual pair */");
+        Check(commented != text, "the manual list fixture contains a comment");
+        File.WriteAllText(pacts, commented);
+        var local = ScenarioMapDraft.OpenForEditing(entry, draft.ProvinceCount, mod, "unused");
+        local.AddStartingRelation("pact", "USA", "JPN");
+        var rejected = false;
+        try { local.Save(mod); } catch (InvalidDataException) { rejected = true; }
+        Check(rejected && local.Dirty && File.ReadAllText(pacts) == commented && File.ReadAllText(manifestPath) == metadata,
+            "the picker refuses to overwrite a manually annotated array");
+        File.WriteAllText(pacts, text);
+
+        var inline = note + """{"id":"other_copy","name":"Earlier version","world":"world.json","neutral_start":true,"starting_wars":[{"attacker":"JPN","defender":"KOR"}],"notes":{"a":1}}""";
+        File.WriteAllText(copyPath, inline);
+        var inlineEntry = new ScenarioEntry(id, "Earlier version", "", Path.Combine(Path.GetDirectoryName(copyPath)!, "world.json"), copyPath);
+        var legacy = ScenarioMapDraft.OpenForEditing(inlineEntry, copy.ProvinceCount, destination, "unused");
+        legacy.SetNeutralStart(false);
+        var docs = legacy.OpeningDocuments().ToDictionary(p => p.Key, p => p.Value);
+        docs[docs.Keys.Single(k => k.Contains("conflicts"))] = "{\"opening_wars\":[]}";
+        legacy.ApplyOpeningDocuments(docs);
+        legacy.Save(destination);
+        Check(File.ReadAllText(copyPath).StartsWith(note) && File.ReadAllText(copyPath).Contains("\"notes\":{\"a\":1}") &&
+            ScenarioManifestLoader.TryParseFile(copyPath, out var old, out _) && !old.NeutralStart &&
+            old.StartingWars.Count == 0 && !File.ReadAllText(copyPath).Contains("starting_history"),
+            "removing the last inline war and neutral flag leaves legacy metadata and layout intact");
     }
 }

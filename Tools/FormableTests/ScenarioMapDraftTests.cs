@@ -176,11 +176,15 @@ static class ScenarioMapDraftTests
                 JsonNode.DeepEquals(savedWorld["History"], modWorld["History"]), "roundtrip preserves unknown world and manifest fields history and random state");
             var twice = ScenarioMapDraft.OpenForEditing(authoredEntry, c.ProvinceMap.ProvinceCount, root, "unused_copy");
             Check(twice.Settings.Name == "Reopened scenario", "reopen reads latest metadata rather than stale library card");
+            // A hand-formatted manifest keeps its own spacing. Compare the
+            // actual original bytes, including whitespace and encoding.
+            var sourceWorldBytes = File.ReadAllBytes(worldPath);
+            var sourceManifestBytes = File.ReadAllBytes(manifestPath);
             var copiedRoot = Path.Combine(root, "copy_workspace");
             var copy = ScenarioMapDraft.OpenForEditing(authoredEntry, c.ProvinceMap.ProvinceCount, copiedRoot, "external_copy");
             Check(copy.Id == "external_copy" && !copy.HasSavedVersion && !copy.Dirty, "external scenario opens detached with a new identity");
             copy.Save(copiedRoot);
-            Check(File.ReadAllText(worldPath) == savedWorld.ToJsonString() && File.ReadAllText(manifestPath) == savedManifest.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }),
+            Check(File.ReadAllBytes(worldPath).SequenceEqual(sourceWorldBytes) && File.ReadAllBytes(manifestPath).SequenceEqual(sourceManifestBytes),
                 "saving external copy leaves original documents untouched");
             var untouched = File.ReadAllText(worldPath);
             File.AppendAllText(manifestPath, "\n ");
