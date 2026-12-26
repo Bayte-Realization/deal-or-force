@@ -43,6 +43,7 @@ internal sealed class ShellConstructionWorkspaceView
     private Button _financeTab;
     private bool _hasSig;
     private ShellLayoutProfile _profile;
+    private string _builtLanguage;
 
     public bool IsVisible => _layer is { Visible: true };
 
@@ -53,6 +54,7 @@ internal sealed class ShellConstructionWorkspaceView
 
     public void Build()
     {
+        _builtLanguage = Loc.Language;
         _layer = new Control
         {
             Name = "ShellConstructionWorkspaceLayer", Visible = false,
@@ -103,7 +105,7 @@ internal sealed class ShellConstructionWorkspaceView
         titleCol.AddThemeConstantOverride("separation", 1);
         head.AddChild(titleCol);
 
-        var h2 = new Label { Text = Loc.Get("shell.tab_build"), ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
+        var h2 = new Label { Name = "ShellConstructionTitle", Text = Loc.Get("shell.tab_build"), ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         h2.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
         h2.AddThemeFontSizeOverride("font_size", Ui.Text(22));
         h2.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
@@ -269,18 +271,21 @@ internal sealed class ShellConstructionWorkspaceView
         var chips = new HBoxContainer { ClipContents = true };
         chips.AddThemeConstantOverride("separation", 5);
         leftWrap.AddChild(chips);
+        var touch = IsTouch();
         foreach (var (cat, locKey) in ShellConstructionCards.Categories)
         {
             var captured = cat;
             var btn = new Button
             {
                 Name = "ShellBuildCat_" + cat, Text = Loc.Get(locKey),
-                CustomMinimumSize = new Vector2(0, 28), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+                CustomMinimumSize = new Vector2(0, touch ? 44 : 28), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                ClipText = !touch,
+                AutowrapMode = touch ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off,
+                TextOverrunBehavior = touch ? TextServer.OverrunBehavior.NoTrimming : TextServer.OverrunBehavior.TrimEllipsis,
                 MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None
             };
             btn.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-            btn.AddThemeFontSizeOverride("font_size", Ui.Text(12));
+            btn.AddThemeFontSizeOverride("font_size", touch ? Math.Max(14, Ui.Text(12)) : Ui.Text(12));
             btn.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); _activeCategory = captured; _localRev++; Refresh(); };
             chips.AddChild(btn);
             _categoryBtns[cat] = btn;
@@ -348,8 +353,28 @@ internal sealed class ShellConstructionWorkspaceView
         margin.AddChild(_queueList);
     }
 
+    // The title, category captions, search hint and ribbon are built once.
+    // A translated card alone leaves half of the catalogue in the old language.
+    private void RebuildForLanguage()
+    {
+        if (_builtLanguage == Loc.Language || _layer is null) return;
+        var visible = IsVisible;
+        var query = _searchInput.Text;
+        CancelCardBuild();
+        _catalogWorld = null;
+        _layer.GetParent().RemoveChild(_layer);
+        _layer.QueueFree();
+        _categoryBtns.Clear();
+        _hasSig = false;
+        Build();
+        if (_profile is not null) Layout(_profile);
+        _searchInput.Text = query;
+        _layer.Visible = visible;
+    }
+
     public void Open()
     {
+        RebuildForLanguage();
         _ctx.PlayCue?.Invoke("shell_drawer_slide");
         if (_ctx.GetSelectedState?.Invoke() is { } sel)
             _selectedStateMapIndex = sel.MapIndex;
@@ -393,6 +418,7 @@ internal sealed class ShellConstructionWorkspaceView
     public void Refresh()
     {
         if (!IsVisible || _ctx.World is not { } world) return;
+        RebuildForLanguage();
         var observer = ObserverUiRules.IsObserving(world, _ctx.IsObserverMode?.Invoke() ?? false);
         var n = ObserverUiRules.ResolveInspectedNation(world, _ctx.GetSelectedNation?.Invoke(), preferLanded: true);
         if (n is null) return;
@@ -428,6 +454,7 @@ internal sealed class ShellConstructionWorkspaceView
         var hc = new HashCode();
         hc.Add(n.Id); hc.Add(hud is { Version: > 0 } && hud.PlayerId == n.Id ? hud.Treasury : n.Treasury);
         hc.Add(n.ConstructionCapacity); hc.Add(targetState?.MapIndex ?? -1);
+        hc.Add(n.Gdp); hc.Add(BudgetCore.RatesSignature(n)); hc.Add(world.WarRevision);
         hc.Add(_activeCategory); hc.Add(_searchInput?.Text ?? "", StringComparer.Ordinal);
         hc.Add(_localRev); hc.Add(observer); hc.Add(Loc.Language, StringComparer.Ordinal);
         hc.Add(world.ElapsedDays); hc.Add(world.MapRevision); hc.Add(schedule.Count);

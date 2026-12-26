@@ -204,6 +204,20 @@ internal static class ShellConstructionCards
             col.AddChild(roiLbl);
         }
         card.TooltipText = Ui.Tip(string.IsNullOrEmpty(roi.DetailedTip) ? fullTip : fullTip + "\n\n" + roi.DetailedTip);
+        if (kind == BuildingKind.CivilianIndustry && targetState is not null && roi.HasMarketValue &&
+            EconomyCauseReading.FactoryRevenueChange(world, nation, roi.WeeklyValueAdded) is { } revenue)
+        {
+            var estimate = new Label
+            {
+                Name = "ShellFactoryRevenue",
+                Text = Loc.Format("eco.cause.factory", BudgetBreakdownAdapter.WeeklyMoney(revenue, signed: true)),
+                AutowrapMode = TextServer.AutowrapMode.WordSmart
+            };
+            estimate.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
+            estimate.AddThemeFontSizeOverride("font_size", isTouch ? Math.Max(14, Ui.Text(12)) : Ui.Text(12));
+            estimate.AddThemeColorOverride("font_color", Ui.Colour("shell.brass_hi"));
+            col.AddChild(estimate);
+        }
 
         BuildCardActionRow(ctx, col, world, nation, targetState, kind, id, cost, standingHere, observer, isTouch, actions);
         return card;
@@ -217,7 +231,7 @@ internal static class ShellConstructionCards
         row.AddThemeConstantOverride("separation", 5);
         col.AddChild(row);
 
-        var btnH = isTouch ? 40 : 34;
+        var btnH = isTouch ? 44 : 34;
         var ruleRefusal = BuildingRules.Refusal(world, nation, kind);
         var admissionRefusal = observer
             ? Loc.Get("obs.ui.action.readonly")
@@ -260,7 +274,7 @@ internal static class ShellConstructionCards
         var demolishTip = observer ? Loc.Get("obs.ui.action.readonly")
             : !canDemolish ? Loc.Get("shell.ws.build.demolish_none")
             : Loc.Format("shell.ws.build.demolish_tip_fmt", targetState.DisplayName, Fmt.Money(ConstructionCost.DemolitionProceeds(world, nation, targetState, kind)));
-        var demBtn = CreateSmallActionBtn(ctx, "ShellDemolishOne_" + id, "−", isTouch ? 40 : 34, btnH, !canDemolish,
+        var demBtn = CreateSmallActionBtn(ctx, "ShellDemolishOne_" + id, "−", isTouch ? 44 : 34, btnH, !canDemolish,
             demolishTip, () => actions.DemolishOne(kind));
         row.AddChild(demBtn);
     }
@@ -304,7 +318,7 @@ internal static class ShellConstructionCards
         var bName = new Label
         {
             Text = Loc.Get(def.Name), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
+            AutowrapMode = TextServer.AutowrapMode.WordSmart, VerticalAlignment = VerticalAlignment.Center
         };
         bName.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
         bName.AddThemeFontSizeOverride("font_size", Ui.Text(13));
@@ -314,14 +328,14 @@ internal static class ShellConstructionCards
         var regBtn = new Button
         {
             Text = region?.DisplayName ?? "—",
-            Flat = true, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
-            CustomMinimumSize = new Vector2(64, 24),
+            Flat = true, AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            CustomMinimumSize = new Vector2(80, isTouch ? 44 : 26), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             Disabled = region is null,
             TooltipText = region is null ? "" : Ui.Tip(Loc.Format("shell.ws.build.queue_focus_tip_fmt", region.DisplayName)),
             MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None
         };
         regBtn.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        regBtn.AddThemeFontSizeOverride("font_size", Ui.Text(11));
+        regBtn.AddThemeFontSizeOverride("font_size", isTouch ? Math.Max(14, Ui.Text(11)) : Ui.Text(11));
         regBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.brass_hi"));
         regBtn.Pressed += () => { if (region is not null) { ctx.PlayCue?.Invoke("ui_select"); onFocusRegion(region); } };
         top.AddChild(regBtn);

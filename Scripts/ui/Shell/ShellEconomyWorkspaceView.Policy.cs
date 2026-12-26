@@ -84,18 +84,31 @@ internal sealed partial class ShellEconomyWorkspaceView
         var bank = _tabButtons[^1];
         bank.Text = Loc.Get(HistoricalFinance.BankTab(world));
         bank.TooltipText = Ui.Tip(bank.Text);
+        if (_ctx.IsTouchMode?.Invoke() == true)
+        {
+            // GDP needs much less room than Central bank. Measure again when
+            // the bank becomes a mint or the player switches languages.
+            foreach (var tab in _tabButtons)
+            {
+                var width = tab.GetThemeFont("font").GetStringSize(tab.Text,
+                    fontSize: tab.GetThemeFontSize("font_size")).X;
+                tab.SizeFlagsStretchRatio = Math.Max(44f, width + 24f);
+                tab.CustomMinimumSize = new Vector2(0, 44);
+            }
+        }
         foreach (var node in _lineNodes.Values)
         {
             var name = Loc.Get(node.Line.NameFor(world));
             node.NameBtn.Text = (_focusedLineId == node.Line.Id ? "▾ " : "▸ ") + name;
             node.NameBtn.TooltipText = Ui.Tip(HistoricalFinance.UsesEarlyBudget(world)
                 ? name + "\n" + Loc.Get(node.Line.DescriptionFor(world)) : name);
-            node.NameBtn.CustomMinimumSize = new Vector2(BudgetNameColumnWidth(), 0);
+            node.NameBtn.CustomMinimumSize = new Vector2(BudgetNameColumnWidth(), _ctx.IsTouchMode?.Invoke() == true ? 44 : 0);
         }
     }
 
-    /// <summary>One width for every row's name, so the sliders start on one line: the widest name, 116 to 172.</summary>
-    private float BudgetNameColumnWidth() => _budgetNameWidth > 0f ? _budgetNameWidth : _budgetNameWidth = ShellEconomyCharts.WidestBudgetName(_ctx);
+    /// <summary>Keep sliders aligned and leave room for wrapped captions on touch screens.</summary>
+    private float BudgetNameColumnWidth() => _budgetNameWidth > 0f ? _budgetNameWidth :
+        _budgetNameWidth = _ctx.IsTouchMode?.Invoke() == true ? 236f : ShellEconomyCharts.WidestBudgetName(_ctx);
 
     private void BuildBudgetSliderRow(BudgetLine line)
     {
@@ -118,9 +131,17 @@ internal sealed partial class ShellEconomyWorkspaceView
 
         var name = Loc.Get(line.NameFor(_ctx.World));
         var nameBtn = new Button { Text = "▸ " + name, CustomMinimumSize = new Vector2(BudgetNameColumnWidth(), 0), Alignment = HorizontalAlignment.Left, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, TooltipText = Ui.Tip(name), MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None };
+        nameBtn.Name = "ShellEconomyRateName_" + line.Id;
+        if (_ctx.IsTouchMode?.Invoke() == true)
+        {
+            nameBtn.CustomMinimumSize = new Vector2(BudgetNameColumnWidth(), 44);
+            nameBtn.ClipText = false;
+            nameBtn.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            nameBtn.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+        }
         nameBtn.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
         nameBtn.AddThemeStyleboxOverride("hover", _ctx.BorderedBox("shell.plate_hover", "shell.engrave", 1, 2, 4, 1, 4, 1));
-        nameBtn.AddThemeFontOverride("font", _ctx.Font("shell.sans")); nameBtn.AddThemeFontSizeOverride("font_size", Ui.Text(12)); nameBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
+        nameBtn.AddThemeFontOverride("font", _ctx.Font("shell.sans")); nameBtn.AddThemeFontSizeOverride("font_size", StatementSize(12)); nameBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         nameBtn.Pressed += () => ToggleQuickBar(line);
         h.AddChild(nameBtn);
         var sideScaleMax = SideSliderMax(line.Side);
@@ -129,10 +150,10 @@ internal sealed partial class ShellEconomyWorkspaceView
         slider.Name = "ShellEconomyBudgetRate_" + line.Id;
         h.AddChild(slider);
         var rateLbl = new Label { CustomMinimumSize = new Vector2(46, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-        rateLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true)); rateLbl.AddThemeFontSizeOverride("font_size", Ui.Text(12)); rateLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
+        rateLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true)); rateLbl.AddThemeFontSizeOverride("font_size", StatementSize(12)); rateLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         h.AddChild(rateLbl);
         var moneyLbl = new Label { CustomMinimumSize = new Vector2(60, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-        moneyLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true)); moneyLbl.AddThemeFontSizeOverride("font_size", Ui.Text(11)); moneyLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
+        moneyLbl.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true)); moneyLbl.AddThemeFontSizeOverride("font_size", StatementSize(11)); moneyLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
         h.AddChild(moneyLbl);
         var quick = new HBoxContainer { Visible = false, ClipContents = true }; quick.AddThemeConstantOverride("separation", 4);
         wrap.AddChild(quick);
@@ -175,11 +196,11 @@ internal sealed partial class ShellEconomyWorkspaceView
 
     private void AddQuickDeltaChip(HBoxContainer parent, string label, Action onClick)
     {
-        var b = new Button { Text = Fmt.Pc(label), CustomMinimumSize = new Vector2(42, _profile?.TouchMode == true ? 40 : 25), MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None };
+        var b = new Button { Text = Fmt.Pc(label), CustomMinimumSize = _profile?.TouchMode == true ? new Vector2(48, 44) : new Vector2(42, 25), MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None };
         b.AddThemeStyleboxOverride("normal", _ctx.NineSlice("button_umber_9s", 8, 5, 2, 5, 2));
         b.AddThemeStyleboxOverride("hover", _ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 5, 2, 5, 2));
         b.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-        b.AddThemeFontSizeOverride("font_size", Ui.Text(11));
+        b.AddThemeFontSizeOverride("font_size", StatementSize(11));
         b.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         b.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); onClick(); };
         parent.AddChild(b);
@@ -242,8 +263,10 @@ internal sealed partial class ShellEconomyWorkspaceView
         if (_ctx.World?.Player is not { } n || BudgetCore.Find(lineId) is not { } line) return;
         var clamped = Math.Clamp(value, line.Minimum, line.Maximum);
         if (MathF.Abs(BudgetCore.RateOf(n, line) - clamped) < 0.00001f) return;
+        var before = ReadRateBeforeCommand(_ctx.World, n, line);
         _ctx.World.Commands.Enqueue(new SetPolicyRateCommand { IssuerId = n.Id, LineId = lineId, Value = clamped });
         _ctx.World.Commands.ApplyAll(_ctx.World);
+        BeginRateComparison(n, before, clamped);
         _hasEcoSig = false;
         Refresh();
         _ctx.RefreshAll?.Invoke();

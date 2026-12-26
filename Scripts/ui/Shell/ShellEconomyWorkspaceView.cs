@@ -248,7 +248,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         leftMargin.AddChild(_productionCol);
         _productionMethodsBox = null;
 
-        _budgetGrid = new GridContainer { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
+        _budgetGrid = new GridContainer { Columns = _profile?.Compact == true ? 1 : 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
         _budgetGrid.AddThemeConstantOverride("h_separation", 18);
         _budgetGrid.AddThemeConstantOverride("v_separation", 10);
         leftCol.AddChild(_budgetGrid);
@@ -474,6 +474,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         _layer.QueueFree();
         CancelPreviews();
         _lineNodes.Clear();
+        _outputPanels = null;
         _budgetInstitutionText = default;
         _focusedLineId = "";
         _budgetNameWidth = 0f;
@@ -506,7 +507,6 @@ internal sealed partial class ShellEconomyWorkspaceView
     {
         _profile = profile;
         if (_panel is null) return;
-        ShellContext.PlaceRect(_panel, profile.FullWorkspace);
         if (_closeBtn is not null)
         {
             var isTouch = profile.TouchMode || (DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true);
@@ -517,6 +517,9 @@ internal sealed partial class ShellEconomyWorkspaceView
             _baseStrip.Root.Columns = profile.Compact && profile.ViewportWidth < 1000f ? 2 : 4;
         if (_budgetGrid is not null) _budgetGrid.Columns = profile.Compact ? 1 : 2;
         if (_rightScroll is not null) _rightScroll.CustomMinimumSize = new Vector2(profile.Compact ? 280 : 336, 0);
+        // A PanelContainer cannot shrink below its children's current minimum.
+        // Apply the one-column budget before sizing it on narrow touch screens.
+        ShellContext.PlaceRect(_panel, profile.FullWorkspace);
     }
 
     public void Refresh()
@@ -564,6 +567,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         ecoHc.Add(atWar); ecoHc.Add(runningSites); ecoHc.Add(siteSlots); ecoHc.Add(gpActive); ecoHc.Add(gpDone);
         ecoHc.Add(_selectedQuarter); ecoHc.Add(_productionPage);
         ecoHc.Add(n.WeeklyExpenses); ecoHc.Add(n.WeeklyTaxIncome);
+        ecoHc.Add(n.LedgerClosedDay);
         ecoHc.Add(n.DebtInterestWeekly); ecoHc.Add(n.DebtArrears); ecoHc.Add(n.PaymentArrears);
         ecoHc.Add(n.DebtCondition); ecoHc.Add(n.SettledPlanKnown); ecoHc.Add(n.DebtMechanicActive);
         ecoHc.Add(world.FeatureEnabled("public_debt")); ecoHc.Add(world.Defines.DebtRestructuringFeeShare);
@@ -571,6 +575,8 @@ internal sealed partial class ShellEconomyWorkspaceView
         {
             ecoHc.Add(n.WeeklyCommodityValueAdded); ecoHc.Add(n.WeeklyServicesValueAdded);
             ecoHc.Add(n.WeeklyIntermediateBurn); ecoHc.Add(n.OutputScale);
+            ecoHc.Add(n.Productivity);
+            ecoHc.Add(_ctx.GetSelectedState?.Invoke()?.MapIndex ?? -1);
         }
         ecoHc.Add(_localEcoRev); ecoHc.Add(observer); ecoHc.Add(lang, StringComparer.Ordinal);
         ecoHc.Add(world.HistoricalEra?.Id); ecoHc.Add(Loc.Revision);
@@ -605,6 +611,7 @@ internal sealed partial class ShellEconomyWorkspaceView
                 ShellEconomyProductionMethods.BuildSection(_ctx, _productionCol, out _productionMethodsBox);
             }
             RefreshProductionSummary(world, n);
+            RefreshEconomyCause(world, n, reading, sheet);
             ShellEconomyProductionMethods.Refresh(_ctx, _productionMethodsBox, world, n, () => { _localEcoRev++; Refresh(); _ctx.RefreshAll?.Invoke(); });
         }
         else
@@ -628,6 +635,11 @@ internal sealed partial class ShellEconomyWorkspaceView
         ShellEconomyCharts.RefreshBaseMetricsStrip(_baseStrip, world, n, runningSites, siteSlots);
 
         RefreshWeeklyStatement(n, reading);
+        RefreshRateComparison(world, n, reading, observer);
+        // A profile may have arrived while the hidden controls still carried
+        // the wider minimum of the other language or orientation.
+        if (_profile is not null && _panel.Size.X > _profile.FullWorkspace.W + 1)
+            ShellContext.PlaceRect(_panel, _profile.FullWorkspace);
 
         var week = FiscalDiagnostics.Weekly(world, n, includeArrears: true);
         _fiscalWeek.Text = week;

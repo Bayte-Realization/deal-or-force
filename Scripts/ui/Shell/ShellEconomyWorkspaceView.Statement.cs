@@ -34,7 +34,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         if (IsVisible) Refresh();
     }
 
-    private VBoxContainer StatementPanel(VBoxContainer parent)
+    private VBoxContainer StatementPanel(Container parent)
     {
         var card = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         card.AddThemeStyleboxOverride("panel", _ctx.BorderedBox("shell.well_bottom", "shell.engrave", 1, 3, 10, 7, 10, 7));
@@ -49,7 +49,7 @@ internal sealed partial class ShellEconomyWorkspaceView
     {
         var text = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         text.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-        text.AddThemeFontSizeOverride("font_size", Ui.Text(12));
+        text.AddThemeFontSizeOverride("font_size", StatementSize(12));
         text.AddThemeColorOverride("font_color", Ui.Colour(tone));
         parent.AddChild(text);
         return text;
@@ -67,12 +67,12 @@ internal sealed partial class ShellEconomyWorkspaceView
             AutowrapMode = TextServer.AutowrapMode.WordSmart, VerticalAlignment = VerticalAlignment.Center
         };
         label.AddThemeFontOverride("font", _ctx.Font(total ? "shell.serif_semibold" : "shell.sans"));
-        label.AddThemeFontSizeOverride("font_size", Ui.Text(total ? 14 : 12));
+        label.AddThemeFontSizeOverride("font_size", StatementSize(total ? 14 : 12));
         label.AddThemeColorOverride("font_color", Ui.Colour(total ? "shell.paper" : "shell.paper_muted"));
         row.AddChild(label);
         var value = new Label { Name = name, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         value.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-        value.AddThemeFontSizeOverride("font_size", Ui.Text(total ? 17 : 13));
+        value.AddThemeFontSizeOverride("font_size", StatementSize(total ? 17 : 13));
         value.AddThemeColorOverride("font_color", Ui.Colour(total ? "shell.brass_hi" : "shell.paper"));
         row.AddChild(value);
         return value;
@@ -87,13 +87,16 @@ internal sealed partial class ShellEconomyWorkspaceView
         _balanceBigLabel = StatementRow(rows, "Balance", "ShellEconomyWeeklyBalance", total: true);
         _weeklyPlan = StatementLabel(rows, "shell.paper");
         _weeklyPlan.Name = "ShellEconomyWeeklyProjection";
+        BuildIncomeLink(rows);
     }
 
     private void RefreshWeeklyStatement(Nation n, BudgetReading reading)
     {
-        // Same initial-week rule as BudgetReading.Of. The first budget is a projection.
-        var initial = n.WeeklyBalance == 0f && n.WeeklyExpenses == 0f && n.WeeklyTaxIncome == 0f;
-        _weekCaption.Text = Loc.Get(initial ? "eco.statement.plan" : "eco.statement.settled");
+        // A new campaign can have a seeded plan before the first actual closing.
+        var initial = n.LedgerClosedDay < 0 ||
+            (n.WeeklyBalance == 0f && n.WeeklyExpenses == 0f && n.WeeklyTaxIncome == 0f);
+        var changed = initial && n.SettledPlanKnown && n.SettledRatesSignature != BudgetCore.RatesSignature(n);
+        _weekCaption.Text = Loc.Get(changed ? "eco.cause.initial" : initial ? "eco.statement.plan" : "eco.statement.settled");
         _weeklyRevenue.Text = BudgetBreakdownAdapter.WeeklyMoney(reading.Revenue, full: true);
         _weeklyExpenses.Text = BudgetBreakdownAdapter.WeeklyMoney(reading.Expenses, full: true);
         _balanceBigLabel.Text = BudgetBreakdownAdapter.WeeklyMoney(reading.Balance, signed: true, full: true);
@@ -111,7 +114,12 @@ internal sealed partial class ShellEconomyWorkspaceView
 
     private void BuildProductionSummary()
     {
-        var rows = StatementPanel(_productionCol);
+        _outputPanels = new GridContainer { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _outputPanels.AddThemeConstantOverride("h_separation", 10);
+        _outputPanels.AddThemeConstantOverride("v_separation", 8);
+        _productionCol.AddChild(_outputPanels);
+        _outputPanels.Resized += FitOutputPanels;
+        var rows = StatementPanel(_outputPanels);
         StatementLabel(rows, "shell.brass_hi").Text = Loc.Get("eco.output.title");
         _valueAddedRows = new VBoxContainer();
         rows.AddChild(_valueAddedRows);
@@ -120,8 +128,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         _annualOutput = StatementRow(rows, "eco.output.annual", "ShellEconomyAnnualOutput", total: true);
         _inputCost = StatementRow(rows, "eco.output.inputs", "ShellEconomyInputCost");
         _outputGuide = StatementLabel(rows, "shell.paper_muted");
-        _productionCol.AddChild(CreateFooterButton(Loc.Get("shell.tab_build"), primary: false,
-            () => { Close(); _ctx.OpenConstruction?.Invoke(); }));
+        BuildEconomyCause(rows);
     }
 
     private void RefreshProductionSummary(Campaign world, Nation n)
