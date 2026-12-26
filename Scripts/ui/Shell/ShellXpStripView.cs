@@ -385,6 +385,14 @@ internal sealed class ShellXpStripView
         _hasObsSig = false;
     }
 
+    private bool _showingEconomy;
+
+    public void ShowEconomyInstead(bool economy)
+    {
+        _showingEconomy = economy;
+        if (_strip is not null) _strip.Visible = !economy && _ctx.IsWatchingWorld?.Invoke() != true;
+    }
+
     public void Refresh(Campaign world, Nation player)
     {
         if (_strip is null || world is null) return;
@@ -392,8 +400,9 @@ internal sealed class ShellXpStripView
         RefreshObserverBadge(world, player, compact);
 
         var watchingWorld = (_ctx.IsWatchingWorld?.Invoke() ?? false) || player is null;
-        if (_strip.Visible == watchingWorld) _strip.Visible = !watchingWorld;
-        if (watchingWorld) return;
+        var hidden = watchingWorld || _showingEconomy;
+        if (_strip.Visible == hidden) _strip.Visible = !hidden;
+        if (hidden) return;
 
         var hs = _ctx.HudSnapshot is { Version: > 0 } snap && snap.PlayerId == player.Id ? snap : null;
         var aviation = hs?.AviationEnabled ?? world.FeatureEnabled("aviation");

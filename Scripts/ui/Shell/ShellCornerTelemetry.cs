@@ -149,6 +149,7 @@ internal static class ShellCornerTelemetry
         var perCapita = FormatGdpPerCapita(player.Gdp, player.Population);
         var sb = BorrowSb();
         sb.Append(Loc.Get("GDP")).Append(": ").Append(HudMoney.Detail(player.Gdp));
+        sb.Append('\n').Append(Loc.Get("hud.economy.output"));
         sb.Append('\n').Append(Loc.Get("GDP per head")).Append(": ").Append(perCapita);
         sb.Append('\n').Append(Loc.Format("shell.aaa.tip_weekly_output_fmt", Fmt.Money(player.Gdp / 52f)));
         if (MathF.Abs(growthPct) >= 0.05f)

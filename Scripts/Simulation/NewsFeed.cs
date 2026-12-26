@@ -121,7 +121,7 @@ public static class NewsFeed
         var emitted = 0;
         foreach (var line in Lines(campaign))
         {
-            if (Importance(line.Kind) < minimum && line.ActorId != playerId && line.TargetId != playerId) continue;
+            if (Importance(line.Kind) < minimum && (playerId < 0 || line.ActorId != playerId && line.TargetId != playerId)) continue;
             yield return line;
             if (take > 0 && ++emitted >= take) yield break;
         }
@@ -133,15 +133,19 @@ public static class NewsFeed
     /// </summary>
     public static IEnumerable<Line> Lines(Campaign campaign, long since = 0, int take = 0)
     {
-        if (campaign?.Player is null) yield break;
+        if (campaign is null || campaign.Player is null && !campaign.ObserverMode) yield break;
+        var recipient = campaign.ObserverMode ? null : campaign.Player;
         var emitted = 0;
         // The buffer is append-ordered (oldest first); the feed is news, so newest first.
-        for (var index = campaign.Chronicle.Entries.Count - 1; index >= 0; index--)
+        var entries = campaign.Chronicle.Entries;
+        for (var index = entries.Count - 1; index >= 0; index--)
         {
-            var entry = campaign.Chronicle.Entries[index];
+            var entry = entries[index];
+            // Both the ring and restored saves are ordered by sequence.
+            if (entry.Sequence <= since) yield break;
             // A covert operation's outcome is private, and news to the one country it names first.
-            var told = !entry.Public && entry.ActorId == campaign.Player.Id && CovertOperations.TellsActor(entry.Kind);
-            if (!entry.Public && !told || entry.Sequence <= since) continue;
+            var told = !entry.Public && recipient is not null && entry.ActorId == recipient.Id && CovertOperations.TellsActor(entry.Kind);
+            if (!entry.Public && !told) continue;
             yield return new Line(entry.Sequence, entry.Day, entry.Kind, TextFor(campaign, entry), entry.ActorId, entry.TargetId);
             if (take > 0 && ++emitted >= take) yield break;
         }

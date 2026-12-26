@@ -11,7 +11,7 @@ namespace DealOrForce;
 /// Seamless top-left L-corner plate: one continuous chamfered graphite & brushed-titanium frame
 /// joining the recessed natural-aspect flag pocket (Q), overall rank line, 2-row telemetry cells, and 64px rail.
 /// </summary>
-internal sealed class ShellCornerView
+internal sealed partial class ShellCornerView
 {
     private readonly ShellContext _ctx;
     private readonly ShellNavRailView _rail;
@@ -206,6 +206,7 @@ internal sealed class ShellCornerView
         AddStatCell(row, "Manpower", "Military", "icon_manpower", "shell.cap_manpower", () => _ctx.OpenRecruitment?.Invoke(-1));
         AddStatCell(row, "Capital", "State Affairs", "icon_shell_capital", "shell.cap_polweight", () => _ctx.ToggleScreen?.Invoke("State Affairs"));
         AddStatCell(row, "War", "Wars", "icon_wars", "shell.cap_war", () => _ctx.OpenWarLedger?.Invoke());
+        BuildMetricPages(row);
     }
 
     private void AddStatCell(HBoxContainer parent, string id, string screenMatch, string iconName, string capKey, Action onClick)
@@ -361,7 +362,7 @@ internal sealed class ShellCornerView
 
         var cellX0 = ox + (compact ? 82f : 120f);
         var cellCount = atWar ? 9 : 8;
-        var cellW = profile.StatCellWidth;
+        var cellW = LayoutMetricPages(profile, atWar, cellX0);
         var bedY = oy + (compact ? 4f : 6f);
         var bedH = profile.StatCellHeight;
 
@@ -380,7 +381,7 @@ internal sealed class ShellCornerView
         {
             var c = _cells[visibleOrder[i]];
             var isWar = c.Id == "War";
-            c.Box.Visible = !isWar || atWar;
+            c.Box.Visible = isWar ? atWar : ShowMetric(c.Id);
             c.Box.CustomMinimumSize = new Vector2(cellW, bedH);
             c.Icon.Visible = !textOnly;
             c.Icon.Position = new Vector2(ix, iy);
@@ -416,7 +417,7 @@ internal sealed class ShellCornerView
         }
 
         // The visible cells set the bed's minimum width. Apply the new rect after updating them.
-        ShellContext.PlaceRect(_cellsBed, new ShellRect(cellX0 - 2f, bedY, cellCount * cellW + 4f, bedH));
+        ShellContext.PlaceRect(_cellsBed, new ShellRect(cellX0 - 2f, bedY, cellCount * profile.StatCellWidth + 4f, bedH));
 
         _xpStrip.Layout(profile);
         _rail.Layout(profile);

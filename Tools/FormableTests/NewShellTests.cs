@@ -372,7 +372,23 @@ static class NewShellTests
         var peaceCalm = ShellMessages.Resolve(ShellMessagePreset.Calm, ShellMessageEvent.PeaceOffer, true, 1);
         var shortageCalm = ShellMessages.Resolve(ShellMessagePreset.Calm, ShellMessageEvent.CommodityShortage, true, 1);
         Check(nuclearCalm.PauseClock && nuclearCalm.ShowNewspaperCard, "Calm pauses on nuclear strike");
-        Check(!worldCalm.PauseClock && worldCalm.ShowNewspaperCard && !worldCalm.AddAlertRow, "Calm shows non-pausing world news card");
+        Check(!worldCalm.PauseClock && worldCalm.ShowNewspaperCard && !worldCalm.AddAlertRow, "Calm permits a non-pausing world card when the player requests the full feed");
+        static ShellMessageDelivery Card(ShellMessageEvent evt, bool direct = false, string mode = "important", bool observing = false) =>
+            ShellMessages.ResolveHeadline(ShellMessagePreset.Calm, evt, direct, observing, mode);
+        var bulletin = Card(ShellMessageEvent.WorldNews);
+        Check(ShellMessages.ClassifyNewsKind("war_started") == ShellMessageEvent.WarDeclared &&
+              ShellMessages.ClassifyNewsKind("peace_signed") != ShellMessageEvent.PeaceOffer &&
+              ShellMessages.ClassifyNewsKind("construction_completed") == ShellMessageEvent.ConstructionFinished,
+              "the chronicle distinguishes declarations, signed treaties and completed construction");
+        Check(!bulletin.ShowNewspaperCard && bulletin.WriteLog && !bulletin.PauseClock, "Calm keeps unrelated headlines in the journal");
+        Check(!Card(ShellMessageEvent.WarDeclared).ShowNewspaperCard && !Card(ShellMessageEvent.WarDeclared).PauseClock &&
+              Card(ShellMessageEvent.WarDeclared, true).PauseClock, "a foreign war does not stop the clock, our war does");
+        Check(Card(ShellMessageEvent.WorldNews, true).ShowNewspaperCard && !Card(ShellMessageEvent.WorldNews, true, "off").ShowNewspaperCard &&
+              !Card(ShellMessageEvent.WorldNews, false, "mine").ShowNewspaperCard, "the news filter also applies to the new shell");
+        Check(Card(ShellMessageEvent.NuclearStrike, false, "off").ShowNewspaperCard &&
+              Card(ShellMessageEvent.PeaceOffer, true, "off").ShowNewspaperCard, "an automatic stop always carries its reason");
+        Check(Card(ShellMessageEvent.WorldNews, observing: true).ShowNewspaperCard &&
+              Card(ShellMessageEvent.WorldNews, mode: "all").ShowNewspaperCard, "observers and the full feed still get world cards");
         Check(peaceCalm.PauseClock && peaceCalm.ShowNewspaperCard && peaceCalm.AddAlertRow, "Calm pauses on player peace offer");
         Check(!shortageCalm.PauseClock && !shortageCalm.ShowNewspaperCard && shortageCalm.AddAlertRow, "Calm routes routine shortage to alert row only");
 

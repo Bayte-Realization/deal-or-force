@@ -81,7 +81,7 @@ public sealed class ShellNewsPacer
     public static bool IsUrgentKind(string kind)
     {
         var k = (kind ?? "").Trim().ToLowerInvariant();
-        return k is "nuclear" or "nuclear_strike" or "war" or "war_declared" or "invasion"
+        return k is "nuclear" or "nuclear_strike" or "nuclear_retaliation" or "war" or "war_started" or "war_declared" or "invasion"
             or "ultimatum" or "demand" or "peace" or "peace_treaty" or "truce"
             or "defcon" or "nuclear_alert" or "encirclement";
     }
@@ -90,8 +90,8 @@ public sealed class ShellNewsPacer
     {
         if (urgent) return ShellNewsPriority.Urgent;
         var kind = (line?.Kind ?? "").Trim().ToLowerInvariant();
-        if (kind is "nuclear" or "nuclear_strike") return ShellNewsPriority.Urgent;
-        if (kind is "war" or "war_declared" or "invasion" or "peace" or "peace_treaty" or "truce" or "encirclement")
+        if (kind is "nuclear" or "nuclear_strike" or "nuclear_retaliation") return ShellNewsPriority.Urgent;
+        if (kind is "war" or "war_started" or "war_declared" or "invasion" or "peace" or "peace_treaty" or "peace_signed" or "truce" or "encirclement")
             return ShellNewsPriority.War;
         if (kind is "ultimatum" or "demand" or "defcon" or "nuclear_alert" or "crisis" or "coup" or "rebellion")
             return ShellNewsPriority.Crisis;

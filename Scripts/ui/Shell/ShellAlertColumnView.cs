@@ -105,11 +105,17 @@ internal sealed partial class ShellAlertColumnView
         _ctx.ReportsRoot.AddChild(_sheet);
         ChromePlateArt.AttachSurfaceTexture(_sheet, "laid_paper", 0.26f);
 
-        _sheetStack = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+        var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+        column.AddThemeConstantOverride("separation", 0);
+        _sheet.AddChild(column);
+        BuildTouchBriefing(column);
+        _sheetStack = new VBoxContainer { Name = "ShellBriefingDetails", MouseFilter = Control.MouseFilterEnum.Pass };
         _sheetStack.AddThemeConstantOverride("separation", 0);
-        _sheet.AddChild(_sheetStack);
+        column.AddChild(_sheetStack);
 
-        _inboxBar.Build(_sheetStack);
+        _inboxHost = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
+        _sheetStack.AddChild(_inboxHost);
+        _inboxBar.Build(_inboxHost);
 
         _alertRows = new VBoxContainer { Name = "ShellAlertRows", MouseFilter = Control.MouseFilterEnum.Pass };
         _alertRows.AddThemeConstantOverride("separation", 0);
@@ -353,8 +359,9 @@ internal sealed partial class ShellAlertColumnView
 
     public void ToggleOutliner()
     {
+        _briefingOpen = true;
         _outlinerOpen = !_outlinerOpen;
-        _hasSnapHash = false;
+        _hasPreSnapHash = _hasSnapHash = false;
         _ctx.PlayCue?.Invoke("shell_drawer_slide");
         Refresh();
     }
@@ -397,9 +404,10 @@ internal sealed partial class ShellAlertColumnView
         _sheet.Position = new Vector2(profile.AlertColumn.X, profile.AlertColumn.Y);
         _sheet.CustomMinimumSize = new Vector2(profile.AlertColumn.W, 0);
         _inboxBar.SetCompact(profile.Compact);
+        ApplyBriefingLayout();
         FitSheetBounds();
         PlaceNewsCard();
-        if (compactChanged) _hasSnapHash = false;
+        if (compactChanged) _hasPreSnapHash = _hasSnapHash = false;
     }
 
     private void PlaceNewsCard()
@@ -521,8 +529,12 @@ internal sealed partial class ShellAlertColumnView
         _hasSnapHash = true;
         _lastSnapHash = snapHash;
 
-        RebuildAlertRows(snap);
-        RebuildOutlinerRows(snap);
+        RefreshTouchBriefing(snap, isObs);
+        if (_sheetStack.Visible)
+        {
+            RebuildAlertRows(snap);
+            RebuildOutlinerRows(snap);
+        }
 
         // Fit unified sheet height tightly to its actual contents — zero empty hanging box!
         FitSheetBounds();
@@ -599,7 +611,7 @@ internal sealed partial class ShellAlertColumnView
 
         // Cap visible scroll viewport height so open Outliner never collides with the bottom-right Minimap or MapBar!
         var prof = _profile ?? _ctx.ResolveViewportProfile(atWar: false);
-        var inboxH = _inboxBar.IsVisible ? ShellInboxBarView.HeightForLayout(compact) : 0f;
+        var inboxH = BriefingHeight(compact);
         var availBelowAlerts = Math.Max(72f, ColumnHeight(prof) - inboxH - MattersHeight(snap) - 46f);
         var maxVisibleH = Math.Min(prof.TouchMode ? 136f : (compact ? 148f : 196f), availBelowAlerts);
         var estH = Math.Min(maxVisibleH, rendered * (compact ? 26f : 31f) + snap.OutlinerGroups.Count * 22f + 10f);
@@ -631,13 +643,15 @@ internal sealed partial class ShellAlertColumnView
         {
             _newsBatchBuffer.Clear();
             foreach (var line in NewsFeed.Lines(world, _newsSeenSeq, 12)) _newsBatchBuffer.Add(line);
+            // A private entry also advances the source cursor. Otherwise the snapshot
+            // asks for a live world read on every frame until the next public entry.
+            _newsSeenSeq = entries[^1].Sequence;
             for (var i = _newsBatchBuffer.Count - 1; i >= 0; i--)
             {
                 var line = _newsBatchBuffer[i];
-                if (line.Sequence > _newsSeenSeq) _newsSeenSeq = line.Sequence;
                 _messages.RecordLine(line, refresh: i == 0);
-                var involvesPlayer = HeadlinePopups.TieOf(world, line) != HeadlineTie.World;
-                var delivery = _messages.Resolve(ShellMessageModalView.ClassifyNewsKind(line.Kind), involvesPlayer);
+                var involvesPlayer = ShellMessages.DirectlyInvolves(line, world.Player);
+                var delivery = _messages.Headline(ShellMessages.ClassifyNewsKind(line.Kind), involvesPlayer);
                 if (delivery.PauseClock && !(_ctx.IsPaused?.Invoke() ?? true)) _ctx.TogglePause?.Invoke();
                 if (delivery.ShowNewspaperCard)
                 {

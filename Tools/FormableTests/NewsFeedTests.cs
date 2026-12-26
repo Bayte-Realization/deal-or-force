@@ -77,5 +77,19 @@ static class NewsFeedTests
         var headlines = NewsFeed.Headlines(c, 8).Select(line => line.Kind).ToArray();
         Check(headlines.Contains("world_war_began") && !headlines.Contains("aid_sent"),
             "the rail shows the war between two other powers and skips the aid");
+        c.ObserverMode = true;
+        c.SetPlayer(-1);
+        c.Chronicle.Record(c, "decision_taken", kor.Id, -1, subject: "private", isPublic: false);
+        c.Chronicle.Record(c, "aid_sent", usa.Id, -1);
+        Check(c.Player is null && NewsFeed.Lines(c).Any(l => l.Kind == "world_war_began") &&
+              !NewsFeed.Lines(c).Any(l => l.Kind == "decision_taken") &&
+              !NewsFeed.Headlines(c, 12).Any(l => l.Kind == "aid_sent"),
+              "an observer without a seat sees public history but no private ledger or false match on country -1");
+        var cursor = c.Chronicle.Entries[^1].Sequence;
+        for (var i = 0; i < WorldChronicle.Capacity + 3; i++)
+            c.Chronicle.Record(c, "aid_sent", usa.Id, chn.Id, isPublic: i % 2 == 0);
+        var newest = c.Chronicle.Entries[^1].Sequence;
+        Check(NewsFeed.Lines(c, newest - 5).Select(l => l.Sequence).SequenceEqual(new[] { newest, newest - 2, newest - 4 }) &&
+              NewsFeed.Lines(c, cursor).Count() == WorldChronicle.Capacity / 2, "the news cursor survives ring wrap and skips private entries");
     }
 }

@@ -128,7 +128,7 @@
   "shell.ws.modal.preset_pill_calm": "ТИХО",
   "shell.ws.modal.preset_pill_focus": "АВТОПАУЗА",
   "shell.ws.modal.preset_pill_dispatch": "НА КАРТЕ",
-  "shell.ws.modal.preset_tip_calm": "Спокойно записывает важные события в ленту без остановки времени.",
+  "shell.ws.modal.preset_tip_calm": "Мировые новости остаются в журнале. Прямая угроза, предложение мира или ядерный удар ставят игру на паузу.",
   "shell.ws.modal.preset_tip_focus": "Автоматически ставит игру на паузу при кризисах и объявлении войн.",
   "shell.ws.modal.preset_tip_dispatch": "Показывает живые сводки и сигналы на карте, не прерывая ход времени.",
   "shell.ws.modal.pin_tip": "Закрепить сводку вверху ленты.",

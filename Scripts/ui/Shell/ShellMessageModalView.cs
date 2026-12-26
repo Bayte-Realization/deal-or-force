@@ -63,21 +63,9 @@ internal sealed class ShellMessageModalView
     public ShellMessageDelivery Resolve(ShellMessageEvent evt, bool involvesPlayer) =>
         ShellMessages.Resolve(CurrentPreset, evt, involvesPlayer, _ctx.GetSpeed?.Invoke() ?? 1);
 
-    public static ShellMessageEvent ClassifyNewsKind(string kind) => (kind ?? "").Trim().ToLowerInvariant() switch
-    {
-        "war" or "war_declared" or "invasion" => ShellMessageEvent.WarDeclared,
-        "ultimatum" or "demand" => ShellMessageEvent.UltimatumReceived,
-        "defcon" or "nuclear_alert" => ShellMessageEvent.DefconChanged,
-        "nuclear" or "nuclear_strike" => ShellMessageEvent.NuclearStrike,
-        "peace" or "peace_treaty" or "truce" => ShellMessageEvent.PeaceOffer,
-        "encirclement" => ShellMessageEvent.ArmyEncircled,
-        "battle_lost" or "defeat" => ShellMessageEvent.BattleLost,
-        "election" => ShellMessageEvent.ElectionSoon,
-        "research" or "technology" => ShellMessageEvent.ResearchFinished,
-        "shortage" => ShellMessageEvent.CommodityShortage,
-        "construction" => ShellMessageEvent.ConstructionFinished,
-        _ => ShellMessageEvent.WorldNews
-    };
+    public ShellMessageDelivery Headline(ShellMessageEvent evt, bool direct) =>
+        ShellMessages.ResolveHeadline(CurrentPreset, evt, direct, _ctx.IsObserverMode?.Invoke() ?? false,
+            SettingsCatalog.Chosen(HeadlinePopups.Setting), _ctx.GetSpeed?.Invoke() ?? 1);
 
     public void RecordLine(NewsFeed.Line line, bool refresh = true)
     {
@@ -96,7 +84,7 @@ internal sealed class ShellMessageModalView
     public void AnnounceChapter(NewsFeed.Line line, ShellNewsPacer pacer)
     {
         RecordLine(line);
-        if (!Resolve(ShellMessageEvent.WorldNews, involvesPlayer: false).ShowNewspaperCard) return;
+        if (!Headline(ShellMessageEvent.WorldNews, direct: false).ShowNewspaperCard) return;
         pacer.Offer(line, "shell.ws.modal.chapter_pill",
             ShellNewsPacer.ClassifyPriority(line, urgent: false, involvesPlayer: false, NewsFeed.Importance(line.Kind)), urgent: false);
     }
@@ -636,7 +624,7 @@ internal sealed class ShellMessageModalView
 
     private void AddDispatchRow(Campaign world, NewsFeed.Line line, bool pinned)
     {
-        var (catKey, accentTok) = ResolveCategoryVisual(ClassifyNewsKind(line.Kind));
+        var (catKey, accentTok) = ResolveCategoryVisual(ShellMessages.ClassifyNewsKind(line.Kind));
         var card = new PanelContainer
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,

@@ -21,6 +21,12 @@ public partial class ExportVerification
 {
     private async Task VerifyThreeMatters(DealOrForceGame game)
     {
+        await ConfigureVerificationWindow();
+        if (HasIsolatedDocuments && System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE") is "english" or "russian")
+        {
+            Loc.Language = System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE");
+            game.Call("RefreshLocalisedText");
+        }
         var world = game.VerificationWorld;
         var played = world.NationByTag("POL") ?? world.Nations.First(n => n.Population > 0 && !n.Landless);
         SettingsCatalog.Store("ui_shell", "classic");
@@ -37,6 +43,7 @@ public partial class ExportVerification
         SettingsCatalog.Store("ui_shell", "new");
         game.Call("ApplySetting", "ui_shell");
         await Wait(.4);
+        await VerifyTouchBriefing(game, false);
         var rows = Rows(game, "ShellAlertRows");
         Check(rows.Count(r => r.Name.ToString().StartsWith("ShellMatter_", StringComparison.Ordinal)) is > 0 and <= 3, "the new shell shows three matters at most");
         Check(rows.Where(r => r.Name.ToString().StartsWith("ShellMatter_", StringComparison.Ordinal))
@@ -61,6 +68,7 @@ public partial class ExportVerification
         await Wait(.6);
         world = game.VerificationWorld;
         Check(world.ObserverMode && world.Player is null, "the world is watched and nobody is in the seat");
+        await VerifyTouchBriefing(game, true);
         Check(WatcherRowsOnly(game, out var strange), "the new shell's column is the world's" + strange);
         foreach (var shell in new[] { "classic", "new", "classic" })
         {
@@ -146,6 +154,74 @@ public partial class ExportVerification
         Check(SameView(game.VerificationCameraTarget, last), "and the camera stays where it was left");
     }
 
+    private async Task VerifyTouchBriefing(DealOrForceGame game, bool watching)
+    {
+        var toggle = game.FindChild("ShellBriefingToggle", true, false) as Button;
+        var panel = game.FindChild("ShellBriefingDetails", true, false) as Control;
+        var mail = game.FindChild("ShellBriefingMail", true, false) as Button;
+        var sheet = game.FindChild("ShellAlertColumn", true, false) as Control;
+        var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        Check(toggle?.IsVisibleInTree() == touch, "one-line briefing follows touch input");
+        if (!touch || toggle is null || panel is null || sheet is null) return;
+        Check(!panel.IsVisibleInTree() && sheet.Size.Y <= 76f, "the map starts with just a compact briefing");
+        Check(mail is not null && mail.IsVisibleInTree() != watching, "the mail shortcut belongs to a player");
+        await Capture(watching ? "briefing-observer" : "briefing-player");
+        if (!watching)
+        {
+            await VerifyTouchReadouts(game);
+            await ClickCampaignIdentity(game.FindChild("ShellBriefingNews", true, false) as Button, "news journal");
+            Check(game.FindChild("ShellRecentNewsModal", true, false) is Control { Visible: true }, "the news journal opens from the map");
+            await ClickCampaignIdentity(game.FindChild("CloseShellNewsModal", true, false) as Button, "close news journal");
+            await Wait(.2);
+        }
+        await ClickCampaignIdentity(toggle, "expand briefing");
+        Check(panel.IsVisibleInTree(), "expansion exposes the full list and outliner");
+        await ClickCampaignIdentity(toggle, "collapse briefing");
+        Check(!panel.IsVisibleInTree() && sheet.Size.Y <= 76f, "the map is free again after folding");
+        await ClickCampaignIdentity(toggle, "reopen briefing");
+    }
+
+    private async Task VerifyTouchReadouts(DealOrForceGame game)
+    {
+        Button ButtonNamed(string name) => game.FindChild(name, true, false) as Button;
+        bool Visible(string name) => game.FindChild(name, true, false) is Control c && c.IsVisibleInTree();
+        var page = ButtonNamed("ShellMetricPage");
+        var war = Visible("ShellStat_War");
+        if (page?.IsVisibleInTree() == true)
+        {
+            Check(Visible("ShellStat_Treasury") && Visible("ShellStat_Manpower") && !Visible("ShellStat_GDP"),
+                "the first touch page shows cash and reserves");
+            await ClickCampaignIdentity(page, "economic figures");
+            Check(Visible("ShellStat_GDP") && Visible("ShellStat_Population") && Visible("ShellStat_Inflation") &&
+                Visible("ShellStat_Debt") && Visible("ShellOutputNote") && !Visible("ShellStat_Manpower") &&
+                war == Visible("ShellStat_War"), "the second page explains GDP and retains the war indicator");
+            await Wait(.4);
+            var note = game.FindChild("ShellOutputText", true, false) as Label;
+            Check(note?.IsVisibleInTree() == true && note.Size.X > 120 && note.Size.Y > 10 &&
+                  note.Text == Loc.Get("hud.economy.short") && note.GetVisibleLineCount() > 0,
+                  "the output explanation occupies a visible line under the figures");
+            await Capture("briefing-economy");
+            await ClickCampaignIdentity(page, "back to first figures");
+            Check(!Visible("ShellOutputNote") && Visible("ShellStat_Capital") && Visible("ShellStat_Stability"),
+                "the first page restores government indicators");
+        }
+        else Check(Visible("ShellStat_Treasury") && Visible("ShellStat_Population"), "wide touch layouts expose all figures");
+        var clock = game.FindChild("ShellClockState", true, false) as Label;
+        var pause = ButtonNamed("ShellDatePauseButton");
+        Check(clock?.Text.Contains(Loc.Format("hud.clock.paused", game.VerificationClockSpeed)) == true, "paused state includes selected speed");
+        await ClickCampaignIdentity(pause, "start time");
+        Check(clock?.Text == Loc.Format("hud.clock.running", game.VerificationClockSpeed), "running state replaces pause immediately");
+        await Capture("briefing-running");
+        await ClickCampaignIdentity(pause, "pause time");
+        Check(clock?.Text == Loc.Format("hud.clock.paused", game.VerificationClockSpeed), "second tap returns to pause");
+        await ClickCampaignIdentity(ButtonNamed("ShellTouchMode_BoxSelect"), "select with a box");
+        var toast = game.FindChild("ShellTouchModeToastLabel", true, false) as Label;
+        Check(toast?.IsVisibleInTree() == true && toast.Text == Loc.Get("mobile.mode.box.toast"),
+            "box selection gives the gesture without hover");
+        await Capture("briefing-box");
+        await ClickCampaignIdentity(ButtonNamed("ShellTouchMode_Select"), "return to selection");
+    }
+
     private static List<Button> Rows(Node game, string container) =>
         (game.FindChild(container, true, false)?.FindChildren("*", "Button", true, false) ?? new Godot.Collections.Array<Node>())
             .OfType<Button>().Where(b => !b.IsQueuedForDeletion()).ToList();
@@ -175,6 +251,7 @@ public partial class ExportVerification
 
 public partial class DealOrForceGame
 {
+    internal int VerificationClockSpeed => _speed;
     internal DirectorCamera VerificationDirector => _director;
     internal bool VerificationFlatMap => _globe.IsFlatMap;
     internal void VerificationToggleProjection() => ToggleProjection();

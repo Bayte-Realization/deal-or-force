@@ -87,7 +87,9 @@ public partial class DealOrForceGame
             GetHudSnapshot = () => _simRunner.ReadHudSnapshot(_campaign),
             GetPresentationDate = () => _simRunner.ReadPresentationDate(_campaign),
             GetViewportSize = () => _hudLayer?.Size is { X: >= 320f, Y: >= 240f } sz ? sz : GetViewportRect().Size,
-            IsPaused = () => _campaign?.IsPaused ?? true,
+            // A second alert may arrive before the published HUD has caught up with a pause.
+            IsPaused = () => _simRunner.IsActive && ReferenceEquals(_simRunner.Campaign, _campaign)
+                ? _simRunner.DesiredPaused : _campaign?.IsPaused ?? true,
             GetSpeed = () => _speed,
             IsObserverMode = () => _observerMode || (_campaign?.ObserverMode ?? false),
             IsFreeCameraMode = () => _freeCameraMode,

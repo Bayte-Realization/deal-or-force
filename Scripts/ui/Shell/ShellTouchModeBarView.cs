@@ -50,10 +50,11 @@ internal sealed class ShellTouchModeBarView
         var touch = _ctx.IsTouchMode?.Invoke() ?? (PlatformProfile.Current?.IsTouchPrimary == true);
         if (!touch) return;
 
-        _normalStyle = _ctx.NineSlice("button_umber_9s", 8, 2, 3, 2, 3);
+        _normalStyle = _ctx.NineSlice("button_umber_9s", 8, 2, 16, 2, 2);
         _hoverStyle = Ui.ChromeBox("shell.plate_hover", 0.90f, "shell.brass_hi", 0.85f, cornerRadius: 3, borderWidth: 1, padX: 2, padY: 3);
         _activeStyle = Ui.ChromeBox("shell.well_top", 0.96f, "shell.brass_hi", 0.95f, cornerRadius: 3, borderWidth: 1, padX: 2, padY: 3, leftBorderWidth: 3);
 
+        _activeStyle.ContentMarginTop = _hoverStyle.ContentMarginTop = 16f;
         _panel = new PanelContainer
         {
             Name = "ShellTouchModeBar",
@@ -104,7 +105,8 @@ internal sealed class ShellTouchModeBarView
                 MouseDefaultCursorShape = Control.CursorShape.PointingHand
             };
             btn.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-            btn.AddThemeFontSizeOverride("font_size", Ui.ChromeText(10));
+            btn.AddThemeFontSizeOverride("font_size", Ui.ChromeText(11));
+            btn.Draw += () => DrawGesture(btn, captured);
             btn.Pressed += () =>
             {
                 _ctx.PlayCue?.Invoke("ui_select");
@@ -138,12 +140,55 @@ internal sealed class ShellTouchModeBarView
             CustomMinimumSize = new Vector2(260, 0)
         };
         _toastLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        _toastLabel.AddThemeFontSizeOverride("font_size", Ui.ChromeText(11));
+        _toastLabel.AddThemeFontSizeOverride("font_size", Ui.ChromeText(13));
         _toastLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         _toastPanel.AddChild(_toastLabel);
         _ctx.Root.AddChild(_toastPanel);
 
         Refresh();
+    }
+
+    private void DrawGesture(Button button, TouchTapMode mode)
+    {
+        var mid = new Vector2(Mathf.Round(button.Size.X * .5f), 11f);
+        var ink = Ui.Colour(_lastMode == mode ? "shell.brass_hi" : "shell.paper_muted");
+        void Stroke(float ax, float ay, float bx, float by) =>
+            button.DrawLine(mid + new Vector2(ax, ay), mid + new Vector2(bx, by), ink, 1.5f, true);
+        switch (mode)
+        {
+            case TouchTapMode.Select:
+                button.DrawArc(mid, 6f, 0, Mathf.Tau, 24, ink, 1.4f, true);
+                button.DrawCircle(mid, 2f, ink);
+                break;
+            case TouchTapMode.BoxSelect:
+                for (var sign = -1; sign <= 1; sign += 2)
+                {
+                    Stroke(-8, sign * 5, -4, sign * 5);
+                    Stroke(4, sign * 5, 8, sign * 5);
+                    Stroke(sign * 8, -5, sign * 8, 5);
+                    button.DrawCircle(mid + new Vector2(sign * 2.5f, 0), 1.6f, ink);
+                }
+                break;
+            case TouchTapMode.Order:
+                button.DrawCircle(mid + new Vector2(-7, 4), 2f, ink);
+                Stroke(-6, 4, 0, 4);
+                Stroke(0, 4, 0, -3);
+                Stroke(0, -3, 8, -3);
+                Stroke(4, -7, 8, -3);
+                Stroke(4, 1, 8, -3);
+                break;
+            case TouchTapMode.Pan:
+                for (var sign = -1; sign <= 1; sign += 2)
+                {
+                    Stroke(0, 0, sign * 8, 0);
+                    Stroke(0, 0, 0, sign * 6);
+                    Stroke(sign * 5, -3, sign * 8, 0);
+                    Stroke(sign * 5, 3, sign * 8, 0);
+                    Stroke(-3, sign * 3, 0, sign * 6);
+                    Stroke(3, sign * 3, 0, sign * 6);
+                }
+                break;
+        }
     }
 
     public void SetModalObscured(bool obscured)

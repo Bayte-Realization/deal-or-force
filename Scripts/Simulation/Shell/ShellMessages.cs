@@ -41,6 +41,44 @@ public static class ShellMessages
 {
     public const string PresetSetting = "ui_shell_message_preset";
 
+    // Actors on either side count. A border, alliance or common enemy does not make
+    // a foreign treaty our treaty. Keep the chosen preset's safety stops visible.
+    public static bool DirectlyInvolves(NewsFeed.Line line, Nation player) =>
+        player is { IsHuman: true } && line is not null &&
+        (line.ActorId == player.Id || line.TargetId == player.Id);
+
+    public static ShellMessageDelivery ResolveHeadline(
+        ShellMessagePreset preset, ShellMessageEvent evt, bool direct, bool observing,
+        string headlineMode, int speed = 1)
+    {
+        var delivery = Resolve(preset, evt, direct, speed);
+        if (!delivery.ShowNewspaperCard || delivery.PauseClock || delivery.Speed5SafetyPause) return delivery;
+        var visible = headlineMode switch
+        {
+            "off" => false,
+            "mine" => direct,
+            "all" => true,
+            _ => direct || observing || preset != ShellMessagePreset.Calm
+        };
+        return visible ? delivery : delivery with { ShowNewspaperCard = false };
+    }
+
+    public static ShellMessageEvent ClassifyNewsKind(string kind) => (kind ?? "").Trim().ToLowerInvariant() switch
+    {
+        "war" or "war_started" or "war_declared" or "invasion" => ShellMessageEvent.WarDeclared,
+        "ultimatum" or "demand" => ShellMessageEvent.UltimatumReceived,
+        "defcon" or "nuclear_alert" => ShellMessageEvent.DefconChanged,
+        "nuclear" or "nuclear_strike" or "nuclear_retaliation" => ShellMessageEvent.NuclearStrike,
+        "peace" or "peace_treaty" or "truce" => ShellMessageEvent.PeaceOffer,
+        "encirclement" => ShellMessageEvent.ArmyEncircled,
+        "battle_lost" or "defeat" => ShellMessageEvent.BattleLost,
+        "election" => ShellMessageEvent.ElectionSoon,
+        "research" or "technology" => ShellMessageEvent.ResearchFinished,
+        "shortage" => ShellMessageEvent.CommodityShortage,
+        "construction" or "construction_completed" => ShellMessageEvent.ConstructionFinished,
+        _ => ShellMessageEvent.WorldNews
+    };
+
     public static ShellMessagePreset ParsePreset(string value) => (value ?? "").Trim().ToLowerInvariant() switch
     {
         "focus" or "paradox" => ShellMessagePreset.Focus,

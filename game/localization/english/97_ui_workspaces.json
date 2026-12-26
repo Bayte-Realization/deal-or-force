@@ -128,7 +128,7 @@
   "shell.ws.modal.preset_pill_calm": "FEED ONLY",
   "shell.ws.modal.preset_pill_focus": "AUTO-PAUSE",
   "shell.ws.modal.preset_pill_dispatch": "MAP FEED",
-  "shell.ws.modal.preset_tip_calm": "Logs major events quietly without interrupting campaign speed.",
+  "shell.ws.modal.preset_tip_calm": "Keep other countries’ news in the journal. Pause for a direct threat, a peace offer or a nuclear strike.",
   "shell.ws.modal.preset_tip_focus": "Pauses campaign time automatically on critical crises and war declarations.",
   "shell.ws.modal.preset_tip_dispatch": "Streams live map dispatches and alerts while keeping time flowing.",
   "shell.ws.modal.pin_tip": "Pin dispatch to the top of the feed.",

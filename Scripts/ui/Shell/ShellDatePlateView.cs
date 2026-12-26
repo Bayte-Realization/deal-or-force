@@ -100,7 +100,7 @@ internal sealed class ShellDatePlateView
 
     private void BuildDateLine(Control canvas)
     {
-        _dateRunningStyle = Ui.ChromeBox("shell.plate_top", 0.30f, "shell.engrave", 0.65f, cornerRadius: 2, borderWidth: 1);
+        _dateRunningStyle = Ui.ChromeBox("shell.state.positive", 0.12f, "shell.state.positive", 0.80f, cornerRadius: 2, borderWidth: 1, leftBorderWidth: 3);
         _datePausedStyle = Ui.ChromeBox("shell.state.warning", 0.14f, "shell.state.warning", 0.65f, cornerRadius: 2, borderWidth: 1, leftBorderWidth: 3);
         _dateObserverStyle = Ui.ChromeBox("shell.state.info", 0.14f, "shell.state.info", 0.72f, cornerRadius: 2, borderWidth: 1, leftBorderWidth: 3);
         _dateHoverStyle = Ui.ChromeBox("shell.plate_hover", 0.84f, "shell.brass_hi", 0.82f, cornerRadius: 2, borderWidth: 1);
@@ -171,6 +171,7 @@ internal sealed class ShellDatePlateView
 
         _stateNoteLabel = new Label
         {
+            Name = "ShellClockState",
             Text = Loc.Get("shell.paused_note"),
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
@@ -524,8 +525,8 @@ internal sealed class ShellDatePlateView
         _dateLabel.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 16 : (compact ? 12 : 16)));
         _weekdayLabel.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 11 : (compact ? 10 : 12)));
         _weekdayLabel.Visible = !compact && !touch;
-        _stateNoteLabel.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 12 : (compact ? 10 : 12)));
-        _stateNoteLabel.CustomMinimumSize = new Vector2(touch ? 78f : (compact ? 54f : 86f), 0f);
+        _stateNoteLabel.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 15 : (compact ? 11 : 13)));
+        _stateNoteLabel.CustomMinimumSize = new Vector2(touch ? 100f : (compact ? 73f : 98f), 0f);
 
         ShellContext.PlaceRect(_ruledStroke, new ShellRect(d1X + (compact && !touch ? 22f : 28f), d1Y + d1H - 1f, d1W - (compact && !touch ? 26f : 32f), 5f));
         _ruledStroke.QueueRedraw();
@@ -582,7 +583,7 @@ internal sealed class ShellDatePlateView
 
         ApplyDateAndClockState(
             _ctx.GetPresentationDate?.Invoke() ?? world.Date,
-            hud?.IsPaused ?? (_ctx.IsPaused?.Invoke() ?? true),
+            _ctx.IsPaused?.Invoke() ?? (hud?.IsPaused ?? true),
             Math.Clamp(_ctx.GetSpeed?.Invoke() ?? (hud?.Speed ?? 1), 1, _speedChevrons.Length),
             _ctx.IsObserverMode?.Invoke() ?? (hud?.ObserverMode ?? world.ObserverMode));
     }
@@ -678,14 +679,12 @@ internal sealed class ShellDatePlateView
             _lastObserverMode = observing;
             _lastStateLang = lang;
             _pauseGlyph.Texture = _ctx.Icon(paused ? "icon_shell_play" : "icon_shell_pause");
-            _pauseGlyph.Modulate = Ui.Colour(observing ? "shell.state.info" : (paused ? "shell.state.warning" : "shell.brass_hi"));
+            var stateColor = paused ? "shell.pause_amber" : "shell.state.positive";
+            _pauseGlyph.Modulate = Ui.Colour(stateColor);
             _datePauseBtn.AddThemeStyleboxOverride("normal",
                 observing ? _dateObserverStyle : (paused ? _datePausedStyle : _dateRunningStyle));
-            _stateNoteLabel.Text = observing
-                ? (paused ? Loc.Get("shell.obs.date_paused") : Loc.Format("shell.obs.date_running_fmt", speed))
-                : (paused ? Loc.Get("shell.paused_note") : Loc.Format("shell.running_note", speed));
-            _stateNoteLabel.AddThemeColorOverride("font_color", Ui.Colour(
-                observing ? "shell.state.info" : (paused ? "shell.pause_amber" : "shell.brass_hi")));
+            _stateNoteLabel.Text = Loc.Format(paused ? "hud.clock.paused" : "hud.clock.running", speed);
+            _stateNoteLabel.AddThemeColorOverride("font_color", Ui.Colour(stateColor));
             foreach (var c in _speedChevrons) c.QueueRedraw();
         }
     }

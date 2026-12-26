@@ -46,7 +46,14 @@ internal sealed partial class ShellAlertColumnView
     /// </summary>
     private void SyncMattersSeat(Campaign world, Nation player, bool observing)
     {
+        var changedMode = _mattersObserving != observing;
         _mattersObserving = observing;
+        if (changedMode)
+        {
+            _briefingOpen = _outlinerOpen = _moreOpen = false;
+            _hasPreSnapHash = _hasSnapHash = false;
+            ApplyBriefingLayout();
+        }
         var seat = observing || player is null ? _mattersSeat : player.Id;
         if (ReferenceEquals(world, _mattersWorld) && seat == _mattersSeat) return;
         // The text of a restored alert can be identical to its predecessor
@@ -58,6 +65,9 @@ internal sealed partial class ShellAlertColumnView
         _snoozes.Clear();
         _viewedAlerts.Clear();
         _moreOpen = false;
+        _briefingOpen = false;
+        _outlinerOpen = false;
+        ApplyBriefingLayout();
         _localMutationRev++;
     }
 
@@ -83,8 +93,9 @@ internal sealed partial class ShellAlertColumnView
     // phone text can make the priorities taller than the space above the minimap.
     private void FitPriorities(float columnHeight)
     {
-        if (_priorities is null) return;
-        var free = columnHeight - _sheet.GetThemeStylebox("panel").GetMinimumSize().Y;
+        if (_priorities is null || !_sheetStack.Visible) return;
+        var free = columnHeight - _sheet.GetThemeStylebox("panel").GetMinimumSize().Y -
+                   (_briefingRow.Visible ? _briefingRow.GetCombinedMinimumSize().Y : 0f);
         foreach (var node in _sheetStack.GetChildren())
             if (node is Control { Visible: true } child && child != _alertRows)
                 free -= child.GetCombinedMinimumSize().Y;
@@ -101,7 +112,7 @@ internal sealed partial class ShellAlertColumnView
         if (rows == 0) return 0f;
         var compact = _profile?.Compact ?? false;
         var column = _profile is null ? 360f : ColumnHeight(_profile);
-        var above = (_inboxBar.IsVisible ? ShellInboxBarView.HeightForLayout(compact) : 0f) +
+        var above = BriefingHeight(compact) +
                     _matterRowsHeight + RestRowHeight + 4f;
         var below = 46f + (_outlinerOpen ? 92f : 0f);
         var minimum = MattersTouch && _outlinerOpen ? RestRowHeight : RestRowHeight * 2f;
