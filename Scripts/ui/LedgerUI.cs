@@ -51,6 +51,21 @@ public partial class DealOrForceGame
 
         var panel = TexturedPanel(_ledgerLayer);
         Ui.Place(panel, "modal.ledger");
+        // The translated navigation buttons can widen their column a frame after
+        // the ledger opens. Reuse the workspace inset when that measurement arrives.
+        if (_hudNavigationPanel is { } navigation)
+        {
+            var layer = _ledgerLayer;
+            void FitBesideNavigation()
+            {
+                if (layer.Visible) FitWorkspaceNavigationInset(layer);
+            }
+            navigation.Resized += FitBesideNavigation;
+            layer.TreeExiting += () =>
+            {
+                if (IsInstanceValid(navigation)) navigation.Resized -= FitBesideNavigation;
+            };
+        }
 
         var rows = PanelRows(panel, 22, 16, 9);
         var playerView = ActionButton("Player nation", () =>

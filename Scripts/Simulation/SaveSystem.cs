@@ -197,6 +197,7 @@ public static partial class SaveSystem
         payload.IsPaused = true;
         payload.History.Clear();
         payload.Chronicle.Clear();
+        payload.ChronicleHandovers = null;
         payload.Chapters = null;
         payload.MapTimeline = null;
         payload.ScenarioTerritories = ScenarioTerritoriesForExport(campaign, payload.ProvinceOwner);
@@ -1502,6 +1503,8 @@ public static partial class SaveSystem
         public List<ConstructionProject> Construction = new();
         public List<PendingCampaignEvent> PendingEvents = new();
         public List<ChronicleEntry> Chronicle = new();
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<long, SuccessionBrief> ChronicleHandovers;
         /// <summary>The chronicle's chapters (ChronicleChapters). Absent in a save from before them.</summary>
         public ChapterBookSave Chapters;
         /// <summary>The political map through the years (MapTimeline.Export). Absent in a save from before it.</summary>
@@ -1672,6 +1675,7 @@ public static partial class SaveSystem
             save.Construction = new List<ConstructionProject>(campaign.Construction);
             save.PendingEvents = new List<PendingCampaignEvent>(campaign.PendingEvents);
             save.Chronicle = new List<ChronicleEntry>(campaign.Chronicle.Entries);
+            save.ChronicleHandovers = WorldChronicle.CaptureHandovers(save.Chronicle);
             save.Chapters = campaign.Chronicle.ExportChapters();
             save.MapTimeline = campaign.MapTimeline.Export();
             save.ActiveVacancies = campaign.ActiveOrder.Snapshot();
@@ -1974,7 +1978,7 @@ public static partial class SaveSystem
             if (Fallen is not null)
                 foreach (var id in Fallen) campaign.Fallen.Add(id);
 
-            campaign.Chronicle.Restore(Chronicle);
+            campaign.Chronicle.Restore(Chronicle, ChronicleHandovers);
             campaign.Chronicle.RestoreChapters(Chapters);
             campaign.MapTimeline.Restore(MapTimeline);
             campaign.ActiveOrder.Restore(campaign.Relations, Relations, false, ActiveVacancies);

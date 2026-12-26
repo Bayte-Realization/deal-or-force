@@ -335,7 +335,9 @@ public static partial class ElectoralPolitics
     {
         var e = n.Elections;
         if (e is null || e.TransferOnDay < 0 || e.Winner.Length == 0) return;
-        if (Rulers.OfficeOf(n).Dual)
+        bool cabinet = Rulers.OfficeOf(n).Dual;
+        var handover = SuccessionBrief.Before(c, n, cabinet, "election_transfer");
+        if (cabinet)
         {
             n.HeadOfGovernmentName = e.Winner; n.HeadOfGovernmentTrait = e.WinnerTrait;
             n.HeadOfGovernmentBirthYear = e.WinnerBirthYear; n.HeadOfGovernmentSinceDay = c.ElapsedDays;
@@ -358,6 +360,7 @@ public static partial class ElectoralPolitics
         PoliticalCareers.Sync(c, n);
         e.WinnerPartyId = "";
         NationalModifiers.Invalidate(n);
+        handover?.Record(c, n, e.Winner);
         c.Chronicle.Record(c, "election_transfer", n.Id, place: e.Winner); c.MarkStrategicChange();
     }
 }

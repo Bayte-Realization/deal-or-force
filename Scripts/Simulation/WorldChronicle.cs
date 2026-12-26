@@ -7,7 +7,10 @@ namespace DealOrForce.Simulation;
 /// <summary>Facts emitted only by successful simulation actions; no UI-owned state or inferred causes.</summary>
 [System.Text.Json.Serialization.JsonConverter(typeof(ChronicleEntryConverter))]
 public sealed record ChronicleEntry(long Sequence, int Day, GameDate Date, string Kind,
-    int ActorId, int TargetId, string ActorName, string TargetName, string Subject, string Place, bool Public);
+    int ActorId, int TargetId, string ActorName, string TargetName, string Subject, string Place, bool Public)
+{
+    internal SuccessionBrief Handover { get; init; }
+}
 
 public sealed partial class WorldChronicle
 {
@@ -73,11 +76,19 @@ public sealed partial class WorldChronicle
             (world ? e.Public : e.ActorId == countryId || e.TargetId == countryId))
         .OrderByDescending(e => e.Sequence).ToArray();
 
-    internal void Restore(IEnumerable<ChronicleEntry> entries)
+    internal void Restore(IEnumerable<ChronicleEntry> entries,
+        IReadOnlyDictionary<long, SuccessionBrief> handovers = null)
     {
         ClearRing();
         if (entries is not null)
-            foreach (var entry in entries.Where(e => e is not null).OrderBy(e => e.Sequence).TakeLast(Capacity)) Push(entry);
+            foreach (var entry in entries.Where(e => e is not null).OrderBy(e => e.Sequence).TakeLast(Capacity))
+            {
+                if (entry is { Public: false, Kind: SuccessionBrief.Kind } && handovers is not null &&
+                    handovers.TryGetValue(entry.Sequence, out var note) && note is not null &&
+                    note.Owner == entry.ActorId && note.Began <= entry.Day && entry.Day < note.Expires)
+                    Push(entry with { Handover = note });
+                else Push(entry);
+            }
         _next = _count == 0 ? 1 : Entries.Max(e => e.Sequence) + 1;
     }
 }

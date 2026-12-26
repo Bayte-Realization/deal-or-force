@@ -163,6 +163,9 @@ public static class NewsFeed
     public static string TextFor(Campaign campaign, ChronicleEntry entry)
     {
         if (entry is null) return "";
+        if (entry.Handover is { } handover)
+            return campaign?.IsHumanControlled(campaign.Player) == true && campaign.Player.Id == entry.ActorId
+                ? handover.Describe(campaign, entry) : "";
         string Country(int id, string recorded) => CountryText(campaign, id, recorded);
         var subject = entry.Kind is "ultimatum_accepted" or "ultimatum_refused" or
             "mainland_campaign_launched" or "mainland_bridgehead" or "mainland_rally" or "mainland_defection"

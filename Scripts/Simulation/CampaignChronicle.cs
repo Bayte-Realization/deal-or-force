@@ -17,14 +17,15 @@ public static class CampaignChronicle
 
     /// <summary>
     /// Newest first, at most <see cref="Limit"/>. An empty book is one sentence, not a blank.
-    /// <paramref name="viewer"/> decides which private lines are visible; it defaults to the
-    /// country being read.
+    /// <paramref name="viewer"/> defaults to the player. Opening another country's ledger
+    /// does not grant that country's access to private entries.
     /// </summary>
     public static IReadOnlyList<Line> Read(Campaign campaign, Nation country, Nation viewer = null)
     {
         if (campaign?.Chronicle is null || country is null)
             return new[] { Blank() };
-        viewer ??= country;
+        viewer ??= campaign.Player;
+        if (!campaign.IsHumanControlled(viewer)) viewer = null;
         var wars = OpenWars(campaign, country.Id);
         var found = new List<Line>(Limit);
         var entries = campaign.Chronicle.Entries;
@@ -32,6 +33,9 @@ public static class CampaignChronicle
         {
             var entry = entries[index];
             if (entry is null || !Visible(viewer, entry) || !Concerns(country.Id, entry, wars)) continue;
+            // A save re-written by a v2 reader predating the optional detail table can
+            // retain the private row without the facts needed to describe it.
+            if (entry.Kind == SuccessionBrief.Kind && entry.Handover is null) continue;
             found.Add(Describe(campaign, entry));
         }
         return found.Count == 0 ? new[] { Blank() } : found;
@@ -66,6 +70,8 @@ public static class CampaignChronicle
 
     private static Line Describe(Campaign campaign, ChronicleEntry entry)
     {
+        if (entry.Handover is { } handover)
+            return new Line(entry.Sequence, entry.Kind, handover.Decision, handover.Describe(campaign, entry));
         var stored = entry.Subject ?? "";
         var kind = KindText(campaign, entry);
         var text = entry.Date.Display() + " · " + kind;

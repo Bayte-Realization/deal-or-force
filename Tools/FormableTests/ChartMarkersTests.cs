@@ -51,6 +51,7 @@ static class ChartMarkersTests
     {
         var campaign = Campaign.CreateBootstrap(7);
         var kor = campaign.NationByTag("KOR");
+        campaign.ConfigureSinglePlayer(kor.Id);
         var prk = campaign.NationByTag("PRK");
         var bystander = campaign.Nations.First(nation => nation.Id != kor.Id && nation.Id != prk.Id);
 
@@ -85,6 +86,14 @@ static class ChartMarkersTests
             "the other side of the same war is marked too");
         Check(enemyMarks.All(mark => mark.Kind != "sovereign_default"),
             "a country's private act stays out of another country's ledger");
+        campaign.ObserverMode = true;
+        Check(ChartMarkers.For(campaign, kor.Id, days).All(mark => mark.Kind != "sovereign_default"),
+            "an observer cannot see a private act on the former player's chart");
+        campaign.ObserverMode = false;
+        campaign.ConfigureSinglePlayer(prk.Id);
+        Check(ChartMarkers.For(campaign, kor.Id, days).All(mark => mark.Kind != "sovereign_default"),
+            "opening the other side's chart does not read it as the other side");
+        campaign.ConfigureSinglePlayer(kor.Id);
         Check(ChartMarkers.For(campaign, bystander.Id, days).Count == 0,
             "a war between two other countries marks neither edge of a bystander's chart");
 

@@ -883,6 +883,7 @@ public static class Rulers
     {
         if (campaign is null || nation is null) return;
         EnsureLoaded();
+        var handover = SuccessionBrief.Before(campaign, nation, cabinet: false, reason);
         nation.RulerGeneration++;
         var year = campaign.Date.Year;
         if (reason == "ruler_died") PoliticalCareers.BeforeDeath(campaign, nation, true);
@@ -906,6 +907,7 @@ public static class Rulers
         }
         PoliticalCareers.Sync(campaign, nation);
         NationalModifiers.Invalidate(nation);
+        handover?.Record(campaign, nation, nation.HeadOfStateName);
         if (!string.IsNullOrEmpty(reason))
             campaign.Chronicle.Record(campaign, reason == "ruler_died" ? "ruler_died" : "ruler_changed",
                 nation.Id, place: nation.HeadOfStateName);
@@ -922,6 +924,7 @@ public static class Rulers
             ReplaceHeadOfState(campaign, nation, reason);
             return;
         }
+        var handover = SuccessionBrief.Before(campaign, nation, cabinet: true, reason);
         var year = campaign.Date.Year;
         if (reason == "ruler_died") PoliticalCareers.BeforeDeath(campaign, nation, false);
         nation.HeadOfGovernmentName = NewOfficeName(campaign, nation, nation.RulerGeneration * 2 + 2, NewOffice.Government);
@@ -930,6 +933,7 @@ public static class Rulers
         nation.HeadOfGovernmentSinceDay = campaign.ElapsedDays;
         PoliticalCareers.Sync(campaign, nation);
         NationalModifiers.Invalidate(nation);
+        handover?.Record(campaign, nation, nation.HeadOfGovernmentName);
         if (!string.IsNullOrEmpty(reason))
             campaign.Chronicle.Record(campaign, reason == "ruler_died" ? "government_head_died" : "ruler_changed",
                 nation.Id, place: nation.HeadOfGovernmentName);
@@ -1234,7 +1238,9 @@ public sealed class AppointMinisterCommand : ICampaignCommand
                     "defense" => "veteran_commander",
                     _ => "reformer"
                 };
-            if (Rulers.HasDualExecutive(nation))
+            bool cabinet = Rulers.HasDualExecutive(nation);
+            var handover = SuccessionBrief.Before(campaign, nation, cabinet, "appointment");
+            if (cabinet)
             {
                 nation.HeadOfGovernmentName = ministerName;
                 nation.HeadOfGovernmentTrait = traitId;
@@ -1251,6 +1257,7 @@ public sealed class AppointMinisterCommand : ICampaignCommand
             nation.LastCabinetChangeDay = campaign.ElapsedDays;
             NationalModifiers.Invalidate(nation);
             PoliticalCareers.Sync(campaign, nation);
+            handover?.Record(campaign, nation, ministerName);
             campaign.Chronicle.Record(campaign, "ruler_changed", nation.Id, place: ministerName);
             campaign.MarkStrategicChange();
             return;
@@ -1313,7 +1320,9 @@ public sealed class RecruitPoliticianCommand : ICampaignCommand
         { var ledgerBefore = nation.Treasury; nation.Treasury -= price; MoneyLedger.Book(nation, MoneyFlow.EventsAndDecisions, nation.Treasury - ledgerBefore); }
         if (AsNationalLeader)
         {
-            if (Rulers.HasDualExecutive(nation))
+            bool cabinet = Rulers.HasDualExecutive(nation);
+            var handover = SuccessionBrief.Before(campaign, nation, cabinet, "appointment");
+            if (cabinet)
             {
                 nation.HeadOfGovernmentName = candidate.Name;
                 nation.HeadOfGovernmentTrait = candidate.TraitId;
@@ -1328,6 +1337,7 @@ public sealed class RecruitPoliticianCommand : ICampaignCommand
                 nation.HeadOfStateSinceDay = campaign.ElapsedDays;
             }
             PoliticalCareers.Sync(campaign, nation);
+            handover?.Record(campaign, nation, candidate.Name);
             campaign.Chronicle.Record(campaign, "ruler_changed", nation.Id, place: candidate.Name);
         }
         else

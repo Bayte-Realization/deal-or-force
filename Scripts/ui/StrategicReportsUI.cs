@@ -31,7 +31,7 @@ public partial class DealOrForceGame
 
     /// <summary>
     /// The ledger's chronicle tab: the latest lines for this country and the wars it is in.
-    /// Fixed rows inside the scroll that was already here. Reading does not record.
+    /// Multi-line entries share one vertical scroll. Reading does not record.
     /// </summary>
     private void ShowCampaignChronicle(Nation nation)
     {
@@ -43,20 +43,31 @@ public partial class DealOrForceGame
         film.TooltipText = Ui.Tip(Tr("film.subtitle"));
         _ledgerReportRows.AddChild(film);
         var lines = CampaignChronicle.Read(_campaign, nation, _campaign.Player);
+        var scale = Math.Clamp(Ui.PixelScale(_ledgerReportRows), .5f, 4f);
+        var bodySize = (int)Math.Ceiling((IsTouchPrimaryUi ? 17f : 14f) / scale);
         for (var index = 0; index < lines.Count; index++)
         {
             var line = lines[index];
-            var empty = line.Sequence == 0 && line.Kind.Length == 0;
-            var label = Fixed(Title(empty ? CampaignChronicle.Empty : line.Text, 14,
-                Ui.Colour(empty ? "text.body_soft" : "text.body")));
-            label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            label.CustomMinimumSize = new Vector2(0, 22);
-            if (!empty)
+            if (line.Kind == SuccessionBrief.Kind)
             {
-                label.TooltipText = Ui.Tip(line.Text);
-                label.MouseFilter = MouseFilterEnum.Stop;
+                var heading = Title("succession.title", 17, Ui.Colour("text.accent"));
+                heading.Name = "SuccessionHeading";
+                heading.AddThemeFontSizeOverride("font_size", Math.Max(Ui.Text(Ui.TypeStep(17)), bodySize + 1));
+                _ledgerReportRows.AddChild(heading);
+                var brief = Title(line.Text, 16, Ui.Colour("text.body"));
+                brief.Name = "SuccessionBrief";
+                brief.AddThemeFontSizeOverride("font_size", Math.Max(Ui.Text(Ui.TypeStep(16)), bodySize));
+                brief.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                brief.MouseFilter = MouseFilterEnum.Ignore;
+                _ledgerReportRows.AddChild(brief);
+                continue;
             }
+            var empty = line.Sequence == 0 && line.Kind.Length == 0;
+            var label = Title(empty ? CampaignChronicle.Empty : line.Text, 14,
+                Ui.Colour(empty ? "text.body_soft" : "text.body"));
+            label.AddThemeFontSizeOverride("font_size", Math.Max(Ui.Text(Ui.TypeStep(14)), bodySize));
+            label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            label.MouseFilter = MouseFilterEnum.Ignore;
             _ledgerReportRows.AddChild(label);
         }
     }

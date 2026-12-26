@@ -1,0 +1,12 @@
+{
+  "succession.title": "First day in office",
+  "succession.first": "{0} · {1} · Seat of government — {2}",
+  "succession.state": "Head of state",
+  "succession.cabinet": "Head of government",
+  "succession.death": "{2} · After the death of {0}, {1} took office.",
+  "succession.election": "{2} · After the election, {1} succeeded {0}.",
+  "succession.appointment": "{2} · {1} was appointed to replace {0}.",
+  "succession.change": "{2} · {1} succeeded {0}.",
+  "succession.policy": "“{0}” remained in force. It began on {1} and was due to end on {2}.",
+  "succession.day": "campaign day {0}"
+}

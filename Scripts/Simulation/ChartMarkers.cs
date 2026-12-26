@@ -75,9 +75,11 @@ public static class ChartMarkers
         var last = days[^1];
         var kept = new List<Mark>();
         // Newest first from the chronicle, which is also the order that survives the cut below.
-        foreach (var entry in campaign.Chronicle.Read(nationId, nationId, world: false))
+        var viewer = campaign.IsHumanControlled(campaign.Player) && campaign.Player.Id == nationId ? nationId : -1;
+        foreach (var entry in campaign.Chronicle.Read(viewer, nationId, world: false))
         {
             if (entry.Day < first || entry.Day > last) continue;
+            if (entry.Kind == SuccessionBrief.Kind && entry.Handover is null) continue;
             var importance = NewsFeed.Importance(entry.Kind);
             if (importance <= 0) continue;
             kept.Add(new Mark(entry.Day, entry.Kind, importance, NewsFeed.TextFor(campaign, entry)));
