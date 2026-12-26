@@ -135,6 +135,9 @@ public partial class ExportVerification
         var expectedMen = string.Format(Loc.InterfaceCulture, Loc.Get("Manpower: {0:N0} of {1:N0}"), first.Personnel, first.MaxPersonnel);
         Check(men == expectedMen && Find("ArmyBriefActivity_1") is Label activity && activity.Text.Length > 0,
             $"both chosen units have activity and live strength, men={men} expected={expectedMen}");
+        Check(Find("ArmySelectionDetails") is Label pair && pair.Text.Contains(
+            (first.Personnel + last.Personnel).ToString("N0", Loc.InterfaceCulture), StringComparison.Ordinal),
+            "multiple-unit subtitle uses the selected language's manpower grouping");
         await Capture("army-workspace-pair");
 
         var book = units.Take(93).ToArray();
@@ -227,6 +230,23 @@ public partial class ExportVerification
         Check(Find("ArmyDivisionBrief_1")?.IsVisibleInTree() == false && equipment == expectedEquipment,
             $"single selection hides its neighbour, equipment={equipment} expected={expectedEquipment}");
         await Capture("army-workspace-single");
+        var stats = Find("ArmyTemplateStats") as Label;
+        var template = UnitTypeCatalog.Get(tail.TemplateId);
+        Check(Find("ArmySelectionDetails") is Label detail && detail.Text.Contains(Loc.Get(template.Name)) &&
+            detail.Text.Contains(tail.Personnel.ToString("N0", Loc.InterfaceCulture)) && TypeButtons().Length == 0,
+            "single-unit subtitle matches its type and strength without a disabled type picker");
+        Check(stats?.IsVisibleInTree() == true && stats.Text.Contains(template.SoftAttack.ToString("0.##", Loc.InterfaceCulture)) &&
+            stats.Text.Contains(template.CombatWidth.ToString("0.##", Loc.InterfaceCulture)) &&
+            stats.Text.Contains(template.Piercing.ToString("0.##", Loc.InterfaceCulture)),
+            "the template's own attack, width and piercing are readable without a hover");
+        if (stats is not null && tabs.GetCurrentTabControl() is ScrollContainer orders)
+        {
+            orders.EnsureControlVisible(stats);
+            await Wait(.16);
+            Check(orders.GetGlobalRect().Grow(1).Encloses(stats.GetGlobalRect()) && stats.GetLineCount() == 4,
+                $"template profile fits the order area, text={stats.GetGlobalRect()} area={orders.GetGlobalRect()}");
+            if (orders.ScrollVertical > 0) await Capture("army-workspace-template");
+        }
         game.VerificationResetArmyOrdersPanel();
         game.VerificationOpenArmyDoctrines();
         await Wait(.3);

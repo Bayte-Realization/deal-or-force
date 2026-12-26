@@ -16,6 +16,8 @@
   "army.workspace.to_roster": "К списку",
   "army.workspace.type_count": "Типы {0}/{1}",
   "army.workspace.type_heading": "Выбрать по типу дивизии",
+  "army.workspace.template_stats": "Шаблон · ширина фронта {0}\nАтака по пехоте {1} · по технике {2}\nОборона {3} · прорыв {4}\nБроня {5} · бронебойность {6}",
+  "army.workspace.frontage": "Базовая ширина боя {0}. Местность и направления атаки могут её изменить.",
   "army.workspace.type_hint": "Нажми на тип, чтобы добавить дивизии к уже отмеченным. Подтверди выбор кнопкой «Применить».",
   "army.workspace.type_name": "{0} · {1:N0}",
   "army.workspace.type_marked": "{0} · {1:N0}/{2:N0}",

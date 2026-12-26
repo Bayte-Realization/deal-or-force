@@ -38,7 +38,7 @@ public partial class DealOrForceGame
     };
 
     private VBoxContainer _armyTypes, _armyComposition;
-    private Label _armyTypeHeading, _armyTypeHint;
+    private Label _armyTypeHeading, _armyTypeHint, _armyTemplateProfile;
     private bool _choosingTypes;
     private readonly Dictionary<string, Button> _armyTypeChoices = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (int Total, int Marked)> _armyTypeTally = new(StringComparer.Ordinal);
@@ -66,6 +66,10 @@ public partial class DealOrForceGame
         _armyTypeHint = Title("army.workspace.type_hint", 13, Ui.Colour("text.body_soft"));
         _armyTypes.AddChild(_armyTypeHeading);
         _armyTypes.AddChild(_armyTypeHint);
+        _armyTemplateProfile = Title("", 13, Ui.Colour("text.body"));
+        _armyTemplateProfile.Name = "ArmyTemplateStats";
+        _armyTemplateProfile.MouseFilter = MouseFilterEnum.Pass;
+        _armyTypes.AddChild(_armyTemplateProfile);
         _armyComposition = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _armyComposition.AddThemeConstantOverride("separation", 5);
         _armyTypes.AddChild(_armyComposition);
@@ -99,8 +103,28 @@ public partial class DealOrForceGame
         return button;
     }
 
+    private static string TemplateProfile(UnitTypeDefinition template)
+    {
+        static string Number(float value) => value.ToString("0.##", Loc.InterfaceCulture);
+        return Loc.Format("army.workspace.template_stats", Number(template.CombatWidth),
+            Number(template.SoftAttack), Number(template.HardAttack), Number(template.Defense),
+            Number(template.Breakthrough), Number(template.Armour), Number(template.Piercing));
+    }
+
     private void RefreshComposition(List<Army> divisions, bool mine)
     {
+        bool single = mine && divisions.Count == 1;
+        bool canMark = mine && divisions.Count > 1;
+        _armyTypeHeading.Visible = canMark;
+        _armyTypeHint.Visible = _choosingTypes;
+        _armyComposition.Visible = !single;
+        _armyTemplateProfile.Visible = single;
+        if (single)
+        {
+            _armyTemplateProfile.Text = TemplateProfile(UnitTypeCatalog.Get(divisions[0].TemplateId));
+            _armyTemplateProfile.TooltipText = Ui.Tip(Loc.Format("army.workspace.frontage", _campaign.Defines.CombatWidth));
+            return;
+        }
         _armyTypeTally.Clear();
         foreach (var army in divisions)
         {
@@ -115,9 +139,6 @@ public partial class DealOrForceGame
             previous.QueueFree();
             _armyTypeChoices.Remove(key);
         }
-        bool canMark = mine && divisions.Count > 1;
-        _armyTypeHeading.Visible = canMark;
-        _armyTypeHint.Visible = _choosingTypes;
         int index = 0;
         foreach (var (id, count) in _armyTypeTally.OrderByDescending(row => row.Value.Total))
         {
@@ -130,9 +151,8 @@ public partial class DealOrForceGame
                 : Loc.Format("army.workspace.type_name", caption, count.Total);
             item.Disabled = !canMark || count.Marked == count.Total;
             item.AccessibilityName = item.Disabled ? item.Text : Loc.Format("army.workspace.type_action", caption, count.Total);
-            item.TooltipText = Ui.Tip(Loc.Format("{0} × {1}\nSoft attack {2:0.##} · hard attack {3:0.##}\nDefence {4:0.##} · breakthrough {5:0.##}\nArmour {6:0.##} · piercing {7:0.##}\nFrontage {8:0.#} of the 80 a province gives",
-                count.Total, caption, template.SoftAttack, template.HardAttack, template.Defense, template.Breakthrough,
-                template.Armour, template.Piercing, template.CombatWidth));
+            item.TooltipText = Ui.Tip(Loc.Format("army.workspace.type_name", caption, count.Total) + "\n" +
+                TemplateProfile(template) + "\n" + Loc.Format("army.workspace.frontage", _campaign.Defines.CombatWidth));
         }
     }
 
@@ -376,6 +396,7 @@ public partial class DealOrForceGame
             brief.Plate.Visible = i < count;
             if (i >= count) continue;
             var army = _rosterOrder[i];
+            brief.Name.Visible = count > 1;
             var region = _campaign.StateByMapIndex(army.StateMapIndex)?.DisplayName ?? Tr("unmapped");
             brief.Name.Text = Loc.Format("{0} · {1} · {2}", RosterDisplayName(army),
                 Loc.Get(UnitTypeCatalog.Get(army.TemplateId).Name), region);

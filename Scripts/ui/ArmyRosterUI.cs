@@ -585,7 +585,7 @@ public partial class DealOrForceGame
         return Simulation.Loc.Format("{0} · {1} · {2:N0} men",
             Simulation.Loc.Get(UnitTypeCatalog.Get(army.TemplateId).Name),
             state is null ? Simulation.Loc.Get("unmapped") : state.DisplayName,
-            army.Personnel);
+            army.Personnel.ToString("N0", Loc.InterfaceCulture));
     }
 
     private static string Shorten(string text, int limit) =>

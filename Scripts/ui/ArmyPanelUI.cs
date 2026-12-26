@@ -736,12 +736,13 @@ public partial class DealOrForceGame
         _armyPanelSubtitle.Text = divisions.Count == 1
             ? OneLineSummary(divisions[0])
             : Simulation.Loc.Format("{0} · {1:N0} men · {2:N0} headquarters",
-                oneGroup ? CommanderCaption(group) : _armyPanelTitle.Text, strength, headquarters.Count);
+                oneGroup ? CommanderCaption(group) : _armyPanelTitle.Text, strength.ToString("N0", Loc.InterfaceCulture),
+                headquarters.Count.ToString("N0", Loc.InterfaceCulture));
         if (SeaLiftCaption(divisions[0]) is { Length: > 0 } crossing) _armyPanelSubtitle.Text = crossing + " · " + _armyPanelSubtitle.Text;
         if (Simulation.StrandedGarrisons.SelectionLine(_campaign, divisions) is { Length: > 0 } pocket) _armyPanelSubtitle.Text = pocket + " · " + _armyPanelSubtitle.Text;
         _armyPanelSubtitle.TooltipText = Ui.Tip(_armyPanelSubtitle.Text + "\n" + CommanderCaption(group) + (group is null ? "" :
             "\n" + Tr(Simulation.Generals.Trait(group.CommanderTrait).Description) + "\n" + Tr("Every commander, and relieving one: Military → Generals.")));
-        _armyPanelCount.Text = Loc.Format("army.workspace.count", divisions.Count, Fmt.People(strength));
+        _armyPanelCount.Text = Loc.Format("army.workspace.count", divisions.Count.ToString("N0", Loc.InterfaceCulture), Fmt.People(strength));
         _armyPanelCount.AccessibilityName = _armyPanelCount.Text;
         _armyRosterHint.Text = Tr("army.roster.hint");
         _armyRosterHint.TooltipText = Tr("Click a division to command it alone · Ctrl+click to add or remove · double-click to take every division of the same template");

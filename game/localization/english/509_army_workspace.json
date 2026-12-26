@@ -16,6 +16,8 @@
   "army.workspace.to_roster": "Back to list",
   "army.workspace.type_count": "Types {0}/{1}",
   "army.workspace.type_heading": "Select by division type",
+  "army.workspace.template_stats": "Template · frontage {0}\nSoft attack {1} · hard attack {2}\nDefence {3} · breakthrough {4}\nArmour {5} · piercing {6}",
+  "army.workspace.frontage": "Base combat width is {0}. Terrain and attack directions can change it.",
   "army.workspace.type_hint": "Choose a type to add its divisions to your marks. Apply confirms the group.",
   "army.workspace.type_name": "{0} · {1:N0}",
   "army.workspace.type_marked": "{0} · {1:N0}/{2:N0}",
