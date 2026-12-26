@@ -97,6 +97,7 @@ internal enum KernelId
     OpinionSeaZones,
     NationalModifiers,
     ProvinceIndex,
+    TerritoryLabels,
     PopulationRelocate,
     DemographyProtection,
 
@@ -232,6 +233,7 @@ internal static class KernelTelemetry
         "dip.sea_zones",
         "national.modifiers",
         "map.province_index",
+        "map.territory_labels",
         "demo.relocate",
         "demo.protection",
     };

@@ -1,5 +1,7 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
+using DealOrForce.Simulation.Kernels;
 
 namespace DealOrForce;
 
@@ -10,6 +12,32 @@ internal static class TerritoryLabelLayout
 {
     internal static Dictionary<int, TerritoryLabelAnchor> BuildTerritoryLabelAnchors(
         ushort[] control, int width, int height, int scale = 1)
+    {
+        if (NativeTerritoryLabels.Enabled && NativeTerritoryLabels.Available)
+        {
+            var rows = ArrayPool<NativeTerritoryLabels.Anchor>.Shared.Rent(NativeTerritoryLabels.Limit);
+            try
+            {
+                var count = NativeTerritoryLabels.Build(control, width, height, scale, rows.AsSpan(0, NativeTerritoryLabels.Limit));
+                if (count >= 0)
+                {
+                    var result = new Dictionary<int, TerritoryLabelAnchor>(count);
+                    for (var i = 0; i < count; i++)
+                    {
+                        ref readonly var row = ref rows[i];
+                        if (!result.TryAdd(row.Nation, new TerritoryLabelAnchor(row.X, row.Y, row.AxisX, row.AxisY,
+                                row.HalfSpan, row.Thickness, row.Cells))) break;
+                    }
+                    if (result.Count == count) return result;
+                }
+            }
+            finally { ArrayPool<NativeTerritoryLabels.Anchor>.Shared.Return(rows); }
+        }
+        return ManagedTerritoryLabelAnchors(control, width, height, scale);
+    }
+
+    internal static Dictionary<int, TerritoryLabelAnchor> ManagedTerritoryLabelAnchors(
+        ushort[] control, int width, int height, int scale)
     {
         var visited = new System.Collections.BitArray(control.Length);
         var queue = new List<int>(32768);

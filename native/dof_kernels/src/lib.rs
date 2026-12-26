@@ -11,6 +11,7 @@ mod economy_stability;
 mod war_rescue;
 mod national_modifiers;
 mod province_index;
+mod territory_labels;
 mod combat_support;
 mod alienation;
 mod culture_counts;
