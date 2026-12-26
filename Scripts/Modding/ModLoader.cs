@@ -517,7 +517,7 @@ public sealed partial class ModLoader
     private void ApplyEvents(ModPackage package)
     {
         foreach (var path in DataFiles(package, "events"))
-            ReadFile(package, path, errors => EventCatalog.Load(ReadPatchedModJson(package, "events", path), errors));
+            ReadFile(package, path, errors => EventCatalog.LoadPackage(ReadPatchedModJson(package, "events", path), errors));
     }
 
     private void ApplyPromises(ModPackage package)

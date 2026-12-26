@@ -94,6 +94,11 @@ public partial class DealOrForceGame
         newModBtn.Name = "StudioToolNewMod";
         toolStrip.AddChild(newModBtn);
 
+        var reform = ActionButton(Loc.Get("studio.reform.tool"),
+            () => ConfirmAuthorExit(OpenOneReform), 0, touch ? 44f : 32f);
+        reform.Name = "StudioToolReform";
+        toolStrip.AddChild(reform);
+
         var validateModBtn = ActionButton(Loc.Get(touch ? "studio.care.check_mod" : "studio.tool.validate_mod"), ValidateWholeModInStudio, 0, touch ? 44f : 32f);
         validateModBtn.Name = "StudioToolValidateMod";
         toolStrip.AddChild(validateModBtn);

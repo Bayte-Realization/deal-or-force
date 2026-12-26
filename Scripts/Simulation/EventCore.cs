@@ -174,6 +174,10 @@ public sealed class CampaignEventDefinition
 public static class EventCatalog
 {
     private static readonly List<CampaignEventDefinition> Definitions = new();
+    // Keep references to the parsed rows, including removals, in true package
+    // order. A scenario preview can change the lower layers while a live mod
+    // remains enabled. A full loader rebuild starts with an empty overlay.
+    private static readonly List<(string Id, CampaignEventDefinition Definition, bool Removed)> Packages = new();
     private static Dictionary<string, CampaignEventDefinition> _byId = new(StringComparer.OrdinalIgnoreCase);
     private static Dictionary<string, CampaignEventDefinition[]> _eraDecks = new(StringComparer.OrdinalIgnoreCase);
     private static CampaignEventDefinition[] _ambient = Array.Empty<CampaignEventDefinition>();
@@ -372,6 +376,12 @@ public static class EventCatalog
 
     public static void ResetCatalog()
     {
+        Packages.Clear();
+        RefreshScenario();
+    }
+
+    internal static void RefreshScenario()
+    {
         Definitions.Clear();
         Definitions.AddRange(Defaults());
         foreach (var file in GameDataLoader.DataFiles("events"))
@@ -379,6 +389,7 @@ public static class EventCatalog
             try { ApplyFile(StructuredData.ReadJson(file), null); }
             catch { /* One unreadable file costs that file, not the whole category. */ }
         }
+        foreach (var row in Packages) ApplyEntry(row);
         IndexDecks();
     }
 
@@ -444,25 +455,36 @@ public static class EventCatalog
     }
 
     public static bool Load(string json, List<string> errors)
+        => LoadLayer(json, errors, false);
+
+    internal static void LoadPackage(string json, List<string> errors)
+        => LoadLayer(json, errors, true);
+
+    private static bool LoadLayer(string json, List<string> errors, bool package)
     {
-        try { ApplyFile(json, errors); }
+        try { ApplyFile(json, errors, package); }
         finally { IndexDecks(); }
         return true;
     }
 
-    private static void ApplyFile(string json, List<string> errors)
+    private static void ApplyFile(string json, List<string> errors, bool package = false)
     {
-        foreach (var (id, definition, removed) in ReadEntries(json, errors))
+        foreach (var row in ReadEntries(json, errors))
         {
-            if (removed)
-            {
-                Definitions.RemoveAll(e => string.Equals(e.Id, id, StringComparison.OrdinalIgnoreCase));
-                continue;
-            }
-            var index = Definitions.FindIndex(item => string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase));
-            if (index >= 0) Definitions[index] = definition;
-            else Definitions.Add(definition);
+            if (package) Packages.Add(row);
+            ApplyEntry(row);
         }
+    }
+
+    private static void ApplyEntry((string Id, CampaignEventDefinition Definition, bool Removed) row)
+    {
+        var index = Definitions.FindIndex(item => string.Equals(item.Id, row.Id, StringComparison.OrdinalIgnoreCase));
+        if (row.Removed)
+        {
+            if (index >= 0) Definitions.RemoveAt(index);
+        }
+        else if (index >= 0) Definitions[index] = row.Definition;
+        else Definitions.Add(row.Definition);
     }
 
     /// <summary>

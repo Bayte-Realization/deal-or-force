@@ -8,6 +8,8 @@ Main menu → "Singleplayer" → "Scenarios & workshop". Pick a scenario, then a
 directly on the map. From the country picker you can go back with the "Scenarios / editor"
 button.
 
+Try **Mod Content Studio → [One reform](ONE_REFORM_WORKSHOP.md#english)** to give one country a choice during the first week of 2024. You can reopen the resulting event in the standard editor.
+
 Choose **Country & history** to set a country's starting figures, pacts and wars.
 The [scenario history guide](SCENARIO_HISTORY_WORKSHOP.md#english) covers neutral starts,
 editing a region, adding translations and reopening your mod.

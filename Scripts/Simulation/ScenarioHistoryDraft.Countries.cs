@@ -24,7 +24,7 @@ public sealed partial class ScenarioHistoryDraft
         return rows.Select(row => new Country(row.Tag, row.Name));
     }
 
-    private static IEnumerable<Country> MapRoster()
+    internal static IEnumerable<Country> MapRoster()
     {
         var merged = CountryMerges.GroundByMapIndex();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

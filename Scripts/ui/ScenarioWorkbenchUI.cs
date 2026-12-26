@@ -45,7 +45,7 @@ public partial class DealOrForceGame
     /// <summary>Whether the campaign was already paused when the workshop opened.</summary>
     private bool _authorPausedBefore;
 
-    private VBoxContainer AuthorWindow(string heading, Action onClose = null, string closeLabel = "Close", Action reopen = null, bool readable = false, bool scenarioLibrary = false, bool countryDock = false)
+    private VBoxContainer AuthorWindow(string heading, Action onClose = null, string closeLabel = "Close", Action reopen = null, bool readable = false, bool scenarioLibrary = false, bool countryDock = false, bool packageBar = true)
     {
         var pausedBefore = _authorCanvas is null
             ? _campaign is not null && _campaign.IsPaused
@@ -97,7 +97,7 @@ public partial class DealOrForceGame
         closeBtn.Name = "WorkshopCloseButton";
         closeBtn.TooltipText = Ui.Tip(Loc.Get("Close"));
         header.AddChild(closeBtn);
-        AddAuthorPackageBar(rows, reopen ?? OpenScenarioLibrary);
+        if (packageBar) AddAuthorPackageBar(rows, reopen ?? OpenScenarioLibrary);
         if (readable)
             panel.CallDeferred(Node.MethodName.AddChild, new DecisionDialogLayout { Name = "WorkshopReadability", Panel = panel, LayoutKey = "workshop.panel" });
         return rows;

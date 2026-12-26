@@ -7,7 +7,7 @@ namespace DealOrForce.Simulation;
 
 /// <summary>
 /// The content folders of the world being played (the manifest's <c>"content"</c> list, step E1-E2: the era add-on
-/// <c>scenarios/_eras/modern_history/content/</c> and the scenario's own), laid over the base game's <c>common</c>
+/// <c>scenarios/_eras/modern_history/content/</c> and the scenario's own), laid over the base game's <c>common</c> and <c>events</c>
 /// folders in the order the manifest lists them. <see cref="GameDataLoader.DataFiles"/> reads them, so every catalogue
 /// that reads <c>common/&lt;folder&gt;</c> - technologies, the sets of eras, the tables of availability - gets
 /// the add-on's files after the base game's and before any mod's, a key at a time, later wins.
@@ -21,6 +21,7 @@ public static class ScenarioContent
     private static bool _scenarioSubjects;
     private static bool _scenarioGovernments;
     private static bool _scenarioLaws;
+    private static bool _scenarioEvents;
 
     public static IReadOnlyList<string> Folders => _folders;
 
@@ -36,7 +37,12 @@ public static class ScenarioContent
     public static bool Use(IEnumerable<string> folders)
     {
         var next = folders is null ? Array.Empty<string>() : folders.Where(f => !string.IsNullOrWhiteSpace(f)).ToArray();
-        if (next.SequenceEqual(_folders, StringComparer.OrdinalIgnoreCase)) return false;
+        if (next.SequenceEqual(_folders, StringComparer.OrdinalIgnoreCase))
+        {
+            // A saved edit can change the event files without moving the folder.
+            RefreshEvents();
+            return false;
+        }
         _folders = next;
         ReloadCatalogs();
         return true;
@@ -75,23 +81,43 @@ public static class ScenarioContent
         bool laws = _folders.Any(folder => Directory.Exists(Path.Combine(folder, "common", "laws")));
         if (laws || _scenarioLaws) PoliticalPolicyCatalog.ResetCatalog();
         _scenarioLaws = laws;
+        RefreshEvents();
+    }
+
+    private static void RefreshEvents()
+    {
+        var now = _folders.Any(folder => Directory.Exists(Path.Combine(folder, "events")));
+        if (now || _scenarioEvents) EventCatalog.RefreshScenario();
+        _scenarioEvents = now;
     }
 
     /// <summary>
-    /// The data files the content folders hold in one <c>common</c> category, folder by folder in list order,
-    /// file-name order inside each. Only <c>common</c> is layered: history has its own resolver (<see cref="ScenarioHistory"/>).
+    /// Common catalogues and top-level event files, folder by folder in list order,
+    /// file-name order inside each. History has its own resolver (<see cref="ScenarioHistory"/>).
     /// </summary>
     public static IEnumerable<string> Files(string[] relativeFolder)
     {
-        if (_folders.Count == 0 || relativeFolder.Length < 2 || !relativeFolder[0].Equals("common", StringComparison.OrdinalIgnoreCase))
-            yield break;
+        if (_folders.Count == 0 || relativeFolder.Length == 0) yield break;
+        var events = relativeFolder.Length == 1 && relativeFolder[0].Equals("events", StringComparison.OrdinalIgnoreCase);
+        if (!events && (relativeFolder.Length < 2 || !relativeFolder[0].Equals("common", StringComparison.OrdinalIgnoreCase))) yield break;
         foreach (var folder in _folders)
         {
             var directory = Path.Combine(new[] { folder }.Concat(relativeFolder).ToArray());
             if (!Directory.Exists(directory)) continue;
+            if (events && !Readable(directory)) continue;
             foreach (var file in StructuredData.Files(directory, SearchOption.TopDirectoryOnly)
                          .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
-                yield return file;
+                if (!events || Readable(file)) yield return file;
+        }
+    }
+
+    private static bool Readable(string path)
+    {
+        try { ContentWorkbench.RejectLinks(path); return true; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            DiagnosticLogs.Write("errors", "SCENARIO_EVENT_REJECTED events/" + Path.GetFileName(path));
+            return false;
         }
     }
 }

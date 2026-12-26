@@ -2,6 +2,8 @@
 
 *Русская версия: [MODDING_QUICKSTART_RU.md](MODDING_QUICKSTART_RU.md)*
 
+To build a playable example on a phone or PC, try [One reform](ONE_REFORM_WORKSHOP.md#english) in Mod Content Studio. It creates a separate mod with two outcomes and both English and Russian text.
+
 The full modder's reference is [MODDING_GUIDE.md](MODDING_GUIDE.md). It is thorough and you
 will need it. But not today.
 
