@@ -1,0 +1,7 @@
+{
+  "event.read.art": "Full illustration",
+  "event.read.back": "Back to choices",
+  "event.read.previous": "↑ Earlier choices",
+  "event.read.next": "More choices ↓",
+  "event.read.deadline": "Time left · {0} d"
+}

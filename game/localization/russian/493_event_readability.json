@@ -1,0 +1,7 @@
+{
+  "event.read.art": "Вся иллюстрация",
+  "event.read.back": "К вариантам ответа",
+  "event.read.previous": "↑ Выше",
+  "event.read.next": "Ещё варианты ↓",
+  "event.read.deadline": "На ответ · {0} дн."
+}

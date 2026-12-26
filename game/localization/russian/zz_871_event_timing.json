@@ -1,8 +1,8 @@
 {
   "Net talent inflow": "Баланс кадров",
-  "Review in {0} d": "Через {0} дн.",
+  "Review in {0} d": "Проверка\u00a0через\u00a0{0}\u00a0дн.",
   "In {0} days a follow-up may appear if its conditions still hold.": "Через {0} дн. возможно продолжение, если его условия по-прежнему выполнены.",
-  "After {0} d": "От {0} дн.",
+  "After {0} d": "Продолжение\u00a0через\u00a0{0}\u00a0дн.",
   "Era over": "Эпоха ушла",
   "No follow-up. The era “{0}” has ended.": "Продолжения не будет. Эпоха «{0}» уже закончилась.",
   "A follow-up is possible after {0} days, only during “{1}”. An open event delays the check.": "Продолжение возможно не раньше чем через {0} дн. и только в эпоху «{1}». Если открыто другое событие, условия проверят позже."

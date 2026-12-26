@@ -9,6 +9,16 @@ namespace DealOrForce;
 public partial class DealOrForceGame
 {
     private Control _eventLayer = null!;
+    private Label _eventGrip = null!;
+    private Label _eventDeadline = null!;
+    private Button _eventArtButton = null!;
+    private TextureRect _eventFullPicture = null!;
+    private BoxContainer _eventColumns = null!;
+    private ScrollContainer _eventArticleScroll = null!;
+    private HBoxContainer _eventPaging = null!;
+    private Button _eventPrevious = null!;
+    private Button _eventNext = null!;
+    private (Vector2 Canvas, float Scale, int Floor) _eventLayout;
     private Label _eventTitle = null!;
     private Label _eventDescription = null!;
     private TextureRect _eventPicture = null!;
@@ -46,19 +56,56 @@ public partial class DealOrForceGame
         _eventVeil.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _eventLayer.AddChild(_eventVeil);
 
-        _eventPanel = TexturedPanel(_eventLayer, PanelSurface.Modal);
+        // The shell sizes its top-level panels for fixed HUD slots. Let this movable
+        // dialogue use the skin's centre and the actual space for two reading columns.
+        var host = FullLayer("EventDialogHost");
+        _eventLayer.AddChild(host);
+        _eventPanel = TexturedPanel(host, PanelSurface.Modal);
+        _eventPanel.Name = "EventDialog";
         Ui.Place(_eventPanel, "modal.event");
         _eventPanel.MouseFilter = MouseFilterEnum.Stop;
-        var rows = PanelRows(_eventPanel, 34, 30, 14);
+        var rows = PanelRows(_eventPanel, 26, 22, 12);
 
         // The title bar is the handle. Dragging anywhere else would fight the buttons.
-        var grip = Title("EVENT  ·  drag to move", 12, Ui.Colour("text.caption"));
-        grip.MouseFilter = MouseFilterEnum.Stop;
-        grip.TooltipText = Ui.Tip(Tr("Drag this bar to move the window. The map underneath stays live."));
-        grip.GuiInput += input => DragEventWindow(grip, input);
-        rows.AddChild(grip);
-        // The picture above the title (common/event_pictures), cut to a band; an event
-        // without one keeps the plain window.
+        var header = new HBoxContainer { Name = "EventHeader" };
+        header.AddThemeConstantOverride("separation", 14);
+        rows.AddChild(header);
+        _eventGrip = Title("EVENT  ·  drag to move", 14, Ui.Colour("text.caption"));
+        _eventGrip.VerticalAlignment = VerticalAlignment.Center;
+        _eventGrip.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _eventGrip.MouseFilter = MouseFilterEnum.Stop;
+        _eventGrip.TooltipText = Ui.Tip(Tr("Drag this bar to move the window. The map underneath stays live."));
+        _eventGrip.GuiInput += input => DragEventWindow(_eventGrip, input);
+        header.AddChild(_eventGrip);
+        _eventDeadline = Title("", 16, Ui.Colour("text.body"));
+        _eventDeadline.Name = "EventDeadline";
+        _eventDeadline.AutowrapMode = TextServer.AutowrapMode.Off;
+        _eventDeadline.VerticalAlignment = VerticalAlignment.Center;
+        header.AddChild(_eventDeadline);
+        _eventArtButton = ActionButton("event.read.art", () => ShowEventArt(!_eventFullPicture.Visible), 0, 46);
+        _eventArtButton.Name = "EventShowArt";
+        _eventArtButton.FocusMode = FocusModeEnum.All;
+        header.AddChild(_eventArtButton);
+        _eventFullPicture = new TextureRect
+        {
+            Name = "EventFullArt", ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore, Visible = false
+        };
+        rows.AddChild(_eventFullPicture);
+        _eventColumns = new BoxContainer { Name = "EventColumns", SizeFlagsVertical = SizeFlags.ExpandFill };
+        _eventColumns.AddThemeConstantOverride("separation", 20);
+        rows.AddChild(_eventColumns);
+        _eventArticleScroll = new ScrollContainer
+        {
+            Name = "EventArticleScroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
+            SizeFlagsStretchRatio = .88f, FollowFocus = true
+        };
+        _eventColumns.AddChild(_eventArticleScroll);
+        var article = new VBoxContainer { Name = "EventArticle", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        article.AddThemeConstantOverride("separation", 12);
+        _eventArticleScroll.AddChild(article);
         _eventPicture = new TextureRect
         {
             Name = "EventPicture", ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
@@ -66,32 +113,121 @@ public partial class DealOrForceGame
             CustomMinimumSize = new Vector2(0, 170), MouseFilter = MouseFilterEnum.Ignore, Visible = false
         };
         _eventPicture.Resized += FrameEventPicture;
-        rows.AddChild(_eventPicture);
+        article.AddChild(_eventPicture);
         _eventTitle = Title("", 28, Ui.Colour("text.accent"));
-        rows.AddChild(_eventTitle);
-        _eventDescription = Title("", 16, Ui.Colour("text.body_soft"));
-        _eventDescription.SizeFlagsVertical = SizeFlags.ExpandFill;
-        rows.AddChild(_eventDescription);
+        _eventTitle.Name = "EventHeadline";
+        article.AddChild(_eventTitle);
+        _eventDescription = Title("", 16, Ui.Colour("text.body"));
+        _eventDescription.Name = "EventStory";
+        article.AddChild(_eventDescription);
+        var answers = new VBoxContainer
+        {
+            Name = "EventResponses", SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.12f
+        };
+        _eventColumns.AddChild(answers);
         _eventOptionsScroll = new ScrollContainer
         {
             Name = "EventChoicesScroll",
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            SizeFlagsHorizontal = SizeFlags.ExpandFill
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
+            FollowFocus = true
         };
-        rows.AddChild(_eventOptionsScroll);
+        answers.AddChild(_eventOptionsScroll);
         _eventOptions = new VBoxContainer { Name = "EventChoices", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _eventOptions.AddThemeConstantOverride("separation", 8);
         _eventOptionsScroll.AddChild(_eventOptions);
-        if (Ui.PhoneTextFloor > 10)
+        _eventPaging = new HBoxContainer { Name = "EventPaging", Visible = false };
+        _eventPrevious = ActionButton("event.read.previous", () => PageEventChoices(-1), 0, 46);
+        _eventNext = ActionButton("event.read.next", () => PageEventChoices(1), 0, 46);
+        _eventPrevious.Name = "EventPageUp";
+        _eventNext.Name = "EventPageDown";
+        foreach (var button in new[] { _eventPrevious, _eventNext })
         {
-            _eventOptionsScroll.FollowFocus = true;
-            _eventOptions.MinimumSizeChanged += () =>
-            {
-                var height = Math.Min(280f, _eventOptions.GetCombinedMinimumSize().Y);
-                if (height > 0 && _eventOptionsScroll.CustomMinimumSize.Y != height)
-                    _eventOptionsScroll.CustomMinimumSize = new Vector2(0, height);
-            };
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            button.FocusMode = FocusModeEnum.All;
+            _eventPaging.AddChild(button);
         }
+        answers.AddChild(_eventPaging);
+        var bar = _eventOptionsScroll.GetVScrollBar();
+        bar.Changed += UpdateEventPaging;
+        bar.ValueChanged += _ => UpdateEventPaging();
+        answers.Resized += UpdateEventPaging;
+        GetViewport().SizeChanged += ReflowOpenEvent;
+    }
+
+    private void ReflowOpenEvent()
+    {
+        if (_eventLayer is { Visible: true }) Callable.From(RefreshEventInterface).CallDeferred();
+    }
+
+    private int EventTextSize(int step, int physicalFloor) =>
+        Math.Max(Ui.Text(Ui.TypeStep(step)), (int)Math.Ceiling(physicalFloor / _eventLayout.Scale));
+
+    private void LayoutEventPanel(bool touch)
+    {
+        var (canvas, scale, _) = _eventLayout;
+        var skin = InterfaceSkin.Layout(Ui.ForDevice("modal.event"));
+        var a = new Vector2(skin.AnchorLeft * canvas.X + skin.OffsetLeft, skin.AnchorTop * canvas.Y + skin.OffsetTop);
+        var b = new Vector2(skin.AnchorRight * canvas.X + skin.OffsetRight, skin.AnchorBottom * canvas.Y + skin.OffsetBottom);
+        // Respect a roomier skin. At desktop 1280 the canvas can still be 1920
+        // wide, so both text and its column need the same physical size floor.
+        var ratio = Math.Min(1f, scale);
+        var width = Math.Min(canvas.X - 32, Math.Max(b.X - a.X, (touch ? 1130 : 1060) / ratio));
+        var height = Math.Min(canvas.Y - 28, Math.Max(b.Y - a.Y, (touch ? 636 : 594) / ratio));
+        var size = new Vector2(Math.Max(1f, width), Math.Max(1f, height)).Round();
+        Unpin(_eventPanel);
+        _eventPanel.Size = size;
+        var centre = (a + b - size) * .5f;
+        var origin = _eventPlaced ?? centre;
+        _eventPanel.Position = new Vector2(Math.Clamp(origin.X, 0, Math.Max(0, canvas.X - size.X)),
+            Math.Clamp(origin.Y, 0, Math.Max(0, canvas.Y - size.Y))).Round();
+        _eventColumns.Vertical = width * ratio < 820;
+        _eventPicture.CustomMinimumSize = new Vector2(0, MathF.Round(170 / ratio));
+        _eventGrip.AddThemeFontSizeOverride("font_size", EventTextSize(13, touch ? 16 : 13));
+        _eventDeadline.AddThemeFontSizeOverride("font_size", EventTextSize(16, touch ? 17 : 15));
+        _eventTitle.AddThemeFontSizeOverride("font_size", EventTextSize(28, 24));
+        _eventDescription.AddThemeFontSizeOverride("font_size", EventTextSize(16, touch ? 18 : 16));
+        foreach (var button in new[] { _eventArtButton, _eventPrevious, _eventNext })
+        {
+            button.AddThemeFontSizeOverride("font_size", EventTextSize(16, touch ? 17 : 14));
+            button.CustomMinimumSize = new Vector2(0, MathF.Ceiling((touch ? 50 : 40) / ratio));
+        }
+    }
+
+    private void ShowEventArt(bool show)
+    {
+        show &= _eventFullPicture.Texture is not null;
+        _eventFullPicture.Visible = show;
+        _eventColumns.Visible = !show;
+        var key = show ? "event.read.back" : "event.read.art";
+        _eventArtButton.Text = _eventArtButton.AccessibilityName = Loc.Get(key);
+        _eventArtButton.SetMeta(LocSourceMeta, key);
+        _eventArtButton.SetMeta(LocAppliedMeta, _eventArtButton.Text);
+    }
+
+    private void UpdateEventPaging()
+    {
+        // Compare with the whole answer column, including the pager itself. A
+        // shorter translation must be able to give that space back to the reader.
+        var room = _eventPaging.GetParent<Control>().Size.Y;
+        var bar = _eventOptionsScroll.GetVScrollBar();
+        _eventPaging.Visible = room > 0 && _eventOptions.GetCombinedMinimumSize().Y > room + 1;
+        _eventPrevious.Disabled = bar.Value <= .5;
+        _eventNext.Disabled = bar.Value + bar.Page >= bar.MaxValue - .5;
+    }
+
+    private void PageEventChoices(int direction)
+    {
+        var step = Math.Max(1, (int)(_eventOptionsScroll.Size.Y * .78f));
+        _eventOptionsScroll.ScrollVertical += direction * step;
+    }
+
+    private void UpdateEventDeadline(Campaign world, PendingCampaignEvent pending)
+    {
+        _eventDeadline.Visible = pending.ExpiresDay is > 0 and < int.MaxValue;
+        if (_eventDeadline.Visible)
+            _eventDeadline.Text = Loc.Format("event.read.deadline", Math.Max(0, pending.ExpiresDay - world.ElapsedDays));
     }
 
     private void RefreshEventInterface()
@@ -116,28 +252,32 @@ public partial class DealOrForceGame
             var alreadyOpen = !newlyShown && _eventLayer.Visible;
             var appearance = CurrentWorkspaceAppearance;
             var stamp = (campaign.ElapsedDays, campaign.StrategicRevision);
-            if (alreadyOpen && _eventAppearance == appearance && _eventChoiceViews.Count == pending.Options.Length)
+            var layout = (GetViewportRect().Size, Math.Clamp(Ui.PixelScale(_eventLayer), .5f, 4f), Ui.PhoneTextFloor);
+            if (alreadyOpen && _eventAppearance == appearance && _eventLayout == layout &&
+                _eventChoiceViews.Count == pending.Options.Length)
             {
                 if (_eventPreviewStamp == stamp) return;
+                UpdateEventDeadline(campaign, pending);
                 // Time can run while the player reads an event. Reuse the controls so a
                 // changed projection cannot interrupt a press or move keyboard focus.
                 for (var i = 0; i < pending.Options.Length; i++)
                 {
                     var option = pending.Options[i];
                     var (button, summary) = _eventChoiceViews[i];
-                    if (summary is not null)
-                        summary.Text = EventChoiceSummary(campaign, player, option);
+                    summary.Text = EventChoiceSummary(campaign, player, option);
+                    summary.Visible = summary.Text.Length > 0;
+                    SetEventChoiceName(button, option, summary.Text);
                     button.TooltipText = Ui.Tip(OptionTooltip(campaign, player, option));
                 }
                 _eventPreviewStamp = stamp;
                 return;
             }
             var scroll = alreadyOpen ? _eventOptionsScroll.ScrollVertical : 0;
-            if (_eventPlaced is { } remembered)
-            {
-                Unpin(_eventPanel);
-                PlaceEventWindow(remembered);
-            }
+            var articleScroll = alreadyOpen ? _eventArticleScroll.ScrollVertical : 0;
+            _eventLayout = layout;
+            var isTouch = appearance.Touch;
+            LayoutEventPanel(isTouch);
+            UpdateEventDeadline(campaign, pending);
             _shownEvent = pending;
             // Stopping time is a preference. In multiplayer it is the wrong default outright:
             // one player's event should not stop everybody else's war.
@@ -154,6 +294,7 @@ public partial class DealOrForceGame
             _eventDescription.Text = Loc.Get(pending.Description);
             SetEventPicture(EventCatalog.Find(pending.EraEventId) ??
                 EventCatalog.All.FirstOrDefault(d => d.Title == pending.Title));
+            ShowEventArt(alreadyOpen && _eventFullPicture.Visible);
             // Events and mods may offer one, two or many choices; never assume two.
             _eventChoiceViews.Clear();
             foreach (var child in _eventOptions.GetChildren())
@@ -161,26 +302,28 @@ public partial class DealOrForceGame
                 _eventOptions.RemoveChild(child);
                 child.QueueFree();
             }
-            var isTouch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
             var choiceHeight = isTouch ? 64 : 58;
             for (var index = 0; index < pending.Options.Length; index++)
             {
                 var captured = index;
                 var option = pending.Options[index];
-                var title = Loc.Get(option.Title);
                 var summary = EventChoiceSummary(campaign, player, option);
                 var button = ActionButton(option.Title, () => ResolveShownEvent(captured), 0, choiceHeight, index == 0);
                 button.Name = $"EventChoice{index}";
                 button.ClipContents = true;
                 button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-                var summaryLabel = string.IsNullOrEmpty(summary) ? null :
-                    AttachEventChoiceLabels(button, option.Title, title, summary, index == 0, isTouch);
+                var summaryLabel = AttachEventChoiceLabels(button, option, summary, index == 0, isTouch);
                 _eventChoiceViews.Add((button, summaryLabel));
                 button.TooltipText = Ui.Tip(OptionTooltip(campaign, player, option));
                 _eventOptions.AddChild(button);
+                if (index > 0)
+                {
+                    var previous = _eventChoiceViews[index - 1].Button;
+                    previous.FocusNeighborBottom = previous.GetPathTo(button);
+                    button.FocusNeighborTop = button.GetPathTo(previous);
+                }
             }
-            _eventOptionsScroll.CustomMinimumSize = new Vector2(0,
-                Math.Clamp(pending.Options.Length * (choiceHeight + 8) - 8, 0, isTouch ? 280 : 256));
+            _eventArticleScroll.ScrollVertical = articleScroll;
             _eventOptionsScroll.ScrollVertical = scroll;
             _eventAppearance = appearance;
             _eventPreviewStamp = stamp;
@@ -206,6 +349,8 @@ public partial class DealOrForceGame
         FrameEventPicture();
         _eventPicture.Texture = _eventPictureFrame ?? source;
         _eventPicture.Visible = source is not null;
+        _eventFullPicture.Texture = source;
+        _eventArtButton.Visible = source is not null;
     }
 
     private void FrameEventPicture()
@@ -221,11 +366,19 @@ public partial class DealOrForceGame
         if (_eventPictureFrame.Region != region) _eventPictureFrame.Region = region;
     }
 
-    private static Label AttachEventChoiceLabels(Button button, string titleKey, string titleText,
+    private static void SetEventChoiceName(Button button, CampaignEventOption option, string summary)
+    {
+        var consequence = string.IsNullOrWhiteSpace(option.Consequence) ? "" : " · " + Loc.Get(option.Consequence);
+        button.AccessibilityName = button.Text + consequence + (summary.Length == 0 ? "" : " · " + summary);
+    }
+
+    private Label AttachEventChoiceLabels(Button button, CampaignEventOption option,
         string summary, bool primary, bool isTouch)
     {
-        // Keep Button.Text equal to Loc.Get(option.Title) for accessibility/tests while drawing the
-        // two-line choice title + inline income/GDP summary via Ui.Colour tokens without overlap.
+        // One target per answer. A finger can start a swipe on any of its lines.
+        button.FocusMode = FocusModeEnum.All;
+        button.ClipText = true;
+        SetEventChoiceName(button, option, summary);
         var hiddenText = Ui.Colour("text.body", 0f);
         button.AddThemeColorOverride("font_color", hiddenText);
         button.AddThemeColorOverride("font_hover_color", hiddenText);
@@ -235,17 +388,16 @@ public partial class DealOrForceGame
         button.AddThemeColorOverride("font_disabled_color", hiddenText);
 
         var hasIcon = button.Icon is not null;
-        var align = hasIcon ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         var pad = new MarginContainer
         {
             MouseFilter = MouseFilterEnum.Ignore,
             ClipContents = true
         };
         pad.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        pad.AddThemeConstantOverride("margin_left", hasIcon ? 44 : 12);
-        pad.AddThemeConstantOverride("margin_right", 12);
-        pad.AddThemeConstantOverride("margin_top", 6);
-        pad.AddThemeConstantOverride("margin_bottom", 6);
+        pad.AddThemeConstantOverride("margin_left", hasIcon ? 44 : 18);
+        pad.AddThemeConstantOverride("margin_right", 18);
+        pad.AddThemeConstantOverride("margin_top", 12);
+        pad.AddThemeConstantOverride("margin_bottom", 12);
         button.AddChild(pad);
 
         var col = new VBoxContainer
@@ -254,44 +406,35 @@ public partial class DealOrForceGame
             MouseFilter = MouseFilterEnum.Ignore,
             ClipContents = true
         };
-        col.AddThemeConstantOverride("separation", 2);
+        col.AddThemeConstantOverride("separation", 4);
         pad.AddChild(col);
 
-        var wrap = isTouch && Ui.PhoneTextFloor > 10;
-        var titleLbl = Title(titleKey, isTouch ? 15 : 14, Ui.Colour(primary ? "text.accent" : "text.body"));
-        titleLbl.Text = titleText;
-        titleLbl.SetMeta(LocAppliedMeta, titleText);
-        titleLbl.HorizontalAlignment = align;
-        titleLbl.MouseFilter = MouseFilterEnum.Ignore;
-        col.AddChild(titleLbl);
-
-        var summaryLbl = Title(summary, 12, Ui.Colour("text.body_soft"));
+        Label AddLine(string name, string text, string colour, int size, int floor)
+        {
+            var line = Title(text, size, Ui.Colour(colour));
+            line.Name = name;
+            line.AddThemeFontSizeOverride("font_size", EventTextSize(size, floor));
+            line.MouseFilter = MouseFilterEnum.Ignore;
+            col.AddChild(line);
+            return line;
+        }
+        AddLine("EventAnswer", option.Title, primary ? "text.accent" : "text.body", 20, isTouch ? 19 : 17);
+        if (!string.IsNullOrWhiteSpace(option.Consequence))
+            AddLine("EventConsequence", option.Consequence, "text.body_soft", 16, isTouch ? 17 : 15);
+        var summaryLbl = AddLine("EventCost", summary, "text.accent", 16, isTouch ? 18 : 15);
+        summaryLbl.Text = summary;
+        summaryLbl.Visible = summary.Length > 0;
         summaryLbl.RemoveMeta(LocSourceMeta);
         summaryLbl.RemoveMeta(LocAppliedMeta);
-        summaryLbl.HorizontalAlignment = align;
-        summaryLbl.MouseFilter = MouseFilterEnum.Ignore;
-        col.AddChild(summaryLbl);
-        if (wrap)
+        void FitChoice()
         {
-            // The native caption remains accessible but must not force a single-line width.
-            // Title() already uses WordSmart. Mirror the wrapped content's minimum on its
-            // parent button when the width, language or live forecast changes.
-            button.ClipText = true;
-            void FitChoice()
-            {
-                if (pad.Size.X < 40f || !button.IsInsideTree()) return;
-                var height = Math.Max(64f, pad.GetCombinedMinimumSize().Y);
-                if (button.CustomMinimumSize.Y != height)
-                    button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, height);
-            }
-            pad.MinimumSizeChanged += FitChoice;
-            pad.Resized += FitChoice;
+            if (pad.Size.X < 40f || !button.IsInsideTree()) return;
+            var height = Math.Max(isTouch ? 64f : 58f, MathF.Ceiling(pad.GetCombinedMinimumSize().Y));
+            if (button.CustomMinimumSize.Y != height)
+                button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, height);
         }
-        else
-        {
-            Fixed(titleLbl).TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            Fixed(summaryLbl).TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        }
+        pad.MinimumSizeChanged += FitChoice;
+        pad.Resized += FitChoice;
         return summaryLbl;
     }
 
