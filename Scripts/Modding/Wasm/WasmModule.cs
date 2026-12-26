@@ -55,7 +55,15 @@ public sealed partial class WasmModule
 
     public static WasmModule Decode(byte[] bytes, WasmLimitsConfig limits = null)
     {
-        limits = (limits ?? WasmLimitsConfig.Default).Clamped();
+        var reader = ReadHeader(bytes, (limits ?? WasmLimitsConfig.Default).Clamped());
+        var module = new WasmModule();
+        module.ReadSections(ref reader, bytes);
+        module.ValidateSectionCounts();
+        return module;
+    }
+
+    private static WasmBinaryReader ReadHeader(byte[] bytes, WasmLimitsConfig limits)
+    {
         if (bytes is null || bytes.Length < 8)
             throw new WasmTrapException(WasmTrapKind.ValidationError, "WASM module is empty or truncated.");
         if (bytes.Length > limits.MaxModuleBytes)
@@ -68,9 +76,12 @@ public sealed partial class WasmModule
         if (reader.ReadFixedU32() != WasmVersion)
             throw new WasmTrapException(WasmTrapKind.ValidationError, "Unsupported WASM binary version (expected 1).");
 
-        var module = new WasmModule();
-        var lastOrder = 0;
+        return reader;
+    }
 
+    private void ReadSections(ref WasmBinaryReader reader, byte[] bytes)
+    {
+        var lastOrder = 0;
         while (!reader.EndOfStream)
         {
             var sectionId = reader.ReadByte();
@@ -90,56 +101,52 @@ public sealed partial class WasmModule
                 throw new WasmTrapException(WasmTrapKind.ValidationError, $"WASM section {sectionId} out of order or duplicated.");
             lastOrder = order;
 
-            switch (sectionId)
-            {
-                case 1: module.ReadTypeSection(ref sec); break;
-                case 2: module.ReadImportSection(ref sec); break;
-                case 3: module.ReadFunctionSection(ref sec); break;
-                case 4: module.ReadTableSection(ref sec); break;
-                case 5: module.ReadMemorySection(ref sec); break;
-                case 6: module.ReadGlobalSection(ref sec); break;
-                case 7: module.ReadExportSection(ref sec); break;
-                case 8: module.ReadStartSection(ref sec); break;
-                case 9: module.ReadElementSection(ref sec); break;
-                case 12: module.ReadDataCountSection(ref sec); break;
-                case 10: module.ReadCodeSection(ref sec, bytes); break;
-                case 11: module.ReadDataSection(ref sec); break;
-                default:
-                    throw new WasmTrapException(WasmTrapKind.ValidationError, $"Unknown WASM section id {sectionId}.");
-            }
-
+            ReadSection(sectionId, ref sec, bytes);
             if (!sec.EndOfStream)
                 throw new WasmTrapException(WasmTrapKind.ValidationError, $"Trailing bytes in WASM section {sectionId}.");
         }
-
-        if (module.Bodies.Count != module.FunctionTypeIndices.Count)
-            throw new WasmTrapException(WasmTrapKind.ValidationError,
-                $"WASM function count ({module.FunctionTypeIndices.Count}) does not match code body count ({module.Bodies.Count}).");
-        if (module.DataCount.HasValue && module.DataCount.Value != module.DataSegments.Count)
-            throw new WasmTrapException(WasmTrapKind.ValidationError,
-                $"WASM DataCount ({module.DataCount.Value}) does not match Data section count ({module.DataSegments.Count}).");
-        if (module.Memories.Count + module.ImportedMemoryCount > 1)
-            throw new WasmTrapException(WasmTrapKind.ValidationError, "WASM 1.0 supports at most one linear memory.");
-
-        return module;
     }
 
+    // DataCount (id 12) precedes Code and Data (ids 10 and 11).
     private static int SectionOrder(byte id) => id switch
     {
-        1 => 1,
-        2 => 2,
-        3 => 3,
-        4 => 4,
-        5 => 5,
-        6 => 6,
-        7 => 7,
-        8 => 8,
-        9 => 9,
-        12 => 10, // DataCount precedes Code
-        10 => 11,
-        11 => 12,
+        >= 1 and <= 9 => id,
+        12 => 10,
+        10 or 11 => id + 1,
         _ => throw new WasmTrapException(WasmTrapKind.ValidationError, $"Unknown WASM section id {id}.")
     };
+
+    private void ReadSection(byte id, ref WasmBinaryReader section, byte[] bytes)
+    {
+        switch (id)
+        {
+            case 1: ReadTypeSection(ref section); break;
+            case 2: ReadImportSection(ref section); break;
+            case 3: ReadFunctionSection(ref section); break;
+            case 4: ReadTableSection(ref section); break;
+            case 5: ReadMemorySection(ref section); break;
+            case 6: ReadGlobalSection(ref section); break;
+            case 7: ReadExportSection(ref section); break;
+            case 8: ReadStartSection(ref section); break;
+            case 9: ReadElementSection(ref section); break;
+            case 12: ReadDataCountSection(ref section); break;
+            case 10: ReadCodeSection(ref section, bytes); break;
+            case 11: ReadDataSection(ref section); break;
+            default: throw new WasmTrapException(WasmTrapKind.ValidationError, $"Unknown WASM section id {id}.");
+        }
+    }
+
+    private void ValidateSectionCounts()
+    {
+        if (Bodies.Count != FunctionTypeIndices.Count)
+            throw new WasmTrapException(WasmTrapKind.ValidationError,
+                $"WASM function count ({FunctionTypeIndices.Count}) does not match code body count ({Bodies.Count}).");
+        if (DataCount.HasValue && DataCount.Value != DataSegments.Count)
+            throw new WasmTrapException(WasmTrapKind.ValidationError,
+                $"WASM DataCount ({DataCount.Value}) does not match Data section count ({DataSegments.Count}).");
+        if (Memories.Count + ImportedMemoryCount > 1)
+            throw new WasmTrapException(WasmTrapKind.ValidationError, "WASM 1.0 supports at most one linear memory.");
+    }
 
     private void ReadTypeSection(ref WasmBinaryReader r)
     {
@@ -149,14 +156,18 @@ public sealed partial class WasmModule
             var form = r.ReadByte();
             if (form != 0x60)
                 throw new WasmTrapException(WasmTrapKind.ValidationError, $"Expected function type form 0x60, got 0x{form:X2}.");
-            var paramCount = r.ReadCount(128, "parameter");
-            var parameters = new WasmValType[paramCount];
-            for (uint p = 0; p < paramCount; p++) parameters[p] = r.ReadValType();
-            var resultCount = r.ReadCount(32, "result");
-            var results = new WasmValType[resultCount];
-            for (uint q = 0; q < resultCount; q++) results[q] = r.ReadValType();
+            var parameters = ReadTypes(ref r, 128, "parameter");
+            var results = ReadTypes(ref r, 32, "result");
             Types.Add(new WasmFuncType(parameters, results));
         }
+    }
+
+    private static WasmValType[] ReadTypes(ref WasmBinaryReader r, uint maximum, string name)
+    {
+        var count = r.ReadCount(maximum, name);
+        var types = new WasmValType[count];
+        for (var index = 0; index < count; index++) types[index] = r.ReadValType();
+        return types;
     }
 
     private void ReadImportSection(ref WasmBinaryReader r)
@@ -270,65 +281,38 @@ public sealed partial class WasmModule
     private void ReadElementSection(ref WasmBinaryReader r)
     {
         var count = r.ReadCount(4096, "element segment");
-        for (uint i = 0; i < count; i++)
+        for (var index = 0; index < count; index++)
+            Elements.Add(ReadElement(ref r));
+    }
+
+    private static WasmElementSegment ReadElement(ref WasmBinaryReader r)
+    {
+        var flags = r.ReadU32Leb();
+        if (flags > 7)
+            throw new WasmTrapException(WasmTrapKind.ValidationError, $"Unsupported element segment flags {flags}.");
+        // The low two bits encode placement for both function indices (0..3)
+        // and reference initializers (4..7). Only mode 2 names a table.
+        var mode = flags & 3;
+        var expressions = (flags & 4) != 0;
+        var table = mode == 2 ? (int)r.ReadU32Leb() : 0;
+        var offset = mode is 0 or 2 ? ReadInitExpr(ref r) : default;
+        if (mode != 0) ReadElementType(ref r, expressions);
+        return new WasmElementSegment
         {
-            var flags = r.ReadU32Leb();
-            switch (flags)
-            {
-                case 0:
-                {
-                    var offset = ReadInitExpr(ref r);
-                    var funcs = ReadFuncIndexVec(ref r);
-                    Elements.Add(new WasmElementSegment { TableIndex = 0, Offset = offset, FunctionIndices = funcs });
-                    break;
-                }
-                case 1:
-                case 3:
-                {
-                    var elemKind = r.ReadByte();
-                    if (elemKind != 0x00) throw new WasmTrapException(WasmTrapKind.ValidationError, $"Unsupported element kind 0x{elemKind:X2}.");
-                    var funcs = ReadFuncIndexVec(ref r);
-                    Elements.Add(new WasmElementSegment { Passive = flags == 1, Declarative = flags == 3, FunctionIndices = funcs });
-                    break;
-                }
-                case 2:
-                {
-                    var tableIdx = (int)r.ReadU32Leb();
-                    var offset = ReadInitExpr(ref r);
-                    var elemKind = r.ReadByte();
-                    if (elemKind != 0x00) throw new WasmTrapException(WasmTrapKind.ValidationError, $"Unsupported element kind 0x{elemKind:X2}.");
-                    var funcs = ReadFuncIndexVec(ref r);
-                    Elements.Add(new WasmElementSegment { TableIndex = tableIdx, Offset = offset, FunctionIndices = funcs });
-                    break;
-                }
-                case 4:
-                {
-                    var offset = ReadInitExpr(ref r);
-                    var funcs = ReadInitExprFuncVec(ref r);
-                    Elements.Add(new WasmElementSegment { TableIndex = 0, Offset = offset, FunctionIndices = funcs });
-                    break;
-                }
-                case 5:
-                case 7:
-                {
-                    _ = r.ReadValType();
-                    var funcs = ReadInitExprFuncVec(ref r);
-                    Elements.Add(new WasmElementSegment { Passive = flags == 5, Declarative = flags == 7, FunctionIndices = funcs });
-                    break;
-                }
-                case 6:
-                {
-                    var tableIdx = (int)r.ReadU32Leb();
-                    var offset = ReadInitExpr(ref r);
-                    _ = r.ReadValType();
-                    var funcs = ReadInitExprFuncVec(ref r);
-                    Elements.Add(new WasmElementSegment { TableIndex = tableIdx, Offset = offset, FunctionIndices = funcs });
-                    break;
-                }
-                default:
-                    throw new WasmTrapException(WasmTrapKind.ValidationError, $"Unsupported element segment flags {flags}.");
-            }
-        }
+            TableIndex = table,
+            Offset = offset,
+            Passive = mode == 1,
+            Declarative = mode == 3,
+            FunctionIndices = expressions ? ReadInitExprFuncVec(ref r) : ReadFuncIndexVec(ref r)
+        };
+    }
+
+    private static void ReadElementType(ref WasmBinaryReader r, bool expressions)
+    {
+        if (expressions) { _ = r.ReadValType(); return; }
+        var kind = r.ReadByte();
+        if (kind != 0)
+            throw new WasmTrapException(WasmTrapKind.ValidationError, $"Unsupported element kind 0x{kind:X2}.");
     }
 
     private void ReadDataCountSection(ref WasmBinaryReader r)
@@ -349,18 +333,7 @@ public sealed partial class WasmModule
             var br = new WasmBinaryReader(rawBytes, bodyStart, bodySize);
             r.Skip(bodySize);
 
-            var localDeclCount = br.ReadCount(MaxLocalsPerFunction, "local group");
-            var locals = new List<WasmValType>();
-            for (uint g = 0; g < localDeclCount; g++)
-            {
-                var rep = br.ReadU32Leb();
-                var vt = br.ReadValType();
-                if (rep > MaxLocalsPerFunction || locals.Count + (int)rep > MaxLocalsPerFunction ||
-                    (moduleLocals += (int)rep) > MaxModuleLocals)
-                    throw new WasmTrapException(WasmTrapKind.ValidationError, "Function exceeds maximum local variable count.");
-                for (uint k = 0; k < rep; k++) locals.Add(vt);
-            }
-
+            var locals = ReadLocals(ref br, ref moduleLocals);
             var codeBytes = br.ReadBytes(br.Remaining);
             if (codeBytes.Length == 0 || codeBytes[^1] != 0x0B)
                 throw new WasmTrapException(WasmTrapKind.ValidationError, "Function body does not end with 0x0B (end).");
@@ -368,7 +341,7 @@ public sealed partial class WasmModule
             var (blocks, elseToEnd) = AnalyzeControlFlow(codeBytes);
             Bodies.Add(new WasmFunctionBody
             {
-                Locals = locals.ToArray(),
+                Locals = locals,
                 Code = codeBytes,
                 Blocks = blocks,
                 ElseToEnd = elseToEnd
@@ -376,38 +349,38 @@ public sealed partial class WasmModule
         }
     }
 
+    private static WasmValType[] ReadLocals(ref WasmBinaryReader body, ref int moduleLocals)
+    {
+        var groups = body.ReadCount(MaxLocalsPerFunction, "local group");
+        if (groups == 0) return Array.Empty<WasmValType>();
+        var locals = new List<WasmValType>();
+        for (var group = 0; group < groups; group++)
+        {
+            var repeat = body.ReadU32Leb();
+            var type = body.ReadValType();
+            if (repeat > MaxLocalsPerFunction - locals.Count || repeat > MaxModuleLocals - moduleLocals)
+                throw new WasmTrapException(WasmTrapKind.ValidationError, "Function exceeds maximum local variable count.");
+            moduleLocals += (int)repeat;
+            for (var i = 0; i < repeat; i++) locals.Add(type);
+        }
+        return locals.ToArray();
+    }
+
     private void ReadDataSection(ref WasmBinaryReader r)
     {
         var count = r.ReadCount(4096, "data segment");
-        for (uint i = 0; i < count; i++)
+        for (var index = 0; index < count; index++)
         {
             var flags = r.ReadU32Leb();
-            switch (flags)
+            if (flags > 2)
+                throw new WasmTrapException(WasmTrapKind.ValidationError, $"Unsupported data segment flags {flags}.");
+            var memory = flags == 2 ? (int)r.ReadU32Leb() : 0;
+            var offset = flags == 1 ? default : ReadInitExpr(ref r);
+            var length = (int)r.ReadU32Leb();
+            DataSegments.Add(new WasmDataSegment
             {
-                case 0:
-                {
-                    var offset = ReadInitExpr(ref r);
-                    var len = (int)r.ReadU32Leb();
-                    DataSegments.Add(new WasmDataSegment { MemoryIndex = 0, Offset = offset, Data = r.ReadBytes(len) });
-                    break;
-                }
-                case 1:
-                {
-                    var len = (int)r.ReadU32Leb();
-                    DataSegments.Add(new WasmDataSegment { Passive = true, Data = r.ReadBytes(len) });
-                    break;
-                }
-                case 2:
-                {
-                    var memIdx = (int)r.ReadU32Leb();
-                    var offset = ReadInitExpr(ref r);
-                    var len = (int)r.ReadU32Leb();
-                    DataSegments.Add(new WasmDataSegment { MemoryIndex = memIdx, Offset = offset, Data = r.ReadBytes(len) });
-                    break;
-                }
-                default:
-                    throw new WasmTrapException(WasmTrapKind.ValidationError, $"Unsupported data segment flags {flags}.");
-            }
+                MemoryIndex = memory, Passive = flags == 1, Offset = offset, Data = r.ReadBytes(length)
+            });
         }
     }
 

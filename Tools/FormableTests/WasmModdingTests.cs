@@ -30,6 +30,7 @@ static partial class WasmModdingTests
         TestBranchResults();
         TestMemoryAndPostMvpOpcodes();
         TestMemoryWidths();
+        SegmentRoundTrip();
     }
 
     [TestSuite("--wasm-modding-only", Order = 2755, IncludeInDefaultRun = false,

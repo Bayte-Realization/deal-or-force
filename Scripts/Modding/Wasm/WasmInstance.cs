@@ -38,47 +38,11 @@ public sealed class WasmInstance
     {
         Module = module ?? throw new ArgumentNullException(nameof(module));
         Limits = (limits ?? WasmLimitsConfig.Default).Clamped();
-        hostImports ??= new Dictionary<(string, string), WasmHostFunction>();
-
-        // 1. Strictly bind ONLY explicitly approved host imports. Reject WASI/FS/network/unknown imports.
-        HostFunctions = new WasmHostFunction[module.ImportedFunctionCount];
-        var funcSlot = 0;
-        for (var i = 0; i < module.Imports.Count; i++)
-        {
-            var imp = module.Imports[i];
-            if (imp.Kind != WasmExternalKind.Function ||
-                !hostImports.TryGetValue((imp.Module, imp.Name), out var hostFunc))
-                throw new WasmTrapException(WasmTrapKind.UnapprovedImport, "Unapproved WASM import.")
-                {
-                    RejectedImport = WasmDiagnostics.ImportName(imp.Module, imp.Name)
-                };
-
-            var expected = module.Types[imp.TypeIndex];
-            if (!hostFunc.Signature.Matches(expected))
-                throw new WasmTrapException(WasmTrapKind.ValidationError,
-                    $"Signature mismatch for host import '{imp.Module}.{imp.Name}'.");
-
-            HostFunctions[funcSlot++] = hostFunc;
-        }
-
-        // 2. Linear memory with strict page cap.
-        if (module.Memories.Count > 0)
-        {
-            var memLimits = module.Memories[0];
-            if (memLimits.Min > (uint)Limits.MaxMemoryPages)
-                throw new WasmTrapException(WasmTrapKind.MemoryOutOfBounds,
-                    $"Module requires {memLimits.Min} memory pages, exceeding sandbox cap of {Limits.MaxMemoryPages} pages.");
-            MemoryMaxPages = memLimits.Max.HasValue
-                ? (int)Math.Min(memLimits.Max.Value, (uint)Limits.MaxMemoryPages)
-                : Limits.MaxMemoryPages;
-            _initialBytes = checked((int)memLimits.Min * WasmLimitsConfig.PageSize);
-        }
-        else
-        {
-            MemoryMaxPages = 0;
-            Memory = Array.Empty<byte>();
-        }
-
+        HostFunctions = BindImports(module, hostImports);
+        var memory = MemoryLimits(module, Limits);
+        MemoryMaxPages = memory.MaxPages;
+        _initialBytes = memory.InitialBytes;
+        if (module.Memories.Count == 0) Memory = Array.Empty<byte>();
         Globals = new WasmValue[module.Globals.Count];
         GlobalMutable = new bool[module.Globals.Count];
         Tables = new int[module.Tables.Count][];
@@ -91,75 +55,103 @@ public sealed class WasmInstance
             InvokeFunctionIndex(module.StartFunctionIndex.Value, Array.Empty<WasmValue>());
     }
 
-    // The game saves ModState, not process memory. Each hook starts from the same
-    // module image so mutable globals, dropped segments or scratch memory cannot
-    // silently become a second source of campaign state after a reload.
+    private static WasmHostFunction[] BindImports(WasmModule module,
+        IReadOnlyDictionary<(string Module, string Name), WasmHostFunction> approved)
+    {
+        var functions = new WasmHostFunction[module.ImportedFunctionCount];
+        var slot = 0;
+        foreach (var import in module.Imports)
+        {
+            if (import.Kind != WasmExternalKind.Function || approved is null ||
+                !approved.TryGetValue((import.Module, import.Name), out var binding))
+                throw new WasmTrapException(WasmTrapKind.UnapprovedImport, "Unapproved WASM import.")
+                {
+                    RejectedImport = WasmDiagnostics.ImportName(import.Module, import.Name)
+                };
+            if (!binding.Signature.Matches(module.Types[import.TypeIndex]))
+                throw new WasmTrapException(WasmTrapKind.ValidationError,
+                    $"Signature mismatch for host import '{import.Module}.{import.Name}'.");
+            functions[slot++] = binding;
+        }
+        return functions;
+    }
+
+    private static int Maximum(WasmLimits bounds, int limit) =>
+        (int)Math.Min(bounds.Max ?? (uint)limit, (uint)limit);
+
+    private static (int InitialBytes, int MaxPages) MemoryLimits(WasmModule module, WasmLimitsConfig limits)
+    {
+        if (module.Memories.Count == 0) return default;
+        var bounds = module.Memories[0];
+        if (bounds.Min > (uint)limits.MaxMemoryPages)
+            throw new WasmTrapException(WasmTrapKind.MemoryOutOfBounds,
+                $"Module requires {bounds.Min} memory pages, exceeding sandbox cap of {limits.MaxMemoryPages} pages.");
+        return (checked((int)bounds.Min * WasmLimitsConfig.PageSize), Maximum(bounds, limits.MaxMemoryPages));
+    }
+
+    // Only ModState is persistent. Rebuild the initial image in declaration
+    // order so global references resolve before active segments use them.
     internal void ResetForHook()
     {
-        var module = Module;
         if (Memory?.Length != _initialBytes) Memory = new byte[_initialBytes];
         else Array.Clear(Memory);
-        Array.Clear(Globals);
-        for (var i = 0; i < module.Globals.Count; i++)
-        {
-            var g = module.Globals[i];
-            GlobalMutable[i] = g.Mutable;
-            Globals[i] = EvaluateInitExpr(g.Init);
-        }
+        ResetGlobals();
+        ResetTables();
+        for (var i = 0; i < Module.Elements.Count; i++) ElemSegments[i] = PlaceElements(Module.Elements[i]);
+        for (var i = 0; i < Module.DataSegments.Count; i++) DataSegments[i] = PlaceData(Module.DataSegments[i]);
+    }
 
-        for (var i = 0; i < module.Tables.Count; i++)
+    private void ResetGlobals()
+    {
+        Array.Clear(Globals);
+        for (var i = 0; i < Module.Globals.Count; i++)
         {
-            var tl = module.Tables[i].Limits;
-            if (tl.Min > (uint)Limits.MaxTableElements)
+            var definition = Module.Globals[i];
+            GlobalMutable[i] = definition.Mutable;
+            Globals[i] = EvaluateInitExpr(definition.Init);
+        }
+    }
+
+    private void ResetTables()
+    {
+        for (var i = 0; i < Module.Tables.Count; i++)
+        {
+            var bounds = Module.Tables[i].Limits;
+            if (bounds.Min > (uint)Limits.MaxTableElements)
                 throw new WasmTrapException(WasmTrapKind.ValidationError,
-                    $"Table {i} initial size {tl.Min} exceeds sandbox limit {Limits.MaxTableElements}.");
-            TableMaxSizes[i] = tl.Max.HasValue
-                ? (int)Math.Min(tl.Max.Value, (uint)Limits.MaxTableElements)
-                : Limits.MaxTableElements;
-            if (Tables[i]?.Length != tl.Min) Tables[i] = new int[tl.Min];
+                    $"Table {i} initial size {bounds.Min} exceeds sandbox limit {Limits.MaxTableElements}.");
+            TableMaxSizes[i] = Maximum(bounds, Limits.MaxTableElements);
+            if (Tables[i]?.Length != bounds.Min) Tables[i] = new int[bounds.Min];
             Array.Fill(Tables[i], -1);
         }
+    }
 
-        for (var i = 0; i < module.Elements.Count; i++)
-        {
-            var seg = module.Elements[i];
-            if (seg.Declarative)
-            {
-                ElemSegments[i] = Array.Empty<int>();
-                continue;
-            }
-            if (seg.Passive)
-            {
-                ElemSegments[i] = seg.FunctionIndices;
-                continue;
-            }
-            if (seg.TableIndex < 0 || seg.TableIndex >= Tables.Length)
-                throw new WasmTrapException(WasmTrapKind.ValidationError, $"Element segment targets missing table {seg.TableIndex}.");
-            var offset = EvaluateInitExpr(seg.Offset).AsU32();
-            var table = Tables[seg.TableIndex];
-            if ((ulong)offset + (ulong)seg.FunctionIndices.Length > (ulong)table.Length)
-                throw new WasmTrapException(WasmTrapKind.MemoryOutOfBounds, "Active element segment out of table bounds.");
-            Array.Copy(seg.FunctionIndices, 0, table, (int)offset, seg.FunctionIndices.Length);
-            ElemSegments[i] = Array.Empty<int>();
-        }
+    // Only passive segments retain data for later table.init / memory.init.
+    private int[] PlaceElements(WasmElementSegment segment)
+    {
+        if (segment.Declarative) return Array.Empty<int>();
+        if (segment.Passive) return segment.FunctionIndices;
+        if (segment.TableIndex < 0 || segment.TableIndex >= Tables.Length)
+            throw new WasmTrapException(WasmTrapKind.ValidationError, $"Element segment targets missing table {segment.TableIndex}.");
+        var table = Tables[segment.TableIndex];
+        var indices = segment.FunctionIndices;
+        var offset = EvaluateInitExpr(segment.Offset).AsU32();
+        if ((ulong)offset + (ulong)indices.Length > (ulong)table.Length)
+            throw new WasmTrapException(WasmTrapKind.MemoryOutOfBounds, "Active element segment out of table bounds.");
+        Array.Copy(indices, 0, table, (int)offset, indices.Length);
+        return Array.Empty<int>();
+    }
 
-        for (var i = 0; i < module.DataSegments.Count; i++)
-        {
-            var seg = module.DataSegments[i];
-            if (seg.Passive)
-            {
-                DataSegments[i] = seg.Data;
-                continue;
-            }
-            if (seg.MemoryIndex != 0 || module.Memories.Count == 0)
-                throw new WasmTrapException(WasmTrapKind.ValidationError, $"Data segment targets missing memory {seg.MemoryIndex}.");
-            var offset = EvaluateInitExpr(seg.Offset).AsU32();
-            if ((ulong)offset + (ulong)seg.Data.Length > (ulong)Memory.Length)
-                throw new WasmTrapException(WasmTrapKind.MemoryOutOfBounds, "Active data segment out of linear memory bounds.");
-            Buffer.BlockCopy(seg.Data, 0, Memory, (int)offset, seg.Data.Length);
-            DataSegments[i] = Array.Empty<byte>();
-        }
-
+    private byte[] PlaceData(WasmDataSegment segment)
+    {
+        if (segment.Passive) return segment.Data;
+        if (segment.MemoryIndex != 0 || Module.Memories.Count == 0)
+            throw new WasmTrapException(WasmTrapKind.ValidationError, $"Data segment targets missing memory {segment.MemoryIndex}.");
+        var offset = EvaluateInitExpr(segment.Offset).AsU32();
+        if ((ulong)offset + (ulong)segment.Data.Length > (ulong)Memory.Length)
+            throw new WasmTrapException(WasmTrapKind.MemoryOutOfBounds, "Active data segment out of linear memory bounds.");
+        Buffer.BlockCopy(segment.Data, 0, Memory, (int)offset, segment.Data.Length);
+        return Array.Empty<byte>();
     }
 
     public bool TryGetExportedFunction(string name, out int funcIndex, out WasmFuncType signature)
@@ -222,14 +214,17 @@ public sealed class WasmInstance
         if (nextLen > TableMaxSizes[tableIndex]) return -1;
         var next = new int[nextLen];
         Array.Copy(old, next, old.Length);
-        for (var i = old.Length; i < next.Length; i++) next[i] = initVal;
+        Array.Fill(next, initVal, old.Length, delta);
         Tables[tableIndex] = next;
         return old.Length;
     }
 
+    // Subtract after rejecting negative lengths so the range test cannot overflow.
+    private bool FitsMemory(int ptr, int len) => ptr >= 0 && len >= 0 && ptr <= Memory.Length - len;
+
     public byte[] ReadMemoryBytes(int ptr, int len)
     {
-        if (ptr < 0 || len < 0 || (ulong)(uint)ptr + (ulong)(uint)len > (ulong)Memory.Length)
+        if (!FitsMemory(ptr, len))
             throw new WasmTrapException(WasmTrapKind.MemoryOutOfBounds, $"Host read out of bounds: ptr={ptr}, len={len}, mem={Memory.Length}.");
         var copy = new byte[len];
         Buffer.BlockCopy(Memory, ptr, copy, 0, len);
@@ -241,7 +236,7 @@ public sealed class WasmInstance
         if (len < 0 || len > maxBytes)
             throw new WasmTrapException(WasmTrapKind.MemoryOutOfBounds, $"Host UTF-8 read length {len} outside [0, {maxBytes}].");
         if (len == 0) return "";
-        if (ptr < 0 || (ulong)(uint)ptr + (ulong)(uint)len > (ulong)Memory.Length)
+        if (!FitsMemory(ptr, len))
             throw new WasmTrapException(WasmTrapKind.MemoryOutOfBounds, $"Host UTF-8 read out of bounds: ptr={ptr}, len={len}, mem={Memory.Length}.");
         return Utf8NoBom.GetString(Memory, ptr, len);
     }
@@ -252,7 +247,7 @@ public sealed class WasmInstance
             throw new WasmTrapException(WasmTrapKind.MemoryOutOfBounds, $"Negative host write capacity {capacity}.");
         if (string.IsNullOrEmpty(value) || capacity == 0)
             return 0;
-        if (ptr < 0 || (ulong)(uint)ptr + (ulong)(uint)capacity > (ulong)Memory.Length)
+        if (!FitsMemory(ptr, capacity))
             throw new WasmTrapException(WasmTrapKind.MemoryOutOfBounds, $"Host UTF-8 write out of bounds: ptr={ptr}, cap={capacity}, mem={Memory.Length}.");
         var bytes = Utf8NoBom.GetBytes(value);
         var toWrite = Math.Min(bytes.Length, capacity);
@@ -263,7 +258,7 @@ public sealed class WasmInstance
 
     public void WriteMemoryBytes(int ptr, ReadOnlySpan<byte> data)
     {
-        if (ptr < 0 || (ulong)(uint)ptr + (ulong)(uint)data.Length > (ulong)Memory.Length)
+        if (!FitsMemory(ptr, data.Length))
             throw new WasmTrapException(WasmTrapKind.MemoryOutOfBounds, $"Host write out of bounds: ptr={ptr}, len={data.Length}, mem={Memory.Length}.");
         data.CopyTo(Memory.AsSpan(ptr, data.Length));
     }
