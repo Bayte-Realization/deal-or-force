@@ -81,6 +81,11 @@ public partial class ExportVerification
                 var title = details.FindChild("AgendaTitle", true, false) as Label;
                 var choice = details.FindChild("AgendaDescription", true, false) as Label;
                 var timing = details.FindChild("AgendaEffects", true, false) as Label;
+                var forms = game.VerificationFormationTab;
+                Check(forms?.IsVisibleInTree() == true && forms.AccessibilityName == Loc.Get("Formable nations") &&
+                    forms.GetThemeFont("font").GetStringSize(forms.Text, fontSize: forms.GetThemeFontSize("font_size")).X <=
+                        forms.Size.X - forms.GetThemeStylebox("normal").GetMinimumSize().X + 1f,
+                    slug + " adjacent formation tab fits and retains its full accessible name");
                 if (game.FindChild("DatePlateDeals", true, false) is Button mail && mail.IsVisibleInTree())
                     Check((mail.FindChild("InboxTitle", true, false) as Label)?.Text == Loc.Get("dispatch.inbox.mail"),
                         slug + " paused Classic envelope follows a live language change");

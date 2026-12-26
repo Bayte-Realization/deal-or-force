@@ -351,7 +351,31 @@ public partial class DealOrForceGame
             Tip(button, tab.Label);
             _dossierTabButtons.Add(tab.Id, button);
             _dossierTabs.AddChild(button);
+            if (screen == "Decisions" && tab.Id == "Formables" && tab.Label == "Formable nations")
+                FitFormationTab(button, tab.Label);
         }
+    }
+
+    private static void FitFormationTab(Button button, string source)
+    {
+        void Fit()
+        {
+            if (!IsInstanceValid(button) || !button.IsInsideTree() || button.Size.X <= 1f) return;
+            var font = button.GetThemeFont("font");
+            var size = button.GetThemeFontSize("font_size");
+            var room = button.Size.X - button.GetThemeStylebox("normal").GetMinimumSize().X;
+            var full = Tr(source);
+            var compact = Loc.IsTranslated("hud.tab.formable_short") ? Tr("hud.tab.formable_short") : full;
+            var width = font.GetStringSize(full, fontSize: size).X;
+            var caption = width > room && font.GetStringSize(compact, fontSize: size).X < width ? compact : full;
+            if (button.Text != caption) button.Text = caption;
+            button.AccessibilityName = full;
+            button.SetMeta(LocAppliedMeta, caption);
+        }
+        void Translate() => Callable.From(Fit).CallDeferred();
+        button.Resized += Fit;
+        WhileInTree(button, () => Loc.LanguageChanged += Translate, () => Loc.LanguageChanged -= Translate);
+        Fit();
     }
 
     private void SelectDossierTab(string tab)
