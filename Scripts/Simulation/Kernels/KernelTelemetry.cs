@@ -99,6 +99,7 @@ internal enum KernelId
     ProvinceIndex,
     TerritoryLabels,
     PopulationRelocate,
+    ResearchWeek,
     DemographyProtection,
     StaffPaths,
 
@@ -236,6 +237,7 @@ internal static class KernelTelemetry
         "map.province_index",
         "map.territory_labels",
         "demo.relocate",
+        "research.week",
         "demo.protection",
         "war.staff_paths",
     };

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace DealOrForce.Simulation;
 
@@ -29,6 +30,35 @@ public static partial class ResearchSystem
         // Machinery is made in civilian plants. A machinery icon with no such plant is idle.
         ["icon_good_machinery"] = BuildingKind.CivilianIndustry,
     };
+
+    // Both aliases of a plant share one activity bit. Only a technology's
+    // category and the existing icon mapping choose what counts as practice.
+    private static readonly BuildingKind[] PracticeIndustries = IndustryByIcon.Values.Distinct().ToArray();
+    internal static bool SupportsPracticeMasks => PracticeIndustries.Length <= 30;
+
+    internal static uint PracticeRequirement(TechnologyDefinition technology)
+    {
+        var category = technology.Category ?? "";
+        if (category.Equals("military", StringComparison.OrdinalIgnoreCase)) return 1;
+        if (category.Equals("logistics", StringComparison.OrdinalIgnoreCase)) return 2;
+        if (!category.Equals("industry", StringComparison.OrdinalIgnoreCase) ||
+            !IndustryByIcon.TryGetValue(technology.Icon ?? "", out var kind)) return 0;
+        var index = Array.IndexOf(PracticeIndustries, kind);
+        return index >= 0 ? 4u << index : 0u;
+    }
+
+    internal static uint ActivePractice(Campaign c, Nation n, uint wanted, HashSet<int> fighters)
+    {
+        uint active = 0;
+        if ((wanted & 1) != 0 && (fighters?.Contains(n.Id) ?? IsFighting(c, n))) active |= 1;
+        if ((wanted & 2) != 0 && IsShipping(n)) active |= 2;
+        for (int i = 0; i < PracticeIndustries.Length; i++)
+        {
+            uint bit = 4u << i;
+            if ((wanted & bit) != 0 && RunsIndustry(c, n, PracticeIndustries[i])) active |= bit;
+        }
+        return active;
+    }
 
     public static bool FieldUseEnabled(Campaign campaign) =>
         UseShare(campaign) > 0f && UseCeilingShare(campaign) > 0f;
@@ -175,14 +205,28 @@ public static partial class ResearchSystem
         for (var ai = 0; ai < armies.Count; ai++)
         {
             var army = armies[ai];
-            if (army.NationId != nation.Id || army.Divisions <= 0f) continue;
-            if (army.InBattle) return true;
-            if (army.AssignedWarId < 0) continue;
-            for (var wi = 0; wi < liveWars.Count; wi++)
-            {
-                var war = liveWars[wi];
-                if (war.Id == army.AssignedWarId && !war.Ended && war.Involves(nation.Id)) return true;
-            }
+            if (army.NationId == nation.Id && Fighting(army, liveWars)) return true;
+        }
+        return false;
+    }
+
+    internal static void FindFighters(Campaign c, HashSet<int> fighters)
+    {
+        fighters.Clear();
+        var wars = Warfare.LiveWars(c);
+        foreach (var army in c.Armies)
+            if (Fighting(army, wars)) fighters.Add(army.NationId);
+    }
+
+    private static bool Fighting(Army army, IReadOnlyList<StrategicWar> wars)
+    {
+        if (army.Divisions <= 0f) return false;
+        if (army.InBattle) return true;
+        if (army.AssignedWarId < 0) return false;
+        for (var wi = 0; wi < wars.Count; wi++)
+        {
+            var war = wars[wi];
+            if (war.Id == army.AssignedWarId && !war.Ended && war.Involves(army.NationId)) return true;
         }
         return false;
     }

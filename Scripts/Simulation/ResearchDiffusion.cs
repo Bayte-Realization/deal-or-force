@@ -126,6 +126,7 @@ public static partial class ResearchSystem
     private sealed class Survey
     {
         public float World;
+        internal readonly Kernels.NativeResearchWeek Week = new();
         public readonly Dictionary<string, float> KnownOutput = new(StringComparer.OrdinalIgnoreCase);
         public readonly Dictionary<int, Nation> ByMapIndex = new();
         public readonly Dictionary<int, List<(Nation Other, DiplomaticRelation Relation)>> Ties = new();
@@ -136,6 +137,7 @@ public static partial class ResearchSystem
 
         public static Survey Take(Campaign campaign)
         {
+            using var stage = SimProfiler.Measure("  research:survey");
             var survey = Reused.GetOrCreateValue(campaign);
             survey.ResetAndTake(campaign);
             return survey;
@@ -155,11 +157,12 @@ public static partial class ResearchSystem
 
             var seen = _seen;
             var nations = campaign.Nations;
+            var native = Week.TrySurvey(campaign, KnownOutput, out World);
             for (var ni = 0; ni < nations.Count; ni++)
             {
                 var nation = nations[ni];
                 ByMapIndex[nation.MapIndex] = nation;
-                if (nation.Gdp <= 0f) continue;
+                if (native || nation.Gdp <= 0f) continue;
                 World += nation.Gdp;
                 seen.Clear();
                 var techs = nation.Technologies;
@@ -190,8 +193,13 @@ public static partial class ResearchSystem
         }
 
         /// <summary>A country has learned it: its known output, summed again in the world's order.</summary>
-        public void Learned(Campaign campaign, string technology)
+        public void Learned(Campaign campaign, int index, string technology)
         {
+            if (Week.TryLearned(campaign, index, technology, out var output))
+            {
+                KnownOutput[technology] = output;
+                return;
+            }
             var sum = 0f;
             var nations = campaign.Nations;
             for (var i = 0; i < nations.Count; i++)

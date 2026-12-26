@@ -38,6 +38,7 @@ mod social;
 mod stockpiles;
 mod scenario_territories;
 mod trade;
+mod research_week;
 mod staff_paths;
 
 pub use graph::{DofGraphScratch, DofProvinceGraph};

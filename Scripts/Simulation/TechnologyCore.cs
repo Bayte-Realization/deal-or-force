@@ -273,9 +273,7 @@ public sealed partial class Nation
     /// <summary>What it researched last week, for the interface.</summary>
     [JsonIgnore] public float ResearchPerWeek;
 
-    [JsonIgnore] internal Dictionary<string, float> TechnologyBonuses;
-    [JsonIgnore] internal int TechnologyBonusesFor = -1;
-    [JsonIgnore] internal int TechnologyBonusesRevision = -1;
+    [JsonIgnore] internal ResearchSystem.BonusCache TechnologyBonuses;
 
     // The list stays a list because a save keeps technologies in the order they were learned.
     // What is asked of it is membership, and that is asked a great deal: pricing one technology
@@ -317,22 +315,55 @@ public static partial class ResearchSystem
 {
     public readonly record struct DiffusionBreakdown(float World, float Neighbours, float Partners, float Total, float EffectiveCost);
 
+    // Keep a private, immutable set of totals for readers asking about
+    // deterrence during another country's choice. Only unregistered script
+    // effects need a separate dictionary. Names and insertion order of grants
+    // have the same meaning as in the direct, case-insensitive sum.
+    internal sealed class BonusCache
+    {
+        private readonly float[] _totals = new float[NationalModifiers.Keys.Count];
+        private readonly Dictionary<string, float> _other;
+        private readonly int _learned, _revision;
+
+        internal BonusCache(Nation nation)
+        {
+            _learned = nation.Technologies.Count;
+            _revision = TechnologyCatalog.Revision;
+            foreach (var id in nation.Technologies)
+                if (TechnologyCatalog.Of(id) is { } technology)
+                    foreach (var (name, share) in technology.Effects)
+                    {
+                        var slot = NationalModifiers.SlotIndex(name);
+                        if (slot >= 0) _totals[slot] += share;
+                        else
+                        {
+                            _other ??= new(StringComparer.OrdinalIgnoreCase);
+                            _other[name] = _other.GetValueOrDefault(name) + share;
+                        }
+                    }
+        }
+
+        internal bool Current(Nation nation) =>
+            _learned == nation.Technologies.Count && _revision == TechnologyCatalog.Revision;
+
+        internal float Get(string effect)
+        {
+            var slot = NationalModifiers.SlotIndex(effect);
+            return slot >= 0 ? _totals[slot] : _other?.GetValueOrDefault(effect) ?? 0f;
+        }
+    }
+
     /// <summary>What a country's technologies add to one effect, summed. Cached until it learns another.</summary>
     public static float Bonus(Nation nation, string effect)
     {
         if (nation is null || nation.Technologies.Count == 0) return 0f;
-        if (nation.TechnologyBonuses is null || nation.TechnologyBonusesFor != nation.Technologies.Count || nation.TechnologyBonusesRevision != TechnologyCatalog.Revision)
+        var bonuses = System.Threading.Volatile.Read(ref nation.TechnologyBonuses);
+        if (bonuses is null || !bonuses.Current(nation))
         {
-            var bonuses = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
-            foreach (var id in nation.Technologies)
-                if (TechnologyCatalog.Of(id) is { } technology)
-                    foreach (var (name, share) in technology.Effects)
-                        bonuses[name] = bonuses.GetValueOrDefault(name) + share;
-            nation.TechnologyBonuses = bonuses;
-            nation.TechnologyBonusesFor = nation.Technologies.Count;
-            nation.TechnologyBonusesRevision = TechnologyCatalog.Revision;
+            bonuses = new BonusCache(nation);
+            System.Threading.Volatile.Write(ref nation.TechnologyBonuses, bonuses);
         }
-        return nation.TechnologyBonuses.GetValueOrDefault(effect);
+        return bonuses.Get(effect);
     }
 
     /// <summary>Whether a country may start this one: it exists, it is not had yet, and what it needs is.</summary>
@@ -453,25 +484,22 @@ public static partial class ResearchSystem
         FillAvailableTo(campaign, nation, available);
         if (available.Count == 0) return null;
 
-        if (Deterrence.TierOf(campaign, nation) < 1)
+        // Only a technology the country could actually select can interrupt
+        // the normal price ranking. Peek also sees dormant rivals without
+        // waking them. Neutral countries never need a deterrence calculation.
+        TechnologyDefinition deterrent = null;
+        for (var i = 0; i < available.Count; i++)
+            if (available[i].Effects.ContainsKey("deterrence")) { deterrent = available[i]; break; }
+        if (deterrent is not null && Deterrence.TierOf(campaign, nation) < 1)
         {
-            var threatened = false;
             var nations = campaign.Nations;
             for (var i = 0; i < nations.Count; i++)
             {
                 var other = nations[i];
-                if (other == nation || Deterrence.TierOf(campaign, other) < 1) continue;
+                if (other is null || other == nation) continue;
                 var relation = CampaignDiplomacy.Peek(campaign, nation.Id, other.Id);
-                if (relation is { Stance: DiplomaticStance.Rival or DiplomaticStance.AtWar })
-                {
-                    threatened = true;
-                    break;
-                }
-            }
-            if (threatened)
-            {
-                for (var i = 0; i < available.Count; i++)
-                    if (available[i].Effects.ContainsKey("deterrence")) return available[i];
+                if (relation is { Stance: DiplomaticStance.Rival or DiplomaticStance.AtWar } &&
+                    Deterrence.TierOf(campaign, other) >= 1) return deterrent;
             }
         }
         var atWar = false;
@@ -533,13 +561,15 @@ public static partial class ResearchSystem
             nation.ResearchPerWeek = WeeklyPoints(campaign, nation);
             // Using what is already known takes a slice of the same points. What is left
             // still goes to the open project; a week with no project still practices.
-            var forProject = MathF.Max(0f, nation.ResearchPerWeek - ApplyFieldUse(campaign, nation, nation.ResearchPerWeek));
+            if (!survey.Week.TryPractice(campaign, nation, tick - 1, nation.ResearchPerWeek, out var spent))
+                spent = ApplyFieldUse(campaign, nation, nation.ResearchPerWeek);
+            var forProject = MathF.Max(0f, nation.ResearchPerWeek - spent);
             if (current is null) continue;
             var progress = nation.ResearchProgress.GetValueOrDefault(current.Id) + forProject;
             nation.ResearchProgress[current.Id] = progress;
             if (progress < CostFor(campaign, survey, nation, current)) continue;
             nation.Technologies.Add(current.Id);
-            survey.Learned(campaign, current.Id);
+            survey.Learned(campaign, tick - 1, current.Id);
             nation.ResearchProgress.Remove(current.Id);
             nation.CurrentResearch = "";
             if (nation.IsHuman) campaign.MarkStrategicChange();
