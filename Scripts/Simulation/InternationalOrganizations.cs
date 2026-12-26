@@ -296,7 +296,9 @@ public static class InternationalOrganizations
     private static readonly ConditionalWeakTable<Campaign, DefenceCache> DefenceCaches = new();
     private static int _defenceEpoch;
 
-    private static int DefenceStamp(Campaign c)
+    internal static int DefenceRevision => _defenceEpoch;
+
+    internal static int DefenceStamp(Campaign c)
     {
         var orgs = c.Organizations;
         var stamp = orgs.Count * 1000003;

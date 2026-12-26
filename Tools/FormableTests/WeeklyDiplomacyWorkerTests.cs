@@ -40,6 +40,52 @@ internal static class WeeklyDiplomacyWorkerTests
         Console.WriteLine("PASS diplomatic ports: occupation, sparse controller, release and retained snapshot");
     }
 
+    private static void CheckRepeatedReasons()
+    {
+        var c = new Campaign(927);
+        c.Defines.AiDiplomacyLodMode = "full";
+        var a = c.AddNation(new Nation { Tag = "WT1", Population = 10_000, MapIndex = 1, AssessedDay = 0 });
+        var b = c.AddNation(new Nation { Tag = "WT2", Population = 10_000, MapIndex = 2,
+            AssessedDay = 0, AssessedStrength = 4f });
+        var bond = CampaignDiplomacy.Get(c, 0, 1);
+        var first = new OpinionReason { Id = "SHARED_BORDER", Scale = .25f };
+        var later = new OpinionReason { Id = "shared_border", Scale = .75f };
+        bond.Reasons.Add(first);
+        bond.Reasons.Add(later);
+        bool Review() => AiStatecraft.ReviewWeeklyPair(c, a, b, true, 50f, false, out _);
+        if (!Review() || first.Scale != 1f || later.Scale != .75f)
+            throw new Exception("Commit must refresh the first standing reason in save order");
+        if (Review()) throw new Exception("Duplicate standing reason changed the weekly precheck");
+        first.Scale = .5f;
+        if (!Review() || first.Scale != 1f || later.Scale != .75f)
+            throw new Exception("An edit to the first duplicate was missed by the weekly scan");
+        Console.WriteLine("PASS first weekly reason survives duplicates in save order");
+    }
+
+    private static void CheckDefenceReplacement()
+    {
+        var c = new Campaign(581);
+        for (int i = 0; i < 3; i++)
+            c.AddNation(new Nation { Tag = $"P{i}", MapIndex = i + 1, Population = 10_000 });
+        var pact = InternationalOrganizations.Seed(c, "Test pact", "collective_defence", new[] { 0, 1 });
+        if (pact is null) throw new Exception("Missing defence pact fixture");
+        var before = AiStatecraft.AcquireDiplomaticLod(c);
+        if (!before.DefencePartners.Contains(1L)) throw new Exception("Missing original defence partner");
+
+        // Two membership edits can leave the same count and cohesion. The
+        // live partner list and the next worker snapshot must agree.
+        pact.Members[1] = 2;
+        InternationalOrganizations.InvalidateDefencePartners();
+        c.MarkStrategicChange();
+        var live = InternationalOrganizations.DefencePartners(c, 0);
+        var after = AiStatecraft.AcquireDiplomaticLod(c);
+        if (live.Count != 1 || live[0] != 2 || !after.DefencePartners.Contains(2L) ||
+            after.DefencePartners.Contains(1L) || !before.DefencePartners.Contains(1L) ||
+            before.DefencePartners.Contains(2L))
+            throw new Exception("Same-size member replacement left stale or mutated defence partners");
+        Console.WriteLine("PASS defence partners after same-size replacement and retained snapshot");
+    }
+
     [TestSuite("--weekly-diplomacy-worker-only", IncludeInDefaultRun = false,
         Description = "Worker scheduling vs live diplomacy, including delegated cadence and dirty pairs.")]
     public static void Run()
@@ -133,6 +179,8 @@ internal static class WeeklyDiplomacyWorkerTests
         if (!pre.Unchanged || pre.SkipFriendly != AiStatecraft.SkipUnchangedFriendly(c, actor, friend, false))
             throw new Exception("Unchanged friendly mismatch");
         CheckPortOccupation();
+        CheckDefenceReplacement();
+        CheckRepeatedReasons();
         Console.WriteLine($"PASS weekly worker {cases} pairs, {deferred} deferred, {dirty} live rechecks, stamped friendly");
     }
 }

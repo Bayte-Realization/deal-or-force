@@ -477,48 +477,15 @@ public static partial class AiStatecraft
     private static void PackReasons(DiplomaticRelation peeked, int today, ref uint pf,
         out float heldBorderScale, out float heldAllianceScale, out float heldFaithScale, out float heldFearScale)
     {
-        heldBorderScale = heldAllianceScale = heldFaithScale = heldFearScale = 0f;
-        var reasons = peeked.Reasons;
-        var foundBorder = false;
-        var foundAlliance = false;
-        var foundFaith = false;
-        var foundFear = false;
-        var anyDecayOrExpiry = false;
-        for (var ri = 0; ri < reasons.Count; ri++)
-        {
-            var r = reasons[ri];
-            var id = r.Id;
-            if (!foundBorder && string.Equals(id, "shared_border", StringComparison.OrdinalIgnoreCase))
-            {
-                foundBorder = true;
-                heldBorderScale = r.Scale;
-            }
-            else if (!foundAlliance && string.Equals(id, "alliance", StringComparison.OrdinalIgnoreCase))
-            {
-                foundAlliance = true;
-                heldAllianceScale = r.Scale;
-            }
-            else if (!foundFaith && string.Equals(id, "shared_state_faith", StringComparison.OrdinalIgnoreCase))
-            {
-                foundFaith = true;
-                heldFaithScale = r.Scale;
-            }
-            else if (!foundFear && string.Equals(id, "fear_of_strength", StringComparison.OrdinalIgnoreCase))
-            {
-                foundFear = true;
-                heldFearScale = r.Scale;
-            }
-
-            if (!anyDecayOrExpiry && r.ExpiresDay > 0 && OpinionCatalog.TryFind(id, out var def))
-            {
-                if (r.ExpiresDay <= today || (def.Decays && def.Days > 0))
-                    anyDecayOrExpiry = true;
-            }
-        }
-        if (foundBorder) pf |= Native.AiDipPfHeldBorder;
-        if (foundAlliance) pf |= Native.AiDipPfHeldAlliance;
-        if (foundFaith) pf |= Native.AiDipPfHeldFaith;
-        if (foundFear) pf |= Native.AiDipPfHeldFear;
-        if (anyDecayOrExpiry) pf |= Native.AiDipPfAnyDecayExpiry;
+        var held = WeeklyReasons.Read(peeked, today);
+        heldBorderScale = held.Border?.Scale ?? 0f;
+        heldAllianceScale = held.Alliance?.Scale ?? 0f;
+        heldFaithScale = held.Faith?.Scale ?? 0f;
+        heldFearScale = held.Fear?.Scale ?? 0f;
+        if (held.Border is not null) pf |= Native.AiDipPfHeldBorder;
+        if (held.Alliance is not null) pf |= Native.AiDipPfHeldAlliance;
+        if (held.Faith is not null) pf |= Native.AiDipPfHeldFaith;
+        if (held.Fear is not null) pf |= Native.AiDipPfHeldFear;
+        if (held.TimeSensitive) pf |= Native.AiDipPfAnyDecayExpiry;
     }
 }
