@@ -15,11 +15,8 @@ public static partial class Warfare
     /// behind them. Fills <paramref name="line"/> and <paramref name="reserve"/>; both are
     /// cleared first.
     ///
-    /// Strongest first, and by id where two are equally strong - the same order the
-    /// reinforcement pass uses, so two machines draw the same line. Because the split is
-    /// redrawn every day, a formation that has been shot to pieces drops out of the line by
-    /// itself and a fresh one takes its place, which is how a reserve rotates in without a
-    /// rotation rule.
+    /// Yesterday's unbroken line holds first. Reserves fill gaps by power, then by id,
+    /// so two machines draw the same line. A broken formation goes to the rear.
     ///
     /// When <paramref name="campaign"/> and <paramref name="battle"/> are supplied (the live
     /// battle day), HOI4-style reinforcement chance gates whether a reserve formation that was
@@ -87,6 +84,24 @@ public static partial class Warfare
         if (line.Count == 0 && reserve.Count > 0)
         { line.Add(reserve[0]); reserve.RemoveAt(0); }
     }
+
+    // Shelling reaches the first belt behind the line. Deeper reserves can
+    // disperse as far as their supplies allow. With no supplies they remain
+    // exposed near the front. One belt or less keeps the mod's full exposure.
+    private static float ReservePressure(List<Army> reserve, float lineWidth, float exposure)
+    {
+        if (reserve.Count == 0 || exposure <= 0f) return 0f;
+        float width = 0f, suppliedWidth = 0f;
+        for (var i = 0; i < reserve.Count; i++)
+        {
+            var army = reserve[i];
+            var held = army.Divisions * UnitTypeCatalog.Get(army.TemplateId).CombatWidth;
+            width += held;
+            suppliedWidth += held * M.Clamp01(army.SupplyLevel);
+        }
+        if (width <= lineWidth || width <= 0f) return exposure;
+        return exposure * M.Lerp(1f, lineWidth / width, suppliedWidth / width);
+    }
 }
 
 public sealed partial class Defines
@@ -98,7 +113,7 @@ public sealed partial class Defines
     public float CombatReinforceBaseChance { get; set; } = 0.55f;
 
     /// <summary>
-    /// How much of a day's fighting reaches a formation waiting behind the line, as a share
+    /// How much of a day's fighting reaches the first rank behind the line, as a share
     /// of what the formation in the line takes. Shelling that misses the front finds the
     /// queue behind it, and nothing the queue does answers back.
     ///

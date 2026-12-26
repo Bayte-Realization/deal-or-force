@@ -90,11 +90,17 @@ public static partial class Warfare
         return count;
     }
 
-    private static bool HasReadyReserve(List<Army> reserve, float threshold)
+    // One division at 70% with a 5% break point can still spend 0.65.
+    // A broken division contributes nothing and cannot cancel a ready neighbour.
+    private static float OrganisationAboveBreak(List<Army> side, float threshold)
     {
-        for (var i = 0; i < reserve.Count; i++)
-            if (reserve[i].Organisation > threshold) return true;
-        return false;
+        var total = 0f;
+        for (var i = 0; i < side.Count; i++)
+        {
+            var army = side[i];
+            total += M.Max(0f, army.Organisation - threshold) * army.Divisions;
+        }
+        return total;
     }
 
     private static void ReinforceBattle(Campaign campaign, LandBattle battle)

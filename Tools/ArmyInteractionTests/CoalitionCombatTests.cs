@@ -22,7 +22,7 @@ static class CoalitionCombatTests
         FriendlyStagingUsesTheLiveCoalition();
         FailedRouteIsReviewedWhenAnAllyJoins();
         AlliedCoverStillHoldsAnEmptyGap();
-        LastOccupierDoesNotDonateLandToAWithdrawnLeader();
+        LastOccupierUsesActualStagingGround();
         WithdrawalDoesNotEraseAlliedParticipants();
         CounteroffensiveChargesTheCorrectWarSide();
         BilateralRouteOrderIsUnchanged();
@@ -186,19 +186,32 @@ static class CoalitionCombatTests
             "removing real allied cover opens the gap without any extra waiting flag");
     }
 
-    static void LastOccupierDoesNotDonateLandToAWithdrawnLeader()
+    static void LastOccupierUsesActualStagingGround()
+    {
+        // A modern front follows the partner controlling the staging province.
+        // Keep the surviving allied occupier fixed and change only that province.
+        CheckAdvanceFrom(502);
+        CheckAdvanceFrom(500);
+    }
+
+    static void CheckAdvanceFrom(ushort stagingController)
     {
         var c = Fixture();
+        c.SetProvinceController(2, stagingController);
+        c.ProvinceMap.ProvinceToNation[2] = stagingController;
         var original = Unit(c, 0, 0, 2, ArmyOrder.AdvanceFront);
         var ally = Unit(c, 1, 2, 2, ArmyOrder.AdvanceFront);
         var defender = Unit(c, 2, 3, 3, ArmyOrder.DefendFront);
         var b = Battle(c, original, defender);
         b.Attackers.Add(ally.Id); ally.BattleId = b.Id;
         new WithdrawArmyFromBattleCommand { IssuerId = 0, ArmyId = original.Id }.Apply(c);
+        Check(!original.InBattle && b.Attackers.SequenceEqual(new[] { ally.Id }),
+            "the representative withdrew while the allied formation remained");
         defender.Organisation = .001f;
         Warfare.Tick(c);
-        Check(b.Ended && c.ProvinceController[3] == 502 && ally.ProvinceId == 3 && original.ProvinceId == 2,
-            "the surviving allied occupier takes hostile ground, not a leader that withdrew its entire force");
+        Check(b.Ended && c.ProvinceController[3] == stagingController && ally.ProvinceId == 3 && original.ProvinceId == 2,
+            stagingController == 502 ? "the allied occupier keeps its advance after the representative leaves" :
+            "the allied occupier advancing from a partner's province keeps that partner's front continuous");
     }
 
     static void WithdrawalDoesNotEraseAlliedParticipants()

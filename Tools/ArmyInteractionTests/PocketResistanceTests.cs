@@ -78,14 +78,47 @@ static class PocketResistanceTests
         var c = Fixture(); c.Defines.RetreatSearchDepth = 4;
         var a = Unit(c, 0, 0, 2); var d = Unit(c, 1, 1, 3);
         var battle = Battle(c, a, d); d.Organisation = .02f; d.PocketStores = 12;
-        d.PlanActive = true; d.DirectOrder = true; d.PlannedRoute.Add(2);
+        d.PlanActive = true; d.DirectOrder = true; d.OrderProvinceId = 2; d.PlannedRoute.Add(2);
+        Check(WarCoalition.SpreadRetreatProvince(c, c.Wars[0], d, 3, true) == 0,
+            "a beaten formation cannot use enemy-controlled provinces as a free breakout corridor");
+        c.SetProvinceController(4, 501);
+        c.SetProvinceController(5, 501);
         Check(WarCoalition.SpreadRetreatProvince(c, c.Wars[0], d, 3, true) == 4,
             "a deep retreat chooses the neighbouring first step, not the distant home province");
+        var onward = new MoveArmyCommand { IssuerId = 1, ArmyId = d.Id, TargetProvinceId = 6, SupportAttack = true };
+        onward.Apply(c);
+        Check(onward.Result == ArmyMoveResult.QueuedAfterBattle && d.OrderProvinceId == 2,
+            "a new destination waits separately from the attack order in force");
         Warfare.Tick(c);
         Check(battle.Ended && c.Armies.Contains(d) && d.ProvinceId == 4 &&
             c.ProvinceMap.Neighbors[3].Contains(d.ProvinceId) && d.PlannedRoute.Count == 0 &&
-            !d.DirectOrder && !d.PlanActive && d.CutOff,
+              !d.DirectOrder && !d.PlanActive && d.OrderProvinceId == -1 && d.ReadyDay > c.ElapsedDays,
             "actual battle retreat is one adjacent step and cannot resume the stale offensive");
+        Check(d.PostBattleWaypoints.SequenceEqual(new[] { 6 }) && d.PostBattleSupportAttack,
+            "forced retreat preserves the separately queued order and support mode");
+        foreach (var kind in new[] { ArmyOrder.AdvanceFront, ArmyOrder.Spearhead })
+        {
+            c = Fixture(); c.ConfigureSinglePlayer(1); c.SetProvinceController(4, 501);
+            a = Unit(c, 0, 0, 2); d = Unit(c, 1, 1, 3);
+            var attack = new MoveArmyCommand { IssuerId = 1, ArmyId = d.Id, TargetProvinceId = 2, SupportAttack = true };
+            attack.Apply(c);
+            Check(attack.Result == ArmyMoveResult.AttackIssued && d.DirectOrder && d.SupportOnly && d.PlanActive,
+                "a direct support attack is active before the enemy catches the unit");
+            battle = Battle(c, a, d); d.Organisation = .02f;
+            d.OrderKind = kind;
+            Warfare.Tick(c);
+            Check(battle.Ended && d.ProvinceId == 4 && !d.DirectOrder && !d.PlanActive && !d.SupportOnly &&
+                  d.OrderKind == ArmyOrder.Manual && d.OrderProvinceId < 0,
+                $"a forced retreat stops an interrupted direct {kind} order");
+        }
+        c = Fixture(); c.ConfigureSinglePlayer(1); c.SetProvinceController(4, 502);
+        a = Unit(c, 0, 0, 2); d = Unit(c, 1, 1, 3);
+        battle = Battle(c, a, d); d.Organisation = .02f;
+        d.OrderKind = ArmyOrder.DefendFront; d.OrderProvinceId = 4; d.PlanActive = true;
+        Warfare.Tick(c);
+        Check(battle.Ended && d.ProvinceId == 4 && d.OrderKind == ArmyOrder.DefendFront &&
+              d.OrderProvinceId == 4 && d.PlanActive,
+            "a defensive assignment remains valid on friendly retreat ground");
         c = Fixture(); c.Defines.RetreatSearchDepth = 4;
         d = Unit(c, 1, 1, 3); Unit(c, 0, 0, 2); c.SetProvinceController(4, 503);
         Check(WarCoalition.SpreadRetreatProvince(c, c.Wars[0], d, 3, true) == 0,

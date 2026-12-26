@@ -166,7 +166,7 @@ public partial class DealOrForceGame
                 ? Tr("The last combat round continued despite spent organisation. Losses and supply still matter.")
                 : assessment.Known
                 ? Loc.Format((_campaign.Player?.IsHuman ?? false) && !observing ? "Our endurance balance: {0:P0}" : "Attacker endurance balance: {0:P0}", share)
-                : Tr("The first combat round has not resolved yet."),
+                : Tr(battle.Rounds.Count == 0 ? "The first combat round has not resolved yet." : "Assessing battle"),
                 12, "text.body_soft", tabular: true);
             caption.Name = "BattleAssessment";
             caption.TooltipText = Ui.Tip(Tr(BattleBalanceExplanation));
@@ -185,26 +185,28 @@ public partial class DealOrForceGame
                 metaRow.AddChild(etaLbl);
             }
 
-            if (!resisting)
+            // Before the first sample, total numbers alone are not progress.
+            if (!resisting && assessment.Known)
             {
-                var balance = BattleGauge(assessment.Known ? share : .5f, tone, "BattleEndurance");
+                var balance = BattleGauge(share, tone, "BattleEndurance");
                 balance.TooltipText = caption.TooltipText;
                 heroBox.AddChild(balance);
-            }
 
-            // Live Battle Progress Tug bar from BattleTelemetry (AttackerProgress 0..1)
-            var tug = new WarBar
-            {
-                Name = "BattleProgressTug",
-                CustomMinimumSize = new Vector2(0, 10),
-                SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                Track = Ui.Colour("war.track"),
-                MarkerColour = Ui.Colour("war.front_line"),
-                TickColour = Ui.Colour("shell.paper", 0.45f),
-                TooltipText = Ui.Tip(Loc.Format("shell.ws.battle.progress_fmt", telemetry.AttackerProgress))
-            };
-            tug.Tug(Mathf.Clamp((telemetry.AttackerProgress - 0.5f) * 2f, -1f, 1f), WarSideColour(attacker), WarSideColour(defender));
-            heroBox.AddChild(tug);
+                var tug = new WarBar
+                {
+                    Name = "BattleProgressTug",
+                    CustomMinimumSize = new Vector2(0, 10),
+                    SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                    Track = Ui.Colour("war.track"),
+                    MarkerColour = Ui.Colour("war.front_line"),
+                    TickColour = Ui.Colour("shell.paper", 0.45f),
+                    TooltipText = Ui.Tip(Loc.Format("shell.ws.battle.progress_fmt", telemetry.AttackerProgress))
+                };
+                tug.Tug(Mathf.Clamp((telemetry.AttackerProgress - 0.5f) * 2f, -1f, 1f), WarSideColour(attacker), WarSideColour(defender));
+                heroBox.AddChild(tug);
+            }
+            if (battle.Rounds.Count > 0 && (telemetry.Attacker.ReserveCount > 0 || telemetry.Defender.ReserveCount > 0))
+                heroBox.AddChild(BattleText(Tr("battle.depth.explanation"), 11, "text.body_soft"));
         }
 
         // ---- Split Attacker vs Defender Side Columns (with Engaged vs Reserve Formation Cards) ----
@@ -260,7 +262,7 @@ public partial class DealOrForceGame
             }
             body.AddChild(combatNote);
             var history = string.Join("\n", battle.Rounds.TakeLast(3).Reverse().Select(round =>
-                Loc.Format("Day {0}: losses {1:N0}/{2:N0} · organisation {3:P0}/{4:P0}",
+                Loc.Format("battle.depth.history",
                     round.Day - battle.StartedDay + 1, round.AttackerLosses, round.DefenderLosses,
                     round.AttackerOrganisation, round.DefenderOrganisation)));
             body.AddChild(BattleText(history, 11, "text.muted", tabular: true));
@@ -399,10 +401,31 @@ public partial class DealOrForceGame
 
         var state = BattleReadout.Summarise(armies);
         var last = battle.Rounds.LastOrDefault();
-        var org = battle.Ended && last is not null ? (attacking ? last.AttackerOrganisation : last.DefenderOrganisation) : state.Organisation;
-        AddBattleMeter(column, "Organisation", org, "combat.organisation", "organisation");
+        var knownLine = last is not null && (attacking ? battle.LastAttackerLine : battle.LastDefenderLine).Count > 0;
+        if (knownLine && !battle.Ended)
+        {
+            var deployed = BattleReadout.Deployed(sideSnap, _campaign.Defines.BattleBreakOrganisation);
+            column.AddChild(BattleText(Loc.Format("battle.depth.line", sideSnap.InLineCount,
+                Fmt.People(deployed.LinePersonnel), deployed.LineSupply), 11, "text.body_soft", tabular: true));
+            if (sideSnap.ReserveCount > 0)
+                column.AddChild(BattleText(Loc.Format("battle.depth.ready", deployed.ReadyReserves, sideSnap.ReserveCount,
+                    Fmt.People(deployed.ReadyPersonnel)), 11, "text.body_soft", tabular: true));
+        }
+        if (last is not null)
+        {
+            var change = attacking ? battle.AttackerChange : battle.DefenderChange;
+            if (change != BattleReadout.LineChange.None)
+                column.AddChild(BattleText(Tr(change == BattleReadout.LineChange.DifferentUnits
+                    ? "battle.depth.rotated" : "battle.depth.restored"), 11, "text.accent_dim"));
+        }
+        if (last is not null && (battle.Ended || knownLine))
+            AddBattleMeter(column, "battle.depth.line_org", attacking ? last.AttackerOrganisation : last.DefenderOrganisation,
+                "combat.organisation", "organisation");
         if (!battle.Ended)
         {
+            if (!knownLine || sideSnap.ReserveCount > 0)
+                AddBattleMeter(column, knownLine ? "battle.depth.total_org" : "Organisation", state.Organisation,
+                    "combat.organisation", "organisation");
             AddBattleMeter(column, "Fighting strength", state.Strength, "combat.strength", "strength");
             AddBattleMeter(column, "Equipment", state.Equipment, "combat.equipment", "equipment");
             AddBattleMeter(column, "Supply", state.Supply, "combat.supply", "supply");

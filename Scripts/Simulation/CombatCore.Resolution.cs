@@ -76,9 +76,6 @@ public static partial class Warfare
             var attackerWantedWidth = WantedWidth(attacking);
             FrontageReady(attacking, usableWidth, AttackerLine, AttackerReserve, defines.BattleBreakOrganisation, campaign, battle, true);
             FrontageReady(defending, baseWidth, DefenderLine, DefenderReserve, defines.BattleBreakOrganisation, campaign, battle, false);
-            battle.LastAttackerLine.Clear(); battle.LastDefenderLine.Clear();
-            foreach (var army in AttackerLine) battle.LastAttackerLine.Add(army.Id);
-            foreach (var army in DefenderLine) battle.LastDefenderLine.Add(army.Id);
 
             // The ground each side actually holds, and how many formations hold it. The
             // report reads these; everything below is fought over the line rather than over
@@ -362,6 +359,8 @@ public static partial class Warfare
             var dugIn = defCount > 0 ? (float)(dugInSum / defCount) : 0f;
             var attackerOrgBefore = AverageOrganisation(AttackerLine);
             var defenderOrgBefore = AverageOrganisation(DefenderLine);
+            var attackBudget = OrganisationAboveBreak(attacking, defines.BattleBreakOrganisation);
+            var defenceBudget = OrganisationAboveBreak(defending, defines.BattleBreakOrganisation);
 
             // The owner of a province is its country's map number; DefenderId is its place in the
             // nation list. Compared with each other they matched almost nowhere, so the homeland
@@ -444,13 +443,14 @@ public static partial class Warfare
                 CombatFactors.Add(attack, "Training and equipment", atkPowerWeight <= 0 ? 1f : (float)(atkTrainSum / atkPowerWeight));
                 CombatFactors.Add(attack, "Stance", atkPowerWeight <= 0 ? 1f : (float)(atkStanceSum / atkPowerWeight));
                 CombatFactors.Add(attack, "Commander", atkPowerWeight <= 0 ? 1f : (float)(atkCmdSum / atkPowerWeight));
-                CombatFactors.Add(attack, "Research", atkPowerWeight <= 0 ? 1f : (float)(atkResSum / atkPowerWeight));
+                CombatFactors.Add(attack, "National modifiers", atkPowerWeight <= 0 ? 1f : (float)(atkResSum / atkPowerWeight));
                 CombatFactors.Add(attack, "Munitions", attackerStats.Munitions);
                 CombatFactors.Add(attack, "Encircled", atkPowerWeight <= 0 ? 1f : (float)(atkEncSum / atkPowerWeight));
                 CombatFactors.Add(attack, "Fighting spirit", attackerStats.Spirit);
                 CombatFactors.Add(attack, "Manoeuvre of the day", CombatTactics.Attack(attackerTactic, defenderTactic, defines) * CombatTactics.EnemyAttack(defenderTactic));
                 CombatFactors.Add(attack, "Fortune", attackerFortune);
 
+                CombatFactors.Add(defence, "Defender advantage", defines.DefenderAdvantage);
                 CombatFactors.Add(defence, "Terrain", terrain.Defense);
                 CombatFactors.Add(defence, "Entrenchment", effectiveEntrenchmentBonus);
                 if (directions >= 2 && dugIn > 0.05f) CombatFactors.Add(defence, "Flanking bypass", flankRetention);
@@ -463,7 +463,7 @@ public static partial class Warfare
                 CombatFactors.Add(defence, "Training and equipment", defPowerWeight <= 0 ? 1f : (float)(defTrainSum / defPowerWeight));
                 CombatFactors.Add(defence, "Stance", defPowerWeight <= 0 ? 1f : (float)(defStanceSum / defPowerWeight));
                 CombatFactors.Add(defence, "Commander", defPowerWeight <= 0 ? 1f : (float)(defCmdSum / defPowerWeight));
-                CombatFactors.Add(defence, "Research", defPowerWeight <= 0 ? 1f : (float)(defResSum / defPowerWeight));
+                CombatFactors.Add(defence, "National modifiers", defPowerWeight <= 0 ? 1f : (float)(defResSum / defPowerWeight));
                 CombatFactors.Add(defence, "Encircled", defPowerWeight <= 0 ? 1f : (float)(defEncSum / defPowerWeight));
                 CombatFactors.Add(defence, "Fighting spirit", defenderStats.Spirit);
                 CombatFactors.Add(defence, "Guerrilla country", 1f + defines.GuerrillaDefence * guerrillaCover);
@@ -559,7 +559,16 @@ public static partial class Warfare
                 var cut = attackerRate * bleed / defenderRate;
                 defenderScale *= cut; defenderDead *= cut;
             }
-            // Bound casualties in men by what is shooting at them.
+            // The rate cap compares the lines actually trading fire. The absolute
+            // exchange cap must include shelling behind both lines as well.
+            var defenderReserveLoss = defenderOrgLoss *
+                ReservePressure(DefenderReserve, battle.DefenderWidth, defines.ReserveExposure);
+            var attackerReserveLoss = attackerOrgLoss *
+                ReservePressure(AttackerReserve, battle.AttackerWidth, defines.ReserveExposure);
+            if (defenderReserveLoss > 0f)
+                defenderDead += CasualtyTotals(campaign, DefenderReserve, defenderReserveLoss, defenderScale).Dead;
+            if (attackerReserveLoss > 0f)
+                attackerDead += CasualtyTotals(campaign, AttackerReserve, attackerReserveLoss, attackerScale).Dead;
             var trade = MathF.Max(1f, defines.MaxCasualtyExchange);
             if (defenderDead > 0f && attackerDead > defenderDead * trade)
                 attackerScale *= defenderDead * trade / attackerDead;
@@ -571,13 +580,13 @@ public static partial class Warfare
             if (DefenderReserve.Count > 0)
             {
                 defenderLoss += ApplyDamage(campaign, DefenderReserve,
-                    defenderOrgLoss * defines.ReserveExposure, defenderScale, out var defenderReserveKilled);
+                    defenderReserveLoss, defenderScale, out var defenderReserveKilled);
                 defenderKilled += defenderReserveKilled;
             }
             if (AttackerReserve.Count > 0)
             {
                 attackerLoss += ApplyDamage(campaign, AttackerReserve,
-                    attackerOrgLoss * defines.ReserveExposure, attackerScale, out var attackerReserveKilled);
+                    attackerReserveLoss, attackerScale, out var attackerReserveKilled);
                 attackerKilled += attackerReserveKilled;
             }
             // Planning is spent by the formations that attacked, and only by them: a reserve
@@ -593,6 +602,19 @@ public static partial class Warfare
             // war's, so an ally's assault in a coalition war put each side's dead on the other.
             WarLosses.Record(war, battle.AttackerId, attackerKilled, attackerLoss - attackerKilled, 0f);
             WarLosses.Record(war, battle.DefenderId, defenderKilled, defenderLoss - defenderKilled, 0f);
+
+            // Remember who fired, including a formation about to surrender.
+            // Tomorrow's reinforcement roll needs the full previous line.
+            var attackerOrg = AverageOrganisation(AttackerLine);
+            var defenderOrg = AverageOrganisation(DefenderLine);
+            var prior = battle.Rounds.Count > 0 ? battle.Rounds[^1] : null;
+            battle.AttackerChange = BattleReadout.Change(battle.LastAttackerLine, AttackerLine,
+                prior?.AttackerOrganisation ?? 1f, attackerOrg);
+            battle.DefenderChange = BattleReadout.Change(battle.LastDefenderLine, DefenderLine,
+                prior?.DefenderOrganisation ?? 1f, defenderOrg);
+            battle.LastAttackerLine.Clear(); battle.LastDefenderLine.Clear();
+            foreach (var army in AttackerLine) battle.LastAttackerLine.Add(army.Id);
+            foreach (var army in DefenderLine) battle.LastDefenderLine.Add(army.Id);
 
             for (var i = defending.Count - 1; i >= 0; i--)
             {
@@ -614,8 +636,16 @@ public static partial class Warfare
                 }
             }
 
-            var attackerOrg = AverageOrganisation(AttackerLine);
-            var defenderOrg = AverageOrganisation(DefenderLine);
+            if (DefenderLine.Count != battle.DefenderInLine)
+            {
+                defenderOrg = AverageOrganisation(DefenderLine);
+                battle.DefenderChange = BattleReadout.Change(battle.LastDefenderLine, DefenderLine,
+                    prior?.DefenderOrganisation ?? 1f, defenderOrg);
+            }
+            var attackLeft = OrganisationAboveBreak(attacking, defines.BattleBreakOrganisation);
+            var defenceLeft = OrganisationAboveBreak(defending, defines.BattleBreakOrganisation);
+            battle.AttackerEndurance = battle.AttackerEndurance.Record(attackBudget, attackLeft);
+            battle.DefenderEndurance = battle.DefenderEndurance.Record(defenceBudget, defenceLeft);
             if (DiagnosticLogs.VerboseSimulation)
                 DiagnosticLogs.Write("simulation", $"BATTLE_ROUND battle={battle.Id} war={battle.WarId} province={battle.ProvinceId} attacker={battle.AttackerId} defender={battle.DefenderId} attack_power={DiagnosticLogs.N(attackerOffence)} defense_power={DiagnosticLogs.N(defenderProtection)} attack_org={DiagnosticLogs.N(attackerOrg)} defense_org={DiagnosticLogs.N(defenderOrg)} attack_losses={DiagnosticLogs.N(attackerLoss)} defense_losses={DiagnosticLogs.N(defenderLoss)} river={DiagnosticLogs.N(battle.RiverCrossingStrength)} planning={DiagnosticLogs.N(attackerPlanning)}");
             battle.Rounds.Add(new LandBattle.Round
@@ -653,9 +683,9 @@ public static partial class Warfare
             });
             if (battle.Rounds.Count > 90) battle.Rounds.RemoveAt(0);
 
-            var defendersSpent = defending.Count == 0 ||
-                (defenderOrg <= campaign.Defines.BattleBreakOrganisation &&
-                !HasReadyReserve(DefenderReserve, campaign.Defines.BattleBreakOrganisation));
+            // A broken neighbour can drag the average below the threshold while
+            // a formation on the line can still fight. Count it just like a reserve.
+            var defendersSpent = defenceLeft <= 0f;
             var pocketResists = defendersSpent && defending.Count > 0 &&
                 PocketResistance.CanContinue(campaign, war, battle.ProvinceId, defending);
             if (pocketResists) battle.Rounds[^1].Note = PocketResistance.BattleNote;
@@ -665,8 +695,7 @@ public static partial class Warfare
                     "won the battle");
                 Close(campaign, battle, battle.AttackerId, occupied ? "Defenders broke" : "Defenders broke; support did not occupy");
             }
-            else if (attackerOrg <= campaign.Defines.BattleBreakOrganisation &&
-                !HasReadyReserve(AttackerReserve, campaign.Defines.BattleBreakOrganisation))
+            else if (attackLeft <= 0f)
             {
                 var extraRest = counterattack > 0.30f ? 2 : 0;
                 var minRest = Math.Max(campaign.Defines.RestAfterSpentAttackDays, campaign.Defines.RetreatReorgMinDays);

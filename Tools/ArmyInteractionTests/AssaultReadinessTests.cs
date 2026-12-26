@@ -273,6 +273,19 @@ static class AssaultReadinessTests
         c.Armies.Add(new Army { Id = 7, NationId = 0, ProvinceId = 3, Divisions = 1,
             Strength = 1, Organisation = 1 });
         c.Wars.Add(new StrategicWar { Id = 12, AttackerId = 0, DefenderId = 1 });
+        // Match ClaudeStateFingerprintTests.Run. FingerprintPartsTests.CheckCatalogue
+        // separates household staffing and the three doctrine cancellation commands
+        // from the earlier registration checks below.
+        var current = CampaignFingerprint.Of(c);
+        Check(c.HouseholdStaffingEnabled && current == 0x1478820873C41CB0UL,
+            $"default assault floors preserve the current catalogue with household staffing (got 0x{current:X16})");
+        c.HouseholdStaffingEnabled = false;
+        var legacy = CampaignFingerprint.Of(c);
+        Check(legacy == 0x55AD5C2A8747AA81UL,
+            $"the complete catalogue retains the legacy staffing fingerprint (got 0x{legacy:X16})");
+        c.Defines.FeatureCommands.Remove("AbandonDoctrineCommand");
+        c.Defines.FeatureCommands.Remove("CancelDoctrineStudyCommand");
+        c.Defines.FeatureCommands.Remove("AbandonStrategicDoctrineCommand");
         var actual = CampaignFingerprint.Of(c);
         // 24 October: the crisis feature and its two command registrations are hashed.
         // The differential probe removes exactly those entries and restores the old value.
@@ -288,7 +301,7 @@ static class AssaultReadinessTests
         // RevokeRegionalAutonomyCommand (RegionalAutonomy): 0x2158CC78B911DB8A -> 0x340561118E3ACD50,
         // the twin ClaudeStateFingerprintTests value; removing exactly those two restores the old one.
         Check(actual == 0x340561118E3ACD50UL,
-            $"default assault floors preserve the current catalogue golden fingerprint (got 0x{actual:X16})");
+            $"without the three doctrine cancellation commands the 17 November fingerprint is restored (got 0x{actual:X16})");
         c.Defines.FeatureCommands.Remove("GrantRegionalAutonomyCommand");
         c.Defines.FeatureCommands.Remove("RevokeRegionalAutonomyCommand");
         var beforeAutonomy = CampaignFingerprint.Of(c);
@@ -303,7 +316,6 @@ static class AssaultReadinessTests
         c.Defines.FeatureCommands.Remove("SplitFleetCommand");
         c.Defines.Features.Remove("land_arrangements");
         c.Defines.FeatureCommands.Remove("LandArrangementCommand");
-        c.Defines.FeatureCommands.Remove("MergeFleetsCommand"); c.Defines.FeatureCommands.Remove("SplitFleetCommand");
         c.Defines.FeatureSystems.Remove("LandArrangementSystem");
         MechanicFeatures.BuiltIns.Remove("land_arrangements");
         ulong beforeLand;

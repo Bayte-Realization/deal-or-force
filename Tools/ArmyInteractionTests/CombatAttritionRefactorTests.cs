@@ -19,12 +19,21 @@ static class CombatAttritionRefactorTests
     { if (!ok) throw new Exception("FAIL combat attrition: " + label); Console.WriteLine("PASS combat attrition: " + label); }
     static bool Bits(float left, float right) => BitConverter.SingleToInt32Bits(left) == BitConverter.SingleToInt32Bits(right);
 
+    static Campaign BattleFixture(int seed)
+    {
+        var c = new Campaign(seed);
+        // The live resolver binds a scratch row set before calling ApplyDamage.
+        // This isolated arithmetic test calls it directly, even as the first suite.
+        Warfare.FillBattleDamageRows(c, new LandBattle { Id = 1 }, Array.Empty<Army>(), 0, 0);
+        return c;
+    }
+
     public static void Run()
     {
         foreach (var size in new[] { 0, 1, 7, 64 })
         foreach (var rounds in new[] { 1, 8 })
         {
-            var c = new Campaign(20261016); var reference = Side(size); var actual = Side(size);
+            var c = BattleFixture(20261016); var reference = Side(size); var actual = Side(size);
             var random = c.Random.State;
             var equal = true;
             for (var round = 0; round < rounds; round++)
@@ -41,7 +50,7 @@ static class CombatAttritionRefactorTests
             Check(equal && random == c.Random.State, $"{size} formations / {rounds} rounds preserve every field, float bit and RNG state");
         }
 
-        var duplicateCampaign = new Campaign(99);
+        var duplicateCampaign = BattleFixture(99);
         var duplicateReference = Side(2); var duplicateActual = Side(2);
         duplicateReference.Add(duplicateReference[0]); duplicateActual.Add(duplicateActual[0]);
         var expected = LegacyDamage(duplicateCampaign, duplicateReference, .2f, 1, out var expectedDead);
@@ -64,7 +73,7 @@ static class CombatAttritionRefactorTests
     static void Benchmark()
     {
         const int iterations = 2000;
-        var c = new Campaign(7); var reference = Side(64); var actual = Side(64);
+        var c = BattleFixture(7); var reference = Side(64); var actual = Side(64);
         for (var i = 0; i < 128; i++) { LegacyDamage(c, reference, .01f, 1, out _); Damage(c, actual, .01f, 1, out _); }
         var allocated = GC.GetAllocatedBytesForCurrentThread(); var timer = Stopwatch.StartNew();
         for (var i = 0; i < iterations; i++) LegacyDamage(c, reference, .01f, 1, out _);

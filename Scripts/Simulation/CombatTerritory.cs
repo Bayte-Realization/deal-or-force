@@ -193,19 +193,28 @@ public static partial class Warfare
             army.StateMapIndex = topology.ProvinceToState[retreat];
             army.Latitude = fallback.Latitude;
             army.Longitude = fallback.Longitude;
+            // A formation can be caught defending while it has a direct attack
+            // in progress. The old attack belongs to the position it just lost.
+            // A separate post-battle order must resume from the retreat tile.
+            var oldTarget = army.PlannedRoute.Count > 0 ? army.PlannedRoute[^1] : army.OrderProvinceId;
+            var oldAttack = army.DirectOrder && (army.OrderKind is ArmyOrder.AdvanceFront or ArmyOrder.Spearhead ||
+                army.OrderKind == ArmyOrder.Manual && oldTarget > 0 && oldTarget < controllers.Length &&
+                WarCoalition.HostileController(campaign, war, army.NationId, controllers[oldTarget]));
             army.Route.Clear();
             army.PlannedRoute.Clear();
             army.MoveProgress = 0f;
             army.Entrenchment = 0f;
             army.ReadyDay = campaign.ElapsedDays + campaign.Defines.RestAfterRetreatDays;
-            if (!WarCoalition.FriendlyController(campaign, war, army.NationId, controllers[retreat]))
+            var friendly = WarCoalition.FriendlyController(campaign, war, army.NationId, controllers[retreat]);
+            if (!friendly) army.CutOff = true;
+            if (!friendly || oldAttack)
             {
-                // The first step of an undefended breakout corridor, not the old offensive.
-                // Further movement uses the ordinary player/AI breakout order after this battle.
-                army.CutOff = true;
                 army.BreakingOut = false;
                 army.DirectOrder = false;
                 army.PlanActive = false;
+                army.SupportOnly = false;
+                army.OrderRouteSteps = 0;
+                army.OrderStepsCompleted = 0;
                 army.OrderKind = ArmyOrder.Manual;
                 army.OrderProvinceId = -1;
                 army.OrderStateMapIndex = -1;

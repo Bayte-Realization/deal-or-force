@@ -1,0 +1,12 @@
+{
+  "Defender advantage": "Defender advantage",
+  "National modifiers": "National modifiers",
+  "battle.depth.explanation": "Only the front line fires. Fresh units can raise its average organisation. Supplies help reserves avoid shelling. The estimate includes ready reserves.",
+  "battle.depth.line": "In line {0} · {1} troops · supply {2:P0}",
+  "battle.depth.ready": "Ready reserves {0}/{1} · {2} troops",
+  "battle.depth.line_org": "Line organisation",
+  "battle.depth.total_org": "Overall organisation",
+  "battle.depth.rotated": "The line changed. Its average organisation rose.",
+  "battle.depth.restored": "The same units regained organisation between rounds.",
+  "battle.depth.history": "Day {0} · losses {1:N0}/{2:N0} · line organisation {3:P0}/{4:P0}"
+}

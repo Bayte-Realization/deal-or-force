@@ -341,6 +341,10 @@ public sealed class TakeDecisionCommand : ICampaignCommand
                 {
                     var army = armies[ai];
                     if (army.NationId != nation.Id) continue;
+                    // A formation under fire can reorganise only if the
+                    // mobilisation can reach it. Keep the existing readiness
+                    // benefit between battles, including for isolated troops.
+                    if (army.InBattle && !MobilisationCanReach(army)) continue;
                     army.Organisation = M.Clamp01(army.Organisation + 0.22f);
                     if (!servicePool) army.Strength = M.Clamp01(army.Strength + 0.08f);
                     else if (available >= 1f) available -= ReinforceFromReserve(army, nation, available);
@@ -354,12 +358,15 @@ public sealed class TakeDecisionCommand : ICampaignCommand
         campaign.MarkStrategicChange();
     }
 
+    private static bool MobilisationCanReach(Army army) =>
+        !army.CutOff && army.EmbarkedFleetId < 0 && army.LentById < 0 &&
+        army.ContractUntilDay < 0 && army.Divisions > 0f && army.SupplyLevel >= 0.22f;
+
     // Pay only for whole replacements actually admitted. Organisation is a separate
     // benefit of the decision and does not manufacture soldiers for isolated units.
     private static int ReinforceFromReserve(Army army, Nation nation, float available)
     {
-        if (army.InBattle || army.CutOff || army.EmbarkedFleetId >= 0 || army.LentById >= 0 ||
-            army.ContractUntilDay >= 0 || army.Divisions <= 0f || army.SupplyLevel < 0.22f || army.Strength >= 1f) return 0;
+        if (army.InBattle || !MobilisationCanReach(army) || army.Strength >= 1f) return 0;
         var complement = army.Divisions * MilitaryBootstrap.DivisionSize;
         var gap = Math.Max(0, army.MaxPersonnel - army.Personnel);
         var request = complement * MathF.Min(0.08f, 1f - army.Strength);
