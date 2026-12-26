@@ -408,7 +408,21 @@ public static class SubjectSystem
     }
 
     /// <summary>Let one go. `broke` records whether it left rather than being released.</summary>
-    public static void Release(Campaign campaign, Nation subject, bool broke = false)
+    public static void Release(Campaign campaign, Nation subject, bool broke = false) =>
+        EndDependency(campaign, subject, broke, annexed: false);
+
+    // A treaty can take the last province from a junior ally while its sovereign fights on.
+    // An occupied province still belongs to the subject. Neither a census nor control of
+    // the capital establishes a transfer of sovereignty.
+    internal static bool EndAnnexedDependency(Campaign campaign, Nation subject)
+    {
+        if (!subject.IsSubject || campaign.ProvinceMap is null || campaign.StatesOf(subject).Length != 0 ||
+            campaign.HasOwnedLand(subject)) return false;
+        EndDependency(campaign, subject, broke: false, annexed: true);
+        return true;
+    }
+
+    private static void EndDependency(Campaign campaign, Nation subject, bool broke, bool annexed)
     {
         if (campaign is null || subject is null || !subject.IsSubject) return;
         var overlord = campaign.NationById(subject.OverlordId);
@@ -426,12 +440,12 @@ public static class SubjectSystem
         subject.SubjectConspiring = false;
         subject.SubjectForeignBackers.Clear();
 
-        if (overlord is not null)
+        if (overlord is not null && !annexed)
             OpinionSystem.Remember(campaign, CampaignDiplomacy.Get(campaign, subject.Id, overlord.Id),
                 broke ? "broke_away_from_us" : "let_us_go");
         campaign.MarkStrategicChange();
         DiagnosticLogs.Write("simulation",
-            $"SUBJECT_END subject={subject.Tag} overlord={overlord?.Tag} broke={broke} day={campaign.ElapsedDays}");
+            $"SUBJECT_END subject={subject.Tag} overlord={overlord?.Tag} broke={broke} annexed={annexed} day={campaign.ElapsedDays}");
     }
 
     /// <summary>
@@ -694,6 +708,9 @@ public static class SubjectSystem
         {
             if (++tick % 32 == 0 || Campaign.StageOverdue()) yield return 0;
             if (!subject.IsSubject) continue;
+            // Older saves can still list a landless administration. End its obligations
+            // before a tribute, integration payment or independence war can be triggered.
+            if (EndAnnexedDependency(campaign, subject)) continue;
             if (activeSubjects++ > 0) yield return 0;
             var type = SubjectCatalog.Of(subject.SubjectType);
             var overlord = campaign.NationById(subject.OverlordId);

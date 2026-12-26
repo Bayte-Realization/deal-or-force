@@ -117,6 +117,8 @@ internal static class PeaceAnnexation
         {
             var nation = campaign.Nations[ni];
             if (!cededOwners.Contains((ushort)nation.MapIndex)) continue;
+            // Settle this only after all exchanges in the treaty have been applied.
+            if (SubjectSystem.EndAnnexedDependency(campaign, nation)) cleaned++;
             if (nation.Landless || nation.Movement is not null) continue;
             if (campaign.HasOwnedLand(nation)) continue;
 
@@ -150,7 +152,10 @@ internal static class PeaceAnnexation
                 var sub = campaign.Nations[si];
                 if (sub.Id != nation.Id && sub.AnswersTo(nation.Id))
                 {
-                    SubjectSystem.Release(campaign, sub, broke: false);
+                    // They may both have been taken in the same treaty. The ordering of
+                    // the countries must not decide whether the subject remembers a favour.
+                    if (!SubjectSystem.EndAnnexedDependency(campaign, sub))
+                        SubjectSystem.Release(campaign, sub, broke: false);
                     cleaned++;
                 }
             }
