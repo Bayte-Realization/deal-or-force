@@ -17,23 +17,39 @@ public sealed partial class DiplomaticRelation
     // passage. A weak upper bound also covers loaded and dormant relations.
     // A different campaign or a replaced object can add an extra candidate,
     // never a permission: the caller rechecks this campaign's current pair.
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DiplomaticRelation, object>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DiplomaticRelation, WeakReference<DiplomaticRelation>>
         PassageGrants = new();
-    private static readonly object PassageMarker = new();
+    [ThreadStatic] private static List<WeakReference<DiplomaticRelation>> _grantReaders;
+    [ThreadStatic] private static int _grantReaderVersion;
 
     private void TrackPassageGrant()
     {
-        if (_militaryAccessByA || _militaryAccessByB) PassageGrants.AddOrUpdate(this, PassageMarker);
+        if (_militaryAccessByA || _militaryAccessByB)
+            PassageGrants.GetValue(this, static grant => new WeakReference<DiplomaticRelation>(grant));
         else PassageGrants.Remove(this);
     }
 
-    internal static void PossiblePassageHosts(List<int> hosts)
+    internal static void PossiblePassageHosts(List<int> hosts, int guest = -1)
     {
-        foreach (var pair in PassageGrants)
+        // Enumerating the weak table locks and allocates an enumerator for
+        // every route. Reuse weak handles until a grant changes. Even when a
+        // save is being restored, read both IDs and both directions live.
+        var version = RouteAccessMutationVersion;
+        var readers = _grantReaders;
+        if (readers is null || _grantReaderVersion != version)
         {
-            var relation = pair.Key;
-            if (relation.MilitaryAccessByA) hosts.Add(relation.A);
-            if (relation.MilitaryAccessByB) hosts.Add(relation.B);
+            readers = _grantReaders ??= new List<WeakReference<DiplomaticRelation>>();
+            readers.Clear();
+            foreach (var pair in PassageGrants) readers.Add(pair.Value);
+            _grantReaderVersion = version;
+        }
+        for (var i = 0; i < readers.Count; i++)
+        {
+            if (!readers[i].TryGetTarget(out var relation)) continue;
+            // A permits B to enter A. Omit grants to other guests before
+            // crossing the ABI. The live campaign still verifies every pair.
+            if (relation.MilitaryAccessByA && (guest < 0 || relation.B == guest)) hosts.Add(relation.A);
+            if (relation.MilitaryAccessByB && (guest < 0 || relation.A == guest)) hosts.Add(relation.B);
         }
     }
 

@@ -4,6 +4,7 @@ mod breakout;
 mod logistics;
 mod movement_people;
 mod equipment;
+mod front_passage;
 mod combat_support;
 mod alienation;
 mod culture_counts;

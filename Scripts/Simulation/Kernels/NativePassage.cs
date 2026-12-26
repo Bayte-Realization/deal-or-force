@@ -7,8 +7,8 @@ using System.Runtime.InteropServices;
 
 namespace DealOrForce.Simulation.Kernels;
 
-// One borrowed directory per route request. No controllers, membership or
-// diplomatic answer can survive a capture or a command between two slices.
+// No controllers, membership or diplomatic answer survives a capture or a
+// command between two slices. Only the map directory's row order is reusable.
 internal static partial class NativePassage
 {
     [StructLayout(LayoutKind.Sequential)]
@@ -35,9 +35,8 @@ internal static partial class NativePassage
         {
             Sides.Clear();
             Grants.Clear();
-            if (Hosts.Length >= nations) return;
-            int slots = Math.Max(nations, Math.Min(65536, Hosts.Length * 2));
-            Hosts = new Host[slots];
+            if (Flags.Length >= nations) return;
+            int slots = Math.Max(nations, Math.Min(65536, Flags.Length * 2));
             Flags = new byte[slots];
             Rows = new int[slots];
         }
@@ -70,9 +69,18 @@ internal static partial class NativePassage
                 if (foe >= 0) box.Sides.Add(~foe);
         }
 
-        var hosts = box.Hosts;
         var index = c.NationsByMapIndex();
         if (index.Count > nations || index.Count == 0) return false;
+        if (FrontPassageEnabled && NativeKernelsLoader.TryOptionalExport(
+            NativeKernelsLoader.CapPassage, "dof_front_passage_v2", out var entry))
+        {
+            DiplomaticRelation.PossiblePassageHosts(box.Grants, guest);
+            return FillFrontPassage(c, guest, own, allowed, box, index, entry, pack);
+        }
+
+        DiplomaticRelation.PossiblePassageHosts(box.Grants);
+        if (box.Hosts.Length < nations) box.Hosts = new Host[box.Flags.Length];
+        var hosts = box.Hosts;
         int count = 0;
         foreach (var pair in index)
         {
@@ -81,7 +89,6 @@ internal static partial class NativePassage
             hosts[count++] = new Host { Nation = host.Id, Map = pair.Key,
                 Overlord = host.IsSubject ? host.OverlordId : -1 };
         }
-        DiplomaticRelation.PossiblePassageHosts(box.Grants);
         int overlord = own.IsSubject ? own.OverlordId : -1;
         var rows = box.Rows;
         var sides = CollectionsMarshal.AsSpan(box.Sides);
@@ -95,6 +102,12 @@ internal static partial class NativePassage
         fixed (byte* f = box.Flags)
             found = dof_passage_candidates_v1(h, (uint)count, s != null ? s : &zero, (uint)sides.Length,
                 g != null ? g : &zero, (uint)grants.Length, guest, own.MapIndex, overlord, f, (uint)nations, r);
+        return Apply(c, guest, own, allowed, rows, hosts, count, found, id, start, count);
+    }
+
+    private static bool Apply(Campaign c, int guest, Nation own, ISet<ushort> allowed, int[] rows,
+        Host[] hosts, int count, int found, KernelId id, long start, int elements)
+    {
         if ((uint)found > (uint)count)
         {
             KernelTelemetry.RecordFallback(id, KernelFallbackReason.NativeError, start);
@@ -111,7 +124,7 @@ internal static partial class NativePassage
             }
             previous = row;
         }
-        KernelTelemetry.RecordSuccess(id, start, count);
+        KernelTelemetry.RecordSuccess(id, start, elements);
         long apply = KernelTelemetry.Begin();
         for (int k = 0; k < found; k++)
         {

@@ -226,12 +226,30 @@ public static partial class Warfare
             EnsureIndexed(campaign);
             using (SimProfiler.Measure("  war:advances"))
             using (SimProfiler.Measure("    adv:execution")) FrontPlanner.UpdateAiExecution(campaign, war, InWar(war.Id));
-            // A war with nobody ordered forward resolves nothing, yet its side maps were
-            // rebuilt from the province controllers every step anyway - nine and a half
-            // thousand rebuilds a day on a forty-year save. The order kinds are a necessary
-            // condition of every branch inside the resolve, so an empty war skips it whole.
-            if (AnyAdvancingOrder(campaign, war))
-                foreach (var _ in ResolveAdvancesStages(campaign, war)) yield return 0;
+            // Keep the cursor in this pass. A second iterator for every war
+            // allocated even when all its advancing formations were pinned.
+            var formations = InWar(war.Id);
+            int cursor = FirstReadyAdvance(formations, campaign.ElapsedDays);
+            if (cursor >= 0 && campaign.ProvinceMap is { } advanceMap && campaign.ProvinceController is { } advanceControllers)
+            {
+                ArmyIndex sides = null;
+                do
+                {
+                    using (SimProfiler.Measure("  war:advances"))
+                    using (SimProfiler.Measure("    adv:resolve"))
+                    {
+                        if (sides is null)
+                        {
+                            UseBattleBuckets(campaign);
+                            IndexSideMaps(campaign, war);
+                            sides = IndexOf(campaign);
+                        }
+                        cursor = ResolveAdvancesChunk(campaign, advanceMap, advanceControllers, war, sides, formations, cursor);
+                    }
+                    if (cursor >= 0) yield return 0;
+                }
+                while (cursor >= 0 && cursor < formations.Count);
+            }
             yield return 0;
         }
 
@@ -367,14 +385,15 @@ public static partial class Warfare
     private static List<Army> InWar(int warId) =>
         ActiveIndex is not null && ActiveIndex.ByWar.TryGetValue(warId, out var list) ? list : NoArmies;
 
-    /// <summary>The cheap necessary condition of every branch inside the resolve: no army
-    /// carrying an advance order means the resolve would walk the war and change nothing.</summary>
-    private static bool AnyAdvancingOrder(Campaign campaign, StrategicWar war)
+    private static bool ReadyForAdvance(Army army, int today) =>
+        army.OrderKind is ArmyOrder.AdvanceFront or ArmyOrder.Spearhead &&
+        army.PlanActive && !army.InBattle && !army.IsMoving && army.ReadyDay <= today;
+
+    private static int FirstReadyAdvance(List<Army> formations, int today)
     {
-        foreach (var army in InWar(war.Id))
-            if ((army.OrderKind == ArmyOrder.AdvanceFront || army.OrderKind == ArmyOrder.Spearhead) && army.PlanActive)
-                return true;
-        return false;
+        for (int i = 0; i < formations.Count; i++)
+            if (ReadyForAdvance(formations[i], today)) return i;
+        return -1;
     }
 
     /// <summary>Everyone the active campaign's index has standing in this province, in the order the world lists them.</summary>
@@ -399,44 +418,20 @@ public static partial class Warfare
         return ActiveIndex.ById;
     }
 
-    private static IEnumerable<int> ResolveAdvancesStages(Campaign campaign, StrategicWar war)
+    // Recheck each formation when reached. An earlier capture or a command
+    // between slices may have changed its order, readiness or position.
+    private static int ResolveAdvancesChunk(Campaign campaign, ProvinceTopology topology, ushort[] controllers,
+        StrategicWar war, ArmyIndex sides, List<Army> formations, int cursor)
     {
-        var topology = campaign.ProvinceMap;
-        var controllers = campaign.ProvinceController;
-        if (topology is null || controllers is null) yield break;
-        var warArmies = InWar(war.Id);
-        HashSet<ushort> attackerMaps = null;
-        HashSet<ushort> defenderMaps = null;
-        var ai = 0;
-        var initialized = false;
-        while (!initialized || ai < warArmies.Count)
+        var seenInChunk = 0;
+        for (; cursor < formations.Count; cursor++)
         {
-            using (SimProfiler.Measure("  war:advances"))
-            using (SimProfiler.Measure("    adv:resolve"))
-            {
-                if (!initialized)
-                {
-                    UseBattleBuckets(campaign);
-                    IndexSideMaps(campaign, war);
-                    var idx = IndexOf(campaign);
-                    attackerMaps = idx.AttackerMaps;
-                    defenderMaps = idx.DefenderMaps;
-                    initialized = true;
-                }
-                var seenInChunk = 0;
-                for (; ai < warArmies.Count; ai++)
-                {
-                    var army = warArmies[ai];
-                    if ((army.OrderKind != ArmyOrder.AdvanceFront && army.OrderKind != ArmyOrder.Spearhead) || !army.PlanActive ||
-                        army.InBattle || army.IsMoving || army.ReadyDay > campaign.ElapsedDays)
-                        continue;
-                    if (++seenInChunk > 1 && (seenInChunk & 15) == 0 && Campaign.StageOverdue())
-                        break;
-                    ResolveSingleAdvance(campaign, topology, controllers, war, attackerMaps, defenderMaps, army);
-                }
-            }
-            if (ai < warArmies.Count) yield return 0;
+            var army = formations[cursor];
+            if (!ReadyForAdvance(army, campaign.ElapsedDays)) continue;
+            if ((++seenInChunk & 15) == 0 && Campaign.StageOverdue()) return cursor;
+            ResolveSingleAdvance(campaign, topology, controllers, war, sides.AttackerMaps, sides.DefenderMaps, army);
         }
+        return -1;
     }
 
     private static void ResolveSingleAdvance(Campaign campaign, ProvinceTopology topology, ushort[] controllers,

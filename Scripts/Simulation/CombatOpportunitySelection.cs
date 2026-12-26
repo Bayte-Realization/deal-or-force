@@ -271,6 +271,10 @@ public static partial class Warfare
                 candidates.RemoveRange(playable, candidates.Count - playable);
             if (playable > 1) PreferEarlyOpenCells(campaign, war, army, candidates);
         }
+        // Every eligibility, visibility-of-openings, cover and pinned-order
+        // rule has already run. A single legal sector wins every score, so
+        // it needs no reconnaissance map or terrain comparison.
+        if (candidates.Count == 1) return candidates[0];
         // The front AI probes weak sectors and prefers dry crossings. Spearheads
         // accept more terrain risk, while regular advances strongly avoid
         // needlessly attacking across a defended river line. Picking the best of a
