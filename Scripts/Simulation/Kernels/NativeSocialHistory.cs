@@ -70,6 +70,11 @@ internal sealed partial class NativeSocialPlan
         fixed (Belief* start = rows) return call(start, rows.Length, day, minimum) == rows.Length;
     }
 
+    private bool Alive(int id, int count) => (uint)id < (uint)count && _alive[id];
+
+    private static bool Canonical(DiplomaticRelation row, long key) =>
+        row.A < row.B && (((long)row.A << 32) | (uint)row.B) == key;
+
     // The serial pass touches only dictionary entries. Read each relation, its
     // reasons and its two participants together on the same worker.
     private void PackCandidates(Campaign c, int n, int from, int to)
@@ -78,19 +83,19 @@ internal sealed partial class NativeSocialPlan
         for (int i = from; i < to; i++)
         {
             var (row, window, key) = candidates[i];
-            if ((uint)row.A >= (uint)n || (uint)row.B >= (uint)n || !_alive[row.A] || !_alive[row.B])
+            if (!Alive(row.A, n) || !Alive(row.B, n))
             {
                 _edges[i] = new Edge { Flags = 128 };
                 continue;
             }
             // Batching images requires at most one visit to each key in an
             // audience. A mod with noncanonical rows retains the original walk.
-            if (_review != 0 && (row.A >= row.B || (((long)row.A << 32) | (uint)row.B) != key))
+            if (_review != 0 && !Canonical(row, key))
             {
                 _edges[i] = new Edge { Flags = uint.MaxValue };
                 continue;
             }
-            var edge = PackEdge(c, row, row.A, row.B, _movements[row.A], _movements[row.B]);
+            var edge = PackEdge(c, row, new(row.A, _movements[row.A]), new(row.B, _movements[row.B]));
             // The first seven bits are v1 stance/movement flags, bit seven
             // marks an inactive pair, the original 2048-entry window fits in 20 bits.
             edge.Flags |= (uint)window << 8;
@@ -98,26 +103,10 @@ internal sealed partial class NativeSocialPlan
         }
     }
 
-    internal unsafe bool TryHistoryPlan(Campaign c, DenseIntTable<Nation> byId,
-        Dictionary<string, Nation> subjects, int interval)
+    private int CollectHistory(Campaign c, int interval)
     {
-        Count = 0;
-        _review = 0;
-        var n = c.Nations.Count;
-        if (n is < 1 or > 1048576 || interval < 1 ||
-            c.Relations.Count / interval < Math.Max(256, n / 2) || c.Relations.Count / interval > 4194304 ||
-            !NativeKernelsLoader.TrySocialHistoryPlan(out var address)) return false;
-        const KernelId id = KernelId.SocialPlan;
-        var pack = KernelTelemetry.Begin();
-        var day = c.ElapsedDays;
-        if (day >= 0 && subjects.Count == n && NativeKernelsLoader.TrySocialImages(out var review))
-            _review = review;
-        if (!PrepareCountries(c, n, byId, _review != 0 ? subjects : null))
-        {
-            KernelTelemetry.RecordFallback(id, KernelFallbackReason.InvalidArgs, pack);
-            return false;
-        }
-        var position = -1;
+        int position = -1;
+        int day = c.ElapsedDays;
         _candidates.Clear();
         if (_candidates.Capacity == 0) _candidates.EnsureCapacity(Capacity(c.Relations.Count / interval));
         foreach (var entry in c.Relations)
@@ -126,17 +115,52 @@ internal sealed partial class NativeSocialPlan
             if ((day + (int)(entry.Key >> 32) + (int)entry.Key) % interval != 0) continue;
             _candidates.Add((entry.Value, position / SocialMemory.RelationBatchSize, entry.Key));
         }
-        var m = _candidates.Count;
-        if (m is < 256 or > 4194304 || m < n / 2)
-        {
-            _candidates.Clear();
-            return false;
-        }
+        return _candidates.Count;
+    }
+
+    private void PackHistory(Campaign c, int n, int m)
+    {
         if (_edges.Length < m) _edges = new Edge[Capacity(m)];
         if (_visits.Length < m * 2) _visits = new Visit[Capacity(m) * 2];
         DeterministicParallel.ForRange(c, 0, m, (from, to) => PackCandidates(c, n, from, to));
-        _candidates.Clear();
+    }
+
+    private static nint ImageReview(int day, int subjects, int countries)
+    {
+        if (day < 0 || subjects != countries) return 0;
+        return NativeKernelsLoader.TrySocialImages(out var address) ? address : 0;
+    }
+
+    internal bool TryHistoryPlan(Campaign c, DenseIntTable<Nation> byId,
+        Dictionary<string, Nation> subjects, int interval)
+    {
+        Count = 0;
+        _review = 0;
+        var n = c.Nations.Count;
+        if (interval < 1 || !Supported(n, c.Relations.Count / interval)) return false;
+        if (!NativeKernelsLoader.TrySocialHistoryPlan(out var address)) return false;
+        const KernelId id = KernelId.SocialPlan;
+        var pack = KernelTelemetry.Begin();
+        _review = ImageReview(c.ElapsedDays, subjects.Count, n);
+        if (!PrepareCountries(c, n, byId, _review != 0 ? subjects : null))
+        {
+            KernelTelemetry.RecordFallback(id, KernelFallbackReason.InvalidArgs, pack);
+            return false;
+        }
+        int m = CollectHistory(c, interval);
+        try
+        {
+            if (!Supported(n, m)) return false;
+            PackHistory(c, n, m);
+        }
+        finally { _candidates.Clear(); }
         KernelTelemetry.EndPack(id, pack);
+        return RunPlan(address, c.Defines.IdeologyOpinionWeight, n, m);
+    }
+
+    private unsafe bool RunPlan(nint address, float ideologyWeight, int n, int m)
+    {
+        const KernelId id = KernelId.SocialPlan;
         var call = (delegate* unmanaged[Cdecl]<Country*, int, Edge*, int, float, Range*, int*, Visit*, int>)address;
         var started = KernelTelemetry.Begin();
         int active;
@@ -145,7 +169,7 @@ internal sealed partial class NativeSocialPlan
         fixed (Range* rows = _rows)
         fixed (int* order = _order)
         fixed (Visit* visits = _visits)
-            active = call(countries, n, pairs, m, c.Defines.IdeologyOpinionWeight, rows, order, visits);
+            active = call(countries, n, pairs, m, ideologyWeight, rows, order, visits);
         if (active < 0 || active > n)
         {
             KernelTelemetry.RecordFallback(id, active == -2

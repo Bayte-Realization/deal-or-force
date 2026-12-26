@@ -58,15 +58,17 @@ internal sealed partial class NativeSocialPlan
 
     // Reading the opinion catalog stays on the managed side. The original
     // traversal order determines rounding and belongs to the relationship.
-    private static Edge PackEdge(Campaign c, DiplomaticRelation r, int a, int b, MovementState left, MovementState right)
+    private readonly record struct Participant(int Id, MovementState Movement);
+
+    private static Edge PackEdge(Campaign c, DiplomaticRelation r, Participant left, Participant right)
     {
         float sum = 0;
         for (int j = 0; j < r.Reasons.Count; j++)
             sum += OpinionSystem.Weight(c, r.Reasons[j]);
         uint flags = r.Stance == DiplomaticStance.Allied ? 1u : r.Stance == DiplomaticStance.AtWar ? 2u : 0u;
         if (r.TradeAgreement) flags |= 4;
-        flags |= MovementFlags(right, a) | (MovementFlags(left, b) << 2);
-        return new Edge { A = a, B = b, Reasons = sum, Flags = flags };
+        flags |= MovementFlags(right.Movement, left.Id) | (MovementFlags(left.Movement, right.Id) << 2);
+        return new Edge { A = left.Id, B = right.Id, Reasons = sum, Flags = flags };
     }
 
     private void Pack(Campaign c, List<DueRelation> due, int from, int to)
@@ -74,7 +76,7 @@ internal sealed partial class NativeSocialPlan
         for (int i = from; i < to; i++)
         {
             var item = due[i];
-            _edges[i] = PackEdge(c, item.Relation, item.A.Id, item.B.Id, item.A.Movement, item.B.Movement);
+            _edges[i] = PackEdge(c, item.Relation, new(item.A.Id, item.A.Movement), new(item.B.Id, item.B.Movement));
         }
     }
 
@@ -82,8 +84,13 @@ internal sealed partial class NativeSocialPlan
     // Leave room for drift without doubling every large packed array.
     private static int Capacity(int count) => count + Math.Max(16, count / 8);
 
-    private bool PrepareCountries(Campaign campaign, int n, DenseIntTable<Nation> byId = null,
-        Dictionary<string, Nation> subjects = null)
+    private static bool Supported(int countries, int pairs)
+    {
+        if (countries is < 1 or > 1048576) return false;
+        return pairs >= Math.Max(256, countries / 2) && pairs <= 4194304;
+    }
+
+    private void ReserveCountries(int n, bool history, bool needKeys)
     {
         if (_countries.Length < n)
         {
@@ -93,28 +100,37 @@ internal sealed partial class NativeSocialPlan
             _order = new int[size];
             _audiences = new Nation[size];
         }
-        if (byId is not null && _alive.Length < n)
+        if (history && _alive.Length < n)
         {
             _alive = new bool[_countries.Length];
             _movements = new MovementState[_countries.Length];
         }
-        if (subjects is not null && _keys.Length < n) _keys = new string[_countries.Length];
+        if (needKeys && _keys.Length < n) _keys = new string[_countries.Length];
+    }
+
+    private bool PrepareAudience(Nation nation, Dictionary<string, Nation> subjects)
+    {
+        int i = nation.Id;
+        var movement = _movements[i] = nation.Movement;
+        _alive[i] = nation.Population > 0 || movement is { Dissolved: false };
+        if (!_alive[i]) return false;
+        if (subjects is null) return true;
+        var key = _keys[i] = SocialMemory.NationKey(nation);
+        if (!subjects.TryGetValue(key, out var owner) || owner != nation) _review = 0;
+        return true;
+    }
+
+    private bool PrepareCountries(Campaign campaign, int n, DenseIntTable<Nation> byId = null,
+        Dictionary<string, Nation> subjects = null)
+    {
+        ReserveCountries(n, byId is not null, subjects is not null);
         for (int i = 0; i < n; i++)
         {
             var nation = campaign.Nations[i];
-            if (nation.Id != i || byId is not null && byId.GetOrDefault(i) != nation) return false;
+            if (nation.Id != i) return false;
             _audiences[i] = nation;
-            if (byId is not null)
-            {
-                var movement = _movements[i] = nation.Movement;
-                _alive[i] = nation.Population > 0 || movement is { Dissolved: false };
-                if (!_alive[i]) continue;
-                if (subjects is not null)
-                {
-                    var key = _keys[i] = SocialMemory.NationKey(nation);
-                    if (!subjects.TryGetValue(key, out var owner) || owner != nation) _review = 0;
-                }
-            }
+            if (byId is not null && byId.GetOrDefault(i) != nation) return false;
+            if (byId is not null && !PrepareAudience(nation, subjects)) continue;
             var ideology = PoliticsCore.IdeologyOf(nation);
             if (ideology is null) return false;
             _countries[i] = new Country { Economy = ideology.Economic, Authority = ideology.Authority,
@@ -123,15 +139,22 @@ internal sealed partial class NativeSocialPlan
         return true;
     }
 
+    private void PackRelations(Campaign campaign, List<DueRelation> due)
+    {
+        int size = due.Count;
+        if (_edges.Length < size) _edges = new Edge[Math.Max(size, _edges.Length * 2)];
+        if (_work.Length < size * 2) _work = new int[Math.Max(size * 2, _work.Length * 2)];
+        DeterministicParallel.ForRange(campaign, 0, size, (from, to) => Pack(campaign, due, from, to));
+    }
+
     internal unsafe bool TryPlan(Campaign campaign, List<DueRelation> due, RelationReviewResult[] targets)
     {
         Count = 0;
         _review = 0;
         var n = campaign.Nations.Count;
         var m = due.Count;
-        if (!NativeKernelsLoader.EnableSocialPlan || n is < 1 or > 1048576 ||
-            m is < 256 or > 4194304 || m < n / 2 || targets.Length < m ||
-            !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapSocialPlan)) return false;
+        if (!NativeKernelsLoader.EnableSocialPlan || !Supported(n, m)) return false;
+        if (targets.Length < m || !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapSocialPlan)) return false;
         const KernelId id = KernelId.SocialPlan;
         var pack = KernelTelemetry.Begin();
         if (!PrepareCountries(campaign, n))
@@ -139,9 +162,7 @@ internal sealed partial class NativeSocialPlan
             KernelTelemetry.RecordFallback(id, KernelFallbackReason.InvalidArgs, pack, m);
             return false;
         }
-        if (_edges.Length < m) _edges = new Edge[Math.Max(m, _edges.Length * 2)];
-        if (_work.Length < m * 2) _work = new int[Math.Max(m * 2, _work.Length * 2)];
-        DeterministicParallel.ForRange(campaign, 0, m, (from, to) => Pack(campaign, due, from, to));
+        PackRelations(campaign, due);
         KernelTelemetry.EndPack(id, pack);
         var t = KernelTelemetry.Begin();
         int active;
