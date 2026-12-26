@@ -117,12 +117,7 @@ public partial class ScenarioMapEditor
             dialog.Hide();
             dialog.QueueFree();
             if (!SaveForSwitch()) { ResetScenarioChoice(); return; }
-            RefreshStatus();
-            RefreshMapNote();
-            var destination = FindChild("ScenarioSaveDestination", true, false) as Label;
-            if (destination is not null)
-                destination.Text = Loc.Get("Editing a saved workspace scenario. Saving updates this scenario with backups.");
-            RefreshScenarioChoices();
+            RefreshSavedScenario();
             SwitchScenario(entry);
         };
         dialog.PopupCentered();

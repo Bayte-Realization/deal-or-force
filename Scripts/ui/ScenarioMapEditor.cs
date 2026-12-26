@@ -38,6 +38,10 @@ public partial class ScenarioMapEditor : Control
     private ScenarioMapDraft.Country[] _filtered;
     private int _owner, _inspectedProvince, _lastHoveredProvince = -1;
     private Button _save;
+    private Label _saveDestination;
+    private ScenarioMapDraft _auditedDraft;
+    private ulong _auditedRevision;
+    private ScenarioDraftAudit _lastAudit;
 
     private static Label Caption(string text) => new() { Text = Loc.Get(text), AutowrapMode = TextServer.AutowrapMode.WordSmart };
     private static Label FieldCaption(string text) => new() {
@@ -200,8 +204,10 @@ public partial class ScenarioMapEditor : Control
         var destination = Caption(Draft.HasSavedVersion ? "Editing a saved workspace scenario. Saving updates this scenario with backups." :
             "New independent copy. Saving creates a new scenario; the source is not overwritten.");
         destination.Name = "ScenarioSaveDestination"; destination.TooltipText = ModRoot + "/scenarios/" + Draft.Id;
+        _saveDestination = destination;
         details.AddChild(destination);
         _status = Caption(""); _status.Name = "MapEditorStatus"; details.AddChild(_status);
+        saveRow.AddChild(ActionButton("MapHistoryFiles", "History files", EditOpeningDocuments));
         FilterCountries("");
         if (Draft.Countries.Length > 0) ChooseOwner(Draft.Countries[0].MapIndex);
         RefreshStatus();
@@ -461,7 +467,7 @@ public partial class ScenarioMapEditor : Control
                 : Loc.Get("map_editor.live.mode_inspect");
         }
 
-        var audit = ModStudioDocument.AuditDraft(Draft, Surface);
+        var audit = GeographyAudit();
         var auditTok = !audit.Valid ? "state.negative" : (audit.UnassignedLandProvinces > 0 || audit.LandlessCountries.Count > 0) ? "state.warning" : "state.positive";
         _auditCard?.AddThemeStyleboxOverride("panel",
             Ui.ChromeBox("surface.inset", 0.90f, auditTok, 0.78f, cornerRadius: 3, borderWidth: 1, padX: 8, padY: 6, leftBorderWidth: 3));
@@ -481,15 +487,27 @@ public partial class ScenarioMapEditor : Control
             (_map.TargetRegion == 0 ? " · " + Loc.Get("No region available for this country.") : "");
         _save.Text = Loc.Get(Draft.HasSavedVersion ? "Save scenario changes" : "Save new scenario copy");
     }
+    private ScenarioDraftAudit GeographyAudit()
+    {
+        if (_auditedDraft == Draft && _auditedRevision == Draft.GeographyRevision) return _lastAudit;
+        _lastAudit = ModStudioDocument.AuditDraft(Draft, Surface);
+        _auditedDraft = Draft;
+        _auditedRevision = Draft.GeographyRevision;
+        return _lastAudit;
+    }
+
+    private void RefreshSavedScenario()
+    {
+        RefreshStatus();
+        RefreshMapNote();
+        RefreshScenarioChoices();
+        _saveDestination.Text = Loc.Format("Saved in {0} · previous files have .bak copies", $"scenarios/{Draft.Id}");
+    }
+
     private void Save()
     {
         _map.FinishStroke();
-        try
-        {
-            var path = Draft.Save(ModRoot); RefreshStatus(); RefreshMapNote(); RefreshScenarioChoices(); _status.Text += "\n" + path;
-            (GetNode("EditorRows/MapSaveRow/ScenarioSaveDestination") as Label).Text = Loc.Get("Editing a saved workspace scenario. Saving updates this scenario with backups.");
-        }
-        catch (Exception e) { _status.Text = Loc.Get("Could not save scenario") + ": " + e.Message; }
+        if (SaveForSwitch()) RefreshSavedScenario();
     }
     public void RequestClose()
     {

@@ -1,0 +1,11 @@
+{
+  "id": "2024_neutral",
+  "name": "2024 · Neutral start",
+  "description": "scenario.brief.2024_neutral",
+  "start_date": "2024-01-01",
+  "player_country": "SRB",
+  "history": "2024",
+  "flags": { "seeds_factions": false },
+  "neutral_start": true,
+  "defines": { "ServicePoolEnabled": true }
+}

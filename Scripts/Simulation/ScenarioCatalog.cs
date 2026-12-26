@@ -306,7 +306,7 @@ public static class ScenarioCatalog
         }
 
         pendingPolitics = Availability.HasTriggers(Availability.Governments) || Availability.HasTriggers(Availability.Ideologies);
-        SeedHistoryAndMilitary(campaign, playerTag, Phase, pendingPolitics);
+        SeedHistoryAndMilitary(campaign, playerTag, Phase, pendingPolitics, described?.Manifest?.NeutralStart == true);
         CalibrateAndCaptureEconomy(campaign, Phase);
         campaign.Population.BindAndImportFromStates(campaign.States);
         return campaign;
@@ -504,7 +504,8 @@ public static class ScenarioCatalog
         }
     }
 
-    private static void SeedHistoryAndMilitary(Campaign campaign, string playerTag, Action<string> phase, bool pendingPolitics)
+    private static void SeedHistoryAndMilitary(Campaign campaign, string playerTag, Action<string> phase,
+        bool pendingPolitics, bool neutralStart)
     {
         CountryDefinitions.Apply(campaign);
         // An own world's countries as its roster writes them, over the game's common/countries.
@@ -531,16 +532,16 @@ public static class ScenarioCatalog
         phase("economy seed");
         HistoryDataLoader.ApplyBaseStates(campaign);
         phase("region facts");
-        HistoryDataLoader.ApplyBaseDiplomacy(campaign);
+        if (!neutralStart) HistoryDataLoader.ApplyBaseDiplomacy(campaign);
         phase("diplomacy");
         campaign.SetPlayer((campaign.NationByTag(playerTag) ?? campaign.NationByTag(DefaultPlayerTag) ??
             campaign.Nations[0]).Id);
         phase("seat");
         MilitaryBootstrap.Seed(campaign);
         NavalBootstrap.Seed(campaign);
-        WarBootstrap.Seed(campaign);
+        if (!neutralStart) WarBootstrap.Seed(campaign);
         phase("military");
-        ConflictHistory.Apply(campaign);
+        if (!neutralStart) ConflictHistory.Apply(campaign);
         phase("conflicts");
     }
 

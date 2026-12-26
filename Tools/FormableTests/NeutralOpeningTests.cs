@@ -1,0 +1,81 @@
+using System;
+using System.IO;
+using System.Linq;
+using DealOrForce.Simulation;
+
+internal static class NeutralOpeningTests
+{
+    private static void Check(bool ok, string detail)
+    {
+        if (!ok) throw new InvalidOperationException("FAIL neutral opening " + detail);
+        Console.WriteLine("PASS neutral opening " + detail);
+    }
+
+    [TestSuite("--neutral-opening-only", IncludeInDefaultRun = false,
+        Description = "2024 neutral opening on the province map, saved diplomacy and historical restart.")]
+    public static void Run()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dof-neutral-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var entry = ScenarioLibrary.Find("2024_neutral");
+            Check(entry?.Manifest?.NeutralStart == true && entry.Manifest.Listed, "scenario is playable from the library");
+            var control = Campaign.CreateBootstrap(42);
+            var world = ScenarioLibrary.Create(entry, 42);
+            Check(ScenarioCatalog.LastWorldErrors.Count == 0, "valid history layers " + string.Join(", ", ScenarioCatalog.LastWorldErrors.Take(3)));
+            Console.WriteLine($"NEUTRAL before map nations={world.Nations.Count}/{control.Nations.Count} " +
+                $"armies={world.Armies.Count}/{control.Armies.Count} capitals={world.Nations.Count(n => n.CapitalName?.Length > 0)}/" +
+                $"{control.Nations.Count(n => n.CapitalName?.Length > 0)}");
+            Check(world.Nations.Select(n => n.Tag).SequenceEqual(control.Nations.Select(n => n.Tag)),
+                "preserves the country roster");
+            Check(world.Armies.Count > 0 && world.Armies.Count == control.Armies.Count,
+                "preserves starting armies before deployment");
+            CheckNeutral(world, "before attaching the map");
+            Attach(world);
+            CheckNeutral(world, "after deployment");
+            Check(world.Nations.All(n => string.IsNullOrEmpty(n.FactionId)), "no factions imported by the map");
+            Check(world.ProvinceController.SequenceEqual(world.ProvinceMap.ProvinceToNation) &&
+                world.ProvinceOccupation.All(v => v == 0), "owners control their own provinces");
+            Check(world.NationByTag("POL") is { } pol && world.ProvinceMap.ProvinceToNation.Contains((ushort)pol.MapIndex),
+                "country selection includes Poland and its territory");
+            var a = world.NationByTag("KOR").Id;
+            var b = world.NationByTag("JPN").Id;
+            CampaignDiplomacy.Get(world, a, b).NonAggressionPact = true;
+            SaveSystem.Save(root, "first", world, "");
+            var restored = SaveSystem.Load(root, "first", "", world.ProvinceMap.ProvinceCount);
+            Check(restored.Campaign is not null, "day zero save loads " + restored.Warning);
+            Attach(restored.Campaign);
+            Check(CampaignDiplomacy.Get(restored.Campaign, a, b).NonAggressionPact, "new pact survives even a same-day reload");
+            Check(restored.Campaign.Wars.Count == 0, "history is not seeded twice on load");
+            world.IsPaused = false;
+            for (var day = 0; day < 14; day++) world.TickDay();
+            Check(world.SimulationFault.Length == 0 && world.ElapsedDays == 14, "two weeks advance without a simulation fault");
+            Check(world.Relations.Count > 1, "countries are free to establish new relations");
+            var historical = Campaign.CreateBootstrap(42);
+            Check(historical.Wars.Count > 0 && historical.Organizations.Count > 0 && historical.Nations.Any(n => n.IsSubject),
+                "the next historical start still has wars, organizations and subjects");
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+    }
+
+    private static void Attach(Campaign campaign)
+    {
+        MapRasterCatalog.ResetCatalog();
+        HydrologyCatalog.ResetCatalog();
+        Check(MapRasterCatalog.TryBuildProvinceTopology(WorldMapSource.States, WorldMapSource.Control,
+            WorldMapSource.Width, WorldMapSource.Height, out var map, out var message), "province topology " + message);
+        if (MapRasterCatalog.TryLoadHydrology(WorldMapSource.Width, WorldMapSource.Height, out var water, out _))
+            map.AttachHydrology(water);
+        campaign.AttachProvinceTopology(map);
+    }
+
+    private static void CheckNeutral(Campaign world, string phase)
+    {
+        Check(world.Wars.Count == 0 && world.Battles.Count == 0 && world.Sponsorships.Count == 0, phase + " without war");
+        Check(world.Organizations.Count == 0 && world.Nations.All(n => !n.IsSubject) &&
+            world.LandArrangements.Count == 0, phase + " without blocs, leases or subjects");
+        Check(world.Relations.Values.All(r => r.Stance == DiplomaticStance.Neutral && !r.NonAggressionPact &&
+            !r.GuaranteeByA && !r.GuaranteeByB && !r.TradeAgreement) && world.DormantRelations.Count == 0,
+            phase + " without inherited diplomatic commitments");
+    }
+}

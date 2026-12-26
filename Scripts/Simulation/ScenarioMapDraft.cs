@@ -31,6 +31,8 @@ public sealed partial class ScenarioMapDraft
     public string Id { get; }
     public ScenarioSettings Settings { get; private set; }
     public bool HasSavedVersion { get; private set; }
+    public bool UsesHistoryFiles => !HasSavedVersion || _savedHistory is not null;
+    internal ulong GeographyRevision { get; private set; }
     /// <summary>The map format this draft's provinces are numbered for.</summary>
     public string MapId { get; private set; } = "";
     /// <summary>The map the scenario's world.json is for; a version for any other map is world.&lt;map&gt;.json.</summary>
@@ -50,6 +52,7 @@ public sealed partial class ScenarioMapDraft
     public IReadOnlyCollection<string> SavedWorldMaps =>
         HasSavedVersion && _manifest["worlds"] is JsonObject worlds ? worlds.Select(pair => pair.Key).ToArray() : Array.Empty<string>();
     private JsonObject _manifest = new();
+    private ScenarioStartingHistory _savedHistory;
     private string _saveRoot, _savedWorld, _savedManifest;
 
     public ScenarioMapDraft(string json, int expectedProvinceCount, string id)
@@ -100,9 +103,11 @@ public sealed partial class ScenarioMapDraft
         draft._undo.Clear(); draft._redo.Clear(); draft._revision = draft._savedRevision = draft._nextRevision = 0;
         // A world carried to this map is not saved on it yet.
         if (carried is not null) draft._revision = draft._nextRevision = 1;
-        draft._manifest = manifest.DeepClone().AsObject();
+        var history = ScenarioStartingHistory.Read(manifest, entry.ManifestFile);
+        draft._manifest = manifest;
         if (local)
         {
+            draft._savedHistory = history;
             draft.HasSavedVersion = true; draft._saveRoot = Path.GetFullPath(modRoot);
             draft._savedWorld = worldText; draft._savedManifest = manifestText;
         }
@@ -111,6 +116,7 @@ public sealed partial class ScenarioMapDraft
     private static bool SamePath(string a, string b) => string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
     private void RefreshCatalogs()
     {
+        GeographyRevision++;
         Countries = _world["Nations"].AsArray().Select(n => new Country(n["MapIndex"].GetValue<int>(),
             n["Tag"].GetValue<string>(), n["Name"].GetValue<string>(), n["Color"].GetValue<string>())).ToArray();
         Regions = _world["States"].AsArray().Select(n => new Region(n["MapIndex"].GetValue<int>(),
@@ -162,6 +168,14 @@ public sealed partial class ScenarioMapDraft
     public sealed record StartingRelation(string Kind, int Index, string A, string B, string Detail = "");
 
     public static readonly string[] RelationKinds = { "war", "alliance", "truce", "pact", "guarantee", "subject" };
+    public bool NeutralStart => _manifest["neutral_start"] is JsonValue value &&
+        value.TryGetValue<bool>(out var enabled) && enabled;
+
+    public void SetNeutralStart(bool enabled) => ChangeManifest(manifest =>
+    {
+        if (enabled) manifest["neutral_start"] = true;
+        else manifest.Remove("neutral_start");
+    });
     private static string ListOf(string kind) => kind switch
     {
         "war" => "starting_wars", "alliance" => "starting_alliances", "truce" => "starting_truces",
@@ -278,7 +292,7 @@ public sealed partial class ScenarioMapDraft
             var back = new ScenarioMapDraft(_origin.Text, ScenarioMapConversion.ReadMap(_origin.Text).ProvinceCount, Id)
             {
                 HomeMapId = HomeMapId, HasSavedVersion = HasSavedVersion, _saveRoot = _saveRoot, _savedManifest = _savedManifest,
-                _savedWorld = _origin.SavedWorld, _manifest = _manifest.DeepClone().AsObject()
+                _savedWorld = _origin.SavedWorld, _manifest = _manifest.DeepClone().AsObject(), _savedHistory = _savedHistory
             };
             if (_origin.Dirty) back._revision = back._nextRevision = 1;
             return back;
@@ -305,7 +319,7 @@ public sealed partial class ScenarioMapDraft
         var next = new ScenarioMapDraft(text, ScenarioMapConversion.ReadMap(text).ProvinceCount, Id)
         {
             HomeMapId = HomeMapId, HasSavedVersion = HasSavedVersion, _saveRoot = _saveRoot, _savedManifest = _savedManifest,
-            _savedWorld = savedText, _manifest = _manifest.DeepClone().AsObject(),
+            _savedWorld = savedText, _manifest = _manifest.DeepClone().AsObject(), _savedHistory = _savedHistory,
             CarriedFrom = report is null ? "" : origin.MapId, CarryReport = report, _origin = origin
         };
         // The scenario's name, description, date and seed are the scenario's, not one map's. Name and
@@ -346,7 +360,14 @@ public sealed partial class ScenarioMapDraft
     public int OwnerAt(int p) => p > 0 && p <= ProvinceCount ? _owners[p] : 0;
     public int StateAt(int p) => p > 0 && p <= ProvinceCount ? _states[p] : 0;
     private Cell Read(int p) => new(_owners[p], _states[p], _controllers[p], _occupation[p]);
-    private void Put(int p, Cell c) { _owners[p] = c.Owner; _states[p] = c.State; _controllers[p] = c.Controller; _occupation[p] = c.Occupation; }
+    private void Put(int p, Cell c)
+    {
+        if (_owners[p] != c.Owner || _states[p] != c.State) GeographyRevision++;
+        _owners[p] = c.Owner;
+        _states[p] = c.State;
+        _controllers[p] = c.Controller;
+        _occupation[p] = c.Occupation;
+    }
     public bool Paint(int province, int owner, int state)
     {
         if (province <= 0 || province > ProvinceCount) return false;
@@ -424,12 +445,21 @@ public sealed partial class ScenarioMapDraft
             if (metadata["worlds"] is not JsonObject worlds) metadata["worlds"] = worlds = new JsonObject();
             worlds[MapId] = fileName;
         }
-        var manifest = metadata.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+        var worldPath = $"scenarios/{Id}/{fileName}";
+        var manifestPath = $"scenarios/{Id}/scenario.json";
+        var writes = new Dictionary<string, string> { [worldPath] = world };
+        var expected = new Dictionary<string, string> { [worldPath] = _savedWorld, [manifestPath] = _savedManifest };
+        // Existing inline scenarios keep their layout. A detached new copy never writes
+        // to the source package even when the author supplied external history.
+        var disk = metadata.DeepClone().AsObject();
+        var nextHistory = UsesHistoryFiles
+            ? ScenarioStartingHistory.Stage(Id, disk, _savedHistory, writes, expected) : null;
+        var manifest = disk.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
         ContentWorkbench.Validate($"scenarios/{Id}/scenario.json", manifest);
         ContentWorkbench.EnsureMod(modRoot);
-        var worldPath = $"scenarios/{Id}/{fileName}"; var manifestPath = $"scenarios/{Id}/scenario.json";
-        ContentWorkbench.WriteBatch(modRoot, new Dictionary<string, string> { [worldPath] = world, [manifestPath] = manifest },
-            new Dictionary<string, string> { [worldPath] = _savedWorld, [manifestPath] = _savedManifest });
+        writes[manifestPath] = manifest;
+        ContentWorkbench.WriteBatch(modRoot, writes, expected);
+        _savedHistory = nextHistory;
         _savedWorld = world; _savedManifest = manifest; _saveRoot = Path.GetFullPath(modRoot);
         _manifest = metadata; CarriedFrom = ""; CarryReport = null; _origin = null;
         HasSavedVersion = true; _savedRevision = _revision;

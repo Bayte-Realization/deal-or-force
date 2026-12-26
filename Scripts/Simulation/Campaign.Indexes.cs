@@ -504,6 +504,7 @@ public sealed partial class Campaign
             topology.InvalidateStateProvinces();
         }
         _pendingProvinceOwner = null;
+        if (_restoreOwnersAtOpening) RestoreOpeningOwners(topology.ProvinceToNation);
         _pendingProvinceState = null;
         foreach (var province in DestroyedProvinces)
             if (province > 0 && province <= topology.ProvinceCount)

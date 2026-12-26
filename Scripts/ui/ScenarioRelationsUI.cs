@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DealOrForce.Simulation;
 using Godot;
@@ -12,17 +13,79 @@ namespace DealOrForce;
 /// </summary>
 public partial class ScenarioMapEditor
 {
+    private void EditOpeningDocuments()
+    {
+        _map.FinishStroke();
+        var (window, rows) = EditorDialog("ScenarioHistoryFiles", "History files", 870, 680);
+        rows.AddChild(Caption(Draft.UsesHistoryFiles
+            ? "Edit the lists below. Apply to the draft, then save the scenario to write both files."
+            : "This older scenario stores the lists in scenario.json. Apply to the draft, then save to keep that layout."));
+        var tabs = new TabContainer { Name = "HistoryTabs", SizeFlagsVertical = SizeFlags.ExpandFill };
+        rows.AddChild(tabs);
+        var edits = new Dictionary<string, CodeEdit>();
+        foreach (var (path, text) in Draft.OpeningDocuments())
+        {
+            var tab = new VBoxContainer();
+            tabs.AddChild(tab);
+            var diplomacy = path.StartsWith("history/diplomacy/", StringComparison.Ordinal);
+            tabs.SetTabTitle(tabs.GetTabCount() - 1, Loc.Get(diplomacy ? "Diplomacy" : "Wars"));
+            var file = new LineEdit
+            {
+                Text = Draft.UsesHistoryFiles ? path : $"scenarios/{Draft.Id}/scenario.json",
+                Editable = false, SelectAllOnFocus = true,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill
+            };
+            tab.AddChild(file);
+            var edit = new CodeEdit
+            {
+                Name = diplomacy ? "StartingDiplomacy" : "StartingWars",
+                Text = text, GuttersDrawLineNumbers = true,
+                SizeFlagsVertical = SizeFlags.ExpandFill
+            };
+            tab.AddChild(edit);
+            edits.Add(path, edit);
+        }
+        var error = Caption("");
+        error.AddThemeColorOverride("font_color", Ui.Colour("state.negative"));
+        rows.AddChild(error);
+        var actions = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End };
+        rows.AddChild(actions);
+        actions.AddChild(ActionButton("CancelHistoryEdit", "Cancel", () => window.QueueFree()));
+        var apply = ActionButton("ApplyHistoryEdit", "Apply to draft", () =>
+        {
+            try
+            {
+                Draft.ApplyOpeningDocuments(edits.ToDictionary(p => p.Key, p => p.Value.Text));
+                RefreshStatus();
+                window.QueueFree();
+            }
+            catch (Exception ex) { error.Text = Loc.Get("Could not apply changes") + Loc.Colon + ex.Message; }
+        });
+        DealOrForceGame.StyleButton(apply, true);
+        actions.AddChild(apply);
+        window.PopupCentered();
+    }
+
     private void EditStartingRelations()
     {
         _map.FinishStroke();
         var (window, rows) = EditorDialog("ScenarioRelations", "Relations at the start", 760, 680);
-        rows.AddChild(Caption("Wars, alliances and dependencies the scenario opens with. Pick the first country as the paint target and click a province of the second: both are filled in here."));
+        var neutral = new CheckButton
+        {
+            Name = "ScenarioNeutralStart",
+            Text = Loc.Get("Neutral start"),
+            ButtonPressed = Draft.NeutralStart,
+            CustomMinimumSize = new Vector2(0, 40),
+            ActionMode = BaseButton.ActionModeEnum.Release
+        };
+        rows.AddChild(neutral);
+        rows.AddChild(Caption("A neutral start removes inherited wars, occupations, treaties and dependencies. Only the relations you add below apply. Diplomacy stays active."));
 
-        var countries = Draft.Countries.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+        var countries = Draft.Countries.OrderBy(c => Loc.Get(c.Name), StringComparer.CurrentCultureIgnoreCase).ToArray();
         OptionButton CountryPicker(string id, int preferredMapIndex)
         {
-            var picker = new OptionButton { Name = id, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(220, 40) };
-            for (var i = 0; i < countries.Length; i++) picker.AddItem($"{countries[i].Name} ({countries[i].Tag})", i);
+            var picker = new OptionButton { Name = id, SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(220, 40), FitToLongestItem = false };
+            for (var i = 0; i < countries.Length; i++) picker.AddItem($"{Loc.Get(countries[i].Name)} ({countries[i].Tag})", i);
             var chosen = Array.FindIndex(countries, c => c.MapIndex == preferredMapIndex);
             if (chosen >= 0) picker.Select(chosen);
             return picker;
@@ -66,11 +129,19 @@ public partial class ScenarioMapEditor
         var error = Caption("");
         var list = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         list.AddThemeConstantOverride("separation", 6);
+        neutral.Toggled += enabled =>
+        {
+            Draft.SetNeutralStart(enabled);
+            Refresh();
+            RefreshStatus();
+        };
         void Refresh()
         {
             foreach (var child in list.GetChildren()) child.QueueFree();
             var relations = Draft.StartingRelations();
-            if (relations.Count == 0) list.AddChild(Caption("The scenario opens at peace: no relations are set yet."));
+            if (relations.Count == 0) list.AddChild(Caption(Draft.NeutralStart
+                ? "No exceptions. All countries start neutral."
+                : "No additional relations. The starting world keeps its existing diplomacy."));
             foreach (var relation in relations)
             {
                 var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -111,7 +182,7 @@ public partial class ScenarioMapEditor
         rows.AddChild(scroll);
         scroll.AddChild(list);
         Refresh();
-        rows.AddChild(Caption("Saved with the scenario. Ctrl+Z undoes a change here as on the map."));
+        rows.AddChild(Caption("Changes stay in the draft. Close this window and use Undo to reverse an edit."));
         var close = ActionButton("CloseRelations", "Close", () => window.QueueFree());
         rows.AddChild(close);
         window.PopupCentered();
@@ -120,7 +191,7 @@ public partial class ScenarioMapEditor
     private string Describe(Simulation.ScenarioMapDraft.StartingRelation relation)
     {
         string Name(string tags) => string.Join(", ", tags.Split(", ", StringSplitOptions.RemoveEmptyEntries)
-            .Select(tag => Draft.Countries.FirstOrDefault(c => c.Tag == tag)?.Name ?? tag));
+            .Select(tag => Loc.Get(Draft.Countries.FirstOrDefault(c => c.Tag == tag)?.Name ?? tag)));
         var (a, b) = (Name(relation.A), Name(relation.B));
         var named = relation.Detail.Length > 0 && relation.Kind is "war" or "alliance" ? $" — {relation.Detail}" : "";
         return relation.Kind switch

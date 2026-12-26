@@ -271,6 +271,8 @@ public sealed class ScenarioManifest
     public bool TotalConversion { get; set; }
     public bool ClearBaseWars { get; set; }
     public bool ClearBaseDiplomacy { get; set; }
+    /// <summary>Start without inherited diplomacy or wars, then apply the author's explicit opening relations.</summary>
+    public bool NeutralStart { get; set; }
     public List<string> ReplacePaths { get; set; } = new();
     public List<string> ExcludePaths { get; set; } = new();
 
@@ -406,7 +408,7 @@ public sealed class ScenarioManifest
     public bool HasDeclarativeRules =>
         HasExplicitStartDate ||
         (Calendar is not null && !Calendar.IsDefault) ||
-        TotalConversion || ClearBaseWars || ClearBaseDiplomacy ||
+        TotalConversion || ClearBaseWars || ClearBaseDiplomacy || NeutralStart ||
         !string.IsNullOrWhiteSpace(Theme) ||
         !string.IsNullOrWhiteSpace(MusicTrack) ||
         !string.IsNullOrWhiteSpace(MusicPlaylist) ||
@@ -471,7 +473,7 @@ public static class ScenarioManifestLoader
         }
         try
         {
-            var json = StructuredData.ReadJson(filePath);
+            var json = ScenarioStartingHistory.Expand(StructuredData.ReadJson(filePath), filePath);
             return TryParseJson(json, filePath, out manifest, out errors);
         }
         catch (Exception ex)
@@ -515,6 +517,7 @@ public static class ScenarioManifestLoader
                 TotalConversion = ReadBool(root, "total_conversion", false),
                 ClearBaseWars = ReadBool(root, "clear_base_wars", false),
                 ClearBaseDiplomacy = ReadBool(root, "clear_base_diplomacy", false),
+                NeutralStart = ReadBool(root, "neutral_start", false),
                 GeneratedWorld = ReadBool(root, "generated_world", false),
                 HistoryFolder = ReadString(root, "history") is { Length: > 0 } historyName ? historyName : ReadString(root, "history_folder"),
                 Roster = ReadString(root, "roster"),

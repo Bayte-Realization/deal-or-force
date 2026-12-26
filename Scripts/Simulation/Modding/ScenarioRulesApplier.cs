@@ -56,10 +56,14 @@ public static class ScenarioRulesApplier
         ApplyEraFeatures(campaign, manifest.DisabledFeatures, manifest.EraFeatures, warnings);
 
         // 4. Optional base-2024 war/diplomacy clearing before seeding scenario-specific diplomacy.
-        if (manifest.ClearBaseWars || (manifest.TotalConversion && manifest.BaseWorld))
-            ClearWars(campaign);
-        if (manifest.ClearBaseDiplomacy || (manifest.TotalConversion && manifest.BaseWorld))
-            ClearDiplomacy(campaign);
+        if (manifest.NeutralStart) campaign.ResetOpeningDiplomacy();
+        else
+        {
+            if (manifest.ClearBaseWars || (manifest.TotalConversion && manifest.BaseWorld))
+                ClearWars(campaign);
+            if (manifest.ClearBaseDiplomacy || (manifest.TotalConversion && manifest.BaseWorld))
+                ClearDiplomacy(campaign);
+        }
 
         // 5. Starting alliances, truces, and wars.
         ApplyStartingAlliances(campaign, manifest.StartingAlliances, warnings);
