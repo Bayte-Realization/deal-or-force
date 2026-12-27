@@ -39,9 +39,12 @@ public partial class ExportVerification
         Check(!CampaignIntel.PlayerCanInspect(c, enemy.Id) && CampaignIntel.PlayerCanSeeArmy(c, d),
             "native fixture observes enemy without granting foreign dossier intelligence");
 
+        bool privateInput = OS.GetEnvironment("DOF_VERIFY_VIEWPORT_INPUT") == "1";
         var originalPointer = DisplayServer.MouseGetPosition();
         var originalMouseMode = Input.MouseMode;
-        Input.MouseMode = Input.MouseModeEnum.Visible;
+        if (!privateInput) Input.MouseMode = Input.MouseModeEnum.Visible;
+        GetTree().Root.Mode = Window.ModeEnum.Windowed;
+        await Wait(.2);
         try
         {
         foreach (var language in new[] { "english", "russian" })
@@ -54,6 +57,7 @@ public partial class ExportVerification
             CampaignIntel.Invalidate(c);
             game.VerificationReadinessMap(target);
             await Wait(.9);
+            Check(GetTree().Root.Size == size, "readiness runs at the requested window size " + size.X);
             var before = CampaignFingerprint.Of(c);
             var random = c.Random.State;
             var contact = game.VerificationEnemyContact(d.Id);
@@ -66,15 +70,19 @@ public partial class ExportVerification
             // Native pointer polling can replace a synthetically injected position.
             // WarpMouse is the public viewport-coordinate API (GodotSharp 4.8 XML),
             // so the real pointer and GUI hover agree under either window stretch.
-            GetTree().Root.GrabFocus();
-            GetViewport().NotifyMouseExited(); GetViewport().NotifyMouseEntered();
-            GetViewport().WarpMouse(new Vector2(300, 300));
-            GetViewport().UpdateMouseCursorState();
+            if (!privateInput)
+            {
+                GetTree().Root.GrabFocus();
+                GetViewport().NotifyMouseEntered();
+                GetViewport().WarpMouse(new Vector2(300, 300));
+                GetViewport().UpdateMouseCursorState();
+            }
             await Wait(.15);
             var pointerOnEnemy = await CaptureEnemyReadinessHover(game, d,
-                "enemy-readiness-map-" + language + "-" + size.X);
+                "enemy-readiness-map-" + language + "-" + size.X, privateInput);
             Check(pointerOnEnemy,
-                "actual viewport pointer rests on enemy readiness at capture: " + language + size.X);
+                (privateInput ? "viewport input reaches the globe and shows both enemy readings: " :
+                    "actual viewport pointer rests on enemy readiness at capture: ") + language + size.X);
             Check(CampaignFingerprint.Of(c) == before && c.Random.State == random,
                 "map readiness and hover preserve campaign authority");
 
@@ -87,8 +95,10 @@ public partial class ExportVerification
             game.VerificationReadinessBattle(battle);
             await Wait(.4);
             var numbers = game.FindChild("FormationReadiness_" + d.Id, true, false) as Label;
-            Check(numbers is not null && numbers.IsVisibleInTree() && numbers.Text ==
-                Loc.Format("Organisation {0:P0} · equipment {1:P0}", d.Organisation, d.Equipment),
+            // The dossier keeps each percentage on the same line as its percent sign.
+            static string Spacing(string text) => text.Replace('\u00A0', ' ').Replace('\u202F', ' ');
+            var expected = Loc.Format("Organisation {0:P0} · equipment {1:P0}", d.Organisation, d.Equipment);
+            Check(numbers is not null && numbers.IsVisibleInTree() && Spacing(numbers.Text) == Spacing(expected),
                 "actual enemy battle roster prints organisation and equipment: " + language + size.X);
             if (numbers is not null)
             {
@@ -108,13 +118,16 @@ public partial class ExportVerification
             // Restore the original desktop position even after a failed assertion.
             // Input.WarpMouse takes client-area pixels; DisplayServer gives both
             // the saved screen point and the current client-area screen origin.
-            Input.MouseMode = Input.MouseModeEnum.Visible;
-            Input.WarpMouse((Vector2)(originalPointer - DisplayServer.WindowGetPosition()));
-            Input.MouseMode = originalMouseMode;
+            if (!privateInput)
+            {
+                Input.MouseMode = Input.MouseModeEnum.Visible;
+                Input.WarpMouse((Vector2)(originalPointer - DisplayServer.WindowGetPosition()));
+                Input.MouseMode = originalMouseMode;
+            }
         }
     }
 
-    private async Task<bool> CaptureEnemyReadinessHover(DealOrForceGame game, Army enemy, string label)
+    private async Task<bool> CaptureEnemyReadinessHover(DealOrForceGame game, Army enemy, string label, bool privateInput)
     {
         var organisation = Loc.Format("Organisation: {0:P0}", enemy.Organisation);
         var equipment = Loc.Format("Equipment: {0:P0}", enemy.Equipment);
@@ -128,19 +141,24 @@ public partial class ExportVerification
         for (var frame = 0; frame < 180 && Time.GetTicksMsec() < deadline; frame++)
         {
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            if (!GetTree().Root.HasFocus()) break; // Do not fight a user switching away.
+            if (!privateInput && !GetTree().Root.HasFocus()) break; // Do not fight a user switching away.
             var contact = game.VerificationEnemyContact(enemy.Id);
             target = contact.Pixel;
             // Keep OS polling and the GUI event in agreement in this frame, rather
             // than warping once and assuming the physical mouse stays put for .85s.
-            GetViewport().WarpMouse(target);
-            actual = GetViewport().GetMousePosition();
-            if (actual.DistanceTo(target) > 3) immediateWarpMisses++;
-            GetViewport().PushInput(new InputEventMouseMotion { Position = target }, true);
-            GetViewport().UpdateMouseCursorState();
+            if (privateInput)
+                actual = game.ProbeReadinessMotion(target);
+            else
+            {
+                GetViewport().WarpMouse(target);
+                actual = GetViewport().GetMousePosition();
+                if (actual.DistanceTo(target) > 3) immediateWarpMisses++;
+                GetViewport().PushInput(new InputEventMouseMotion { Position = target }, true);
+                GetViewport().UpdateMouseCursorState();
+            }
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-            actual = GetViewport().GetMousePosition();
-            pointerTip = game.VerificationReadinessPointerTooltip();
+            if (!privateInput) actual = GetViewport().GetMousePosition();
+            pointerTip = game.VerificationReadinessPointerTooltip(actual);
             popupTip = game.VerificationReadinessPopupText();
             var verified = actual.DistanceTo(target) <= 3 &&
                 pointerTip.Contains(organisation) && pointerTip.Contains(equipment) &&
@@ -188,7 +206,25 @@ public partial class DealOrForceGame
     internal void VerificationReadinessBattle(LandBattle battle) => ShowBattleDetails(battle);
     internal (bool Visible, bool Bars, bool Centered, string Tooltip, Vector2 Pixel) VerificationEnemyContact(int army) =>
         _globe.VerificationEnemyContact(army);
-    internal string VerificationReadinessPointerTooltip() => _globe.VerificationReadinessPointerTooltip();
+    // Detached desktops have no OS cursor. Require the actual map Control to receive
+    // the motion in GUI routing and the real keeper to display the corresponding tip.
+    internal Vector2 ProbeReadinessMotion(Vector2 target)
+    {
+        var received = new Vector2(-1, -1);
+        void Observe(InputEvent e)
+        {
+            if (e is InputEventMouseMotion motion)
+                received = _globe.GetGlobalTransformWithCanvas() * motion.Position;
+        }
+        _globe.GuiInput += Observe;
+        try { GetViewport().PushInput(new InputEventMouseMotion { Position = target, GlobalPosition = target }, true); }
+        finally { _globe.GuiInput -= Observe; }
+        return received;
+    }
+
+    internal string VerificationReadinessPointerTooltip() => _globe.GetTooltip(_globe.GetLocalMousePosition());
+    internal string VerificationReadinessPointerTooltip(Vector2 position) => position.X < 0 ? "" :
+        _globe.GetTooltip(_globe.GetGlobalTransformWithCanvas().AffineInverse() * position);
     internal string VerificationReadinessPopupText() => _globe.VerificationReadinessPopupText();
 }
 
@@ -207,7 +243,6 @@ public sealed partial class GlobePresentation
             marker.ConditionBars is null || marker.ConditionBars.Position == Vector3.Zero && marker.ConditionBars.Offset == Vector2.Zero,
             picked ? _GetTooltip(point) : "", GetGlobalTransformWithCanvas() * point);
     }
-    internal string VerificationReadinessPointerTooltip() => _GetTooltip(GetLocalMousePosition());
     internal string VerificationReadinessPopupText()
     {
         var persistent = TooltipKeeper.VisibleTextFor(this);

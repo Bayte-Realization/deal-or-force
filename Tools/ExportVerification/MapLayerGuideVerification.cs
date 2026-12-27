@@ -12,12 +12,17 @@ public partial class ExportVerification
     private async Task VerifyMapLayerGuide(DealOrForceGame game)
     {
         var c = game.VerificationWorld; c.IsPaused = true;
+        GetTree().Root.Mode = Window.ModeEnum.Windowed;
+        await Wait(.2);
+        if (!c.Fleets.Any(f => f.NationId == c.Player?.Id) && c.Fleets.FirstOrDefault() is { } own)
+            c.ConfigureSinglePlayer(own.NationId);
         game.VerificationSelectPlayerCountry(); game.Call("CloseSidePanel");
         var before = CampaignFingerprint.Of(c); var rng = c.Random.State;
         foreach (var language in new[] { "english", "russian" })
         foreach (var size in new[] { new Vector2I(1920, 1080), new Vector2I(1280, 720) })
         {
             Loc.Language = language; GetTree().Root.Size = size; game.Call("RefreshLocalisedText"); await Wait(.2);
+            Check(GetTree().Root.Size == size, "layer guide runs at the requested window size " + size.X);
             (game.FindChild("MapLayerSelector", true, false) as Button).EmitSignal(BaseButton.SignalName.Pressed);
             await Wait(.2);
             var readingMode = game.VerificationLayerMode;
@@ -98,25 +103,31 @@ public partial class ExportVerification
         var c = game.VerificationWorld;
         var before = CampaignFingerprint.Of(c);
         var rng = c.Random.State;
-        var fleet = c.Fleets.FirstOrDefault(f => f.NationId == c.Player?.Id) ?? c.Fleets.FirstOrDefault();
-        Check(fleet is not null, "campaign has at least one fleet to inspect");
+        var fleet = c.Fleets.FirstOrDefault(f => f.NationId == c.Player?.Id);
+        Check(fleet is not null && c.FeatureEnabled("navy"), "the selected country has an inspectable fleet");
         if (fleet is not null)
         {
+            var hidden = c.Fleets.FirstOrDefault(f => !CampaignIntel.PlayerCanInspect(c, f.NationId));
+            if (hidden is not null)
+            {
+                game.VerificationPickFleet(hidden);
+                Check(game.FindChild("FleetPanel", true, false) is Control { Visible: false },
+                    "a foreign fleet without intelligence does not open a private dossier");
+            }
             game.VerificationPickFleet(fleet);
             await Wait(.15);
             var fleetPanel = game.FindChild("FleetPanel", true, false) as Control;
             var pauseMenu = game.FindChild("PauseMenu", true, false) as Control;
             Check(fleetPanel is { Visible: true }, "picking a fleet opens FleetPanel");
             // Even when a button inside FleetPanel holds focus, Escape closes FleetPanel without opening PauseMenu
-            var anyFleetButton = fleetPanel?.FindChildren("*", "Button", true, false).OfType<Button>().FirstOrDefault(b => b.Visible && !b.Disabled);
+            var anyFleetButton = fleetPanel?.FindChildren("*", "Button", true, false).OfType<Button>()
+                .FirstOrDefault(b => b.IsVisibleInTree() && !b.Disabled && b.FocusMode != Control.FocusModeEnum.None);
             anyFleetButton?.GrabFocus();
             await Wait(.05);
-            using (var esc = new InputEventKey { Pressed = true, Keycode = Key.Escape })
-            {
-                game._Input(esc);
-                if (!game.GetViewport().IsInputHandled())
-                    game._UnhandledInput(esc);
-            }
+            Check(anyFleetButton?.HasFocus() == true, "one active fleet control has keyboard focus");
+            await Capture("map-layer-fleet-inspector");
+            foreach (var down in new[] { true, false })
+                game.GetViewport().PushInput(new InputEventKey { Pressed = down, Keycode = Key.Escape, PhysicalKeycode = Key.Escape }, true);
             await Wait(.15);
             Check(fleetPanel is { Visible: false }, "pressing Escape closes FleetPanel");
             Check(pauseMenu is null || !pauseMenu.Visible, "closing FleetPanel with Escape does not open PauseMenu");
