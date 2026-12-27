@@ -26,47 +26,59 @@ public sealed partial class GlobePresentation
     }
 
     private RegionBatch _regionBatch;
+    private RegionInkKernel.Frame _regionCamera;
+    private bool _verifyEngineRegionProjection;
 
     private (int Used, float Peak, bool Settled) PlaceRegionNames(in RegionPass pass)
     {
         var batch = _regionBatch ??= new RegionBatch();
         _regionTaken.Clear();
         var native = RegionInkKernel.Enabled && RegionInkKernel.Available;
-        var camera = native ? CaptureRegionProjection(pass.StepDt) : default;
+        _regionCamera = native || !_verifyEngineRegionProjection ? CaptureRegionProjection(pass.StepDt) : default;
         var reserved = native ? CopyRegionObstacles(batch) : 0;
-        var used = 0;
-        var maxAlpha = 0f;
-        var allSettled = true;
+        var status = new RegionProgress { Settled = true };
         var cursor = 0;
-        while (cursor < _regionFrustumCandidates.Count && used < MaxActiveRegionLabels)
+        while (cursor < _regionFrustumCandidates.Count && status.Used < MaxActiveRegionLabels)
         {
             // Fill at most the free slots. Rejected labels free places for the
             // next batch, preserving the original traversal and fade cut-off.
-            var count = FillRegionBatch(batch, pass, ref cursor, MaxActiveRegionLabels - used);
+            var count = FillRegionBatch(batch, pass, ref cursor, MaxActiveRegionLabels - status.Used);
             if (count == 0) break;
-            var accelerated = native && reserved >= 0 &&
-                RegionInkKernel.TryPlace(camera, batch.Geometry.AsSpan(0, count), batch.Reserved.AsSpan(0, reserved), batch.Results);
-            if (!accelerated) native = false;
-            for (var i = 0; i < count; ++i)
+            native = native && reserved >= 0 &&
+                RegionInkKernel.TryPlace(_regionCamera, batch.Geometry.AsSpan(0, count), batch.Reserved.AsSpan(0, reserved), batch.Results);
+            for (int i = 0; i < count; ++i)
             {
                 var paint = batch.Paint[i];
                 batch.Paint[i] = default;
-                var result = accelerated ? batch.Results[i] : PlaceSingleRegion(batch.Geometry[i], pass.StepDt);
-                var next = result.Opacity;
-                _regionAlphas[paint.Item.State.MapIndex] = next;
-                if (MathF.Abs(next - result.Target) > .002f) allSettled = false;
-                if (next <= .01f) continue;
-                if (result.Target > .01f)
-                {
-                    var b = result.Box;
-                    _regionTaken.Add(new Rect2(b.X, b.Y, b.Z, b.W));
-                    if (native) batch.Reserved[reserved++] = b;
-                }
-                batch.Visible[used++] = new RegionDraw(paint, next, result.Target);
-                maxAlpha = Math.Max(maxAlpha, next);
+                var result = native ? batch.Results[i] : PlaceSingleRegion(batch.Geometry[i], pass.StepDt);
+                RecordRegion(paint, result, ref status);
+                if (native && result.Opacity > .01f && result.Target > .01f)
+                    batch.Reserved[reserved++] = result.Box;
             }
         }
-        return (used, maxAlpha, allSettled);
+        return (status.Used, status.Peak, status.Settled);
+    }
+
+    private struct RegionProgress
+    {
+        internal int Used;
+        internal float Peak;
+        internal bool Settled;
+    }
+
+    private void RecordRegion(in RegionPaint paint, in RegionInkKernel.Placement result, ref RegionProgress status)
+    {
+        float alpha = result.Opacity;
+        _regionAlphas[paint.Item.State.MapIndex] = alpha;
+        if (MathF.Abs(alpha - result.Target) > .002f) status.Settled = false;
+        if (alpha <= .01f) return;
+        if (result.Target > .01f)
+        {
+            var b = result.Box;
+            _regionTaken.Add(new Rect2(b.X, b.Y, b.Z, b.W));
+        }
+        _regionBatch.Visible[status.Used++] = new RegionDraw(paint, alpha, result.Target);
+        status.Peak = Math.Max(status.Peak, alpha);
     }
 
     // Keep an existing Label3D attached to its region even when higher priority
@@ -80,20 +92,24 @@ public sealed partial class GlobePresentation
         for (int i = 0; i < used; i++)
         {
             int id = draws[i].Paint.Item.State.MapIndex;
-            if (_regionSlotStates[i].RegionId == id) continue;
-            for (int j = 0; j < _regionSlotStates.Count; j++)
-            {
-                if (_regionSlotStates[j].RegionId != id) continue;
-                (_regionSlotStates[i], _regionSlotStates[j]) = (_regionSlotStates[j], _regionSlotStates[i]);
-                (_regionLabelPool[i], _regionLabelPool[j]) = (_regionLabelPool[j], _regionLabelPool[i]);
-                break;
-            }
+            if (_regionSlotStates[i].RegionId != id) RecoverRegionSlot(i, id);
         }
         for (int i = 0; i < used; i++)
         {
             var (paint, alpha, target) = draws[i];
             ApplyRegionLabel(i, paint.Item, paint.Text, paint.Position, alpha, target, pass);
             draws[i] = default;
+        }
+    }
+
+    private void RecoverRegionSlot(int slot, int id)
+    {
+        for (int j = 0; j < _regionSlotStates.Count; j++)
+        {
+            if (_regionSlotStates[j].RegionId != id) continue;
+            (_regionSlotStates[slot], _regionSlotStates[j]) = (_regionSlotStates[j], _regionSlotStates[slot]);
+            (_regionLabelPool[slot], _regionLabelPool[j]) = (_regionLabelPool[j], _regionLabelPool[slot]);
+            return;
         }
     }
 
@@ -128,11 +144,12 @@ public sealed partial class GlobePresentation
             }
             display ??= item.State.DisplayName;
             var title = string.IsNullOrWhiteSpace(display) ? "" : item.UpperName(display);
-            batch.Paint[count] = new RegionPaint(item, position, title);
+            ref var paint = ref batch.Paint[count];
+            paint = new RegionPaint(item, position, title);
             ref var geometry = ref batch.Geometry[count++];
             geometry.Previous = old;
             geometry.Target = target;
-            if (target > .01f) RegionCorners(item, title, position, pass, ref geometry);
+            if (target > .01f) RegionCorners(paint, pass, ref geometry);
         }
         return count;
     }
@@ -146,16 +163,32 @@ public sealed partial class GlobePresentation
         return !string.IsNullOrWhiteSpace(display) && !_placedCityNames.Contains(display);
     }
 
+    private bool TryRegionPixel(Float3 position, out Vector2 point)
+    {
+        if (!_verifyEngineRegionProjection && _regionCamera is { Width: > 0, Height: > 0 })
+        {
+            var visible = _regionCamera.Project(position, out var pixel);
+            point = new Vector2(pixel.X, pixel.Y);
+            return visible;
+        }
+
+        // Reference for verification and fallback before a viewport has a size.
+        var world = new Vector3(position.X, position.Y, position.Z);
+        point = default;
+        if (_camera.IsPositionBehind(world)) return false;
+        point = _camera.UnprojectPosition(world);
+        return true;
+    }
+
     private bool RegionCenterOnScreen(Vector3 world, Vector2I viewport)
     {
-        if (_camera.IsPositionBehind(world)) return false;
-        var point = _camera.UnprojectPosition(world);
+        if (!TryRegionPixel(ToNum(world), out var point)) return false;
         return point.X >= -60f && point.Y >= -30f && point.X <= viewport.X + 60f && point.Y <= viewport.Y + 30f;
     }
 
-    private void RegionCorners(RegionLabelCandidate item, string title, Vector3 center, in RegionPass pass,
-        ref RegionInkKernel.Candidate row)
+    private void RegionCorners(in RegionPaint paint, in RegionPass pass, ref RegionInkKernel.Candidate row)
     {
+        var (item, center, title) = paint;
         var halfW = CityTextWidth(pass.Font, 36, title) * item.PixelSize * pass.Scale * .5f;
         var halfH = 36f * item.PixelSize * pass.Scale * .62f;
         var right = item.SurfaceBasis.X * halfW;
@@ -232,9 +265,7 @@ public sealed partial class GlobePresentation
 
         bool Project(Float3 v)
         {
-            var world = new Vector3(v.X, v.Y, v.Z);
-            if (_camera.IsPositionBehind(world)) return false;
-            var point = _camera.UnprojectPosition(world);
+            if (!TryRegionPixel(v, out var point)) return false;
             min = min.Min(point);
             max = max.Max(point);
             return true;

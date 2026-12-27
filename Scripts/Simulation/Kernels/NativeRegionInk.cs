@@ -28,6 +28,21 @@ internal static class NativeRegionInk
         public Vector3 Eye, Right, Up, Back, Origin, Front;
         public Vector4 RowX, RowY, RowW;
         public float Width, Height, Near, Step;
+
+        // Use the same camera sample and row order as the native placement pass.
+        // Visibility is tested against the camera node, offsets affect the view only.
+        internal readonly bool Project(Vector3 world, out Vector2 screen)
+        {
+            screen = default;
+            if (Vector3.Dot(Front, world - Origin) < Near) return false;
+            var delta = world - Eye;
+            var local = new Vector4(Vector3.Dot(Right, delta), Vector3.Dot(Up, delta), Vector3.Dot(Back, delta), 1f);
+            var w = Vector4.Dot(RowW, local);
+            if (MathF.Abs(w) < 1e-5f || !float.IsFinite(w)) return false;
+            screen = new Vector2((Vector4.Dot(RowX, local) / w * .5f + .5f) * Width,
+                (.5f - Vector4.Dot(RowY, local) / w * .5f) * Height);
+            return float.IsFinite(screen.X) && float.IsFinite(screen.Y);
+        }
     }
 
     [StructLayout(LayoutKind.Sequential)]

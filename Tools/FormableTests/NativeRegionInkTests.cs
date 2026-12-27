@@ -18,6 +18,7 @@ internal static class NativeRegionInkTests
             RowX = Vector4.UnitX, RowY = Vector4.UnitY, RowW = Vector4.UnitW,
             Width = 1024, Height = 512, Near = .1f, Step = MapLabelPriority.DefaultFadeSpeed * .035f
         };
+        CheckProjection(view);
         var labels = new Ink.Candidate[Ink.Limit];
         var output = new Ink.Placement[Ink.Limit];
         var taken = new Vector4[7];
@@ -87,6 +88,22 @@ internal static class NativeRegionInkTests
             NativeKernelsLoader.SimulateUnavailableForTests = missing;
             Ink.Enabled = enabled;
         }
+    }
+
+    private static void CheckProjection(Ink.Frame view)
+    {
+        Require(view.Project(new(.5f, .5f, -1), out var p) && p == new Vector2(768, 128),
+            "orthographic viewport, y points down");
+        Require(!view.Project(new(0, 0, -.05f), out _), "near-plane rejection");
+        Require(view.Project(new(0, 0, -.1f), out _), "near plane itself is visible");
+        view.RowW = -Vector4.UnitZ;
+        view.Eye = new Vector3(.5f, 0, 0);
+        Require(view.Project(new(1, .5f, -2), out var q) && q == new Vector2(640, 192),
+            "perspective offsets are applied after testing the near plane");
+        view.Eye = new Vector3(0, 0, -2);
+        Require(!view.Project(new(0, 0, -2), out _), "zero homogeneous coordinate");
+        Require(!view.Project(new(float.NaN, 0, -4), out _), "nonfinite projection");
+        Console.WriteLine("PASS region ink: captured camera and degenerate projections");
     }
 
     private static void Require(bool ok, string detail)

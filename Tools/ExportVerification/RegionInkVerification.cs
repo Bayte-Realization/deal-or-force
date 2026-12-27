@@ -87,6 +87,14 @@ public sealed partial class GlobePresentation
             foreach (var (key, value) in values) _regionAlphas[key] = value;
         }
 
+        // Four independent paths: Godot or a captured camera for the centres,
+        // C# or Rust for the bounds, collisions and fade.
+        void Lane(int i)
+        {
+            _verifyEngineRegionProjection = i < 2;
+            RegionInkKernel.Enabled = (i & 1) != 0;
+        }
+
         var equivalent = true;
         var finite = true;
         var discrepancy = 0f;
@@ -95,27 +103,30 @@ public sealed partial class GlobePresentation
         var expected = new Dictionary<int, float>(_regionAlphas);
         foreach (var delta in new[] { .0167, .05, .5 })
         {
-            RegionInkKernel.Enabled = false;
+            Lane(0);
             Restore(expected);
             Repaint(delta);
             var titles = Titles();
             var alpha = _regionAlphas.ToArray();
             var boxes = _regionTaken.ToArray();
 
-            RegionInkKernel.Enabled = true;
-            Restore(expected);
-            Repaint(delta);
-            labels += _regionLastUsed;
-            equivalent &= titles.SequenceEqual(Titles()) && alpha.SequenceEqual(_regionAlphas) &&
-                boxes.Length == _regionTaken.Count;
-            for (int j = 0; j < Math.Min(boxes.Length, _regionTaken.Count); j++)
+            foreach (var lane in new[] { 1, 2, 3 })
             {
-                var rect = _regionTaken[j];
-                finite &= rect.Position.IsFinite() && rect.Size.IsFinite();
-                discrepancy = Math.Max(discrepancy, Math.Max(rect.Position.DistanceTo(boxes[j].Position),
-                    rect.Size.DistanceTo(boxes[j].Size)));
+                Lane(lane);
+                Restore(expected);
+                Repaint(delta);
+                labels += _regionLastUsed;
+                equivalent &= titles.SequenceEqual(Titles()) && alpha.SequenceEqual(_regionAlphas) &&
+                    boxes.Length == _regionTaken.Count;
+                for (int j = 0; j < Math.Min(boxes.Length, _regionTaken.Count); j++)
+                {
+                    var rect = _regionTaken[j];
+                    finite &= rect.Position.IsFinite() && rect.Size.IsFinite();
+                    discrepancy = Math.Max(discrepancy, Math.Max(rect.Position.DistanceTo(boxes[j].Position),
+                        rect.Size.DistanceTo(boxes[j].Size)));
+                }
+                equivalent &= discrepancy <= .02f;
             }
-            equivalent &= discrepancy <= .02f;
             expected = new Dictionary<int, float>(_regionAlphas);
         }
         if (available && labels > 0) equivalent &= RegionInkKernel.Runs > calls;
@@ -144,13 +155,13 @@ public sealed partial class GlobePresentation
             stable = _regionLastUsed == old.Count && rebound == 0 && scaleErrors == 0;
         }
 
-        // Freeze one view across ABBA rounds. Charge the complete region pass,
+        // Rotate a frozen view through all four paths in balanced rounds. Charge the complete region pass,
         // including text lookup, projection buffers, collision and node updates.
-        var timings = new List<double>[2] { new(), new() };
-        var allocated = new long[2];
-        foreach (var mode in new[] { 0, 1, 1, 0, 1, 0, 0, 1 })
+        var timings = new List<double>[4] { new(48), new(48), new(48), new(48) };
+        var allocated = new long[4];
+        foreach (var mode in new[] { 0, 1, 3, 2,   1, 2, 0, 3,   2, 3, 1, 0,   3, 0, 2, 1 })
         {
-            RegionInkKernel.Enabled = mode == 1;
+            Lane(mode);
             Repaint(.05);
             var initial = GC.GetAllocatedBytesForCurrentThread();
             for (var k = 0; k < 12; k++)
@@ -164,12 +175,13 @@ public sealed partial class GlobePresentation
                 initial = GC.GetAllocatedBytesForCurrentThread();
             }
         }
-        for (var lane = 0; lane < 2; lane++)
+        _verifyEngineRegionProjection = false;
+        for (var lane = 0; lane < timings.Length; lane++)
         {
             var values = timings[lane];
             values.Sort();
             GD.Print(FormattableString.Invariant(
-                $"REGION_INK view={name} flat={_flatMap} candidates={_regionFrustumCandidates.Count} shown={_regionLastUsed} requested={lane} available={available} total_calls={RegionInkKernel.Runs - calls} samples={values.Count} median_us={(values[23] + values[24]) / 2:F3} p95_us={values[45]:F3} bytes={allocated[lane] / values.Count} worst_pixels={discrepancy:F5}"));
+                $"REGION_INK view={name} flat={_flatMap} candidates={_regionFrustumCandidates.Count} shown={_regionLastUsed} requested={lane & 1} sampled={lane >= 2} available={available} total_calls={RegionInkKernel.Runs - calls} samples={values.Count} median_us={(values[23] + values[24]) / 2:F3} p95_us={values[45]:F3} bytes={allocated[lane] / values.Count} worst_pixels={discrepancy:F5}"));
         }
         return (equivalent, finite, labels, stable);
     }
