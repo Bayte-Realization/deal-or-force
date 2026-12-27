@@ -16,6 +16,7 @@ public partial class DealOrForceGame
 {
     private PanelContainer _armyPanel = null!;
     private Control _armyCommandFlag;
+    private readonly HashSet<int> _selectedHeadquarters = new();
     private readonly Label[] _armyGaugeCaptions = new Label[4];
     private static readonly string[] ArmyGaugeKeys = {
         "shell.ws.army.kpi_str", "shell.ws.army.kpi_org", "shell.ws.army.kpi_sup", "shell.ws.army.kpi_plan"
@@ -490,79 +491,6 @@ public partial class DealOrForceGame
         return page;
     }
 
-    private static string Icon(string name) =>
-        Simulation.SpriteCatalog.TextureOf($"icon_{name}", $"res://game/gfx/interface/icons/icon_{name}.png");
-
-    private Button ArmyIconButton(string caption, System.Action action, float width, float height, bool primary, string icon)
-    {
-        var button = ActionButton(caption, action, width, height, primary, Icon(icon));
-        if (icon != "stability")
-        {
-            button.SetMeta("army_monochrome_icon", true);
-            button.SetMeta("army_icon_sprite", "icon_" + icon);
-            StyleButton(button, primary);
-        }
-        button.SetMeta("army_icon_min_width", width);
-        _armyCaptionIconButtons.Add(button);
-        ReserveArmyIconSpace(button);
-        return button;
-    }
-
-    private static void ReserveArmyIconSpace(Button button)
-    {
-        var textWidth = button.GetThemeFont("font").GetStringSize(button.Text, fontSize: button.GetThemeFontSize("font_size")).X;
-        var padding = button.GetThemeStylebox("normal").GetMinimumSize().X;
-        var iconWidth = button.Icon is null ? 0 : button.GetThemeConstant("icon_max_width") + button.GetThemeConstant("h_separation");
-        var minimum = button.GetMeta("army_icon_min_width").AsSingle();
-        button.CustomMinimumSize = new Vector2(Mathf.Max(minimum, textWidth + padding + iconWidth + 2), button.CustomMinimumSize.Y);
-    }
-
-    private void AddOrderButton(Container parent, string icon, ArmyOrder order, string name, string help)
-    {
-        var button = ActionButton(Tr(name), () =>
-        {
-            if (_armyStripMode != ArmyStripMode.Automatic || !CanOrderFromStrip()) return;
-            LeaveArmyOrderMode();
-            IssueArmyOrder(order);
-        }, 0, ArmyPointOrderUsesTouch ? 44 : 33, false, Icon(icon));
-        button.Name = "ArmyAuto" + order;
-        button.FocusMode = FocusModeEnum.All;
-        button.ClipText = true;
-        button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        ArmyCommandTip(button, name, help);
-        _armyOrderButtons[order] = button;
-        parent.AddChild(button);
-    }
-
-    private void AddStanceButton(Container parent, string caption, ArmyStance stance, string help)
-    {
-        var icon = stance switch
-        {
-            ArmyStance.Cautious => "stance_cautious",
-            ArmyStance.Aggressive => "stance_aggressive",
-            ArmyStance.LastStand => "stance_cautious",
-            ArmyStance.ForceAttack => "stance_aggressive",
-            _ => "stability"
-        };
-        var button = ArmyIconButton(caption, () => IssueArmyStance(stance), 96, ArmyCommandHeight, false, icon);
-        button.AddThemeFontSizeOverride("font_size", Ui.ChromeText(14));
-        button.AddThemeConstantOverride("icon_max_width", 20);
-        button.Name = "ArmyStance" + stance;
-        button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        Tip(button, help);
-        _armyStanceButtons[stance] = button;
-        parent.AddChild(button);
-    }
-
-    private static void ArmyCommandTip(Button button, string heading, string help)
-    {
-        Tip(button, help);
-        button.SetMeta("loc_tip_heading", heading);
-        button.TooltipText = Ui.Tip(Tr(heading) + "\n" + Tr(help));
-        button.SetMeta(LocTipAppliedMeta, button.TooltipText);
-    }
-
-
     private void RefreshArmyTapOrder()
     {
         if (!IsInstanceValid(_armyTapOrder)) return;
@@ -654,9 +582,10 @@ public partial class DealOrForceGame
             _armyPanelCount.Text = player?.DisplayName ?? "";
             return;
         }
-        RefreshArmyBanner(divisions, owner, mine);
+        var metrics = ArmySelectionMetrics.Read(divisions, _selectedHeadquarters);
+        RefreshArmyBanner(divisions, owner, mine, metrics);
         if (timing is not null) timing.Header = Time.GetTicksUsec();
-        RefreshArmyReadinessStrip(divisions);
+        RefreshArmyReadinessStrip(metrics);
         if (timing is not null) timing.Readiness = Time.GetTicksUsec();
         ArrangeArmyWorkspace(divisions.Count);
         if (_armyTypes.IsVisibleInTree()) RefreshComposition(divisions, mine);
@@ -671,7 +600,7 @@ public partial class DealOrForceGame
             RefreshDivisionBrief(mine);
         }
         if (timing is not null) timing.Assault = Time.GetTicksUsec();
-        RefreshArmyActions(divisions, player, mine, timing);
+        RefreshArmyActions(metrics, player, mine, timing);
     }
 
     private bool CanShowArmySelection(List<Army> divisions, bool book, Nation player)
@@ -706,7 +635,7 @@ public partial class DealOrForceGame
         ShowDoctrineWorkspace(nation, _armyDoctrineRows);
     }
 
-    private void RefreshArmyBanner(List<Army> divisions, Nation owner, bool mine)
+    private void RefreshArmyBanner(List<Army> divisions, Nation owner, bool mine, in ArmySelectionMetrics metrics)
     {
         var canMergeHq = mine && divisions.Count >= 2;
         _armyHalf.Disabled = !mine;
@@ -717,14 +646,7 @@ public partial class DealOrForceGame
 
         var lead = divisions[0];
         var group = _campaign.ArmyGroups.FirstOrDefault(candidate => candidate.Id == lead.ArmyGroupId);
-        long strength = 0;
-        var headquarters = new HashSet<int>();
-        foreach (var unit in divisions)
-        {
-            strength += unit.Personnel;
-            if (unit.ArmyGroupId >= 0) headquarters.Add(unit.ArmyGroupId);
-        }
-        bool oneGroup = group is not null && divisions.All(unit => unit.ArmyGroupId == group.Id);
+        bool oneGroup = group is not null && metrics.Group == group.Id;
         _armyCommandFlag.Visible = owner is not null;
         if (owner is not null)
         {
@@ -738,31 +660,30 @@ public partial class DealOrForceGame
         _armyPanelSubtitle.Text = divisions.Count == 1
             ? OneLineSummary(divisions[0])
             : Simulation.Loc.Format("{0} · {1:N0} men · {2:N0} headquarters",
-                oneGroup ? CommanderCaption(group) : _armyPanelTitle.Text, strength.ToString("N0", Loc.InterfaceCulture),
-                headquarters.Count.ToString("N0", Loc.InterfaceCulture));
+                oneGroup ? CommanderCaption(group) : _armyPanelTitle.Text, metrics.Personnel.ToString("N0", Loc.InterfaceCulture),
+                metrics.Headquarters.ToString("N0", Loc.InterfaceCulture));
         if (SeaLiftCaption(divisions[0]) is { Length: > 0 } crossing) _armyPanelSubtitle.Text = crossing + " · " + _armyPanelSubtitle.Text;
         if (Simulation.StrandedGarrisons.SelectionLine(_campaign, divisions) is { Length: > 0 } pocket) _armyPanelSubtitle.Text = pocket + " · " + _armyPanelSubtitle.Text;
         _armyPanelSubtitle.TooltipText = Ui.Tip(_armyPanelSubtitle.Text + "\n" + CommanderCaption(group) + (group is null ? "" :
             "\n" + Tr(Simulation.Generals.Trait(group.CommanderTrait).Description) + "\n" + Tr("Every commander, and relieving one: Military → Generals.")));
-        _armyPanelCount.Text = Loc.Format("army.workspace.count", divisions.Count.ToString("N0", Loc.InterfaceCulture), Fmt.People(strength));
+        _armyPanelCount.Text = Loc.Format("army.workspace.count", divisions.Count.ToString("N0", Loc.InterfaceCulture), Fmt.People(metrics.Personnel));
         _armyPanelCount.AccessibilityName = _armyPanelCount.Text;
         _armyRosterHint.Text = Tr("army.roster.hint");
         _armyRosterHint.TooltipText = Tr("Click a division to command it alone · Ctrl+click to add or remove · double-click to take every division of the same template");
     }
 
-    private void RefreshArmyActions(List<Army> divisions, Nation player, bool mine, ArmyPickSample timing)
+    private void RefreshArmyActions(in ArmySelectionMetrics metrics, Nation player, bool mine, ArmyPickSample timing)
     {
         if (IsInstanceValid(_armyNuclearStrikeButton))
             _armyNuclearStrikeButton.Visible = mine &&
                                                NuclearPosture.Active(_campaign) && NuclearPosture.IsHolder(_campaign, player);
         if (timing is not null) timing.Hints = Time.GetTicksUsec();
-        foreach (var (order, button) in _armyOrderButtons) { button.Disabled = !mine; StyleButton(button, mine && divisions.All(army => army.OrderKind == order)); }
+        foreach (var (order, button) in _armyOrderButtons) { button.Disabled = !mine; StyleButton(button, mine && metrics.Order == order); }
         if (timing is not null) timing.Orders = Time.GetTicksUsec();
-        foreach (var (stance, button) in _armyStanceButtons) { button.Disabled = !mine; StyleButton(button, mine && divisions.All(army => army.Stance == stance)); }
+        foreach (var (stance, button) in _armyStanceButtons) { button.Disabled = !mine; StyleButton(button, mine && metrics.Stance == stance); }
         if (timing is not null) timing.Stances = Time.GetTicksUsec();
-        ApplyArmyPriorityButtonStates();
+        foreach (var (priority, button) in _armyPriorityButtons) { button.Disabled = !mine; StyleButton(button, metrics.Priority == priority); }
         if (timing is not null) timing.Priorities = Time.GetTicksUsec();
-        foreach (var button in _armyPriorityButtons.Values) button.Disabled = !mine;
         RefreshPlanningBar();
         if (timing is not null) timing.PanelEnd = Time.GetTicksUsec();
     }

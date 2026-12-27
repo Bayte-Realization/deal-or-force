@@ -51,6 +51,8 @@ static class UiWorkspacesTests
             "Scripts/ui/BattleDossierUI.cs",
             "Scripts/ui/BattleFactorsUI.cs",
             "Scripts/ui/ArmyPanelUI.cs",
+            "Scripts/ui/ArmyCommandButtons.cs",
+            "Scripts/ui/ArmySelectionMetrics.cs",
             "Scripts/ui/ArmyRosterUI.cs"
         };
 

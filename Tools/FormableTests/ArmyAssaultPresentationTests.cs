@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using DealOrForce;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -9,8 +11,33 @@ static class ArmyAssaultPresentationTests
     private static void Check(bool ok, string text)
     { if (!ok) throw new Exception(text); Console.WriteLine("PASS assault presentation: " + text); }
 
+    private static void SelectionSummary()
+    {
+        var groups = new HashSet<int>();
+        var units = new List<Army>();
+        foreach (int count in new[] { 1, 3, 93, 106, 2000 })
+        {
+            units.Clear();
+            for (int i = 0; i < count; i++)
+                units.Add(new Army { ArmyGroupId = i % 4, Personnel = 15_000 - i, Organisation = (i % 7) * .14f,
+                    SupplyLevel = 1f / (i + 1), Strength = (i % 9) * .1f, Entrenchment = .9f, Planning = i % 2 * .7f,
+                    OrderKind = i == 1 ? ArmyOrder.Spearhead : ArmyOrder.Manual, Stance = ArmyStance.Cautious,
+                    ReinforcementPriority = i == 2 ? ReinforcementPriority.Low : ReinforcementPriority.High });
+            var x = ArmySelectionMetrics.Read(units, groups);
+            Check(x.Personnel == units.Sum(u => (long)u.Personnel) && x.Strength == units.Average(u => u.Strength) &&
+                x.Organisation == units.Average(u => u.Organisation) && x.Supply == units.Average(u => u.SupplyLevel) &&
+                x.Preparation == units.Average(u => count == 1 ? u.Entrenchment : u.Planning) &&
+                x.Offensive == (count > 1) && x.Headquarters == Math.Min(count, 4), $"exact selection gauges for {count}");
+            Check(x.Stance == ArmyStance.Cautious && x.Group.HasValue == (count == 1) &&
+                x.Order.HasValue == (count == 1) && x.Priority.HasValue == (count == 1), $"no false mixed highlight for {count}");
+        }
+        units.Clear();
+        Check(ArmySelectionMetrics.Read(units, groups) == default && groups.Count == 0, "selection clears previous headquarters");
+    }
+
     public static void Run()
     {
+        SelectionSummary();
         var c = new Campaign(83491);
         var army = new Army { Id = 4, NationId = 0, OrderKind = ArmyOrder.AdvanceFront,
             PlanActive = true, Organisation = .7f, SupplyLevel = .05f };

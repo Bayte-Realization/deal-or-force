@@ -285,15 +285,6 @@ public partial class DealOrForceGame
         ShowSelectedArmies();
     }
 
-    private void ApplyArmyPriorityButtonStates()
-    {
-        var targets = (_selectedArmies.Count > 0 ? _selectedArmies : new List<Army> { _selectedArmy })
-            .Where(army => army is not null).ToArray();
-        foreach (var (priority, button) in _armyPriorityButtons)
-            ApplyLedgerButtonState(button, targets.Length > 0 &&
-                targets.All(army => army.ReinforcementPriority == priority));
-    }
-
     private void IssueArmyStance(ArmyStance stance)
     {
         var targets = _selectedArmies.Count > 0 ? _selectedArmies : new List<Army> { _selectedArmy };
@@ -1099,6 +1090,5 @@ public partial class DealOrForceGame
 
     private static string StanceName(ArmyStance stance) => ArmyVocabulary.StanceName(stance);
 
-    private static bool IsOffensive(Army army) => army is not null &&
-        (army.OrderKind == ArmyOrder.AdvanceFront || army.OrderKind == ArmyOrder.Spearhead);
+    private static bool IsOffensive(Army army) => ArmySelectionMetrics.Attacking(army);
 }

@@ -40,26 +40,21 @@ public partial class DealOrForceGame
             : Simulation.Loc.Format("⚓ marching to {0} to board {1}", Region(lift.PortProvinceId), fleetName);
     }
 
-    private void RefreshArmyReadinessStrip(List<Army> divisions)
+    private void RefreshArmyReadinessStrip(in ArmySelectionMetrics selected)
     {
-        if (divisions.Count == 0 || _armyKpiValues[0] is null) return;
-        var str = divisions.Average(a => a.Strength);
-        var org = divisions.Average(a => a.Organisation);
-        var sup = divisions.Average(a => a.SupplyLevel);
-        var offensive = divisions.Any(IsOffensive);
-        var prep = offensive ? divisions.Average(a => a.Planning) : divisions.Average(a => a.Entrenchment);
+        if (_armyKpiValues[0] is null) return;
+        var str = selected.Strength;
+        var org = selected.Organisation;
+        var sup = selected.Supply;
+        var offensive = selected.Offensive;
+        DrawGauge(0, str, str < .45f ? "state.negative" : str < .70f ? "state.warning" : "combat.strength");
+        DrawGauge(1, org, org < .35f ? "state.negative" : org < .60f ? "state.warning" : "combat.organisation");
+        DrawGauge(2, sup, sup < .45f ? "state.negative" : sup < .75f ? "state.warning" : "combat.supply");
+        DrawGauge(3, selected.Preparation, offensive ? "state.info" : "state.positive");
 
-        var metrics = new (float Val, string Tone)[]
+        void DrawGauge(int i, float value, string tone)
         {
-            (str, str < 0.45f ? "state.negative" : str < 0.70f ? "state.warning" : "combat.strength"),
-            (org, org < 0.35f ? "state.negative" : org < 0.60f ? "state.warning" : "combat.organisation"),
-            (sup, sup < 0.45f ? "state.negative" : sup < 0.75f ? "state.warning" : "combat.supply"),
-            (prep, offensive ? "state.info" : "state.positive")
-        };
-
-        for (var i = 0; i < 4; i++)
-        {
-            var v = Math.Clamp(metrics[i].Val, 0f, 1f);
+            var v = Math.Clamp(value, 0f, 1f);
             var caption = _armyGaugeCaptions[i];
             caption.Text = Tr(i switch {
                 0 => "army.workspace.strength",
@@ -69,8 +64,9 @@ public partial class DealOrForceGame
             caption.TooltipText = caption.Text;
             caption.MouseFilter = MouseFilterEnum.Pass;
             _armyKpiValues[i].Text = $"{v:P0}";
-            _armyKpiValues[i].AddThemeColorOverride("font_color", Ui.Colour("text.bright").Lerp(Ui.Colour(metrics[i].Tone), 0.45f));
-            _armyKpiFills[i].Color = Ui.Colour(metrics[i].Tone);
+            var colour = Ui.Colour(tone);
+            _armyKpiValues[i].AddThemeColorOverride("font_color", Ui.Colour("text.bright").Lerp(colour, 0.45f));
+            _armyKpiFills[i].Color = colour;
             _armyKpiFills[i].AnchorRight = Math.Max(0.02f, v);
         }
     }
