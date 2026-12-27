@@ -61,8 +61,7 @@ public static partial class AiStatecraft
         internal int LiveNationsDay = int.MinValue;
         internal int LiveNationsCount = -1;
         internal RBush<NationSpatialEntry> NationSpatialTree;
-        internal int NationSpatialDay = int.MinValue;
-        internal int NationSpatialCount = -1;
+        internal long NationSpatialStamp = -1;
         // What the tree was built from, in order: a country, its capital's wrapped longitude
         // and its latitude. Capitals seldom move, so most days the same input would bulk-load
         // the very same tree again; the tree built from it is kept instead. Under SpatialGate.
