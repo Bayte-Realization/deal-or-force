@@ -23,7 +23,7 @@ public partial class DealOrForceGame
 
     private Control _mechanicsLayer;
     private VBoxContainer _mechanicsRows;
-    private HFlowContainer _mechanicsTabStrip;
+    private GridContainer _mechanicsTabStrip;
     private Label _mechanicsNotice;
     private readonly Dictionary<string, Button> _mechanicsTabs = new(StringComparer.OrdinalIgnoreCase);
     private string _mechanicsTab = MechanicsSetsTab;
@@ -77,19 +77,39 @@ public partial class DealOrForceGame
         MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true);
         Ui.Place(panel, "modal.mechanics");
 
+        var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
         var frame = new VBoxContainer();
         frame.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        frame.AddThemeConstantOverride("separation", 10);
+        frame.AddThemeConstantOverride("separation", touch ? 6 : 10);
         panel.AddChild(frame);
 
-        var touch = DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true;
-        var head = new MarginContainer();
-        head.AddThemeConstantOverride("margin_left", 28);
-        head.AddThemeConstantOverride("margin_right", 28);
-        head.AddThemeConstantOverride("margin_top", 20);
+        BuildMechanicsContents(frame, touch);
+        BuildMechanicsFooter(frame, touch);
+
+        void QueueTranslation() => Callable.From(() =>
+        {
+            if (!IsInstanceValid(_mechanicsLayer) || !_mechanicsLayer.IsVisibleInTree()) return;
+            RefreshMechanicsWindow();
+        }).CallDeferred();
+        WhileInTree(_mechanicsLayer, () => Loc.LanguageChanged += QueueTranslation,
+            () => Loc.LanguageChanged -= QueueTranslation);
+    }
+
+    private static MarginContainer MechanicsMargin()
+    {
+        var margin = new MarginContainer();
+        margin.AddThemeConstantOverride("margin_left", 28);
+        margin.AddThemeConstantOverride("margin_right", 28);
+        return margin;
+    }
+
+    private void BuildMechanicsContents(VBoxContainer frame, bool touch)
+    {
+        var head = MechanicsMargin();
+        head.AddThemeConstantOverride("margin_top", touch ? 10 : 20);
         frame.AddChild(head);
         var headRows = new VBoxContainer();
-        headRows.AddThemeConstantOverride("separation", 10);
+        headRows.AddThemeConstantOverride("separation", touch ? 6 : 10);
         head.AddChild(headRows);
         var close = ActionButton("×", HideWorldMechanics, 38, 32);
         close.Name = "CloseWorldMechanics";
@@ -100,22 +120,22 @@ public partial class DealOrForceGame
         // The subtitle says whose window this is: a player's choice for a campaign, or an author's for a mod.
         _mechanicsSubtitle = headRows.FindChildren("*", "Label", true, false).OfType<Label>()
             .FirstOrDefault(label => label.Text == Tr(MechanicsPlayerSubtitle));
-        _mechanicsTabStrip = TabStrip(headRows, "MechanicsTabs");
+        _mechanicsTabStrip = MechanicsTabGrid(headRows, touch);
 
-        var bodyWrap = new MarginContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        bodyWrap.AddThemeConstantOverride("margin_left", 28);
-        bodyWrap.AddThemeConstantOverride("margin_right", 28);
+        var bodyWrap = MechanicsMargin();
+        bodyWrap.SizeFlagsVertical = SizeFlags.ExpandFill;
         frame.AddChild(bodyWrap);
         var body = new PanelContainer { SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true };
         body.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(0, 0));
         bodyWrap.AddChild(body);
-        _mechanicsRows = ScrollablePanelRows(body, 20, 14, 12);
+        _mechanicsRows = ScrollablePanelRows(body, 20, touch ? 8 : 14, touch ? 8 : 12);
         _mechanicsRows.Name = "WorldMechanicsRows";
+    }
 
-        var foot = new MarginContainer();
-        foot.AddThemeConstantOverride("margin_left", 28);
-        foot.AddThemeConstantOverride("margin_right", 28);
-        foot.AddThemeConstantOverride("margin_bottom", 18);
+    private void BuildMechanicsFooter(VBoxContainer frame, bool touch)
+    {
+        var foot = MechanicsMargin();
+        foot.AddThemeConstantOverride("margin_bottom", touch ? 12 : 18);
         frame.AddChild(foot);
         var footRows = new VBoxContainer();
         footRows.AddThemeConstantOverride("separation", 8);
@@ -159,16 +179,13 @@ public partial class DealOrForceGame
         _mechanicsSaveScenario.Name = "WorldMechanicsSaveScenario";
         MenuChromeTheme.StyleWellButton(_mechanicsSaveScenario, false, 13);
         actions.AddChild(_mechanicsSaveScenario);
+    }
 
-        void QueueTranslation() => Callable.From(() =>
-        {
-            if (!IsInstanceValid(_mechanicsLayer) || !_mechanicsLayer.IsInsideTree() || !_mechanicsLayer.Visible) return;
-            if (_mechanicsSubtitle is not null) _mechanicsSubtitle.Text = Tr(_mechanicsFromWorkshop ? MechanicsAuthorSubtitle : MechanicsPlayerSubtitle);
-            RebuildMechanicsTabs();
-            ShowMechanicsTab(_mechanicsTab);
-        }).CallDeferred();
-        WhileInTree(_mechanicsLayer, () => Loc.LanguageChanged += QueueTranslation,
-            () => Loc.LanguageChanged -= QueueTranslation);
+    private void RefreshMechanicsWindow()
+    {
+        if (_mechanicsSubtitle is not null) _mechanicsSubtitle.Text = Tr(_mechanicsFromWorkshop ? MechanicsAuthorSubtitle : MechanicsPlayerSubtitle);
+        RebuildMechanicsTabs();
+        ShowMechanicsTab(_mechanicsTab);
     }
 
     private void ShowWorldMechanics() => ShowWorldMechanics(fromWorkshop: false);
@@ -179,12 +196,9 @@ public partial class DealOrForceGame
         _mechanicsFromWorkshop = fromWorkshop;
         _mechanicsSaved = null;
         EnsureScreen("world_mechanics", BuildWorldMechanicsInterface);
-        if (_mechanicsSubtitle is not null) _mechanicsSubtitle.Text = Tr(fromWorkshop ? MechanicsAuthorSubtitle : MechanicsPlayerSubtitle);
-        _mechanicsSaveMod.Visible = fromWorkshop;
-        RebuildMechanicsTabs();
         _mechanicsLayer.Visible = true;
         _mechanicsLayer.MoveToFront();
-        ShowMechanicsTab(_mechanicsTab);
+        RefreshMechanicsWindow();
         // The keyboard goes with the window, not to the screen under it, and comes back where it was on closing.
         _mechanicsFocusBack = GetViewport()?.GuiGetFocusOwner();
         Callable.From(() => { if (IsInstanceValid(_mechanicsDone) && _mechanicsDone.IsVisibleInTree()) _mechanicsDone.GrabFocus(); }).CallDeferred();
@@ -213,26 +227,48 @@ public partial class DealOrForceGame
     private static string MechanicGroupOf(MechanicEntry entry) =>
         MechanicCatalogue.GroupOf(entry.Group) is null ? MechanicCatalogue.OtherGroup : entry.Group;
 
+    // Keep the ten built-in groups in two balanced rows. Extra mod groups can
+    // scroll independently without pushing the mechanic list off a short screen.
+    private static GridContainer MechanicsTabGrid(VBoxContainer rows, bool touch)
+    {
+        var host = new PanelContainer { Name = "MechanicsTabsHost" };
+        if (ChromePlateArt.BuildTabStripStyle() is { } style) host.AddThemeStyleboxOverride("panel", style);
+        rows.AddChild(host);
+        var scroll = new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            FollowFocus = true,
+        };
+        host.AddChild(scroll);
+        var grid = new GridContainer { Name = "MechanicsTabs", Columns = 5, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        grid.AddThemeConstantOverride("h_separation", (int)Ui.Metric("tab.gap", 6));
+        grid.AddThemeConstantOverride("v_separation", 4);
+        scroll.AddChild(grid);
+        grid.MinimumSizeChanged += () => scroll.CustomMinimumSize =
+            new Vector2(0, MathF.Min(grid.GetCombinedMinimumSize().Y, touch ? 120 : 100));
+        return grid;
+    }
+
     private void RebuildMechanicsTabs()
     {
-        foreach (var child in _mechanicsTabStrip.GetChildren())
-        {
-            _mechanicsTabStrip.RemoveChild(child);
-            child.QueueFree();
-        }
+        ClearChildren(_mechanicsTabStrip);
         _mechanicsTabs.Clear();
-        var sets = TabButton(_mechanicsTabStrip, "Ready sets", () => ShowMechanicsTab(MechanicsSetsTab), 150);
-        sets.Name = "MechanicsTab_sets";
-        _mechanicsTabs[MechanicsSetsTab] = sets;
+        AddMechanicsTab(MechanicsSetsTab, "Ready sets");
         var present = MechanicCatalogue.Known(_campaign).Select(MechanicGroupOf).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var group in MechanicCatalogue.Groups.Where(g => present.Contains(g.Id)))
-        {
-            var id = group.Id;
-            var button = TabButton(_mechanicsTabStrip, group.Name, () => ShowMechanicsTab(id), 150);
-            button.Name = "MechanicsTab_" + id;
-            _mechanicsTabs[id] = button;
-        }
+            AddMechanicsTab(group.Id, group.Name);
         if (!_mechanicsTabs.ContainsKey(_mechanicsTab)) _mechanicsTab = MechanicsSetsTab;
+    }
+
+    private void AddMechanicsTab(string id, string label)
+    {
+        var height = Platform.PlatformProfile.Current?.IsTouchPrimary == true ? MechanicsTouchRowHeight : 36;
+        var button = ActionButton(label, () => ShowMechanicsTab(id), 0, height);
+        button.Name = "MechanicsTab_" + (id == MechanicsSetsTab ? "sets" : id);
+        button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _mechanicsTabStrip.AddChild(button);
+        _mechanicsTabs[id] = button;
     }
 
     /// <param name="focus">The name of the control just pressed, given focus again in the rebuilt tab, so a keyboard
@@ -240,18 +276,21 @@ public partial class DealOrForceGame
     private void ShowMechanicsTab(string tab, string focus = null)
     {
         if (_mechanicsRows is null || _campaign is null) return;
+        var previousTab = _mechanicsTab;
         _mechanicsTab = _mechanicsTabs.ContainsKey(tab) ? tab : MechanicsSetsTab;
+        var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
         foreach (var (id, button) in _mechanicsTabs)
-            MenuChromeTheme.StyleTabButton(button, string.Equals(id, _mechanicsTab, StringComparison.OrdinalIgnoreCase), 13);
-
-        // Switching one mechanic rebuilds its tab: the lines under the others can change with it (what they need).
-        var scroll = _mechanicsRows.GetParent()?.GetParent() as ScrollContainer ?? _mechanicsRows.GetParent() as ScrollContainer;
-        var at = scroll?.ScrollVertical ?? 0;
-        foreach (var child in _mechanicsRows.GetChildren())
         {
-            _mechanicsRows.RemoveChild(child);
-            child.QueueFree();
+            var selected = string.Equals(id, _mechanicsTab, StringComparison.OrdinalIgnoreCase);
+            MenuChromeTheme.StyleTabButton(button, selected, touch ? 15 : 14);
+            button.AddThemeColorOverride("font_color", selected ? MenuChromeTheme.BrassHi : MenuChromeTheme.PaperDim);
         }
+
+        // A category starts at the top. Edits and translations keep the reader's place.
+        var scroll = _mechanicsRows.GetParent()?.GetParent() as ScrollContainer ?? _mechanicsRows.GetParent() as ScrollContainer;
+        var at = previousTab == _mechanicsTab ? scroll?.ScrollVertical ?? 0 : 0;
+        _mechanicUpdates.Clear();
+        ClearChildren(_mechanicsRows);
         if (_mechanicsTab == MechanicsSetsTab) BuildMechanicSets();
         else
             foreach (var entry in MechanicCatalogue.Known(_campaign).Where(e => MechanicGroupOf(e) == _mechanicsTab))
@@ -266,6 +305,9 @@ public partial class DealOrForceGame
         RefreshPickerWorldFormatSummary();
     }
 
+    private IEnumerable<MechanicEntry> ChangedMechanics(MechanicPlan plan) =>
+        MechanicCatalogue.Known(_campaign).Where(e => plan.IsOn(_campaign, e.Id) != MechanicPlan.Baseline(_campaign, e.Id));
+
     private void BuildMechanicSets()
     {
         var block = new VBoxContainer { Name = "MechanicSets", SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -279,7 +321,7 @@ public partial class DealOrForceGame
         note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         block.AddChild(note);
 
-        var flow = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var flow = new GridContainer { Columns = 4, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         flow.AddThemeConstantOverride("h_separation", 6);
         flow.AddThemeConstantOverride("v_separation", 6);
         block.AddChild(flow);
@@ -300,10 +342,12 @@ public partial class DealOrForceGame
             {
                 Name = "MechanicSet_" + preset.Id,
                 Text = Tr(preset.Name),
-                CustomMinimumSize = new Vector2(touch ? 190 : 170, touch ? MechanicsTouchRowHeight : 34),
+                CustomMinimumSize = new Vector2(0, touch ? MechanicsTouchRowHeight : 36),
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
                 TooltipText = Ui.Tip(Tr(preset.Description))
             };
-            MenuChromeTheme.StylePlateButton(button, ReferenceEquals(preset, lit), 13);
+            MenuChromeTheme.StylePlateButton(button, ReferenceEquals(preset, lit), touch ? 14 : 13);
             button.Pressed += () =>
             {
                 WindowMechanics.Choose(_campaign, chosen);
@@ -315,6 +359,11 @@ public partial class DealOrForceGame
             flow.AddChild(button);
         }
         ShowAbout();
+        BuildMechanicChanges();
+    }
+
+    private void BuildMechanicChanges()
+    {
         _mechanicsRows.AddChild(MenuChromeTheme.CreateEngravedRule("SettingsRowRule", 2f));
 
         // What the choice is, in one list: the scenario's own is the zero of this screen.
@@ -324,8 +373,7 @@ public partial class DealOrForceGame
         var heading = RowLabel("Changed from the scenario", 16, MenuChromeTheme.BrassHi);
         MenuChromeTheme.StyleExistingLabel(heading, 16, MenuChromeTheme.BrassHi);
         changes.AddChild(heading);
-        var changed = MechanicCatalogue.Known(_campaign)
-            .Where(e => WindowMechanics.IsOn(_campaign, e.Id) != MechanicPlan.Baseline(_campaign, e.Id)).ToList();
+        var changed = ChangedMechanics(WindowMechanics).ToList();
         if (changed.Count == 0)
         {
             var none = RowLabel("Nothing is changed: every mechanic is as the scenario has it.", 12, MenuChromeTheme.PaperFaint);
@@ -347,117 +395,118 @@ public partial class DealOrForceGame
     private static string ProblemText(MechanicProblem problem) =>
         Loc.Format("{0} needs {1}, which is off.", ScriptVocabulary.FeatureName(problem.Id), ScriptVocabulary.FeatureName(problem.Needs));
 
+    // Each switch stays in the tree. Re-evaluate the hints of dependent
+    // switches without rebuilding their headers, controls or focus chain.
+    private readonly List<Action> _mechanicUpdates = new();
+
     private void BuildMechanicRow(MechanicEntry entry)
     {
-        var id = entry.Id;
-        var block = new VBoxContainer { Name = "Mechanic_" + id, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        block.AddThemeConstantOverride("separation", 3);
-        block.SetMeta("mechanic", id);
-        _mechanicsRows.AddChild(block);
-        var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        row.AddThemeConstantOverride("separation", 10);
-        block.AddChild(row);
-        var name = RowLabel(entry.Name, 14, MenuChromeTheme.Paper, 300);
+        var row = new HBoxContainer { Name = "Mechanic_" + entry.Id };
+        row.AddThemeConstantOverride("separation", 14);
+        var details = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        details.AddThemeConstantOverride("separation", 2);
+        row.AddChild(details);
+
+        var name = RowLabel(entry.Name, 14, MenuChromeTheme.Paper);
+        name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         MenuChromeTheme.StyleExistingLabel(name, 14, MenuChromeTheme.Paper);
-        name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        row.AddChild(name);
+        details.AddChild(name);
+        if (!string.IsNullOrWhiteSpace(entry.Description))
+            AddMechanicsLine(details, entry.Description, MenuChromeTheme.PaperDim);
+        var status = AddMechanicsLine(details, "", MenuChromeTheme.BrassHi);
+        var warning = AddMechanicsLine(details, "", MenuChromeTheme.Warning);
+
+        var touch = SettingsCatalog.TouchDevice;
         var toggle = new Button
         {
-            Name = "MechanicToggle_" + id,
-            CustomMinimumSize = new Vector2(SettingsCatalog.TouchDevice ? 170 : 150,
-                SettingsCatalog.TouchDevice ? MechanicsTouchRowHeight : 32)
+            Name = "MechanicToggle_" + entry.Id,
+            CustomMinimumSize = new Vector2(touch ? 156 : 122, touch ? MechanicsTouchRowHeight : 36),
+            SizeFlagsVertical = SizeFlags.ShrinkCenter
         };
-        // The plate flips in place, as a settings row's does: the button keeps its focus and the list its scroll.
-        // The lines under every row of the tab are written again, because what one mechanic needs can change with it.
-        toggle.Pressed += () =>
-        {
-            WindowMechanics.Set(_campaign, id, !WindowMechanics.IsOn(_campaign, id));
-            _mechanicsSaved = null;
-            foreach (var other in _mechanicsRows.GetChildren().OfType<VBoxContainer>())
-                if (other.HasMeta("mechanic") && MechanicCatalogue.Find(other.GetMeta("mechanic").AsString()) is { } known)
-                    FillMechanicRow(other, known);
-            RefreshMechanicsNotice();
-            SyncPickerMechanicsRow();
-            RefreshPickerWorldFormatSummary();
-        };
+        toggle.Pressed += () => ToggleMechanic(entry.Id);
         row.AddChild(toggle);
-        FillMechanicRow(block, entry);
-        _mechanicsRows.AddChild(MenuChromeTheme.CreateEngravedRule("SettingsRowRule", 2f));
+        _mechanicsRows.AddChild(row);
+
+        void Refresh()
+        {
+            var on = WindowMechanics.IsOn(_campaign, entry.Id);
+            toggle.Text = Tr(on ? "On" : "Off");
+            toggle.AccessibilityName = name.Text + " · " + toggle.Text;
+            MenuChromeTheme.StylePlateButton(toggle, on, touch ? 14 : 13);
+            status.Text = MechanicStatus(entry, on);
+            status.Visible = status.Text.Length != 0;
+            warning.Text = on ? string.Join("\n", entry.Requires.Where(need => !WindowMechanics.IsOn(_campaign, need))
+                .Select(need => ProblemText(new MechanicProblem(entry.Id, need)))) : "";
+            warning.Visible = warning.Text.Length != 0;
+        }
+        _mechanicUpdates.Add(Refresh);
+        Refresh();
     }
 
-    /// <summary>A mechanic row's plate and the lines under it, as the choice stands now.</summary>
-    private void FillMechanicRow(VBoxContainer block, MechanicEntry entry)
+    private static Label AddMechanicsLine(Container parent, string text, Color colour)
     {
-        var id = entry.Id;
-        var on = WindowMechanics.IsOn(_campaign, id);
-        var baseline = MechanicPlan.Baseline(_campaign, id);
-        if (block.FindChild("MechanicToggle_" + id, true, false) is Button toggle)
-        {
-            toggle.Text = Tr(on ? "On" : "Off");
-            MenuChromeTheme.StylePlateButton(toggle, on, 13);
-        }
-        foreach (var old in block.GetChildren().Skip(1))
-        {
-            block.RemoveChild(old);
-            old.QueueFree();
-        }
+        var label = RowLabel(text, 13, colour);
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        parent.AddChild(label);
+        return label;
+    }
 
-        void Line(string text, int size, Color colour)
-        {
-            if (string.IsNullOrWhiteSpace(text)) return;
-            var line = RowLabel(text, size, colour);
-            line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            block.AddChild(line);
-        }
-        Line(entry.Description, 12, MenuChromeTheme.PaperFaint);
-        if (!on && Loc.Has("feature." + id + ".off")) Line(Loc.Get("feature." + id + ".off"), 11, MenuChromeTheme.BrassHi);
-        if (on != baseline) Line(baseline ? "Changed: the scenario has it on." : "Changed: the scenario has it off.", 11, MenuChromeTheme.BrassHi);
-        if (entry.AtStart) Line("Decides how the world is built: changing it builds the world again with the same seed when you close this window.", 11, MenuChromeTheme.BrassHi);
-        if (on)
-            foreach (var need in entry.Requires.Where(need => !WindowMechanics.IsOn(_campaign, need)))
-                Line(ProblemText(new MechanicProblem(id, need)), 12, MenuChromeTheme.Warning);
+    private string MechanicStatus(MechanicEntry entry, bool on)
+    {
+        var lines = new List<string>(3);
+        var key = "feature." + entry.Id + ".off";
+        if (!on && Loc.Has(key)) lines.Add(Loc.Get(key));
+        if (on != MechanicPlan.Baseline(_campaign, entry.Id))
+            lines.Add(Tr(on ? "Changed: the scenario has it off." : "Changed: the scenario has it on."));
+        if (entry.AtStart)
+            lines.Add(Tr(_mechanicsFromWorkshop ? "Applies when starting a new campaign." :
+                "Decides how the world is built: changing it builds the world again with the same seed when you close this window."));
+        return string.Join(" ", lines);
+    }
+
+    private void ToggleMechanic(string id)
+    {
+        WindowMechanics.Set(_campaign, id, !WindowMechanics.IsOn(_campaign, id));
+        _mechanicsSaved = null;
+        foreach (var refresh in _mechanicUpdates) refresh();
+        RefreshMechanicsNotice();
+        SyncPickerMechanicsRow();
+        RefreshPickerWorldFormatSummary();
     }
 
     private void RefreshMechanicsNotice()
     {
         if (_mechanicsNotice is null || _campaign is null) return;
         var parts = new List<string>();
-        var changed = MechanicCatalogue.Known(_campaign).Count(e => WindowMechanics.IsOn(_campaign, e.Id) != MechanicPlan.Baseline(_campaign, e.Id));
+        var changed = ChangedMechanics(WindowMechanics).Count();
         if (changed > 0) parts.Add(Loc.Format("{0} mechanics changed from the scenario.", changed));
         var problems = WindowMechanics.Problems(_campaign).Select(p => p.Id).Distinct().Count();
         if (problems > 0) parts.Add(Loc.Format("{0} mechanics are on while one they need is off.", problems));
         if (WindowMechanics.NeedsRebuild(_campaign) && !_mechanicsFromWorkshop)
             parts.Add(Tr("The world will be built again with your choice when you close this window."));
         _mechanicsNotice.Text = string.Join(" ", parts);
-        if (_mechanicsSaveLine is not null)
-        {
-            _mechanicsSaveLine.Text = _mechanicsSaved?.Invoke() ?? "";
-            _mechanicsSaveLine.Visible = _mechanicsSaveLine.Text.Length > 0;
-            _mechanicsSaveLine.AddThemeColorOverride("font_color", _mechanicsSaveFailed ? MenuChromeTheme.Warning : MenuChromeTheme.BrassHi);
-        }
+        _mechanicsNotice.Visible = parts.Count != 0;
+        _mechanicsSaveLine.Text = _mechanicsSaved?.Invoke() ?? "";
+        _mechanicsSaveLine.Visible = _mechanicsSaveLine.Text.Length > 0;
+        _mechanicsSaveLine.AddThemeColorOverride("font_color", _mechanicsSaveFailed ? MenuChromeTheme.Warning : MenuChromeTheme.BrassHi);
+        RefreshMechanicsDestinations(problems);
+    }
 
-        // Only the author's side saves, and never a set that leaves a mechanic without one it needs.
-        var mod = System.IO.Path.GetFileName(AuthorRoot);
+    private void RefreshMechanicsDestinations(int problems)
+    {
+        _mechanicsSaveMod.Visible = _mechanicsFromWorkshop;
+        var scenario = _mechanicsFromWorkshop ? MechanicsScenarioToWrite() : null;
+        _mechanicsSaveScenario.Visible = scenario is not null;
+        if (!_mechanicsFromWorkshop) return;
         var blockedBy = problems > 0 ? Tr("Some mechanics are on while one they need is off: settle that before saving.") : null;
-        if (_mechanicsSaveMod is not null)
-        {
-            _mechanicsSaveMod.Visible = _mechanicsFromWorkshop;
-            _mechanicsSaveMod.Disabled = WindowMechanics.IsEmpty || problems > 0;
-            _mechanicsSaveMod.TooltipText = Ui.Tip(blockedBy ??
-                Loc.Format("Write the changes made in this window into the mod you edit in the workshop ({0}), so its players start with them.", mod));
-        }
-        if (_mechanicsSaveScenario is not null)
-        {
-            var scenario = _mechanicsFromWorkshop ? MechanicsScenarioToWrite() : null;
-            _mechanicsSaveScenario.Visible = scenario is not null;
-            _mechanicsSaveScenario.Disabled = WindowMechanics.IsEmpty || problems > 0;
-            if (scenario is not null)
-            {
-                _mechanicsSaveScenario.Text = Loc.Format("Save to the scenario {0}", scenario.Name);
-                _mechanicsSaveScenario.TooltipText = Ui.Tip(blockedBy ??
-                    Loc.Format("Write the changes made in this window into the scenario {0} in your mod, so it starts with them.", scenario.Name));
-            }
-        }
+        _mechanicsSaveMod.Disabled = WindowMechanics.IsEmpty || problems > 0;
+        _mechanicsSaveMod.TooltipText = Ui.Tip(blockedBy ??
+            Loc.Format("Write the changes made in this window into the mod you edit in the workshop ({0}), so its players start with them.", AuthorPackageName(AuthorRoot)));
+        if (scenario is null) return;
+        _mechanicsSaveScenario.Disabled = _mechanicsSaveMod.Disabled;
+        _mechanicsSaveScenario.Text = Loc.Format("Save to the scenario {0}", scenario.Name);
+        _mechanicsSaveScenario.TooltipText = Ui.Tip(blockedBy ??
+            Loc.Format("Write the changes made in this window into the scenario {0} in your mod, so it starts with them.", scenario.Name));
     }
 
     /// <summary>The picker drawer's mechanics row: the ready sets, and the set of the player's own when the choice is none of them.
@@ -532,7 +581,7 @@ public partial class DealOrForceGame
     {
         if (_campaign is null || _pickerMechanics.IsEmpty) return "";
         if (_pickerMechanics.Matching(_campaign) is { Features.Count: > 0 } preset) return Tr(preset.Name);
-        var changed = MechanicCatalogue.Known(_campaign).Count(e => _pickerMechanics.IsOn(_campaign, e.Id) != MechanicPlan.Baseline(_campaign, e.Id));
+        var changed = ChangedMechanics(_pickerMechanics).Count();
         return changed == 0 ? "" : Loc.Format("{0} mechanics changed", changed);
     }
 
@@ -542,8 +591,7 @@ public partial class DealOrForceGame
     /// </summary>
     private async Task RebuildPickerWorldForMechanics()
     {
-        if (_isLoading || _campaign is null || _campaignInProgress || !PickerWorldTakesStartSwitches() ||
-            !_pickerMechanics.NeedsRebuild(_campaign)) return;
+        if (_isLoading || !PickerMechanicsNeedRebuild()) return;
         var tag = _pickerNation?.Tag;
         // What the player set for this campaign only survives the new world, as a change of map keeps it.
         var keptSettings = _campaign.Settings is not null ? new Dictionary<string, string>(_campaign.Settings, StringComparer.Ordinal) : null;
@@ -572,7 +620,7 @@ public partial class DealOrForceGame
         System.IO.File.Exists(entry.ManifestFile) ? entry : null;
 
     private void SaveMechanicsToMod() =>
-        SaveMechanics(() => MechanicDefaults.SaveToMod(AuthorRoot, WindowMechanics.Choices), System.IO.Path.GetFileName(AuthorRoot));
+        SaveMechanics(() => MechanicDefaults.SaveToMod(AuthorRoot, WindowMechanics.Choices), AuthorPackageName(AuthorRoot));
 
     private void SaveMechanicsToScenario()
     {
@@ -610,6 +658,9 @@ public partial class DealOrForceGame
     private bool PickerWorldTakesStartSwitches() =>
         _pickerScenarioEntry is null || string.IsNullOrEmpty(_pickerScenarioEntry.WorldFile);
 
+    private bool PickerMechanicsNeedRebuild() =>
+        _campaign is not null && !_campaignInProgress && PickerWorldTakesStartSwitches() && _pickerMechanics.NeedsRebuild(_campaign);
+
     private bool _mechanicsRebuildAsked;
 
     /// <summary>
@@ -619,8 +670,7 @@ public partial class DealOrForceGame
     /// </summary>
     private bool PickerMechanicsHoldBegin()
     {
-        if (_campaign is null || _campaignInProgress || !PickerWorldTakesStartSwitches() ||
-            !_pickerMechanics.NeedsRebuild(_campaign) || _mechanicsRebuildAsked)
+        if (_mechanicsRebuildAsked || !PickerMechanicsNeedRebuild())
         {
             _mechanicsRebuildAsked = false;
             return false;

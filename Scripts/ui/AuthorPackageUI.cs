@@ -7,11 +7,17 @@ namespace DealOrForce;
 
 public partial class DealOrForceGame
 {
+    internal static string AuthorPackageName(string root)
+    {
+        var folder = Path.GetFileName(root);
+        return folder == "editor_workspace" ? Tr("Editor workspace") : folder;
+    }
+
     private void AddAuthorPackageBar(VBoxContainer rows, Action reopen)
     {
         var bar = new HBoxContainer { Name = "AuthorPackageBar" };
         rows.AddChild(bar);
-        var destination = Title(Loc.Format("Editing mod: {0}", Path.GetFileName(AuthorRoot)), 13, Ui.Colour("text.caption"));
+        var destination = Title(Loc.Format("Editing mod: {0}", AuthorPackageName(AuthorRoot)), 13, Ui.Colour("text.caption"));
         destination.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         destination.AutowrapMode = TextServer.AutowrapMode.Off;
         destination.CustomMinimumSize = new Vector2(0, 32);

@@ -1,4 +1,5 @@
 using Godot;
+using DealOrForce.Simulation;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -38,8 +39,14 @@ public partial class ExportVerification
         Check(game is { VerificationWorldMechanicsOpen: true }, "front menu opens world mechanics directly");
         if (game is null || !game.VerificationWorldMechanicsOpen) return;
         var world = game.VerificationWorld;
+        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE") is "english" or "russian")
+        {
+            Loc.Language = System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE");
+            game.Call("RefreshLocalisedText");
+        }
         await Wait(.4);
         await Capture("mechanics-direct");
+        await VerifyMechanicsCategories(game);
         foreach (var route in new[] { "WorldMechanicsDone", "CloseWorldMechanics", "Escape", "SystemBack" })
         {
             if (route != "WorldMechanicsDone")
@@ -72,5 +79,44 @@ public partial class ExportVerification
         Check(tree.CurrentScene is MainMenuScene &&
             tree.CurrentScene.FindChild("ScenariosEditor", true, false) is Button { Disabled: false },
             "workshop can return to the main menu after a direct editor visit");
+    }
+
+    private async Task VerifyMechanicsCategories(DealOrForceGame game)
+    {
+        var tabs = game.FindChild("MechanicsTabs", true, false) as GridContainer;
+        var body = game.FindChild("WorldMechanicsRows", true, false)?.GetParent()?.GetParent() as ScrollContainer;
+        Check(tabs is not null && body is not null, "mechanic categories and scrollable content exist");
+        if (tabs is null || body is null) return;
+        var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        var buttons = tabs.GetChildren().OfType<Button>().ToArray();
+        var bounds = ((Control)tabs.GetParent()).GetGlobalRect().Grow(1);
+        Check(buttons.Length > 0 && buttons[0].Text == Loc.Get("Ready sets"),
+            $"tab language matches {Loc.Language}");
+        Check(buttons.Length >= 10 && buttons.All(b => bounds.Encloses(b.GetGlobalRect())),
+            $"all {buttons.Length} stock categories visible together");
+        Check(body.Size.Y >= (touch ? 290 : 220), $"mechanic list has {body.Size.Y:0} px available");
+        foreach (var b in buttons)
+        {
+            b.EmitSignal(BaseButton.SignalName.Pressed);
+            await Wait(.12);
+            var available = b.Size - b.GetThemeStylebox("normal").GetMinimumSize();
+            var text = b.GetThemeFont("font").GetMultilineStringSize(b.Text, HorizontalAlignment.Center,
+                available.X, b.GetThemeFontSize("font_size"));
+            Check(!b.ClipText && !string.IsNullOrWhiteSpace(b.Text) && b.Size.Y >= (touch ? 48 : 32) &&
+                text.X <= available.X + 1 && text.Y <= available.Y + 1 && bounds.Encloses(b.GetGlobalRect()),
+                $"{b.Text} fits when selected ({text} in {available})");
+            Check(body.ScrollVertical == 0, $"{b.Name} opens at the top");
+            if (b.Name == "MechanicsTab_armed_forces")
+            {
+                var area = body.GetGlobalRect().Grow(1);
+                var visible = body.FindChildren("Mechanic_*", "HBoxContainer", true, false).OfType<Control>()
+                    .Count(row => row.IsVisibleInTree() && area.Encloses(row.GetGlobalRect()));
+                Check(visible >= 5, $"{visible} complete switches and explanations visible before scrolling");
+                await Capture("mechanics-categories");
+            }
+            body.ScrollVertical = 300;
+        }
+        buttons[0].EmitSignal(BaseButton.SignalName.Pressed);
+        await Wait(.2);
     }
 }

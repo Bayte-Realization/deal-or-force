@@ -514,7 +514,8 @@ public partial class MainMenuScene : Control
         caption.ClipText = true;
         header.AddChild(caption);
         var destination = MenuCaption("", 13, MenuChromeTheme.PaperDim);
-        destination.Text = compact ? Path.GetFileName(root) : Loc.Format("Editing mod: {0}", Path.GetFileName(root));
+        var packageName = DealOrForceGame.AuthorPackageName(root);
+        destination.Text = compact ? packageName : Loc.Format("Editing mod: {0}", packageName);
         destination.CustomMinimumSize = new Vector2(compact ? 185 : 256, 0);
         destination.ClipText = true;
         destination.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
