@@ -389,7 +389,7 @@ public partial class DealOrForceGame
         var (pbarW, pbarH) = MeasurePlanningBarDesiredSize();
         // PlaceTouchOrders and TickNewShell share the original profile by reference.
         // A pinned dossier must also leave the roster's own bounds intact.
-        var dockProfile = anyLeft && !legacyLeft && profile.TouchMode
+        var dockProfile = anyLeft && profile.TouchMode && (!legacyLeft || _movementPanel is { Visible: true })
             ? _shell.WorkPanel.TouchDockProfile(profile) : profile;
         var dock = ShellDockRules.ComputeLeftAndBottomDock(dockProfile, anyLeft, modalOpen, pbarW, pbarH);
         var leftRect = dock.LeftPanel;
@@ -413,6 +413,7 @@ public partial class DealOrForceGame
         PlaceLeftPanelIfVisible(_sidePanel, BattleDossierDock(profile, dossier, touchOrders ? orderRect : dock.PlanningBar));
         PlaceLeftPanelIfVisible(_fleetPanel, leftRect); PlaceLeftPanelIfVisible(_countryCard, leftRect);
         PlaceLeftPanelIfVisible(_formationBar, leftRect);
+        PlaceLeftPanelIfVisible(_movementPanel, leftRect);
 
         _shell.WorkPanel.ApplyDock(profile, dock with { LeftPanel = leftRect });
         _shell.Strip.ApplyDock(profile, dock);
@@ -558,6 +559,7 @@ public partial class DealOrForceGame
                           LeftPanelDrifted(_sidePanel, profile.LeftPanel.X, profile.Compact, compactRightCap) ||
                           LeftPanelDrifted(_fleetPanel, profile.LeftPanel.X, profile.Compact, compactRightCap) ||
                           LeftPanelDrifted(_countryCard, profile.LeftPanel.X, profile.Compact, compactRightCap) ||
+                          LeftPanelDrifted(_movementPanel, profile.LeftPanel.X, !profile.TouchMode && profile.Compact, compactRightCap) ||
                           LeftPanelDrifted(_formationBar, profile.LeftPanel.X, profile.Compact, compactRightCap);
         }
         if (UseOrdersDrawers && _planningBar is { Visible: true } &&

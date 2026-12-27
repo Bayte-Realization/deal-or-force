@@ -116,7 +116,7 @@ public sealed partial class TooltipKeeper : Node
         }
 
         var root = GetTree().Root;
-        var mouse = root.GetMousePosition();
+        var mouse = _eventPosition ?? root.GetMousePosition();
         var moved = mouse.DistanceSquaredTo(_mouse) > 0.25f;
         _mouse = mouse;
 
@@ -142,50 +142,18 @@ public sealed partial class TooltipKeeper : Node
             return;
         }
 
-        var (source, text) = Find(root, mouse);
-        if (source is null && !moved && (_panel is not null || _rest > 0 || _recheckAfterScroll))
-        {
-            // The control under a resting mouse was rebuilt: the viewport only looks again
-            // when the mouse moves, so tell it the mouse is where it is.
-            _sinceProbe += delta;
-            if (_sinceProbe >= ProbeSeconds)
-            {
-                _sinceProbe = 0;
-                _recheckAfterScroll = false;
-                root.PushInput(new InputEventMouseMotion
-                {
-                    Position = mouse, GlobalPosition = mouse, ButtonMask = Input.GetMouseButtonMask()
-                });
-                (source, text) = Find(root, mouse);
-            }
-        }
-
+        var (source, text) = ResolveHover(root, moved, delta);
         if (source is null)
         {
-            if (_panel is not null && !moved && (_lost += delta) < Grace) return;
-            Hide();
-            _rest = 0;
-            _sourceId = 0;
+            LoseHover(moved, delta);
             return;
         }
+
         _recheckAfterScroll = false;
         _lost = 0;
-
         var id = source.GetInstanceId();
-        if (_panel is not null)
-        {
-            // Open: the same place rebuilt, or the same words under a moving mouse, keep it.
-            if (id == _sourceId && text == _text) return;
-            if (!moved || text == _text)
-            {
-                _sourceId = id;
-                _text = text;
-                Show(source, text, keepPlace: true);
-                return;
-            }
-            Hide();
-        }
-        if (id != _sourceId || text != _text || moved)
+        if (_panel is not null && KeepHover(source, id, text, moved)) return;
+        if (moved || id != _sourceId || text != _text)
         {
             _sourceId = id;
             _text = text;
@@ -195,6 +163,46 @@ public sealed partial class TooltipKeeper : Node
         }
         _rest += delta;
         if (_rest >= Delay) Show(source, text, keepPlace: false);
+    }
+
+    private (Control Source, string Text) ResolveHover(Window root, bool moved, double delta)
+    {
+        var hit = Find(root, _mouse);
+        if (hit.Source is not null || moved) return hit;
+        if (_panel is null && _rest <= 0 && !_recheckAfterScroll) return hit;
+        // A row was rebuilt under a stationary pointer. Give Godot a chance
+        // to pick its replacement without re-running picking in every frame.
+        _sinceProbe += delta;
+        if (_sinceProbe < ProbeSeconds) return hit;
+        _sinceProbe = 0;
+        _recheckAfterScroll = false;
+        root.PushInput(new InputEventMouseMotion
+        {
+            Position = _mouse, GlobalPosition = _mouse, ButtonMask = Input.GetMouseButtonMask()
+        }, true);
+        return Find(root, _mouse);
+    }
+
+    private void LoseHover(bool moved, double delta)
+    {
+        if (!moved && _panel is not null && (_lost += delta) < Grace) return;
+        Hide();
+        _rest = 0;
+        _sourceId = 0;
+    }
+
+    private bool KeepHover(Control source, ulong id, string text, bool moved)
+    {
+        if (id == _sourceId && text == _text) return true;
+        if (moved && text != _text)
+        {
+            Hide();
+            return false;
+        }
+        _sourceId = id;
+        _text = text;
+        Show(source, text, keepPlace: true);
+        return true;
     }
 
     /// <summary>The control under the mouse that has something to say, topmost window first.</summary>
@@ -239,6 +247,8 @@ public sealed partial class TooltipKeeper : Node
     private const float HoldDrift = 14f;
     private const float TouchTipWidth = 640f;
     private bool _fingerDown, _holdSpent, _holdShown;
+    private Vector2? _eventPosition;
+    private int _touchIndex = -1;
 
     /// <summary>
     /// A finger held on something shows what it has to say, above the finger, and it stays to be read until the next
@@ -248,13 +258,13 @@ public sealed partial class TooltipKeeper : Node
     private void TouchHold(double delta)
     {
         var root = GetTree().Root;
-        var down = (Input.GetMouseButtonMask() & MouseButtonMask.Left) != 0;
+        var down = _touchIndex >= 0 || (Input.GetMouseButtonMask() & MouseButtonMask.Left) != 0;
         if (!down)
         {
             _fingerDown = false;
             return;
         }
-        var finger = root.GetMousePosition();
+        var finger = _eventPosition ?? root.GetMousePosition();
         if (!_fingerDown)
         {
             Hide();
@@ -280,6 +290,9 @@ public sealed partial class TooltipKeeper : Node
     /// <summary>The finger that asked for a tooltip does not press what it was held on: the press ends off the control.</summary>
     public override void _Input(InputEvent @event)
     {
+        if (@event is InputEventMouse mouse) _eventPosition = mouse.Position;
+        if (Platform.PlatformProfile.Current?.IsTouchPrimary == true)
+            TrackFinger(@event);
         // Moving a list under a resting pointer should not build a new popup
         // for every passing row. Observe scrolling without consuming the input.
         if ((@event is InputEventPanGesture or InputEventMouseButton
@@ -299,6 +312,36 @@ public sealed partial class TooltipKeeper : Node
         viewport.PushInput(new InputEventMouseButton { Position = away, GlobalPosition = away, ButtonIndex = MouseButton.Left, Pressed = false });
     }
 
+    // On touch, the live OS cursor can still be parked at the position of a
+    // previous gesture. Use the viewport-local event position for this hold.
+    private void TrackFinger(InputEvent input)
+    {
+        switch (input)
+        {
+            case InputEventScreenTouch { Pressed: true } touch:
+                if (_touchIndex >= 0 && _touchIndex != touch.Index)
+                {
+                    _holdSpent = true;
+                    return;
+                }
+                _touchIndex = touch.Index;
+                _eventPosition = touch.Position;
+                _fingerDown = false;
+                _holdShown = false;
+                Hide();
+                break;
+            case InputEventScreenTouch touch when touch.Index == _touchIndex:
+                _touchIndex = -1;
+                _fingerDown = false;
+                if (_holdShown) GetViewport().SetInputAsHandled();
+                break;
+            case InputEventScreenDrag drag when drag.Index == _touchIndex:
+                _eventPosition = drag.Position;
+                if (_fingerDown && drag.Position.DistanceTo(_mouse) > HoldDrift) _holdSpent = true;
+                break;
+        }
+    }
+
     private void Show(Control source, string text, bool keepPlace)
     {
         var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
@@ -310,11 +353,7 @@ public sealed partial class TooltipKeeper : Node
             ? source.Call(Control.MethodName._MakeCustomTooltip, text).AsGodotObject() as Control
             : null;
         Control content = custom ?? new Label { Text = text, ThemeTypeVariation = "TooltipLabel" };
-        if (touch && content is Label words && text.Split((char)10).Max(line => line.Length) > 72)
-        {
-            words.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            words.CustomMinimumSize = new Vector2(TouchTipWidth, 0);
-        }
+        if (content is Label words) Wrap(words, source, touch);
         _panel = new PopupPanel
         {
             ThemeTypeVariation = "TooltipPanel",
@@ -329,6 +368,31 @@ public sealed partial class TooltipKeeper : Node
         GetTree().Root.AddChild(_panel);
         var size = _panel.GetContentsMinimumSize();
         var visible = GetTree().Root.GetVisibleRect();
+        var at = Anchor(visible, size, place, touch);
+        _panel.Position = (Vector2I)at.Round();
+        _panel.Size = (Vector2I)size.Ceil();
+        _panel.Show();
+    }
+
+    private void Wrap(Label words, Control source, bool touch)
+    {
+        float width;
+        if (source.HasMeta(DiplomaticBrief.Marker))
+        {
+            width = Mathf.Min(360f, GetTree().Root.GetVisibleRect().Size.X * .7f);
+            if (words.GetCombinedMinimumSize().X <= width) return;
+        }
+        else
+        {
+            if (!touch || words.Text.Split((char)10).All(line => line.Length <= 72)) return;
+            width = TouchTipWidth;
+        }
+        words.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        words.CustomMinimumSize = new Vector2(width, 0);
+    }
+
+    private Vector2 Anchor(Rect2 visible, Vector2 size, Vector2I? place, bool touch)
+    {
         var at = place is { } kept ? new Vector2(kept.X, kept.Y) : _mouse + Offset;
         // Above the finger, where the hand does not cover it.
         if (touch && place is null)
@@ -338,10 +402,7 @@ public sealed partial class TooltipKeeper : Node
         }
         if (at.X + size.X > visible.End.X) at.X = visible.End.X - size.X;
         if (at.Y + size.Y > visible.End.Y) at.Y = _mouse.Y - size.Y - Offset.Y;
-        at = at.Max(visible.Position);
-        _panel.Position = (Vector2I)at.Round();
-        _panel.Size = (Vector2I)size.Ceil();
-        _panel.Show();
+        return at.Max(visible.Position);
     }
 
     private void Hide()

@@ -37,13 +37,14 @@ public partial class DealOrForceGame
         var rows = new VBoxContainer(); rows.AddThemeConstantOverride("separation", 7); banner.AddChild(rows);
         var identity = new HBoxContainer(); identity.AddThemeConstantOverride("separation", 12); rows.AddChild(identity);
         _diplomacyDossierFlag = FlagBadge("", 44);
+        _diplomacyDossierFlag.Name = "DiplomacyDossierFlag";
         identity.AddChild(RankedFlag(_diplomacyDossierFlag, "DiplomacyCountryRank", () => _selectedNation));
         _diplomacyLeaderPortraitSlot = new VBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
         identity.AddChild(_diplomacyLeaderPortraitSlot);
         var words = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; identity.AddChild(words);
         _diplomacyDossierName = Title("", 23, Ui.Colour("text.bright"));
         _diplomacyDossierName.Name = "DiplomacyDossierName";
-        _diplomacyDossierName.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        DiplomaticBrief.WrapTitle(_diplomacyDossierName);
         words.AddChild(_diplomacyDossierName);
         _diplomacyDossierIdentity = CardLine("", "text.caption"); words.AddChild(_diplomacyDossierIdentity);
         // The figures stand in the words' column beside the flag, under the name: a line of its own
@@ -99,6 +100,7 @@ public partial class DealOrForceGame
     private void RefreshDiplomacyDossierChrome(Nation nation, bool canSee)
     {
         SetFlag(_diplomacyDossierFlag, nation.Tag, 44); TintBlankFlag(_diplomacyDossierFlag, nation);
+        DiplomaticBrief.Flag(_diplomacyDossierFlag, DiplomaticBrief.For(_campaign, _campaign.Player, nation));
         // Reuse a current ranking from the simulation before asking the UI to
         // calculate the country list synchronously on the first opening.
         if (_campaign.RenderSnapshot is { Version: > 0 } snapshot && snapshot.ElapsedHours == _campaign.ElapsedHours &&

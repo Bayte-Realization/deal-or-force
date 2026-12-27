@@ -62,7 +62,7 @@ internal static class ShellCountryDiplomacyStanding
                 {
                     var orgName = InternationalOrganizations.DisplayName(world, org);
                     var charterName = Loc.Get(InternationalOrganizations.Charter(org.CharterId)?.Name ?? "");
-                    var tip = $"{orgName}\n{Loc.Format("{0} · {1} members", charterName, org.Members.Count)}";
+                    var tip = DiplomaticBrief.Text(orgName, Loc.Format("{0} · {1} members", charterName, org.Members.Count));
                     // A generated pact or a mod has no reliable initials. Only use
                     // abbreviations explicitly supplied by the language pack.
                     var caption = string.IsNullOrEmpty(org.GeneratedCountryTag) && !org.Name.Contains('|')
@@ -277,10 +277,7 @@ internal static class ShellCountryDiplomacyStanding
         bool touch, bool showName)
     {
         var target = spec.Target;
-        var op = (int)MathF.Round(CampaignDiplomacy.Peek(world, subject.Id, target.Id)?.Opinion ?? 0f);
-        var tip = $"{target.DisplayName} ({target.Tag})\n" +
-                  (string.IsNullOrEmpty(spec.Detail) ? "" : $"{spec.Detail} · ") +
-                  $"{Loc.Get("Opinion")}{Loc.Colon}{op:+0;-0;0}\n{Loc.Get("shell.dip.flag_tile_tip")}";
+        var tip = DiplomaticBrief.For(world, subject, target, spec.Detail);
         var code = string.IsNullOrWhiteSpace(target.Tag) ? target.DisplayName : target.Tag;
         var text = showName && !string.IsNullOrWhiteSpace(target.DisplayName) ? target.DisplayName : code;
         var flag = ctx.FlagTexture(target.Tag);
@@ -303,9 +300,10 @@ internal static class ShellCountryDiplomacyStanding
             ClipContents = true,
             MouseDefaultCursorShape = Control.CursorShape.PointingHand,
             FocusMode = Control.FocusModeEnum.None,
-            TooltipText = Ui.Tip(tip)
+            TooltipText = tip
         };
         StyleButton(ctx, tile, spec.AccentTok);
+        tile.SetMeta(DiplomaticBrief.Marker, true);
         tile.Pressed += () => { ctx.PlayCue?.Invoke("ui_select"); openCountry?.Invoke(target); };
 
         if (flag is not null)
@@ -376,9 +374,10 @@ internal static class ShellCountryDiplomacyStanding
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
             MouseDefaultCursorShape = Control.CursorShape.PointingHand,
             FocusMode = Control.FocusModeEnum.None,
-            TooltipText = Ui.Tip(tip)
+            TooltipText = tip
         };
         StyleButton(ctx, btn, "shell.state.info");
+        btn.SetMeta(DiplomaticBrief.Marker, true);
         btn.AddThemeFontSizeOverride("font_size", size);
         btn.Pressed += () => { ctx.PlayCue?.Invoke("ui_select"); onClick?.Invoke(); };
         return btn;

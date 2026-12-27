@@ -33,7 +33,7 @@ internal sealed partial class ShellWorkPanelView
             if (TouchRegion) _bodyScroll.ScrollVertical = 0;
         }
         _activeTab = index;
-        _lastBuildSig = "";
+        _lastBuildHash = null;
         Refresh(priority: true);
     }
 
@@ -108,16 +108,35 @@ internal sealed partial class ShellWorkPanelView
         return _touchDock = profile with { LeftPanel = left, NewsCard = news };
     }
 
-    private void FitTouchDossier()
+    // Let long country names use the entire panel above the flag and actions.
+    // Short names keep the compact one-row header on both mouse and touch.
+    private void FitCountryHeading(float available, int size)
     {
-        if (_profile?.TouchMode != true || !IsVisible || _workRect.W <= 0 || _dockStyle is not { } style) return;
+        bool expand = _mode == DossierMode.Country && TextWidth(_titleLabel, _titleLabel.Text, size) > available - 2;
+        _countryHeading.Visible = expand;
+        _titleLabel.Visible = !expand;
+        if (!expand) return;
+        _countryHeading.Text = _titleLabel.Text;
+        _countryHeading.AddThemeFontSizeOverride("font_size", Math.Clamp(size, 16, 22));
+    }
+
+    private void FitDossier()
+    {
+        if (!IsVisible || _workRect.W <= 0 || _dockStyle is not { } style) return;
         var width = _workRect.W - _panel.GetThemeStylebox("panel").GetMinimumSize().X;
+        var titleSpace = width - _emblemHost.CustomMinimumSize.X - 16;
+        if (_profile?.TouchMode != true)
+        {
+            FitCountryHeading(titleSpace - _headerActions.GetCombinedMinimumSize().X, style.Title);
+            return;
+        }
         var target = TouchRegion && _workRect.H < 600 ? 44 : _workRect.H >= 460 ? 48 : 44;
         foreach (var action in _headerActions.GetChildren())
             if (action is Button button) button.CustomMinimumSize = new Vector2(target, target);
 
         // Each title has the flag, two 8 px gaps and three icon buttons beside it.
-        var titleWidth = Math.Max(64f, width - _emblemHost.CustomMinimumSize.X - 16 - 3 * target - 12);
+        var titleWidth = Math.Max(64f, titleSpace - 3 * target - 12);
+        FitCountryHeading(titleWidth, style.Title);
         var wrapTitle = TouchRegion && TextWidth(_titleLabel, _titleLabel.Text, style.Title) > titleWidth - 2;
         _titleLabel.AutowrapMode = wrapTitle ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
         _titleLabel.MaxLinesVisible = wrapTitle ? 3 : 1;

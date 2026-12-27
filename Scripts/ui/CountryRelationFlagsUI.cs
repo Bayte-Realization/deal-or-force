@@ -47,11 +47,13 @@ public partial class DealOrForceGame
         {
             Icon = FlagTexture(member.Tag),
             ExpandIcon = true,
-            CustomMinimumSize = new Vector2(30, 20),
+            CustomMinimumSize = IsTouchPrimaryUi ? new Vector2(52, 44) : new Vector2(30, 20),
             Flat = false,
             FocusMode = Control.FocusModeEnum.None,
-            TooltipText = Ui.Tip(member.DisplayName + (string.IsNullOrEmpty(note) ? "" : "\n" + note) + "\n" + Tr("Click to open its card."))
+            AccessibilityName = DiplomaticBrief.Name(member),
+            TooltipText = DiplomaticBrief.For(_campaign, _mapSelectionNation, member, note)
         };
+        flag.SetMeta(DiplomaticBrief.Marker, true);
         StyleBoxFlat Style(bool hover)
         {
             var style = new StyleBoxFlat

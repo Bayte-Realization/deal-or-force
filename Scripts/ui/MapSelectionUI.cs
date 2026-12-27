@@ -68,13 +68,14 @@ public partial class DealOrForceGame
         header.AddThemeConstantOverride("separation", 9);
         rows.AddChild(header);
         _countryCardFlag = FlagBadge("", 40);
+        _countryCardFlag.Name = "CountryCardFlag";
         header.AddChild(RankedFlag(_countryCardFlag, "CountryCardRank", () => _mapSelectionNation));
         var names = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         names.AddThemeConstantOverride("separation", 0);
         header.AddChild(names);
-        _countryCardName = Title("", 20, Ui.Colour("text.bright"));
-        _countryCardName.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _countryCardName.MaxLinesVisible = 3;
+        _countryCardName = Title("", IsTouchPrimaryUi ? 17 : 20, Ui.Colour("text.bright"));
+        _countryCardName.Name = "CountryCardName";
+        DiplomaticBrief.WrapTitle(_countryCardName);
         names.AddChild(_countryCardName);
         _countryCardCaption = Title("", 12, Ui.Colour("text.caption"));
         _countryCardCaption.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -83,11 +84,13 @@ public partial class DealOrForceGame
         // Campaign identity is saved with this world, never silently written into a mod.
         _countryCardFlagEdit = ActionButton("Appearance…", OpenCampaignCountryIdentity, 0, isTouch ? 38 : 32);
         _countryCardFlagEdit.Name = "CountryCardAppearance";
+        _countryCardFlagEdit.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         _countryCardFlagEdit.TooltipText = Ui.Tip(Tr("Change your country's name, map colour and campaign flag"));
         _countryCardFlagEdit.Visible = false;
         header.AddChild(_countryCardFlagEdit);
         var countryClose = ActionButton("×", CloseMapSelection, isTouch ? 42 : 34, isTouch ? 42 : 32);
         countryClose.Name = "CloseCountryCard";
+        countryClose.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         countryClose.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 20 : 16));
         countryClose.TooltipText = Ui.Tip(Tr("Close"));
         header.AddChild(countryClose);
@@ -368,6 +371,7 @@ public partial class DealOrForceGame
         var own = player is not null && nation == player;
         var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
         SetFlag(_countryCardFlag, nation.Tag, 40);
+        DiplomaticBrief.Flag(_countryCardFlag, DiplomaticBrief.For(_campaign, player, nation));
         _countryCardName.Text = nation.DisplayName;
         RefreshCountryRankBadges();
         _countryCardCaption.Text = Simulation.Loc.Format("{0} · {1}",

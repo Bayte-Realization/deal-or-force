@@ -256,6 +256,13 @@ public partial class DealOrForceGame
         if (panel.AnchorTop == 0) panel.OffsetTop += _hudHeaderExtra;
         if (panel.AnchorBottom == 0) panel.OffsetBottom += _hudHeaderExtra;
         ClearOfRail(panel);
+        if (panel == _movementPanel && ArmyTouch && !IsNewShellActive && _hudTopPanel is not null)
+        {
+            var local = _hudLayer.GetGlobalTransformWithCanvas().AffineInverse();
+            var headerEnd = local * (_hudTopPanel.GetGlobalTransformWithCanvas() * _hudTopPanel.Size);
+            var gap = Mathf.Clamp(Ui.Metric("hud.dock_gap", 8), 4, 24);
+            FitClassicPhoneDossier(panel, headerEnd.Y + gap, gap);
+        }
     }
 
     /// <summary>

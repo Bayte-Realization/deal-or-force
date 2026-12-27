@@ -33,13 +33,13 @@ public partial class DealOrForceGame
         return box with { W = width, Y = top, H = Math.Max(200, bottom - top) };
     }
 
-    private void FitClassicPhoneDossier(float headerBottom, float gap)
+    private void FitClassicPhoneDossier(Control panel, float headerBottom, float gap)
     {
-        var x = _sidePanel.Position.X;
+        var x = panel.Position.X;
         var right = _hudLayer.Size.X - gap;
         if (_outliner is { Visible: true } && _outliner.Position.X > x + 280)
             right = Math.Min(right, _outliner.Position.X - gap);
-        var width = DossierWidth(_hudLayer.Size.X, x, right, _decisionControls is { Visible: true });
+        var width = DossierWidth(_hudLayer.Size.X, x, right, panel == _sidePanel && _decisionControls is { Visible: true });
         var bottom = _hudLayer.Size.Y - gap;
         if (_armyBar is { Visible: true } && _armyBar.Position.Y > headerBottom + 200)
             bottom = Math.Min(bottom, _armyBar.Position.Y - gap);
@@ -47,8 +47,8 @@ public partial class DealOrForceGame
             _mapControlsPanel.Position.Y > headerBottom + 200)
             bottom = Math.Min(bottom, _mapControlsPanel.Position.Y - gap);
         if (bottom < headerBottom + 200) return;
-        _sidePanel.Position = new Vector2(x, headerBottom);
-        _sidePanel.Size = new Vector2(width, bottom - headerBottom);
+        panel.Position = new Vector2(x, headerBottom);
+        panel.Size = new Vector2(width, bottom - headerBottom);
     }
 
     private void LayoutCampaignDossier()
@@ -98,7 +98,7 @@ public partial class DealOrForceGame
             if (_battleDetailControls is { Visible: true } && !IsNewShellActive && ArmyTouch)
                 FitClassicBattleDock(headerEnd.Y + gap, gap);
             else if (!IsNewShellActive && TouchDossierOpen())
-                FitClassicPhoneDossier(headerEnd.Y + gap, gap);
+                FitClassicPhoneDossier(_sidePanel, headerEnd.Y + gap, gap);
         }
     }
 

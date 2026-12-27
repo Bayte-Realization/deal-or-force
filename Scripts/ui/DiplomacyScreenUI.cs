@@ -388,8 +388,7 @@ public partial class DealOrForceGame
         body.AddChild(actions);
         _diplomacyActionTarget = RowLabel("", 16, Ui.Colour("text.accent"));
         _diplomacyActionTarget.Name = "DiplomacyActionTarget";
-        _diplomacyActionTarget.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        _diplomacyActionTarget.ClipText = true;
+        DiplomaticBrief.WrapTitle(_diplomacyActionTarget);
         actions.AddChild(_diplomacyActionTarget);
         BuildDiplomacyActionDiscovery(actions);
         if (touch) ArrangeDiplomacyActionSearch(actions);
@@ -1032,6 +1031,8 @@ public partial class DealOrForceGame
         row.Select.AddChild(inner);
 
         row.Flag = FlagBadge("", 18);
+        row.Flag.SetMeta(DiplomaticBrief.Marker, true);
+        row.Select.SetMeta(DiplomaticBrief.Marker, true);
         // A fixed slot, so the names line up down the list whatever each flag's proportions.
         // Its height is fixed too: a row's height must not depend on whether the flag's texture has loaded yet.
         var flagSlot = new CenterContainer { CustomMinimumSize = new Vector2(40, 24), MouseFilter = MouseFilterEnum.Ignore };
@@ -1179,7 +1180,8 @@ public partial class DealOrForceGame
         var identity = CachedDiplomacyIdentityBrief(nation);
         row.Identity.Text = identity;
         row.Identity.TooltipText = Ui.Tip(identity);
-        row.Select.TooltipText = Ui.Tip(nation.DisplayName + " · " + nation.Tag + "\n" + identity);
+        row.Select.TooltipText = DiplomaticBrief.For(_campaign, _campaign.Player, nation);
+        row.Flag.TooltipText = row.Select.TooltipText;
         row.Name.Text = nation.DisplayName;
         var player = _campaign.Player;
         var relation = player is null ? null : CampaignDiplomacy.Peek(_campaign, player.Id, nation.Id);
@@ -1291,11 +1293,12 @@ public partial class DealOrForceGame
             ExpandIcon = false,
             ClipContents = true,
             CustomMinimumSize = new Vector2(0, 24),
-            TooltipText = Ui.Tip(fullText + " · " + member.Tag)
+            TooltipText = DiplomaticBrief.For(_campaign, _selectedNation, member, suffix?.Trim())
         };
         chip.AddThemeConstantOverride("icon_max_width", 22);
         chip.AddThemeConstantOverride("h_separation", 6);
         chip.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.button_small", 12)));
+        chip.SetMeta(DiplomaticBrief.Marker, true);
         chip.AddThemeColorOverride("font_color", Ui.Colour("text.body_soft"));
         chip.AddThemeColorOverride("font_hover_color", Ui.Colour("text.bright"));
         EnsureDiplomacyChipStyles();

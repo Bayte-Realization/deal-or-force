@@ -27,7 +27,7 @@ internal sealed partial class ShellWorkPanelView
     private Control _flagEdge;
     private PanelContainer _roundEmblem;
     private TextureRect _roundEmblemIcon;
-    private Label _titleLabel;
+    private Label _titleLabel, _countryHeading;
     private Label _subtitleLabel;
     private HBoxContainer _headerActions;
     private Button _backBtn;
@@ -53,7 +53,7 @@ internal sealed partial class ShellWorkPanelView
     private int _targetStateMapIndex = -1;
     private int _targetProvinceId = -1;
     private ShellLayoutProfile _profile;
-    private string _lastBuildSig = "";
+    private int? _lastBuildHash;
     private string _lastTabSig = "";
     private readonly Dictionary<int, int> _rankByNationCache = new();
     private (Campaign World, int Day, int Rev, int WarRev) _rankCacheStamp;
@@ -143,11 +143,16 @@ internal sealed partial class ShellWorkPanelView
 
     private void BuildHeader(VBoxContainer parent)
     {
+        _countryHeading = new Label { Name = "ShellCountryHeading", Visible = false };
+        DiplomaticBrief.WrapTitle(_countryHeading);
+        _countryHeading.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
+        _countryHeading.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
+        parent.AddChild(_countryHeading);
         var head = new HBoxContainer { ClipContents = true };
         head.AddThemeConstantOverride("separation", 8);
         parent.AddChild(head);
 
-        _emblemHost = new Control { CustomMinimumSize = new Vector2(54, 44), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, ClipContents = true };
+        _emblemHost = new Control { Name = "ShellDossierEmblem", CustomMinimumSize = new Vector2(54, 44), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, ClipContents = true };
         head.AddChild(_emblemHost);
 
         _flagTex = new TextureRect
@@ -274,7 +279,7 @@ internal sealed partial class ShellWorkPanelView
         _targetNationId = nation.Id;
         _ctx.HighlightNation?.Invoke(nation.MapIndex);
         _feedbackLabel.Visible = false;
-        _lastBuildSig = "";
+        _lastBuildHash = null;
         _panel.Visible = true;
         Refresh(priority: true);
     }
@@ -296,7 +301,7 @@ internal sealed partial class ShellWorkPanelView
         _targetStateMapIndex = state.MapIndex;
         _targetProvinceId = provinceId;
         _feedbackLabel.Visible = false;
-        _lastBuildSig = "";
+        _lastBuildHash = null;
         _panel.Visible = true;
         Refresh(priority: true);
     }
@@ -335,7 +340,7 @@ internal sealed partial class ShellWorkPanelView
         }
         if (!compactChanged && _dockStyle == style)
         {
-            if (rectChanged) FitTouchDossier();
+            if (rectChanged) FitDossier();
             return;
         }
         _dockStyle = style;
@@ -359,11 +364,10 @@ internal sealed partial class ShellWorkPanelView
         }
         _emblemHost.CustomMinimumSize = compact ? new Vector2(46, 38) : new Vector2(54, 44);
         if (!profile.TouchMode) _subtitleLabel.CustomMinimumSize = Vector2.Zero;
-        FitTouchDossier();
-        if (compactChanged) { _lastTabSig = ""; _lastBuildSig = ""; }
+        FitDossier();
+        if (compactChanged) { _lastTabSig = ""; _lastBuildHash = null; }
     }
 
-    private int _lastBuildHash;
 
     public void Refresh(bool priority = false)
     {
@@ -389,47 +393,51 @@ internal sealed partial class ShellWorkPanelView
         if (lost) Close();
     }
 
+    private static int StaffMask(Campaign world, Nation player)
+    {
+        var mask = Delegation.MayChange(world) ? 0 : 1 << 20;
+        for (int i = 0; i < DealOrForceGame.StaffPortfolios.Length; i++)
+            if (Delegation.Holds(player, DealOrForceGame.StaffPortfolios[i].Portfolio)) mask |= 1 << i;
+        return mask;
+    }
+
+    private int IncomingCount()
+    {
+        var frozen = _ctx.HudSnapshot is { Version: > 0, PlayerId: >= 0 } snap ? snap : null;
+        if (_ctx.GetIncomingDiplomaticCount is null || (frozen != null && _ctx.CanReadCampaignLive?.Invoke() != true))
+            return frozen?.IncomingDiplomaticCount ?? 0;
+        return Math.Max(0, _ctx.GetIncomingDiplomaticCount());
+    }
+
     private void RefreshLocked(Campaign world, ScenarioState state)
     {
         var canBack = _ctx.CanNavigateBack?.Invoke() ?? false;
         if (_backBtn.Disabled == canBack) _backBtn.Disabled = !canBack;
 
-        var staffMask = 0;
         var player = world.Player;
-        if (!Delegation.MayChange(world)) staffMask |= 1 << 20;
-        if (_mode == DossierMode.Country && player is not null && player.Id == _targetNationId)
-            for (var i = 0; i < DealOrForceGame.StaffPortfolios.Length; i++)
-                if (Delegation.Holds(player, DealOrForceGame.StaffPortfolios[i].Portfolio))
-                    staffMask |= 1 << i;
-        var hs = _ctx.HudSnapshot is { Version: > 0 } snap && snap.PlayerId >= 0 ? snap : null;
-        var inboxCount = _mode == DossierMode.Country && player is not null && player.Id == _targetNationId
-            ? (_ctx.GetIncomingDiplomaticCount is not null && (_ctx.CanReadCampaignLive?.Invoke() == true || hs is null)
-                ? Math.Max(0, _ctx.GetIncomingDiplomaticCount())
-                : hs?.IncomingDiplomaticCount ?? 0)
-            : 0;
+        var target = _mode == DossierMode.Country ? world.NationById(_targetNationId) ?? player : null;
+        var own = player != null && ReferenceEquals(target, player);
+        var staffMask = own ? StaffMask(world, player) : 0;
+        var inboxCount = own ? IncomingCount() : 0;
         var observerMode = _ctx.IsObserverMode?.Invoke() ?? world.ObserverMode;
         var compactFlag = _profile?.Compact == true ? 1 : 0;
-        var prestigeSig = _mode == DossierMode.Country ? (int)MathF.Round((world.NationById(_targetNationId) ?? world.Player)?.Prestige ?? 0f) : 0;
+        var prestigeSig = (int)MathF.Round(target?.Prestige ?? 0f);
         var hc = new HashCode();
         hc.Add((int)_mode); hc.Add(_targetNationId); hc.Add(world.Player?.Id ?? -1); hc.Add(observerMode);
         hc.Add(_targetStateMapIndex); hc.Add(_targetProvinceId); hc.Add(_activeTab); hc.Add(staffMask);
         hc.Add(state?.NationMapIndex);
+        hc.Add(target?.CustomName, StringComparer.Ordinal);
         hc.Add(inboxCount); hc.Add(compactFlag); hc.Add(prestigeSig);
         hc.Add(world.ElapsedDays); hc.Add(world.MapRevision); hc.Add(world.WarRevision);
         hc.Add(Loc.Language, StringComparer.Ordinal);
         var buildHash = hc.ToHashCode();
-        if (_lastBuildSig == "ok" && _lastBuildHash == buildHash) return;
-        _lastBuildSig = "ok";
+        if (_lastBuildHash == buildHash) return;
         _lastBuildHash = buildHash;
         UpdatePinButtonState();
 
-        if (_mode == DossierMode.Country)
-        {
-            var nation = world.NationById(_targetNationId) ?? world.Player;
-            if (nation is not null) PopulateCountry(world, nation);
-        }
+        if (target is not null) PopulateCountry(world, target);
         else if (state is not null) PopulateRegion(world, world.NationById(_targetNationId), state);
-        FitTouchDossier();
+        FitDossier();
     }
 
     private void PopulateCountry(Campaign world, Nation nation)
@@ -437,12 +445,53 @@ internal sealed partial class ShellWorkPanelView
         var observerMode = ObserverUiRules.IsObserving(world, _ctx.IsObserverMode?.Invoke() ?? false);
         var isOwn = !observerMode && world.Player?.Id == nation.Id;
         ShowFlagEmblem(nation.Tag);
+        DiplomaticBrief.Flag(_emblemHost, DiplomaticBrief.For(world, observerMode ? null : world.Player, nation));
         _titleLabel.Text = nation.DisplayName;
-        var ruler = Rulers.HeadOfState(world, nation);
         var overallRank = ResolveOverallRank(world, nation.Id);
         var rankText = overallRank > 0 ? $"№ {overallRank}" : "№ —";
-        _subtitleLabel.Text = $"{rankText} · {Loc.Get(PoliticsCore.GovernmentOf(nation).Name)} · {Loc.Get(ruler.Title)} {ruler.Name}";
+        // The overview already carries the leader and cabinet card.
+        _subtitleLabel.Text = $"{nation.Tag} · {rankText} · {Loc.Get(PoliticsCore.GovernmentOf(nation).Name)}";
 
+        PopulateCountryFigures(world, nation);
+        SetFolderTabs(isOwn
+            ? new[] { "Overview", "Society", "shell.tab_staff", "Diplomacy" }
+            : new[] { "Overview", "Society", "Decisions", "Diplomacy" });
+        ClearBodyAndFooter();
+
+        if (_activeTab == 0)
+            ShellCountryDossierView.PopulateOverview(_ctx, _bodyRows, world, nation, isOwn, OpenCountry, () => { _activeTab = 2; _lastBuildHash = null; Refresh(priority: true); });
+        else if (_activeTab == 1)
+            ShellCountryDossierView.PopulateSociety(_ctx, _bodyRows, world, nation);
+        else if (_activeTab == 2)
+        {
+            if (isOwn) ShellCountryDossierView.PopulateStaff(_ctx, _bodyRows, world, nation, () => { _lastBuildHash = null; Refresh(priority: true); });
+            else ShellCountryDossierView.PopulateDecisions(_ctx, _bodyRows, world, nation);
+        }
+        else
+            ShellCountryDossierView.PopulateDiplomacy(_ctx, _bodyRows, _feedbackLabel, world, nation, isOwn, OpenCountry, () => { _lastBuildHash = null; Refresh(priority: true); _ctx.RefreshAll?.Invoke(); });
+
+        if (isOwn)
+        {
+            QueueScreen("Laws");
+            QueueScreen("Economy");
+            QueueScreen("Trade");
+            QueueScreen("Military");
+            QueueScreen("Decisions", primary: true);
+        }
+        else
+        {
+            QueueScreen("Ledger", caption: "Reports");
+            QueueScreen("Trade");
+            QueueFooterAction(Loc.Get("Diplomacy"), true, () => { Close(); _ctx.OpenDiplomacyFor?.Invoke(nation); });
+        }
+        BuildFooterButtons();
+    }
+
+    private void QueueScreen(string screen, bool primary = false, string caption = null) =>
+        QueueFooterAction(Loc.Get(caption ?? screen), primary, () => { Close(); _ctx.OpenScreen?.Invoke(screen); });
+
+    private void PopulateCountryFigures(Campaign world, Nation nation)
+    {
         var rawDivs = 0f;
         for (var i = 0; i < world.Armies.Count; i++)
             if (world.Armies[i].NationId == nation.Id) rawDivs += world.Armies[i].Divisions;
@@ -453,40 +502,6 @@ internal sealed partial class ShellWorkPanelView
             (Fmt.People(nation.Population), Loc.Get("Population"), "shell.paper"),
             (Fmt.Money(nation.Gdp), Loc.Get("GDP"), "shell.brass_hi"),
             (Fmt.Pc($"{stabPct}% · {armyDivs} {Loc.Get("shell.div_short")}"), $"{Loc.Get("Stability")} · {Loc.Get("Army")}", stabTok));
-
-        SetFolderTabs(isOwn
-            ? new[] { "Overview", "Society", "shell.tab_staff", "Diplomacy" }
-            : new[] { "Overview", "Society", "Decisions", "Diplomacy" });
-        ClearBodyAndFooter();
-
-        if (_activeTab == 0)
-            ShellCountryDossierView.PopulateOverview(_ctx, _bodyRows, world, nation, isOwn, OpenCountry, () => { _activeTab = 2; _lastBuildSig = ""; Refresh(priority: true); });
-        else if (_activeTab == 1)
-            ShellCountryDossierView.PopulateSociety(_ctx, _bodyRows, world, nation);
-        else if (_activeTab == 2)
-        {
-            if (isOwn) ShellCountryDossierView.PopulateStaff(_ctx, _bodyRows, world, nation, () => { _lastBuildSig = ""; Refresh(priority: true); });
-            else ShellCountryDossierView.PopulateDecisions(_ctx, _bodyRows, world, nation);
-        }
-        else
-            ShellCountryDossierView.PopulateDiplomacy(_ctx, _bodyRows, _feedbackLabel, world, nation, isOwn, OpenCountry, () => { _lastBuildSig = ""; Refresh(priority: true); _ctx.RefreshAll?.Invoke(); });
-
-        if (isOwn)
-        {
-            QueueFooterAction(Loc.Get("Laws"), false, () => { Close(); _ctx.OpenScreen?.Invoke("Laws"); });
-            QueueFooterAction(Loc.Get("Economy"), false, () => { Close(); _ctx.OpenScreen?.Invoke("Economy"); });
-            QueueFooterAction(Loc.Get("Trade"), false, () => { Close(); _ctx.OpenScreen?.Invoke("Trade"); });
-            QueueFooterAction(Loc.Get("Military"), false, () => { Close(); _ctx.OpenScreen?.Invoke("Military"); });
-            QueueFooterAction(Loc.Get("Decisions"), true, () => { Close(); _ctx.OpenScreen?.Invoke("Decisions"); });
-        }
-        else
-        {
-            var capturedNation = nation;
-            QueueFooterAction(Loc.Get("Reports"), false, () => { Close(); _ctx.OpenScreen?.Invoke("Ledger"); });
-            QueueFooterAction(Loc.Get("Trade"), false, () => { Close(); _ctx.OpenScreen?.Invoke("Trade"); });
-            QueueFooterAction(Loc.Get("Diplomacy"), true, () => { Close(); _ctx.OpenDiplomacyFor?.Invoke(capturedNation); });
-        }
-        BuildFooterButtons();
     }
 
     private void PopulateRegion(Campaign world, Nation owner, ScenarioState state)
@@ -522,7 +537,7 @@ internal sealed partial class ShellWorkPanelView
 
         ShellRegionVisualsView.PopulateRegion(
             _ctx, _bodyRows, _feedbackLabel, world, owner, state, _targetProvinceId, provCount, _activeTab, isOwn,
-            () => { _lastBuildSig = ""; Refresh(priority: true); });
+            () => { _lastBuildHash = null; Refresh(priority: true); });
         if (linkLast) CountryLink();
 
         if (isOwn && !observerMode)
@@ -544,36 +559,27 @@ internal sealed partial class ShellWorkPanelView
 
     private int ResolveOverallRank(Campaign world, int nationId)
     {
-        var week = world.ElapsedDays / 7;
-        if (world.RenderSnapshot is { Version: > 0 } snap &&
-            snap.RankWeek == week &&
-            snap.RankMapRev == world.MapRevision &&
-            snap.RankWarRev == world.WarRevision &&
-            snap.NationRanksById is { Count: > 0 } snapRanks)
-        {
-            return snapRanks.GetValueOrDefault(nationId, 0);
-        }
+        var snap = world.RenderSnapshot;
+        var recent = snap is { Version: > 0, NationRanksById.Count: > 0 } && snap.RankWeek == world.ElapsedDays / 7;
+        if (recent && snap.RankMapRev == world.MapRevision && snap.RankWarRev == world.WarRevision)
+            return snap.NationRanksById.GetValueOrDefault(nationId);
 
-        if (!ReferenceEquals(_rankCacheStamp.World, world) || _rankCacheStamp.Day != world.ElapsedDays ||
-            _rankCacheStamp.Rev != world.MapRevision || _rankCacheStamp.WarRev != world.WarRevision)
+        var stamp = (world, world.ElapsedDays, world.MapRevision, world.WarRevision);
+        if (_rankCacheStamp == stamp) return _rankByNationCache.GetValueOrDefault(nationId);
+        if (world.MidStep)
         {
-            if (world.MidStep)
-            {
-                if (world.RenderSnapshot is { Version: > 0 } fbSnap &&
-                    fbSnap.RankWeek == week &&
-                    fbSnap.NationRanksById is { Count: > 0 } fbRanks)
-                    return fbRanks.GetValueOrDefault(nationId, 0);
-                return _rankByNationCache.GetValueOrDefault(nationId, 1);
-            }
-            var weights = new CountryRankings.Weights(
-                Ui.Metric("rankings.weight.economy", 42), Ui.Metric("rankings.weight.population", 14),
-                Ui.Metric("rankings.weight.field_power", 12), Ui.Metric("rankings.weight.technology", 17),
-                Ui.Metric("rankings.weight.prestige", 15));
-            _rankByNationCache.Clear();
-            foreach (var r in CountryRankings.Read(world, weights)) _rankByNationCache[r.NationId] = r.OverallRank;
-            _rankCacheStamp = (world, world.ElapsedDays, world.MapRevision, world.WarRevision);
+            if (recent) return snap.NationRanksById.GetValueOrDefault(nationId);
+            // Never borrow a ranking from a different save or invent first place.
+            return ReferenceEquals(_rankCacheStamp.World, world) ? _rankByNationCache.GetValueOrDefault(nationId) : 0;
         }
-        return _rankByNationCache.GetValueOrDefault(nationId, 1);
+        var weights = new CountryRankings.Weights(
+            Ui.Metric("rankings.weight.economy", 42), Ui.Metric("rankings.weight.population", 14),
+            Ui.Metric("rankings.weight.field_power", 12), Ui.Metric("rankings.weight.technology", 17),
+            Ui.Metric("rankings.weight.prestige", 15));
+        _rankByNationCache.Clear();
+        foreach (var r in CountryRankings.Read(world, weights)) _rankByNationCache[r.NationId] = r.OverallRank;
+        _rankCacheStamp = stamp;
+        return _rankByNationCache.GetValueOrDefault(nationId);
     }
 
     // Keep an open dossier on the picked province across a split or a reunion.
@@ -619,6 +625,8 @@ internal sealed partial class ShellWorkPanelView
 
     private void ShowRoundCategoryEmblem(string iconName)
     {
+        _emblemHost.TooltipText = "";
+        _emblemHost.AccessibilityName = "";
         _flagTex.Visible = false;
         _flagEdge.Visible = false;
         _roundEmblem.Visible = true;
