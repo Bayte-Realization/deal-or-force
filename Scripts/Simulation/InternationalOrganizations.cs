@@ -324,121 +324,6 @@ public static partial class InternationalOrganizations
 
     private static string ApplicationKey(int organizationId) => "organization_application/" + organizationId;
 
-    public static string Refusal(Campaign c, OrganizationCommand cmd)
-    {
-        if (c is null || !c.FeatureEnabled("organizations")) return Loc.Get("International organizations are disabled.");
-        var n = c.NationById(cmd.IssuerId);
-        if (!Eligible(c, n)) return Loc.Get("Only a country with land of its own can take part.");
-        if (cmd.Action == OrganizationLoans.Repayment) return OrganizationLoans.Repay(c, cmd, n, commit: false);
-        var ownCount = Memberships(c, n.Id).Count();
-        if (cmd.Action == "create")
-        {
-            if (!float.IsFinite(n.Treasury) || !float.IsFinite(c.Defines.OrganizationFoundingDeposit)) return Loc.Get("Invalid treasury or deposit.");
-            var politicalCost = FoundingPoliticalCost(c);
-            if (!float.IsFinite(politicalCost) || politicalCost < 0 || !float.IsFinite(n.PoliticalPoints))
-                return Loc.Get("Invalid political capital or founding cost.");
-            if (Charter(cmd.CharterId) is null) return Loc.Get("Choose an organization charter.");
-            if (string.IsNullOrWhiteSpace(cmd.Name) || cmd.Name.Trim().Length > 80 || cmd.Name.Any(char.IsControl)) return Loc.Get("Use a name of 1 to 80 characters.");
-            if (Active(c).Any(o => string.Equals(o.Name, cmd.Name.Trim(), StringComparison.OrdinalIgnoreCase))) return Loc.Get("An organization already uses that name.");
-            if (ownCount >= MembershipLimit(c)) return Loc.Get("This country's organization membership limit is reached.");
-            if (n.Treasury < Math.Max(0, c.Defines.OrganizationFoundingDeposit)) return Loc.Get("Not enough treasury for the founding deposit.");
-            if (n.PoliticalPoints < politicalCost) return Loc.Get("Not enough political capital to found an organization.");
-            return "";
-        }
-        var org = Active(c).FirstOrDefault(o => o.Id == cmd.OrganizationId);
-        if (org is null || Charter(org.CharterId) is null) return Loc.Get("That organization no longer exists.");
-        var member = org.Members.Contains(n.Id);
-        if (cmd.Action == "request_membership")
-        {
-            if (member || org.Invitations.Contains(n.Id)) return Loc.Get("That country is already a member or invited.");
-            if (org.Suspended.ContainsKey(n.Id)) return Loc.Get("Your country's seat is suspended; only the assembly can give it back.");
-            if (ownCount >= MembershipLimit(c)) return Loc.Get("This country's organization membership limit is reached.");
-            if (FightingMember(c, org, n.Id)) return Loc.Get("A country cannot join while fighting a member.");
-            if (org.Motion is not null) return Loc.Get("Finish the current assembly vote first.");
-            var ready = n.DecisionAvailableDay.GetValueOrDefault(ApplicationKey(org.Id));
-            if (ready > c.ElapsedDays) return Loc.Format("Another membership application can be submitted in {0} days.", ready - c.ElapsedDays);
-            return "";
-        }
-        if (cmd.Action == "withdraw_application")
-        {
-            if (member || org.Motion is not { Kind: "admission" } application ||
-                application.ProposerId != n.Id || application.TargetId != n.Id)
-                return Loc.Get("Your country has no pending membership application here.");
-            return application.EndsDay <= c.ElapsedDays ? Loc.Get("That assembly vote is closed.") : "";
-        }
-        if (cmd.Action is "join" or "decline")
-        {
-            if (member || !org.Invitations.Contains(n.Id)) return Loc.Get("There is no approved invitation to answer.");
-            if (cmd.Action == "decline") return "";
-            if (ownCount >= MembershipLimit(c)) return Loc.Get("This country's organization membership limit is reached.");
-            if (FightingMember(c, org, n.Id)) return Loc.Get("A country cannot join while fighting a member.");
-            return "";
-        }
-        // A suspended member keeps one right: to give up its seat (OrganizationDiscipline).
-        if (!member && cmd.Action == "leave" && org.Suspended.ContainsKey(n.Id)) return "";
-        if (!member) return Loc.Get("Only members can decide the organization's affairs.");
-        if (cmd.Action == "leave") return "";
-        // A membership crisis: demanding better terms, or buying a member back (OrganizationCrises).
-        if (cmd.Action == "demand_terms") return OrganizationCrises.DemandRefusal(c, org, n);
-        if (cmd.Action == "concede") return OrganizationCrises.ConcedeRefusal(c, org, n);
-        if (cmd.Action == "defend")
-        {
-            var war = c.Wars.Find(w => w.Id == cmd.WarId && !w.Ended);
-            if (war is null || war.CivilConflict || war.Limited || war.Involves(n.Id) || Charter(org.CharterId)?.Defence != true ||
-                org.Cohesion < .25f || !org.Members.Any(war.IsDefending)) return Loc.Get("There is no active collective-defence call for this country.");
-            foreach (var enemy in war.EnemiesOf(war.DefenderId))
-                if (!CampaignDiplomacy.CanDeclareWar(c, n.Id, enemy, out var why, onOwnInitiative: false)) return why;
-            return "";
-        }
-        if (cmd.Action == "vote") return org.Motion is null || org.Motion.Id != cmd.MotionId || org.Motion.EndsDay <= c.ElapsedDays
-            ? Loc.Get("That assembly vote is closed.") : "";
-        if (cmd.Action != "propose") return Loc.Get("Unknown organization action.");
-        if (org.Motion is not null) return Loc.Get("Finish the current assembly vote first.");
-        if (cmd.Kind == "doctrine")
-        {
-            if (Doctrine(cmd.Subject) is null) return Loc.Get("Choose an organization doctrine.");
-            if (string.Equals(org.DoctrineId, cmd.Subject, StringComparison.OrdinalIgnoreCase)) return Loc.Get("That doctrine is already in force.");
-            return "";
-        }
-        var target = c.NationById(cmd.TargetId);
-        if (cmd.Kind == OrganizationLoans.Kind) return OrganizationLoans.Refusal(c, org, target, n.Id, cmd.Amount, FundTerms.From(cmd));
-        if (!Eligible(c, target)) return Loc.Get("Choose a living country.");
-        if (cmd.Kind is "suspend" or "expel" or "readmit")
-        {
-            if (target.Id == n.Id) return Loc.Get("A member cannot table a motion on its own seat.");
-            if (cmd.Kind == "suspend" && !org.Members.Contains(target.Id)) return Loc.Get("Only a seated member can be suspended.");
-            if (cmd.Kind == "suspend" && org.Members.Count < 3) return Loc.Get("Too few members to sit in judgement of one of them.");
-            if (cmd.Kind == "expel" && !org.Members.Contains(target.Id) && !org.Suspended.ContainsKey(target.Id))
-                return Loc.Get("Only a member can be expelled.");
-            if (cmd.Kind == "readmit" && !org.Suspended.ContainsKey(target.Id)) return Loc.Get("That country's seat is not suspended.");
-            return "";
-        }
-        if (cmd.Kind == "admission")
-        {
-            if (org.Members.Contains(target.Id) || org.Invitations.Contains(target.Id)) return Loc.Get("That country is already a member or invited.");
-            if (org.Suspended.ContainsKey(target.Id)) return Loc.Get("That country's seat is suspended; vote to give it back instead.");
-            if (FightingMember(c, org, target.Id)) return Loc.Get("A country cannot join while fighting a member.");
-            return "";
-        }
-        if (cmd.Kind == "sanction")
-        {
-            if (org.Members.Contains(target.Id)) return Loc.Get("An organization cannot vote collective sanctions against its own member.");
-            if (org.Members.All(id => CampaignDiplomacy.Peek(c, id, target.Id)?.EmbargoBy(id) == true))
-                return Loc.Get("Every member already enforces an embargo on that country.");
-            return "";
-        }
-        if (cmd.Kind == "lift_sanction")
-        {
-            if (!org.Members.Any(id => CampaignDiplomacy.Peek(c, id, target.Id)?.EmbargoBy(id) == true))
-                return Loc.Get("No member is enforcing an embargo on that country.");
-            return "";
-        }
-        if (cmd.Kind != "grant" || !org.Members.Contains(target.Id)) return Loc.Get("A common-fund grant must name a member.");
-        if (!float.IsFinite(cmd.Amount) || cmd.Amount <= 0 || cmd.Amount > org.Budget ||
-            !float.IsFinite(target.Treasury + cmd.Amount)) return Loc.Get("The grant must fit the existing common fund.");
-        return "";
-    }
-
     public static void Apply(Campaign c, OrganizationCommand cmd)
     {
         cmd.Changed = false;
@@ -505,7 +390,7 @@ public static partial class InternationalOrganizations
 
     public static bool WouldJoin(Campaign c, InternationalOrganization org, Nation target)
     {
-        if (Memberships(c, target.Id).Count() >= MembershipLimit(c)) return false;
+        if (AtMembershipLimit(c, target.Id)) return false;
         if (FightingMember(c, org, target.Id)) return false;
         return org.Cohesion >= .35f && target.Treasury >= Dues(c, org, target) * 4 &&
             org.Members.Average(id => CampaignDiplomacy.Peek(c, id, target.Id)?.Opinion ?? 0) >= 5;

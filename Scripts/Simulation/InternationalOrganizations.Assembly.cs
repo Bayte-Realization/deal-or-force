@@ -169,9 +169,7 @@ public static partial class InternationalOrganizations
 
     private static bool Invite(Campaign c, InternationalOrganization org, int target)
     {
-        if (org.Members.Contains(target) || org.Invitations.Contains(target) || org.Suspended.ContainsKey(target))
-            return false;
-        if (FightingMember(c, org, target)) return false;
+        if (AdmissionRefusal(c, org, target).Length > 0) return false;
         org.Invitations.Add(target);
         return true;
     }
@@ -185,8 +183,7 @@ public static partial class InternationalOrganizations
 
     private static bool PayGrant(InternationalOrganization org, Nation target, float amount)
     {
-        if (!org.Members.Contains(target.Id) || !(amount > 0 && amount <= org.Budget)) return false;
-        if (!float.IsFinite(target.Treasury + amount)) return false;
+        if (!org.Members.Contains(target.Id) || !AffordableGrant(org, target, amount)) return false;
         org.Budget -= amount;
         target.Treasury += amount;
         OrganizationLedger.Book(org, OrganizationFlow.Grants, -amount);

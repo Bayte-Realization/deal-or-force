@@ -199,10 +199,10 @@ public static partial class InternationalOrganizations
         }
     }
 
-    private static bool NameUsed(List<InternationalOrganization> active, string name)
+    private static bool NameUsed(List<InternationalOrganization> organizations, string name)
     {
-        foreach (var org in active)
-            if (string.Equals(org.Name, name, StringComparison.OrdinalIgnoreCase)) return true;
+        foreach (var org in organizations)
+            if (!org.Dissolved && string.Equals(org.Name, name, StringComparison.OrdinalIgnoreCase)) return true;
         return false;
     }
 
