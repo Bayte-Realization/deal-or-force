@@ -521,6 +521,7 @@ public static partial class TradeNetwork
         work.FiledCount = campaign.TradeRoutes.Count;
         work.IndexReady = true;
         ImportIndexBuilds++;
+        TraceSettledWeek(campaign);
 
         void PrepareCommodities(int from, int to)
         {
@@ -532,6 +533,10 @@ public static partial class TradeNetwork
             }
         }
     }
+
+    // SimBench inspects the actual order book here, before prices and policy
+    // can change. In the client the compiler erases this call.
+    static partial void TraceSettledWeek(Campaign campaign);
 
     private static int PreparePartnerLists(TradeWorkspace work, int commodityCount, int slotsLen)
     {

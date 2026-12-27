@@ -1,0 +1,10 @@
+{
+  "FuelServices": {
+    "name": "Grid supply works",
+    "description": "Trial project. Tests a later expansion of the civilian power supply chain.",
+    "cost": 2.45,
+    "days": 240,
+    "capacity_gain": 0,
+    "jobs": 0.009
+  }
+}

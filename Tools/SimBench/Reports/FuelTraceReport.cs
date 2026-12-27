@@ -10,7 +10,7 @@ namespace DealOrForce.Tools;
 internal sealed class FuelTraceReport
 {
     [SimBenchReport("--fuel-trace", SimBenchPhase.PostOpening, Order = 9429,
-        Description = "K01 weekly nuclear fuel, bilateral routes and construction. Pass a new directory after the flag. Add --fuel-breakdown for primary, recovered and demand accounts (K02–K04).")]
+        Description = "K01 weekly nuclear fuel, trade and sites. Add --fuel-breakdown (K02–K04), --fuel-settlement (K05) or --fuel-project <building-id> [--order-project] (K06).")]
     public static int Run(SimBenchContext ctx)
     {
         var path = ctx.Arg("--fuel-trace");
@@ -20,6 +20,16 @@ internal sealed class FuelTraceReport
             Console.Error.WriteLine("Use --fuel-trace <new-directory> alone with a catalogue containing NuclearFuel.");
             return 2;
         }
+        BuildingKind kind = default;
+        if (ctx.Has("--fuel-project") || ctx.Has("--order-project"))
+        {
+            if (ctx.Days < FuelProject.OrderDay || !ctx.Has("--fuel-project") ||
+                !BuildingCatalog.TryParse(ctx.Arg("--fuel-project") ?? "", out kind) || ctx.Has("--fuel-breakdown"))
+            {
+                Console.Error.WriteLine("K06 needs at least 731 days and --fuel-project <building-id> [--order-project], independently of --fuel-breakdown.");
+                return 2;
+            }
+        }
         Directory.CreateDirectory(path);
         using var weeks = Open("weekly", SummaryHeader);
         using var dates = Open("anniversaries", SummaryHeader);
@@ -28,9 +38,15 @@ internal sealed class FuelTraceReport
         using var built = Open("completed", "day,sequence,actor,building,place,power_plant");
         using var queue = Open("projects", "day,action,project,actor,state,building,cost,paid,progress");
         using var breakdown = ctx.Has("--fuel-breakdown") ? new FuelBreakdown(ctx.Campaign, fuel, Open) : null;
+        using var ledger = ctx.Has("--fuel-settlement") ? new TradeNetwork.SupplyLedger(ctx.Campaign, fuel, Open) : null;
+        using var project = ctx.Has("--fuel-project") ? new FuelProject(kind, fuel, ctx.Has("--order-project"), Open) : null;
         var observer = new FuelTraceReport(fuel, weeks, dates, nations, trades, built, queue);
         observer._breakdown = breakdown;
-        var status = FuelSeries.Advance(ctx, observer.Observe);
+        var status = FuelSeries.Advance(ctx, world =>
+        {
+            project?.Observe(world);
+            observer.Observe(world);
+        });
         if (status == 0)
             Console.WriteLine($"FUEL_TRACE weeks={observer._weeks} routes={observer._routes} completed={observer._completed} plants={observer._plantsAdded}");
         return status;

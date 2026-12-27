@@ -1,0 +1,32 @@
+{
+  "grid_service": {
+    "good": "NuclearFuel",
+    "byproduct": true,
+    "output": {
+      "FuelServices": 0.56
+    },
+    "needs": {
+      "Uranium": 0,
+      "Chemicals": 0,
+      "Energy": 0
+    }
+  },
+  "grid_service_power": {
+    "good": "Energy",
+    "demand": {
+      "FuelServices": 0.21
+    }
+  },
+  "grid_service_chemicals": {
+    "good": "Chemicals",
+    "demand": {
+      "FuelServices": 0.11
+    }
+  },
+  "grid_service_ore": {
+    "good": "Uranium",
+    "demand": {
+      "FuelServices": 0.19
+    }
+  }
+}
