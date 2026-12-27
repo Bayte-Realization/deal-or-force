@@ -11,7 +11,7 @@ namespace DealOrForce.Tools;
 internal static class LongCampaignWatchReport
 {
     [SimBenchReport("--long-campaign-watch", SimBenchPhase.PreWarm,
-        Description = "DAYS SEED --scenario ID --watch-save-dir DIR [--watch-save-years N] [--watch-end-year YYYY] [--watch-fiscal]")]
+        Description = "DAYS SEED --scenario ID --watch-save-dir DIR [--watch-save-years N] [--watch-end-year YYYY] [--watch-fiscal] [--watch-ahead 1..28]")]
     public static int Run(SimBenchContext ctx)
     {
         var c = ctx.Campaign;
@@ -24,6 +24,7 @@ internal static class LongCampaignWatchReport
                 c.ElapsedDays != 0 || c.ScenarioId != ctx.Arg("--scenario"))
                 throw new ArgumentException("Supply positive DAYS and a fresh --scenario, without date, load, split or warm overrides.");
             CheckWorld(ctx);
+            var continuation = new CheckpointContinuation(ctx);
             var start = Calendar(c);
             var target = start.AddDays(days);
             var interval = ctx.Has("--watch-save-years") ? ctx.IntArg("--watch-save-years", 0) : 10;
@@ -81,7 +82,7 @@ internal static class LongCampaignWatchReport
                     Console.Out.Flush();
                     if (completed == 0 || final || (c.Date.Year - start.Year) % interval == 0)
                     {
-                        Checkpoint(c, folder, checkpoints % 2 == 0 ? "watch_a" : "watch_b");
+                        Checkpoint(c, folder, checkpoints % 2 == 0 ? "watch_a" : "watch_b", continuation);
                         checkpoints++;
                     }
                     if (final) break;
@@ -98,11 +99,13 @@ internal static class LongCampaignWatchReport
                 if (c.ElapsedDays != completed + 1 || Calendar(c) != start.AddDays(completed + 1))
                     throw new InvalidDataException($"Clock mismatch, expected day {completed + 1} at {start.AddDays(completed + 1)}.");
                 completed++;
+                continuation.Compare(c);
                 var ms = (tick.ElapsedTicks - before) * 1000.0 / Stopwatch.Frequency;
                 if (ms > worstMs) { worstMs = ms; worstDay = completed; }
             }
             if (completed != days || Calendar(c) != target || c.ElapsedDays != days)
                 throw new InvalidDataException("Incomplete campaign.");
+            continuation.Finish(ctx);
             Console.WriteLine($"WATCH_PASS scenario={c.ScenarioId} days={completed}/{days} start={start} date={target} checkpoints={checkpoints} wall_s={elapsed.Elapsed.TotalSeconds:F1}");
             return 0;
         }
@@ -128,7 +131,10 @@ internal static class LongCampaignWatchReport
         int landed = 0, movementLanded = 0, movementLandless = 0, otherLandless = 0;
         int arrears = 0, interest = 0, spending = 0, low = 0;
         long population = 0, arrearsPopulation = 0, lowPopulation = 0;
-        double gdp = 0, treasury = 0, debt = 0, stability = 0, weighted = 0;
+        double gdp = 0, treasury = 0, debt = 0, stability = 0, weighted = 0, gross = 0, employedMillions = 0;
+        foreach (var state in c.States)
+            if (owners.Contains(state.NationMapIndex))
+                employedMillions += c.HouseholdStaffingEnabled ? MarketSystem.WorkersAvailable(state) : MarketSystem.LegacyWorkersAvailable(state);
         foreach (var n in c.Nations)
         {
             if (!owners.Contains(n.MapIndex))
@@ -141,6 +147,7 @@ internal static class LongCampaignWatchReport
             if (n.Movement is not null) movementLanded++;
             population += n.Population;
             gdp += n.Gdp;
+            gross += n.GrossOutput;
             treasury += n.Treasury;
             debt += n.PublicDebt;
             stability += n.Stability;
@@ -166,7 +173,7 @@ internal static class LongCampaignWatchReport
         Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"WATCH_FISCAL scenario={c.ScenarioId} seed={c.Seed} date={Calendar(c)} day={completed}/{days} " +
             $"landed={landed} movement_landed={movementLanded} movement_landless={movementLandless} other_landless={otherLandless} " +
-            $"population={population} gdp={gdp:F6} treasury={treasury:F6} debt={debt:F6} " +
+            $"population={population} gdp={gdp:F6} treasury={treasury:F6} debt={debt:F6} workers_millions={employedMillions:F6} weekly_output={gross:F6} " +
             $"arrears={arrears} arrears_population={arrearsPopulation} interest_arrears={interest} spending_arrears={spending} " +
             $"low_stability={low} low_stability_population={lowPopulation} " +
             $"stability_unweighted={Mean(stability, landed)} stability_weighted={Mean(weighted, population)}"));
@@ -193,7 +200,7 @@ internal static class LongCampaignWatchReport
     internal static string Signature(Campaign c) =>
         $"{c.ScenarioId}/{c.Seed}/{Calendar(c).DayNumber}/{c.Date.Hour}/{c.ElapsedDays}/{c.MapId}/{c.ProvinceMap.ProvinceCount}/{c.HistoricalEra?.Id}/{c.Random.State}/{CampaignFingerprint.Of(c):X16}";
 
-    private static void Checkpoint(Campaign c, string folder, string slot)
+    private static void Checkpoint(Campaign c, string folder, string slot, CheckpointContinuation continuation)
     {
         var clock = Stopwatch.StartNew();
         var expected = Signature(c);
@@ -211,6 +218,11 @@ internal static class LongCampaignWatchReport
         foreach (var arg in new[] { "1", c.Seed.ToString(CultureInfo.InvariantCulture), "--scenario", c.ScenarioId,
                      "--load", folder, slot, "--watch-verify-checkpoint", expected })
             info.ArgumentList.Add(arg);
+        if (continuation.Days > 0)
+        {
+            info.ArgumentList.Add(CheckpointContinuation.Flag);
+            info.ArgumentList.Add(continuation.Days.ToString(CultureInfo.InvariantCulture));
+        }
         using var verifier = Process.Start(info) ?? throw new IOException("Could not start checkpoint verifier.");
         var stdout = verifier.StandardOutput.ReadToEndAsync();
         var stderr = verifier.StandardError.ReadToEndAsync();
@@ -227,6 +239,7 @@ internal static class LongCampaignWatchReport
         if (verifier.ExitCode == 0 && !details.Contains("equal=True", StringComparison.Ordinal))
             throw new InvalidDataException("Checkpoint verifier returned no successful comparison.");
         if (verifier.ExitCode != 0) throw new InvalidDataException($"Checkpoint verification exited {verifier.ExitCode}.");
+        continuation.ReadReply(details, c.ElapsedDays);
         var pointer = Path.Combine(folder, "last-safe.txt");
         File.WriteAllText(pointer + ".new", $"{slot}{Environment.NewLine}{expected}{Environment.NewLine}");
         File.Move(pointer + ".new", pointer, true);
@@ -242,6 +255,8 @@ internal static class LongCampaignWatchReport
         var actual = Signature(ctx.Campaign);
         var expected = ctx.Arg("--watch-verify-checkpoint");
         Console.WriteLine($"WATCH_LOAD expected={expected} actual={actual} equal={actual == expected}");
-        return actual == expected ? 0 : 1;
+        if (actual != expected) return 1;
+        new CheckpointContinuation(ctx).WriteReply(ctx);
+        return 0;
     }
 }
