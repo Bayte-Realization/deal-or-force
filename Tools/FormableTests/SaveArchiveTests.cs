@@ -67,6 +67,8 @@ internal static class SaveArchiveTests
             && File.ReadAllBytes(backup).SequenceEqual(firstBytes) && File.ReadAllBytes(first).SequenceEqual(latestBytes),
             "opening the older version leaves both files intact");
         File.WriteAllText(first, "{");
+        Check(SaveSystem.PreviousCard(root, "regular")?.DisplayName == "Brno"
+            && SaveSystem.PreviousCard(root, "Reg ular") is null, "only the exact damaged slot offers its backup");
         Check(!SaveSystem.Load(root, "regular", "manifest").Success &&
             SaveSystem.LoadPrevious(root, "regular", "manifest").Success, "corruption never causes silent time travel");
         File.Delete(first);
@@ -75,6 +77,7 @@ internal static class SaveArchiveTests
             "a backup is still available after the primary file goes missing");
         File.WriteAllBytes(first, latestBytes);
         File.WriteAllBytes(backup, latestBytes.AsSpan(0, 7).ToArray());
+        Check(SaveSystem.PreviousCard(root, "regular") is null, "an unreadable backup has no recovery shortcut");
         Check(!SaveSystem.LoadPrevious(root, "regular", "manifest").Success &&
             SaveSystem.Load(root, "regular", "manifest").Success, "a damaged backup never replaces the selected save");
         var late = Path.Combine(root, "regular.dofsave.json");

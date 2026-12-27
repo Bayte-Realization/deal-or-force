@@ -132,11 +132,11 @@ internal static class SaveContainer
         var format = BinaryPrimitives.ReadUInt16LittleEndian(fixedPart[8..]);
         var count = fixedPart[10];
         if (version > ContainerVersion)
-            throw new InvalidDataException("This save was written by a newer version of the game.");
+            throw new InvalidDataException(Loc.Get("save.load.newer"));
         // The length is a u16, so a damaged one costs at most 64 KB to read before the
         // checksum refuses it; only a length too short for its own section table is caught here.
         if (length < FixedHeaderLength + count * SectionEntryLength)
-            throw new InvalidDataException("The save's header is damaged.");
+            throw new InvalidDataException(Loc.Get("save.load.header"));
         var raw = new byte[length];
         fixedPart.CopyTo(raw);
         file.ReadExactly(raw, FixedHeaderLength, length - FixedHeaderLength);
@@ -148,11 +148,11 @@ internal static class SaveContainer
             var entry = raw.AsSpan(FixedHeaderLength + i * SectionEntryLength, SectionEntryLength);
             var stored = BinaryPrimitives.ReadInt64LittleEndian(entry[4..]);
             var expanded = BinaryPrimitives.ReadInt64LittleEndian(entry[12..]);
-            if (stored < 0 || expanded < 0) throw new InvalidDataException("The save's header is damaged.");
+            if (stored < 0 || expanded < 0) throw new InvalidDataException(Loc.Get("save.load.header"));
             sections[i] = new Section(entry[0], entry[1], entry[2], offset, stored, expanded);
             offset += stored;
         }
-        if (offset > file.Length) throw new InvalidDataException("The save is shorter than its header says; it was not written to the end.");
+        if (offset > file.Length) throw new InvalidDataException(Loc.Get("save.load.truncated"));
         return new Header(length, version, format, checksum, sections, raw);
     }
 
@@ -337,18 +337,18 @@ internal static class SaveContainer
                 }
                 raw.Drain();
                 if (raw.Count != section.RawLength)
-                    throw new InvalidDataException("A section of the save expands to a different length than its header says.");
+                    throw new InvalidDataException(Loc.Get("save.load.length"));
             }
             // Whatever the decoder did not need (and every unknown section) still goes through
             // the checksum: the sum is over the file as stored, not over what was understood.
             stored.Drain();
             if (stored.Count != section.StoredLength)
-                throw new InvalidDataException("The save is shorter than its header says; it was not written to the end.");
+                throw new InvalidDataException(Loc.Get("save.load.truncated"));
         }
         var expected = Checksum(header.Raw, bodyHash.GetHashAndReset());
         if (!expected.AsSpan().SequenceEqual(header.Checksum))
-            throw new InvalidDataException("Save checksum mismatch; the file may be incomplete or corrupted.");
-        if (graph is null) throw new InvalidDataException("The save has no campaign section.");
+            throw new InvalidDataException(Loc.Get("save.load.checksum"));
+        if (graph is null) throw new InvalidDataException(Loc.Get("save.load.no_world"));
         return (graph, history ?? new Dictionary<int, List<NationHistorySample>>(), population);
     }
 

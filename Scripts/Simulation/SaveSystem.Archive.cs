@@ -25,6 +25,19 @@ public static partial class SaveSystem
     public static IReadOnlyList<SaveMetadata> List(string root) => Archive(root, previous: false);
     public static IReadOnlyList<SaveMetadata> ListPrevious(string root) => Archive(root, previous: true);
 
+    // A recovery hint must belong to this exact slot. Never offer an unrelated
+    // import whose display name happens to normalise to the same spelling.
+    public static SaveMetadata PreviousCard(string root, string slot)
+    {
+        if (string.IsNullOrEmpty(slot)) return null;
+        try
+        {
+            return LatestFiles(root, previous: true).TryGetValue(slot, out var file)
+                ? ReadSlotCard(root, file, previous: true) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
     private static IReadOnlyList<SaveMetadata> Archive(string root, bool previous)
     {
         var entries = new List<SaveMetadata>();

@@ -456,6 +456,11 @@ public partial class MainMenuScene : Control
         BuildArchive();
         Resized += LayoutMainMenuChrome;
         LayoutMainMenuChrome();
+        if (_recoverySlot is { } slot)
+        {
+            _recoverySlot = null;
+            ShowArchive(slot);
+        }
         StartupIntro.AttachIfNeeded(this);
         ExportVerification.AttachIfRequested(this);
         TryStartCompatShaderPrewarm();
@@ -1240,7 +1245,9 @@ public partial class MainMenuScene : Control
     /// Leave a campaign and come back here. Called by the campaign scene rather than by
     /// anything on this screen, so the two halves agree on one path between them.
     /// </summary>
-    public static void ReturnTo(SceneTree tree)
+    public static void ReturnTo(SceneTree tree) => ReturnTo(tree, null);
+
+    internal static void ReturnTo(SceneTree tree, string recoverySlot)
     {
         Wanted = MenuIntent.None;
         WantedScenarioId = "";
@@ -1251,7 +1258,9 @@ public partial class MainMenuScene : Control
         int? before = tree?.CurrentScene is DealOrForceGame && PlatformProfile.Current?.IsAndroid == true
             ? GC.CollectionCount(GC.MaxGeneration)
             : null;
-        _generationAtReturn = tree?.ChangeSceneToFile(MenuScene) == Error.Ok ? before : null;
+        var changed = tree?.ChangeSceneToFile(MenuScene) == Error.Ok;
+        _recoverySlot = changed ? recoverySlot : null;
+        _generationAtReturn = changed ? before : null;
     }
 
     /// <summary>

@@ -2560,14 +2560,23 @@ static class AndroidPlatformTests
             Check(MapCatalog.TryGet(MapCatalog.CompactId, out var compact) && compact.CompiledProvinceCount > 0,
                 "Compact has a compiled province count for direct mobile restore");
             var header = new SaveMetadata { Slot = "sample", MapId = compact.Id, ProvinceCount = compact.CompiledProvinceCount };
-            bool Direct() => MobileFirstBootDefaults.CanRestoreDirectly(header, compact, true, false);
+            bool Direct() => MobileFirstBootDefaults.CanRestoreDirectly(header, compact, hasMods: false);
             Check(Direct() &&
-                !MobileFirstBootDefaults.CanRestoreDirectly(header, compact, false, false) &&
-                !MobileFirstBootDefaults.CanRestoreDirectly(header, compact, true, true) &&
-                !MobileFirstBootDefaults.CanRestoreDirectly(latest, compact, true, false) &&
-                !MobileFirstBootDefaults.CanRestoreDirectly(null, compact, true, false) &&
-                !MobileFirstBootDefaults.CanRestoreDirectly(header, compact with { IsMod = true }, true, false),
-                "only unmodified Android Compact saves qualify for direct restore");
+                !MobileFirstBootDefaults.CanRestoreDirectly(header, compact, hasMods: true) &&
+                !MobileFirstBootDefaults.CanRestoreDirectly(latest, compact, false) &&
+                !MobileFirstBootDefaults.CanRestoreDirectly(null, compact, false) &&
+                !MobileFirstBootDefaults.CanRestoreDirectly(header, compact with { IsMod = true }, false) &&
+                !MobileFirstBootDefaults.CanRestoreDirectly(header, compact with { IsBuiltIn = false }, false),
+                "direct restore requires a matching stock pack and unmodified game");
+            foreach (var id in new[] { MapCatalog.StandardId, MapCatalog.TacticalId, MapCatalog.CompactId })
+            {
+                Check(MapCatalog.TryGet(id, out var pack) && pack.CompiledProvinceCount > 0, "shipped map stamp " + id);
+                var matching = new SaveMetadata { Slot = "sample", MapId = pack.Id, ProvinceCount = pack.CompiledProvinceCount };
+                Check(MobileFirstBootDefaults.CanRestoreDirectly(matching, pack, false), "direct restore for " + id);
+                matching.MapId = "unrecognised";
+                Check(!MobileFirstBootDefaults.CanRestoreDirectly(matching, pack with { Id = matching.MapId }, false),
+                    "a third-party pack cannot borrow a shipping stamp " + id);
+            }
             header.ProvinceCount++;
             Check(!Direct(), "a conflicting province count keeps the full map validation route");
             header.ProvinceCount--;

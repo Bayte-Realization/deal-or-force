@@ -467,11 +467,17 @@ public partial class DealOrForceGame
         }, canReturn: true, onFailureDismissed: ReturnToMainMenuIfNoSurface);
         if (!restored && !_isLoading) ReturnToMainMenuIfNoSurface();
     }
+    private bool NoCampaignSurface => !_campaignInProgress && (_hudLayer is null || !_hudLayer.Visible) &&
+        (_pickerLayer is null || !_pickerLayer.Visible) && (_saveLoadLayer is null || !_saveLoadLayer.Visible);
+
     private void ReturnToMainMenuIfNoSurface()
     {
-        if (!_campaignInProgress && (_hudLayer is null || !_hudLayer.Visible) &&
-            (_pickerLayer is null || !_pickerLayer.Visible) && (_saveLoadLayer is null || !_saveLoadLayer.Visible))
-            ShowMainMenu();
+        if (NoCampaignSurface) ShowMainMenu();
+    }
+
+    private sealed class RejectedSave(string message, SaveMetadata backup) : System.InvalidOperationException(message)
+    {
+        internal SaveMetadata Backup { get; } = backup;
     }
 
     private System.Threading.Tasks.Task RestoreCampaignFromSlot(string slot) =>
@@ -506,12 +512,13 @@ public partial class DealOrForceGame
         if (!result.Success)
         {
             if (IsInstanceValid(_saveStatus)) _saveStatus.Text = result.Warning;
-            throw new System.InvalidOperationException(result.Warning);
+            var backup = !previous && (atBoot || NoCampaignSurface) ? SaveSystem.PreviousCard(root, slot) : null;
+            throw new RejectedSave(result.Warning, backup);
         }
         await LoadingPhase("Restoring countries, armies and orders", atBoot ? 40 : 70);
         // A mid-game failure cannot safely return to the previous world.
         // Cold entry instead dismisses to the independent front menu.
-        _loadingCanReturn = atBoot;
+        _loadingCanReturn = atBoot || NoCampaignSurface;
         if (_campaign is not null) _campaign.Changed -= Refresh;
         _campaign = result.Campaign;
         ApplySkinOverlay();
@@ -565,7 +572,7 @@ public partial class DealOrForceGame
         // The save's own step and autosave, not whatever the player has set since - and for
         // a save written before campaigns kept their options, the player's current ones,
         // which the first read writes into it.
-        if (atBoot) ApplyAllSettings();
+        if (atBoot) ApplyAllSettings(preserveMap: true);
         else
             foreach (var definition in SettingsCatalog.All)
                 if (definition.Campaign) ApplySetting(definition.Id);

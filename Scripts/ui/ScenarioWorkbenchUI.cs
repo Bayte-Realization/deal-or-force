@@ -310,7 +310,6 @@ public partial class DealOrForceGame
             ApplyAllSettings();
             next.IsPaused = true;
             Refresh();
-            await LoadingPhase("Ready", 100);
         }, true);
 
     private void CreateScenarioCopy()

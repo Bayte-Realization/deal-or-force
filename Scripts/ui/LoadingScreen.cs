@@ -150,6 +150,7 @@ public partial class LoadingScreen : Control
         _heading.HorizontalAlignment = HorizontalAlignment.Center;
         _body.AddChild(_heading);
         _stage = Text("Opening the archive", 16, MenuChromeTheme.PaperDim, serif: true);
+        _stage.Name = "LoadingStage";
         _stage.HorizontalAlignment = HorizontalAlignment.Center;
         _body.AddChild(_stage);
         _progress = new ProgressBar
@@ -275,15 +276,32 @@ public partial class LoadingScreen : Control
         _progress.Value = completed;
     }
 
-    public void ShowFailure(string message, bool canReturn, System.Action dismiss)
+    public void ShowFailure(string message, bool canReturn, System.Action dismiss, bool toMenu = false,
+        System.Action reviewBackup = null)
     {
         _heading.Text = Loc.Get("Loading could not be completed");
+        _progress.Hide();
         _stage.MaxLinesVisible = 3;
         _stage.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        _stage.Text = Loc.Get(message);
+        var lead = Loc.Format("save.load.error", "").TrimEnd();
+        _stage.Text = message.StartsWith(lead, System.StringComparison.Ordinal) && message.Length > lead.Length
+            ? message[lead.Length..].TrimStart() : Loc.Get(message);
         _detail.Text = Loc.Get("Details have been written to the error log.");
-        _dismiss.Text = Loc.Get(canReturn ? "Return to game" : "Quit to desktop");
+        _dismiss.Text = Loc.Get(toMenu ? "Return to main menu" : canReturn ? "Return to game" : "Quit to desktop");
         _dismiss.Pressed += dismiss;
+        if (reviewBackup is not null)
+        {
+            _detail.Text = Loc.Get("save.load.review_hint");
+            var previous = new Button
+            {
+                Name = "ReviewPreviousSave", Text = Loc.Get("save.load.review"), CustomMinimumSize = new Vector2(0, 48)
+            };
+            MenuChromeTheme.StylePrimaryCta(previous, 15, serif: true);
+            previous.Pressed += reviewBackup;
+            _body.AddChild(previous);
+            _body.MoveChild(previous, _dismiss.GetIndex());
+            MenuChromeTheme.StyleTabButton(_dismiss, false);
+        }
         _dismiss.Show();
         _dismiss.GrabFocus();
         Layout();

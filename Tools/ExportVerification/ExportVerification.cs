@@ -286,6 +286,14 @@ public partial class ExportVerification : Node
                 ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                 return;
             }
+            if (args.Contains("--verify-restore-path-only"))
+            {
+                if (!HasIsolatedDocuments) throw new InvalidOperationException("Restore path verification requires an isolated documents profile.");
+                await VerifyRestorePath((MainMenuScene)tree.CurrentScene);
+                GD.Print($"EXPORT_VERIFY failures={_failures}");
+                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                return;
+            }
             if (args.Contains("--verify-scenario-workshop-only"))
             {
                 if (!HasIsolatedDocuments) throw new InvalidOperationException("Scenario workshop requires an isolated documents profile.");

@@ -154,8 +154,24 @@ public partial class DealOrForceGame : Control
             SetProcessUnhandledInput(false);
             return;
         }
-        var bootClock = System.Diagnostics.Stopwatch.StartNew();
-        DealOrForce.Platform.GodotPlatformBridge.EnsureInitialized();
+        try
+        {
+            InstallCampaignHost();
+            await EnterFromFrontMenu();
+        }
+        catch (Exception exception)
+        {
+            // A setup or navigation failure must not leave the map as the
+            // only surface. Failures inside the loading cover have their own UI.
+            if (!IsInstanceValid(this) || !IsInsideTree()) return;
+            GD.PushError($"[dof] campaign entry failed: {exception}");
+            MainMenuScene.ReturnTo(GetTree());
+        }
+    }
+
+    private void InstallCampaignHost()
+    {
+        Platform.GodotPlatformBridge.EnsureInitialized();
         ApplicationExit.Ensure(this);
         TreeExiting += OnGameTreeExiting;
         InterfaceSkin.Changed += InvalidateWorkspaceStyle;
@@ -169,7 +185,7 @@ public partial class DealOrForceGame : Control
         TouchSliderGuard.Install(GetTree());
         TooltipKeeper.Install(GetTree());
         MemoryCensus.InstallWatch(GetTree());
-        if (DealOrForce.Platform.PlatformProfile.Current?.IsMobile == true ||
+        if (Platform.PlatformProfile.Current?.IsMobile == true ||
             RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility")
         {
             GetViewport().UseHdr2D = false;
@@ -179,139 +195,6 @@ public partial class DealOrForceGame : Control
         // A campaign's own options are read from whichever campaign is on screen now - asked
         // each time, so a loaded save or a new scenario is never answered for by the last one.
         Simulation.SettingsCatalog.CurrentCampaign = () => _campaign;
-        var workshopBoot = MainMenuScene.Wanted == MenuIntent.Scenarios;
-        var restoredAtBoot = false;
-        var loaded = await RunLoadingOperation(workshopBoot ? "Scenarios & workshop" : "Preparing the world", async () =>
-        {
-            GamePaths.Prepare();
-            StartDiagnostics();
-            Simulation.SimProfiler.Enabled = string.Equals(System.Environment.GetEnvironmentVariable("DOF_PROFILE_SCOPES"), "1", StringComparison.Ordinal);
-            Simulation.PlayerSettings.UseDirectory(GamePaths.Settings);
-            Simulation.Shell.ShellSettingsMigration.ApplyOnce();
-            Simulation.MobileFirstBootDefaults.ApplyOnce(IsMobilePlatform);
-            // Phones with <= 6 GB: compact map and mobile tempo on first launch, never over a saved choice.
-            DealOrForce.Platform.GodotPlatformBridge.ApplyCompactFastFirstLaunchPresetIfUnset();
-            await LoadingPhase("Loading interface and content catalogs", 10);
-            // Resolve/migrate old saves only after the first loading frame is visible.
-            GD.Print($"[dof] saves: {SaveRoot}");
-            InitializeModding();
-            var catalogClock = System.Diagnostics.Stopwatch.StartNew();
-            await System.Threading.Tasks.Task.WhenAll(
-                System.Threading.Tasks.Task.Run(() => Simulation.SpriteCatalog.Load(force: false, notify: false)),
-                System.Threading.Tasks.Task.Run(() => Simulation.SoundCatalog.Load(force: false, notify: false)),
-                System.Threading.Tasks.Task.Run(() => Simulation.MusicCatalog.Load(force: false, notify: false)),
-                System.Threading.Tasks.Task.Run(() => { if (Simulation.MediaLibraryCatalog.Revision == 0) Simulation.MediaLibraryCatalog.Load(); }),
-                System.Threading.Tasks.Task.Run(() => Simulation.FontCatalog.Load(force: false, notify: false)),
-                System.Threading.Tasks.Task.Run(() =>
-                {
-                    foreach (var _ in Simulation.EventCatalog.All) break;
-                    foreach (var _ in Simulation.GovernmentFocusCatalog.All) break;
-                    foreach (var _ in Simulation.TradePolicyCatalog.All) break;
-                    foreach (var _ in Simulation.DecisionCatalog.All) break;
-                    foreach (var _ in Simulation.SubjectCatalog.All) break;
-                    foreach (var _ in Simulation.TacticalDoctrineCatalog.All) break;
-                }));
-            if (!IsInstanceValid(this) || !IsInsideTree()) return;
-            ApplyDeclaredFont();
-            ApplyDesktopCustomCursors();
-            var catalogsMs = catalogClock.Elapsed.TotalMilliseconds;
-
-            // Schema discovery runs in the background so it never blocks campaign creation or map load.
-            _saveWarmupTask = System.Threading.Tasks.Task.Run(() =>
-            {
-                try { SaveSystem.WarmSerializationContracts(); }
-                catch { /* Non-fatal warmup; SaveSystem initializes lazily if needed. */ }
-            });
-
-            await LoadingPhase("Preparing the interface", 20, fast: true);
-            var uiClock = System.Diagnostics.Stopwatch.StartNew();
-            bool previousSave = MainMenuScene.Wanted == MenuIntent.LoadPrevious;
-            var loadSlot = previousSave || MainMenuScene.Wanted == MenuIntent.LoadSlot ? MainMenuScene.WantedSlot : null;
-            var savedMapPack = MobileFirstBootDefaults.ResolveBootMapId(SettingsCatalog.Chosen("map_pack"),
-                MainMenuScene.Wanted == MenuIntent.LoadLatest, loadSlot, SaveRoot, out var selectedSave, previousSave);
-            if (!string.IsNullOrWhiteSpace(savedMapPack))
-                Simulation.MapCatalog.SetActiveMap(savedMapPack);
-            BuildInterface();
-            _globe.LoadingInputBlocked = true;
-            _globe.SetViewportRenderingPaused(true);
-            _globe.PreloadMapAsync();
-            var uiMs = uiClock.Elapsed.TotalMilliseconds;
-
-            var direct = MobileFirstBootDefaults.CanRestoreDirectly(selectedSave, MapCatalog.ActiveEntry,
-                Platform.PlatformProfile.Current?.IsAndroid == true || Platform.GodotPlatformBridge.EmulatedPhone,
-                ModOverlayPolicy.IsActive || _modLoader.Packages.Count != 0);
-            await LoadingPhase(direct ? "Reading and checking the save" : "Creating countries and regions", 30, fast: true);
-            EnsureLoadingAlive();
-            var campaignClock = System.Diagnostics.Stopwatch.StartNew();
-            SaveLoadResult restored = default;
-            if (direct)
-            {
-                // There is no playable world to resume if this fails. A dismissal
-                // leaves this entire scene, including a partially attached map.
-                _loadingCanReturn = true;
-                restored = await BindSavedCampaign(selectedSave.Slot, selectedSave.ProvinceCount, atBoot: true, previousSave);
-            }
-            else
-            {
-                await StartCampaignAsync();
-            }
-            EnsureLoadingAlive();
-            var campaignMs = campaignClock.Elapsed.TotalMilliseconds;
-            var waterfrontTask = _campaign?.ProvinceMap is not null
-                ? System.Threading.Tasks.Task.Run(() => Simulation.Waterfront.OfRegion(_campaign, 1))
-                : System.Threading.Tasks.Task.CompletedTask;
-
-            var mapWaitClock = System.Diagnostics.Stopwatch.StartNew();
-            await WaitForMapPresentation();
-            await waterfrontTask;
-            EnsureLoadingAlive();
-            var mapWaitMs = mapWaitClock.Elapsed.TotalMilliseconds;
-
-            // Again, now that there is a map to apply them to. Several preferences reach
-            // into the globe and the globe refuses them while it is still being built -
-            // the projection is the visible one, because SetFlatMap gives up if the camera
-            // is not there yet and says nothing about having done so.
-            if (direct)
-            {
-                if (_campaign.ProvinceMap?.ProvinceCount != selectedSave.ProvinceCount)
-                    throw new InvalidOperationException(Loc.Format(
-                        "This save was made on another map ({0:N0} provinces; this map has {1:N0}). Start a new campaign.",
-                        selectedSave.ProvinceCount, _campaign.ProvinceMap?.ProvinceCount ?? 0));
-                FinishSavedCampaign(restored, atBoot: true);
-                restoredAtBoot = true;
-            }
-            else ApplyAllSettings();
-            // The final province raster can be attached during terrain upload.
-            // Overlap its managed index with constructing the country picker.
-            var geometryTask = MainMenuScene.Wanted == MenuIntent.NewCampaign
-                ? _globe.PrepareRegionGeometryAsync(_campaign?.ProvinceMap)
-                : System.Threading.Tasks.Task.CompletedTask;
-            if (MainMenuScene.Wanted == MenuIntent.NewCampaign)
-            {
-                await LoadingPhase("Preparing country selection", 92, fast: true);
-                EnsureScreen("picker", BuildCountryPicker);
-            }
-            await geometryTask;
-            EnsureLoadingAlive();
-            if (_isMobileRuntime && Campaign.StageSliceMilliseconds > 1.25)
-                Campaign.StageSliceMilliseconds = 1.25;
-            _startupComplete = true;
-            if (IsInsideTree()) TextureWarmup.StartDeferred(this);
-            GD.Print($"[dof-kernels] available={Simulation.Kernels.NativeKernelsLoader.IsAvailable} abi={Simulation.Kernels.NativeKernelsLoader.AbiVersion} simd={Simulation.Kernels.NativeKernelsLoader.SimdLevel} caps=0x{Simulation.Kernels.NativeKernelsLoader.Capabilities:X} path={Simulation.Kernels.NativeKernelsLoader.LoadedPath}");
-            GD.Print($"[dof-boot] total_ms={bootClock.Elapsed.TotalMilliseconds:F0} catalogs_ms={catalogsMs:F0} " +
-                     $"ui_ms={uiMs:F0} campaign_ms={campaignMs:F0} map_wait_ms={mapWaitMs:F0}");
-        }, onFailureDismissed: () => MainMenuScene.ReturnTo(GetTree()));
-
-        // Publish a restored campaign only once the covered frame succeeded.
-        // Until then a background notification must not write a suspend save.
-        if (!loaded || !_startupComplete || !IsInsideTree()) return;
-        if (restoredAtBoot)
-        {
-            MainMenuScene.Wanted = MenuIntent.None;
-            MainMenuScene.WantedSlot = "";
-            _campaignInProgress = true;
-        }
-        else OpenWhateverWasAskedFor();
     }
 
     private Campaign _stepCompletionCampaign;
@@ -541,7 +424,6 @@ public partial class DealOrForceGame : Control
         if (entry is not null)
         {
             if (MainMenuScene.Wanted == MenuIntent.Scenarios) _workshopEntry = entry;
-            if (entry.WorldFile.Length == 0) built.MapId = MapCatalog.ActiveMapId;
             _pickerScenarioEntry = entry.Id == "2024" && entry.WorldFile.Length == 0 ? null : entry;
             _campaignSeed = built.Seed;
             GD.Print($"[dof-boot] scenario={entry.Id} map={built.MapId}");
@@ -620,7 +502,7 @@ public partial class DealOrForceGame : Control
         Simulation.FlagDesignCatalog.Changed += ForgetFlags;
     }
 
-    private void BuildInterface()
+    private void BuildInterface(bool preserveMap)
     {
         // The stage that runs this takes ten and a half seconds of a fifteen-second load, and the
         // screens it builds are timed individually into the performance channel: a table beats an
@@ -682,7 +564,7 @@ public partial class DealOrForceGame : Control
         // Last, because it reaches into everything the lines above have just built. From
         // here on the screen and the running game cannot disagree: both go through
         // ApplySetting, and this is the same call the screen makes when a row changes.
-        ApplyAllSettings();
+        ApplyAllSettings(preserveMap);
     }
 
     /// <summary>

@@ -209,8 +209,17 @@ public static class ScenarioMapFormatTests
         var body = source.Substring(start, source.IndexOf("private void CreateScenarioCopy", start, StringComparison.Ordinal) - start);
         var bind = body.IndexOf("_globe.BindCampaign(next)", StringComparison.Ordinal);
         var wait = body.IndexOf("await WaitForMapPresentation()", StringComparison.Ordinal);
-        var ready = body.IndexOf("await LoadingPhase(\"Ready\"", StringComparison.Ordinal);
-        Check(bind > 0 && wait > bind && ready > wait, "the picker's scenario rebuild waits for the map presentation after binding the globe and before it reports Ready");
+        var refresh = body.IndexOf("Refresh();", StringComparison.Ordinal);
+        Check(bind > 0 && wait > bind && refresh > wait,
+            "the picker binds the new map before waiting for it and refreshing country cards");
+        var cover = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Scripts", "ui", "LoadingScreenUI.cs"));
+        var load = HudResourceTests.MemberText(cover, "Task<bool> RunLoadingOperation(");
+        var prepared = load.IndexOf("await operation();", StringComparison.Ordinal);
+        var frame = load.IndexOf("await PresentLoadingFrame();", StringComparison.Ordinal);
+        var complete = load.IndexOf("LOADING_COMPLETE operation=", StringComparison.Ordinal);
+        var reveal = load.IndexOf("CloseLoadingScreen();", StringComparison.Ordinal);
+        Check(prepared > 0 && frame > prepared && complete > frame && reveal > complete,
+            "the shared loader reports completion after the covered draw and before revealing the playable surface");
     }
 
     private static void Compare(string mapId, Stats standard, Stats other)

@@ -35,9 +35,9 @@ internal sealed class SaveArchiveTabs
         }
     }
 
-    internal void Reset()
+    internal void Reset(bool previous = false)
     {
-        Previous = false;
+        Previous = previous;
         UpdateTabs();
     }
 

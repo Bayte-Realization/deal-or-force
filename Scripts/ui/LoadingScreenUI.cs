@@ -47,11 +47,12 @@ public partial class DealOrForceGame
             await LoadingPhase("Opening the archive", 0);
             await operation();
             EnsureLoadingAlive();
-            LogLoadingStage();
             if (MainMenuScene.Wanted != MenuIntent.Scenarios && DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary != true)
                 PrebuildScreens();
+            // Present the status before the first full draw. A cold driver cache
+            // can hold that frame for seconds even with all campaign data ready.
+            await LoadingPhase("loading.first_frame", 97, "loading.first_frame_hint");
             _globe?.SetViewportRenderingPaused(false);
-            _loadingScreen.SetStage(_loadingHeading, "Ready", 100, "Loading advances as each stage is completed.");
             // Share the final covered frame with the doctrine canvas. Its
             // layout and fonts need a real draw, without opening a workspace.
             using (var preview = firstWorld ? PrepareDoctrineFrame().GetEnumerator() : null)
@@ -59,31 +60,50 @@ public partial class DealOrForceGame
                 var start = Stopwatch.GetTimestamp();
                 var prepared = preview?.MoveNext() == true;
                 var prepareMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-                DiagnosticLogs.Write("performance", FormattableString.Invariant(
-                    $"LOADING_COMPLETE operation={heading} elapsed_ms={_loadingClock.Elapsed.TotalMilliseconds:F1}"));
                 await PresentLoadingFrame();
                 if (prepared)
                     DiagnosticLogs.Write("performance", FormattableString.Invariant(
                         $"DOCTRINE_FRAME bind_ms={prepareMs:F2} covered_ms={Stopwatch.GetElapsedTime(start).TotalMilliseconds:F2}"));
             }
+            LogLoadingStage();
+            DiagnosticLogs.Write("performance", FormattableString.Invariant(
+                $"LOADING_COMPLETE operation={heading} elapsed_ms={_loadingClock.Elapsed.TotalMilliseconds:F1}"));
             CloseLoadingScreen();
             FirstFrameTrace.ArmCover();
             return true;
         }
-        catch (OperationCanceledException) { _globe?.SetViewportRenderingPaused(false); return false; }
+        catch (OperationCanceledException) when (!IsInstanceValid(this) || !IsInsideTree()) { return false; }
         catch (Exception exception)
         {
-            if (!IsInsideTree()) return false;
+            if (!IsInstanceValid(this) || !IsInsideTree()) return false;
             DiagnosticLogs.Write("errors", $"LOADING_FAILED operation={heading} stage={_loadingStage} elapsed_ms={_loadingClock.Elapsed.TotalMilliseconds:F1} error={exception}");
             if (_loadingCanReturn) GD.Print($"[dof] load rejected ({_loadingStage}): {exception.Message}");
             else GD.PushError($"[dof] loading failed ({_loadingStage}): {exception.Message}");
-            _loadingScreen.ShowFailure(exception.Message, _loadingCanReturn, () =>
-            {
-                if (_loadingCanReturn) { CloseLoadingScreen(); onFailureDismissed?.Invoke(); }
-                else ApplicationExit.Request(this);
-            });
+            ShowLoadingFailure(exception, onFailureDismissed);
             return false;
         }
+    }
+
+    private void ShowLoadingFailure(Exception exception, Action onFailureDismissed)
+    {
+        bool toMenu = _loadingCanReturn && (!_startupComplete || onFailureDismissed is not null && NoCampaignSurface);
+        var backup = toMenu ? (exception as RejectedSave)?.Backup : null;
+        void Dismiss()
+        {
+            if (!_isLoading) return;
+            if (!_loadingCanReturn) { ApplicationExit.Request(this); return; }
+            CloseLoadingScreen();
+            if (toMenu) ShowMainMenu();
+            else onFailureDismissed?.Invoke();
+        }
+        void ReviewBackup()
+        {
+            if (!_isLoading || backup is null) return;
+            CloseLoadingScreen();
+            MainMenuScene.ReturnTo(GetTree(), backup.Slot);
+        }
+        _loadingScreen.ShowFailure(exception.Message, _loadingCanReturn, Dismiss, toMenu,
+            backup is null ? null : ReviewBackup);
     }
 
     private async Task LoadingPhase(string stage, double completed, string detail = "Loading advances as each stage is completed.", bool fast = false)

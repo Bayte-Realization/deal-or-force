@@ -407,9 +407,11 @@ static class MapBootCacheTests
         Check(gameSrc.Contains("IsTouchPrimary", StringComparison.Ordinal) &&
               gameSrc.Contains("ApplyDesktopCustomCursors", StringComparison.Ordinal),
             "DealOrForceGame skips hardware cursor decode on touch/mobile");
-        Check(gameSrc.Contains("_saveWarmupTask", StringComparison.Ordinal) &&
-              gameSrc.Contains("StartCampaignAsync", StringComparison.Ordinal) &&
-              gameSrc.Contains("Task.WhenAll", StringComparison.Ordinal),
+        var boot = File.ReadAllText(Path.Combine(scriptsDir, "DealOrForceGame.Boot.cs"));
+        Check(gameSrc.Contains("await EnterFromFrontMenu()", StringComparison.Ordinal) &&
+              boot.Contains("_saveWarmupTask = Task.Run(WarmSaveContracts)", StringComparison.Ordinal) &&
+              boot.Contains("await StartCampaignAsync()", StringComparison.Ordinal) &&
+              boot.Contains("await Task.WhenAll", StringComparison.Ordinal),
             "DealOrForceGame parallelizes catalogs, backgrounds SaveSystem warmup and Campaign.CreateBootstrap");
     }
 
@@ -948,9 +950,15 @@ static class MapBootCacheTests
               globeSrc.Contains("BuildFrontierHoldersFromProvinceIds(", StringComparison.Ordinal) &&
               globeSrc.Contains("_routeVisualAccumulator", StringComparison.Ordinal) &&
               globeSrc.Contains("Speed: >= 7", StringComparison.Ordinal) &&
-              globeSrc.Contains("Speed: >= 8", StringComparison.Ordinal) &&
-              globeSrc.Contains("armySyncInterval", StringComparison.Ordinal),
-            "GlobePresentation integrates political_rasters_v1.bin skip/write paths and 8-speed visual reconcile throttle");
+              globeSrc.Contains("MapOverlaySyncRules.CombatInterval(mobile, paused)", StringComparison.Ordinal) &&
+              globeSrc.Contains("_militaryVisualAccumulator >= interval", StringComparison.Ordinal) &&
+              globeSrc.Contains("_routeVisualAccumulator < interval", StringComparison.Ordinal),
+            "political raster caching and the live combat and route cadence are connected");
+        Check(MapOverlaySyncRules.CombatInterval(true, false) == .045 &&
+              MapOverlaySyncRules.CombatInterval(false, false) == .033 &&
+              MapOverlaySyncRules.CombatInterval(true, true) == 0 &&
+              MapOverlaySyncRules.CombatInterval(false, true) == 0,
+            "all speeds share 45 ms touch and 33 ms desktop intervals with immediate updates on pause");
 
         var militarySrc = File.ReadAllText(Path.Combine(scriptsDir, "gfx", "MilitaryPresentation.cs"));
         var labelsSrc = File.ReadAllText(Path.Combine(scriptsDir, "gfx", "GlobePresentation.Labels.cs"));

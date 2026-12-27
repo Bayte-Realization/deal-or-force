@@ -21,13 +21,19 @@ public partial class DealOrForceGame
     private bool _applyingEverySetting;
 
     /// <summary>Put every saved preference into effect. Called once, as the game comes up.</summary>
-    private void ApplyAllSettings()
+    private void ApplyAllSettings(bool preserveMap = false)
     {
         FollowLanguageCulture();
         _applyingEverySetting = true;
         try
         {
-            foreach (var definition in SettingsCatalog.All) ApplySetting(definition.Id);
+            foreach (var definition in SettingsCatalog.All)
+            {
+                // The map preference is for new games. Restoring a campaign must
+                // not switch rasters or write its pack into that preference.
+                if (preserveMap && definition.Id == "map_pack") SyncMapPackSettingChoices();
+                else ApplySetting(definition.Id);
+            }
         }
         finally
         {

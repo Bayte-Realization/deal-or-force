@@ -11,5 +11,14 @@
   "save.load.empty_slot": "Save slot is empty.",
   "save.load.different_mods": "Loaded with a different mod set. Some items may use their base game definitions.",
   "save.load.error": "Could not load the campaign. {0}",
-  "save.load.checksum": "The saved data failed its integrity check. Try a backup copy."
+  "save.load.checksum": "The saved data failed its integrity check. Try a backup copy.",
+  "save.load.header": "The save header is damaged.",
+  "save.load.truncated": "The save file is incomplete.",
+  "save.load.length": "Part of the save has an unexpected size.",
+  "save.load.review_hint": "A previous version is available. You can check its date before loading.",
+  "save.load.review": "View previous version",
+  "save.load.map_changed": "The map changed while loading. Check the selected file and active mods.",
+  "loading.first_frame": "Drawing the map",
+  "loading.first_frame_hint": "The first draw may take longer after installing an update.",
+  "loading.scenario_missing": "Scenario “{0}” is unavailable. Check the active mods."
 }

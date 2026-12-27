@@ -92,14 +92,14 @@ public static class MobileFirstBootDefaults
         return configuredMapId ?? "";
     }
 
-    // The built-in Compact stamp supplies the count normally learned from the
-    // temporary campaign. A header only selects the path. SaveSystem.Load still
-    // validates the payload, and the attached raster must match before play.
-    internal static bool CanRestoreDirectly(SaveMetadata? selected, MapPackEntry map, bool android, bool hasMods) =>
-        android && !hasMods &&
+    // The shipped stamp supplies the count normally learned from a temporary
+    // world. Load validates the payload and the first frame checks the raster.
+    internal static bool CanRestoreDirectly(SaveMetadata? selected, MapPackEntry map, bool hasMods) =>
+        !hasMods &&
         selected is { ProvinceCount: > 0, FormatVersion: SaveSystem.FormatVersion } &&
         !string.IsNullOrWhiteSpace(selected.Slot) && string.IsNullOrEmpty(selected.ModFingerprint) &&
         selected.MapDataVersion == SaveSystem.MapDataVersion &&
-        map is { Id: MapCatalog.CompactId, IsBuiltIn: true, IsMod: false } &&
+        map is { Id: MapCatalog.CompactId or MapCatalog.StandardId or MapCatalog.TacticalId,
+            IsBuiltIn: true, IsMod: false, IsPlayable: true } &&
         selected.MapId == map.Id && selected.ProvinceCount == map.CompiledProvinceCount;
 }

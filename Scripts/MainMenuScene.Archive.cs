@@ -93,16 +93,22 @@ public partial class MainMenuScene
         }
     }
 
-    private void ShowArchive()
+    private static string _recoverySlot;
+
+    private void ShowArchive() => ShowArchive(null);
+
+    private void ShowArchive(string recoverySlot)
     {
         if (_archive is null) return;
-        _archiveTabs.Reset();
-        RefreshArchive();
+        _archiveTabs.Reset(previous: !string.IsNullOrEmpty(recoverySlot));
+        RefreshArchive(recoverySlot);
         if (_menu is not null) _menu.Visible = false;
         _archive.Visible = true;
     }
 
-    private void RefreshArchive()
+    private void RefreshArchive() => RefreshArchive(null);
+
+    private void RefreshArchive(string recoverySlot)
     {
         foreach (var child in _archiveRows.GetChildren())
         {
@@ -118,7 +124,15 @@ public partial class MainMenuScene
             var root = DealOrForceGame.ResolveSaveRoot();
             var saves = previous ? SaveSystem.ListPrevious(root) : SaveSystem.List(root);
             if (saves.Count == 0) ArchiveNote(SaveArchiveTabs.Empty(previous));
-            for (var i = 0; i < saves.Count; i++) AddArchiveRow(saves[i], i, previous);
+            int row = 0;
+            if (recoverySlot is not null)
+            {
+                foreach (var save in saves)
+                    if (save.Slot == recoverySlot) AddArchiveRow(save, row++, previous);
+                if (row == 0) ArchiveNote(Loc.Get("save.archive.gone"));
+            }
+            foreach (var save in saves)
+                if (save.Slot != recoverySlot) AddArchiveRow(save, row++, previous);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
