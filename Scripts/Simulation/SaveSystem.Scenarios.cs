@@ -103,7 +103,7 @@ public static partial class SaveSystem
     private static CampaignSave ReadScenarioBytes(ReadOnlySpan<byte> bytes, string id, int provinces, int? seed)
     {
         var json = StripUtf8Bom(bytes);
-        SaveStringTable.Use(ScanStringTable(json));
+        SaveStringTable.Use(SaveStringTableScanner.Read(json));
         return PrepareScenario(JsonSerializer.Deserialize<CampaignSave>(json, JsonOptions), id, provinces, seed);
     }
 

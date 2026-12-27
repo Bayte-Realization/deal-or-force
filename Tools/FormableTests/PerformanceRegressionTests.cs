@@ -35,6 +35,7 @@ static class PerformanceRegressionTests
             var bytes = Encoding.UTF8.GetBytes(json);
             if (bom) bytes = new byte[] { 239,187,191 }.Concat(bytes).ToArray();
             using var stream = new Fragments(bytes, chunk);
+            Check(SaveStringTableScanner.Read(bytes).SequenceEqual(expected), "same escaped table in editable UTF8 BOM=" + bom);
             Check(SaveStringTableScanner.Read(stream).SequenceEqual(expected), "split UTF8, escaped key and late table " + chunk + " BOM=" + bom);
         }
         foreach (var text in new[] { "{}", "{\"StringTable\":null}", "{\"nested\":{\"StringTable\":[\"decoy\"]}}" })

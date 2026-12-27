@@ -69,12 +69,13 @@ public sealed class SaveMetadata
         if (!string.IsNullOrWhiteSpace(NationName) && !name.Contains(NationName, StringComparison.OrdinalIgnoreCase))
             parts.Add(NationName);
         var shown = DisplayDate;
-        if (!string.IsNullOrWhiteSpace(GameDate) &&
-            !name.Contains(GameDate, StringComparison.OrdinalIgnoreCase) &&
-            !name.Contains(shown, StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(GameDate) && !MentionsDate(name, shown))
             parts.Add(shown);
         return string.Join(" · ", parts);
     }
+
+    private bool MentionsDate(string name, string shown) =>
+        name.Contains(GameDate, StringComparison.OrdinalIgnoreCase) || name.Contains(shown, StringComparison.OrdinalIgnoreCase);
 }
 
 public readonly record struct SaveLoadResult(Campaign Campaign, SaveMetadata Metadata, string Warning)
@@ -191,28 +192,24 @@ public static partial class SaveSystem
     public static PreparedSave Prepare(string root, string slot, Campaign campaign, string modFingerprint,
         string displayName = "", bool autosave = false)
     {
-        var writeEntered = false;
-        if (campaign is not null && campaign.DeferMainThreadNotifications && !campaign.AccessGate.IsWriterHeldByCurrentThread)
-        {
-            campaign.AccessGate.EnterWrite();
-            writeEntered = true;
-        }
-        try { return PrepareCore(root, slot, campaign, modFingerprint, displayName, autosave); }
-        finally { if (writeEntered) campaign!.AccessGate.ExitWrite(); }
+        // An observer world may have no player, but it still has a campaign.
+        if (campaign is null) throw new InvalidOperationException("No active campaign to save.");
+        var target = new SaveTarget(root, SafeSlot(slot), displayName, autosave);
+        bool write = campaign.DeferMainThreadNotifications && !campaign.AccessGate.IsWriterHeldByCurrentThread;
+        if (write) campaign.AccessGate.EnterWrite();
+        try { return PrepareCore(target, campaign, modFingerprint); }
+        finally { if (write) campaign.AccessGate.ExitWrite(); }
     }
 
-    private static PreparedSave PrepareCore(string root, string slot, Campaign campaign, string modFingerprint,
-        string displayName, bool autosave)
+    private readonly record struct SaveTarget(string Root, string Slot, string Title, bool Autosave);
+
+    private static PreparedSave PrepareCore(SaveTarget target, Campaign campaign, string modFingerprint)
     {
-        campaign?.FinishStep();
+        campaign.FinishStep();
         using var timing = SimProfiler.Measure("save.prepare");
-        DiagnosticLogs.Write("system", $"SAVE_BEGIN slot={SafeSlot(slot)} autosave={autosave} day={campaign?.ElapsedDays}");
-        // A world with nobody in a chair is a campaign too: Player is the country being looked at, and an
-        // observer may be looking at none. Requiring one made every autosave of such a world fail.
-        if (campaign is null) throw new InvalidOperationException("No active campaign to save.");
-        if (campaign.ProvinceMap is null || campaign.ProvinceController is null || campaign.ProvinceOccupation is null)
+        DiagnosticLogs.Write("system", $"SAVE_BEGIN slot={target.Slot} autosave={target.Autosave} day={campaign.ElapsedDays}");
+        if (campaign is not { ProvinceMap: not null, ProvinceController: not null, ProvinceOccupation: not null })
             throw new InvalidOperationException("The tactical map is still being prepared; try saving again in a moment.");
-        slot = SafeSlot(slot);
         var text = campaign.Defines.SaveTextFormat;
         foreach (var n in campaign.Nations) TacticalDoctrines.EnsureShelves(n);
 
@@ -220,17 +217,16 @@ public static partial class SaveSystem
         using (SimProfiler.Measure("  save:capture"))
             payload = CampaignSave.Capture(campaign, modFingerprint, includeRelations: campaign.Defines.SaveDeepIntegrity);
 
-        ValidatePreparedIntegrity(root, campaign, payload);
-        var metadata = BuildSaveMetadata(slot, displayName, campaign, payload.ProvinceCount, modFingerprint, autosave);
-        payload.EmbeddedMetadata = metadata;
-        var history = ExtractAndValidateHistory(root, campaign, payload);
+        ValidatePreparedIntegrity(target.Root, campaign, payload);
+        payload.EmbeddedMetadata = BuildSaveMetadata(target, campaign, payload.ProvinceCount, modFingerprint);
+        var history = ExtractAndValidateHistory(target.Root, campaign, payload);
 
         using (SimProfiler.Measure("  save:snapshot"))
         {
             payload.OmitStatePopulationGroupsInGraph = !text;
             payload.Isolate(campaign);
         }
-        return new PreparedSave(root, slot, payload, history, metadata, text, campaign.Defines.SaveCompressionThorough);
+        return new PreparedSave(target.Root, payload, history, text, campaign.Defines.SaveCompressionThorough);
     }
 
     private static void ValidatePreparedIntegrity(string root, Campaign campaign, CampaignSave payload)
@@ -254,15 +250,13 @@ public static partial class SaveSystem
     }
 
     private static SaveMetadata BuildSaveMetadata(
-        string slot,
-        string displayName,
+        SaveTarget target,
         Campaign campaign,
         int provinceCount,
-        string modFingerprint,
-        bool autosave) => new()
+        string modFingerprint) => new()
     {
-        Slot = slot,
-        DisplayName = string.IsNullOrWhiteSpace(displayName) ? SlotTitle(slot) : displayName.Trim(),
+        Slot = target.Slot,
+        DisplayName = string.IsNullOrWhiteSpace(target.Title) ? SlotTitle(target.Slot) : target.Title.Trim(),
         NationTag = campaign.Player?.Tag ?? "",
         NationName = campaign.Player?.Name ?? Loc.Get("obs.ui.save.world_name"),
         GameDate = campaign.Date.ToString(),
@@ -274,40 +268,33 @@ public static partial class SaveSystem
                 string.IsNullOrWhiteSpace(campaign.MapId) ? MapCatalog.StandardId : campaign.MapId, campaign.ProvinceMap?.ProvinceCount ?? 0),
         ProvinceCount = provinceCount,
         ModFingerprint = modFingerprint ?? "",
-        IsAutosave = autosave
+        IsAutosave = target.Autosave
     };
 
     private static Dictionary<int, List<NationHistorySample>> ExtractAndValidateHistory(
-        string root,
-        Campaign campaign,
-        CampaignSave payload)
+        string root, Campaign campaign, CampaignSave payload)
     {
         var history = payload.History;
-        payload.History = new Dictionary<int, List<NationHistorySample>>();
-        try
+        if (history is not null && history.Values.Any(InvalidSeries))
         {
-            if (history is not null)
-                foreach (var series in history.Values)
-                {
-                    if (series is null) continue;
-                    for (var i = 0; i < series.Count; i++)
-                        if (!NationHistorySampleConverter.AllFinite(series[i]))
-                            throw new ArgumentException("History contains a non-finite number.");
-                }
-            return history;
-        }
-        catch (Exception exception) when (exception is ArgumentException or JsonException)
-        {
-            if (history is not null) payload.History = history;
-            payload.EnsureRelationsCaptured(campaign);
-            var issues = new List<string>();
-            foreach (var issue in NumericIntegrity.Inspect(payload))
-                if (!issues.Contains(issue)) issues.Add(issue);
             campaign.IsPaused = true;
-            var diagnostic = TryWriteDiagnostic(root, payload, issues);
-            var message = issues.Count > 0 ? string.Join("; ", issues) : exception.Message;
-            throw new CampaignIntegrityException(message, diagnostic);
+            payload.EnsureRelationsCaptured(campaign);
+            throw IntegrityFailure(root, payload, "History contains a non-finite number.");
         }
+        // The detached table is written separately. Keep it attached on error so
+        // a diagnostic can point to the exact country, sample and damaged field.
+        payload.History = new();
+        return history;
+
+        static bool InvalidSeries(List<NationHistorySample> rows) =>
+            rows is not null && !rows.TrueForAll(NationHistorySampleConverter.AllFinite);
+    }
+
+    private static CampaignIntegrityException IntegrityFailure(string root, CampaignSave payload, string fallback)
+    {
+        var issues = NumericIntegrity.Inspect(payload).Distinct(StringComparer.Ordinal).ToList();
+        var diagnostic = TryWriteDiagnostic(root, payload, issues);
+        return new CampaignIntegrityException(issues.Count == 0 ? fallback : string.Join("; ", issues), diagnostic);
     }
 
     /// <summary>A diagnostic snapshot back as a campaign - for a bench, never for play.</summary>
@@ -381,17 +368,16 @@ public static partial class SaveSystem
         private readonly bool _text;
         private readonly bool _thorough;
 
-        internal PreparedSave(string root, string slot, CampaignSave payload,
-            Dictionary<int, List<NationHistorySample>> history, SaveMetadata metadata, bool text,
-            bool thorough = false)
+        internal PreparedSave(string root, CampaignSave payload,
+            Dictionary<int, List<NationHistorySample>> history, bool text, bool thorough)
         {
             _root = root;
-            _slot = slot;
+            Metadata = payload.EmbeddedMetadata;
+            _slot = Metadata.Slot;
             _payload = payload;
             _history = history;
             _text = text;
             _thorough = thorough;
-            Metadata = metadata;
         }
 
         public SaveMetadata Metadata { get; }
@@ -498,12 +484,7 @@ public static partial class SaveSystem
         private CampaignIntegrityException ThrowIntegrityFailure(Exception exception)
         {
             if (_history is not null) _payload.History = _history;
-            var issues = new List<string>();
-            foreach (var issue in NumericIntegrity.Inspect(_payload))
-                if (!issues.Contains(issue)) issues.Add(issue);
-            var diagnostic = TryWriteDiagnostic(_root, _payload, issues);
-            var message = issues.Count > 0 ? string.Join("; ", issues) : exception.Message;
-            return new CampaignIntegrityException(message, diagnostic);
+            return IntegrityFailure(_root, _payload, exception.Message);
         }
 
         private static void Stale(string path)
@@ -515,38 +496,6 @@ public static partial class SaveSystem
 
     private static ReadOnlySpan<byte> StripUtf8Bom(ReadOnlySpan<byte> utf8) =>
         utf8.Length >= 3 && utf8[0] == 0xEF && utf8[1] == 0xBB && utf8[2] == 0xBF ? utf8[3..] : utf8;
-
-    private static string[] ScanStringTable(ReadOnlySpan<byte> json)
-    {
-        try
-        {
-            json = StripUtf8Bom(json);
-            var reader = new Utf8JsonReader(json, isFinalBlock: true, state: default);
-            if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject) return Array.Empty<string>();
-            while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
-            {
-                if (reader.TokenType != JsonTokenType.PropertyName) { reader.Skip(); continue; }
-                if (!reader.ValueTextEquals("StringTable"u8))
-                {
-                    reader.Skip();
-                    continue;
-                }
-                if (!reader.Read() || reader.TokenType != JsonTokenType.StartArray) return Array.Empty<string>();
-                var values = new List<string>();
-                while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
-                {
-                    if (reader.TokenType != JsonTokenType.String) continue;
-                    var interned = !reader.HasValueSequence && !reader.ValueIsEscaped
-                        ? (reader.ValueSpan.IsEmpty ? "" : StringPool.Shared.GetOrAdd(reader.ValueSpan, Encoding.UTF8))
-                        : StringPool.Shared.GetOrAdd(reader.GetString() ?? "");
-                    values.Add(interned);
-                }
-                return values.ToArray();
-            }
-        }
-        catch { }
-        return Array.Empty<string>();
-    }
 
     internal static CompressionLevel StorageCompression(bool thorough) =>
         thorough ? CompressionLevel.SmallestSize : CompressionLevel.Fastest;
@@ -933,11 +882,12 @@ public static partial class SaveSystem
             return result;
         }
 
+        private bool NeedsRelations(Campaign campaign) => Relations.Count == 0 && campaign is not null &&
+            campaign.Relations.Count + campaign.DormantRelations.Count > 0;
+
         internal void EnsureRelationsCaptured(Campaign campaign)
         {
-            if (Relations.Count == 0 && campaign is not null &&
-                (campaign.Relations.Count > 0 || campaign.DormantRelations.Count > 0))
-                Relations = AllRelations(campaign);
+            if (NeedsRelations(campaign)) Relations = AllRelations(campaign);
         }
 
         internal void Isolate() => Isolate(null);
@@ -945,55 +895,48 @@ public static partial class SaveSystem
         internal void Isolate(Campaign sourceCampaign)
         {
             var visited = SaveSnapshotCloner.RentVisited();
+            void IsolateRows<T>(List<T> rows) => SaveSnapshotCloner.IsolateListElements(rows, visited);
             try
             {
                 if (ScenarioRules is not null)
                     ScenarioRules = (Defines)SaveSnapshotCloner.CloneObject(ScenarioRules, visited);
                 SaveSnapshotCloner.IsolateDictionaryValues(ScenarioTerritories, visited);
-                SaveSnapshotCloner.IsolateListElements(Nations, visited);
-                SaveSnapshotCloner.IsolateListElements(States, visited);
-                if (OmitStatePopulationGroupsInGraph)
-                {
-                    for (var i = 0; i < States.Count; i++) States[i].DetachPopulationForBinaryWrite();
-                }
-                else if (PopulationSoaSnapshot is not null)
-                {
-                    for (var i = 0; i < States.Count; i++)
-                        States[i].DetachPopulationWithList(PopulationSoaSnapshot.MaterializeStateList(States[i].MapIndex));
-                }
-                SaveSnapshotCloner.IsolateListElements(Armies, visited);
-                SaveSnapshotCloner.IsolateListElements(Recruitment, visited);
-                SaveSnapshotCloner.IsolateListElements(SupportFormations, visited);
-                SaveSnapshotCloner.IsolateListElements(SupportOrders, visited);
-                SaveSnapshotCloner.IsolateListElements(ArmyGroups, visited);
-                SaveSnapshotCloner.IsolateListElements(Fleets, visited);
-                SaveSnapshotCloner.IsolateListElements(Wars, visited);
+                IsolateRows(Nations);
+                IsolateRows(States);
+                DetachStatePopulations();
+                IsolateRows(Armies);
+                IsolateRows(Recruitment);
+                IsolateRows(SupportFormations);
+                IsolateRows(SupportOrders);
+                IsolateRows(ArmyGroups);
+                IsolateRows(Fleets);
+                IsolateRows(Wars);
                 if (CivilWarBudget is not null)
                     CivilWarBudget = (CivilWarBudgetState)SaveSnapshotCloner.CloneObject(CivilWarBudget, visited);
-                SaveSnapshotCloner.IsolateListElements(Sponsorships, visited);
-                SaveSnapshotCloner.IsolateListElements(Organizations, visited);
-                SaveSnapshotCloner.IsolateListElements(DealOffers, visited);
-                SaveSnapshotCloner.IsolateListElements(UltimatumPapers, visited);
-                SaveSnapshotCloner.IsolateListElements(LandArrangements, visited);
-                SaveSnapshotCloner.IsolateListElements(SeaLifts, visited);
-                SaveSnapshotCloner.IsolateListElements(LeaseOffers, visited);
-                SaveSnapshotCloner.IsolateListElements(AssistanceRequests, visited);
-                SaveSnapshotCloner.IsolateListElements(AssistanceCooldowns, visited);
-                SaveSnapshotCloner.IsolateListElements(ArmsShipmentRequests, visited);
-                SaveSnapshotCloner.IsolateListElements(ArmsShipmentCooldowns, visited);
-                SaveSnapshotCloner.IsolateListElements(InterventionRequests, visited);
-                SaveSnapshotCloner.IsolateListElements(InterventionCooldowns, visited);
-                SaveSnapshotCloner.IsolateListElements(Coalitions, visited);
-                SaveSnapshotCloner.IsolateListElements(FrontLines, visited);
-                SaveSnapshotCloner.IsolateListElements(Battles, visited);
-                SaveSnapshotCloner.IsolateListElements(Construction, visited);
-                SaveSnapshotCloner.IsolateListElements(PendingEvents, visited);
-                SaveSnapshotCloner.IsolateListElements(Chronicle, visited);
+                IsolateRows(Sponsorships);
+                IsolateRows(Organizations);
+                IsolateRows(DealOffers);
+                IsolateRows(UltimatumPapers);
+                IsolateRows(LandArrangements);
+                IsolateRows(SeaLifts);
+                IsolateRows(LeaseOffers);
+                IsolateRows(AssistanceRequests);
+                IsolateRows(AssistanceCooldowns);
+                IsolateRows(ArmsShipmentRequests);
+                IsolateRows(ArmsShipmentCooldowns);
+                IsolateRows(InterventionRequests);
+                IsolateRows(InterventionCooldowns);
+                IsolateRows(Coalitions);
+                IsolateRows(FrontLines);
+                IsolateRows(Battles);
+                IsolateRows(Construction);
+                IsolateRows(PendingEvents);
+                IsolateRows(Chronicle);
                 IsolateRelations(sourceCampaign, visited);
-                SaveSnapshotCloner.IsolateListElements(CrossoverWorks, visited);
-                SaveSnapshotCloner.IsolateListElements(CrossoverImpacts, visited);
-                if (GrandProjects is not null) SaveSnapshotCloner.IsolateListElements(GrandProjects, visited);
-                if (WorldSituations is not null) SaveSnapshotCloner.IsolateListElements(WorldSituations, visited);
+                IsolateRows(CrossoverWorks);
+                IsolateRows(CrossoverImpacts);
+                IsolateRows(GrandProjects);
+                IsolateRows(WorldSituations);
             }
             finally
             {
@@ -1001,10 +944,19 @@ public static partial class SaveSystem
             }
         }
 
+        private void DetachStatePopulations()
+        {
+            if (!OmitStatePopulationGroupsInGraph && PopulationSoaSnapshot is null) return;
+            foreach (var state in States)
+            {
+                if (OmitStatePopulationGroupsInGraph) state.DetachPopulationForBinaryWrite();
+                else state.DetachPopulationWithList(PopulationSoaSnapshot.MaterializeStateList(state.MapIndex));
+            }
+        }
+
         private void IsolateRelations(Campaign sourceCampaign, Dictionary<object, object> visited)
         {
-            if (Relations.Count == 0 && sourceCampaign is not null &&
-                (sourceCampaign.Relations.Count > 0 || sourceCampaign.DormantRelations.Count > 0))
+            if (NeedsRelations(sourceCampaign))
             {
                 var cloned = new Dictionary<long, DiplomaticRelation>(
                     sourceCampaign.Relations.Count + sourceCampaign.DormantRelations.Count, PairKeyComparer.Instance);
@@ -1040,15 +992,20 @@ public static partial class SaveSystem
         // Foreign scenarios and saves where a mod already owns GZE keep their tags.
         private void MigrateGazaEmpire()
         {
-            if (ScenarioId != "1854" || HistoryFolder != "1854" || Nations is null ||
-                ScenarioTerritories is null || ScenarioTerritories.ContainsKey("GZE") ||
-                Nations.Any(n => string.Equals(n.Tag, "GZE", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(n.Iso, "GZE", StringComparison.OrdinalIgnoreCase))) return;
+            if (ScenarioId != "1854" || HistoryFolder != "1854") return;
+            if (Nations is null || ScenarioTerritories is null) return;
+            if (GazaEmpireTagInUse()) return;
             var empire = Nations.Find(n => n.Tag == "GZA" && n.Name == "Gaza Empire");
             if (empire is null) return;
             empire.Tag = "GZE";
             if (string.Equals(empire.Iso, "GZA", StringComparison.OrdinalIgnoreCase)) empire.Iso = "GZE";
             if (ScenarioTerritories.Remove("GZA", out var provinces)) ScenarioTerritories.Add("GZE", provinces);
+        }
+
+        private bool GazaEmpireTagInUse()
+        {
+            static bool Matches(string tag) => string.Equals(tag, "GZE", StringComparison.OrdinalIgnoreCase);
+            return ScenarioTerritories.Keys.Any(Matches) || Nations.Any(n => Matches(n.Tag) || Matches(n.Iso));
         }
 
         private Campaign CreateRestoredShell()
@@ -1063,8 +1020,8 @@ public static partial class SaveSystem
                 ScenarioFlags = ScenarioFlags is null ? null : new HashSet<string>(ScenarioFlags, StringComparer.OrdinalIgnoreCase),
                 MapId = MapCatalog.ResolveSaveMapId(MapId, ProvinceCount, MapCatalog.ActiveMapId),
                 SkinOverlay = SkinOverlay ?? "",
-                Calendar = Calendar is not null && !Calendar.IsDefault ? Calendar.Clone() : null,
-                ScenarioMeta = ScenarioMeta is not null && !ScenarioMeta.IsEmpty ? ScenarioMeta.Clone() : null,
+                Calendar = Calendar is { IsDefault: false } ? Calendar.Clone() : null,
+                ScenarioMeta = ScenarioMeta is { IsEmpty: false } ? ScenarioMeta.Clone() : null,
                 RestrictedFeatures = RestrictedFeatures is { Count: > 0 }
                     ? new HashSet<string>(RestrictedFeatures, StringComparer.OrdinalIgnoreCase)
                     : null,
@@ -1080,12 +1037,16 @@ public static partial class SaveSystem
 
         private void RestoreFeatureSettings(Campaign campaign)
         {
-            if (FeatureDefaults is not null) campaign.Defines.Features = new(FeatureDefaults, StringComparer.OrdinalIgnoreCase);
-            if (FeatureUnlocks is not null) campaign.Defines.FeatureUnlocks = new(FeatureUnlocks, StringComparer.OrdinalIgnoreCase);
-            if (FeatureCommands is not null) campaign.Defines.FeatureCommands = new(FeatureCommands, StringComparer.OrdinalIgnoreCase);
-            if (FeatureScreens is not null) campaign.Defines.FeatureScreens = new(FeatureScreens, StringComparer.OrdinalIgnoreCase);
-            if (FeatureSystems is not null) campaign.Defines.FeatureSystems = new(FeatureSystems, StringComparer.OrdinalIgnoreCase);
-            if (FeatureDefines is not null) campaign.Defines.FeatureDefines = new(FeatureDefines, StringComparer.OrdinalIgnoreCase);
+            static Dictionary<string, T> Saved<T>(Dictionary<string, T> data, Dictionary<string, T> fallback) =>
+                data is null ? fallback : new(data, StringComparer.OrdinalIgnoreCase);
+
+            var rules = campaign.Defines;
+            rules.Features = Saved(FeatureDefaults, rules.Features);
+            rules.FeatureUnlocks = Saved(FeatureUnlocks, rules.FeatureUnlocks);
+            rules.FeatureCommands = Saved(FeatureCommands, rules.FeatureCommands);
+            rules.FeatureScreens = Saved(FeatureScreens, rules.FeatureScreens);
+            rules.FeatureSystems = Saved(FeatureSystems, rules.FeatureSystems);
+            rules.FeatureDefines = Saved(FeatureDefines, rules.FeatureDefines);
             if (FeatureOverrides is not null)
                 foreach (var (id, enabled) in FeatureOverrides)
                     if (MechanicFeatures.ValidId(id)) campaign.FeatureOverrides[id] = enabled;
@@ -1100,46 +1061,52 @@ public static partial class SaveSystem
                 campaign.Population.AdoptFrom(PopulationSoaSnapshot, campaign.States);
             else
                 campaign.Population.BindAndImportFromStates(campaign.States);
-            Replace(campaign.Armies, Armies);
-            Replace(campaign.Recruitment, Recruitment);
-            campaign.NextRecruitmentId = Math.Max(NextRecruitmentId, campaign.Recruitment.Count == 0 ? 1 : campaign.Recruitment.AsValueEnumerable().Max(static o => o.Id) + 1);
-            Replace(campaign.SupportFormations, SupportFormations);
-            Replace(campaign.SupportOrders, SupportOrders);
-            campaign.NextSupportId = Math.Max(NextSupportId,
-                campaign.SupportFormations.Count == 0 && campaign.SupportOrders.Count == 0
-                    ? 1
-                    : Math.Max(
-                        campaign.SupportFormations.Count == 0 ? 0 : campaign.SupportFormations.AsValueEnumerable().Max(static f => f.Id),
-                        campaign.SupportOrders.Count == 0 ? 0 : campaign.SupportOrders.AsValueEnumerable().Max(static o => o.Id)) + 1);
-            Replace(campaign.ArmyGroups, ArmyGroups);
-            campaign.NextArmyGroupId = Math.Max(0, NextArmyGroupId);
-            Replace(campaign.Fleets, Fleets);
-            Replace(campaign.Wars, Wars);
-            Replace(campaign.Sponsorships, Sponsorships);
-            Replace(campaign.Organizations, Organizations ?? new());
-            DealNegotiations.Restore(campaign, DealOffers, NextDealOfferId, ElapsedDays);
-            Ultimatum.Restore(campaign, UltimatumPapers, NextUltimatumId);
-            Replace(campaign.LandArrangements, LandArrangements ?? new());
-            Replace(campaign.SeaLifts, SeaLifts ?? new());
-            Replace(campaign.LeaseOffers, LeaseOffers ?? new());
-            campaign.NextLandArrangementId = Math.Max(NextLandArrangementId,
-                campaign.LandArrangements.Count == 0 ? 1 : campaign.LandArrangements.AsValueEnumerable().Max(static a => a.Id) + 1);
-            campaign.NextLeaseOfferId = Math.Max(NextLeaseOfferId,
-                campaign.LeaseOffers.Count == 0 ? 1 : campaign.LeaseOffers.AsValueEnumerable().Max(static o => o.Id) + 1);
-            campaign.NextOrganizationId = Math.Max(NextOrganizationId,
-                campaign.Organizations.Count == 0 ? 1 : campaign.Organizations.AsValueEnumerable().Max(static o => o.Id) + 1);
-            campaign.NextSponsorshipId = Math.Max(NextSponsorshipId,
-                campaign.Sponsorships.Count == 0 ? 1 : campaign.Sponsorships.AsValueEnumerable().Max(static s => s.Id) + 1);
-            campaign.SwayVersion = SwayVersion;
+
+            RestoreFormations(campaign);
+            RestoreTreatyCollections(campaign);
             Replace(campaign.Coalitions, Coalitions);
             Replace(campaign.FrontLines, FrontLines);
-            campaign.NextFrontLineId = Math.Max(NextFrontLineId,
-                campaign.FrontLines.Count == 0 ? 0 : campaign.FrontLines.AsValueEnumerable().Max(static line => line.Id) + 1);
+            campaign.NextFrontLineId = NextId(NextFrontLineId, campaign.FrontLines, static f => f.Id, first: 0);
             Replace(campaign.Battles, Battles);
             Replace(campaign.Construction, Construction);
             campaign.Construction.Touch();
             Replace(campaign.PendingEvents, PendingEvents);
         }
+
+        private void RestoreFormations(Campaign campaign)
+        {
+            Replace(campaign.Armies, Armies);
+            Replace(campaign.Recruitment, Recruitment);
+            campaign.NextRecruitmentId = NextId(NextRecruitmentId, campaign.Recruitment, static r => r.Id);
+            Replace(campaign.SupportFormations, SupportFormations);
+            Replace(campaign.SupportOrders, SupportOrders);
+            // Support units and their orders share a numbering sequence.
+            var afterUnits = NextId(NextSupportId, campaign.SupportFormations, static f => f.Id);
+            campaign.NextSupportId = NextId(afterUnits, campaign.SupportOrders, static o => o.Id);
+            Replace(campaign.ArmyGroups, ArmyGroups);
+            campaign.NextArmyGroupId = Math.Max(0, NextArmyGroupId);
+            Replace(campaign.Fleets, Fleets);
+        }
+
+        private void RestoreTreatyCollections(Campaign campaign)
+        {
+            Replace(campaign.Wars, Wars);
+            Replace(campaign.Sponsorships, Sponsorships);
+            Replace(campaign.Organizations, Organizations);
+            DealNegotiations.Restore(campaign, DealOffers, NextDealOfferId, ElapsedDays);
+            Ultimatum.Restore(campaign, UltimatumPapers, NextUltimatumId);
+            Replace(campaign.LandArrangements, LandArrangements);
+            Replace(campaign.SeaLifts, SeaLifts);
+            Replace(campaign.LeaseOffers, LeaseOffers);
+            campaign.NextLandArrangementId = NextId(NextLandArrangementId, campaign.LandArrangements, static a => a.Id);
+            campaign.NextLeaseOfferId = NextId(NextLeaseOfferId, campaign.LeaseOffers, static o => o.Id);
+            campaign.NextOrganizationId = NextId(NextOrganizationId, campaign.Organizations, static o => o.Id);
+            campaign.NextSponsorshipId = NextId(NextSponsorshipId, campaign.Sponsorships, static s => s.Id);
+            campaign.SwayVersion = SwayVersion;
+        }
+
+        private static int NextId<T>(int saved, List<T> rows, Func<T, int> id, int first = 1) =>
+            Math.Max(saved, rows.Count == 0 ? first : rows.AsValueEnumerable().Max(id) + 1);
 
         private void NormalizeAfterRestore(Campaign campaign, bool declarePeoples)
         {
@@ -1155,18 +1122,7 @@ public static partial class SaveSystem
             foreach (var relation in campaign.Relations.Values)
                 OpinionSystem.Explain(campaign, relation, updateOpinion: false);
 
-            RemapContent(campaign);
-            if (!RegionalJobsSaved) MarketSystem.ReconcileLegacyEmployment(campaign);
-            if (!ProductionUnitsSaved)
-                foreach (var nation in campaign.Nations)
-                    ProductionProgramme.MigrateLegacy(nation, ProductionProgramme.Allocate(campaign, nation));
-
-            if (campaign.Nations.AsValueEnumerable().Any(static nation => nation.OutputScale <= 0f))
-                EconomySystem.CalibrateOutput(campaign);
-
-            if (campaign.Nations.AsValueEnumerable().All(static nation => nation.Budget.Title.Length == 0 &&
-                nation.StabilityDrivers.Title.Length == 0))
-                EconomySystem.Explain(campaign, restoring: true);
+            RestoreEconomy(campaign);
             BattleMovementOrders.Normalise(campaign);
             TacticalDoctrines.BindHomes(campaign);
             TradeNetwork.FileLoadedRoutes(campaign);
@@ -1177,80 +1133,6 @@ public static partial class SaveSystem
             // The index of ties built again from the loaded relations. A save from before step 9 of the
             // influence design loads as it was written; its first day fills the passive stakes (II.8).
             ForeignSway.AfterLoad(campaign, SwayProgrammeOrder);
-        }
-
-        private static Dictionary<string, int> CommodityIdTable()
-        {
-            var table = new Dictionary<string, int>(StringComparer.Ordinal);
-            foreach (var commodity in CommodityCatalog.All)
-                table[CommodityCatalog.IdOf(commodity)] = (int)commodity;
-            return table;
-        }
-
-        private static Dictionary<string, int> BuildingIdTable()
-        {
-            var table = new Dictionary<string, int>(StringComparer.Ordinal);
-            foreach (var kind in BuildingCatalog.All)
-                table[BuildingCatalog.IdOf(kind)] = (int)kind;
-            return table;
-        }
-
-        private void RemapContent(Campaign campaign)
-        {
-            var goods = Moved(GoodIds, id => CommodityCatalog.TryParse(id, out var now) ? (int)now : -1);
-            var buildings = Moved(BuildingIds, id => BuildingCatalog.TryParse(id, out var now) ? (int)now : -1);
-            if (goods.Count == 0 && buildings.Count == 0) return;
-
-            DiagnosticLogs.Write("system", $"SAVE_REMAP goods={goods.Count} buildings={buildings.Count}");
-            foreach (var nation in campaign.Nations)
-            {
-                Rekey(nation.Market, goods, key => (Commodity)key);
-                foreach (var line in nation.ProductionLines)
-                    if (line is not null && goods.TryGetValue((int)line.Good, out var lineGood))
-                        line.Good = (Commodity)lineGood;
-                foreach (var quote in nation.Market.Values)
-                    if (goods.TryGetValue((int)quote.Commodity, out var moved))
-                        quote.Commodity = (Commodity)moved;
-            }
-            foreach (var state in campaign.States)
-            {
-                Rekey(state.Buildings, buildings, key => (BuildingKind)key);
-                Rekey(state.ResourceDeposits, goods, key => (Commodity)key);
-            }
-            foreach (var project in campaign.Construction)
-                if (buildings.TryGetValue((int)project.Building, out var moved))
-                    project.Building = (BuildingKind)moved;
-            foreach (var route in campaign.TradeRoutes)
-                if (goods.TryGetValue((int)route.Commodity, out var moved))
-                    route.Commodity = (Commodity)moved;
-        }
-
-        private static Dictionary<int, int> Moved(Dictionary<string, int> saved, Func<string, int> now)
-        {
-            var moved = new Dictionary<int, int>();
-            if (saved is null) return moved;
-            foreach (var entry in saved)
-            {
-                var current = now(entry.Key);
-                if (current >= 0 && current != entry.Value) moved[entry.Value] = current;
-            }
-            return moved;
-        }
-
-        private static void Rekey<TKey, TValue>(Dictionary<TKey, TValue> table,
-            Dictionary<int, int> moved, Func<int, TKey> asKey) where TKey : struct, Enum
-        {
-            if (moved.Count == 0 || table.Count == 0) return;
-            var rebuilt = new List<KeyValuePair<TKey, TValue>>(table.Count);
-            foreach (var entry in table)
-            {
-                var number = Convert.ToInt32(entry.Key);
-                rebuilt.Add(moved.TryGetValue(number, out var to)
-                    ? new KeyValuePair<TKey, TValue>(asKey(to), entry.Value)
-                    : entry);
-            }
-            table.Clear();
-            foreach (var entry in rebuilt) table[entry.Key] = entry.Value;
         }
 
         private static void Replace<T>(List<T> target, List<T> source)
