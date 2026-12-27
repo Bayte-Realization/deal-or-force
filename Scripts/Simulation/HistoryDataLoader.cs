@@ -10,7 +10,7 @@ namespace DealOrForce.Simulation;
 /// Paradox-style scenario history. Common catalogues define what may exist; history
 /// chooses the 2024 starting values. Files are ordinary JSON and mods use the same schema.
 /// </summary>
-public static class HistoryDataLoader
+public static partial class HistoryDataLoader
 {
     /// <summary>
     /// What a country was in 2024, before anything is worked out from it.
@@ -93,23 +93,7 @@ public static class HistoryDataLoader
             });
             SetFloat(value, "tax_rate", number => nation.TaxRate = M.Clamp(number, 0.05f, 0.55f));
             SetFloat(value, "military_spending", number => nation.MilitarySpending = M.Clamp01(number));
-            if (value.TryGetProperty("policy_rates", out var policyRates) && policyRates.ValueKind == JsonValueKind.Object)
-                foreach (var rateProp in policyRates.EnumerateObject())
-                    if (rateProp.Value.ValueKind == JsonValueKind.Number && rateProp.Value.TryGetSingle(out var rateVal) &&
-                        float.IsFinite(rateVal) && BudgetCore.Find(rateProp.Name) is { PlayerSet: true } line &&
-                        !BudgetCore.IsKeyRate(line))
-                        BudgetCore.SetRate(nation, line, rateVal);
-            foreach (var prop in value.EnumerateObject())
-            {
-                if (prop.Value.ValueKind != JsonValueKind.Number || !prop.Value.TryGetSingle(out var directRate) ||
-                    !float.IsFinite(directRate)) continue;
-                if (prop.Name is "tax_rate" or "military_spending" or "treasury" or "public_debt" or "credit_confidence" or
-                    "gdp" or "population" or "literacy" or "urbanisation" or "agriculture" or "standard_of_living" or
-                    "stability" or "war_support" or "prestige" or "manpower" or "head_of_state_birth_year" or
-                    "head_of_government_birth_year") continue;
-                if (BudgetCore.Find(prop.Name) is { PlayerSet: true } budgetLine && !BudgetCore.IsKeyRate(budgetLine))
-                    BudgetCore.SetRate(nation, budgetLine, directRate);
-            }
+            ReadPolicyRates(nation, value);
             SetFloat(value, "literacy", number => { nation.Literacy = M.Clamp01(number); nation.StatedFigures.Add("literacy"); });
             SetFloat(value, "urbanisation", number =>
             {
@@ -124,66 +108,9 @@ public static class HistoryDataLoader
             SetFloat(value, "manpower", number => nation.ManpowerReserve = Math.Max(0f, number));
             if (value.TryGetProperty("trade_policy", out var policy) && policy.ValueKind == JsonValueKind.String &&
                 Enum.TryParse<TradePolicy>(policy.GetString(), true, out var parsed)) nation.TradePolicy = parsed;
-            // An id the catalogue does not have is a scenario naming a government or an
-            // ideology that a mod removed, and is worth complaining about rather than
-            // silently leaving the country as whatever it was.
-            if (value.TryGetProperty("government", out var government) && government.ValueKind == JsonValueKind.String)
-            {
-                var id = government.GetString() ?? "";
-                if (GovernmentCatalog.Knows(id)) nation.Government = id;
-                else errors?.Add($"{entry.Name}: no form of government called '{id}'.");
-            }
-            if (value.TryGetProperty("ideology", out var ideology) && ideology.ValueKind == JsonValueKind.String)
-            {
-                var id = ideology.GetString() ?? "";
-                if (IdeologyCatalog.Knows(id)) nation.Ideology = id;
-                else errors?.Add($"{entry.Name}: no ideology called '{id}'.");
-            }
-            // A country's own colour, for the ones whose colour is a fact about them rather than a
-            // shade off the map's palette. The scenario builder gives everybody a palette colour
-            // first, so a country that says nothing here keeps the one it was dealt - and a mod
-            // wanting to recolour a continent writes one more file in this folder rather than
-            // editing the table that ships.
-            // Names, the map's colours and capitals are NOT read here. A country's name, the colour
-            // it is painted and the city its government sits in are what it IS, and they live in
-            // common/countries/ - CountryDefinitions.Apply reads them, and it has already run by
-            // the time this does. What this file is for is what a country HAD in the year the
-            // bookmark opens, which is a different question asked by a different person.
-            // Whose state it is. The base game's are read with the catalogue of peoples, which
-            // has to know them before any campaign exists; this is for a mod that says it again.
-            if (value.TryGetProperty("primary_cultures", out var primary) && primary.ValueKind == JsonValueKind.Array)
-                DemographyCatalog.Declare(nation.Tag, primary.EnumerateArray()
-                    .Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString()));
-            // The laws in force when the bookmark opens, where they are not their category's
-            // default: one per category, a country-wide law only.
-            if (value.TryGetProperty("laws", out var laws) && laws.ValueKind == JsonValueKind.Array)
-                foreach (var item in laws.EnumerateArray())
-                {
-                    var id = item.ValueKind == JsonValueKind.String ? item.GetString() ?? "" : "";
-                    if (PoliticalPolicyCatalog.Find(id) is not { Scope: "nation" } law)
-                    {
-                        errors?.Add($"{entry.Name}: no country-wide law called '{id}'.");
-                        continue;
-                    }
-                    nation.Laws[PoliticalPolicies.Slot(law)] = new AdoptedLaw { Id = law.Id, AdoptedDay = 0 };
-                    NationalModifiers.Invalidate(nation);
-                }
-            if (value.TryGetProperty("head_of_state", out var hos) && hos.ValueKind == JsonValueKind.String)
-                nation.HeadOfStateName = hos.GetString() ?? "";
-            if (value.TryGetProperty("head_of_state_trait", out var hosTrait) && hosTrait.ValueKind == JsonValueKind.String)
-                nation.HeadOfStateTrait = hosTrait.GetString() ?? "";
-            if (value.TryGetProperty("head_of_state_birth_year", out var hosBirth) && hosBirth.TryGetInt32(out var hosBy))
-                nation.HeadOfStateBirthYear = hosBy;
-            if (value.TryGetProperty("head_of_government", out var hog) && hog.ValueKind == JsonValueKind.String)
-                nation.HeadOfGovernmentName = hog.GetString() ?? "";
-            if (value.TryGetProperty("head_of_government_trait", out var hogTrait) && hogTrait.ValueKind == JsonValueKind.String)
-                nation.HeadOfGovernmentTrait = hogTrait.GetString() ?? "";
-            if (value.TryGetProperty("head_of_government_birth_year", out var hogBirth) && hogBirth.TryGetInt32(out var hogBy))
-                nation.HeadOfGovernmentBirthYear = hogBy;
-            if (value.TryGetProperty("cabinet", out var cab) && cab.ValueKind == JsonValueKind.Object)
-                foreach (var kv in cab.EnumerateObject())
-                    if (kv.Value.ValueKind == JsonValueKind.String && kv.Value.GetString() is { Length: > 0 } optId)
-                        nation.Cabinet[kv.Name] = optId;
+            ReadPolitics(nation, value, errors);
+            ReadLaws(nation, value, errors);
+            ReadCabinet(nation, value);
         }
     }
 

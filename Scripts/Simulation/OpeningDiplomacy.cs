@@ -137,10 +137,7 @@ internal sealed class OpeningDiplomacy(Campaign world, List<string> errors)
         subject.SubjectSinceDay = world.ElapsedDays - Math.Clamp(tenure, 0, 365000);
         subject.LibertyDesire = 0;
         if (SubjectCatalog.Of(kind) is { SharesOverlordPolitics: true })
-        {
-            subject.Government = overlord.Government;
-            subject.Ideology = overlord.Ideology;
-        }
+            HistoryDataLoader.SetStartingPolitics(subject, overlord.Government, overlord.Ideology);
         OpinionSystem.Remember(world, CampaignDiplomacy.Get(world, overlord.Id, subject.Id), "historic_friendship");
     }
 
