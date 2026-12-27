@@ -33,11 +33,11 @@ static class PoliticalPolicyTests
         // 140/23 since 26 October 2026: common/laws/40_expanded_laws.json adds 3 more options to
         // every one of the 23 existing law categories (71 + 69 = 140). Later packs (50-55) add
         // three more to each of the same categories again.
-        // Additional packs may extend these same categories. Compare every authored id with
-        // what actually loaded, rather than pinning a total while a content pack is added.
+        // 35_sway_responses adds an independent national slot and three mutually exclusive laws.
         var loaded = PoliticalPolicyCatalog.AllLaws.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
-        Check(loaded.Count >= 140 && loaded.SetEquals(declared) && PoliticalPolicyCatalog.AllLaws.GroupBy(p => p.Category).Count() == 23,
-            loaded.Count + " declared laws in the original 23 categories load without omissions");
+        var categories = PoliticalPolicyCatalog.AllLaws.Select(p => p.Category).ToHashSet(StringComparer.Ordinal);
+        Check(loaded.Count >= 143 && loaded.SetEquals(declared) && categories.Remove("Foreign influence") && categories.Count == 23,
+            loaded.Count + " declared laws in the original 23 categories plus foreign influence load without omissions");
         Check(PoliticalPolicyCatalog.AllAgendas.Count() == 6, "six agendas load");
         var c = Campaign.CreateBootstrap(701); var n = c.NationByTag("ITA"); c.ConfigureSinglePlayer(n.Id);
         n.Treasury = 100;

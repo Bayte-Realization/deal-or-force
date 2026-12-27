@@ -60,9 +60,16 @@ static class LawOptionIntegrationTests
         ids.UnionWith(secondPack);
         var laws = PoliticalPolicyCatalog.AllLaws.ToArray();
         var categories = laws.Where(p => p.Default).Select(p => (p.Scope, p.Category)).ToHashSet();
-        Check(laws.Length >= 140 && categories.Count == 23 && ids.All(id => laws.Any(p => p.Id == id)),
-            laws.Length + " loaded laws retain the original 23 categories, including every tested addition");
+        Check(laws.Length >= 143 && categories.Count == 24 && ids.All(id => laws.Any(p => p.Id == id)),
+            laws.Length + " loaded laws retain all original categories and the foreign influence slot");
         Check(laws.All(p => categories.Contains((p.Scope, p.Category))), "all expanded laws keep their category's original national, regional or foreign scope");
+        var influence = laws.Where(p => p.Category == "Foreign influence").ToArray();
+        Check(influence.Length == 3 && influence.All(p => p.Scope == "nation" && !ids.Contains(p.Id)) &&
+              influence.Single(p => p.Default).Id == "foreign_influence_open" &&
+              influence.Any(p => p.Id == "media_ownership_limits") && influence.Any(p => p.Id == "foreign_agents_registry"),
+            "foreign influence has its own open default and two domestic responses");
+        Check(categories.Remove(("nation", "Foreign influence")) && categories.Count == 23,
+            "both older packs still cover exactly their original 23 slots");
         foreach (var category in categories)
         {
             var group = laws.Where(p => (p.Scope, p.Category) == category).ToArray();
