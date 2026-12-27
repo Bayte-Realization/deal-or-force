@@ -62,9 +62,12 @@ public partial class ExportVerification
             }
         }
 
-        async Task Sync(string name, Func<bool> arrived, bool changes = true)
+        async Task Sync(string name, Func<bool> arrived, bool changes = true, Action snapshot = null)
         {
             await Until(name, arrived);
+            // Once the marker is published the peer can already issue its next
+            // command, even while we are still waiting for its own marker.
+            snapshot?.Invoke();
             var fingerprint = CampaignFingerprint.ForNetwork(World());
             Check(Loc.Language == (host ? "english" : "russian"), name + " kept each player's interface language");
             Check(World().IsPaused && World().ElapsedHours == firstHour, name + " kept the shared clock paused");
@@ -73,8 +76,16 @@ public partial class ExportVerification
             string marker = file + "." + name;
             File.WriteAllText(marker + mine + ".tmp", fingerprint.ToString("X16"));
             File.Move(marker + mine + ".tmp", marker + mine);
-            await Until(name + " peer", () => File.Exists(marker + peer));
-            var other = File.ReadAllText(marker + peer);
+            // Windows can expose the renamed file before the writer has released
+            // its handle. Keep the existing timeout and compare the entire value.
+            string other = null;
+            await Until(name + " peer", () =>
+            {
+                if (!File.Exists(marker + peer)) return false;
+                try { other = File.ReadAllText(marker + peer); return true; }
+                catch (IOException ex) when (OperatingSystem.IsWindows() && (ex.HResult & 0xFFFF) is 32 or 33)
+                { return false; }
+            });
             Check(other == fingerprint.ToString("X16"), name + " peer state agrees with the local campaign");
             GD.Print($"CABINET_SYNC {name} {fingerprint:X16}");
         }
@@ -100,10 +111,13 @@ public partial class ExportVerification
             await Sync("credit", () => Contract()?.Schedule?.Plan == LoanPlan.GraceMonth);
 
             if (!host) Issue(new SwayCommand { IssuerId = guest, TargetId = lender, Action = SwayAction.Counter });
-            await Sync("counter", Counter);
-
-            var cost = World().NationById(guest).Gdp * disclosure.CostShare;
-            var balance = World().NationById(guest).Treasury;
+            float balance = 0, cost = 0;
+            await Sync("counter", Counter, snapshot: () =>
+            {
+                var country = World().NationById(guest);
+                balance = country.Treasury;
+                cost = country.Gdp * disclosure.CostShare;
+            });
             if (!host)
             {
                 var law = new AdoptPoliticalPolicyCommand { IssuerId = guest, PolicyId = disclosure.Id };
@@ -111,7 +125,8 @@ public partial class ExportVerification
                 Check(!law.Applied && !Enacted(), "the guest does not approve their own reform before the host");
             }
             await Sync("law", Enacted);
-            Check(World().NationById(guest).Treasury == balance - cost, "one debit for the reform on both machines");
+            var after = World().NationById(guest).Treasury;
+            Check(after == balance - cost, $"one debit for the reform on both machines ({balance:R} - {cost:R}, got {after:R})");
             if (!host) Issue(new NameConventionCommand { IssuerId = guest, Convention = "region" });
             await Sync("title", Restyled);
             var storedName = World().NationById(guest).FoundNameBase;
