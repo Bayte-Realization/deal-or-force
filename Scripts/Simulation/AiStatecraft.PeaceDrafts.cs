@@ -172,8 +172,7 @@ public static partial class AiStatecraft
         var enemy = c.NationById(war.EnemyLeaderOf(proposer.Id));
         if (beneficiary is null || enemy is null) return;
         var d = c.Defines;
-        var land = ledger.LandCost(demand);
-        var credit = ledger.OfferCredit(demand);
+        var border = ledger.AssessBorder(demand);
         var weary = WantsShortSettlement(c, proposer, war);
         var tradeFirst = beneficiary.TradeDependenceOn(enemy.Id) > .1f && beneficiary.Treasury > 0;
         var slots = weary ? 1 : 2;
@@ -183,8 +182,7 @@ public static partial class AiStatecraft
             term = true;
             // Subtracting the previous terms from the allowance can admit
             // one extra float step. Use the same addition order as signature.
-            var bill = ledger.WithTerms(demand, land) - credit;
-            if (!float.IsFinite(bill) || bill > budget)
+            if (!ledger.Fits(demand, border, budget))
             {
                 term = false;
                 return;

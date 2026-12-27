@@ -276,14 +276,17 @@ internal static class StatusQuoOutcomeTests
         c.MarkWarsChanged();
         war.OriginalController[1] = war.OriginalController[7] = 1;
         Occupy(c, other, 1, 3);
-        var demand = new PeaceDemand { WarId = war.Id, ProposerId = war.DefenderId, LongTruce = true };
+        c.Nations[war.AttackerId].Treasury = 10f;
+        var demand = new PeaceDemand { WarId = war.Id, ProposerId = war.DefenderId,
+            LongTruce = true, Reparations = true };
         war.WarScore = -40f;
         var written = PeaceOutcome.Written(c, war, demand);
         var white = PeaceOutcome.WhitePeace(c, war);
         Check(written.Changes.Count == 0 && white.Changes.Count == 0,
             "neither preview promises control that belongs to a different war or a third title");
         Check(PeaceConference.Resolve(c, war, demand) && war.PeaceProposerId == war.DefenderId &&
-              war.WinnerId == war.DefenderId && !other.Ended && c.ProvinceController[1] == 3 && c.ProvinceController[7] == 3,
+              war.WinnerId == war.DefenderId && war.Reparations > 0f &&
+              !other.Ended && c.ProvinceController[1] == 3 && c.ProvinceController[7] == 3,
             "the written treaty credits its actual author and leaves unrelated control untouched");
     }
 

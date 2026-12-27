@@ -100,11 +100,14 @@ public sealed class PeaceDemand
 
     public bool IsSeparate => SeparateMemberId >= 0;
 
-    public bool HasDemands => Provinces.Count > 0 || Reparations || TradeConcessions ||
-                              Demilitarise || Humiliate || LongTruce || Subjugate.Length > 0;
+    internal bool ImposesTerms => Reparations || TradeConcessions || Demilitarise || Humiliate;
+    private bool Takes => Provinces.Count > 0 || ImposesTerms || Subjugate.Length > 0;
+    private bool Gives => OfferProvinces.Count > 0 || OfferReparations || OfferTradeConcessions ||
+                          OfferDemilitarise || OfferDropClaims;
 
-    public bool HasOffers => OfferProvinces.Count > 0 || OfferReparations || OfferTradeConcessions ||
-                             OfferDemilitarise || OfferDropClaims || OfferLongTruce;
+    public bool HasDemands => Takes || LongTruce;
+    public bool HasOffers => Gives || OfferLongTruce;
+    internal bool MutualTruceOnly => (LongTruce || OfferLongTruce) && !Takes && !Gives;
 
     public bool IsEmpty => !HasDemands && !HasOffers;
 }
@@ -791,7 +794,9 @@ public static class PeaceConference
         campaign.MarkWarsChanged();
         war.EndedDay = campaign.ElapsedDays;
         war.PeaceProposerId = demand.ProposerId;
-        war.WinnerId = winner.Id;
+        // A longer ceasefire binds both parties equally. The state that
+        // proposed it remains on the record without a military victory.
+        war.WinnerId = demand.MutualTruceOnly ? -1 : winner.Id;
         Factions.SettleCivilWarSurvivors(campaign, war);
         war.PeaceSummary = Summary(campaign, war, demand, winner, loser, beneficiary);
         campaign.Chronicle.Record(campaign, "peace_signed", winner.Id, loser.Id);
@@ -1335,11 +1340,7 @@ public sealed partial class PeaceLedger
 
     /// <summary>Gross warscore cost of demands before subtracting bilateral offers.</summary>
     public float DemandCost(PeaceDemand demand) =>
-        demand is null ? 0f : WithTerms(demand, LandCost(demand));
-
-    // Reusable while choosing monetary terms for a fixed border, beneficiary
-    // and political status. Changing any of those requires a fresh land bill.
-    internal float LandCost(PeaceDemand demand) => LandCost(demand, out _);
+        demand is null ? 0f : WithTerms(demand, LandCost(demand, out _), out _);
 
     private float LandCost(PeaceDemand demand, out UnoccupiedLand unoccupied)
     {
@@ -1422,16 +1423,20 @@ public sealed partial class PeaceLedger
         return loserTotal + allyTotal;
     }
 
-    internal float WithTerms(PeaceDemand demand, float total) => WithTerms(demand, total, out _);
-
-    private float WithTerms(PeaceDemand demand, float total, out float subject)
+    private float WithImposedTerms(PeaceDemand demand, float total)
     {
         var defines = _campaign.Defines;
         if (demand.Reparations) total += defines.PeaceCostReparations;
         if (demand.TradeConcessions) total += defines.PeaceCostTradeConcessions;
         if (demand.Demilitarise) total += defines.PeaceCostDemilitarise;
         if (demand.Humiliate) total += defines.PeaceCostHumiliate;
-        if (demand.LongTruce) total += defines.PeaceCostLongTruce;
+        return total;
+    }
+
+    private float WithTerms(PeaceDemand demand, float total, out float subject)
+    {
+        total = WithImposedTerms(demand, total);
+        if (demand.LongTruce) total += _campaign.Defines.PeaceCostLongTruce;
         subject = demand.Subjugate.Length > 0
             ? PeaceConference.SubjugationCost(_campaign, PeaceConference.Beneficiary(_campaign, demand), _loser, demand.Subjugate)
             : 0f;

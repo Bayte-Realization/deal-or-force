@@ -18,6 +18,12 @@ internal static class PeaceMilitarySettlementTests
                 Sovereignty(attacking);
                 Quotes(attacking);
                 AllyPrice(attacking);
+                AdverseTerms(attacking);
+                CombinedClaims(attacking);
+                VoluntaryTerms(attacking);
+                ChangedFront(attacking);
+                MutualTruce(attacking, offered: false);
+                MutualTruce(attacking, offered: true);
                 Field(attacking);
             }
             ActualConcessions();
@@ -211,8 +217,11 @@ internal static class PeaceMilitarySettlementTests
         war.StartedDay = c.ElapsedDays;
         war.DefenderWarSupport = 1f;
         var empty = Paper(c, false);
-        Check(!AiStatecraft.WriteFieldSettlement(c, c.Nations[0], war, new PeaceLedger(c, war, 0), empty) &&
-              empty.IsEmpty && !war.Ended, "a field verdict never fabricates a budget");
+        var noBudget = new PeaceLedger(c, war, 0);
+        AiStatecraft.WriteDemand(c, c.Nations[0], war, noBudget, empty, noBudget.Budget);
+        Check(noBudget.Budget == 0 && empty.IsEmpty && !war.Ended &&
+              PeaceNegotiation.HardBlockReason(c, war, 0, PeaceTerms.FieldVictory).Length > 0,
+            "neither a draft nor a field verdict fabricates a result without evidence");
     }
 
     private static void ActualConcessions()
@@ -415,23 +424,156 @@ internal static class PeaceMilitarySettlementTests
         Check(ledger.Price(16).Cost == untouched, "the surcharge returns when the ally retakes that province");
     }
 
-    private static void Field(bool attacking)
+    private static void AdverseTerms(bool attacking)
     {
         var c = World(attacking);
         var war = c.Wars[0];
+        var proposer = c.Nations[0];
+        var other = c.Nations[1];
+        float Score(float score) => attacking ? score : -score;
+        war.WarScore = Score(-1.82f);
+        war.AttackerWarSupport = war.DefenderWarSupport = 0f;
+        var draft = Paper(c, false);
+        draft.Reparations = draft.TradeConcessions = draft.Demilitarise = true;
+        var ledger = new PeaceLedger(c, war, proposer.Id);
+        var price = ledger.Cost(draft);
+        Check(price < ledger.Budget && ledger.NetBalance(draft) < 0f,
+            "duration and exhaustion cannot buy damages, tariffs and disarmament from the advancing side");
+        foreach (var language in new[] { "english", "russian" })
+        {
+            Loc.Language = language;
+            var message = PeaceConference.BlockReason(c, war, draft);
+            Check(message.Contains(language == "english" ? "occupy" : "занял") && !message.Contains("peace.err."),
+                "the conference explains the unsupported penalties in " + language);
+        }
+        var ai = Paper(c, false);
+        AiStatecraft.WriteDemand(c, proposer, war, ledger, ai, ledger.Budget);
+        Check(!ai.ImposesTerms && (ai.IsEmpty || PeaceConference.BlockReason(c, war, ai) == ""),
+            "a nonpositive score does not bypass the AI's settlement check");
+        c.ConfigureSinglePlayer(proposer.Id);
+        Check(!PeaceOffers.Put(c, war, proposer, other, draft) && !war.Ended,
+            "a human cannot impose the same charges");
+        war.WarScore = Score(MathF.BitDecrement(price));
+        Check(PeaceConference.BlockReason(c, war, draft).Length > 0,
+            "the combined penalties cannot use the same earned point twice");
+        war.WarScore = Score(price);
+        Check(PeaceConference.BlockReason(c, war, draft) == "", "the exact earned price still funds the terms");
+
+        var deal = Paper(c, false);
+        deal.Reparations = deal.OfferLongTruce = true;
+        war.WarScore = Score(c.Defines.PeaceCostReparations - c.Defines.PeaceCostLongTruce);
+        Check(PeaceConference.BlockReason(c, war, deal).Length > 0,
+            "a longer mutual truce cannot be cashed out as unilateral reparations");
+        deal.OfferLongTruce = false;
+        deal.OfferTradeConcessions = true;
+        war.WarScore = Score(c.Defines.PeaceCostReparations - c.Defines.PeaceCostTradeConcessions);
+        var before = proposer.Treasury;
+        Check(PeaceOffers.Put(c, war, proposer, other, deal) && war.Ended && war.WinnerId == proposer.Id &&
+              war.PeaceProposerId == proposer.Id && proposer.Treasury > before && war.Reparations > 0f,
+            "a real tariff concession and earned score can cover the payment");
+    }
+
+    private static void CombinedClaims(bool attacking)
+    {
+        var c = World(attacking);
+        var war = c.Wars[0];
+        Occupy(c, 10, 1);
+        var ledger = new PeaceLedger(c, war, 0);
+        var demand = Paper(c);
+        demand.Reparations = true;
+        var both = ledger.Price(11).Cost + ledger.Price(12).Cost + c.Defines.PeaceCostReparations;
+        war.WarScore = attacking ? MathF.BitDecrement(both) : -MathF.BitDecrement(both);
+        Check(PeaceConference.BlockReason(c, war, demand).Length > 0,
+            "a locally secured region and a penalty share one earned allowance");
+        war.WarScore = attacking ? both : -both;
+        Check(PeaceConference.BlockReason(c, war, demand) == "",
+            "the combined exact price pays for both unheld provinces and the indemnity");
+    }
+
+    private static void VoluntaryTerms(bool attacking)
+    {
+        var c = World(attacking);
+        var war = c.Wars[0];
+        var author = c.Nations[0];
+        var recipient = c.Nations[1];
+        c.ConfigureSinglePlayer(author.Id);
+        c.AddHumanSeat(recipient.Id);
+        war.WarScore = 0f;
+        var excessive = Paper(c, false);
+        excessive.Reparations = excessive.TradeConcessions = excessive.Demilitarise = excessive.Humiliate = true;
+        Check(!PeaceOffers.Put(c, war, author, recipient, excessive) && !war.Ended,
+            "even two human seats cannot bypass the existing settlement budget");
+        var draft = Paper(c, false);
+        draft.Reparations = true;
+        Check(PeaceOffers.Put(c, war, author, recipient, draft) && !war.Ended && PeaceOffers.AwaitingAnswer(war, recipient.Id),
+            "two human governments can voluntarily discuss a payment within their ordinary budget");
+        Check(!PeaceOffers.Answer(c, war, author.Id, true) && PeaceOffers.Answer(c, war, recipient.Id, true) &&
+              war.Ended && war.Reparations > 0f, "the payer still has to authorise its own concession");
+    }
+
+    private static void ChangedFront(bool attacking)
+    {
+        var c = World(attacking, counterattack: false);
+        var war = c.Wars[0];
+        var author = c.Nations[0];
+        var recipient = c.Nations[1];
+        c.ConfigureSinglePlayer(recipient.Id);
+        war.WarScore = 0f;
+        var draft = Paper(c, false);
+        draft.Reparations = true;
+        var open = new PeaceLedger(c, war, author.Id);
+        _ = open.Price(10);
+        Check(open.NetBalance(draft) >= 0f && PeaceOffers.Put(c, war, author, recipient, draft) && !war.Ended,
+            "a holding side may negotiate an ordinary indemnity");
+        var before = recipient.Treasury;
+        c.SetProvinceController(4, 2);
+        c.SetProvinceController(5, 2);
+        Check(open.NetBalance(draft) < 0f && !PeaceOffers.Answer(c, war, recipient.Id, true) && !war.Ended &&
+              recipient.Treasury == before, "both a warm ledger and a pending AI payment use today's actual control");
+    }
+
+    private static void MutualTruce(bool attacking, bool offered)
+    {
+        var c = World(attacking);
+        var war = c.Wars[0];
+        var author = c.Nations[0];
+        var recipient = c.Nations[1];
+        c.ConfigureSinglePlayer(recipient.Id);
+        var draft = Paper(c, false);
+        draft.LongTruce = !offered;
+        draft.OfferLongTruce = offered;
+        var titles = c.ProvinceMap.ProvinceToNation.ToArray();
+        var cash = author.Treasury;
+        Check(PeaceOffers.Put(c, war, author, recipient, draft) && !war.Ended &&
+              PeaceOffers.Answer(c, war, recipient.Id, true) && war.Ended && war.PeaceProposerId == author.Id &&
+              war.WinnerId == -1 && war.Reparations == 0 && cash == author.Treasury &&
+              titles.SequenceEqual(c.ProvinceMap.ProvinceToNation) && titles.SequenceEqual(c.ProvinceController),
+            "a longer truce on either side of a written offer records its author and no victor");
+    }
+
+    private static void Field(bool attacking)
+    {
+        var c = World(attacking, counterattack: false);
+        var war = c.Wars[0];
         var winner = c.Nations[0];
         var loser = c.Nations[1];
-        if (!attacking) loser.Treasury = 0f;
-        var draft = Paper(c, false);
+        c.ConfigureSinglePlayer(winner.Id);
+        war.AttackerStartStrength = war.DefenderStartStrength = 1;
         var title = c.ProvinceMap.ProvinceToNation.ToArray();
         var cash = winner.Treasury;
-        Check(AiStatecraft.WriteFieldSettlement(c, winner, war, new PeaceLedger(c, war, winner.Id), draft) &&
-              draft.Provinces.Count == 0 && !draft.Unconditional && draft.Reparations == attacking &&
-              draft.LongTruce != attacking && PeaceConference.BlockReason(c, war, draft) == "",
-            "the field settlement fits its budget and available treasury");
-        Check(PeaceOffers.Put(c, war, winner, loser, draft) && war.Ended && war.WinnerId == winner.Id &&
+        var battle = new LandBattle { WarId = war.Id, AttackerId = loser.Id, DefenderId = winner.Id,
+            AttackerLosses = 2000, DefenderLosses = 300, ProvinceId = 1 };
+        foreach (var day in new[] { 47, 89, 96 })
+        {
+            typeof(Campaign).GetProperty(nameof(Campaign.ElapsedHours))!.SetValue(c, day * 24L);
+            FieldVictory.Record(c, battle, winner.Id);
+        }
+        Check(FieldVictory.Read(c, war, winner.Id).Ready && !FieldVictory.Read(c, war, loser.Id).Ready,
+            "only the proven winner can request a military victory");
+        new ProposePeaceCommand { IssuerId = winner.Id, WarId = war.Id, Terms = PeaceTerms.FieldVictory }.Apply(c);
+        Check(war.Ended && war.WinnerId == winner.Id && war.PeaceProposerId == winner.Id &&
               war.AnnexedProvinces == 0 && title.SequenceEqual(c.ProvinceMap.ProvinceToNation) &&
-              title.SequenceEqual(c.ProvinceController) && (attacking ? winner.Treasury > cash : winner.Treasury == cash),
+              title.SequenceEqual(c.ProvinceController) && war.Reparations == 0 && winner.Treasury == cash,
             "a signed battlefield victory credits either side without annexing territory");
     }
 

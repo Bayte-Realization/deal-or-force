@@ -198,34 +198,21 @@ public static partial class AiStatecraft
         PeaceLedger ledger, PeaceDemand demand, float budget)
     {
         var defines = campaign.Defines;
-        var spent = ledger.Cost(demand);
-
-        bool Afford(float price) => spent + price <= budget;
-
-        if (Afford(defines.PeaceCostReparations))
+        var border = ledger.AssessBorder(demand);
+        void Ask(ref bool term)
         {
-            demand.Reparations = true;
-            spent += defines.PeaceCostReparations;
-        }
-        if (demand.Provinces.Count > 0 && WantsLongTruce(campaign, nation, war, demand) && Afford(defines.PeaceCostLongTruce))
-        {
-            demand.LongTruce = true;
-            spent += defines.PeaceCostLongTruce;
-        }
-        if (Afford(defines.PeaceCostTradeConcessions))
-        {
-            demand.TradeConcessions = true;
-            spent += defines.PeaceCostTradeConcessions;
-        }
-        if (Afford(defines.PeaceCostDemilitarise))
-        {
-            demand.Demilitarise = true;
-            spent += defines.PeaceCostDemilitarise;
+            if (term) return;
+            term = true;
+            if (!ledger.Fits(demand, border, budget)) term = false;
         }
 
+        Ask(ref demand.Reparations);
+        if (demand.Provinces.Count > 0 && WantsLongTruce(campaign, nation, war, demand))
+            Ask(ref demand.LongTruce);
+        Ask(ref demand.TradeConcessions);
+        Ask(ref demand.Demilitarise);
         var opponentSupport = OpponentMoraleEstimate(war, nation.Id);
-        if (opponentSupport <= defines.AiCapitulationWarSupport && Afford(defines.PeaceCostHumiliate))
-            demand.Humiliate = true;
+        if (opponentSupport <= defines.AiCapitulationWarSupport) Ask(ref demand.Humiliate);
     }
 
     // ------------------------------------------------------------------ helpers --------

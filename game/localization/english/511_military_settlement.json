@@ -1,4 +1,5 @@
 {
+  "peace.err.imposed_terms": "They occupy more ground. Reduce your demands by {0:0.##} points or offer concessions. A longer truce benefits both sides.",
   "peace.region.other_front": "{0}/{1} provinces in {2} can be transferred. Another country occupies the rest in a separate war. Select again to withdraw the claim.",
   "peace.err.other_front": "A third country occupies this land in another war. Remove it from the treaty.",
   "peace.err.unoccupied_score": "War score and offers fall {0:0.##} points short for unoccupied land. Reduce the claim or offer more.",

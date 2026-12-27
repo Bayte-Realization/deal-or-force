@@ -266,32 +266,6 @@ public static partial class AiStatecraft
                 PeaceConference.Tally.TryGetValue("capitulation:subject_" + kind.Id, out var n) ? n + 1 : 1;
     }
 
-    /// <summary>
-    /// A battlefield victory without a surrender. The caller establishes the result.
-    /// The conference restores both sides' occupations and credits the signatory.
-    /// </summary>
-    internal static bool WriteFieldSettlement(Campaign campaign, Nation winner, StrategicWar war,
-        PeaceLedger ledger, PeaceDemand demand)
-    {
-        if (campaign?.ProvinceMap is null || winner is null || war is not { Ended: false, CivilConflict: false } ||
-            (winner.Id != war.AttackerId && winner.Id != war.DefenderId) ||
-            demand is not { IsEmpty: true, Unconditional: false, ReleaseRegions: false, IsSeparate: false, BeneficiaryId: -1 } ||
-            demand.WarId != war.Id || demand.ProposerId != winner.Id || ledger?.Loser is not { Population: > 0 } loser ||
-            loser.Id != war.EnemyLeaderOf(winner.Id) || !float.IsFinite(ledger.Budget) || ledger.Budget <= 0f)
-            return false;
-
-        var rules = campaign.Defines;
-        if (rules.PeaceCostReparations >= 0f && rules.PeaceCostReparations <= ledger.Budget &&
-            PeaceAnnexation.Indemnity(campaign, war, loser, .03f) > 0f)
-            demand.Reparations = true;
-        else if (rules.PeaceCostLongTruce >= 0f && rules.PeaceCostLongTruce <= ledger.Budget)
-            demand.LongTruce = true;
-        else return false;
-        if (PeaceConference.BlockReason(campaign, war, demand).Length == 0) return true;
-        demand.Reparations = demand.LongTruce = false;
-        return false;
-    }
-
     // The defender's aim can include recovering occupied home provinces.
     // Their pre-war controller is already restored by signing the treaty.
     private static void WriteRestoration(Campaign campaign, Nation winner, StrategicWar war,

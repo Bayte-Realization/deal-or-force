@@ -29,8 +29,11 @@ public sealed partial class PeaceLedger
     }
 
     /// <summary>Total warscore credit granted by the proposer's bilateral concessions/offers.</summary>
-    public float OfferCredit(PeaceDemand demand)
+    public float OfferCredit(PeaceDemand demand) => OfferCredit(demand, out _);
+
+    private float OfferCredit(PeaceDemand demand, out float concessions)
     {
+        concessions = 0f;
         if (demand is null || !demand.HasOffers) return 0f;
         var defines = _campaign.Defines;
         var credit = 0f;
@@ -47,6 +50,7 @@ public sealed partial class PeaceLedger
         if (demand.OfferDemilitarise && (_separate || PeaceConference.Demobilise(_campaign, _proposer, apply: false)))
             credit += MathF.Max(8f, defines.PeaceCostDemilitarise);
         if (demand.OfferDropClaims && !_separate && CanRenounceObjective(_campaign, _war, demand)) credit += 10f;
+        concessions = credit;
         if (demand.OfferLongTruce) credit += MathF.Max(4f, defines.PeaceCostLongTruce);
         return credit;
     }

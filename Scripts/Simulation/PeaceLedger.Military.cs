@@ -68,11 +68,12 @@ public sealed partial class PeaceLedger
             land.Unsupported += price;
     }
 
-    internal readonly record struct MilitaryShortfall(float Points, bool Local, bool Dependency)
+    internal readonly record struct MilitaryShortfall(float Points, bool Local, bool Dependency, bool Imposed = false)
     {
         public string Explain(Defines rules)
         {
             var missing = MathF.Ceiling(Points * 100f) / 100f;
+            if (Imposed) return Loc.Format("peace.err.imposed_terms", missing);
             if (Dependency)
                 return Loc.Format(Local ? "peace.err.local_subject" : "peace.err.subject_score", missing);
             if (!Local) return Loc.Format("peace.err.unoccupied_score", missing);
@@ -96,19 +97,30 @@ public sealed partial class PeaceLedger
         return quote.NetBalance;
     }
 
-    // One assessment for all the figures on the open conference. Never store
-    // the quote on a draft: prices and the ability to pay can change before signing.
-    internal PriceQuote Quote(PeaceDemand demand)
+    // The AI adds terms to a fixed border and set of concessions in one
+    // pass. A change to either, or signing, always gets a fresh assessment.
+    internal readonly record struct DraftBorder(float Land, float Unoccupied, float Unsupported,
+        float Credit, float Concessions);
+
+    internal DraftBorder AssessBorder(PeaceDemand demand)
     {
-        if (demand is null) return new(0f, 0f, Budget, default);
         var land = LandCost(demand, out var unoccupied);
-        var credit = OfferCredit(demand);
-        var gross = WithTerms(demand, land, out var subject);
+        var credit = OfferCredit(demand, out var concessions);
+        return new(land, unoccupied.Cost, unoccupied.Unsupported, credit, concessions);
+    }
+
+    internal PriceQuote Quote(PeaceDemand demand) =>
+        demand is null ? new(0f, 0f, Budget, default) : Quote(demand, AssessBorder(demand));
+
+    private PriceQuote Quote(PeaceDemand demand, DraftBorder border)
+    {
+        var credit = border.Credit;
+        var gross = WithTerms(demand, border.Land, out var subject);
         var score = SignedScore;
         var floor = !_separate && demand.HasOffers && score < 0f ? -score * .65f : 0f;
         var balance = Budget - (gross - credit) - floor;
         if (_separate || balance < 0f) return new(gross, credit, balance, default);
-        var shortfall = MilitaryGap(demand, unoccupied, subject, credit);
+        var shortfall = MilitaryGap(demand, border, subject);
         return new(gross, credit, shortfall.Points > 0f ? -shortfall.Points : balance, shortfall);
     }
 
@@ -116,25 +128,70 @@ public sealed partial class PeaceLedger
     // To acquire more, spend positive war score or give something in return.
     // While out-held, the unsupported part must be exchanged in its entirety.
     // The same credit covers the same land once, even when both limits bind.
-    private MilitaryShortfall MilitaryGap(PeaceDemand demand, UnoccupiedLand unoccupied, float subject, float credit)
+    private MilitaryShortfall MilitaryGap(PeaceDemand demand, DraftBorder border, float subject)
     {
         // A forced dependency spends the same earned points as unoccupied
         // ground. Occupying an ally is no leverage over the leader itself.
         var dependency = subject > 0f && PriceMilitaryClaims(demand);
         var unsupportedSubject = false;
+        var unoccupied = border.Unoccupied;
+        var unsupported = border.Unsupported;
         if (dependency)
         {
             EnsureSurveyed();
-            unoccupied.Cost += subject;
+            unoccupied += subject;
             unsupportedSubject = _heldOnLeader == 0 || _heldAgainst > _heldAcross;
-            if (unsupportedSubject) unoccupied.Unsupported += subject;
+            if (unsupportedSubject) unsupported += subject;
         }
-        if (unoccupied.Cost <= 0f) return default;
-        var unfunded = unoccupied.Cost - MathF.Max(0f, SignedScore);
-        var missing = MathF.Max(unfunded, unoccupied.Unsupported) - credit;
-        if (missing <= 0f) return default;
-        var local = unoccupied.Unsupported >= unfunded;
-        return new(missing, local, dependency && (!local || unsupportedSubject));
+        var earned = MathF.Max(0f, SignedScore);
+        var unfunded = unoccupied - earned;
+        var missing = MathF.Max(unfunded, unsupported) - border.Credit;
+        if (missing > 0f)
+        {
+            var local = unsupported >= unfunded;
+            return new(missing, local, dependency && (!local || unsupportedSubject));
+        }
+
+        // A side falling back can still negotiate a truce. To extract money,
+        // tariff cuts or military penalties, it must cover the combined bill
+        // with earned points or real concessions. A longer truce is mutual.
+        if (!demand.ImposesTerms || demand.Unconditional || _war is not { CivilConflict: false, Ended: false } ||
+            _proposer is null || _loser is null || (_proposer.IsHuman && _loser.IsHuman) ||
+            SignedScore >= _campaign.Defines.AiPeaceDecisiveScore) return default;
+        var imposed = WithImposedTerms(demand, border.Unoccupied);
+        if (dependency) imposed += subject;
+        var gap = imposed - earned - border.Concessions;
+        if (gap <= 0f) return default;
+        var behind = _surveyed && _surveyMapRevision == _campaign.MapRevision &&
+                     _surveyOwnershipRevision == _campaign.OwnershipRevision
+            ? _heldAgainst > _heldAcross
+            : OpponentHoldsMore(_campaign, _war, _proposer.Id);
+        return behind ? new(gap, false, false, Imposed: true) : default;
+    }
+
+    // A money-only proposal has no province price survey. Skip the matching
+    // stretches of the two maps, including provinces absent from this war's log.
+    private static bool OpponentHoldsMore(Campaign c, StrategicWar war, int proposer)
+    {
+        if (c.ProvinceMap is not { } map || c.ProvinceController is not { } flags) return false;
+        var titles = map.ProvinceToNation;
+        var end = Math.Min(flags.Length, map.ProvinceCount + 1);
+        var balance = 0;
+        for (int p = 1; p < end; p++)
+        {
+            p += flags.AsSpan(p, end - p).CommonPrefixLength(titles.AsSpan(p, end - p));
+            if (p == end) break;
+            if (map.IsWater(p) || c.NationByMapIndex(titles[p]) is not { } owner ||
+                c.NationByMapIndex(flags[p]) is not { } holder || !war.Opposes(owner.Id, holder.Id)) continue;
+            balance += war.Opposes(proposer, owner.Id) ? 1 : -1;
+        }
+        return balance < 0;
+    }
+
+    internal bool Fits(PeaceDemand demand, DraftBorder border, float budget)
+    {
+        var quote = Quote(demand, border);
+        return float.IsFinite(quote.Cost) && quote.NetBalance >= 0f && quote.Cost <= budget;
     }
 
     internal bool Fits(PeaceDemand demand, float budget) =>
