@@ -66,6 +66,7 @@ public partial class ExportVerification
         {
             await Until(name, arrived);
             var fingerprint = CampaignFingerprint.ForNetwork(World());
+            Check(Loc.Language == (host ? "english" : "russian"), name + " kept each player's interface language");
             Check(World().IsPaused && World().ElapsedHours == firstHour, name + " kept the shared clock paused");
             Check(changes == (fingerprint != previous), name + " applied the expected change exactly at the boundary");
             previous = fingerprint;
@@ -82,6 +83,9 @@ public partial class ExportVerification
         bool Mission() => DiplomaticOutreach.Forecast(World(), World().NationById(owner), World().NationById(guest)) is { NextPaymentIn: 7 };
         bool Counter() => ForeignSway.StakeOf(World().NationById(guest), lender)?.CounteredUntilDay > World().ElapsedDays;
         bool Receipt(int seat) => BatchActionUndo.CanUndo(World(), seat);
+        var disclosure = PoliticalPolicyCatalog.Find("party_finance_disclosure");
+        bool Enacted() => PoliticalPolicies.Effective(World().NationById(guest), disclosure)?.Id == disclosure.Id;
+        bool Restyled() => World().NationById(guest) is { NameConvention: "region", FoundNameKind: "region", FoundNameBase.Length: > 0 };
         void Issue(ICampaignCommand command) => game.CommitImmediateCampaignCommand(command, refreshHud: false);
         try
         {
@@ -98,6 +102,21 @@ public partial class ExportVerification
             if (!host) Issue(new SwayCommand { IssuerId = guest, TargetId = lender, Action = SwayAction.Counter });
             await Sync("counter", Counter);
 
+            var cost = World().NationById(guest).Gdp * disclosure.CostShare;
+            var balance = World().NationById(guest).Treasury;
+            if (!host)
+            {
+                var law = new AdoptPoliticalPolicyCommand { IssuerId = guest, PolicyId = disclosure.Id };
+                Issue(law);
+                Check(!law.Applied && !Enacted(), "the guest does not approve their own reform before the host");
+            }
+            await Sync("law", Enacted);
+            Check(World().NationById(guest).Treasury == balance - cost, "one debit for the reform on both machines");
+            if (!host) Issue(new NameConventionCommand { IssuerId = guest, Convention = "region" });
+            await Sync("title", Restyled);
+            var storedName = World().NationById(guest).FoundNameBase;
+            Check(World().NationById(guest).DisplayName.Length > 0, "the founding name is readable in this language");
+
             if (!host) game.CommitImmediateCampaignWrite(c =>
                 BatchActionUndo.ExecuteEverywhereConstruction(c, c.Player,
                     new[] { c.StateByMapIndex(c.Player.CapitalStateMapIndex) }, BuildingKind.Infrastructure, 2), false);
@@ -113,7 +132,9 @@ public partial class ExportVerification
                 game.VerificationRequestRecovery("verify-cabinet");
             }
             await Sync("recovered", () => (host || !ReferenceEquals(before, World())) &&
-                Receipt(guest) && Receipt(owner) && Mission() && Counter() && Contract() is not null, changes: false);
+                Receipt(guest) && Receipt(owner) && Mission() && Counter() && Enacted() && Restyled() &&
+                Contract() is not null, changes: false);
+            Check(storedName == World().NationById(guest).FoundNameBase, "recovery preserves the canonical regional name");
 
             if (!host) game.CommitImmediateCampaignWrite(c => BatchActionUndo.TryUndo(c, guest, out _), false);
             await Sync("sites-undo", () => !Receipt(guest) && Receipt(owner) &&

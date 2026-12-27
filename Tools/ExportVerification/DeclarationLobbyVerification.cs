@@ -60,6 +60,12 @@ public partial class ExportVerification
         var seat = cabinet ? "KOR" : "QAZ";
         if ((room || cabinet) && (!HasIsolatedDocuments || !args.Contains("--verify-development")))
             throw new InvalidOperationException("The private room probe needs an isolated development profile.");
+        if (cabinet)
+        {
+            Loc.Language = host ? "english" : "russian";
+            SettingsCatalog.Store("language", Loc.Language);
+            game.Call("RefreshLocalisedText");
+        }
         if (host)
         {
             game.VerificationPrepareTestLobby(port, room, scenario, cabinet);

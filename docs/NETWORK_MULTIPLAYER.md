@@ -2,6 +2,8 @@
 
 *Русская версия: [NETWORK_MULTIPLAYER_RU.md](NETWORK_MULTIPLAYER_RU.md)*
 
+A player can choose a different interface language from the host. Automatically generated founding names have one stored form. Each participant sees the localized title, while player-entered names remain literal. [Measured campaign fingerprints](NETWORK_LANGUAGE_2026_12_27.csv) cover English, Russian and French with the 1986 and 2024 starts.
+
 ## Getting started
 
 **Multiplayer** supports a direct connection and an invitation. Everyone needs the same build and mods.
@@ -29,7 +31,7 @@ An area build, a recruiting batch or a budget adjustment takes one request. The 
 
 ### Local two-player verification
 
-Run `Tools/verify-network-recovery.ps1` with `-ExportDirectory` and `-ManagedDirectory`. Select `-Probe diplomacy` for ten checkpoints across missions, a grace-period loan, countering influence, both players' undo after a fresh snapshot and early repayment. Set `-RoomRelayDll` to test the room route with a local service. Omit it for direct ENet. The other modes are `-Probe recovery` for repeated requests and `-Probe catchup` for mixed tick sizes and delayed orders.
+Run `Tools/verify-network-recovery.ps1` with `-ExportDirectory` and `-ManagedDirectory`. Select `-Probe diplomacy` to compare twelve host and guest checkpoints in English and Russian. These exercise a mission, a loan with a grace period, a counter-campaign, a national reform, a place-based country name, two orders, recovery, both players' undo and early repayment. Set `-RoomRelayDll` to test the room route with a local service. Omit it for direct ENet. The other modes are `-Probe recovery` for repeated requests and `-Probe catchup` for mixed tick sizes and delayed orders.
 
 ### Why determinism holds
 
