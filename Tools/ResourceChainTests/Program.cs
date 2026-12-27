@@ -69,9 +69,8 @@ static class Program
         float Of(List<(Commodity Good, float Amount)> list, string id) => list.Where(e => e.Good == Good(id)).Sum(e => e.Amount);
         Check(Near(Of(made, "Steel"), 2f) && Near(Of(made, "Aluminium"), 1.9f) && Near(Of(made, "IndustrialMaterials"), 1.15f) &&
               smelterValue > 0f, "a smelter's marginal output is its recipe weights at full staffing and supply");
-        // Since 1 November 2026 a smelter buys its power (energy_household's Smelter term) rather
-        // than only slowing without it, so energy is on the bill and not repeated as a bare need.
-        Check(Near(Of(burned, "Bauxite"), 2.542f) && Near(Of(burned, "IronOre"), .605f) && Near(Of(burned, "Energy"), 1.6f) &&
+        // Include metal recovery in 40_secondary_industry alongside the primary bill.
+        Check(Near(Of(burned, "Bauxite"), 2.542f + .063f) && Near(Of(burned, "IronOre"), .605f) && Near(Of(burned, "Energy"), 1.6f + .1594f) &&
               !needed.Contains(Good("Energy")) && !needed.Contains(Good("IronOre")),
               $"a smelter's bill names what it buys, energy included (energy {Of(burned, "Energy"):0.###})");
         ProductionChains.Marginal(n, s, BuildingKind.Refinery, 1f, made, burned, needed);
@@ -79,7 +78,7 @@ static class Program
               Near(Of(made, "Chemicals"), .8f) && Near(Of(made, "Sulfur"), .3f),
               $"a refinery burns crude and some gas for its energy, chemicals and sulphur (oil {Of(burned, "Oil"):0.###}, gas {Of(burned, "NaturalGas"):0.###})");
         ProductionChains.Marginal(n, s, BuildingKind.ElectronicsPlant, 1f, made, burned, needed);
-        Check(Near(Of(burned, "RareEarths"), .75f) && Near(Of(burned, "Energy"), .6f),
+        Check(Near(Of(burned, "RareEarths"), .7f) && Near(Of(burned, "Energy"), .6f + .04882f),
               $"an electronics plant buys the rare earths and energy it cannot work without (rare earths {Of(burned, "RareEarths"):0.###})");
         var fullRefinery = 0f;
         Clear(n); ProductionChains.RunRegion(n, s, 1); fullRefinery = n.Market[Good("Energy")].Production;
@@ -95,14 +94,23 @@ static class Program
         Check(Near(Of(made, "Copper"), 7.2f) && Of(made, "Bauxite") == 0f, "one more mine digs only what lies under the region");
         ProductionChains.Marginal(n, s, BuildingKind.Smelter, .5f, made, burned, needed);
         Check(Near(Of(made, "Steel"), 1f), "half-staffed plant makes half as much");
-        Check(Near(MarketSystem.JobsDemanded(s), 2 * .85f + .55f + .60f + .60f), "jobs come from the buildings catalogue");
-        Check(BuildingCatalog.Get(BuildingKind.Refinery).Jobs > 0f && BuildingCatalog.Get(BuildingKind.University).Jobs == 0f,
+        Check(Near(MarketSystem.JobsDemanded(s), 2 * .072f + .024f + .030f + .036f), "jobs come from the buildings catalogue");
+        Check(Near(BuildingCatalog.Get(BuildingKind.Refinery).Jobs, .011f) && Near(BuildingCatalog.Get(BuildingKind.University).Jobs, .012f)
+              && BuildingCatalog.Get(BuildingKind.Barracks).Jobs == 0f,
               "common/buildings declares the jobs every building asks for");
         Clear(n);
         new SetProductionProgrammeCommand { IssuerId = n.Id, ConvertedCivilianUnits = 0,
             Lines = new() { new() { Good = Good("MotorVehicles"), Units = 10 }, new() { Good = Good("Ammunition"), Units = 5 } } }.Apply(c);
         ProductionChains.RunRegion(n, s, 1, ProductionProgramme.Allocate(c, n));
-        // Ammunition: five military units are half an arms plant, at 2.75 a plant (20_military_industry overrides the base 1.5).
+        Check(Near(n.Market[Good("MotorVehicles")].Production, 2 * .65f) && Near(n.Market[Good("Ammunition")].Production, 2.75f),
+            "an unassigned half-pool remains available to each specialised line");
+        Clear(n);
+        new SetProductionProgrammeCommand { IssuerId = n.Id, ConvertedCivilianUnits = 0, Lines = new()
+        {
+            new() { Good = Good("MotorVehicles"), Units = 10 }, new() { Good = Good("Machinery"), Units = 10 },
+            new() { Good = Good("Ammunition"), Units = 5 }, new() { Good = Good("Arms"), Units = 5 }
+        } }.Apply(c);
+        ProductionChains.RunRegion(n, s, 1, ProductionProgramme.Allocate(c, n));
         Check(Near(n.Market[Good("MotorVehicles")].Production, .65f) && Near(n.Market[Good("Ammunition")].Production, 1.375f),
             $"ten civilian units and five military units make the proportional line output (vehicles {n.Market[Good("MotorVehicles")].Production:0.###}, ammunition {n.Market[Good("Ammunition")].Production:0.###})");
         Clear(n); ProductionChains.RunNation(n, 2, 10, 0, false);
@@ -276,6 +284,22 @@ static class Program
               Math.Abs(piece.ResourceDeposits[Good("Grain")] + original.ResourceDeposits[Good("Grain")] - whole) < 0.001f &&
               piece.ResourceDeposits[Good("Grain")] < original.ResourceDeposits[Good("Grain")],
             "a region cut from another shares its original's grain by population");
+
+        void RecoverSplit(float secondShare)
+        {
+            foreach (var state in cut.States) foreach (var good in goods) state.ResourceDeposits.Remove(good);
+            original.ResourceDeposits[Good("Coal")] = 1;
+            piece.ResourceDeposits[Good("Coal")] = 3;
+            original.ResourceDeposits[Good("Oil")] = 10 * (1 - secondShare);
+            piece.ResourceDeposits[Good("Oil")] = 10 * secondShare;
+            WorldResourceMigration.Apply(cut, overlay);
+        }
+        RecoverSplit(.75f);
+        Check(Near(piece.ResourceDeposits[Good("Grain")], whole * .75f),
+            "two surviving deposits preserve the territorial share through later displacement");
+        RecoverSplit(.20f);
+        Check(Near(piece.ResourceDeposits[Good("Grain")], whole / 3),
+            "contradictory geological evidence falls back to the population split");
 
         // An authored scenario is not the 2024 bookmark and keeps its own ground.
         cut.ScenarioId = "authored";

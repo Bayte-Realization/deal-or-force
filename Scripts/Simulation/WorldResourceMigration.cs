@@ -19,8 +19,8 @@ namespace DealOrForce.Simulation;
 /// So on load, and only for such a save, the file is read again and every region gets what
 /// the file gives it: by its own id where it still has one; a region cut out of another in
 /// play (StatePartition, which keeps ParentMapIndex) shares its original's amounts with the
-/// rest of that family in proportion to the people living in each piece, as the cut itself
-/// shared them. A save is recognised as old when not one region anywhere holds any of the
+/// rest of that family in the proportions still recorded by its older deposits, falling back
+/// to headcounts. A save is recognised as old when no region holds any of the
 /// goods the file names - a campaign that was ever seeded from it always has grain somewhere,
 /// however much war and partition have moved it about. Only the 2024 bookmark is touched;
 /// an authored scenario's regions answer to its own data, not to 2024's.
@@ -116,10 +116,11 @@ public static class WorldResourceMigration
         var seeded = 0;
         foreach (var (key, members) in families)
         {
-            var people = members.Sum(member => (double)Math.Max(0L, member.Population));
-            foreach (var member in members)
+            var weights = Shares(members);
+            for (var index = 0; index < members.Count; index++)
             {
-                var share = people > 0 ? Math.Max(0L, member.Population) / people : 1.0 / members.Count;
+                var member = members[index];
+                var share = weights[index];
                 if (share <= 0) continue;
                 foreach (var (good, amount) in overlay[key])
                     member.ResourceDeposits[good] = (float)(amount * share);
@@ -127,5 +128,37 @@ public static class WorldResourceMigration
             }
         }
         return seeded;
+    }
+
+    // StatePartition.Carve splits every deposit by the same fraction. Migration and
+    // displacement can change headcounts immediately afterwards. Require agreement
+    // from two saved resources before trusting that trace of the original split.
+    private static double[] Shares(List<ScenarioState> family)
+    {
+        if (family.Count == 1) return [1d];
+        double[] first = null;
+        var matches = 0;
+        foreach (var good in family[0].ResourceDeposits.Keys.OrderBy(id => (int)id))
+        {
+            var amounts = family.Select(s => (double)s.ResourceDeposits.GetValueOrDefault(good)).ToArray();
+            if (amounts.Any(n => !double.IsFinite(n) || n <= 0)) continue;
+            Normalize(amounts);
+            first ??= amounts;
+            if (amounts.Where((value, i) => Math.Abs(value - first[i]) > 1e-5).Any())
+            {
+                matches = 0;
+                break;
+            }
+            matches++;
+        }
+        return matches >= 2 ? first : Normalize(family.Select(s => (double)Math.Max(0, s.Population)).ToArray());
+    }
+
+    private static double[] Normalize(double[] amounts)
+    {
+        var sum = amounts.Sum();
+        for (var i = 0; i < amounts.Length; i++)
+            amounts[i] = sum > 0 ? amounts[i] / sum : 1d / amounts.Length;
+        return amounts;
     }
 }
