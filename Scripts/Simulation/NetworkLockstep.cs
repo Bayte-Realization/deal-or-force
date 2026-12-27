@@ -17,8 +17,9 @@ public static class NetworkProtocol
     /// Bumped whenever a message between host and client changes its meaning or its shape.
     /// 2: the lockstep clock counts hours, not days (an order given at hour 13 of a day was
     /// applied at hour 0 by a client that had reached that day), and seat changes travel.
+    /// 3: one batch request per player action. Undo identifies the host's receipt by serial.
     /// </summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     /// <summary>How long a connected machine has to introduce itself before it is turned away, in seconds.</summary>
     public const double HelloSeconds = 15.0;

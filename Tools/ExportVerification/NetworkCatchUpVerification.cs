@@ -137,7 +137,7 @@ public partial class DealOrForceGame
             _campaign.IsPaused = false;
             _campaign.Tick();
             _campaign.IsPaused = true;
-            Rpc(nameof(ClientCheckNetworkSync), _campaign.ElapsedHours, CampaignFingerprint.Of(_campaign).ToString());
+            Rpc(nameof(ClientCheckNetworkSync), _campaign.ElapsedHours, CampaignFingerprint.ForNetwork(_campaign).ToString());
         }
     }
 }

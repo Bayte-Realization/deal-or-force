@@ -211,7 +211,7 @@ public partial class DealOrForceGame
                         plan.Items.Count, Simulation.Loc.Format("{0} × {1}", plan.TotalDivisions,
                             Tr(RecruitmentSystem.Templates(_campaign).FirstOrDefault(t => t.Id == RecruitmentTemplateId())?.Name ?? RecruitmentTemplateId())))
                     : plan.Refusal;
-            PlayStrategicCue(plan.Items.Count > 0 ? "ui_select" : "ui_error");
+            PlayStrategicCue(plan.Items.Count > 0 || IsNetworkClient ? "ui_select" : "ui_error");
             RefreshRecruitment();
         }
         EverywhereButtonHelper.Attach(_recruitmentSubmit, null, TriggerRecruitEverywhere, () =>

@@ -55,11 +55,14 @@ public partial class ExportVerification
         var host = at + 1 < args.Length && args[at + 1] == "host";
         var port = at + 2 < args.Length ? int.Parse(args[at + 2]) : 17270;
         var room = args.Contains("--verify-room-transport");
-        if (room && (!HasIsolatedDocuments || !args.Contains("--verify-development")))
+        var cabinet = args.Contains("--verify-network-diplomacy");
+        var scenario = cabinet ? "verification_cabinet_lobby" : "verification_ancient_lobby";
+        var seat = cabinet ? "KOR" : "QAZ";
+        if ((room || cabinet) && (!HasIsolatedDocuments || !args.Contains("--verify-development")))
             throw new InvalidOperationException("The private room probe needs an isolated development profile.");
         if (host)
         {
-            game.VerificationPrepareAncientLobby(port, room);
+            game.VerificationPrepareTestLobby(port, room, scenario, cabinet);
             if (room)
             {
                 var until = Time.GetTicksMsec() + 20_000;
@@ -75,24 +78,32 @@ public partial class ExportVerification
         var deadline = Time.GetTicksMsec() + 180_000;
         while (Time.GetTicksMsec() < deadline && !game.VerificationNetworkStarted)
         {
-            if (game.VerificationNetworkSeats >= 2)
+            // A join may reserve the guest's default choice before the lobby paints.
+            // Wait for the host to confirm the requested seat before sending Ready.
+            if (!host && game.VerificationWorld.ScenarioId == scenario && !game.VerificationHasNetworkSeat(seat))
+                game.VerificationSelectGuestSeat(seat);
+            else if (game.VerificationNetworkSeats >= 2)
             {
                 game.VerificationReadyNetworkSeat();
                 if (host) game.VerificationStartNetworkCampaign();
             }
-            else if (!host && game.VerificationWorld.ScenarioId == "verification_ancient_lobby")
-                game.VerificationSelectAncientSeat();
             await Wait(.2);
         }
         Check(game.VerificationNetworkStarted, "two real ENet peers start the chosen scenario: " + (host ? "host" : "client"));
-        Check(game.VerificationWorld.ScenarioId == "verification_ancient_lobby" && game.VerificationWorld.Date.Year == -3499 &&
-            game.VerificationWorld.NationByTag("QAZ") is not null, "host's BCE date and custom country roster reach the peer unchanged");
-        var edited = game.VerificationWorld.NationByTag("QAZ");
-        Check(edited is not null && DemographyCatalog.IsPrimary(edited.Tag, edited.DeclaredCulture),
-            "both peers classify the edited country's primary culture before the first review");
+        var edited = game.VerificationWorld.NationByTag(seat);
+        if (cabinet)
+            Check(game.VerificationWorld.ScenarioId == scenario && game.VerificationWorld.Player?.Tag == (host ? "JPN" : seat),
+                $"two modern human seats use the intended countries ({game.VerificationWorld.Player?.Tag})");
+        else
+        {
+            Check(game.VerificationWorld.ScenarioId == scenario && game.VerificationWorld.Date.Year == -3499 &&
+                edited is not null, "host's BCE date and custom country roster reach the peer unchanged");
+            Check(edited is not null && DemographyCatalog.IsPrimary(edited.Tag, edited.DeclaredCulture),
+                "both peers classify the edited country's primary culture before the first review");
+        }
         Check(game.VerificationNetworkSeats == 2, "both players keep different reserved countries");
         Check(game.VerificationRoomReady == room, "the requested network route started the campaign");
-        if (host) await Wait(4); // let the client acknowledge the start snapshot before closing this owned server
+        if (host && !cabinet) await Wait(4); // let the client acknowledge the start snapshot before closing this owned server
     }
 }
 
@@ -100,15 +111,22 @@ public partial class DealOrForceGame
 {
     internal bool VerificationNetworkStarted => _networkGameStarted;
     internal int VerificationNetworkSeats => _networkPeerNations.Count;
+    internal bool VerificationHasNetworkSeat(string tag) =>
+        _networkPeerNations.TryGetValue(NetworkLocalPeer, out var seat) &&
+        seat == _networkLocalNationId && _campaign.NationById(seat)?.Tag == tag;
     internal bool VerificationRoomReady => _roomLink?.State == Rooms.RoomState.Ready && _networkPeer != null;
     internal string VerificationRoomInvitation => Rooms.RoomInvite.CopyText(_roomLink.Endpoint, _roomLink.Code);
-    internal void VerificationPrepareAncientLobby(int port, bool room = false)
+    internal void VerificationPrepareTestLobby(int port, bool room, string scenario, bool cabinet)
     {
-        _campaign.ScenarioId = "verification_ancient_lobby";
-        _campaign.Date = new GameDate(-3499, 1, 1);
-        _campaign.NationByTag("KOR").Tag = "QAZ";
+        _campaign.ScenarioId = scenario;
+        if (cabinet) VerificationPrepareCabinet();
+        else
+        {
+            _campaign.Date = new GameDate(-3499, 1, 1);
+            _campaign.NationByTag("KOR").Tag = "QAZ";
+        }
         _campaign.SetPlayer(_campaign.NationByTag("JPN").Id);
-        OpenNetworkMultiplayer(); _networkPort.Text = port.ToString(); _networkScenarioTitle = "BCE verification scenario";
+        OpenNetworkMultiplayer(); _networkPort.Text = port.ToString(); _networkScenarioTitle = scenario;
         SetNetworkRoute(room);
         if (room) _roomEndpoint.Text = $"ws://127.0.0.1:{port}";
         HostNetworkGame();
@@ -129,9 +147,9 @@ public partial class DealOrForceGame
         }
         JoinNetworkGame();
     }
-    internal void VerificationSelectAncientSeat()
+    internal void VerificationSelectGuestSeat(string seat)
     {
-        var nation = _campaign.NationByTag("QAZ");
+        var nation = _campaign.NationByTag(seat);
         if (nation is not null && _networkLocalNationId != nation.Id) SelectNetworkCountry(nation, false);
     }
     internal void VerificationReadyNetworkSeat()

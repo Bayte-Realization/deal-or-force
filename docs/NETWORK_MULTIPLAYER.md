@@ -4,61 +4,32 @@
 
 ## Getting started
 
-1. Everybody needs the same game version and the same set of mods.
-2. The host opens `Multiplayer · LAN / IP`, picks a country tag, leaves the UDP port at
-   `7270` and presses `HOST`.
-3. The others type a name, a distinct country tag, the host's IPv4 and the same port, then
-   press `JOIN`.
-4. Once at least two players are registered, the host presses `START CAMPAIGN`.
+**Multiplayer** supports a direct connection and an invitation. Everyone needs the same build and mods.
 
-On an ordinary LAN, use the host's local IPv4. On Radmin VPN or Hamachi, use the IPv4 the
-virtual network shows. To connect directly over the internet without a VPN, the host's
-router has to forward UDP `7270` to their machine, and Windows Firewall has to allow
-incoming UDP for the game.
+* On the same network choose **LAN / IP**. Guests enter the host's local address and UDP port `7270`. For a direct connection over the internet that port must be reachable.
+* For internet play choose **Invitation**. The host enters the address of a running room server, creates a lobby and copies the invitation. Guests paste it into the game. Players can use this route without a VPN. There is no default studio endpoint yet. [How to run the room server](../Tools/RoomRelay/README.md).
 
-## The synchronisation model
+Choose different countries and mark yourselves ready. The host can start with one or more guests. If anyone changes country, mark yourselves ready again. Share the invitation only with your group.
 
-The game runs **lockstep**: the machines exchange orders to the world rather than the state
-of it, and each runs the same simulation over the same seed. The world as a whole is only
-sent when somebody joins and when something is being repaired.
+## Synchronisation
 
-The host is the only authority:
+The host controls the clock, pause and speed, checks each order against the sender's seat and broadcasts accepted commands. Each machine simulates the same campaign. A joining or recovering player receives a snapshot. All players need protocol **3**. Different preview builds can share a game version while using incompatible protocols.
 
-- a client sends only a serialised `ICampaignCommand`, never state;
-- the host checks `IssuerId` against the country assigned to that player and **rejects
-  impersonation** — a rejected order returns a refusal to its sender rather than vanishing
-  silently;
-- an accepted command is reliably broadcast to everybody together with **the day it was
-  given on**;
-- the calendar, the pause and the speed belong to the host;
-- joining at the start and joining late both receive a compressed campaign snapshot;
-- connected players' countries are marked as human seats and are not run by the AI.
+### Commands and undo
 
-### An order is applied on the day it was given
+Clients queue commands until the host's corresponding campaign hour ends. They preserve the order of delivery. A new snapshot supersedes queued messages because the world already includes those orders.
 
-That is the whole point of lockstep. A client a few days behind used to apply an order the
-moment it arrived — to a world several days younger than the one the order was given in. The
-host raises a tax on day 400, the client on day 396, and from then on the worlds quietly
-differ: there is no error, the screen looks fine, and the divergence accumulates.
+An area build, a recruiting batch or a budget adjustment takes one request. The host calculates the bill. Use the undo button or Ctrl+Z to reverse the last group order for your country. Only unstarted sites and training orders qualify for refunds. The game uses its record of the accepted order to determine the refund. Other players' actions leave your receipt intact. A recovery snapshot includes outstanding receipts. Ordinary saves and workshop scenarios omit them.
 
-Now the order carries its day. A client that has not reached that day yet **holds the order
-in a queue** and applies it between ticks, exactly when it arrives there. A client that has
-already passed the day applies it at once; that happens when things have desynchronised, and
-the next section is what fixes it.
+### Catching up and resynchronising
 
-### Catching up, the checksum and resync
+* Clients follow the host's tick size within a frame budget. A gap of 20 days or more requests a new snapshot.
+* Every 10 campaign days the host broadcasts a checksum. The comparison includes construction, training, queue order and outstanding receipts. A mismatch at the same completed hour triggers a recovery request.
+* The host accepts one recovery per guest per 10 seconds of real time. Retries also work when paused.
 
-- A client that has fallen behind catches up by one day per message, at most eight days at a
-  time, and shows `CATCHING UP · N day(s) behind the host`.
-- More than **20 days** behind, it stops catching up and asks for the world again: catching
-  up for ever is worse than freezing once.
-- Every **10 days** the host broadcasts a checksum of the world (`CampaignFingerprint`) — a
-  fold over countries, formations, wars and provincial control, ordered by identifier rather
-  than by position in a list.
-- A client compares it only against the same day. A mismatch is `DESYNCHRONISED on day N`
-  and a snapshot request.
-- The requests are rate-limited: a client that has fallen behind will still be behind by the
-  next message, and a world this size is not resent several times a second.
+### Local two-player verification
+
+Run `Tools/verify-network-recovery.ps1` with `-ExportDirectory` and `-ManagedDirectory`. Select `-Probe diplomacy` for ten checkpoints across missions, a grace-period loan, countering influence, both players' undo after a fresh snapshot and early repayment. Set `-RoomRelayDll` to test the room route with a local service. Omit it for direct ENet. The other modes are `-Probe recovery` for repeated requests and `-Probe catchup` for mixed tick sizes and delayed orders.
 
 ### Why determinism holds
 
@@ -85,12 +56,12 @@ campaign it describes.** Add such a cache and you add the tag, or the check fail
 ## Limits of the current stage
 
 - losing the host ends the session: there is no host migration yet;
-- NAT traversal/relay and a public server browser are not implemented;
+- rooms require a running server. There is no public server browser.
 - before a long campaign, do a short connection test and compare the mod sets.
 
 ## Related files
 
-- `Scripts/NetworkMultiplayerUI.cs` — the lobby, ENet, RPC, country assignment, the
+- `Scripts/ui/NetworkMultiplayerUI.cs` — the lobby, ENet, RPC, country assignment, the
   authoritative calendar, deferred orders, the checksum and resync;
 - `Scripts/Simulation/NetworkCommandCodec.cs` — the allowlist and command serialisation;
   implementations of `ICampaignCommand` are found by reflection, so a new command reaches the

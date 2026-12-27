@@ -14,7 +14,7 @@ param(
     [string]$RoomRelayDll,
     [switch]$AlreadyIsolatedExport,
     [int]$Port = 18279,
-    [ValidateSet('recovery', 'catchup')][string]$Probe = 'recovery'
+    [ValidateSet('recovery', 'catchup', 'diplomacy')][string]$Probe = 'recovery'
 )
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
@@ -118,7 +118,18 @@ try {
     if ($Probe -eq 'recovery' -and ($recoveries.Count -ne 2 -or $recoveries[0].Line -notmatch 'verify-recovery-first$' -or $recoveries[1].Line -notmatch 'verify-recovery-second$')) {
         throw "Host prepared $($recoveries.Count) recovery snapshots, expected exactly the two admitted requests."
     }
-    if ($Probe -eq 'recovery') { Write-Host 'PASS: two real snapshots; forty bypass requests caused no extra preparation.' }
+    if ($Probe -eq 'diplomacy') {
+        if ($recoveries.Count -ne 1 -or $recoveries[0].Line -notmatch 'verify-cabinet$') { throw 'Expected one requested in-session snapshot.' }
+        $markers = foreach ($role in @('host', 'client')) {
+            $log = Join-Path $output ($role + '.stdout.log')
+            $points = @(Select-String -LiteralPath $log -Pattern '^CABINET_SYNC [a-z-]+ [0-9A-F]{16}$')
+            if ($points.Count -ne 10) { throw "$role missed a required campaign checkpoint" }
+            $points.Line -join ','
+        }
+        if ($markers[0] -ne $markers[1]) { throw 'The host and client campaign states diverged.' }
+        Write-Host 'PASS: ten equal states through a mission, loan, influence, simultaneous receipts, snapshot, both undos and repayment.'
+    }
+    elseif ($Probe -eq 'recovery') { Write-Host 'PASS: two real snapshots; forty bypass requests caused no extra preparation.' }
     elseif ($recoveries.Count -ne 1 -or $recoveries[0].Line -notmatch 'checksum mismatch on day ') { throw 'Catch-up expected exactly one checksum-triggered recovery.' }
     else { Write-Host 'PASS: staged ENet catch-up, mixed cadence, deferred checksum and one repairing snapshot.' }
     Write-Host "Evidence: $output"

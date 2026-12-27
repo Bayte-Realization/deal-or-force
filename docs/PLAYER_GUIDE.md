@@ -20,12 +20,12 @@ shrinks, buildings make goods, armies lose men and get replacements, provinces c
 3. Read its short dossier and confirm.
 4. The campaign starts paused. That is the safe moment to set the budget and the army.
 
-**Multiplayer · LAN / IP** is real networked play with an authoritative host. One player
-presses `HOST`, the rest type their IPv4 address and press `JOIN`. For Radmin VPN or
-Hamachi, use the host's virtual IPv4; the default port is UDP `7270`. The host starts the
-campaign once at least two distinct country tags are registered in the lobby. Windows
-Firewall has to allow the game's UDP traffic; playing directly over the internet without a
-virtual LAN normally needs a forwarded port.
+**Multiplayer** supports a direct connection and an invitation. Everyone needs the same build and mods.
+
+* On the same network choose **LAN / IP**. Guests enter the host's local address and UDP port `7270`. For a direct connection over the internet that port must be reachable.
+* For internet play choose **Invitation**. The host enters the address of a running room server, creates a lobby and copies the invitation. Guests paste it into the game. Players can use this route without a VPN. There is no default studio endpoint yet. [How to run the room server](../Tools/RoomRelay/README.md).
+
+Choose different countries and mark yourselves ready. The host can start with one or more guests. If anyone changes country, mark yourselves ready again. Share the invitation only with your group.
 
 ## Map controls
 

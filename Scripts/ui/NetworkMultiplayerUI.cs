@@ -832,7 +832,7 @@ public partial class DealOrForceGame
         if (!NetworkSyncCadence.Due(_campaign.ElapsedDays, _networkLastChecksumDay, NetworkChecksumEveryDays)) return;
         _networkLastChecksumDay = _campaign.ElapsedDays;
         Rpc(nameof(ClientCheckNetworkSync), _campaign.ElapsedHours,
-            CampaignFingerprint.Of(_campaign).ToString());
+            CampaignFingerprint.ForNetwork(_campaign).ToString());
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, CallLocal = false, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
@@ -846,7 +846,7 @@ public partial class DealOrForceGame
     {
         if (_networkResyncPending || _campaign.MidStep || _campaign.ElapsedHours != hostHours) return;
         var hostElapsedDays = (int)(hostHours / 24);
-        if (CampaignFingerprint.Of(_campaign).ToString() == hostFingerprint) return;
+        if (CampaignFingerprint.ForNetwork(_campaign).ToString() == hostFingerprint) return;
         _networkSyncNotice = Simulation.Loc.Format("DESYNCHRONISED on day {0:N0} · asking the host for the world", hostElapsedDays);
         RequestNetworkResync($"checksum mismatch on day {hostElapsedDays}");
         RefreshNetworkClientStatus();

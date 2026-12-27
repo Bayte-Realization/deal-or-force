@@ -1,0 +1,5 @@
+{
+  "batch.budget.adjusted": "Updated budget lines · {0}",
+  "batch.sent": "Request sent to host.",
+  "batch.refused": "No orders were accepted."
+}

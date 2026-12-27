@@ -63,7 +63,7 @@ public sealed partial class UndoToastControl : PanelContainer
 
         _dismissButton = CreateButton("×", primary: false);
         _dismissButton.Name = "UndoToastDismiss";
-        _dismissButton.CustomMinimumSize = new Vector2(26, 26);
+        _dismissButton.CustomMinimumSize = Platform.PlatformProfile.Current.IsTouchPrimary ? new Vector2(44, 44) : new Vector2(26, 26);
         _dismissButton.TooltipText = Ui.Tip(Loc.Get("Close"));
         _dismissButton.Pressed += () => DismissRequested?.Invoke();
         row.AddChild(_dismissButton);
@@ -77,7 +77,7 @@ public sealed partial class UndoToastControl : PanelContainer
             Visible = false;
             return;
         }
-        _label.Text = Loc.Format("Done in {0} region(s) ({1}) — Undo (Ctrl+Z)", rec.RegionCount, rec.SummaryText);
+        _label.Text = rec.SummaryText;
         _undoButton.Text = Platform.PlatformProfile.Current.IsTouchPrimary
             ? Loc.Get("Undo")
             : Loc.Get("Undo") + " (Ctrl+Z)";
@@ -85,7 +85,7 @@ public sealed partial class UndoToastControl : PanelContainer
         UpdateAnchorPosition();
     }
 
-    public void UpdateAnchorPosition()
+    public void UpdateAnchorPosition(Control avoid = null)
     {
         if (GetParent() is not Control parent) return;
         var vp = parent.GetViewportRect().Size;
@@ -94,7 +94,19 @@ public sealed partial class UndoToastControl : PanelContainer
         var h = MathF.Max(min.Y, 38f);
         Size = new Vector2(w, h);
         var bottomOffset = Ui.Metric("controls.undo_toast_bottom", 96);
-        Position = new Vector2(MathF.Floor((vp.X - w) * 0.5f), MathF.Max(68f, vp.Y - bottomOffset - h));
+        var position = new Vector2(MathF.Floor((vp.X - w) * .5f), MathF.Max(68f, vp.Y - bottomOffset - h));
+        if (IsInstanceValid(avoid) && avoid.IsVisibleInTree())
+        {
+            var panel = avoid.GetRect().Grow(8);
+            if (panel.Intersects(new Rect2(position, Size)))
+            {
+                position.X = Math.Clamp(panel.End.X, 8, MathF.Max(8, vp.X - w - 8));
+                position.Y = position.X >= panel.End.X
+                    ? MathF.Max(8, panel.GetCenter().Y - h / 2)
+                    : MathF.Max(8, panel.Position.Y - h);
+            }
+        }
+        Position = position;
     }
 
     private static Button CreateButton(string caption, bool primary)
@@ -102,7 +114,7 @@ public sealed partial class UndoToastControl : PanelContainer
         var btn = new Button
         {
             Text = caption,
-            CustomMinimumSize = new Vector2(primary ? 130 : 28, 26),
+            CustomMinimumSize = new Vector2(primary ? 130 : 28, Platform.PlatformProfile.Current.IsTouchPrimary ? 44 : 26),
             FocusMode = FocusModeEnum.None
         };
         btn.AddThemeFontSizeOverride("font_size", Ui.Text(12));

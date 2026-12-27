@@ -60,7 +60,7 @@ public partial class DealOrForceGame
 
         _undoToast = new UndoToastControl();
         _undoToast.UndoRequested += () => ExecutePendingBatchUndo();
-        _undoToast.DismissRequested += () => BatchActionUndo.Clear(_campaign);
+        _undoToast.DismissRequested += () => CommitImmediateCampaignWrite(BatchActionUndo.Clear, refreshHud: false);
         _hudLayer.AddChild(_undoToast);
 
         _splitMovePopup = new SplitMovePopupControl();
@@ -122,7 +122,7 @@ public partial class DealOrForceGame
         }
 
         if (IsInstanceValid(_undoToast) && _undoToast.Visible)
-            _undoToast.UpdateAnchorPosition();
+            _undoToast.UpdateAnchorPosition(_regionGroupBuild);
 
         // In NewShell, keycaps live natively on ShellCorner/ShellNavRail/ShellDatePlate.
         // Fast-path before calling GetViewport().GuiGetFocusOwner() every frame when Alt isn't held!
@@ -847,7 +847,7 @@ public partial class DealOrForceGame
             _undoToast?.RefreshFromCampaign(_campaign);
             return false;
         }
-        SetArmyFeedback(Loc.Format("Undone: {0} unstarted item(s), refunded {1}",
+        SetArmyFeedback(executed.AwaitingHost ? Loc.Get("batch.sent") : Loc.Format("Undone: {0} unstarted item(s), refunded {1}",
             executed.UndoneCount, Fmt.Money(MathF.Max(0f, executed.RefundedCash))));
         PlayStrategicCue("ui_select");
         _undoToast?.RefreshFromCampaign(_campaign);
@@ -892,7 +892,7 @@ public partial class DealOrForceGame
         if (plan.Items.Count == 0)
         {
             SetArmyFeedback(plan.Refusal);
-            PlayStrategicCue("ui_error");
+            PlayStrategicCue(IsNetworkClient ? "ui_select" : "ui_error");
             return;
         }
         SetArmyFeedback(Loc.Format("Done in {0} region(s) ({1}) — Undo (Ctrl+Z)",
@@ -911,7 +911,7 @@ public partial class DealOrForceGame
         {
             if (_policyFeedback is not null)
                 _policyFeedback.Text = string.IsNullOrEmpty(plan.Summary) ? Tr("Budget is already balanced.") : plan.Summary;
-            PlayStrategicCue("ui_error");
+            PlayStrategicCue(IsNetworkClient ? "ui_select" : "ui_error");
             return;
         }
         if (_policyFeedback is not null)
@@ -1076,7 +1076,7 @@ public partial class DealOrForceGame
             {
                 var count = Math.Max(1, (int)MathF.Round(val));
                 var plan = CommitImmediateCampaignWrite(c => BatchActionUndo.ExecuteEverywhereRecruitment(c, c.Player, null, templateId, mode, count, isQuarter: false), false, true);
-                if (plan.Items.Count == 0) { SetArmyFeedback(plan.Refusal); PlayStrategicCue("ui_error"); return; }
+                if (plan.Items.Count == 0) { SetArmyFeedback(plan.Refusal); PlayStrategicCue(IsNetworkClient ? "ui_select" : "ui_error"); return; }
                 CloseQuickRecruitPopup();
                 PlayStrategicCue("ui_select");
                 Refresh();

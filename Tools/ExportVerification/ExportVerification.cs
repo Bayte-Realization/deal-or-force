@@ -1139,6 +1139,8 @@ public partial class ExportVerification : Node
                         await VerifyNetworkRecoveryPeer(game, args);
                     if (developmentProbe && args.Contains("--verify-network-catchup"))
                         await VerifyNetworkCatchUpPeer(game, args);
+                    if (developmentProbe && HasIsolatedDocuments && args.Contains("--verify-network-diplomacy"))
+                        await VerifyCabinetPeer(game, args);
                     GD.Print($"EXPORT_VERIFY failures={_failures}");
                     ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                     return;

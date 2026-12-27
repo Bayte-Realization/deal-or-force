@@ -625,6 +625,7 @@ public static partial class SaveSystem
             campaign.ProvinceOccupation is null) return Array.Empty<byte>();
         var payload = CampaignSave.Capture(campaign, modFingerprint ?? "");
         payload.DeferredDecisions = null;
+        if (campaign.Batches.Serial > 0) payload.NetworkBatches = campaign.Batches;
         SaveStringTable.Use(payload.StringTable);
 
         using var jsonBuffer = new ArrayPoolBufferWriter<byte>(DefaultIoBufferBytes);
@@ -668,6 +669,7 @@ public static partial class SaveSystem
                 payload.MapId = requestedMapId;
             }
             var campaign = payload.Restore();
+            if (payload.NetworkBatches is not null) campaign.Batches = payload.NetworkBatches;
             ScenarioWorldBuilder.ReapplyDemography(campaign);
             var warning = string.Equals(payload.ModFingerprint ?? "", activeModFingerprint ?? "", StringComparison.Ordinal)
                 ? "" : "Host and client mod fingerprints differ; the session may desynchronise.";
@@ -1524,6 +1526,8 @@ public static partial class SaveSystem
         // fingerprint dependency. A v2 reader may omit this table entirely.
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DecisionNote[] DeferredDecisions;
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Controls.BatchJournal NetworkBatches;
         /// <summary>The chronicle's chapters (ChronicleChapters). Absent in a save from before them.</summary>
         public ChapterBookSave Chapters;
         /// <summary>The political map through the years (MapTimeline.Export). Absent in a save from before it.</summary>
