@@ -50,6 +50,12 @@ internal static class EraAuditReport
             Console.Error.WriteLine("--era-audit-wars requires a province map and --era-audit-out <prefix>.");
             return 1;
         }
+        if (ctx.Has("--era-ledger") && periods == null)
+        {
+            Console.Error.WriteLine("--era-ledger needs --era-audit-out <prefix>.");
+            return 2;
+        }
+        using var ledger = ctx.Has("--era-ledger") ? new EraCountryLedger(outPrefix, campaign) : null;
         var wars = auditWars ? new EraWarAudit(campaign) : null;
         var crises = periods is null ? null : new EraCrisisAudit(campaign);
         var watch = new HashSet<string>((ctx.Arg("--era-audit-watch") ?? "").Split(',',
@@ -140,6 +146,7 @@ internal static class EraAuditReport
             periods?.Observe(campaign, auditWindow, firstEntry);
             crises?.Observe(campaign);
             wars?.Observe(campaign, auditWindow, firstEntry);
+            ledger?.Observe(campaign, day % 28 == 0 || day % 365 == 0 || day == ctx.Days);
 
             if (day % 7 == 0 && firstMet.Count < TrackedSignals.Length)
                 RecordSignalFirstMet(EraAudit.MeasureGateSignals(campaign), campaign.Date, firstMet);
