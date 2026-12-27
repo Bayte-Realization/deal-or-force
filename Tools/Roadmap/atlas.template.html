@@ -34,7 +34,7 @@ h1{font:normal clamp(42px,5.5vw,75px)/1.04 var(--serif);letter-spacing:-.045em;m
 button[aria-pressed=true],button.primary{color:var(--paper);background:var(--ink);border-color:var(--ink)}
 button[aria-pressed=true]:hover:not(:disabled),button.primary:hover{background:#30515b}
 .badge{font:normal 13px ui-monospace,monospace;margin-left:7px}
-.filters{display:grid;grid-template-columns:1.2fr 1fr .72fr;gap:14px;padding:16px 0}
+.filters{display:grid;grid-template-columns:1.3fr 1.15fr .77fr .95fr;gap:14px;padding:16px 0}
 label{display:grid;gap:5px;min-width:0;color:var(--soft)}
 input,select{width:100%;min-width:0;max-width:100%;color:var(--ink);background:#fffdf7}
 .grid{display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);gap:clamp(22px,3vw,48px);border-top:3px double var(--ink);padding-top:18px}
@@ -51,7 +51,11 @@ article{padding:0 0 12px;scroll-margin:12px}
 #tag{color:var(--soft);font-size:13px}
 h2{font:normal clamp(32px,3.2vw,50px)/1.09 var(--serif);letter-spacing:-.035em;margin:12px 0 14px}
 #why{font:italic 21px/1.42 var(--serif);max-width:65ch}
-#work,#check{font-size:16px;line-height:1.55;max-width:70ch}
+#work,#check,#result,#remain{font-size:16px;line-height:1.55;max-width:70ch}
+#field{border:0;border-left:3px solid var(--gold);padding:14px 18px;background:var(--tint)}
+#field[data-stage=issue]{border-left-color:#994a2c;background:#f9e9da}
+#field[data-stage=checked]{border-left-color:#23674e;background:#e6eee6}
+#remain{margin:8px 0}#proof{color:var(--soft)}
 h3{margin:0 0 7px}
 section{margin-top:20px;padding-top:15px;border-top:1px solid var(--line)}
 #links{display:flex;flex-wrap:wrap;gap:8px}
@@ -65,11 +69,12 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;border
 [hidden]{display:none!important}
 #back{display:none}
 @media(max-width:960px){
+.filters{grid-template-columns:1fr 1fr}
 .engraving{opacity:.4;width:25%}.hero p{max-width:76%}.row{font-size:17px}.grid{grid-template-columns:minmax(0,38%) minmax(0,1fr)}
 }
 @media(max-width:730px){
 main{width:92%;padding-top:10px}.head{font-size:12px}.brand{font-size:20px}.hero{padding:18px 0}.hero p{font-size:14px;max-width:none}
-.engraving{display:none}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}.filters label:first-child{grid-column:1/-1}
+.engraving{display:none}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}.filters label:nth-child(-n+2){grid-column:1/-1}
 input,select{font-size:16px;padding:8px}button{padding:8px 10px}.bar,.tail button{font-size:13px}.group{gap:5px}
 .grid{display:block;padding-top:12px}#list{max-height:33vh;min-height:0}.row{padding:10px 8px}
 article{border-top:2px solid var(--ink);margin-top:18px;padding-top:12px}.tail{justify-content:flex-start}
@@ -91,7 +96,7 @@ article{border-top:2px solid var(--ink);margin-top:18px;padding-top:12px}.tail{j
 </svg>
 <div class="cap gold">PortAlpha &nbsp; / &nbsp; Дорожная карта</div>
 <h1>Куда ведёт кампания</h1>
-<p>Идеи для одной непрерывной партии, от 1619 года до современности. Пилот задаёт первые проверки. Соберите свой маршрут из остальных предложений.</p></div>
+<p>Одна непрерывная партия от 1619 года до современности. Выберите тему, посмотрите результаты проверок рабочей версии и соберите свой маршрут для обсуждения.</p></div>
 <div class="bar"><div class="group" id="scopes">
 <button data-scope="pilot">Пилот<span class="badge" id="pc"></span></button>
 <button data-scope="all">Показать все<span class="badge" id="ac"></span></button>
@@ -100,12 +105,14 @@ article{border-top:2px solid var(--ink);margin-top:18px;padding-top:12px}.tail{j
 <div class="filters">
 <label><span class="cap">Поиск по карточкам</span><input type="search" id="q" placeholder="Название, текст или номер"></label>
 <label><span class="cap">Направление</span><select id="track"><option value="">Все направления</option></select></label>
-<label><span class="cap">Горизонт</span><select id="horizon"><option value="">Все горизонты</option><option value="next">Ближайшие</option><option value="later">Позже</option><option value="idea">Идеи</option></select></label></div>
+<label><span class="cap">Горизонт</span><select id="horizon"><option value="">Все горизонты</option><option value="next">Ближайшие</option><option value="later">Позже</option><option value="idea">Идеи</option></select></label>
+<label><span class="cap">Проверки</span><select id="stage"><option value="">Все карточки</option></select></label></div>
 <div class="grid">
 <aside id="index"><div class="meta cap"><span id="indexTitle">Указатель</span><span id="count" aria-live="polite"></span></div><div id="list" aria-label="Карточки"></div></aside>
 <article id="detail" tabindex="-1">
 <div class="meta"><div class="group"><span class="cap gold" id="code"></span><span id="tag"></span></div><span id="position" class="cap"></span></div>
 <h2 id="title"></h2><p id="why"></p>
+<section id="field"><h3 class="cap" id="stamp"></h3><p id="result"></p><p id="remain"></p><div class="source" id="proof"></div></section>
 <section><h3 class="cap gold">Что попробовать</h3><p id="work"></p></section>
 <section><h3 class="cap gold">Как проверить</h3><p id="check"></p></section>
 <section id="prereqs"><h3 class="cap">Сначала проверить</h3><div id="links"></div></section>
@@ -121,11 +128,14 @@ const el=id=>document.getElementById(id);
 const base='https://github.com/Bayte-Realization/deal-or-force/blob/PortAlpha/';
 const url=t=>base+t.source.split('/').map(encodeURIComponent).join('/');
 const periods={next:'Ближайшие',later:'Позже',idea:'Идеи'};
+const stages={checked:'Проверено',partial:'Частично',issue:'Есть проблема',unknown:'Без отчёта'};
+const stage=t=>t.evidence?.stage||'unknown';
+for(const [id,title] of Object.entries(stages))el('stage').add(new Option(title,id));
 const modes={pilot:'Порядок пилота',all:'Все предложения',picked:'Для обсуждения'};
 const fold=s=>s.toLowerCase().replaceAll('ё','е');
 const byId=new Map(tasks.map(t=>[t.id,t]));
 const pilot=tasks.filter(t=>t.pilot>0).sort((a,b)=>a.pilot-b.pilot);
-const search=new Map(tasks.map(t=>[t.id,fold([t.id,t.track,t.title,t.why,t.work,t.check,t.source].join(' '))]));
+const search=new Map(tasks.map(t=>[t.id,fold([t.id,t.track,t.title,t.why,t.work,t.check,t.source,t.evidence?.result,t.evidence?.next,t.evidence?.proof].join(' '))]));
 const picked=new Set();
 const key='dof-atlas-discussion-v1';
 try{for(const id of JSON.parse(localStorage.getItem(key)||'[]'))if(byId.has(id))picked.add(id)}catch{}
@@ -133,13 +143,14 @@ let scope=pilot.length?'pilot':'all', shown=[], current;
 for(const track of [...new Set(tasks.map(t=>t.track))].sort((a,b)=>a.localeCompare(b,'ru')))el('track').add(new Option(track,track));
 function chooseScope(mode,id){
  scope=mode;
- el('track').value=el('horizon').value=el('q').value='';
+ el('track').value=el('horizon').value=el('stage').value=el('q').value='';
  current=id; render();
 }
 function render(){
  const words=fold(el('q').value).trim().split(/\s+/);
  const source=scope==='pilot'?pilot:scope==='picked'?[...picked].map(id=>byId.get(id)):tasks;
  shown=source.filter(t=>(!el('track').value||t.track===el('track').value)&&
+  (!el('stage').value||stage(t)===el('stage').value)&&
   (!el('horizon').value||t.horizon===el('horizon').value)&&words.every(w=>search.get(t.id).includes(w)));
  if(!shown.some(t=>t.id===current))current=shown[0]?.id;
  for(const b of el('scopes').children)b.setAttribute('aria-pressed',b.dataset.scope===scope);
@@ -153,7 +164,7 @@ function render(){
  for(const t of shown){
   const b=document.createElement('button'), code=document.createElement('span'), label=document.createElement('span'), sub=document.createElement('small'), mark=document.createElement('span');
   b.className='row';code.className='code';code.textContent=t.id;
-  label.textContent=t.title;sub.textContent=t.track+' · '+periods[t.horizon];label.append(sub);
+  label.textContent=t.title;sub.textContent=t.track+' · '+stages[stage(t)];label.append(sub);
   mark.className='mark';mark.textContent=picked.has(t.id)?'✓':'';
   b.append(code,label,mark);b.onclick=()=>show(t.id,true);el('list').append(b);
  }
@@ -173,6 +184,13 @@ function show(id,move){
  el('tag').textContent=t.track+' · '+periods[t.horizon];
  el('position').textContent=(i+1)+' / '+shown.length;
  for(const k of ['title','why','work','check'])el(k).textContent=t[k];
+ const e=t.evidence;
+ el('field').dataset.stage=stage(t);
+ el('stamp').textContent=stages[stage(t)]+(e?' · '+e.date.split('-').reverse().join('.'):'');
+ el('result').textContent=e?.result||'Для этой карточки пока нет отдельного отчёта в атласе.';
+ el('remain').hidden=el('proof').hidden=!e;
+ el('remain').textContent=e?'Дальше — '+e.next:'';
+ el('proof').textContent=e?.proof||'';
  el('pick').textContent=picked.has(id)?'✓ Убрать из выбранных':'+ Выбрать для обсуждения';
  el('prev').disabled=i<=0;el('next').disabled=i===shown.length-1;
  el('src').href=url(t);el('src').textContent=t.source+' ↗';
@@ -191,7 +209,7 @@ function show(id,move){
 }
 for(const b of el('scopes').children)b.onclick=()=>chooseScope(b.dataset.scope);
 el('reset').onclick=()=>chooseScope('all');
-el('q').oninput=el('track').onchange=el('horizon').onchange=render;
+el('q').oninput=el('track').onchange=el('horizon').onchange=el('stage').onchange=render;
 el('prev').onclick=()=>show(shown[shown.indexOf(byId.get(current))-1].id,true);
 el('next').onclick=()=>show(shown[shown.indexOf(byId.get(current))+1].id,true);
 el('pick').onclick=()=>{
@@ -205,6 +223,9 @@ el('save').onclick=()=>{
  for(const id of picked){
   const t=byId.get(id);
   lines.push('',id+' · '+t.title,t.track+' · '+periods[t.horizon],t.why,'Что попробовать — '+t.work,'Как проверить — '+t.check);
+  const e=t.evidence;
+  lines.push(stages[stage(t)]+(e?' · '+e.date:''));
+  if(e)lines.push(e.result,'Дальше — '+e.next,e.proof);
   if(t.needs.length)lines.push('Сначала проверить — '+t.needs.join(', '));
   lines.push(url(t));
  }

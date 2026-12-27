@@ -1,7 +1,9 @@
 """Check the proposal graph and export a portable Deal or Force roadmap. Standard library only."""
 import argparse
+import csv
 import json
 import re
+from datetime import date
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -45,6 +47,23 @@ def check_graph(tasks, pilot):
         done.add(key)
 
 
+def attach_evidence(tasks):
+    """Keep proposals immutable. Missing evidence says nothing about a feature's availability."""
+    by_id = {t["id"]: t for t in tasks}
+    with (DATA / "evidence.csv").open("r", encoding="utf-8-sig", newline="") as stream:
+        rows = csv.DictReader(stream)
+        require(rows.fieldnames == ["id", "date", "stage", "result", "next", "proof"], "Evidence columns changed")
+        for row in rows:
+            key = row.pop("id")
+            require(key in by_id and "evidence" not in by_id[key], f"Unknown or repeated evidence for {key}")
+            require(None not in row and all(v and v.strip() for v in row.values()), f"Incomplete evidence for {key}")
+            require(row["stage"] in ("partial", "checked", "issue"), f"Invalid stage for {key}")
+            require(date.fromisoformat(row["date"]).isoformat() == row["date"], f"Invalid date for {key}")
+            proof = (ROOT / row["proof"]).resolve()
+            require(proof.is_relative_to(ROOT) and proof.is_file(), f"Missing evidence for {key}")
+            by_id[key]["evidence"] = row
+
+
 def collect():
     config = read("index")
     pilot, tracks = config["pilot"], config["tracks"]
@@ -66,6 +85,7 @@ def collect():
             require(source.is_relative_to(ROOT) and source.exists(), f"{key} missing source {source.name}")
             tasks.append(dict(row, track=track, pilot=pilot.index(key) + 1 if key in pilot else 0))
     check_graph(tasks, pilot)
+    attach_evidence(tasks)
     return tasks
 
 
