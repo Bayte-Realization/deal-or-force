@@ -544,6 +544,7 @@ public static class MovementFall
         // endings judge what it does, not the week it went to ground.
         state.ReadyOnDay["lifecycle_born"] = campaign.ElapsedDays;
         nation.Movement = state;
+        LandlessFinance.EndState(campaign, nation);
         nation.Treasury *= 0.3f;
         nation.Population = 0;
         nation.ManpowerReserve = state.Cadres;
@@ -758,6 +759,7 @@ public static class MovementFall
 
         state.ReadyOnDay["lifecycle_born"] = campaign.ElapsedDays;
         nation.Movement = state;
+        LandlessFinance.EndState(campaign, nation);
         nation.Treasury *= 0.5f;
         nation.Population = 0;
         nation.ManpowerReserve = state.Cadres;

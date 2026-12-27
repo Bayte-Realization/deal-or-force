@@ -328,7 +328,7 @@ public partial class DealOrForceGame
         _financeWeek.Visible = week.Length > 0;
         _financeTitle.Text = Tr("Sovereign finance") + " · " + n.DisplayName;
         _financeTitle.TooltipText = Ui.Tip(_financeTitle.Text);
-        _financeState.Text = Tr(SovereignBalanceSheet.ConditionName(n.DebtCondition)) + " · " +
+        _financeState.Text = n.Landless ? Tr("movement.debt.closed") : Tr(SovereignBalanceSheet.ConditionName(n.DebtCondition)) + " · " +
             (_campaign.FeatureEnabled("public_debt") ? Tr("Cash and debt are separate accounts") : Tr("Debt mechanic disabled; saved obligations remain"));
         _financeState.AddThemeColorOverride("font_color", Ui.Colour(n.DebtCondition >= DebtCondition.Default ? "state.negative" : "text.body_soft"));
         _financeCash.Text = BudgetBreakdownAdapter.WeeklyMoney(s.Cash);
@@ -341,7 +341,9 @@ public partial class DealOrForceGame
         FinanceValue("obligations", BudgetBreakdownAdapter.WeeklyMoney(s.Obligations));
         FinanceValue("interest", Loc.Format("{0} a week", BudgetBreakdownAdapter.WeeklyMoney(s.InterestPerWeek)));
         FinanceValue("service", s.RevenuePerWeek > 0 ? Fmt.Percent(s.ServiceRatio) : Tr("No current revenue"));
-        FinanceValue("confidence", Fmt.Percent(n.CreditConfidence)); _financeGauges["confidence"].Value = n.CreditConfidence;
+        FinanceValue("confidence", n.Landless ? "—" : Fmt.Percent(n.CreditConfidence));
+        _financeGauges["confidence"].Visible = !n.Landless;
+        _financeGauges["confidence"].Value = n.CreditConfidence;
         FinanceValue("spread", Fmt.Percent(n.DebtSpreadAnnual));
         FinanceValue("missed", Loc.Format("{0} / {1} weeks", n.DebtMissedWeeks, _campaign.Defines.DebtDefaultGraceWeeks));
         FinanceValue("balance", BudgetBreakdownAdapter.WeeklyMoney(s.BudgetBalance, signed: true), s.BudgetBalance < 0 ? "state.negative" : "state.positive");

@@ -452,11 +452,15 @@ public static class DiplomaticGestures
         relation.LoanOutstanding = MathF.Max(0f, relation.LoanOutstanding - due);
         // Small voluntary payments cannot indefinitely reset the regular missed-instalment count.
         if (scheduled || due >= relation.LoanWeekly) relation.LoanMissedWeeks = 0;
-        if (relation.LoanOutstanding <= 0.0001f)
-        {
-            relation.LoanLender = -1; relation.LoanOutstanding = 0f; relation.LoanWeekly = 0f; relation.LoanMissedWeeks = 0;
-        }
+        if (relation.LoanOutstanding <= 0.0001f) CloseLoan(relation);
         return true;
+    }
+
+    internal static void CloseLoan(DiplomaticRelation relation)
+    {
+        relation.LoanLender = -1;
+        relation.LoanOutstanding = relation.LoanWeekly = 0f;
+        relation.LoanMissedWeeks = 0;
     }
 
     /// <summary>
@@ -480,9 +484,9 @@ public static class DiplomaticGestures
             if (relation.LoanLender < 0 || relation.LoanOutstanding <= 0f) continue;
             var lender = c.NationById(relation.LoanLender);
             var borrower = c.NationById(relation.LoanLender == relation.A ? relation.B : relation.A);
-            if (lender is null || borrower is null || borrower.Population <= 0)
+            if (lender is null || borrower is null || borrower.Landless || borrower.Population <= 0)
             {
-                relation.LoanLender = -1; relation.LoanOutstanding = 0f; relation.LoanWeekly = 0f;
+                CloseLoan(relation);
                 continue;
             }
             var due = MathF.Min(relation.LoanWeekly, relation.LoanOutstanding);
@@ -490,7 +494,7 @@ public static class DiplomaticGestures
             if (++relation.LoanMissedWeeks < Math.Max(1, c.Defines.LoanDefaultWeeks)) continue;
             OpinionSystem.Remember(c, relation, "defaulted_on_loan");
             c.Chronicle.Record(c, "loan_default", borrower.Id, lender.Id, Fmt.Money(relation.LoanOutstanding));
-            relation.LoanLender = -1; relation.LoanOutstanding = 0f; relation.LoanWeekly = 0f; relation.LoanMissedWeeks = 0;
+            CloseLoan(relation);
         }
     }
 

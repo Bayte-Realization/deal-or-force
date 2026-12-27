@@ -266,6 +266,7 @@ public static partial class CampaignFingerprint
                     Mix(ref hash, loan.MotionId); Mix(ref hash, loan.BorrowerId); Mix(ref hash, loan.IssuedDay);
                     Mix(ref hash, loan.NextReviewDay); MixFloat(ref hash, loan.Principal);
                     MixFloat(ref hash, loan.Total); MixFloat(ref hash, loan.Remaining);
+                    if (loan.WrittenOff > 0) { MixText(ref hash, "written_off"); MixFloat(ref hash, loan.WrittenOff); }
                 }
             }
             Mix(ref hash, -23);

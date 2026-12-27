@@ -50,6 +50,10 @@ internal static class ExileTerritorySaveTests
             HeadquartersStateMapIndex = 3001, Legitimacy = .6f, Cadres = 4000 };
         exile.Movement.RecognisedBy.Add(host.Id);
         exile.Movement.Homeland.Add("exile_3002");
+        exile.DebtInitialized = exile.DebtMechanicActive = true;
+        exile.PublicDebt = 12.79f;
+        exile.DebtArrears = .08f;
+        exile.DebtCondition = DebtCondition.Default;
         c.Fallen.Add(exile.Id);
         Movements.Place(c);
 
@@ -79,6 +83,10 @@ internal static class ExileTerritorySaveTests
                 caption + " loaded boundaries");
             Check(nation.Movement is { Exile: true } && nation.Movement.Landless == !ownsHome &&
                 back.Fallen.Contains(nation.Id) == !ownsHome, caption + " status follows ownership");
+            Check(ownsHome
+                ? nation.PublicDebt == 12.79f && nation.DebtArrears == .08f && nation.DebtCondition == DebtCondition.Default
+                : nation.PublicDebt == 0 && nation.DebtArrears == 0 && nation.DebtCondition == DebtCondition.Current,
+                caption + " only actual loss of the last province discharges state debt");
             Check(ownsHome ? nation.Movement.RecognisedBy.Count == 0 :
                 nation.Movement.RecognisedBy.SetEquals(new[] { host.Id }), caption + " recognition follows ownership");
         }

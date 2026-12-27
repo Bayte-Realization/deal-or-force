@@ -97,9 +97,11 @@ public static class PeaceTransfers
         var debt = MathF.Max(0, original?.Principal ?? owner.PublicDebt) * share;
         var arrears = MathF.Max(0, original?.Interest ?? owner.DebtArrears) * share;
         var unpaid = MathF.Max(0, original?.Bills ?? owner.PaymentArrears) * share;
-        owner.PublicDebt -= debt; taker.PublicDebt += debt;
-        owner.DebtArrears -= arrears; taker.DebtArrears += arrears;
-        owner.PaymentArrears -= unpaid; taker.PaymentArrears += unpaid;
+        // A final voluntary cession may already have dissolved the issuer.
+        // Honour the agreed transfer without booking negative debt to its movement.
+        owner.PublicDebt = MathF.Max(0f, owner.PublicDebt - debt); taker.PublicDebt += debt;
+        owner.DebtArrears = MathF.Max(0f, owner.DebtArrears - arrears); taker.DebtArrears += arrears;
+        owner.PaymentArrears = MathF.Max(0f, owner.PaymentArrears - unpaid); taker.PaymentArrears += unpaid;
         if (debt + arrears + unpaid > 0.0001f)
             DiagnosticLogs.Write("simulation",
                 FormattableString.Invariant($"PEACE_DEBT from={owner.Tag} to={taker.Tag} share={share:0.000} debt={debt:0.###} arrears={arrears + unpaid:0.###} day={c.ElapsedDays}"));

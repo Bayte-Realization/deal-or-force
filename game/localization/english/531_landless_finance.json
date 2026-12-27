@@ -1,0 +1,6 @@
+{
+  "movement.unfunded": "Spending without funding",
+  "movement.unfunded.help": "The movement could not cover these expenses. It spent only the cash it had. The difference does not become public debt.",
+  "movement.debt.closed": "The movement has no sovereign debt. Losing the last province ended the former government's borrowing and debt payments. New public loans become available after statehood returns.",
+  "movement.fund.writeoff": "{0} written off when the borrower lost its last province."
+}

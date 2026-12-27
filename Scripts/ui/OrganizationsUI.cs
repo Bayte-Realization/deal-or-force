@@ -176,6 +176,9 @@ public partial class DealOrForceGame
         _conflictsPage.AddChild(Title(InternationalOrganizations.DisplayName(_campaign, o), 24, Ui.Colour("text.accent")));
         if (o.Loans is { Count: > 0 } && _campaign.Player is { } debtor)
         {
+            var writtenOff = o.Loans.Where(l => l.BorrowerId == debtor.Id).Sum(l => l.WrittenOff);
+            if (writtenOff > 0f)
+                _conflictsPage.AddChild(WrappedUltimatumText(Loc.Format("movement.fund.writeoff", Fmt.Money(writtenOff)), 15));
             foreach (var loan in o.Loans.Where(l => l.BorrowerId == debtor.Id && l.Remaining > 0f))
                 _conflictsPage.AddChild(WrappedUltimatumText(Loc.Format(
                     "Common-fund loan: {0} remaining of {1}; next review in {2} days.",

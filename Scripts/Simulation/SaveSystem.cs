@@ -2057,7 +2057,10 @@ public static partial class SaveSystem
             campaign.InvalidateStateIndex();
             RevoltRecovery.RestoreLegacy(campaign, ReintegrationRecoverySaved);
             foreach (var loadedNation in campaign.Nations)
-                if (!loadedNation.DebtInitialized) SovereignFinance.NormalizeAccounts(campaign, loadedNation);
+                // A stale exile flag alone is insufficient to forgive a restored
+                // country's debt. Reconcile these accounts with the attached map.
+                if (!loadedNation.DebtInitialized && !loadedNation.Landless)
+                    SovereignFinance.NormalizeAccounts(campaign, loadedNation);
 
             campaign.DeclareFoundedPeoples();
             foreach (var relation in campaign.Relations.Values)

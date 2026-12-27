@@ -200,8 +200,14 @@ public static class MoneyLedgerView
         var last = nation.LedgerLastWeek;
         foreach (MoneyFlow flow in Enum.GetValues<MoneyFlow>())
         {
-            var text = flow == MoneyFlow.MoneyPrinting && HistoricalFinance.UsesMint(campaign)
-                ? new FlowText(GroupReserves, "mint.debase", "", "mint.debase.help") : Texts[flow];
+            var text = flow switch
+            {
+                MoneyFlow.MoneyPrinting when HistoricalFinance.UsesMint(campaign) =>
+                    new FlowText(GroupReserves, "mint.debase", "", "mint.debase.help"),
+                MoneyFlow.BillsDeferred when nation.Landless =>
+                    new FlowText(GroupProgrammes, "movement.unfunded", "", "movement.unfunded.help"),
+                _ => Texts[flow]
+            };
             var incoming = MoneyLedger.LastIn(nation, flow);
             var outgoing = MoneyLedger.LastOut(nation, flow);
             if (incoming != 0f)

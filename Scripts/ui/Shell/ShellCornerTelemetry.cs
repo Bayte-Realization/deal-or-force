@@ -116,6 +116,12 @@ internal static class ShellCornerTelemetry
         ref (Campaign World, int NationId, int SampleDay, float SampleGdp, float GrowthPct) sample,
         Campaign world, Nation player)
     {
+        if (player.Landless)
+        {
+            // A movement's funding is not comparable to the territory it lost.
+            sample = default;
+            return 0f;
+        }
         if (!ReferenceEquals(sample.World, world) || sample.NationId != player.Id)
         {
             sample = (world, player.Id, world.ElapsedDays, player.Gdp, 0f);

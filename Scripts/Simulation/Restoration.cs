@@ -323,6 +323,7 @@ public static class Restoration
         var state = nation.Movement;
         if (!state.Landless && !campaign.Fallen.Contains(nation.Id) && state.DesignatedBy.Count == 0) return;
         state.Landless = false;
+        SovereignFinance.NormalizeAccounts(campaign, nation);
         state.DesignatedBy.Clear();
         state.RecognisedBy.Clear();
         campaign.Fallen.Remove(nation.Id);

@@ -72,6 +72,23 @@ static class OrganizationTests
         var snap = SaveSystem.ImportNetworkSnapshot(SaveSystem.ExportNetworkSnapshot(c, "organization loans"), "organization loans");
         Check(snap.Success && snap.Campaign.Organizations.Single().Loans.Single().Remaining == balance,
             "organization receivable and its payment clock survive a host snapshot");
+        snap.Campaign.AttachProvinceTopology(c.ProvinceMap.CloneForOverrides());
+        var lost = snap.Campaign.NationById(debtor.Id);
+        var lostRegion = snap.Campaign.StatesOf(lost).Single();
+        StatePartition.Annex(snap.Campaign, snap.Campaign.ProvinceMap.ProvincesOfState(lostRegion.MapIndex).ToArray(),
+            snap.Campaign.NationById(1));
+        Check(!snap.Campaign.HasOwnedLand(lost), "the indebted member has actually lost its last region");
+        lost.Movement = new MovementState { Landless = true };
+        LandlessFinance.EndState(snap.Campaign, lost);
+        var estate = snap.Campaign.Organizations.Single();
+        Check(estate.Loans.Single().WrittenOff == balance && estate.Budget == org.Budget,
+            "a dissolved fund writes off the unpaid remainder without gaining cash");
+        var resaved = SaveSystem.ImportNetworkSnapshot(SaveSystem.ExportNetworkSnapshot(snap.Campaign,
+            "exile debts"), "exile debts");
+        var closed = resaved.Campaign?.Organizations.Single().Loans.Single();
+        Check(resaved.Success && closed is { Remaining: 0f } && closed.WrittenOff == balance,
+            $"a write-off survives a second network snapshot and stays distinct from a repayment {resaved.Warning} " +
+            $"written off {closed?.WrittenOff} of {balance}, still due {closed?.Remaining}");
         DomesticCrisesTests.Day(c, loan.IssuedDay + OrganizationLoans.Weeks * 7);
         InternationalOrganizations.Tick(c);
         Check(loan.Remaining == 0f && Math.Abs(org.Budget - loan.Total) < .0001f &&

@@ -609,7 +609,12 @@ internal sealed partial class ShellCornerView
                 touch ? "" : ShellCornerTelemetry.BuildPopulationTooltip(world, player, regionCount), openScreen == "Nation");
         }
 
-        if (CellDirty("Debt", HashCode.Combine((int)MathF.Round(debtRatio * 1000f), overdue > 0.0001f, (int)MathF.Round(debt * 10f), lang)))
+        if (player.Landless)
+        {
+            if (CellDirty("Debt", HashCode.Combine("movement", lang)))
+                UpdateCell("Debt", "—", "", "shell.paper_faint", "", "shell.paper_faint", Loc.Get("movement.debt.closed"), false);
+        }
+        else if (CellDirty("Debt", HashCode.Combine((int)MathF.Round(debtRatio * 1000f), overdue > 0.0001f, (int)MathF.Round(debt * 10f), lang)))
             UpdateCell("Debt", Fmt.Pc($"{(debtRatio * 100f):0.0}%"), "",
                 overdue > 0.0001f ? "shell.state.negative_text" : (debtRatio > 0.85f ? "shell.state.warning_text" : "shell.paper"),
                 overdue > 0.0001f ? "●" : "", "shell.state.negative",

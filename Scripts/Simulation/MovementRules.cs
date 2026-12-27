@@ -459,6 +459,7 @@ public static partial class MovementRules
     {
         var state = nation.Movement;
         state.Landless = true;
+        LandlessFinance.EndState(campaign, nation);
         var refuge = BestRefuge(campaign, nation, null);
         if (refuge is not null) state.HeadquartersStateMapIndex = refuge.MapIndex;
         state.LastReport = Loc.Format("The last of its ground is lost; it goes on from {0}.", refuge?.DisplayName ?? "");
@@ -485,6 +486,7 @@ public static partial class MovementRules
             // it the ground): this runs on every map change, in the middle of transfers that
             // still need the movement to settle the ground they are handing it.
             state.Landless = false;
+            SovereignFinance.NormalizeAccounts(campaign, nation);
             if (state.StatehoodDay < 0) state.StatehoodDay = campaign.ElapsedDays;
         }
         campaign.MovementRevision++;

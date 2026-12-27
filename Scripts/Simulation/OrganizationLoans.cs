@@ -11,6 +11,8 @@ public sealed class OrganizationLoan
 {
     public int MotionId, BorrowerId, IssuedDay, NextReviewDay;
     public float Principal, Total, Remaining;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float WrittenOff;
 }
 
 public sealed partial class InternationalOrganization
