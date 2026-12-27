@@ -30,7 +30,61 @@ internal static class SaveArchiveTests
         CheckLateHeader(root, original, fingerprint);
         CheckBackup(root, world, first, fingerprint);
         CheckNames(root, original);
+        CheckTitles(root, world);
         sandbox.Passed();
+    }
+
+    private static void CheckTitles(string root, Campaign world)
+    {
+        var savedLanguage = Loc.Language;
+        try
+        {
+            Loc.Language = "english";
+            world.ConfigureSinglePlayer(world.Nations.First().Id);
+            world.Date = new GameDate(2062, 9, 18) { Hour = 6 };
+            const string first = "campaign_20261227_214702_327";
+            const string second = "campaign_20261227_214703_276";
+            const string third = "campaign_20261227_214800_116";
+            const string literal = "Palestine · 1 January 2024";
+            world.Defines.SaveTextFormat = false;
+            SaveSystem.Save(root, first, world, "");
+            world.Defines.SaveTextFormat = true;
+            SaveSystem.Save(root, second, world, "");
+            SaveSystem.Save(root, third, world, "", literal);
+            var cards = SaveSystem.List(root);
+            var a = cards.Single(x => x.Slot == first);
+            var b = cards.Single(x => x.Slot == second);
+            var custom = cards.Single(x => x.Slot == third);
+            Check(a.NationName == world.Player.DisplayName && a.GameHour == 6 &&
+                a.DisplayName == b.DisplayName && a.ArchiveTitle != b.ArchiveTitle &&
+                a.ArchiveTitle.Contains("18 September 2062, 06:00") && b.ArchiveTitle.StartsWith("2/2"),
+                "two formats use one snapshot label with distinct list captions");
+            Check(!custom.RefreshOnOverwrite && custom.AutomaticTitle == false && custom.ArchiveTitle == literal,
+                "a title explicitly typed in the format of a suggestion stays literal");
+            var viewer = SaveSystem.Prepare(root, SaveSystem.ObserverAutoSlot, world, "", null, true, true).Commit();
+            Check(viewer.Observer && viewer.NationTag.Length == 0 && viewer.DisplayName == "Observer · World · 18 September 2062, 06:00",
+                "world observation cannot inherit the last inspected country's name or flag");
+
+            var stale = new SaveMetadata { Slot = "campaign_20261226_210452", DisplayName = literal,
+                NationName = "Palestine", NationTag = "PSE", GameDate = "13 February 2036" };
+            var old = new SaveMetadata { Slot = first, DisplayName = "Military Command of Khuzestan · 18 September 2062",
+                NationName = "Republic of Khuzestan", NationTag = "K04", GameDate = "18 September 2062" };
+            var note = new SaveMetadata { Slot = second, DisplayName = "The last stand · 18 September 2062",
+                NationName = old.NationName, NationTag = old.NationTag, GameDate = old.GameDate };
+            SaveMetadata.PrepareArchive(new[] { stale, old, note });
+            Check(stale.ArchiveTitle == "Palestine · 13 February 2036" && stale.DisplayName == literal &&
+                stale.RefreshOnOverwrite && old.ArchiveSubject == "Military Command of Khuzestan",
+                "old captions show their real day and a single government without rewriting either header");
+            Check(stale.ContinueLine() == stale.ArchiveTitle && old.ContinueLine() == old.ArchiveTitle &&
+                old.RefreshOnOverwrite && !note.RefreshOnOverwrite && note.ArchiveTitle == note.DisplayName &&
+                note.ArchiveSubject == old.NationName,
+                "continue follows corrected captions, and a personal dated note keeps its country and its title");
+            Loc.Language = "russian";
+            SaveMetadata.PrepareArchive(new[] { stale, custom });
+            Check(stale.ArchiveTitle.EndsWith("13 февраля 2036") && custom.ArchiveTitle == literal,
+                "the calendar follows the interface while a typed title keeps its language");
+        }
+        finally { Loc.Language = savedLanguage; }
     }
 
     private static void CheckNames(string root, string source)

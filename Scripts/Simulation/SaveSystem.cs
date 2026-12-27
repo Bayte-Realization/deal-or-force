@@ -25,7 +25,7 @@ public sealed partial class Defines
     public bool SaveCompressionThorough { get; set; }
 }
 
-public sealed class SaveMetadata
+public sealed partial class SaveMetadata
 {
     public int FormatVersion { get; set; } = SaveSystem.FormatVersion;
     public string Slot { get; set; } = "";
@@ -61,16 +61,17 @@ public sealed class SaveMetadata
     /// </summary>
     public string ContinueLine()
     {
-        var name = string.IsNullOrWhiteSpace(DisplayName)
-            ? (string.IsNullOrWhiteSpace(Slot) ? NationName ?? "" : Slot)
-            : DisplayName;
+        if (ArchiveTitle is null && AutomaticTitle == true) return GeneratedCaption();
+        var subject = ArchiveSubject ?? NationName;
+        var name = ArchiveTitle ?? (!string.IsNullOrWhiteSpace(DisplayName)
+            ? DisplayName : string.IsNullOrWhiteSpace(Slot) ? subject ?? "" : Slot);
         var parts = new List<string>(3);
         if (!string.IsNullOrWhiteSpace(name)) parts.Add(name);
-        if (!string.IsNullOrWhiteSpace(NationName) && !name.Contains(NationName, StringComparison.OrdinalIgnoreCase))
-            parts.Add(NationName);
+        if (!string.IsNullOrWhiteSpace(subject) && !name.Contains(subject, StringComparison.OrdinalIgnoreCase))
+            parts.Add(subject);
         var shown = DisplayDate;
         if (!string.IsNullOrWhiteSpace(GameDate) && !MentionsDate(name, shown))
-            parts.Add(shown);
+            parts.Add(ArchiveDate);
         return string.Join(" · ", parts);
     }
 
@@ -190,18 +191,22 @@ public static partial class SaveSystem
         Prepare(root, slot, campaign, modFingerprint, displayName, autosave).Commit();
 
     public static PreparedSave Prepare(string root, string slot, Campaign campaign, string modFingerprint,
-        string displayName = "", bool autosave = false)
+        string displayName = "", bool autosave = false) =>
+        Prepare(root, slot, campaign, modFingerprint, displayName, autosave, watchingWorld: false);
+
+    internal static PreparedSave Prepare(string root, string slot, Campaign campaign, string modFingerprint,
+        string displayName, bool autosave, bool watchingWorld)
     {
         // An observer world may have no player, but it still has a campaign.
         if (campaign is null) throw new InvalidOperationException("No active campaign to save.");
-        var target = new SaveTarget(root, SafeSlot(slot), displayName, autosave);
+        var target = new SaveTarget(root, SafeSlot(slot), displayName, autosave, watchingWorld);
         bool write = campaign.DeferMainThreadNotifications && !campaign.AccessGate.IsWriterHeldByCurrentThread;
         if (write) campaign.AccessGate.EnterWrite();
         try { return PrepareCore(target, campaign, modFingerprint); }
         finally { if (write) campaign.AccessGate.ExitWrite(); }
     }
 
-    private readonly record struct SaveTarget(string Root, string Slot, string Title, bool Autosave);
+    private readonly record struct SaveTarget(string Root, string Slot, string Title, bool Autosave, bool WatchingWorld);
 
     private static PreparedSave PrepareCore(SaveTarget target, Campaign campaign, string modFingerprint)
     {
@@ -253,23 +258,34 @@ public static partial class SaveSystem
         SaveTarget target,
         Campaign campaign,
         int provinceCount,
-        string modFingerprint) => new()
+        string modFingerprint)
     {
-        Slot = target.Slot,
-        DisplayName = string.IsNullOrWhiteSpace(target.Title) ? SlotTitle(target.Slot) : target.Title.Trim(),
-        NationTag = campaign.Player?.Tag ?? "",
-        NationName = campaign.Player?.Name ?? Loc.Get("obs.ui.save.world_name"),
-        GameDate = campaign.Date.ToString(),
-        ElapsedDays = campaign.ElapsedDays,
-        Seed = campaign.Seed,
-        SavedUtc = DateTime.UtcNow,
-        MapDataVersion = MapDataVersion,
-        MapId = MapCatalog.MapIdForProvinceCount(
+        var player = target.WatchingWorld ? null : campaign.Player;
+        var automatic = string.IsNullOrWhiteSpace(target.Title) &&
+            (target.Slot is AutoSlot or ObserverAutoSlot or QuickSlot or SuspendSlot ||
+                target.Slot.StartsWith("campaign_", StringComparison.Ordinal));
+        return new SaveMetadata
+        {
+            Slot = target.Slot,
+            DisplayName = automatic ? SaveMetadata.Suggest(campaign, target.WatchingWorld)
+                : string.IsNullOrWhiteSpace(target.Title) ? SlotTitle(target.Slot) : target.Title.Trim(),
+            AutomaticTitle = automatic,
+            NationTag = player?.Tag ?? "",
+            NationName = player?.DisplayName ?? Loc.Get("obs.ui.save.world_name"),
+            Observer = campaign.ObserverMode || target.WatchingWorld,
+            GameDate = campaign.Date.ToString(),
+            GameHour = campaign.Date.Hour,
+            ElapsedDays = campaign.ElapsedDays,
+            Seed = campaign.Seed,
+            SavedUtc = DateTime.UtcNow,
+            MapDataVersion = MapDataVersion,
+            MapId = MapCatalog.MapIdForProvinceCount(
                 string.IsNullOrWhiteSpace(campaign.MapId) ? MapCatalog.StandardId : campaign.MapId, campaign.ProvinceMap?.ProvinceCount ?? 0),
-        ProvinceCount = provinceCount,
-        ModFingerprint = modFingerprint ?? "",
-        IsAutosave = target.Autosave
-    };
+            ProvinceCount = provinceCount,
+            ModFingerprint = modFingerprint ?? "",
+            IsAutosave = target.Autosave
+        };
+    }
 
     private static Dictionary<int, List<NationHistorySample>> ExtractAndValidateHistory(
         string root, Campaign campaign, CampaignSave payload)

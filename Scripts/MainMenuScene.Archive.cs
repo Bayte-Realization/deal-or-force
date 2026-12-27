@@ -180,11 +180,11 @@ public partial class MainMenuScene
 
         var details = new Label
         {
-            Text = Loc.Format("{0} · {1} · {2} · {3} KiB", Loc.Get(save.NationName ?? ""), save.DisplayDate,
-                save.SavedUtc.ToLocalTime().ToString("g"), (save.CompressedBytes / 1024f).ToString("0")),
+            Text = SaveArchiveTabs.Details(save, extended: false),
             AutowrapMode = TextServer.AutowrapMode.Off,
             ClipText = true
         };
+        details.TooltipText = details.Text;
         MenuChromeTheme.StyleExistingLabel(details, 12, MenuChromeTheme.PaperFaint, tabular: true);
         textCol.AddChild(details);
 

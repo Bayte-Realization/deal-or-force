@@ -44,6 +44,12 @@ public partial class ExportVerification
         SaveSystem.Save(root, "checkpoint", world, "", ru ? "До голосования" : "Before the vote");
         world.ConfigureSinglePlayer(world.NationByTag("FRA").Id);
         SaveSystem.Save(root, "checkpoint", world, "", ru ? "После голосования" : "After the vote");
+        world.ConfigureSinglePlayer(world.NationByTag("PSE").Id);
+        world.Date = new GameDate(2036, 2, 13) { Hour = 6 };
+        SaveSystem.Save(root, "campaign_20261226_210451", world, "");
+        SaveSystem.Save(root, "campaign_20261226_210452", world, "");
+        world.Date = new GameDate(2036, 9, 14) { Hour = 18 };
+        SaveSystem.Save(root, "campaign_20261226_210519", world, "");
     }
 
     private async Task VerifyArchive(MainMenuScene menu)
@@ -93,8 +99,31 @@ public partial class ExportVerification
         var clip = scroll.GetGlobalRect();
         var buttons = surface.FindChildren("LoadArchiveVersion", "Button", true, false).Cast<Button>().ToArray();
         var captions = surface.FindChildren("*", "Label", true, false).Cast<Label>().Select(l => l.Text);
-        Check(captions.Any(t => t.Contains(Loc.Get("France") + " · " + Loc.Format("save.archive.seed", 730))),
+        var current = SaveSystem.List(root).Single(x => x.Slot == "checkpoint");
+        Check(captions.Any(t => t.Contains(Loc.Get(current.NationName)) && t.Contains(Loc.Format("save.archive.seed", 730))),
             "country and seed are localized and separated");
+        var field = (LineEdit)surface.FindChild("CampaignSaveTitle", true, false);
+        Check(captions.Count(t => t.Contains("06:00") && (t.StartsWith("2/2") || t.StartsWith("1/2"))) == 2 &&
+              captions.Any(t => t.Contains("2036, 18:00")),
+            "two same-hour saves are distinguishable beside a newer dated save");
+        var world = game.VerificationWorld;
+        var date = world.Date;
+        var next = date;
+        next.Advance(30);
+        game.CommitImmediateCampaignWrite(c => c.Date = next, refreshHud: false);
+        game.VerificationOpenArchive();
+        Check(field.Text == SaveMetadata.Suggest(world, false) && field.Text.Contains(next.Display(withTime: true)),
+            "reopening the archive proposes the current campaign date and hour");
+        field.Text = "My campaign · 1986";
+        field.EmitSignal(LineEdit.SignalName.TextChanged, field.Text);
+        game.CommitImmediateCampaignWrite(c => c.Date = date, refreshHud: false);
+        game.VerificationOpenArchive();
+        Check(field.Text == "My campaign · 1986", "reopening never clobbers a hand-written title");
+        field.Clear();
+        field.EmitSignal(LineEdit.SignalName.TextChanged, "");
+        game.VerificationOpenArchive();
+        await Wait(.25);
+        buttons = surface.FindChildren("LoadArchiveVersion", "Button", true, false).Cast<Button>().ToArray();
         int fit = buttons.Count(b => clip.Encloses(b.GetGlobalRect()));
         Check(fit >= 5, $"at least five whole saves in view. Full rows {fit} of {buttons.Length}");
         Check(buttons.All(b => !SettingsCatalog.TouchDevice || b.Size.Y >= 44), "tap heights");
@@ -129,6 +158,9 @@ public partial class ExportVerification
             await Wait(.2);
         Check(!game.VerificationLoading && game.VerificationWorld.Player?.Tag == "FRA" && !surface.Visible,
             "switching back through the active campaign restores the current version");
+        game.VerificationOpenArchive();
+        Check(field.Text == SaveMetadata.Suggest(game.VerificationWorld, false),
+            "the archive field follows the new player instead of the campaign left behind");
     }
 }
 

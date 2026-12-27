@@ -148,6 +148,21 @@ public struct GameDate
         ? $"{Day} {Loc.Get(MonthNames[Month - 1])} {DisplayYear}"
         : $"{Day} {Loc.Get(MonthNames[Month - 1])} {DisplayYear}, {Hour:00}:00";
 
+    internal static bool IsArchiveDate(string text)
+    {
+        int first = text.IndexOf(' '), last = text.LastIndexOf(' ');
+        if (first < 1 || last <= first || !int.TryParse(text.AsSpan(0, first), out var day) ||
+            !int.TryParse(text.AsSpan(last + 1), out var year) || year is < 1 or > 9999) return false;
+        var name = text[(first + 1)..last];
+        for (var month = 1; month <= MonthNames.Length; month++)
+        {
+            var key = MonthNames[month - 1];
+            if (name == key || name == Loc.Get(key))
+                return day > 0 && day <= DateTime.DaysInMonth(year, month);
+        }
+        return false;
+    }
+
     /// <summary>Format this date using an optional scenario <see cref="CalendarProfile"/>; falls back to Gregorian when null/default.</summary>
     public string Display(CalendarProfile calendar, bool withTime = false) =>
         calendar is null || calendar.IsDefault ? Display(withTime) : calendar.FormatDate(this, withTime, localized: true);

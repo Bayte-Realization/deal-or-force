@@ -58,7 +58,7 @@ public partial class DealOrForceGame
         bool Contains(string value) => value?.Contains(_saveSearchQuery, StringComparison.OrdinalIgnoreCase) == true;
         return _saveSearchQuery.Length == 0 || Contains(save.DisplayName) || Contains(save.Slot)
             || Contains(save.NationName) || Contains(Loc.Get(save.NationName ?? ""))
-            || Contains(save.NationTag) || Contains(SaveArchiveTabs.Title(save));
+            || Contains(save.NationTag) || Contains(SaveArchiveTabs.Title(save)) || Contains(save.ArchiveDate);
     }
 
     private void AddSaveRow(SaveMetadata save)
@@ -106,7 +106,6 @@ public partial class DealOrForceGame
         }
 
         var title = SaveArchiveTabs.Title(save);
-        var seedSuffix = save.Seed > 0 ? " · " + Loc.Format("save.archive.seed", save.Seed) : "";
         var textCol = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         textCol.AddThemeConstantOverride("separation", 2);
         row.AddChild(textCol);
@@ -122,14 +121,9 @@ public partial class DealOrForceGame
         MenuChromeTheme.StyleExistingLabel(heading, 15, MenuChromeTheme.Paper, serif: true);
         textCol.AddChild(heading);
 
-        var formatPill = string.IsNullOrEmpty(save.FormatLabel) ? "DOF3" : save.FormatLabel;
         var meta = new Label
         {
-            Text = Simulation.Loc.Format("{0} · {1} · {2} · {3} KiB · [{4}]",
-                Loc.Get(save.NationName ?? "") + seedSuffix, save.DisplayDate,
-                save.SavedUtc.ToLocalTime().ToString("g"),
-                (save.CompressedBytes / 1024f).ToString("0"),
-                formatPill),
+            Text = SaveArchiveTabs.Details(save, extended: true),
             AutowrapMode = TextServer.AutowrapMode.Off,
             ClipText = true,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
@@ -155,8 +149,14 @@ public partial class DealOrForceGame
         var overwrite = save.CanOverwrite
             ? ActionButton("Overwrite", () => LeaveConfirmation.Ask(this,
                 "Overwrite", Loc.Format("save.archive.overwrite", title), "Overwrite",
-                () => SaveToSlot(save.Slot, displayName: save.DisplayName)), 128, height)
-            : ActionButton("save.archive.write_copy", () => { _saveNameField.Text = title; SaveAsNew(); }, 128, height);
+                () => SaveToSlot(save.Slot, displayName: save.RefreshOnOverwrite ? null : save.DisplayName)), 128, height)
+            : ActionButton("save.archive.write_copy", () =>
+            {
+                _saveNameField.Text = save.RefreshOnOverwrite ? SaveMetadata.Suggest(_campaign, WatchingWorld)
+                    : string.IsNullOrWhiteSpace(save.DisplayName) ? save.Slot : save.DisplayName;
+                _saveNameEdited = !save.RefreshOnOverwrite;
+                SaveAsNew();
+            }, 128, height);
         overwrite.Name = "OverwriteArchiveSlot";
         MenuChromeTheme.StyleWellButton(overwrite, false, 13);
         row.AddChild(overwrite);

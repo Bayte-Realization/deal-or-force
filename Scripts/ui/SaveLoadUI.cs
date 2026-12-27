@@ -30,6 +30,8 @@ public partial class DealOrForceGame
     private Label _saveStatus = null!;
     private Label _saveFolderLine = null!;
     private LineEdit _saveNameField = null!;
+    private bool _saveNameEdited;
+    private WeakReference<Campaign> _saveNameSource;
     private LineEdit _saveSearchField = null!;
     private Label _saveCountPill = null!;
     private VBoxContainer _saveList = null!;
@@ -124,11 +126,13 @@ public partial class DealOrForceGame
         rows.AddChild(newRow);
         _saveNameField = new LineEdit
         {
+            Name = "CampaignSaveTitle",
             PlaceholderText = Tr("Name this campaign…"),
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             CustomMinimumSize = new Vector2(0, controlHeight)
         };
         MenuChromeTheme.StyleLineEdit(_saveNameField);
+        _saveNameField.TextChanged += value => _saveNameEdited = !string.IsNullOrWhiteSpace(value);
         _saveNameField.TextSubmitted += _ => SaveAsNew();
         newRow.AddChild(_saveNameField);
         var saveNewButton = ActionButton("Save", SaveAsNew, 118, controlHeight, true);
@@ -208,10 +212,12 @@ public partial class DealOrForceGame
         if (_campaign is not null) _campaign.IsPaused = true;
         if (_pause is not null) _pause.Text = Tr("▶");
         if (_pauseMenuLayer is not null) _pauseMenuLayer.Visible = false;
-        if (_campaign is not null && string.IsNullOrWhiteSpace(_saveNameField.Text))
+        if (_campaign is not null && (!_saveNameEdited || _saveNameSource is null ||
+            !_saveNameSource.TryGetTarget(out var source) || !ReferenceEquals(_campaign, source)))
         {
-            var subject = _campaign.Player?.DisplayName ?? Tr("obs.ui.save.world_name");
-            _saveNameField.Text = $"{subject} · {_campaign.Date.Display()}";
+            _saveNameField.Text = SaveMetadata.Suggest(_campaign, WatchingWorld);
+            _saveNameEdited = false;
+            _saveNameSource = new(_campaign);
         }
         _saveTabs.Reset();
         _saveSearchField.Clear();
@@ -238,9 +244,9 @@ public partial class DealOrForceGame
     private void SaveAsNew()
     {
         if (_campaign is null) { _saveStatus.Text = Tr("No campaign."); return; }
-        var name = _saveNameField.Text.Trim();
-        var subject = _campaign.Player?.DisplayName ?? Tr("obs.ui.save.world_name");
-        if (string.IsNullOrWhiteSpace(name)) name = $"{subject} · {_campaign.Date.Display()}";
+        // A suggestion is recomputed by the snapshot owner after FinishStep.
+        // Only a deliberate edit fixes the caption to what the player typed.
+        var name = _saveNameEdited ? _saveNameField.Text.Trim() : null;
         SaveToSlot($"campaign_{DateTime.Now:yyyyMMdd_HHmmss_fff}", displayName: name);
     }
 
@@ -274,7 +280,7 @@ public partial class DealOrForceGame
             _simRunner.IsActive &&
             ReferenceEquals(_simRunner.Campaign, targetCampaign))
         {
-            var preparation = _simRunner.QueueSavePreparation(targetCampaign, saveRoot, slot, modFp, displayName, autosave);
+            var preparation = _simRunner.QueueSavePreparation(targetCampaign, saveRoot, slot, modFp, displayName, autosave, WatchingWorld);
             if (IsInstanceValid(_saveStatus)) _saveStatus.Text = Tr("Saving…");
             write = System.Threading.Tasks.Task.Run(async () => (await preparation.ConfigureAwait(false)).Commit());
         }
@@ -283,11 +289,7 @@ public partial class DealOrForceGame
             SaveSystem.PreparedSave prepared;
             try
             {
-                var subject = targetCampaign.Player?.DisplayName ?? Tr("obs.ui.save.world_name");
-                var effectiveName = string.IsNullOrWhiteSpace(displayName)
-                    ? $"{subject} · {targetCampaign.Date.Display()}"
-                    : displayName;
-                prepared = SaveSystem.Prepare(saveRoot, slot, targetCampaign, modFp, effectiveName, autosave);
+                prepared = SaveSystem.Prepare(saveRoot, slot, targetCampaign, modFp, displayName, autosave, WatchingWorld);
             }
             catch (Exception exception)
             {
@@ -303,7 +305,7 @@ public partial class DealOrForceGame
         {
             var metadata = await write;
             if (!ReferenceEquals(_campaign, targetCampaign) || !IsInstanceValid(_saveStatus)) return;
-            _saveStatus.Text = Simulation.Loc.Format("Saved {0} on {1}.", metadata.NationName, metadata.DisplayDate);
+            _saveStatus.Text = Simulation.Loc.Format("Saved {0} on {1}.", metadata.NationName, metadata.ArchiveDate);
             if (!autosave) PlayStrategicCue("save_complete");
             if (_saveLoadLayer is { Visible: true }) RefreshSaveSlots();
         }

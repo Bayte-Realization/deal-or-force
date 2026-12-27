@@ -1352,7 +1352,7 @@ public sealed class BackgroundSimRunner : IDisposable
     private long _snapshotTicks;
     private long _snapshotBytes;
     private long _snapshotCount;
-    private sealed record SaveRequest(string Root, string Slot, string ModFingerprint, string DisplayName, bool Autosave)
+    private sealed record SaveRequest(string Root, string Slot, string ModFingerprint, string DisplayName, bool Autosave, bool WatchingWorld)
     {
         public readonly TaskCompletionSource<SaveSystem.PreparedSave> Completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
@@ -1433,7 +1433,7 @@ public sealed class BackgroundSimRunner : IDisposable
     }
 
     internal Task<SaveSystem.PreparedSave> QueueSavePreparation(Campaign campaign, string root, string slot,
-        string modFingerprint, string displayName, bool autosave)
+        string modFingerprint, string displayName, bool autosave, bool watchingWorld = false)
     {
         lock (_wakeLock)
         {
@@ -1441,7 +1441,7 @@ public sealed class BackgroundSimRunner : IDisposable
                 return Task.FromCanceled<SaveSystem.PreparedSave>(new CancellationToken(canceled: true));
             if (_saveRequest is not null || _capturingSave)
                 return Task.FromException<SaveSystem.PreparedSave>(new InvalidOperationException("A save is already being prepared."));
-            var request = new SaveRequest(root, slot, modFingerprint, displayName, autosave);
+            var request = new SaveRequest(root, slot, modFingerprint, displayName, autosave, watchingWorld);
             _saveRequest = request;
             Monitor.PulseAll(_wakeLock);
             return request.Completion.Task;
@@ -1824,10 +1824,8 @@ public sealed class BackgroundSimRunner : IDisposable
                 finishingStep = false;
             }
 
-            var displayName = !string.IsNullOrWhiteSpace(request.DisplayName)
-                ? request.DisplayName
-                : $"{campaign.Player?.DisplayName ?? Loc.Get("obs.ui.save.world_name")} · {campaign.Date.Display()}";
-            prepared = SaveSystem.Prepare(request.Root, request.Slot, campaign, request.ModFingerprint, displayName, request.Autosave);
+            prepared = SaveSystem.Prepare(request.Root, request.Slot, campaign, request.ModFingerprint,
+                request.DisplayName, request.Autosave, request.WatchingWorld);
         }
         catch (Exception ex)
         {

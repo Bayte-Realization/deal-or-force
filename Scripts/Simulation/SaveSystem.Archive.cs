@@ -46,7 +46,9 @@ public static partial class SaveSystem
             var metadata = ReadSlotCard(root, file, previous);
             if (metadata is not null) entries.Add(metadata);
         }
-        return entries.OrderByDescending(s => s.SavedUtc).ThenBy(s => s.Slot, StringComparer.Ordinal).ToArray();
+        var ordered = entries.OrderByDescending(s => s.SavedUtc).ThenBy(s => s.Slot, StringComparer.Ordinal).ToArray();
+        SaveMetadata.PrepareArchive(ordered);
+        return ordered;
     }
 
     private static SaveMetadata ReadSlotCard(string root, SlotFile file, bool previous)

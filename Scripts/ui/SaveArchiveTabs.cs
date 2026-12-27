@@ -50,14 +50,23 @@ internal sealed class SaveArchiveTabs
         MenuChromeTheme.StyleTabButton(_previous, Previous);
     }
 
-    internal static string Title(SaveMetadata save) => save.Slot switch
+    internal static string Title(SaveMetadata save) => save.ArchiveTitle ?? save.DisplayName ?? save.Slot;
+
+    internal static string Details(SaveMetadata save, bool extended)
     {
-        SaveSystem.AutoSlot => Loc.Get("AUTOSAVE"),
-        SaveSystem.ObserverAutoSlot => Loc.Get("AUTOSAVE") + " · " + Loc.Get("obs.ui.save.world_name"),
-        SaveSystem.SuspendSlot => Loc.Get("LAST SESSION"),
-        SaveSystem.QuickSlot => Loc.Get("QUICKSAVE"),
-        _ => string.IsNullOrWhiteSpace(save.DisplayName) ? save.Slot : save.DisplayName
-    };
+        var items = new System.Collections.Generic.List<string>(5);
+        var title = Title(save);
+        var country = save.ArchiveSubject ?? Loc.Get(save.NationName ?? "");
+        if (!string.IsNullOrEmpty(country) && !title.Contains(country, StringComparison.OrdinalIgnoreCase))
+            items.Add(country);
+        if (save.DisplayDate.Length > 0 && !title.Contains(save.DisplayDate, StringComparison.OrdinalIgnoreCase) &&
+            !title.Contains(save.GameDate, StringComparison.OrdinalIgnoreCase)) items.Add(save.ArchiveDate);
+        items.Add(save.SavedUtc.ToLocalTime().ToString("G"));
+        if (extended && save.Seed > 0) items.Add(Loc.Format("save.archive.seed", save.Seed));
+        items.Add(Loc.Format("{0} KiB", (save.CompressedBytes / 1024f).ToString("0")));
+        if (extended && !string.IsNullOrEmpty(save.FormatLabel)) items.Add("[" + save.FormatLabel + "]");
+        return string.Join(" · ", items);
+    }
 
     internal static string Empty(bool previous) =>
         Loc.Get(previous ? "save.archive.empty" : "No campaigns saved yet.");
