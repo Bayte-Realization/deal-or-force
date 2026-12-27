@@ -103,38 +103,6 @@ public static partial class MovementDealings
         return campaign.Relations.TryGetValue(key, out var relation) ? relation.Opinion : 0f;
     }
 
-    /// <summary>Whether this country holds any region where the movement has a following worth the name.</summary>
-    private static bool HasFollowingIn(Campaign campaign, Nation country, MovementState state)
-    {
-        if (state.Support.Count == 0 && state.Infiltrated.Count == 0) return false;
-        var states = campaign.StatesOf(country);
-        for (var i = 0; i < states.Length; i++)
-        {
-            var mapIndex = states[i].MapIndex;
-            if (state.Support.GetValueOrDefault(mapIndex) >= 0.05f || state.Infiltrated.ContainsKey(mapIndex))
-                return true;
-        }
-        return false;
-    }
-
-    private static List<ScenarioState> FollowingIn(Campaign campaign, Nation country, MovementState state)
-    {
-        var list = _followingInScratch ??= new List<ScenarioState>();
-        list.Clear();
-        if (state.Support.Count == 0 && state.Infiltrated.Count == 0) return list;
-        var states = campaign.StatesOf(country);
-        for (var i = 0; i < states.Length; i++)
-        {
-            var region = states[i];
-            var mapIndex = region.MapIndex;
-            if (state.Support.GetValueOrDefault(mapIndex) >= 0.05f || state.Infiltrated.ContainsKey(mapIndex))
-                list.Add(region);
-        }
-        return list;
-    }
-
-    [ThreadStatic] private static List<ScenarioState> _followingInScratch;
-
     /// <summary>Whether this country holds ground the movement claims, or is allied to one that does.</summary>
     public static bool HoldsItsClaim(Campaign campaign, Nation country, Nation movement)
     {
@@ -376,21 +344,15 @@ public static partial class MovementDealings
             case "crack_down":
             {
                 state.ReadyOnDay[$"crackdown:{country.Id}"] = campaign.ElapsedDays + defines.MovementCrackdownDays;
-                var regions = FollowingIn(campaign, country, state).ToList();
-                foreach (var region in regions)
-                {
-                    state.Support[region.MapIndex] = state.Support.GetValueOrDefault(region.MapIndex) * defines.MovementCrackdownSupportKept;
-                    if (state.Infiltrated.TryGetValue(region.MapIndex, out var hidden)) state.Infiltrated[region.MapIndex] = hidden * 0.3f;
-                    region.Radicalism = M.Clamp01(region.Radicalism + 0.01f);
-                }
+                var affected = ApplyRegionalResponse(campaign, country, state);
                 var hostsIt = state.Landless && Movements.HostOf(campaign, movement) == country;
                 state.Cadres *= hostsIt ? 0.75f : 0.93f;
                 if (hostsIt) state.Heat = M.Clamp01(state.Heat + 0.3f);
-                country.Stability = M.Clamp(country.Stability - defines.MovementCrackdownStability, EstateCouncil.Floor(campaign), 0.98f);
+                country.Stability = StabilityAfterResponse(campaign, country);
                 OpinionSystem.Remember(campaign, towards, "cracked_down_on_us");
                 MovementMethods.RememberCrackdown(campaign, state);
                 campaign.Chronicle.Record(campaign, "movement_crackdown", country.Id, movement.Id);
-                state.LastReport = Loc.Format("{0} has cracked down on it in {1} region(s).", country.DisplayName, regions.Count + (hostsIt ? 1 : 0));
+                state.LastReport = Loc.Format("{0} has cracked down on it in {1} region(s).", country.DisplayName, affected + (hostsIt ? 1 : 0));
                 break;
             }
             case "expel":

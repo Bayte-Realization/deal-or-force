@@ -1,0 +1,24 @@
+{
+  "foreign_influence_open": {
+    "name": "sway.law.open",
+    "category": "Foreign influence",
+    "description": "sway.law.open_desc",
+    "icon": "decisions",
+    "default": true,
+    "modifiers": {}
+  },
+  "media_ownership_limits": {
+    "name": "sway.law.media",
+    "category": "Foreign influence",
+    "description": "sway.law.media_desc",
+    "icon": "decisions",
+    "modifiers": { "research_speed": -0.01 }
+  },
+  "foreign_agents_registry": {
+    "name": "sway.law.registry",
+    "category": "Foreign influence",
+    "description": "sway.law.registry_desc",
+    "icon": "decisions",
+    "modifiers": { "radicalism_weekly": 0.00015, "tax_efficiency": -0.01 }
+  }
+}

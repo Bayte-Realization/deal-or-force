@@ -1,0 +1,9 @@
+{
+  "expelled_our_programmes": {
+    "name": "sway.response.expelled",
+    "opinion": -15,
+    "days": 365,
+    "decays": true,
+    "max_stacks": 1
+  }
+}

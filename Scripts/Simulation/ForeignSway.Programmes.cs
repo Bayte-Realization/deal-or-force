@@ -146,15 +146,16 @@ public sealed class SwayProgramme
     public bool Timed => Weeks > 0;
 }
 
-/// <summary>What a <see cref="SwayCommand"/> does: begin a programme or end it. Step 12 and 13 add asks, restrictions and counter-campaigns.</summary>
-public enum SwayAction : byte { Start, Stop }
+/// <summary>For programmes TargetId is the host. For a response it is the foreign power.</summary>
+public enum SwayAction : byte { Start, Stop, Restrict, Counter, EndCounter }
 
 /// <summary>Why a <see cref="SwayCommand"/> cannot be carried out; one list for the player and the computer.</summary>
 public enum SwayRefusal : byte
 {
     None, Off, NoCountry, UnknownProgramme, Running, NotRunning, AtWar, Barred, Opinion, Places, NoRoom, Treasury, PoliticalCredit,
     // Step 11, the programmes through a party (II.3.3).
-    NoParty, PartyNotLegal, OtherParty, Stake, Network, NetworkQuiet
+    NoParty, PartyNotLegal, OtherParty, Stake, Network, NetworkQuiet,
+    NoPresence, AlreadyRestricted, NoExcess, CounterActive, CounterAbsent, ResponsePrice
 }
 
 /// <summary>
@@ -223,6 +224,10 @@ public static partial class ForeignSway
         public readonly int[] StartedByComputer = new int[ForeignSwayCatalog.MaxProgrammes];
         public int Stopped, StoppedByComputer, EndedUnpaid, EndedAtWar, OutreachByComputer, WeeksPaid, WeeksUnpaid;
         public double MoneyPaid;
+        public int Restrictions, CountersStarted, CounterRenewals, CounterLapses;
+        public int HostileReviews, WeightReviews, RestrictionReviews, VigilantReviews, AffordableReviews;
+        public float StrongestHostile;
+        public double ResponsePoints;
         /// <summary>Step 11: programmes found out (in all and by kind), party programmes ended by their party gone or banned.</summary>
         public int Exposed, PartyGone, PartyBanned;
         public readonly int[] ExposedByKind = new int[ForeignSwayCatalog.MaxProgrammes];
@@ -372,163 +377,6 @@ public static partial class ForeignSway
         return mask;
     }
 
-    /// <summary>
-    /// The programmes' week in one country (II.3.1), on its day, before the stakes move: each power's
-    /// programmes are paid (money and credit, or a week unpaid; the fourth ends them), a war ends
-    /// them, a week without the opinion one needs neither pays nor grows it, and what is paid grows:
-    /// gain = Σ growth · eff, eff = aff · (1 − R) · (1 − S/100) · crowding · damping · the era's norm.
-    /// Then each gain takes SwayErosion of itself from the others' stakes in proportion to them.
-    /// Fills <paramref name="gains"/> and <paramref name="erosion"/> by the stake's place; false when
-    /// nothing grows, and the week is then step 9's.
-    /// </summary>
-    private static bool ProgrammeWeek(Campaign c, Nation target, List<SwayStake> stakes, float[] gains, float[] erosion)
-    {
-        var count = Math.Min(stakes.Count, gains.Length);
-        Array.Clear(gains, 0, count);
-        Array.Clear(erosion, 0, count);
-        var running = false;
-        for (var i = 0; i < count; i++)
-            if (stakes[i].Programmes != 0) { running = true; break; }
-        if (!running) return false;
-        // Step 11: parties checked and programmes found out before anything is counted or grows.
-        if (SeamOn(c)) SeamWeek(c, target, stakes, count);
-
-        var d = c.Defines;
-        var day = c.ElapsedDays;
-        var counters = c.SwayCounters;
-        var total = 0f;
-        for (var i = 0; i < count; i++) total += stakes[i].Stake;
-        var crowd = total > 100f ? 100f / total : 1f;
-        var sphere = Largest(target) is { Tier: 3 } holder ? holder.Actor : -1;
-        var damping = Math.Clamp(d.SwaySphereDamping, 0f, 1f);
-        var norm = SponsorshipNorm(c);
-        var resistance = -1f;
-        var any = false;
-        var thresholds = ThresholdsOn(c);
-        for (var i = 0; i < count; i++)
-        {
-            var stake = stakes[i];
-            if (stake.Programmes == 0) continue;
-            var actor = c.NationById(stake.Actor);
-            if (actor is null || !IsCountry(c, actor))
-            {
-                EndProgrammes(c, target, stake, -1, null);
-                continue;
-            }
-            var relation = CampaignDiplomacy.Peek(c, target.Id, actor.Id);
-            if (CampaignDiplomacy.AtWar(c, target.Id, actor.Id))
-            {
-                var warMask = 0;
-                for (var bits = stake.Programmes; bits != 0; bits &= bits - 1)
-                    if (ForeignSwayCatalog.ProgrammeAt(BitOperations.TrailingZeroCount(bits)) is not { NotAtWar: false })
-                        warMask |= 1 << BitOperations.TrailingZeroCount(bits);
-                if (warMask != 0)
-                {
-                    EndProgrammes(c, target, stake, warMask, "sway_programmes_ended_war");
-                    counters.EndedAtWar++;
-                }
-                if (stake.Programmes == 0) continue;
-            }
-
-            // Which kinds run this week, and what the weekly ones cost together.
-            var runnable = 0;
-            var money = 0f;
-            var credit = 0f;
-            var distance = -1f;
-            for (var bits = stake.Programmes; bits != 0; bits &= bits - 1)
-            {
-                var bit = BitOperations.TrailingZeroCount(bits);
-                var p = ForeignSwayCatalog.ProgrammeAt(bit);
-                if (p is null) { stake.Programmes &= ~(1 << bit); continue; }
-                if (!Holds(p, relation)) continue;
-                runnable |= p.Bit;
-                if (p.Timed) continue;
-                if (distance < 0f) distance = DistanceFactor(d, actor, target);
-                money += p.GdpCostShare * MathF.Max(0f, target.Gdp) * distance;
-                credit += MathF.Max(0f, p.PoliticalPoints);
-            }
-            if (credit > 0f) credit *= SphereFee(c, actor.Id);
-            var paid = true;
-            if (money > 0f || credit > 0f)
-            {
-                if (float.IsFinite(actor.Treasury) && float.IsFinite(actor.PoliticalPoints) &&
-                    actor.Treasury >= money && actor.PoliticalPoints >= credit)
-                {
-                    var ledgerBefore = actor.Treasury;
-                    actor.Treasury -= money;
-                    actor.PoliticalPoints -= credit;
-                    MoneyLedger.Book(actor, MoneyFlow.Diplomacy, actor.Treasury - ledgerBefore);
-                    stake.UnpaidWeeks = 0;
-                    stake.LastPaidDay = day;
-                    counters.WeeksPaid++;
-                    counters.MoneyPaid += money;
-                }
-                else
-                {
-                    paid = false;
-                    counters.WeeksUnpaid++;
-                    if (stake.UnpaidWeeks < byte.MaxValue) stake.UnpaidWeeks++;
-                    if (stake.UnpaidWeeks >= Math.Max(1, d.SwayUnpaidWeeksEnd))
-                    {
-                        EndProgrammes(c, target, stake, ~TimedMask(), "sway_programmes_ended_unpaid");
-                        counters.EndedUnpaid++;
-                        runnable &= stake.Programmes;
-                    }
-                }
-            }
-
-            var growth = 0f;
-            for (var bits = runnable; bits != 0; bits &= bits - 1)
-            {
-                var p = ForeignSwayCatalog.ProgrammeAt(BitOperations.TrailingZeroCount(bits));
-                if (p.Timed)
-                {
-                    if (stake.InvestmentWeeksLeft > 0)
-                    {
-                        growth += p.Growth * (relation is { TradeAgreement: true } ? p.TradeAgreementGrowth : 1f);
-                        stake.InvestmentWeeksLeft--;
-                    }
-                    if (stake.InvestmentWeeksLeft == 0) EndProgrammes(c, target, stake, p.Bit, null);
-                    continue;
-                }
-                if (!paid) continue;
-                growth += p.Growth;
-                if (p.PublicImageWeekly > 0f && SocialMemory.ImagesEnabled(c))
-                    SocialMemory.AddIncident(SocialMemory.Image(target, SocialMemory.NationKey(actor), create: true),
-                        p.PublicImageWeekly, p.Name, day);
-                if (p.ArmyExperienceWeekly > 0f && float.IsFinite(target.ArmyExperience))
-                    target.ArmyExperience += p.ArmyExperienceWeekly;
-            }
-            if (!(growth > 0f)) continue;
-            if (relation is not null && relation.Opinion < d.SwayNoGrowthOpinion) continue;
-            if (resistance < 0f) resistance = Resistance(c, target);
-            var eff = Affinity(d, target, actor) * (1f - resistance) * MathF.Max(0f, 1f - stake.Stake / 100f) * crowd *
-                      (sphere >= 0 && sphere != stake.Actor ? damping : 1f) * norm;
-            var gain = growth * eff;
-            // Step 12 (II.12): a power over its capacity grows slowly, a rival of the alarming power faster.
-            if (thresholds) gain *= ThresholdGrowth(c, target, actor);
-            if (!(gain > 0f) || !float.IsFinite(gain)) continue;
-            gains[i] = gain;
-            any = true;
-        }
-        if (!any) return false;
-
-        // The tug of war: a quarter of each gain comes out of the others' stakes, by their size.
-        var share = Math.Clamp(d.SwayErosion, 0f, 1f);
-        if (share > 0f)
-            for (var b = 0; b < count; b++)
-            {
-                if (!(gains[b] > 0f)) continue;
-                var others = total - stakes[b].Stake;
-                if (others <= 1e-4f) continue;
-                var each = share * gains[b] / others;
-                for (var a = 0; a < count; a++)
-                    if (a != b) erosion[a] += each * stakes[a].Stake;
-            }
-        return true;
-    }
-
-    /// <summary>Ends the programmes of <paramref name="mask"/> on a stake; a private line in the chronicle when <paramref name="chronicle"/> names one.</summary>
     private static void EndProgrammes(Campaign c, Nation target, SwayStake stake, int mask, string chronicle)
     {
         var ending = stake.Programmes & mask;
@@ -553,7 +401,7 @@ public static partial class ForeignSway
         var max = Math.Clamp(c.Defines.SwayMaxStakes, 1, 16);
         if (stakes is null || stakes.Count < max) return true;
         for (var i = 0; i < stakes.Count; i++)
-            if (stakes[i].Programmes == 0 && stakes[i].Stake < c.Defines.SwayEvictionFloor) return true;
+            if (CanDisplace(c, stakes[i])) return true;
         return false;
     }
 
@@ -569,6 +417,8 @@ public static partial class ForeignSway
         var host = c.NationById(target);
         if (actor is null || host is null || actor.Id == host.Id || !IsCountry(c, actor) || !IsCountry(c, host))
             return SwayRefusal.NoCountry;
+        if (IsResponse(action)) return CheckResponse(c, actor, host, action);
+        if (action is not (SwayAction.Start or SwayAction.Stop)) return SwayRefusal.UnknownProgramme;
         var p = ForeignSwayCatalog.Programme(programmeId);
         if (p is null) return SwayRefusal.UnknownProgramme;
         return Check(c, actor, host, p, action, run, CampaignDiplomacy.AtWar(c, actor.Id, host.Id), DistanceFactor(c.Defines, actor, host),
@@ -589,7 +439,7 @@ public static partial class ForeignSway
         if (stake is not null && ((stake.Programmes & p.Bit) != 0 || (p.Timed && (stake.Programmes & TimedMask()) != 0)))
             return SwayRefusal.Running;
         if (p.NotAtWar && atWar) return SwayRefusal.AtWar;
-        if (stake is not null && stake.BlockedUntilDay > c.ElapsedDays) return SwayRefusal.Barred;
+        if (Restricted(c, stake)) return SwayRefusal.Barred;
         if (!Holds(p, CampaignDiplomacy.Peek(c, host.Id, actor.Id))) return SwayRefusal.Opinion;
         if ((p.BacksParty || p.MinStake > 0f || p.CovertOperation.Length > 0) &&
             PartyCheck(c, actor, host, p, stake, partyId) is var party and not SwayRefusal.None) return party;
@@ -613,8 +463,13 @@ public static partial class ForeignSway
         (p.Timed ? p.OneOffGdpShare : p.GdpCostShare) * MathF.Max(0f, host.Gdp) * distance;
 
     /// <summary>Why the command cannot be carried out now, in the player's words; empty when it can.</summary>
-    public static string Refusal(Campaign c, int issuer, int target, SwayAction action, string programmeId, string partyId = "") =>
-        RefusalText(c, Check(c, issuer, target, action, programmeId, partyId: partyId), issuer, target, programmeId);
+    public static string Refusal(Campaign c, int issuer, int target, SwayAction action, string programmeId, string partyId = "")
+    {
+        var refusal = Check(c, issuer, target, action, programmeId, partyId: partyId);
+        return IsResponse(action) && refusal >= SwayRefusal.NoPresence
+            ? ResponseRefusal(c, refusal, issuer, target, action)
+            : RefusalText(c, refusal, issuer, target, programmeId);
+    }
 
     public static string RefusalText(Campaign c, SwayRefusal why, int issuer, int target, string programmeId)
     {
@@ -664,6 +519,8 @@ public static partial class ForeignSway
     {
         var actor = c.NationById(issuer);
         var host = c.NationById(target);
+        if (IsResponse(action)) return Respond(c, actor, host, action);
+        if (action is not (SwayAction.Start or SwayAction.Stop)) return false;
         var p = ForeignSwayCatalog.Programme(programmeId);
         var counters = c.SwayCounters;
         if (action == SwayAction.Stop)
@@ -746,195 +603,6 @@ public static partial class ForeignSway
             WritePairTerm(c, target, scratch.Removed[i]);
             scratch.Removed.RemoveAt(i);
         }
-    }
-
-    // ---- the computer's month ------------------------------------------------------------------------
-
-    /// <summary>
-    /// The computer's programmes, once a month on the country's own day (II.5), through the player's
-    /// command. First it stops what does not pay off: a programme that has held the stake under 15 for
-    /// half a year, or one it can no longer afford. Then, with a place free, it weighs at most a dozen
-    /// countries - its stakes, its land neighbours, its three largest trade partners - and every kind
-    /// its check allows there: score = value · aff · afford · room · fit · liking − risk, where value is
-    /// its appetite (its character) times the country's place (its subject 1.5, a rival's sphere or its
-    /// own weight under pressure 1.2) times (1 + the share of its trade with it), room the share of the
-    /// stake still to win (less under another's sphere, more where it already runs a programme:
-    /// SwayAiFocus), fit the kind's weight for the computer there (ai_weight, times ai_trade_agreement
-    /// with a trade agreement and ai_ally in an ally or subject, less for each of that kind it already
-    /// runs: SwayAiKindSpread), liking its character's taste for the kind (sway_programmes), and risk the yearly chance of being found
-    /// out times the country's counter-intelligence. It starts the best above SwayAiStartScore. With no
-    /// place or no money left it runs a public campaign instead, one at a time, half a year apart.
-    /// </summary>
-    internal static void AiMonth(Campaign c, Nation actor)
-    {
-        var d = c.Defines;
-        var profile = AiStrategyCatalog.Of(c, actor);
-        var appetite = MathF.Max(0f, profile.SwayAppetite);
-        var counters = c.SwayCounters;
-        var income = ConstructionQueue.WeeklyIncome(c, actor);
-        var budget = MathF.Max(0f, d.SwayBudgetShare) * (float.IsFinite(income) ? MathF.Max(0f, income) : 0f);
-        var day = c.ElapsedDays;
-        var held = Held(c).Of(actor.Id);
-
-        // 1. What does not pay off is stopped, and nothing is started in that country the same month: a
-        // programme stopped for holding the stake low is not started again at once (with an investment still
-        // running there its half year would never begin anew, and the two would follow each other monthly).
-        var stopped = Scratch.AiStopped;
-        stopped.Clear();
-        if (held is not null)
-            for (var h = 0; h < held.Count; h++)
-            {
-                var host = c.NationById(held[h]);
-                if (StakeOf(host, actor.Id) is not { Programmes: not 0 } stake) continue;
-                var patient = stake.ProgrammesSinceDay < 0 || day - stake.ProgrammesSinceDay < d.SwayAiPatienceDays ||
-                              stake.Stake >= d.SwayAiKeepAbove;
-                for (var bits = stake.Programmes; bits != 0; bits &= bits - 1)
-                {
-                    var p = ForeignSwayCatalog.ProgrammeAt(BitOperations.TrailingZeroCount(bits));
-                    if (p is null || p.Timed) continue;
-                    if (patient && Afford(WeeklyMoney(d, p, actor, host), budget) > 0f) continue;
-                    var stop = new SwayCommand { IssuerId = actor.Id, TargetId = host.Id, Action = SwayAction.Stop, Programme = p.Id };
-                    stop.Apply(c);
-                    if (stop.Done && (stopped.Count == 0 || stopped[^1] != host.Id)) stopped.Add(host.Id);
-                }
-            }
-        if (!(appetite > 0f)) return;
-
-        // 2. The candidates, from the lists it has.
-        var candidates = Scratch.AiCandidates;
-        Gather(c, actor, held, candidates, appetite);
-        if (candidates.Count == 0) return;
-        var run = ProgrammesRun(c, actor.Id);
-        var free = Places(actor) - run;
-        var byKind = Scratch.KindsRun;
-        Array.Clear(byKind);
-        if (held is not null && run > 0)
-            for (var h = 0; h < held.Count; h++)
-                if (StakeOf(c.NationById(held[h]), actor.Id) is { Programmes: not 0 } running)
-                    for (var bits = running.Programmes; bits != 0; bits &= bits - 1)
-                        byKind[BitOperations.TrailingZeroCount(bits)]++;
-        var bestScore = float.NegativeInfinity;
-        SwayProgramme best = null;
-        var bestTarget = -1;
-        var bestParty = "";
-        // Step 11: the kinds through a party only with the seam on; off, they are left out of every
-        // bound and score, so the choice is step 10's.
-        var seam = SeamOn(c);
-        var partyWeight = Math.Clamp(d.SwayAiPartyCloseness, 0f, 1f);
-        if (free > 0)
-        {
-            var programmes = ForeignSwayCatalog.Programmes;
-            var focus = 1f + MathF.Max(0f, d.SwayAiFocus);
-            var spread = MathF.Max(0f, d.SwayAiKindSpread);
-            var caution = MathF.Max(0f, d.SwayAiCaution);
-            // The most any kind can be worth anywhere, so the candidates (in order of value) left
-            // once even that cannot beat the best are not weighed at all: the choice is the same.
-            var anyKind = 0f;
-            for (var k = 0; k < programmes.Count; k++)
-            {
-                var p = programmes[k];
-                if (p.BacksParty && !seam) continue;
-                anyKind = MathF.Max(anyKind, MathF.Max(0f, p.AiWeight) * MathF.Max(1f, p.AiTradeAgreement) * MathF.Max(1f, p.AiAlly) *
-                                             profile.SwayPreference(p.Id) / (1f + spread * byKind[p.Index]));
-            }
-            var mostAff = MathF.Max(0f, d.SwayAffinityBase) + MathF.Max(0f, d.SwayAffinitySpan);
-            for (var ci = 0; ci < candidates.Count; ci++)
-            {
-                var (targetId, value) = candidates[ci];
-                if (value * mostAff * focus * anyKind is var ceiling && (ceiling <= d.SwayAiStartScore || ceiling < bestScore)) break;
-                if (stopped.Count > 0 && stopped.Contains(targetId)) continue;
-                var host = c.NationById(targetId);
-                var stake = StakeOf(host, actor.Id);
-                var relation = CampaignDiplomacy.Peek(c, host.Id, actor.Id);
-                var close = relation is { Stance: DiplomaticStance.Allied } || (host.IsSubject && host.OverlordId == actor.Id);
-                var top = Largest(host);
-                var room = MathF.Max(0f, 1f - (stake?.Stake ?? 0f) / 100f) *
-                           (top is { Tier: 3 } && top.Actor != actor.Id ? Math.Clamp(d.SwaySphereDamping, 0f, 1f) : 1f) *
-                           (stake is { Programmes: not 0 } ? focus : 1f);
-                var aff = Affinity(d, host, actor);
-                var kinds = Scratch.KindWorth;
-                var worthMost = 0f;
-                for (var k = 0; k < programmes.Count; k++)
-                {
-                    var p = programmes[k];
-                    if (p.BacksParty && !seam) { kinds[k] = 0f; continue; }
-                    var fit = MathF.Max(0f, p.AiWeight) *
-                              (relation is { TradeAgreement: true } ? MathF.Max(0f, p.AiTradeAgreement) : 1f) *
-                              (close ? MathF.Max(0f, p.AiAlly) : 1f) / (1f + spread * byKind[p.Index]);
-                    kinds[k] = value * aff * room * fit * profile.SwayPreference(p.Id);
-                    worthMost = MathF.Max(worthMost, kinds[k]);
-                }
-                if (worthMost <= d.SwayAiStartScore || worthMost < bestScore) continue;
-                var atWar = CampaignDiplomacy.AtWar(c, actor.Id, host.Id);
-                var distance = DistanceFactor(d, actor, host);
-                var watch = -1f;
-                // The party it would back here (II.5): the one it backs already, else the nearest to its
-                // creed by support; worked out once per country and kind of party (legal only or any).
-                Party legalParty = null, anyParty = null;
-                float legalNear = -1f, anyNear = -1f;
-                for (var k = 0; k < programmes.Count; k++)
-                {
-                    var p = programmes[k];
-                    if (kinds[k] <= d.SwayAiStartScore || kinds[k] < bestScore) continue;
-                    Party party = null;
-                    var near = 1f;
-                    if (p.BacksParty)
-                    {
-                        if (p.LegalPartyOnly)
-                        {
-                            if (legalNear < 0f) legalParty = ChooseParty(c, actor, host, p, out legalNear);
-                            (party, near) = (legalParty, legalNear);
-                        }
-                        else
-                        {
-                            if (anyNear < 0f) anyParty = ChooseParty(c, actor, host, p, out anyNear);
-                            (party, near) = (anyParty, anyNear);
-                        }
-                        if (party is null) continue;
-                    }
-                    if (Check(c, actor, host, p, SwayAction.Start, run, atWar, distance, party?.Id ?? "") != SwayRefusal.None) continue;
-                    var weekly = Price(p, host, distance) / (p.Timed ? Math.Max(1, p.Weeks) : 1);
-                    var afford = Afford(weekly, budget);
-                    if (afford <= 0f) continue;
-                    var score = kinds[k] * afford;
-                    if (party is not null)
-                    {
-                        score *= 1f - partyWeight + partyWeight * near;
-                        // Backing the opposition of a government far from its creed is worth more to it.
-                        if (party.Role == PartyRole.Opposition) score *= OppositionLean(d, host, actor);
-                    }
-                    if (score <= d.SwayAiStartScore || score < bestScore) continue;
-                    if (p.ExposureWatch > 0f && caution > 0f)
-                    {
-                        // A secret programme's chance already holds the country's watch and the network's cover.
-                        var seen = watch;
-                        score -= MathF.Min(1f, ExposureRate(c, p, actor, host, ref seen) * 52f) * caution;
-                        watch = seen;
-                    }
-                    else if (p.Exposure > 0f && caution > 0f)
-                    {
-                        if (watch < 0f) watch = IntelNetworks.CounterIntelligence(c, host);
-                        score -= MathF.Min(1f, p.Exposure * 52f) * watch * caution;
-                    }
-                    if (score > bestScore || (score == bestScore && (host.Id < bestTarget || (host.Id == bestTarget && p.Index < best.Index))))
-                    {
-                        bestScore = score;
-                        best = p;
-                        bestTarget = host.Id;
-                        bestParty = party?.Id ?? "";
-                    }
-                }
-            }
-        }
-        if (best is not null && bestScore > d.SwayAiStartScore)
-        {
-            new SwayCommand { IssuerId = actor.Id, TargetId = bestTarget, Action = SwayAction.Start, Programme = best.Id, Party = bestParty }.Apply(c);
-            return;
-        }
-
-        // 3. No place, or no money for a programme worth its price: a public campaign in the country worth most.
-        if (!d.SwayAiOutreach) return;
-        if (TryOutreach(c, actor, candidates)) counters.OutreachByComputer++;
     }
 
     private static float Afford(float weekly, float budget) =>

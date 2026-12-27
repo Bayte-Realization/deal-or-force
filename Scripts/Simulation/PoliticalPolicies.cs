@@ -104,6 +104,11 @@ public static class PoliticalPolicies
 
     public static bool CanAdopt(Campaign c, Nation n, PoliticalPolicy p, string target, int region, bool agenda, out string reason)
     {
+        if (!agenda && ForeignSway.LawUnavailable(c, p?.Id))
+        {
+            reason = Loc.Get("sway.law.off");
+            return false;
+        }
         if (!agenda && c is not null && n is not null && p is not null &&
             !Availability.Allowed(c, n, Availability.Laws, p.Id))
         {
@@ -277,6 +282,9 @@ public static class PoliticalPolicies
             if (n.LawsActive && desiredPolicy is not null &&
                 !string.Equals(Effective(n, desiredPolicy)?.Id, desiredPolicy.Id, StringComparison.Ordinal))
                 Adopt(c, n, desiredPolicy);
+            if (ForeignSway.WantsRegistry(c, n) && PoliticalPolicyCatalog.Find(ForeignSway.RegistryLaw) is { } registry &&
+                Effective(n, registry)?.Id != registry.Id)
+                Adopt(c, n, registry);
             // What a state does about its minorities changes with what it believes, and
             // only then: a fascist state settles, a liberal one stops settling and forcing.
             if (n.LawsActive && NationalitiesFor(n) is { } nationalities &&

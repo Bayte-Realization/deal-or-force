@@ -183,6 +183,12 @@ public static partial class CampaignFingerprint
             }
             // The day a programme found out stops pushing back (step 11), once one has been: a world without it mixes as before.
             if (stake.BacklashUntilDay != -1) { MixText(ref hash, "sway_backlash"); Mix(ref hash, stake.BacklashUntilDay); }
+            if (stake.BlockedUntilDay >= 0 || stake.CounteredUntilDay >= 0)
+            {
+                MixText(ref hash, "sway_response");
+                Mix(ref hash, stake.BlockedUntilDay);
+                Mix(ref hash, stake.CounteredUntilDay);
+            }
             // What the thresholds keep on a stake (step 12), once any is not at rest: a world without them mixes as before.
             if (stake.Lent != 0f || stake.DebtLeverage != 0f || stake.MilLeverage || stake.LastAskDay != -1 || stake.RefusedDay != -1 || stake.SplinterBacked)
             {

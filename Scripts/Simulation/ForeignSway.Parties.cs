@@ -395,7 +395,7 @@ public static partial class ForeignSway
             var network = M.Clamp01(IntelNetworks.Strength(c, actor.Id, target.Id));
             rate += p.ExposureWatch * ci * (1f - network);
         }
-        return M.Clamp01(rate);
+        return M.Clamp01(rate * ExposureFactor(c, target));
     }
 
     /// <summary>

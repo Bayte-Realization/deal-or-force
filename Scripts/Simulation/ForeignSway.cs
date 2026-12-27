@@ -604,7 +604,8 @@ public static partial class ForeignSway
                 var stake = stakes[i];
                 var actor = c.NationById(stake.Actor);
                 var gone = actor is null || !IsCountry(c, actor);
-                if (!gone && (stake.Passive > 0f || stake.Programmes != 0 || stake.Stake >= d.SwayDropBelow)) continue;
+                if (!gone && (stake.Passive > 0f || stake.Programmes != 0 || stake.Stake >= d.SwayDropBelow ||
+                    Restricted(c, stake))) continue;
                 stakes.RemoveAt(i);
                 scratch.Removed.Add(stake.Actor);
                 NoteUnheld(c, stake.Actor, target.Id);
@@ -644,7 +645,7 @@ public static partial class ForeignSway
         {
             var weakest = -1;
             for (var i = 0; i < stakes.Count; i++)
-                if (stakes[i].Programmes == 0 && stakes[i].Stake < d.SwayEvictionFloor && stakes[i].Passive < claim &&
+                if (CanDisplace(c, stakes[i]) && stakes[i].Passive < claim &&
                     (weakest < 0 || stakes[i].Stake < stakes[weakest].Stake)) weakest = i;
             if (weakest < 0) return null;
             Scratch.Removed.Add(stakes[weakest].Actor);
@@ -687,6 +688,9 @@ public static partial class ForeignSway
             var grows = relation is null || (relation.Stance != DiplomaticStance.AtWar && relation.Opinion >= d.SwayNoGrowthOpinion);
             var up = grows ? pull * MathF.Max(0f, stake.Passive - before) : 0f;
             var down = decay * MathF.Max(0f, before - stake.Passive);
+            if (stake.BlockedUntilDay >= 0 && stake.BlockedUntilDay <= c.ElapsedDays) stake.BlockedUntilDay = -1;
+            if (stake.CounteredUntilDay >= 0 && RenewCounter(c, target, stake))
+                down = MathF.Min(before - stake.Passive, down * CounterMultiplier(d));
             stake.Stake = moving && i < gains.Length
                 ? Math.Clamp(before + gains[i] + up - down - erosion[i], 0f, 100f)
                 : Math.Clamp(before + up - down, 0f, 100f);

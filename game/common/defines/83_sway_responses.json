@@ -1,0 +1,15 @@
+{
+  "SwayResponsesEnabled": true,
+  "SwayRestrictionPoints": 25,
+  "SwayRestrictionDays": 365,
+  "SwayRestrictionKept": 0.7,
+  "SwayCounterWeeklyPoints": 0.5,
+  "SwayCounterDecay": 2,
+  "SwayAiCounterAt": 30,
+  "SwayAiRestrictAt": 50,
+  "SwayMediaLimitsGrowth": 0.5,
+  "SwayRegistryGrowth": 0.6,
+  "SwayRegistryExposure": 2,
+  "SwayDirectedGrowth": 0.3,
+  "SwayPluralGrowth": 1.1
+}

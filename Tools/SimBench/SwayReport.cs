@@ -28,6 +28,7 @@ internal static class SwayReport
         var c = ctx.Campaign;
         var days = ctx.IntArg("--sway", 3650);
         var every = Math.Max(1, ctx.IntArg("--sway-every", 90));
+        if (ctx.Has("--without-sway-responses")) c.Defines.SwayResponsesEnabled = false;
         c.IsPaused = false;
         Console.WriteLine($"SWAY seed {ctx.Seed}, {days} days, a snapshot every {every}; enabled {ForeignSway.Enabled(c)}; version {c.SwayVersion}");
         // The first day fills the world (II.8); its cost is the migration's, reported apart.
@@ -93,6 +94,11 @@ internal static class SwayReport
         // snowball's ceiling, the kinds of programme, the small countries at work), and the cost.
         var last = snapshots[^1];
         var counters = c.SwayCounters;
+        var activeResponses = c.Nations.Where(n => n.SwayStakes is { Count: > 0 }).SelectMany(n => n.SwayStakes);
+        Console.WriteLine(FormattableString.Invariant(
+            $"SWAY_REVIEWS seed={ctx.Seed} day={c.ElapsedDays} counterBand={counters.HostileReviews} weight={counters.WeightReviews} peak={counters.StrongestHostile:0.##} restrictionBand={counters.RestrictionReviews} vigilant={counters.VigilantReviews} eligible={counters.AffordableReviews}"));
+        Console.WriteLine(FormattableString.Invariant(
+            $"SWAY_RESPONSE seed={ctx.Seed} day={c.ElapsedDays} enabled={ForeignSway.ResponsesOn(c)} restrictions={counters.Restrictions} campaigns={counters.CountersStarted} renewals={counters.CounterRenewals} unpaid={counters.CounterLapses} points={counters.ResponsePoints:0.###} registry={c.Nations.Count(n => n.Laws.Values.Any(l => l.Id == ForeignSway.RegistryLaw))} active={activeResponses.Count(s => s.CounteredUntilDay >= 0)} blocked={activeResponses.Count(s => ForeignSway.Restricted(c, s))} fingerprint={CampaignFingerprint.Of(c)}"));
         var kinds = ForeignSwayCatalog.Programmes;
         var started = kinds.Select(k => counters.StartedByComputer[k.Index]).ToArray();
         var startedAll = Math.Max(1, started.Sum());
