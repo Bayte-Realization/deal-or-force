@@ -178,7 +178,7 @@ public static partial class ForeignSway
                     SocialMemory.AddIncident(SocialMemory.Image(target, SocialMemory.NationKey(actor), create: true),
                         p.PublicImageWeekly, p.Name, c.ElapsedDays);
                 if (p.ArmyExperienceWeekly > 0f && float.IsFinite(target.ArmyExperience))
-                    target.ArmyExperience += p.ArmyExperienceWeekly;
+                    target.ArmyExperience += p.ArmyExperienceWeekly * ChannelFactor(c, target, p.Reach);
             }
             return growth;
         }

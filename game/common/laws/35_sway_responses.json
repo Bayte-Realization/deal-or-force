@@ -20,5 +20,36 @@
     "description": "sway.law.registry_desc",
     "icon": "decisions",
     "modifiers": { "radicalism_weekly": 0.00015, "tax_efficiency": -0.01 }
+  },
+  "party_finance_disclosure": {
+    "name": "sway.law.parties",
+    "category": "Foreign influence",
+    "description": "sway.law.parties_desc",
+    "icon": "decisions",
+    "sway_reach": "party",
+    "sway_growth": 0.45,
+    "sway_exposure": 1.6,
+    "cost_share": 0.00005,
+    "modifiers": { "tax_efficiency": -0.005 }
+  },
+  "foreign_investment_screening": {
+    "name": "sway.law.investments",
+    "category": "Foreign influence",
+    "description": "sway.law.investments_desc",
+    "icon": "decisions",
+    "sway_reach": "elites",
+    "sway_growth": 0.35,
+    "cost_share": 0.00008,
+    "modifiers": { "credit_capacity": -0.02 }
+  },
+  "domestic_training": {
+    "name": "sway.law.training",
+    "category": "Foreign influence",
+    "description": "sway.law.training_desc",
+    "icon": "decisions",
+    "sway_reach": "military",
+    "sway_growth": 0.25,
+    "cost_share": 0.000045,
+    "modifiers": {}
   }
 }

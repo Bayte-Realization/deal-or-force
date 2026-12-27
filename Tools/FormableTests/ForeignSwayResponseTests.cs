@@ -3,7 +3,7 @@ using System;
 using System.Linq;
 using DealOrForce.Simulation;
 
-internal static class ForeignSwayResponseTests
+internal static partial class ForeignSwayResponseTests
 {
     [TestSuite("--sway-responses-only", Order = 3317, IncludeInDefaultRun = true,
         Description = "Domestic influence responses, law effects, prices, AI, network, saves and expiry.")]
@@ -13,6 +13,9 @@ internal static class ForeignSwayResponseTests
         Counter();
         ChangesOfGovernment();
         Policy();
+        ChannelReforms();
+        ReformAdvice();
+        ReformMods();
         Computer();
         Check("russian");
         Check("english");

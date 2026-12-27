@@ -64,10 +64,12 @@ static class LawOptionIntegrationTests
             laws.Length + " loaded laws retain all original categories and the foreign influence slot");
         Check(laws.All(p => categories.Contains((p.Scope, p.Category))), "all expanded laws keep their category's original national, regional or foreign scope");
         var influence = laws.Where(p => p.Category == "Foreign influence").ToArray();
-        Check(influence.Length == 3 && influence.All(p => p.Scope == "nation" && !ids.Contains(p.Id)) &&
+        Check(influence.Length == 6 && influence.All(p => p.Scope == "nation" && !ids.Contains(p.Id)) &&
               influence.Single(p => p.Default).Id == "foreign_influence_open" &&
               influence.Any(p => p.Id == "media_ownership_limits") && influence.Any(p => p.Id == "foreign_agents_registry"),
-            "foreign influence has its own open default and two domestic responses");
+            "foreign influence has its own open default, two general choices and three channel protections");
+        Check(influence.Where(p => p.SwayGrowth < 1).Select(p => p.SwayReach).ToHashSet()
+            .SetEquals(new[] { "party", "elites", "military" }), "the three targeted laws have distinct effects");
         Check(categories.Remove(("nation", "Foreign influence")) && categories.Count == 23,
             "both older packs still cover exactly their original 23 slots");
         foreach (var category in categories)

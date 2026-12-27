@@ -204,14 +204,16 @@ static class InterfaceTypeTests
         var laws = PoliticalPolicyCatalog.AllLaws.ToArray();
         Check(laws.Length >= 200, $"the game offers {laws.Length} law options, not a short list");
         var categories = laws.GroupBy(law => law.Category).ToArray();
-        Check(categories.Length == 23, "all twenty-three categories are still there");
+        Check(categories.Length == 24 && categories.Any(group => group.Key == "Foreign influence"),
+            "the original twenty-three categories and foreign influence are present");
         Check(categories.All(group => group.Count() >= 6),
             "every category offers at least six choices, so choosing a law is a decision");
         Check(categories.All(group => group.Any(law => law.Default)),
             "every category still has a baseline a country can be on");
         Check(laws.All(law => law.Name.Length > 0 && law.Description.Length > 0),
             "every law has a name and a sentence explaining what it costs");
-        Check(laws.Where(law => !law.Default).All(law => law.Modifiers.Count > 0 || law.Scope == "foreign"),
+        Check(laws.Where(law => !law.Default).All(law => law.Modifiers.Count > 0 || law.Scope == "foreign" ||
+            law.SwayGrowth < 1f && ForeignSwayCatalog.Programmes.Any(p => p.Reach == law.SwayReach && p.Growth > 0)),
             "every alternative on offer changes something the simulation reads");
         Check(laws.Select(law => law.Id).Distinct(StringComparer.Ordinal).Count() == laws.Length,
             "no two laws share an id");

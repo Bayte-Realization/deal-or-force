@@ -141,6 +141,8 @@ public static partial class ForeignSway
                 (stake is { Programmes: not 0 } ? _focus : 1f);
             float baseScore = value * Affinity(_d, host, actor) * room;
             float highest = 0f;
+            var limits = DomesticPolicy(host);
+            if (limits != null && !ApplySwayLaws(world, host)) limits = null;
             var kinds = ForeignSwayCatalog.Programmes;
             for (int k = 0; k < kinds.Count; k++)
             {
@@ -149,7 +151,7 @@ public static partial class ForeignSway
                 float fit = MathF.Max(0f, p.AiWeight) *
                     (pair is { TradeAgreement: true } ? MathF.Max(0f, p.AiTradeAgreement) : 1f) *
                     (close ? MathF.Max(0f, p.AiAlly) : 1f) / (1f + _spread * _byKind[p.Index]);
-                _worth[k] = baseScore * fit * profile.SwayPreference(p.Id);
+                _worth[k] = baseScore * fit * profile.SwayPreference(p.Id) * ChannelFactor(limits, p.Reach);
                 highest = MathF.Max(highest, _worth[k]);
             }
             return highest;
@@ -167,14 +169,8 @@ public static partial class ForeignSway
                 if (BelowCutoff(_worth[k])) continue;
                 var p = kinds[k];
                 float score = _worth[k];
-                Party party = null;
-                if (p.BacksParty)
-                {
-                    ref var match = ref (p.LegalPartyOnly ? ref legal : ref any);
-                    if (match.Near < 0f) match.Party = ChooseParty(world, actor, host, p, out match.Near);
-                    if (match.Party is null) continue;
-                    party = match.Party;
-                }
+                ref var match = ref (p.LegalPartyOnly ? ref legal : ref any);
+                if (!TryRecipient(p, host, ref match, out var party)) continue;
                 if (Check(world, actor, host, p, SwayAction.Start, run, war, distance, party?.Id ?? "") != SwayRefusal.None) continue;
                 float weekly = Price(p, host, distance) / (p.Timed ? Math.Max(1, p.Weeks) : 1);
                 float afford = Afford(weekly, budget);
@@ -182,7 +178,7 @@ public static partial class ForeignSway
                 score *= afford;
                 if (party != null)
                 {
-                    score *= 1f - _closeness + _closeness * (p.LegalPartyOnly ? legal.Near : any.Near);
+                    score *= 1f - _closeness + _closeness * match.Near;
                     if (party.Role == PartyRole.Opposition) score *= OppositionLean(_d, host, actor);
                 }
                 if (BelowCutoff(score)) continue;
@@ -190,6 +186,15 @@ public static partial class ForeignSway
                 if (!Better(score, host.Id, p)) continue;
                 (_score, _target, _best, _party) = (score, host.Id, p, party?.Id ?? "");
             }
+        }
+
+        private readonly bool TryRecipient(SwayProgramme p, Nation host, ref PartyMatch match, out Party party)
+        {
+            party = null;
+            if (!p.BacksParty) return true;
+            if (match.Near < 0f) match.Party = ChooseParty(world, actor, host, p, out match.Near);
+            party = match.Party;
+            return party != null;
         }
 
         private readonly float Risk(SwayProgramme p, Nation host, ref float watch)

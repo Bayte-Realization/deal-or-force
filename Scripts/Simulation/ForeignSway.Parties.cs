@@ -207,7 +207,7 @@ public static partial class ForeignSway
         actorId = -1;
         if (party is null || string.IsNullOrEmpty(party.Id) || !SeamOn(c) || target?.SwayStakes is not { Count: > 0 } stakes) return 0f;
         var mask = PartyMask();
-        var per = MathF.Max(0f, c.Defines.SwayPartyBacking);
+        var per = MathF.Max(0f, c.Defines.SwayPartyBacking) * ChannelFactor(c, target, "party");
         var b = 0f;
         var largest = 0f;
         for (var s = 0; s < stakes.Count; s++)
@@ -382,8 +382,8 @@ public static partial class ForeignSway
     /// <summary>
     /// The weekly chance a programme is found out (II.3.6): its <c>exposure</c>, plus for one riding a
     /// network <c>exposure_watch</c> · counter-intelligence · (1 − the power's network there).
-    /// <paramref name="ci"/> is the target's counter-intelligence once worked out (-1 before). The laws
-    /// of step 13 multiply it when they come.
+    /// <paramref name="ci"/> is the target's counter-intelligence once worked out (-1 before).
+    /// Domestic law scales the probability before the final clamp.
     /// </summary>
     public static float ExposureRate(Campaign c, SwayProgramme p, Nation actor, Nation target, ref float ci)
     {
@@ -395,7 +395,7 @@ public static partial class ForeignSway
             var network = M.Clamp01(IntelNetworks.Strength(c, actor.Id, target.Id));
             rate += p.ExposureWatch * ci * (1f - network);
         }
-        return M.Clamp01(rate * ExposureFactor(c, target));
+        return M.Clamp01(rate * ExposureFactor(c, target, p));
     }
 
     /// <summary>

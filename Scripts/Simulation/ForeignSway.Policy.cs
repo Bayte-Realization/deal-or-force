@@ -5,11 +5,12 @@ namespace DealOrForce.Simulation;
 
 public static partial class ForeignSway
 {
+    public const string InfluenceCategory = "Foreign influence";
     internal const string RegistryLaw = "foreign_agents_registry";
     internal const string MediaLimits = "media_ownership_limits";
 
     internal static bool LawUnavailable(Campaign world, string id) =>
-        id is RegistryLaw or MediaLimits && !ResponsesOn(world);
+        PoliticalPolicyCatalog.Find(id) is { Category: InfluenceCategory, Default: false } && !ResponsesOn(world);
 
     private static bool HostileVisitor(Campaign c, Nation home, int id)
     {
@@ -75,8 +76,18 @@ public static partial class ForeignSway
         return false;
     }
 
-    private static bool ApplySwayLaws(Campaign c, Nation host) =>
+    internal static bool ApplySwayLaws(Campaign c, Nation host) =>
         host is { LawsActive: true } && ResponsesOn(c) && c.FeatureEnabled("laws");
+
+    private static PoliticalPolicy DomesticPolicy(Nation host) =>
+        host.Laws.TryGetValue("nation:" + InfluenceCategory, out var selected) ?
+            PoliticalPolicyCatalog.Find(selected.Id) : null;
+
+    private static float ChannelFactor(PoliticalPolicy policy, string reach) =>
+        policy is { SwayReach.Length: > 0 } && policy.SwayReach == reach ? policy.SwayGrowth : 1f;
+
+    private static float ChannelFactor(Campaign c, Nation host, string reach) =>
+        ApplySwayLaws(c, host) ? ChannelFactor(DomesticPolicy(host), reach) : 1f;
 
     private static bool Active(Nation host, string id) =>
         PoliticalPolicyCatalog.Find(id) is { } policy && PoliticalPolicies.Effective(host, policy)?.Id == id;
@@ -87,7 +98,7 @@ public static partial class ForeignSway
         MediaLimits => Nonnegative(d.SwayMediaLimitsGrowth, .5f),
         "media_directed" => Nonnegative(d.SwayDirectedGrowth, .3f),
         "media_plural" => Nonnegative(d.SwayPluralGrowth, 1.1f),
-        _ => 1f
+        _ => PoliticalPolicyCatalog.Find(id)?.SwayGrowth ?? 1f
     };
 
     internal static float RegistryExposure(Defines d) => Nonnegative(d.SwayRegistryExposure, 2f);
@@ -96,14 +107,21 @@ public static partial class ForeignSway
     {
         if (!ApplySwayLaws(c, host)) return 1f;
         var d = c.Defines;
-        float multiplier = Active(host, RegistryLaw) ? PolicyFactor(d, RegistryLaw) : 1f;
+        var law = DomesticPolicy(host);
+        float multiplier = law?.Id == RegistryLaw ? PolicyFactor(d, RegistryLaw) : ChannelFactor(law, programme.Reach);
         if (programme.Id != "presence") return multiplier;
-        if (Active(host, MediaLimits)) multiplier *= PolicyFactor(d, MediaLimits);
+        if (law?.Id == MediaLimits) multiplier *= PolicyFactor(d, MediaLimits);
         if (Active(host, "media_directed")) multiplier *= PolicyFactor(d, "media_directed");
         if (Active(host, "media_plural")) multiplier *= PolicyFactor(d, "media_plural");
         return multiplier;
     }
 
-    internal static float ExposureFactor(Campaign c, Nation host) =>
-        ApplySwayLaws(c, host) && Active(host, RegistryLaw) ? RegistryExposure(c.Defines) : 1f;
+    internal static float ExposureFactor(Campaign c, Nation host, SwayProgramme programme = null)
+    {
+        if (!ApplySwayLaws(c, host)) return 1f;
+        var law = DomesticPolicy(host);
+        if (law?.Id == RegistryLaw) return RegistryExposure(c.Defines);
+        return programme is { Covert: true } && law is { SwayReach.Length: > 0 } &&
+            law.SwayReach == programme.Reach ? law.SwayExposure : 1f;
+    }
 }

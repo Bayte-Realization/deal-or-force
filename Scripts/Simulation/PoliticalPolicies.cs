@@ -282,9 +282,8 @@ public static class PoliticalPolicies
             if (n.LawsActive && desiredPolicy is not null &&
                 !string.Equals(Effective(n, desiredPolicy)?.Id, desiredPolicy.Id, StringComparison.Ordinal))
                 Adopt(c, n, desiredPolicy);
-            if (ForeignSway.WantsRegistry(c, n) && PoliticalPolicyCatalog.Find(ForeignSway.RegistryLaw) is { } registry &&
-                Effective(n, registry)?.Id != registry.Id)
-                Adopt(c, n, registry);
+            if (ForeignSway.RecommendedLaw(c, n) is { } response && Effective(n, response)?.Id != response.Id)
+                Adopt(c, n, response);
             // What a state does about its minorities changes with what it believes, and
             // only then: a fascist state settles, a liberal one stops settling and forcing.
             if (n.LawsActive && NationalitiesFor(n) is { } nationalities &&
@@ -330,6 +329,12 @@ public sealed class AdoptPoliticalPolicyCommand : ICampaignCommand
     public string TargetTag { get; set; } = "";
     public int Region { get; set; }
     public bool Agenda { get; set; }
-    public void Apply(Campaign c) => PoliticalPolicies.Adopt(c, c.NationById(IssuerId),
-        PoliticalPolicyCatalog.Find(PolicyId, Agenda), TargetTag, Region, Agenda);
+    internal bool Applied { get; private set; }
+    internal string Refusal { get; private set; } = "";
+    public void Apply(Campaign c)
+    {
+        Applied = PoliticalPolicies.Adopt(c, c.NationById(IssuerId),
+            PoliticalPolicyCatalog.Find(PolicyId, Agenda), TargetTag, Region, Agenda, out var reason);
+        Refusal = reason;
+    }
 }

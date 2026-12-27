@@ -32,6 +32,11 @@ public sealed record PoliticalPolicy
     // No effect on legacy campaigns or on training days, prices and equipment.
     public float ServiceCoverage { get; init; } = 1f;
     public float ServiceIntake { get; init; } = 1f;
+    // Optional restriction on one reach in common/foreign_sway. The public
+    // and covert versions of the same channel share one domestic law.
+    public string SwayReach { get; init; } = "";
+    public float SwayGrowth { get; init; } = 1f;
+    public float SwayExposure { get; init; } = 1f;
     public float CostShare { get; init; } = .00002f;
     public int CooldownDays { get; init; } = 90;
     public int DurationDays { get; init; } = 180;
@@ -100,6 +105,9 @@ public static class PoliticalPolicyCatalog
                     Scope = Text("scope", d.Scope), Description = Text("description", d.Description), Icon = Text("icon", d.Icon),
                     ServiceCoverage = Number("service_coverage", d.ServiceCoverage, 0, 10),
                     ServiceIntake = Number("service_intake", d.ServiceIntake, 0, 10),
+                    SwayReach = Text("sway_reach", d.SwayReach),
+                    SwayGrowth = Number("sway_growth", d.SwayGrowth, 0, 1),
+                    SwayExposure = Number("sway_exposure", d.SwayExposure, 0, 10),
                     CostShare = Number("cost_share", d.CostShare, 0, .01f), CooldownDays = (int)Number("cooldown_days", d.CooldownDays, 7, 3650),
                     DurationDays = (int)Number("duration_days", d.DurationDays, 28, 3650),
                     Goal = Text("goal", d.Goal), GoalValue = Number("goal_value", d.GoalValue, 0, 4),
@@ -118,10 +126,26 @@ public static class PoliticalPolicyCatalog
                     throw new ArgumentException("regional laws support radicalism_weekly/living_weekly/stability_weekly only");
                 if (d.Scope == "foreign" && d.Modifiers.Count > 0)
                     throw new ArgumentException("foreign laws use foreign_trust, not national modifiers");
+                CheckSwayLaw(d, agenda);
                 (agenda ? Agendas : Laws)[d.Id] = d;
                 NationalCategoryRows = null; Baselines = null;
             }
             catch (ArgumentException ex) { errors?.Add($"policies.{entry.Name}: {ex.Message}"); }
         }
+    }
+
+    private static void CheckSwayLaw(PoliticalPolicy policy, bool agenda)
+    {
+        if (policy.SwayReach == "")
+        {
+            if (policy.SwayGrowth != 1f || policy.SwayExposure != 1f)
+                throw new ArgumentException("sway_growth and sway_exposure require sway_reach");
+            return;
+        }
+        if (agenda || policy.Default || policy.Scope != "nation" || policy.Category != ForeignSway.InfluenceCategory ||
+            policy.Id is ForeignSway.RegistryLaw or ForeignSway.MediaLimits)
+            throw new ArgumentException("sway_reach requires a separate non-default national Foreign influence law");
+        if (!MechanicFeatures.ValidId(policy.SwayReach))
+            throw new ArgumentException("sway_reach must be a programme reach id");
     }
 }

@@ -40,7 +40,19 @@
   "sway.response.consequences": "Cost {0} · Stability {1} → {2}. Radicalism up to +{3} pp in affected regions. Relations worsen. Cooldown {4} days.",
   "sway.response.forecast": "{0} · Audience support {1} → {2}. Applies across your regions. Support may recover.",
   "sway.law.media_effect": "Influence growth from media programmes ×{0}.",
-  "sway.law.registry_effect": "Influence growth from all programmes ×{0}. Covert funding exposure chance ×{1}.",
+  "sway.law.registry_effect": "Influence growth from all programmes ×{0}. Discovery chance ×{1}.",
   "sway.law.off": "Domestic responses to foreign programmes are disabled in this campaign.",
-  "sway.response.funds": "{0} PP available"
+  "sway.response.funds": "{0} PP available",
+  "sway.law.parties": "Party finance disclosure",
+  "sway.law.parties_desc": "Auditors trace foreign campaign donations. Parties keep the votes they have already won.",
+  "sway.law.investments": "Foreign investment review",
+  "sway.law.investments_desc": "Screen projects for political ties. The money still arrives and debts remain due. Borrowing capacity falls.",
+  "sway.law.training": "National instructor corps",
+  "sway.law.training_desc": "Train more officers at home. Foreign advisers have less influence but share less experience. Base leases are unchanged.",
+  "sway.law.parties_effect": "Influence growth and foreign backing of parties ×{0}. Chance of exposing hidden funding ×{1}.",
+  "sway.law.training_effect": "Influence growth and army experience from advisers ×{0}.",
+  "sway.law.investments_effect": "Influence growth from investment ×{0}.",
+  "sway.law.reach_effect": "Influence growth ({0}) ×{1}. Covert discovery chance ×{2}.",
+  "sway.law.shortcut": "Change law",
+  "sway.law.growth": "Influence growth ×{0}"
 }
