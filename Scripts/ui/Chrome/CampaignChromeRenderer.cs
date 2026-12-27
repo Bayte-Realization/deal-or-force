@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using DealOrForce.Simulation;
 using Godot;
+using PanelSurface = DealOrForce.DealOrForceGame.PanelSurface;
 
 namespace DealOrForce;
 
@@ -22,16 +23,13 @@ internal static class CampaignChromeRenderer
 
     static CampaignChromeRenderer() => InterfaceSkin.Changed += () => ButtonPlates.Clear();
 
-    public static (string Sprite, string Shipped, bool Strip) PanelSpriteAsset(DealOrForceGame.PanelSurface surface)
+    private static (string Sprite, string Shipped, bool Strip) PanelSpriteAsset(PanelSurface surface)
     {
         var command = surface is DealOrForceGame.PanelSurface.Command or DealOrForceGame.PanelSurface.CommandStrip;
         var strip = surface == DealOrForceGame.PanelSurface.CommandStrip;
         var sprite = strip ? "panel_command_strip" : command ? "panel_command_frame" : "panel_dossier";
         return (sprite, $"res://game/gfx/interface/panels/{sprite}.png", strip);
     }
-
-    public static bool IsShellPlate(DealOrForceGame.PanelSurface surface, bool inCampaign) =>
-        inCampaign && surface is DealOrForceGame.PanelSurface.Dossier or DealOrForceGame.PanelSurface.Modal;
 
     public static Texture2D Art(string sprite, string shipped) =>
         SpriteCatalog.TextureOf(sprite, shipped) is { Length: > 0 } resolved && ResourceLoader.Exists(resolved)
@@ -143,7 +141,7 @@ internal static class CampaignChromeRenderer
             button.CustomMinimumSize.Y);
     }
 
-    public static StyleBox ButtonPlate(bool primary, int state, bool narrow)
+    private static StyleBox ButtonPlate(bool primary, int state, bool narrow)
     {
         if (ButtonPlates.TryGetValue((primary, state, narrow), out var cached)) return cached;
         var pad = narrow ? 4 : 12;
@@ -161,7 +159,7 @@ internal static class CampaignChromeRenderer
         return face;
     }
 
-    public static StyleBox ButtonStyle(bool primary, int state, bool iconOnly = false, bool narrow = false, bool rounded = false)
+    internal static StyleBox ButtonStyle(bool primary, int state, bool narrow, bool rounded)
     {
         if (!rounded && ButtonPlate(primary, state, narrow) is { } plate) return plate;
         var fill = Ui.Colour(state switch
@@ -194,18 +192,56 @@ internal static class CampaignChromeRenderer
         return InstrumentMaterials.Face(style, state == 2, state == 3);
     }
 
-    public static StyleBox PanelStyle(DealOrForceGame.PanelSurface surface, bool inCampaign, StyleBox fallbackShellPlate)
+    internal static void DressPanel(PanelContainer panel, PanelSurface surface, bool stock, bool plate)
     {
-        var command = surface is DealOrForceGame.PanelSurface.Command or DealOrForceGame.PanelSurface.CommandStrip;
+        if (plate)
+        {
+            ChromePlateArt.AttachSurfaceTexture(panel, "linen", .30f);
+            return;
+        }
+        bool command = surface is PanelSurface.Command or PanelSurface.CommandStrip;
+        var finish = AtlasSurfaceSkin.Attach(panel, command ? AtlasSurfaceSkin.Level.Instrument : AtlasSurfaceSkin.Level.Document);
+        if (finish is not null && stock) finish.Visible = false;
+        var paper = surface == PanelSurface.Modal ? "slate" : "laid_paper";
+        ChromePlateArt.AttachSurfaceTexture(panel, command ? "blueprint" : paper);
+        panel.Resized += panel.QueueRedraw;
+        panel.Draw += () => DrawPanelHighlight(panel, surface == PanelSurface.Modal);
+    }
+
+    private static void DrawPanelHighlight(PanelContainer panel, bool modal)
+    {
+        if (panel.Size.X <= 8f || panel.HasMeta(MaterialStyles.MaterialMeta)) return;
+        var top = Ui.Colour("text.body", modal ? .055f : .035f);
+        var clear = top with { A = 0f };
+        var fall = MathF.Min(panel.Size.Y * .45f, 260f);
+        var right = panel.Size.X - 1f;
+        panel.DrawPolygon(
+            new[] { new Vector2(1f, 1f), new Vector2(right, 1f), new Vector2(right, fall), new Vector2(1f, fall) },
+            new[] { top, top, clear, clear });
+        panel.DrawLine(new Vector2(4f, 1.5f), new Vector2(panel.Size.X - 4f, 1.5f),
+            Ui.Colour(modal ? "button.primary_border" : "text.body", modal ? .16f : .08f), 1f, true);
+    }
+
+    internal static StyleBox PanelStyle(PanelSurface surface, bool inCampaign, out bool stock, out bool plate)
+    {
         var (sprite, shipped, strip) = PanelSpriteAsset(surface);
         var path = SpriteCatalog.TextureOf(sprite, shipped);
-        if (path.Equals(shipped, StringComparison.OrdinalIgnoreCase))
+        stock = path.Equals(shipped, StringComparison.OrdinalIgnoreCase);
+        plate = stock && inCampaign && surface is PanelSurface.Dossier or PanelSurface.Modal;
+        if (stock)
         {
-            var padX = strip ? 6 : surface == DealOrForceGame.PanelSurface.Modal ? 8 : 4;
-            var padY = strip ? 4 : surface == DealOrForceGame.PanelSurface.Modal ? 8 : 4;
-            if (IsShellPlate(surface, inCampaign)) return fallbackShellPlate;
-            return MenuChromeTheme.ModalPlateBox(padX, padY);
+            var pad = surface == PanelSurface.Modal ? 8 : 4;
+            if (plate) return DealOrForceGame.SharedChromeKit.NineSlice("plate_brass_9s", 16,
+                pad, pad, pad, pad, "shell.body_top", "shell.brass_hi", 3);
+            return MenuChromeTheme.ModalPlateBox(strip ? 6 : pad, pad);
         }
+        return CustomPanel(surface, sprite, shipped);
+    }
+
+    private static StyleBox CustomPanel(PanelSurface surface, string sprite, string shipped)
+    {
+        var strip = surface == PanelSurface.CommandStrip;
+        var command = surface == PanelSurface.Command;
         var textureMargin = strip ? 20f : command ? 48f : 28f;
         var contentHorizontal = strip ? 6f : command ? 28f : surface == DealOrForceGame.PanelSurface.Modal ? 14f : 6f;
         var contentVertical = strip ? 4f : command ? 22f : surface == DealOrForceGame.PanelSurface.Modal ? 12f : 4f;
@@ -223,43 +259,53 @@ internal static class CampaignChromeRenderer
         };
     }
 
+    // The same names are looked up on thousands of controls when a language changes.
+    private static readonly StringName Source = LocSourceMeta, Applied = LocAppliedMeta,
+        Upper = LocUpperMeta, Hint = LocHintMeta, Tip = LocTipMeta, AppliedTip = LocTipAppliedMeta,
+        Tab = "loc_tab", Heading = "loc_tip_heading";
+
     public static void RefreshLocalisedTextTree(Node node)
     {
-        if (node is Control page && page.HasMeta("loc_tab") && page.GetParent() is TabContainer tabs)
-            tabs.SetTabTitle(tabs.GetTabIdxFromControl(page), Loc.Get(page.GetMeta("loc_tab").AsString()));
-        if (node.HasMeta(LocSourceMeta))
-        {
-            var source = node.GetMeta(LocSourceMeta).AsString();
-            var applied = node.HasMeta(LocAppliedMeta) ? node.GetMeta(LocAppliedMeta).AsString() : null;
-            var translated = Loc.Get(source);
-            if (node.HasMeta(LocUpperMeta)) translated = translated.ToUpper(Loc.Culture);
-
-            switch (node)
-            {
-                case Button button when applied is null || button.Text == applied:
-                    button.Text = translated;
-                    if (button.HasMeta("icon_caption_minimum")) ReserveButtonIconSpace(button);
-                    node.SetMeta(LocAppliedMeta, translated);
-                    break;
-                case Label label when applied is null || label.Text == applied:
-                    label.Text = translated;
-                    node.SetMeta(LocAppliedMeta, translated);
-                    break;
-            }
-        }
-        if (node is LineEdit field && node.HasMeta(LocHintMeta))
-            field.PlaceholderText = Loc.Get(node.GetMeta(LocHintMeta).AsString());
-        if (node is Control control && node.HasMeta(LocTipMeta))
-        {
-            var applied = node.HasMeta(LocTipAppliedMeta) ? node.GetMeta(LocTipAppliedMeta).AsString() : null;
-            if (applied is null || control.TooltipText == applied)
-            {
-                var help = Loc.Get(node.GetMeta(LocTipMeta).AsString());
-                control.TooltipText = Ui.Tip(node.HasMeta("loc_tip_heading")
-                    ? Loc.Get(node.GetMeta("loc_tip_heading").AsString()) + "\n" + help : help);
-                node.SetMeta(LocTipAppliedMeta, control.TooltipText);
-            }
-        }
+        if (node is Control control) RefreshCaptions(control);
+        if (node.GetChildCount() == 0) return;
+        // A translation may rebuild a list. Keep the snapshot for non-leaves.
         foreach (var child in node.GetChildren()) RefreshLocalisedTextTree(child);
+    }
+
+    private static void RefreshCaptions(Control control)
+    {
+        if (control.HasMeta(Tab) && control.GetParent() is TabContainer tabs)
+            tabs.SetTabTitle(tabs.GetTabIdxFromControl(control), Loc.Get(control.GetMeta(Tab).AsString()));
+        if (control.HasMeta(Source)) RefreshOwnCaption(control);
+        if (control is LineEdit field && field.HasMeta(Hint))
+            field.PlaceholderText = Loc.Get(field.GetMeta(Hint).AsString());
+        if (control.HasMeta(Tip)) RefreshHint(control);
+    }
+
+    private static void RefreshOwnCaption(Control control)
+    {
+        var current = control switch { Button b => b.Text, Label l => l.Text, _ => null };
+        if (current is null) return;
+        // A live value (or mod) has replaced the authored caption.
+        if (control.HasMeta(Applied) && current != control.GetMeta(Applied).AsString()) return;
+        var translated = Loc.Get(control.GetMeta(Source).AsString());
+        if (control.HasMeta(Upper)) translated = translated.ToUpper(Loc.Culture);
+
+        if (control is Button button)
+        {
+            button.Text = translated;
+            if (button.HasMeta("icon_caption_minimum")) ReserveButtonIconSpace(button);
+        }
+        else if (control is Label label) label.Text = translated;
+        control.SetMeta(Applied, translated);
+    }
+
+    private static void RefreshHint(Control control)
+    {
+        if (control.HasMeta(AppliedTip) && control.TooltipText != control.GetMeta(AppliedTip).AsString()) return;
+        var help = Loc.Get(control.GetMeta(Tip).AsString());
+        if (control.HasMeta(Heading)) help = Loc.Get(control.GetMeta(Heading).AsString()) + "\n" + help;
+        control.TooltipText = Ui.Tip(help);
+        control.SetMeta(AppliedTip, control.TooltipText);
     }
 }

@@ -102,13 +102,18 @@ static class DatePlateTests
 
     private static void Pause()
     {
-        // Pause is the game's own one line, checked where it is: a copied rule nobody called
-        // passed here while proving nothing about the button.
+        // Verify the live buttons share a single worker-safe write. ClockDispatchVerification
+        // also exercises the actual date plate, including changing speed while paused.
         var game = Source("Scripts/DealOrForceGame.cs");
         var toggle = HudResourceTests.MemberText(game, "void TogglePause()");
-        Check(toggle.Contains("_simRunner.SetDesiredClockState(desiredPaused, _speed);") &&
-              toggle.Contains("_campaign.IsPaused = !_campaign.IsPaused;"),
-            "the game's pause updates desired clock state non-blocking or toggles the campaign flag");
+        var speed = HudResourceTests.MemberText(game, "void SetSpeed(int speed");
+        var write = HudResourceTests.MemberText(game, "void ApplyCampaignClock(");
+        Check(toggle.Contains("ApplyCampaignClock(worker, !paused, pauseChanged: true)") &&
+              speed.Contains("ApplyCampaignClock(worker, paused && !resume, pauseChanged: paused && resume)") &&
+              write.Contains("if (worker) _simRunner.SetDesiredClockState(desiredPaused, _speed);") &&
+              write.Contains("else _campaign.IsPaused = desiredPaused;") &&
+              write.Contains("_frameClock.Reset()") && write.Contains("RefreshClock()"),
+            "pause and speed write once through the active clock and clear the frame accumulator");
         Check(game.Contains("var maxSpeed = Math.Max(1, _campaign?.Defines?.MaxSpeed ?? 8);") &&
               game.Contains("_speed = Mathf.Clamp(speed, 1, maxSpeed);"),
             "the game's SetSpeed keeps the speed inside 1..MaxSpeed (8) whatever it is handed");

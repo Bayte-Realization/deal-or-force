@@ -9,7 +9,8 @@ namespace DealOrForce;
 internal static class AtlasSurfaceSkin
 {
     internal enum Level { Instrument, Document, Inset, Raised }
-    private static readonly Dictionary<string, StyleBox> SpecialButtons = new();
+    private readonly record struct ButtonKey(string Kind, int State, bool Active = false, string Stripe = null);
+    private static readonly Dictionary<ButtonKey, StyleBox> SpecialButtons = new();
     private static readonly Dictionary<string, Texture2D> Panels = new();
     private static Texture2D _grain;
     private static StyleBoxFlat _focus, _roundFocus;
@@ -17,6 +18,7 @@ internal static class AtlasSurfaceSkin
     static AtlasSurfaceSkin() => InterfaceSkin.Changed += () =>
     {
         SpecialButtons.Clear();
+        Array.Clear(_lamps);
         Panels.Clear();
         _grain = null;
         _focus = null;
@@ -31,7 +33,7 @@ internal static class AtlasSurfaceSkin
     /// </summary>
     internal static StyleBox NavTile(bool active, int state)
     {
-        var key = $"nav|{active}|{state}";
+        var key = new ButtonKey("nav", state, active);
         if (SpecialButtons.TryGetValue(key, out var cached)) return cached;
         var baseBg = Ui.Colour(active ? "surface.raised" : state == 1 ? "button.fill_hover" : "surface.inset");
         var accent = Ui.Colour("text.accent");
@@ -67,7 +69,7 @@ internal static class AtlasSurfaceSkin
     /// </summary>
     internal static StyleBox TabPill(bool active, int state)
     {
-        var key = $"tab|{active}|{state}";
+        var key = new ButtonKey("tab", state, active);
         if (SpecialButtons.TryGetValue(key, out var cached)) return cached;
         var accent = Ui.Colour("text.accent");
         // An active tab is filled, not only outlined: a gold hairline on the same dark ground as
@@ -104,7 +106,7 @@ internal static class AtlasSurfaceSkin
     /// </summary>
     internal static StyleBox OutlinerGroupBar(int state)
     {
-        var key = $"outliner_group|{state}";
+        var key = new ButtonKey("group", state);
         if (SpecialButtons.TryGetValue(key, out var cached)) return cached;
         var fill = state == 1
             ? Ui.Colour("surface.raised").Lightened(0.04f)
@@ -135,7 +137,7 @@ internal static class AtlasSurfaceSkin
     {
         if (string.IsNullOrEmpty(stripeToken) || !InterfaceSkin.Has(stripeToken))
             stripeToken = "button.primary_border";
-        var key = $"outliner_row|{stripeToken}|{state}";
+        var key = new ButtonKey("row", state, Stripe: stripeToken);
         if (SpecialButtons.TryGetValue(key, out var cached)) return cached;
         var stripe = Ui.Colour(stripeToken);
         var fill = state switch
@@ -186,7 +188,7 @@ internal static class AtlasSurfaceSkin
         // One dark face for on and off - a fill read as "selected" or "hovered" as easily as "on",
         // and the player could not tell. The state is the check box beside the word; on also sits
         // pressed in, behind a gold rim, with bright lettering.
-        var key = $"toggle2|{on}|{state}";
+        var key = new ButtonKey("toggle", state, on);
         if (SpecialButtons.TryGetValue(key, out var cached)) return cached;
         var accent = Ui.Colour("text.accent");
         var fill = state == 1 ? Ui.Colour("button.fill_hover") : on ? Ui.Colour("surface.inset").Darkened(0.25f) : Ui.Colour("surface.inset");

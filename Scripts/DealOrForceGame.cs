@@ -240,7 +240,7 @@ public partial class DealOrForceGame : Control
 
     private void DrainBackgroundSimUpdates()
     {
-        if (!_simRunner.IsActive || _campaign is null || !ReferenceEquals(_simRunner.Campaign, _campaign)) return;
+        if (!BackgroundOwnsWorld()) return;
         if (!_simRunner.DrainMainThreadUpdates(out var stepCompleted, out var _, out var pendingAutosave, out var fault))
             return;
 
@@ -395,35 +395,46 @@ public partial class DealOrForceGame : Control
     /// <summary>The player typed this seed into the picker: build that world, roll nothing.</summary>
     private bool _campaignSeedChosen;
 
-    private async System.Threading.Tasks.Task StartCampaignAsync()
+    // Consume a typed seed exactly once, whether the picker builds synchronously
+    // or the first world is constructed by the background loader.
+    private int TakeCampaignSeed()
     {
         if (!_campaignSeedChosen && SettingsCatalog.Flag("fresh_world_each_game"))
             _campaignSeed = CampaignSeedSelection.Roll();
         _campaignSeedChosen = false;
         if (_pickerSeed is not null) _pickerSeed.Text = _campaignSeed.ToString();
         _pickerScenarioEntry = null;
-        var seed = _campaignSeed;
+        return _campaignSeed;
+    }
+
+    private ScenarioEntry RequestedScenario(string[] roots)
+    {
+        if (MainMenuScene.Wanted is not (MenuIntent.NewCampaign or MenuIntent.Scenarios)) return null;
+        _authorSelectedRoot = MainMenuScene.WantedAuthorRoot;
+        var id = MainMenuScene.WantedScenarioId;
+        if (id.Length == 0) return null;
+        // Include author overrides alongside the packages chosen at the front menu.
+        return ScenarioLibrary.Discover(roots, System.IO.Path.Combine(AuthorRoot, "scenarios"))
+            .FirstOrDefault(e => string.Equals(e.Id, id, StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidOperationException(Loc.Format("loading.scenario_missing", id));
+    }
+
+    private async System.Threading.Tasks.Task StartCampaignAsync()
+    {
+        var seed = TakeCampaignSeed();
         var roots = ScenarioRoots.ToArray();
         var startSwitches = _pickerMechanics.StartSwitches();
-        // Resolve against the active packages after InitializeModding, including editor overrides.
-        var requested = MainMenuScene.WantedScenarioId;
-        var scenarioLaunch = MainMenuScene.Wanted is MenuIntent.NewCampaign or MenuIntent.Scenarios;
-        if (scenarioLaunch) _authorSelectedRoot = MainMenuScene.WantedAuthorRoot;
-        var entry = scenarioLaunch && requested.Length > 0
-            ? ScenarioLibrary.Discover(roots, System.IO.Path.Combine(AuthorRoot, "scenarios"))
-                .FirstOrDefault(e => string.Equals(e.Id, requested, StringComparison.OrdinalIgnoreCase))
-                ?? throw new InvalidOperationException($"Scenario unavailable: {requested}")
-            : null;
+        var entry = RequestedScenario(roots);
+        var workshop = MainMenuScene.Wanted == MenuIntent.Scenarios;
         var creation = System.Threading.Tasks.Task.Run(() => entry is null
             ? Campaign.CreateBootstrap(seed, roots, startSwitches)
             : ScenarioLibrary.Create(entry, seed, startSwitches: startSwitches));
-        if (MainMenuScene.Wanted != MenuIntent.Scenarios)
-            await PrepareWhileCreatingWorld(creation);
+        if (!workshop) await PrepareWhileCreatingWorld(creation);
         var built = await creation;
-        if (!IsInstanceValid(this) || !IsInsideTree()) return;
+        EnsureLoadingAlive();
         if (entry is not null)
         {
-            if (MainMenuScene.Wanted == MenuIntent.Scenarios) _workshopEntry = entry;
+            if (workshop) _workshopEntry = entry;
             _pickerScenarioEntry = entry.Id == "2024" && entry.WorldFile.Length == 0 ? null : entry;
             _campaignSeed = built.Seed;
             GD.Print($"[dof-boot] scenario={entry.Id} map={built.MapId}");
@@ -431,22 +442,8 @@ public partial class DealOrForceGame : Control
         FinishStartCampaign(built, entry);
     }
 
-    private void StartCampaign()
-    {
-        // A new world unless one was asked for. The fixed default played the same history in
-        // every game - the same coups, the same wars in the same months - which is the opposite
-        // of what two hundred and sixty countries are for. The picker shows the seed, and typing
-        // it back replays that world exactly; the setting turns the dice off for those who want
-        // one world to learn.
-        if (!_campaignSeedChosen && SettingsCatalog.Flag("fresh_world_each_game"))
-            _campaignSeed = CampaignSeedSelection.Roll();
-        _campaignSeedChosen = false;
-        if (_pickerSeed is not null) _pickerSeed.Text = _campaignSeed.ToString();
-        _pickerScenarioEntry = null;
-        // Mechanics that decide how the world is built go in before its history (WorldMechanicsUI).
-        var built = Campaign.CreateBootstrap(_campaignSeed, ScenarioRoots, _pickerMechanics.StartSwitches());
-        FinishStartCampaign(built);
-    }
+    private void StartCampaign() => FinishStartCampaign(
+        Campaign.CreateBootstrap(TakeCampaignSeed(), ScenarioRoots, _pickerMechanics.StartSwitches()));
 
     private void FinishStartCampaign(Campaign built, ScenarioEntry entry = null)
     {
@@ -670,15 +667,7 @@ public partial class DealOrForceGame : Control
         _globe.ClearSelection();
         _globe.WakeGlobeRendering();
         _observerMode = _campaign.HumanSeats.Count == 0 && !_campaign.Nations.Any(n => n.IsHuman);
-        if (_pauseMenuLayer is not null) _pauseMenuLayer.Visible = false;
-        if (_eventLayer is not null) _eventLayer.Visible = false;
-        _shownEvent = null;
-        _menuLayer.Visible = false;
-        if (_pickerLayer is not null) _pickerLayer.Visible = false;
-        _hudLayer.Visible = true;
-        CloseNewShellEconomyWorkspace();
-        CloseNewShellWorkPanel(unpinnedOnly: false);
-        if (_ledgerLayer is not null) _ledgerLayer.Visible = false;
+        ShowSessionHud();
         _campaign.IsPaused = true;
         _pause.Text = Tr("▶");
         StyleButton(_pause, true);
@@ -690,6 +679,19 @@ public partial class DealOrForceGame : Control
         // whatever it was showing, and a session that begins from it keeps that view.
         PrepareCampaignEntryVisuals(frameOpeningView: _globe.TargetViewDistance > 10.0f);
         Refresh();
+    }
+
+    private void ShowSessionHud()
+    {
+        _pauseMenuLayer?.Hide();
+        _eventLayer?.Hide();
+        _shownEvent = null;
+        _menuLayer.Hide();
+        _pickerLayer?.Hide();
+        _hudLayer.Show();
+        CloseNewShellEconomyWorkspace();
+        CloseNewShellWorkPanel(unpinnedOnly: false);
+        _ledgerLayer?.Hide();
     }
 
     private void CloseSidePanel() => CloseSidePanel(dropRegionSelection: true);
@@ -714,100 +716,72 @@ public partial class DealOrForceGame : Control
 
     private void OnCountryPicked(GlobePick pick)
     {
-        if (_countryMapPick is { } editorPick)
-        {
-            editorPick(pick);
-            return;
-        }
-        if (TryNuclearMapPick(pick)) return;
-        if (TryConstructionMapPick(pick)) return;
-        if (TryRecruitmentMapPick(pick)) return;
+        if (_countryMapPick is { } editorPick) { editorPick(pick); return; }
+        if (TryNuclearMapPick(pick) || TryConstructionMapPick(pick) || TryRecruitmentMapPick(pick)) return;
         PlayStrategicCue("map_select");
-        if (_networkLayer is not null && _networkLayer.Visible)
+        if (_networkLayer is { Visible: true })
         {
             SelectNetworkCountry(pick.Nation, false);
             return;
         }
-        _selectedUnclaimed = null;
-        _selectedNation = pick.Nation;
-        _selectedState = pick.State;
-        _selectedProvinceId = pick.ProvinceId;
-        // Its army is drawn while it is the country being looked at, whatever the map shows otherwise.
-        _globe.ShownCountryId = pick.Nation?.Id ?? -1;
+        RememberMapPick(pick);
         if (_pickerLayer is { Visible: true })
         {
             SetPickerNation(pick.Nation, false);
             UpdatePickerLocation(pick);
-            return;
         }
-        if (!_hudLayer.Visible) return;
-        // An observer who clicks a country is now watching that country.
+        else if (_hudLayer.Visible) InspectCampaignPick(pick);
+    }
+
+    private void RememberMapPick(GlobePick pick)
+    {
+        _selectedUnclaimed = null;
+        _selectedNation = pick.Nation;
+        _selectedState = pick.State;
+        _selectedProvinceId = pick.ProvinceId;
+        _globe.ShownCountryId = pick.Nation?.Id ?? -1;
+    }
+
+    private void InspectCampaignPick(GlobePick pick)
+    {
         if (_observerMode && pick.Nation is not null) WatchCountry(pick.Nation);
-        // A click on the ground lets selected long-range formations go, as it lets divisions go;
-        // with the panel open it may be a strike target or the region a new one is raised into.
         if (TrySupportMapPick(pick)) return;
         QuickAmountManager.DismissAll();
         if (!_globe.CountrySelectionOnly && _selectedArmies.Count > 0 && !_globe.SupportCommandMode)
         {
-            // §5.2 Keep the Army Panel open when clicking a region while armies are selected.
             ShowCompactProvinceInfoPopover(pick);
             return;
         }
+        ShowPickedRegion(pick);
+        if (!_mapLeftClickInteractionEnabled || !_hudLayer.Visible) return;
+        if (pick.Nation is { } other && other != _campaign.Player)
+            ShowMapDiplomacyMenu(other, pick.PointerPosition ?? GetViewport().GetMousePosition());
+    }
+
+    private void ShowPickedRegion(GlobePick pick)
+    {
         CloseCompactProvincePopover();
         RecordHistoryRegion(pick);
-        // The diplomatic and war layers now answer for the country that was picked.
         _globe.SetMapModeSubject(pick.Nation);
-
         _selectedArmy = null;
         _selectedArmies.Clear();
         _globe.SelectArmy(-1);
         _openScreen = "";
-        // The country on the left and the ground along the bottom, rather than the dossier:
-        // see MapSelectionUI. The dossier is still a button away on either panel.
-        _sidePanel.Visible = false;
+        _sidePanel.Hide();
         SetArmyPanelVisible(false);
         UpdateScreenButtons();
-        // A left click on the map always opens the picked country's card on the left and its
-        // ground along the bottom. The floating diplomacy popup stays behind the flag.
         ShowMapSelection(pick);
-
-        // Direct inter-country actions from the map: a floating diplomacy menu at the cursor,
-        // only for a country that is not ours. It closes on a click outside or on Escape.
-        if (_mapLeftClickInteractionEnabled &&
-            pick.Nation is not null && pick.Nation != _campaign.Player && _hudLayer.Visible)
-            ShowMapDiplomacyMenu(pick.Nation, pick.PointerPosition ?? GetViewport().GetMousePosition());
     }
+
+    private bool WorkerOwnsUpdates => BackgroundOwnsWorld() && !_campaign.AccessGate.IsWriterHeldByCurrentThread;
 
     private void TogglePause()
     {
         using var toggleTiming = FrameSeams.Hud("hud_toggle");
-        if (IsNetworkClient)
-        {
-            _networkHudStatus.Text = Tr("Only the host controls campaign time.");
-            return;
-        }
-        _globe?.WakeGlobeRendering();
-        if (_simRunner.IsActive && _campaign is not null && ReferenceEquals(_simRunner.Campaign, _campaign) && !_campaign.AccessGate.IsWriterHeldByCurrentThread)
-        {
-            var desiredPaused = !_simRunner.DesiredPaused;
-            _simRunner.SetDesiredClockState(desiredPaused, _speed);
-            _frameClock.Reset();
-            PlayStrategicCue(desiredPaused ? "game_pause" : "game_resume");
-            _pause.Text = desiredPaused ? "▶" : "II";
-            StyleButton(_pause, desiredPaused);
-            if (IsNewShellActive) _shell?.DatePlate.RefreshClock();
-            _lastFastHudRefreshMsec = 0;
-            _bgHudRefreshDue = true;
-            return;
-        }
-        _campaign.IsPaused = !_campaign.IsPaused;
-        _globe?.WakeGlobeRendering();
-        _frameClock.Reset();
-        PlayStrategicCue(_campaign.IsPaused ? "game_pause" : "game_resume");
-        _pause.Text = _campaign.IsPaused ? "▶" : "II";
-        StyleButton(_pause, _campaign.IsPaused);
-        _lastFastHudRefreshMsec = 0;
-        Refresh();
+        if (_campaign is null || ClientClockBlocked("Only the host controls campaign time.")) return;
+        bool worker = WorkerOwnsUpdates;
+        bool paused = worker ? _simRunner.DesiredPaused : _campaign.IsPaused;
+        ApplyCampaignClock(worker, !paused, pauseChanged: true);
     }
 
     /// <summary>
@@ -836,47 +810,43 @@ public partial class DealOrForceGame : Control
 
     private void SetSpeed(int speed, bool resume = true)
     {
-        if (IsNetworkClient)
-        {
-            _networkHudStatus.Text = Tr("Only the host controls campaign speed.");
-            return;
-        }
-        _globe?.WakeGlobeRendering();
+        if (_campaign is null || ClientClockBlocked("Only the host controls campaign speed.")) return;
         var maxSpeed = Math.Max(1, _campaign?.Defines?.MaxSpeed ?? 8);
         _speed = Mathf.Clamp(speed, 1, maxSpeed);
-        if (_simRunner.IsActive && _campaign is not null && ReferenceEquals(_simRunner.Campaign, _campaign) && !_campaign.AccessGate.IsWriterHeldByCurrentThread)
-        {
-            var currentlyPaused = _simRunner.DesiredPaused;
-            var desiredPaused = currentlyPaused && resume ? false : currentlyPaused;
-            if (currentlyPaused && resume)
-            {
-                PlayStrategicCue("game_resume");
-                _pause.Text = Tr("II");
-                StyleButton(_pause, false);
-            }
-            _simRunner.SetDesiredClockState(desiredPaused, _speed);
-            _frameClock.Reset();
-            if (IsNewShellActive) _shell?.DatePlate.RefreshClock();
-            _lastFastHudRefreshMsec = 0;
-            _bgHudRefreshDue = true;
-            return;
-        }
+        bool worker = WorkerOwnsUpdates;
+        bool paused = worker ? _simRunner.DesiredPaused : _campaign.IsPaused;
+        ApplyCampaignClock(worker, paused && !resume, pauseChanged: paused && resume);
+    }
+
+    private bool ClientClockBlocked(string reason)
+    {
+        if (!IsNetworkClient) return false;
+        _networkHudStatus.Text = Tr(reason);
+        return true;
+    }
+
+    private void ApplyCampaignClock(bool worker, bool desiredPaused, bool pauseChanged)
+    {
+        _globe?.WakeGlobeRendering();
+        if (worker) _simRunner.SetDesiredClockState(desiredPaused, _speed);
+        else _campaign.IsPaused = desiredPaused;
         _frameClock.Reset();
-        if (_campaign.IsPaused && resume)
+        if (pauseChanged)
         {
-            PlayStrategicCue("game_resume");
-            _campaign.IsPaused = false;
-            _pause.Text = Tr("II");
-            StyleButton(_pause, false);
+            PlayStrategicCue(desiredPaused ? "game_pause" : "game_resume");
+            _pause.Text = Tr(desiredPaused ? "▶" : "II");
+            StyleButton(_pause, desiredPaused);
         }
         _lastFastHudRefreshMsec = 0;
-        Refresh();
+        if (!worker) { Refresh(); return; }
+        if (IsNewShellActive) _shell?.DatePlate.RefreshClock();
+        _bgHudRefreshDue = true;
     }
 
     private void OnSpendingChanged(double value)
     {
         if (_campaign?.Player is null) return;
-        if (_simRunner.IsActive && ReferenceEquals(_simRunner.Campaign, _campaign) && !_campaign.AccessGate.IsWriterHeldByCurrentThread)
+        if (WorkerOwnsUpdates)
         {
             _simRunner.RunWrite(_ => OnSpendingChanged(value));
             return;
@@ -900,7 +870,7 @@ public partial class DealOrForceGame : Control
     private void FocusNews(NewsFeed.Line line)
     {
         if (_campaign is null || _globe is null) return;
-        if (!NewsPlace(line.ActorId, line.TargetId, line.Kind, out var latitude, out var longitude)) return;
+        if (!WorldPlaces.TryOf(_campaign, line.ActorId, line.TargetId, line.Kind, out var latitude, out var longitude)) return;
         _globe.FocusOn(latitude, longitude, 5.5f);
         _globe.WakeGlobeRendering();
         PlayStrategicCue("map_focus");
@@ -909,10 +879,19 @@ public partial class DealOrForceGame : Control
     private bool FocusNationCapital(Nation nation, float? distanceOverride = null)
     {
         if (_campaign is null || _globe is null || nation is null) return false;
-        float lat = 0f, lon = 0f;
-        var hasCoords = false;
+        if (!TryCapitalView(_campaign, nation, out var centre)) return false;
+        var (lat, lon, dist) = centre;
+        if (distanceOverride is float requested) dist = requested;
+        _globe.FocusOn(lat, lon, dist);
+        _globe.WakeGlobeRendering();
+        return true;
+    }
+
+    private static bool TryCapitalView(Campaign campaign, Nation nation, out (float, float, float) view)
+    {
+        float lat = nation.CapitalLatitude, lon = nation.CapitalLongitude;
+        bool hasSeat = false;
         var states = 3;
-        var campaign = _campaign;
         if (campaign.TryEnterRead(50, true))
         {
             try
@@ -921,28 +900,21 @@ public partial class DealOrForceGame : Control
                 {
                     lat = CapitalCore.EffectiveLatitude(campaign, nation);
                     lon = CapitalCore.EffectiveLongitude(campaign, nation);
-                    hasCoords = true;
+                    hasSeat = true;
                 }
-                states = campaign.States.Count(s => s.NationMapIndex == nation.MapIndex);
+                states = 0;
+                foreach (var state in campaign.States)
+                {
+                    if (state.NationMapIndex != nation.MapIndex) continue;
+                    if (++states > 5) break;
+                }
             }
             finally { campaign.ExitRead(); }
         }
-        if (!hasCoords && float.IsFinite(nation.CapitalLatitude) && float.IsFinite(nation.CapitalLongitude) &&
-            (MathF.Abs(nation.CapitalLatitude) > 0.001f || MathF.Abs(nation.CapitalLongitude) > 0.001f))
-        {
-            lat = nation.CapitalLatitude;
-            lon = nation.CapitalLongitude;
-            hasCoords = true;
-        }
-        if (!hasCoords) return false;
-        var dist = distanceOverride ?? (states <= 2 ? 6.5f : states <= 5 ? 7.3f : 8.4f);
-        _globe.FocusOn(lat, lon, dist);
-        _globe.WakeGlobeRendering();
-        return true;
+        view = (lat, lon, states switch { <= 2 => 6.5f, <= 5 => 7.3f, _ => 8.4f });
+        if (!float.IsFinite(lat) || !float.IsFinite(lon)) return false;
+        return hasSeat || MathF.Max(MathF.Abs(lat), MathF.Abs(lon)) > .001f;
     }
-
-    private bool NewsPlace(int actorId, int targetId, string kind, out float latitude, out float longitude) =>
-        WorldPlaces.TryOf(_campaign, actorId, targetId, kind, out latitude, out longitude);
 
     private Control FullLayer(string name)
     {
@@ -969,8 +941,8 @@ public partial class DealOrForceGame : Control
     }
 
 
-    private static (string Sprite, string Shipped, bool Strip) PanelSpriteAsset(PanelSurface surface) =>
-        CampaignChromeRenderer.PanelSpriteAsset(surface);
+    private static StyleBox PanelStyle(PanelSurface surface, bool inCampaign = false) =>
+        CampaignChromeRenderer.PanelStyle(surface, inCampaign, out _, out _);
 
     private PanelContainer TexturedPanel(Node parent, PanelSurface surface = PanelSurface.Dossier)
     {
@@ -978,49 +950,25 @@ public partial class DealOrForceGame : Control
         var inCampaign = _hudLayer is not null && (parent == _hudLayer || _hudLayer.IsAncestorOf(parent));
         panel.SetMeta("skin_panel_surface", (int)surface);
         panel.SetMeta("skin_campaign_surface", inCampaign);
-        panel.AddThemeStyleboxOverride("panel", PanelStyle(surface, inCampaign));
+        panel.AddThemeStyleboxOverride("panel",
+            CampaignChromeRenderer.PanelStyle(surface, inCampaign, out var stock, out var plate));
         parent.AddChild(panel);
-        var (sprite, shipped, _) = PanelSpriteAsset(surface);
-        var plate = IsShellPlate(surface, inCampaign) && SpriteCatalog.TextureOf(sprite, shipped).Equals(shipped, StringComparison.OrdinalIgnoreCase);
-        var finish = plate ? null : AtlasSurfaceSkin.Attach(panel, surface is PanelSurface.Command or PanelSurface.CommandStrip
-            ? AtlasSurfaceSkin.Level.Instrument : AtlasSurfaceSkin.Level.Document);
-        if (finish is not null && SpriteCatalog.TextureOf(sprite, shipped).Equals(shipped, StringComparison.OrdinalIgnoreCase))
-            finish.Visible = false;
-        var panelSurfaceKind = plate ? "linen" : surface switch
-        {
-            PanelSurface.Command or PanelSurface.CommandStrip => "blueprint",
-            PanelSurface.Modal => "slate",
-            _ => "laid_paper"
-        };
-        if (plate) ChromePlateArt.AttachSurfaceTexture(panel, panelSurfaceKind, 0.30f);
-        else ChromePlateArt.AttachSurfaceTexture(panel, panelSurfaceKind);
-        if (!inCampaign)
-        {
-            var edge = new Panel { Name = "ShellEdge", MouseFilter = MouseFilterEnum.Ignore, FocusMode = FocusModeEnum.None };
-            edge.AddThemeStyleboxOverride("panel", ShellEdgeStyle());
-            panel.AddChild(edge);
-            panel.MoveChild(edge, 1);
-            if (surface is PanelSurface.Modal or PanelSurface.Dossier &&
-                panel.GetNodeOrNull<MenuChromeBrassFrame>("MenuChromeBrassFrame") is null)
-                panel.AddChild(new MenuChromeBrassFrame { Name = "MenuChromeBrassFrame" });
-        }
-        panel.Resized += panel.QueueRedraw;
-        panel.Draw += () =>
-        {
-            if (panel.Size.X <= 8f || plate || panel.HasMeta(MaterialStyles.MaterialMeta)) return;
-            var modal = surface == PanelSurface.Modal;
-            var top = Ui.Colour("text.body", modal ? 0.055f : 0.035f);
-            var clear = top with { A = 0f };
-            var fall = MathF.Min(panel.Size.Y * 0.45f, 260f);
-            panel.DrawPolygon(
-                new[] { new Vector2(1f, 1f), new Vector2(panel.Size.X - 1f, 1f), new Vector2(panel.Size.X - 1f, fall), new Vector2(1f, fall) },
-                new[] { top, top, clear, clear });
-            panel.DrawLine(new Vector2(4f, 1.5f), new Vector2(panel.Size.X - 4f, 1.5f),
-                Ui.Colour(modal ? "button.primary_border" : "text.body", modal ? 0.16f : 0.08f), 1f, true);
-        };
+        CampaignChromeRenderer.DressPanel(panel, surface, stock, plate);
+        if (!inCampaign) AttachMenuEdge(panel, surface);
         if (surface is PanelSurface.Modal or PanelSurface.Dossier)
             panel.VisibilityChanged += () => AnimateArrival(panel);
         return panel;
+    }
+
+    private static void AttachMenuEdge(PanelContainer panel, PanelSurface surface)
+    {
+        var edge = new Panel { Name = "ShellEdge", MouseFilter = MouseFilterEnum.Ignore, FocusMode = FocusModeEnum.None };
+        edge.AddThemeStyleboxOverride("panel", ShellEdgeStyle());
+        panel.AddChild(edge);
+        panel.MoveChild(edge, 1);
+        if (surface is PanelSurface.Modal or PanelSurface.Dossier &&
+            panel.GetNodeOrNull<MenuChromeBrassFrame>("MenuChromeBrassFrame") is null)
+            panel.AddChild(new MenuChromeBrassFrame { Name = "MenuChromeBrassFrame" });
     }
 
     private static void AnimateArrival(Control panel) => CampaignChromeRenderer.AnimateArrival(panel);
@@ -1167,55 +1115,59 @@ public partial class DealOrForceGame : Control
     private const string LocTipAppliedMeta = CampaignChromeRenderer.LocTipAppliedMeta;
 
     private Button ActionButton(string text, System.Action callback, float width, float height, bool primary = false, string iconPath = "")
-        => CreateActionButton(text, callback, width, height, primary, iconPath, menuChrome: false);
-
-    // Chrome buttons retain their translated caption, mod icon, feedback and
-    // keyboard-focus hook. Their own plate supplies the final five styles.
-    private Button MenuActionButton(string text, System.Action callback, float width, float height)
-        => CreateActionButton(text, callback, width, height, false, "", menuChrome: true);
-
-    private Button CreateActionButton(string text, System.Action callback, float width, float height,
-        bool primary, string iconPath, bool menuChrome)
     {
-        if (string.IsNullOrWhiteSpace(iconPath))
-        {
-            var role = CampaignUiCatalog.ActionIcon(text);
-            if (role.Length > 0) iconPath = SpriteCatalog.TextureOf("icon_" + role, $"res://game/gfx/interface/icons/icon_{role}.png");
-        }
-        if (text == "×" && width >= 30f && height >= 28f && Platform.PlatformProfile.Current?.IsTouchPrimary == true)
-        {
-            var side = Platform.PlatformProfile.Current.RecommendedCloseButtonPx;
-            width = MathF.Max(width, side); height = MathF.Max(height, side);
-        }
-        var button = new Button { Text = Tr(text), CustomMinimumSize = new Vector2(width, height) };
-        if (!string.IsNullOrWhiteSpace(iconPath) && ResourceLoader.Exists(iconPath))
-        {
-            button.Icon = GD.Load<Texture2D>(iconPath);
-            button.ExpandIcon = true;
-            button.AddThemeConstantOverride("icon_max_width", (int)Mathf.Clamp(height * 0.62f, 14f, 28f));
-        }
+        var button = CreateActionButton(text, callback, new Vector2(width, height), iconPath);
+        ApplyActionStyle(button, primary);
+        return button;
+    }
+
+    private Button MenuActionButton(string text, System.Action callback, float width, float height)
+    {
+        var button = CreateActionButton(text, callback, new Vector2(width, height));
+        // A menu plate supplies its own styles, but an automatically sized
+        // caption still needs the campaign font and margins for measurement.
+        if (button.HasMeta("icon_caption_minimum")) ApplyActionStyle(button, false);
+        else ButtonFocusPresentation.Style(button, false);
+        return button;
+    }
+
+    private Button CreateActionButton(string text, Action callback, Vector2 size, string iconPath = null)
+    {
+        var button = new Button { Text = Tr(text), CustomMinimumSize = ActionSize(text, size) };
         button.SetMeta(LocSourceMeta, text);
         button.SetMeta(LocAppliedMeta, button.Text);
-        // Data-defined icons can reserve caption width using the original
-        // button metrics. Preserve that sizing before applying the outer skin.
-        var reserveIcon = width <= 0 && button.Icon is not null && button.Text.Length > 0;
-        if (menuChrome && !reserveIcon)
+        var icon = ActionIconPath(text, iconPath);
+        if (!string.IsNullOrWhiteSpace(icon) && ResourceLoader.Exists(icon))
         {
-            button.IconAlignment = HorizontalAlignment.Left;
-            ButtonFocusPresentation.Style(button, false);
-        }
-        else
-        {
-            StyleButton(button, primary);
-            button.AddThemeFontSizeOverride("font_size", Ui.Text(Ui.TypeStep(height >= 42 ? 15 : 13)));
-        }
-        if (reserveIcon)
-        {
-            button.SetMeta("icon_caption_minimum", true);
-            ReserveButtonIconSpace(button);
+            button.Icon = GD.Load<Texture2D>(icon);
+            button.ExpandIcon = true;
+            button.AddThemeConstantOverride("icon_max_width", (int)Mathf.Clamp(button.CustomMinimumSize.Y * .62f, 14f, 28f));
+            if (size.X <= 0f && button.Text.Length > 0) button.SetMeta("icon_caption_minimum", true);
         }
         button.Pressed += () => { PlayStrategicCue("ui_select"); callback(); };
         return button;
+    }
+
+    private static Vector2 ActionSize(string text, Vector2 size)
+    {
+        if (text != "×" || size.X < 30f || size.Y < 28f) return size;
+        if (Platform.PlatformProfile.Current is not { IsTouchPrimary: true } touch) return size;
+        var side = touch.RecommendedCloseButtonPx;
+        return new Vector2(MathF.Max(size.X, side), MathF.Max(size.Y, side));
+    }
+
+    private static string ActionIconPath(string text, string requested)
+    {
+        if (!string.IsNullOrWhiteSpace(requested)) return requested;
+        var role = CampaignUiCatalog.ActionIcon(text);
+        return role.Length == 0 ? "" : SpriteCatalog.TextureOf("icon_" + role, $"res://game/gfx/interface/icons/icon_{role}.png");
+    }
+
+    private static void ApplyActionStyle(Button button, bool primary)
+    {
+        StyleButton(button, primary);
+        button.AddThemeFontSizeOverride("font_size", Ui.Text(Ui.TypeStep(button.CustomMinimumSize.Y >= 42 ? 15 : 13)));
+        if (button.HasMeta("icon_caption_minimum")) ReserveButtonIconSpace(button);
     }
 
     /// <summary>
@@ -1323,165 +1275,14 @@ public partial class DealOrForceGame : Control
     /// </summary>
     internal static void StyleButton(Button button, bool primary)
     {
-        button.SetMeta("skin_button_primary", primary);
+        button.SetMeta(CampaignButtonSkin.PrimaryMeta, primary);
         // A window head's own cross and "?" keep the shell's square well whoever repaints them.
         if (button.HasMeta(CornerGlyphMeta)) { StyleCornerGlyph(button); return; }
         // A single theme notification for the completed style. Reading the
         // applied colour before EndBulkThemeOverride could return the old one.
         button.BeginBulkThemeOverride();
-        try { ApplyButtonOverrides(button, primary); }
+        try { CampaignButtonSkin.Apply(button, primary); }
         finally { button.EndBulkThemeOverride(); }
-        button.SetMeta("skin_button_applied", button.GetThemeColor("font_color"));
+        CampaignButtonSkin.RecordColour(button);
     }
-
-    private static void ApplyButtonOverrides(Button button, bool primary)
-    {
-        // A button carrying a picture and no caption is centred on the picture, and two
-        // separate things stopped it being. Measured by rendering one and counting pixels:
-        // the icon landed three pixels left and one pixel high in a fifty-four pixel button.
-        //
-        // Three of those are `icon_alignment`, which defaults to the left because the usual
-        // button is a picture followed by words. The fourth is this stylebox: six pixels of
-        // margin above and eight below is the optical lift that makes a CAPTION sit right in
-        // a button, and applied to a picture it is simply a pixel of error.
-        //
-        // Asked of the button rather than passed in, so that the re-paints that mark a
-        // screen as open - UpdateScreenButtons calls this on every refresh - cannot quietly
-        // put the offset back.
-        var iconOnly = button.Icon is not null && string.IsNullOrEmpty(button.Text);
-        // A rail button carries its picture above its word (`icon_above`).
-        var above = button.HasMeta("icon_above") && button.GetMeta("icon_above").AsBool();
-        var rounded = button.HasMeta("atlas_round_button") && button.GetMeta("atlas_round_button").AsBool();
-        var navTile = button.HasMeta("atlas_nav_tile") && button.GetMeta("atlas_nav_tile").AsBool();
-        var tabPill = button.HasMeta("atlas_tab_button") && button.GetMeta("atlas_tab_button").AsBool();
-        var outlinerGroup = button.HasMeta("atlas_outliner_group") && button.GetMeta("atlas_outliner_group").AsBool();
-        var outlinerRow = button.HasMeta("atlas_outliner_row") ? button.GetMeta("atlas_outliner_row").AsString() : "";
-        button.IconAlignment = iconOnly || above ? HorizontalAlignment.Center : HorizontalAlignment.Left;
-        button.VerticalIconAlignment = above ? VerticalAlignment.Top : VerticalAlignment.Center;
-
-        if (navTile)
-        {
-            button.AddThemeStyleboxOverride("normal", AtlasSurfaceSkin.NavTile(primary, 0));
-            button.AddThemeStyleboxOverride("hover", AtlasSurfaceSkin.NavTile(primary, 1));
-            button.AddThemeStyleboxOverride("pressed", AtlasSurfaceSkin.NavTile(primary, 2));
-            button.AddThemeStyleboxOverride("hover_pressed", AtlasSurfaceSkin.NavTile(primary, 2));
-            button.AddThemeStyleboxOverride("disabled", AtlasSurfaceSkin.NavTile(primary, 3));
-        }
-        else if (tabPill)
-        {
-            button.AddThemeStyleboxOverride("normal", AtlasSurfaceSkin.TabPill(primary, 0));
-            button.AddThemeStyleboxOverride("hover", AtlasSurfaceSkin.TabPill(primary, 1));
-            button.AddThemeStyleboxOverride("pressed", AtlasSurfaceSkin.TabPill(primary, 2));
-            // A pressed toggle under the pointer is drawn in hover_pressed; left to the theme it had
-            // other margins, so the active map layer changed width under the mouse and the whole
-            // two-column drawer jumped with it.
-            button.AddThemeStyleboxOverride("hover_pressed", AtlasSurfaceSkin.TabPill(primary, 2));
-            button.AddThemeStyleboxOverride("disabled", AtlasSurfaceSkin.TabPill(primary, 3));
-            // A button with a picture of its own (the layer list's flag) keeps it.
-            if (button.ToggleMode && (button.Icon is null || button.HasMeta("toggle_lamp")))
-            {
-                button.SetMeta("toggle_lamp", true);
-                // A switch: a pressed toggle hovers in Godot's own hover_pressed style unless told
-                // otherwise, and its state wears a lamp beside the word.
-                foreach (var (state, index) in new[] { ("normal", 0), ("hover", 1), ("pressed", 2), ("hover_pressed", 1), ("disabled", 0) })
-                    button.AddThemeStyleboxOverride(state, AtlasSurfaceSkin.ToggleFace(primary, index));
-                button.Icon = AtlasSurfaceSkin.ToggleLamp(primary);
-                // Every switch redraws its box when it flips, whoever flipped it, so no screen can
-                // forget to (the map bar's check boxes stayed ticked after being turned off).
-                if (!button.HasMeta("lamp_wired"))
-                {
-                    button.SetMeta("lamp_wired", true);
-                    button.Toggled += on => { if (IsInstanceValid(button)) StyleButton(button, on); };
-                }
-                button.AddThemeConstantOverride("icon_max_width", 16);
-                button.AddThemeConstantOverride("h_separation", 6);
-                // Room for the lamp, once: a caption sized to its width would otherwise be clipped.
-                if (!button.HasMeta("lamp_room") && button.CustomMinimumSize.X > 0f)
-                {
-                    button.SetMeta("lamp_room", true);
-                    button.CustomMinimumSize += new Vector2(20f, 0f);
-                }
-                foreach (var key in new[] { "icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color" })
-                    button.AddThemeColorOverride(key, Colors.White);
-            }
-        }
-        else if (outlinerGroup)
-        {
-            button.AddThemeStyleboxOverride("normal", AtlasSurfaceSkin.OutlinerGroupBar(0));
-            button.AddThemeStyleboxOverride("hover", AtlasSurfaceSkin.OutlinerGroupBar(1));
-            button.AddThemeStyleboxOverride("pressed", AtlasSurfaceSkin.OutlinerGroupBar(2));
-            button.AddThemeStyleboxOverride("disabled", AtlasSurfaceSkin.OutlinerGroupBar(0));
-        }
-        else if (outlinerRow.Length > 0)
-        {
-            button.AddThemeStyleboxOverride("normal", AtlasSurfaceSkin.OutlinerCardRow(outlinerRow, 0));
-            button.AddThemeStyleboxOverride("hover", AtlasSurfaceSkin.OutlinerCardRow(outlinerRow, 1));
-            button.AddThemeStyleboxOverride("pressed", AtlasSurfaceSkin.OutlinerCardRow(outlinerRow, 2));
-            button.AddThemeStyleboxOverride("disabled", AtlasSurfaceSkin.OutlinerCardRow(outlinerRow, 0));
-        }
-        else
-        {
-            button.AddThemeStyleboxOverride("normal", ButtonStyle(primary, 0, iconOnly, above, rounded));
-            button.AddThemeStyleboxOverride("hover", ButtonStyle(primary, 1, iconOnly, above, rounded));
-            button.AddThemeStyleboxOverride("pressed", ButtonStyle(primary, 2, iconOnly, above, rounded));
-            button.AddThemeStyleboxOverride("hover_pressed", ButtonStyle(primary, 2, iconOnly, above, rounded));
-            // `primary` survives into the disabled look, and that is the whole of telling
-            // "this is what we are" apart from "you may not have this". The politics screen
-            // disables the form of government and the ideology a country already has - you
-            // cannot adopt what you already are - and with a flat grey disabled style that made
-            // the country's own ideology look exactly like one the game was refusing.
-            button.AddThemeStyleboxOverride("disabled", ButtonStyle(primary, 3, iconOnly, above, rounded));
-        }
-        ButtonFocusPresentation.Style(button, rounded);
-        var normalTextColour = outlinerGroup
-            ? Ui.Colour("text.accent_dim")
-            : navTile
-                ? (primary ? Ui.Colour("text.accent") : Ui.Colour("text.body_soft"))
-                : tabPill
-                    ? (primary ? Ui.Colour("text.accent") : Ui.Colour("text.muted"))
-                    : (primary ? Ui.Colour("button.text_hover") : Ui.Colour("button.text"));
-        button.AddThemeColorOverride("font_color", normalTextColour);
-        button.AddThemeColorOverride("font_hover_color", Ui.Colour("button.text_hover"));
-        button.AddThemeColorOverride("font_pressed_color", Ui.Colour("button.text_pressed"));
-        button.AddThemeColorOverride("font_disabled_color",
-            primary ? Ui.Colour("text.accent_dim", 0.55f) : Ui.Colour("button.text_disabled"));
-        if (navTile)
-        {
-            button.AddThemeColorOverride("icon_normal_color", primary ? Ui.Colour("text.accent") : Ui.Colour("text.body_soft"));
-            button.AddThemeColorOverride("icon_hover_color", Ui.Colour("button.text_hover"));
-            button.AddThemeColorOverride("icon_pressed_color", Ui.Colour("text.accent"));
-        }
-        // Compensate the authored palette so gold PNGs do not receive a second gold tint.
-        // Reapply on selection and presentation reload as well as initial construction.
-        if (button.HasMeta("army_monochrome_icon") && button.GetMeta("army_monochrome_icon").AsBool())
-        {
-            var sprite = button.GetMeta("army_icon_sprite").AsString();
-            button.AddThemeColorOverride("icon_normal_color", ArtColour(sprite, "text.accent_dim"));
-            button.AddThemeColorOverride("icon_hover_color", ArtColour(sprite, "text.accent"));
-            button.AddThemeColorOverride("icon_pressed_color", ArtColour(sprite, "button.text_pressed"));
-            button.AddThemeColorOverride("icon_disabled_color", ArtColour(sprite, "button.text_disabled"));
-        }
-        if (button.HasMeta("atlas_music_button"))
-        {
-            button.AddThemeColorOverride("icon_normal_color", Ui.Colour("text.accent_dim"));
-            button.AddThemeColorOverride("icon_hover_color", Ui.Colour("text.accent"));
-            button.AddThemeColorOverride("icon_pressed_color", Ui.Colour("button.text_pressed"));
-        }
-        // A switch's lettering last, over the general colours above: dark on a lit key, muted on an unlit one.
-        if (tabPill && button.ToggleMode && button.HasMeta("toggle_lamp"))
-        {
-            var lettering = primary ? Ui.Colour("button.text_hover") : Ui.Colour("text.muted");
-            foreach (var key in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color" })
-                button.AddThemeColorOverride(key, key == "font_hover_color" && !primary ? Ui.Colour("button.text_hover") : lettering);
-        }
-    }
-
-    private static bool IsShellPlate(PanelSurface surface, bool inCampaign) => CampaignChromeRenderer.IsShellPlate(surface, inCampaign);
-    private static StyleBox ButtonPlate(bool primary, int state, bool narrow) => CampaignChromeRenderer.ButtonPlate(primary, state, narrow);
-    private static StyleBox ButtonStyle(bool primary, int state, bool iconOnly = false, bool narrow = false, bool rounded = false) =>
-        CampaignChromeRenderer.ButtonStyle(primary, state, iconOnly, narrow, rounded);
-    private StyleBox PanelStyle(PanelSurface surface, bool inCampaign = false) =>
-        CampaignChromeRenderer.PanelStyle(surface, inCampaign,
-            SharedChromeKit.NineSlice("plate_brass_9s", 16, surface == PanelSurface.Modal ? 8 : 4, surface == PanelSurface.Modal ? 8 : 4,
-                surface == PanelSurface.Modal ? 8 : 4, surface == PanelSurface.Modal ? 8 : 4, "shell.body_top", "shell.brass_hi", 3));
 }

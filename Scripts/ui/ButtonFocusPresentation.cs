@@ -10,10 +10,11 @@ namespace DealOrForce;
 /// </summary>
 internal static class ButtonFocusPresentation
 {
-    private const string KeyboardMeta = "button_keyboard_focus_visible";
-    private const string WiredMeta = "button_focus_presentation_wired";
-    private const string KeyboardStyleMeta = "button_keyboard_focus_style";
-    private const string AppliedStyleMeta = "button_applied_focus_style";
+    private static readonly StringName KeyboardMeta = "button_keyboard_focus_visible";
+    private static readonly StringName WiredMeta = "button_focus_presentation_wired";
+    private static readonly StringName KeyboardStyleMeta = "button_keyboard_focus_style";
+    private static readonly StringName AppliedStyleMeta = "button_applied_focus_style";
+    private static readonly StringName Focus = "focus";
     private static StyleBoxEmpty _pointerFocus;
 
     internal static void Observe(Viewport viewport, InputEvent input)
@@ -38,14 +39,12 @@ internal static class ButtonFocusPresentation
     {
         var focus = AtlasSurfaceSkin.Focus(rounded);
         button.SetMeta(KeyboardStyleMeta, focus);
-        button.SetMeta(AppliedStyleMeta, focus);
-        button.AddThemeStyleboxOverride("focus", focus);
+        SetVisibleFocus(button, focus);
         if (!button.HasMeta(WiredMeta))
         {
             button.SetMeta(WiredMeta, true);
             button.FocusEntered += () => Apply(button);
         }
-        Apply(button);
     }
 
     private static bool KeyboardVisible(Viewport viewport) => !GodotObject.IsInstanceValid(viewport) ||
@@ -54,15 +53,21 @@ internal static class ButtonFocusPresentation
     private static void Apply(Button button)
     {
         if (!GodotObject.IsInstanceValid(button)) return;
-        var keyboard = !button.IsInsideTree() || KeyboardVisible(button.GetViewport());
-        var current = button.GetThemeStylebox("focus");
+        var current = button.GetThemeStylebox(Focus);
         var applied = button.GetMeta(AppliedStyleMeta).AsGodotObject() as StyleBox;
         // Ledger/card rows may deliberately replace the default overlay after
         // StyleButton. Preserve their keyboard design when modality changes.
         if (current != applied) button.SetMeta(KeyboardStyleMeta, current);
-        var style = keyboard ? button.GetMeta(KeyboardStyleMeta).AsGodotObject() as StyleBox
-            : (_pointerFocus ??= new StyleBoxEmpty());
-        button.AddThemeStyleboxOverride("focus", style);
+        SetVisibleFocus(button, button.GetMeta(KeyboardStyleMeta).AsGodotObject() as StyleBox);
+    }
+
+    // Theme reads during a bulk repaint can still point to the last frame.
+    // A freshly styled button already has its intended keyboard focus box.
+    private static void SetVisibleFocus(Button button, StyleBox focus)
+    {
+        var keyboard = !button.IsInsideTree() || KeyboardVisible(button.GetViewport());
+        var style = keyboard ? focus : (_pointerFocus ??= new StyleBoxEmpty());
+        button.AddThemeStyleboxOverride(Focus, style);
         button.SetMeta(AppliedStyleMeta, style);
     }
 }

@@ -29,7 +29,8 @@ public sealed partial class TooltipKeeper : Node
     private static readonly Vector2 Offset = new(10f, 10f);
     private static SceneTree _installed;
 
-    private PopupPanel _panel;
+    private CanvasLayer _layer;
+    private PanelContainer _panel;
     private ulong _sourceId;
     private string _text = "";
     private Vector2 _mouse;
@@ -85,24 +86,27 @@ public sealed partial class TooltipKeeper : Node
             _installed = null;
         }
         Hide();
+        if (IsInstanceValid(_layer)) _layer.QueueFree();
+        _layer = null;
     }
 
     /// <summary>The engine's own tooltip panel, as it is made: gone before it is drawn.</summary>
     private void OnAdded(Node node)
     {
-        if (node is PopupPanel panel && !ReferenceEquals(panel, _panel))
+        if (node is PopupPanel panel)
             Callable.From(() => Suppress(panel)).CallDeferred();
     }
 
     private void Suppress(PopupPanel panel)
     {
-        if (!IsInstanceValid(panel) || ReferenceEquals(panel, _panel)) return;
+        if (!IsInstanceValid(panel)) return;
         if (panel.ThemeTypeVariation != "TooltipPanel") return;
         panel.QueueFree();
     }
 
     public override void _Process(double delta)
     {
+        if (_panel is not null && !IsInstanceValid(_panel)) _panel = null;
         var deferred = _probeWhenStill;
         _probeWhenStill = false;
         var scrolled = _scrolled;
@@ -212,7 +216,8 @@ public sealed partial class TooltipKeeper : Node
         for (var i = windows.Count - 1; i >= 0; i--)
         {
             var window = windows[i];
-            if (window is null || ReferenceEquals(window, _panel) || !window.Visible) continue;
+            if (window is null || !window.Visible) continue;
+            if (window is PopupPanel { ThemeTypeVariation: var theme } && theme == "TooltipPanel") continue;
             if (!new Rect2(window.Position, window.Size).HasPoint(mouse)) continue;
             return Speaker(window.GuiGetHoveredControl(), mouse - window.Position);
         }
@@ -357,7 +362,9 @@ public sealed partial class TooltipKeeper : Node
     private void Show(Control source, string text, bool keepPlace)
     {
         var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
-        var place = keepPlace && _panel is not null ? _panel.Position : (Vector2I?)null;
+        var host = source.GetWindow() ?? GetTree().Root;
+        var place = keepPlace && IsInstanceValid(_panel) && _panel.GetWindow() == host
+            ? _panel.Position : (Vector2?)null;
         Hide();
         // Only a control that makes its own tooltip is asked for one: calling the virtual on a plain
         // Label or the globe is an engine error each time, logged every frame the mouse rests.
@@ -366,24 +373,31 @@ public sealed partial class TooltipKeeper : Node
             : null;
         Control content = custom ?? new Label { Text = text, ThemeTypeVariation = "TooltipLabel" };
         if (content is Label words) Wrap(words, source, touch);
-        _panel = new PopupPanel
+        // An embedded PopupPanel can intercept the next click even with the
+        // MousePassthrough window flag. Make the whole hint input-transparent,
+        // including any custom controls, in the same window as its source.
+        _panel = new PanelContainer
         {
-            ThemeTypeVariation = "TooltipPanel",
-            Transient = true,
-            WrapControls = true,
-            ProcessMode = ProcessModeEnum.Always
+            Name = "PersistentHint", ThemeTypeVariation = "TooltipPanel",
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            MouseBehaviorRecursive = Control.MouseBehaviorRecursiveEnum.Disabled,
+            FocusBehaviorRecursive = Control.FocusBehaviorRecursiveEnum.Disabled
         };
-        _panel.SetFlag(Window.Flags.NoFocus, true);
-        _panel.SetFlag(Window.Flags.Popup, false);
-        _panel.SetFlag(Window.Flags.MousePassthrough, true);
         _panel.AddChild(content);
-        GetTree().Root.AddChild(_panel);
-        var size = _panel.GetContentsMinimumSize();
-        var visible = GetTree().Root.GetVisibleRect();
-        var at = Anchor(visible, size, place, touch);
-        _panel.Position = (Vector2I)at.Round();
-        _panel.Size = (Vector2I)size.Ceil();
-        _panel.Show();
+        LayerFor(host).AddChild(_panel);
+        var size = _panel.GetCombinedMinimumSize().Ceil();
+        var mouse = host == GetTree().Root ? _mouse : _mouse - host.Position;
+        _panel.Size = size;
+        _panel.Position = Anchor(host.GetVisibleRect(), size, place, mouse, touch).Round();
+    }
+
+    private CanvasLayer LayerFor(Window host)
+    {
+        if (IsInstanceValid(_layer) && _layer.GetParent() == host) return _layer;
+        if (IsInstanceValid(_layer)) _layer.QueueFree();
+        _layer = new CanvasLayer { Name = "PersistentHints", Layer = 125, ProcessMode = ProcessModeEnum.Always };
+        host.AddChild(_layer);
+        return _layer;
     }
 
     private void Wrap(Label words, Control source, bool touch)
@@ -403,24 +417,28 @@ public sealed partial class TooltipKeeper : Node
         words.CustomMinimumSize = new Vector2(width, 0);
     }
 
-    private Vector2 Anchor(Rect2 visible, Vector2 size, Vector2I? place, bool touch)
+    private static Vector2 Anchor(Rect2 visible, Vector2 size, Vector2? place, Vector2 mouse, bool touch)
     {
-        var at = place is { } kept ? new Vector2(kept.X, kept.Y) : _mouse + Offset;
+        var at = place ?? mouse + Offset;
         // Above the finger, where the hand does not cover it.
         if (touch && place is null)
         {
-            at = new Vector2(_mouse.X - size.X * 0.5f, _mouse.Y - size.Y - 48f);
-            if (at.Y < visible.Position.Y) at.Y = _mouse.Y + 48f;
+            at = new Vector2(mouse.X - size.X * 0.5f, mouse.Y - size.Y - 48f);
+            if (at.Y < visible.Position.Y) at.Y = mouse.Y + 48f;
         }
         if (at.X + size.X > visible.End.X) at.X = visible.End.X - size.X;
-        if (at.Y + size.Y > visible.End.Y) at.Y = _mouse.Y - size.Y - Offset.Y;
+        if (at.Y + size.Y > visible.End.Y) at.Y = mouse.Y - size.Y - Offset.Y;
         return at.Max(visible.Position);
     }
 
     private void Hide()
     {
         if (_panel is null) return;
-        if (IsInstanceValid(_panel)) { _panel.Hide(); _panel.QueueFree(); }
+        if (IsInstanceValid(_panel))
+        {
+            _panel.Hide();
+            _panel.QueueFree();
+        }
         _panel = null;
         _lost = 0;
     }
