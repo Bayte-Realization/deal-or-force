@@ -71,8 +71,10 @@ public static class Scenario2024GoldenTests
         // Controls with and without native kernels: Tools/SimBench/reference/archive/2026-12-27-pre-local-industry.
         // 27 December. Closed sovereign accounts and small GDP. The first month is unchanged.
         // See Tools/SimBench/reference/archive/2026-12-27-pre-account-closure.
-        (1, 3683160313220425294UL, 1434575969669577989UL, 16858629395189066827UL),
-        (42, 15402156038162960183UL, 11462629076248585849UL, 3481412875308472135UL),
+        // 27 December. Early withdrawal now requires regrouping before a return to the same fighting.
+        // Controls with and without native kernels: Tools/SimBench/reference/archive/2026-12-27-pre-regroup.
+        (1, 3683160313220425294UL, 11039325023172742210UL, 7190905877708466072UL),
+        (42, 15402156038162960183UL, 7864402040998049643UL, 5355244867121302606UL),
     };
 
     [TestSuite("--scenario-2024-golden-only", Order = 3100, IncludeInDefaultRun = true,

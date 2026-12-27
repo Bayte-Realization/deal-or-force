@@ -145,7 +145,7 @@ public static class FingerprintPartsTests
         // changes its own switches before ticking. The pre-Atlas reference and proof are
         // under reference/archive/2026-12-18-pre-atlas.
         CheckPair(Day30(), "full 2024", Scenario2024GoldenTests.Expected.Single(v => v.Seed == 1).Day30,
-            7116693249252359892UL);
+            730238573179964707UL);
 
         static void BeforeElections(Defines d)
         {
@@ -159,21 +159,21 @@ public static class FingerprintPartsTests
             d.MandateFromPopularity = false;
         });
         CheckPair(withoutMandate, "step 4, outside parties", PoliticsStepFiveTests.StepFourDay30,
-            13593930005398124486UL, parties: false);
+            14349638300843421023UL, parties: false);
         var withMandate = Day30(BeforeElections);
-        CheckPair(withMandate, "step 5, before party elections", 2884898354198685303UL, 14401757235801459446UL);
+        CheckPair(withMandate, "step 5, before party elections", 6005484764798496805UL, 4076275903496189644UL);
         Check(withMandate.Defines.MandateFromPopularity &&
             CampaignFingerprint.Of(withMandate, true, false) != CampaignFingerprint.Of(withoutMandate, true, false),
             "changing only MandateFromPopularity affects the world outside parties");
 
         CheckPair(Day30(d => d.ForeignSwayEnabled = false), "before foreign sway",
-            7209530160331851531UL, 9030970184474554482UL);
+            1822150584066880813UL, 4774177170177850740UL);
         CheckPair(Day30(d => { d.SwayProgrammesEnabled = false; d.SwayThresholdsEnabled = false; }),
-            "before sway programmes", 702818694879189409UL, 4291793360065862996UL);
+            "before sway programmes", 15767691975566616688UL, 6141089512262273029UL);
         CheckPair(Day30(d => { d.SwayPartiesEnabled = false; d.SwayThresholdsEnabled = false; }),
-            "before party sway", 4882397510206859736UL, 7477902312521650561UL);
+            "before party sway", 12031306107179602282UL, 9153589229135607479UL);
         CheckPair(Day30(d => d.SwayThresholdsEnabled = false), "before sway thresholds",
-            15348364609723249577UL, 7765153173211909504UL);
+            5512888480951646098UL, 4447591819908636795UL);
     }
 
     private static Campaign Day30(Action<Defines> configure = null)
