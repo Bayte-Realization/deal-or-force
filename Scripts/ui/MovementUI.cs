@@ -130,12 +130,30 @@ public partial class DealOrForceGame
         }
     }
 
-    internal void OpenObservedMovement(int nationId)
+    internal void OpenObservedMovement(int nationId) => OpenMovementById(nationId, domestic: false);
+    internal void OpenDomesticMovement(int nationId) => OpenMovementById(nationId, domestic: true);
+
+    private void OpenMovementById(int nationId, bool domestic)
     {
-        if (_campaign is null) return;
-        var target = _campaign.NationById(nationId);
-        if (target?.Movement is not null) ShowMovement(target);
-        else if (ObserverUiRules.IsObserving(_campaign, _observerMode)) ShowMovementDirectory();
+        var campaign = _campaign;
+        if (campaign == null || !campaign.AccessGate.TryEnterPriorityRead(60)) return;
+        try
+        {
+            var target = campaign.NationById(nationId);
+            if (target?.Movement == null)
+            {
+                if (!domestic && ObserverUiRules.IsObserving(campaign, _observerMode)) ShowMovementDirectory();
+                return;
+            }
+            if (domestic)
+            {
+                if (target.Movement.Dissolved) return;
+                CloseDiplomacyScreen();
+            }
+            ShowMovement(target);
+            if (domestic) RestoreMovementViewport(nationId, fromTop: true);
+        }
+        finally { campaign.ExitRead(); }
     }
 
     /// <summary>Whether a dossier or the army panel stood open on the last frame.</summary>

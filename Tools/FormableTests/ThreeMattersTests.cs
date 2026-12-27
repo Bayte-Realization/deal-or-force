@@ -327,7 +327,9 @@ static class ThreeMattersTests
         var matters = Source("Scripts/ui/Shell/ShellAlertColumnMatters.cs");
         Check(column.Contains("partial class ShellAlertColumnView") && matters.Contains("partial class ShellAlertColumnView"), "the column is one view in two files");
         Check(matters.Contains("\"ShellMattersMore\"") && matters.Contains("\"ShellMattersRest\"") && matters.Contains("matter.more"), "it has the more row and the list behind it");
-        Check(matters.Contains("MattersTouch ? 54f") && matters.Contains("MattersTouch ? 44f"), "rows are finger-sized on a phone");
+        Check(matters.Contains("MattersTouch ? (_outlinerOpen ? 48f : 54f)") &&
+              matters.Contains("RestRowHeight => MattersTouch ? 44f"),
+            "touch rows keep 54 pixels folded, 48 alongside the watch list and 44 in the overflow");
         Check(matters.Contains("_mattersObserving ? 0 : _snoozes.Count") && column.Contains("SyncMattersSeat(world, player, isObs);"),
             "what a player has hidden is not shown to a watcher, and another seat starts clean");
         Check(column.Contains("_ctx.OpenDefconOverview?.Invoke()") && column.Contains("_ctx.ShowCountryOnMap?.Invoke(targetId)"), "a watcher's matters lead somewhere");

@@ -237,9 +237,18 @@ static class UiFeaturePassTests
     private static void RunMovementReadFenceTests(string root)
     {
         var movementCs = Read(root, "Scripts/ui/MovementUI.cs");
-        Check(Regex.IsMatch(movementCs,
-                @"RefreshMovementPanel\(\)\s*\{[\s\S]{0,260}campaign\.TryEnterRead\(0, true\)[\s\S]{0,220}RefreshMovementPanelCore\(nation\);[\s\S]{0,120}finally[\s\S]{0,80}campaign\.ExitRead\(\);"),
-            "MovementUI.RefreshMovementPanel guards all campaign reads via TryEnterRead/finally ExitRead");
+        // Check the two paths inside the same read fence. A character-count window could
+        // skip the directory's early return or reach the next method after a reformat.
+        var refresh = Regex.Replace(movementCs, @"//[^\r\n]*|\s+", "");
+        Check(refresh.Contains(
+                "privatevoidRefreshMovementPanel(){varcampaign=_campaign;" +
+                "if(_movementRowsisnull||campaignisnull)return;" +
+                "if(!campaign.TryEnterRead(0,true))return;try{" +
+                "if(_movementDirectory){RefreshMovementDirectory();return;}" +
+                "varnation=ResolveShownMovementLocked(campaign);" +
+                "if(nation?.Movementisnotnull)RefreshMovementPanelCore(nation);" +
+                "elseHandleEmptyMovementLocked(campaign);}finally{campaign.ExitRead();}}", StringComparison.Ordinal),
+            "movement directory, dossier and observer fallback share a read lock released even on early return");
 
         // Verify read-fence behavior under write contention
         var campaign = new Campaign(91, new Defines());
@@ -283,10 +292,13 @@ static class UiFeaturePassTests
         Check(Regex.IsMatch(workPanelCs,
                 @"public void Refresh\(bool priority = false\)\s*\{\s*if \(!IsVisible \|\| _ctx\.World is not \{ \} world\) return;[\s\S]{0,450}var entered = priority\s*\?\s*world\.AccessGate\.TryEnterPriorityRead\(60\)\s*:\s*world\.TryEnterRead\(0, requestWindowOnMiss: false\);\s*if \(!entered\) return;\s*bool lost = false;\s*try\s*\{\s*var state = _mode == DossierMode\.Region \? LiveRegion\(world\) : null;\s*lost = _mode == DossierMode\.Region && state is null;\s*if \(!lost\) RefreshLocked\(world, state\);\s*\}\s*finally\s*\{\s*world\.ExitRead\(\);\s*\}\s*if \(lost\) Close\(\);"),
             "ShellWorkPanelView resolves the live region and refreshes under the read fence, closing a lost region only after release");
-        Check(workPanelCs.Contains("private (Campaign World, int Day, int Rev, int WarRev) _rankCacheStamp;") &&
-              workPanelCs.Contains("_rankCacheStamp.WarRev != world.WarRevision") &&
-              Regex.IsMatch(workPanelCs, @"fbSnap\.RankWeek\s*==\s*week\s*&&\s*fbSnap\.NationRanksById"),
-            "ShellWorkPanelView.ResolveOverallRank includes WarRevision and checks fbSnap.RankWeek == week");
+        Check(workPanelCs.Contains("var stamp = (world, world.ElapsedDays, world.MapRevision, world.WarRevision);") &&
+              workPanelCs.Contains("if (_rankCacheStamp == stamp)") &&
+              workPanelCs.Contains("snap.RankWeek == world.ElapsedDays / 7") &&
+              workPanelCs.Contains("recent && snap.RankMapRev == world.MapRevision && snap.RankWarRev == world.WarRevision") &&
+              workPanelCs.Contains("if (recent) return snap.NationRanksById.GetValueOrDefault(nationId);") &&
+              workPanelCs.Contains("ReferenceEquals(_rankCacheStamp.World, world)"),
+            "country ranks check both revisions and never fall back to another week or campaign");
 
         var orchCs = Read(root, "Scripts/ui/Shell/ShellOrchestrator.cs");
         Check(orchCs.Contains("world.StrategicRevision") &&
@@ -312,7 +324,7 @@ static class UiFeaturePassTests
         Check(Regex.IsMatch(gameCs, @"Simulation\.SpriteCatalog\.Changed\s*-=\s*ForgetFlags;\s+Simulation\.SpriteCatalog\.Changed\s*\+=\s*ForgetFlags;") &&
               Regex.IsMatch(gameCs, @"Simulation\.FlagDesignCatalog\.Changed\s*-=\s*ForgetFlags;\s+Simulation\.FlagDesignCatalog\.Changed\s*\+=\s*ForgetFlags;") &&
               gameCs.Contains("TreeExiting += OnGameTreeExiting;") &&
-              Regex.IsMatch(gameCs, @"private void OnGameTreeExiting\(\)[\s\S]{0,220}ForgetFlags[\s\S]{0,120}_shell\?\.Dispose\(\);"),
+              Regex.IsMatch(gameCs, @"private void OnGameTreeExiting\(\)\s*\{[^{}]*Simulation\.SpriteCatalog\.Changed -= ForgetFlags;\s*Simulation\.FlagDesignCatalog\.Changed -= ForgetFlags;[^{}]*_shell\?\.Dispose\(\);"),
             "DealOrForceGame deduplicates and unsubscribes catalog handlers and disposes ShellOrchestrator on TreeExiting");
 
         var compat = CompatibilityMapShader.Source;

@@ -492,13 +492,17 @@ public static class ObserverModeUiTests
         var landlessIdx = movementUi.LastIndexOf("if (!state.Landless)", Math.Max(0, incomeIdx), StringComparison.Ordinal);
         Check(landlessIdx >= 0 && landlessIdx < incomeIdx && incomeIdx < moneyIdx,
             "MovementUI preserves !state.Landless income guard");
+        var dealings = Source("Scripts/ui/MovementDealingsUI.cs");
         Check(movementUi.Contains("ObserverUiRules.PickMovementForPanel") &&
               movementUi.Contains("ShowEmptyObserverMovementPanel") &&
               Source("Scripts/ui/MovementDirectoryUI.cs").Contains("AddObservedMovementsSelector") &&
               !movementUi.Contains("AddObservedMovementsSelector") && movementUi.Contains("AddMovementDirectoryLink") &&
               movementUi.Contains("OpenObservedMovement") &&
               movementUi.Contains("CanIssueMovementOrders") &&
-              movementUi.Contains("obs.ui.movements.readonly_note"),
+              movementUi.Contains("if (!mine) BuildDealings(nation);") &&
+              dealings.Contains("if (ObserverUiRules.IsObserving(_campaign, _observerMode))") &&
+              dealings.Contains("DescribeObservedMovement(movement);") &&
+              dealings.Contains("obs.ui.movements.readonly_note"),
             "MovementUI implements observed world list, empty-state fallback, and read-only gating");
 
         // 4. Critical audited Player==null and WatchCountry read-only guards

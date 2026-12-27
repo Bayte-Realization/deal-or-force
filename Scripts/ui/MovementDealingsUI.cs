@@ -8,15 +8,6 @@ namespace DealOrForce;
 
 public partial class DealOrForceGame
 {
-    internal void OpenDomesticMovement(int nationId)
-    {
-        var group = _campaign?.NationById(nationId);
-        if (group?.Movement is not { Dissolved: false }) return;
-        CloseDiplomacyScreen();
-        ShowMovement(group);
-        RestoreMovementViewport(nationId, fromTop: true);
-    }
-
     /// <summary>What the player's own country can do about a movement it is looking at.</summary>
     private void BuildDealings(Nation movement)
     {
