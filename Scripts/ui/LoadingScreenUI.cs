@@ -232,7 +232,8 @@ public partial class DealOrForceGame
         {
             _diplomacySelectedId = previousPartner;
             _researchSelected = previousResearch;
-            _diplomacyPageKey = _diplomacyListSignature = "";
+            _diplomacyPageKey = "";
+            _diplomacyListSignature = default;
             if (IsInstanceValid(_hudLayer)) _hudLayer.Hide();
             if (IsInstanceValid(_stateAffairsLayer)) _stateAffairsLayer.Hide();
             if (IsInstanceValid(_diplomacyLayer)) _diplomacyLayer.Hide();
