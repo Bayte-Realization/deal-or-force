@@ -15,9 +15,7 @@ public static class NamedBorrowingTests
 
     private static bool Near(float x, float y) => MathF.Abs(x - y) < .00004f;
 
-    [TestSuite("--named-borrowing-only", Order = 1611, IncludeInDefaultRun = true,
-        Description = "Borrower-initiated development loans, sovereign finance entry, cash conservation, save roundtrip and real instalments.")]
-    public static void Run()
+    internal static Campaign Fresh()
     {
         var c = new Campaign(618) { ScenarioId = "named_borrowing_fixture" };
         var borrower = new Nation { Id = 0, MapIndex = 511, Tag = "BOR", Name = "Borrower",
@@ -49,6 +47,18 @@ public static class NamedBorrowingTests
         c.ConfigureSinglePlayer(borrower.Id);
         SovereignFinance.NormalizeAccounts(c);
         c.SetFeature("public_debt", true);
+        return c;
+    }
+
+    [TestSuite("--named-borrowing-only", Order = 1611, IncludeInDefaultRun = true,
+        Description = "Borrower-initiated development loans, sovereign finance entry, cash conservation, save roundtrip and real instalments.")]
+    public static void Run()
+    {
+        var c = Fresh();
+        var map = c.ProvinceMap;
+        var borrower = c.Nations[0];
+        var state = c.Nations[1];
+        var movement = c.Nations[2];
 
         void Send(NamedBorrowingCommand cmd)
         {

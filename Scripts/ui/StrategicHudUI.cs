@@ -110,7 +110,7 @@ public partial class DealOrForceGame
         var fingerprint = HashCode.Combine(
             _campaign.ElapsedDays,
             _campaign.MapRevision,
-            (player?.Id ?? -1, watchingWorld),
+            (player?.Id ?? -1, watchingWorld, _campaign.StrategicRevision, Loc.Revision),
             player is null ? _campaign.Wars.Count(war => !war.Ended) : _campaign.Wars.Count(war => !war.Ended && war.Involves(player.Id)),
             playerBattles,
             player is null ? ObserverUiRules.ObservedLandlessMovements(_campaign).Count : _campaign.Construction.Count(project => project.NationId == player.Id),

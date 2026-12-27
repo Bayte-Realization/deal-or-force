@@ -156,7 +156,8 @@ public partial class DealOrForceGame
         FinanceRow(balance, "Debt / GDP", "ratio", "Debt relative to annual output. A high ratio alone is not a default.");
         FinanceRow(balance, "Debt arrears", "interest_arrears", "Unpaid debt interest; persistent missed payments cause default.");
         FinanceRow(balance, "Public payment arrears", "spending_arrears", "Unpaid primary spending. Distinct from contractual debt default.");
-        FinanceRow(balance, "Total obligations", "obligations", "Principal and all arrears.");
+        FinanceRow(balance, "credit.balance", "contracts", "credit.balance_tip");
+        FinanceRow(balance, "Total obligations", "obligations", "credit.all_debt");
         FinanceRow(balance, "fiscal.interest", "interest", "Interest under the current budget and sovereign risk premium, per economic week.");
         FinanceRow(balance, "Interest / revenue", "service", "The share of current government revenue required by debt interest, not a share of GDP.");
         FinanceGauge(balance, "Credit confidence", "confidence");
@@ -338,7 +339,10 @@ public partial class DealOrForceGame
         FinanceValue("ratio", Fmt.Percent(s.DebtRatio(n.Gdp)));
         FinanceValue("interest_arrears", BudgetBreakdownAdapter.WeeklyMoney(s.InterestArrears));
         FinanceValue("spending_arrears", BudgetBreakdownAdapter.WeeklyMoney(s.SpendingArrears));
-        FinanceValue("obligations", BudgetBreakdownAdapter.WeeklyMoney(s.Obligations));
+        var exposure = CreditExposure.Read(world, n.Id);
+        float contracts = (float)(exposure.Bilateral + exposure.Funds);
+        FinanceValue("contracts", Fmt.Money(contracts));
+        FinanceValue("obligations", BudgetBreakdownAdapter.WeeklyMoney(s.Obligations + contracts));
         FinanceValue("interest", Loc.Format("{0} a week", BudgetBreakdownAdapter.WeeklyMoney(s.InterestPerWeek)));
         FinanceValue("service", s.RevenuePerWeek > 0 ? Fmt.Percent(s.ServiceRatio) : Tr("No current revenue"));
         FinanceValue("confidence", n.Landless ? "—" : Fmt.Percent(n.CreditConfidence));

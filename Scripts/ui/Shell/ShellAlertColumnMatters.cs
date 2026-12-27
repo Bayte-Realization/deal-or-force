@@ -21,7 +21,7 @@ internal sealed partial class ShellAlertColumnView
     private ScrollContainer _priorities;
 
     private bool MattersTouch => _profile?.TouchMode ?? false;
-    private float MatterRowHeight => MattersTouch ? 54f : _profile?.Compact == true ? 44f : 50f;
+    private float MatterRowHeight => MattersTouch ? (_outlinerOpen ? 48f : 54f) : _profile?.Compact == true ? 44f : 50f;
     private float RestRowHeight => MattersTouch ? 44f : _profile?.Compact == true ? 28f : 32f;
 
     private void HashMatters(ShellAlertSnapshot snap, ref HashCode hc)

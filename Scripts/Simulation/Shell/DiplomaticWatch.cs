@@ -6,14 +6,17 @@ namespace DealOrForce.Simulation.Shell;
 /// <summary>One read-only view for both HUDs. Only own missions and shared programmes are visible.</summary>
 public static class DiplomaticWatch
 {
-    public static IReadOnlyList<ShellOutlinerRow> Rows(Campaign c, Nation player)
+    public static IReadOnlyList<ShellOutlinerRow> Rows(Campaign c, Nation player) => Rows(c, player, out _);
+
+    internal static IReadOnlyList<ShellOutlinerRow> Rows(Campaign c, Nation player, out List<ShellOutlinerRow> credit)
     {
+        credit = null;
         if (player is null || c is null || c.ObserverMode) return Array.Empty<ShellOutlinerRow>();
         List<ShellOutlinerRow> rows = null;
         // Bound by the roster, not the number of active and dormant relationships.
         foreach (var target in c.Nations)
         {
-            if (target.Id == player.Id) continue;
+            if (target == null || target.Id == player.Id) continue;
             var tie = CampaignDiplomacy.Peek(c, player.Id, target.Id);
             if (tie is null) continue;
             if (DiplomaticOutreach.Of(tie, player.Id) is { } mission &&
@@ -21,7 +24,10 @@ public static class DiplomaticWatch
                 (rows ??= new()).Add(Mission(target, tie, mission, quote));
             if (AlliancePrograms.Active(tie))
                 (rows ??= new()).Add(Programme(c.ElapsedDays, target, tie));
+            if (tie.LoanLender >= 0 && tie.LoanOutstanding > 0)
+                (credit ??= new()).Add(CreditWatch.Between(c, player, target, tie));
         }
+        CreditWatch.AddFunds(c, player, ref credit);
         return rows is null ? Array.Empty<ShellOutlinerRow>() : rows;
     }
 

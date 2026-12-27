@@ -80,7 +80,9 @@ public partial class DealOrForceGame
             var kind = InternationalOrganizations.Charter(o.CharterId);
             var row = ActionButton(Loc.Format("{0} · {1} members", InternationalOrganizations.DisplayName(_campaign, o), o.Members.Count) +
                 (o.Dissolved ? "  ·  " + Tr("Liquidation estate") : ours ? "  ·  " + Tr("we are a member") : ""), () => {
-                _selectedOrganization = id; _organizationConfirmation = ""; RefreshConflictsScreen(true);
+                _selectedOrganization = id; _organizationConfirmation = "";
+                _conflictsPageScroll.ScrollVertical = 0;
+                RefreshConflictsScreen(true);
             }, 0, 38, iconPath: OrganizationIcon(o));
             row.Name = "Organization_" + id; row.ClipText = true;
             row.TooltipText = Ui.Tip(InternationalOrganizations.DisplayName(_campaign, o) + "\n" + Tr(kind?.Name ?? "") + "\n" + Tr(kind?.Description ?? ""));
@@ -151,12 +153,13 @@ public partial class DealOrForceGame
 
     private void OrganizationAction(OrganizationCommand command, string confirmation = "")
     {
-        if (_observerMode) { _conflictsFeedback.Text = Tr("Observer mode cannot issue diplomatic orders."); return; }
+        if (_observerMode || _campaign.ObserverMode) { _conflictsFeedback.Text = Tr("Observer mode cannot issue diplomatic orders."); return; }
         var refusal = InternationalOrganizations.Refusal(_campaign, command);
         if (refusal.Length > 0) { _organizationConfirmation = ""; _conflictsFeedback.Text = refusal; return; }
         if (confirmation.Length > 0 && _organizationConfirmation != confirmation)
         { _organizationConfirmation = confirmation; _conflictsFeedback.Text = Tr("Press again to confirm."); return; }
-        _organizationConfirmation = ""; _campaign.Commands.Enqueue(command); _campaign.Commands.ApplyAll(_campaign);
+        _organizationConfirmation = "";
+        CommitImmediateCampaignCommand(command);
         if (command.Action == "create" && command.Changed)
         { _selectedOrganization = _campaign.Organizations.Last().Id; _organizationDraftName = ""; }
         RefreshConflictsScreen(true);
@@ -180,10 +183,7 @@ public partial class DealOrForceGame
             if (writtenOff > 0f)
                 _conflictsPage.AddChild(WrappedUltimatumText(Loc.Format("movement.fund.writeoff", Fmt.Money(writtenOff)), 15));
             foreach (var loan in o.Loans.Where(l => l.BorrowerId == debtor.Id && l.Remaining > 0f))
-                _conflictsPage.AddChild(WrappedUltimatumText(Loc.Format(
-                    "Common-fund loan: {0} remaining of {1}; next review in {2} days.",
-                    Fmt.Money(loan.Remaining), Fmt.Money(loan.Total),
-                    Math.Max(0, loan.NextReviewDay - _campaign.ElapsedDays)), 15));
+                AddFundPayment(o, loan, debtor);
         }
         if (o.Dissolved)
         {
@@ -311,9 +311,8 @@ public partial class DealOrForceGame
                 Math.Max(0, m.EndsDay - _campaign.ElapsedDays), m.Votes.Count(v => v.Value), o.Members.Count), 15));
             if (m.Kind == "grant") _conflictsPage.AddChild(Title(Fmt.Money(m.Amount), 16, Ui.Colour("text.accent")));
             if (m.Kind == OrganizationLoans.Kind)
-                _conflictsPage.AddChild(WrappedUltimatumText(Loc.Format(
-                    "Advance: {0}. Total to repay: {1} over 52 weeks (5% fixed). The borrower must still vote yes.",
-                    Fmt.Money(m.Amount), Fmt.Money(OrganizationLoans.Total(m.Amount))), 15));
+                _conflictsPage.AddChild(WrappedUltimatumText(
+                    CreditTermsText.Fund(FundTerms.From(m), m.Amount) + " " + Tr("credit.fund_vote"), 15));
             foreach (var yes in new[] { true, false })
             {
                 var captured = yes;
@@ -329,29 +328,11 @@ public partial class DealOrForceGame
             var targets = new OptionButton { Name = "OrganizationMotionTarget", CustomMinimumSize = new(0, 36) };
             foreach (var n in countries) targets.AddItem(n.DisplayName); _conflictsPage.AddChild(targets);
             _conflictsPage.AddChild(Caption("Proposed grant or own loan · billions of dollars"));
-            var amount = new SpinBox { Name = "OrganizationGrantAmount", MinValue = 0, MaxValue = o.Budget, Step = .01, CustomMinimumSize = new(0, 36),
+            var amount = new SpinBox { Name = "OrganizationGrantAmount", MinValue = 0, MaxValue = o.Budget, Step = .001, CustomMinimumSize = new(0, FundTarget),
                 TooltipText = Ui.Tip(Tr("Amount in billions of dollars. A grant or loan is paid from the existing common fund only after approval.")) };
             _conflictsPage.AddChild(amount);
             if (_campaign.FeatureEnabled("public_debt"))
-            {
-                var loanTerms = WrappedUltimatumText("", 14);
-                void UpdateLoanTerms() => loanTerms.Text = Loc.Format(
-                    "Loan for your country: {0} now, {1} to repay over 52 weeks (5% fixed).",
-                    Fmt.Money((float)amount.Value), Fmt.Money(OrganizationLoans.Total((float)amount.Value)));
-                amount.ValueChanged += _ => UpdateLoanTerms();
-                UpdateLoanTerms();
-                _conflictsPage.AddChild(loanTerms);
-                var requestLoan = ActionButton("Request a common-fund loan", () =>
-                {
-                    var requested = (float)amount.Value;
-                    OrganizationAction(new OrganizationCommand { IssuerId = player.Id, OrganizationId = o.Id,
-                        Action = "propose", Kind = OrganizationLoans.Kind, TargetId = player.Id, Amount = requested },
-                        "loan:" + o.Id + ":" + requested);
-                }, 0, 34, iconPath: Icon("decisions"));
-                requestLoan.Name = "RequestOrganizationLoan";
-                requestLoan.Disabled = observing;
-                _conflictsPage.AddChild(requestLoan);
-            }
+                AddCommonFundRequest(o, player, amount, observing);
             foreach (var kind in new[] { "admission", "grant", "sanction", "lift_sanction", "suspend", "expel", "readmit" })
             {
                 var captured = kind;

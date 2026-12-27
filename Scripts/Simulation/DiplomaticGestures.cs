@@ -72,6 +72,7 @@ public sealed partial class DiplomaticRelation
     public float LoanOutstanding;
     public float LoanWeekly;
     public int LoanMissedWeeks;
+    public ContractSchedule Schedule;
 }
 
 /// <summary>
@@ -434,6 +435,7 @@ public static class DiplomaticGestures
     {
         { var before = lender.Treasury; lender.Treasury -= amount; MoneyLedger.Book(lender, MoneyFlow.ForeignAid, lender.Treasury - before); }
         { var before = borrower.Treasury; borrower.Treasury += amount; MoneyLedger.Book(borrower, borrowerFlow, borrower.Treasury - before); }
+        relation.Schedule = null;
         relation.LoanLender = lender.Id;
         relation.LoanOutstanding = total;
         relation.LoanWeekly = total / Math.Max(1, weeks);
@@ -442,22 +444,9 @@ public static class DiplomaticGestures
         c.Chronicle.Record(c, "development_loan", lender.Id, borrower.Id, Fmt.Money(amount));
     }
 
-    internal static bool PayDevelopmentLoan(DiplomaticRelation relation, Nation lender, Nation borrower,
-        float due, bool scheduled)
-    {
-        if (due <= 0f || due > borrower.Treasury || !float.IsFinite(borrower.Treasury) ||
-            !float.IsFinite(lender.Treasury + due)) return false;
-        { var before = borrower.Treasury; borrower.Treasury -= due; MoneyLedger.Book(borrower, MoneyFlow.StateLoans, borrower.Treasury - before); }
-        { var before = lender.Treasury; lender.Treasury += due; MoneyLedger.Book(lender, MoneyFlow.StateLoans, lender.Treasury - before); }
-        relation.LoanOutstanding = MathF.Max(0f, relation.LoanOutstanding - due);
-        // Small voluntary payments cannot indefinitely reset the regular missed-instalment count.
-        if (scheduled || due >= relation.LoanWeekly) relation.LoanMissedWeeks = 0;
-        if (relation.LoanOutstanding <= 0.0001f) CloseLoan(relation);
-        return true;
-    }
-
     internal static void CloseLoan(DiplomaticRelation relation)
     {
+        relation.Schedule = null;
         relation.LoanLender = -1;
         relation.LoanOutstanding = relation.LoanWeekly = 0f;
         relation.LoanMissedWeeks = 0;
@@ -481,20 +470,7 @@ public static class DiplomaticGestures
         foreach (var relation in c.Relations.Values)
         {
             if (++scanned % 256 == 0) yield return 0;
-            if (relation.LoanLender < 0 || relation.LoanOutstanding <= 0f) continue;
-            var lender = c.NationById(relation.LoanLender);
-            var borrower = c.NationById(relation.LoanLender == relation.A ? relation.B : relation.A);
-            if (lender is null || borrower is null || borrower.Landless || borrower.Population <= 0)
-            {
-                CloseLoan(relation);
-                continue;
-            }
-            var due = MathF.Min(relation.LoanWeekly, relation.LoanOutstanding);
-            if (PayDevelopmentLoan(relation, lender, borrower, due, scheduled: true)) continue;
-            if (++relation.LoanMissedWeeks < Math.Max(1, c.Defines.LoanDefaultWeeks)) continue;
-            OpinionSystem.Remember(c, relation, "defaulted_on_loan");
-            c.Chronicle.Record(c, "loan_default", borrower.Id, lender.Id, Fmt.Money(relation.LoanOutstanding));
-            CloseLoan(relation);
+            DevelopmentLoans.Service(c, relation);
         }
     }
 

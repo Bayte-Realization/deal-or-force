@@ -1,0 +1,7 @@
+{
+  "ContractTariffShare": 0.2,
+  "ContractTailWeeks": 13,
+  "ContractEducationFloor": 0.04,
+  "ContractEducationDiscount": 0.5,
+  "ContractCreditLimit": 0.05
+}

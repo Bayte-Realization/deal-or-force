@@ -424,6 +424,7 @@ public static class NumericIntegrity
         if (!float.IsFinite(r.AllianceProgramWeeklyCost)) return Bad("relation", "", nameof(r.AllianceProgramWeeklyCost), r.AllianceProgramWeeklyCost);
         if (!float.IsFinite(r.AllianceProgramTrustBudget)) return Bad("relation", "", nameof(r.AllianceProgramTrustBudget), r.AllianceProgramTrustBudget);
         if (!float.IsFinite(r.LoanOutstanding)) return Bad("relation", "", nameof(r.LoanOutstanding), r.LoanOutstanding);
+        if (r.Schedule is { } contract && !contract.Valid()) return Bad("relation", "", nameof(r.Schedule), r.LoanOutstanding);
         if (!float.IsFinite(r.LoanWeekly)) return Bad("relation", "", nameof(r.LoanWeekly), r.LoanWeekly);
         if (!float.IsFinite(r.Tension)) return Bad("relation", "", nameof(r.Tension), r.Tension);
         if (!float.IsFinite(r.StructuralTension)) return Bad("relation", "", nameof(r.StructuralTension), r.StructuralTension);

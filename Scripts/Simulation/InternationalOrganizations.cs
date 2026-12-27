@@ -23,6 +23,7 @@ public sealed class OrganizationDoctrine
 public sealed class OrganizationMotion
 {
     public int Id, ProposerId, TargetId, EndsDay;
+    public int LoanWeeks, LoanGrace;
     public string Kind = "", Subject = "";
     public float Amount;
     public Dictionary<int, bool> Votes = new();
@@ -399,6 +400,7 @@ public static class InternationalOrganizations
         if (c is null || !c.FeatureEnabled("organizations")) return Loc.Get("International organizations are disabled.");
         var n = c.NationById(cmd.IssuerId);
         if (!Eligible(c, n)) return Loc.Get("Only a country with land of its own can take part.");
+        if (cmd.Action == OrganizationLoans.Repayment) return OrganizationLoans.Repay(c, cmd, n, commit: false);
         var ownCount = Memberships(c, n.Id).Count();
         if (cmd.Action == "create")
         {
@@ -470,7 +472,7 @@ public static class InternationalOrganizations
             return "";
         }
         var target = c.NationById(cmd.TargetId);
-        if (cmd.Kind == OrganizationLoans.Kind) return OrganizationLoans.Refusal(c, org, target, n.Id, cmd.Amount);
+        if (cmd.Kind == OrganizationLoans.Kind) return OrganizationLoans.Refusal(c, org, target, n.Id, cmd.Amount, FundTerms.From(cmd));
         if (!Eligible(c, target)) return Loc.Get("Choose a living country.");
         if (cmd.Kind is "suspend" or "expel" or "readmit")
         {
@@ -551,6 +553,9 @@ public static class InternationalOrganizations
                     org.Cohesion = Math.Max(0, org.Cohesion - .05f);
                     if (org.Members.Count == 0) { n.Treasury += org.Budget; MoneyLedger.Book(n, MoneyFlow.Organizations, org.Budget); OrganizationLedger.Book(org, OrganizationFlow.Returned, -org.Budget); org.Budget = 0; org.Dissolved = true; org.Motion = null; }
                     break;
+                case OrganizationLoans.Repayment:
+                    cmd.Changed = OrganizationLoans.Repay(c, cmd, n, commit: true).Length == 0;
+                    return;
                 case "vote": org.Motion.Votes[n.Id] = cmd.Yes; break;
                 case "demand_terms": OrganizationCrises.Demand(c, org, n); break;
                 case "concede": OrganizationCrises.Concede(c, org, n); break;
@@ -561,6 +566,8 @@ public static class InternationalOrganizations
                     break;
                 case "propose": org.Motion = new OrganizationMotion { Id = org.NextMotionId++, ProposerId = n.Id,
                     TargetId = cmd.TargetId, Kind = cmd.Kind, Subject = cmd.Subject ?? "", Amount = cmd.Amount,
+                    LoanWeeks = cmd.Kind == OrganizationLoans.Kind ? cmd.LoanWeeks : 0,
+                    LoanGrace = cmd.Kind == OrganizationLoans.Kind ? cmd.LoanGrace : 0,
                     EndsDay = c.ElapsedDays + Charter(org.CharterId).VoteDays, Votes = new() { [n.Id] = true } }; break;
             }
         }
@@ -587,6 +594,7 @@ public static class InternationalOrganizations
         }
         var target = c.NationById(m.TargetId);
         if (!Eligible(c, target)) return false;
+        if (m.Kind == OrganizationLoans.Kind) return OrganizationLoans.Supports(c, org, voter, target, m);
         if (m.Kind == "admission") return !CampaignDiplomacy.AtWar(c, voter.Id, target.Id) &&
             (CampaignDiplomacy.Peek(c, voter.Id, target.Id)?.Opinion ?? 0) >= -10;
         if (m.Kind == "sanction")
@@ -1093,6 +1101,9 @@ public sealed class OrganizationCommand : ICampaignCommand
     public int OrganizationId { get; init; }
     public int TargetId { get; init; } = -1;
     public int MotionId { get; init; } = -1;
+    public int LoanWeeks { get; init; }
+    public int LoanGrace { get; init; }
+    public float ExpectedLoanBalance { get; init; }
     public int WarId { get; init; } = -1;
     public string Action { get; init; } = "";
     public string Name { get; init; } = "";

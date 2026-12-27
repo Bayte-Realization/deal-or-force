@@ -46,7 +46,7 @@ public partial class DealOrForceGame
         var panel = TexturedPanel(_conflictsLayer);
         panel.Name = "ConflictsPanel";
         Ui.Place(panel, "modal.conflicts");
-        var rows = PanelRows(panel, 22, 16, 9);
+        var rows = IsTouchPrimaryUi ? PanelRows(panel, 12, 8, 5) : PanelRows(panel, 22, 16, 9);
 
         var toWars = ActionButton("Wars", () => { CloseConflictsScreen(); OpenWarLedger(); }, 0, 32,
             iconPath: "res://game/gfx/interface/icons/icon_wars.png");
@@ -70,13 +70,18 @@ public partial class DealOrForceGame
             tab.Name = "ConflictTab" + index;
             tab.SetMeta("atlas_tab_button", true);
             tab.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            // HeaderFit needs the translated width. A clipped button otherwise
+            // reports only its frame, letting six labels dock in half a row.
+            tab.ClipText = false;
+            tab.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+            if (IsTouchPrimaryUi) tab.CustomMinimumSize = new Vector2(0, 44);
             tab.TooltipText = Ui.Tip(Tr(ConflictTabNames[index]));
             StyleButton(tab, index == _conflictTab);
             _conflictTabs[index] = tab;
         }
 
         var body = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
-        body.AddThemeConstantOverride("separation", 16);
+        body.AddThemeConstantOverride("separation", IsTouchPrimaryUi ? 9 : 16);
         rows.AddChild(body);
 
         var listDeck = new VBoxContainer
@@ -126,7 +131,7 @@ public partial class DealOrForceGame
         };
         pagePanel.AddChild(_conflictsPageScroll);
         _conflictsPage = new VBoxContainer { Name = "ConflictsPage", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _conflictsPage.AddThemeConstantOverride("separation", 10);
+        _conflictsPage.AddThemeConstantOverride("separation", IsTouchPrimaryUi ? 6 : 10);
         _conflictsPageScroll.AddChild(_conflictsPage);
 
         _conflictsFeedback = Title("", 13, Ui.Colour("text.accent"));
@@ -174,6 +179,7 @@ public partial class DealOrForceGame
         _conflictsSummary.Text = Simulation.Loc.Format(
             "{0} standoffs in the world: {1} in crisis, {2} with armed clashes. {3} wars, {4} of them with foreign backers.",
             hot.Count, crises, clashes, wars.Count, backed);
+        _conflictsSummary.Visible = !IsTouchPrimaryUi || _conflictTab != 4;
 
         var scroll = _conflictsListScroll.ScrollVertical;
         if (_conflictTab is 0 or 1 or 2) RefreshConflictIndex(hot, wars);

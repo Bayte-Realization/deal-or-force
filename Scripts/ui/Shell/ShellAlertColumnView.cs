@@ -170,7 +170,7 @@ internal sealed partial class ShellAlertColumnView
 
     private void BuildOutlinerSection()
     {
-        _outlinerToggleBtn = MakeRowButton("ShellOutlinerToggle", 30);
+        _outlinerToggleBtn = MakeRowButton("ShellOutlinerToggle", Platform.PlatformProfile.Current?.IsTouchPrimary == true ? 44 : 30);
         _outlinerToggleBtn.Pressed += ToggleOutliner;
         _outlinerToggleBtn.TooltipText = Ui.Tip(Loc.Get("Toggle Watching outliner (J)"));
         _sheetStack.AddChild(_outlinerToggleBtn);
@@ -742,6 +742,8 @@ internal sealed partial class ShellAlertColumnView
         if (screen == "Defcon") { _ctx.OpenDefconOverview?.Invoke(); return; }
         if (screen == "Place") { _ctx.ShowCountryOnMap?.Invoke(targetId); return; }
         if (screen == "SovereignFinance") { _ctx.OpenSovereignFinance?.Invoke(); return; }
+        if (screen == "ContractLoan") { _ctx.OpenContractLoan?.Invoke(targetId); return; }
+        if (screen == "ContractFund") { _ctx.OpenContractFund?.Invoke(targetId); return; }
         if (screen == "GrandProjects") { _ctx.OpenGrandProjects?.Invoke(); return; }
         _ctx.OpenScreen?.Invoke(screen);
     }

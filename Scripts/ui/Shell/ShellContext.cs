@@ -88,6 +88,8 @@ internal sealed class ShellContext
     public Action OpenWarLedger { get; set; }
     public Action<int> ShowWarDetail { get; set; }
     public Action OpenSovereignFinance { get; set; }
+    public Action<int> OpenContractLoan { get; set; }
+    public Action<int> OpenContractFund { get; set; }
     public Action OpenMonetaryPolicy { get; set; }
     public Action<int> OpenCountryRankings { get; set; }
     public Action<int> OpenRecruitment { get; set; }

@@ -6,6 +6,17 @@ namespace DealOrForce.Simulation;
 
 public static partial class CampaignFingerprint
 {
+    private static void MixCredit(ref ulong hash, ContractSchedule plan)
+    {
+        MixText(ref hash, "named_contract_v1");
+        Mix(ref hash, (int)plan.Plan); Mix(ref hash, plan.IssuedDay); Mix(ref hash, plan.NextDay);
+        Mix(ref hash, plan.Weeks); Mix(ref hash, plan.PaidWeeks); Mix(ref hash, plan.TailWeeks);
+        MixFloat(ref hash, plan.Advance); MixFloat(ref hash, plan.Total); MixFloat(ref hash, plan.PriceCeiling);
+        MixFloat(ref hash, plan.Condition); Mix(ref hash, plan.WarningDay); Mix(ref hash, plan.Repriced ? 1 : 0);
+        MixFloat(ref hash, plan.LastPaid); Mix(ref hash, plan.LastPaidDay);
+        MixFloat(ref hash, plan.BorrowerCarry); MixFloat(ref hash, plan.LenderCarry);
+    }
+
     private static void MixImage(ref ulong hash, PublicImage image)
     {
         Mix(ref hash, image is null ? 0 : 1);
@@ -227,6 +238,7 @@ public static partial class CampaignFingerprint
         }
         if (r.LoanLender >= 0)
         { MixText(ref hash, "development_loan"); Mix(ref hash, r.LoanLender); MixFloat(ref hash, r.LoanOutstanding); MixFloat(ref hash, r.LoanWeekly); Mix(ref hash, r.LoanMissedWeeks); }
+        if (r.Schedule is { } plan) MixCredit(ref hash, plan);
         MixFloat(ref hash, r.Tension); MixFloat(ref hash, r.StructuralTension); MixFloat(ref hash, r.TensionBaseline);
         MixFloat(ref hash, r.TensionAnchor); MixFloat(ref hash, r.GrievanceA); MixFloat(ref hash, r.GrievanceB);
         Mix(ref hash, r.TensionStage); Mix(ref hash, r.LastIncidentDay); Mix(ref hash, r.TalksUntilDay); Mix(ref hash, r.LastTalksDay);
@@ -261,6 +273,8 @@ public static partial class CampaignFingerprint
             {
                 Mix(ref hash, m.Id); Mix(ref hash, m.ProposerId); Mix(ref hash, m.TargetId); Mix(ref hash, m.EndsDay);
                 MixText(ref hash, m.Kind); MixFloat(ref hash, m.Amount);
+                if (m.LoanWeeks != 0 || m.LoanGrace != 0)
+                { MixText(ref hash, "fund_terms"); Mix(ref hash, m.LoanWeeks); Mix(ref hash, m.LoanGrace); }
                 if (!string.IsNullOrEmpty(m.Subject)) { MixText(ref hash, "motion_subject"); MixText(ref hash, m.Subject); }
                 foreach (var v in m.Votes.OrderBy(v => v.Key)) { Mix(ref hash, v.Key); Mix(ref hash, v.Value ? 1 : 0); }
             }
@@ -272,6 +286,8 @@ public static partial class CampaignFingerprint
                     Mix(ref hash, loan.MotionId); Mix(ref hash, loan.BorrowerId); Mix(ref hash, loan.IssuedDay);
                     Mix(ref hash, loan.NextReviewDay); MixFloat(ref hash, loan.Principal);
                     MixFloat(ref hash, loan.Total); MixFloat(ref hash, loan.Remaining);
+                    if (loan.LoanWeeks != 0 || loan.LoanGrace != 0)
+                    { MixText(ref hash, "fund_terms"); Mix(ref hash, loan.LoanWeeks); Mix(ref hash, loan.LoanGrace); }
                     if (loan.WrittenOff > 0) { MixText(ref hash, "written_off"); MixFloat(ref hash, loan.WrittenOff); }
                 }
             }

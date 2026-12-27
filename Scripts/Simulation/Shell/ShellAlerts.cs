@@ -266,9 +266,11 @@ public static class ShellAlerts
         IReadOnlySet<Commodity> watchedGoods)
     {
         var groups = new List<ShellOutlinerGroup>();
-        var diplomatic = DiplomaticWatch.Rows(campaign, nation);
+        var diplomatic = DiplomaticWatch.Rows(campaign, nation, out var credit);
         if (diplomatic.Count > 0)
             groups.Add(new("diplomatic_work", Loc.Get("watch.diplomacy"), diplomatic));
+        if (credit is { Count: > 0 })
+            groups.Add(new("contract_credit", Loc.Get("credit.outliner"), credit));
 
         // Wars group (deduplicated against "war:<id>" alert rows)
         var warRows = new List<ShellOutlinerRow>();

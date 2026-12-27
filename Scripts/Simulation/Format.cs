@@ -51,6 +51,15 @@ public static class Fmt
     public static string MoneyExact(float billions) =>
         (billions < 0f ? "−" : "") + Unit("fmt.money.B", "${0}B", MathF.Abs(billions).ToString("N2", Digits));
 
+    /// <summary>Whole currency units for contracts. A $1m payment must never
+    /// be rounded to $0.00B. Decimal conversion also drops binary input noise.</summary>
+    public static string ContractMoney(float billions)
+    {
+        if (!float.IsFinite(billions) || MathF.Abs(billions) > 1e18f) return "—";
+        var amount = decimal.Round((decimal)billions * 1000000000m, 0, MidpointRounding.AwayFromZero);
+        return Unit("fmt.money.zero", "${0}", amount.ToString("N0", Digits));
+    }
+
     /// <summary>A head count, at the largest unit that keeps it short.</summary>
     public static string People(double count)
     {

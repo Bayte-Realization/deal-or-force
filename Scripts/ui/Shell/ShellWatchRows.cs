@@ -49,7 +49,7 @@ internal static class WatchLine
             box.AddChild(Text(row.Detail, font, size, row.Severity == ShellAlertSeverity.Warning
                 ? "shell.state.warning_text" : "shell.paper_muted", true));
             box.OffsetBottom = -4;
-            var height = Math.Max(compact ? 43 : 48, MathF.Ceiling(font.GetHeight(titleSize) + font.GetHeight(size)) + 8);
+            var height = Math.Max(compact ? 44 : 48, MathF.Ceiling(font.GetHeight(titleSize) + font.GetHeight(size)) + 8);
             button.CustomMinimumSize = new Vector2(0, height);
             heading += "\n" + row.Detail;
         }

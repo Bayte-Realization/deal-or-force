@@ -30,14 +30,25 @@ public partial class DealOrForceGame
 
     private bool AddDiplomaticWatch(Nation player)
     {
-        var rows = DiplomaticWatch.Rows(_campaign, player);
-        if (rows.Count == 0) return false;
-        AddOutlinerHeader("DIPLOMACY");
+        var rows = DiplomaticWatch.Rows(_campaign, player, out var credit);
+        if (rows.Count == 0 && credit == null) return false;
+        if (rows.Count > 0) AddOutlinerHeader("DIPLOMACY");
         foreach (var row in rows)
         {
             var button = AddOutlinerButton("", () =>
             {
                 if (_campaign.NationById(row.TargetId) is { } partner) OpenDiplomacyScreenFor(partner);
+            }, row.Hint);
+            WatchLine.Fill(button, row, true, PresentationFonts.For("shell.sans"));
+        }
+        if (credit == null) return true;
+        AddOutlinerHeader("credit.outliner");
+        foreach (var row in credit)
+        {
+            var button = AddOutlinerButton("", () =>
+            {
+                if (row.RouteKind == "ContractFund") OpenLoanFund(row.TargetId);
+                else OpenLoanAccount(row.TargetId);
             }, row.Hint);
             WatchLine.Fill(button, row, true, PresentationFonts.For("shell.sans"));
         }

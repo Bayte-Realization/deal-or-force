@@ -106,7 +106,7 @@ public static class RelationDormancy
                 "GuaranteeBrokenBy" or "RivalShiftDay" or "RivalShiftPaperBy" or "RivalShiftPaperDay" or
                 "RivalShiftReason" or "CrisisOpenedDay" or
                 "DiplomaticActBy" or "DiplomaticActDay" or "DiplomaticActKind" or
-                "LoanLender" or "LoanWeekly" or "LoanMissedWeeks" or
+                "LoanLender" or "LoanWeekly" or "LoanMissedWeeks" or "Schedule" or
                 "MissionByA" or "MissionByB" or
                 "TensionStage" or "TensionStageDay" or "QuarrelRefusalDay" or "QuarrelClaimDay" or
                 "QuarrelRivalDay" or "QuarrelBorderDay" or "LastIncidentDay" or "LastIncident" or
@@ -170,7 +170,7 @@ public static class RelationDormancy
                 r.RivalShiftPaperDay != -9999 || !string.Equals(r.RivalShiftReason, "", StringComparison.Ordinal) ||
                 r.CrisisOpenedDay != -1 ||
                 r.DiplomaticActBy != -1 || r.DiplomaticActDay != -9999 || r.DiplomaticActKind != -1 ||
-                r.LoanLender != -1 || r.LoanWeekly != 0f || r.LoanMissedWeeks != 0 ||
+                r.LoanLender != -1 || r.LoanWeekly != 0f || r.LoanMissedWeeks != 0 || r.Schedule != null ||
                 r.MissionByA is not null || r.MissionByB is not null ||
                 r.TensionStage != 0 || r.TensionStageDay != -9999 ||
                 r.QuarrelRefusalDay != 0 || r.QuarrelClaimDay != 0 || r.QuarrelRivalDay != 0 || r.QuarrelBorderDay != 0 ||
@@ -209,7 +209,7 @@ public static class RelationDormancy
                 (r.RivalShiftPaperBy != -1 && (r.RivalShiftPaperDay < 0 || elapsed - r.RivalShiftPaperDay <= 365)) ||
                 r.CrisisOpenedDay >= 0 ||
                 r.DiplomaticActBy != -1 || WithinAge(elapsed, r.DiplomaticActDay, 365) || r.DiplomaticActKind != -1 ||
-                r.LoanLender != -1 || r.LoanWeekly != 0f || r.LoanMissedWeeks != 0 ||
+                r.LoanLender != -1 || r.LoanWeekly != 0f || r.LoanMissedWeeks != 0 || r.Schedule != null ||
                 r.MissionByA is not null || r.MissionByB is not null ||
                 r.TensionStage != 0 || WithinAge(elapsed, r.TensionStageDay, 365) ||
                 PositiveWithinAge(elapsed, r.QuarrelRefusalDay, 730) ||

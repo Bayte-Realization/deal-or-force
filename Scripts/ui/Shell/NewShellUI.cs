@@ -134,6 +134,8 @@ public partial class DealOrForceGame
         ctx.OpenWarLedger = OpenWarLedger;
         ctx.ShowWarDetail = ShowWarLedgerDetail;
         ctx.OpenSovereignFinance = OpenSovereignFinance;
+        ctx.OpenContractLoan = OpenLoanAccount;
+        ctx.OpenContractFund = OpenLoanFund;
         ctx.OpenMonetaryPolicy = OpenMonetaryPolicy;
         ctx.OpenCountryRankings = OpenCountryRankings;
         ctx.OpenRecruitment = region => OpenRecruitment(region);

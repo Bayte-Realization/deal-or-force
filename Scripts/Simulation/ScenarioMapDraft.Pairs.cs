@@ -116,6 +116,11 @@ public sealed partial class ScenarioMapDraft
         if (edited.LoanOutstanding < 0 || !float.IsFinite(edited.LoanOutstanding) ||
             edited.LoanOutstanding > 0 && edited.LoanLender != edited.A && edited.LoanLender != edited.B)
             throw ScenarioSnapshotTerms.Invalid("LoanOutstanding");
+        if (edited.Schedule is { } schedule && (!schedule.Valid() || edited.LoanOutstanding <= 0 ||
+            edited.LoanOutstanding > schedule.PriceCeiling + .000001f))
+            throw ScenarioSnapshotTerms.Invalid("Schedule");
+        if (edited.LoanWeekly < 0 || !float.IsFinite(edited.LoanWeekly) || edited.LoanMissedWeeks < 0)
+            throw ScenarioSnapshotTerms.Invalid("LoanWeekly");
         if (edited.TradeAgreement != (edited.Trade is not null) ||
             edited.Trade is not null && TradeTerms.Sanitize(edited.Trade, edited.A, edited.B).Length != 0)
             throw ScenarioSnapshotTerms.Invalid("Trade");
