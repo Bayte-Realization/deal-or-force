@@ -44,6 +44,12 @@ static partial class ScenarioWorkshopTests
         Check(!draft.Dirty && File.ReadAllText(path) == first && !File.Exists(path + ".bak"), id + " no rewrite on save");
         var entry = Find(root, id);
         var opened = ScenarioHistoryDraft.Open(entry, root, "unused", nativeCopy: true);
+        var inherited = draft.BrowsePaths.Where(draft.IsInherited).ToList();
+        Check(draft.BrowsePaths.ToHashSet().SetEquals(opened.BrowsePaths) &&
+            inherited.All(p => opened.IsInherited(p) && opened.Text(p) == draft.Text(p)),
+            $"{id} reopens all {inherited.Count} inherited documents without importing them as overrides");
+        opened.Save();
+        Check(!inherited.Any(p => File.Exists(Path.Combine(root, p))), id + " browsing inherited files leaves them in the game");
         if (source.Id == "1619")
             Check(opened.Links("NLD", "ESP").Count(link => link.Kind == ScenarioHistoryDraft.LinkKind.Truce) == 1,
                 "the signed truce is selectable once, without the reference seed");

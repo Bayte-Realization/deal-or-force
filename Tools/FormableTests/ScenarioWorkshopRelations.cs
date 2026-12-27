@@ -109,6 +109,14 @@ static partial class ScenarioWorkshopTests
         world.AddNation(new Nation { Tag = "B", MapIndex = 2 });
         HistoryDataLoader.ApplyDiplomacy(world, """{"trade_agreements":[{"between":["A","B"],"years":-123}]}""", warnings);
         Check(warnings.Count == 1 && world.Relations.Count == 0, "bad terms create no phantom relation");
+        HistoryDataLoader.ApplyDiplomacy(world, """{"friendships":[{"between":["A","B"],"opinion":0}]}""", warnings);
+        Check(world.Relations.Count == 0, "a zero friendship is neutral, never a full bonus");
+        HistoryDataLoader.ApplyDiplomacy(world, """{"rivalries":[{"between":["A","B"],"opinion":-90}]}""", warnings);
+        var tie = world.Relations.Values.Single();
+        Check(OpinionSystem.Has(tie, "historic_rivalry"), "a non-zero rivalry is remembered");
+        HistoryDataLoader.ApplyDiplomacy(world, """{"rivalries":[{"between":["A","B"],"opinion":0}]}""", warnings);
+        Check(!OpinionSystem.Has(tie, "historic_rivalry") && tie.Stance != DiplomaticStance.Rival,
+            "zero clears the earlier historical rivalry in a later layer");
     }
 
     private static void InspectBookmarks(Campaign world)

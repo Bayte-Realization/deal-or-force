@@ -106,8 +106,10 @@ public sealed partial class ScenarioHistoryDraft
             _documents[relative] = File.ReadAllText(path);
             if (origin.InPlace) _baseline[relative] = _documents[relative];
         }
-        if (!derived) return;
-        foreach (var (key, path) in ScenarioHistorySource.StockDetails(_tableRoot, _source))
+        // A native copy owns its roster, yet 1986 still takes geography from the
+        // installed 2024 tables. Reopening must expose the same inherited files.
+        if (!derived && _source.HistoryInherits.Count == 0) return;
+        foreach (var (key, path) in ScenarioHistorySource.StockDetails(origin.StockPackage, _source, inheritedOnly: !derived))
         {
             var relative = ScenarioHistorySource.Relative(Id, key);
             if (originals.TryGetValue(key, out var actual))

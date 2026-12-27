@@ -92,15 +92,16 @@ internal sealed partial record ScenarioHistorySource
 
     // Only list a bookmark's direct history documents. A country roster CSV,
     // province ownership and the era content folders stay with the generator.
-    internal static Dictionary<string, string> StockDetails(string package, ScenarioManifest manifest)
+    internal static Dictionary<string, string> StockDetails(string package, ScenarioManifest manifest, bool inheritedOnly = false)
     {
         var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var category in Details)
         {
             if (manifest.HistoryInherits.TryGetValue(category, out var inherited))
                 foreach (var item in FolderFiles(package, category, inherited)) files[item.Key] = item.Value;
-            foreach (var item in FolderFiles(package, category, manifest.EffectiveHistoryFolder))
-                files[item.Key] = item.Value;
+            if (!inheritedOnly)
+                foreach (var item in FolderFiles(package, category, manifest.EffectiveHistoryFolder))
+                    files[item.Key] = item.Value;
         }
         return files;
     }
