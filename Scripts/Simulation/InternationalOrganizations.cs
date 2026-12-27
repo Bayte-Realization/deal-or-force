@@ -154,120 +154,6 @@ public static partial class InternationalOrganizations
             }
     }
 
-    public static float Influence(Campaign c, InternationalOrganization o, Nation n)
-    {
-        if (c is null || o is null || n is null || n.Population <= 0 || !o.Members.Contains(n.Id)) return 0f;
-        var army = 0f;
-        foreach (var a in c.Armies)
-            if (a.NationId == n.Id) army += a.Divisions * a.Strength * Math.Max(0.15f, a.Organisation);
-        var weight = Math.Max(0f, n.Gdp) * c.Defines.AiEconomicWeight + army;
-        if (n.IsSubject) weight *= 0.5f;
-        var unpaid = o.UnpaidWeeks.GetValueOrDefault(n.Id);
-        if (unpaid > 0) weight *= MathF.Max(0.25f, 1f - unpaid * 0.08f);
-        return weight;
-    }
-
-    [ThreadStatic] private static Dictionary<int, float> _memberArmyWeightsScratch;
-
-    private static Dictionary<int, float> FillMemberArmyWeights(Campaign c, InternationalOrganization o)
-    {
-        var weights = _memberArmyWeightsScratch ??= new Dictionary<int, float>();
-        weights.Clear();
-        var members = o.Members;
-        for (var i = 0; i < members.Count; i++) weights[members[i]] = 0f;
-        var armies = c.Armies;
-        for (var i = 0; i < armies.Count; i++)
-        {
-            var a = armies[i];
-            if (weights.TryGetValue(a.NationId, out var sum))
-                weights[a.NationId] = sum + a.Divisions * a.Strength * Math.Max(0.15f, a.Organisation);
-        }
-        return weights;
-    }
-
-    private static float InfluenceWithArmy(Campaign c, InternationalOrganization o, Nation n, float army)
-    {
-        var weight = Math.Max(0f, n.Gdp) * c.Defines.AiEconomicWeight + army;
-        if (n.IsSubject) weight *= 0.5f;
-        var unpaid = o.UnpaidWeeks.GetValueOrDefault(n.Id);
-        if (unpaid > 0) weight *= MathF.Max(0.25f, 1f - unpaid * 0.08f);
-        return weight;
-    }
-
-    public static Nation Leader(Campaign c, InternationalOrganization o)
-    {
-        if (c is null || o is null || o.Dissolved || o.Members.Count == 0) return null;
-        var weights = FillMemberArmyWeights(c, o);
-        Nation best = null;
-        var bestInfluence = float.NegativeInfinity;
-        var members = o.Members;
-        for (var i = 0; i < members.Count; i++)
-        {
-            var n = c.NationById(members[i]);
-            if (n is null || n.Population <= 0) continue;
-            var infl = InfluenceWithArmy(c, o, n, weights.GetValueOrDefault(n.Id));
-            if (best is null || infl > bestInfluence || (infl == bestInfluence && n.Id < best.Id))
-            {
-                best = n;
-                bestInfluence = infl;
-            }
-        }
-        return best;
-    }
-
-    public static Nation Challenger(Campaign c, InternationalOrganization o)
-    {
-        if (c is null || o is null || o.Dissolved || o.Members.Count < 2) return null;
-        var weights = FillMemberArmyWeights(c, o);
-        Nation leader = null, second = null;
-        var leadScore = float.NegativeInfinity;
-        var secondScore = float.NegativeInfinity;
-        var members = o.Members;
-        for (var i = 0; i < members.Count; i++)
-        {
-            var n = c.NationById(members[i]);
-            if (n is null || n.Population <= 0) continue;
-            var infl = InfluenceWithArmy(c, o, n, weights.GetValueOrDefault(n.Id));
-            if (leader is null || infl > leadScore || (infl == leadScore && n.Id < leader.Id))
-            {
-                second = leader;
-                secondScore = leadScore;
-                leader = n;
-                leadScore = infl;
-            }
-            else if (second is null || infl > secondScore || (infl == secondScore && n.Id < second.Id))
-            {
-                second = n;
-                secondScore = infl;
-            }
-        }
-        if (leader is null || leadScore <= 0.001f || second is null) return null;
-        return secondScore >= leadScore * 0.55f ? second : null;
-    }
-
-    public static string PreferredDoctrine(Campaign c, InternationalOrganization o, Nation n)
-    {
-        if (c is null || o is null || n is null) return "sovereign_equality";
-        var charter = Charter(o.CharterId);
-        if (charter?.Defence == true)
-        {
-            var wars = Warfare.LiveWars(c);
-            for (var i = 0; i < wars.Count; i++)
-                if (!wars[i].Ended && wars[i].Involves(n.Id))
-                    return Doctrine("integrated_command") is not null ? "integrated_command" : "sovereign_equality";
-            if (n.StrategicDoctrine.Id is "manoeuvre_warfare" or "homeland_defense")
-                return Doctrine("integrated_command") is not null ? "integrated_command" : "sovereign_equality";
-            return Doctrine("integrated_command") is not null ? "integrated_command" : "sovereign_equality";
-        }
-        if (o.CharterId == "commodity_cartel")
-            return Doctrine("cartel_quotas") is not null ? "cartel_quotas" : "sovereign_equality";
-        if (o.CharterId == "development" || n.NationalCourse.Dominant is "global_integration" or "market_reform")
-            return Doctrine("common_market") is not null ? "common_market" : "sovereign_equality";
-        if (n.NationalCourse.Dominant is "sovereign_autonomy" || n.Ideology is "nationalism" or "traditionalism")
-            return Doctrine("sovereign_equality") is not null ? "sovereign_equality" : "";
-        return Doctrine("sanctions_coordination") is not null ? "sanctions_coordination" : "sovereign_equality";
-    }
-
     public static IEnumerable<InternationalOrganization> Active(Campaign c) => c.Organizations.Where(o => !o.Dissolved);
     public static IEnumerable<InternationalOrganization> Memberships(Campaign c, int nationId) => Active(c).Where(o => o.Members.Contains(nationId));
 
@@ -411,7 +297,7 @@ public static partial class InternationalOrganizations
             if (Charter(cmd.CharterId) is null) return Loc.Get("Choose an organization charter.");
             if (string.IsNullOrWhiteSpace(cmd.Name) || cmd.Name.Trim().Length > 80 || cmd.Name.Any(char.IsControl)) return Loc.Get("Use a name of 1 to 80 characters.");
             if (Active(c).Any(o => string.Equals(o.Name, cmd.Name.Trim(), StringComparison.OrdinalIgnoreCase))) return Loc.Get("An organization already uses that name.");
-            if (ownCount >= Math.Clamp(c.Defines.OrganizationMembershipLimit, 1, 30)) return Loc.Get("This country's organization membership limit is reached.");
+            if (ownCount >= MembershipLimit(c)) return Loc.Get("This country's organization membership limit is reached.");
             if (n.Treasury < Math.Max(0, c.Defines.OrganizationFoundingDeposit)) return Loc.Get("Not enough treasury for the founding deposit.");
             if (n.PoliticalPoints < politicalCost) return Loc.Get("Not enough political capital to found an organization.");
             return "";
@@ -423,7 +309,7 @@ public static partial class InternationalOrganizations
         {
             if (member || org.Invitations.Contains(n.Id)) return Loc.Get("That country is already a member or invited.");
             if (org.Suspended.ContainsKey(n.Id)) return Loc.Get("Your country's seat is suspended; only the assembly can give it back.");
-            if (ownCount >= Math.Clamp(c.Defines.OrganizationMembershipLimit, 1, 30)) return Loc.Get("This country's organization membership limit is reached.");
+            if (ownCount >= MembershipLimit(c)) return Loc.Get("This country's organization membership limit is reached.");
             if (FightingMember(c, org, n.Id)) return Loc.Get("A country cannot join while fighting a member.");
             if (org.Motion is not null) return Loc.Get("Finish the current assembly vote first.");
             var ready = n.DecisionAvailableDay.GetValueOrDefault(ApplicationKey(org.Id));
@@ -441,7 +327,7 @@ public static partial class InternationalOrganizations
         {
             if (member || !org.Invitations.Contains(n.Id)) return Loc.Get("There is no approved invitation to answer.");
             if (cmd.Action == "decline") return "";
-            if (ownCount >= Math.Clamp(c.Defines.OrganizationMembershipLimit, 1, 30)) return Loc.Get("This country's organization membership limit is reached.");
+            if (ownCount >= MembershipLimit(c)) return Loc.Get("This country's organization membership limit is reached.");
             if (FightingMember(c, org, n.Id)) return Loc.Get("A country cannot join while fighting a member.");
             return "";
         }
@@ -576,7 +462,7 @@ public static partial class InternationalOrganizations
 
     public static bool WouldJoin(Campaign c, InternationalOrganization org, Nation target)
     {
-        if (Memberships(c, target.Id).Count() >= Math.Clamp(c.Defines.OrganizationMembershipLimit, 1, 30)) return false;
+        if (Memberships(c, target.Id).Count() >= MembershipLimit(c)) return false;
         if (FightingMember(c, org, target.Id)) return false;
         return org.Cohesion >= .35f && target.Treasury >= Dues(c, org, target) * 4 &&
             org.Members.Average(id => CampaignDiplomacy.Peek(c, id, target.Id)?.Opinion ?? 0) >= 5;
@@ -618,276 +504,6 @@ public static partial class InternationalOrganizations
     {
         var member = c.NationById(id);
         return member != null && Delegation.ComputerRuns(member, Delegation.Diplomacy) ? member : null;
-    }
-
-    [ThreadStatic] private static List<Nation> _sortedActiveNationsScratch;
-    [ThreadStatic] private static Dictionary<int, int> _membershipCountScratch;
-
-    /// <summary>
-    /// Whether most of the assembly does not yet hold an embargo on <paramref name="target"/>. Not
-    /// "every member": a member friendly to the target lifts its own embargo the week after a vote,
-    /// and an assembly that re-voted until it had none was voting the same sanctions every month.
-    /// </summary>
-    private static bool Unsanctioned(Campaign c, InternationalOrganization org, Nation target)
-    {
-        var members = 0;
-        var holding = 0;
-        foreach (var id in org.Members)
-        {
-            if (id == target.Id) continue;
-            members++;
-            if (CampaignDiplomacy.Peek(c, id, target.Id)?.EmbargoBy(id) == true) holding++;
-        }
-        return members > 0 && holding * 2 < members;
-    }
-
-    private static List<Nation> SortedActiveNations(Campaign c)
-    {
-        var list = _sortedActiveNationsScratch ??= new List<Nation>();
-        list.Clear();
-        var active = c.ActiveNations;
-        for (var i = 0; i < active.Count; i++)
-            list.Add(active[i]);
-        if (list.Count > 1) list.Sort(static (a, b) => a.Id.CompareTo(b.Id));
-        return list;
-    }
-
-    private static void FillAllMemberArmyWeights(Campaign c, List<InternationalOrganization> activeOrgs, Dictionary<int, float> weights)
-    {
-        weights.Clear();
-        var hasEligible = false;
-        for (var oi = 0; oi < activeOrgs.Count; oi++)
-        {
-            var org = activeOrgs[oi];
-            if (org.Motion is not null || org.Invitations.Count > 0 || org.Members.Count <= 1) continue;
-            var members = org.Members;
-            for (var mi = 0; mi < members.Count; mi++)
-            {
-                weights[members[mi]] = 0f;
-                hasEligible = true;
-            }
-        }
-        if (!hasEligible) return;
-        var armies = c.Armies;
-        for (var i = 0; i < armies.Count; i++)
-        {
-            var a = armies[i];
-            if (weights.TryGetValue(a.NationId, out var sum))
-                weights[a.NationId] = sum + a.Divisions * a.Strength * Math.Max(0.15f, a.Organisation);
-        }
-    }
-
-    private static Nation LeaderFromWeights(Campaign c, InternationalOrganization o, Dictionary<int, float> weights)
-    {
-        if (c is null || o is null || o.Dissolved || o.Members.Count == 0) return null;
-        if (o.Members.Count == 1)
-            return c.NationById(o.Members[0]) is { Population: > 0 } single ? single : null;
-        Nation best = null;
-        var bestInfluence = float.NegativeInfinity;
-        var members = o.Members;
-        for (var i = 0; i < members.Count; i++)
-        {
-            var n = c.NationById(members[i]);
-            if (n is null || n.Population <= 0) continue;
-            var infl = InfluenceWithArmy(c, o, n, weights.GetValueOrDefault(n.Id));
-            if (best is null || infl > bestInfluence || (infl == bestInfluence && n.Id < best.Id))
-            {
-                best = n;
-                bestInfluence = infl;
-            }
-        }
-        return best;
-    }
-
-    private static void AiInitiatives(Campaign c, List<InternationalOrganization> activeOrgs)
-    {
-        var organic = c.Defines.OrganicOrganizationReachEnabled;
-        activeOrgs.RemoveAll(static org => org.Dissolved);
-        if (activeOrgs.Count > 1) activeOrgs.Sort(static (a, b) => a.Id.CompareTo(b.Id));
-
-        var weights = _memberArmyWeightsScratch ??= new Dictionary<int, float>();
-        FillAllMemberArmyWeights(c, activeOrgs, weights);
-
-        List<Nation> sortedNations = null;
-        var liveWars = Warfare.LiveWars(c);
-        var shadowDays = c.Defines.NuclearShadowDays;
-        var maxMembership = Math.Clamp(c.Defines.OrganizationMembershipLimit, 1, 30);
-
-        for (var oi = 0; oi < activeOrgs.Count; oi++)
-        {
-            var org = activeOrgs[oi];
-            if (org.Motion is not null || org.Invitations.Count > 0) continue;
-            Nation proposer = LeaderFromWeights(c, org, weights) is { IsHuman: false, IsSubject: false } lead ? lead : null;
-            if (proposer is null)
-            {
-                for (var mi = 0; mi < org.Members.Count; mi++)
-                {
-                    if (c.NationById(org.Members[mi]) is { IsHuman: false, IsSubject: false } cand)
-                    { proposer = cand; break; }
-                }
-            }
-            if (proposer is null || (c.ElapsedDays + proposer.Id) % 30 != 0) continue;
-            if (string.IsNullOrEmpty(org.DoctrineId))
-            {
-                var preferred = PreferredDoctrine(c, org, proposer);
-                if (!string.IsNullOrEmpty(preferred) && Doctrine(preferred) is not null)
-                {
-                    new OrganizationCommand { IssuerId = proposer.Id, OrganizationId = org.Id, Action = "propose", Kind = "doctrine", Subject = preferred }.Apply(c);
-                    if (org.Motion is not null) continue;
-                }
-            }
-            // The first government to use a nuclear weapon is everybody's business, not only its
-            // enemies': every assembly it does not sit in moves to sanction it while the shadow lasts.
-            sortedNations ??= SortedActiveNations(c);
-            Nation aggressor = null;
-            for (var ni = 0; ni < sortedNations.Count; ni++)
-            {
-                var a = sortedNations[ni];
-                if (c.ElapsedDays - a.NuclearFirstUseDay < shadowDays &&
-                    Eligible(c, a) && !org.Members.Contains(a.Id) && Unsanctioned(c, org, a))
-                { aggressor = a; break; }
-            }
-            if (aggressor is null)
-            {
-                for (var wi = 0; wi < liveWars.Count; wi++)
-                {
-                    var w = liveWars[wi];
-                    if (w.Ended || w.CivilConflict) continue;
-                    var defenderMember = false;
-                    for (var mi = 0; mi < org.Members.Count; mi++)
-                        if (w.IsDefending(org.Members[mi])) { defenderMember = true; break; }
-                    if (!defenderMember) continue;
-                    var a = c.NationById(w.AttackerId);
-                    if (a is not null && Eligible(c, a) && !org.Members.Contains(a.Id) && Unsanctioned(c, org, a))
-                    { aggressor = a; break; }
-                }
-            }
-            if (aggressor is not null)
-            {
-                new OrganizationCommand { IssuerId = proposer.Id, OrganizationId = org.Id, Action = "propose", Kind = "sanction", TargetId = aggressor.Id }.Apply(c);
-                if (org.Motion is not null) continue;
-            }
-            if (org.Members.Count >= (organic ? Math.Clamp(c.Defines.AiOrganizationExpansionLimit, 2, 160) : 13)) continue;
-            Nation needy = null;
-            var bestNeedTreasury = float.PositiveInfinity;
-            for (var mi = 0; mi < org.Members.Count; mi++)
-            {
-                var mn = c.NationById(org.Members[mi]);
-                if (mn is { Population: > 0 } && mn.Treasury < Math.Max(1, mn.Gdp * .002f) && mn.Treasury < bestNeedTreasury)
-                { needy = mn; bestNeedTreasury = mn.Treasury; }
-            }
-            if (needy is not null && org.Budget > .05f)
-            {
-                new OrganizationCommand { IssuerId = proposer.Id, OrganizationId = org.Id, Action = "propose", Kind = "grant",
-                    TargetId = needy.Id, Amount = org.Budget * .3f }.Apply(c);
-                continue;
-            }
-            if (c.ElapsedDays < org.FoundedDay + 180 || org.Cohesion < .5f) continue;
-            Nation partner = null;
-            for (var ni = 0; ni < sortedNations.Count; ni++)
-            {
-                var n = sortedNations[ni];
-                if (n.IsSubject || !Eligible(c, n) || org.Members.Contains(n.Id) || org.Suspended.ContainsKey(n.Id)) continue;
-                if ((CampaignDiplomacy.Peek(c, proposer.Id, n.Id)?.Opinion ?? 0) < 40) continue;
-                if (OrganizationDynamics.ExpansionRelevant(c, org, proposer, n) && WouldJoin(c, org, n))
-                { partner = n; break; }
-            }
-            if (partner is not null) new OrganizationCommand { IssuerId = proposer.Id, OrganizationId = org.Id,
-                Action = "propose", Kind = "admission", TargetId = partner.Id }.Apply(c);
-        }
-        var worldLimit = Math.Clamp(c.Defines.AiOrganizationWorldLimit, 0, 100);
-        if (!c.Defines.AiMayFoundOrganizations || c.ElapsedDays < 365 || activeOrgs.Count >= worldLimit) return;
-
-        sortedNations ??= SortedActiveNations(c);
-        var memCounts = _membershipCountScratch ??= new Dictionary<int, int>();
-        memCounts.Clear();
-        for (var oi = 0; oi < activeOrgs.Count; oi++)
-        {
-            var mem = activeOrgs[oi].Members;
-            for (var mi = 0; mi < mem.Count; mi++)
-            {
-                var id = mem[mi];
-                memCounts[id] = memCounts.GetValueOrDefault(id) + 1;
-            }
-        }
-        var foundingCost = Math.Max(0, c.Defines.AiOrganizationFoundingPoliticalCost);
-        for (var ni = 0; ni < sortedNations.Count; ni++)
-        {
-            var n = sortedNations[ni];
-            if ((c.ElapsedDays + n.Id) % 365 != 0 && (c.ElapsedDays + n.Id * 13) % 90 != 0) continue;
-            if (n.IsHuman || n.IsSubject || n.Stability < .55f || n.Treasury < Math.Max(1, n.Gdp * .005f)) continue;
-            var nMemberships = memCounts.GetValueOrDefault(n.Id);
-            if (organic ? nMemberships >= maxMembership : nMemberships > 0) continue;
-            if (!Eligible(c, n)) continue;
-            if (organic)
-            {
-                if (!float.IsFinite(n.PoliticalPoints) || !float.IsFinite(c.Defines.AiOrganizationFoundingPoliticalCost) ||
-                    n.PoliticalPoints < foundingCost) continue;
-                var alreadyFounded = false;
-                for (var oi = 0; oi < activeOrgs.Count; oi++)
-                    if (activeOrgs[oi].FounderId == n.Id && activeOrgs[oi].FoundedDay > 0) { alreadyFounded = true; break; }
-                if (alreadyFounded) continue;
-            }
-
-            Nation friend = null;
-            for (var oi = 0; oi < sortedNations.Count; oi++)
-            {
-                var other = sortedNations[oi];
-                if (other.Id == n.Id || other.IsSubject) continue;
-                if (memCounts.GetValueOrDefault(other.Id) >= maxMembership) continue;
-                if ((CampaignDiplomacy.Peek(c, n.Id, other.Id)?.Opinion ?? 0) < 40) continue;
-                if (!Eligible(c, other) || CampaignDiplomacy.AtWar(c, n.Id, other.Id)) continue;
-                if (!OrganizationDynamics.FoundingRelevant(c, n, other)) continue;
-                if (organic)
-                {
-                    var alreadyCoop = false;
-                    for (var ai = 0; ai < activeOrgs.Count; ai++)
-                    {
-                        var ao = activeOrgs[ai];
-                        if (ao.CharterId == "cooperation" && ao.Cohesion >= .5f && ao.Members.Contains(n.Id) && ao.Members.Contains(other.Id))
-                        { alreadyCoop = true; break; }
-                    }
-                    if (alreadyCoop) continue;
-                }
-                if (friend is null) friend = other;
-                else if (organic ? other.Gdp > friend.Gdp : other.Id < friend.Id) friend = other;
-            }
-            if (friend is null) continue;
-
-            var charter = "cooperation";
-            var mutualRel = CampaignDiplomacy.Peek(c, n.Id, friend.Id);
-            var sharedThreat = OrganizationDynamics.SharedThreat(c, n, friend);
-            var hasMilitaryFocus = n.NationalCourse.Dominant is "militarism" or "great_power" or "expansionism" or "forward_defense";
-            var inDefencePactTogether = false;
-            var inDevelopmentUnionTogether = false;
-            for (var oi = 0; oi < activeOrgs.Count; oi++)
-            {
-                var ao = activeOrgs[oi];
-                if (ao.Dissolved || !ao.Members.Contains(n.Id) || !ao.Members.Contains(friend.Id)) continue;
-                if (!inDefencePactTogether && Charter(ao.CharterId)?.Defence == true) inDefencePactTogether = true;
-                if (!inDevelopmentUnionTogether && ao.CharterId == "development") inDevelopmentUnionTogether = true;
-            }
-
-            if (!inDefencePactTogether && (sharedThreat || (hasMilitaryFocus && mutualRel?.Stance == DiplomaticStance.Allied)))
-            {
-                charter = "collective_defence";
-            }
-            else if (!inDevelopmentUnionTogether && (n.TradeDependenceOn(friend.Id) >= 0.03f || friend.TradeDependenceOn(n.Id) >= 0.03f))
-            {
-                charter = "development";
-            }
-
-            var chosenName = OrganizationDynamics.DetermineOrganizationName(c, charter, n, friend, new[] { n, friend });
-            var nameTaken = false;
-            for (var oi = 0; oi < activeOrgs.Count; oi++)
-                if (string.Equals(activeOrgs[oi].Name, chosenName, StringComparison.OrdinalIgnoreCase)) { nameTaken = true; break; }
-            if (nameTaken) continue;
-
-            var command = new FoundCooperationForumCommand { IssuerId = n.Id, TargetId = friend.Id, CharterId = charter, OrganizationName = chosenName };
-            command.Apply(c);
-            if (!command.Changed) continue;
-            break;
-        }
     }
 }
 

@@ -112,59 +112,10 @@ public static class OrganizationDynamics
 
     [ThreadStatic] private static HashSet<int> _orgMembersSetScratch;
     [ThreadStatic] private static HashSet<long> _orgWarPairsScratch;
-    [ThreadStatic] private static Dictionary<int, float> _memberArmyWeightsScratch;
     [ThreadStatic] private static Dictionary<string, float> _foreignTrustScratch;
 
     private static long PackPair(int a, int b) =>
         a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
-
-    private static void FindLeaderAndChallenger(Campaign c, InternationalOrganization o,
-        out Nation leader, out Nation challenger)
-    {
-        leader = null;
-        challenger = null;
-        if (c is null || o is null || o.Dissolved || o.Members.Count == 0) return;
-        var weights = _memberArmyWeightsScratch ??= new Dictionary<int, float>(o.Members.Count);
-        weights.Clear();
-        var members = o.Members;
-        for (var i = 0; i < members.Count; i++) weights[members[i]] = 0f;
-        var armies = c.Armies;
-        for (var i = 0; i < armies.Count; i++)
-        {
-            var a = armies[i];
-            if (weights.TryGetValue(a.NationId, out var sum))
-                weights[a.NationId] = sum + a.Divisions * a.Strength * Math.Max(0.15f, a.Organisation);
-        }
-        var leadScore = float.NegativeInfinity;
-        var secondScore = float.NegativeInfinity;
-        Nation second = null;
-        var economicWeight = c.Defines.AiEconomicWeight;
-        for (var i = 0; i < members.Count; i++)
-        {
-            var n = c.NationById(members[i]);
-            if (n is null || n.Population <= 0) continue;
-            var army = weights.GetValueOrDefault(n.Id);
-            var infl = Math.Max(0f, n.Gdp) * economicWeight + army;
-            if (n.IsSubject) infl *= 0.5f;
-            var unpaid = o.UnpaidWeeks.GetValueOrDefault(n.Id);
-            if (unpaid > 0) infl *= MathF.Max(0.25f, 1f - unpaid * 0.08f);
-            if (leader is null || infl > leadScore || (infl == leadScore && n.Id < leader.Id))
-            {
-                second = leader;
-                secondScore = leadScore;
-                leader = n;
-                leadScore = infl;
-            }
-            else if (second is null || infl > secondScore || (infl == secondScore && n.Id < second.Id))
-            {
-                second = n;
-                secondScore = infl;
-            }
-        }
-        weights.Clear();
-        if (leader is not null && leadScore > 0.001f && second is not null && secondScore >= leadScore * 0.55f)
-            challenger = second;
-    }
 
     private static HashSet<long> CollectOrgWarFacts(Campaign c, InternationalOrganization org, HashSet<int> memberSet,
         int mainLeaderId, out bool attackedByOutsider, out bool mainLeaderCivilWar)
@@ -213,7 +164,7 @@ public static class OrganizationDynamics
     /// <summary>What the members are to one another, 0 to 1: the cohesion an organisation drifts towards.</summary>
     public static float Target(Campaign c, InternationalOrganization org)
     {
-        FindLeaderAndChallenger(c, org, out var mainLeader, out var challenger);
+        var (mainLeader, challenger) = InternationalOrganizations.Leadership(c, org);
         return TargetCore(c, org, mainLeader, challenger, null);
     }
 
@@ -516,7 +467,7 @@ public static class OrganizationDynamics
     {
         var defines = c.Defines;
         if (org.Members.Count > org.PeakMembers) org.PeakMembers = org.Members.Count;
-        FindLeaderAndChallenger(c, org, out var leader, out var challenger);
+        var (leader, challenger) = InternationalOrganizations.Leadership(c, org);
         var memberSet = _orgMembersSetScratch ??= new HashSet<int>();
         memberSet.Clear();
         for (var i = 0; i < org.Members.Count; i++) memberSet.Add(org.Members[i]);
@@ -547,7 +498,7 @@ public static class OrganizationDynamics
             }
             if (org.Members.Count != countBefore)
             {
-                FindLeaderAndChallenger(c, org, out leader, out _);
+                leader = InternationalOrganizations.Leader(c, org);
                 memberSet.Clear();
                 for (var i = 0; i < org.Members.Count; i++) memberSet.Add(org.Members[i]);
             }
