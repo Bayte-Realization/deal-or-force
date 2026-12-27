@@ -81,13 +81,13 @@ public sealed partial class ScenarioHistoryDraft
         }
     }
 
-    public static ScenarioHistoryDraft Open(ScenarioEntry entry, string modRoot, string copyId)
+    public static ScenarioHistoryDraft Open(ScenarioEntry entry, string modRoot, string copyId, bool nativeCopy = false)
     {
         if (!CanOpen(entry, modRoot) || string.IsNullOrWhiteSpace(modRoot)) throw Unsupported();
         var origin = new Origin(entry, modRoot);
         var draft = new ScenarioHistoryDraft(origin.Root, origin.InPlace ? entry.Id : copyId);
         draft.ReadFiles(origin);
-        draft.PrepareManifest(origin);
+        draft.PrepareManifest(origin, nativeCopy);
         draft.ReadCaptions(origin);
         return draft;
     }
@@ -117,7 +117,7 @@ public sealed partial class ScenarioHistoryDraft
         }
     }
 
-    private void PrepareManifest(Origin origin)
+    private void PrepareManifest(Origin origin, bool nativeCopy)
     {
         Name = _savedName = _source.Name;
         PlayerCountry = _savedPlayer = _source.PlayerCountry;
@@ -131,7 +131,9 @@ public sealed partial class ScenarioHistoryDraft
         if (File.Exists(ScenarioHistorySource.StockFile(Id)))
             throw new InvalidDataException(Loc.Get("scenario.source.exists"));
         var fields = new JsonObject { ["id"] = Id };
-        if (origin.Stock)
+        if (origin.Stock && nativeCopy)
+            PrepareNative(origin, fields);
+        else if (origin.Stock)
         {
             fields["generated_world"] = true;
             fields["history"] = _source.EffectiveHistoryFolder;

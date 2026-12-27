@@ -109,6 +109,11 @@ public static partial class CampaignFingerprint
         {
             MixText(ref hash, "own_world");
             MixText(ref hash, campaign.HistoryFolder ?? "");
+            if (campaign.InheritedIdentity is { } identity)
+            {
+                MixText(ref hash, "history_identity");
+                MixText(ref hash, identity);
+            }
             foreach (var flag in (campaign.ScenarioFlags ?? new HashSet<string>()).OrderBy(f => f, StringComparer.Ordinal)) MixText(ref hash, flag);
         }
         if (!string.IsNullOrEmpty(campaign.MapId) &&

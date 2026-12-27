@@ -116,11 +116,15 @@ public partial class DealOrForceGame
         {
             if (!_sheet.Visible || _changing) return;
             _pair.Text = _tag + "  →  " + _labels[_partner];
-            _linkName.Editable = SelectedKind != Kind.Pact && !_draft.NeutralStart;
-            _linkName.PlaceholderText = SelectedKind == Kind.Pact ? Sheet("no_name") : Sheet("link_name");
-            _open.Disabled = _add.Disabled = _remove.Disabled = true;
-            if (_tag == _partner) { _relation.Text = Sheet("same_tag"); return; }
-            try { DescribeLink(); }
+            _linkName.Editable = ScenarioHistoryDraft.Named(SelectedKind) && !_draft.NeutralStart;
+            _linkName.PlaceholderText = _linkName.Editable ? Sheet("link_name") : Sheet("no_name");
+            _open.Disabled = _editTie.Disabled = _add.Disabled = _remove.Disabled = true;
+            try
+            {
+                RefreshRelated();
+                if (_tag == _partner) { _relation.Text = Sheet("same_tag"); return; }
+                DescribeLink();
+            }
             catch (Exception ex) { _relation.Text = ex.Message; }
         }
 
@@ -132,8 +136,10 @@ public partial class DealOrForceGame
             _link = file;
             _open.Disabled = file is null;
             if (_draft.NeutralStart) { _relation.Text = Sheet("neutral_action"); return; }
-            _add.Disabled = active is not null || list.Any(link => link.Kind == Kind.War || SelectedKind == Kind.War);
-            _remove.Disabled = active is null || active.Group || StructuredData.IsYaml(active.Path);
+            _editTie.Disabled = file is null || !file.Editable;
+            var several = SelectedKind is Kind.Organization or Kind.Sponsor or Kind.Guarantee or Kind.Arrangement or Kind.Access or Kind.Embargo;
+            _add.Disabled = active is not null && !several || list.Any(link => ScenarioHistoryDraft.Incompatible(link.Kind, SelectedKind));
+            _remove.Disabled = active is null || active.Group || !active.Editable || list.Count(l => l.Kind == SelectedKind) > 1;
             var kinds = string.Join(", ", list.Select(item => Caption(item.Kind)).Distinct());
             _relation.Text = file is null ? Sheet("no_link") :
                 Loc.Format("scenario.sheet.link_fmt", kinds, Path.GetFileName(file.Path));
@@ -142,6 +148,7 @@ public partial class DealOrForceGame
 
         private void ChangeLink(bool add)
         {
+            if (add && SelectedKind is not (Kind.Pact or Kind.Alliance or Kind.War)) { ShowTies(null); return; }
             if (!ApplyFigures()) return;
             try
             {

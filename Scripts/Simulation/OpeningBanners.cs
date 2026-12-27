@@ -41,20 +41,20 @@ internal static class OpeningBanners
     };
 
     internal static string RegionalPeriod(Campaign campaign) =>
-        campaign?.HistoryFolder is "1619" or "1854"
-            ? Collection(campaign.HistoricalEra?.Id, campaign.HistoryFolder) : "";
+        campaign?.IdentityFolder is "1619" or "1854"
+            ? Collection(campaign.HistoricalEra?.Id, campaign.IdentityFolder) : "";
 
     internal static string PeriodFor(Campaign campaign, Nation nation)
     {
-        if (campaign?.HistoryFolder is not ("1619" or "1854") || nation is null) return "";
+        if (campaign?.IdentityFolder is not ("1619" or "1854") || nation is null) return "";
         var current = RegionalPeriod(campaign);
         var founding = nation.FormedNationId ?? "";
         // A formation preview can be a shallow copy of the founder.
         var banner = nation.Banner?.Founding == founding ? nation.Banner : null;
         var memory = nation.Evolution?.Founding == founding ? nation.Evolution : null;
         if (!FlagCatalog.KeepsNationalIdentity(nation))
-            return Collection(banner?.OriginEra, campaign.HistoryFolder);
-        var origin = OwnsTag(campaign, nation) ? campaign.HistoryFolder :
+            return Collection(banner?.OriginEra, campaign.IdentityFolder);
+        var origin = OwnsTag(campaign, nation) ? campaign.IdentityFolder :
             Collection(banner?.OriginEra, Collection(memory?.OpeningEra, current));
         var policy = StateEvolution.Current(nation)?.BannerPeriod;
         if (policy == "current") return current;
@@ -93,7 +93,7 @@ internal static class OpeningBanners
     internal static bool TryResolve(Campaign campaign, Nation nation, out string sprite)
     {
         sprite = "";
-        if (campaign?.HistoryFolder is not ("1619" or "1854") || nation is null ||
+        if (campaign?.IdentityFolder is not ("1619" or "1854") || nation is null ||
             string.IsNullOrWhiteSpace(nation.Tag)) return false;
         var branch = IsBranch(nation);
         if ((!branch || IsRestoredRoster(campaign, nation)) && (sprite = Find(campaign, nation)).Length > 0)
@@ -260,7 +260,7 @@ internal static class OpeningBanners
 
     public static string Find(Campaign campaign, Nation nation)
     {
-        if (campaign?.HistoryFolder is not ("1619" or "1854") || nation is null ||
+        if (campaign?.IdentityFolder is not ("1619" or "1854") || nation is null ||
             string.IsNullOrEmpty(nation.Tag) || !OwnsTag(campaign, nation)) return "";
         var period = PeriodFor(campaign, nation);
         if (period.Length == 0) return "";

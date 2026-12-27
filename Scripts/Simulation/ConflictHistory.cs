@@ -46,6 +46,7 @@ public static class ConflictHistory
         using var document = JsonDocument.Parse(json, GameDataLoader.ForgivingJson);
         var root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object) return;
+        OpeningTreaties.Apply(campaign, root, errors, conflicts: true);
 
         if (root.TryGetProperty("tensions", out var tensions) && tensions.ValueKind == JsonValueKind.Array)
             foreach (var row in tensions.EnumerateArray())

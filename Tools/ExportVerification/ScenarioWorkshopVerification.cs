@@ -30,6 +30,7 @@ public partial class ExportVerification
         await probe.Open();
         await probe.SetUpCountry();
         await probe.EditRelations();
+        await probe.EditTerms();
         await probe.Browse();
         await probe.Translate();
         await probe.RoundTrip(root);
@@ -99,7 +100,7 @@ public partial class ExportVerification
             var panel = Find<ScrollContainer>("HistorySheetBody");
             owner.Check(panel.IsVisibleInTree(), "country sheet is the first page");
             foreach (var suffix in new[] { "Country", "CountrySearch", "Cash", "Tax", "Debt", "Army", "Seat",
-                         "Partner", "PartnerSearch", "Kind", "Title", "Add", "Remove", "File" })
+                "Partner", "PartnerSearch", "Kind", "Title", "Add", "Edit", "Existing", "Remove", "File" })
             {
                 var control = Find<Control>("HistorySheet" + suffix);
                 owner.Check(panel.GetGlobalRect().Grow(1).Encloses(control.GetGlobalRect()) && control.Size.Y >= 34,
@@ -137,6 +138,60 @@ public partial class ExportVerification
             await Click("HistorySheetFile");
             owner.Check(Find<CodeEdit>("HistorySourceCode").GetSelectedText() == "[\"KOR\",\"JPN\"]",
                 "Open file selects the pact and skips an earlier unrelated guarantee");
+        }
+
+        internal async Task EditTerms()
+        {
+            await Click("HistorySheet");
+            Select("HistorySheetExisting", Loc.Get("scenario.sheet.guarantee") + " · USA");
+            await owner.Wait(.25);
+            owner.Check(Find<LineEdit>("HistoryTie_to").Text.Contains("KOR") &&
+                Find<LineEdit>("HistoryTie_to").Text.Contains("JPN"), "country list leads straight to a shared guarantee");
+            await Click("HistoryTieLeave");
+            owner.Check(Find<Control>("HistoryTies").Visible, "removing one recipient requires confirmation");
+            await owner.Capture("scenario-workshop-guarantee");
+            await Click("HistoryTieCancel");
+            Enter("HistorySheetPartnerSearch", "PRK");
+            Select("HistorySheetKind", Loc.Get("scenario.sheet.tension"));
+            await Click("HistorySheetEdit");
+            owner.Check(Find<LineEdit>("HistoryTie_tension").Text == "66" &&
+                Find<LineEdit>("HistoryTie_grievance").Text == "20 / 20", "existing tension is read from the original history");
+            Enter("HistoryTie_grievance", "8 / 31");
+            Enter("HistoryTie_tension", "101");
+            await Click("HistorySourceValidate");
+            owner.Check(Find<Control>("HistoryTies").IsVisibleInTree() && Find<LineEdit>("HistoryTie_grievance").Text == "8 / 31" &&
+                string.IsNullOrEmpty(Host.SavedSourceId), "a bad value keeps the rest of the draft without publishing");
+            Enter("HistoryTie_tension", "62");
+            await owner.Capture("scenario-workshop-tension");
+            await Click("HistoryTieBack");
+            await Click("HistorySheetEdit");
+            owner.Check(Find<LineEdit>("HistoryTie_tension").Text == "62" &&
+                Find<LineEdit>("HistoryTie_grievance").Text == "8 / 31", "directional values read back after apply");
+            await Click("HistoryTieCancel");
+            Enter("HistorySheetPartnerSearch", "JPN");
+            Select("HistorySheetKind", Loc.Get("scenario.sheet.access"));
+            await Click("HistorySheetAdd");
+            await Click("HistoryTieFlip");
+            owner.Check(Find<Label>("HistoryTieParties").Text.StartsWith("JPN", StringComparison.Ordinal), "swap shows the new granting country");
+            await Click("HistoryTieBack");
+            Select("HistorySheetKind", Loc.Get("scenario.sheet.trade"));
+            await Click("HistorySheetAdd");
+            Enter("HistoryTie_cuts", "0,25 / 0.75");
+            Enter("HistoryTie_years", "3");
+            Enter("HistoryTie_goods_first", "Oil, Steel");
+            Enter("HistoryTie_goods_second", "Energy");
+            await owner.Wait(.15);
+            var scroll = Find<ScrollContainer>("HistoryTieScroll");
+            owner.Check(scroll.GetGlobalRect().Grow(1).Encloses(Find<LineEdit>("HistoryTie_goods_second").GetGlobalRect()),
+                "both tariff baskets are visible at once");
+            await owner.Capture("scenario-workshop-trade");
+            await Click("HistoryTieBack");
+            await Click("HistorySheetEdit");
+            owner.Check(Find<LineEdit>("HistoryTie_years").Text == "3" && Find<OptionButton>("HistoryTieList").ItemCount >= 3,
+                "different kinds of commitments coexist between the same pair");
+            await Click("HistoryTieFile");
+            owner.Check(Find<CodeEdit>("HistorySourceCode").GetSelectedText().Contains("\"goods_first\""),
+                "source points to this row even when several relations exist");
         }
 
         internal async Task Browse()
@@ -191,12 +246,17 @@ public partial class ExportVerification
             owner.Check(!string.IsNullOrEmpty(id), "a guided copy has a stable id");
             if (string.IsNullOrEmpty(id)) return;
             var manifest = Path.Combine(root, "scenarios", id, "scenario.json");
+            var terms = Path.Combine(root, "history", "diplomacy", id, "zz_workshop.json");
+            owner.Check(File.Exists(terms) && File.ReadAllText(terms).Contains("\"host\":\"JPN\"") &&
+                File.ReadAllText(terms).Contains("\"trade_agreements\""), "the same native diplomacy file contains both new rows");
             owner.Check(File.Exists(Path.Combine(root, "history", "countries", id, "zz_workshop.json")) &&
                 File.Exists(Path.Combine(root, "history", "units", id, "zz_workshop.json")),
                 "the copy contains native country and personnel files");
-            owner.Check(!Directory.Exists(Path.Combine(root, "history", "states", id)) &&
-                !File.Exists(Path.Combine(root, "scenarios", id, "world.json")),
-                "unmodified templates and a world snapshot are absent");
+            var data = ScenarioJsonFields.Object(File.ReadAllText(manifest));
+            owner.Check(File.Exists(Path.Combine(root, "history", "states", id, "SRB.json")) &&
+                !File.Exists(Path.Combine(root, "scenarios", id, "world.json")) &&
+                data["history"]?.ToString() == id && !data.ContainsKey("workshop_history") && !data.ContainsKey("world"),
+                "ordinary scenario has its own states, no snapshot and no workshop loader");
             await Click("WorkshopScenarios");
             owner.Check((await Card(id)).ButtonPressed, "the new bookmark stays selected");
             var russian = Loc.Language == "russian";

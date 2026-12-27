@@ -451,9 +451,9 @@ public static partial class FlagCatalog
             if (campaign is null || !OpeningBanners.OwnsTag(campaign, nation)) return custom;
             var sprite = SpriteKey(custom);
             if (IsFlagOverride(sprite)) return custom;
-            var historical = campaign.HistoryFolder is "1619" or "1854";
+            var historical = campaign.IdentityFolder is "1619" or "1854";
             var legacy = historical && sprite.Equals(OpeningBanners.Legacy("flag_" + Slug(nation.Tag),
-                campaign.HistoryFolder), StringComparison.OrdinalIgnoreCase);
+                campaign.IdentityFolder), StringComparison.OrdinalIgnoreCase);
             if (!legacy && (!KeepsNationalIdentity(nation) || StateEvolution.Style(nation).Length == 0)) return custom;
             // Rosters store short pins. The picker can explicitly select the full
             // sprite ID for the same art, and that choice must survive a transition.

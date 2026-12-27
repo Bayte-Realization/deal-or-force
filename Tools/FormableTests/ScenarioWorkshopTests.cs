@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 using DealOrForce.Simulation;
 using Kind = DealOrForce.Simulation.ScenarioHistoryDraft.LinkKind;
 
-static class ScenarioWorkshopTests
+static partial class ScenarioWorkshopTests
 {
     private static void Check(bool ok, string label)
     {

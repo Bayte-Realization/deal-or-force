@@ -1361,6 +1361,8 @@ public static partial class SaveSystem
         /// <summary>The history folder of a world that is not 2024's (Campaign.HistoryFolder); absent for 2024.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string HistoryFolder;
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string InheritedIdentity;
         /// <summary>A scenario that brought its own world (Campaign.OwnWorld) and the base rules it takes.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool OwnWorld;
@@ -1563,6 +1565,7 @@ public static partial class SaveSystem
             ScenarioId = campaign.ScenarioId,
             HistoryFolder = string.IsNullOrEmpty(campaign.HistoryFolder) || campaign.HistoryFolder == ScenarioHistory.BaseFolder
                 ? null : campaign.HistoryFolder,
+            InheritedIdentity = campaign.InheritedIdentity,
             OwnWorld = campaign.OwnWorld,
             ScenarioFlags = campaign.ScenarioFlags?.OrderBy(static flag => flag, StringComparer.Ordinal).ToList(),
             MapId = MapCatalog.MapIdForProvinceCount(
@@ -1887,6 +1890,7 @@ public static partial class SaveSystem
                 HouseholdStaffingEnabled = HouseholdStaffingEnabled,
                 ScenarioId = ScenarioId,
                 HistoryFolder = string.IsNullOrWhiteSpace(HistoryFolder) ? ScenarioHistory.BaseFolder : HistoryFolder,
+                InheritedIdentity = InheritedIdentity,
                 OwnWorld = OwnWorld,
                 ScenarioFlags = ScenarioFlags is null ? null : new HashSet<string>(ScenarioFlags, StringComparer.OrdinalIgnoreCase),
                 MapId = MapCatalog.ResolveSaveMapId(MapId, ProvinceCount, MapCatalog.ActiveMapId),

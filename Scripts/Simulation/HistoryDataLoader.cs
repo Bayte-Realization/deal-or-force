@@ -72,6 +72,8 @@ public static class HistoryDataLoader
         var root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object) return;
 
+        OpeningTreaties.Apply(campaign, root, errors);
+
         if (root.TryGetProperty("alliances", out var alliances) && alliances.ValueKind == JsonValueKind.Array)
             foreach (var bloc in alliances.EnumerateArray())
             {

@@ -58,6 +58,7 @@ public partial class DealOrForceGame
         private bool Flush()
         {
             if (_changing || !Live) return false;
+            if (_ties.Visible) return FlushTie();
             if (_sheet.Visible) return ApplyFigures();
             if (_areas.Visible) return ApplyArea();
             if (InBorders) return ApplyBorder();
@@ -82,13 +83,14 @@ public partial class DealOrForceGame
         {
             _category = category;
             _sheet.Visible = category == "sheet";
+            _ties.Visible = category == "ties";
             _texts.Visible = category == "texts";
             _areas.Visible = category == "area";
             _borderBody.Visible = category == "borders";
             _borderReview.Visible = false;
             _name.Editable = !_texts.Visible;
             StyleButton(_languages, _texts.Visible);
-            _file.Visible = _location.Visible = _editor.Visible = !_sheet.Visible && !_texts.Visible && !_areas.Visible && !InBorders;
+            _file.Visible = _location.Visible = _editor.Visible = !_sheet.Visible && !_ties.Visible && !_texts.Visible && !_areas.Visible && !InBorders;
             foreach (var (key, button) in _tabs) StyleButton(button, key == category);
             RefreshDetails();
         }

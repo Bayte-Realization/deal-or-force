@@ -86,7 +86,7 @@ internal static class ShellCountryDossierView
         if (!string.IsNullOrWhiteSpace(gov.Name) &&
             !string.Equals(gov.Name, ruler.Name, StringComparison.OrdinalIgnoreCase))
         {
-            var office = gov.Title == "Grand Vizier" && world.HistoryFolder is ("1619" or "1854") &&
+            var office = gov.Title == "Grand Vizier" && world.IdentityFolder is ("1619" or "1854") &&
                 nation.Tag != "OTT" ? "Head of government" : gov.Title;
             var govLine = $"{Loc.Get(office)}{DealOrForce.Simulation.Loc.Colon}{gov.DisplayName}";
             col.AddChild(MakeLabel(ctx, govLine, "shell.sans", 11, "shell.paper_faint", clip: true));

@@ -99,7 +99,7 @@ public static partial class NationNaming
         {
             _changing = changing;
             _stamp = CountryNames.SpellingStamp;
-            _scenario = ScenarioHistory.Folder;
+            _scenario = ScenarioHistory.IdentityFolder;
             _adapter = Loc.TextAdapter;
             _rows = ArrayPool<Spelling>.Shared.Rent(campaign.Nations.Count);
         }
@@ -108,7 +108,7 @@ public static partial class NationNaming
         {
             index = nation.Id;
             if (_rows is null || (uint)index >= (uint)_rows.Length || ReferenceEquals(nation, _changing) ||
-                _stamp != CountryNames.SpellingStamp || _scenario != ScenarioHistory.Folder ||
+                _stamp != CountryNames.SpellingStamp || _scenario != ScenarioHistory.IdentityFolder ||
                 !ReferenceEquals(_adapter, Loc.TextAdapter)) return false;
             if (!ReferenceEquals(_rows[index].Source, nation)) _rows[index] = new Spelling { Source = nation };
             return true;

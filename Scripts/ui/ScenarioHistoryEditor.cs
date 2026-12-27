@@ -15,7 +15,7 @@ public partial class DealOrForceGame
     private void OpenScenarioSourceEditor(ScenarioEntry entry)
     {
         // Read before replacing the browser. Missing files leave its card visible.
-        var draft = ScenarioHistoryDraft.Open(entry, AuthorRoot, "history_" + Guid.NewGuid().ToString("N")[..12]);
+        var draft = ScenarioHistoryDraft.Open(entry, AuthorRoot, "history_" + Guid.NewGuid().ToString("N")[..12], nativeCopy: true);
         var panel = new SourcePanel(this, draft);
         _saveScenarioSource = panel.Save;
     }
@@ -48,6 +48,7 @@ public partial class DealOrForceGame
             Tabs();
             BuildFiles();
             BuildSheet();
+            BuildTies();
             BuildCaptions();
             BuildAreas();
             BuildBorders();
@@ -114,7 +115,14 @@ public partial class DealOrForceGame
                 ButtonPressed = _draft.NeutralStart, CustomMinimumSize = new Vector2(0, Height)
             };
             row.AddChild(neutral);
-            neutral.Toggled += value => { _draft.NeutralStart = value; Refresh(); RefreshLink(); };
+            neutral.Toggled += value =>
+            {
+                if (_ties.Visible && !FlushTie()) { neutral.SetPressedNoSignal(!value); return; }
+                if (_ties.Visible) ReturnToPair();
+                _draft.NeutralStart = value;
+                Refresh();
+                RefreshLink();
+            };
             _hint = Title("", 15, Ui.Colour("text.body_soft"));
             _hint.Name = "HistorySourceHint";
             _rows.AddChild(_hint);
@@ -150,6 +158,12 @@ public partial class DealOrForceGame
 
         private void RefreshDetails()
         {
+            foreach (var category in ScenarioHistorySource.Categories)
+            {
+                var count = _draft.Paths.Count(p => In(p, category));
+                _tabs[category].Text = Loc.Get("scenario.source." + category) + " · " + count;
+                _tabs[category].Disabled = count == 0;
+            }
             _more.Clear();
             _details.Clear();
             _more.AddItem(Loc.Get("scenario.sheet.more"));
@@ -189,7 +203,7 @@ public partial class DealOrForceGame
         private void Refresh()
         {
             if (_changing || !Live || _save is null) return;
-            _game._authorDirty = _draft.Dirty || FieldsDirty() || PendingArea || PendingBorder;
+            _game._authorDirty = _draft.Dirty || FieldsDirty() || PendingArea || PendingBorder || PendingTie;
             RefreshArea();
             _hint.Text = Loc.Get(HintKey());
             _save.Text = Loc.Get(_draft.HasSavedVersion ? "scenario.source.save" : "scenario.source.create");
@@ -202,6 +216,7 @@ public partial class DealOrForceGame
 
         private string HintKey()
         {
+            if (_ties.Visible) return "scenario.tie.hint";
             if (_texts.Visible) return "scenario.sheet.texts_hint";
             if (_borderReview.Visible) return "scenario.border.transfer_hint";
             if (_borderBody.Visible) return _draft.NeutralStart ? "scenario.border.neutral" : "scenario.border.hint";
@@ -220,6 +235,7 @@ public partial class DealOrForceGame
 
         private void Validate()
         {
+            if (_ties.Visible) { FlushTie(create: true); return; }
             if (_proposal is not null) { EndReview(true); return; }
             if (!Flush()) return;
             try
@@ -241,7 +257,7 @@ public partial class DealOrForceGame
 
         internal void Save()
         {
-            if (!Flush()) return;
+            if (!(_ties.Visible ? FlushTie(create: true) : Flush())) return;
             try
             {
                 _draft.Save();

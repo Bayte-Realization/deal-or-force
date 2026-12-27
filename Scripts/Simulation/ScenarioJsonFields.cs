@@ -92,6 +92,15 @@ internal static class ScenarioJsonFields
         return DropRow(bytes, field, FindItem(bytes, field, index), index == 0);
     }
 
+    internal static string ReplaceItem(string original, string field, int index, string value)
+    {
+        // A pasted fragment must be exactly one value, never a comma and more rows.
+        using var parsed = JsonDocument.Parse(value, GameDataLoader.ForgivingJson);
+        var bytes = Encoding.UTF8.GetBytes(original);
+        var row = FindItem(bytes, field, index);
+        return Replace(bytes, row.First, row.Last, parsed.RootElement.GetRawText().ReplaceLineEndings(NewLine(original)));
+    }
+
     internal static (string Before, string Row) RowText(string original, string field, int index)
     {
         var bytes = Encoding.UTF8.GetBytes(original);

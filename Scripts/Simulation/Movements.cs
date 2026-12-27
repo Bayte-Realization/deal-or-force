@@ -93,7 +93,7 @@ public sealed partial class MovementDefinition
 
     /// <summary>Whether it belongs to the world a campaign was built from.</summary>
     public bool BelongsTo(Campaign campaign) =>
-        Worlds.Count == 0 || Worlds.Contains(string.IsNullOrWhiteSpace(campaign?.HistoryFolder) ? ScenarioHistory.BaseFolder : campaign.HistoryFolder,
+        Worlds.Count == 0 || Worlds.Contains(string.IsNullOrWhiteSpace(campaign?.IdentityFolder) ? ScenarioHistory.BaseFolder : campaign.IdentityFolder,
             StringComparer.OrdinalIgnoreCase);
     /// <summary>
     /// Whether it can rise again once it has ended, or appear when its people's grievance calls

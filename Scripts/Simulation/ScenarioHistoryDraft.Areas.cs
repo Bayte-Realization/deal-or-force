@@ -17,7 +17,7 @@ public sealed partial class ScenarioHistoryDraft
 
     // In earlier centuries the generator redistributes inherited populations
     // and a roster may supply the capital. Keep those data in the file editor.
-    public bool CanEditRegions => HistoryFolder == ScenarioHistory.BaseFolder &&
+    public bool CanEditRegions => (HistoryFolder == ScenarioHistory.BaseFolder || HistoryFolder == Id) &&
         string.IsNullOrEmpty(_source.Roster) && !_source.Flags.GetValueOrDefault(ScenarioWorld.InheritPopulationWeights);
 
     private Dictionary<string, Region> _stateNames;
@@ -96,8 +96,9 @@ public sealed partial class ScenarioHistoryDraft
     internal string RegionFile(Location place, bool capital)
     {
         var files = capital ? OrderedFiles("capitals") : StateLayers(place.Tag);
-        return files.LastOrDefault(file => ReadDocument(file).Any(pair => pair.Value is JsonObject &&
-            (capital ? pair.Key.Equals(place.Tag, StringComparison.OrdinalIgnoreCase) : MatchesState(pair.Key, place.State))));
+        return files.LastOrDefault(file => ReadDocument(file).Any(pair => pair.Value is JsonObject row &&
+            (capital ? pair.Key.Equals(place.Tag, StringComparison.OrdinalIgnoreCase) :
+                MatchesState(pair.Key, place.State) && (row.Count != 1 || !row.ContainsKey("resources")))));
     }
 
     private static Residents ReadResidents(JsonObject state, Residents prior)

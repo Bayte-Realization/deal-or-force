@@ -11,6 +11,10 @@ public sealed partial class ScenarioHistoryDraft
 {
     private static readonly Dictionary<string, Func<JsonObject, bool>> RowRules = new()
     {
+        ["truces"] = row => OpeningTreaties.Valid("truces", row),
+        ["trade_agreements"] = row => OpeningTreaties.Valid("trade_agreements", row),
+        ["military_access"] = row => OpeningTreaties.Valid("military_access", row),
+        ["embargoes"] = row => OpeningTreaties.Valid("embargoes", row),
         ["alliances"] = row => Tags(row["members"], 2),
         ["organizations"] = row => Filled(row["name"]) && Tags(row["members"], 1),
         ["subjects"] = row => Pair(row["overlord"], row["subject"]) && Filled(row["type"]),

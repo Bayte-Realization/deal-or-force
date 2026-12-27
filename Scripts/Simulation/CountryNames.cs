@@ -199,11 +199,11 @@ public static class CountryNames
         // arms or its founder's spelling. Only an explicit row may replace it.
         if (!tagged && string.IsNullOrEmpty(n.FormedNationId)) return "";
         var stem = id + ".style.";
-        if (Loc.TextIn(Loc.Language, stem + rule.Style + ".name." + ScenarioHistory.Folder) is { Length: > 0 } dated) return dated;
+        if (Loc.TextIn(Loc.Language, stem + rule.Style + ".name." + ScenarioHistory.IdentityFolder) is { Length: > 0 } dated) return dated;
         if (Loc.TryGet(stem + rule.Style + ".name", out var exact)) return exact;
         if (!string.IsNullOrEmpty(n.FormedNationId) || rule.Style == "political") return "";
 
-        var baseKey = stem + "national.name." + ScenarioHistory.Folder;
+        var baseKey = stem + "national.name." + ScenarioHistory.IdentityFolder;
         var basis = Loc.TextIn(Loc.Language, baseKey) ?? Loc.TextIn(Loc.Language, stem + "national.name");
         // Preserve the country's own constitutional wording when supplied.
         if (rule.Reason == "government" && HasPoliticsOverride(id))
@@ -273,7 +273,7 @@ public static class CountryNames
         }
         if (StateEvolution.Current(nation) is { } rule && Evolved(nation, rule) is { Length: > 0 } display)
             return display;
-        var folder = ScenarioHistory.Folder;
+        var folder = ScenarioHistory.IdentityFolder;
         if (folder is not ("1619" or "1854") || string.IsNullOrEmpty(nation.Tag) ||
             !string.IsNullOrWhiteSpace(nation.CustomName))
         {
@@ -441,7 +441,7 @@ public static class CountryNames
         if (!string.IsNullOrEmpty(variant) && Loc.TryGet(key + "." + variant, out var vText)) return vText;
         // A world of another year calls some countries what they were called then: "country.DEU.name.1986"
         // is West Germany, and 2024's world keeps "country.DEU.name".
-        if (useDatedName && !ScenarioHistory.IsBase && Loc.TryGet(key + "." + ScenarioHistory.Folder, out var thenText)) return thenText;
+        if (useDatedName && !ScenarioHistory.IsBase && Loc.TryGet(key + "." + ScenarioHistory.IdentityFolder, out var thenText)) return thenText;
         if (Loc.TryGet(key, out var kText)) return kText;
         if (TryMovementName(nation, out _, out var movement)) return movement;
         if (map) return Plain(nation, false, key[..^".map".Length] + ".name", variant, useDatedName);
@@ -798,7 +798,7 @@ public static class CountryNames
     {
         if (nation is null) return "";
         // A tag's generic abbreviation may refer to a different historical state.
-        if (ScenarioHistory.Folder is "1619" or "1854" || !string.IsNullOrWhiteSpace(nation.CustomName) ||
+        if (ScenarioHistory.IdentityFolder is "1619" or "1854" || !string.IsNullOrWhiteSpace(nation.CustomName) ||
             !string.IsNullOrEmpty(nation.FoundNameKind)) return nation.DisplayName;
         if (StateEvolution.Current(nation) is not null) return nation.DisplayName;
         var identity = Identity(nation);

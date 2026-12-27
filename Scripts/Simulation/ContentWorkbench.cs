@@ -27,7 +27,7 @@ public static class ContentWorkbench
         // Scenario interchange remains JSON. Data overlays and event catalogues may use YAML.
         if (parts[0] == "scenarios" && StructuredData.IsYaml(path)) return false;
         if (StructuredData.IsDocument(path)) return true;
-        return IsOwnershipTable(path);
+        return IsOwnershipTable(path) || IsRoster(parts);
     }
 
     /// <summary>True for a .yaml or .yml file, which is edited as text and validated through the YAML reader.</summary>
@@ -37,10 +37,14 @@ public static class ContentWorkbench
         path.StartsWith("history/provinces/", StringComparison.OrdinalIgnoreCase) &&
         path.EndsWith(".csv", StringComparison.OrdinalIgnoreCase);
 
+    private static bool IsRoster(string[] parts) =>
+        parts is ["history", "countries", _, "00_roster.csv"] &&
+        parts[2].All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
+
     private static void RequireEditable(string relative)
     {
         if (!IsEditable(relative))
-            throw new InvalidDataException("Only JSON or YAML content in declared game folders (or history/provinces/*.csv) can be edited.");
+            throw new InvalidDataException("Select a JSON or YAML document, a province table or a scenario roster.");
     }
 
     public static string Validate(string relative, string text)
@@ -48,6 +52,15 @@ public static class ContentWorkbench
         // Validate only the draft, never Load/Merge a live catalogue while inspecting it.
         RequireEditable(relative);
         var editedPath = (relative ?? "").Replace('\\', '/');
+        if (IsRoster(editedPath.Split('/')))
+        {
+            var problems = new List<string>();
+            var rows = ScenarioWorldBuilder.ReadRoster(text, relative, problems);
+            if (problems.Count != 0) throw new InvalidDataException(problems[0]);
+            if (rows.Count == 0 || rows.Select(row => row.Tag).Distinct(StringComparer.OrdinalIgnoreCase).Count() != rows.Count)
+                throw new InvalidDataException("A roster needs distinct country tags.");
+            return "Country roster valid.";
+        }
         if (IsOwnershipTable(editedPath))
         {
             ProvinceOwnership.ValidateTable(text);

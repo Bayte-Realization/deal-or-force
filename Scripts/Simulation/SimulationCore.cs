@@ -693,6 +693,10 @@ public sealed partial class Campaign
     /// (<see cref="ScenarioHistory"/>). Saved only when it is another.
     /// </summary>
     public string HistoryFolder = ScenarioHistory.BaseFolder;
+    // A mod can keep its own files but inherit the opening actors, period
+    // names and banners. Physical lookups must still use HistoryFolder.
+    public string InheritedIdentity;
+    public string IdentityFolder => InheritedIdentity ?? HistoryFolder;
     /// <summary>
     /// The scenario brought its own world - its country list, borders and history - and the
     /// generator built it (<see cref="ScenarioWorld"/>). False for 2024 and for a world file.

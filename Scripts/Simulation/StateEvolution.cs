@@ -39,7 +39,7 @@ internal static class StateEvolution
 
     internal static void RecordFounding(Campaign c, Nation n)
     {
-        if (c.ElapsedDays > 0 && c.HistoryFolder is "1619" or "1854" && n.Banner is null)
+        if (c.ElapsedDays > 0 && c.IdentityFolder is "1619" or "1854" && n.Banner is null)
             n.Banner = new(n.FormedNationId ?? "", c.HistoricalEra?.Id ?? "", n.Government, n.Government, "");
     }
 
@@ -47,7 +47,7 @@ internal static class StateEvolution
     // last day of an era belongs to that era even if the global clock ticks first.
     internal static void RecordReform(Campaign c, Nation n, string next)
     {
-        if (c?.HistoryFolder is not ("1619" or "1854") || !ReferenceEquals(c.NationById(n.Id), n) ||
+        if (c?.IdentityFolder is not ("1619" or "1854") || !ReferenceEquals(c.NationById(n.Id), n) ||
             string.IsNullOrEmpty(n.Government)) return;
         if (string.IsNullOrEmpty(n.StartGovernment))
         {
@@ -148,7 +148,7 @@ internal static class StateEvolution
             var count = c.StatesOf(n).Length;
             if (count < 1) { n.Evolution = null; continue; }
             Assess(n, c.ElapsedDays, era, count, subjects.GetValueOrDefault(n.Id), powers?.Contains(n.Id) == true,
-                c.HistoryFolder is "1619" or "1854");
+                c.IdentityFolder is "1619" or "1854");
         }
     }
 

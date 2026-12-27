@@ -87,6 +87,7 @@ public static class ScenarioHistory
 
     /// <summary>The active world's history folder.</summary>
     public static string Folder => _active.Folder;
+    public static string IdentityFolder => _active.Inherits?.GetValueOrDefault("identities") ?? Folder;
 
     /// <summary>The package (base game or mod folder) whose own history/ is read after the base folder, or empty.</summary>
     public static string Root => _active.Root;

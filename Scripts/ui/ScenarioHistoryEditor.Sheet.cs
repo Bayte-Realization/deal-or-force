@@ -108,11 +108,12 @@ public partial class DealOrForceGame
             panel.AddChild(_relation);
             var buttons = Row(panel);
             _add = AddButton(buttons, "HistorySheetAdd", Sheet("add"), () => ChangeLink(true));
+            _editTie = AddButton(buttons, "HistorySheetEdit", Tie("edit"), () => ShowTies(_link));
             _remove = AddButton(buttons, "HistorySheetRemove", Sheet("remove"), () => ChangeLink(false));
             _open = AddButton(buttons, "HistorySheetFile", Sheet("source"), ShowLink);
-            var note = Title(Sheet("link_hint"), 14, Ui.Colour("text.caption"));
-            note.MaxLinesVisible = 3;
-            panel.AddChild(note);
+            _related = Choices(panel, "HistorySheetExisting");
+            _related.ItemSelected += index => ExistingTie((int)index);
+            _related.TooltipText = Sheet("link_hint");
         }
 
         private OptionButton CountryPicker(Container column, string suffix, Func<string, bool> change)
@@ -120,6 +121,7 @@ public partial class DealOrForceGame
             var row = Row(column);
             var input = Field(row, "HistorySheet" + suffix + "Search", Sheet("filter"));
             if (suffix == "Country") _countrySearch = input;
+            else _partnerSearch = input;
             input.ClearButtonEnabled = true;
             var picker = Choices(row, "HistorySheet" + suffix);
             picker.SizeFlagsStretchRatio = 1.65f;
@@ -171,7 +173,7 @@ public partial class DealOrForceGame
             {
                 var tag = country.Tag;
                 var key = "country." + tag + ".name";
-                if (!Loc.TryGet(key + "." + _draft.HistoryFolder, out var label) && !Loc.TryGet(key, out label))
+                if (!Loc.TryGet(key + "." + _draft.IdentityFolder, out var label) && !Loc.TryGet(key, out label))
                     label = country.Name;
                 _labels[tag] = string.IsNullOrWhiteSpace(label) ? tag : tag + "  ·  " + label;
             }

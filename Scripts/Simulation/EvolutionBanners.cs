@@ -80,7 +80,7 @@ public static partial class FlagCatalog
     // of identity should get ahead of that list. Previews take this same path.
     private static void AdvanceFlags(Campaign c, Nation n, List<string> names)
     {
-        var continuing = c?.HistoryFolder is "1619" or "1854";
+        var continuing = c?.IdentityFolder is "1619" or "1854";
         var style = StateEvolution.Style(n);
         if (!continuing && style.Length == 0) return;
         var national = OpeningBanners.OwnsTag(c, n);
@@ -121,7 +121,7 @@ public static partial class FlagCatalog
         var dated = stem + "_1854";
         var inherited = DatedPolitics(n, dated);
         if (inherited.Length == 0) inherited = OpeningBanners.Pick(dated);
-        if (inherited.Length == 0 && c.HistoryFolder == "1619" && SameInstitutions(n))
+        if (inherited.Length == 0 && c.IdentityFolder == "1619" && SameInstitutions(n))
             inherited = OpeningBanners.Pick(stem + "_1619");
         if (inherited.Contains("_court_", StringComparison.Ordinal) && !SameInstitutions(n)) return;
         if (inherited.Length > 0) names.Insert(0, inherited);

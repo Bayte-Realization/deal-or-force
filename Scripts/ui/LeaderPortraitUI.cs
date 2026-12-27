@@ -255,7 +255,7 @@ public partial class DealOrForceGame
         {
             // The generic absolute-monarchy office is shared by unrelated courts.
             // Avoid attributing its specific Ottoman title to every early cabinet.
-            var office = govLeader.Title == "Grand Vizier" && _campaign.HistoryFolder is ("1619" or "1854") &&
+            var office = govLeader.Title == "Grand Vizier" && _campaign.IdentityFolder is ("1619" or "1854") &&
                 nation.Tag != "OTT" ? "Head of government" : govLeader.Title;
             var generated = Rulers.GeneratedOpeningDeputy(_campaign, nation);
             var deputy = generated ? Tr("ruler.early.office.generated") : govLeader.DisplayName;

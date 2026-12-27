@@ -326,6 +326,7 @@ public static class ScenarioCatalog
     {
         campaign.ScenarioId = world.Id;
         campaign.HistoryFolder = world.HistoryFolder;
+        campaign.InheritedIdentity = world.Inherits.GetValueOrDefault("identities");
         campaign.OwnWorld = true;
         campaign.ScenarioFlags = new HashSet<string>(world.Flags, StringComparer.OrdinalIgnoreCase);
         if (world.Manifest is null) return;

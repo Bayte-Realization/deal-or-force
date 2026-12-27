@@ -1144,7 +1144,7 @@ public partial class DealOrForceGame
                 list.Add((sprite, label));
         }
 
-        if (tag == "rus" && _campaign?.HistoryFolder == "1619")
+        if (tag == "rus" && _campaign?.IdentityFolder == "1619")
             Offer("flag_moscow_shuisky_standard", Tr("flag.shuisky_standard"));
         Offer($"flag_{tag}", $"{nation.Tag} · {Tr("Standard flag")}");
         foreach (var ideo in IdeologyCatalog.All)

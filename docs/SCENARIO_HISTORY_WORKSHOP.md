@@ -8,11 +8,19 @@
 
 1. Откройте **Сценарии и мастерская**, выберите мод назначения и сценарий 1619, 1854, 1986 или 2024 года. Нажмите **Страна и история**.
 2. Для примера выберите 2024 год. Введите слева `KOR`, укажите казну `145,75`, налог `41` и численность армии `76543`. Нажмите **Начать за эту страну**. В файл попадёт ставка `0.41`. Пустые поля с подсказкой «По правилам игры» оставляют расчёт игре.
-3. Справа найдите `JPN`, выберите **Пакт о ненападении** и нажмите **Добавить**. Кнопка **К файлу** покажет запись. В списке также есть союз и война. Для войны нападающей будет страна слева. Многосторонний союз правится в файле, чтобы случайно не убрать всех его участников.
+3. Справа найдите `JPN`, выберите **Пакт о ненападении** и нажмите **Добавить**. Кнопка **К файлу** выделит запись. В списке **Все связи страны** можно сразу открыть существующий договор, конфликт или отношения. **Изменить** показывает записи выбранной пары.
 4. Дайте копии имя. При желании откройте **EN / RU** и заполните названия на двух языках. Чтобы оставить исходное описание, не меняйте оба поля описания. Если добавляете своё, заполните оба.
 5. Нажмите **Сохранить копию** и вернитесь **К сценариям**. Игра выделит копию. При повторном сохранении в том же моде её ID сохранится. Для запуска на другом устройстве перенесите весь мод и включите его на экране модов.
 
-**Хотите начать без союзов, пактов и войн?** Включите одноимённый переключатель перед сохранением. Страны сохранят контроль над своими землями. Файлы истории останутся на месте. Чтобы снова применять записанные в них договоры и войны, выключите переключатель и начните новую кампанию. У готового варианта **2024 · Нейтральный старт** он уже включён.
+**Хотите начать без союзов, пактов и войн?** Включите одноимённый переключатель перед сохранением. Страны сохранят контроль над своими землями. Файлы истории останутся на месте. Чтобы снова применять записанные в них договоры и войны, выключите переключатель и начните новую кампанию. Готовые нейтральные старты есть для 1986 и 2024 годов.
+
+### Как изменить отношения, сохранив остальные договоры
+
+1. Укажите `KOR` и `PRK`, выберите **Напряжённость → Изменить**. В начале 2024 года напряжённость равна 66. Введите 62 и запишите претензии как `8 / 31`. Порядок задаётся подписями стран над полями. Нажмите **Применить и вернуться**.
+2. Для гарантии откройте **Все связи страны KOR → Гарантия · USA**. Кнопка **Исключить KOR** убирает только этого получателя. **Удалить всю группу** отменяет строку для всех участников. В обоих случаях редактор просит подтверждение.
+3. Выберите **Право прохода** или **Эмбарго**. Стрелка показывает направление. Обратное действие оформляется отдельной записью. Изменить порядок можно до применения.
+4. Для договора о торговле укажите срок и снижение пошлин двух сторон, например `0,25 / 0,75`. Пустой список импорта означает все товары. Срок 0 означает бессрочный договор. В стандартных правилах шаг равен 0,25.
+5. Если нужно изменить поля, которых нет в форме, откройте **К файлу**. В JSON редактор выделит нужную запись целиком. YAML редактируется в исходном виде. Предыдущая версия изменённого файла сохраняется рядом с расширением `.bak`.
 
 ### Как изменить область или столицу
 
@@ -49,17 +57,17 @@
 
 ### Как устроена копия
 
-Игра берёт список стран, границы и данные эпохи из установленного исходного сценария. Дипломатия, фракции и конфликты читаются из папок копии. В остальных разделах открытие файла ничего не копирует. При первой правке файл получает собственную версию в моде. Одноимённый документ занимает место исходного в порядке чтения. Файл с новым именем добавляется после исходных документов. При изменении области, унаследованной из 2024 года, сохраняется способ распределения населения выбранной эпохи.
+Новые копии из **Страна и история** используют `scenarios/<id>/scenario.json` и обычные папки `history/<категория>/<id>/`. Первая запись переносит собственные данные выбранного старта, таблицы владельцев и состав стран, когда они заданы, а также слои JSON эпохи. При последующем сохранении редактор перезаписывает только изменённые файлы.
 
-Файл описания — `scenarios/<id>/scenario.json`. Поле `workshop_history.files` перечисляет обязательные файлы. Свои JSON, YAML и YML добавляйте прямо в `history/<раздел>/<id>/`. После ручных правок откройте сценарий заново. Для удаления всех войн оставьте обязательный файл и укажите `"opening_wars": []`. В этом формате не нужны ни снимок `world.json`, ни дублирующие списки `starting_*`.
+`history_inherits.identities` выбирает исходную эпоху для названий, флагов и движений. Папку данных задаёт `history`. В 1986 году `states` и `capitals` по-прежнему наследуются от 2024 года. Это сохраняет пропорции населения и не подменяет численность 1986 года. Старые копии с `workshop_history` остаются в своём формате и требуют исходного сценария.
 
 Для уже собранного мира используйте **Править карту**. Этот редактор сохраняет снимок с размещёнными армиями и поддерживает прежние стартовые отношения. Самостоятельный мод с собственным генератором можно править на месте в выбранном моде, если его папка истории совпадает с ID сценария и в ней уже есть файлы.
 
-Сохранение проверяет весь набор. Внешнее изменение, добавление или удаление файла останавливает запись. Скопируйте нужные правки из открытого черновика и откройте сценарий заново. Предыдущая версия каждого изменённого файла остаётся рядом с расширением `.bak`. Для продолжения кампании сохраните ID, включите мод и оставьте доступным совместимый исходный сценарий.
+Перед записью редактор проверяет исходники и останавливается, если другой редактор изменил их на диске. Перед повторным открытием скопируйте несохранённые правки. Для продолжения партии сохраните ID сценария и включите мод.
 
 ## Files
 
-Example for a copy named `harbour` / Пример для копии с ID `harbour`.
+Selected files for the `harbour` copy / Часть файлов копии с ID `harbour`.
 
 ```text
 manifest.json
@@ -69,6 +77,7 @@ history/diplomacy/harbour/10_relations.json
 history/diplomacy/harbour/20_subjects.json
 history/diplomacy/harbour/30_organizations.json
 history/diplomacy/harbour/40_arrangements.json
+history/diplomacy/harbour/zz_workshop.json
 history/factions/harbour/00_factions.json
 history/conflicts/harbour/00_tensions_and_backers.json
 history/conflicts/harbour/05_opening_wars.json
@@ -89,26 +98,24 @@ localization/russian/scenario_harbour.json
   "description": "scenario.workshop.harbour.brief",
   "player_country": "KOR",
   "generated_world": true,
-  "history": "2024",
+  "history": "harbour",
+  "history_inherits": { "identities": "2024" },
   "neutral_start": false,
-  "defines": { "ServicePoolEnabled": true },
-  "workshop_history": {
-    "stock": "2024",
-    "files": [
-      "diplomacy/00_pacts.json",
-      "diplomacy/10_relations.json",
-      "diplomacy/20_subjects.json",
-      "diplomacy/30_organizations.json",
-      "diplomacy/40_arrangements.json",
-      "factions/00_factions.json",
-      "conflicts/00_tensions_and_backers.json",
-      "conflicts/05_opening_wars.json",
-      "countries/zz_workshop.json",
-      "units/zz_workshop.json",
-      "states/zz_workshop.json",
-      "capitals/zz_workshop.json"
-    ]
-  }
+  "defines": { "ServicePoolEnabled": true }
+}
+```
+
+`history/diplomacy/harbour/zz_workshop.json`
+
+```json
+{
+  "trade_agreements": [
+    { "between": ["KOR", "JPN"], "years": 3, "cuts": [0.25, 0.75],
+      "goods_first": ["Oil", "Steel"], "goods_second": ["Energy"] }
+  ],
+  "military_access": [{ "host": "JPN", "guest": "KOR" }],
+  "truces": [{ "between": ["ISL", "URY"], "days": 143 }],
+  "embargoes": [{ "by": "BHR", "against": "ISL" }]
 }
 ```
 
@@ -151,9 +158,9 @@ province;owner;controller
 6857;DNK;NOR
 ```
 
-For the example above, a saved workshop change adds `provinces/world_standard/zz_workshop.csv` to `workshop_history.files`. A file at `history/provinces/harbour/ownership.csv` uses standard IDs and the game's normal map conversion. Files under `world_standard/`, `world_compact/` or `world_tactical/` apply only to that format, after the common table.
+A file at `history/provinces/harbour/ownership.csv` uses standard IDs and the game's normal map conversion. Files under `world_standard/`, `world_compact/` or `world_tactical/` apply only to that format, after the common table.
 
-Для этого примера редактор добавит `provinces/world_standard/zz_workshop.csv` в список `workshop_history.files`. Таблица `history/provinces/harbour/ownership.csv` использует стандартные номера и обычный пересчёт между картами. Файлы в папках `world_standard/`, `world_compact/` и `world_tactical/` читаются только на своей карте, после общей таблицы.
+Таблица `history/provinces/harbour/ownership.csv` использует стандартные номера и обычный пересчёт между картами. Файлы в папках `world_standard/`, `world_compact/` и `world_tactical/` читаются только на своей карте, после общей таблицы.
 
 `localization/english/scenario_harbour.json`
 
@@ -173,11 +180,19 @@ For the example above, a saved workshop change adds `provinces/world_standard/zz
 
 1. Open **Scenarios & workshop**, select the destination mod and choose 1619, 1854, 1986 or 2024. Select **Country & history**.
 2. Try 2024. Enter `KOR` on the left. Set the treasury to `145.75`, the tax rate to `41` and active personnel to `76543`. Pick **Start as this country**. The editor writes `0.41` to the file. Fields showing **Game default** let the game calculate their values.
-3. Find `JPN` on the right, select **Non-aggression pact** and choose **Add**. Use **Open file** to inspect the entry. You can also add an alliance or a war. The country on the left attacks the one on the right. Review group alliances in the source file to avoid removing all members by accident.
+3. Find `JPN` on the right, select **Non-aggression pact** and choose **Add**. Use **Open file** to inspect the entry. **All opening records** lists the selected country’s commitments. **Edit** opens the records for a particular pair.
 4. Name your copy. To include translations, open **EN / RU** and fill in both titles. Leave both descriptions empty to use the original brief, or enter your own in each language.
 5. Choose **Save a copy**, then **Back to scenarios**. The browser selects your copy. Saving it again in the same mod keeps its ID. To play on another device, transfer the whole mod and enable it there.
 
-**Want a peaceful opening?** Turn on **No alliances, pacts or wars** before saving. Each country keeps control of its own land. The files retain the authored treaties and wars. Turn the switch off and start a new campaign to use them again. The **2024 · Neutral start** preset already has this switch enabled.
+**Want a peaceful opening?** Turn on **No alliances, pacts or wars** before saving. Each country keeps control of its own land. The files retain the authored treaties and wars. Turn the switch off and start a new campaign to use them again. Both 1986 and 2024 have neutral presets.
+
+### Change one relationship
+
+1. Pick `KOR` and `PRK`, then **Tensions → Edit**. In the 2024 opening change tension from 66 to 62 and enter `8 / 31` for grievances. The country names above the fields show the order. Choose **Apply and return**.
+2. Choose **All opening records for KOR → Guarantee · USA**. **Remove KOR** leaves other beneficiaries covered. **Remove whole group** deletes the entire entry. Both actions require confirmation.
+3. For **Military access** and **Embargo**, the arrow identifies who grants access or applies a restriction. Use a second entry for the opposite direction.
+4. Enter tariff cuts in country order, for example `0.25 / 0.75`. An empty import basket covers every good. A term of 0 is open-ended. The default tariff step is 0.25.
+5. **Open file** selects the relevant JSON row for edits beyond the form. YAML stays editable in the original document. The previous version of each replaced file is retained as a neighbouring `.bak`.
 
 ### Edit a region or capital
 
@@ -214,10 +229,10 @@ Validation checks syntax and row structure. Saving checks all files for repeated
 
 ### What you need to keep
 
-The installed source scenario supplies the roster, borders and era content. The copy supplies diplomacy, factions and conflicts. The editor copies files in other categories only when you change them. A matching filename replaces its original in the same position in the load order. Files with new names follow the original documents. A region inherited from 2024 keeps the selected era’s population weighting.
+New **Country & history** copies use `scenarios/<id>/scenario.json` and the standard `history/<category>/<id>/` layout. The first save includes the opening’s own data, roster and ownership tables where used, and the scenario’s JSON content layers. Later saves replace changed documents.
 
-Add JSON, YAML or YML files directly under `history/<category>/<id>/` and reopen after manual edits. The scenario description lives in `scenarios/<id>/scenario.json`. The `workshop_history.files` list names required files. To remove the initial wars, keep the required file and use `"opening_wars": []`. This format needs neither a `world.json` snapshot nor inline `starting_*` lists.
+`history_inherits.identities` selects period names, flags and movements independently of the mod folder. In 1986 the inherited 2024 state data supplies population weights. Existing `workshop_history` drafts retain their original format and require the underlying stock bookmark. Reopen after manual edits to local files.
 
 For a world that already has deployed armies, use **Edit map**. That editor saves snapshots and supports the earlier starting relations. A standalone generated mod can edit an existing history folder in place when the folder matches the scenario ID and the author has selected that mod.
 
-Saving checks the entire set. If another editor changed, added or removed a file, copy your outstanding edits before reopening the scenario. Replaced files retain their previous version in a neighbouring `.bak` file. To continue a campaign later, keep its scenario ID, enable the mod and retain a compatible installed source scenario.
+The editor checks files before writing. Copy any pending edits before reopening after an external change. Keep the scenario ID and enable the mod when resuming a campaign.

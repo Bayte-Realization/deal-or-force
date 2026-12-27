@@ -125,12 +125,17 @@ public sealed partial class ScenarioHistoryDraft
         foreach (var other in OrderedFiles(category))
         {
             if (other == target || _templates.ContainsKey(other)) continue;
-            if (StringComparer.OrdinalIgnoreCase.Compare(other, target) > 0 || SameStem(other, target))
-                throw new InvalidDataException(Loc.Format("scenario.sheet.later_file_fmt", other));
+            var duplicate = SameStem(other, target);
+            if (!duplicate && StringComparer.OrdinalIgnoreCase.Compare(other, target) <= 0) continue;
+            if (!duplicate && category == "states" && OnlyResourceDeposits(other)) continue;
+            throw new InvalidDataException(Loc.Format("scenario.sheet.later_file_fmt", other));
         }
         var original = _documents.GetValueOrDefault(target, "{\n}\n");
         changes[target] = edit(original);
     }
+
+    private bool OnlyResourceDeposits(string path) => ReadDocument(path).All(pair =>
+        pair.Value is JsonObject { Count: 1 } row && row["resources"] is JsonObject);
 
     private static bool SameStem(string a, string b) =>
         string.Equals(Path.GetFileNameWithoutExtension(a), Path.GetFileNameWithoutExtension(b), StringComparison.OrdinalIgnoreCase);

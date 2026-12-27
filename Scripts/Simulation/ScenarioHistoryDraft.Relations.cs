@@ -8,58 +8,45 @@ namespace DealOrForce.Simulation;
 
 public sealed partial class ScenarioHistoryDraft
 {
-    public enum LinkKind { Pact, Alliance, War }
-    public sealed record Link(LinkKind Kind, string Path, int Index, bool Group);
-
-    internal static string Section(LinkKind kind) => kind switch
+    public enum LinkKind
     {
-        LinkKind.Pact => "pacts",
-        LinkKind.Alliance => "alliances",
-        LinkKind.War => "opening_wars",
-        _ => throw new ArgumentOutOfRangeException(nameof(kind))
+        Pact, Alliance, War, Friendship, Rivalry, Tension, Guarantee, Subject, Organization,
+        Arrangement, Sponsor, Truce, Trade, Access, Embargo
+    }
+
+    private sealed record LinkRule(string Section, string First = null, string Second = null, string Category = "diplomacy");
+
+    private static readonly Dictionary<LinkKind, LinkRule> LinkRules = new()
+    {
+        [LinkKind.Pact] = new("pacts"),
+        [LinkKind.Alliance] = new("alliances"),
+        [LinkKind.War] = new("opening_wars", "attacker", "defender", "conflicts"),
+        [LinkKind.Friendship] = new("friendships"),
+        [LinkKind.Rivalry] = new("rivalries"),
+        [LinkKind.Tension] = new("tensions", Category: "conflicts"),
+        [LinkKind.Guarantee] = new("guarantees"),
+        [LinkKind.Subject] = new("subjects", "overlord", "subject"),
+        [LinkKind.Organization] = new("organizations"),
+        [LinkKind.Arrangement] = new("arrangements", "owner", "holder"),
+        [LinkKind.Sponsor] = new("sponsorships", "sponsor", "client", "conflicts"),
+        [LinkKind.Truce] = new("truces"),
+        [LinkKind.Trade] = new("trade_agreements"),
+        [LinkKind.Access] = new("military_access", "host", "guest"),
+        [LinkKind.Embargo] = new("embargoes", "by", "against")
     };
 
-    private static string Category(LinkKind kind) => kind == LinkKind.War ? "conflicts" : "diplomacy";
+    internal static string Section(LinkKind kind) => LinkRules[kind].Section;
+    private static string Category(LinkKind kind) => LinkRules[kind].Category;
+    internal static (string First, string Second) Roles(LinkKind kind) => (LinkRules[kind].First, LinkRules[kind].Second);
 
     private IEnumerable<string> LinkFiles(LinkKind kind) =>
         OrderedFiles(Category(kind)).Where(path => ReadDocument(path).ContainsKey(Section(kind)));
 
-    private static JsonArray Members(LinkKind kind, JsonNode row)
-    {
-        if (kind == LinkKind.Pact) return row as JsonArray;
-        if (row is not JsonObject record) return null;
-        return kind == LinkKind.Alliance ? record["members"] as JsonArray
-            : new JsonArray(Value(record["attacker"]), Value(record["defender"]));
-    }
-
-    private static bool Includes(JsonArray members, string tag) =>
-        members.Any(item => string.Equals(Value(item), tag, StringComparison.OrdinalIgnoreCase));
-
-    public IEnumerable<Link> Links(string left, string right)
-    {
-        if (string.Equals(left, right, StringComparison.OrdinalIgnoreCase)) yield break;
-        foreach (var kind in Enum.GetValues<LinkKind>())
-        foreach (var path in LinkFiles(kind))
-            foreach (var link in Matching(kind, path, left, right))
-                yield return link;
-    }
-
-    private IEnumerable<Link> Matching(LinkKind kind, string path, string left, string right)
-    {
-        if (ReadDocument(path)[Section(kind)] is not JsonArray list)
-            throw new InvalidDataException(Loc.Format("scenario.sheet.repair_fmt", path));
-        for (var index = 0; index < list.Count; index++)
-        {
-            var members = Members(kind, list[index]);
-            if (members is null || !Includes(members, left) || !Includes(members, right)) continue;
-            yield return new(kind, path, index, members.Count > 2);
-        }
-    }
-
     private void CheckPair(string a, string b)
     {
         if (NeutralStart) throw new InvalidDataException(Loc.Get("scenario.sheet.neutral_action"));
-        if (a == b) throw new InvalidDataException(Loc.Get("scenario.sheet.same_tag"));
+        if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException(Loc.Get("scenario.sheet.same_tag"));
     }
 
     private string LinkTarget(LinkKind kind)
@@ -77,26 +64,43 @@ public sealed partial class ScenarioHistoryDraft
     {
         var a = Tag(left);
         var b = Tag(right);
-        CheckPair(a, b);
-        foreach (var other in Links(a, b))
-            if (other.Kind == kind || other.Kind == LinkKind.War || kind == LinkKind.War)
-                throw new InvalidDataException(Loc.Format("scenario.sheet.conflict_fmt", other.Path));
-        var target = LinkTarget(kind);
-        var text = _documents.GetValueOrDefault(target, "{\n}\n");
-        var row = MakeRow(kind, a, b, name);
-        var next = ScenarioJsonFields.Append(text, Section(kind), [row]);
-        ValidateText(target, next);
-        _documents[target] = next;
-        return target;
+        return WriteLink(a, b, kind, MakeRow(kind, a, b, name).ToJsonString());
     }
 
     private static JsonNode MakeRow(LinkKind kind, string a, string b, string name)
     {
         if (kind == LinkKind.Pact) return new JsonArray(a, b);
         var title = string.IsNullOrWhiteSpace(name) ? $"{a} — {b}" : name.Trim();
-        if (kind == LinkKind.Alliance)
-            return new JsonObject { ["name"] = title, ["members"] = new JsonArray(a, b) };
-        return new JsonObject { ["name"] = title, ["attacker"] = a, ["defender"] = b, ["justification"] = "scenario" };
+        var (first, second) = Roles(kind);
+        var row = first is not null ? new JsonObject { [first] = a, [second] = b } : new JsonObject();
+        switch (kind)
+        {
+            case LinkKind.War:
+                row["name"] = title;
+                row["justification"] = "scenario";
+                break;
+            case LinkKind.Alliance:
+            case LinkKind.Organization:
+                row["name"] = title;
+                row["members"] = new JsonArray(a, b);
+                if (kind == LinkKind.Organization) row["charter"] = "cooperation";
+                break;
+            case LinkKind.Guarantee: row["by"] = a; row["to"] = new JsonArray(b); break;
+            case LinkKind.Subject: row["type"] = "associated_state"; break;
+            case LinkKind.Arrangement: row["kind"] = "lease"; row["region"] = ""; break;
+            case LinkKind.Sponsor: row["war"] = new JsonArray(b, ""); row["level"] = 1; break;
+            case LinkKind.Access:
+            case LinkKind.Embargo: break;
+            default:
+                row["between"] = new JsonArray(a, b);
+                if (kind == LinkKind.Friendship) row["opinion"] = 30;
+                if (kind == LinkKind.Rivalry) row["opinion"] = -45;
+                if (kind == LinkKind.Tension) row["tension"] = 25;
+                if (kind == LinkKind.Truce) row["days"] = 365;
+                if (kind == LinkKind.Trade) row["years"] = 0;
+                break;
+        }
+        return row;
     }
 
     public string RemoveLink(string left, string right, LinkKind kind)
@@ -109,9 +113,6 @@ public sealed partial class ScenarioHistoryDraft
         var link = matches[0];
         if (link.Group || matches.Length > 1 || StructuredData.IsYaml(link.Path))
             throw new InvalidDataException(Loc.Format("scenario.sheet.edit_raw_fmt", link.Path));
-        var next = ScenarioJsonFields.RemoveItem(_documents[link.Path], Section(kind), link.Index);
-        ValidateText(link.Path, next);
-        _documents[link.Path] = next;
-        return link.Path;
+        return DeleteLink(link);
     }
 }

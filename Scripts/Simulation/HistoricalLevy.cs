@@ -26,7 +26,7 @@ internal static class HistoricalLevy
     // An explicitly authored mod unit with this ID owns its own rules.
     internal static bool Is(string id) => id == Id && ReferenceEquals(UnitTypeCatalog.Get(id), Template);
 
-    internal static bool Window(Campaign c) => c?.HistoryFolder == "1619" &&
+    internal static bool Window(Campaign c) => c?.IdentityFolder == "1619" &&
         c.HistoricalEra is { Continuous: true, Id: "confessional" or "absolutism" } && Is(Id);
 
     internal static bool Eligible(Campaign c, Nation n)

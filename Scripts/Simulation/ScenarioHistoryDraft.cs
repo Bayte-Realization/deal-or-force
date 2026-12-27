@@ -30,6 +30,7 @@ public sealed partial class ScenarioHistoryDraft
     public bool NeutralStart { get; set; }
     public string PlayerCountry { get; private set; }
     public string HistoryFolder => _source.EffectiveHistoryFolder;
+    internal string IdentityFolder => _source.HistoryInherits.GetValueOrDefault("identities", HistoryFolder);
     public bool HasSavedVersion => _baseline.ContainsKey(_manifestPath);
     public bool Dirty => !HasSavedVersion || TextsChanged || NeutralStart != _savedNeutral ||
         PlayerCountry != _savedPlayer || _documents.Any(pair => pair.Value != _baseline.GetValueOrDefault(pair.Key));
@@ -113,7 +114,7 @@ public sealed partial class ScenarioHistoryDraft
                 throw new InvalidDataException(Loc.Get("scenario.source.exists"));
             return;
         }
-        if (!found.SetEquals(_baseline.Keys.Where(k => k.StartsWith("history/", StringComparison.Ordinal))))
+        if (!found.SetEquals(_baseline.Keys.Where(k => _documents.ContainsKey(k))))
             throw new InvalidDataException(Loc.Get("scenario.source.external"));
     }
 
@@ -143,6 +144,7 @@ public sealed partial class ScenarioHistoryDraft
             if (text != _baseline.GetValueOrDefault(path)) changes.Add(path, text);
         }
         StageCaptions(changes);
+        StageNative(changes);
         if (manifest != _baseline.GetValueOrDefault(_manifestPath)) changes.Add(_manifestPath, manifest);
         return changes;
     }
@@ -159,6 +161,7 @@ public sealed partial class ScenarioHistoryDraft
             ContentWorkbench.EnsureMod(_root);
             ContentWorkbench.WriteBatch(_root, changes, changes.Keys.ToDictionary(k => k, k => _baseline.GetValueOrDefault(k)));
             foreach (var (key, value) in changes) _baseline[key] = value;
+            AcceptNative(changes);
         }
         _manifest = manifest;
         AcceptCaptions();

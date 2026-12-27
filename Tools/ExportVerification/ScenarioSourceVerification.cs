@@ -128,7 +128,7 @@ public partial class ExportVerification
         var wars = Path.Combine(root, "history", "conflicts", id, "05_opening_wars.json");
         var factions = Path.Combine(root, "history", "factions", id, "00_factions.json");
         Check(ScenarioManifestLoader.TryParseFile(manifest, out var saved, out _) &&
-            saved.NeutralStart && saved.WorkshopFiles is not null && saved.World.Length == 0 &&
+            saved.NeutralStart && saved.WorkshopFiles is null && saved.IsGenerated && saved.HistoryFolder == id && saved.World.Length == 0 &&
             File.ReadAllText(wars).Contains("Harbour conflict") && File.ReadAllText(factions).Contains("Harbour council") &&
             !File.Exists(Path.Combine(root, "scenarios", id, "world.json")), "the copy saves two edited source files without a world snapshot");
         await Capture("scenario-source-saved");
