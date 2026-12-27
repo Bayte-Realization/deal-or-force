@@ -905,7 +905,8 @@ public partial class DealOrForceGame
     private void ExecuteZeroBudgetAction(bool adjustTaxes)
     {
         if (_campaign?.Player is null) return;
-        var plan = BatchActionUndo.ExecuteZeroBudget(_campaign, _campaign.Player, adjustTaxes);
+        var plan = CommitImmediateCampaignWrite(c => BatchActionUndo.ExecuteZeroBudget(c, c.Player, adjustTaxes),
+            refreshHud: false);
         if (plan.Changes.Count == 0)
         {
             if (_policyFeedback is not null)
@@ -918,6 +919,7 @@ public partial class DealOrForceGame
                 plan.Changes.Count, Fmt.MoneyDelta(plan.BalanceBefore), Fmt.MoneyDelta(plan.BalanceAfter));
         PlayStrategicCue("ui_select");
         Refresh();
+        if (IsNewShellActive) RefreshNewShell(force: true);
     }
 
     // --------------------------------------------------------- Unified Quick Recruit Popup

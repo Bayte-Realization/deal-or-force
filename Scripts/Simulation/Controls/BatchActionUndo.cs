@@ -27,6 +27,7 @@ namespace DealOrForce.Simulation.Controls
     {
         public string LineId { get; set; } = "";
         public float PreviousRate { get; set; }
+        public bool WasImplicit { get; set; }
     }
 
     public sealed class BatchUndoRecord
@@ -130,7 +131,10 @@ namespace DealOrForce.Simulation.Controls
             {
                 var line = BudgetCore.Find(rate.LineId);
                 if (line is null) continue;
-                BudgetCore.SetRate(nation, line, rate.PreviousRate);
+                if (rate.WasImplicit && line.Store == BudgetStore.Policy && rate.PreviousRate == line.Default)
+                    nation.PolicyRates.Remove(line.Id);
+                else
+                    BudgetCore.SetRate(nation, line, rate.PreviousRate);
                 undone++;
             }
 
@@ -216,7 +220,8 @@ namespace DealOrForce.Simulation.Controls
                 PolicyRates = rec.PolicyRates.Select(r => new PolicyRateUndoItem
                 {
                     LineId = r.LineId,
-                    PreviousRate = r.PreviousRate
+                    PreviousRate = r.PreviousRate,
+                    WasImplicit = r.WasImplicit
                 }).ToList()
             };
         }
@@ -383,7 +388,9 @@ namespace DealOrForce.Simulation.Controls
                     undoRates.Add(new PolicyRateUndoItem
                     {
                         LineId = change.LineId,
-                        PreviousRate = change.OldRate
+                        PreviousRate = change.OldRate,
+                        WasImplicit = BudgetCore.Find(change.LineId)?.Store == BudgetStore.Policy &&
+                                      !nation.PolicyRates.ContainsKey(change.LineId)
                     });
                     campaign.Commands.Enqueue(new SetPolicyRateCommand
                     {

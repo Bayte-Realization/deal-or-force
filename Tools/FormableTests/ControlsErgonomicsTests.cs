@@ -397,23 +397,39 @@ static class ControlsErgonomicsTests
 
         var firstTax = BudgetCore.PlayerLines.First(l => l.Side == BudgetSide.Revenue && l.Charge == BudgetBasis.Output);
         BudgetCore.SetRate(player, firstTax, firstTax.Minimum);
+        CheckBudgetPreview(campaign, player, taxes: true);
+        CheckBudgetPreview(campaign, player, taxes: false);
+    }
+
+    static void CheckBudgetPreview(Campaign campaign, Nation player, bool taxes)
+    {
+        var side = taxes ? BudgetSide.Revenue : BudgetSide.Expense;
+        var lines = BudgetCore.FiscalLines.Where(l => l.Side == side && l.Store == BudgetStore.Policy).ToArray();
+        foreach (var line in lines) player.PolicyRates.Remove(line.Id);
+        var preserved = lines.First();
+        player.PolicyRates[preserved.Id] = preserved.Default;
+        var original = player.PolicyRates.OrderBy(p => p.Key).ToArray();
         var fpBeforeZero = CampaignFingerprint.Of(campaign);
-        var zeroPlanPreview = QuickAmountRules.PlanBalanceToZero(campaign, player, adjustTaxes: true);
+        var zeroPlanPreview = QuickAmountRules.PlanBalanceToZero(campaign, player, adjustTaxes: taxes);
         Check(CampaignFingerprint.Of(campaign) == fpBeforeZero, "PlanBalanceToZero is read-only before confirm");
-        var zeroExec = BatchActionUndo.ExecuteZeroBudget(campaign, player, adjustTaxes: true);
-        if (zeroExec.Changes.Count > 0)
-        {
-            Check(MathF.Abs(zeroExec.BalanceAfter) <= MathF.Abs(zeroExec.BalanceBefore) + 0.001f,
-                $"Balance-to-zero reduces deficit/surplus ({zeroExec.BalanceBefore:0.###} -> {zeroExec.BalanceAfter:0.###})");
-            var zeroUndoCmd = BatchActionUndo.CreateUndoCommand(campaign, player.Id);
-            ICampaignCommand decodedZeroUndo = null;
-            Check(NetworkCommandCodec.TryEncode(zeroUndoCmd, out var zType, out var zJson) &&
-                  NetworkCommandCodec.TryDecode(zType, zJson, out decodedZeroUndo) &&
-                  decodedZeroUndo is UndoBatchActionCommand,
-                "Zero-budget UndoBatchActionCommand round-trips through NetworkCommandCodec");
-            campaign.Commands.Enqueue(decodedZeroUndo);
-            campaign.Commands.ApplyAll(campaign);
-            Check(CampaignFingerprint.Of(campaign) == fpBeforeZero, "Decoded Ctrl+Z Zero-budget restores exact CampaignFingerprint");
-        }
+        var zeroExec = BatchActionUndo.ExecuteZeroBudget(campaign, player, adjustTaxes: taxes);
+        Check(zeroExec.Changes.Count > 0 && zeroExec.Changes.SequenceEqual(zeroPlanPreview.Changes),
+            $"{side} preview and confirmed batch change the same set of lines");
+        var atWar = Warfare.LiveWars(campaign).Any(w => w.Involves(player.Id));
+        Check(BudgetCore.Evaluate(player, player.Gdp / 52f, atWar).Balance == zeroPlanPreview.BalanceAfter,
+            $"{side} forecast agrees with the budget including tax compliance");
+        Check(MathF.Abs(zeroExec.BalanceAfter) <= MathF.Abs(zeroExec.BalanceBefore) + 0.001f,
+            $"Balance-to-zero reduces deficit/surplus ({zeroExec.BalanceBefore:0.###} -> {zeroExec.BalanceAfter:0.###})");
+        var zeroUndoCmd = BatchActionUndo.CreateUndoCommand(campaign, player.Id);
+        ICampaignCommand decodedZeroUndo = null;
+        Check(NetworkCommandCodec.TryEncode(zeroUndoCmd, out var zType, out var zJson) &&
+              NetworkCommandCodec.TryDecode(zType, zJson, out decodedZeroUndo) &&
+              decodedZeroUndo is UndoBatchActionCommand,
+            "Zero-budget UndoBatchActionCommand round-trips through NetworkCommandCodec");
+        campaign.Commands.Enqueue(decodedZeroUndo);
+        campaign.Commands.ApplyAll(campaign);
+        Check(CampaignFingerprint.Of(campaign) == fpBeforeZero, "Decoded Ctrl+Z Zero-budget restores exact CampaignFingerprint");
+        Check(player.PolicyRates.OrderBy(p => p.Key).SequenceEqual(original),
+            $"{side} undo keeps explicit defaults but removes all provisional rates");
     }
 }

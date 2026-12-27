@@ -730,8 +730,11 @@ public static class BudgetCore
     private static bool IsLevy(BudgetLine line) =>
         line.Side == BudgetSide.Revenue && line.Charge == BudgetBasis.Output;
 
+    private static float RateOf(Nation nation, BudgetLine line, Dictionary<BudgetLine, float> proposal) =>
+        proposal is not null && proposal.TryGetValue(line, out var rate) ? rate : RateOf(nation, line);
+
     private static float ComplianceCore(Nation nation, float weeklyOutput, ReadOnlySpan<float> slots,
-        BudgetLine overridden = null, float overriddenRate = 0f)
+        BudgetLine overridden = null, float overriddenRate = 0f, Dictionary<BudgetLine, float> proposal = null)
     {
         if (nation is null || weeklyOutput <= 0f || TaxEvasion <= 0f) return 1f;
         var burden = 0f;
@@ -739,7 +742,7 @@ public static class BudgetCore
         for (var i = 0; i < levies.Length; i++)
         {
             var line = levies[i];
-            var rate = ReferenceEquals(line, overridden) ? overriddenRate : RateOf(nation, line);
+            var rate = ReferenceEquals(line, overridden) ? overriddenRate : RateOf(nation, line, proposal);
             burden += rate * line.Yield * ScaleOf(line, slots);
         }
         return EconomyRulesHook.TaxCompliance(true, burden, TaxEvasion, TaxTolerance);
@@ -811,7 +814,14 @@ public static class BudgetCore
     /// Weekly budget pass that also outputs the summed debt-charged expense total so
     /// <see cref="EconomySystem"/> does not need a second pass over <see cref="Lines"/>.
     /// </summary>
-    public static BudgetOutcome Evaluate(Nation nation, float weeklyOutput, bool atWar, float[] perLine, out float debtInterest)
+    public static BudgetOutcome Evaluate(Nation nation, float weeklyOutput, bool atWar, float[] perLine, out float debtInterest) =>
+        Evaluate(nation, weeklyOutput, atWar, perLine, out debtInterest, null);
+
+    internal static float ProjectBalance(Nation nation, float weeklyOutput, bool atWar, Dictionary<BudgetLine, float> proposal) =>
+        Evaluate(nation, weeklyOutput, atWar, null, out _, proposal).Balance;
+
+    private static BudgetOutcome Evaluate(Nation nation, float weeklyOutput, bool atWar, float[] perLine,
+        out float debtInterest, Dictionary<BudgetLine, float> proposal)
     {
         debtInterest = 0f;
         if (nation is null) return default;
@@ -819,7 +829,7 @@ public static class BudgetCore
         FillSlots(nation, atWar, slots);
         // Once for the whole budget: every levy is charged against the same week's output,
         // so what the country is willing to hand over is one number, not six.
-        var compliance = ComplianceCore(nation, weeklyOutput, slots);
+        var compliance = ComplianceCore(nation, weeklyOutput, slots, proposal: proposal);
 
         float revenue = 0f, taxation = 0f, expenses = 0f;
         float growth = 0f, living = 0f, literacy = 0f, radicalism = 0f, stability = 0f;
@@ -835,7 +845,7 @@ public static class BudgetCore
                 taxEfficiency = NationalModifiers.FactorSlot(nation, NationalModifiers.SlotTaxEfficiency);
             var basis = BasisOfCached(nation, line, weeklyOutput, ref debtOutstanding);
             var yield = EffectiveYield(nation, line, basis, weeklyOutput);
-            var rate = RateOf(nation, line);
+            var rate = RateOf(nation, line, proposal);
             var amount = EconomyRulesHook.EvaluateBudgetLineAmount(
                 basis, rate, yield, ScaleOf(line, slots),
                 nation.DebtMechanicActive && (line.IsDebtInterest || line.Id == "debt_interest"),
