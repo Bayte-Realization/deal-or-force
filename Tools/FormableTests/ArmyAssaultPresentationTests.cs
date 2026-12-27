@@ -76,6 +76,19 @@ static class ArmyAssaultPresentationTests
             Check(activity.Contains("1 of 4") && activity.Contains("Marching: 1") &&
                 activity.Contains("Embarked: 1") && activity.Contains("Support fire only: 1"),
                 "grouped readiness counts only actual assault candidates, once per formation");
+            var lift = new Army { PlanActive = true, SupportOnly = true, EmbarkedFleetId = 7 };
+            lift.Route.Add(3);
+            Check(ArmyAssaultPresentation.Current(lift) == ArmyAssaultPresentation.Activity.Embarked &&
+                ArmyAssaultPresentation.Description(c, lift).StartsWith("Embarked") &&
+                ArmyAssaultPresentation.Summary(c, new[] { lift, support, ready }) ==
+                    ArmyAssaultPresentation.Summary(c, new[] { afloat, support, ready }),
+                "transport has priority over a retained support order and route on all three surfaces");
+            lift.EmbarkedFleetId = -1;
+            Check(ArmyAssaultPresentation.Current(lift) == ArmyAssaultPresentation.Activity.Supporting,
+                "disembarking restores the support role");
+            lift.BattleId = 5;
+            Check(ArmyAssaultPresentation.Current(lift) == ArmyAssaultPresentation.Activity.Fighting,
+                "a formation in battle is reported as engaged exactly once");
             var computer = new Army { NationId = c.Nations.First(n => !n.IsHuman).Id,
                 OrderKind = ArmyOrder.AdvanceFront, Planning = .42f, PlanActive = false };
             Check(ArmyAssaultPresentation.Description(c, computer).Contains("AI has not started") &&

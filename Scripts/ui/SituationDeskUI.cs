@@ -207,7 +207,7 @@ public partial class DealOrForceGame
     private void SyncDeskDock()
     {
         if (_deskPanel is null || !GodotObject.IsInstanceValid(_deskPanel)) return;
-        if (IsNewShellActive)
+        if (IsNewShellActive || ClassicReportsCovered)
         {
             _deskPanel.Visible = false;
             if (_deskTab is not null) _deskTab.Visible = false;
@@ -253,6 +253,19 @@ public partial class DealOrForceGame
         RefreshSituationDesk();
     }
 
+    // Covering the dock with the army tools is temporary. Reapply the player's
+    // choice before the visibility handler interprets a hidden desk as closed.
+    private void PlaceDeskInDock()
+    {
+        _deskRefreshing = true;
+        try
+        {
+            _deskPanel.Visible = !ClassicReportsCovered && _deskOpen && !WatchingWorld && !DeskCovered();
+            SyncDeskDock();
+        }
+        finally { _deskRefreshing = false; }
+    }
+
     /// <summary>
     /// Bring the desk up to date. Rebuilt when the day, the chair or the country changes, and
     /// otherwise only repainted, because a list that rebuilds under the pointer is a list that
@@ -260,7 +273,7 @@ public partial class DealOrForceGame
     /// </summary>
     private void RefreshSituationDesk()
     {
-        if (IsNewShellActive)
+        if (IsNewShellActive || ClassicReportsCovered)
         {
             if (_deskPanel is { Visible: true } && GodotObject.IsInstanceValid(_deskPanel)) _deskPanel.Visible = false;
             if (_deskTab is { Visible: true } && GodotObject.IsInstanceValid(_deskTab)) _deskTab.Visible = false;
@@ -282,10 +295,7 @@ public partial class DealOrForceGame
             Enum.TryParse<DeskLens>(lens, true, out var parsed) && Enum.IsDefined(parsed)) _deskLens = parsed;
         if (_campaign.Settings.TryGetValue("desk.open", out var open)) _deskOpen = open != "0";
 
-        _deskRefreshing = true;
-        _deskPanel.Visible = _deskOpen && !DeskCovered() && !WatchingWorld;
-        _deskRefreshing = false;
-        _deskTab.Visible = !_deskOpen && !WatchingWorld;
+        PlaceDeskInDock();
         // One right-hand dock, not two independent floating panels. The folded command is
         // part of the report's real header layout; the open desk replaces the report.
         if (_outliner is not null) _outliner.Visible = !_deskPanel.Visible || _deskOnLeft;

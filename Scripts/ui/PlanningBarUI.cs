@@ -201,8 +201,11 @@ public partial class DealOrForceGame
         {
             if (_rosterChoiceSource is not null && UseOrdersDrawers && _armyPanel.IsVisibleInTree())
             {
-                var ctx = _shell.Context;
-                ctx.NavigationRoot.Visible = ctx.ReportsRoot.Visible = ctx.LayersRoot.Visible = ctx.ArmiesRoot.Visible = false;
+                if (IsNewShellActive)
+                {
+                    var ctx = _shell.Context;
+                    ctx.NavigationRoot.Visible = ctx.ReportsRoot.Visible = ctx.LayersRoot.Visible = ctx.ArmiesRoot.Visible = false;
+                }
                 SyncPlanningBarDock();
             }
             return;

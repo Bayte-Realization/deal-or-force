@@ -29,5 +29,7 @@
   "army.workspace.range": "ROWS {0}–{1} OF {2}",
   "army.workspace.choose_page": "Select · {0}–{1} of {2}",
   "army.workspace.previous": "Previous roster page",
-  "army.workspace.next": "Next roster page"
+  "army.workspace.next": "Next roster page",
+  "army.workspace.support": "Fire support",
+  "army.workspace.paused": "Paused"
 }

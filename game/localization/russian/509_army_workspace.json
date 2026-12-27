@@ -29,5 +29,7 @@
   "army.workspace.range": "СОСТАВ {0}–{1} ИЗ {2}",
   "army.workspace.choose_page": "Выбрать · {0}–{1} из {2}",
   "army.workspace.previous": "Предыдущая страница состава",
-  "army.workspace.next": "Следующая страница состава"
+  "army.workspace.next": "Следующая страница состава",
+  "army.workspace.support": "Поддержка",
+  "army.workspace.paused": "Пауза"
 }

@@ -39,7 +39,7 @@ public partial class DealOrForceGame
     private Button _withdrawSelectedButton;
     private Button _returnHomeButton;
     private VBoxContainer _armyAssaultReadiness;
-    private Label _armyAssaultReadinessText;
+    private Label _armyAssaultReadinessText, _armyAssaultHeading;
     private Button _armyDisbandButton;
     private Button _armyNuclearStrikeButton;
     private ulong _disbandArmedUntil;
@@ -290,7 +290,9 @@ public partial class DealOrForceGame
         _armyAssaultReadiness = new VBoxContainer { Name = "AssaultReadiness", Visible = false, ClipContents = true };
         _armyAssaultReadiness.AddThemeConstantOverride("separation", 2);
         _armyOrderDetails.AddChild(_armyAssaultReadiness);
-        _armyAssaultReadiness.AddChild(Title("AUTOMATIC ASSAULT", 11, Ui.Colour("text.caption")));
+        _armyOrderDetails.MoveChild(_armyAssaultReadiness, 0);
+        _armyAssaultHeading = Title("AUTOMATIC ASSAULT", 11, Ui.Colour("text.caption"));
+        _armyAssaultReadiness.AddChild(_armyAssaultHeading);
         _armyAssaultReadinessText = Title("", 12, Ui.Colour("text.body_soft"));
         _armyAssaultReadinessText.Name = "AssaultReadinessText";
         _armyAssaultReadinessText.AutowrapMode = TextServer.AutowrapMode.WordSmart;

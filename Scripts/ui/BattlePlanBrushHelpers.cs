@@ -361,6 +361,11 @@ public partial class DealOrForceGame
     private void DockPlanningBarClassic()
     {
         if (!IsInstanceValid(_armyBar) || !IsInstanceValid(_planningBar)) return;
+        if (UseOrdersDrawers && (OrdersVisible || _rosterChoiceSource is not null))
+        {
+            PlaceClassicTouchOrders();
+            return;
+        }
         // ArmyBar positions itself beside this panel. Follow the fixed rail
         // instead of feeding the previous frame's panel width back into it.
         var left = _hudNavigationPanel is { Visible: true } rail

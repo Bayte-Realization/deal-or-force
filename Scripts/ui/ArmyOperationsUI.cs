@@ -122,6 +122,9 @@ public partial class DealOrForceGame
         if (!_hudLayer.Visible) return;
         var playerArmies = armies.Where(army => ArmyInteraction.CanSelect(_campaign, army)).Distinct().ToArray();
         if (playerArmies.Length == 0) return;
+        // Replacing an open multi-select draft discards its marks but the
+        // player is still organising that group. Leave the roster available.
+        bool keepRoster = _rosterChoiceSource is not null || AddingToSelection || RemovingFromSelection;
         CancelConstructionPlacement();
         // Aggregated-card clicks arrive here too, not through OnArmyPicked.
         // They must replace the previous military inspector just like a single click.
@@ -147,6 +150,13 @@ public partial class DealOrForceGame
         _globe.SelectArmies(_selectedArmies.Select(army => army.Id));
         PrepareArmySelection();
         ShowSelectedArmies();
+        // A box is typically followed by a map order. Keep the centre clear
+        // and retain a one-tap roster. A single pick still shows its details.
+        if (!keepRoster && _selectedArmies.Count > 1 && UseOrdersDrawers && CanOrderFromStrip())
+        {
+            CollapseTouchRoster();
+            RefreshPlanningBar();
+        }
         SetArmyFeedback(Simulation.Loc.Format(
                             Simulation.Plural.Key("{0:N0} division selected.", _selectedArmies.Count),
                             _selectedArmies.Count) + " " +

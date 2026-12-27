@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DealOrForce.Simulation;
 using Godot;
+using Activity = DealOrForce.Simulation.ArmyAssaultPresentation.Activity;
 
 namespace DealOrForce;
 
@@ -78,7 +79,7 @@ public partial class DealOrForceGame
     // division it invokes, even across a reorder, a campaign reload or an ID reuse.
     private sealed record RosterView(HBoxContainer Line, Button Pick, Button TouchStats, ProgressBar Organisation,
         ProgressBar Strength, ProgressBar Equipment, Label Reason, int Id, bool Lead,
-        string ReasonText, RosterStatus Status);
+        RosterStatus Status);
     private readonly record struct RosterStatus(string Glyph, string Token, string Help, int Battle, int Width);
     private readonly Dictionary<Army, RosterView> _rosterViews = new(ReferenceEqualityComparer.Instance);
     private VBoxContainer _rosterHost;
@@ -316,14 +317,16 @@ public partial class DealOrForceGame
             var isLead = army.Id == leadArmyId && _rosterOrder.Length > 1;
             var equipment = EquipmentLogistics.Description(_campaign, army);
             var reason = Simulation.StaffReasons.Explain(_campaign, army);
-            var reasonText = RosterActivity(army);
-            var status = ReadRosterStatus(army);
+            var activity = ArmyInteraction.CanSelect(_campaign, army) && !ObserverUiRules.IsObserving(_campaign, _observerMode)
+                ? ArmyAssaultPresentation.Current(army) : (Activity?)null;
+            var reasonText = RosterActivity(army, activity);
+            var status = ReadRosterStatus(army, activity);
 
             // Recreate a changed status (including its battle target), label metadata
             // or lead style. Every meter, text and tip is refreshed even when paused.
             _rosterViews.TryGetValue(army, out var view);
             var fresh = view is null || view.Id != army.Id || view.Lead != isLead ||
-                        view.ReasonText != reasonText || view.Status != status;
+                view.Status != status;
             if (fresh)
             {
                 if (view is not null)
@@ -382,20 +385,21 @@ public partial class DealOrForceGame
                 line.AddChild(StatusPip(army, status));
                 var stats = ArmyTouch ? ExtendRosterTouch(row, army, hover, organisation, strength, equipmentBar, reasonMark) : null;
                 _rosterViews[army] = view = new RosterView(line, row, stats, organisation, strength, equipmentBar,
-                    reasonMark, army.Id, isLead, reasonText, status);
+                    reasonMark, army.Id, isLead, status);
             }
             var displayName = RosterDisplayName(army);
             view.Pick.Text = Simulation.Loc.Format(" {0}  {1}", CounterGlyph(template.CounterSymbol), displayName);
-            view.Pick.AccessibilityName = displayName;
+            view.Reason.Text = reasonText;
+            view.Pick.AccessibilityName = displayName + " · " + reasonText;
             ShowRosterCheck(view.Pick, army);
             view.Pick.TooltipText = Ui.Tip((isLead ? Tr("shell.ws.army.lead_tip") + "\n" : "") +
                 DivisionTooltip(army, equipment, reason));
             if (view.TouchStats is not null)
             {
-                view.TouchStats.AccessibilityName = displayName + " · " + reasonText;
+                view.TouchStats.AccessibilityName = view.Pick.AccessibilityName;
                 view.TouchStats.TooltipText = view.Pick.TooltipText;
             }
-            view.Reason.TooltipText = Ui.Tip(reason);
+            view.Reason.TooltipText = Ui.Tip(reasonText + "\n" + reason);
             UpdateRosterMeter(view.Organisation, army.Organisation,
                 army.Organisation < 0.35f ? "state.negative" : army.InBattle ? "state.warning" : "state.info",
                 Simulation.Loc.Format("Organisation {0:P0} — how much fight is left in it", army.Organisation));
@@ -425,17 +429,23 @@ public partial class DealOrForceGame
         UpdateRosterPages();
     }
 
-    private string RosterActivity(Army army)
+    private string RosterActivity(Army army, Activity? activity)
     {
-        var role = StaffReasons.Label(_campaign, army);
-        // Keep staff assignments, direct orders and supply refusals. Use the
-        // otherwise empty "No staff role" slot for the division's live state.
-        if (army.OrderKind != ArmyOrder.Manual || army.DirectOrder || role != Tr("No staff role")) return role;
-        if (!ArmyInteraction.CanSelect(_campaign, army) || ObserverUiRules.IsObserving(_campaign, _observerMode)) return role;
-        if (army.InBattle) return Tr("In battle");
-        if (army.EmbarkedFleetId >= 0) return Tr("At sea");
+        // The order and its staff justification remain in the division tip.
+        // A formation on a ship or firing in support is not occupying ground.
+        switch (activity)
+        {
+            case Activity.Fighting: return Tr("In battle");
+            case Activity.Embarked: return Tr("At sea");
+            case Activity.Supporting: return Tr("army.workspace.support");
+            case Activity.Marching: return Tr("army.workspace.march");
+            case null: return StaffReasons.Label(_campaign, army);
+        }
         if (army.LastMoveResult == ArmyMoveResult.RouteInterrupted) return Tr("No route");
-        if (army.IsMoving) return Tr("army.workspace.march");
+        if (!army.PlanActive && !army.DirectOrder && IsOffensive(army))
+            return Tr("army.workspace.paused");
+        var role = StaffReasons.Label(_campaign, army);
+        if (army.OrderKind != ArmyOrder.Manual || army.DirectOrder || role != Tr("No staff role")) return role;
         if (army.ReadyDay > _campaign.ElapsedDays)
             return Loc.Format("army.workspace.regroup", army.ReadyDay - _campaign.ElapsedDays);
         return Tr(army.FrontLineId >= 0 ? "army.workspace.front" : "army.workspace.holding");
@@ -480,7 +490,7 @@ public partial class DealOrForceGame
         if (!meter.HasThemeStyleboxOverride("fill") || meter.GetThemeStylebox("fill") != fill) meter.AddThemeStyleboxOverride("fill", fill);
     }
 
-    private RosterStatus ReadRosterStatus(Army army)
+    private RosterStatus ReadRosterStatus(Army army, Activity? activity)
     {
         var stores = Simulation.StrandedGarrisons.StoresBadge(_campaign, army);
         var (glyph, token, help) =
@@ -488,6 +498,8 @@ public partial class DealOrForceGame
                 stores.Severity == Simulation.StrandedGarrisons.BadgeNegative ? "state.negative" : "state.warning",
                 LogisticsSystem.DescribeSupply(_campaign, army)) :
             army.InBattle ? ("⚔", "state.warning", Tr("In battle") + "\n" + Tr("shell.ws.battle.jump_battle_tip")) :
+            activity == Activity.Embarked ? ("≈", "state.info", ArmyAssaultPresentation.Description(_campaign, army)) :
+            activity == Activity.Supporting ? ("↗", "state.info", ArmyAssaultPresentation.Description(_campaign, army)) :
             army.LastMoveResult == ArmyMoveResult.RouteInterrupted ? ("!", "state.warning", "Route interrupted by changed territorial control. Issue a new destination.") :
             army.LivingOffLand ? ("≈", "state.info", LogisticsSystem.DescribeSupply(_campaign, army)) :
             army.SupplyCongestion < 0.999f ? ("△", "state.warning", LogisticsSystem.DescribeSupply(_campaign, army)) :
@@ -573,9 +585,12 @@ public partial class DealOrForceGame
         var offensive = divisions.Where(IsOffensive).ToArray();
         _armyAssaultReadiness.Visible = offensive.Length > 0;
         if (offensive.Length == 0) return;
-        _armyAssaultReadinessText.Text = ArmyAssaultPresentation.Summary(_campaign, offensive);
+        // A group summary already starts with a heading and a readiness count.
+        _armyAssaultHeading.Visible = offensive.Length == 1;
+        string summary = ArmyAssaultPresentation.Summary(_campaign, offensive);
+        _armyAssaultReadinessText.Text = ArmyTouch ? summary.Replace("\n", "  ·  ") : summary;
         _armyAssaultReadinessText.TooltipText = Ui.Tip(
-            _armyAssaultReadinessText.Text + "\n\n" + Simulation.Loc.Get(
+            summary + "\n\n" + Simulation.Loc.Get(
                 "These are minimum conditions for an automatic assault, not an estimate of victory. Orders, access, enemy strength and battle frontage still matter."));
     }
 
@@ -615,7 +630,7 @@ public partial class DealOrForceGame
     private void UpdateRosterChoice(bool available, int total)
     {
         var active = _rosterChoiceSource is not null;
-        _armyRosterChooser.Visible = available && (total > 1 || active);
+        _armyRosterChooser.Visible = available && (active || (total > 1 && (_rosterOverview || !ArmyTouch)));
         _armyRosterHint.Visible = !active && !ArmyPointOrderUsesTouch && available;
         _armyChoose.Visible = !active && total > 1;
         _armyChooseApply.Visible = _armyChooseCancel.Visible = active;

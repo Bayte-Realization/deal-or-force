@@ -20,21 +20,19 @@ public partial class ExportVerification
             await VerifyArmyOrderBar(game);
             return;
         }
+        await ConfigureVerificationWindow();
         var world = game.VerificationWorld;
-        world.ConfigureSinglePlayer(world.NationByTag("CHN").Id);
-        var units = world.Armies.Where(a => a.NationId == world.Player.Id).Take(4).ToArray();
+        game.VerificationPause();
+        game.VerificationOrderObserver(false);
+        CloseTourScreens(game);
+        var units = SetActivityFixture(world);
         Check(units.Length == 4, "army activity fixture has four actual formations");
         if (units.Length != 4) return;
-        foreach (var unit in units)
-        {
-            unit.BattleId = -1; unit.EmbarkedFleetId = -1; unit.SupportOnly = false;
-            unit.Route.Clear(); unit.OrderKind = ArmyOrder.AdvanceFront;
-            unit.Organisation = .8f; unit.SupplyLevel = .8f; unit.PlanActive = true;
-        }
-        units[0].Route.Add(world.ProvinceMap.Neighbors[units[0].ProvinceId].First());
-        units[1].SupportOnly = true;
-        units[2].EmbarkedFleetId = 999;
-        units[3].PlanActive = false; units[3].Planning = .42f;
+        game.VerificationSelectPlayerCountry();
+        SettingsCatalog.Store("ui_shell", System.Environment.GetEnvironmentVariable("DOF_ORDER_SHELL") == "classic"
+            ? "classic" : "new");
+        game.Call("ApplySetting", "ui_shell");
+        await Wait(.35);
         // Run the real selection handlers before the four presentation checks warm the panel.
         if (System.Environment.GetEnvironmentVariable("DOF_TRACE_ARMY_PANEL") == "1" &&
             DisplayServer.GetName() != "headless")
@@ -79,15 +77,18 @@ public partial class ExportVerification
             foreach (var size in new[] { new Vector2I(1920, 1080), new Vector2I(1280, 720) })
             {
                 GetTree().Root.Size = size;
+                game.VerificationResetArmyOrdersPanel();
+                await Wait(.22);
                 var before = CampaignFingerprint.Of(world);
-                game.VerificationShowArmyActivity(units);
+                game.VerificationPickOrderUnits(units);
                 await Wait(.2);
+                await VerifyActivityRows(game, units, language + "-" + size.X);
                 var label = game.FindChild("AssaultReadinessText", true, false) as Label;
-                Check(label is not null && label.IsVisibleInTree() &&
+                Check(label is not null && VisibleWithoutScroll(label) &&
                     label.Text.Contains(Loc.Format("Marching: {0:N0}", 1)) &&
                     label.Text.Contains(Loc.Format("Support fire only: {0:N0}", 1)) &&
                     label.Text.Contains(Loc.Format("Embarked: {0:N0}", 1)),
-                    "actual army card distinguishes activity " + language + " " + size.X);
+                    $"army activity summary in view {language} {size.X} at {label?.GetGlobalRect()}");
                 Check(CampaignFingerprint.Of(world) == before,
                     "reading the army activity card changes no simulation state");
                 await Capture("army-activity-" + language + "-" + size.X);
@@ -184,6 +185,57 @@ public partial class ExportVerification
         GD.Print($"ARMY_VIRTUAL rows={own.Length} seen={seen.Count} max_mounted={maximum} max_scroll={max} page={bar.Page}");
         Check(seen.SetEquals(own.Select(a => a.Id)) && maximum < own.Length && CampaignFingerprint.Of(world) == expected &&
             game.VerificationPickedArmies(own), "scroll exposes every selected division without commands or a truncated roster");
+    }
+
+    private static Army[] SetActivityFixture(Campaign world)
+    {
+        world.AccessGate.EnterWrite();
+        try
+        {
+            world.FinishStep();
+            world.ConfigureSinglePlayer(world.NationByTag("CHN").Id);
+            world.IsPaused = true;
+            var units = world.Armies.Where(a => a.NationId == world.Player.Id).Take(4).ToArray();
+            if (units.Length < 4) return units;
+            foreach (var unit in units)
+            {
+                unit.BattleId = -1; unit.EmbarkedFleetId = -1; unit.SupportOnly = false;
+                unit.Route.Clear(); unit.OrderKind = ArmyOrder.AdvanceFront;
+                unit.Organisation = .8f; unit.SupplyLevel = .8f; unit.PlanActive = true;
+                unit.DirectOrder = false;
+            }
+            units[0].Route.Add(world.ProvinceMap.Neighbors[units[0].ProvinceId].First());
+            units[1].SupportOnly = true;
+            units[2].EmbarkedFleetId = 999;
+            units[3].PlanActive = false; units[3].Planning = .42f;
+            return units;
+        }
+        finally { world.AccessGate.ExitWrite(); }
+    }
+
+    private async Task VerifyActivityRows(DealOrForceGame game, Army[] units, string layout)
+    {
+        bool touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        async Task Open(string name)
+        {
+            var button = game.FindChild(name, true, false) as Button;
+            await PressRosterTarget(button, name, touch);
+            await Wait(.2);
+        }
+        if (!game.VerificationOrderRosterShown) await Open("ArmyStripRoster");
+        string[] labels = { "army.workspace.march", "army.workspace.support", "At sea", "army.workspace.paused" };
+        var viewport = game.VerificationRosterScroll.GetGlobalRect().Grow(1);
+        for (int i = 0; i < units.Length; i++)
+        {
+            var label = game.FindChild("StaffReason_" + units[i].Id, true, false) as Label;
+            Check(label is not null && label.IsVisibleInTree() && label.Text == Loc.Get(labels[i]) &&
+                viewport.Encloses(label.GetGlobalRect()), $"activity in roster {layout} {labels[i]} found {label?.Text}");
+        }
+        await Capture("army-roles-" + layout);
+        await Open("ArmyPageOrders");
+        var roster = game.VerificationRosterScroll;
+        Check(!roster.GetVScrollBar().Visible && units.All(u => game.VerificationRosterButton(u.Id) is { } row &&
+            roster.GetGlobalRect().Grow(1).Encloses(row.GetGlobalRect())), "orders retain all four activity rows " + layout);
     }
 
     private async Task PressRosterTarget(Button button, string name, bool screenTap = false)
@@ -530,15 +582,6 @@ public partial class DealOrForceGame
 
     internal bool VerificationArmyOrdersVisible => _armyPanel is { Visible: true } && _armyCommandTabs.CurrentTab == 0;
     internal bool VerificationArmyBookPrepared => _armyDoctrineDay >= 0;
-
-    internal void VerificationShowArmyActivity(Army[] units)
-    {
-        _selectedArmies.Clear();
-        _selectedArmies.AddRange(units);
-        SetArmyPanelVisible(true);
-        _armyCommandTabs.CurrentTab = 0;
-        RefreshArmyPanel();
-    }
 }
 
 public sealed partial class GlobePresentation

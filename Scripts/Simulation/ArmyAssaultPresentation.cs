@@ -5,15 +5,32 @@ namespace DealOrForce.Simulation;
 /// <summary>Presentation of the same read-only gate the frontline uses. No cached world state.</summary>
 public static class ArmyAssaultPresentation
 {
+    internal enum Activity { Stationary, Fighting, Embarked, Supporting, Marching }
+
+    // The roster, group tally and detailed explanation must classify the very
+    // same unit, including an embarked supporter that still has a route.
+    internal static Activity Current(Army army) => army switch
+    {
+        { InBattle: true } => Activity.Fighting,
+        { EmbarkedFleetId: >= 0 } => Activity.Embarked,
+        { SupportOnly: true } => Activity.Supporting,
+        { IsMoving: true } => Activity.Marching,
+        _ => Activity.Stationary
+    };
+
     public static string Description(Campaign campaign, Army army)
     {
-        if (army?.InBattle == true) return Loc.Get("Already in battle; readiness is checked before a new assault.");
-        if (army?.EmbarkedFleetId >= 0)
-            return Loc.Get("Embarked: this formation cannot launch a land assault until it disembarks.");
-        if (army?.SupportOnly == true)
-            return Loc.Get("Support fire only: this order helps a battle but does not occupy empty ground.");
-        if (army?.Route.Count > 0)
-            return Loc.Format("March order: {0:N0} route step(s) remain. Arrival at the assigned position is still pending.", army.Route.Count);
+        switch (Current(army))
+        {
+            case Activity.Fighting:
+                return Loc.Get("Already in battle; readiness is checked before a new assault.");
+            case Activity.Embarked:
+                return Loc.Get("Embarked: this formation cannot launch a land assault until it disembarks.");
+            case Activity.Supporting:
+                return Loc.Get("Support fire only: this order helps a battle but does not occupy empty ground.");
+            case Activity.Marching:
+                return Loc.Format("March order: {0:N0} route step(s) remain. Arrival at the assigned position is still pending.", army.Route.Count);
+        }
         var assessment = AssaultReadiness.Assess(campaign, army);
         return assessment.Reason switch
         {
@@ -48,10 +65,13 @@ public static class ArmyAssaultPresentation
         foreach (var army in armies)
         {
             if (army is null) continue;
-            if (army.InBattle) { engaged++; continue; }
-            if (army.EmbarkedFleetId >= 0) { embarked++; continue; }
-            if (army.SupportOnly) { support++; continue; }
-            if (army.Route.Count > 0) { marching++; continue; }
+            switch (Current(army))
+            {
+                case Activity.Fighting: engaged++; continue;
+                case Activity.Embarked: embarked++; continue;
+                case Activity.Supporting: support++; continue;
+                case Activity.Marching: marching++; continue;
+            }
             switch (AssaultReadiness.Assess(campaign, army).Reason)
             {
                 case AssaultReadiness.Reason.Ready: ready++; break;

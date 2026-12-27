@@ -119,7 +119,7 @@ public partial class DealOrForceGame
     private void RefreshArmyBar(bool force = false)
     {
         if (_armyBar is null || _campaign?.Player is null) return;
-        if (IsNewShellActive)
+        if (IsNewShellActive || (_classicOrdersActive && _ordersDrawer != OrdersDrawer.Armies))
         {
             if (_armyBar.Visible) _armyBar.Visible = false;
             return;

@@ -13,8 +13,8 @@ public partial class DealOrForceGame
     private Button[] _orderTabsButtons;
     private OrdersDrawer? _paintedDrawer;
     private string _paintedLanguage;
-    private bool UseOrdersDrawers => IsNewShellActive && _orderTabs is not null &&
-        _shell?.Context.NavigationRoot is { } navigation && navigation != _newShellRoot;
+    private bool UseOrdersDrawers => _orderTabs is not null && (!IsNewShellActive ||
+        _shell?.Context.NavigationRoot is { } navigation && navigation != _newShellRoot);
 
     private void BuildOrdersDrawerTabs()
     {
@@ -60,6 +60,7 @@ public partial class DealOrForceGame
     {
         _ordersDrawer = OrdersDrawer.None;
         if (_orderTabs is not null) _orderTabs.Visible = false;
+        RestoreClassicOrderChrome();
         if (_shell?.Context is not { } ctx || ctx.NavigationRoot is null || ctx.NavigationRoot == ctx.Root) return;
         ctx.NavigationRoot.Visible = ctx.ReportsRoot.Visible = ctx.LayersRoot.Visible = ctx.ArmiesRoot.Visible = true;
     }
@@ -80,8 +81,14 @@ public partial class DealOrForceGame
             ctx.NavigationRoot.Visible, ctx.ReportsRoot.Visible, ctx.LayersRoot.Visible, ctx.ArmiesRoot.Visible,
             height, _stripHeader.GetCombinedMinimumSize().X + _planningBar.GetThemeStylebox("panel").GetMinimumSize().X);
         side = placement.Side;
-        _orderTabs.Visible = !StripDrawing;
-        if (_orderTabs.Visible) ShellContext.PlaceRect(_orderTabs, placement.Tabs);
+        ShowOrderTabs(placement.Tabs);
+        return placement.Orders;
+    }
+
+    private void ShowOrderTabs(ShellRect area)
+    {
+        _orderTabs.Visible = OrdersVisible && !StripDrawing;
+        if (_orderTabs.Visible) ShellContext.PlaceRect(_orderTabs, area);
         if (_paintedDrawer != _ordersDrawer || _paintedLanguage != Simulation.Loc.Language)
         {
             _paintedDrawer = _ordersDrawer;
@@ -96,6 +103,5 @@ public partial class DealOrForceGame
             }
         }
 
-        return placement.Orders;
     }
 }

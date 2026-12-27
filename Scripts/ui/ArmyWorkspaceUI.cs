@@ -434,6 +434,8 @@ public partial class DealOrForceGame
             if (_armyQuickActions.Visible) deck += Math.Max(ArmyCommandHeight, _armyQuickActions.GetCombinedMinimumSize().Y) + (deck > 0 ? 4 : 0);
         }
         _armyCommandTabs.CustomMinimumSize = new Vector2(0, deck);
+        // A short list fits on both Roster and Orders. The latter uses the
+        // chooser's space for the actual order and formation readiness.
         int wanted = shortList && !listFirst ? _armyLayoutCount : 2;
         float room = Math.Max(24 + pitch, _armyPanel.Size.Y - deck - 155);
         int extra = _armyRosterHeading.Visible ? 24 : 4;

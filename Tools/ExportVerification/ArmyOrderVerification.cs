@@ -468,6 +468,7 @@ public partial class ExportVerification
                 {
                     if (!await Click("ArmyOpen" + panel)) return;
                     Check(game.VerificationDrawerOpen(panel), "only the requested campaign group opens " + panel);
+                    Check(game.VerificationOrderGeometry(), "the active toolbar stays usable beside " + panel);
                     await Capture("order-bar-" + panel.ToLowerInvariant() + "-" + stamp);
                     if (!await Click("ArmyOpen" + panel)) return;
                     Check(game.VerificationDrawerOpen("None"), "closing " + panel + " restores map focus");
@@ -480,6 +481,7 @@ public partial class ExportVerification
             await Capture("order-bar-collapsed-" + stamp);
             if (!await Click("ArmyStripRoster")) return;
             await Capture("order-bar-roster-" + stamp);
+            Check(game.VerificationOrderGeometry(), "the roster leaves orders and navigation unobstructed");
             Covered("roster", game.VerificationOrderRosterShown && game.VerificationOrderSelection(several), "roster restored");
             if (!await Click("ArmyTapOrder")) return;
             Check(game.VerificationOrderArmed, "target mode armed");
@@ -568,10 +570,23 @@ public partial class ExportVerification
             if (game.VerificationDrawerMode)
             {
                 Check(game.VerificationOrderChromeRestored(), "clearing a draft restores campaign navigation");
+                bool classicDesk = game.VerificationSetOrderDesk(true);
                 await Select(single, "close-check");
+                if (classicDesk)
+                {
+                    if (!await Click("ArmyOpenReports")) return;
+                    Check(game.VerificationOrderDeskVisible, "reports reopen a desk that was visible before selection");
+                    if (!await Click("ArmyOpenReports")) return;
+                    Check(!game.VerificationOrderDeskVisible, "the desk leaves the way clear for the current order");
+                }
                 if (!await Click("ArmyEndSelection")) return;
                 Check(game.VerificationOrderChromeRestored() && game.VerificationOrderSelectionEmpty,
                     "the visible close action returns the map to normal controls");
+                if (classicDesk)
+                {
+                    Check(game.VerificationOrderDeskVisible, "temporary coverage respects the player's open-desk preference");
+                    game.VerificationSetOrderDesk(false);
+                }
                 NoOrders("closing selection on touch");
             }
 
@@ -767,8 +782,21 @@ public partial class ExportVerification
 public partial class DealOrForceGame
 {
     internal bool VerificationDrawerMode => UseOrdersDrawers;
+    internal bool VerificationSetOrderDesk(bool open)
+    {
+        if (IsNewShellActive) return false;
+        SetDeskOpen(open);
+        return true;
+    }
+
+    internal bool VerificationOrderDeskVisible => _deskPanel is { Visible: true } &&
+        _deskOpen && _campaign.Settings.TryGetValue("desk.open", out var value) && value == "1";
     internal bool VerificationOrderChromeRestored()
     {
+        if (!IsNewShellActive)
+            return !_classicOrdersActive && !_orderTabs.IsVisibleInTree() && !OrdersVisible &&
+                _hudNavigationPanel.IsVisibleInTree() && _mapControlsPanel.IsVisibleInTree() &&
+                (_outliner.IsVisibleInTree() || _deskPanel is { Visible: true });
         var ctx = _shell.Context;
         return !_orderTabs.IsVisibleInTree() && !OrdersVisible && ctx.NavigationRoot.IsVisibleInTree() &&
             ctx.ReportsRoot.IsVisibleInTree() && ctx.LayersRoot.IsVisibleInTree() && ctx.ArmiesRoot.IsVisibleInTree();
@@ -776,6 +804,12 @@ public partial class DealOrForceGame
 
     internal bool VerificationDrawerOpen(string name)
     {
+        if (!IsNewShellActive)
+            return _classicOrdersActive && _ordersDrawer.ToString() == name && _planningBar.IsVisibleInTree() &&
+                _hudNavigationPanel.IsVisibleInTree() == (name == "Navigation") &&
+                (_outliner.IsVisibleInTree() || _deskPanel is { Visible: true }) == (name == "Reports") &&
+                _mapControlsPanel.IsVisibleInTree() == (name == "Layers") &&
+                _armyBar.IsVisibleInTree() == (name == "Armies");
         var ctx = _shell.Context;
         return _ordersDrawer.ToString() == name && ctx.NavigationRoot.IsVisibleInTree() == (name == "Navigation") &&
             ctx.ReportsRoot.IsVisibleInTree() == (name == "Reports") && ctx.LayersRoot.IsVisibleInTree() == (name == "Layers") &&

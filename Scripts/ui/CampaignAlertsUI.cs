@@ -229,7 +229,8 @@ public partial class DealOrForceGame
         var wasShown = _alertListPanel.Visible;
         var bottom = _alertListPanel.GetRect().End.Y;
         // An observer has no hints but keeps the world's lines (DEFCON, tension), so the list stays.
-        _alertListPanel.Visible = nextShown || rows.Length > 0 || _alertMore.Visible;
+        _classicAlertRowsReady = nextShown || rows.Length > 0 || _alertMore.Visible;
+        _alertListPanel.Visible = !ClassicReportsCovered && _classicAlertRowsReady;
         if (!_alertListPanel.Visible && hidden == 0) _campaignAlertPopup.Hide();
         LayoutCampaignAlerts();
         if (_campaignAlertPopup.Visible) RefreshCampaignAlertRows();
