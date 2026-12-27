@@ -74,6 +74,16 @@ static class FrontPassageTests
         Compare(c, 1, 101, 112);
         c.Nations[12].SubjectType = "";
         Compare(c, 1, 101);
+        other.Nations[12].OverlordId = 1;
+        other.Nations[12].SubjectType = "vassal";
+        Compare(c, 1, 101);
+        Compare(other, 1, 100, 101, 112);
+        other.Nations[12].SubjectType = "";
+        Compare(other, 1, 100, 101);
+        c.Nations[12].SubjectType = "puppet";
+        Compare(c, 1, 101, 112);
+        c.Nations[12].SubjectType = "";
+        Compare(c, 1, 101);
         var war = new StrategicWar { Id = 17, AttackerId = 0, DefenderId = 9 };
         war.AttackerAllies.Add(7);
         war.AttackerAllies.Add(5);
@@ -136,14 +146,20 @@ static class FrontPassageTests
         var permit = CampaignDiplomacy.Get(c, 0, 3);
         permit.MilitaryAccessByB = true;
         Compare(c, 0, 500, 503);
+        c.Nations[13].SubjectType = "vassal";
+        c.Nations[13].OverlordId = 0;
+        Compare(c, 0, 500, 503, 513);
         var bytes = SaveSystem.ExportNetworkSnapshot(c, "front-passage");
         permit.MilitaryAccessByB = false;
+        c.Nations[13].SubjectType = "";
         Compare(c, 0, 500);
         var restored = SaveSystem.ImportNetworkSnapshot(bytes, "front-passage");
         Check(restored.Success, "restore live access: " + restored.Warning);
-        Compare(restored.Campaign, 0, 500, 503);
+        Compare(restored.Campaign, 0, 500, 503, 513);
         Compare(c, 0, 500);
         CampaignDiplomacy.Get(restored.Campaign, 0, 3).MilitaryAccessByB = false;
+        Compare(restored.Campaign, 0, 500, 513);
+        restored.Campaign.Nations[13].SubjectType = "";
         Compare(restored.Campaign, 0, 500);
         Console.WriteLine("PASS front passage restored grants stay scoped to the loaded world");
     }

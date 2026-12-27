@@ -23,14 +23,16 @@ internal static partial class NativePassage
     private sealed class Directory
     {
         internal readonly Host[] Entries;
-        internal readonly Nation[] Owners;
+        private readonly Nation[] _owners;
+        private volatile SubjectList? _subjects;
+        private sealed record SubjectList(long Version, Nation[] Members);
         internal readonly int[] Rows;
         internal readonly bool Valid;
 
         internal Directory(Dictionary<int, Nation> index, int nations)
         {
             Entries = new Host[index.Count];
-            Owners = new Nation[index.Count];
+            _owners = new Nation[index.Count];
             Rows = new int[nations];
             Array.Fill(Rows, -1);
             var i = 0;
@@ -38,11 +40,23 @@ internal static partial class NativePassage
             {
                 if (owner is null || (uint)owner.Id >= (uint)nations || Rows[owner.Id] != -1) return;
                 Entries[i] = new Host { Nation = owner.Id, Map = map };
-                Owners[i] = owner;
+                _owners[i] = owner;
                 if (map > 0) Rows[owner.Id] = i;
                 i++;
             }
             Valid = true;
+        }
+
+        // A campaign publishes an immutable roster. Only keep owners that can
+        // depend on somebody, then check their overlord on each route query.
+        internal Nation[] Subjects()
+        {
+            var version = Nation.SubjectMembership;
+            var current = _subjects;
+            if (current?.Version == version) return current.Members;
+            var members = Array.FindAll(_owners, static owner => owner.IsSubject);
+            _subjects = new SubjectList(version, members);
+            return members;
         }
     }
 
@@ -64,12 +78,8 @@ internal static partial class NativePassage
 
         // SubjectType and OverlordId are mutable even within one game hour.
         // Check the live owners, sending only the guest's family to Rust.
-        var owners = directory.Owners;
-        for (var i = 0; i < owners.Length; i++)
-        {
-            var host = owners[i];
-            if (host.OverlordId == guest && host.IsSubject) box.Sides.Add(host.Id);
-        }
+        foreach (var host in directory.Subjects())
+            if (host.AnswersTo(guest)) box.Sides.Add(host.Id);
         if (own.IsSubject && own.OverlordId >= 0) box.Sides.Add(own.OverlordId);
         int home = index.TryGetValue(own.MapIndex, out var owner) ? owner.Id : -1;
         var sides = CollectionsMarshal.AsSpan(box.Sides);

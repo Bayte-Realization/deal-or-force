@@ -342,8 +342,22 @@ public sealed partial class Nation
     /// </summary>
     public int OverlordId;
 
+    private string _subjectType = "";
+    private static long _subjectMembership;
+    internal static long SubjectMembership => System.Threading.Volatile.Read(ref _subjectMembership);
+
     /// <summary>Which kind, by its id in `common/subjects`. Empty when there is no overlord.</summary>
-    public string SubjectType = "";
+    public string SubjectType
+    {
+        get => _subjectType;
+        set
+        {
+            bool wasSubject = IsSubject;
+            _subjectType = value;
+            // Transfers between overlords do not affect membership. Routes read that id live.
+            if (wasSubject != IsSubject) System.Threading.Interlocked.Increment(ref _subjectMembership);
+        }
+    }
 
     /// <summary>The day the arrangement began, which is what the grace period counts from.</summary>
     public int SubjectSinceDay = -9999;
