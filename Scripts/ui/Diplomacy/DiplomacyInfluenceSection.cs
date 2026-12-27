@@ -17,6 +17,32 @@ internal static class DiplomacyInfluenceSection
 {
     internal readonly record struct PlayerSwaySummary(int ProgrammesRun, int SpheresHeld, float Load);
 
+    internal readonly record struct ProgrammeQuote(Campaign World, Nation Player, Nation Host, SwayStake Stake,
+        PlayerSwaySummary Summary)
+    {
+        internal string Price(SwayProgramme p, bool running)
+        {
+            string price = p.Timed
+                ? Loc.Format("shell.sway.price_once_fmt", Fmt.Money(ForeignSway.OneOffMoney(World.Defines, p, Player, Host)),
+                    running && Stake != null ? Stake.InvestmentWeeksLeft : p.Weeks)
+                : Loc.Format("shell.sway.price_weekly_fmt", Fmt.Money(ForeignSway.WeeklyMoney(World.Defines, p, Player, Host)),
+                    Fmt.Number(WeeklyCreditFromSummary(World, p, Summary), "0.##"));
+            if (!running) return price;
+            return price + " · " + (Stake is { UnpaidWeeks: > 0 } && !p.Timed
+                ? Loc.Format("shell.sway.unpaid_fmt", Stake.UnpaidWeeks) : Loc.Get("shell.sway.running"));
+        }
+
+        internal void ShowLimits(VBoxContainer rows, SwayProgramme programme)
+        {
+            float factor = ForeignSway.GrowthFactor(World, Host, programme);
+            if (factor == 1f) return;
+            var caption = Loc.Format("sway.law.growth", Fmt.Number(factor, "0.###"));
+            var note = SwayResponseView.Note(caption, factor > 1f ? "state.positive" : "state.warning");
+            note.Name = "SwayGrowth_" + programme.Id;
+            rows.AddChild(note);
+        }
+    }
+
     private static int _programmesOpenFor = -1;
     private static readonly Dictionary<(int Target, int Kind), string> PartyChoice = new();
     private static readonly string[] SourceKeys =
@@ -83,9 +109,10 @@ internal static class DiplomacyInfluenceSection
         if (host is null || world is null || nation is null) return;
         Action<ICampaignCommand, bool> submit = game == null ? null :
             (command, wake) => game.CommitImmediateCampaignCommand(command, wakeGlobe: wake);
+        var actions = new SwayActions(onMutated, game == null ? null : game.OpenDomesticMovement,
+            game == null ? null : game.OpenDomesticInfluenceLaw, submit);
         bool responded = isOwn && dedicatedPage && !observing && DomesticInfluenceView.Populate(
-            world, nation, title => makeField(title.ToUpper(Loc.Culture), "", Ui.Colour("state.info")),
-            onMutated, game == null ? null : game.OpenDomesticMovement, submit);
+            world, nation, title => makeField(title.ToUpper(Loc.Culture), "", Ui.Colour("state.info")), actions);
         if (!ForeignSway.Enabled(world))
         {
             if (!dedicatedPage) return;
@@ -121,7 +148,7 @@ internal static class DiplomacyInfluenceSection
             ForeignSway.StakeOf(player, nation.Id) is { } incoming)
         {
             section.AddChild(WrappedNote(Loc.Get("sway.response.header"), Ui.Colour("text.accent"), 13));
-            SwayResponseView.Add(section, world, player, onMutated, submit, incoming);
+            SwayResponseView.Add(section, world, player, actions, incoming);
             section.AddChild(WrappedNote(Loc.Format("sway.response.abroad", nation.DisplayName), Ui.Colour("text.accent"), 13));
         }
 
@@ -374,7 +401,7 @@ internal static class DiplomacyInfluenceSection
             summary.SpheresHeld), Ui.Colour("text.caption"), 11);
         list.AddChild(placesLine);
 
-        var d = world.Defines;
+        var quote = new ProgrammeQuote(world, player, nation, mine, summary);
         foreach (var p in ForeignSwayCatalog.Programmes)
         {
             var on = (running & p.Bit) != 0;
@@ -387,16 +414,8 @@ internal static class DiplomacyInfluenceSection
             row.AddChild(col);
 
             col.AddChild(WrappedNote(ShellCountrySwayView.ProgrammeName(p), Ui.Colour(on ? "state.info" : "text.body"), 12));
-            var priceTxt = p.Timed
-                ? Loc.Format("shell.sway.price_once_fmt", Fmt.Money(ForeignSway.OneOffMoney(d, p, player, nation)),
-                    on && mine is not null ? mine.InvestmentWeeksLeft : p.Weeks)
-                : Loc.Format("shell.sway.price_weekly_fmt", Fmt.Money(ForeignSway.WeeklyMoney(d, p, player, nation)),
-                    Fmt.Number(WeeklyCreditFromSummary(world, p, summary), "0.##"));
-            if (on)
-                priceTxt += mine is { UnpaidWeeks: > 0 } && !p.Timed
-                    ? " · " + Loc.Format("shell.sway.unpaid_fmt", mine.UnpaidWeeks)
-                    : " · " + Loc.Get("shell.sway.running");
-            col.AddChild(WrappedNote(priceTxt, Ui.Colour("text.caption"), 11));
+            col.AddChild(WrappedNote(quote.Price(p, on), Ui.Colour("text.caption"), 11));
+            quote.ShowLimits(col, p);
 
             var partyId = "";
             if (p.BacksParty)

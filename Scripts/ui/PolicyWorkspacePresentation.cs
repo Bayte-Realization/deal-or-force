@@ -132,37 +132,47 @@ public partial class DealOrForceGame
     private static string PolicyPercentage(float value, bool signed = false) =>
         Fmt.Pc((value * 100f).ToString(signed ? "+0.##;-0.##;0" : "0.##", CultureInfo.CurrentCulture) + "%");
 
-    // The game uses a 1080-line design canvas. At 720p a twelve-unit caption otherwise
-    // becomes eight physical pixels. Reflow this document instead of shrinking its text;
-    // scroll areas absorb the longer lists. Only run on rebuild or a real window resize.
+    private void RefreshPolicyFigures()
+    {
+        var compact = InterfaceScale.CompactCanvas;
+        _policySummary.Visible = compact;
+        _policyFigureStrip.Visible = !compact;
+        if (!compact) return;
+        _policySummary.Text = string.Join("      ·      ", _policyFigures.Select(entry =>
+            Tr(entry.Key) + "  " + entry.Value.Text));
+        _policySummary.TooltipText = _policyFigures["Political credit"].TooltipText;
+    }
+
     private void FitPolicyTypography()
     {
         if (_policyPanel is null) return;
         _policyPixelHeight = GetWindow().Size.Y;
         _policyPixelWidth = GetWindow().Size.X;
-        var compact = _policyPixelHeight < 900 || _policyPixelWidth < 1600;
-        _policyCategoryColumn.CustomMinimumSize = new Vector2(compact ? 250 : 180, 0);
+        var compact = InterfaceScale.CompactCanvas || _policyPixelHeight < 900 || _policyPixelWidth < 1600;
+        // Only compensate for an actual downscale. A 720-line phone canvas
+        // can already be at native size, with the user's font setting applied.
+        float ratio = Math.Clamp(GetViewportRect().Size.Y / Math.Max(1, _policyPixelHeight), 1f, 1.5f);
+        _policyCategoryColumn.CustomMinimumSize = new Vector2(compact ? 214 : 207, 0);
         foreach (var node in _policyPanel.FindChildren("*", "Control", true, false))
         {
             if (node is not Control control || control is not (Label or Button or LineEdit)) continue;
             if (!control.HasMeta("policy_base_font")) control.SetMeta("policy_base_font", control.GetThemeFontSize("font_size"));
             var font = control.GetMeta("policy_base_font").AsInt32();
-            control.AddThemeFontSizeOverride("font_size", compact && font <= 15 ? Ui.TypeStep((int)MathF.Ceiling(font * 1.5f)) : font);
+            control.AddThemeFontSizeOverride("font_size", ratio > 1f && font <= 15 ? Ui.TypeStep((int)MathF.Ceiling(font * ratio)) : font);
             if (control is Button button)
             {
                 if (!button.HasMeta("policy_base_height")) button.SetMeta("policy_base_height", button.CustomMinimumSize.Y);
                 var height = button.GetMeta("policy_base_height").AsSingle();
-                button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, compact ? height >= 76 ? 110 : MathF.Max(height, 44) : height);
-                if (button == _policyReformEnact) button.CustomMinimumSize = new Vector2(compact ? 280 : 180, button.CustomMinimumSize.Y);
+                button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, compact ? MathF.Max(height, 44) : height);
+                if (button == _policyReformEnact) button.CustomMinimumSize = new Vector2(180 * ratio, button.CustomMinimumSize.Y);
             }
             if (control is Label label && label.GetParent() is GridContainer)
             {
                 if (!label.HasMeta("policy_base_width")) label.SetMeta("policy_base_width", label.CustomMinimumSize.X);
                 var width = label.GetMeta("policy_base_width").AsSingle();
-                // The column is never narrower than its own caption at the size now drawn (compact type is
-                // half as big again): "Sélectionnée" needs more than the 90 the compact table gave a column.
+                // Account for long translated column captions at the actual scale.
                 var drawn = label.GetThemeFont("font").GetStringSize(label.Text, HorizontalAlignment.Left, -1, label.GetThemeFontSize("font_size")).X + 6f;
-                label.CustomMinimumSize = new Vector2(width > 0 ? MathF.Max(compact ? 90 : width, drawn) : width, label.CustomMinimumSize.Y);
+                label.CustomMinimumSize = new Vector2(width > 0 ? MathF.Max(width * ratio, drawn) : width, label.CustomMinimumSize.Y);
             }
         }
     }

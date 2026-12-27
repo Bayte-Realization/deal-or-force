@@ -52,10 +52,14 @@ public partial class ExportVerification
         }
         Check(game.FindChild("OpenDiplomaticInbox", true, false) is null && game.FindChild("HudDefconBadge", true, false) is null,
             "the report has no inbox button and the plate no DEFCON badge: both live elsewhere now " + language + " " + size.X);
-        // At 1920 the bar is one row and ends before the plate; narrower windows take a second row
-        // that runs on below it.
-        if (size.X >= 1920)
+        // Check the actual logical width used in ResolveHudFigures. A phone
+        // preview can have a 1280 canvas on the same 1920 pixel monitor.
+        if (game.Size.X >= 1920)
             Check(plate is not null && !plate.GetGlobalRect().Intersects(top.GetGlobalRect()), "at 1920 the figures stand in one row beside the date plate");
+        else if (plate != null && plate.GetGlobalRect().Intersects(top.GetGlobalRect()))
+            Check(stats.All(s => s.GetGlobalRect().End.X <= plate.GetGlobalRect().Position.X ||
+                s.GetGlobalRect().Position.Y >= plate.GetGlobalRect().End.Y - .5f),
+                "on a short canvas the second row runs below the clock without hiding a figure");
         for (var i = 1; i < stats.Length; i++)
             Check(!stats[i - 1].GetGlobalRect().Intersects(stats[i].GetGlobalRect()), "adjacent telemetry cells do not overlap " + i);
         var meters = game.FindChildren("DossierShareTrack", "ProgressBar", true, false).OfType<ProgressBar>().Where(m => m.IsVisibleInTree()).ToArray();

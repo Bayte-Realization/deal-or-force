@@ -19,6 +19,7 @@
     "modal.diplomacy": { "anchors": [0, 0.115, 0.945, 0.9], "offsets": [92, 0, 0, 0] },
     "modal.trade": { "anchors": [0, 0.115, 0.945, 0.9], "offsets": [92, 0, 0, 0] },
     "modal.policies": { "anchors": [0, 0.115, 0.945, 0.9], "offsets": [92, 0, 0, 0] },
+    "modal.policies.touch": { "anchors": [0, 0.115, 1, 1], "offsets": [92, 0, -10, -10] },
     "modal.deal": { "anchors": [0, 0.115, 0.945, 0.9], "offsets": [92, 0, 0, 0] },
     "modal.conflicts": { "anchors": [0, 0.115, 0.945, 0.9], "offsets": [92, 0, 0, 0] },
     "modal.research": { "anchors": [0, 0.1, 0.975, 0.94], "offsets": [92, 0, 0, 0] },

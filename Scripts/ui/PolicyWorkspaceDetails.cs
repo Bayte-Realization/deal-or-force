@@ -15,6 +15,7 @@ public partial class DealOrForceGame
         if (_policyTab == "Crises") { ShowDomesticCrisisWorkspace(); return; }
         ClearPolicyRows(_policyOptions);
         _policyChoices.Clear();
+        _policyOptions.AddThemeConstantOverride("separation", 8);
         _policyConfirmation = "";
         if (InspectedPolicyNation() is not { } nation) { RefreshPolicyPreview(); return; }
         if (_policyTab == "Course")
@@ -33,25 +34,23 @@ public partial class DealOrForceGame
         if (!choices.Any(p => p.Id == _policySelected)) _policySelected =
             choices.FirstOrDefault(p => p.Id == current?.Id)?.Id ?? choices[0].Id;
         SectionRule(_policyOptions, _policyCategory, choices.Length.ToString());
+        _policyOptions.AddThemeConstantOverride("separation", 3);
         foreach (var policy in choices)
         {
-            var button = ActionButton("", () => SelectWorkspacePolicy(policy.Id), 0, 76, policy.Id == _policySelected);
+            bool enacted = current?.Id == policy.Id;
+            string title = Tr(policy.Name);
+            string caption = enacted ? title + "  ·  " + Tr("Currently in force") : title;
+            var button = ActionButton("", () => SelectWorkspacePolicy(policy.Id), 0, 44, policy.Id == _policySelected);
             button.Name = "SelectPolicy_" + policy.Id;
-            button.TooltipText = Ui.Tip(Tr(policy.Name) + "\n\n" + Tr(policy.Description));
+            button.Text = caption;
+            button.AccessibilityName = caption;
+            button.Alignment = HorizontalAlignment.Left;
+            button.ClipText = false;
+            button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            button.TooltipText = Ui.Tip(caption + "\n\n" + Tr(policy.Description));
+            button.AddThemeFontSizeOverride("font_size", Ui.Text(13));
             _policyOptions.AddChild(button);
-            var inset = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore };
-            inset.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-            foreach (var side in new[] { "left", "right" }) inset.AddThemeConstantOverride("margin_" + side, 12);
-            foreach (var side in new[] { "top", "bottom" }) inset.AddThemeConstantOverride("margin_" + side, 8);
-            button.AddChild(inset);
-            var rows = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore }; rows.AddThemeConstantOverride("separation", 3); inset.AddChild(rows);
-            var title = Title(policy.Name, 14, Ui.Colour("text.bright"));
-            title.MaxLinesVisible = 2; title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            title.MouseFilter = MouseFilterEnum.Ignore; rows.AddChild(title);
-            var status = Title("", 11, Ui.Colour("text.caption"));
-            status.MouseFilter = MouseFilterEnum.Ignore; status.MaxLinesVisible = 1;
-            status.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; rows.AddChild(status);
-            _policyChoices[policy.Id] = (button, status);
+            _policyChoices[policy.Id] = button;
         }
         // ActionButton already styled each new choice with its selection state.
         PaintPolicyChoices(current, restyle: false);
@@ -77,12 +76,12 @@ public partial class DealOrForceGame
 
     private void PaintPolicyChoices(PoliticalPolicy current, bool restyle = true)
     {
-        foreach (var (id, row) in _policyChoices)
+        foreach (var (id, button) in _policyChoices)
         {
             var selected = id == _policySelected;
-            if (restyle) StyleButton(row.Button, selected);
-            row.Status.Text = Tr(current?.Id == id ? "Currently in force" : selected ? "Selected for review" : "Alternative policy");
-            row.Status.AddThemeColorOverride("font_color", Ui.Colour(current?.Id == id ? "state.positive" : selected ? "text.accent" : "text.caption"));
+            if (restyle) StyleButton(button, selected);
+            button.AddThemeColorOverride("font_color", Ui.Colour(selected ? "text.accent" :
+                current?.Id == id ? "state.positive" : "text.bright"));
         }
     }
 
@@ -174,13 +173,14 @@ public partial class DealOrForceGame
             RefreshPolicyPreview(); _policyEnact.GrabFocus(); return;
         }
         // Normal authority-checked command path: local UI, multiplayer and mods agree.
-        _campaign.Commands.Enqueue(new AdoptPoliticalPolicyCommand { IssuerId = n.Id, PolicyId = p.Id,
-            TargetTag = PolicyScope == "foreign" ? _lawTarget : "", Region = PolicyScope == "region" ? _lawRegion : 0, Agenda = PolicyIsAgenda });
-        _campaign.Commands.ApplyAll(_campaign);
-        PlayStrategicCue("policy_changed");
-        _policyWorkspaceFeedback.Text = Simulation.Loc.Format("Adopted: {0}.", Tr(p.Name));
+        var command = new AdoptPoliticalPolicyCommand { IssuerId = n.Id, PolicyId = p.Id,
+            TargetTag = PolicyScope == "foreign" ? _lawTarget : "", Region = PolicyScope == "region" ? _lawRegion : 0, Agenda = PolicyIsAgenda };
+        CommitImmediateCampaignCommand(command, refreshHud: false);
+        if (command.Applied) PlayStrategicCue("policy_changed");
+        _policyWorkspaceFeedback.Text = command.Applied ? Loc.Format("Adopted: {0}.", Tr(p.Name)) :
+            IsNetworkClient ? Tr("Order sent to the host. Awaiting confirmation.") : Tr(command.Refusal);
         _policyWorkspaceFeedback.Visible = true;
-        ShowPolicyOptions(); RefreshPolicyWorkspace(contentRebuilt: true);
+        ShowPolicyOptions(); RefreshPolicyWorkspace(contentRebuilt: true); Refresh();
     }
 
     private void PolicyHeading(VBoxContainer rows, string caption)
@@ -198,14 +198,22 @@ public partial class DealOrForceGame
     {
         if (ForeignSway.LawUnavailable(_campaign, policy.Id))
             PolicyText(_policyPreview, "sway.law.off", "state.warning");
-        else if (policy.Id is ForeignSway.RegistryLaw or ForeignSway.MediaLimits or "media_directed" or "media_plural" &&
-            ForeignSway.ResponsesOn(_campaign))
+        else if (ForeignSway.ResponsesOn(_campaign))
         {
             var d = _campaign.Defines;
-            string factor = Fmt.Number(ForeignSway.PolicyFactor(d, policy.Id), "0.###");
-            PolicyText(_policyPreview, policy.Id == ForeignSway.RegistryLaw
-                ? Loc.Format("sway.law.registry_effect", factor, Fmt.Number(ForeignSway.RegistryExposure(d), "0.###"))
-                : Loc.Format("sway.law.media_effect", factor), "text.accent");
+            string Factor() => Fmt.Number(ForeignSway.PolicyFactor(d, policy.Id), "0.###");
+            string Exposure() => Fmt.Number(policy.SwayExposure, "0.###");
+            string text = policy.Id switch
+            {
+                ForeignSway.RegistryLaw => Loc.Format("sway.law.registry_effect", Factor(), Fmt.Number(ForeignSway.RegistryExposure(d), "0.###")),
+                ForeignSway.MediaLimits or "media_directed" or "media_plural" => Loc.Format("sway.law.media_effect", Factor()),
+                "domestic_training" when policy.SwayReach == "military" => Loc.Format("sway.law.training_effect", Factor()),
+                "foreign_investment_screening" when policy.SwayReach == "elites" => Loc.Format("sway.law.investments_effect", Factor()),
+                "party_finance_disclosure" when policy.SwayReach == "party" => Loc.Format("sway.law.parties_effect", Factor(), Exposure()),
+                _ when policy.SwayReach.Length > 0 => Loc.Format("sway.law.reach_effect", policy.SwayReach, Factor(), Exposure()),
+                _ => ""
+            };
+            PolicyText(_policyPreview, text, "text.accent");
         }
     }
 

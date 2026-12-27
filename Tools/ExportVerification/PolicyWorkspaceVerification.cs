@@ -11,6 +11,8 @@ public partial class ExportVerification
     private async Task VerifyPolicyWorkspace(DealOrForceGame game)
     {
         var world = game.VerificationWorld;
+        GetTree().Root.Mode = Window.ModeEnum.Windowed;
+        await Wait(.2);
         // The four-pixel outer gutter belongs to the map, so parking the cursor there
         // legitimately opens a province tooltip across the document. Use the HUD's empty
         // inner padding and send a real motion event to refresh native hover state.
@@ -29,6 +31,7 @@ public partial class ExportVerification
             Loc.Language = language; GetTree().Root.Size = size;
             game.Call("RefreshLocalisedText");
             await VerifyHudSurfaceSafety(game, language, size);
+            Check(GetTree().Root.Size == size, "policy verification resized the actual window to " + size.X);
             game.Call("OpenScreen", "Laws");
             var before = CampaignFingerprint.Of(world);
             SelectPolicy(policy);

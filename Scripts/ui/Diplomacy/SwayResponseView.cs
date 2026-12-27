@@ -19,8 +19,7 @@ internal static class SwayResponseView
         ForeignSway.ResponsesOn(world) && ForeignSway.IsCountry(world, home) &&
         home == world.Player && !world.ObserverMode;
 
-    internal static void Add(VBoxContainer card, Campaign world, Nation home, Action refresh,
-        Action<ICampaignCommand, bool> submit, SwayStake only = null)
+    internal static void Add(VBoxContainer card, Campaign world, Nation home, SwayActions actions, SwayStake only = null)
     {
         if (!Available(world, home) || home.SwayStakes is not { Count: > 0 } rows) return;
         var choices = new List<SwayStake>(rows.Count);
@@ -34,11 +33,12 @@ internal static class SwayResponseView
         {
             var power = world.NationById(row.Actor);
             bool expanded = only != null || selection.Actor == power.Id || (selection.Actor == -1 && row == choices[0]);
-            var preview = new Preview(world, home, power, row, submit);
+            var preview = new Preview(world, home, power, row, actions.Submit);
             if (only != null)
             {
                 card.AddChild(Note(preview.Caption(true, false), "text.accent"));
-                preview.Populate(card, refresh);
+                preview.Populate(card, actions.Refresh);
+                actions.AddLawButton(card, world, home);
                 return;
             }
             var heading = ButtonFor("SwayResponse_" + power.Tag, preview.Caption(expanded),
@@ -48,10 +48,10 @@ internal static class SwayResponseView
             heading.Pressed += () =>
             {
                 selection.Actor = expanded ? -2 : power.Id;
-                refresh?.Invoke();
+                actions.Refresh?.Invoke();
             };
             card.AddChild(heading);
-            if (expanded) preview.Populate(card, refresh);
+            if (expanded) preview.Populate(card, actions.Refresh);
         }
     }
 

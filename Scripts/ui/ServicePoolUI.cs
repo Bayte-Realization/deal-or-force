@@ -123,10 +123,7 @@ public partial class DealOrForceGame
     {
         if (_campaign?.FeatureEnabled("laws") != true) return;
         _recruitmentLayer.Hide();
-        OpenScreen("Laws");
-        if (_policyLayer is not { Visible: true }) return;
-        SelectPolicyTab("National");
-        if (_policyCategoryButtons.ContainsKey("Military service")) SelectPolicyCategory("Military service");
+        OpenNationalPolicies("Military service");
     }
 
     private void RefreshServicePage(Nation player, ServiceSnapshot pool)

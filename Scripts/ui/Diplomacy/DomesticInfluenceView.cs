@@ -7,6 +7,25 @@ using Godot;
 
 namespace DealOrForce;
 
+internal readonly record struct SwayActions(Action Refresh, Action<int> OpenMovement, Action OpenLaw,
+    Action<ICampaignCommand, bool> Submit)
+{
+    internal bool LawAvailable(Campaign world, Nation home) => OpenLaw != null &&
+        ForeignSway.ApplySwayLaws(world, home) && MechanicFeatures.ScreenEnabled(world, "Laws");
+
+    internal void AddLawButton(Container parent, Campaign world, Nation home)
+    {
+        if (!LawAvailable(world, home)) return;
+        var law = PoliticalPolicyCatalog.Find("foreign_influence_open");
+        var current = law == null ? null : PoliticalPolicies.Effective(home, law);
+        string title = current == null ? Loc.Get(ForeignSway.InfluenceCategory) : Loc.Get(current.Name);
+        var button = SwayResponseView.ButtonFor("SwayReviewLaws", Loc.Get("sway.law.shortcut"), title);
+        button.AccessibilityName = button.Text + " · " + title;
+        button.Pressed += OpenLaw;
+        parent.AddChild(button);
+    }
+}
+
 /// <summary>Foreign stakes and local followings use different scales and
 /// different commands. Keep them within reach even if one of them is empty.</summary>
 internal static class DomesticInfluenceView
@@ -14,28 +33,28 @@ internal static class DomesticInfluenceView
     private sealed class Tab { internal bool Local; }
     private static readonly ConditionalWeakTable<Nation, Tab> Selected = new();
 
-    internal static bool Populate(Campaign world, Nation home, Func<string, VBoxContainer> makeCard,
-        Action refresh, Action<int> openMovement, Action<ICampaignCommand, bool> submit)
+    internal static bool Populate(Campaign world, Nation home, Func<string, VBoxContainer> makeCard, SwayActions actions)
     {
         if (home != world.Player || world.ObserverMode || !ForeignSway.IsCountry(world, home)) return false;
         int powers = SwayResponseView.Available(world, home) ? home.SwayStakes?.Count ?? 0 : 0;
-        var groups = openMovement == null ? null : MovementDealings.LocalGroups(world, home);
+        var groups = actions.OpenMovement == null ? null : MovementDealings.LocalGroups(world, home);
         bool hasLocal = groups is { Count: > 0 };
-        if (powers == 0 && !hasLocal) return false;
+        if (powers == 0 && !hasLocal && !actions.LawAvailable(world, home)) return false;
 
         var card = makeCard(Loc.Get("sway.response.header"));
-        if (!hasLocal)
-            SwayResponseView.Add(card, world, home, refresh, submit);
-        else if (powers == 0)
-            AddLocal(card, groups, openMovement);
+        if (hasLocal && powers > 0)
+            AddPages(card, world, home, groups, actions);
         else
-            AddPages(card, world, home, groups, refresh, openMovement, submit);
+        {
+            actions.AddLawButton(card, world, home);
+            if (hasLocal) AddLocal(card, groups, actions.OpenMovement);
+            else if (powers > 0) SwayResponseView.Add(card, world, home, actions);
+        }
         return powers > 0;
     }
 
     private static void AddPages(VBoxContainer card, Campaign world, Nation home,
-        List<MovementDealings.DomesticFollowing> groups, Action refresh, Action<int> openMovement,
-        Action<ICampaignCommand, bool> submit)
+        List<MovementDealings.DomesticFollowing> groups, SwayActions actions)
     {
         var selected = Selected.GetOrCreateValue(home);
         var tabs = SwayResponseView.Pair(card);
@@ -47,14 +66,15 @@ internal static class DomesticInfluenceView
             {
                 if (selected.Local == local) return;
                 selected.Local = local;
-                refresh?.Invoke();
+                actions.Refresh?.Invoke();
             };
             tabs.AddChild(tab);
         }
         Page("sway.response.powers", home.SwayStakes.Count, false);
         Page("sway.response.groups", groups.Count, true);
-        if (selected.Local) AddLocal(card, groups, openMovement);
-        else SwayResponseView.Add(card, world, home, refresh, submit);
+        actions.AddLawButton(tabs, world, home);
+        if (selected.Local) AddLocal(card, groups, actions.OpenMovement);
+        else SwayResponseView.Add(card, world, home, actions);
     }
 
     private static void AddLocal(VBoxContainer card, List<MovementDealings.DomesticFollowing> groups,

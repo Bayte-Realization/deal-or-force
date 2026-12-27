@@ -52,7 +52,7 @@ internal static class ShellCountrySwayView
         {
             var home = ShellCountryDiplomacyView.MakeSectionCard(ctx, root, "ShellDipResponse", "icon_world",
                 Loc.Get("sway.response.header"), null, "shell.state.info");
-            SwayResponseView.Add(home, world, player, onMutated, ctx.CommitImmediateCommand, incoming);
+            SwayResponseView.Add(home, world, player, Actions(ctx, onMutated), incoming);
         }
         if (stakes is not { Count: > 0 } && mine is null && !programmes) return;
         var seesAll = CampaignIntel.PlayerCanInspect(world, nation.Id);
@@ -159,8 +159,8 @@ internal static class ShellCountrySwayView
     {
         var running = mine?.Programmes ?? 0;
         var target = nation.Id;
-        var d = world.Defines;
         var summary = DiplomacyInfluenceSection.ComputePlayerSummary(world, player.Id);
+        var quote = new DiplomacyInfluenceSection.ProgrammeQuote(world, player, nation, mine, summary);
         var btnH = DiplomacyInfluenceSection.TouchButtonHeight(30f);
         var partyW = DiplomacyInfluenceSection.UseTouchTargets ? 44f : 32f;
         list.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx,
@@ -181,8 +181,9 @@ internal static class ShellCountrySwayView
             name.MouseFilter = Control.MouseFilterEnum.Stop;
             name.TooltipText = Ui.Tip(ProgrammeHint(p));
             text.AddChild(name);
-            text.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx, PriceLine(world, d, p, player, nation, mine, on, summary),
+            text.AddChild(ShellCountryDiplomacyView.MakeLabel(ctx, quote.Price(p, on),
                 "shell.sans", 10, "shell.paper_faint", clip: true, expand: true));
+            quote.ShowLimits(text, p);
 
             // A programme through a party (step 11): the party it backs, or would - the one you turned
             // to, else the one the computer would choose in your place - and a turn to the next one.
@@ -358,23 +359,6 @@ internal static class ShellCountrySwayView
         return text == key ? ProgrammeName(p) : text;
     }
 
-    /// <summary>"0.02 bn and 0.05 credit a week" or "1.2 bn once, 8 weeks left"; a running one says it is running or unpaid.</summary>
-    private static string PriceLine(Campaign world, Defines d, SwayProgramme p, Nation player, Nation nation, SwayStake mine, bool on,
-        in DiplomacyInfluenceSection.PlayerSwaySummary summary)
-    {
-        string price;
-        if (p.Timed)
-            price = Loc.Format("shell.sway.price_once_fmt", Fmt.Money(ForeignSway.OneOffMoney(d, p, player, nation)),
-                on && mine is not null ? mine.InvestmentWeeksLeft : p.Weeks);
-        else
-            price = Loc.Format("shell.sway.price_weekly_fmt", Fmt.Money(ForeignSway.WeeklyMoney(d, p, player, nation)),
-                Fmt.Number(DiplomacyInfluenceSection.WeeklyCreditFromSummary(world, p, summary), "0.##"));
-        if (!on) return price;
-        return mine is { UnpaidWeeks: > 0 } && !p.Timed
-            ? price + " · " + Loc.Format("shell.sway.unpaid_fmt", mine.UnpaidWeeks)
-            : price + " · " + Loc.Get("shell.sway.running");
-    }
-
     private static Button MakeButton(ShellContext ctx, string name, string text, bool disabled, string tip)
     {
         var button = new Button
@@ -398,12 +382,15 @@ internal static class ShellCountrySwayView
         return button;
     }
 
+    private static SwayActions Actions(ShellContext ctx, Action refresh) =>
+        new(refresh, ctx.OpenDomesticMovement, ctx.OpenDomesticInfluenceLaw, ctx.CommitImmediateCommand);
+
     private static void PopulateOwn(ShellContext ctx, VBoxContainer root, Campaign world, Nation nation,
         bool observing, Action onMutated)
     {
         if (!observing && DomesticInfluenceView.Populate(world, nation,
             title => ShellCountryDiplomacyView.MakeSectionCard(ctx, root, "ShellDipSwayOwnCard", "icon_world",
-                title, null, "shell.state.info"), onMutated, ctx.OpenDomesticMovement, ctx.CommitImmediateCommand)) return;
+                title, null, "shell.state.info"), Actions(ctx, onMutated))) return;
         if (!ForeignSway.Enabled(world) || nation.SwayStakes is not { Count: > 0 } stakes) return;
         var card = ShellCountryDiplomacyView.MakeSectionCard(ctx, root, "ShellDipSwayOwnCard", "icon_world",
             Loc.Get("shell.sway.foreign_header"), stakes.Count.ToString(CultureInfo.InvariantCulture), "shell.state.info");

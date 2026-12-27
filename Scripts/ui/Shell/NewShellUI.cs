@@ -179,6 +179,7 @@ public partial class DealOrForceGame
         ctx.GetObserverTransientNote = () => _observerTransientNote;
         ctx.OpenObservedMovement = id => { if (id >= 0) OpenObservedMovement(id); else OpenMovementDirectory(); };
         ctx.OpenDomesticMovement = OpenDomesticMovement;
+        ctx.OpenDomesticInfluenceLaw = OpenDomesticInfluenceLaw;
         ctx.OpenGrandProjects = OpenNewShellGrandProjects; BindConstructionShellContextActions(ctx);
         ctx.OpenMapFilm = OpenMapFilm;
         ctx.IsGameDialogOpen = IsGameDialogOpen;

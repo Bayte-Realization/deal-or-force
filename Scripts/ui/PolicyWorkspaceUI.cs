@@ -16,6 +16,7 @@ public partial class DealOrForceGame
     private HBoxContainer _policyReformActions;
     private PanelContainer _policyReformBar;
     private VBoxContainer _policyCategoryColumn;
+    private HBoxContainer _policyFigureStrip;
     private int _policyPixelHeight, _policyPixelWidth;
     private LineEdit _policySearch;
     private Label _policySummary, _policyWorkspaceFeedback;
@@ -23,7 +24,7 @@ public partial class DealOrForceGame
     private string _policyTab = "National", _policyCategory = "", _policySelected = "", _lawTarget = "";
     private int _lawRegion, _policyBuiltDay = -1;
     private Button _policyEnact;
-    private readonly Dictionary<string, (Button Button, Label Status)> _policyChoices = new();
+    private readonly Dictionary<string, Button> _policyChoices = new();
     private readonly Dictionary<string, Button> _policyCategoryButtons = new();
     private readonly Dictionary<string, Label> _policyFigures = new();
 
@@ -51,7 +52,7 @@ public partial class DealOrForceGame
         _policyPanel.Name = "PolicyPanel";
         // Use the same authored surface and framing as full diplomacy, not a second skin.
         Ui.Place(_policyPanel, "modal.policies");
-        var rows = PanelRows(_policyPanel, 22, 16, 9);
+        var rows = InterfaceScale.CompactCanvas ? PanelRows(_policyPanel, 14, 8, 5) : PanelRows(_policyPanel, 22, 16, 9);
         // The head of the workspace, from the shared vocabulary: display title, a sentence of
         // purpose, the two shortcuts and the close, and a rule under the lot.
         var myCountry = ActionButton("My country", () => OpenScreen("Nation"), 0, 32,
@@ -63,17 +64,19 @@ public partial class DealOrForceGame
         var handbook = HandbookButton("domestic_crises");
         var close = ActionButton("×", ClosePolicyWorkspace, 38, 32);
         close.Name = "ClosePolicyWorkspace"; close.TooltipText = Ui.Tip(Tr("Close"));
-        ScreenHeader(rows, "Laws and national agenda",
+        ScreenHeader(rows, "Laws and national agenda", InterfaceScale.CompactCanvas ? "" :
             "What the state is allowed to do, what it does now, and what changing it costs.",
             right: new Control[] { myCountry, toBudget, toDoctrines, handbook, close });
         var figures = new HBoxContainer { Name = "PolicyFigures" };
+        _policyFigureStrip = figures;
         figures.AddThemeConstantOverride("separation", Ui.Gap(24)); rows.AddChild(figures);
         foreach (var caption in new[] { "Stability", "Treasury", "Enacted laws", "Political credit" })
         {
             var cell = NumberCell(caption, "—"); cell.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             figures.AddChild(cell); _policyFigures[caption] = (Label)cell.GetNode("FigureValue");
         }
-        _policySummary = Title("", 12, Ui.Colour("text.caption"));
+        _policySummary = Title("", 13, Ui.Colour("text.body_soft"));
+        _policySummary.Name = "PolicyCompactFigures";
         _policySummary.Visible = false; rows.AddChild(_policySummary);
         var tabs = new HBoxContainer(); tabs.AddThemeConstantOverride("separation", 6); rows.AddChild(tabs);
         foreach (var tab in CampaignUiCatalog.For("Laws").Tabs)
@@ -97,11 +100,11 @@ public partial class DealOrForceGame
         _policySearch = Placeholder(new LineEdit { Name = "PolicySearch", ClearButtonEnabled = true }, "Find a law or category...");
         _policySearch.TextChanged += _ => RebuildPolicyList(); list.AddChild(_policySearch);
         _policyList = PolicyColumn(list, "PolicyCategories", false);
-        var options = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = .85f };
+        var options = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.08f };
         body.AddChild(options);
         _policyOptions = PolicyColumn(options, "PolicyOptions", true);
         _policyOptionsScroll = (ScrollContainer)_policyOptions.GetParent();
-        var preview = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.65f };
+        var preview = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.42f };
         body.AddChild(preview);
         _policyPreview = PolicyColumn(preview, "PolicyPreview", true);
         _policyPreviewScroll = (ScrollContainer)_policyPreview.GetParent();
@@ -242,6 +245,33 @@ public partial class DealOrForceGame
         return true;
     }
 
+    internal void OpenDomesticInfluenceLaw()
+    {
+        var world = _campaign;
+        if (world == null || !world.AccessGate.TryEnterPriorityRead(60)) return;
+        try
+        {
+            if (!SwayResponseView.Available(world, world.Player) || !ForeignSway.ApplySwayLaws(world, world.Player)) return;
+            CloseDiplomacyScreen();
+            OpenNationalPolicies(ForeignSway.InfluenceCategory);
+        }
+        finally { world.ExitRead(); }
+    }
+
+    // Choose the destination before building the list, including on a cached
+    // re-open or when the previous visit left a different filter in the search.
+    private void OpenNationalPolicies(string category)
+    {
+        EnsureScreen("policy", BuildPolicyWorkspace);
+        _policyTab = "National";
+        _policySearch.Text = _policySelected = _policyConfirmation = "";
+        _policyCategory = category;
+        _policyPreviewScroll.ScrollVertical = _policyOptionsScroll.ScrollVertical = 0;
+        OpenScreen("Laws");
+        if (_policyLayer.Visible && _policyCategoryButtons.TryGetValue(category, out var button))
+            SwayResponseView.Reveal(button);
+    }
+
     private void ShowPoliticalPolicies()
     {
         EnsureScreen("policy", BuildPolicyWorkspace);
@@ -371,7 +401,10 @@ public partial class DealOrForceGame
                 key == _policyCategory, "res://game/gfx/interface/icons/icon_" + category.Icon + ".png");
             _policyCategoryButtons[key] = button;
             button.Name = "PolicyCategory_" + category.Id; button.Alignment = HorizontalAlignment.Left;
-            button.ClipText = true; button.TooltipText = Ui.Tip(Tr(key)); _policyList.AddChild(button);
+            button.ClipText = false;
+            button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            button.TooltipText = Ui.Tip(Tr(key));
+            _policyList.AddChild(button);
         }
         if (categories.Count == 0) _policyList.AddChild(Title("No matching policies", 13, Ui.Colour("text.caption")));
         if (!categoriesOnly) ShowPolicyOptions();
@@ -390,6 +423,7 @@ public partial class DealOrForceGame
         _policyFigures["Enacted laws"].Text = n.Laws.Count.ToString();
         _policyFigures["Political credit"].Text = Fmt.Number(n.PoliticalPoints);
         _policyFigures["Political credit"].TooltipText = Ui.Tip(Loc.Format("{0}/week", Fmt.Number(credit)));
+        RefreshPolicyFigures();
         // Affordability can change while paused through other commands. Keep the persistent
         // action live without destroying focused controls or the comparison being read.
         RefreshPolicyReformBar();

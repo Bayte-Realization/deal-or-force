@@ -154,6 +154,56 @@ public partial class ExportVerification
         await Press(Find("DiplomacyPageInfluence"), "influence without incoming stakes");
         Check(Find("DomesticMovement_HMS") != null && Find("SwayRestrict_QAT") == null,
             "a local movement remains reachable without a direct foreign stake");
+        await VerifyInfluenceLaws(game, Find("SwayReviewLaws"), touch);
+    }
+
+    private async Task VerifyInfluenceLaws(DealOrForceGame game, Button link, bool touch)
+    {
+        var world = game.VerificationWorld;
+        var home = world.Player;
+        var fingerprint = CampaignFingerprint.Of(world);
+        var balance = home.Treasury;
+        int day = world.ElapsedDays;
+        Check(VisibleWithoutScroll(link), "law shortcut is visible without an existing foreign stake");
+        if (link == null) return;
+        await PressRosterTarget(link, "review domestic rules on foreign programmes", touch);
+        await Wait(.5);
+        var layer = game.FindChild("PolicyWorkspace", true, false) as Control;
+        var options = layer?.FindChild("PolicyOptions", true, false) as Control;
+        Check(VisibleWithoutScroll(layer?.FindChild("PolicyPanel", true, false) as Control) &&
+            VisibleWithoutScroll(layer?.FindChild("ClosePolicyWorkspace", true, false) as Control),
+            "entire policy panel and its close button are reachable");
+        var reform = PoliticalPolicyCatalog.Find("party_finance_disclosure");
+        var buttons = options?.FindChildren("SelectPolicy_*", "Button", true, false).OfType<Button>()
+            .Where(b => b.IsVisibleInTree()).ToArray() ?? Array.Empty<Button>();
+        Check(layer?.IsVisibleInTree() == true && buttons.Length == 6 &&
+            buttons.All(b => b.Text.Length > 0 && !b.Text.Contains("sway.") && b.Size.Y >= (touch ? 44 : 30)),
+            $"all six choices are translated and reachable ({buttons.Length})");
+        Check(buttons.Length == 6 && buttons.All(VisibleWithoutScroll),
+            $"all six reforms fit at once ({buttons.Count(VisibleWithoutScroll)} visible, {options?.GetGlobalRect()})");
+        await Capture("sway-law-menu");
+        var button = buttons.FirstOrDefault(b => b.Name == "SelectPolicy_" + reform.Id);
+        if (button == null) { Check(false, "disclosure law available"); return; }
+        await PressRosterTarget(button, "show party funding terms", touch);
+        await Wait(.35);
+        var terms = layer.FindChild("PolicyPreview", true, false) as Control;
+        var effect = Loc.Format("sway.law.parties_effect", Fmt.Number(reform.SwayGrowth, "0.###"),
+            Fmt.Number(reform.SwayExposure, "0.###"));
+        Check(terms?.FindChildren("*", "Label", true, false).OfType<Label>().Any(l =>
+            l.Text == effect && VisibleWithoutScroll(l)) == true, "current factors are displayed before the vote");
+        var action = layer.FindChild("PolicyEnact", true, false) as Button;
+        Check(VisibleWithoutScroll(action) && !action.Disabled, "enact action ready");
+        if (action == null || action.Disabled) return;
+        await Capture("sway-law-review");
+        await PressRosterTarget(action, "read the cost", touch);
+        await Wait(.25);
+        Check(CampaignFingerprint.Of(world) == fingerprint && VisibleWithoutScroll(
+            layer.FindChild("PolicyCancelReform", true, false) as Button), "reading does not pass the law");
+        await PressRosterTarget(action, "approve disclosure once", touch);
+        await Wait(.45);
+        Check(world.IsPaused && world.ElapsedDays == day && PoliticalPolicies.Effective(home, reform) == reform &&
+            home.Treasury == balance - home.Gdp * reform.CostShare && action.Disabled, "one debit and enacted on pause");
+        await Capture("sway-law-active");
     }
 
     private static bool VisibleWithoutScroll(Control button)
