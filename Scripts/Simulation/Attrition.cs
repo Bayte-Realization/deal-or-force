@@ -117,7 +117,7 @@ public sealed partial class Nation
 /// two together are what makes a battle worth fighting: breaking a division is permanent,
 /// and replacing one is expensive.
 /// </summary>
-public static class Attrition
+public static partial class Attrition
 {
     // The burial and rebuilding passes keep these between frames: they belong to the campaign being stepped,
     // not to the process, so two campaigns on two threads do not share them.
@@ -479,111 +479,7 @@ public static class Attrition
                 continue;
             }
 
-            // A country being overrun rebuilds three times as often, and on credit (WarWeariness):
-            // the money a country is short of is not a reason to stop defending it.
-            var overrun = WarWeariness.Overrun(campaign, nation);
-            // A country at war short of the army its front needs raises twice as often; one
-            // being overrun three times as often, and several formations at once.
-            var warNeed = WarNeed(campaign, nation);
-            var shortOfFront = warNeed > strength;
-            var interval = overrun ? Math.Max(1, defines.ArmyRebuildIntervalDays / 3)
-                : shortOfFront ? Math.Max(1, defines.ArmyRebuildIntervalDays / 2)
-                : defines.ArmyRebuildIntervalDays;
-            if ((campaign.ElapsedDays + nation.Id) % interval != 0) continue;
-
-            var mayRecruit = Delegation.ComputerRuns(nation, Delegation.Army);
-            var mayReduce = Delegation.ComputerRuns(nation, Delegation.Demobilisation);
-            if (!mayRecruit && !mayReduce) continue;
-
-            // The establishment follows the country's own budget, and it follows it slowly:
-            // an army is not raised or sent home in a fortnight, and a target that jumped
-            // would have every country in the world lurching between two sizes.
-            nation.EstablishedDivisions = M.Lerp(nation.EstablishedDivisions,
-                Establishment(campaign, nation), defines.ArmyEstablishmentDrift);
-
-            // Over establishment, and only at peace. A war the country is still fighting is
-            // not a reason to send the army home. At peace the surplus goes only when the
-            // treasury cannot pay for it: a country that can pay keeps the army it raised.
-            // The same rule is the player's staff and every other government.
-            var fighting = false;
-            var liveWars = Warfare.LiveWars(campaign);
-            for (var wi = 0; wi < liveWars.Count; wi++)
-                if (!liveWars[wi].Ended && liveWars[wi].Involves(nation.Id)) { fighting = true; break; }
-            if (mayReduce && !fighting && strength > nation.EstablishedDivisions * defines.ArmyPeaceDisbandMargin)
-            {
-                var surplus = MathF.Max(1f, strength - nation.EstablishedDivisions);
-                var threatened = nation.WarPlanTargetId >= 0 || AiStatecraft.Threatened(campaign, nation);
-                if (!threatened && (nation.Treasury < 0f || (nation.Treasury < defines.ArmyRebuildCost * surplus && nation.Gdp > 0 && nation.Treasury / nation.Gdp < 0.005f)))
-                {
-                    StandDown(campaign, nation);
-                    continue;
-                }
-            }
-            if (!mayRecruit) continue;
-            // Over the wartime margin and not short of the front: do not raise further.
-            if (fighting && strength > nation.EstablishedDivisions * defines.ArmyDisbandMargin &&
-                strength >= warNeed) continue;
-
-            // In peace the budget's army; at war the army the front needs, up to a ceiling of the
-            // budget's - higher for a country whose ground is being taken. Sudan held ten posts
-            // of its civil war with seven divisions and raised nothing, because seven was its
-            // peacetime establishment.
-            var target = nation.EstablishedDivisions * defines.ArmyRebuildCeiling;
-            if (warNeed > target)
-            {
-                var budgetCeiling = nation.EstablishedDivisions *
-                    (overrun ? defines.ArmyWarCeilingOverrun : defines.ArmyWarCeiling);
-                target = MathF.Max(budgetCeiling, MathF.Min(warNeed, overrun ? warNeed : MathF.Max(budgetCeiling, warNeed * 0.75f)));
-            }
-            if (strength >= target) continue;
-            // The staff can spend a player's cash, but delegating recruitment is
-            // not permission to issue bonds. Emergency defence still takes priority
-            // over the normal construction reserve.
-            var urgent = overrun || shortOfFront;
-            var mayBorrow = urgent && !nation.IsHuman;
-            // What a division really costs this country (recruitment_cost and the depot bill), and the
-            // weeks of queued construction the builders are owed. The check used to be the flat
-            // ArmyRebuildCost (0.18) for a 0.60 division: Albania's staff spent 1.2 of a 1.53 treasury
-            // on two divisions in five weeks and its only factory site stopped for the rest of the year.
-            var reserve = urgent ? 0f : ConstructionQueue.Bill(campaign, nation, defines.ArmyStaffConstructionReserveWeeks);
-            var staffTemplate = HistoricalInfantry.Current(campaign);
-            if (!RecruitmentSystem.IsTemplateAvailable(campaign, nation, staffTemplate.Id)) continue;
-            var floor = defines.ArmyRebuildCost * RecruitmentSystem.TreasuryScale(campaign, nation);
-            var price = MathF.Max(floor, StaffDivisionCost(campaign, nation) + reserve);
-            if (nation.Treasury < price && !mayBorrow) continue;
-
-            var home = HomeState(campaign, nation);
-            if (home < 0) continue;
-            var raises = overrun ? Math.Max(1, Math.Min(defines.ArmyEmergencyRaises, (int)MathF.Ceiling((target - strength) / 3f)))
-                : shortOfFront ? Math.Max(1, Math.Min(defines.ArmyWartimeRaiseBatch, (int)MathF.Ceiling(target - strength)))
-                : 1;
-            for (var raise = 0; raise < raises; raise++)
-            {
-                if (nation.ManpowerReserve < staffTemplate.RecruitmentPersonnel) break;
-                // The reserve that refills the formations already in the field is not spent on new ones.
-                if (!WarWeariness.MayRaise(campaign, nation)) break;
-                if (nation.Treasury < price && !mayBorrow) break;
-                var paidFrom = nation.Treasury;
-                var queued = campaign.Recruitment.Count;
-                var order = new RaiseArmyCommand
-                {
-                    IssuerId = nation.Id,
-                    StateMapIndex = home,
-                    TemplateId = staffTemplate.Id,
-                    Divisions = 1f,
-                    AllowDeficit = mayBorrow
-                };
-                order.Apply(campaign);
-                if (campaign.Recruitment.Count == queued) break;
-                // The staff acting for a player who delegated the army says so, with the bill: a
-                // division raised on the player's money used to leave no line anywhere.
-                if (nation.IsHuman && order.FailureReason.Length == 0)
-                    campaign.Chronicle.Record(campaign, "army_raised_by_staff", nation.Id,
-                        subject: Fmt.Money(MathF.Max(0f, paidFrom - nation.Treasury)),
-                        place: campaign.StateByMapIndex(home)?.Name ?? "", isPublic: false);
-                strength += HistoricalInfantry.Weight(staffTemplate, staffTemplate.RecruitmentPersonnel);
-            }
-            Standing[nation.Id] = strength;
+            ReviewStrength(campaign, nation, strength);
         }
     }
 
@@ -658,7 +554,6 @@ public static class Attrition
         return false;
     }
 
-    /// <summary>Where a country raises troops: the most populous region it still holds.</summary>
     /// <summary>What one division of the staff's template costs this country, as RaiseArmyCommand will charge it.</summary>
     internal static float StaffDivisionCost(Campaign campaign, Nation nation)
     {
@@ -667,6 +562,7 @@ public static class Attrition
             : RecruitmentSystem.TotalBatchCost(campaign, nation, template, 1, MobilisationMode.Standard, out _);
     }
 
+    /// <summary>Where a country raises troops: the most populous region it still holds.</summary>
     private static int HomeState(Campaign campaign, Nation nation)
     {
         var states = campaign.StatesOf(nation);

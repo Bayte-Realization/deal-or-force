@@ -6,6 +6,10 @@ namespace DealOrForce.Simulation;
 
 public sealed partial class Defines
 {
+    // A positive share opens local co-financing of a country's first civilian plant.
+    public float FirstIndustryGdpShare { get; set; }
+    public float FirstIndustryMinimumShare { get; set; } = .25f;
+
     /// <summary>
     /// Whether a building costs what building costs in that country (ConstructionCost). Off,
     /// every catalogue price is the same number of billions everywhere, as it was before.
@@ -114,13 +118,58 @@ public static class ConstructionCost
     /// and over-stacking congestion on top of <see cref="Of(Campaign, Nation, BuildingKind)"/>.
     /// </summary>
     public static float Of(Campaign campaign, Nation nation, ScenarioState state, BuildingKind kind) =>
-        Price(campaign, nation, state, kind, 0);
+        Quote(campaign, nation, state, kind).Cost;
+
+    public readonly record struct SitePrice(float Standard, float Cost)
+    {
+        public float LocalContribution => Standard - Cost;
+        public float Total(int sites) => sites <= 0 ? 0f : Cost + Standard * (sites - 1);
+
+        public int Admitted(int slots, float treasury)
+        {
+            if (slots <= 0 || treasury < MathF.Min(.05f, Cost)) return 0;
+            return treasury < MathF.Min(.05f, Standard) ? 1 : slots;
+        }
+    }
+
+    public static SitePrice Quote(Campaign campaign, Nation nation, ScenarioState state, BuildingKind kind)
+    {
+        var standard = Price(campaign, nation, state, kind, 0);
+        if (kind != BuildingKind.CivilianIndustry || state is not null && state.NationMapIndex != nation?.MapIndex)
+            return new SitePrice(standard, standard);
+        return new SitePrice(standard, PublicCost(campaign, nation, standard, removing: false));
+    }
 
     // The demolition command refunds the site at its replacement price after
     // removal. Project the lower congestion charge without touching the map.
-    public static float DemolitionProceeds(Campaign campaign, Nation nation, ScenarioState state, BuildingKind kind) =>
-        state is null || state.Buildings.GetValueOrDefault(kind) <= 0 ? 0f :
-            Price(campaign, nation, state, kind, -1) * campaign.Defines.DemolitionRefund;
+    public static float DemolitionProceeds(Campaign campaign, Nation nation, ScenarioState state, BuildingKind kind)
+    {
+        if (state is null || state.Buildings.GetValueOrDefault(kind) <= 0) return 0f;
+        var standard = Price(campaign, nation, state, kind, -1);
+        var basis = kind == BuildingKind.CivilianIndustry ? PublicCost(campaign, nation, standard, removing: true) : standard;
+        return basis * campaign.Defines.DemolitionRefund;
+    }
+
+    // One national opportunity. Quoting a second site must see the first even
+    // before it is built. Queuing another site cannot raise the salvage price.
+    private static float PublicCost(Campaign c, Nation n, float price, bool removing)
+    {
+        if (c?.Defines is not { FirstIndustryGdpShare: > 0 } d || n is not { Population: > 0, Gdp: > 0 }) return price;
+        var target = n.Gdp * d.FirstIndustryGdpShare;
+        if (!float.IsFinite(target) || target >= price) return price;
+        var floor = MathF.Max(d.FirstIndustryMinimumShare, d.DemolitionRefund);
+        if (floor is not (> 0f and < 1f)) return price;
+        if (CivilianIndustry(c, n) > (removing ? 1 : 0)) return price;
+        if (!removing && AlreadyOrdered(c, n)) return price;
+        return MathF.Max(price * floor, target);
+    }
+
+    private static bool AlreadyOrdered(Campaign campaign, Nation nation)
+    {
+        foreach (var site in campaign.Construction)
+            if (site.NationId == nation.Id && site.Building == BuildingKind.CivilianIndustry) return true;
+        return false;
+    }
 
     private static float Price(Campaign campaign, Nation nation, ScenarioState state, BuildingKind kind, int countDelta) =>
         BuildingCatalog.Get(kind).Cost * CostScale(campaign) * PriceLevel(campaign, nation) *

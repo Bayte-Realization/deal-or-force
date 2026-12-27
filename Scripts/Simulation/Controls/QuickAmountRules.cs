@@ -216,16 +216,14 @@ public static class QuickAmountRules
         IReadOnlyList<ScenarioState> explicitRegions = null, bool preferBarracks = true)
     {
         if (campaign is null || nation is null) return Array.Empty<ScenarioState>();
-        IEnumerable<ScenarioState> source = explicitRegions is { Count: > 0 }
-            ? explicitRegions
-            : campaign.StatesOf(nation);
+        IEnumerable<ScenarioState> source = explicitRegions is null ? campaign.StatesOf(nation) : explicitRegions;
         var owned = source
             .Where(s => s is not null && !s.Unclaimed && s.NationMapIndex == nation.MapIndex &&
                         !LakeRegions.IsWaterState(s) &&
                         RecruitmentSystem.DeploymentProvince(campaign, nation.Id, s.MapIndex) > 0)
             .Distinct()
             .ToList();
-        if (explicitRegions is not { Count: > 0 } && preferBarracks)
+        if (explicitRegions is null && preferBarracks)
         {
             var withBarracks = owned.Where(s => s.Buildings.GetValueOrDefault(BuildingKind.Barracks) > 0).ToList();
             if (withBarracks.Count > 0) owned = withBarracks;
@@ -345,9 +343,7 @@ public static class QuickAmountRules
         BuildingKind kind, IReadOnlyList<ScenarioState> explicitRegions = null)
     {
         if (campaign is null || nation is null) return Array.Empty<ScenarioState>();
-        IEnumerable<ScenarioState> source = explicitRegions is { Count: > 0 }
-            ? explicitRegions
-            : campaign.States;
+        IEnumerable<ScenarioState> source = explicitRegions is null ? campaign.States : explicitRegions;
         return source
             .Where(s => s is not null && !s.Unclaimed &&
                         (s.NationMapIndex == nation.MapIndex ||
@@ -367,23 +363,23 @@ public static class QuickAmountRules
             return new EverywhereBuildPlan(items, 0, 0f, Loc.Get("Campaign map is not ready."));
         if (!campaign.FeatureEnabled("construction"))
             return new EverywhereBuildPlan(items, 0, 0f, Loc.Get("Construction is disabled by the scenario."));
+        if (!BuildingCatalog.Contains(kind))
+            return new EverywhereBuildPlan(items, 0, 0f, Loc.Get("Unknown building."));
         var ruleRefusal = BuildingRules.Refusal(campaign, nation, kind);
         if (ruleRefusal.Length > 0)
             return new EverywhereBuildPlan(items, 0, 0f, ruleRefusal);
 
-        var limit = ConstructionCost.Limit(campaign, nation, campaign.Defines.MaxConstructionProjects);
-        var running = campaign.Construction.Count(p => p.NationId == nation.Id);
-        var slotsLeft = Math.Max(0, limit - running);
+        var slotsLeft = ConstructionAdmission.OpenSlots(campaign, nation);
         if (slotsLeft <= 0)
             return new EverywhereBuildPlan(items, 0, 0f, Loc.Get("All construction slots are full."));
 
-        var unitCost = ConstructionCost.Of(campaign, nation, kind);
-        if (nation.Treasury < MathF.Min(0.05f, unitCost))
-            return new EverywhereBuildPlan(items, 0, 0f, Loc.Get("The treasury cannot start it."));
-
         var eligible = EligibleBuildRegions(campaign, nation, kind, regions);
         if (eligible.Count == 0)
-            return new EverywhereBuildPlan(items, 0, 0f, Loc.Get("No eligible region can build this."));
+        {
+            var reason = regions?.Select(s => ConstructionAdmission.Refusal(campaign, nation, s, kind))
+                .FirstOrDefault(text => text.Length > 0);
+            return new EverywhereBuildPlan(items, 0, 0f, reason ?? Loc.Get("No eligible region can build this."));
+        }
 
         var perRegion = Math.Max(1, multiplierPerRegion);
         var totalBuildings = 0;
@@ -392,11 +388,15 @@ public static class QuickAmountRules
         foreach (var state in eligible)
         {
             if (slotsLeft <= 0) break;
-            var take = Math.Min(perRegion, slotsLeft);
-            if (take <= 0) break;
+            var quote = ConstructionCost.Quote(campaign, nation, state, kind);
+            // The first site in this ordered plan uses the national contribution.
+            // Later contracts in every region pay their own standard price.
+            if (totalBuildings != 0) quote = quote with { Cost = quote.Standard };
+            var take = quote.Admitted(Math.Min(perRegion, slotsLeft), nation.Treasury);
+            if (take == 0) continue;
             slotsLeft -= take;
             totalBuildings += take;
-            var cost = unitCost * take;
+            var cost = quote.Total(take);
             totalCost += cost;
             items.Add(new EverywhereBuildItem(state, take, cost));
         }

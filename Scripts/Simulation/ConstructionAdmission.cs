@@ -105,6 +105,14 @@ public static class BuildingRules
 /// It is read-only: in particular it does not reserve cash or a construction slot.</summary>
 public static class ConstructionAdmission
 {
+    public static int OpenSlots(Campaign campaign, Nation nation)
+    {
+        var slots = ConstructionCost.Limit(campaign, nation, campaign.Defines.MaxConstructionProjects);
+        foreach (var site in campaign.Construction)
+            if (site.NationId == nation.Id) slots--;
+        return Math.Max(0, slots);
+    }
+
     public static string Refusal(Campaign c, Nation n, ScenarioState state, BuildingKind kind)
     {
         if (c is null || n is null || state is null) return Loc.Get("Select an owned region.");
@@ -121,7 +129,7 @@ public static class ConstructionAdmission
         foreach (var project in c.Construction) if (project.NationId == n.Id) running++;
         if (running >= ConstructionCost.Limit(c, n, c.Defines.MaxConstructionProjects))
             return Loc.Format("The national construction limit is reached: {0} projects are under way.", running);
-        if (n.Treasury < MathF.Min(.05f, ConstructionCost.Of(c, n, kind))) return Loc.Get("The treasury cannot start it.");
+        if (ConstructionCost.Quote(c, n, state, kind).Admitted(1, n.Treasury) == 0) return Loc.Get("The treasury cannot start it.");
         return "";
     }
 }

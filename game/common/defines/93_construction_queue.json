@@ -10,6 +10,15 @@
   // when a country may borrow for its army, no reserve is kept. 0 keeps none in peace either (the staff
   // still checks the division's real price).
   "ArmyStaffConstructionReserveWeeks": 4.0,
+  // Peacetime expansion in deficit must fit this many weeks of revenue and leave
+  // cash for the same period of shortfalls. Zero turns the fiscal check off.
+  "ArmyStaffExpansionWeeks": 52,
+
+  // The first civilian plant in a country can use local co-financing. Set
+  // FirstIndustryGdpShare to zero for the standard price from the first site.
+  // The treasury pays at least the minimum share and never more than full cost.
+  "FirstIndustryGdpShare": 0.012,
+  "FirstIndustryMinimumShare": 0.25,
 
   // How many sites a country works at once (ConstructionCost.WorkingSites): this base, plus one per
   // so many civilian factories standing in its regions, never more than the maximum. The factories

@@ -85,13 +85,16 @@ public sealed class DemolishBuildingCommand : ICampaignCommand
         if (standing <= 0) return;
 
         var definition = BuildingCatalog.Get(Building);
+        var proceeds = ConstructionCost.DemolitionProceeds(campaign, nation, state, Building);
         var yield = Waterfront.Yield(campaign, state.MapIndex, Building);
         if (standing == 1) state.Buildings.Remove(Building);
         else state.Buildings[Building] = standing - 1;
 
         // GDP falls on its own as the building's output leaves the market; nothing to take back.
         nation.ConstructionCapacity = MathF.Max(0f, nation.ConstructionCapacity - definition.CapacityGain * yield);
-        { var ledgerBefore = nation.Treasury; nation.Treasury += ConstructionCost.Of(campaign, nation, state, Building) * campaign.Defines.DemolitionRefund; MoneyLedger.Book(nation, MoneyFlow.Construction, nation.Treasury - ledgerBefore); }
+        var ledgerBefore = nation.Treasury;
+        nation.Treasury += proceeds;
+        MoneyLedger.Book(nation, MoneyFlow.Construction, nation.Treasury - ledgerBefore);
 
         if (Building == BuildingKind.University)
         {

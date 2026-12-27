@@ -170,6 +170,7 @@ internal static class SuiteRegistry
         Register("--non-countries-only", () => { NonCountriesTests.Run(); }, includeInDefaultRun: false);
         Register("--capital-returns-only", () => { CapitalReturnsTests.Run(); }, includeInDefaultRun: false);
         Register("--industry-fixes-only", () => { IndustryFixTests.Run(); }, includeInDefaultRun: false);
+        Register("--local-industry-only", LocalIndustryTests.Run, includeInDefaultRun: false);
         Register("--construction-capacity-only", () => { ConstructionCapacityTests.Run(); }, includeInDefaultRun: false);
         Register("--money-drains-only", () => { MoneyDrainsTests.Run(); }, includeInDefaultRun: false);
         Register("--recognition-index-only", () => { RecognitionIndexTests.Run(); }, includeInDefaultRun: false);

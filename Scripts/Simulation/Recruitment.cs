@@ -99,12 +99,28 @@ public static class RecruitmentSystem
     }
 
     /// <summary>A war still being fought. An ended war does not keep the wartime queue.</summary>
-    static bool Fighting(Campaign c, int nationId)
+    internal static bool Fighting(Campaign c, int nationId)
     {
         var live = Warfare.LiveWars(c);
         for (var index = 0; index < live.Count; index++)
-            if (live[index].Involves(nationId)) return true;
+            if (!live[index].Ended && live[index].Involves(nationId)) return true;
         return false;
+    }
+
+    internal static (int Batches, float Divisions) InTraining(Campaign c, int issuer)
+    {
+        int batches = 0;
+        float divisions = 0;
+        bool historical = UsesHistoricalPrices(c);
+        foreach (var order in c.Recruitment)
+        {
+            if (order.NationId != issuer) continue;
+            batches++;
+            divisions += order.Count * (historical
+                ? HistoricalInfantry.Weight(UnitTypeCatalog.Get(order.TemplateId), order.PersonnelPerDivision)
+                : 1f);
+        }
+        return (batches, divisions);
     }
 
     // The scenario and mods own the unit rules. Apply them only to new orders, never
@@ -160,20 +176,7 @@ public static class RecruitmentSystem
 
         var atWar = Fighting(c, issuer);
         var cap = DynamicQueueCap(c, nation, mode);
-        var activeForIssuer = 0;
-        var queuedDivisions = 0f;
-        var historical = UsesHistoricalPrices(c);
-        var orders = c.Recruitment;
-        for (var i = 0; i < orders.Count; i++)
-        {
-            if (orders[i].NationId == issuer)
-            {
-                activeForIssuer++;
-                queuedDivisions += orders[i].Count * (historical
-                ? HistoricalInfantry.Weight(UnitTypeCatalog.Get(orders[i].TemplateId), orders[i].PersonnelPerDivision)
-                : 1f);
-            }
-        }
+        var (activeForIssuer, queuedDivisions) = InTraining(c, issuer);
         if (activeForIssuer >= cap)
             return Loc.Format("Training capacity reached: {0} batches.", cap);
         if (c.Defines.AiPeacetimeForceLimitEnabled && !nation.IsHuman && nation.Id != (c.Player?.Id ?? -1) &&
