@@ -40,20 +40,21 @@ public partial class DealOrForceGame
         {
             _related.Clear();
             _related.Disabled = true;
-            _countryTies = _draft.LinksFor(_tag).Where(l => _labels.ContainsKey(l.Partner(_tag))).ToArray();
-            _related.AddItem(Loc.Format("scenario.tie.all", _tag, _countryTies.Length));
-            if (_draft.NeutralStart || _countryTies.Length == 0) return;
+            _countryTies = _draft.LinksFor(_tag).Where(l => _partnerLabels.ContainsKey(l.Partner(_tag))).ToArray();
+            RelatedParties();
+            if (_related.Disabled) return;
             foreach (var link in _countryTies)
             {
-                var title = link.Name.Length > 0 ? link.Name : _labels[link.Partner(_tag)];
+                var title = link.Name.Length > 0 ? link.Name : _partnerLabels[link.Partner(_tag)];
                 _related.AddItem(Caption(link.Kind) + " · " + title);
             }
-            _related.Disabled = false;
+            AddPartyRows();
         }
 
         private void ExistingTie(int index)
         {
-            if (index <= 0 || index > _countryTies.Length || !ApplyFigures()) return;
+            if (index <= 0 || index > _countryTies.Length + _family.Length || !ApplyFigures()) return;
+            if (index > _countryTies.Length) { EditFamily(index - _countryTies.Length - 1); return; }
             var link = _countryTies[index - 1];
             _kind.Select((int)link.Kind);
             _partnerSearch.Text = "";
@@ -191,7 +192,7 @@ public partial class DealOrForceGame
             var first = _flip ? _terms.Second : _terms.First;
             var second = _flip ? _terms.First : _terms.Second;
             var directional = _terms.CanReverse || _terms.Type == Kind.Guarantee;
-            _tieNames.Text = _labels.GetValueOrDefault(first, first) + (directional ? "  →  " : "  ·  ") + _labels.GetValueOrDefault(second, second);
+            _tieNames.Text = _partnerLabels.GetValueOrDefault(first, first) + (directional ? "  →  " : "  ·  ") + _partnerLabels.GetValueOrDefault(second, second);
         }
 
         private void ResetDelete()

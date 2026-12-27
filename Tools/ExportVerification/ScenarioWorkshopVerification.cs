@@ -28,6 +28,7 @@ public partial class ExportVerification
 
         var probe = new WorkshopProbe(this, menu);
         await probe.Open();
+        await probe.LatePartners();
         await probe.SetUpCountry();
         await probe.EditRelations();
         await probe.EditTerms();

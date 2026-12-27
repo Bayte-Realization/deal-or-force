@@ -22,9 +22,17 @@
 4. Для договора о торговле укажите срок и снижение пошлин двух сторон, например `0,25 / 0,75`. Пустой список импорта означает все товары. Срок 0 означает бессрочный договор. В стандартных правилах шаг равен 0,25.
 5. Если нужно изменить поля, которых нет в форме, откройте **К файлу**. В JSON редактор выделит нужную запись целиком. YAML редактируется в исходном виде. Предыдущая версия изменённого файла сохраняется рядом с расширением `.bak`.
 
+### Как задать отношения с движением или фракцией
+
+В обычном сценарии 2024 года на вкладке **Страна** введите слева `PSE`, справа `GZA`. Нажмите **Изменить** и выберите **Напряжённость**. Игра обновит строку в `history/factions/<id>/00_factions.json`. Для новой связи выберите, например, `HMS` и `QAT` и добавьте пакт. Тег движения можно указывать с любой стороны.
+
+Действующие на старте фракции и движения участвуют в дипломатии. Первоначальную принадлежность провинций по-прежнему задают страны, существующие до их появления. Для зависимости от исходной страны и её войны с фракцией проверьте условия самой фракции. Даты появления и дополнительные территориальные условия могут влиять на состав участников.
+
+Новые записи используют обычные разделы файлов дипломатии и конфликтов. Загрузчик ждёт, пока на карте появятся все участники, затем применяет целую запись один раз. После загрузки сохранения сценарные приказы не повторяются.
+
 ### Как изменить положение фракции
 
-1. В редакторе **Страна и история** откройте **Другие файлы → Фракции → Изменить фракции**. Нужен сценарий с фракциями, например обычный 2024 год. Нейтральный старт пропускает их создание.
+1. В редакторе **Страна и история** откройте **Фракции → Изменить фракции**. Нужен сценарий с фракциями, например обычный 2024 год. Нейтральный старт пропускает их создание.
 2. Найдите `GZA / ISR`. Выберите **Перемирие**, укажите 135 дней и нажмите **Применить к черновику**. Чтобы проверить новое начало, сохраните копию и запустите её. Для мира без срока выберите **Мир**.
 3. Через ту же форму меняются состав покровителей, санкции, зависимость, войска, население и даты. Теги перечисляйте через запятую. Для общей войны сначала установите мир с исходной страной. Если фракция поддерживает её в совместной войне, игра считает их союзниками.
 
@@ -212,9 +220,17 @@ A file at `history/provinces/harbour/ownership.csv` uses standard IDs and the ga
 4. Enter tariff cuts in country order, for example `0.25 / 0.75`. An empty import basket covers every good. A term of 0 is open-ended. The default tariff step is 0.25.
 5. **Open file** selects the relevant JSON row for edits beyond the form. YAML stays editable in the original document. The previous version of each replaced file is retained as a neighbouring `.bak`.
 
+### Set a relationship with a movement or faction
+
+In the regular 2024 scenario, open **Country**, enter `PSE` on the left and `GZA` on the right, then choose **Edit** and select tension. This updates the entry in `history/factions/<id>/00_factions.json`. For a new relationship, try adding a pact between `HMS` and `QAT`. You can choose a movement on either side.
+
+Factions and movements present at the opening can be diplomatic partners. The border painter still lists the countries that exist before they form. For a faction’s war with its parent or its dependency, check the founding conditions below. Start dates and territorial conditions can affect which actors appear.
+
+New records use the ordinary diplomacy and conflict sections. The loader waits for the participants to appear on the map, then applies the entire record once. Loading a save preserves later player changes.
+
 ### Change a faction’s opening status
 
-1. In **Country & history**, open **More files → Factions → Edit factions**. Choose a scenario with factions, such as the regular 2024 start. A neutral start skips faction creation.
+1. In **Country & history**, open **Factions → Edit factions**. Choose a scenario with factions, such as the regular 2024 start. A neutral start skips faction creation.
 2. Search for `GZA / ISR`. Choose **Truce**, set 135 days and apply the change to your draft. Save the copy and start a new campaign to check it. For peace without a deadline, choose **Peace**.
 3. The form also covers patrons, sanctions, subject status, troops, population and dates. Separate country tags with commas. Set peace with the parent before adding a joint enemy. The game treats the two sides as allies when they fight together.
 

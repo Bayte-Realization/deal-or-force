@@ -18,10 +18,10 @@ public partial class ScenarioMapEditor
         OpenRecords(this, "scenario.record.title", Draft.WorldRecords(), RefreshStatus);
     }
 
-    internal static void OpenRecords(Control owner, string title, ScenarioRecordBook book, Action changed)
+    internal static void OpenRecords(Control owner, string title, ScenarioRecordBook book, Action changed, string filter = "")
     {
         var (window, rows) = EditorDialog(owner, "WorldRecords", title, 1120, 682);
-        new RecordPanel(book, window, changed).Build(rows);
+        new RecordPanel(book, window, changed).Build(rows, filter);
         window.PopupCentered();
     }
 
@@ -42,7 +42,7 @@ public partial class ScenarioMapEditor
         private Button _prev, _next, _apply, _reset, _close;
         private bool _refreshing;
 
-        internal void Build(VBoxContainer rows)
+        internal void Build(VBoxContainer rows, string filter)
         {
             var split = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
             split.AddThemeConstantOverride("separation", 20);
@@ -52,7 +52,7 @@ public partial class ScenarioMapEditor
             _form.Build(split, Changed);
             BuildIndex(browser);
             Footer(rows);
-            Reload();
+            Reload(filter);
         }
 
         private void BuildIndex(VBoxContainer browser)
@@ -104,10 +104,10 @@ public partial class ScenarioMapEditor
             DealOrForceGame.StyleButton(_apply, true);
         }
 
-        private void Reload()
+        private void Reload(string filter = "")
         {
             _rows = book.Rows(Table);
-            _filter.Text = "";
+            _filter.Text = filter;
             Filter();
         }
 

@@ -74,7 +74,7 @@
   "scenario.tie.help.trade": "Enter the cuts in country order, for example 0.25 / 0.75. Empty lists apply to all goods. Use IDs such as Steel and Oil.",
   "scenario.tie.help.access": "The country on the left allows the country on the right to cross its territory. Reverse passage requires another agreement.",
   "scenario.tie.help.embargo": "The left country imposes an embargo on the right. The reverse measure is a separate entry.",
-  "scenario.tie.all": "All opening records for {0} · {1}",
+  "scenario.tie.all": "All relationships for {0} · {1}",
   "scenario.tie.leave": "Remove {0}",
   "scenario.tie.single": "Only {0} will leave. Other members keep their agreement.",
   "scenario.tie.start_date": "Signed (YYYY-MM-DD)",

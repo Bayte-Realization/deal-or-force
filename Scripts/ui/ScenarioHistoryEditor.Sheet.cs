@@ -37,8 +37,6 @@ public partial class DealOrForceGame
         {
             var label = Title(text, 18, Ui.Colour("text.accent"));
             label.Name = name;
-            label.MaxLinesVisible = 1;
-            label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             parent.AddChild(label);
             return label;
         }
@@ -79,14 +77,16 @@ public partial class DealOrForceGame
         {
             _actor = Heading(panel, "HistorySheetActor", Sheet("tab"));
             _country = CountryPicker(panel, "Country", ChangeCountry);
-            var first = Row(panel);
+            BuildPartyInfo(panel);
+            _countryFigures = Column(panel);
+            var first = Row(_countryFigures);
             _cash = NumberField(first, "HistorySheetCash", "balance");
             _debt = NumberField(first, "HistorySheetDebt", "debt");
-            var second = Row(panel);
+            var second = Row(_countryFigures);
             _tax = NumberField(second, "HistorySheetTax", "tax");
             _army = NumberField(second, "HistorySheetArmy", "army");
             _army.VirtualKeyboardType = LineEdit.VirtualKeyboardTypeEnum.Number;
-            var actions = Row(panel);
+            var actions = Row(_countryFigures);
             _seat = AddButton(actions, "HistorySheetSeat", Sheet("make_player"), () => ApplyFigures(true));
             if (_draft.CanEditRegions) AddButton(actions, "HistoryRegions", AreaKey("tab"), ShowAreas);
         }
@@ -108,7 +108,7 @@ public partial class DealOrForceGame
             panel.AddChild(_relation);
             var buttons = Row(panel);
             _add = AddButton(buttons, "HistorySheetAdd", Sheet("add"), () => ChangeLink(true));
-            _editTie = AddButton(buttons, "HistorySheetEdit", Tie("edit"), () => ShowTies(_link));
+            _editTie = AddButton(buttons, "HistorySheetEdit", Tie("edit"), EditSelectedTie);
             _remove = AddButton(buttons, "HistorySheetRemove", Sheet("remove"), () => ChangeLink(false));
             _open = AddButton(buttons, "HistorySheetFile", Sheet("source"), ShowLink);
             _related = Choices(panel, "HistorySheetExisting");
@@ -150,7 +150,7 @@ public partial class DealOrForceGame
         private void Filter(OptionButton picker, string term, Func<string, bool> change)
         {
             picker.Clear();
-            foreach (var (tag, label) in _labels)
+            foreach (var (tag, label) in _partnerLabels)
             {
                 if (!label.Contains(term, StringComparison.OrdinalIgnoreCase)) continue;
                 picker.AddItem(label);
@@ -158,7 +158,7 @@ public partial class DealOrForceGame
             }
             picker.Disabled = picker.ItemCount == 0;
             Select(picker, CurrentTag(picker));
-            if (_labels.ContainsKey(term))
+            if (_partnerLabels.ContainsKey(term))
             {
                 Select(picker, term.ToUpperInvariant());
                 Choose(picker, picker.Selected, change);
@@ -178,8 +178,12 @@ public partial class DealOrForceGame
                 _labels[tag] = string.IsNullOrWhiteSpace(label) ? tag : tag + "  ·  " + label;
             }
             if (_labels.Count == 0) throw new InvalidDataException(Sheet("unknown"));
-            _tag = _labels.ContainsKey(_draft.PlayerCountry) ? _draft.PlayerCountry : _labels.Keys.First();
-            _partner = _labels.Keys.FirstOrDefault(tag => tag != _tag) ?? _tag;
+            FillPartyNames();
+            if (!_partnerLabels.ContainsKey(_tag))
+                _tag = _labels.ContainsKey(_draft.PlayerCountry) ? _draft.PlayerCountry : _labels.Keys.First();
+            if (!_partnerLabels.ContainsKey(_partner))
+                _partner = _labels.Keys.FirstOrDefault(tag => tag != _tag) ?? _tag;
+            _countrySearch.Text = _partnerSearch.Text = "";
             Filter(_country, "", ChangeCountry);
             Filter(_other, "", ChangePartner);
         }

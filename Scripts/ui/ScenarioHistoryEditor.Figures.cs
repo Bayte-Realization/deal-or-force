@@ -18,7 +18,7 @@ public partial class DealOrForceGame
             if (_sheet.Visible || !Flush()) return;
             try
             {
-                if (_labels.Count == 0) FillRoster();
+                FillRoster();
                 LoadFigures(_tag);
                 _current = "";
                 SetMode("sheet");
@@ -55,12 +55,14 @@ public partial class DealOrForceGame
 
         private void LoadFigures(string tag)
         {
-            var values = _draft.CountryFigures(tag);
+            var ordinary = _labels.ContainsKey(tag);
+            var values = ordinary ? _draft.CountryFigures(tag) : default;
             _changing = true;
             try
             {
                 _tag = tag;
-                _actor.Text = _labels[tag];
+                _actor.Text = _partnerLabels[tag];
+                PresentParty(ordinary);
                 Fill(_cash, values.Treasury?.ToString("R", Loc.Culture));
                 Fill(_debt, values.PublicDebt?.ToString("R", Loc.Culture));
                 Fill(_tax, values.TaxRate is { } tax ? (tax * 100f).ToString("0.#####", Loc.Culture) : "");
@@ -115,7 +117,8 @@ public partial class DealOrForceGame
         private void RefreshLink()
         {
             if (!_sheet.Visible || _changing) return;
-            _pair.Text = _tag + "  →  " + _labels[_partner];
+            _pair.Text = _tag + "  →  " + _partnerLabels[_partner];
+            _foundingPair = null;
             _linkName.Editable = ScenarioHistoryDraft.Named(SelectedKind) && !_draft.NeutralStart;
             _linkName.PlaceholderText = _linkName.Editable ? Sheet("link_name") : Sheet("no_name");
             _open.Disabled = _editTie.Disabled = _add.Disabled = _remove.Disabled = true;
@@ -136,6 +139,7 @@ public partial class DealOrForceGame
             _link = file;
             _open.Disabled = file is null;
             if (_draft.NeutralStart) { _relation.Text = Sheet("neutral_action"); return; }
+            if (DescribeFoundingPair(active)) return;
             _editTie.Disabled = file is null || !file.Editable;
             var several = SelectedKind is Kind.Organization or Kind.Sponsor or Kind.Guarantee or Kind.Arrangement or Kind.Access or Kind.Embargo;
             _add.Disabled = active is not null && !several || list.Any(link => ScenarioHistoryDraft.Incompatible(link.Kind, SelectedKind));
@@ -164,6 +168,7 @@ public partial class DealOrForceGame
 
         private void ShowLink()
         {
+            if (_foundingPair is { } party) { Switch("factions", party.Path); return; }
             if (_link is not { } link) return;
             Switch(link.Path.Split('/')[1], link.Path);
             if (_sheet.Visible || _current != link.Path) return;
