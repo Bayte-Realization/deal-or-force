@@ -136,7 +136,7 @@ public static class PeaceTermCatalog
         value.TryGetProperty(key, out var element) && element.TryGetInt32(out var number) ? number : null;
 }
 
-public static class PeaceNegotiation
+public static partial class PeaceNegotiation
 {
     /// <summary>
     /// Checks whether all non-water provinces owned by <paramref name="nation"/> are controlled
@@ -365,234 +365,6 @@ public static class PeaceNegotiation
         }
         return settled;
     }
-
-    private static void PayIndemnity(Campaign campaign, StrategicWar war, Nation payer, Nation receiver, float share)
-    {
-        if (payer is null || receiver is null) return;
-        var payment = PeaceAnnexation.Indemnity(campaign, war, payer, share);
-        var payerBefore = payer.Treasury;
-        payer.Treasury -= payment;
-        MoneyLedger.Book(payer, MoneyFlow.Reparations, payer.Treasury - payerBefore);
-        var receiverBefore = receiver.Treasury;
-        receiver.Treasury += payment;
-        MoneyLedger.Book(receiver, MoneyFlow.Reparations, receiver.Treasury - receiverBefore);
-        war.Reparations = payment;
-    }
-
-    public static void Resolve(Campaign campaign, StrategicWar war, int proposerId, PeaceTerms terms) =>
-        Resolve(campaign, war, proposerId, terms, requireAcceptance: true);
-
-    internal static void Resolve(Campaign campaign, StrategicWar war, int proposerId, PeaceTerms terms,
-        bool requireAcceptance)
-    {
-        if (campaign is null || war is null) return;
-        var block = requireAcceptance
-            ? BlockReason(campaign, war, proposerId, terms)
-            : HardBlockReason(campaign, war, proposerId, terms);
-        war.LastNegotiation = block.Length == 0 ? "Agreement reached" : block;
-        war.LastPeaceProposalDay = campaign.ElapsedDays;
-        if (block.Length > 0) return;
-
-        // A ceasefire is an armistice on the line - Korea 1953, Karabakh 1994, Minsk: the troops
-        // stay where they stand and no border moves. It used to hand every advance back, so a
-        // winning Russia signed away all it held because a ceasefire was easy to accept. What a
-        // side holds region by region stays held as a frozen conflict (LandArrangementSystem);
-        // the scraps of advances go back.
-        var armistice = terms == PeaceTerms.Ceasefire && campaign.FeatureEnabled("land_arrangements")
-            ? LandArrangementSystem.FreezeLine(campaign, war) : null;
-        if ((terms == PeaceTerms.Ceasefire || terms == PeaceTerms.WhitePeace || terms == PeaceTerms.WarReparations ||
-             terms == PeaceTerms.TradeConcessions || terms == PeaceTerms.DemilitarizedSettlement ||
-             terms == PeaceTerms.FieldVictory) &&
-            campaign.ProvinceController is not null)
-            foreach (var pair in war.OriginalController)
-                if (PeaceOccupation.MaySettle(campaign, war, pair.Key) &&
-                    (armistice is null || !armistice.Contains(campaign.ProvinceMap.ProvinceToState[pair.Key])))
-                    campaign.SetProvinceController(pair.Key, pair.Value);
-
-        if (terms is PeaceTerms.WarReparations or PeaceTerms.TradeConcessions)
-        {
-            var payer = campaign.NationById(war.EnemyLeaderOf(proposerId));
-            var receiver = campaign.NationById(proposerId);
-            PayIndemnity(campaign, war, payer, receiver, terms == PeaceTerms.TradeConcessions ? 0.015f : 0.03f);
-        }
-
-        if (terms == PeaceTerms.TradeConcessions)
-        {
-            var tradeRelation = CampaignDiplomacy.Get(campaign, proposerId, war.EnemyLeaderOf(proposerId));
-            // The unequal treaty, as at a conference: the loser opens its market to the winner.
-            var winner = campaign.NationById(proposerId);
-            var beaten = campaign.NationById(war.EnemyLeaderOf(proposerId));
-            AgreementSystem.Sign(campaign, tradeRelation, AgreementKind.TradeAgreement,
-                TradeTermsCatalog.Concession(campaign, winner, beaten, 10));
-            DealTally.Count("trade_agreement.source.peace_offer");
-        }
-
-        if (terms == PeaceTerms.DemilitarizedSettlement)
-        {
-            var winnerId = proposerId;
-            var loserId = war.EnemyLeaderOf(proposerId);
-            foreach (var division in campaign.Armies.Where(division => division.NationId == loserId))
-            {
-                division.Equipment = MathF.Min(division.Equipment, 0.45f);
-                division.Cohesion = MathF.Min(division.Cohesion, 0.55f);
-                division.Strength = MathF.Min(division.Strength, 0.72f);
-            }
-            var winner = campaign.NationById(winnerId);
-            if (winner is not null) winner.WarSupport = MathF.Min(1f, winner.WarSupport + 0.04f);
-        }
-
-        var borderIndemnity = false;
-        // A peace that keeps ground has to keep it properly. Holding a province used to
-        // mean occupying it forever while the loser's economy went on counting everyone in
-        // it; kept provinces now change owner, and any region the new border runs through
-        // is split into the regions the border actually left behind.
-        if (terms is PeaceTerms.EnforceWarGoal or PeaceTerms.EnforceDemands or PeaceTerms.Capitulate &&
-            campaign.ProvinceController is not null && campaign.ProvinceOccupation is not null)
-        {
-            var winnerId = terms == PeaceTerms.Capitulate
-                ? war.EnemyLeaderOf(proposerId)
-                : proposerId;
-            var winner = campaign.NationById(winnerId);
-            var kept = new List<int>();
-
-            // Direct breakaways return whole. A successor rebel state may have broken
-            // from an intervening polity instead: unconditional surrender still returns
-            // the winner's real homeland, not just one secured province. No foreign
-            // acquisitions, renounced titles or third-party occupations are invented.
-            var beaten = terms == PeaceTerms.Capitulate ? campaign.NationById(proposerId) : null;
-            var limited = PeaceAnnexation.LimitedFrontier(campaign, war);
-            var recovered = Reintegration.CapitulationGround(campaign, war, beaten, winner);
-            var recoveredSet = recovered.ToHashSet();
-            // The pre-existing homeland settlement runs before ordinary occupied ground.
-            // Keep lawful partial recoveries, but do not let either pass erase the last region.
-            if (PeaceAnnexation.KeepLastRegion(campaign, war, recoveredSet))
-                recovered.RemoveAll(p => !recoveredSet.Contains(p));
-            if (recovered.Count > 0)
-            {
-                foreach (var province in recovered) campaign.SetProvinceController(province, (ushort)winner.MapIndex);
-                var recoveredPeople = PeaceTransfers.Before(campaign, recovered);
-                var rejoined = StatePartition.Annex(campaign, recovered, winner, asConquest: false);
-                PeaceTransfers.After(campaign, recoveredPeople, winner);
-                war.AnnexedProvinces = recovered.Count;
-                war.CreatedStates = rejoined.Count;
-            }
-            foreach (var pair in war.OriginalController)
-            {
-                if (recoveredSet.Contains(pair.Key) || !PeaceOccupation.MaySettle(campaign, war, pair.Key)) continue;
-                var secured = campaign.ProvinceOccupation[pair.Key] >= campaign.Defines.OccupationSecureThreshold;
-                var inGoal = terms != PeaceTerms.EnforceWarGoal ||
-                             campaign.ProvinceMap?.ProvinceToState[pair.Key] == war.ClaimedStateMapIndex;
-                var held = campaign.ProvinceController[pair.Key] == (ushort)(winner?.MapIndex ?? -1);
-                if (secured && inGoal && held && EnemyGround(campaign, war, pair.Key, winnerId)) kept.Add(pair.Key);
-                else campaign.SetProvinceController(pair.Key, pair.Value);
-            }
-
-            var reserved = false;
-            if (winner is not null && kept.Count > 0)
-            {
-                var tidied = SettleOccupation(campaign, war, kept, winner, out reserved);
-                foreach (var province in kept)
-                    if (!tidied.Contains(province) && war.OriginalController.TryGetValue(province, out var was))
-                        campaign.SetProvinceController(province, was);
-                kept = tidied;
-            }
-            if (winner is not null && kept.Count > 0)
-            {
-                var keptPeople = PeaceTransfers.Before(campaign, kept);
-                var created = StatePartition.Annex(campaign, kept, winner);
-                PeaceTransfers.After(campaign, keptPeople, winner);
-                war.AnnexedProvinces += kept.Count;
-                war.CreatedStates += created.Count;
-                var defeatedNation = campaign.NationById(war.EnemyLeaderOf(winnerId));
-                if (defeatedNation is not null && !war.CivilConflict)
-                {
-                    NationalCourses.Shock(campaign, defeatedNation, 0.55f, "course.shock.territorial_loss");
-                    var defeatedStates = campaign.StatesOf(defeatedNation);
-                    for (var si = 0; si < defeatedStates.Length; si++)
-                        defeatedStates[si].Radicalism = M.Clamp01(defeatedStates[si].Radicalism + 0.06f);
-                }
-            }
-            if (limited && winner is not null && war.AnnexedProvinces == 0 &&
-                (terms == PeaceTerms.Capitulate || reserved))
-            {
-                PayIndemnity(campaign, war, campaign.NationById(war.EnemyLeaderOf(winnerId)), winner, 0.03f);
-                borderIndemnity = true;
-            }
-            else if (terms == PeaceTerms.Capitulate && !war.CivilConflict)
-                AiStatecraft.ImposeAfterCapitulation(campaign, winner, beaten);
-        }
-
-        var lineWinner = terms == PeaceTerms.StatusQuo ? new StatusQuoSettlement(campaign, war).Sign() : -1;
-
-        war.Ended = true;
-        campaign.MarkWarsChanged();
-        war.EndedDay = campaign.ElapsedDays;
-        war.PeaceProposerId = proposerId;
-        var sideScore = war.IsAttacking(proposerId) ? war.WarScore : -war.WarScore;
-        war.WinnerId = terms switch
-        {
-            PeaceTerms.Capitulate => war.EnemyLeaderOf(proposerId),
-            PeaceTerms.WhitePeace or PeaceTerms.Ceasefire => -1,
-            PeaceTerms.StatusQuo => lineWinner,
-            PeaceTerms.FieldVictory => proposerId,
-            _ => sideScore > 0f ? proposerId : -1
-        };
-
-        Factions.SettleCivilWarSurvivors(campaign, war, preserveRemnant: terms == PeaceTerms.FieldVictory);
-        war.PeaceSummary = (borderIndemnity ? PeaceTerms.WarReparations : terms) switch
-        {
-            PeaceTerms.Ceasefire => "An armistice froze the line: each side keeps the regions it holds, and no border moves.",
-            PeaceTerms.WhitePeace => "White peace restored the pre-war control map.",
-            PeaceTerms.WarReparations => $"Pre-war borders were restored and ${war.Reparations:0.00}B in reparations changed hands.",
-            PeaceTerms.TradeConcessions => $"Pre-war borders were restored; a trade agreement and ${war.Reparations:0.00}B concession were imposed.",
-            PeaceTerms.DemilitarizedSettlement => "Pre-war borders were restored and the defeated armed forces were partially demobilised.",
-            PeaceTerms.EnforceWarGoal => "Secured provinces inside the declared war goal were retained; all other advances were evacuated.",
-            PeaceTerms.EnforceDemands => "Secured occupations were retained; unsecured advances were evacuated.",
-            PeaceTerms.StatusQuo => StatusQuoSettlement.Summary(campaign, war),
-            PeaceTerms.FieldVictory => Loc.Format("field_victory.signed", campaign.NationById(proposerId)?.DisplayName ?? ""),
-            _ => $"{campaign.NationById(proposerId)?.Name ?? "A belligerent"} capitulated."
-        };
-        war.AttackerFront.Clear();
-        war.DefenderFront.Clear();
-        war.UnopposedProgress.Clear();
-        // What the war leaves between them: the grievance of the side that lost (Escalation).
-        Escalation.Settle(campaign, war);
-        // Everybody who was fighting everybody. A coalition war ends for all of it at
-        // once - that is what makes it one war rather than a folder of them - so every pair
-        // across the two sides gets the truce, not just the two that started it.
-        var truceUntil = campaign.ElapsedDays + (terms == PeaceTerms.Ceasefire ? 365 : PeaceConference.StandardTruceDays);
-        foreach (var attackingId in war.Side(true))
-            foreach (var defendingId in war.Side(false))
-            {
-                if (attackingId == defendingId) continue;
-                var relation = CampaignDiplomacy.Get(campaign, attackingId, defendingId);
-                if (relation.Stance == DiplomaticStance.Allied) campaign.NoteAllianceChange();
-                relation.Stance = DiplomaticStance.Truce;
-                relation.TruceUntil = truceUntil;
-                relation.LastActionDay = campaign.ElapsedDays;
-                relation.Opinion = Math.Min(relation.Opinion, -35f);
-            }
-        var released = new List<Army>();
-        for (var i = 0; i < campaign.Armies.Count; i++)
-        {
-            var army = campaign.Armies[i];
-            if (army.AssignedWarId != war.Id) continue;
-            released.Add(army);
-            PostwarArmyOrders.Release(army);
-        }
-        for (var i = 0; i < campaign.Battles.Count; i++)
-        {
-            var battle = campaign.Battles[i];
-            if (battle.WarId == war.Id && !battle.Ended)
-                Warfare.EndBattleWithoutVictory(campaign, battle, "Peace agreement");
-        }
-        // A division on the whole front goes back to holding it if another war still has one.
-        BorderFronts.ReturnToWholeFronts(campaign, released);
-        released.Clear();
-        war.PendingOfferFromId = -1;
-        PostwarArmyOrders.AfterPeace(campaign, war.Side(true).Concat(war.Side(false)));
-        campaign.MarkMapChanged();
-    }
 }
 
 public sealed class ProposePeaceCommand : ICampaignCommand
@@ -600,11 +372,14 @@ public sealed class ProposePeaceCommand : ICampaignCommand
     public int IssuerId { get; init; }
     public int WarId { get; init; }
     public PeaceTerms Terms { get; init; }
+    public ulong? ReviewedBorder { get; init; }
     public void Apply(Campaign campaign)
     {
         if (!MechanicFeatures.Allows(campaign, this)) return;
         var war = campaign.Wars.FirstOrDefault(candidate => candidate.Id == WarId);
-        if (war is null || !war.Involves(IssuerId) || !Enum.IsDefined(Terms)) return;
+        if (war is not { Ended: false } || !war.Involves(IssuerId) || !Enum.IsDefined(Terms)) return;
+        if (ReviewedBorder is { } revision &&
+            !PeaceReview.StillCurrent(campaign, war, IssuerId, Terms, revision)) return;
         var proposer = campaign.NationById(IssuerId);
         var opponent = campaign.NationById(war.EnemyLeaderOf(IssuerId));
         PeaceOffers.Put(campaign, war, proposer, opponent, Terms);

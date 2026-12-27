@@ -89,8 +89,8 @@
   "Pre-war borders plus an immediate economy-scaled indemnity.": "Pre-war borders plus an immediate economy-scaled indemnity.",
   "Pre-war borders, an indemnity and a compelled bilateral trade agreement.": "Pre-war borders, an indemnity and a compelled bilateral trade agreement.",
   "Pre-war borders while the defeated armed forces surrender equipment and cohesion.": "Pre-war borders while the defeated armed forces surrender equipment and cohesion.",
-  "Keep secured provinces inside the declared strategic objective.": "Keep secured provinces inside the declared strategic objective.",
-  "Keep every secured occupation, evacuating exposed advances.": "Keep every secured occupation, evacuating exposed advances.",
+  "Keep secured provinces inside the declared strategic objective.": "Claim secured ground in the war goal region. The final border can include more or less.",
+  "Keep every secured occupation, evacuating exposed advances.": "Claim secured ground. Region boundaries and access to your own territory determine the final award.",
   "Unconditional surrender under the current occupation map.": "Unconditional surrender under the current occupation map.",
 
   // The situation report, sorted by how much each line matters.

@@ -9,9 +9,9 @@ namespace DealOrForce.Simulation;
 /// recorded by this war, who need not be the owner. Never infer it from the front line.
 /// Only actual cessions get a new colour on the globe.
 /// </summary>
-public sealed class PeaceOutcome
+public sealed partial class PeaceOutcome
 {
-    public enum Disposition { Return, Cession, Ally, Offer, Independence }
+    public enum Disposition { Return, Cession, Ally, Offer, Independence, Frozen }
 
     public readonly record struct Change(int Region, int Owner, int Controller,
         int NewOwner, int NewController, Disposition Kind);
@@ -28,27 +28,17 @@ public sealed class PeaceOutcome
     public static PeaceOutcome Written(Campaign campaign, StrategicWar war, PeaceDemand rounded) =>
         new(campaign, war, rounded);
 
-    /// <summary>Separate exits and frozen lines have different rules for occupation.</summary>
+    /// <summary>Read the current terms again, as the recipient would sign them today.</summary>
     public static PeaceOutcome Incoming(Campaign campaign, StrategicWar war)
     {
         if (war is not { Ended: false } || campaign?.ProvinceMap is not { } map) return null;
-        if (!war.PendingOfferIsWritten && war.PendingOfferTerms == PeaceTerms.StatusQuo)
-            return new PeaceOutcome(campaign, war, null, new StatusQuoSettlement(campaign, war));
         if (!war.PendingOfferIsWritten)
-            return RestoresControl(campaign, war.PendingOfferTerms) ? WhitePeace(campaign, war) : null;
+            return Standing(campaign, war, war.PendingOfferFromId, war.PendingOfferTerms);
         if (war.PendingOffer is not { IsSeparate: false } demand) return null;
         if (demand.Provinces.Any(p => p < 1 || p > map.ProvinceCount)) return null;
         // Put stored a rounded copy. Answer prices it again against the current map.
         return Written(campaign, war, PeaceConference.Round(campaign, war, demand));
     }
-
-    private static bool RestoresControl(Campaign campaign, PeaceTerms terms) => terms switch
-    {
-        PeaceTerms.WhitePeace or PeaceTerms.FieldVictory or PeaceTerms.WarReparations or PeaceTerms.TradeConcessions or
-            PeaceTerms.DemilitarizedSettlement => true,
-        PeaceTerms.Ceasefire => !campaign.FeatureEnabled("land_arrangements"),
-        _ => false
-    };
 
     private PeaceOutcome(Campaign campaign, StrategicWar war, PeaceDemand signed, StatusQuoSettlement line = null)
     {
@@ -90,21 +80,25 @@ public sealed class PeaceOutcome
         var control = campaign.ProvinceController;
         var holder = control is not null && province < control.Length ? control[province] : owner;
         if (kind == Disposition.Return && holder == receiver) return;
-        var newOwner = kind == Disposition.Return ? owner : receiver;
+        var newOwner = kind is Disposition.Return or Disposition.Frozen ? owner : receiver;
         _changes[province] = new Change(map.ProvinceToState[province], owner, holder, newOwner, receiver, kind);
-        if (kind is not (Disposition.Return or Disposition.Independence)) _transfers[province] = receiver;
+        if (kind is not (Disposition.Return or Disposition.Independence or Disposition.Frozen)) _transfers[province] = receiver;
     }
 
     /// <summary>Group identical outcomes within a region, keeping split settlements explicit.</summary>
-    public string Describe(Campaign campaign, Nation viewer, int maxRows, out int rowCount)
+    public string Describe(Campaign campaign, Nation viewer, int maxRows, out int rowCount) =>
+        Describe(campaign, viewer, maxRows, out rowCount, summary: true);
+
+    internal string Describe(Campaign campaign, Nation viewer, int maxRows, out int rowCount, bool summary)
     {
         rowCount = 0;
         if (_changes.Count == 0) return "";
         var lines = new List<string>();
         var you = viewer?.MapIndex ?? -1;
-        if (StatusQuoWinnerId >= 0 && campaign.NationById(StatusQuoWinnerId) is { } winner)
+        if (summary && StatusQuoWinnerId >= 0 && campaign.NationById(StatusQuoWinnerId) is { } winner)
             lines.Add(Loc.Format("peace.status.last_offer", winner.DisplayName));
-        SummariseOccupation(lines, you);
+        if (summary && MinimumOnly) lines.Add(Loc.Get("peace.review.minimum"));
+        else if (summary) SummariseOccupation(lines, you);
         // Keep both halves of a split under one heading above the buttons on a phone.
         foreach (var region in Regions(you))
         {
@@ -150,6 +144,7 @@ public sealed class PeaceOutcome
         var owner = Country(campaign, row.Owner);
         var result = row.Kind switch
         {
+            Disposition.Frozen => Loc.Format("peace.review.frozen", Country(campaign, row.NewController), owner),
             Disposition.Return when row.NewController == row.Owner => Loc.Format("peace.outcome.return", owner),
             Disposition.Return => Loc.Format("peace.outcome.garrison", Country(campaign, row.NewController), owner),
             Disposition.Independence => Loc.Format("peace.outcome.independent", owner),

@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using DealOrForce.Simulation;
 
-internal static class PeaceMilitarySettlementTests
+internal static partial class PeaceMilitarySettlementTests
 {
     [TestSuite("--peace-military-settlement-only", Order = 2710,
         Description = "Actual occupation, paid concessions, liberation and both sides of a battlefield settlement.")]
@@ -25,6 +25,7 @@ internal static class PeaceMilitarySettlementTests
                 MutualTruce(attacking, offered: false);
                 MutualTruce(attacking, offered: true);
                 Field(attacking);
+                VerifyReviews(attacking);
             }
             ActualConcessions();
             FalseWaivers();

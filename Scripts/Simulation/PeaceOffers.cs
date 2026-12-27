@@ -294,18 +294,15 @@ public static class PeaceOffers
         var details = outcome?.Describe(campaign, campaign.Player, int.MaxValue, out _) ?? "";
         if (war.PendingOfferIsWritten)
             return DescribeTerms(campaign, war, outcome?.Signed ?? war.PendingOffer, details);
-        var terms = StandingTerms(campaign, war);
+        var terms = StandingTerms(campaign, war, war.PendingOfferFromId, war.PendingOfferTerms);
         return details.Length > 0 ? details + "\n" + terms : terms;
     }
 
-    // These presets settle the live front in stages. Explain the conditions without
-    // colouring all occupied land as an award, or applying the settlement to preview it.
-    private static string StandingTerms(Campaign campaign, StrategicWar war)
+    internal static string StandingTerms(Campaign campaign, StrategicWar war, int proposerId, PeaceTerms terms)
     {
-        var terms = war.PendingOfferTerms;
         if (terms == PeaceTerms.Ceasefire && !campaign.FeatureEnabled("land_arrangements"))
             return Loc.Get("peace.outcome.ceasefire_return");
-        var note = StandingNote(campaign, war);
+        var note = StandingNote(campaign, war, proposerId, terms);
         if (terms is PeaceTerms.Capitulate or PeaceTerms.EnforceDemands or PeaceTerms.EnforceWarGoal)
             note = (note.Length > 0 ? note + " " : "") +
                 Loc.Format("peace.outcome.secured", campaign.Defines.OccupationSecureThreshold);
@@ -313,14 +310,14 @@ public static class PeaceOffers
         return note.Length > 0 ? description + "\n" + note : description;
     }
 
-    private static string StandingNote(Campaign campaign, StrategicWar war) => war.PendingOfferTerms switch
+    private static string StandingNote(Campaign campaign, StrategicWar war, int proposerId, PeaceTerms terms) => terms switch
     {
         PeaceTerms.Ceasefire => Loc.Get("peace.outcome.freeze"),
-        PeaceTerms.FieldVictory => Loc.Format("peace.offer.field_winner", ProposerName(campaign, war)),
+        PeaceTerms.FieldVictory => Loc.Format("peace.offer.field_winner", campaign.NationById(proposerId)?.DisplayName ?? Loc.Get("Unknown")),
         PeaceTerms.StatusQuo => Loc.Get(campaign.Defines.PeaceWholeRegions
             ? "peace.outcome.status_region" : "peace.outcome.status_province"),
-        PeaceTerms.Capitulate => Loc.Format("peace.outcome.surrender", ProposerName(campaign, war),
-            campaign.NationById(war.EnemyLeaderOf(war.PendingOfferFromId))?.DisplayName ?? Loc.Get("Unknown")),
+        PeaceTerms.Capitulate => Loc.Format("peace.outcome.surrender", campaign.NationById(proposerId)?.DisplayName ?? Loc.Get("Unknown"),
+            campaign.NationById(war.EnemyLeaderOf(proposerId))?.DisplayName ?? Loc.Get("Unknown")),
         PeaceTerms.EnforceWarGoal => Loc.Format("peace.outcome.objective",
             campaign.StateByMapIndex(war.ClaimedStateMapIndex)?.DisplayName ?? Loc.Get("Unknown")),
         _ => ""
@@ -331,7 +328,8 @@ public static class PeaceOffers
         if (campaign is null || war is null || war.PendingOfferFromId < 0) return "";
         var name = ProposerName(campaign, war);
         if (!war.PendingOfferIsWritten)
-            return Loc.Format("peace_offer.legacy", name, StandingTerms(campaign, war));
+            return Loc.Format("peace_offer.legacy", name,
+                StandingTerms(campaign, war, war.PendingOfferFromId, war.PendingOfferTerms));
 
         var intro = Loc.Format("peace_offer.intro", name);
         if (demand is null) return intro;
@@ -542,11 +540,15 @@ public sealed class AnswerPeaceOfferCommand : ICampaignCommand
     public int IssuerId { get; init; }
     public int WarId { get; init; }
     public bool Accept { get; init; }
+    public ulong? ReviewedBorder { get; init; }
 
     public void Apply(Campaign campaign)
     {
         if (!MechanicFeatures.Allows(campaign, this)) return;
         var war = campaign.Wars.Find(candidate => candidate.Id == WarId);
-        if (war is not null) PeaceOffers.Answer(campaign, war, IssuerId, Accept);
+        if (!PeaceOffers.AwaitingAnswer(war, IssuerId)) return;
+        if (Accept && ReviewedBorder is { } revision && (war.PendingOfferIsWritten ||
+            !PeaceReview.StillCurrent(campaign, war, war.PendingOfferFromId, war.PendingOfferTerms, revision))) return;
+        PeaceOffers.Answer(campaign, war, IssuerId, Accept);
     }
 }

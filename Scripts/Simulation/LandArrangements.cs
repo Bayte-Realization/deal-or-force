@@ -801,51 +801,16 @@ public static class LandArrangementSystem
     public static HashSet<int> FreezeLine(Campaign c, StrategicWar war)
     {
         var frozen = new HashSet<int>();
-        var map = c.ProvinceMap;
-        var controllers = c.ProvinceController;
-        if (map is null || controllers is null || war is null) return frozen;
-        var counts = new Dictionary<int, Dictionary<ushort, int>>();
-        var totals = new Dictionary<int, int>();
-        var wantedRegions = new HashSet<int>();
-        foreach (var province in war.OriginalController.Keys)
-            if (province > 0 && province <= map.ProvinceCount && !map.IsWater(province))
-            {
-                var region = map.ProvinceToState[province];
-                if (wantedRegions.Add(region))
-                    counts[region] = new Dictionary<ushort, int>();
-            }
-        if (wantedRegions.Count > 0)
+        foreach (var (region, owner, holder) in ArmisticeLine.Read(c, war))
         {
-            for (var p = 1; p <= map.ProvinceCount; p++)
+            var presence = new LandArrangement
             {
-                if (map.IsWater(p)) continue;
-                var region = map.ProvinceToState[p];
-                if (!counts.TryGetValue(region, out var byCtrl)) continue;
-                totals[region] = totals.GetValueOrDefault(region) + 1;
-                var ctrl = controllers[p];
-                byCtrl[ctrl] = byCtrl.GetValueOrDefault(ctrl) + 1;
-            }
-        }
-        foreach (var (regionIndex, byController) in counts.OrderBy(pair => pair.Key))
-        {
-            var state = c.StateByMapIndex(regionIndex);
-            var owner = state is null ? null : c.NationByMapIndex(state.NationMapIndex);
-            if (owner is null || Covering(c, regionIndex) is not null) continue;
-            foreach (var (controller, count) in byController.OrderByDescending(pair => pair.Value).ThenBy(pair => pair.Key))
-            {
-                if (controller == owner.MapIndex || count * 2 <= totals[regionIndex]) continue;
-                var holder = c.NationByMapIndex(controller);
-                if (holder is null || holder.Movement is not null || !war.Opposes(holder.Id, owner.Id)) break;
-                var presence = new LandArrangement
-                {
-                    Id = c.NextLandArrangementId++, Kind = Presence, OwnerId = owner.Id, HolderId = holder.Id,
-                    StartDay = c.ElapsedDays, Origin = "armistice"
-                };
-                presence.Regions.Add(regionIndex);
-                c.LandArrangements.Add(presence);
-                frozen.Add(regionIndex);
-                break;
-            }
+                Id = c.NextLandArrangementId++, Kind = Presence, OwnerId = owner, HolderId = holder,
+                StartDay = c.ElapsedDays, Origin = "armistice"
+            };
+            presence.Regions.Add(region);
+            c.LandArrangements.Add(presence);
+            frozen.Add(region);
         }
         if (frozen.Count > 0)
             c.Chronicle.Record(c, "armistice_line", war.AttackerId, war.DefenderId, subject: frozen.Count.ToString());

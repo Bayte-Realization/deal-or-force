@@ -171,7 +171,11 @@ internal static class PeaceOutcomeTests
             VerifyFieldVictoryLetter(c, letter);
             c.FeatureOverrides["land_arrangements"] = true;
             Check(Read(PeaceTerms.Ceasefire).Contains(Loc.Get("peace.outcome.freeze")) &&
-                PeaceOutcome.Incoming(c, letter) is null, language + " armistice explains frozen control without an ownership award");
+                PeaceOutcome.Incoming(c, letter) is { Transfers.Count: 0 } frozen &&
+                frozen.Changes.Count == war.OriginalController.Count &&
+                frozen.Changes.All(p => p.Value.Kind == PeaceOutcome.Disposition.Frozen &&
+                    p.Value.NewController == sender.MapIndex && p.Value.NewOwner == winner.MapIndex),
+                language + " armistice forecasts frozen control without an ownership award");
             c.FeatureOverrides["land_arrangements"] = false;
             Check(Read(PeaceTerms.Ceasefire).Contains(Loc.Get("peace.outcome.ceasefire_return")) &&
                 PeaceOutcome.Incoming(c, letter)?.Changes.Count == war.OriginalController.Count,
