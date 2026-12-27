@@ -77,7 +77,6 @@ public static class OrganizationDynamics
         foreach (var _ in TickStages(c)) { }
     }
 
-    [ThreadStatic] private static List<InternationalOrganization> _activeOrgsScratch;
     [ThreadStatic] private static List<Nation> _membersScratch;
     [ThreadStatic] private static List<Nation> _othersScratch;
 
@@ -85,7 +84,7 @@ public static class OrganizationDynamics
     public static IEnumerable<int> TickStages(Campaign c)
     {
         if (c is null || !c.FeatureEnabled("organizations") || !MechanicFeatures.SystemEnabled(c, nameof(OrganizationDynamics))) yield break;
-        var orgs = _activeOrgsScratch ??= new List<InternationalOrganization>();
+        var orgs = c.Caches.WeeklyAssemblies;
         orgs.Clear();
         var allOrgs = c.Organizations;
         for (var i = 0; i < allOrgs.Count; i++)

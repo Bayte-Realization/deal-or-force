@@ -94,9 +94,8 @@ static class OrganizationTests
         Check(loan.Remaining == 0f && Math.Abs(org.Budget - loan.Total) < .0001f &&
             Math.Abs(Cash() - paidCash) < .0001f, "maturity collects only the fixed total, with no second interest charge");
     }
-    public static void Run()
+    private static Campaign Assembly(int count = 0)
     {
-        CommonFundLoans();
         var c = new Campaign(82);
         for (var i = 0; i < 4; i++) c.Nations.Add(new Nation { Id = i, MapIndex = 500+i, Tag = "O"+i,
             Name = "Country " + i, Population = 1000000, Treasury = 20, PoliticalPoints = 100, Gdp = 100, IsHuman = true });
@@ -107,6 +106,64 @@ static class OrganizationTests
         var flags = Enumerable.Range(0, 8192).Select(i => (ushort)(500 + i % 128 / 32)).ToArray();
         c.AttachProvinceTopology(ProvinceTopology.Build(cells, flags, 128, 64, _ => false));
         c.ConfigureSinglePlayer(0); foreach (var n in c.Nations) n.IsHuman = true;
+        if (count > 0) c.Defines.AiMayFoundOrganizations = false;
+        for (int i = 0; i < count; i++)
+            InternationalOrganizations.Seed(c, $"Council {i}", "development", new[] { 0, 1, 2 });
+        if (count > 0) DomesticCrisesTests.Day(c, 7);
+        return c;
+    }
+
+    private static bool ReviewIntact(bool weekly)
+    {
+        static System.Collections.Generic.IEnumerable<int> Steps(Campaign c, bool week) =>
+            week ? OrganizationDynamics.TickStages(c) : InternationalOrganizations.TickStages(c);
+
+        var expected = Assembly(16);
+        var actual = Assembly(16);
+        var other = Assembly(1);
+        foreach (var _ in Steps(expected, weekly)) { }
+        using var pass = Steps(actual, weekly).GetEnumerator();
+        if (!pass.MoveNext()) throw new Exception("No review boundary observed");
+        foreach (var _ in Steps(other, weekly)) { }
+        while (pass.MoveNext()) { }
+        return actual.Organizations.Zip(expected.Organizations).All(pair =>
+            pair.First.LastReviewDay == pair.Second.LastReviewDay &&
+            pair.First.PeakMembers == pair.Second.PeakMembers &&
+            pair.First.Cohesion == pair.Second.Cohesion && pair.First.Budget == pair.Second.Budget)
+            && actual.Nations.Select(n => n.Treasury).SequenceEqual(expected.Nations.Select(n => n.Treasury))
+            && CampaignFingerprint.Of(actual) == CampaignFingerprint.Of(expected);
+    }
+
+    private static bool AdmissionAtWar()
+    {
+        var c = Assembly(1);
+        var org = c.Organizations.Single();
+        new OrganizationCommand { IssuerId = 0, OrganizationId = org.Id, Action = "propose",
+            Kind = "admission", TargetId = 3 }.Apply(c);
+        var vote = org.Motion ?? throw new Exception("Admission vote expected");
+        vote.Votes[1] = vote.Votes[2] = true;
+        c.Wars.Add(new StrategicWar { Id = 1, AttackerId = 3, DefenderId = 1 });
+        DomesticCrisesTests.Day(c, vote.EndsDay);
+        if (!CampaignDiplomacy.AtWar(c, 3, 1)) throw new Exception("War must be active at close");
+        InternationalOrganizations.Tick(c);
+        return org.Motion == null && org.Invitations.Count == 0 &&
+            org.LastYes == 3 && org.LastVoters == 3 && org.LastOutcome == "admission_rejected";
+    }
+
+    public static void Run()
+    {
+        CommonFundLoans();
+        var previous = Campaign.StageOverdueOverride;
+        try
+        {
+            Campaign.StageOverdueOverride = static () => true;
+            Check(ReviewIntact(false), "another campaign between daily assemblies cannot skip members or their dues");
+            Check(ReviewIntact(true), "weekly cohesion still visits every council after a second world takes a turn");
+        }
+        finally { Campaign.StageOverdueOverride = previous; }
+        Check(AdmissionAtWar(), "a war during admission preserves the tally but prevents a false invitation success");
+
+        var c = Assembly();
         var create = new OrganizationCommand { IssuerId = 0, Action = "create", Name = "A council", CharterId = "development" };
         create.Apply(c); var o = c.Organizations.Single();
         Check(create.Changed && o.Members.SequenceEqual(new[] {0}) && o.Budget == .25f && c.NationById(0).Treasury == 19.75f,

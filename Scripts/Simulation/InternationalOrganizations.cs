@@ -75,7 +75,7 @@ public sealed partial class Defines
 /// <summary>Institutions are campaign entities, not manufactured bilateral alliances.
 /// A common treasury and an assembly decide admission and grants. Every member can
 /// propose/vote/leave; founders cannot force membership, confiscate funds or spend alone.</summary>
-public static class InternationalOrganizations
+public static partial class InternationalOrganizations
 {
     public static string DisplayName(Campaign c, InternationalOrganization o)
     {
@@ -424,7 +424,7 @@ public static class InternationalOrganizations
             if (member || org.Invitations.Contains(n.Id)) return Loc.Get("That country is already a member or invited.");
             if (org.Suspended.ContainsKey(n.Id)) return Loc.Get("Your country's seat is suspended; only the assembly can give it back.");
             if (ownCount >= Math.Clamp(c.Defines.OrganizationMembershipLimit, 1, 30)) return Loc.Get("This country's organization membership limit is reached.");
-            if (org.Members.Any(id => CampaignDiplomacy.AtWar(c, n.Id, id))) return Loc.Get("A country cannot join while fighting a member.");
+            if (FightingMember(c, org, n.Id)) return Loc.Get("A country cannot join while fighting a member.");
             if (org.Motion is not null) return Loc.Get("Finish the current assembly vote first.");
             var ready = n.DecisionAvailableDay.GetValueOrDefault(ApplicationKey(org.Id));
             if (ready > c.ElapsedDays) return Loc.Format("Another membership application can be submitted in {0} days.", ready - c.ElapsedDays);
@@ -442,7 +442,7 @@ public static class InternationalOrganizations
             if (member || !org.Invitations.Contains(n.Id)) return Loc.Get("There is no approved invitation to answer.");
             if (cmd.Action == "decline") return "";
             if (ownCount >= Math.Clamp(c.Defines.OrganizationMembershipLimit, 1, 30)) return Loc.Get("This country's organization membership limit is reached.");
-            if (org.Members.Any(id => CampaignDiplomacy.AtWar(c, n.Id, id))) return Loc.Get("A country cannot join while fighting a member.");
+            if (FightingMember(c, org, n.Id)) return Loc.Get("A country cannot join while fighting a member.");
             return "";
         }
         // A suspended member keeps one right: to give up its seat (OrganizationDiscipline).
@@ -488,7 +488,7 @@ public static class InternationalOrganizations
         {
             if (org.Members.Contains(target.Id) || org.Invitations.Contains(target.Id)) return Loc.Get("That country is already a member or invited.");
             if (org.Suspended.ContainsKey(target.Id)) return Loc.Get("That country's seat is suspended; vote to give it back instead.");
-            if (org.Members.Any(id => CampaignDiplomacy.AtWar(c, target.Id, id))) return Loc.Get("A country cannot join while fighting a member.");
+            if (FightingMember(c, org, target.Id)) return Loc.Get("A country cannot join while fighting a member.");
             return "";
         }
         if (cmd.Kind == "sanction")
@@ -577,7 +577,7 @@ public static class InternationalOrganizations
     public static bool WouldJoin(Campaign c, InternationalOrganization org, Nation target)
     {
         if (Memberships(c, target.Id).Count() >= Math.Clamp(c.Defines.OrganizationMembershipLimit, 1, 30)) return false;
-        if (org.Members.Any(id => CampaignDiplomacy.AtWar(c, id, target.Id))) return false;
+        if (FightingMember(c, org, target.Id)) return false;
         return org.Cohesion >= .35f && target.Treasury >= Dues(c, org, target) * 4 &&
             org.Members.Average(id => CampaignDiplomacy.Peek(c, id, target.Id)?.Opinion ?? 0) >= 5;
     }
@@ -614,177 +614,14 @@ public static class InternationalOrganizations
         return target.Treasury < Math.Max(1, target.Gdp * .005f) && m.Amount <= org.Budget * .6f;
     }
 
-    [ThreadStatic] private static List<InternationalOrganization> _activeOrgsScratch;
-    [ThreadStatic] private static List<int> _invitationsCopyScratch;
-    [ThreadStatic] private static List<int> _membersCopyScratch;
+    private static Nation DiplomaticDelegate(Campaign c, int id)
+    {
+        var member = c.NationById(id);
+        return member != null && Delegation.ComputerRuns(member, Delegation.Diplomacy) ? member : null;
+    }
+
     [ThreadStatic] private static List<Nation> _sortedActiveNationsScratch;
     [ThreadStatic] private static Dictionary<int, int> _membershipCountScratch;
-
-    public static void Tick(Campaign c)
-    {
-        foreach (var _ in TickStages(c)) { }
-    }
-
-    /// <summary>The same organization pass, yielded between assemblies.</summary>
-    public static IEnumerable<int> TickStages(Campaign c)
-    {
-        if (!c.FeatureEnabled("organizations"))
-        {
-            // Disabling new assembly business does not end contracts already signed.
-            for (var i = 0; i < c.Organizations.Count; i++) OrganizationLoans.Service(c, c.Organizations[i]);
-            yield break;
-        }
-        if (c.ElapsedDays > 0 && c.ElapsedDays % 365 == 0 && c.Organizations.Count > 0)
-        {
-            var orgList = c.Organizations;
-            for (var i = orgList.Count - 1; i >= 0; i--)
-            {
-                var o = orgList[i];
-                if (o.Dissolved && o.Members.Count == 0 && MathF.Abs(o.Budget) <= 0.001f && o.Motion is null &&
-                    !OrganizationLoans.HasDebt(o) &&
-                    c.ElapsedDays - Math.Max(o.LastReviewDay, o.FoundedDay) > 3650)
-                    orgList.RemoveAt(i);
-            }
-        }
-        var activeOrgs = _activeOrgsScratch ??= new List<InternationalOrganization>();
-        activeOrgs.Clear();
-        var allOrgs = c.Organizations;
-        for (var i = 0; i < allOrgs.Count; i++)
-        {
-            var org = allOrgs[i];
-            OrganizationLoans.Service(c, org);
-            if (!org.Dissolved) activeOrgs.Add(org);
-        }
-        var ticked = 0;
-        for (var oi = 0; oi < activeOrgs.Count; oi++)
-        {
-            var org = activeOrgs[oi];
-            if (++ticked % 4 == 0 && Campaign.StageOverdue()) yield return 0;
-            // A live mod reload can remove a charter. Freeze its institution, do not crash
-            // an assembly or silently reinterpret its voting rule.
-            if (Charter(org.CharterId) is null) continue;
-            if (org.LastReviewDay == c.ElapsedDays) continue;
-            org.LastReviewDay = c.ElapsedDays;
-            if (org.Invitations.Count > 0)
-            {
-                var invCopy = _invitationsCopyScratch ??= new List<int>();
-                invCopy.Clear();
-                for (var ii = 0; ii < org.Invitations.Count; ii++) invCopy.Add(org.Invitations[ii]);
-                for (var ii = 0; ii < invCopy.Count; ii++)
-                {
-                    var id = invCopy[ii];
-                    if (c.NationById(id) is { } target && Delegation.ComputerRuns(target, Delegation.Diplomacy))
-                        new OrganizationCommand { IssuerId = id, OrganizationId = org.Id, Action = WouldJoin(c, org, target) ? "join" : "decline" }.Apply(c);
-                }
-            }
-            if (c.ElapsedDays > org.FoundedDay && (c.ElapsedDays - org.FoundedDay) % 7 == 0)
-            {
-                // The fund's week closes where its dues are collected, before this week's dues.
-                OrganizationLedger.Close(c, org);
-                var unpaid = false;
-                var memCopy = _membersCopyScratch ??= new List<int>();
-                memCopy.Clear();
-                for (var mi = 0; mi < org.Members.Count; mi++) memCopy.Add(org.Members[mi]);
-                for (var mi = 0; mi < memCopy.Count; mi++)
-                {
-                    var id = memCopy[mi];
-                    var n = c.NationById(id);
-                    // A member with no ground of its own to tax owes nothing: arrears are a government's choice.
-                    if (!Eligible(c, n)) continue;
-                    var dues = Dues(c, org, n);
-                    if (!float.IsFinite(dues) || n.Treasury < dues) { org.UnpaidWeeks[id] = org.UnpaidWeeks.GetValueOrDefault(id) + 1; unpaid = true; continue; }
-                    if (!float.IsFinite(n.Treasury) || !float.IsFinite(org.Budget + dues)) { unpaid = true; continue; }
-                    { var ledgerBefore = n.Treasury; n.Treasury -= dues; org.Budget += dues; OrganizationLedger.Book(org, OrganizationFlow.Dues, dues); org.UnpaidWeeks[id] = 0; MoneyLedger.Book(n, MoneyFlow.Organizations, n.Treasury - ledgerBefore); }
-                }
-                // What members at war with each other do to it is part of where its cohesion is
-                // heading (OrganizationDynamics.Target), not a second toll on top.
-                org.Cohesion = Math.Clamp(org.Cohesion + (unpaid ? -Math.Max(0, c.Defines.OrganizationArrearsCohesionLoss) : .002f), 0, 1);
-            }
-            if (org.Motion is not { } m) continue;
-            for (var mi = 0; mi < org.Members.Count; mi++)
-            {
-                var id = org.Members[mi];
-                if (!m.Votes.ContainsKey(id) && c.NationById(id) is { } voter && Delegation.ComputerRuns(voter, Delegation.Diplomacy)) m.Votes[id] = AiVote(c, org, voter, m);
-            }
-            if (c.ElapsedDays < m.EndsDay) continue;
-            var yes = 0;
-            for (var mi = 0; mi < org.Members.Count; mi++)
-                if (m.Votes.GetValueOrDefault(org.Members[mi])) yes++;
-            var passed = Charter(org.CharterId).Unanimity ? yes == org.Members.Count : yes > org.Members.Count / 2;
-            var targetNation = c.NationById(m.TargetId);
-            var voters = org.Members.Count;
-            if (m.Kind is "suspend" or "expel" or "readmit")
-            {
-                // A seat motion: the accused has no vote, an expulsion needs two thirds.
-                passed = OrganizationDiscipline.Carried(c, org, m, out yes, out voters) && OrganizationDiscipline.Carry(c, org, m);
-            }
-            else if (passed && m.Kind == OrganizationLoans.Kind)
-            {
-                passed = OrganizationLoans.Issue(c, org, m, targetNation);
-            }
-            else if (passed && m.Kind == "doctrine")
-            {
-                if (Doctrine(m.Subject) is { } doc)
-                {
-                    org.DoctrineId = doc.Id;
-                    var proposer = c.NationById(m.ProposerId) ?? Leader(c, org);
-                    if (proposer is not null)
-                        c.Chronicle.Record(c, "organization_doctrine", proposer.Id, -1, DisplayName(c, org), doc.Name);
-                }
-                else passed = false;
-            }
-            else if (passed && Eligible(c, targetNation))
-            {
-                if (m.Kind == "admission" && !org.Members.Contains(m.TargetId))
-                {
-                    var atWarWithMember = false;
-                    for (var mi = 0; mi < org.Members.Count; mi++)
-                        if (CampaignDiplomacy.AtWar(c, org.Members[mi], m.TargetId)) { atWarWithMember = true; break; }
-                    if (!atWarWithMember) org.Invitations.Add(m.TargetId);
-                }
-                else if (m.Kind == "grant" && org.Members.Contains(m.TargetId) && m.Amount <= org.Budget && float.IsFinite(targetNation.Treasury + m.Amount))
-                { org.Budget -= m.Amount; targetNation.Treasury += m.Amount; OrganizationLedger.Book(org, OrganizationFlow.Grants, -m.Amount); MoneyLedger.Book(targetNation, MoneyFlow.Organizations, m.Amount); }
-                else if (m.Kind == "sanction" && !org.Members.Contains(m.TargetId))
-                {
-                    for (var mi = 0; mi < org.Members.Count; mi++)
-                    {
-                        var id = org.Members[mi];
-                        if (id == m.TargetId) continue;
-                        var rel = CampaignDiplomacy.Get(c, id, m.TargetId);
-                        if (id == rel.A) rel.EmbargoByA = true; else rel.EmbargoByB = true;
-                        // The organisation's act, not the member's: it costs the member nothing.
-                        AgreementSystem.End(c, rel, AgreementSystem.TradeEnd.Sanctioned);
-                        OpinionSystem.Remember(c, rel, "embargoed_us");
-                    }
-                    var actor = c.NationById(m.ProposerId) ?? Leader(c, org);
-                    if (actor is not null)
-                        c.Chronicle.Record(c, "organization_sanction", actor.Id, targetNation.Id, DisplayName(c, org));
-                }
-                else if (m.Kind == "lift_sanction")
-                {
-                    for (var mi = 0; mi < org.Members.Count; mi++)
-                    {
-                        var id = org.Members[mi];
-                        if (id == m.TargetId) continue;
-                        var rel = CampaignDiplomacy.Peek(c, id, m.TargetId);
-                        if (rel is null) continue;
-                        if (id == rel.A) rel.EmbargoByA = false; else rel.EmbargoByB = false;
-                        // The grievance goes with the sanction. Lifting one used to leave
-                        // "Refuses to trade with us" on the relation for good - a standing
-                        // condition nobody was holding any more and nothing would ever forget.
-                        if (!rel.EmbargoByA && !rel.EmbargoByB) OpinionSystem.Forget(c, rel, "embargoed_us");
-                    }
-                }
-                else passed = false;
-            }
-            else passed = false;
-            org.LastOutcome = m.Kind + (passed ? "_passed" : "_rejected");
-            org.LastYes = yes; org.LastVoters = voters;
-            org.Motion = null; c.MarkStrategicChange();
-        }
-        AiInitiatives(c);
-        activeOrgs.Clear();
-    }
 
     /// <summary>
     /// Whether most of the assembly does not yet hold an embargo on <paramref name="target"/>. Not
@@ -862,17 +699,10 @@ public static class InternationalOrganizations
         return best;
     }
 
-    private static void AiInitiatives(Campaign c)
+    private static void AiInitiatives(Campaign c, List<InternationalOrganization> activeOrgs)
     {
         var organic = c.Defines.OrganicOrganizationReachEnabled;
-        var activeOrgs = _activeOrgsScratch ??= new List<InternationalOrganization>();
-        activeOrgs.Clear();
-        var allOrgs = c.Organizations;
-        for (var i = 0; i < allOrgs.Count; i++)
-        {
-            var org = allOrgs[i];
-            if (!org.Dissolved) activeOrgs.Add(org);
-        }
+        activeOrgs.RemoveAll(static org => org.Dissolved);
         if (activeOrgs.Count > 1) activeOrgs.Sort(static (a, b) => a.Id.CompareTo(b.Id));
 
         var weights = _memberArmyWeightsScratch ??= new Dictionary<int, float>();

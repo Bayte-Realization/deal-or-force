@@ -178,8 +178,16 @@ static class OrganizationDisciplineTests
         Check(Math.Abs(c.Nations.Sum(n => n.Treasury) - treasuries - 3f) < 0.001f, "its common fund goes back to the members");
         Check(c.Chronicle.Entries.Any(e => e.Kind == "organization_rift") || forum.Cohesion >= c.Defines.OrganizationRiftCohesion,
             "falling through the rift line on the way down is news");
+        // The forced collapse threshold above also turns off institutional resilience.
+        // Restore the normal rules and distinguish the age and membership factors.
+        c = World(6);
+        DomesticCrisesTests.Day(c, day);
         var old = InternationalOrganizations.Seed(c, "Fixture institution", "cooperation", new[] { 0, 1, 2 });
         old.FoundedDay = 0;
-        Check(OrganizationDynamics.Durability(c, old) < 0.2f, "an institution the world began with withers before it folds");
+        Check(OrganizationDynamics.Durability(c, old) == .35f, "an intact starting council has the original-institution factor");
+        old.Members.AddRange(new[] { 3, 4, 5 });
+        Check(OrganizationDynamics.Durability(c, old) == .175f, "a six-member institution halves the weekly chance again");
+        old.PeakMembers = 11;
+        Check(OrganizationDynamics.Durability(c, old) == 1f, "losing nearly half the institution cancels both protections");
     }
 }
