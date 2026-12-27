@@ -54,7 +54,17 @@ public partial class ExportVerification
             var button = menu.FindChildren("*", "Button", true, false).OfType<Button>()
                 .FirstOrDefault(item => item.Text == Loc.Get("Quit to desktop"));
             Check(button is not null, "real localized desktop quit button exists");
-            button?.EmitSignal(BaseButton.SignalName.Pressed);
+            if (mode == "menu")
+            {
+                var question = AskExit(menu, button);
+                await Wait(.1);
+                question?.GetCancelButton().EmitSignal(BaseButton.SignalName.Pressed);
+                await Wait(.1);
+                Check(!ApplicationExit.Requested && !menu.GetChildren().OfType<ConfirmationDialog>()
+                    .Any(d => d.HasMeta("leave_confirmation")) && decks.Any(deck => deck.Playing),
+                    "canceling the exit closes the question and keeps the menu and music active");
+            }
+            AskExit(menu, button)?.GetOkButton().EmitSignal(BaseButton.SignalName.Pressed);
         }
         Check(ApplicationExit.Requested && ApplicationExit.ExitCode == expectedCode,
             "request uses one production shutdown and preserves the exit code");
@@ -72,6 +82,17 @@ public partial class ExportVerification
         await Task.CompletedTask;
     }
 
+    private ConfirmationDialog AskExit(Node host, Button button)
+    {
+        button?.EmitSignal(BaseButton.SignalName.Pressed);
+        button?.EmitSignal(BaseButton.SignalName.Pressed);
+        var questions = host.GetChildren().OfType<ConfirmationDialog>()
+            .Where(d => d.Visible && d.HasMeta("leave_confirmation")).ToArray();
+        Check(questions.Length == 1 && !ApplicationExit.Requested,
+            "repeated quit presses require a single explicit confirmation");
+        return questions.FirstOrDefault();
+    }
+
     private void VerifyCampaignApplicationExit(DealOrForceGame game)
     {
         var world = game.VerificationWorld;
@@ -79,7 +100,7 @@ public partial class ExportVerification
         world.IsPaused = true;
         game.VerificationSelectPlayerCountry();
         Check(DealOrForceGame.VerificationRetireFlagWarmups(),
-            "cache invalidation retains every owned flag request, including duplicate paths");
+            "aliases share one flag read across a cache reset and only current sprites receive it");
         if (OS.GetCmdlineUserArgs().Contains("--verify-exit-gc-diagnostic"))
         {
             // Diagnostic comparison only: distinguish managed wrapper finalization
@@ -94,7 +115,7 @@ public partial class ExportVerification
         Check(button is not null && button.IsVisibleInTree(), "campaign pause menu exposes the real desktop quit button");
         GD.Print("EXIT_PROBE pending_flag_warmups=" + DealOrForceGame.PendingFlagWarmups);
         var stamp = CampaignFingerprint.Of(world);
-        button?.EmitSignal(BaseButton.SignalName.Pressed);
+        AskExit(game, button)?.GetOkButton().EmitSignal(BaseButton.SignalName.Pressed);
         Check(ApplicationExit.Requested, "campaign desktop action uses the production shutdown");
         Check(stamp == CampaignFingerprint.Of(world), "shutdown does not alter campaign data, commands or RNG");
         GD.Print($"EXPORT_VERIFY failures={_failures}");
@@ -148,16 +169,33 @@ public partial class DealOrForceGame
     {
         const string path = "res://game/gfx/flags/flag_pol.png";
         if (!ResourceLoader.Exists(path)) return false;
-        var accepted = 0;
-        for (var i = 0; i < 2; i++)
-            if (ResourceLoader.LoadThreadedRequest(path) == Error.Ok)
-            {
-                FlagsLoading["__exit_verification_" + i] = path;
-                accepted++;
-            }
-        var total = PendingFlagWarmups;
+        var first = FlagTextureRead.Begin(path);
+        if (first is null) return false;
+        var total = FlagTextureRead.Count;
+        FlagsLoading["__old"] = first;
+        for (var i = 0; i < 4; i++)
+        {
+            ForgetFlags();
+            var next = FlagTextureRead.Begin(path);
+            if (FlagsLoading.Count != 0 || !ReferenceEquals(next, first) || FlagTextureRead.Count != total)
+                return false;
+            FlagsLoading["__old"] = next;
+        }
         ForgetFlags();
-        return accepted == 2 && FlagsLoading.Count == 0 && RetiredFlagLoads.Count == total;
+        FlagsLoading["__current"] = FlagTextureRead.Begin(path);
+        FlagsLoading["__alias"] = FlagTextureRead.Begin(path);
+        var texture = FlagSpriteTexture("__current");
+        if (texture is null || !first.Complete) return false;
+        PollFlagWarmups();
+        if (!ReferenceEquals(texture, FlagSpriteTexture("__alias")) ||
+            FlagsLoading.ContainsKey("__alias") || FlagCache.ContainsKey("__old")) return false;
+
+        // Leave an unclaimed native request for the real exit drain. A queued
+        // sprite should not force another request after exit was requested.
+        if (FlagTextureRead.Begin(path) is null) return false;
+        ForgetFlags();
+        WaitingFlags.Enqueue("__unused");
+        return FlagTextureRead.Count > 0;
     }
 
     internal Button VerificationPauseQuitButton()

@@ -194,13 +194,10 @@ public partial class DealOrForceGame
     /// freeze a right click on a country cost. Every flag the world flies is asked for the
     /// moment a campaign starts, on the loader's own threads, so the screen finds them read.
     /// </summary>
-    private static readonly Dictionary<string, string> FlagsLoading = new();
+    private static readonly Dictionary<string, FlagTextureRead> FlagsLoading = new();
     // Optional export instrumentation distinguishes request-to-collection time
     // from the foreground cost of a single lookup.
     internal static Action<string, bool> ObserveFlagFile;
-    // Invalidating a UI cache does not cancel the engine's owned load request.
-    // Retired requests must still be collected, but must not repopulate that cache.
-    private static readonly List<string> RetiredFlagLoads = new();
     private static readonly Queue<string> WaitingFlags = new();
     // Keep procedural banners out of the ResourceLoader queue. Their resolved CPU
     // pixels can go to the worker. Godot textures always stay on the main thread.
@@ -279,7 +276,7 @@ public partial class DealOrForceGame
         return true;
     }
 
-    internal static int PendingFlagWarmups => FlagsLoading.Count + RetiredFlagLoads.Count +
+    internal static int PendingFlagWarmups => FlagTextureRead.Count +
         ReadingThumbnails.Count + RetiredThumbnails.Count +
         WaitingFlags.Count + CounterArtRequested.Count + (_pendingDesign is null ? 0 : 1);
 
@@ -315,35 +312,21 @@ public partial class DealOrForceGame
                 FlagCache[sprite] = ready.IsCompletedSuccessfully && ready.Result is not null ? FlagDesignTexture(ready.Result) : null;
         }
         RequestNextFlags(4);
-        var budget = 16;
-        foreach (var pending in FlagsLoading.ToArray())
+        FlagTextureRead.Poll(16);
+        foreach (var (sprite, read) in FlagsLoading)
         {
-            var status = ResourceLoader.LoadThreadedGetStatus(pending.Value);
-            if (status == ResourceLoader.ThreadLoadStatus.InProgress) continue;
-            var result = status == ResourceLoader.ThreadLoadStatus.InvalidResource
-                ? null : ResourceLoader.LoadThreadedGet(pending.Value);
-            FlagsLoading.Remove(pending.Key);
-            ObserveFlagFile?.Invoke(pending.Key, false);
-            // A failed request is a known miss until the catalogue reloads.
-            // Without this entry a bad mod file was reissued on every retry.
-            FlagCache.TryAdd(pending.Key, result as Texture2D);
-            if (--budget == 0) return;
-        }
-        for (var i = RetiredFlagLoads.Count - 1; i >= 0; i--)
-        {
-            var path = RetiredFlagLoads[i];
-            var status = ResourceLoader.LoadThreadedGetStatus(path);
-            if (status == ResourceLoader.ThreadLoadStatus.InProgress) continue;
-            if (status != ResourceLoader.ThreadLoadStatus.InvalidResource) ResourceLoader.LoadThreadedGet(path);
-            RetiredFlagLoads.RemoveAt(i);
-            if (--budget == 0) return;
+            if (!read.Complete) continue;
+            FlagsLoading.Remove(sprite);
+            ObserveFlagFile?.Invoke(sprite, false);
+            // Cache a failed request until the catalogue reloads.
+            FlagCache.TryAdd(sprite, read.Texture);
         }
     }
 
     /// <summary>Prioritise the first diplomacy rows, then trickle in the rest.</summary>
     private static void WarmFlags(Campaign campaign)
     {
-        if (campaign is null) return;
+        if (campaign is null || ApplicationExit.Requested) return;
         foreach (var nation in campaign.Nations.OrderByDescending(n => n == campaign.Player).ThenByDescending(n => n.Gdp))
             if (!string.IsNullOrWhiteSpace(nation.Tag)) WaitingFlags.Enqueue(FlagSprite(nation.Tag, out _));
         RequestNextFlags(36);
@@ -367,13 +350,14 @@ public partial class DealOrForceGame
 
     private static bool QueueFlagFile(string sprite)
     {
+        if (ApplicationExit.Requested) return false;
         // RequestNextFlags stops at this same bound. Markers retry when a slot opens.
         if (FlagsLoading.ContainsKey(sprite) || FlagsLoading.Count >= 36) return true;
         var path = SpriteCatalog.TextureOf(sprite, $"res://game/gfx/flags/{sprite}.png");
         if (string.IsNullOrWhiteSpace(path) || !ResourceLoader.Exists(path)) return false;
         if (QueueFlagThumbnail(sprite, path)) return true;
-        if (ResourceLoader.LoadThreadedRequest(path) != Error.Ok) return false;
-        FlagsLoading[sprite] = path;
+        if (FlagTextureRead.Begin(path) is not { } read) return false;
+        FlagsLoading[sprite] = read;
         ObserveFlagFile?.Invoke(sprite, true);
         return true;
     }
@@ -777,7 +761,7 @@ public partial class DealOrForceGame
         // Asked for in the background already: take it, waiting only for what is left of it.
         if (FlagsLoading.Remove(sprite, out var loading))
         {
-            var warmed = ResourceLoader.LoadThreadedGet(loading) as Texture2D;
+            var warmed = loading.Take();
             ObserveFlagFile?.Invoke(sprite, false);
             if (warmed is not null) return FlagCache[sprite] = warmed;
         }
@@ -846,7 +830,7 @@ public partial class DealOrForceGame
         WaitingFlags.Clear();
         _pendingDesign = null;
         _preparingDesign = null;
-        RetiredFlagLoads.AddRange(FlagsLoading.Values);
+        foreach (var sprite in FlagsLoading.Keys) ObserveFlagFile?.Invoke(sprite, false);
         FlagsLoading.Clear();
     }
 

@@ -78,7 +78,7 @@ public partial class DealOrForceGame
             else
             {
                 NoThumbnail.Add(sprite);
-                WaitingFlags.Enqueue(sprite);
+                if (!ApplicationExit.Requested) WaitingFlags.Enqueue(sprite);
             }
         }
     }

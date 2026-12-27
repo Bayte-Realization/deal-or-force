@@ -17,13 +17,13 @@ public partial class DealOrForceGame
     private static CounterArt _readingCounterArt;
     private static Texture2D _counterArtSource;
     private static Task<FlagRaster> _counterArtPixels;
-    private static bool _loadingCounterArt;
+    private static FlagTextureRead _counterFile;
 
     internal static void RequestCounterSymbol(string path) => QueueCounterArt(new("", path, false));
 
     private static void QueueCounterArt(CounterArt request)
     {
-        if (CounterArtRequested.Add(request)) CounterArtWaiting.Enqueue(request);
+        if (!ApplicationExit.Requested && CounterArtRequested.Add(request)) CounterArtWaiting.Enqueue(request);
     }
 
     // FlagMarks outranks an imported picture in FlagDesign.Render. Freeze that
@@ -71,20 +71,18 @@ public partial class DealOrForceGame
             _counterArtPixels = null;
             _counterArtSource = null;
         }
-        if (!_loadingCounterArt)
+        if (_counterFile is null)
         {
             if (!CounterArtWaiting.TryDequeue(out _readingCounterArt)) return;
             var path = _readingCounterArt.Path;
-            _loadingCounterArt = ResourceLoader.Exists(path) && ResourceLoader.LoadThreadedRequest(path) == Error.Ok;
+            if (ResourceLoader.Exists(path)) _counterFile = FlagTextureRead.Begin(path);
         }
         var request = _readingCounterArt;
-        if (_loadingCounterArt)
+        if (_counterFile is not null)
         {
-            var status = ResourceLoader.LoadThreadedGetStatus(request.Path);
-            if (status == ResourceLoader.ThreadLoadStatus.InProgress) return;
-            _loadingCounterArt = false;
-            if (status != ResourceLoader.ThreadLoadStatus.InvalidResource)
-                _counterArtSource = ResourceLoader.LoadThreadedGet(request.Path) as Texture2D;
+            if (!_counterFile.Complete) return;
+            _counterArtSource = _counterFile.Texture;
+            _counterFile = null;
         }
         var imported = (_counterArtSource as CompressedTexture2D)?.LoadPath;
         _counterArtPixels = Task.Run(() =>
@@ -96,8 +94,7 @@ public partial class DealOrForceGame
 
     private static void ForgetCounterArt()
     {
-        if (_loadingCounterArt) RetiredFlagLoads.Add(_readingCounterArt.Path);
-        _loadingCounterArt = false;
+        _counterFile = null;
         _counterArtPixels = null;
         _counterArtSource = null;
         CounterArtWaiting.Clear();

@@ -69,6 +69,7 @@ public partial class ApplicationExit : Node
             // A paused tree still advances this always-processing shutdown timer.
             _tree.Paused = true;
             MusicDirector.PrepareApplicationExit();
+            DealOrForceGame.StopFlagWarmups();
             TextureWarmup.PrepareApplicationExit();
             StopAudio(_tree.Root);
             var deadline = Time.GetTicksMsec() + 2_000;
