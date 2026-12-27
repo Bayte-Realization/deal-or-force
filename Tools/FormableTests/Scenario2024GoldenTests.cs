@@ -69,8 +69,10 @@ public static class Scenario2024GoldenTests
         // Controls with and without native kernels: Tools/SimBench/reference/archive/2026-12-27-pre-rebirth.
         // 27 December. Peacetime reserves and first industry. Opening states are unchanged.
         // Controls with and without native kernels: Tools/SimBench/reference/archive/2026-12-27-pre-local-industry.
-        (1, 3683160313220425294UL, 1434575969669577989UL, 14053955184692408206UL),
-        (42, 15402156038162960183UL, 11462629076248585849UL, 9186948004087970371UL),
+        // 27 December. Closed sovereign accounts and small GDP. The first month is unchanged.
+        // See Tools/SimBench/reference/archive/2026-12-27-pre-account-closure.
+        (1, 3683160313220425294UL, 1434575969669577989UL, 16858629395189066827UL),
+        (42, 15402156038162960183UL, 11462629076248585849UL, 3481412875308472135UL),
     };
 
     [TestSuite("--scenario-2024-golden-only", Order = 3100, IncludeInDefaultRun = true,
