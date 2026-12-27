@@ -7,19 +7,25 @@ namespace DealOrForce.Simulation;
 /// Region ownership changes do not themselves move national accounts.</summary>
 internal static class RegionalResourcePartition
 {
-    // Both release paths reserve the existing 10% minimum for the parent.
-    // A small territory gets its actual fraction, even below one percent.
+    // Negotiated releases reserve ten percent for the parent. Uprisings
+    // can take all the ground. Neither path inflates a small territory's share.
     internal static float ReleasedShare(long people, double totalPopulation) =>
         (float)Math.Clamp(people / Math.Max(1d, totalPopulation), 0d, .90d);
 
     internal static bool ValidAccounts(Nation parent) => parent is not null &&
-        new[] { parent.Gdp, parent.Treasury, parent.ManpowerReserve, parent.PublicDebt,
-            parent.DebtArrears, parent.PaymentArrears }.All(float.IsFinite);
+        float.IsFinite(parent.Gdp) && float.IsFinite(parent.Treasury) && float.IsFinite(parent.ManpowerReserve) &&
+        float.IsFinite(parent.PublicDebt) && float.IsFinite(parent.DebtArrears) && float.IsFinite(parent.PaymentArrears);
 
-    internal static void Transfer(Nation parent, Nation born, float share)
+    internal static bool CanRetain(Nation parent, float share, float fund) =>
+        float.IsFinite(fund) && float.IsFinite(Math.Max(0, fund) + Math.Max(0, parent.Treasury) * share);
+
+    internal static void Transfer(Nation parent, Nation born, float share, float retainedFund = 0f)
     {
-        if (!ValidAccounts(parent) || !float.IsFinite(share) || share < 0 || share > 1)
+        if (!ValidAccounts(parent) || !float.IsFinite(share) || share < 0 || share > 1 || !float.IsFinite(retainedFund))
             throw new InvalidOperationException("Invalid regional resource partition.");
+        float transferred = Math.Max(0, parent.Treasury) * share;
+        float balance = Math.Max(0, retainedFund) + transferred;
+        if (!float.IsFinite(balance)) throw new InvalidOperationException("Regional treasury overflow.");
 
         // The new government inherits physical productive capacity, not a fresh baseline
         // at today's prices. Otherwise a civil war could restart the GDP/output feedback.
@@ -30,7 +36,10 @@ internal static class RegionalResourcePartition
 
         born.Gdp = parent.Gdp * share; parent.Gdp -= born.Gdp;
         born.ManpowerReserve = parent.ManpowerReserve * share; parent.ManpowerReserve -= born.ManpowerReserve;
-        born.Treasury = Math.Max(0, parent.Treasury) * share; parent.Treasury -= born.Treasury;
+        // A returning movement already owns its fund. A freshly created tag
+        // can only receive the share of the parent, never a second opening grant.
+        born.Treasury = balance;
+        parent.Treasury -= transferred;
         born.PublicDebt = parent.PublicDebt * share; parent.PublicDebt -= born.PublicDebt;
         born.DebtArrears = parent.DebtArrears * share; parent.DebtArrears -= born.DebtArrears;
         born.PaymentArrears = parent.PaymentArrears * share; parent.PaymentArrears -= born.PaymentArrears;

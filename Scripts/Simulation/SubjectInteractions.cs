@@ -1053,6 +1053,11 @@ public static class CountryRelease
             refusal = Loc.Get("No country or regions selected.");
             return false;
         }
+        if (!RegionalResourcePartition.ValidAccounts(parent))
+        {
+            refusal = Loc.Get("These regions cannot be released right now.");
+            return false;
+        }
         if (parent.IsSubject)
         {
             refusal = Loc.Get("A subject state cannot release territories of its own.");
@@ -1225,6 +1230,7 @@ public static class CountryRelease
 
         // Check if a vanished historical tag matches the released ground or was explicitly requested
         Nation born = null;
+        float retainedFund = 0f;
         var restoredTag = options.RestoredTag;
         using (SimProfiler.Measure("      sub:rel:vanish"))
         if (string.IsNullOrWhiteSpace(restoredTag))
@@ -1284,6 +1290,14 @@ public static class CountryRelease
         if (!string.IsNullOrWhiteSpace(restoredTag) && campaign.NationByTag(restoredTag) is { } existingVanished && !campaign.HasOwnedLand(existingVanished))
         {
             born = existingVanished;
+            retainedFund = born.Treasury;
+            if (!RegionalResourcePartition.CanRetain(parent, share, retainedFund))
+            {
+                result.Feedback = Loc.Get("These regions cannot be released right now.");
+                yield break;
+            }
+            born.Population = releasedPop;
+            born.OutputScale = parent.OutputScale;
             campaign.Fallen.Remove(born.Id);
             born.Movement = null;
         }
@@ -1337,7 +1351,7 @@ public static class CountryRelease
             DemographyCatalog.Declare(born.Tag, born.FoundedCultures);
         }
 
-        RegionalResourcePartition.Transfer(parent, born, share);
+        RegionalResourcePartition.Transfer(parent, born, share, retainedFund);
         using (SimProfiler.Measure("      sub:rel:annex"))
             StatePartition.Annex(campaign, provinces, born, asConquest: false);
         RegionalResourcePartition.RecountResidents(campaign, parent, born);

@@ -796,6 +796,9 @@ public static class SecessionEvents
         var was = parent.Population;
         var revolt = RevoltKind(parent, leaving, culture, people);
         var matchingMovement = FindMatchingMovement(campaign, leaving);
+        float retainedFund = matchingMovement?.Treasury ?? 0f;
+        var resourceShare = (float)Math.Clamp(people / Math.Max(1d, residentTotal), 0d, 1d);
+        if (!RegionalResourcePartition.CanRetain(parent, resourceShare, retainedFund)) yield break;
         Nation born;
         if (matchingMovement is not null)
         {
@@ -816,7 +819,6 @@ public static class SecessionEvents
             var share = parent.Population <= 0 ? 0f : M.Clamp01(people / (float)parent.Population);
             born.Population = people;
             born.Gdp = parent.Gdp * share;
-            born.Treasury = MathF.Max(born.Treasury, parent.Treasury * share);
             born.ManpowerReserve = parent.ManpowerReserve * share;
             born.OutputScale = parent.OutputScale;
             born.StandardOfLiving = parent.StandardOfLiving;
@@ -877,8 +879,7 @@ public static class SecessionEvents
 
         // Partition productive capacity BEFORE changing the parent's resident count:
         // ProductionCapacity already scales its reference by the population still present.
-        RegionalResourcePartition.Transfer(parent, born,
-            (float)Math.Clamp(people / Math.Max(1d, residentTotal), 0d, 1d));
+        RegionalResourcePartition.Transfer(parent, born, resourceShare, retainedFund);
         yield return 0;
         // Not a conquest. It is standing on the ground it already lived on, and a state born
         // an international pariah for that would be the wrong answer twice over.
