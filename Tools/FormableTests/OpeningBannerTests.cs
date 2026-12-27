@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -16,9 +17,7 @@ internal static class OpeningBannerTests
         try
         {
             SpriteCatalog.Load();
-            using var bindings = JsonDocument.Parse(File.ReadAllText(Path.Combine(
-                GameDataLoader.DataFolder("common"), "flag_designs", "58_banner_bindings.json")), GameDataLoader.ForgivingJson);
-            var aliases = bindings.RootElement.GetProperty("opening_banners");
+            var aliases = ExpectedArt();
             Ming(Historical("1619", 314, aliases)); // 309 landed countries and 5 movements
             var c = Historical("1854", 235, aliases);
             var territory = c.ScenarioTerritories["GZE"].Order().ToArray();
@@ -58,7 +57,24 @@ internal static class OpeningBannerTests
         return c;
     }
 
-    private static Campaign Historical(string year, int count, JsonElement aliases)
+    private static Dictionary<string, string> ExpectedArt()
+    {
+        // Independent of the resolver. Later files supplement the original
+        // banner catalogue with new paintings and new regime variants.
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var document in GameDataLoader.DataDocuments("common", "flag_designs"))
+        using (document)
+        {
+            if (!document.RootElement.TryGetProperty("opening_banners", out var aliases)) continue;
+            foreach (var entry in aliases.EnumerateObject())
+                result[entry.Name] = entry.Value.TryGetProperty("art", out var art) ? art.GetString() : entry.Name;
+        }
+        Require(result["flag_irn_1619"] == "flag_irn_court_1619" &&
+            result["flag_mug_1619"] == "flag_mug_court_1619", "later Safavid and Mughal bindings");
+        return result;
+    }
+
+    private static Campaign Historical(string year, int count, Dictionary<string, string> aliases)
     {
         var c = Start(year);
         Require(c.Nations.Count == count && c.Nations.Any(n => n.Movement != null),
@@ -66,9 +82,7 @@ internal static class OpeningBannerTests
         foreach (var n in c.Nations)
         {
             string key = $"flag_{n.Tag.ToLowerInvariant()}_{year}";
-            string expected = key;
-            if (aliases.TryGetProperty(key, out var item) && item.TryGetProperty("art", out var art))
-                expected = art.GetString();
+            string expected = aliases.GetValueOrDefault(key, key);
             Expect(c, n.Tag, expected);
             if (year == "1619" && n.Tag is "VNS" or "VPE" or "GBA" or "KZY" or "KBT" or "MCH")
             {
