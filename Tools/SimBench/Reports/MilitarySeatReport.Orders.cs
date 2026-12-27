@@ -1,0 +1,117 @@
+using System;
+using System.Linq;
+using DealOrForce.Simulation;
+using DealOrForce.Simulation.Controls;
+
+namespace DealOrForce.Tools;
+
+internal sealed partial class MilitarySeatReport
+{
+    private bool Manual => _profile is Profile.Defend or Profile.Reserve or Profile.Mobilise;
+
+    private void Configure()
+    {
+        if (_profile == Profile.Recruit) Delegate(Delegation.Army, false);
+        if (_profile is Profile.Auto or Profile.Ally or Profile.Recruit) Delegate(Delegation.Command, true);
+        if (_profile is not (Profile.Reserve or Profile.Mobilise)) Delegate(Delegation.Navy, true);
+        if (Manual) new AdoptStrategicDoctrineCommand { IssuerId = _seat.Id, DoctrineId = "homeland_defence" }.Apply(_game);
+        switch (_profile)
+        {
+            case Profile.Mobilise:
+                new SetMilitarySpendingCommand { IssuerId = _seat.Id, Value = .15f }.Apply(_game);
+                break;
+            case Profile.Reserve:
+                Raise();
+                break;
+            case Profile.Recruit:
+                BatchActionUndo.ExecuteEverywhereRecruitment(_game, _seat, null, "mechanized_corps",
+                    MobilisationMode.Standard, 4, isQuarter: true);
+                break;
+        }
+    }
+
+    private void Delegate(string portfolio, bool value) =>
+        new SetDelegationCommand { IssuerId = _seat.Id, Portfolio = portfolio, Delegated = value }.Apply(_game);
+
+    private void Raise()
+    {
+        foreach (var mode in new[] { MobilisationMode.TotalMobilisation, MobilisationMode.RapidCallUp, MobilisationMode.Standard })
+        {
+            var order = new RaiseArmyCommand
+            {
+                IssuerId = _seat.Id, StateMapIndex = _seat.CapitalStateMapIndex, TemplateId = "line_infantry",
+                Mode = mode, AllowDeficit = true
+            };
+            order.Apply(_game);
+            if (order.FailureReason.Length == 0) return;
+        }
+    }
+
+    private void Orders()
+    {
+        if (!Manual) return;
+        foreach (var unit in _game.Armies.Where(a => a.NationId == _seat.Id && _stance.Add(a.Id)))
+        {
+            new SetArmyStanceCommand { IssuerId = _seat.Id, ArmyId = unit.Id, Stance = ArmyStance.LastStand }.Apply(_game);
+            new SetArmyReinforcementPriorityCommand { IssuerId = _seat.Id, ArmyId = unit.Id, Priority = ReinforcementPriority.High }.Apply(_game);
+            new SetArmyPlanExecutionCommand { IssuerId = _seat.Id, ArmyId = unit.Id, Active = false }.Apply(_game);
+        }
+        if (_war is not { Ended: false }) return;
+        if (_game.ElapsedDays % 7 == 0 && DecisionCatalog.Find("emergency_mobilisation") is { } decision &&
+            !DecisionCatalog.IsBlocked(_game, _seat, decision))
+            new TakeDecisionCommand { IssuerId = _seat.Id, DecisionId = "emergency_mobilisation" }.Apply(_game);
+        if (_profile != Profile.Defend) return;
+        foreach (var unit in _game.Armies.Where(a => a.NationId == _seat.Id && a.TemplateId != "militia" &&
+            !a.SupportOnly && !a.InBattle && _orders.Add(a.Id)))
+            new SetArmyOrderCommand { IssuerId = _seat.Id, ArmyId = unit.Id, Order = ArmyOrder.DefendFront }.Apply(_game);
+    }
+
+    private void Declare()
+    {
+        if (!CampaignDiplomacy.CanDeclareWar(_game, _seat.Id, _other.Id, out var reason, onOwnInitiative: true))
+        {
+            Console.WriteLine("DECLINED " + reason);
+            return;
+        }
+        var calls = _profile == Profile.Ally ? Allies() : Array.Empty<int>();
+        var goal = _profile == Profile.Recruit ? Claim() : -1;
+        new DeclareWarCampaignCommand
+        {
+            IssuerId = _seat.Id, TargetId = _other.Id, ClaimedStateMapIndex = goal, InvitedNationIds = calls
+        }.Apply(_game);
+        Console.WriteLine($"DECLARE day={_game.ElapsedDays} goal={goal} invitations={calls.Length}");
+    }
+
+    private int[] Allies() => WarDeclarationPlanning.Preview(_game, _seat.Id, _other.Id).Support
+        .Where(o => !o.Defending && !o.Automatic && o.CanInvite && !o.HumanDecision && o.ExpectedJoin && o.Role == "Ally")
+        .Where(o => CampaignDiplomacy.Peek(_game, o.NationId, _seat.Id)?.Stance == DiplomaticStance.Allied)
+        .Select(o => o.NationId).ToArray();
+
+    private int Claim()
+    {
+        var map = _game.ProvinceMap;
+        var coast = SeaLanes.CoastalProvinces(map).ToHashSet();
+        var bases = coast.Where(p => _game.ProvinceController[p] == _seat.MapIndex).ToArray();
+        bool Adjacent(int p) => map.LandNeighbors[p].Any(n => _game.ProvinceController[n] == _seat.MapIndex);
+        var candidates = Enumerable.Range(1, map.ProvinceCount)
+            .Where(p => map.ProvinceToNation[p] == _other.MapIndex && _game.ProvinceController[p] == _other.MapIndex)
+            .GroupBy(p => map.ProvinceToState[p])
+            .Select(g => new
+            {
+                Id = (int)g.Key, Border = (double)g.Count(Adjacent) / g.Count(),
+                Sea = g.Where(coast.Contains).SelectMany(p => bases.Select(b => Distance(b, p))).DefaultIfEmpty(int.MaxValue).Min()
+            });
+        return candidates.Where(x => x.Border > 0 || x.Sea != int.MaxValue)
+            .OrderByDescending(x => x.Border).ThenBy(x => x.Sea).ThenBy(x => x.Id).FirstOrDefault()?.Id ?? -1;
+    }
+
+    private int Distance(int a, int b)
+    {
+        var map = _game.ProvinceMap;
+        int lhs = map.ProvinceCenterCell[a], rhs = map.ProvinceCenterCell[b];
+        int x = Math.Abs(lhs % map.Width - rhs % map.Width);
+        x = Math.Min(x, map.Width - x);
+        int y = lhs / map.Width - rhs / map.Width;
+        return x * x + y * y;
+    }
+}
