@@ -530,7 +530,7 @@ internal sealed partial class ShellWorkPanelView
         void CountryLink()
         {
             if (owner is not null)
-                AddCountryComparisonRow(owner, "", Loc.Get("shell.to_country_link"), "shell.paper_muted", () => OpenCountry(owner));
+                AddRegionOwner(owner);
         }
         bool linkLast = TouchRegion && _activeTab != 0;
         if (!linkLast) CountryLink();
@@ -692,17 +692,18 @@ internal sealed partial class ShellWorkPanelView
         PlaceHeadlineFigures();
     }
 
-    private void AddCountryComparisonRow(Nation nation, string midStat, string rightStat, string rightColorTok, Action onClick)
+    private void AddRegionOwner(Nation nation)
     {
+        string action = Loc.Get("shell.to_country_link");
         var btn = new Button
         {
             Name = "RegionCountryLink", CustomMinimumSize = new Vector2(0, TouchRegion ? 46 : 30), ClipContents = true,
-            TooltipText = Ui.Tip($"{nation.DisplayName} · {rightStat}"),
+            TooltipText = Ui.Tip($"{nation.DisplayName} · {action}"),
             MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None
         };
         btn.AddThemeStyleboxOverride("normal", _ctx.BorderedBox("shell.plate_bottom", "shell.engrave", 1, 2, 6, 0, 6, 0));
         btn.AddThemeStyleboxOverride("hover", _ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 6, 0, 6, 0));
-        btn.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); onClick(); };
+        btn.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); OpenCountry(nation); };
 
         var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, ClipContents = true };
         row.AddThemeConstantOverride("separation", 7);
@@ -718,19 +719,10 @@ internal sealed partial class ShellWorkPanelView
         nm.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         row.AddChild(nm);
 
-        if (!string.IsNullOrEmpty(midStat))
-        {
-            var m = new Label { Text = midStat, HorizontalAlignment = HorizontalAlignment.Right, CustomMinimumSize = new Vector2(52, 0) };
-            m.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
-            m.AddThemeFontSizeOverride("font_size", Ui.Text(11));
-            m.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
-            row.AddChild(m);
-        }
-
-        var r = new Label { Text = rightStat, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        var r = new Label { Text = action, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         r.AddThemeFontOverride("font", _ctx.Font("shell.sans", tabular: true));
         r.AddThemeFontSizeOverride("font_size", TouchRegion ? Math.Max(14, Ui.Text(11)) : Ui.Text(11));
-        r.AddThemeColorOverride("font_color", Ui.Colour(rightColorTok));
+        r.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         row.AddChild(r);
         _bodyRows.AddChild(btn);
     }

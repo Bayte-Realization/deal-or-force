@@ -716,7 +716,7 @@ public sealed class CampaignRenderSnapshot
         var rankMapRev = previous.RankMapRev;
         var rankWarRev = previous.RankWarRev;
         if (previous.Version == 0 ||
-            rankWeek != week ||
+            rankWeek != week || previous.NamesStamp != namesStamp ||
             previous.RankPlayerId != rankPlayerId ||
             ranksById.Count == 0 || rankingRows.Count == 0 ||
             (campaign.IsPaused && (rankMapRev != campaign.MapRevision || rankWarRev != campaign.WarRevision)))

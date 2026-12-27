@@ -16,7 +16,8 @@ public partial class DealOrForceGame
     private long _countryRankingHour = -1;
     private ulong _countryRankingNextRead;
     private int _countryRankingSnapshotRevision, _countryRankingRenderedRevision = -1;
-    private string _countryRankingLanguage;
+    private long _countryRankingSpelling = -1;
+    private IReadOnlyList<CountryRankings.Row> _countryRankingSource;
     private int _countryRankingPlayer = -1, _countryRankingPage, _countryRankingSelected = -1;
     private bool _countryRankingObserver, _countryRankingDescending = true;
     private Control _countryRankingsLayer, _countryRankingReturnFocus;
@@ -39,12 +40,15 @@ public partial class DealOrForceGame
     {
         if (c is null) return false;
         var snap = c.RenderSnapshot;
-        if (snap is null || snap.Version <= 0 || snap.RankingRows is not { Count: > 0 } rows) return false;
-        if (ReferenceEquals(c, _countryRankingCampaign) && _countryRankingHour == snap.ElapsedHours &&
-            _countryRankingLanguage == Loc.Language && _countryRankingSnapshot.Count > 0 &&
-            ReferenceEquals(_countryRankingSnapshot, rows))
+        if (snap is null || snap.Version <= 0 || snap.NamesStamp != CountryNames.SpellingStamp ||
+            snap.RankingRows is not { Count: > 0 } rows) return false;
+        // A fresh table read under the campaign lock is newer than the last
+        // weekly batch. Clock updates reuse that batch and must not undo the read.
+        if (ReferenceEquals(c, _countryRankingCampaign) && ReferenceEquals(_countryRankingSource, rows))
             return false;
         StoreRankingSnapshot(c, rows, snap.ElapsedHours, c.Player?.Id ?? -1);
+        _countryRankingSource = rows;
+        _countryRankingSpelling = snap.NamesStamp;
         _countryRankingSnapshotRevision++;
         return true;
     }
@@ -52,7 +56,7 @@ public partial class DealOrForceGame
     private void StoreRankingSnapshot(Campaign c, IReadOnlyList<CountryRankings.Row> rows, long hour, int viewer)
     {
         _countryRankingSnapshot = rows; _countryRankingCampaign = c; _countryRankingHour = hour;
-        _countryRankingNextRead = Time.GetTicksMsec() + 1000; _countryRankingLanguage = Loc.Language;
+        _countryRankingNextRead = Time.GetTicksMsec() + 1000;
         _countryRankingPlayer = viewer; _countryRankingObserver = _observerMode;
     }
 
@@ -85,11 +89,14 @@ public partial class DealOrForceGame
                 _countryRankingSnapshotRevision++; return true;
             }
             if (c.MidStep) return HandleMidStepRankings(c, viewer);
+            var spelling = CountryNames.SpellingStamp;
             if (!force && Time.GetTicksMsec() < _countryRankingNextRead && sameViewer &&
-                _countryRankingHour == c.ElapsedHours && _countryRankingLanguage == Loc.Language && _countryRankingSnapshot.Count > 0)
+                _countryRankingHour == c.ElapsedHours && _countryRankingSpelling == spelling && _countryRankingSnapshot.Count > 0)
                 return false;
+            _countryRankingSource = c.RenderSnapshot?.RankingRows;
             var snapshot = CountryRankings.Read(c, RankingWeights);
-            var changed = !sameViewer || _countryRankingLanguage != Loc.Language || !snapshot.SequenceEqual(_countryRankingSnapshot);
+            var changed = !sameViewer || _countryRankingSpelling != spelling || !snapshot.SequenceEqual(_countryRankingSnapshot);
+            _countryRankingSpelling = spelling;
             if (changed) _countryRankingSnapshotRevision++;
             StoreRankingSnapshot(c, snapshot, c.ElapsedHours, viewer);
             return changed;
@@ -97,10 +104,12 @@ public partial class DealOrForceGame
         finally { c?.ExitRead(); }
     }
 
-    private VBoxContainer RankedFlag(Control flag, string name, Func<Nation> nation)
+    private BoxContainer RankedFlag(Control flag, string name, Func<Nation> nation, bool inline = false)
     {
-        var column = new VBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        column.AddThemeConstantOverride("separation", 2); column.AddChild(flag);
+        BoxContainer column = inline ? new HBoxContainer() : new VBoxContainer();
+        column.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        column.AddThemeConstantOverride("separation", inline ? 8 : 2);
+        column.AddChild(flag);
         var badge = ActionButton("", () =>
         {
             var targetId = -1;
@@ -199,7 +208,8 @@ public partial class DealOrForceGame
         if (_simRunner.IsActive && ReferenceEquals(_simRunner.Campaign, campaign))
         {
             TryAdoptLockFreeRankingSnapshot(campaign);
-            if (_countryRankingSnapshot.Count == 0 && campaign.AccessGate.TryEnterPriorityRead(40))
+            if ((_countryRankingSnapshot.Count == 0 || _countryRankingSpelling != CountryNames.SpellingStamp) &&
+                campaign.AccessGate.TryEnterPriorityRead(40))
             {
                 try { ReadCountryRankings(true); } finally { campaign.ExitRead(); }
             }

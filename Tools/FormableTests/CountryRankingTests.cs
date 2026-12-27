@@ -42,6 +42,7 @@ static class CountryRankingTests
 
     public static void Run()
     {
+        LanguageWhilePaused();
         ColumnsAndQueries();
         WeightSafety();
         MembershipAndFog();
@@ -50,6 +51,30 @@ static class CountryRankingTests
         SingleNationRank();
         InvalidValues();
         ReadOnlyAndFresh();
+    }
+
+    static void LanguageWhilePaused()
+    {
+        var saved = Loc.Language;
+        try
+        {
+            var c = World();
+            c.IsPaused = true;
+            c.Nations[0].CustomName = "country.JPN.name";
+            Loc.Language = "english";
+            // First access may load a naming catalogue and bump the spelling stamp.
+            var init = CampaignRenderSnapshot.Capture(c, CampaignRenderSnapshot.Empty, Weights.Default, 1);
+            var a = CampaignRenderSnapshot.Capture(c, init, Weights.Default, 2);
+            var b = CampaignRenderSnapshot.Capture(c, a, Weights.Default, 3);
+            Check(ReferenceEquals(a.RankingRows, b.RankingRows),
+                $"one batch for unchanged paused rankings ({a.RankingRows.Count} rows, stamps {a.NamesStamp}/{b.NamesStamp})");
+            Loc.Language = "russian";
+            var translated = CampaignRenderSnapshot.Capture(c, b, Weights.Default, 4);
+            Check(Of(a.RankingRows, 0).Name != Of(translated.RankingRows, 0).Name &&
+                Of(translated.RankingRows, 0).Name == c.Nations[0].DisplayName,
+                "language refreshes the ranking names before the next weekly review");
+        }
+        finally { Loc.Language = saved; }
     }
 
     static void ColumnsAndQueries()

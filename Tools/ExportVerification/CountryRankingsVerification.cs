@@ -197,6 +197,8 @@ public partial class ExportVerification
                 "Escape keeps the country card and restores its badge focus: " + caption);
             game.Call("CloseMapSelection");
             game.VerificationOpenDiplomacy("JPN"); await Wait(.25);
+            if (RankingButton(game, "DiplomacyMobilePaneDossier") is { } tab && tab.IsVisibleInTree())
+                await ClickRankingControl(game, "DiplomacyMobilePaneDossier", "open selected country's dossier " + caption);
             await ClickRankingControl(game, "DiplomacyCountryRank", "diplomacy badge " + caption);
             Check(modal.Visible && game.VerificationRankingSelected == japan.Id, "diplomacy badge opens rankings on Japan: " + caption);
             await ClickRankingControl(game, "CloseCountryRankings", "close rankings to diplomacy " + caption);

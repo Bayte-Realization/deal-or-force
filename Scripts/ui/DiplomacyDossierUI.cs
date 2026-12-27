@@ -31,14 +31,15 @@ public partial class DealOrForceGame
     private void BuildDiplomacyDossierChrome(VBoxContainer parent)
     {
         var banner = new PanelContainer { Name = "DiplomacyCountryBanner", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        banner.AddThemeStyleboxOverride("panel", WarInsetStyle(14, 12));
+        banner.AddThemeStyleboxOverride("panel", WarInsetStyle(14, CompactDiplomacy ? 6 : 12));
         AtlasSurfaceSkin.Attach(banner, AtlasSurfaceSkin.Level.Raised, "war.card");
         parent.AddChild(banner);
         var rows = new VBoxContainer(); rows.AddThemeConstantOverride("separation", 7); banner.AddChild(rows);
         var identity = new HBoxContainer(); identity.AddThemeConstantOverride("separation", 12); rows.AddChild(identity);
         _diplomacyDossierFlag = FlagBadge("", 44);
         _diplomacyDossierFlag.Name = "DiplomacyDossierFlag";
-        identity.AddChild(RankedFlag(_diplomacyDossierFlag, "DiplomacyCountryRank", () => _selectedNation));
+        identity.AddChild(RankedFlag(_diplomacyDossierFlag, "DiplomacyCountryRank", () => _selectedNation,
+            inline: CompactDiplomacy && GetViewport().GetVisibleRect().Size.X >= 940));
         _diplomacyLeaderPortraitSlot = new VBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
         identity.AddChild(_diplomacyLeaderPortraitSlot);
         var words = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; identity.AddChild(words);

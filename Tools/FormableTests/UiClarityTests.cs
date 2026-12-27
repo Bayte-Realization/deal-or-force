@@ -570,7 +570,7 @@ static class UiClarityTests
 
         var workSrc = File.ReadAllText(workPath);
         Check(workSrc.Contains("world.RenderSnapshot", StringComparison.Ordinal) &&
-              workSrc.Contains("_subtitleLabel.Text = $\"{rankText} · {Loc.Get(PoliticsCore.GovernmentOf(nation).Name)}", StringComparison.Ordinal) &&
+              workSrc.Contains("_subtitleLabel.Text = $\"{nation.Tag} · {rankText} · {Loc.Get(PoliticsCore.GovernmentOf(nation).Name)}", StringComparison.Ordinal) &&
               workSrc.Contains("(Fmt.People(nation.Population), Loc.Get(\"Population\")", StringComparison.Ordinal) &&
               workSrc.Contains("(Fmt.Money(nation.Gdp), Loc.Get(\"GDP\")", StringComparison.Ordinal) &&
               workSrc.Contains("Loc.Get(\"shell.div_short\")", StringComparison.Ordinal) &&
