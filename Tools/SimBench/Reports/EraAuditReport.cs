@@ -146,7 +146,8 @@ internal static class EraAuditReport
             periods?.Observe(campaign, auditWindow, firstEntry);
             crises?.Observe(campaign);
             wars?.Observe(campaign, auditWindow, firstEntry);
-            ledger?.Observe(campaign, day % 28 == 0 || day % 365 == 0 || day == ctx.Days);
+            ledger?.Observe(campaign, day % 28 == 0 || day % 365 == 0 || day == ctx.Days,
+                auditWindow.ChronicleEntries, firstEntry);
 
             if (day % 7 == 0 && firstMet.Count < TrackedSignals.Length)
                 RecordSignalFirstMet(EraAudit.MeasureGateSignals(campaign), campaign.Date, firstMet);
