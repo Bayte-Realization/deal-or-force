@@ -50,8 +50,19 @@ public partial class ExportVerification
         async Task Press(Button button, string purpose)
         {
             if (button == null) { Check(false, "button found " + purpose); return; }
-            await PressRosterTarget(button, purpose, touch);
-            await Wait(.25);
+            int calls = 0;
+            void Count() => calls++;
+            button.Pressed += Count;
+            try
+            {
+                await PressRosterTarget(button, purpose, touch);
+                await Wait(.25);
+                Check(calls == 1, $"single activation for {purpose}, got {calls}");
+            }
+            finally
+            {
+                if (GodotObject.IsInstanceValid(button)) button.Pressed -= Count;
+            }
         }
 
         game.VerificationOpenDiplomacy(power.Tag);

@@ -219,8 +219,10 @@ public partial class ExportVerification
             return;
         }
         var windowPoint = viewport.GetFinalTransform() * point;
+        // Queue both edges before the next draw. A 60 ms game timer can take
+        // over half a second on a busy GPU and send a genuine hold instead.
+        // CountryBriefVerification sends a separate, timed long press.
         Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = windowPoint, Pressed = true });
-        await Wait(.06);
         Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = windowPoint, Pressed = false });
         await Wait(.15);
     }
