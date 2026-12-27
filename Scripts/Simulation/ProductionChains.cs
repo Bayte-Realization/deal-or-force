@@ -29,7 +29,7 @@ namespace DealOrForce.Simulation;
 /// everything the compiled version said, and it does not need an expression parser or a
 /// scripting language to do it.
 /// </summary>
-public static class ProductionChains
+public static partial class ProductionChains
 {
     // ---------------------------------------------------------------- factors -----------
 
@@ -767,7 +767,20 @@ public static class ProductionChains
     internal static void ApplyDemandScales(Campaign campaign, Nation nation,
         ReadOnlySpan<ScenarioState> states, float outputFactor, ProductionAllocation allocation)
     {
-        if (nation.ActiveProductionMethods is not { Count: > 0 } active) return;
+        if (nation.ActiveProductionMethods is { Count: > 0 })
+            ScaleMethodInputs(campaign, nation, states, outputFactor, allocation);
+        TraceProduction(campaign, nation, states, outputFactor);
+    }
+
+    // Implemented by SimBench alone. The compilers for the game and regular
+    // test assemblies omit this call and its arguments, including on Android.
+    static partial void TraceProduction(Campaign campaign, Nation nation,
+        ReadOnlySpan<ScenarioState> states, float outputFactor);
+
+    private static void ScaleMethodInputs(Campaign campaign, Nation nation,
+        ReadOnlySpan<ScenarioState> states, float outputFactor, ProductionAllocation allocation)
+    {
+        var active = nation.ActiveProductionMethods;
         var index = Volatile.Read(ref _inputRows);
         var changed = _changedInputs ??= new();
         var kinds = _changedKinds ??= new();

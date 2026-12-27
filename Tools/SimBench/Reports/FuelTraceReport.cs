@@ -10,7 +10,7 @@ namespace DealOrForce.Tools;
 internal sealed class FuelTraceReport
 {
     [SimBenchReport("--fuel-trace", SimBenchPhase.PostOpening, Order = 9429,
-        Description = "K01 weekly nuclear fuel, bilateral routes and construction. Pass a new directory after the flag.")]
+        Description = "K01 weekly nuclear fuel, bilateral routes and construction. Pass a new directory after the flag. Add --fuel-breakdown for primary, recovered and demand accounts (K02–K04).")]
     public static int Run(SimBenchContext ctx)
     {
         var path = ctx.Arg("--fuel-trace");
@@ -27,7 +27,9 @@ internal sealed class FuelTraceReport
         using var trades = Open("routes", "day,seller,buyer,units,seller_value");
         using var built = Open("completed", "day,sequence,actor,building,place,power_plant");
         using var queue = Open("projects", "day,action,project,actor,state,building,cost,paid,progress");
+        using var breakdown = ctx.Has("--fuel-breakdown") ? new FuelBreakdown(ctx.Campaign, fuel, Open) : null;
         var observer = new FuelTraceReport(fuel, weeks, dates, nations, trades, built, queue);
+        observer._breakdown = breakdown;
         var status = FuelSeries.Advance(ctx, observer.Observe);
         if (status == 0)
             Console.WriteLine($"FUEL_TRACE weeks={observer._weeks} routes={observer._routes} completed={observer._completed} plants={observer._plantsAdded}");
@@ -45,6 +47,7 @@ internal sealed class FuelTraceReport
         "day,market_day,made,drawn,stocked,stock,demand,imports,exports,routed,seller_value,served,coverage,available_to_users,plants,fuel_deposits,completed,plants_completed";
 
     private readonly Commodity _fuel;
+    private FuelBreakdown _breakdown;
     private readonly StreamWriter _weekly, _dates, _nations, _trades, _built, _queue;
     private readonly string _powerPlant = BuildingCatalog.Get(BuildingKind.PowerPlant).Name;
     private HashSet<ConstructionProject> _previous = new(), _current = new();
@@ -89,6 +92,7 @@ internal sealed class FuelTraceReport
         foreach (var n in world.Nations)
         {
             if (!n.Market.TryGetValue(_fuel, out var q) || n.RetiredDay >= 0) continue;
+            if (record) _breakdown?.Record(n, q);
             made += q.Made; // Production already includes the stock draw.
             drawn += q.Drawn;
             stocked += q.Stocked;
