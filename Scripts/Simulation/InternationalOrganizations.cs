@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Threading;
 
 namespace DealOrForce.Simulation;
 
@@ -97,7 +98,12 @@ public static partial class InternationalOrganizations
     public static IReadOnlyCollection<OrganizationDoctrine> Doctrines { get { Ensure(); return _doctrines.Values; } }
     public static OrganizationCharter Charter(string id) { Ensure(); return _charters.GetValueOrDefault(id ?? ""); }
     public static OrganizationDoctrine Doctrine(string id) { Ensure(); return _doctrines.GetValueOrDefault(id ?? ""); }
-    public static void ResetCatalog() { _charters = null; _doctrines = null; }
+    public static void ResetCatalog()
+    {
+        _charters = null;
+        _doctrines = null;
+        InvalidateDefencePartners();
+    }
     private static void Ensure()
     {
         if (_charters is not null && _doctrines is not null) return;
@@ -113,45 +119,59 @@ public static partial class InternationalOrganizations
         Ensure();
         if (root.ValueKind != JsonValueKind.Object) return;
         if (root.TryGetProperty("charters", out var rows) && rows.ValueKind == JsonValueKind.Object)
-            foreach (var row in rows.EnumerateObject())
-            {
-                if (row.Value.ValueKind != JsonValueKind.Object) continue;
-                if (GameDataLoader.IsRemoved(row.Value, $"common/organizations:charters.{row.Name}"))
-                {
-                    _charters.Remove(row.Name);
-                    continue;
-                }
-                var d = new OrganizationCharter { Id = row.Name }; var e = row.Value;
-                string Text(string k) => e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
-                d.Name = Text("name"); d.Description = Text("description");
-                d.Defence = e.TryGetProperty("defence", out var defence) && defence.ValueKind == JsonValueKind.True;
-                d.Unanimity = e.TryGetProperty("unanimity", out var unanimity) && unanimity.ValueKind == JsonValueKind.True;
-                if (e.TryGetProperty("weekly_gdp_dues", out var dues) && dues.ValueKind == JsonValueKind.Number && dues.TryGetSingle(out var cost) && float.IsFinite(cost)) d.WeeklyGdpDues = Math.Clamp(cost, 0, .001f);
-                if (e.TryGetProperty("vote_days", out var days) && days.ValueKind == JsonValueKind.Number && days.TryGetInt32(out var duration)) d.VoteDays = Math.Clamp(duration, 7, 365);
-                _charters[row.Name] = d;
-            }
+        {
+            foreach (var row in rows.EnumerateObject()) ReadCharter(row);
+            InvalidateDefencePartners();
+        }
         if (root.TryGetProperty("doctrines", out var docs) && docs.ValueKind == JsonValueKind.Object)
-            foreach (var row in docs.EnumerateObject())
-            {
-                var e = row.Value;
-                if (e.ValueKind != JsonValueKind.Object) continue;
-                if (GameDataLoader.IsRemoved(e, $"common/organizations:doctrines.{row.Name}"))
-                {
-                    _doctrines.Remove(row.Name);
-                    continue;
-                }
-                string Text(string k) => e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
-                var mods = e.TryGetProperty("modifiers", out var m)
-                    ? NationalModifiers.Read(m, "organizations.doctrines." + row.Name, errors)
-                    : new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
-                _doctrines[row.Name] = new OrganizationDoctrine
-                {
-                    Id = row.Name,
-                    Name = Text("name"),
-                    Description = Text("description"),
-                    Modifiers = mods
-                };
-            }
+            foreach (var row in docs.EnumerateObject()) ReadDoctrine(row, errors);
+    }
+
+    private static string Text(JsonElement data, string key) =>
+        data.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : "";
+
+    private static bool Flag(JsonElement data, string key) =>
+        data.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.True;
+
+    private static void ReadCharter(JsonProperty row)
+    {
+        var data = row.Value;
+        if (data.ValueKind != JsonValueKind.Object) return;
+        if (GameDataLoader.IsRemoved(data, $"common/organizations:charters.{row.Name}"))
+        {
+            _charters.Remove(row.Name);
+            return;
+        }
+        var charter = new OrganizationCharter
+        {
+            Id = row.Name, Name = Text(data, "name"), Description = Text(data, "description"),
+            Defence = Flag(data, "defence"), Unanimity = Flag(data, "unanimity")
+        };
+        if (data.TryGetProperty("weekly_gdp_dues", out var dues) && dues.ValueKind == JsonValueKind.Number &&
+            dues.TryGetSingle(out var cost) && float.IsFinite(cost))
+            charter.WeeklyGdpDues = Math.Clamp(cost, 0, .001f);
+        if (data.TryGetProperty("vote_days", out var days) && days.ValueKind == JsonValueKind.Number &&
+            days.TryGetInt32(out var duration))
+            charter.VoteDays = Math.Clamp(duration, 7, 365);
+        _charters[row.Name] = charter;
+    }
+
+    private static void ReadDoctrine(JsonProperty row, List<string> errors)
+    {
+        var data = row.Value;
+        if (data.ValueKind != JsonValueKind.Object) return;
+        if (GameDataLoader.IsRemoved(data, $"common/organizations:doctrines.{row.Name}"))
+        {
+            _doctrines.Remove(row.Name);
+            return;
+        }
+        var definition = new OrganizationDoctrine
+        {
+            Id = row.Name, Name = Text(data, "name"), Description = Text(data, "description")
+        };
+        if (data.TryGetProperty("modifiers", out var mods))
+            definition.Modifiers = NationalModifiers.Read(mods, "organizations.doctrines." + row.Name, errors);
+        _doctrines[row.Name] = definition;
     }
 
     public static IEnumerable<InternationalOrganization> Active(Campaign c) => c.Organizations.Where(o => !o.Dissolved);
@@ -173,63 +193,86 @@ public static partial class InternationalOrganizations
     // war aims): the LINQ chain allocated a membership enumeration, a Distinct buffer and
     // an OrderBy array per ask, per country, per day. The count stays small, so the answers
     // are kept per country and refilled only when the organization table changes.
+    // The diplomacy worker and live questions share one published snapshot.
+    // Rebuilding never clears a table a previous reader might still hold.
     private sealed class DefenceCache
     {
-        public readonly Dictionary<int, List<int>> ByNation = new();
-        public int Stamp = -1;
-        public int Epoch = -1;
+        public DefenceTable Current;
+    }
+
+    private sealed class DefenceTable
+    {
+        internal readonly Dictionary<int, List<int>> ByNation = new();
+        internal readonly HashSet<long> Pairs = new(PairKeyComparer.Instance);
+        internal readonly int Stamp, Epoch;
+
+        public DefenceTable(Campaign c, int stamp, int epoch)
+        {
+            Stamp = stamp;
+            Epoch = epoch;
+            foreach (var org in c.Organizations)
+                if (ActivePact(org) && Charter(org.CharterId)?.Defence == true) Add(org.Members);
+        }
+
+        private void Add(List<int> members)
+        {
+            for (int i = 0; i < members.Count; i++)
+            for (int j = i + 1; j < members.Count; j++)
+            {
+                int a = members[i], b = members[j];
+                if (a == b || !Pairs.Add(CampaignDiplomacy.PairKey(a, b))) continue;
+                AddPartner(a, b);
+                AddPartner(b, a);
+            }
+        }
+
+        private void AddPartner(int member, int other)
+        {
+            if (!ByNation.TryGetValue(member, out var list)) ByNation[member] = list = new();
+            list.Add(other);
+        }
     }
 
     private static readonly ConditionalWeakTable<Campaign, DefenceCache> DefenceCaches = new();
     private static int _defenceEpoch;
+    internal static int DefenceRevision => Volatile.Read(ref _defenceEpoch);
+    public static void InvalidateDefencePartners() => Interlocked.Increment(ref _defenceEpoch);
 
-    internal static int DefenceRevision => _defenceEpoch;
+    private static bool ActivePact(InternationalOrganization org) => !org.Dissolved && org.Cohesion >= .25f;
 
     internal static int DefenceStamp(Campaign c)
     {
+        // Count and eligibility in order. With XOR, two same-size pacts crossing the
+        // threshold together used to cancel each other, keeping both obligations stale.
         var orgs = c.Organizations;
-        var stamp = orgs.Count * 1000003;
-        for (var i = 0; i < orgs.Count; i++)
+        int stamp = orgs.Count;
+        for (int i = 0; i < orgs.Count; i++)
         {
-            var o = orgs[i];
-            stamp = stamp ^ (o.Members.Count * 31 + (o.Dissolved ? 1 : 0) + o.Cohesion.GetHashCode());
+            var org = orgs[i];
+            int state = ActivePact(org) ? org.Members.Count + 1 : 0;
+            stamp = unchecked(stamp * 1000003 + state);
         }
+        // Every membership edit also changes the epoch, even at the same headcount.
         return stamp;
     }
 
-    // Membership commands invalidate immediately, even if two edits leave the same
-    // count/cohesion. Do not hash every member in every hot-path threat query.
-    public static void InvalidateDefencePartners() => _defenceEpoch++;
-
-    private static DefenceCache EnsureDefencePartners(Campaign c)
+    private static DefenceTable EnsureDefencePartners(Campaign c)
     {
-        var cache = DefenceCaches.GetOrCreateValue(c);
-        var stamp = DefenceStamp(c);
-        if (cache.Epoch == _defenceEpoch && cache.Stamp == stamp) return cache;
-        cache.ByNation.Clear();
-        cache.Stamp = stamp;
-        cache.Epoch = _defenceEpoch;
-        if (!c.FeatureEnabled("organizations")) return cache;
-        var orgs = c.Organizations;
-        for (var oi = 0; oi < orgs.Count; oi++)
+        var slot = DefenceCaches.GetOrCreateValue(c);
+        int stamp = DefenceStamp(c), epoch = DefenceRevision;
+        var current = Volatile.Read(ref slot.Current);
+        if (current != null && current.Epoch == epoch && current.Stamp == stamp) return current;
+        lock (slot)
         {
-            var o = orgs[oi];
-            if (o.Dissolved || Charter(o.CharterId) is not { Defence: true } || o.Cohesion < .25f) continue;
-            var members = o.Members;
-            for (var i = 0; i < members.Count; i++)
-            {
-                var memberId = members[i];
-                if (!cache.ByNation.TryGetValue(memberId, out var list))
-                    cache.ByNation[memberId] = list = new List<int>();
-                for (var j = 0; j < members.Count; j++)
-                {
-                    var other = members[j];
-                    if (other != memberId && !list.Contains(other)) list.Add(other);
-                }
-            }
+            current = slot.Current;
+            if (current != null && current.Epoch == epoch && current.Stamp == stamp) return current;
+            var fresh = new DefenceTable(c, stamp, epoch);
+            Volatile.Write(ref slot.Current, fresh);
+            return fresh;
         }
-        return cache;
     }
+
+    internal static IReadOnlySet<long> DefencePairs(Campaign c) => EnsureDefencePartners(c).Pairs;
 
     internal static void WarmDefencePartners(Campaign c)
     {

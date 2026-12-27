@@ -150,9 +150,35 @@ static class OrganizationTests
             org.LastYes == 3 && org.LastVoters == 3 && org.LastOutcome == "admission_rejected";
     }
 
+    private static void DefenceThresholds()
+    {
+        var c = Assembly();
+        var a = InternationalOrganizations.Seed(c, "First", "collective_defence", new[] { 0, 1, 2 });
+        var b = InternationalOrganizations.Seed(c, "Second", "collective_defence", new[] { 0, 1, 3 });
+        int[] Partners() => InternationalOrganizations.DefencePartners(c, 0).ToArray();
+        var first = AiStatecraft.AcquireDiplomaticLod(c);
+        Check(first.DefencePartners.Count == 5 && Partners().SequenceEqual(new[] { 1, 2, 3 }),
+            "two overlapping pacts count a shared ally once, in membership order");
+
+        a.Cohesion = b.Cohesion = .24f;
+        var below = AiStatecraft.AcquireDiplomaticLod(c);
+        Check(Partners().Length == 0 && below.DefencePartners.Count == 0 &&
+              first.DefencePartners.Count == 5, "two simultaneous drops suspend both pacts and retain the prior snapshot");
+        a.Cohesion = b.Cohesion = .25f;
+        var restored = AiStatecraft.AcquireDiplomaticLod(c);
+        Check(Partners().SequenceEqual(new[] { 1, 2, 3 }) && restored.DefencePartners.SetEquals(first.DefencePartners) &&
+              below.DefencePartners.Count == 0, "both pacts resume at the exact threshold without changing old results");
+        a.Cohesion = .24f;
+        Check(Partners().SequenceEqual(new[] { 1, 3 }), "only the remaining charter binds the shared members");
+        a.Cohesion = .25f;
+        b.Cohesion = .24f;
+        Check(Partners().SequenceEqual(new[] { 1, 2 }), "same-size pacts can exchange roles without keeping the wrong allies");
+    }
+
     public static void Run()
     {
         CommonFundLoans();
+        DefenceThresholds();
         var previous = Campaign.StageOverdueOverride;
         try
         {

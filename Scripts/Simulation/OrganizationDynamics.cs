@@ -114,8 +114,7 @@ public static class OrganizationDynamics
     [ThreadStatic] private static HashSet<long> _orgWarPairsScratch;
     [ThreadStatic] private static Dictionary<string, float> _foreignTrustScratch;
 
-    private static long PackPair(int a, int b) =>
-        a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
+    private static long PackPair(int a, int b) => CampaignDiplomacy.PairKey(a, b);
 
     private static HashSet<long> CollectOrgWarFacts(Campaign c, InternationalOrganization org, HashSet<int> memberSet,
         int mainLeaderId, out bool attackedByOutsider, out bool mainLeaderCivilWar)

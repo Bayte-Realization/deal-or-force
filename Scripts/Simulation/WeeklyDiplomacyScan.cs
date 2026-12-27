@@ -36,12 +36,7 @@ public static partial class AiStatecraft
     internal static int WeeklyPairWalks(Campaign campaign) =>
         campaign is not null && WeeklyScans.TryGetValue(campaign, out var memory) ? memory.Walks : 0;
 
-    static long WeeklyPairKey(int a, int b)
-    {
-        var low = a < b ? a : b;
-        var high = a < b ? b : a;
-        return ((long)low << 32) | (uint)high;
-    }
+    static long WeeklyPairKey(int a, int b) => CampaignDiplomacy.PairKey(a, b);
 
     /// <summary>
     /// The border, opinion and stance recorded at the last walk of this pair. A pair that

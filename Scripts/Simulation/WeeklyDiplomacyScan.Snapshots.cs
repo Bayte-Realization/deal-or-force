@@ -19,7 +19,7 @@ public static partial class AiStatecraft
         public CoastVersion Coast;
         public HashSet<int> GreatPowers;
         public HashSet<int> NationsAtWar;
-        public HashSet<long> DefencePartners;
+        public IReadOnlySet<long> DefencePartners;
         public HashSet<int> PlayerSphere;
         public ProvinceTopology SeaMap;
         public float SeaThreshold = -1f;
@@ -47,7 +47,7 @@ public static partial class AiStatecraft
         public ProvinceTopology SeaMap;
         public HashSet<int> GreatPowers;
         public HashSet<int> NationsAtWar;
-        public HashSet<long> DefencePartners;
+        public IReadOnlySet<long> DefencePartners;
         public SeaZonePairs SeaZoneNeighbors;
         public HashSet<int> PlayerSphere;
     }
@@ -198,22 +198,10 @@ public static partial class AiStatecraft
         in DefenceVersion defence)
     {
         if (state.DefencePartners is not null && state.Defence == defence) return;
-        InternationalOrganizations.WarmDefencePartners(c);
-        var partners = new HashSet<long>(PairKeyComparer.Instance);
-        if (defence.Enabled)
-            foreach (var group in c.Organizations) AddDefencePartners(group, partners);
-        state.DefencePartners = partners;
+        state.DefencePartners = defence.Enabled
+            ? InternationalOrganizations.DefencePairs(c)
+            : new HashSet<long>(PairKeyComparer.Instance);
         state.Defence = defence;
-    }
-
-    private static void AddDefencePartners(InternationalOrganization group, HashSet<long> partners)
-    {
-        if (group.Dissolved || group.Cohesion < .25f) return;
-        if (InternationalOrganizations.Charter(group.CharterId) is not { Defence: true }) return;
-        var members = group.Members;
-        for (int i = 0; i < members.Count; i++)
-            for (int j = i + 1; j < members.Count; j++)
-                partners.Add(WeeklyPairKey(members[i], members[j]));
     }
 
     private static void RefreshMaritimeLinks(Campaign c, DiplomaticLodState state, float threshold)

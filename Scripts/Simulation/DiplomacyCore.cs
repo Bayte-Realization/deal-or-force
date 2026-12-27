@@ -215,6 +215,9 @@ internal sealed class PairKeyComparer : IEqualityComparer<long>
 
 public static class CampaignDiplomacy
 {
+    internal static long PairKey(int a, int b) =>
+        a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
+
     public static DiplomaticRelation Get(Campaign campaign, int a, int b)
     {
         if (a == b || a < 0 || b < 0) return null;
@@ -245,9 +248,7 @@ public static class CampaignDiplomacy
     public static DiplomaticRelation Peek(Campaign campaign, int a, int b)
     {
         if (a == b || a < 0 || b < 0) return null;
-        var low = Math.Min(a, b);
-        var high = Math.Max(a, b);
-        var key = ((long)low << 32) | (uint)high;
+        var key = PairKey(a, b);
         return campaign.Relations.TryGetValue(key, out var relation) ||
                campaign.DormantRelations.TryGetValue(key, out relation)
             ? relation
@@ -264,9 +265,7 @@ public static class CampaignDiplomacy
     {
         awake = false;
         if (a == b || a < 0 || b < 0) return null;
-        var low = Math.Min(a, b);
-        var high = Math.Max(a, b);
-        var key = ((long)low << 32) | (uint)high;
+        var key = PairKey(a, b);
         if (campaign.Relations.TryGetValue(key, out var relation)) { awake = true; return relation; }
         return campaign.DormantRelations.TryGetValue(key, out relation) ? relation : null;
     }
