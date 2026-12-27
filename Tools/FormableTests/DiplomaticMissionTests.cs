@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text.Json;
 using DealOrForce.Simulation;
+using DealOrForce.Simulation.Shell;
 
 static class DiplomaticMissionTests
 {
@@ -22,8 +23,58 @@ static class DiplomaticMissionTests
     { for(var day=start;day<=end;day++){ DomesticCrisesTests.Day(c,day); OpinionSystem.Tick(c); } }
     static ImproveRelationsCommand Start(Campaign c,Nation n,Nation other)
     { var cmd=new ImproveRelationsCommand { IssuerId=n.Id,TargetId=other.Id }; cmd.Apply(c); return cmd; }
+    private static void WatchMission()
+    {
+        var (world, us, them) = World();
+        Check(DiplomaticWatch.Rows(world, us).Count == 0 && world.Relations.Count == 0, "an empty watch leaves dormant diplomacy alone");
+        world.Defines.DiplomaticMissionOpinionCap = 2.4f;
+        Check(Start(world, us, them).Changed, "a real mission can be watched");
+        var pair = CampaignDiplomacy.Peek(world, us.Id, them.Id);
+        var before = CampaignFingerprint.Of(world);
+        MissionForecast Quote() => DiplomaticOutreach.Forecast(world, us, them).Value;
+        var initial = Quote();
+        var row = DiplomaticWatch.Rows(world, us).Single();
+        Check(initial is { Duration:180, NextPaymentIn:7, DaysToLimit:21, Goodwill:0, ShortOfFunds:false },
+            $"decay postpones the cap beyond two nominal payments ({initial})");
+        Check(row.TargetId == them.Id && row.RouteKind == "DiplomaticWork" && row.Title == them.DisplayName &&
+            row.Value == Loc.Format("watch.opinion", pair.Opinion) && row.Hint.Contains("21") && row.Fraction == 0 &&
+            DiplomaticWatch.Rows(world, them).Count == 0 && CampaignFingerprint.Of(world) == before,
+            "watching and pricing neither leak the other side's commitments nor mutate the campaign");
+        Days(world, 1, 14);
+        Check(Quote() is { Goodwill: > 2 and < 2.4f, DaysToLimit:7, Elapsed:14 } &&
+            DiplomaticWatch.Rows(world, us).Single().Fraction == 14f/180, "elapsed time and next instalment follow paid weeks");
+        Days(world,15,21);
+        Check(Quote().DaysToLimit == 0, "the live mission reaches its projected maximum on the stated day");
+        us.PoliticalPoints = 0;
+        Check(Quote().ShortOfFunds && DiplomaticWatch.Rows(world, us).Single().Severity == ShellAlertSeverity.Warning,
+            "a missed payment is flagged before the mission ends");
+        Days(world,22,28);
+        Check(DiplomaticWatch.Rows(world, us).Count == 0, "a lapsed mission leaves no ghost row");
+
+        var (shortWorld, sender, target) = World();
+        shortWorld.Defines.DiplomaticMissionDays = 14;
+        Check(Start(shortWorld, sender, target).Changed, "short campaign rule accepted");
+        var shortQuote = DiplomaticOutreach.Forecast(shortWorld, sender, target).Value;
+        Check(shortQuote is { DaysToLimit: -1, Peak: > 1 and < 1.3f }, "expiry day is not an extra payment or a fictitious ETA");
+        Days(shortWorld,1,7);
+        Check(DiplomaticOutreach.Forecast(shortWorld, sender, target).Value.NextPaymentIn == -1, "there is no bill on the expiry date");
+        Days(shortWorld,8,14);
+        pair = CampaignDiplomacy.Get(shortWorld, sender.Id, target.Id);
+        pair.Stance = DiplomaticStance.Allied;
+        pair.AllianceReaffirmedDay = -10000;
+        Check(AlliancePrograms.Start(shortWorld, sender, target, "coordination"), "funded joint programme starts");
+        Days(shortWorld,15,19);
+        AlliancePrograms.Pause(shortWorld);
+        var paused = DiplomaticWatch.Rows(shortWorld, target).Single();
+        Days(shortWorld,20,23);
+        Check(paused.TargetId == sender.Id && paused.Fraction > 0 && paused.Value == Loc.Get("watch.paused") &&
+            DiplomaticWatch.Rows(shortWorld, sender).Single().Fraction == paused.Fraction,
+            "partners see the same frozen programme clock");
+    }
+
     public static void Run()
     {
+        WatchMission();
         var(c,n,other)=World();
         var fp=CampaignFingerprint.Of(c); var rng=c.Random.State;
         Check(DiplomaticOutreach.Refusal(c,n.Id,other.Id).Length==0 && DiplomaticOutreach.Description(c,n.Id,other.Id).Contains("180"),"preview exposes duration, price and availability");

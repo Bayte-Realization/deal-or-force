@@ -15,7 +15,7 @@ internal sealed partial class ShellAlertColumnView
     private Button _briefingToggle, _briefingMail, _briefingLog, _dispatchRestore;
     private Label _briefingHeading, _briefingLead, _briefingLogTitle, _briefingLogCount;
     private InboxButtonFace _briefingMailFace;
-    private bool _briefingOpen;
+    private bool _briefingOpen, _briefingHasDiplomacy;
     private int _archiveCount = -1;
     private string _archiveLanguage = "";
 
@@ -111,6 +111,7 @@ internal sealed partial class ShellAlertColumnView
     {
         _briefingOpen = !_briefingOpen;
         if (!_briefingOpen) _outlinerOpen = _moreOpen = false;
+        else if (_briefingHasDiplomacy) _outlinerOpen = true;
         _localMutationRev++;
         _hasSnapHash = _hasPreSnapHash = false;
         Refresh();
@@ -156,6 +157,7 @@ internal sealed partial class ShellAlertColumnView
         ApplyBriefingLayout();
         RefreshArchiveCount();
         if (!_briefingToggle.Visible) return;
+        _briefingHasDiplomacy = snap.OutlinerGroups.Count > 0 && snap.OutlinerGroups[0].TopicKey == "diplomatic_work";
         var total = snap.Alerts.Count + snap.Rest.Count;
         var top = snap.Alerts.Count == 0 ? null : snap.Alerts[0];
         _briefingHeading.Text = (_briefingOpen ? "▴ " : "▾ ") + Loc.Format("dispatch.inbox.matters", total);

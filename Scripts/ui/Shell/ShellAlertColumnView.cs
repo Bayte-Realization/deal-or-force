@@ -509,8 +509,8 @@ internal sealed partial class ShellAlertColumnView
         for (var gi = 0; gi < snap.OutlinerGroups.Count; gi++)
         {
             var g = snap.OutlinerGroups[gi]; hc.Add(g.Rows.Count);
-            for (var ri = 0; ri < g.Rows.Count; ri++)
-            { var r = g.Rows[ri]; hc.Add(r.TopicKey); hc.Add(r.Value); }
+            hc.Add(g.Title);
+            for (var ri = 0; ri < g.Rows.Count; ri++) hc.Add(g.Rows[ri]);
         }
         var snapHash = hc.ToHashCode();
         if (_hasSnapHash && _lastSnapHash == snapHash)
@@ -538,7 +538,7 @@ internal sealed partial class ShellAlertColumnView
         var promptHash = HashCode.Combine(
             HashCode.Combine(player?.Id ?? -1, isObs, _outlinerOpen, nextHints, Loc.Language, _profile?.Compact ?? false, _profile?.TouchMode ?? false, _inboxBar.LastCount),
             HashCode.Combine(world.ElapsedDays, world.WarRevision, world.PendingEvents.Count, _viewedAlerts.Count, _localMutationRev));
-        var preHash = HashCode.Combine(promptHash, world.MapRevision, world.Armies.Count, movCount);
+        var preHash = HashCode.Combine(promptHash, world.MapRevision, world.Armies.Count, movCount, world.StrategicRevision);
         if (!inboxChanged && _hasPreSnapHash && _lastPreSnapHash == preHash) return false;
         // In a war at speed 4 and above the map and the armies change on most refreshes, and each rebuild was about a
         // millisecond and 120 KB on a computer. Those two wait up to a second; a new day, a war, an event, anything the
@@ -574,7 +574,10 @@ internal sealed partial class ShellAlertColumnView
         var totalRows = 0;
         for (var i = 0; i < snap.OutlinerGroups.Count; i++) totalRows += snap.OutlinerGroups[i].Rows.Count;
         _outlinerTopRule.Visible = _alertRows.GetChildCount() > 0;
-        _outlinerCountLabel.Text = totalRows > 0
+        var diplomacy = snap.OutlinerGroups.FirstOrDefault(g => g.TopicKey == "diplomatic_work")?.Rows.Count ?? 0;
+        _outlinerCountLabel.Text = !_outlinerOpen && diplomacy > 0
+            ? Loc.Format("watch.folded", totalRows, diplomacy)
+            : totalRows > 0
             ? $"{Loc.Get("Watching")} · {totalRows}"
             : Loc.Get("Watching");
         _outlinerArrowLabel.Text = _outlinerOpen ? "▾" : "▸";
@@ -585,7 +588,7 @@ internal sealed partial class ShellAlertColumnView
 
         var compact = _profile?.Compact ?? false;
         EnsureRowStyles();
-        var rendered = 0;
+        var rowHeight = 0f;
 
         foreach (var grp in snap.OutlinerGroups)
         {
@@ -610,29 +613,16 @@ internal sealed partial class ShellAlertColumnView
 
             foreach (var row in grp.Rows)
             {
-                var captured = row;
-                var rb = MakeRowButton("", compact ? 24 : 28);
-                rb.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); RouteTopic(captured.RouteKind, captured.TargetId); };
-
-                var rh = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-                rh.AddThemeConstantOverride("separation", 6);
-                rh.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-                rh.OffsetLeft = 4; rh.OffsetRight = -4;
-                rb.AddChild(rh);
-
-                rh.AddChild(MakeLabel(row.Title, "shell.sans", compact ? 11 : 13, "shell.paper", clip: true, expand: true));
-                rh.AddChild(MakeLabel(row.Value, "shell.sans", compact ? 11 : 12, "shell.paper_muted", tabular: true, align: HorizontalAlignment.Right));
-                _outlinerRows.AddChild(rb);
-                rendered++;
+                rowHeight += AddWatchRow(row, compact) + (compact ? 2 : 3);
             }
         }
 
         // Cap visible scroll viewport height so open Outliner never collides with the bottom-right Minimap or MapBar!
         var prof = _profile ?? _ctx.ResolveViewportProfile(atWar: false);
         var inboxH = BriefingHeight(compact);
-        var availBelowAlerts = Math.Max(72f, ColumnHeight(prof) - inboxH - MattersHeight(snap) - 46f);
+        var availBelowAlerts = Math.Max(diplomacy > 0 ? 86f : 72f, ColumnHeight(prof) - inboxH - MattersHeight(snap) - 46f);
         var maxVisibleH = Math.Min(prof.TouchMode ? 136f : (compact ? 148f : 196f), availBelowAlerts);
-        var estH = Math.Min(maxVisibleH, rendered * (compact ? 26f : 31f) + snap.OutlinerGroups.Count * 22f + 10f);
+        var estH = Math.Min(maxVisibleH, rowHeight + snap.OutlinerGroups.Count * 22f + 10f);
         _outlinerScroll.CustomMinimumSize = new Vector2(0, estH);
     }
 
@@ -741,6 +731,11 @@ internal sealed partial class ShellAlertColumnView
 
     private void RouteTopic(string screen, int targetId)
     {
+        if (screen == "DiplomaticWork")
+        {
+            if (_ctx.World?.NationById(targetId) is { } partner) _ctx.OpenDiplomacyFor?.Invoke(partner);
+            return;
+        }
         if (screen == "Space") { _ctx.TogglePause?.Invoke(); return; }
         if (screen is "Wars" or "War") { _ctx.OpenWarLedger?.Invoke(); if (targetId >= 0) _ctx.ShowWarDetail?.Invoke(targetId); return; }
         if (screen == "Movements") { _ctx.OpenObservedMovement?.Invoke(targetId); return; }

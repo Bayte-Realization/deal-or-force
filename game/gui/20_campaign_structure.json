@@ -1,7 +1,7 @@
 {
   "campaign": {
     "top_stats":["TREASURY","DEBT","BALANCE","GDP","INFLATION","POPULATION","STABILITY","MANPOWER","ARMY XP","AIR XP","NAVY XP","POLITICAL CAPITAL"],
-    "outliner_order":["FIRST STEPS","WORLD","WARS","BATTLES","NAVY","WATCHLIST","MARKET","CONSTRUCTION"],
+    "outliner_order":["FIRST STEPS","DIPLOMACY","WORLD","WARS","BATTLES","NAVY","WATCHLIST","MARKET","CONSTRUCTION"],
     "hidden_outliner":[],
     "navigation": [
       {"screen": "Situation", "label": "Situation room", "short": "Situation", "group": "COUNTRY", "icon": "ledger", "help": "Inspect causes, consequences and available responses."},

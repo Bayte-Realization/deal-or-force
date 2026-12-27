@@ -251,6 +251,7 @@ public partial class DealOrForceGame
         FlushAlerts();
 
         AddFirstStepsToOutliner();
+        AddDiplomaticWatch(player);
 
         AddOutlinerHeader("WORLD");
         // This rail is rebuilt, not appended. Read a bounded snapshot rather than a delta:
@@ -730,6 +731,7 @@ public partial class DealOrForceGame
     /// </summary>
     private void DrawBriefStrategicHud(Nation player)
     {
+        var watchingDiplomacy = AddDiplomaticWatch(player);
         var lines = StrategicHudBrief.Read(_campaign, player);
         _alertsDrawn = lines.Count > 0;
         foreach (var line in lines)
@@ -758,7 +760,7 @@ public partial class DealOrForceGame
                 news.CustomMinimumSize = new Vector2(0, 28);
             }
         }
-        if (lines.Count == 0 && headlines.Count == 0)
+        if (!watchingDiplomacy && lines.Count == 0 && headlines.Count == 0)
         {
             var quiet = Fixed(Title(Tr(StrategicHudBrief.QuietSentence), 12, Ui.Colour("text.faint")));
             quiet.Name = "HudBriefQuiet";

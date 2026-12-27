@@ -232,10 +232,12 @@ public static class ConstructionQueue
     /// is not forecast: while the first site cannot be paid nothing can be promised (Funded false,
     /// days -1), because the queue does not move until money comes.
     /// </summary>
-    public static List<Estimate> Schedule(Campaign campaign, Nation nation)
+    public static List<Estimate> Schedule(Campaign campaign, Nation nation) =>
+        Schedule(campaign, nation, Sites(campaign, nation), int.MaxValue);
+
+    internal static List<Estimate> Schedule(Campaign campaign, Nation nation, List<ConstructionProject> sites, int limit)
     {
         var result = new List<Estimate>();
-        var sites = Sites(campaign, nation);
         if (sites.Count == 0) return result;
         var funded = !FrozenForMoney(campaign, nation);
         // A ceiling below what the worked sites cost slows them all by the same share: an estimate,
@@ -244,9 +246,10 @@ public static class ConstructionQueue
         var ceiling = WeeklyCeiling(campaign, nation);
         var paid = due > 0f && ceiling < due ? MathF.Max(0.02f, ceiling / due) : 1f;
         var pace = MathF.Max(0.01f, ConstructionCost.Pace(campaign, nation) * paid);
-        var slots = new float[Math.Max(1, ConstructionCost.WorkingSites(campaign, nation))];
+        var slots = new float[limit == 1 ? 1 : Math.Max(1, ConstructionCost.WorkingSites(campaign, nation))];
         foreach (var site in sites)
         {
+            if (result.Count >= limit) break;
             if (!funded) { result.Add(new Estimate(site, -1, -1, false)); continue; }
             var free = 0;
             for (var i = 1; i < slots.Length; i++) if (slots[i] < slots[free]) free = i;

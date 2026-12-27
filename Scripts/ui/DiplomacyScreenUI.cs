@@ -407,6 +407,7 @@ public partial class DealOrForceGame
 
         _diplomacyImproveButton = AddDiplomacyAction("INFLUENCE", "Improve relations",
             ImproveDiplomacyRelations, primary: true);
+        _diplomacyImproveButton.Name = "DiplomaticMissionOrder";
         _diplomacyImproveButton.TooltipText = Ui.Tip(Tr(
             "A diplomatic mission: money for goodwill. It costs treasury, it may be sent once a " +
             "fortnight to the same country, and what it buys is remembered, not permanent."));

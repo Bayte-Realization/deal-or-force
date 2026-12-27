@@ -36,7 +36,12 @@ public sealed record ShellOutlinerRow(
     string Value,
     ShellAlertSeverity Severity,
     string RouteKind,
-    int TargetId);
+    int TargetId)
+{
+    public string Detail { get; init; } = "";
+    public string Hint { get; init; } = "";
+    public float Fraction { get; init; } = -1;
+}
 
 public sealed record ShellOutlinerGroup(
     string TopicKey,
@@ -261,6 +266,9 @@ public static class ShellAlerts
         IReadOnlySet<Commodity> watchedGoods)
     {
         var groups = new List<ShellOutlinerGroup>();
+        var diplomatic = DiplomaticWatch.Rows(campaign, nation);
+        if (diplomatic.Count > 0)
+            groups.Add(new("diplomatic_work", Loc.Get("watch.diplomacy"), diplomatic));
 
         // Wars group (deduplicated against "war:<id>" alert rows)
         var warRows = new List<ShellOutlinerRow>();
@@ -297,13 +305,21 @@ public static class ShellAlerts
         if (sites.Count > 0 && !activeAlertTopics.Contains("construction"))
         {
             var lead = sites[0];
-            var siteName = Loc.Get(lead.Building.ToString());
+            var siteName = Loc.Get(BuildingEraPresentation.Definition(campaign, lead.Building).Name);
+            var same = sites.Count(s => s.Building == lead.Building);
+            var forecast = ConstructionQueue.Schedule(campaign, nation, sites, 1)[0];
+            var region = campaign.StateByMapIndex(lead.StateMapIndex)?.DisplayName ?? "";
             var rows = new List<ShellOutlinerRow>
             {
                 new("outliner:construction:lead", "construction",
-                    sites.Count > 1 ? $"{siteName} x{sites.Count}" : siteName,
+                    same > 1 ? $"{siteName} ×{same}" : siteName,
                     Fmt.Pc($"{Math.Clamp(lead.Progress * 100f, 0f, 100f):0}%"),
                     ShellAlertSeverity.Important, "Economy", -1)
+                {
+                    Detail = forecast.Funded ? Loc.Format("watch.site.eta", region, forecast.FinishDays)
+                        : Loc.Format("watch.site.frozen", region),
+                    Hint = ConstructionQueue.When(forecast), Fraction = Math.Clamp(lead.Progress, 0, 1)
+                }
             };
             groups.Add(new("construction", Loc.Get("Construction"), rows));
         }

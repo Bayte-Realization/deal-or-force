@@ -227,13 +227,16 @@ public static class OpinionSystem
         return OpinionCatalog.TryFind(reason.Id, out var item) ? WeightOf(campaign, reason, item) : 0f;
     }
 
-    private static float WeightOf(Campaign campaign, OpinionReason reason, in OpinionModifierDefinition item)
+    private static float WeightOf(Campaign campaign, OpinionReason reason, in OpinionModifierDefinition item) =>
+        WeightAt(campaign?.ElapsedDays ?? 0, reason, item);
+
+    internal static float WeightAt(int day, OpinionReason reason, in OpinionModifierDefinition item)
     {
         var value = item.Opinion * Math.Max(1, reason.Stacks) * (reason.Scale <= 0f ? 1f : reason.Scale);
         if (!item.Decays || item.Days <= 0 || reason.ExpiresDay <= 0) return value;
 
         var life = Math.Max(1, reason.ExpiresDay - reason.GrantedDay);
-        var left = Math.Max(0, reason.ExpiresDay - campaign.ElapsedDays);
+        var left = Math.Max(0, reason.ExpiresDay - day);
         return value * (left / (float)life);
     }
 

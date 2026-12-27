@@ -1,4 +1,5 @@
 using DealOrForce.Simulation;
+using DealOrForce.Simulation.Shell;
 using Godot;
 
 namespace DealOrForce;
@@ -22,8 +23,24 @@ public partial class DealOrForceGame
         var issuer = _campaign.Player.Id;
         var command = new ImproveRelationsCommand { IssuerId = issuer, TargetId = target.Id,
             Active = DiplomaticOutreach.Of(CampaignDiplomacy.Peek(_campaign,issuer,target.Id),issuer) is null };
-        _campaign.Commands.Enqueue(command); _campaign.Commands.ApplyAll(_campaign);
+        CommitImmediateCampaignCommand(command);
         return command.Changed ? Tr(command.Active ? "Diplomatic mission dispatched. Goodwill grows gradually, not immediately."
             : "Diplomatic mission recalled. No further weekly payments.") : command.Refusal;
+    }
+
+    private bool AddDiplomaticWatch(Nation player)
+    {
+        var rows = DiplomaticWatch.Rows(_campaign, player);
+        if (rows.Count == 0) return false;
+        AddOutlinerHeader("DIPLOMACY");
+        foreach (var row in rows)
+        {
+            var button = AddOutlinerButton("", () =>
+            {
+                if (_campaign.NationById(row.TargetId) is { } partner) OpenDiplomacyScreenFor(partner);
+            }, row.Hint);
+            WatchLine.Fill(button, row, true, PresentationFonts.For("shell.sans"));
+        }
+        return true;
     }
 }

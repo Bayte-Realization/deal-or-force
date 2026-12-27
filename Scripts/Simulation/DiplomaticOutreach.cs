@@ -37,7 +37,7 @@ public sealed partial class DiplomaticRelation
     public DiplomaticMission MissionByA, MissionByB;
 }
 
-public static class DiplomaticOutreach
+public static partial class DiplomaticOutreach
 {
     /// <summary>One read-only AI candidate scan, ending at its first successful move.
     /// The number of missions is the campaign's own census, not a fresh walk of every
@@ -199,9 +199,16 @@ public static class DiplomaticOutreach
     public static string Description(Campaign c, int issuer, int target)
     {
         var mission = Of(CampaignDiplomacy.Peek(c, issuer, target), issuer);
-        if (mission is not null) return Loc.Format(
-            "Mission in progress: {0} days left, {1} paid weeks. Weekly: {2:0.##} political credit and {3}. Recall stops future payments; earned goodwill fades normally.",
-            Math.Max(0, mission.EndsDay - c.ElapsedDays), mission.PaidWeeks, mission.WeeklyPoliticalCost, Fmt.Money(mission.WeeklyCash));
+        if (mission is not null)
+        {
+            var text = Loc.Format(
+                "Mission in progress: {0} days left, {1} paid weeks. Weekly: {2:0.##} political credit and {3}. Recall stops future payments; earned goodwill fades normally.",
+                Math.Max(0, mission.EndsDay - c.ElapsedDays), mission.PaidWeeks, mission.WeeklyPoliticalCost, Fmt.Money(mission.WeeklyCash));
+            if (Forecast(c, c.NationById(issuer), c.NationById(target)) is { } forecast)
+                text += "\n" + Loc.Format("watch.gain", forecast.Goodwill, forecast.Limit)
+                    + "\n" + ForecastHint(forecast, mission, includeBill: false);
+            return text;
+        }
         if (!c.Defines.DiplomaticMissionsEnabled) return Loc.Get("Legacy diplomacy: an immediate treasury-funded overture.");
         var d = c.Defines;
         var payer = c.NationById(issuer);
@@ -259,8 +266,7 @@ public static class DiplomaticOutreach
         { c.Chronicle.Record(c,"diplomatic_mission_ended",issuer,r.Other(issuer),isPublic:false); c.MarkStrategicChange(); return false; }
         { var ledgerBefore = n.Treasury; n.PoliticalPoints -= mission.WeeklyPoliticalCost; n.Treasury -= mission.WeeklyCash; MoneyLedger.Book(n, MoneyFlow.Diplomacy, n.Treasury - ledgerBefore); }
         mission.LastPaidDay = c.ElapsedDays; mission.PaidWeeks++;
-        var friction = (1 - Math.Clamp(PoliticsCore.IdeologicalDistance(n,other),0,1) * .65f) *
-            (1 - Math.Clamp(r.Tension / 100f,0,1) * .6f);
+        var friction = MissionEfficiency(n, other, r);
         var definition = OpinionCatalog.Find("diplomatic_outreach");
         if (definition is { Opinion: > 0 } reason)
         {
