@@ -902,7 +902,6 @@ public sealed partial class Campaign
     public static Campaign CreateBootstrap(int seed, IEnumerable<string> scenarioRoots = null, IReadOnlyDictionary<string, bool> startSwitches = null)
     {
         var campaign = ScenarioCatalog.CreateBaseCampaign(seed, "", startSwitches);
-        campaign.MapId = MapCatalog.ActiveMapId;
         var entry = ScenarioLibrary.Discover(scenarioRoots ?? Array.Empty<string>(), null)
             .FirstOrDefault(e => string.Equals(e.Id, campaign.ScenarioId, StringComparison.OrdinalIgnoreCase));
         campaign.SkinOverlay = entry?.Skin ?? "";

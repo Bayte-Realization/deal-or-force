@@ -869,7 +869,7 @@ public static class ScenarioWorldBuilder
     /// <summary>The scenario's own province rows: its <c>ownership</c> file, or every table in its history/provinces folder.</summary>
     private static int LayRows(Campaign campaign, ProvinceTopology topology, ushort[] controllers, ScenarioWorld world, List<string> errors)
     {
-        // A new campaign can still carry the default ID until its map is attached.
+        // Rows target the actual raster. Saved campaigns may be converting between packs.
         var active = MapCatalog.ActiveMapId;
         var laid = 0;
         foreach (var table in BorderTables(campaign, world, active, errors))

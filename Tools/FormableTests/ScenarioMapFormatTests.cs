@@ -75,11 +75,14 @@ public static class ScenarioMapFormatTests
         if (!keepCatalogs) ProvinceOwnership.ResetCatalog();
         var entry = ScenarioLibrary.Discover(Array.Empty<string>(), "").First(e => e.Id == "1986");
         var campaign = ScenarioLibrary.Create(entry, 1986);
+        Check(campaign.MapId == mapId, $"{mapId}: the generator labels the campaign before first attachment");
         new ModLoader().ApplyCampaignData(campaign);
         Check(ScenarioCatalog.LastWorldErrors.Count == 0, $"{mapId}: 1986 builds without a complaint: " + string.Join("; ", ScenarioCatalog.LastWorldErrors.Take(5)));
         Check(ScenarioWorldCheck.AttachMap(campaign, out var message), $"{mapId}: the map attaches: " + message);
         built = campaign;
         var map = campaign.ProvinceMap;
+        Check(campaign.MapId == MapCatalog.MapIdForProvinceCount(campaign.MapId, map.ProvinceCount),
+            $"{mapId}: the archive will keep the generated map id");
         var stats = new Stats { Provinces = map.ProvinceCount };
         int OwnerAt(float longitude, float latitude)
         {

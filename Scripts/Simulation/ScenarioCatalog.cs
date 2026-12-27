@@ -273,7 +273,9 @@ public static class ScenarioCatalog
         // And the scenario's own replace_paths and exclude_paths, while it is the world; none for 2024.
         LastWorldErrors.AddRange(ModOverlayPolicy.SetScenarioLayer(ScenarioLibrary.LayerOf(described?.Manifest)));
 
-        var campaign = new Campaign(seed);
+        // The map is part of the campaign identity, including in the workshop
+        // and in headless worlds before a globe or save file exists.
+        var campaign = new Campaign(seed) { MapId = MapCatalog.ActiveMapId };
         if (world is not null) PrepareOwnWorld(campaign, world, LastWorldErrors);
         if (scenarioSwitches is { Count: > 0 }) MechanicPlan.ApplyAtCreation(campaign, scenarioSwitches, players: false);
         if (startSwitches is { Count: > 0 }) MechanicPlan.ApplyAtCreation(campaign, startSwitches);
