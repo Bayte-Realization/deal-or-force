@@ -7,8 +7,8 @@ namespace DealOrForce;
 
 public partial class ExportVerification
 {
-    // Do not refresh the layout from this probe. A forced layout redraws the
-    // canvas, hiding lag between 3D counters and their cached 2D leaders.
+    // The normal run isolates cached ink. The optional reflow run also
+    // catches slot changes while the camera is in motion.
     private async Task VerifySupportPan(GlobePresentation globe, int firstId, bool flat,
         float latitude, float longitude, float distance)
     {
@@ -18,6 +18,7 @@ public partial class ExportVerification
         var idle = globe.IsProcessing();
         int frames = 0, pairs = 0, missed = 0, redraws = 0;
         float worst = 0, drift = 0, movement = 0;
+        var repeatLayout = System.Environment.GetEnvironmentVariable("DOF_SUPPORT_REFLOW") == "1";
         void RecordInk()
         {
             globe.VerificationSupportTethers(firstId, drawn);
@@ -37,6 +38,7 @@ public partial class ExportVerification
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                 float pan = (step <= 12 ? step : 24 - step) * .028f;
                 globe.VerificationSupportCamera(latitude + pan * .4f, longitude + pan, distance);
+                if (repeatLayout) globe.VerificationRepeatSupportLayout();
                 await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
                 globe.VerificationSupportTethers(firstId, live);
                 frames++;
@@ -51,7 +53,10 @@ public partial class ExportVerification
                     var error = Math.Max(current.Anchor.DistanceTo(shown.Anchor), current.End.DistanceTo(shown.End));
                     worst = Math.Max(worst, error);
                     var travel = current.Anchor - previous.Anchor;
-                    drift = Math.Max(drift, (current.End - previous.End - travel).Length());
+                    var shift = (current.End - previous.End - travel).Length();
+                    if (shift >= 1 && shift > drift)
+                        GD.Print($"SUPPORT_JUMP id={id} step={step} delta={shift:F2} before={previous} after={current}");
+                    drift = Math.Max(drift, shift);
                     movement += travel.Length();
                 }
                 (before, live) = (live, before);
@@ -63,14 +68,16 @@ public partial class ExportVerification
             globe.SetProcess(idle);
         }
         GD.Print(FormattableString.Invariant($"SUPPORT_PAN flat={flat} distance={distance} frames={frames} draws={redraws} comparisons={pairs} missing={missed} movement={movement:F2} worst={worst:F3} relative={drift:F3}"));
-        Check(pairs >= frames && missed == 0 && movement > 1, "pan measures visible displaced formations on every moving frame");
+        Check(pairs == frames * 3 && missed == 0 && movement > 1,
+            "all three displaced formations stay visible on every moving frame");
         Check(worst < .5f && drift < 1f, "base and connector meet the projected plate throughout the camera reversal");
     }
 }
 
 public sealed partial class GlobePresentation
 {
-    internal readonly record struct SupportTether(Vector2 Anchor, Vector2 End);
+    internal readonly record struct SupportTether(Vector2 Anchor, Vector2 End,
+        Vector2 DisplayOffset, Vector3 Local, float Scale, Vector2 Size);
 
     internal void VerificationSupportTethers(int first, Dictionary<int, SupportTether> result)
     {
@@ -78,7 +85,8 @@ public sealed partial class GlobePresentation
         for (var id = first; id < first + 3; id++)
             if (_supportMapMarkers.TryGetValue(id, out var marker) && _supportLeaders.Contains(marker) &&
                 TrySupportLeader(marker, out var anchor, out var end) && anchor.DistanceTo(end) is >= 3 and <= 210)
-                result.Add(id, new(anchor, end));
+                result.Add(id, new(anchor, end, marker.DisplayOffset, marker.Plate.Position,
+                    marker.Node.Scale.X, marker.Plate.Texture.GetSize()));
     }
 
     internal void VerificationSupportCamera(float lat, float lon, float distance)

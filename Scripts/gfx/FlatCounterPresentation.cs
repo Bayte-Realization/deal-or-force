@@ -527,12 +527,15 @@ public sealed partial class GlobePresentation
         return false;
     }
 
+    private static float CounterSlotRadius(float minimumReach) =>
+        Math.Max(minimumReach, Math.Clamp(Ui.Metric("map.flat_counter_local_radius", 96), 48, 160));
+
     private bool TryFindFreeCounterOffset(Rect2 room, out Vector2 result, Func<Vector2,bool> allowed = null,
         float minimumReach = 0)
     {
         result = Vector2.Zero;
         if (!CounterRoomOccupied(room) && (allowed is null || allowed(Vector2.Zero))) return true;
-        var limit = Math.Max(minimumReach, Math.Clamp(Ui.Metric("map.flat_counter_local_radius", 96), 48, 160));
+        var limit = CounterSlotRadius(minimumReach);
         // Bounded rectangular spiral; prefer the nearest free slot on each ring.
         // Stable auxiliary-id ordering keeps base/port layout deterministic.
         for (var ring = 1; ring <= 3; ring++)

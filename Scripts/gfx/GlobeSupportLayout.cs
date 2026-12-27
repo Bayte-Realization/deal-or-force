@@ -25,6 +25,10 @@ public sealed partial class GlobePresentation
             if (marker.Node.IsVisibleInTree()) _supportLayoutOrder.Add(marker);
         if (_supportLayoutOrder.Count == 0) return;
 
+        // World sync can run before the end of _Process. A 3D anchor and
+        // a previous frame's 2D army rectangle cannot share a collision grid.
+        // The touch pass caches its camera pose and returns on a second call.
+        if (_touchArmyProfile) PositionTouchArmyCounters();
         ClearCounterRooms();
         foreach (var army in _armyStacks.Values) ReserveCounter(army.Plate);
         foreach (var fleet in _fleetNodes.Values) ReserveCounter(fleet.Plate);
@@ -53,7 +57,9 @@ public sealed partial class GlobePresentation
         SetSupportOffset(marker, Vector2.Zero, Vector3.Zero);
         if (!TryCounterScreenRoom(marker.Plate, out var room)) return;
         var origin = _camera.UnprojectPosition(marker.Node.GlobalPosition);
-        bool clear = !CounterRoomOccupied(room.Grow(2));
+        // A little more space is needed to move a displaced plate back home
+        // than to leave a plate that is already at home.
+        bool clear = !CounterRoomOccupied(room.Grow(previous == Vector2.Zero ? 2 : 4));
         if (!clear && TrySupportSlot(marker, room.Grow(3), previous, out var offset))
         {
             var target = origin + offset;
@@ -99,11 +105,13 @@ public sealed partial class GlobePresentation
         bool AtBase(Vector2 delta) => Fits(delta) && TryLocate(origin + delta, out _, out _, out _, out var id) && id == province;
         bool OnMap(Vector2 delta) => Fits(delta) && TryLocate(origin + delta, out _, out _, out _, out _);
 
-        // A one-pixel pan must not reshuffle an already separated group.
+        // The finder reserves 3 px but final projection only requires 1 px.
+        // Use that slack when retaining a slot so a sub-pixel pan or tilt
+        // does not pick a completely different side of the formation.
         offset = previous;
         float reach = Math.Min(190f, room.Size.Length() * 1.8f);
-        if (previous != Vector2.Zero && previous.LengthSquared() <= reach * reach &&
-            !CounterRoomOccupied(new Rect2(room.Position + previous, room.Size)) && OnMap(previous)) return true;
+        if (previous != Vector2.Zero && previous.Length() <= CounterSlotRadius(reach) &&
+            !CounterRoomOccupied(new Rect2(room.Position + previous, room.Size).Grow(-2)) && OnMap(previous)) return true;
         return TryFindFreeCounterOffset(room, out offset, AtBase) ||
                TryFindFreeCounterOffset(room, out offset, OnMap, reach);
     }
