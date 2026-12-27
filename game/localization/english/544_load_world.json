@@ -1,0 +1,15 @@
+{
+  "save.load.empty_host": "The host sent an empty campaign snapshot.",
+  "save.load.host_mods": "You and the host have different mods. This may cause the campaigns to diverge.",
+  "save.load.host_error": "Could not load the host’s world. {0}",
+  "save.load.incomplete": "Province control or occupation data is missing or incomplete.",
+  "save.load.no_world": "The file contains no campaign data.",
+  "save.load.count": "The save covers {0:N0} provinces. The selected map has {1:N0}. Check the map pack and active mods.",
+  "save.load.newer": "This save requires a newer version of the game.",
+  "save.load.legacy": "This save predates the current map and cannot be restored safely.",
+  "save.load.version": "This save uses map data version {0}. The game requires {1}.",
+  "save.load.empty_slot": "Save slot is empty.",
+  "save.load.different_mods": "Loaded with a different mod set. Some items may use their base game definitions.",
+  "save.load.error": "Could not load the campaign. {0}",
+  "save.load.checksum": "The saved data failed its integrity check. Try a backup copy."
+}

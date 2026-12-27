@@ -19,20 +19,7 @@ internal static class WorkshopScenarioLoader
             .ThenByDescending(e => e.Manifest is { } m && m.TryResolveStartDate(out var date, out _)
                 ? date.DayNumber : int.MinValue).ToArray();
 
-    internal static Action CaptureCatalogs()
-    {
-        var restoreHistory = ScenarioHistory.Capture();
-        var content = ScenarioContent.Folders;
-        var layer = ModOverlayPolicy.ScenarioLayer;
-        var previousMap = MapCatalog.ActiveMapId;
-        return () =>
-        {
-            MapCatalog.SetActiveMap(previousMap);
-            ModOverlayPolicy.SetScenarioLayer(layer);
-            restoreHistory();
-            ScenarioContent.Use(content);
-        };
-    }
+    internal static Action CaptureCatalogs() => new ScenarioCatalogScope().Dispose;
 
     internal static async Task<(ScenarioMapDraft, ScenarioMapSurface)> Prepare(DealOrForce.Modding.ModLoader mods,
         ScenarioEntry entry, string root, bool copy, Label status, CancellationToken token)

@@ -5,11 +5,9 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CommunityToolkit.HighPerformance;
 using CommunityToolkit.HighPerformance.Buffers;
 using ZLinq;
 
@@ -514,263 +512,6 @@ public static partial class SaveSystem
         }
     }
 
-    /// <summary>Compact authoritative snapshot used for joining and resynchronising LAN peers.</summary>
-    public static byte[] ExportNetworkSnapshot(Campaign campaign, string modFingerprint)
-    {
-        campaign?.FinishStep();
-        if (campaign?.Player is null || campaign.ProvinceMap is null || campaign.ProvinceController is null ||
-            campaign.ProvinceOccupation is null) return Array.Empty<byte>();
-        var payload = CampaignSave.Capture(campaign, modFingerprint ?? "");
-        payload.DeferredDecisions = null;
-        if (campaign.Batches.Serial > 0) payload.NetworkBatches = campaign.Batches;
-        SaveStringTable.Use(payload.StringTable);
-
-        using var jsonBuffer = new ArrayPoolBufferWriter<byte>(DefaultIoBufferBytes);
-        var writerOptions = new JsonWriterOptions
-        {
-            Encoder = JsonOptions.Encoder,
-            MaxDepth = JsonOptions.MaxDepth
-        };
-        using (var writer = new Utf8JsonWriter(jsonBuffer, writerOptions))
-            JsonSerializer.Serialize(writer, payload, JsonOptions);
-
-        using var compressedBuffer = new ArrayPoolBufferWriter<byte>(Math.Max(ScanIoBufferBytes, jsonBuffer.WrittenCount / 4));
-        using (var gzip = new GZipStream(compressedBuffer.AsStream(), CompressionLevel.Fastest, leaveOpen: true))
-            gzip.Write(jsonBuffer.WrittenSpan);
-        return compressedBuffer.WrittenSpan.ToArray();
-    }
-
-    public static SaveLoadResult ImportNetworkSnapshot(byte[] compressed, string activeModFingerprint)
-    {
-        if (compressed is null || compressed.Length == 0)
-            return new SaveLoadResult(null, null, "The host sent an empty campaign snapshot.");
-        try
-        {
-            var json = DecodeJson(compressed);
-            SaveStringTable.Use(ScanStringTable(json));
-            var payload = JsonSerializer.Deserialize<CampaignSave>(json.AsSpan(), JsonOptions);
-            CarryOverCuts(payload);
-            if (payload is null || payload.FormatVersion != FormatVersion ||
-                !string.Equals(payload.MapDataVersion, MapDataVersion, StringComparison.Ordinal) ||
-                payload.ProvinceCount <= 0 || payload.ProvinceController.Length != payload.ProvinceCount + 1 ||
-                payload.ProvinceOccupation.Length != payload.ProvinceCount + 1)
-                return new SaveLoadResult(null, null, "Host campaign uses incompatible save or map data.");
-            var requestedMapId = MapCatalog.MapIdForProvinceCount(
-                MapCatalog.ResolveSaveMapId(payload.MapId, payload.ProvinceCount, MapCatalog.ActiveMapId), payload.ProvinceCount);
-            if (!string.IsNullOrWhiteSpace(requestedMapId))
-            {
-                if (!MapCatalog.IsAvailable(requestedMapId))
-                    return new SaveLoadResult(null, null,
-                        Loc.Format("This save requires map pack '{0}', which is not available.", requestedMapId));
-                MapCatalog.SetActiveMap(requestedMapId);
-                payload.MapId = requestedMapId;
-            }
-            var campaign = payload.Restore();
-            if (payload.NetworkBatches is not null) campaign.Batches = payload.NetworkBatches;
-            ScenarioWorldBuilder.ReapplyDemography(campaign);
-            var warning = string.Equals(payload.ModFingerprint ?? "", activeModFingerprint ?? "", StringComparison.Ordinal)
-                ? "" : "Host and client mod fingerprints differ; the session may desynchronise.";
-            return new SaveLoadResult(campaign, null, warning);
-        }
-        catch (Exception exception)
-        {
-            return new SaveLoadResult(null, null, $"Could not import host snapshot: {exception.Message}");
-        }
-    }
-
-    public static SaveLoadResult Load(string root, string slot, string activeModFingerprint, int activeProvinceCount = 0)
-    {
-        slot = SafeSlot(slot);
-        var dataPath = ExistingDataPath(root, slot);
-        if (!File.Exists(dataPath)) return new SaveLoadResult(null, null, "Save slot is empty.");
-        using var file = new FileStream(dataPath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
-            DefaultIoBufferBytes, FileOptions.SequentialScan);
-        var storedLength = file.Length;
-        var metadata = ReadMetadata(root, slot);
-        var detectedFormat = DetectContainerFormat(file);
-
-        if (!TryReadValidatedPayload(file, dataPath, metadata, out var payload, out var failureResult))
-            return failureResult;
-        if (!ValidateLoadedPayload(payload, metadata, activeProvinceCount, out var validationError))
-            return new SaveLoadResult(null, metadata, validationError);
-
-        metadata = payload.EmbeddedMetadata ?? metadata;
-        if (metadata is not null)
-        {
-            metadata.MapId = MapCatalog.ResolveSaveMapId(
-                !string.IsNullOrWhiteSpace(metadata.MapId) ? metadata.MapId : payload.MapId,
-                metadata.ProvinceCount > 0 ? metadata.ProvinceCount : payload.ProvinceCount);
-            metadata.CompressedBytes = storedLength;
-            metadata.FormatLabel = detectedFormat;
-        }
-        return FinalizeLoadedCampaign(payload, metadata, activeModFingerprint);
-    }
-
-    private static bool TryReadValidatedPayload(FileStream file, string dataPath, SaveMetadata metadata,
-        out CampaignSave payload, out SaveLoadResult failureResult)
-    {
-        payload = null;
-        failureResult = default;
-        var first = file.ReadByte();
-        var second = file.ReadByte();
-        file.Position = 0;
-
-        if (first == GzipMagic0 && second == GzipMagic1 && metadata is not null && metadata.Checksum.Length > 0)
-        {
-            var checksum = Convert.ToHexString(SHA256.HashData(file));
-            file.Position = 0;
-            if (!string.Equals(metadata.Checksum, checksum, StringComparison.OrdinalIgnoreCase) &&
-                ReadEmbeddedMetadata(dataPath) is null)
-            {
-                failureResult = new SaveLoadResult(null, metadata, "Save checksum mismatch; the file may be incomplete or corrupted.");
-                return false;
-            }
-        }
-
-        try
-        {
-            if (first == 'B' && second == 'D' && IsFramed(file))
-                payload = ReadBinary(file);
-            else
-            {
-                var scan = OpenPayloadStream(file, leaveOpen: true);
-                try { SaveStringTable.Use(SaveStringTableScanner.Read(scan)); }
-                finally { if (!ReferenceEquals(scan, file)) scan.Dispose(); }
-                file.Position = 0;
-                using var source = OpenPayloadStream(file);
-                payload = JsonSerializer.Deserialize<CampaignSave>(source, JsonOptions);
-            }
-            return true;
-        }
-        catch (Exception exception)
-        {
-            failureResult = new SaveLoadResult(null, metadata, $"Could not read save: {exception.Message}");
-            return false;
-        }
-    }
-
-    private static bool ValidateLoadedPayload(
-        CampaignSave payload,
-        SaveMetadata metadata,
-        int activeProvinceCount,
-        out string error)
-    {
-        CarryOverCuts(payload, activeProvinceCount);
-        if (payload is null || payload.FormatVersion > FormatVersion)
-        {
-            error = "This save was created by a newer, unsupported format.";
-            return false;
-        }
-        if (payload.FormatVersion < FormatVersion)
-        {
-            error = "This save predates the current map topology and cannot be restored safely.";
-            return false;
-        }
-        if (!string.Equals(payload.MapDataVersion, MapDataVersion, StringComparison.Ordinal))
-        {
-            error = $"This save uses map data '{payload.MapDataVersion}', but the active map is '{MapDataVersion}'.";
-            return false;
-        }
-        var rawMapId = !string.IsNullOrWhiteSpace(payload.MapId) ? payload.MapId : (payload.EmbeddedMetadata?.MapId ?? metadata?.MapId);
-        var countHint = payload.ProvinceCount > 0 ? payload.ProvinceCount : (metadata?.ProvinceCount ?? 0);
-        var requestedMapId = MapCatalog.MapIdForProvinceCount(
-            MapCatalog.ResolveSaveMapId(rawMapId, countHint, MapCatalog.ActiveMapId), countHint);
-        var mapSwitched = false;
-        if (!string.IsNullOrWhiteSpace(requestedMapId))
-        {
-            if (!MapCatalog.IsAvailable(requestedMapId))
-            {
-                error = Loc.Format("This save requires map pack '{0}', which is not available.", requestedMapId);
-                return false;
-            }
-            var previousMapId = MapCatalog.ActiveMapId;
-            MapCatalog.SetActiveMap(requestedMapId);
-            mapSwitched = !string.Equals(previousMapId, MapCatalog.ActiveMapId, StringComparison.Ordinal);
-            payload.MapId = requestedMapId;
-        }
-        var expectedCount = mapSwitched
-            ? (MapCatalog.TryGet(MapCatalog.ActiveMapId, out var switchedPack) ? switchedPack.CompiledProvinceCount : 0)
-            : activeProvinceCount;
-        if (expectedCount > 0 && payload.ProvinceCount > 0 && payload.ProvinceCount != expectedCount)
-        {
-            error = Loc.Format(
-                "This save was made on another map ({0:N0} provinces; this map has {1:N0}). Start a new campaign.",
-                payload.ProvinceCount, expectedCount);
-            return false;
-        }
-        if (payload.ProvinceCount <= 0 ||
-            payload.ProvinceController.Length != payload.ProvinceCount + 1 ||
-            payload.ProvinceOccupation.Length != payload.ProvinceCount + 1)
-        {
-            error = "The save contains an incomplete province-control snapshot.";
-            return false;
-        }
-        error = null;
-        return true;
-    }
-
-    // A fresh JSON dictionary owns a separate copy of each key. Share the country's
-    // immutable key across observers before the campaign can see these dictionaries.
-    // Keep the dictionaries, comparers, insertion order and PublicImage objects.
-    internal static void ShareLoadedNationKeys(List<Nation> nations)
-    {
-        if (nations is null || nations.Count == 0) return;
-        var keys = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var nation in nations)
-            if (!string.IsNullOrWhiteSpace(nation?.Tag)) keys.Add(SocialMemory.NationKey(nation));
-
-        var rows = new List<KeyValuePair<string, PublicImage>>();
-        foreach (var nation in nations)
-        {
-            if (nation?.PublicImages is not { Count: > 0 } images) continue;
-            if (!ReferenceEquals(images.Comparer, StringComparer.Ordinal) &&
-                !ReferenceEquals(images.Comparer, EqualityComparer<string>.Default)) continue;
-            rows.Clear();
-            var changed = false;
-            foreach (var pair in images)
-            {
-                if (keys.TryGetValue(pair.Key, out var key) && !ReferenceEquals(key, pair.Key))
-                {
-                    rows.Add(new(key, pair.Value));
-                    changed = true;
-                }
-                else rows.Add(pair);
-            }
-            if (!changed) continue;
-            images.Clear();
-            foreach (var row in rows) images.Add(row.Key, row.Value);
-        }
-    }
-
-    private static SaveLoadResult FinalizeLoadedCampaign(CampaignSave payload, SaveMetadata metadata, string activeModFingerprint)
-    {
-        try
-        {
-            ShareLoadedNationKeys(payload.Nations);
-            var campaign = payload.Restore();
-            ScenarioWorldBuilder.ReapplyDemography(campaign);
-            var warning = string.Equals(payload.ModFingerprint ?? "", activeModFingerprint ?? "", StringComparison.Ordinal)
-                ? ""
-                : "Loaded with a different mod set; unknown content may use base definitions.";
-            SecessionColours.MigrateLegacy(campaign);
-            NationNaming.MigrateLegacy(campaign);
-            WorldResourceMigration.Apply(campaign);
-            foreach (var n in campaign.Nations) TacticalDoctrines.EnsureShelves(n);
-            campaign.RequestDiskMigrations(payload.GameVersion);
-            // Movement status is reconciled when the saved province owners
-            // have been applied. This early pass only repairs non-movements.
-            var returned = MovementFall.ReturnTheLanded(campaign);
-            if (returned > 0) DiagnosticLogs.Write("simulation", $"SAVE_REPAIR fallen_with_ground={returned}");
-            Factions.SettleDefenselessRebelRemnants(campaign);
-            ScenarioWorldBuilder.ReapplyDemography(campaign);
-            return new SaveLoadResult(campaign, metadata, warning);
-        }
-        catch (Exception exception)
-        {
-            return new SaveLoadResult(null, metadata, $"Save migration failed: {exception.Message}");
-        }
-    }
-
     public static IReadOnlyList<SaveMetadata> List(string root)
     {
         if (!Directory.Exists(root)) return Array.Empty<SaveMetadata>();
@@ -987,28 +728,6 @@ public static partial class SaveSystem
         catch { return null; }
     }
 
-    /// <summary>The JSON behind whichever framing a save or snapshot arrived in.</summary>
-    private static byte[] DecodeJson(byte[] stored)
-    {
-        if (IsBrotli(stored))
-        {
-            using var input = RecyclableStreams.FromBytes("SaveSystem.DecodeJson.Brotli", stored.AsSpan(4));
-            using var brotli = new BrotliStream(input, CompressionMode.Decompress);
-            using var output = new ArrayPoolBufferWriter<byte>(Math.Max(DefaultIoBufferBytes, stored.Length * 4));
-            brotli.CopyTo(output.AsStream());
-            return output.WrittenSpan.ToArray();
-        }
-        if (IsGzip(stored))
-        {
-            using var input = RecyclableStreams.FromBytes("SaveSystem.DecodeJson.Gzip", stored);
-            using var gzip = new GZipStream(input, CompressionMode.Decompress);
-            using var output = new ArrayPoolBufferWriter<byte>(Math.Max(DefaultIoBufferBytes, stored.Length * 4));
-            gzip.CopyTo(output.AsStream());
-            return output.WrittenSpan.ToArray();
-        }
-        return stored;
-    }
-
     private static ReadOnlySpan<byte> StripUtf8Bom(ReadOnlySpan<byte> utf8) =>
         utf8.Length >= 3 && utf8[0] == 0xEF && utf8[1] == 0xBB && utf8[2] == 0xBF ? utf8[3..] : utf8;
 
@@ -1054,11 +773,6 @@ public static partial class SaveSystem
         return SaveContainer.IsContainer(magic);
     }
 
-    private static bool IsGzip(byte[] stored) =>
-        stored is { Length: >= 2 } && stored[0] == GzipMagic0 && stored[1] == GzipMagic1;
-
-    private const string BrotliMagic = "BDF2";
-
     internal static CompressionLevel StorageCompression(bool thorough) =>
         thorough ? CompressionLevel.SmallestSize : CompressionLevel.Fastest;
 
@@ -1103,9 +817,6 @@ public static partial class SaveSystem
     }
 
     internal static Stream OpenJson(FileStream file) => OpenPayloadStream(file);
-
-    private static bool IsBrotli(byte[] stored) =>
-        stored is { Length: >= 4 } && Encoding.ASCII.GetString(stored, 0, 4) == BrotliMagic;
 
     private static Stream OpenPayloadStream(FileStream file, bool leaveOpen = false)
     {

@@ -303,9 +303,8 @@ public static class DemographyCatalog
         CountryNames.InvalidateDisplayNames();
     }
 
-#if DOF_KERNEL_TELEMETRY
-    // Paired replays run two worlds in one process. A merger in the first
-    // must not grant its new primary cultures to the second in an earlier week.
+    // Paired replays, failed loads and editors share a process with a live world.
+    // Never let a temporary country change that world's primary cultures.
     // Declare replaces the list and set, so the snapshot can retain their values.
     internal sealed class PrimarySnapshot
     {
@@ -336,8 +335,6 @@ public static class DemographyCatalog
             CountryNames.InvalidateDisplayNames();
         }
     }
-#endif
-
     static DemographyCatalog() => ResetCatalog();
 
     public static void ResetCatalog()

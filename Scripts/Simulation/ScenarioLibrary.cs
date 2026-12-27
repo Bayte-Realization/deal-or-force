@@ -101,6 +101,16 @@ public static class ScenarioLibrary
     public static Campaign Create(ScenarioEntry entry, int seed, int expectedProvinceCount = 0, MapProvinceGrid running = null,
         IReadOnlyDictionary<string, bool> startSwitches = null)
     {
+        using var catalogs = new ScenarioCatalogScope();
+        LastConversion = null;
+        var campaign = OpenWorld(entry, seed, expectedProvinceCount, running, startSwitches);
+        catalogs.Commit();
+        return campaign;
+    }
+
+    private static Campaign OpenWorld(ScenarioEntry entry, int seed, int expectedProvinceCount,
+        MapProvinceGrid running, IReadOnlyDictionary<string, bool> startSwitches)
+    {
         var manifest = entry.Manifest;
         if (manifest?.WorkshopHistory is not null)
         {
@@ -116,7 +126,6 @@ public static class ScenarioLibrary
         var buildFromBase = entry.WorldFile.Length == 0 &&
             (entry.Id == "2024" || (manifest?.BaseWorld ?? false) || (manifest?.IsGenerated ?? false));
 
-        LastConversion = null;
         // The scenario's own replace_paths and exclude_paths hold while it is the world: under every
         // mod's, for this scenario only (ModOverlayPolicy.ScenarioLayer). A generated world sets them
         // as it is built; a world file here.

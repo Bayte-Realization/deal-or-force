@@ -61,15 +61,23 @@ public static partial class SaveSystem
 
     private static Campaign StartScenario(CampaignSave payload)
     {
+        using var catalogs = new ScenarioCatalogScope();
         var campaign = payload.Restore();
         ScenarioWorldBuilder.ReapplyDemography(campaign);
+        catalogs.Commit();
         return campaign;
     }
 
     // Only a real launch publishes the scenario's identities. These paths can
     // also run next to the campaign the author is currently playing.
     internal static Campaign PreviewScenarioJson(string json, string scenarioId, int expectedProvinceCount = 0) =>
-        ReadScenario(json, scenarioId, expectedProvinceCount, null).Restore(declarePeoples: false);
+        Preview(ReadScenario(json, scenarioId, expectedProvinceCount, null));
+
+    private static Campaign Preview(CampaignSave payload)
+    {
+        using var catalogs = new ScenarioCatalogScope(declarePeoples: false);
+        return payload.Restore(declarePeoples: false);
+    }
 
     internal static Campaign PreviewDraft(JsonObject world, string id, int provinces, bool export, out string json)
     {
@@ -77,7 +85,7 @@ public static partial class SaveSystem
         using (var writer = new Utf8JsonWriter(buffer)) world.WriteTo(writer);
         var payload = ReadScenarioBytes(buffer.WrittenSpan, id, provinces, null);
         json = export ? Encoding.UTF8.GetString(buffer.WrittenSpan) : null;
-        return payload.Restore(declarePeoples: false);
+        return Preview(payload);
     }
 
     private static CampaignSave ReadScenario(string json, string scenarioId, int expectedProvinceCount, int? seedOverride)
