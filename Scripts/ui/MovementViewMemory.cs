@@ -30,11 +30,11 @@ public partial class DealOrForceGame
         return expanded;
     }
 
-    private void RestoreMovementViewport(int nationId)
+    private void RestoreMovementViewport(int nationId, bool fromTop = false)
     {
         _movementViewNation = nationId;
         var revision = ++_movementViewRevision;
-        var position = _movementScrollPositions.GetValueOrDefault(nationId);
+        var position = fromTop ? 0 : _movementScrollPositions.GetValueOrDefault(nationId);
         _movementScrollRestorePending = true;
         // Container layout runs deferred too. Never apply an older rebuild's scroll
         // restoration to a different movement or to a newly adopted campaign.

@@ -124,6 +124,7 @@ public partial class DealOrForceGame
         SectionRule(_policyPreview, "SELECTED POLICY");
         _policyPreview.AddChild(Title(p.Name, 22, Ui.Colour("text.bright")));
         PolicyText(_policyPreview, p.Description);
+        if (!PolicyIsAgenda) ShowProgrammeEffects(p);
         var currentLaw = PolicyIsAgenda ? null : PoliticalPolicies.Effective(n, p, _lawTarget, _lawRegion);
         BuildPolicyComparison(n, currentLaw, p);
         if (PolicyIsAgenda)
@@ -193,6 +194,21 @@ public partial class DealOrForceGame
         block.AddChild(Title(caption, (int)Ui.Metric("ui.font.caption", 11), Ui.Colour("text.accent"), true));
         block.AddChild(new HSeparator { Name = "PolicyHeadingRule" });
     }
+    private void ShowProgrammeEffects(PoliticalPolicy policy)
+    {
+        if (ForeignSway.LawUnavailable(_campaign, policy.Id))
+            PolicyText(_policyPreview, "sway.law.off", "state.warning");
+        else if (policy.Id is ForeignSway.RegistryLaw or ForeignSway.MediaLimits or "media_directed" or "media_plural" &&
+            ForeignSway.ResponsesOn(_campaign))
+        {
+            var d = _campaign.Defines;
+            string factor = Fmt.Number(ForeignSway.PolicyFactor(d, policy.Id), "0.###");
+            PolicyText(_policyPreview, policy.Id == ForeignSway.RegistryLaw
+                ? Loc.Format("sway.law.registry_effect", factor, Fmt.Number(ForeignSway.RegistryExposure(d), "0.###"))
+                : Loc.Format("sway.law.media_effect", factor), "text.accent");
+        }
+    }
+
     private void PolicyText(VBoxContainer rows, string text, string color = "text.body_soft")
     {
         if (!string.IsNullOrWhiteSpace(text)) rows.AddChild(Title(text, 13, Ui.Colour(color)));

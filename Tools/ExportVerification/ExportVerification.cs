@@ -634,6 +634,8 @@ public partial class ExportVerification : Node
                 throw new InvalidOperationException("Diplomatic mission watch requires an isolated documents profile.");
             if (args.Contains("--verify-country-brief-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("Country and movement headings requires an isolated documents profile.");
+            if (args.Contains("--verify-sway-response-only") && !HasIsolatedDocuments)
+                throw new InvalidOperationException("Influence response check requires an isolated documents profile.");
             if (args.Contains("--verify-succession-brief-only") && !HasIsolatedDocuments)
                 throw new InvalidOperationException("Succession history verification requires an isolated documents profile.");
             if (args.Contains("--verify-touch-guide-only") && !HasIsolatedDocuments)
@@ -935,6 +937,13 @@ public partial class ExportVerification : Node
                 if (args.Contains("--verify-country-brief-only"))
                 {
                     await VerifyCountryBrief(game);
+                    GD.Print($"EXPORT_VERIFY failures={_failures}");
+                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+                    return;
+                }
+                if (args.Contains("--verify-sway-response-only"))
+                {
+                    await VerifySwayResponse(game);
                     GD.Print($"EXPORT_VERIFY failures={_failures}");
                     ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
                     return;

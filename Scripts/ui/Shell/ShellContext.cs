@@ -129,6 +129,7 @@ internal sealed class ShellContext
     public Func<bool> IsWatchingWorld { get; set; }
     public Func<string> GetObserverTransientNote { get; set; }
     public Action<int> OpenObservedMovement { get; set; }
+    public Action<int> OpenDomesticMovement { get; set; }
     public Action OpenGrandProjects { get; set; }
     public Action OpenMapFilm { get; set; }
     /// <summary>A dialog the game put up by itself - an event, an offer - and the player has to answer.</summary>

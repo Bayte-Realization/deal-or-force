@@ -36,9 +36,9 @@ internal static class ShellCountrySwayView
     public static void Populate(ShellContext ctx, VBoxContainer root, Campaign world, Nation player, Nation nation, bool isOwn,
         bool observing = false, Action onMutated = null)
     {
-        if (world is null || nation is null || !ForeignSway.Enabled(world)) return;
-        if (isOwn) PopulateOwn(ctx, root, world, nation);
-        else if (player is not null) PopulateForeign(ctx, root, world, player, nation, observing, onMutated);
+        if (world is null || nation is null) return;
+        if (isOwn) PopulateOwn(ctx, root, world, nation, observing, onMutated);
+        else if (player is not null && ForeignSway.Enabled(world)) PopulateForeign(ctx, root, world, player, nation, observing, onMutated);
     }
 
     private static void PopulateForeign(ShellContext ctx, VBoxContainer root, Campaign world, Nation player, Nation nation,
@@ -47,6 +47,13 @@ internal static class ShellCountrySwayView
         var stakes = nation.SwayStakes;
         var mine = ForeignSway.StakeOf(nation, player.Id);
         var programmes = !observing && ForeignSway.ProgrammesOn(world) && ForeignSway.IsCountry(world, nation);
+        if (programmes && SwayResponseView.Available(world, player) &&
+            ForeignSway.StakeOf(player, nation.Id) is { } incoming)
+        {
+            var home = ShellCountryDiplomacyView.MakeSectionCard(ctx, root, "ShellDipResponse", "icon_world",
+                Loc.Get("sway.response.header"), null, "shell.state.info");
+            SwayResponseView.Add(home, world, player, onMutated, ctx.CommitImmediateCommand, incoming);
+        }
         if (stakes is not { Count: > 0 } && mine is null && !programmes) return;
         var seesAll = CampaignIntel.PlayerCanInspect(world, nation.Id);
         var largest = ForeignSway.Largest(nation);
@@ -391,9 +398,13 @@ internal static class ShellCountrySwayView
         return button;
     }
 
-    private static void PopulateOwn(ShellContext ctx, VBoxContainer root, Campaign world, Nation nation)
+    private static void PopulateOwn(ShellContext ctx, VBoxContainer root, Campaign world, Nation nation,
+        bool observing, Action onMutated)
     {
-        if (nation.SwayStakes is not { Count: > 0 } stakes) return;
+        if (!observing && DomesticInfluenceView.Populate(world, nation,
+            title => ShellCountryDiplomacyView.MakeSectionCard(ctx, root, "ShellDipSwayOwnCard", "icon_world",
+                title, null, "shell.state.info"), onMutated, ctx.OpenDomesticMovement, ctx.CommitImmediateCommand)) return;
+        if (!ForeignSway.Enabled(world) || nation.SwayStakes is not { Count: > 0 } stakes) return;
         var card = ShellCountryDiplomacyView.MakeSectionCard(ctx, root, "ShellDipSwayOwnCard", "icon_world",
             Loc.Get("shell.sway.foreign_header"), stakes.Count.ToString(CultureInfo.InvariantCulture), "shell.state.info");
         var sorted = new List<SwayStake>(stakes);

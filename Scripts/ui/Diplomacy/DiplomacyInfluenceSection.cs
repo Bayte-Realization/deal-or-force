@@ -77,9 +77,15 @@ internal static class DiplomacyInfluenceSection
         bool isOwn, bool observing, Func<string, int, Color, Label> makeText,
         Func<string, string, Color?, VBoxContainer> makeField, Action onMutated,
         Action fitNewRows = null, bool dedicatedPage = false,
-        Func<IEnumerable<Nation>, string, Func<Nation, string>, Control> makeChips = null)
+        Func<IEnumerable<Nation>, string, Func<Nation, string>, Control> makeChips = null,
+        DealOrForceGame game = null)
     {
         if (host is null || world is null || nation is null) return;
+        Action<ICampaignCommand, bool> submit = game == null ? null :
+            (command, wake) => game.CommitImmediateCampaignCommand(command, wakeGlobe: wake);
+        bool responded = isOwn && dedicatedPage && !observing && DomesticInfluenceView.Populate(
+            world, nation, title => makeField(title.ToUpper(Loc.Culture), "", Ui.Colour("state.info")),
+            onMutated, game == null ? null : game.OpenDomesticMovement, submit);
         if (!ForeignSway.Enabled(world))
         {
             if (!dedicatedPage) return;
@@ -90,7 +96,7 @@ internal static class DiplomacyInfluenceSection
 
         if (isOwn)
         {
-            PopulateOwn(world, nation, makeText, makeField, dedicatedPage, makeChips);
+            PopulateOwn(world, nation, makeText, makeField, dedicatedPage, makeChips, responded);
             return;
         }
 
@@ -111,6 +117,13 @@ internal static class DiplomacyInfluenceSection
         var largest = ForeignSway.Largest(nation);
         var section = makeField(Loc.Get("shell.sway.header").ToUpper(Loc.Culture),
             largest is null ? "" : Fmt.Number(largest.Stake, "0"), Ui.Colour("state.info"));
+        if (dedicatedPage && !observing && SwayResponseView.Available(world, player) &&
+            ForeignSway.StakeOf(player, nation.Id) is { } incoming)
+        {
+            section.AddChild(WrappedNote(Loc.Get("sway.response.header"), Ui.Colour("text.accent"), 13));
+            SwayResponseView.Add(section, world, player, onMutated, submit, incoming);
+            section.AddChild(WrappedNote(Loc.Format("sway.response.abroad", nation.DisplayName), Ui.Colour("text.accent"), 13));
+        }
 
         var shown = new List<SwayStake>(5);
         if (seesAll && list is not null)
@@ -152,7 +165,7 @@ internal static class DiplomacyInfluenceSection
     private static void PopulateOwn(
         Campaign world, Nation ownNation, Func<string, int, Color, Label> makeText,
         Func<string, string, Color?, VBoxContainer> makeField, bool dedicatedPage,
-        Func<IEnumerable<Nation>, string, Func<Nation, string>, Control> makeChips)
+        Func<IEnumerable<Nation>, string, Func<Nation, string>, Control> makeChips, bool responded)
     {
         var outgoing = new List<(Nation Target, SwayStake Stake)>();
         var summary = ComputePlayerSummary(world, ownNation.Id, outgoing);
@@ -216,6 +229,7 @@ internal static class DiplomacyInfluenceSection
         }
 
         var stakes = ownNation.SwayStakes;
+        if (responded && stakes is { Count: > 0 }) return;
         var foreignCount = stakes?.Count ?? 0;
         var foreignCard = makeField(Loc.Get("shell.sway.foreign_header").ToUpper(Loc.Culture),
             foreignCount.ToString(CultureInfo.InvariantCulture),

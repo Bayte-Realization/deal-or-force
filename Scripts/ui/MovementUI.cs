@@ -370,6 +370,7 @@ public partial class DealOrForceGame
         }
 
         // ---- where it stands ----------------------------------------------------------
+        if (!mine) BuildDealings(nation);
         _movementRows.AddChild(MovementHeading("WHERE IT STANDS"));
         var figures = new GridContainer { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         figures.AddThemeConstantOverride("h_separation", 12);
@@ -467,11 +468,7 @@ public partial class DealOrForceGame
         }
 
         // ---- what it can do -----------------------------------------------------------
-        if (!mine)
-        {
-            BuildDealings(nation);
-            return;
-        }
+        if (!mine) return;
 
         _movementRows.AddChild(MovementHeading("ACTIONS"));
         var target = _selectedState;
@@ -495,74 +492,6 @@ public partial class DealOrForceGame
             grid.AddChild(MovementActionButton(nation, kind, target, targetNation));
     }
 
-    /// <summary>What the player's own country can do about a movement it is looking at.</summary>
-    private void BuildDealings(Nation movement)
-    {
-        if (ObserverUiRules.IsObserving(_campaign, _observerMode))
-        {
-            _movementRows.AddChild(MovementHeading("obs.ui.movements.observer_heading"));
-            var host = Movements.HostOf(_campaign, movement);
-            _movementRows.AddChild(MovementNotice("movement_legitimacy",
-                Simulation.Loc.Get("obs.ui.movements.readonly_note"), "state.info"));
-            var movState = movement.Movement;
-            var sponsors = movState.SponsoredBy
-                .Select(p => (Sponsor: _campaign.NationById(p.Key), Amount: p.Value))
-                .Where(x => x.Sponsor is not null && x.Amount > 0f)
-                .OrderByDescending(x => x.Amount)
-                .Select(x => $"{x.Sponsor.DisplayName} ({Fmt.Money(x.Amount)}/yr)")
-                .ToArray();
-            var hostLine = host is not null
-                ? Simulation.Loc.Format("obs.ui.movements.host_fmt", host.DisplayName)
-                : Simulation.Loc.Get("obs.ui.movements.no_host");
-            _movementRows.AddChild(Title(hostLine, 12, Ui.Colour("text.body_soft")));
-            if (sponsors.Length > 0)
-                _movementRows.AddChild(Title(
-                    Simulation.Loc.Format("obs.ui.movements.sponsors_fmt", string.Join(", ", sponsors)),
-                    12, Ui.Colour("text.body_soft")));
-            return;
-        }
-        var player = _campaign.Player;
-        if (player is null || player.Movement is not null || _campaign.StatesOf(player).Length == 0)
-        {
-            _movementRows.AddChild(Title("Play as this movement to give it orders.", 12, Ui.Colour("text.muted")));
-            return;
-        }
-        var state = movement.Movement;
-        _movementRows.AddChild(MovementHeading(Simulation.Loc.Format("{0} AND IT", player.DisplayName.ToUpperInvariant())));
-        var theirs = CampaignDiplomacy.Peek(_campaign, movement.Id, player.Id)?.Opinion ?? 0f;
-        var where = new List<string>();
-        if (state.RecognisedBy.Contains(player.Id)) where.Add(Tr("you recognise it"));
-        if (state.SponsoredBy.ContainsKey(player.Id)) where.Add(Tr("you fund it"));
-        if (!EstateCouncil.BeforeMassPolitics(_campaign) && state.DesignatedBy.Contains(player.Id)) where.Add(Tr("you list it as terrorist"));
-        if (state.InvitedBy.Contains(player.Id)) where.Add(Tr("you have offered it a home"));
-        if (Movements.HostOf(_campaign, movement) == player) where.Add(Tr("its headquarters is in your country"));
-        if (MovementDealings.HoldsItsClaim(_campaign, player, movement)) where.Add(Tr("it claims your ground"));
-        _movementRows.AddChild(MovementNotice("diplomacy", Simulation.Loc.Format("It thinks {0} of you{1}.",
-            theirs.ToString("+0;-0;0"), where.Count == 0 ? "" : " · " + string.Join(" · ", where)), "text.body"));
-
-        var grid = new GridContainer { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        grid.AddThemeConstantOverride("h_separation", 6);
-        grid.AddThemeConstantOverride("v_separation", 6);
-        _movementRows.AddChild(grid);
-        foreach (var kind in MovementDealings.For(_campaign, player, movement))
-        {
-            var refusal = MovementDealings.Refusal(_campaign, player, movement, kind.Id);
-            var cost = MovementDealings.Cost(_campaign, kind.Id);
-            var price = kind.Id == "sponsor"
-                ? Simulation.Loc.Format("{0} a year", Fmt.Money(_campaign.Defines.MovementSponsorPerYear))
-                : cost > 0f ? Fmt.Money(cost) : Tr("no cost");
-            var captured = kind.Id;
-            grid.AddChild(MovementButton(kind.Icon, Tr(kind.Name), price,
-                Tr(kind.Help) + (refusal.Length > 0 ? "\n\n" + refusal : ""), refusal.Length > 0,
-                kind.Id is "designate" or "crack_down", () =>
-                {
-                    _campaign.Commands.Enqueue(new MovementDealingCommand { IssuerId = player.Id, MovementId = movement.Id, Action = captured });
-                    _campaign.Commands.ApplyAll(_campaign);
-                }));
-        }
-    }
-
-    /// <summary>A button in the panel's grids: a mark, a name, a line under it, and why not when it cannot be pressed.</summary>
     private Button MovementButton(string icon, string title, string line, string tip, bool refused, bool primary, Action pressed)
     {
         var button = new Button
@@ -592,6 +521,7 @@ public partial class DealOrForceGame
         words.AddChild(Ellipsed(title, 13, refused ? "text.muted" : "text.bright", true));
         words.AddChild(Ellipsed(line, 11, refused ? "text.faint" : "text.caption", true));
         button.TooltipText = Ui.Tip(tip);
+        if (pressed is null) return button;
         button.Pressed += () =>
         {
             PlayStrategicCue("ui_select");

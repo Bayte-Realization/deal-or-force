@@ -1538,6 +1538,7 @@ public partial class DealOrForceGame
         RefreshDiplomacyDossierChrome(nation, canSee);
         var aside = _diplomacyDossierOpinion;
         ClearChildren(aside);
+        aside.Visible = !own || !CompactDiplomacy || observing;
         Label Right(Label label)
         {
             label.HorizontalAlignment = HorizontalAlignment.Right;
@@ -1641,12 +1642,13 @@ public partial class DealOrForceGame
         if (own)
         {
             SetDiplomacyActionsAvailable(false);
-            aside.AddChild(Right(RowLabel(observing ? Tr("shell.obs.badge_world") : Tr("YOUR COUNTRY"), 11, Ui.Colour("text.accent"))));
+            if (aside.Visible)
+                aside.AddChild(Right(RowLabel(observing ? Tr("shell.obs.badge_world") : Tr("YOUR COUNTRY"), 11, Ui.Colour("text.accent"))));
             if (_diplomacyDossierPage == "Influence")
             {
                 DiplomacyInfluenceSection.Populate(_diplomacyDetailBody, _campaign, player, nation, isOwn: true, observing: observing,
                     Text, Field, ForceDiplomacyRefresh, () => FitDiplomacyComfort(), dedicatedPage: true,
-                    makeChips: (members, none, suffix) => DiplomacyChips(members, none, suffix));
+                    makeChips: (members, none, suffix) => DiplomacyChips(members, none, suffix), game: this);
                 return;
             }
             RefreshOwnDiplomacy(player, Field, Text, Giving, Bar);
@@ -1698,7 +1700,7 @@ public partial class DealOrForceGame
 
         if (_diplomacyDossierPage == "Influence")
         {
-            DiplomacyInfluenceSection.Populate(_diplomacyDetailBody, _campaign, player, nation, isOwn: false, observing: observing, Text, Field, ForceDiplomacyRefresh, () => FitDiplomacyComfort(), dedicatedPage: true);
+            DiplomacyInfluenceSection.Populate(_diplomacyDetailBody, _campaign, player, nation, isOwn: false, observing: observing, Text, Field, ForceDiplomacyRefresh, () => FitDiplomacyComfort(), dedicatedPage: true, game: this);
         }
 
         if (_diplomacyDossierPage == "Comparison")
