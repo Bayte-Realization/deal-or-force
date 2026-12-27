@@ -791,7 +791,7 @@ public static partial class Escalation
         return StageOf(relation) == next;
     }
 
-    private static TensionStage StageFor(Defines defines, DiplomaticRelation relation)
+    internal static TensionStage StageFor(Defines defines, DiplomaticRelation relation)
     {
         var tension = relation.Tension;
         var current = StageOf(relation);

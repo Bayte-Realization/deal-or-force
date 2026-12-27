@@ -21,7 +21,7 @@ public sealed partial class ScenarioMapDraft
     private long _revision, _savedRevision, _nextRevision;
     private record Cell(int Owner, int State, int Controller, float Occupation);
     private record Edit(Dictionary<int, Cell> Before, Dictionary<int, Cell> After, long BeforeRevision, long AfterRevision,
-        string Collection = "", int Index = -1, JsonNode MetadataBefore = null, JsonNode MetadataAfter = null);
+        string Collection = "", int Index = -1, JsonNode MetadataBefore = null, JsonNode MetadataAfter = null, string Key = null);
     public Country[] Countries { get; private set; }
     public Region[] Regions { get; private set; }
     public int ProvinceCount => _owners.Length - 1;
@@ -161,10 +161,7 @@ public sealed partial class ScenarioMapDraft
         RestoreSettings(after);
         try { Export(); }
         catch { RestoreSettings(before); throw; }
-        var next = ++_nextRevision;
-        _undo.Add(new(new(), new(), _revision, next, "$scenario", -1, before, after.DeepClone()));
-        if (_undo.Count > 128) _undo.RemoveAt(0);
-        _revision = next; _redo.Clear();
+        RecordChange("$scenario", before, after);
     }
     /// <summary>
     /// One line of the first morning's diplomacy: <see cref="Kind"/> is war (A attacks B), alliance, truce,
@@ -276,10 +273,7 @@ public sealed partial class ScenarioMapDraft
         change(after);
         if (JsonNode.DeepEquals(before, after)) return;
         _manifest = after;
-        var next = ++_nextRevision;
-        _undo.Add(new(new(), new(), _revision, next, "$manifest", -1, before, after.DeepClone()));
-        if (_undo.Count > 128) _undo.RemoveAt(0);
-        _revision = next; _redo.Clear();
+        RecordChange("$manifest", before, after);
     }
 
     /// <summary>
@@ -362,10 +356,8 @@ public sealed partial class ScenarioMapDraft
         list[index] = after;
         try { Export(); }
         catch { list[index] = before; throw; }
-        var next = ++_nextRevision;
-        _undo.Add(new(new(), new(), _revision, next, collection, index, before, after.DeepClone()));
-        if (_undo.Count > 128) _undo.RemoveAt(0);
-        _revision = next; _redo.Clear(); RefreshCatalogs();
+        RecordChange(collection, before, after, index);
+        RefreshCatalogs();
     }
     public int OwnerAt(int p) => p > 0 && p <= ProvinceCount ? _owners[p] : 0;
     public int StateAt(int p) => p > 0 && p <= ProvinceCount ? _states[p] : 0;
@@ -397,29 +389,50 @@ public sealed partial class ScenarioMapDraft
         _revision = next; _redo.Clear();
     }
     public void CancelStroke() { foreach (var p in _stroke) Put(p.Key, p.Value); _stroke.Clear(); }
-    public void Undo()
+    private void RecordChange(string collection, JsonNode before, JsonNode after, int index = -1, string key = null)
     {
-        EndStroke(); if (!CanUndo) return;
-        var e = _undo[^1]; _undo.RemoveAt(_undo.Count - 1);
-        foreach (var p in e.Before) Put(p.Key, p.Value);
-        if (e.Collection == "$blank") ApplyAddition(e.MetadataAfter.AsObject(), false);
-        else if (e.Index >= 0) { _world[e.Collection].AsArray()[e.Index] = e.MetadataBefore.DeepClone(); RefreshCatalogs(); }
-        else if (e.Collection == "$scenario") RestoreSettings(e.MetadataBefore.AsObject());
-        else if (e.Collection == "$manifest") _manifest = e.MetadataBefore.DeepClone().AsObject();
-        _revision = e.BeforeRevision; _redo.Add(e);
+        var next = ++_nextRevision;
+        _undo.Add(new(new(), new(), _revision, next, collection, index, before?.DeepClone(), after?.DeepClone(), key));
+        if (_undo.Count > 128) _undo.RemoveAt(0);
+        _revision = next;
+        _redo.Clear();
     }
-    public void Redo()
+
+    public void Undo() => Step(_undo, _redo, false);
+    public void Redo() => Step(_redo, _undo, true);
+
+    private void Step(List<Edit> from, List<Edit> to, bool forward)
     {
-        EndStroke(); if (!CanRedo) return;
-        var e = _redo[^1]; _redo.RemoveAt(_redo.Count - 1);
-        foreach (var p in e.After) Put(p.Key, p.Value);
-        if (e.Collection == "$blank") ApplyAddition(e.MetadataAfter.AsObject(), true);
-        else if (e.Index >= 0) { _world[e.Collection].AsArray()[e.Index] = e.MetadataAfter.DeepClone(); RefreshCatalogs(); }
-        else if (e.Collection == "$scenario") RestoreSettings(e.MetadataAfter.AsObject());
-        else if (e.Collection == "$manifest") _manifest = e.MetadataAfter.DeepClone().AsObject();
-        _revision = e.AfterRevision; _undo.Add(e);
+        EndStroke();
+        if (from.Count == 0) return;
+        var edit = from[^1];
+        var data = forward ? edit.MetadataAfter : edit.MetadataBefore;
+        foreach (var p in forward ? edit.After : edit.Before) Put(p.Key, p.Value);
+        switch (edit.Collection)
+        {
+            case "$blank": ApplyAddition(edit.MetadataAfter.AsObject(), forward); break;
+            case "$scenario": RestoreSettings(data.AsObject()); break;
+            case "$manifest": _manifest = data.DeepClone().AsObject(); break;
+            case "Relations": PutRelation(edit.Key, data); break;
+            default:
+                if (edit.Index < 0) break;
+                _world[edit.Collection].AsArray()[edit.Index] = data.DeepClone();
+                RefreshCatalogs();
+                break;
+        }
+        from.RemoveAt(from.Count - 1);
+        _revision = forward ? edit.AfterRevision : edit.BeforeRevision;
+        to.Add(edit);
     }
+
     public string Export()
+    {
+        var json = SerializeDraft();
+        SaveSystem.ImportScenarioJson(json, Id, ProvinceCount);
+        return json;
+    }
+
+    private string SerializeDraft()
     {
         EndStroke(); _world["ScenarioId"] = Id; _world["IsPaused"] = true;
         _world["ProvinceOwner"] = JsonSerializer.SerializeToNode(_owners);
@@ -432,7 +445,7 @@ public sealed partial class ScenarioMapDraft
         var groups = Enumerable.Range(1, ProvinceCount).GroupBy(p => _owners[p]).ToDictionary(g => g.Key, g => g.ToArray());
         foreach (var c in Countries) territories[c.Tag] = JsonSerializer.SerializeToNode(groups.GetValueOrDefault(c.MapIndex, Array.Empty<int>()));
         _world["ScenarioTerritories"] = territories;
-        var json = _world.ToJsonString(); SaveSystem.ImportScenarioJson(json, Id, ProvinceCount); return json;
+        return _world.ToJsonString();
     }
     public string Save(string modRoot, string name = null)
     {

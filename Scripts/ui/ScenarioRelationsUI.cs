@@ -69,7 +69,10 @@ public partial class ScenarioMapEditor
     private void EditStartingRelations()
     {
         _map.FinishStroke();
-        var (window, rows) = EditorDialog("ScenarioRelations", "Relations at the start", 760, 680);
+        var (window, pages) = EditorDialog("ScenarioRelations", "Relations at the start", 878, 680);
+        var rows = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        pages.AddChild(rows);
+        rows.AddThemeConstantOverride("separation", 6);
         var neutral = new CheckButton
         {
             Name = "ScenarioNeutralStart",
@@ -79,7 +82,8 @@ public partial class ScenarioMapEditor
             ActionMode = BaseButton.ActionModeEnum.Release
         };
         rows.AddChild(neutral);
-        rows.AddChild(Caption("A neutral start removes inherited wars, occupations, treaties and dependencies. Only the relations you add below apply. Diplomacy stays active."));
+        var explanation = Caption(Draft.NeutralStart ? "scenario.pair.neutral" : "scenario.pair.layer");
+        rows.AddChild(explanation);
 
         var countries = Draft.Countries.OrderBy(c => Loc.Get(c.Name), StringComparer.CurrentCultureIgnoreCase).ToArray();
         OptionButton CountryPicker(string id, int preferredMapIndex)
@@ -98,17 +102,25 @@ public partial class ScenarioMapEditor
         adder.AddChild(FieldCaption("First country"));
         var first = CountryPicker("RelationFirst", _owner);
         adder.AddChild(first);
-        adder.AddChild(FieldCaption("Relation"));
+        adder.AddChild(FieldCaption("Second country"));
+        var second = CountryPicker("RelationSecond", _inspectedProvince > 0 ? Draft.OwnerAt(_inspectedProvince) : -1);
+        if (second.Selected == first.Selected && countries.Length > 1)
+            second.Select((first.Selected + 1) % countries.Length);
+        adder.AddChild(second);
+        var refreshPair = BuildPairPicker(rows, first, second, countries, neutral);
+        rows.AddChild(new HSeparator());
+        var extra = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        extra.AddThemeConstantOverride("h_separation", 12);
+        extra.AddThemeConstantOverride("v_separation", 6);
+        rows.AddChild(extra);
+        extra.AddChild(FieldCaption("Relation"));
         var kind = new OptionButton { Name = "RelationKind", SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 40) };
         var kindLabels = new[] { "is at war with (attacks)", "is allied with", "has a truce with", "has a non-aggression pact with", "guarantees", "holds as a dependency" };
         for (var i = 0; i < kindLabels.Length; i++) kind.AddItem(Loc.Get(kindLabels[i]), i);
-        adder.AddChild(kind);
-        adder.AddChild(FieldCaption("Second country"));
-        var second = CountryPicker("RelationSecond", _inspectedProvince > 0 ? Draft.OwnerAt(_inspectedProvince) : -1);
-        adder.AddChild(second);
-        adder.AddChild(FieldCaption("Details"));
+        extra.AddChild(kind);
+        extra.AddChild(FieldCaption("Details"));
         var detailRow = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        adder.AddChild(detailRow);
+        extra.AddChild(detailRow);
         var detail = new LineEdit { Name = "RelationDetail", PlaceholderText = Loc.Get("Name of the war or alliance (optional)"),
             SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 40) };
         detailRow.AddChild(detail);
@@ -132,6 +144,8 @@ public partial class ScenarioMapEditor
         neutral.Toggled += enabled =>
         {
             Draft.SetNeutralStart(enabled);
+            explanation.Text = Loc.Get(enabled ? "scenario.pair.neutral" : "scenario.pair.layer");
+            refreshPair();
             Refresh();
             RefreshStatus();
         };

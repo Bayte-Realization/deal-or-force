@@ -16,7 +16,8 @@ public partial class ScenarioMapEditor
             Size = new Vector2I(Math.Min((int)Math.Clamp(InterfaceSkin.Metric("map_editor." + id + ".width", width), 460, 1800), available.X),
                 Math.Min((int)Math.Clamp(InterfaceSkin.Metric("map_editor." + id + ".height", height), 320, 1200), available.Y)),
             MinSize = new Vector2I(Math.Min(460, available.X), Math.Min(320, available.Y)) };
-        AddChild(window); window.CloseRequested += () => window.QueueFree();
+        AddChild(window);
+        window.CloseRequested += () => { if (!window.HasMeta("draft_busy")) window.QueueFree(); };
         var surface = new PanelContainer(); window.AddChild(surface); surface.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         surface.AddThemeStyleboxOverride("panel", ScenarioEditorTheme.Surface("shell.background", "shell.border", 0));
         var margin = new MarginContainer(); surface.AddChild(margin);

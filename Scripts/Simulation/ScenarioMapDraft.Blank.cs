@@ -108,11 +108,7 @@ public sealed partial class ScenarioMapDraft
         var addition = new JsonObject { ["State"] = SaveSystem.BlankScenarioNode(state) };
         if (country is not null) addition["Country"] = SaveSystem.BlankScenarioNode(country);
         ApplyAddition(addition, true);
-        var next = ++_nextRevision;
-        _undo.Add(new(new(), new(), _revision, next, "$blank", MetadataAfter: addition));
-        if (_undo.Count > 128) _undo.RemoveAt(0);
-        _revision = next;
-        _redo.Clear();
+        RecordChange("$blank", null, addition);
     }
 
     private void ApplyAddition(JsonObject addition, bool forward)

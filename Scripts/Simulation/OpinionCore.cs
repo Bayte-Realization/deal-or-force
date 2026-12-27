@@ -450,6 +450,14 @@ public static class OpinionSystem
         terms.Apply(relation, total, update: true, explain: true);
     }
 
+    // Scenario authors set an opening score. Price its difference before the
+    // display clamp, including existing claims, alignments and third parties.
+    internal static float Unclamped(Campaign campaign, DiplomaticRelation relation)
+    {
+        var baseValue = BaseOpinion(campaign, relation, ReasonPass.Settle, explain: false);
+        return StandingTerms.Read(campaign, relation).Apply(relation, baseValue, update: false, explain: false);
+    }
+
     private static float BaseOpinion(Campaign campaign, DiplomaticRelation relation, ReasonPass pass, bool explain)
     {
         if (explain) relation.OpinionDrivers.Begin("Opinion", "share");
@@ -520,7 +528,7 @@ public static class OpinionSystem
             };
         }
 
-        internal readonly void Apply(DiplomaticRelation relation, float total, bool update, bool explain)
+        internal readonly float Apply(DiplomaticRelation relation, float total, bool update, bool explain)
         {
             var drivers = explain ? relation.OpinionDrivers : null;
             if (MathF.Abs(Politics) >= 0.05f)
@@ -535,6 +543,7 @@ public static class OpinionSystem
                 Add(ref total, Alignment, drivers, Alignment >= 0f ? "Geopolitical alignment" : "Geopolitical rivalry");
             if (update) relation.Opinion = M.Clamp(total, -100f, 100f);
             drivers?.Settle(relation.Opinion, Loc.Get("aaa.ui.opinion_clamped"));
+            return total;
         }
 
         private static void Add(ref float total, float value, Breakdown drivers, string caption)

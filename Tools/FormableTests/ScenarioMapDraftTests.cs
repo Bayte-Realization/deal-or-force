@@ -18,6 +18,8 @@ static class ScenarioMapDraftTests
         c.Armies.Clear();
         var before = CampaignFingerprint.Of(c);
         var d = new ScenarioMapDraft(SaveSystem.ExportScenarioJson(c, "editor_copy"), c.ProvinceMap.ProvinceCount, "editor_copy");
+        SnapshotPairTests.Run(d);
+        Check(CampaignFingerprint.Of(c) == before && !d.Dirty, "existing and new pair edits are detached and reversible");
         var p = 1; var originalOwner = d.OwnerAt(p); var originalState = d.StateAt(p);
         var identity = JsonNode.Parse(d.ReadEntity(true, kor.MapIndex)).AsObject();
         var oldName = identity["Name"].GetValue<string>();
