@@ -265,11 +265,11 @@ public partial class DealOrForceGame
     /// picker has seventeen rows - and is the only thing that keeps "Agricultural complex"
     /// from sitting in the middle of a Russian screen.
     /// </summary>
-    private string BuildingPickerItem(BuildingKind kind, Nation nation)
+    private string BuildingPickerItem(BuildingKind kind, Nation nation, ScenarioState state)
     {
         var definition = BuildingCatalog.Get(kind);
         return Simulation.Loc.Format("{0} · {1}",
-            Simulation.Loc.Get(definition.Name), Fmt.Money(ConstructionCost.Of(_campaign, nation, kind)));
+            Simulation.Loc.Get(definition.Name), Fmt.Money(ConstructionCost.Of(_campaign, nation, state, kind)));
     }
 
     /// <summary>Put the picker back into the player's language, keeping what was chosen.</summary>
@@ -280,10 +280,12 @@ public partial class DealOrForceGame
     private void UpdateBuildingPrices(Nation nation)
     {
         if (_stateBuildingPicker is null || nation is null) return;
+        var state = _stateRegionPicker is { Selected: >= 0 }
+            ? _campaign.StateByMapIndex((int)_stateRegionPicker.GetItemMetadata(_stateRegionPicker.Selected)) : null;
         for (var index = 0; index < _stateBuildingPicker.ItemCount; index++)
         {
             var kind = (BuildingKind)(int)_stateBuildingPicker.GetItemMetadata(index);
-            var wanted = BuildingPickerItem(kind, nation);
+            var wanted = BuildingPickerItem(kind, nation, state);
             if (_stateBuildingPicker.GetItemText(index) != wanted)
                 _stateBuildingPicker.SetItemText(index, wanted);
         }
@@ -343,7 +345,6 @@ public partial class DealOrForceGame
         var spirits = DescribeModifiers(nation);
         _stateAffairsSummary.Text = string.IsNullOrEmpty(spirits) ? summary : summary + "\n" + spirits;
 
-        UpdateBuildingPrices(nation);
         _stateBudgetControls.Visible = true;
         _stateCabinetControls.Visible = true;
 
@@ -413,6 +414,7 @@ public partial class DealOrForceGame
         order.AddChild(_stateBuildingPicker);
 
         _stateRegionPicker = new OptionButton { CustomMinimumSize = new Vector2(180, 30) };
+        _stateRegionPicker.ItemSelected += _ => RefreshBuildingPicker();
         order.AddChild(_stateRegionPicker);
 
         order.AddChild(ActionButton("Queue", OnStateQueueConstruction, 88, 30));
@@ -684,18 +686,15 @@ public partial class DealOrForceGame
                 slots);
             return;
         }
-        if (nation.Treasury < MathF.Min(0.05f, ConstructionCost.Of(_campaign, nation, kind)))
+        var state = _campaign.StateByMapIndex(stateMapIndex);
+        var refusal = ConstructionAdmission.Refusal(_campaign, nation, state, kind);
+        if (refusal.Length > 0)
         {
-            _stateFiscalFeedback.Text = Simulation.Loc.Format("The treasury holds {0} and cannot open a {1} site.", Fmt.Money(nation.Treasury), Fmt.Money(ConstructionCost.Of(_campaign, nation, kind)));
-            return;
-        }
-        var dry = Waterfront.Refusal(_campaign, stateMapIndex, kind);
-        if (dry.Length > 0)
-        {
-            _stateFiscalFeedback.Text = dry;
+            _stateFiscalFeedback.Text = refusal;
             return;
         }
 
+        var acceptedPrice = ConstructionCost.Of(_campaign, nation, state, kind);
         CommitImmediateCampaignCommand(new QueueConstructionCommand
         {
             IssuerId = nation.Id, StateMapIndex = stateMapIndex, Building = kind
@@ -704,11 +703,11 @@ public partial class DealOrForceGame
             Waterfront.NeedsWater(kind)
             ? Simulation.Loc.Format("{0} begun in {1} · {2} over {3} days. Inland water: it will be worth {4} of a coastal one.",
                 Simulation.Loc.Get(definition.Name), _stateRegionPicker.GetItemText(_stateRegionPicker.Selected),
-                Fmt.Money(ConstructionCost.Of(_campaign, nation, kind)), ConstructionCost.ExpectedDays(_campaign, nation, kind),
+                Fmt.Money(acceptedPrice), ConstructionCost.ExpectedDays(_campaign, nation, kind),
                 Fmt.Percent(Waterfront.Yield(_campaign, WaterAccess.Inland)))
             : Simulation.Loc.Format("{0} begun in {1} · {2} over {3} days.",
                 Simulation.Loc.Get(definition.Name), _stateRegionPicker.GetItemText(_stateRegionPicker.Selected),
-                Fmt.Money(ConstructionCost.Of(_campaign, nation, kind)), ConstructionCost.ExpectedDays(_campaign, nation, kind));
+                Fmt.Money(acceptedPrice), ConstructionCost.ExpectedDays(_campaign, nation, kind));
         RefreshStateAffairs();
     }
     /// <summary>
@@ -755,6 +754,7 @@ public partial class DealOrForceGame
             }
             if (_stateRegionPicker.ItemCount > 0) _stateRegionPicker.Selected = 0;
         }
+        UpdateBuildingPrices(nation);
 
         var projects = _campaign.Construction.Where(project => project.NationId == nation.Id).ToList();
         ClearRuntimeChildren(_stateConstructionRows);

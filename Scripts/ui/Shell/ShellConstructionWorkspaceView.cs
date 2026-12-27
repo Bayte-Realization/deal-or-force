@@ -19,7 +19,6 @@ internal sealed class ShellConstructionWorkspaceView
 
     private Control _layer;
     private PanelContainer _panel;
-    private Label _subtitleLabel;
     private Button _closeBtn;
     private ConstructionKpiRibbonNodes _kpi;
 
@@ -110,12 +109,6 @@ internal sealed class ShellConstructionWorkspaceView
         h2.AddThemeFontSizeOverride("font_size", Ui.Text(22));
         h2.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         titleCol.AddChild(h2);
-
-        _subtitleLabel = new Label { Text = "", ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
-        _subtitleLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
-        _subtitleLabel.AddThemeFontSizeOverride("font_size", Ui.Text(11));
-        _subtitleLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
-        titleCol.AddChild(_subtitleLabel);
 
         BuildHeaderTabs(head);
         BuildHeaderActions(head);
@@ -412,7 +405,7 @@ internal sealed class ShellConstructionWorkspaceView
         if (_kpi?.Root is not null)
             _kpi.Root.Columns = profile.Compact && profile.ViewportWidth < 1000f ? 2 : 4;
         if (_catalogGrid is not null)
-            _catalogGrid.Columns = profile.Compact || profile.ViewportWidth < 1180f ? 1 : 2;
+            _catalogGrid.Columns = isTouch || profile.Compact || profile.ViewportWidth < 1180f ? 1 : 2;
     }
 
     public void Refresh()
@@ -439,7 +432,6 @@ internal sealed class ShellConstructionWorkspaceView
         _financeTab.Text = Loc.Get(HistoricalFinance.BankTab(world));
         _financeTab.TooltipText = Ui.Tip(_financeTab.Text);
 
-        _subtitleLabel.Text = Loc.Format("shell.ws.build.sub_fmt", schedule.Count, maxSlots, Fmt.Money(weeklyDraw));
         ShellConstructionCards.RefreshKpiRibbon(_kpi, world, n, hud, schedule.Count, maxSlots, workingSlots, weeklyDraw);
         SyncRegionSelector(regions, targetState);
         RefreshCategoryChips();
@@ -524,7 +516,7 @@ internal sealed class ShellConstructionWorkspaceView
         _remainingCards = BuildCards(world, n, regions, target, observer).GetEnumerator();
         // A paused opening only needs the rows above the fold for the first frame.
         // Keep the full rebuild for a live world or a list scrolled to an existing order.
-        var rows = Math.Max(3, (int)Math.Ceiling(_catalogScroll.Size.Y / 140f));
+        var rows = Math.Max(3, (int)Math.Ceiling(_catalogScroll.Size.Y / (IsTouch() ? 100f : 140f)));
         AddCards(fillFirstPage ? rows * _catalogGrid.Columns : int.MaxValue);
     }
 

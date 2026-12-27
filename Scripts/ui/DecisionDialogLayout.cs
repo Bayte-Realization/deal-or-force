@@ -77,6 +77,9 @@ public partial class DecisionDialogLayout : Node
                 toolLeft = MathF.Max(8, MathF.Min(toolLeft, room - width));
                 toolTop = MathF.Max(10, MathF.Min(toolTop - 64, canvas.Y - 340));
             }
+            // A tall list still needs its footer after the HUD and text are scaled.
+            if (!LeaveMapCentre && PlacementHeight > 180)
+                toolTop = Math.Clamp(canvas.Y - PlacementHeight - 20, 12, toolTop);
             _position = new Vector2(toolLeft, toolTop);
             _size = new Vector2(width, MathF.Min(PlacementHeight, MathF.Max(100, canvas.Y - toolTop - 20)));
         }

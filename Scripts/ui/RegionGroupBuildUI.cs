@@ -57,7 +57,7 @@ public partial class DealOrForceGame
         var rows = new VBoxContainer();
         rows.AddThemeConstantOverride("separation", 8);
         _regionGroupBuild.AddChild(rows);
-        rows.AddChild(Title(Simulation.Loc.Format("Build in {0} of your regions", regions.Count), 20, Ui.Colour("text.accent")));
+        rows.AddChild(Title(Simulation.Loc.Format("works.group.title", regions.Count), 20, Ui.Colour("text.accent")));
         var names = string.Join(", ", regions.Take(6).Select(region => region.DisplayName)) +
                     (regions.Count > 6 ? Simulation.Loc.Format(" and {0} more", regions.Count - 6) : "");
         var list = WrappedUltimatumText(names, 13);
@@ -67,44 +67,58 @@ public partial class DealOrForceGame
         rows.AddChild(feedback);
 
         var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            CustomMinimumSize = new Vector2(0, 300) };
+            CustomMinimumSize = new Vector2(0, 60) };
         rows.AddChild(scroll);
         var table = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         table.AddThemeConstantOverride("separation", 4);
         scroll.AddChild(table);
 
+        var refresh = new List<Action>();
         foreach (var kind in BuildingCatalog.All.OrderBy(kind => Tr(BuildingCatalog.Get(kind).Name), StringComparer.CurrentCulture))
         {
-            var allowed = regions.Where(region => ConstructionAdmission.Refusal(_campaign, player, region, kind).Length == 0).ToList();
-            var cost = ConstructionCost.Of(_campaign, player, kind);
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", 8);
             table.AddChild(row);
-            var label = Title(Simulation.Loc.Format("{0} · {1} each", Tr(BuildingCatalog.Get(kind).Name), Fmt.Money(cost)), 14,
-                Ui.Colour(allowed.Count > 0 ? "text.body" : "text.muted"));
+            var label = Title("", 14, Ui.Colour("text.body"));
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             row.AddChild(label);
-            var chosen = kind;
-            var button = ActionButton(Simulation.Loc.Format("Build in {0}", allowed.Count), () =>
+            var name = Tr(BuildingCatalog.Get(kind).Name);
+            var button = ActionButton("", () =>
             {
-                var plan = CommitImmediateCampaignWrite(c => Simulation.Controls.BatchActionUndo.ExecuteEverywhereConstruction(c, c.Player, allowed, chosen, 1), true, true);
-                var queued = plan.TotalBuildings;
-                feedback.Text = queued > 0
-                    ? Simulation.Loc.Format("Queued {0} × {1} for {2}.", queued, Tr(BuildingCatalog.Get(chosen).Name), Fmt.Money(cost * queued))
-                    : Tr("Order submitted. The host will validate the construction sites.");
-                PlayStrategicCue(queued > 0 || IsNetworkClient ? "ui_select" : "ui_error");
-            }, 150, 30);
-            button.Disabled = allowed.Count == 0;
-            button.TooltipText = allowed.Count == regions.Count ? Tr("Every selected region can take it.")
-                : allowed.Count == 0 ? (regions.Select(region => ConstructionAdmission.Refusal(_campaign, player, region, chosen)).FirstOrDefault(text => text.Length > 0) ?? "")
-                : Simulation.Loc.Format("{0} of the {1} regions can take it.", allowed.Count, regions.Count);
+                var plan = CommitImmediateCampaignWrite(c =>
+                    Simulation.Controls.BatchActionUndo.ExecuteEverywhereConstruction(c, c.Player, regions, kind, 1), true, true);
+                feedback.Text = IsNetworkClient ? Tr("Order submitted. The host will validate the construction sites.")
+                    : plan.TotalBuildings == 0 ? plan.Refusal
+                    : Simulation.Loc.Format("Queued {0} × {1} for {2}.", plan.TotalBuildings, name, Fmt.Money(plan.TotalCost));
+                PlayStrategicCue(plan.TotalBuildings > 0 || IsNetworkClient ? "ui_select" : "ui_error");
+                foreach (var update in refresh) update();
+            }, 160, IsTouchPrimaryUi ? 48 : 32);
+            button.Name = "GroupOrder_" + BuildingCatalog.IdOf(kind);
+            label.Name = "GroupCost_" + BuildingCatalog.IdOf(kind);
             row.AddChild(button);
+            void ShowQuote()
+            {
+                var quote = Simulation.Controls.QuickAmountRules.PlanEverywhereConstruction(_campaign, player, regions, kind, 1);
+                var count = quote.Items.Count;
+                label.Text = Simulation.Loc.Format("works.group.total", name, Fmt.Money(quote.TotalCost));
+                label.AddThemeColorOverride("font_color", Ui.Colour(count > 0 ? "text.body" : "text.muted"));
+                button.Text = Simulation.Loc.Format("works.group.choose", count);
+                button.Disabled = count == 0;
+                button.TooltipText = count == 0 ? quote.Refusal : count == regions.Count
+                    ? Tr("Every selected region can take it.")
+                    : Simulation.Loc.Format("{0} of the {1} regions can take it.", count, regions.Count);
+            }
+            refresh.Add(ShowQuote);
+            ShowQuote();
         }
 
-        var close = ActionButton("Close", CloseRegionGroupBuild, 0, 34);
+        var close = ActionButton("Close", CloseRegionGroupBuild, 0, IsTouchPrimaryUi ? 48 : 34);
+        close.Name = "CloseRegionGroupBuild";
         rows.AddChild(close);
-        _regionGroupBuild.AddChild(new DecisionDialogLayout { Panel = _regionGroupBuild, PreservePlacement = true,
+        _regionGroupBuild.AddChild(new DecisionDialogLayout { Panel = _regionGroupBuild, PreservePlacement = true, PlacementHeight = 520,
             AvoidLeft = _hudNavigationPanel, AvoidTop = _hudTopPanel });
         GetViewport().GuiReleaseFocus();
+        _undoToast?.MoveToFront();
     }
 }

@@ -82,6 +82,9 @@ public partial class DealOrForceGame
     internal static string StaffHelp(string portfolio, string tooltip, Campaign campaign = null)
     {
         if (portfolio == Delegation.Budget && HistoricalFinance.UsesMint(campaign)) tooltip = "mint.staff";
+        if (portfolio == Delegation.Army && campaign?.Defines.ArmyStaffExpansionWeeks > 0)
+            return Loc.Get(tooltip) + "\n" + Loc.Format("staff.peace.reserve",
+                System.Math.Min(104, campaign.Defines.ArmyStaffExpansionWeeks));
         var extra = portfolio switch
         {
             Delegation.Budget => "staff.treasury.detail",

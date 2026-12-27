@@ -196,8 +196,10 @@ public partial class DealOrForceGame
             batch.Disabled = refusal.Length > 0 || room < 2;
             row.AddChild(batch);
 
+            var quote = ConstructionCost.Quote(_campaign, player, state, kind);
             var tip = Tr(definition.Name) + "\n" + Simulation.Loc.Get(definition.Description) + "\n\n" +
-                      Simulation.Loc.Format("Costs {0} and takes {1} days.", Fmt.Money(ConstructionCost.Of(_campaign, player, state, kind)), ConstructionCost.ExpectedDays(_campaign, player, kind)) +
+                      Simulation.Loc.Format("Costs {0} and takes {1} days.", Fmt.Money(quote.Cost), ConstructionCost.ExpectedDays(_campaign, player, kind)) +
+                      ConstructionRoiHelper.LocalWorks(quote) +
                       "\n" + Simulation.Loc.Format("In this region: {0} built, {1} under way.", built, underway);
             var effects = BuildingEffects(state, kind, outputFactor).Text;
             if (effects.Length > 0) tip += "\n\n" + effects;
@@ -220,7 +222,7 @@ public partial class DealOrForceGame
             EverywhereButtonHelper.Attach(batch, null, () => ExecuteEverywhereConstructionAction(captured, 5), () =>
             {
                 var plan = Simulation.Controls.QuickAmountRules.PlanEverywhereConstruction(_campaign, _campaign.Player, null, captured, 5);
-                var baseTip = Simulation.Loc.Format("Queue up to {0} at once; the national limit leaves room for {1}.", 5, room);
+                var baseTip = ConstructionRoiHelper.BatchTip(quote, 5, room, player);
                 var every = plan.Items.Count == 0
                     ? plan.Refusal
                     : Simulation.Loc.Format(
@@ -305,10 +307,7 @@ public partial class DealOrForceGame
         if (_buildingMakes.Count > 0)
         {
             if (ConstructionRoiEstimate.ExistingDemand(player, _buildingMakes) is { } share)
-            {
                 Add("works.sales", Fmt.Percent(share));
-                if (share < .60f) summary.Add(Simulation.Loc.Format("works.sales.low", Fmt.Percent(share)));
-            }
             Add("Makes a week", Goods(_buildingMakes, 6));
             summary.Add(string.Join(", ", _buildingMakes.Take(3).Select(entry => BuildingEraPresentation.GoodName(_campaign, entry.Good))));
         }

@@ -10,6 +10,16 @@ namespace DealOrForce;
 /// </summary>
 internal static class ConstructionRoiHelper
 {
+    internal static string BatchTip(ConstructionCost.SitePrice price, int requested, int slots, Nation nation)
+    {
+        var count = price.Admitted(Math.Min(requested, slots), nation.Treasury);
+        return count == 0 ? "" : Loc.Format("works.batch.total", count, Fmt.Money(price.Total(count))) + LocalWorks(price);
+    }
+
+    internal static string LocalWorks(ConstructionCost.SitePrice price, bool brief = false) =>
+        price.LocalContribution <= 0 ? "" : "\n" + Loc.Format(brief ? "works.first.short" : "works.first.detail",
+            Fmt.Money(price.LocalContribution), Fmt.Money(price.Standard), Fmt.Money(price.Cost));
+
     public sealed record RoiSummary(
         bool HasMarketValue,
         float WeeklyValueAdded,

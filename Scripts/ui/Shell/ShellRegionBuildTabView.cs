@@ -128,7 +128,8 @@ internal static class ShellRegionBuildTabView
         Campaign world, Nation owner, ScenarioState state, BuildingKind kind, bool observer, Action onQueued)
     {
         var def = BuildingCatalog.Get(kind);
-        var cost = ConstructionCost.Of(world, owner, kind);
+        var quote = ConstructionCost.Quote(world, owner, state, kind);
+        var cost = quote.Cost;
         var days = ConstructionCost.ExpectedDays(world, owner, kind);
         var builtLv = state.Buildings.GetValueOrDefault(kind);
         var blockedReason = ConstructionAdmission.Refusal(world, owner, state, kind);
@@ -136,6 +137,7 @@ internal static class ShellRegionBuildTabView
         var lowFunds = owner.Treasury < MathF.Min(0.05f, cost);
 
         var tipText = $"{Loc.Get(def.Name)} ({Fmt.Money(cost)} · {days} {Loc.Get("days")})\n{Loc.Get(def.Description)}";
+        tipText += ConstructionRoiHelper.LocalWorks(quote);
         if (!string.IsNullOrEmpty(blockedReason)) tipText += "\n" + Loc.Format("shell.ws.reg.build_blocked_fmt", blockedReason);
 
         var touch = ShellRegionVisualsView.TouchLayout(ctx);
@@ -185,6 +187,7 @@ internal static class ShellRegionBuildTabView
         meta.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
         meta.AddThemeFontSizeOverride("font_size", touch ? Math.Max(14, Ui.Text(10)) : Ui.Text(10));
         meta.AddThemeColorOverride("font_color", Ui.Colour(lowFunds ? "shell.state.warning_text" : "shell.paper_faint"));
+        meta.Text += ConstructionRoiHelper.LocalWorks(quote, brief: true);
         infoCol.AddChild(meta);
         if (touch)
         {
@@ -214,7 +217,8 @@ internal static class ShellRegionBuildTabView
 
         if (builtLv > 0 && !observer)
         {
-            var dem = MakeChip(ctx, "−", false, 24, Loc.Format("shell.ws.build.demolish_tip_fmt", state.DisplayName, Fmt.Money(cost * world.Defines.DemolitionRefund)), chipNormal, chipHover, chipDisabled);
+            var refund = ConstructionCost.DemolitionProceeds(world, owner, state, kind);
+            var dem = MakeChip(ctx, "−", false, 24, Loc.Format("shell.ws.build.demolish_tip_fmt", state.DisplayName, Fmt.Money(refund)), chipNormal, chipHover, chipDisabled);
             if (touch) dem.AddThemeColorOverride("font_color", Ui.Colour("shell.state.negative_text"));
             dem.Pressed += () => { ctx.PlayCue?.Invoke("ui_select"); ImmediateCampaignCommands.Commit(world, new DemolishBuildingCommand { IssuerId = owner.Id, StateMapIndex = state.MapIndex, Building = kind }); onQueued?.Invoke(); ctx.RefreshAll?.Invoke(); };
             controls.AddChild(dem);

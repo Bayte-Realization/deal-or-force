@@ -165,7 +165,8 @@ public partial class DealOrForceGame
         // Do not expose speculative economic data for a foreign country using the player's prices.
         var administered = state.NationMapIndex == player.MapIndex || state.HeldById == player.Id && HeldRegions.Administered(_campaign, state);
         _constructionPlacementPreview.Text = heading + (administered && !LakeRegions.IsWaterState(state)
-            ? "\n\n" + BuildingEffects(state, kind).Text + "\n\n" + Tr("Estimate at current prices, staffing and supply, not guaranteed GDP or profit.") : "");
+            ? ConstructionRoiHelper.LocalWorks(ConstructionCost.Quote(_campaign, player, state, kind)) +
+                "\n\n" + BuildingEffects(state, kind).Text + "\n\n" + Tr("Estimate at current prices, staffing and supply, not guaranteed GDP or profit.") : "");
     }
 
     internal void PollConstructionPreview()

@@ -175,7 +175,38 @@ public partial class ExportVerification
             game.FindChild("ShellBuildCat_Industry", true, false) is Button industry && industry.Text == Loc.Get("shell.ws.build.cat_industry") &&
             game.FindChild("ShellConstructionSearch", true, false) is LineEdit search && search.PlaceholderText == Loc.Get("shell.ws.build.search_placeholder"),
             "construction header, category and search use the active language");
-        var output = ConstructionRoiEstimate.Evaluate(world, n, state, BuildingKind.CivilianIndustry).WeeklyValueAddedDelta;
+        var result = ConstructionRoiEstimate.Evaluate(world, n, state, BuildingKind.CivilianIndustry);
+        if (result.DemandCoverage is < .60f && result.WeeklyCommodityValueAddedDelta > result.WeeklyServicesValueAddedDelta)
+        {
+            var warning = Loc.Format("works.sales.low", Fmt.Percent(result.DemandCoverage.Value));
+            var factory = game.FindChild("ShellBuildCard_CivilianIndustry", true, false);
+            Check(factory?.FindChildren("*", "Label", true, false).OfType<Label>().Count(l => l.Text == warning) == 1 &&
+                  game.FindChild("ShellFactoryRevenue", true, false) is null,
+                "low demand is explained once, without promising tax revenue on unsold goods");
+            await Capture("economy-region-demand");
+            // Exercise the revenue branch as well, keeping the market change inside this isolated fixture.
+            var originalDemand = n.Market.Values.Select(q => (Quote: q, q.Demand)).ToArray();
+            try
+            {
+                game.CommitImmediateCampaignWrite(_ =>
+                {
+                    foreach (var item in originalDemand) item.Quote.Demand = item.Quote.Made + 1_000_000;
+                }, refreshHud: false);
+                var industryTab = game.FindChild("ShellBuildCat_Industry", true, false) as Button;
+                if (!await ClickCampaignIdentity(industryTab, "show the factory with all marginal output covered")) return;
+                await Wait(.3);
+                result = ConstructionRoiEstimate.Evaluate(world, n, state, BuildingKind.CivilianIndustry);
+                Check(result.DemandCoverage is >= .999f, "the second case has enough buyers for all additional output");
+            }
+            finally
+            {
+                game.CommitImmediateCampaignWrite(_ =>
+                {
+                    foreach (var item in originalDemand) item.Quote.Demand = item.Demand;
+                }, refreshHud: false);
+            }
+        }
+        var output = result.WeeklyValueAddedDelta;
         var extra = BudgetCore.Evaluate(n, n.Gdp / 52f + output, AtWar()).Revenue - settled.PlannedRevenue;
         var estimate = game.FindChild("ShellFactoryRevenue", true, false) as Label;
         Check(estimate is not null && estimate.Text == Loc.Format("eco.cause.factory", Amount(extra, true)) &&

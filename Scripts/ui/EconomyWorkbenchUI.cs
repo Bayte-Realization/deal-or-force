@@ -243,22 +243,25 @@ public partial class DealOrForceGame
             }
 
             var line = new HBoxContainer();
-            rows.AddChild(line);
             // The price, the time, and what the site will draw a week while it is built: the weekly
             // figure is the one a treasury feels.
+            var quote = ConstructionCost.Quote(_campaign, player, where, kind);
             var cost = Title(Simulation.Loc.Format("{0} · {1} days · {2} a week",
-                Fmt.Money(ConstructionCost.Of(_campaign, player, where, kind)), ConstructionCost.ExpectedDays(_campaign, player, kind),
-                Fmt.Money(ConstructionCost.WeeklyPayment(_campaign, player, where, kind))), 12, Ui.Colour("text.caption"));
+                Fmt.Money(quote.Cost), ConstructionCost.ExpectedDays(_campaign, player, kind),
+                Fmt.Money(ConstructionCost.WeeklyPayment(_campaign, player, where, kind))) +
+                ConstructionRoiHelper.LocalWorks(quote, brief: true), 12, Ui.Colour("text.caption"));
+            cost.Name = "BuildCost_" + kind;
             cost.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            cost.AutowrapMode = TextServer.AutowrapMode.Off;
-            cost.ClipText = true;
-            line.AddChild(cost);
+            cost.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            rows.AddChild(cost);
+            rows.AddChild(line);
+            line.Alignment = BoxContainer.AlignmentMode.End;
             var captured = kind;
 
             // What it is for, in one line under the price, and in full under the cursor: the
             // goods it makes and the jobs it asks for, or its special effect when it makes none.
             var outlook = where is null ? default : BuildingEffects(where, kind, outputFactor);
-            var outlookTip = Tr(definition.Description) +
+            var outlookTip = Tr(definition.Description) + ConstructionRoiHelper.LocalWorks(quote) +
                              (string.IsNullOrEmpty(outlook.Text) ? "" : "\n\n" +
                               (hasRegion ? "" : Simulation.Loc.Format("In {0}, the capital:", where.DisplayName) + "\n") + outlook.Text);
             var roi = ConstructionRoiHelper.Evaluate(_campaign, player, where, kind);
@@ -323,7 +326,8 @@ public partial class DealOrForceGame
                 if (refusal.Length > 0) return refusal;
                 var plan = Simulation.Controls.QuickAmountRules.PlanEverywhereConstruction(_campaign, player, null, captured, 3);
                 if (plan.Items.Count == 0) return plan.Refusal;
-                return Simulation.Loc.Format(
+                return ConstructionRoiHelper.BatchTip(quote, 3, ConstructionAdmission.OpenSlots(_campaign, player), player) +
+                    "\n\n" + Simulation.Loc.Format(
                     Simulation.Controls.ControlSchemeRules.RmbEverywhereEnabled
                         ? "Click: apply to active region\nShift+click / Right-click: apply Everywhere ({0} region(s), {1} total, {2})"
                         : "Click: apply to active region\nShift+click: apply Everywhere ({0} region(s), {1} total, {2})",
