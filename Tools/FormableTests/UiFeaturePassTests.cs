@@ -281,8 +281,8 @@ static class UiFeaturePassTests
     {
         var workPanelCs = Read(root, "Scripts/ui/Shell/ShellWorkPanelView.cs");
         Check(Regex.IsMatch(workPanelCs,
-                @"public void Refresh\(bool priority = false\)\s*\{\s*if \(!IsVisible \|\| _ctx\.World is not \{ \} world\) return;[\s\S]{0,450}var entered = priority\s*\?\s*world\.AccessGate\.TryEnterPriorityRead\(60\)\s*:\s*world\.TryEnterRead\(0, requestWindowOnMiss: false\);\s*if \(!entered\) return;\s*try\s*\{\s*RefreshLocked\(world\);\s*\}\s*finally\s*\{\s*world\.ExitRead\(\);\s*\}"),
-            "ShellWorkPanelView.Refresh acquires priority or non-blocking read fence before RefreshLocked");
+                @"public void Refresh\(bool priority = false\)\s*\{\s*if \(!IsVisible \|\| _ctx\.World is not \{ \} world\) return;[\s\S]{0,450}var entered = priority\s*\?\s*world\.AccessGate\.TryEnterPriorityRead\(60\)\s*:\s*world\.TryEnterRead\(0, requestWindowOnMiss: false\);\s*if \(!entered\) return;\s*bool lost = false;\s*try\s*\{\s*var state = _mode == DossierMode\.Region \? LiveRegion\(world\) : null;\s*lost = _mode == DossierMode\.Region && state is null;\s*if \(!lost\) RefreshLocked\(world, state\);\s*\}\s*finally\s*\{\s*world\.ExitRead\(\);\s*\}\s*if \(lost\) Close\(\);"),
+            "ShellWorkPanelView resolves the live region and refreshes under the read fence, closing a lost region only after release");
         Check(workPanelCs.Contains("private (Campaign World, int Day, int Rev, int WarRev) _rankCacheStamp;") &&
               workPanelCs.Contains("_rankCacheStamp.WarRev != world.WarRevision") &&
               Regex.IsMatch(workPanelCs, @"fbSnap\.RankWeek\s*==\s*week\s*&&\s*fbSnap\.NationRanksById"),

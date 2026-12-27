@@ -179,7 +179,7 @@ internal static class ShellRegionVisualsView
     {
         var h = new HBoxContainer { ClipContents = true };
         h.AddThemeConstantOverride("separation", 6);
-        var heading = MakeLabel(ctx, title, "shell.serif_semibold", 13, "shell.paper_muted");
+        var heading = MakeLabel(ctx, title, "shell.serif_semibold", 13, "shell.paper_muted", clip: false);
         if (TouchLayout(ctx))
         {
             WrapLabel(heading);

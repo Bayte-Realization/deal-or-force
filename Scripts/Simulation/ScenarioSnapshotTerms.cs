@@ -56,9 +56,11 @@ public sealed record ScenarioSnapshotTerms(DiplomaticStance Stance, float Opinio
         pair.AllianceCohesion = Cohesion;
         if (Trade != old.Trade)
         {
-            pair.TradeAgreement = Trade;
-            pair.Trade = Trade ? TradeTerms.Legacy(c.ElapsedDays) : null;
-            SetReason(c, pair, "trade_agreement", Trade);
+            // A starting condition must not consume the first diplomatic action.
+            var actionDay = pair.LastActionDay;
+            if (Trade) AgreementSystem.Sign(c, pair, AgreementKind.TradeAgreement);
+            else AgreementSystem.End(c, pair, AgreementSystem.TradeEnd.Expired);
+            pair.LastActionDay = actionDay;
         }
         pair.NonAggressionPact = Pact;
         if (Pact != old.Pact) SetReason(c, pair, "non_aggression_pact", Pact);

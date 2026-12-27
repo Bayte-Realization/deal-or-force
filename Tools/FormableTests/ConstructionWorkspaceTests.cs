@@ -88,9 +88,11 @@ static class ConstructionWorkspaceTests
             "CampaignShellUI routes OpenEconomyTab(\"Construction\") to OpenNewShellConstructionWorkspace in NewShell");
         Check(placeSrc.Contains("RaiseOverlayAboveNewShell(panel)", StringComparison.Ordinal) &&
               placeSrc.Contains("OpenConstructionWorkspaceOrLegacy()", StringComparison.Ordinal) &&
-              placeSrc.Contains("shell.ws.build.place_feedback_touch", StringComparison.Ordinal) &&
-              placeSrc.Contains("shell.ws.build.place_preview_touch", StringComparison.Ordinal) &&
-              placeSrc.Contains("shell.ws.build.place_queued_touch_fmt", StringComparison.Ordinal) &&
+              placeSrc.Contains("Loc.Get(\"site.tap\")", StringComparison.Ordinal) &&
+              placeSrc.Contains("Loc.Get(\"site.compare\")", StringComparison.Ordinal) &&
+              placeSrc.Contains("Loc.Get(\"site.confirm\"), ConfirmSite", StringComparison.Ordinal) &&
+              placeSrc.Contains("ConstructionPlacementIdlePreview()", StringComparison.Ordinal) &&
+              placeSrc.Contains("\"site.queued\"", StringComparison.Ordinal) &&
               placeSrc.Contains("shell.ws.build.place_tap_to_build", StringComparison.Ordinal),
             "ConstructionPlacementUI raises above NewShell, returns to ConstructionWorkspace, and uses touch-safe copy");
 

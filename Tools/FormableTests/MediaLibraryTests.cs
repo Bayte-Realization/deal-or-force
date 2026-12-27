@@ -81,10 +81,10 @@ static class MediaLibraryTests
               MusicCatalog.For(MusicCatalog.Moment.Campaign, MusicMood.Crisis, "europe").Any(t => t.Name == "faultlines_in_motion"),
             "new universal score is scheduled by its intended context");
         Check(MusicCatalog.For(MusicCatalog.Moment.Menu, MusicMood.Calm).Select(t => t.Name).OrderBy(n => n, StringComparer.Ordinal)
-                  .SequenceEqual(new[] { "menu_theme_atlas", "quiet_current" }) &&
+                  .SequenceEqual(new[] { "before_the_vote", "menu_theme_atlas", "quiet_current" }) &&
               MusicCatalog.For(MusicCatalog.Moment.Campaign, MusicMood.Recovery, "europe").Select(t => t.Name).OrderBy(n => n, StringComparer.Ordinal)
-                  .SequenceEqual(new[] { "after_ceasefire", "atlas_lamplight", "quiet_current" }),
-            "soft peace alternative covers the menus and recovery as well as ordinary calm, beside the menu's own theme and the ceasefire piece");
+                  .SequenceEqual(new[] { "after_ceasefire", "atlas_lamplight", "ferry_at_seven", "quiet_current" }),
+            "cabinet sessions join the menu and recovery alongside the original titles");
         Check(!MusicCatalog.All.Any(t => t.Name is "frayed_civic" or "afterimage_republic") &&
               MediaLibraryCatalog.Find("frayed_civic") is { Kind: LibraryMediaKind.Music } &&
               MediaLibraryCatalog.Find("afterimage_republic") is { Kind: LibraryMediaKind.Music },

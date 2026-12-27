@@ -378,6 +378,7 @@ static class UiClarityTests
 
         // 3. UI presentation & Rule #88 source contracts
         var oppSrc = File.ReadAllText(Path.Combine(repoRoot, "Scripts", "ui", "OpportunityAtlasUI.cs"));
+        var permissions = File.ReadAllText(Path.Combine(repoRoot, "Scripts", "ui", "DecisionUI.cs"));
         Check(oppSrc.Contains("WorldSituations.ActiveSituations", StringComparison.Ordinal) &&
               oppSrc.Contains("WorldSituations.Describe", StringComparison.Ordinal) &&
               oppSrc.Contains("SituationInterventionCommand", StringComparison.Ordinal) &&
@@ -386,7 +387,9 @@ static class UiClarityTests
               oppSrc.Contains("NationalAmbitions.Directives", StringComparison.Ordinal) &&
               oppSrc.Contains("ExecuteCabinetDirectiveCommand", StringComparison.Ordinal) &&
               oppSrc.Contains("PresentationFonts.Tabular()", StringComparison.Ordinal) &&
-              oppSrc.Contains("_observerMode", StringComparison.Ordinal) &&
+              oppSrc.Contains("!MayIssueAgendaOrder(nation)", StringComparison.Ordinal) &&
+              permissions.Contains("ObserverUiRules.CanIssuePlayerOrders(_campaign, _observerMode)", StringComparison.Ordinal) &&
+              permissions.Contains("ReferenceEquals(_campaign.Player, nation) && _campaign.IsHumanControlled(nation)", StringComparison.Ordinal) &&
               !oppSrc.Contains("new Color(", StringComparison.Ordinal),
             "OpportunityAtlasUI renders Global Situations, National Ambitions, Cabinet Directives with Tabular font, observer guards, and zero raw Color");
 

@@ -11,7 +11,7 @@ static class DealTests
         Console.WriteLine("PASS deal: " + label);
     }
 
-    private static (Campaign c, Nation a, Nation b) Setup(int width = 20, int height = 4)
+    private static (Campaign c, Nation a, Nation b) Setup(int width = 20, int height = 4, bool separated = false)
     {
         var c = new Campaign(26) { ScenarioId = "deal_fixture" };
         var a = new Nation { Id = 0, MapIndex = 501, Tag = "DLA", Name = "First", Treasury = 100, Population = 2000000 };
@@ -27,6 +27,9 @@ static class DealTests
         for (var y = 0; y < height; y++)
         for (var x = 0; x < width; x++)
         {
+            // Leave sea on both seams, including a wrapping map. Build the actual
+            // graph before either backend can cache its adjacency.
+            if (separated && (x == 0 || x == width / 2)) continue;
             states[y * width + x] = (ushort)(3001 + x / (width / 4));
             owners[y * width + x] = (ushort)(x < width / 2 ? a.MapIndex : b.MapIndex);
         }
@@ -132,7 +135,7 @@ static class DealTests
         Check(!Ultimatum.ValidateDeal(c, a, b,
             new Ultimatum.Deal(new Ultimatum.Side { NonAggression = true }, new Ultimatum.Side { Cash = b.Treasury / 2 }), out _),
             "a transfer that cannot be represented without overflow is rejected");
-        (c, a, b) = Setup();
+        (c, a, b) = Setup(separated: true);
         c.Defines.FeatureCommands[nameof(ProposeDealCommand)] = "test_deal_gate";
         c.SetFeature("test_deal_gate", false);
         Check(!Ultimatum.AssessDeal(c, a, b, gift).Valid,
@@ -140,8 +143,8 @@ static class DealTests
         c.SetFeature("test_deal_gate", true);
         Check(Ultimatum.AssessDeal(c, a, b, gift).Acceptable,
             "reenabling a command gate restores peaceful exchange");
-        foreach (var p in Enumerable.Range(1, c.ProvinceMap.ProvinceCount)) c.ProvinceMap.Neighbors[p] = Array.Empty<int>();
-        c.Fleets.Clear(); c.MarkMapChanged();
+        c.Fleets.Clear();
+        Check(!CampaignDiplomacy.SharesLandBorder(c, a.MapIndex, b.MapIndex), "both distant partners have only sea between them");
         Check(!CampaignDiplomacy.CanDeclareWar(c, a.Id, b.Id, out _) &&
             Ultimatum.ValidateDeal(c, a, b, gift, out _), "distant partners need no invasion capability to trade");
         c.Wars.Add(new StrategicWar { Id = 1, AttackerId = a.Id, DefenderId = b.Id });
