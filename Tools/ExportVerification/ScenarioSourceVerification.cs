@@ -99,13 +99,22 @@ public partial class ExportVerification
 
         Find<Button>("ScenariosEditor").EmitSignal(BaseButton.SignalName.Pressed);
         await AwaitBrowser();
-        Card("1986_neutral").EmitSignal(BaseButton.SignalName.Pressed);
+        var list = Find<ScrollContainer>("ScenarioList");
+        var original86 = Card("1986");
+        var neutral86 = Card("1986_neutral");
+        list.EnsureControlVisible(neutral86);
+        neutral86.EmitSignal(BaseButton.SignalName.Pressed);
         await Wait(.25);
+        Check(original86.GetParent() == neutral86.GetParent() && original86.GetIndex() + 1 == neutral86.GetIndex() &&
+              original86.GetGlobalRect().End.Y <= neutral86.GetGlobalRect().Position.Y &&
+              Card("2024").GetIndex() + 1 == Card("2024_neutral").GetIndex(),
+            "neutral cards are immediately below the historical openings in " + Loc.Language);
         Check(Find<Label>("ScenarioDescription").Text.Contains(Loc.Get("scenario.brief.1986_neutral")) &&
               Find<TextureRect>("ScenarioPlate").Texture?.GetWidth() == 1550 &&
               Find<Button>("EditScenarioHistory").IsVisibleInTree(),
             "neutral 1986 has the period plate, its own brief and editable history");
         await Capture("scenario-1986-neutral");
+        list.ScrollVertical = 0;
         Card("2024_neutral").EmitSignal(BaseButton.SignalName.Pressed);
         Check(Find<Button>("EditScenarioHistory").Visible, "neutral 2024 also exposes source history");
         Card("2024").EmitSignal(BaseButton.SignalName.Pressed);

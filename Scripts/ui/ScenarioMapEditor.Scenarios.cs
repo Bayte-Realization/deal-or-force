@@ -53,8 +53,8 @@ public partial class ScenarioMapEditor
         _scenarioEntries = Array.Empty<ScenarioEntry>();
         try
         {
-            _scenarioEntries = WorkshopScenarioLoader.MenuOrder(ScenarioLibrary.Discover(
-                _scenarioPackages.Packages.Select(p => p.PhysicalRoot), Path.Combine(ModRoot, "scenarios")));
+            _scenarioEntries = ScenarioLibrary.Discover(
+                _scenarioPackages.Packages.Select(p => p.PhysicalRoot), Path.Combine(ModRoot, "scenarios"));
             for (int i = 0; i < _scenarioEntries.Count; i++)
             {
                 var entry = _scenarioEntries[i];

@@ -15,6 +15,14 @@ internal static class NeutralOpeningTests
         Description = "Neutral 1986 and 2024, saved diplomacy and historical restart.")]
     public static void Run()
     {
+        var ids = ScenarioLibrary.Discover(Array.Empty<string>(), null).Select(e => e.Id).ToArray();
+        Check(ids.FirstOrDefault() == "2024", "the default opening stays first");
+        foreach (var year in new[] { "2024", "1986" })
+        {
+            var index = Array.IndexOf(ids, year);
+            Check(index >= 0 && ids.ElementAtOrDefault(index + 1) == year + "_neutral",
+                year + " is immediately followed by its neutral start");
+        }
         VerifyYear("1986");
         VerifyYear("2024");
     }

@@ -42,7 +42,7 @@ public partial class DealOrForceGame
             columns.AddChild(details);
             CreatePreview(details);
             CreateToolbar(details);
-            foreach (var entry in WorkshopScenarioLoader.MenuOrder(entries)) AddCard(entry);
+            foreach (var entry in entries) AddCard(entry);
             Choose(entries.FirstOrDefault(e => e.Id == preferred) ?? entries.FirstOrDefault());
             Workshop();
             FillPictures(entries);

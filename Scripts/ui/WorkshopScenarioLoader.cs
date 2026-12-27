@@ -12,13 +12,6 @@ namespace DealOrForce;
 // session, save slot, simulation worker or campaign clock is started here.
 internal static class WorkshopScenarioLoader
 {
-    // Manifest names can be localization keys. Keep the default first, followed by
-    // older bookmarks, and retain discovery order for equally dated or undated mods.
-    internal static ScenarioEntry[] MenuOrder(System.Collections.Generic.IEnumerable<ScenarioEntry> entries) =>
-        entries.OrderByDescending(e => e.Id == "2024")
-            .ThenByDescending(e => e.Manifest is { } m && m.TryResolveStartDate(out var date, out _)
-                ? date.DayNumber : int.MinValue).ToArray();
-
     internal static Action CaptureCatalogs() => new ScenarioCatalogScope().Dispose;
 
     internal static async Task<(ScenarioMapDraft, ScenarioMapSurface)> Prepare(DealOrForce.Modding.ModLoader mods,

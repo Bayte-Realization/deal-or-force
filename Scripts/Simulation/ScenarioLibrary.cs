@@ -61,7 +61,14 @@ public static class ScenarioLibrary
                 catch (Exception e) { DiagnosticLogs.Write("errors", $"SCENARIO_REJECTED {file}: {e.Message}"); }
             }
         }
-        return found.Values.OrderBy(e => e.Id == "2024" ? "" : e.Name).ToArray();
+        // All pickers share this order. A translated title (or a title starting with a
+        // number) must never put a neutral variant ahead of its historical opening.
+        return found.Values.OrderByDescending(e => e.Id == "2024")
+            .ThenByDescending(e => e.Manifest is { } m && m.TryResolveStartDate(out var date, out _)
+                ? date.DayNumber : int.MinValue)
+            .ThenBy(e => e.Manifest?.NeutralStart == true)
+            .ThenBy(e => e.Name)
+            .ToArray();
     }
 
     /// <summary>
