@@ -552,7 +552,7 @@ public partial class MainMenuScene : Control
                 if (_enteringScenario) return;
                 if (action is DealOrForceGame.ScenarioAction.Studio or DealOrForceGame.ScenarioAction.Flag
                     or DealOrForceGame.ScenarioAction.Content or DealOrForceGame.ScenarioAction.Layout
-                    or DealOrForceGame.ScenarioAction.SourceHistory)
+                    or DealOrForceGame.ScenarioAction.SourceHistory or DealOrForceGame.ScenarioAction.SourceBorders)
                 {
                     OpenFrontWorkshop(action, entry, root, error);
                     return;

@@ -103,7 +103,8 @@ public partial class DealOrForceGame
                 return;
             }
             var position = _borderMap.Read(id);
-            if (!_labels.ContainsKey(position.Owner) || !_labels.ContainsKey(position.Controller))
+            bool empty = _draft.HasUnclaimedGround && position is { Owner: "UNORG", Controller: "UNORG" };
+            if (!empty && (!_labels.ContainsKey(position.Owner) || !_labels.ContainsKey(position.Controller)))
             {
                 _borderCanvas.HighlightBorder(_selected);
                 Status(Border("unavailable"), true);
@@ -141,11 +142,17 @@ public partial class DealOrForceGame
         {
             menu.Clear();
             if (menu == _holderList && term.Length == 0) Option(menu, Border("same"), "=");
+            if (menu == _ownerList && _draft.HasUnclaimedGround)
+            {
+                var vacant = Border("unclaimed");
+                if (vacant.Contains(term, StringComparison.OrdinalIgnoreCase)) Option(menu, vacant, "UNORG");
+            }
             foreach (var (tag, name) in _labels)
                 if (name.Contains(term, StringComparison.OrdinalIgnoreCase)) Option(menu, name, tag);
             menu.Disabled = menu.ItemCount == 0;
             if (menu.ItemCount == 1) menu.Select(0);
-            else Select(menu, _labels.ContainsKey(term) ? term.ToUpperInvariant() : selected?.ToUpperInvariant());
+            else Select(menu, _labels.ContainsKey(term) || term.Equals("UNORG", StringComparison.OrdinalIgnoreCase)
+                ? term.ToUpperInvariant() : selected?.ToUpperInvariant());
         }
 
         private void RefreshBorderChoice()
@@ -156,6 +163,7 @@ public partial class DealOrForceGame
         private Position Proposed()
         {
             var owner = Selected(_ownerList);
+            if (owner == "UNORG") return new(owner, owner);
             var controller = Selected(_holderList);
             return new(owner, controller == "=" ? owner : controller);
         }

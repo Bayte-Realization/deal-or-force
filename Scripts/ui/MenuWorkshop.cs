@@ -82,6 +82,7 @@ public partial class DealOrForceGame
             case ScenarioAction.Content: OpenContentEditor(); break;
             case ScenarioAction.Layout: OpenVisualLayoutEditor(); break;
             case ScenarioAction.SourceHistory: OpenScenarioSourceEditor(entry); break;
+            case ScenarioAction.SourceBorders: OpenScenarioSourceEditor(entry, borders: true); break;
             default: throw new ArgumentOutOfRangeException(nameof(action));
         }
     }

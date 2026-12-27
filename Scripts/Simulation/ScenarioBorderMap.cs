@@ -16,7 +16,8 @@ internal sealed class ScenarioBorderMap
 {
     internal readonly record struct Position(string Owner, string Controller);
     internal sealed record Input(string Scenario, string Map, int Revision, string[] Packages,
-        ProvinceTable[] Layers, string ManagedPath, string ManagedText);
+        ProvinceTable[] Layers, string ManagedPath, string ManagedText,
+        ScenarioWorldBuilder.RosterRow[] Roster = null, bool Authoritative = false, string Period = "");
 
     private readonly Dictionary<string, int> _indices = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<int> _authored = new();
@@ -43,17 +44,56 @@ internal sealed class ScenarioBorderMap
         Revision = input.Revision;
         ManagedPath = input.ManagedPath;
         Surface = ScenarioMapSurface.FromGrid(MapProvinceGrid.Load(input.Map));
-        Countries = Palette().ToArray();
+        Countries = input.Roster is null ? Palette().ToArray() : HistoricalPalette(input.Roster);
         foreach (var country in Countries) _indices.TryAdd(country.Tag, country.MapIndex);
         _original = new Position[Surface.ProvinceCount + 1];
         _rows = new Position[_original.Length];
         _owner = new int[_original.Length];
         _controller = new int[_original.Length];
-        ReadBase(input.Packages);
-        foreach (var layer in input.Layers) ReadLayer(layer);
+        ReadBase(input);
+        if (input.Roster is not null) RemapBase(input);
+        foreach (var layer in input.Layers) ReadLayer(layer, IsOriginalHistory(input, layer));
         if (!_original.Any(row => row.Owner is not null))
             throw new InvalidDataException(Loc.Get("scenario.border.no_table"));
         Apply(input.ManagedText);
+    }
+
+    private static Country[] HistoricalPalette(ScenarioWorldBuilder.RosterRow[] roster) =>
+        roster.Select((row, i) => new Country(i + 1, row.Tag, row.Name,
+            row.Color.Length > 0 ? row.Color : "#808080")).ToArray();
+
+    private void RemapBase(Input input)
+    {
+        var fallback = input.Authoritative ? "UNORG" : CountryMerges.Nobody;
+        var tags = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var country in input.Roster)
+        {
+            tags[country.Tag] = country.Tag;
+            foreach (var old in country.Merges) tags[old] = country.Tag;
+        }
+        for (var p = 1; p < _original.Length; ++p)
+        {
+            if (!IsLand(p)) continue;
+            var old = _original[p];
+            var owner = tags.GetValueOrDefault(old.Owner, fallback);
+            var held = owner == fallback ? owner : tags.GetValueOrDefault(old.Controller, owner);
+            _original[p] = new(owner, held);
+        }
+    }
+
+    // The distributed historical baseline can be covered by a transferred
+    // brush stroke. Keep the protection for every file the author changed.
+    private static string InstalledTable(Input input, string key)
+    {
+        var installed = GameDataLoader.DataFolder("history", "provinces");
+        return PathIn(installed, ScenarioHistorySource.Id(input.Period) + "/" + key["provinces/".Length..]);
+    }
+
+    private static bool IsOriginalHistory(Input input, ProvinceTable layer)
+    {
+        if (input.Roster is null || string.IsNullOrEmpty(input.Period)) return false;
+        var file = InstalledTable(input, layer.Key);
+        return File.Exists(file) && File.ReadAllText(file) == layer.Value;
     }
 
     private static IEnumerable<Country> Palette()
@@ -92,7 +132,7 @@ internal sealed class ScenarioBorderMap
         return Directory.EnumerateFiles(path, "*.csv").Order(StringComparer.OrdinalIgnoreCase);
     }
 
-    private void ReadBase(IEnumerable<string> packages)
+    private void ReadBase(Input input)
     {
         var points = new List<Entry>();
         void Read(string file)
@@ -102,11 +142,21 @@ internal sealed class ScenarioBorderMap
                 point => points.Add(Point(point)));
         }
         foreach (var file in BaseFiles()) Read(file);
+        if (input.Authoritative && MapId != MapCatalog.StandardId)
+        {
+            // Some historical land (for example state 841) has no modern owner.
+            // Only an installed format table can extend the physical land mask.
+            var file = InstalledTable(input, $"provinces/{MapId}/10_historical.csv");
+            if (File.Exists(file))
+                foreach (var row in ProvinceOwnership.ParseTable(File.ReadAllText(file)))
+                    if (IsLand(row.Province) && _original[row.Province].Owner is null)
+                        _original[row.Province] = new("UNORG", "UNORG");
+        }
         // The stock political table omits sea provinces. A mod's number alone
         // cannot turn one of them into editable ground.
         for (var p = 1; p < _original.Length; p++)
             if (_original[p].Owner is null) Surface.WaterByProvince[p] = true;
-        foreach (var root in packages)
+        foreach (var root in input.Packages)
         {
             var directory = ScenarioHistorySource.PathIn(root, "history/provinces");
             foreach (var file in Folder(directory)) Read(file);
@@ -133,7 +183,7 @@ internal sealed class ScenarioBorderMap
         return new(Surface.CellToProvince[cell], point.Owner, point.Controller);
     }
 
-    private void ReadLayer(ProvinceTable source)
+    private void ReadLayer(ProvinceTable source, bool baseline)
     {
         var rows = new List<Entry>();
         var points = new List<Entry>();
@@ -144,7 +194,7 @@ internal sealed class ScenarioBorderMap
         foreach (var entry in numeric.Concat(points))
         {
             if (!IsLand(entry.Province)) continue;
-            _authored.Add(entry.Province);
+            if (!baseline) _authored.Add(entry.Province);
             _original[entry.Province] = new(entry.Owner, entry.Controller);
         }
     }

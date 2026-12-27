@@ -132,6 +132,60 @@ public partial class ExportVerification
                 "the same province reopens with both tags while the active map and global table stay intact");
             await owner.Capture("scenario-borders-reopened");
             await Click("WorkshopScenarios");
+            await HistoricalBrush(root);
+        }
+
+        private async Task HistoricalBrush(string root)
+        {
+            (await Card("1986")).EmitSignal(BaseButton.SignalName.Pressed);
+            await owner.Wait(.3);
+            foreach (var action in new[] { "StartSelectedScenario", "EditScenarioBorders", "EditScenarioHistory", "EditSelectedScenario" })
+            {
+                var button = Find<Button>(action);
+                var width = button.GetThemeFont("font").GetStringSize(button.Text,
+                    fontSize: button.GetThemeFontSize("font_size")).X;
+                var padding = button.GetThemeStylebox("normal").GetMinimumSize().X;
+                owner.Check(button.IsVisibleInTree() && width + padding <= button.Size.X + .5f,
+                    $"{action} fits the chooser ({width:F0}/{button.Size.X:F0})");
+            }
+            await owner.Capture("scenario-borders-chooser");
+            await Click("EditScenarioBorders");
+            await BorderReady();
+            if (BorderCanvas.Surface.MapId != MapCatalog.StandardId)
+            {
+                MapChoice("HistoryMapFormat", MapCatalog.StandardId);
+                await BorderReady();
+            }
+            Enter("HistoryProvince", "34140");
+            await Click("HistoryProvinceFind");
+            owner.Check(Find<OptionButton>("HistoryOwner").Text.StartsWith("DDR", StringComparison.Ordinal),
+                "East Berlin belongs to the GDR in the 1986 file");
+            Enter("HistoryOwnerSearch", "DEU");
+            Enter("HistoryControllerSearch", "SOV");
+            await Click("HistorySourceValidate");
+            await owner.Capture("scenario-borders-berlin");
+            await Click("HistorySourceSave");
+            var scenario = Host.SavedSourceId;
+            if (string.IsNullOrEmpty(scenario)) throw new InvalidOperationException("Historical save: " + BorderStatus.Text);
+            var source = Path.Combine(root, "history", "provinces", scenario);
+            owner.Check(File.ReadAllText(Path.Combine(source, MapCatalog.StandardId, ScenarioBorderTable.Name)).Contains("34140;DEU;SOV") &&
+                File.ReadAllText(Path.Combine(source, "ownership.csv")).Contains("34140;DDR;DDR") &&
+                !File.Exists(Path.Combine(root, "scenarios", scenario, "world.json")),
+                "a native edit keeps the 1986 base table intact and writes a per-map CSV");
+            await Click("WorkshopScenarios");
+            await Click("EditScenarioBorders");
+            await BorderReady();
+            if (BorderCanvas.Surface.MapId != MapCatalog.StandardId)
+            {
+                MapChoice("HistoryMapFormat", MapCatalog.StandardId);
+                await BorderReady();
+            }
+            Enter("HistoryProvince", "34140");
+            await Click("HistoryProvinceFind");
+            owner.Check(Find<OptionButton>("HistoryOwner").Text.StartsWith("DEU", StringComparison.Ordinal) &&
+                Find<OptionButton>("HistoryController").Text.StartsWith("SOV", StringComparison.Ordinal),
+                "the 1986 brush recovers both new tags on reopening");
+            await Click("WorkshopScenarios");
         }
 
         private async Task CopyBorders()

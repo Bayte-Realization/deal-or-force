@@ -163,7 +163,7 @@ public partial class DealOrForceGame
 
     internal enum ScenarioAction
     {
-        Play, EditFile, Studio, Content, Layout, Country, Flag, Events, Mechanics, Copy, Map, SourceHistory
+        Play, EditFile, Studio, Content, Layout, Country, Flag, Events, Mechanics, Copy, Map, SourceHistory, SourceBorders
     }
 
     private void OpenScenarioLibrary()
@@ -194,7 +194,8 @@ public partial class DealOrForceGame
             case ScenarioAction.Copy: CreateScenarioCopy(); break;
             case ScenarioAction.Map: OpenScenarioMapEditor(); break;
             case ScenarioAction.SourceHistory:
-                try { OpenScenarioSourceEditor(entry); }
+            case ScenarioAction.SourceBorders:
+                try { OpenScenarioSourceEditor(entry, action == ScenarioAction.SourceBorders); }
                 catch (Exception ex) { error.Text = ex.Message; error.Show(); }
                 break;
         }
@@ -363,13 +364,22 @@ public partial class DealOrForceGame
         void Play() { if (chosen is not null) open(ScenarioAction.Play, chosen, error); }
         var play = ScenarioButton("Choose country on map", Play, phone ? 46 : compact ? 42 : 50, true);
         play.Name = "StartSelectedScenario";
+        play.SizeFlagsStretchRatio = 1.26f;
         launch.AddChild(play);
+        var borders = ScenarioButton("scenario.border.tab", () => open(ScenarioAction.SourceBorders, chosen, error), phone ? 46 : 44);
+        borders.Name = "EditScenarioBorders";
+        borders.SizeFlagsStretchRatio = .72f;
+        borders.TooltipText = Loc.Get("scenario.border.shortcut");
+        launch.AddChild(borders);
         var edit = ScenarioButton("Edit selected scenario on map", () => open(ScenarioAction.EditFile, chosen, error), phone ? 46 : 42);
         edit.Name = "EditSelectedScenario";
-        launch.AddChild(edit);
+        edit.SizeFlagsStretchRatio = .92f;
         var history = ScenarioButton("scenario.sheet.editor", () => open(ScenarioAction.SourceHistory, chosen, error), phone ? 46 : 44);
         history.Name = "EditScenarioHistory";
+        history.SizeFlagsStretchRatio = 1.10f;
+        history.TooltipText = Loc.Get("scenario.border.history");
         launch.AddChild(history);
+        launch.AddChild(edit);
         var items = new List<(Button Card, ScenarioEntry Entry)>();
         var thumbnails = new Dictionary<ScenarioEntry, TextureRect>();
         // Keep only the selected large plate. A fast scroll or a closed menu cancels pending work.
@@ -406,10 +416,12 @@ public partial class DealOrForceGame
             play.Disabled = chosen is null;
             edit.Visible = chosen is not null && (editGenerated || !string.IsNullOrEmpty(chosen.WorldFile));
             history.Visible = ScenarioHistoryDraft.CanOpen(chosen, historyWorkspace);
+            borders.Visible = history.Visible && ScenarioHistoryDraft.OffersBorderMap(chosen.Manifest);
             play.Text = Loc.Get(history.Visible ? "scenario.source.choose" : "Choose country on map");
-            edit.Text = Loc.Get(history.Visible ? "scenario.source.map" : "Edit selected scenario on map");
+            edit.Text = Loc.Get(history.Visible ? "scenario.border.snapshot" : "Edit selected scenario on map");
             edit.Disabled = !mapReady || !edit.Visible;
-            edit.TooltipText = Loc.Get(edit.Disabled ? "Generated scenarios: use Edit current world on map to create a copy."
+            edit.TooltipText = Loc.Get(history.Visible ? "scenario.border.snapshot_hint" :
+                edit.Disabled ? "Generated scenarios: use Edit current world on map to create a copy."
                 : "Workspace scenarios save in place; base and mod scenarios become independent copies.");
             error.Text = "";
             error.Hide();

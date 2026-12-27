@@ -41,5 +41,11 @@
   "scenario.border.same_map": "These changes are already present in the destination table.",
   "scenario.border.invalid_line_fmt": "Line {0} needs province;owner;controller or @longitude,latitude;owner;controller.",
   "scenario.border.failed": "Could not load this map. Keep the draft and check the map files.",
-  "scenario.sheet.provinces": "Province tables"
+  "scenario.sheet.provinces": "Province tables",
+  "scenario.border.unclaimed": "UNORG · Unclaimed land",
+  "scenario.border.shortcut": "Edit owners and control in the scenario’s province tables. Each map size has its own file.",
+  "scenario.border.history": "Edit countries, relations and opening history in the same files the game uses.",
+  "scenario.border.snapshot": "Map snapshot",
+  "scenario.border.snapshot_hint": "Build a world.json snapshot of the opening campaign. For an editable scenario with separate history files, use Country & history or Borders.",
+  "scenario.border.layers": "This map shows the border tables. Treaties and factions can change control at launch. Edits apply to the selected map size."
 }

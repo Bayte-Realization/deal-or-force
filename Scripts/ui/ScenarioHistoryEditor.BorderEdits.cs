@@ -28,7 +28,8 @@ public partial class DealOrForceGame
             _province.Editable = active;
             _centre.Disabled = !active;
             _ownerList.Disabled = !editable || _ownerList.ItemCount == 0;
-            _holderList.Disabled = !editable || _holderList.ItemCount == 0;
+            _holderFilter.Editable = editable && Selected(_ownerList) != "UNORG";
+            _holderList.Disabled = !_holderFilter.Editable || _holderList.ItemCount == 0;
             _borderUndo.Disabled = !active || (!PendingBorder && !_draft.CanUndoBorder);
             _borderRedo.Disabled = !active || PendingBorder || !_draft.CanRedoBorder;
             _borderSource.Disabled = !active || (_borderMap.ManagedText is null && !PendingBorder);

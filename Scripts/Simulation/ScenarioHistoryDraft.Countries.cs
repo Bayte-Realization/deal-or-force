@@ -16,13 +16,17 @@ public sealed partial class ScenarioHistoryDraft
     private const string FiguresFile = "zz_workshop.json";
     private readonly Dictionary<string, (string Text, JsonObject Data)> _parsed = new(StringComparer.Ordinal);
 
-    private IEnumerable<Country> Roster()
+    private ScenarioWorldBuilder.RosterRow[] _rosterRows;
+    private ScenarioWorldBuilder.RosterRow[] RosterRows()
     {
-        if (string.IsNullOrWhiteSpace(_source.Roster)) return MapRoster();
+        if (string.IsNullOrWhiteSpace(_source.Roster)) return null;
+        if (_rosterRows is not null) return _rosterRows;
         var file = ScenarioHistorySource.PathIn(_tableRoot, _source.Roster);
-        var rows = ScenarioWorldBuilder.ReadRoster(File.ReadAllText(file), Path.GetFileName(file), null);
-        return rows.Select(row => new Country(row.Tag, row.Name));
+        return _rosterRows = ScenarioWorldBuilder.ReadRoster(File.ReadAllText(file), Path.GetFileName(file), null).ToArray();
     }
+
+    private IEnumerable<Country> Roster() =>
+        RosterRows()?.Select(row => new Country(row.Tag, row.Name)) ?? MapRoster();
 
     internal static IEnumerable<Country> MapRoster()
     {

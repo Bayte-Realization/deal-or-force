@@ -12,11 +12,11 @@ public partial class DealOrForceGame
     internal string SavedSourceId { get; private set; }
     private Action _saveScenarioSource;
 
-    private void OpenScenarioSourceEditor(ScenarioEntry entry)
+    private void OpenScenarioSourceEditor(ScenarioEntry entry, bool borders = false)
     {
         // Read before replacing the browser. Missing files leave its card visible.
         var draft = ScenarioHistoryDraft.Open(entry, AuthorRoot, "history_" + Guid.NewGuid().ToString("N")[..12], nativeCopy: true);
-        var panel = new SourcePanel(this, draft);
+        var panel = new SourcePanel(this, draft, borders);
         _saveScenarioSource = panel.Save;
     }
 
@@ -37,7 +37,7 @@ public partial class DealOrForceGame
         private OptionButton _more;
         private bool _changing;
 
-        internal SourcePanel(DealOrForceGame game, ScenarioHistoryDraft draft)
+        internal SourcePanel(DealOrForceGame game, ScenarioHistoryDraft draft, bool borders)
         {
             _game = game;
             _draft = draft;
@@ -54,6 +54,7 @@ public partial class DealOrForceGame
             BuildBorders();
             Footer();
             ShowSheet();
+            if (borders && draft.CanEditBorders) LoadBorders(MapCatalog.ActiveMapId);
         }
 
         private static HBoxContainer Row(Container parent)
@@ -219,7 +220,7 @@ public partial class DealOrForceGame
             if (_ties.Visible) return "scenario.tie.hint";
             if (_texts.Visible) return "scenario.sheet.texts_hint";
             if (_borderReview.Visible) return "scenario.border.transfer_hint";
-            if (_borderBody.Visible) return _draft.NeutralStart ? "scenario.border.neutral" : "scenario.border.hint";
+            if (_borderBody.Visible) return _draft.NeutralStart ? "scenario.border.neutral" : "scenario.border.layers";
             if (_category == ScenarioHistorySource.Provinces) return "scenario.border.csv";
             if (_areas.Visible) return "scenario.area.hint";
             if (_draft.NeutralStart) return "scenario.source.neutral_hint";

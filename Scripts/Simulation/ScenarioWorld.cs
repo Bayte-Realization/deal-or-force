@@ -869,50 +869,53 @@ public static class ScenarioWorldBuilder
     /// <summary>The scenario's own province rows: its <c>ownership</c> file, or every table in its history/provinces folder.</summary>
     private static int LayRows(Campaign campaign, ProvinceTopology topology, ushort[] controllers, ScenarioWorld world, List<string> errors)
     {
-        // Tables at the top of a scenario's folders (and the merges table's rows) number the provinces of the
-        // standard map; only a map's own sub-folder is written in that map's numbers.
-        var texts = new List<(string Text, string Context, bool Standard)>();
-        // The country_merges table's province rows first: the ownership file is the more particular.
-        if (Plans.TryGetValue(campaign, out var plan) && plan.ProvinceRows.Length > 0)
-            texts.Add((plan.ProvinceRows, world.Manifest?.CountryMerges ?? "country_merges", true));
-        if (!string.IsNullOrWhiteSpace(world.Manifest?.Ownership))
-        {
-            var path = world.PackagePath(world.Manifest.Ownership);
-            if (path is null) errors?.Add($"ownership '{world.Manifest.Ownership}' is not in the scenario's package");
-            else texts.Add((File.ReadAllText(path), world.Manifest.Ownership, true));
-        }
-        else if (world.PackageRoot.Length > 0)
-        {
-            var folder = Path.Combine(world.PackageRoot, "history", "provinces", world.HistoryFolder);
-            void Read(string directory, string label, bool standard)
-            {
-                if (!Directory.Exists(directory)) return;
-                foreach (var file in Directory.EnumerateFiles(directory, "*.csv", SearchOption.TopDirectoryOnly)
-                             .OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
-                    texts.Add((File.ReadAllText(file), $"{label}/{Path.GetFileName(file)}", standard));
-            }
-            Read(folder, $"history/provinces/{world.HistoryFolder}", true);
-            Read(Path.Combine(folder, MapCatalog.ActiveMapId), $"history/provinces/{world.HistoryFolder}/{MapCatalog.ActiveMapId}", false);
-        }
+        // A new campaign can still carry the default ID until its map is attached.
+        var active = MapCatalog.ActiveMapId;
         var laid = 0;
-        // The map the ground was cut from, not campaign.MapId: a new world is made before its map is attached and
-        // still carries the default id then.
-        var activeMap = MapCatalog.ActiveMapId;
-        // A workshop bookmark keeps the original package's roster, merges and
-        // province rules. Its private CSVs are the last scenario layer and
-        // are never merged into the global province catalogue or a saved map.
-        if (world.Manifest?.WorkshopFiles is { } workshop)
-        {
-            foreach (var table in workshop.Borders(activeMap))
-            {
-                ContentWorkbench.RejectLinks(table.Value);
-                texts.Add((File.ReadAllText(table.Value), table.Key, table.Standard));
-            }
-        }
-        foreach (var (text, context, standard) in texts)
-            laid += ProvinceOwnership.ApplyRows(campaign, topology, controllers, text, context, errors,
-                standard ? MapCatalog.StandardId : null, activeMap);
+        foreach (var table in BorderTables(campaign, world, active, errors))
+            laid += ProvinceOwnership.ApplyRows(campaign, topology, controllers, table.Value, table.Key, errors,
+                table.Standard ? MapCatalog.StandardId : null, active);
         return laid;
+    }
+
+    private static IEnumerable<ScenarioHistorySource.ProvinceTable> BorderTables(Campaign campaign,
+        ScenarioWorld world, string active, List<string> errors)
+    {
+        if (Plans.TryGetValue(campaign, out var plan) && plan.ProvinceRows.Length > 0)
+            yield return new(world.Manifest?.CountryMerges ?? "country_merges", plan.ProvinceRows, true);
+
+        // An explicit ownership table selects the standard layer. The active
+        // map's own numbers always come last, including on historical maps.
+        var ownership = world.Manifest?.Ownership;
+        var label = $"history/provinces/{world.HistoryFolder}";
+        if (!string.IsNullOrWhiteSpace(ownership))
+        {
+            var path = world.PackagePath(ownership);
+            if (path is null) errors?.Add($"ownership '{ownership}' is not in the scenario's package");
+            else yield return new(ownership, File.ReadAllText(path), true);
+        }
+        else
+            foreach (var table in ProvinceDirectory(world, label, true)) yield return table;
+        foreach (var table in ProvinceDirectory(world, $"{label}/{active}", false)) yield return table;
+
+        if (world.Manifest?.WorkshopFiles is not { } workshop) yield break;
+        foreach (var table in workshop.Borders(active))
+        {
+            ContentWorkbench.RejectLinks(table.Value);
+            yield return table with { Value = File.ReadAllText(table.Value) };
+        }
+    }
+
+    private static IEnumerable<ScenarioHistorySource.ProvinceTable> ProvinceDirectory(ScenarioWorld world, string label, bool standard)
+    {
+        if (world.PackageRoot.Length == 0) yield break;
+        var folder = Path.Combine(world.PackageRoot, label);
+        if (!Directory.Exists(folder)) yield break;
+        foreach (var file in Directory.EnumerateFiles(folder, "*.csv").Order(StringComparer.OrdinalIgnoreCase))
+        {
+            ContentWorkbench.RejectLinks(file);
+            yield return new($"{label}/{Path.GetFileName(file)}", File.ReadAllText(file), standard);
+        }
     }
 
     /// <summary>

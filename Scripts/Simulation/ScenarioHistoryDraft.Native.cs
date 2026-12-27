@@ -14,6 +14,7 @@ public sealed partial class ScenarioHistoryDraft
 
     private void PrepareNative(Origin origin, JsonObject manifest)
     {
+        _ownsProvinceFiles = true;
         _nativeFiles = new(StringComparer.OrdinalIgnoreCase);
         manifest["history"] = Id;
         manifest["generated_world"] = true;

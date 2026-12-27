@@ -82,8 +82,7 @@ public sealed partial class ScenarioHistoryDraft
             target.ManagedText != _documents.GetValueOrDefault(target.ManagedPath))
             throw BorderStale();
         if (review.Changes.Length == 0) return false;
-        var edits = review.Changes.ToDictionary(change => change.Province, change =>
-            new Position(Tag(change.After.Owner), Tag(change.After.Controller)));
+        var edits = review.Changes.ToDictionary(change => change.Province, change => BorderPosition(change.After));
         var text = ScenarioBorderTable.Patch(target.ManagedText, edits);
         PushBorder(new(target.Map, review.Changes[0].Province, new(target.ManagedPath, target.ManagedText, text)));
         return true;

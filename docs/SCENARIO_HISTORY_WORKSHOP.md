@@ -32,13 +32,17 @@
 
 ### Как передать одну провинцию
 
+Кнопка **Границы** на странице сценария сразу открывает его таблицы. Для 1619 и 1854 годов, а также для обычного и нейтрального старта 1986 года нужна собственная история мода. Выберите встроенный сценарий и сохраните копию из этой страницы. Старые моды, которые ссылаются на установленную историю через `workshop_history`, сохраняют прежнюю схему.
+
+В 1986 году на стандартной карте найдите `34140`. Изначально Восточный Берлин принадлежит ГДР (`DDR`). В тестовой копии выберите `DEU` и `SOV` как владельца и контролирующую сторону, примените и сохраните изменения. Первая строка остаётся в `ownership.csv`, поправка пишется в `world_standard/zz_workshop.csv`. В нейтральной партии владелец получит контроль, а выбранный контролёр останется в файле. В 1619 и 1854 годах вариант `UNORG` оставляет землю без государства.
+
 1. В обычном или нейтральном 2024 году выберите **Страна → ISL**, затем **Границы**. Выберите стандартную карту. Коснитесь суши в Исландии или введите `6857` и нажмите **Найти**. Это номер в штатной стандартной карте.
 2. Укажите владельца `DNK`. Чтобы датские власти сами контролировали провинцию, оставьте **У владельца**. Для примера отдельного контроля укажите `NOR`. Переключатель над картой раскрашивает её по владельцу или по контролёру. Проверьте обе строки сравнения и нажмите **Применить**.
 3. Кнопки **Отменить** и **Повторить** действуют до сохранения или ручной правки CSV. Нажмите **К файлу CSV**, чтобы посмотреть запись. При нейтральном начале владелец получит контроль даже при указанном `NOR`. Сама запись останется для запуска с конфликтами.
 4. Для переноса правок этой карты выберите другой формат справа и нажмите **Показать перенос**. Сверьте номера провинций и обе пары стран. Пометка «наибольшее перекрытие» означает, что исходная провинция нигде не заняла большую часть целевой. При несовместимых назначениях или конфликте с местной записью перенос остановится. После **Перенести** весь набор можно отменить одним действием.
 5. Сохраните сценарий. Изменения попадают в `history/provinces/<id>/<карта>/zz_workshop.csv`. Можно проверить их в разделе **Другие файлы → Границы CSV**. Обычный запуск на другом формате использует его собственные записи.
 
-Карта показывает политические таблицы до применения правил контроля, особых соглашений и размещения новых стран. Игра сама определит состав областей по новой границе. Чтобы указать конкретную область, изменить развёрнутую армию или сохранить уже собранный мир, используйте **Править карту**.
+Карта показывает политические таблицы до применения правил контроля, особых соглашений и размещения новых стран. Игра сама определит состав областей по новой границе. Чтобы указать конкретную область, изменить развёрнутую армию или сохранить уже собранный мир, используйте **Снимок карты**.
 
 ### Что можно править
 
@@ -61,7 +65,7 @@
 
 `history_inherits.identities` выбирает исходную эпоху для названий, флагов и движений. Папку данных задаёт `history`. В 1986 году `states` и `capitals` по-прежнему наследуются от 2024 года. Это сохраняет пропорции населения и не подменяет численность 1986 года. Старые копии с `workshop_history` остаются в своём формате и требуют исходного сценария.
 
-Для уже собранного мира используйте **Править карту**. Этот редактор сохраняет снимок с размещёнными армиями и поддерживает прежние стартовые отношения. Самостоятельный мод с собственным генератором можно править на месте в выбранном моде, если его папка истории совпадает с ID сценария и в ней уже есть файлы.
+Для уже собранного мира используйте **Снимок карты**. Этот редактор сохраняет снимок с размещёнными армиями и поддерживает прежние стартовые отношения. Самостоятельный мод с собственным генератором можно править на месте в выбранном моде, если его папка истории совпадает с ID сценария и в ней уже есть файлы.
 
 Перед записью редактор проверяет исходники и останавливается, если другой редактор изменил их на диске. Перед повторным открытием скопируйте несохранённые правки. Для продолжения партии сохраните ID сценария и включите мод.
 
@@ -204,13 +208,17 @@ Coordinates guide the choice of a city on the country's own land. The map places
 
 ### Transfer one province
 
+Use **Borders** on the scenario page to open the tables directly. For 1619, 1854 and both versions of 1986, start from the built-in scenario and save a copy with its own history. Older mods referring to installed files via `workshop_history` keep their original layout.
+
+In 1986, find `34140` on the standard map. East Berlin initially belongs to East Germany (`DDR`). Try choosing `DEU` as owner and `SOV` as controller. Apply and save. The base row stays in `ownership.csv` and your edit goes to `world_standard/zz_workshop.csv`. On a neutral start the owner takes control while your controller remains in the file. In 1619 and 1854, select `UNORG` to leave a province unclaimed.
+
 1. In a regular or neutral 2024 opening, choose **Country → ISL**, then **Borders**. Select the standard map. Tap land in Iceland, or enter `6857` and choose **Find**. That is the province number on the stock standard map.
 2. Set the owner to `DNK`. Keep **Same as owner** for Danish control or choose `NOR` to give control to another country. Use the selector above the map to colour it by owner or controller. Check both comparisons and select **Apply border**.
 3. Use **Undo** and **Redo** until you save or edit a CSV manually. **Open CSV** shows the entry. A neutral opening gives the owner control even with `NOR` in the file. The file retains your choice for a game with conflicts.
 4. To carry the edits in this map’s workshop table to another format, select a destination on the right and choose **Preview transfer**. Compare province numbers and both pairs of countries. A “best overlap” mark means the source province was never the largest contributor to a destination province. Incompatible assignments and conflicting local rows stop the transfer. Choose **Accept transfer** to stage the batch. One undo reverses it.
 5. Save the scenario. The editor writes `history/provinces/<id>/<map>/zz_workshop.csv`. Inspect the result under **More files → Province tables**. Starting on another map uses that format’s own rows.
 
-This map shows the opening political tables before control rules, special agreements and the placement of new countries. The game reconciles regional boundaries with the new owners. For exact region assignments, deployed armies or a world already in play, use **Edit map**.
+This map shows the opening political tables before control rules, special agreements and the placement of new countries. The game reconciles regional boundaries with the new owners. For exact region assignments, deployed armies or a world already in play, use **Map snapshot**.
 
 ### What the files control
 
@@ -233,6 +241,6 @@ New **Country & history** copies use `scenarios/<id>/scenario.json` and the stan
 
 `history_inherits.identities` selects period names, flags and movements independently of the mod folder. In 1986 the inherited 2024 state data supplies population weights. Existing `workshop_history` drafts retain their original format and require the underlying stock bookmark. Reopen after manual edits to local files.
 
-For a world that already has deployed armies, use **Edit map**. That editor saves snapshots and supports the earlier starting relations. A standalone generated mod can edit an existing history folder in place when the folder matches the scenario ID and the author has selected that mod.
+For a world that already has deployed armies, use **Map snapshot**. That editor saves snapshots and supports the earlier starting relations. A standalone generated mod can edit an existing history folder in place when the folder matches the scenario ID and the author has selected that mod.
 
 The editor checks files before writing. Copy any pending edits before reopening after an external change. Keep the scenario ID and enable the mod when resuming a campaign.
