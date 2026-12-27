@@ -44,7 +44,8 @@ type EconomyRules private () =
                                       currentConfidence: single,
                                       borrowingCostFactor: single,
                                       maxSpread: single) : SovereignCreditTerms =
-        let safeGdp = MathF.Max(0.01f, gdp)
+        // Same unit as Nation.GdpEpsilon in the managed fallback.
+        let safeGdp = MathF.Max(0.000001f, gdp)
         let ratio = publicDebt / safeGdp
         let rawTarget =
             0.35f

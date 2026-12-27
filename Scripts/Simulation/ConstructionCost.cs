@@ -172,10 +172,22 @@ public static class ConstructionCost
     }
 
     private static float Price(Campaign campaign, Nation nation, ScenarioState state, BuildingKind kind, int countDelta) =>
-        BuildingCatalog.Get(kind).Cost * CostScale(campaign) * PriceLevel(campaign, nation) *
+        BuildingCatalog.Get(kind).Cost * CostScale(campaign) * LocalPrice(campaign, nation) *
         (nation is null ? 1f : NationalModifiers.Factor(nation, "construction_cost")) *
         EconomyValueAdded.EraCostScale(campaign) *
         EconomyValueAdded.RegionalDevelopmentCostFactor(campaign, nation, state, kind, countDelta);
+
+    // PriceLevel is relative to the world, so a change in the currency unit
+    // cancels out of it. Restore the common unit once. Multiplying by the
+    // country's OutputScale here would count local purchasing power twice.
+    private static float LocalPrice(Campaign campaign, Nation nation)
+    {
+        float relative = PriceLevel(campaign, nation);
+        if (campaign?.Defines is not { AdaptiveBuildingScaleEnabled: true } ||
+            !HistoricalMarkets.UsesHistoricalUnits(campaign)) return relative;
+        float unit = WorldScale(campaign);
+        return unit > 0f && float.IsFinite(unit) ? relative * unit : relative;
+    }
 
     /// <summary>The catalogue price scale (ConstructionCostScale), 1 when unset or not a positive number.</summary>
     public static float CostScale(Campaign campaign)

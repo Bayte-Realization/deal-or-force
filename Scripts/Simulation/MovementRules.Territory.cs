@@ -528,7 +528,7 @@ public static partial class MovementRules
             litWeighted += s.Literacy * (double)s.Population;
         }
         nation.Population = totalPop;
-        nation.Gdp = MathF.Max(.01f, previousGdp + regionalGdp);
+        nation.Gdp = MathF.Max(Nation.GdpEpsilon, previousGdp + regionalGdp);
         // Donations are not industrial capacity. The first real tax base provides the
         // reference; subsequent price changes must never rebase it each economic week.
         if (wasLandless)
@@ -549,8 +549,8 @@ public static partial class MovementRules
         }
         if (owner is not null && owner != nation)
         {
-            owner.Gdp = MathF.Max(.01f, owner.Gdp - regionalGdp);
             var ownerStates = campaign.StatesOf(owner);
+            owner.Gdp = ownerStates.Length == 0 ? 0f : MathF.Max(Nation.GdpEpsilon, owner.Gdp - regionalGdp);
             long ownerPop = 0;
             for (var i = 0; i < ownerStates.Length; i++) ownerPop += ownerStates[i].Population;
             owner.Population = ownerPop;

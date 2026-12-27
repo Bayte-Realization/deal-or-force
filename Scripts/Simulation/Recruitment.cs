@@ -229,8 +229,7 @@ public static class RecruitmentSystem
 
     // The opening financial units stay in force after an era transition. A modern
     // bookmark keeps its own costs even if a mod enables a continuous era clock.
-    internal static bool UsesHistoricalPrices(Campaign c) =>
-        c?.HistoryFolder is "1619" or "1854" && c.HistoricalEra is { Continuous: true };
+    internal static bool UsesHistoricalPrices(Campaign c) => HistoricalMarkets.UsesHistoricalUnits(c);
 
     internal static float TreasuryScale(Campaign c, Nation nation) =>
         nation is not null && UsesHistoricalPrices(c) ? HistoricalMarkets.TreasuryScale(c, nation) : 1f;

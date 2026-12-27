@@ -302,6 +302,9 @@ public sealed partial class Nation
     public int MapIndex;
     public long Population;
     public float Treasury;
+    // Amounts are in billions. Keep divisions finite down to a thousand,
+    // without replacing a small country's authored output with ten million.
+    internal const float GdpEpsilon = .000001f;
     public float Gdp;
     public float MilitarySpending;
     public float TaxRate = 0.20f;

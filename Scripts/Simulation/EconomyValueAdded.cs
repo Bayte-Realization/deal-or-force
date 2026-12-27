@@ -40,6 +40,11 @@ public sealed partial class Defines
     public float EraConstructionCostScale1854 { get; set; } = 0.32f;
     public float EraConstructionCostScale1986 { get; set; } = 0.72f;
     public float EraConstructionCostScale2024 { get; set; } = 1.00f;
+
+    /// <summary>Share of modern on-site shifts at one early workshop or industrial site.
+    /// Interpolates to the full crew by 1986, independently of prices and productivity.</summary>
+    public float BuildingCrewShare1619 { get; set; } = .125f;
+    public float BuildingCrewShare1854 { get; set; } = .33333334f;
 }
 
 /// <summary>
@@ -179,7 +184,11 @@ public static class EconomyValueAdded
         var urban = M.Clamp01(state.Urbanization);
         var infra = InfrastructureLevels(state, plusOne);
         var devFactor = 0.90f + 0.14f * urban + 0.04f * MathF.Min(1f, infra / 4f);
-        return M.Clamp(eraFactor * devFactor, 0.72f, 1.15f);
+        float shifts = M.Clamp(eraFactor * devFactor, 0.72f, 1.15f);
+        if (!HistoricalMarkets.UsesHistoricalUnits(campaign)) return shifts;
+        var d = campaign.Defines;
+        float crew = InterpolateByEra(CampaignYear(campaign), d.BuildingCrewShare1619, d.BuildingCrewShare1854, 1f, 1f);
+        return shifts * M.Clamp(crew, .01f, 1f);
     }
 
     public static float AdaptiveStaffingJobs(Campaign campaign, Nation nation, ScenarioState state, float rawJobs)

@@ -210,7 +210,7 @@ internal static class EconomyRulesHook
         float currentConfidence, float borrowingCostFactor, float maxSpread,
         out float targetConfidence, out float nextConfidence, out float annualSpread)
     {
-        var safeGdp = MathF.Max(0.01f, gdp);
+        var safeGdp = MathF.Max(Nation.GdpEpsilon, gdp);
         var ratio = publicDebt / safeGdp;
         var rawTarget =
             0.35f

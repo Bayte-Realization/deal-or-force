@@ -287,7 +287,7 @@ public static class ScenarioWorldCheck
             if (campaign.NationByTag(tag) is not { } nation) continue;
             checkedCount++;
             if (MathF.Abs(nation.Gdp - gdp) > gdp * 0.01f)
-                report.Failures.Add($"{tag} opens with a GDP of {nation.Gdp:0.##} against the {gdp:0.##} its history writes");
+                report.Failures.Add($"{tag} opens with a GDP of {nation.Gdp:G7} against the {gdp:G7} its history writes");
         }
         report.Notes.Add($"{checkedCount} authored GDP figure(s) match within 1%");
     }
@@ -304,7 +304,7 @@ public static class ScenarioWorldCheck
                 foreach (var entry in document.RootElement.EnumerateObject())
                     if (entry.Value.ValueKind == JsonValueKind.Object && entry.Value.TryGetProperty("gdp", out var gdp) &&
                         gdp.ValueKind == JsonValueKind.Number && gdp.TryGetSingle(out var figure))
-                        authored[entry.Name] = MathF.Max(0.01f, figure);
+                        authored[entry.Name] = figure;
             }
             catch (Exception exception) when (exception is IOException or JsonException or InvalidDataException) { }
         return authored;

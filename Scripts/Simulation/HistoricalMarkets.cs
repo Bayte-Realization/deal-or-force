@@ -22,6 +22,11 @@ internal static class HistoricalFinance
 /// for the substitute, and applies before imports and shortage calculations.</summary>
 internal static class HistoricalMarkets
 {
+    // History copied into a mod has its own folder, but the same starting
+    // monetary unit. A later era transition does not redenominate contracts.
+    internal static bool UsesHistoricalUnits(Campaign campaign) =>
+        campaign?.IdentityFolder is "1619" or "1854" && campaign.HistoricalEra is { Continuous: true };
+
     // Historical starts have a physical basket priced in the catalogue's units,
     // but their budgets and debt are denominated in the scenario's GDP units.
     // Keep that conversion throughout the campaign, including after an era change.

@@ -275,7 +275,7 @@ public static partial class EconomySystem
         var next = nation.Gdp + (target - nation.Gdp) * campaign.Defines.GdpConvergenceRate;
         if (!double.IsFinite(target) || !double.IsFinite(next) || next > float.MaxValue || next < -float.MaxValue)
             throw new CampaignIntegrityException("country " + nation.Tag + ".Gdp from production");
-        nation.Gdp = (float)Math.Max(0.01, next);
+        nation.Gdp = (float)Math.Max(Nation.GdpEpsilon, next);
     }
 
     private static bool HasDomesticOutputBase(Campaign campaign, ScenarioState[] states)
