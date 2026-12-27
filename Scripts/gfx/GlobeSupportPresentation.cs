@@ -40,8 +40,8 @@ public sealed partial class GlobePresentation
     private ArrayMesh _supportRangeMesh = null!;
     private const int SupportPlateCap = 256;
     private readonly record struct SupportFlag(Nation Owner, Texture2D Texture, ulong VisualId, string FallbackSprite);
-    private readonly record struct SupportPlateKey(string Icon, bool Selected, bool Compact, Color Accent, string NationalColor,
-        ulong FlagId, string FallbackSprite);
+    private readonly record struct SupportPlateKey(string Icon, SupportRoleMark Mark, bool Selected, bool Compact,
+        Color Accent, string NationalColor, ulong FlagId, string FallbackSprite);
     private readonly Dictionary<SupportPlateKey, (Texture2D Texture, LinkedListNode<SupportPlateKey> Node)> _supportPlates = new();
     private readonly LinkedList<SupportPlateKey> _supportPlatesLru = new();
     private readonly Dictionary<int, SupportMapMarker> _supportMapMarkers = new();
@@ -432,7 +432,8 @@ public sealed partial class GlobePresentation
             if (!ReferenceEquals(flag.Owner, owner)) flag = ResolveSupportFlag(owner);
             var selected = _selectedSupportIds.Contains(formation.Id);
             var compact = _flatMap && (_flatStrategicCounters || !selected);
-            var targetTex = SupportPlate(icon, selected, compact,
+            var mark = SupportRoleMark.Resolve(formation.TypeId, type.Icon, icon);
+            var targetTex = SupportPlate(icon, mark, selected, compact,
                 displaced ? Ui.Colour("support.displaced") : SupportArmColour(type.Kind), flag);
             if (!ReferenceEquals(marker.Plate.Texture, targetTex)) marker.Plate.Texture = targetTex;
             marker.Plate.PixelSize = _flatMap
@@ -595,10 +596,11 @@ public sealed partial class GlobePresentation
     /// is inside the frame by construction - it used to be a sprite of its own parked over
     /// the card, and a wide drawing simply overran the frame it was meant to sit in.
     /// </summary>
-    private Texture2D SupportPlate(string path, bool selected, bool compact, Color accent, in SupportFlag flag)
+    private Texture2D SupportPlate(string path, SupportRoleMark mark, bool selected, bool compact,
+        Color accent, in SupportFlag flag)
     {
         var nation = flag.Owner;
-        var key = new SupportPlateKey(path, selected, compact, accent, nation?.Color, flag.VisualId, flag.FallbackSprite);
+        var key = new SupportPlateKey(path, mark, selected, compact, accent, nation?.Color, flag.VisualId, flag.FallbackSprite);
         if (_supportPlates.TryGetValue(key, out var cached))
         {
             if (cached.Node != _supportPlatesLru.First)
@@ -649,9 +651,18 @@ public sealed partial class GlobePresentation
         StrokeLine(data, w, 76f * s, 9.5f * s, 82f * s, 14.5f * s, 1.8f * s, supportGold);
         StrokeLine(data, w, 82f * s, 14.5f * s, 88f * s, 9.5f * s, 1.8f * s, supportGold);
 
+        // A shared stock icon is ambiguous for e.g. a fighter and a helicopter.
+        // Draw the specific mark at 3x within the icon bay before the one downsample.
+        if (key.Mark is not null)
+        {
+            var ink = Ui.Colour("military.ready");
+            foreach (var part in key.Mark.Strokes)
+                StrokeLine(data, w, (10.5f + part.X0) * s, (22f + part.Y0) * s,
+                    (10.5f + part.X1) * s, (22f + part.Y1) * s, part.Width * s, part.Brass ? supportGold : ink);
+        }
         using var card = Image.CreateFromData(w, h, false, Image.Format.Rgba8, data);
         card.Resize(w / s, h / s, Image.Interpolation.Lanczos);
-        var icon = SupportCutoutImage(key.Icon);
+        var icon = key.Mark is null ? SupportCutoutImage(key.Icon) : null;
         if (icon is not null)
         {
             int width = icon.GetWidth(), height = icon.GetHeight();

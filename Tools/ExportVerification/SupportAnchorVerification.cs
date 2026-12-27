@@ -15,10 +15,19 @@ public partial class ExportVerification
         var army=world.Armies.First(a=>a.NationId==player.Id&&a.ProvinceId>0);
         var province=army.ProvinceId;var centre=map.CenterOf(province);
         var firstId=world.SupportFormations.Select(f=>f.Id).DefaultIfEmpty(0).Max()+1;
-        for(var i=0;i<3;i++)world.SupportFormations.Add(new SupportFormation
-        {Id=firstId+i,NationId=player.Id,TypeId="artillery_brigade",BaseProvinceId=province,ProvinceId=province,StateMapIndex=map.ProvinceToState[province]});
-        world.MarkStrategicChange();
         bool standalone = OS.GetCmdlineUserArgs().Contains("--verify-support-anchors-only");
+        var group = standalone && HasIsolatedDocuments ? System.Environment.GetEnvironmentVariable("DOF_SUPPORT_SYMBOLS") : null;
+        var examples = group switch
+        {
+            "guns" => new[] { "artillery_brigade", "mlrs_battalion", "strike_missile_brigade" },
+            "air" => new[] { "fighter_wing", "attack_aircraft_wing", "attack_helicopter_regiment" },
+            "heavy" => new[] { "fighter_wing", "strategic_bomber_regiment", "sam_brigade" },
+            "drones" => new[] { "recon_drone_group", "strike_drone_group", "long_range_drone_group" },
+            _ => null
+        };
+        for(var i=0;i<3;i++)world.SupportFormations.Add(new SupportFormation
+        {Id=firstId+i,NationId=player.Id,TypeId=examples?[i] ?? "artillery_brigade",BaseProvinceId=province,ProvinceId=province,StateMapIndex=map.ProvinceToState[province]});
+        world.MarkStrategicChange();
         if (standalone && HasIsolatedDocuments)
         {
             await ConfigureVerificationWindow();
@@ -52,6 +61,13 @@ public partial class ExportVerification
             Check(result.Positions==again.Positions,"repeated support layout is stable at rest");
             Check(stamp==CampaignFingerprint.Of(world),"support layout does not alter units, commands or RNG");
             await Capture("support-anchored-"+(flat?"flat":"globe")+"-"+distance.ToString("0.00",System.Globalization.CultureInfo.InvariantCulture));
+            if (examples is not null && DisplayServer.GetName() != "headless")
+            {
+                var count = game.VerificationGlobe.VerificationSupportShapes(firstId);
+                GD.Print($"SUPPORT_SYMBOLS group={group} flat={flat} distance={distance} shapes={count}/3");
+                if (System.Environment.GetEnvironmentVariable("DOF_SUPPORT_EXPECT_DISTINCT") == "1")
+                    Check(count == 3, $"three distinct ink silhouettes for {group} at {flat}/{distance}");
+            }
             if (standalone)
             {
                 if (DisplayServer.GetName() != "headless")
@@ -178,6 +194,32 @@ public sealed partial class GlobePresentation
     internal bool VerificationSupportGroup(int firstId) => Enumerable.Range(firstId, 3).All(id =>
         _supportMapMarkers.TryGetValue(id, out var marker) && !marker.DisplayFaded &&
         TryCounterScreenRoom(marker.Plate, out var room) && new Rect2(Vector2.Zero, Size).Encloses(room));
+
+    // Test only. Count binary ink masks inside the icon bay, without the
+    // flag, frame colour or mission label. Both stock plate sizes crop the
+    // same physical 24x24 icon, shifted (-4,-14) on the compact badge.
+    internal int VerificationSupportShapes(int firstId)
+    {
+        var shapes = new System.Collections.Generic.HashSet<string>();
+        foreach (var id in Enumerable.Range(firstId, 3))
+        {
+            if (!_supportMapMarkers.TryGetValue(id, out var marker) || marker.Plate.Texture is null) continue;
+            using var card = marker.Plate.Texture.GetImage();
+            if (card is null || card.GetWidth() is not (68 or 96)) continue;
+            var origin = card.GetWidth() == 68 ? new Vector2I(6, 8) : new Vector2I(10, 22);
+            var mask = new char[24 * 24];
+            var ink = 0;
+            for (var y = 0; y < 24; y++)
+            for (var x = 0; x < 24; x++)
+            {
+                var light = card.GetPixel(origin.X + x, origin.Y + y).V > .64f;
+                if (light) ink++;
+                mask[y * 24 + x] = light ? '1' : '0';
+            }
+            if (ink is > 30 and < 480) shapes.Add(new string(mask));
+        }
+        return shapes.Count;
+    }
 
     internal bool VerificationReachVisible => _supportRangeNode.Visible;
     internal bool VerificationReachHasGeometry => _supportRangeMesh.GetSurfaceCount() != 0;

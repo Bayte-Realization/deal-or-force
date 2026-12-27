@@ -263,7 +263,11 @@ public sealed partial class GlobePresentation
         var symbol = new Color(0.96f, 0.98f, 1.00f, 0.98f);
         const float cx = 33.5f * s, cy = 56.2f * s, halfW = 16.5f * s, halfH = 11.5f * s, stroke = 4.6f * s;
         if (!PaintSymbolArt(pixels, w, sketch.Symbol, cx, cy, halfW + stroke / 2f, halfH + stroke / 2f, symbol))
-            DrawNatoBranchSymbol(pixels, w, branchRole, cx, cy, halfW, halfH, stroke, symbol);
+        {
+            // Reserve the original fit for authored sprites. Give the built-in
+            // strokes more of the 47x35 bay before mipmapping to map scale.
+            DrawNatoBranchSymbol(pixels, w, branchRole, cx, cy, 18.5f * s, 13f * s, 5.2f * s, symbol);
+        }
 
         // Right Combat Branch Silhouette Medallion (x = 124..166, y = 25.5..73.5).
         const float rightLeft = 124f * s, rightTop = 25.5f * s, rightRight = 166f * s, rightBottom = 73.5f * s;
@@ -311,15 +315,22 @@ public sealed partial class GlobePresentation
                 FillDisc(pixels, w, cx + halfW * 0.52f, cy + halfH * 0.82f, stroke * 0.52f, symbol);
                 break;
             case "marine":
-                StrokeLine(pixels, w, cx - halfW * 0.85f, cy - halfH * 0.75f, cx + halfW * 0.85f, cy + halfH * 0.75f, stroke * 0.75f, symbol);
-                StrokeLine(pixels, w, cx - halfW * 0.85f, cy + halfH * 0.75f, cx + halfW * 0.85f, cy - halfH * 0.75f, stroke * 0.75f, symbol);
-                StrokeLine(pixels, w, cx, cy - halfH * 0.78f, cx, cy + halfH * 0.72f, stroke * 0.62f, symbol);
-                StrokeLine(pixels, w, cx - halfW * 0.45f, cy + halfH * 0.45f, cx + halfW * 0.45f, cy + halfH * 0.45f, stroke * 0.58f, symbol);
+                // A broad anchor stays visible when the small card drops the right-hand silhouette.
+                FillDisc(pixels, w, cx, cy - halfH * .84f, stroke * .57f, symbol);
+                StrokeLine(pixels, w, cx, cy - halfH * .78f, cx, cy + halfH * .89f, stroke * .90f, symbol);
+                StrokeLine(pixels, w, cx - halfW * .49f, cy - halfH * .36f, cx + halfW * .49f, cy - halfH * .36f, stroke * .76f, symbol);
+                StrokeLine(pixels, w, cx - halfW * .78f, cy + halfH * .04f, cx - halfW * .62f, cy + halfH * .58f, stroke * .82f, symbol);
+                StrokeLine(pixels, w, cx + halfW * .78f, cy + halfH * .04f, cx + halfW * .62f, cy + halfH * .58f, stroke * .82f, symbol);
+                StrokeLine(pixels, w, cx - halfW * .62f, cy + halfH * .58f, cx, cy + halfH * .90f, stroke * .82f, symbol);
+                StrokeLine(pixels, w, cx + halfW * .62f, cy + halfH * .58f, cx, cy + halfH * .90f, stroke * .82f, symbol);
                 break;
             case "militia":
-                StrokeLine(pixels, w, cx - halfW * 0.82f, cy - halfH * 0.72f, cx + halfW * 0.82f, cy + halfH * 0.72f, stroke * 0.75f, symbol);
-                StrokeLine(pixels, w, cx - halfW * 0.82f, cy + halfH * 0.72f, cx + halfW * 0.82f, cy - halfH * 0.72f, stroke * 0.75f, symbol);
-                StrokeLine(pixels, w, cx, cy - halfH * 0.85f, cx, cy + halfH * 0.85f, stroke * 0.55f, symbol);
+                // Keep the shield open in the middle, including at the touch overview scale.
+                StrokeLine(pixels, w, cx - halfW * .68f, cy - halfH * .84f, cx + halfW * .68f, cy - halfH * .84f, stroke * .90f, symbol);
+                StrokeLine(pixels, w, cx - halfW * .68f, cy - halfH * .84f, cx - halfW * .58f, cy + halfH * .28f, stroke * .86f, symbol);
+                StrokeLine(pixels, w, cx + halfW * .68f, cy - halfH * .84f, cx + halfW * .58f, cy + halfH * .28f, stroke * .86f, symbol);
+                StrokeLine(pixels, w, cx - halfW * .58f, cy + halfH * .28f, cx, cy + halfH * .93f, stroke * .86f, symbol);
+                StrokeLine(pixels, w, cx + halfW * .58f, cy + halfH * .28f, cx, cy + halfH * .93f, stroke * .86f, symbol);
                 break;
             default:
                 StrokeLine(pixels, w, cx - halfW * 0.90f, cy - halfH * 0.82f, cx + halfW * 0.90f, cy + halfH * 0.82f, stroke * 0.88f, symbol);

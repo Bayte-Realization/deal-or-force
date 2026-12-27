@@ -34,7 +34,9 @@ public sealed partial class GlobePresentation
     private readonly Dictionary<(int Nation, string Template, ulong Flag), (int Nation, string Template)> _countersAsked = new();
     private readonly Dictionary<string, Texture2D> _plainCounters = new();
     private int _counterPainters;
-    private static readonly Rect2I ArmySymbolBounds = new(8, 5, 51, 70);
+    // The compact plate already has a flag chip. Only the branch bay at
+    // y=39..73 belongs in its lower-left cell.
+    private static readonly Rect2I ArmySymbolBounds = new(10, 39, 47, 35);
 
     /// <summary>What a counter shows, or null and its picture when it has been painted already.</summary>
     private CounterSketch SketchCounter(int mapIndex, string nationColorHex, string flagSprite, ulong flagVisualId,
