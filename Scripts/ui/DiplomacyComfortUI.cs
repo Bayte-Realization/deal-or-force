@@ -129,10 +129,7 @@ public partial class DealOrForceGame
         {
             if (row.Nation is null || !row.Select.Visible) continue;
             FitControl(row.Name); FitControl(row.Identity); FitControl(row.Stance); FitControl(row.Opinion);
-            var targetRowHeight = MathF.Max(row.Select.CustomMinimumSize.Y,
-                Ui.Metric("diplomacy.minimum_target_pixels", 32) / scale);
-            if (MathF.Abs(row.Select.CustomMinimumSize.Y - targetRowHeight) > .5f)
-                row.Select.CustomMinimumSize = new Vector2(0, targetRowHeight);
+            row.MinimumHeight = MathF.Max(44f, Ui.Metric("diplomacy.minimum_target_pixels", 32) / scale);
             var targetOpinionW = 48f / scale;
             if (MathF.Abs(row.Opinion.CustomMinimumSize.X - targetOpinionW) > .5f)
                 row.Opinion.CustomMinimumSize = new Vector2(targetOpinionW, row.Opinion.CustomMinimumSize.Y);

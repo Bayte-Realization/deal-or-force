@@ -62,56 +62,38 @@ internal static class DiplomacyListController
         return height;
     }
 
+    internal static void TrackRowLayout(DiplomacyRow row)
+    {
+        void Resize() => FitDiplomacyName(row);
+        row.Name.Resized += Resize;
+        row.Identity.Resized += Resize;
+        row.Stance.Resized += Resize;
+    }
+
+    private static DiplomacyTextFit TextFit(Label label) =>
+        new(label.Text, label.Size.X, label.GetThemeFontSize("font_size"));
+
     public static void FitDiplomacyName(DiplomacyRow row)
     {
         if (row?.Name is null || row.Identity is null || row.Select is null) return;
-        // A newly recycled or off-screen button can report a cached zero/narrow column
-        // width. Skip TextServer shaping until the label has a usable width (>= 40 px).
-        if (row.Name.Size.X < 40f)
-        {
-            if (row.Select.CustomMinimumSize.Y < 44f)
-                row.Select.CustomMinimumSize = new Vector2(0, 44f);
-            return;
-        }
-
-        var widthBucket = (int)MathF.Round(row.Name.Size.X / 4f);
-        var stanceVisible = row.Stance?.GetParent() is Control { Visible: true };
-        var fontKey = (row.Name.GetThemeFontSize("font_size") << 16) ^
-                      (row.Identity.GetThemeFontSize("font_size") << 8) ^
-                      (stanceVisible && row.Stance is not null ? row.Stance.GetThemeFontSize("font_size") : 0);
-        var nameText = row.Name.Text ?? "";
-        var identityText = row.Identity.Text ?? "";
-        var stanceText = stanceVisible ? (row.Stance?.Text ?? "") : "";
-
-        if (row.LastFitWidthBucket == widthBucket &&
-            row.LastFitFontKey == fontKey &&
-            row.LastFitStanceVisible == stanceVisible &&
-            string.Equals(row.LastFitName, nameText, StringComparison.Ordinal) &&
-            string.Equals(row.LastFitIdentity, identityText, StringComparison.Ordinal) &&
-            string.Equals(row.LastFitStance, stanceText, StringComparison.Ordinal))
-        {
-            return;
-        }
-
-        row.LastFitWidthBucket = widthBucket;
-        row.LastFitFontKey = fontKey;
-        row.LastFitStanceVisible = stanceVisible;
-        row.LastFitName = nameText;
-        row.LastFitIdentity = identityText;
-        row.LastFitStance = stanceText;
-
-        var column = (Control)row.Identity.GetParent();
+        // A pooled row can change a column's width without changing the others.
+        // Never feed an earlier layout's height back as the new minimum.
+        if (row.Name.Size.X < 40 || row.Identity.Size.X < 40) return;
+        var standing = row.Stance?.GetParent() is Control { Visible: true };
+        var shape = new DiplomacyRowFit(TextFit(row.Name), TextFit(row.Identity),
+            standing ? TextFit(row.Stance) : default, row.MinimumHeight);
+        if (row.LastFit == shape) return;
+        row.LastFit = shape;
         var name = ReserveWrappedLabelLines(row.Name);
         var identity = ReserveWrappedLabelLines(row.Identity);
-        var relationship = stanceVisible && row.Stance is not null
+        var relationship = standing
             ? Math.Max(ReserveWrappedLabelLines(row.Stance), row.Opinion.GetCombinedMinimumSize().Y) : 0f;
-        var height = column is HBoxContainer
+        var height = row.Identity.GetParent() is HBoxContainer
             ? Math.Max(Math.Max(name, identity), relationship)
             : name + identity + relationship;
-        if (column.Size.X >= 40f) height = Math.Max(height, column.Size.Y);
-        var targetHeight = Math.Max(44f, height + 8f);
-        if (MathF.Abs(row.Select.CustomMinimumSize.Y - targetHeight) > .5f)
-            row.Select.CustomMinimumSize = new Vector2(0, targetHeight);
+        var target = Math.Max(row.MinimumHeight, height + 10f);
+        if (MathF.Abs(row.Select.CustomMinimumSize.Y - target) > .5f)
+            row.Select.CustomMinimumSize = new Vector2(0, target);
     }
 
     public static string VerificationProblems(IReadOnlyList<DiplomacyRow> rows)

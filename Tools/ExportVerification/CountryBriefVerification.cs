@@ -66,17 +66,21 @@ public partial class ExportVerification
             var root = game.GetTree().Root;
             var point = root.GetFinalTransform() * at;
             void Move(Vector2 pos) => Input.ParseInputEvent(new InputEventMouseMotion { Position = pos, GlobalPosition = pos });
-            Move(point);
+            // The first event on a phone is a touch. Pre-positioning the mouse
+            // over the flag hides bugs that depend on the last hovered control.
+            Move(touch ? new Vector2(5, 5) : point);
             await Wait(.14);
             if (touch) Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = point, Pressed = true });
-            await Wait(.8);
+            await Wait(touch ? .61 : .8);
             var text = TooltipKeeper.VisibleTextFor(game);
-            GD.Print($"COUNTRY_TIP {location} hit={root.GuiGetHoveredControl()?.Name} at={at} mouse={root.GetMousePosition()} hold={Input.IsMouseButtonPressed(MouseButton.Left)} chars={text.Length}");
+            GD.Print($"COUNTRY_TIP {location} hit={root.GuiGetHoveredControl()?.Name} at={at} mouse={root.GetMousePosition()} emulate={Input.EmulateMouseFromTouch} hold={Input.IsMouseButtonPressed(MouseButton.Left)} chars={text.Length}");
             Check(text.Contains(key, StringComparison.Ordinal) && text.Length < 185 && text.Count(c => c == '\n') < 4,
                 location + " compact flag brief from input");
             if (text.Length != 0) await Capture("country-brief-" + location);
             if (touch) Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = point, Pressed = false });
             await Wait(.18);
+            if (touch) Check(text.Length > 0 && TooltipKeeper.VisibleTextFor(game) == text,
+                location + " brief remains readable after release");
             TooltipKeeper.DismissFor(game);
             Move(new Vector2(5, 5));
             await Wait(.16);
@@ -122,6 +126,12 @@ public partial class ExportVerification
         await Wait(.6);
         if (touch)
         {
+            var countries = Find("DiplomacyListRows");
+            var listRows = countries.GetChildren().OfType<Button>().Where(b => b.IsVisibleInTree()).Take(9).ToArray();
+            foreach (var b in listRows)
+                GD.Print($"COUNTRY_HEIGHT {b.Name} {b.Size.Y:0.0} {(b.FindChild("DiplomacyCountryName", true, false) as Label)?.Text}");
+            Check(listRows.Length >= 7 && listRows.All(b => b.Size.Y < 88), "country rows settle without empty space");
+            await VerifyCountryRowReuse(game.VerificationCountryListRow);
             var search = Find("DiplomacySearch") as LineEdit;
             search.Text = country.Tag;
             search.EmitSignal(LineEdit.SignalName.TextChanged, search.Text);
@@ -131,6 +141,7 @@ public partial class ExportVerification
             if (row == null) { Check(false, "visible DEU entry"); return; }
             await ReadTip(row, country.Tag, "list");
             Check(row.IsVisibleInTree(), "press and hold leaves the country list open");
+            await VerifyBusyHold(game, row, country.Tag);
             await PressRosterTarget(row, "open with a short tap after the hold", true);
             await Wait(.45);
         }
@@ -149,12 +160,72 @@ public partial class ExportVerification
         await Capture("country-brief-movement");
         Check(CampaignFingerprint.Of(world) == fingerprint, "reading names and holding flags leaves campaign unchanged");
     }
+
+    // Let Godot do two real layouts. Setting Size on a child of a Container
+    // directly is overwritten before its wrapped lines can be measured.
+    private async Task VerifyCountryRowReuse(DiplomacyRow sample)
+    {
+        var (name, identity) = (sample.Name, sample.Identity);
+        var original = (name.SizeFlagsHorizontal, name.CustomMinimumSize, identity.Text);
+        var flags = identity.SizeFlagsHorizontal;
+        var minimum = identity.CustomMinimumSize;
+        try
+        {
+            name.SizeFlagsHorizontal = identity.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+            name.CustomMinimumSize = new Vector2(name.Size.X, 0);
+            identity.CustomMinimumSize = new Vector2(56, 0);
+            identity.Text = "Culture and religion of the next country in the list";
+            await Wait(.3);
+            DiplomacyListController.FitDiplomacyName(sample);
+            await Wait(.15);
+            var narrow = sample.Select.Size.Y;
+            var width = identity.Size.X;
+            identity.SizeFlagsHorizontal = flags;
+            identity.CustomMinimumSize = new Vector2(minimum.X, identity.CustomMinimumSize.Y);
+            await Wait(.3);
+            GD.Print($"REUSED_COUNTRY width={width}->{identity.Size.X} lines={identity.GetLineCount()} height={narrow}->{sample.Select.Size.Y}");
+            Check(narrow > 88 && sample.Select.Size.Y < 88 && identity.GetLineCount() <= identity.GetVisibleLineCount(),
+                $"reused row shrinks as the identity column settles ({narrow:0} to {sample.Select.Size.Y:0})");
+        }
+        finally
+        {
+            (name.SizeFlagsHorizontal, name.CustomMinimumSize, identity.Text) = original;
+            identity.SizeFlagsHorizontal = flags;
+            identity.CustomMinimumSize = minimum;
+            DiplomacyListController.FitDiplomacyName(sample);
+        }
+    }
+
+    // Both touch events can arrive without a free processing frame in between.
+    // Keep input delivery live and skip only the tooltip's polling loop.
+    private async Task VerifyBusyHold(DealOrForceGame game, Button row, string tag)
+    {
+        var root = game.GetTree().Root;
+        var keeper = root.GetNode<TooltipKeeper>("TooltipKeeper");
+        var pos = root.GetFinalTransform() * (row.GetGlobalTransformWithCanvas() * new Vector2(26, row.Size.Y * .5f));
+        keeper.SetProcess(false);
+        try
+        {
+            Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = pos, Pressed = true });
+            await Wait(.58);
+            Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = pos, Pressed = false });
+            await Wait(.2);
+            Check(row.IsVisibleInTree() && TooltipKeeper.VisibleTextFor(game).Contains(tag, StringComparison.Ordinal),
+                "release after a missed frame reads the flag without opening the dossier");
+        }
+        finally
+        {
+            keeper.SetProcess(true);
+            TooltipKeeper.DismissFor(game);
+        }
+    }
 }
 
 public partial class DealOrForceGame
 {
     internal Control VerificationClassicCountryFlag => _countryCardFlag;
     internal Control VerificationDiplomacyFlag => _diplomacyDossierFlag;
+    internal DiplomacyRow VerificationCountryListRow => _diplomacyRows.First(row => row.Select.IsVisibleInTree());
     internal void VerificationIdentityPanel(Nation nation)
     {
         if (nation.Movement is { Landless: true }) ShowMovement(nation);

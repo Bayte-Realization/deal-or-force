@@ -25,11 +25,10 @@ internal sealed class DiplomacyRow
     public Label Stance;
     public Nation Nation;
 
-    // Cached layout shaping inputs so repeated repaint/comfort/resize passes skip redundant TextServer shaping.
-    public string LastFitName;
-    public string LastFitIdentity;
-    public string LastFitStance;
-    public bool LastFitStanceVisible;
-    public int LastFitWidthBucket = -1;
-    public int LastFitFontKey = -1;
+    internal float MinimumHeight = 44f;
+    internal DiplomacyRowFit LastFit;
 }
+
+internal readonly record struct DiplomacyTextFit(string Text, float Width, int FontSize);
+internal readonly record struct DiplomacyRowFit(DiplomacyTextFit Name, DiplomacyTextFit Identity,
+    DiplomacyTextFit Stance, float MinimumHeight);

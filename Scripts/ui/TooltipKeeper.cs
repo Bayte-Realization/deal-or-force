@@ -111,7 +111,7 @@ public sealed partial class TooltipKeeper : Node
         // asked for by holding instead, and nothing is looked for until then.
         if (Platform.PlatformProfile.Current?.IsTouchPrimary == true)
         {
-            TouchHold(delta);
+            TouchHold();
             return;
         }
 
@@ -243,7 +243,8 @@ public sealed partial class TooltipKeeper : Node
         return !press.Pressed && new Rect2(Vector2.Zero, on.Size).HasPoint(press.Position);
     }
 
-    private const double HoldSeconds = 0.45;
+    private const ulong HoldMilliseconds = 450;
+    private ulong _holdStarted;
     private const float HoldDrift = 14f;
     private const float TouchTipWidth = 640f;
     private bool _fingerDown, _holdSpent, _holdShown;
@@ -255,31 +256,38 @@ public sealed partial class TooltipKeeper : Node
     /// touch. What a computer says under a resting mouse a phone could not say at all (the owner: everything in one
     /// must be in the other, 1 December 2026).
     /// </summary>
-    private void TouchHold(double delta)
+    private void BeginHold(Vector2 position)
     {
-        var root = GetTree().Root;
-        var down = _touchIndex >= 0 || (Input.GetMouseButtonMask() & MouseButtonMask.Left) != 0;
-        if (!down)
+        Hide();
+        _mouse = position;
+        _eventPosition = position;
+        _fingerDown = true;
+        _holdSpent = _holdShown = false;
+        _holdStarted = Time.GetTicksMsec();
+    }
+
+    private void TouchHold()
+    {
+        if (_touchIndex < 0 && (Input.GetMouseButtonMask() & MouseButtonMask.Left) == 0)
         {
             _fingerDown = false;
             return;
         }
-        var finger = _eventPosition ?? root.GetMousePosition();
-        if (!_fingerDown)
-        {
-            Hide();
-            _fingerDown = true;
-            _holdSpent = _holdShown = false;
-            _rest = 0;
-            _mouse = finger;
-            return;
-        }
-        if (_holdSpent) return;
-        if (finger.DistanceTo(_mouse) > HoldDrift) { _holdSpent = true; return; }
-        _rest += delta;
-        if (_rest < HoldSeconds) return;
+
+        var finger = _eventPosition ?? GetTree().Root.GetMousePosition();
+        if (!_fingerDown) BeginHold(finger);
+        else TryShowHold(finger);
+    }
+
+    // Frame deltas can be capped on a busy map. Start at the actual press and
+    // also check at release so a missed frame never converts a hold into a tap.
+    private void TryShowHold(Vector2 position)
+    {
+        if (!_fingerDown || _holdSpent) return;
+        if (position.DistanceSquaredTo(_mouse) > HoldDrift * HoldDrift) { _holdSpent = true; return; }
+        if (Time.GetTicksMsec() - _holdStarted < HoldMilliseconds) return;
         _holdSpent = true;
-        var (source, text) = Find(root, _mouse);
+        var (source, text) = Find(GetTree().Root, _mouse);
         if (source is null) return;
         _sourceId = source.GetInstanceId();
         _text = text;
@@ -325,19 +333,20 @@ public sealed partial class TooltipKeeper : Node
                     return;
                 }
                 _touchIndex = touch.Index;
-                _eventPosition = touch.Position;
-                _fingerDown = false;
-                _holdShown = false;
-                Hide();
+                BeginHold(touch.Position);
                 break;
             case InputEventScreenTouch touch when touch.Index == _touchIndex:
+                if (!touch.Canceled) TryShowHold(touch.Position);
                 _touchIndex = -1;
                 _fingerDown = false;
                 if (_holdShown) GetViewport().SetInputAsHandled();
                 break;
             case InputEventScreenDrag drag when drag.Index == _touchIndex:
                 _eventPosition = drag.Position;
-                if (_fingerDown && drag.Position.DistanceTo(_mouse) > HoldDrift) _holdSpent = true;
+                if (drag.Position.DistanceSquaredTo(_mouse) > HoldDrift * HoldDrift) _holdSpent = true;
+                break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false, Canceled: false } up:
+                TryShowHold(up.Position);
                 break;
         }
     }

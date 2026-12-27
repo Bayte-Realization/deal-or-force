@@ -1103,31 +1103,7 @@ public partial class DealOrForceGame
                 visual.MouseFilter = MouseFilterEnum.Ignore;
         }
 
-        // ShrinkCenter reports the actual wrapped column height once the container
-        // has settled. A font or width change may finish after the first fit pass.
-        // Never feed the provisional minimum of a zero-width column back to the row.
-        text.Resized += () =>
-        {
-            if (text.Size.X < 40f || !row.Select.Visible) return;
-            var actual = MathF.Max(44f, MathF.Ceiling(text.Size.Y) + 10f);
-            if (Math.Abs(row.Select.CustomMinimumSize.Y - actual) > .5f)
-                row.Select.CustomMinimumSize = new Vector2(0, actual);
-        };
-
-        float lastNameWidth = -1, lastIdentityWidth = -1;
-        row.Name.Resized += () =>
-        {
-            if (row.Name.Size.X < 40f || Math.Abs(row.Name.Size.X - lastNameWidth) < .5f) return;
-            lastNameWidth = row.Name.Size.X;
-            FitDiplomacyName(row);
-        };
-        // The identity line wraps too, and its width settles on its own layout pass.
-        row.Identity.Resized += () =>
-        {
-            if (row.Identity.Size.X < 40f || Math.Abs(row.Identity.Size.X - lastIdentityWidth) < .5f) return;
-            lastIdentityWidth = row.Identity.Size.X;
-            FitDiplomacyName(row);
-        };
+        DiplomacyListController.TrackRowLayout(row);
 
         row.Select.Pressed += () => SelectDiplomacyNation(row.Nation);
         row.Select.Name = "DiplomacyRow" + _diplomacyRows.Count;
