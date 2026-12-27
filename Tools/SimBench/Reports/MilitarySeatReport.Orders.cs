@@ -7,13 +7,13 @@ namespace DealOrForce.Tools;
 
 internal sealed partial class MilitarySeatReport
 {
-    private bool Manual => _profile is Profile.Defend or Profile.Reserve or Profile.Mobilise;
+    private bool Manual => _profile is Profile.Defend or Profile.Reserve or Profile.Mobilise or Profile.Rally;
 
     private void Configure()
     {
         if (_profile == Profile.Recruit) Delegate(Delegation.Army, false);
         if (_profile is Profile.Auto or Profile.Ally or Profile.Recruit) Delegate(Delegation.Command, true);
-        if (_profile is not (Profile.Reserve or Profile.Mobilise)) Delegate(Delegation.Navy, true);
+        if (_profile is not (Profile.Reserve or Profile.Mobilise or Profile.Rally)) Delegate(Delegation.Navy, true);
         if (Manual) new AdoptStrategicDoctrineCommand { IssuerId = _seat.Id, DoctrineId = "homeland_defence" }.Apply(_game);
         switch (_profile)
         {
@@ -74,10 +74,16 @@ internal sealed partial class MilitarySeatReport
         foreach (var unit in _game.Armies.Where(a => a.NationId == _seat.Id && _stance.Add(a.Id)))
         {
             new SetArmyStanceCommand { IssuerId = _seat.Id, ArmyId = unit.Id, Stance = ArmyStance.LastStand }.Apply(_game);
-            new SetArmyReinforcementPriorityCommand { IssuerId = _seat.Id, ArmyId = unit.Id, Priority = ReinforcementPriority.High }.Apply(_game);
+            if (_profile != Profile.Rally)
+                new SetArmyReinforcementPriorityCommand { IssuerId = _seat.Id, ArmyId = unit.Id, Priority = ReinforcementPriority.High }.Apply(_game);
             new SetArmyPlanExecutionCommand { IssuerId = _seat.Id, ArmyId = unit.Id, Active = false }.Apply(_game);
         }
         if (_war is not { Ended: false }) return;
+        if (_profile == Profile.Rally)
+        {
+            if (_game.ElapsedDays >= CounterDay && _game.ElapsedDays % 7 == 0) Rally();
+            return;
+        }
         if (_game.ElapsedDays % 7 == 0 && DecisionCatalog.Find("emergency_mobilisation") is { } decision &&
             !DecisionCatalog.IsBlocked(_game, _seat, decision))
             new TakeDecisionCommand { IssuerId = _seat.Id, DecisionId = "emergency_mobilisation" }.Apply(_game);

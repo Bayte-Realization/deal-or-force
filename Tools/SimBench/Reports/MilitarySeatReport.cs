@@ -10,7 +10,7 @@ namespace DealOrForce.Tools;
 internal sealed partial class MilitarySeatReport
 {
     private const string Flag = "--military-seats";
-    private enum Profile { Auto, Defend, Reserve, Mobilise, Ally, Recruit }
+    private enum Profile { Auto, Defend, Reserve, Mobilise, Ally, Recruit, Rally }
     private readonly Campaign _game;
     private readonly Nation _seat, _other;
     private readonly Profile _profile;
@@ -24,7 +24,7 @@ internal sealed partial class MilitarySeatReport
     private bool MovementStart { get; init; }
 
     [SimBenchReport(Flag, SimBenchPhase.PreCampaign, Order = 556,
-        Description = "2024 human seat. Tags, Auto/Defend/Reserve/Mobilise/Ally/Recruit, declaration day or wait, optional --movement-start and --require-land.")]
+        Description = "2024 human seat. Tags, Auto/Defend/Reserve/Mobilise/Ally/Recruit/Rally, declaration day or wait, optional --movement-start, --require-land, --front-log and --counter-day N.")]
     internal static int Run(SimBenchContext ctx)
     {
         var entry = ScenarioLibrary.Find("2024");
@@ -32,8 +32,10 @@ internal sealed partial class MilitarySeatReport
         var second = ctx.Arg(Flag, 2);
         var when = ctx.Arg(Flag, 4);
         var day = -1;
+        var counterDay = 0;
         if (string.IsNullOrEmpty(first) || string.IsNullOrEmpty(second) || first == second ||
             !Enum.TryParse<Profile>(ctx.Arg(Flag, 3), true, out var profile) || !Enum.IsDefined(profile) ||
+            ctx.Has("--counter-day") && (profile != Profile.Rally || !int.TryParse(ctx.Arg("--counter-day"), out counterDay) || counterDay < 0) ||
             when != "wait" && (!int.TryParse(when, out day) || day < 0))
         {
             Console.Error.WriteLine("Example: 600 730 --military-seats SDF SYR Defend 0");
@@ -55,7 +57,9 @@ internal sealed partial class MilitarySeatReport
         var run = new MilitarySeatReport(game, seat, opponent, profile)
         {
             RequireLand = ctx.Has("--require-land"),
-            MovementStart = ctx.Has("--movement-start")
+            MovementStart = ctx.Has("--movement-start"),
+            FrontLog = profile == Profile.Rally || ctx.Has("--front-log"),
+            CounterDay = counterDay
         };
         return run.Play(ctx.Days, day);
     }
@@ -95,6 +99,7 @@ internal sealed partial class MilitarySeatReport
             }
             if (_war is null && t == day) break;
             if (_war is not null) _participants = Math.Max(_participants, _war.BelligerentCount);
+            if (FrontLog) ObserveFront();
             Orders();
             if (_war is { Ended: false }) SeekSettlement();
             if (_war is { Ended: true } || _game.Fallen.Contains(_seat.Id)) break;
@@ -103,8 +108,10 @@ internal sealed partial class MilitarySeatReport
         var winner = _game.NationById(_war?.WinnerId ?? -1)?.Tag ?? "-";
         Console.WriteLine($"RESULT day={_game.ElapsedDays} start={_war?.StartedDay} won={won} winner={winner} " +
             $"peak={_participants} annexed={_war?.AnnexedProvinces} checked={_tested} hash={CampaignFingerprint.Of(_game)}");
+        if (FrontLog) HomeReport("SETTLED");
         if (!won || !_tested) return 1;
         for (int i = 1; i <= 35; i++) Advance();
+        if (FrontLog) HomeReport("AFTER");
         Console.WriteLine($"FOLLOW day={_game.ElapsedDays} held={Gained()} activeWars={_game.Wars.Count(w => !w.Ended && w.Involves(_seat.Id))}");
         if (!RequireLand) return 0;
         var retained = _awarded.Count(p => _game.ProvinceMap.ProvinceToNation[p] == _seat.MapIndex);
