@@ -54,6 +54,11 @@ Follow the shared machine rules in [AGENTS.md](../AGENTS.md). Read just the sect
 
 ## Checking the simulation
 
+The save format, warmup, integrity, fault recovery, queued save and proclamation checks use private
+temporary folders. A successful check removes its own folder. A failed check prints the path and
+keeps the files for diagnosis. Set `DOF_KEEP_TEST_FIXTURES=1` for one run when you need the
+successful cases as well. This switch has no effect on a player's saves or support reports.
+
 - **`Tools/FormableTests --replay-save <file.dofsave> [days]`**: a player's campaign run forward
   read-only, stopping at the first day the simulation refuses (`REPLAY_OK` / `REPLAY_CRASH`).
   Use it before and after fixing a runtime report.

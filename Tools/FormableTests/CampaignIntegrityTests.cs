@@ -52,7 +52,8 @@ static class CampaignIntegrityTests
     {
         var (world, country, _) = TerritorialRecoveryTests.World();
         world.ConfigureSinglePlayer(country.Id);
-        var folder = Path.Combine(Path.GetTempPath(), "dof-fault-recovery-" + Guid.NewGuid().ToString("N"));
+        using var fixture = new SaveFixtureDirectory("fault-recovery");
+        var folder = fixture.Folder;
         world.Defines.SaveTextFormat = true;
         SaveSystem.Save(folder, SaveSystem.AutoSlot, world, "fault-recovery");
         var path = Path.Combine(folder, SaveSystem.AutoSlot + SaveSystem.Extension);
@@ -88,6 +89,7 @@ static class CampaignIntegrityTests
         var loaded = SaveSystem.Load(folder, SaveSystem.AutoSlot, "fault-recovery");
         Check(loaded.Success && loaded.Campaign.SimulationFault.Length == 0 && !loaded.Campaign.MidStep,
             "the archive's unchanged save remains a playable recovery point");
+        fixture.Passed();
     }
 
     static void CompactDefaults()
@@ -167,7 +169,8 @@ static class CampaignIntegrityTests
         c.AttachProvinceTopology(ProvinceTopology.Build(Enumerable.Repeat((ushort)s.MapIndex, 512).ToArray(),
             Enumerable.Repeat((ushort)c.Player.MapIndex, 512).ToArray(), 32, 16, _ => false));
         c.Armies.Clear();
-        var folder = Path.Combine(Path.GetTempPath(), "dof-integrity-" + Guid.NewGuid().ToString("N"));
+        using var fixture = new SaveFixtureDirectory("integrity");
+        var folder = fixture.Folder;
         c.Defines.SaveTextFormat = true;
         SaveSystem.Save(folder, SaveSystem.AutoSlot, c, "tests");
         var path = Path.Combine(folder, SaveSystem.AutoSlot + SaveSystem.Extension);
@@ -212,7 +215,7 @@ static class CampaignIntegrityTests
         c.IsPaused = false;
         c.TickDay();
         Check(c.ElapsedDays == before, "unpausing cannot resume a partially failed simulation step");
-        Console.WriteLine("Integrity fixtures retained: " + folder);
+        fixture.Passed();
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]

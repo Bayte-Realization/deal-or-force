@@ -40,7 +40,8 @@ static class SaveSerializationWarmupTests
         Check(SaveDefaults.Types == types && SaveDefaults.Members == members,
             "repeated and concurrent warming reuses the same contracts");
 
-        var folder = Path.Combine(Path.GetTempPath(), "dof-save-warmup-" + Guid.NewGuid().ToString("N"));
+        using var fixture = new SaveFixtureDirectory("save-warmup");
+        var folder = fixture.Folder;
         foreach (var text in new[] { false, true })
         {
             campaign.Defines.SaveTextFormat = text;
@@ -64,7 +65,7 @@ static class SaveSerializationWarmupTests
         }
         Check(CampaignFingerprint.Of(campaign) == fingerprint && campaign.Random.State == random,
             "preparing and committing both formats leaves the source world unchanged");
-        Console.WriteLine("Save warmup fixtures retained: " + folder);
+        fixture.Passed();
     }
 
     private static void Check(bool ok, string note)

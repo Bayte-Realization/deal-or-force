@@ -66,7 +66,8 @@ static class PerformanceRegressionTests
             Enumerable.Repeat((ushort)c.Player.MapIndex, 512).ToArray(), 32, 16, _ => false));
         c.Armies.Clear();
         c.Defines.SaveTextFormat = true;
-        var folder = Path.Combine(Path.GetTempPath(), "dof-stream-tests-" + Guid.NewGuid().ToString("N"));
+        using var fixture = new SaveFixtureDirectory("stream-tests");
+        var folder = fixture.Folder;
         SaveSystem.Save(folder, "source", c, "tests");
         var plain = File.ReadAllBytes(Path.Combine(folder, "source.dofsave"));
         var variants = new System.Collections.Generic.Dictionary<string, byte[]> { ["plain"] = plain,
@@ -93,7 +94,7 @@ static class PerformanceRegressionTests
         File.WriteAllBytes(Path.Combine(folder, "broken.dofsave"), plain.Take(plain.Length / 2).ToArray());
         Check(!SaveSystem.Load(folder, "broken", "tests").Success, "actual Load refuses truncated payload");
         Check(File.ReadAllBytes(Path.Combine(folder, "source.dofsave")).SequenceEqual(plain), "source save is never rewritten by loading");
-        Console.WriteLine("Private stream fixtures: " + folder);
+        fixture.Passed();
     }
     static void AllianceGraph(Campaign c)
     {

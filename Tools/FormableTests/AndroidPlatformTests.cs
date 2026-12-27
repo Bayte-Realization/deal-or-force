@@ -1708,7 +1708,8 @@ static class AndroidPlatformTests
         campaign.Defines.HoursPerTick = 1;
         campaign.IsPaused = true;
 
-        var folder = Path.Combine(Path.GetTempPath(), "dof-queued-save-" + Guid.NewGuid().ToString("N"));
+        using var fixture = new SaveFixtureDirectory("queued-save");
+        var folder = fixture.Folder;
         using var runner = new BackgroundSimRunner { MobilePacing = true };
         runner.Start(campaign);
         CheckMobilePauseWait(runner, campaign);
@@ -1765,6 +1766,7 @@ static class AndroidPlatformTests
         Check(SpinWait.SpinUntil(() => afterFault.IsCompleted, TimeSpan.FromSeconds(15)) &&
               ReferenceEquals(afterFault.Exception?.InnerException?.InnerException, stepFault) && SaveSystem.List(folder).Count == 1,
             "draining a fault for display cannot let a save capture the failed campaign");
+        fixture.Passed();
     }
 
     private sealed class FailingSaveStepCommand : ICampaignCommand

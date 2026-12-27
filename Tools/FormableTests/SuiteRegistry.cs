@@ -930,12 +930,13 @@ internal static class SuiteRegistry
         var restored = SaveSystem.ImportNetworkSnapshot(snapshot, "tests");
         Check(restored.Success && restored.Campaign.NationById(id).FormedNationId == korea.Id && restored.Campaign.NationById(id).Name == korea.Name, "campaign snapshot preserves identity");
         // Native save uses the same payload, but exercise disk save/load independently as well.
-        var temp = Path.Combine(Path.GetTempPath(), "dof-formable-test-" + Guid.NewGuid().ToString("N"));
+        using var fixture = new SaveFixtureDirectory("formable-test");
+        var temp = fixture.Folder;
         SaveSystem.Save(temp, "formation", c, "tests");
         var saved = SaveSystem.Load(temp, "formation", "tests");
         Check(saved.Success && saved.Campaign.NationById(id).FormedNationId == korea.Id, "disk save/load preserves proclamation");
-        Console.WriteLine("Test saves retained: " + temp);
         TestScenarios(c, map, temp);
+        fixture.Passed();
     }
 
     static void TestScenarios(Campaign c, ProvinceTopology map, string temp)
