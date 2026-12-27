@@ -338,6 +338,7 @@ public static partial class TradeNetwork
     /// affinity, reach and distance survive yields in each campaign's own workspace.
     /// </summary>
     public static IEnumerable<int> RouteStages(Campaign campaign) => RouteWeek(campaign, synchronous: false);
+    internal const string RouteWarmupTarget = nameof(RouteWeek);
 
     private static IEnumerable<int> RouteWeek(Campaign campaign, bool synchronous)
     {

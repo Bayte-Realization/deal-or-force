@@ -298,8 +298,8 @@ static class PausedRecruitBuildTests
         Check(helperSrc.Contains("SyncPausedHudSnapshotIfStale"),
             "ImmediateCampaignCommands provides paused HudSnapshot staleness guard");
 
-        var gameSrc = File.ReadAllText(Path.Combine(root, "Scripts", "DealOrForceGame.cs"));
-        Check(gameSrc.Contains("SyncPausedHudSnapshotIfStale();"),
+        var gameSrc = File.ReadAllText(Path.Combine(root, "Scripts", "DealOrForceGame.HudRefresh.cs"));
+        Check(gameSrc.Contains("SyncPausedHudSnapshotIfStale();") && gameSrc.Contains("try { RefreshLiveHud(); }"),
             "DealOrForceGame.Refresh invokes SyncPausedHudSnapshotIfStale()");
 
         var guardedUiFiles = new[]

@@ -30,7 +30,7 @@ internal static class JitWarmup
         (typeof(SubjectSystem), nameof(SubjectSystem.TickStages)), (typeof(SubjectInteractions), nameof(SubjectInteractions.TickSubjectWeek)),
         (typeof(NuclearPosture), nameof(NuclearPosture.WeekStages)), (typeof(MovementRules), nameof(MovementRules.TickStages)),
         (typeof(MovementPower), nameof(MovementPower.TickStages)), (typeof(MarketSystem), nameof(MarketSystem.TickStages)),
-        (typeof(TradeNetwork), nameof(TradeNetwork.RouteStages)), (typeof(EconomySystem), nameof(EconomySystem.TickStages)),
+        (typeof(TradeNetwork), TradeNetwork.RouteWarmupTarget), (typeof(EconomySystem), nameof(EconomySystem.TickStages)),
         (typeof(DemographicCycle), nameof(DemographicCycle.Stages)), (typeof(Warfare), nameof(Warfare.TickStages)),
         (typeof(Warfare), Warfare.AdvanceWarmupTarget), (typeof(AiStatecraft), AiStatecraft.DailyWarmupTarget),
         (typeof(AiStatecraft), AiStatecraft.DiplomacyWarmupTarget), (typeof(SocialMemory), nameof(SocialMemory.TickStages)),

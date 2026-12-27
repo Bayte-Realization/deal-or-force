@@ -534,12 +534,13 @@ public static class ObserverModeUiTests
         // Every view above was taught to draw a world without Player, and the one method that
         // calls them all still left on its first line when Player was null: an observer's save
         // opened through "Continue" kept the corner on the values its labels are built with.
-        var gameSource = Source("Scripts/DealOrForceGame.cs");
-        var refreshAt = gameSource.IndexOf("private void Refresh()", StringComparison.Ordinal);
+        var gameSource = Source("Scripts/DealOrForceGame.HudRefresh.cs");
+        var refreshAt = gameSource.IndexOf("private void RefreshLiveHud()", StringComparison.Ordinal);
         var refreshEnd = refreshAt < 0 ? -1 : gameSource.IndexOf("var fastForward", refreshAt, StringComparison.Ordinal);
         var refreshHead = refreshEnd > refreshAt ? gameSource[refreshAt..refreshEnd] : "";
         var noPlayerAt = refreshHead.IndexOf("if (player is null)", StringComparison.Ordinal);
-        Check(noPlayerAt > 0 && !refreshHead.Contains("if (_campaign?.Player is null) return;") &&
+        Check(gameSource.Contains("try { RefreshLiveHud(); }", StringComparison.Ordinal) &&
+              noPlayerAt > 0 && !refreshHead.Contains("if (_campaign?.Player is null) return;") &&
               refreshHead.IndexOf("RefreshNewShell();", noPlayerAt, StringComparison.Ordinal) > noPlayerAt,
             "DealOrForceGame.Refresh redraws the new shell for a world with no viewed country");
         var entrySource = Source("Scripts/DealOrForceGame.CampaignEntry.cs");
@@ -551,7 +552,7 @@ public static class ObserverModeUiTests
         // 5. #939 & #942 regression guards (bilateral reset, Staff/Build lock, Speed 4-5 lock/hotkey, null-safe inbox/battle/social)
         var workPanel = Source("Scripts/ui/Shell/ShellWorkPanelView.cs");
         Check(workPanel.Contains("var isOwn = !observerMode && world.Player?.Id == nation.Id;") &&
-              workPanel.Contains("var isOwn = owner is not null && !observerMode && world.Player?.Id == owner.Id;") &&
+              workPanel.Contains("var isOwn = owner is not null && owner.MapIndex == state.NationMapIndex && !observerMode && world.Player?.Id == owner.Id;") &&
               workPanel.Contains("nation.Movement is { Landless: true }"),
             "ShellWorkPanelView locks Staff/Build tabs in Observer mode and routes landless movements to Movement panel");
         var pickerUi = Source("Scripts/ui/CountrySelectionUI.cs");
@@ -572,7 +573,8 @@ public static class ObserverModeUiTests
               Source("Scripts/ui/ForeignAssistanceUI.cs").Contains("_campaign?.Player is not { } player") &&
               Source("Scripts/ui/SocialMemoryUI.cs").Contains("player is not null && nation.Id == player.Id") &&
               Source("Scripts/ui/StrategicReportsUI.cs").Contains("_campaign?.Player is { } currentPlayer") &&
-              Source("Scripts/ui/BattleOrderSafetyUI.cs").Contains("_campaign?.Player?.Id == issuer") &&
+              Source("Scripts/ui/BattleOrderSafetyUI.cs").Contains("ReferenceEquals(_campaign, campaign) && _campaign?.Player is { IsHuman: true } current") &&
+              Source("Scripts/ui/BattleOrderSafetyUI.cs").Contains("current.Id == issuer && !ObserverUiRules.IsObserving(_campaign, _observerMode)") &&
               Source("Scripts/ui/ResearchScreenUI.cs").Contains("_campaign?.Player ?? ObserverUiRules.ResolveInspectedNation") &&
               Source("Scripts/ui/ArmyRosterUI.cs").Contains("_campaign?.Player is { } player && candidate.NationId == player.Id"),
             "ArmsShipmentUI, ForeignAssistanceUI, SocialMemoryUI, StrategicReportsUI, BattleOrderSafetyUI, ResearchScreenUI, and ArmyRosterUI guard Player == null");
