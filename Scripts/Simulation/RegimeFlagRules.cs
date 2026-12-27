@@ -63,8 +63,10 @@ public static partial class FlagCatalog
     /// the Union State marched under the Russian tricolour - the flag of a country that no longer
     /// existed - because only the parent's tag was asked (the owner, 30 November 2026).
     /// </summary>
-    private static void AddFormedRebelFlags(Campaign c, Nation rebel, string parentTag, List<string> names)
+    private static void AddFormedRebelFlags(Campaign c, Nation rebel, string parentTag, List<string> names,
+        out List<RegimeFlag> rules)
     {
+        rules = null;
         if (c is null) return;
         Nation parent = null;
         foreach (var candidate in c.Nations)
@@ -85,7 +87,7 @@ public static partial class FlagCatalog
                 if (value.Length > 0) offered.Add(stem + "_" + value);
         // Nothing answers to their politics but what the government flies: another of the same
         // state's flags, a different one for each rising.
-        if (RegimeFlags.TryGetValue(key, out var rules) && rules.Count > 0)
+        if (RegimeFlags.TryGetValue(key, out rules) && rules.Count > 0)
             for (var i = 0; i < rules.Count; i++)
                 offered.Add(rules[(rebel.Id + i) % rules.Count].Sprite);
         foreach (var name in offered)

@@ -158,7 +158,7 @@ public static partial class FlagCatalog
         GenericCultures.Clear();
         GenericTags.Clear();
         ContextRules.Clear();
-        LegacyCulturalPaths.Clear();
+        LegacyTemplates.Clear();
         RegimeFlags.Clear();
         ResetAutomaticVariantArtCache();
         ReloadFlagIdentities();
@@ -183,7 +183,8 @@ public static partial class FlagCatalog
     {
         if (root.ValueKind != JsonValueKind.Object) return;
         MergeContextRules(root, errors);
-        MergeLegacyCulturalTemplates(root, errors);
+        MergeLegacyTemplates(root, errors, cultural: true);
+        MergeLegacyTemplates(root, errors, cultural: false);
         MergeRegimeFlags(root, errors);
         if (root.TryGetProperty("prefer_country_base", out var countryBase) &&
             countryBase.ValueKind is JsonValueKind.True or JsonValueKind.False)
@@ -483,6 +484,7 @@ public static partial class FlagCatalog
             names.Add(custom.StartsWith("flag_", StringComparison.Ordinal) ? custom : "flag_" + custom);
 
         if (!allocated) AddRegimeFlags(campaign, nation, names);
+        var sources = new CandidateSources { SelectedCount = names.Count };
 
         // A cabinet change does not erase a country's visual identity. Keep authored
         // national/formable/restored artwork before regime variants by default. Mods may
@@ -624,7 +626,7 @@ public static partial class FlagCatalog
         var civilParent = CivilWarParentTag(campaign, nation);
         if (civilParent.Length > 0)
         {
-            AddFormedRebelFlags(campaign, nation, civilParent, names);
+            AddFormedRebelFlags(campaign, nation, civilParent, names, out sources.ProclaimedRules);
             for (var size = combined; size >= 1; size--)
                 for (var mask = 1; mask < 1 << combined; mask++)
                     if (System.Numerics.BitOperations.PopCount((uint)mask) == size)
@@ -632,7 +634,9 @@ public static partial class FlagCatalog
             names.Add($"flag_{civilParent}_civil_war_{Slug(nation.Ideology)}");
             names.Add($"flag_{civilParent}_civil_war");
             // Nationwide civil-war rebels fly their parent country's ideological flag variant matching the rebel ideology!
+            sources.ParentStart = names.Count;
             AddRegimeFlagsForTag(campaign, nation, civilParent, names);
+            sources.ParentEnd = names.Count;
             var rebelIdeo = Slug(nation.Ideology);
             var rebelGov = Slug(nation.Government);
             if (rebelIdeo.Length > 0 && rebelGov.Length > 0) names.Add($"flag_{civilParent}_{rebelIdeo}_{rebelGov}");
@@ -653,18 +657,14 @@ public static partial class FlagCatalog
             if (Fits(campaign, nation, civilParent)) names.Add("flag_" + civilParent);
             else if (Otherwise.TryGetValue(civilParent, out var alternative)) names.Add(alternative);
         }
-        // Keep the origin of each candidate through context redirections.
-        // Explicit sprite selections and regime rules are outside this range.
-        var familyStart = names.Count;
         foreach (var source in Fallbacks)
             if (civilParent.Length == 0 || source != "culture") Family(names, source, campaign, nation, live, combined);
-        var familyEnd = names.Count;
 
         // Last of all, for a country whose own flag no longer fits and which nothing else
         // answered for: better the wrong flag than a grey rectangle, and a player can see
         // that nothing has been drawn for this yet.
         if (!ownFlagStillFits) names.Add($"flag_{tag}");
-        return ApplyContextRules(campaign, nation, names, tag, familyStart, familyEnd);
+        return ApplyContextRules(campaign, nation, names, tag, sources);
     }
 
     public static string CivilWarParentTag(Nation nation)

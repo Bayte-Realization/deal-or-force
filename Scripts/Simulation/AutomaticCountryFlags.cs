@@ -127,24 +127,24 @@ public static partial class FlagCatalog
         return _creditedFlagFiles = set;
     }
 
-    private static bool IsUncreditedLegacyTemplate(string file)
+    private static bool IsRegimeVariantId(string file)
     {
         if (string.IsNullOrEmpty(file) || !file.StartsWith("flag_", StringComparison.OrdinalIgnoreCase))
             return false;
-        var isTemplate = false;
         foreach (var suffix in LegacyTemplateSuffixes)
         {
             if (!file.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) continue;
             var stem = file[..^suffix.Length];
             // flag_<3-char> or flag_formable_<id>
-            if ((stem.Length == 8 && stem.IndexOf('_', 5) < 0) ||
-                stem.StartsWith("flag_formable_", StringComparison.OrdinalIgnoreCase))
-            {
-                isTemplate = true;
-                break;
-            }
+            return (stem.Length == 8 && stem.IndexOf('_', 5) < 0) ||
+                   (stem.Length > "flag_formable_".Length && stem.StartsWith("flag_formable_", StringComparison.OrdinalIgnoreCase));
         }
-        if (!isTemplate) return false;
+        return false;
+    }
+
+    private static bool IsUncreditedLegacyTemplate(string file)
+    {
+        if (!IsRegimeVariantId(file)) return false;
         var credited = CreditedFlagFiles();
         return credited.Count > 0 && !credited.Contains(file);
     }
@@ -177,14 +177,16 @@ public static partial class FlagCatalog
     {
         if (!SpriteCatalog.Has(sprite)) return false;
         var path = SpriteCatalog.TextureOf(sprite);
+        // Consult explicit file decisions before the path cache. A mod can change
+        // the decision without changing that path, or replace the sprite outright.
+        if (LegacyTemplatePolicy(sprite, path) is bool retired) return !retired;
         if (AutomaticVariantArt.TryGetValue(path, out var allowed)) return allowed;
         if (path.StartsWith(FlagDesignCatalog.TexturePrefix, StringComparison.Ordinal)) return true;
         var file = Path.GetFileNameWithoutExtension(path);
         if (file.StartsWith("flag_ideology_", StringComparison.OrdinalIgnoreCase) || file.StartsWith("flag_government_", StringComparison.OrdinalIgnoreCase))
             return AutomaticVariantArt[path] = false;
-        // These exact 192x120 base-game exports — and their 4x upscaled 768x512/768x480
-        // copies that were never sourced in CREDITS.md — are the legacy procedural template set.
-        // Explicit regime rules and packages' own paths remain free to use pixel artwork.
+        // Keep the conservative national-variant check for the other unsourced
+        // series. It cannot classify a civil-war or movement flag by filename.
         const string basePrefix = "res://game/";
         if (!path.StartsWith(basePrefix, StringComparison.Ordinal) || !path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) return true;
         if (IsUncreditedLegacyTemplate(file)) return AutomaticVariantArt[path] = false;

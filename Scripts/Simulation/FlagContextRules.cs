@@ -37,8 +37,34 @@ public static partial class FlagCatalog
         }
     }
 
+    // Positions refer to the unfiltered list. A generated candidate can come
+    // from a former identity or a parent, so matching the country's tag alone
+    // misses workshop art. Preserve the actual choice and declared rule slots.
+    private struct CandidateSources
+    {
+        public int SelectedCount, ParentStart, ParentEnd;
+        public List<RegimeFlag> ProclaimedRules;
+
+        public readonly bool Retired(int index, string sprite, Nation nation, string tag)
+        {
+            if (index < SelectedCount || (index >= ParentStart && index < ParentEnd)) return false;
+            // A context redirect may cross from a political series to a cultural
+            // one. Check the effective sprite after the final redirection.
+            if (LegacyTemplatePolicy(sprite) is not true) return false;
+            if (ProclaimedRules is not null)
+                foreach (var rule in ProclaimedRules)
+                    if (rule.Sprite == sprite) return false;
+            // Existing mods may deliberately enable a movement's own political
+            // series. That option never opts into a parent or formable series.
+            var movementOptIn = !PreferMovementBase && nation.Movement is { Exile: false } &&
+                string.IsNullOrEmpty(nation.FormedNationId) && IsRegimeVariantId(sprite) &&
+                sprite.StartsWith("flag_" + tag + "_", StringComparison.Ordinal);
+            return !movementOptIn;
+        }
+    }
+
     private static List<string> ApplyContextRules(Campaign c, Nation n, List<string> names,
-        string tag, int familyStart, int familyEnd)
+        string tag, CandidateSources sources)
     {
         var culture = ValueOf("culture", c, n);
         // Iterate backwards so original candidate positions remain valid while
@@ -68,8 +94,7 @@ public static partial class FlagCatalog
                 name = rule.Otherwise;
                 if (name.Length == 0) break;
             }
-            if (!resolved || name.Length == 0 ||
-                (i >= familyStart && i < familyEnd && IsLegacyCulturalTemplate(name)))
+            if (!resolved || name.Length == 0 || sources.Retired(i, name, n, tag))
                 names.RemoveAt(i);
             else names[i] = name;
         }
