@@ -167,7 +167,11 @@ public partial class DealOrForceGame
             row.Select.Visible = i < count;
             if (i >= count) { row.Nation = null; continue; }
             var nation = _countries[first + i];
+            var alternate = ((first + i) & 1) != 0;
+            bool stripeChanged = row.Alternate != alternate;
+            row.Alternate = alternate;
             if (refresh || row.Nation != nation) RepaintDiplomacyRow(row, nation);
+            else if (stripeChanged) StyleDiplomacyCountrySelection(row);
         }
         return added;
     }
@@ -197,10 +201,6 @@ public partial class DealOrForceGame
         // full rectangle, inset by the row style's own padding, and give the button the
         // height the row needs, which a plain Button does not take from its children.
         row.Select = new Button { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 44) };
-        row.Select.AddThemeStyleboxOverride("normal", AtlasSurfaceSkin.NavTile(false, 0));
-        row.Select.AddThemeStyleboxOverride("hover", AtlasSurfaceSkin.NavTile(false, 1));
-        row.Select.AddThemeStyleboxOverride("pressed", AtlasSurfaceSkin.NavTile(false, 2));
-        row.Select.AddThemeStyleboxOverride("focus", AtlasSurfaceSkin.NavTile(false, 0));
         ButtonFocusPresentation.Style(row.Select, false);
 
         var inner = new HBoxContainer();
@@ -277,7 +277,7 @@ public partial class DealOrForceGame
 
     private void BuildCountryStanding(DiplomacyRow row, BoxContainer text)
     {
-        row.Stance = Title("", 11, Ui.Colour("text.caption"));
+        row.Stance = Title("", 12, Ui.Colour("shell.paper_muted"));
         row.Stance.Name = "DiplomacyCountryStance";
         row.Stance.MaxLinesVisible = 3;
         row.Stance.SizeFlagsHorizontal = SizeFlags.ExpandFill;

@@ -14,6 +14,9 @@
     "spacing.md": 12,
     "spacing.lg": 16,
     "spacing.xl": 24,
+    "atlas.selection": 3,
+    "atlas.touch": 44,
+    "atlas.compact": 32,
     "panel.gutter": 12,
     "panel.pad": 12,
     // The tab strip: one gap and one height for every workspace, so a row of tabs reads the same

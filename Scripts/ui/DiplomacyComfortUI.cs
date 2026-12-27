@@ -79,9 +79,10 @@ public partial class DealOrForceGame
         var selected = row.Nation?.Id == _diplomacySelectedId;
         // Selection is a frame, not a tint over the country's actual flag.
         row.Select.Modulate = Colors.White;
-        row.Select.AddThemeStyleboxOverride("normal", AtlasSurfaceSkin.NavTile(selected, 0));
-        row.Select.AddThemeStyleboxOverride("hover", AtlasSurfaceSkin.NavTile(selected, 1));
-        row.Select.AddThemeStyleboxOverride("pressed", AtlasSurfaceSkin.NavTile(selected, 2));
+        row.Select.AddThemeStyleboxOverride("normal", AtlasSurfaceSkin.LedgerRow(selected, row.Alternate));
+        row.Select.AddThemeStyleboxOverride("hover", AtlasSurfaceSkin.LedgerRow(selected, row.Alternate, 1));
+        row.Select.AddThemeStyleboxOverride("pressed", AtlasSurfaceSkin.LedgerRow(selected, row.Alternate, 2));
+        row.Name.AddThemeColorOverride("font_color", Ui.Colour(selected ? "shell.brass_hi" : "shell.paper"));
     }
 
     private void FitDiplomacyComfort(bool full = true)

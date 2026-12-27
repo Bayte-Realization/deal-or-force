@@ -12,7 +12,9 @@ public partial class DealOrForceGame
 {
     private static bool ArmyTouch => ArmyPointOrderUsesTouch;
     private static int RosterGap => ArmyTouch ? 1 : 2;
-    private static int ArmyRowHeight => ArmyTouch ? 44 : 32;
+    private static int ArmyRowHeight => ArmyTouch
+        ? Mathf.Clamp((int)Ui.Metric("atlas.touch", 44), 44, 80)
+        : Mathf.Clamp((int)Ui.Metric("atlas.compact", 32), 28, 64);
     private static int ArmyCommandHeight => ArmyTouch ? 44 : 34;
     private PanelContainer _armyRosterFrame, _armyBanner;
     private Label _armyPostureCaption, _armyHqCaption;

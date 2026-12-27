@@ -24,6 +24,7 @@ internal sealed class DiplomacyRow
     public Label Opinion;
     public Label Stance;
     public Nation Nation;
+    public bool Alternate;
 
     internal float MinimumHeight = 44f;
     internal DiplomacyRowFit LastFit;

@@ -77,8 +77,8 @@ public partial class DealOrForceGame
 
     // Keep at most the visible roster (120 rows). A button never changes the
     // division it invokes, even across a reorder, a campaign reload or an ID reuse.
-    private sealed record RosterView(HBoxContainer Line, Button Pick, Button TouchStats, ProgressBar Organisation,
-        ProgressBar Strength, ProgressBar Equipment, Label Reason, int Id, bool Lead,
+    private sealed record RosterView(RosterBand Line, Button Pick, Button TouchStats, ProgressBar Organisation,
+        ProgressBar Strength, ProgressBar Equipment, Label Reason, int Id,
         RosterStatus Status);
     private readonly record struct RosterStatus(string Glyph, string Token, string Help, int Battle, int Width);
     private readonly Dictionary<Army, RosterView> _rosterViews = new(ReferenceEqualityComparer.Instance);
@@ -296,119 +296,11 @@ public partial class DealOrForceGame
             if (!retain.Contains(old.Line)) _rosterViews.Remove(army);
         _armyRosterRows.Clear();
 
-        // Ordinary rows use one pair of brushes for this refresh, including after a skin change.
-        var normal = new StyleBoxEmpty { ContentMarginLeft = 2, ContentMarginRight = 4, ContentMarginTop = 2, ContentMarginBottom = 2 };
-        static StyleBoxFlat Hover(int left)
-        {
-            var hover = new StyleBoxFlat
-            {
-                BgColor = Ui.Colour("button.fill_hover", 0.55f),
-                ContentMarginLeft = left, ContentMarginRight = 4, ContentMarginTop = 2, ContentMarginBottom = 2
-            };
-            hover.SetCornerRadiusAll(2);
-            return hover;
-        }
-        var hover = Hover(2);
         int pitch = ArmyRowHeight + RosterGap;
         var index = 0;
         foreach (var army in shown)
         {
-            var template = UnitTypeCatalog.Get(army.TemplateId);
-            var isLead = army.Id == leadArmyId && _rosterOrder.Length > 1;
-            var equipment = EquipmentLogistics.Description(_campaign, army);
-            var reason = Simulation.StaffReasons.Explain(_campaign, army);
-            var activity = ArmyInteraction.CanSelect(_campaign, army) && !ObserverUiRules.IsObserving(_campaign, _observerMode)
-                ? ArmyAssaultPresentation.Current(army) : (Activity?)null;
-            var reasonText = RosterActivity(army, activity);
-            var status = ReadRosterStatus(army, activity);
-
-            // Recreate a changed status (including its battle target), label metadata
-            // or lead style. Every meter, text and tip is refreshed even when paused.
-            _rosterViews.TryGetValue(army, out var view);
-            var fresh = view is null || view.Id != army.Id || view.Lead != isLead ||
-                view.Status != status;
-            if (fresh)
-            {
-                if (view is not null)
-                {
-                    _armyRoster.RemoveChild(view.Line);
-                    view.Line.QueueFree();
-                }
-                var line = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
-                line.AddThemeConstantOverride("separation", ColumnGap);
-
-                StyleBox rowNormal = isLead
-                    ? new StyleBoxFlat
-                    {
-                        BgColor = Ui.Colour("button.primary_fill", 0.95f),
-                        BorderColor = Ui.Colour("button.primary_border"),
-                        BorderWidthLeft = 3,
-                        ContentMarginLeft = 4, ContentMarginRight = 4, ContentMarginTop = 2, ContentMarginBottom = 2
-                    }
-                    : normal;
-                var rowHover = isLead ? Hover(4) : hover;
-
-                var row = new Button
-                {
-                    Name = "ArmyRosterPick_" + army.Id,
-                    CustomMinimumSize = new Vector2(64, ArmyRowHeight),
-                    SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                    SizeFlagsStretchRatio = 1f,
-                    Alignment = HorizontalAlignment.Left,
-                    ClipText = true,
-                    TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
-                    Flat = !isLead
-                };
-                row.AddThemeStyleboxOverride("normal", rowNormal);
-                row.AddThemeStyleboxOverride("pressed", rowNormal);
-                row.AddThemeStyleboxOverride("focus", rowNormal);
-                row.AddThemeStyleboxOverride("hover", rowHover);
-                row.AddThemeColorOverride("font_color", Ui.Colour(isLead ? "text.accent" : "text.body"));
-                row.AddThemeColorOverride("font_hover_color", Ui.Colour("button.text_hover"));
-                row.AddThemeFontSizeOverride("font_size", Ui.Text(ArmyTouch ? 14 : 13));
-                var captured = army;
-                row.Pressed += () => OnRosterRowPressed(captured);
-                line.AddChild(row);
-                var organisation = RosterMeter(OrgWidth);
-                var strength = RosterMeter(StrengthWidth);
-                var equipmentBar = RosterMeter(EquipmentWidth);
-                equipmentBar.Name = "EquipmentBar_" + army.Id;
-                line.AddChild(organisation);
-                line.AddChild(strength);
-                line.AddChild(equipmentBar);
-                var reasonMark = Fixed(Title(reasonText, 12, Ui.Colour("text.caption")), ReasonWidth);
-                reasonMark.Name = "StaffReason_" + army.Id;
-                reasonMark.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-                reasonMark.CustomMinimumSize = new Vector2(ReasonWidth, 16);
-                reasonMark.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
-                line.AddChild(reasonMark);
-                line.AddChild(StatusPip(army, status));
-                var stats = ArmyTouch ? ExtendRosterTouch(row, army, hover, organisation, strength, equipmentBar, reasonMark) : null;
-                _rosterViews[army] = view = new RosterView(line, row, stats, organisation, strength, equipmentBar,
-                    reasonMark, army.Id, isLead, status);
-            }
-            var displayName = RosterDisplayName(army);
-            view.Pick.Text = Simulation.Loc.Format(" {0}  {1}", CounterGlyph(template.CounterSymbol), displayName);
-            view.Reason.Text = reasonText;
-            view.Pick.AccessibilityName = displayName + " · " + reasonText;
-            ShowRosterCheck(view.Pick, army);
-            view.Pick.TooltipText = Ui.Tip((isLead ? Tr("shell.ws.army.lead_tip") + "\n" : "") +
-                DivisionTooltip(army, equipment, reason));
-            if (view.TouchStats is not null)
-            {
-                view.TouchStats.AccessibilityName = view.Pick.AccessibilityName;
-                view.TouchStats.TooltipText = view.Pick.TooltipText;
-            }
-            view.Reason.TooltipText = Ui.Tip(reasonText + "\n" + reason);
-            UpdateRosterMeter(view.Organisation, army.Organisation,
-                army.Organisation < 0.35f ? "state.negative" : army.InBattle ? "state.warning" : "state.info",
-                Simulation.Loc.Format("Organisation {0:P0} — how much fight is left in it", army.Organisation));
-            UpdateRosterMeter(view.Strength, army.Strength,
-                army.Strength < 0.55f ? "state.warning" : "state.positive",
-                Simulation.Loc.Format("Fighting strength {0:P0} — {1:N0} of {2:N0} men", army.Strength, army.Personnel, army.MaxPersonnel));
-            UpdateRosterMeter(view.Equipment, army.Equipment, "combat.equipment",
-                Simulation.Loc.Format("Equipment: {0:P0}", army.Equipment) + "\n" + equipment, tooltipMeasure: 72);
-            if (fresh) _armyRoster.AddChild(view.Line);
+            var view = BindRosterRow(army, army.Id == leadArmyId && _rosterOrder.Length > 1, _rosterStart + index);
             if (view.Line.GetIndex() != index) _armyRoster.MoveChild(view.Line, index);
             index++;
             pitch = Math.Max(pitch, Mathf.CeilToInt(view.Line.GetCombinedMinimumSize().Y) + RosterGap);
@@ -427,6 +319,130 @@ public partial class DealOrForceGame
         _rosterMargin.AddThemeConstantOverride("margin_top", _rosterStart * pitch);
         _rosterMargin.AddThemeConstantOverride("margin_bottom", (_rosterOrder.Length - _rosterEnd) * pitch);
         UpdateRosterPages();
+    }
+
+    private RosterView BindRosterRow(Army army, bool isLead, int position)
+    {
+        var activity = ArmyInteraction.CanSelect(_campaign, army) && !ObserverUiRules.IsObserving(_campaign, _observerMode)
+            ? ArmyAssaultPresentation.Current(army) : (Activity?)null;
+        var status = ReadRosterStatus(army, activity);
+        if (!_rosterViews.TryGetValue(army, out var view) || view.Id != army.Id || view.Status != status)
+        {
+            if (view is not null)
+            {
+                _armyRoster.RemoveChild(view.Line);
+                view.Line.QueueFree();
+            }
+            _rosterViews[army] = view = CreateRosterRow(army, status);
+            _armyRoster.AddChild(view.Line);
+        }
+        // Keep the actual button under a finger as the lead or the scroll
+        // window changes. All values and tooltips still update on pause.
+        view.Line.Alternate = (position & 1) != 0;
+        var reasonText = RosterActivity(army, activity);
+        var template = UnitTypeCatalog.Get(army.TemplateId);
+        var equipment = EquipmentLogistics.Description(_campaign, army);
+        var reason = Simulation.StaffReasons.Explain(_campaign, army);
+        var displayName = RosterDisplayName(army);
+        view.Pick.Text = Simulation.Loc.Format(" {0}  {1}", CounterGlyph(template.CounterSymbol), displayName);
+        view.Reason.Text = reasonText;
+        view.Pick.AccessibilityName = displayName + " · " + reasonText;
+        PaintRosterSelection(view, army, isLead);
+        view.Pick.TooltipText = Ui.Tip((isLead ? Tr("shell.ws.army.lead_tip") + "\n" : "") +
+            DivisionTooltip(army, equipment, reason));
+        if (view.TouchStats is not null)
+        {
+            view.TouchStats.AccessibilityName = view.Pick.AccessibilityName;
+            view.TouchStats.TooltipText = view.Pick.TooltipText;
+        }
+        view.Reason.TooltipText = Ui.Tip(reasonText + "\n" + reason);
+        UpdateRosterMeter(view.Organisation, army.Organisation,
+            army.Organisation < 0.35f ? "state.negative" : army.InBattle ? "state.warning" : "state.info",
+            Simulation.Loc.Format("Organisation {0:P0} — how much fight is left in it", army.Organisation));
+        UpdateRosterMeter(view.Strength, army.Strength,
+            army.Strength < 0.55f ? "state.warning" : "state.positive",
+            Simulation.Loc.Format("Fighting strength {0:P0} — {1:N0} of {2:N0} men", army.Strength, army.Personnel, army.MaxPersonnel));
+        UpdateRosterMeter(view.Equipment, army.Equipment, "combat.equipment",
+            Simulation.Loc.Format("Equipment: {0:P0}", army.Equipment) + "\n" + equipment, tooltipMeasure: 72);
+        return view;
+    }
+
+    private RosterView CreateRosterRow(Army army, RosterStatus status)
+    {
+        var line = new RosterBand { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
+        line.AddThemeConstantOverride("separation", ColumnGap);
+        var pick = new Button
+        {
+            Name = "ArmyRosterPick_" + army.Id,
+            CustomMinimumSize = new Vector2(64, ArmyRowHeight),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            Alignment = HorizontalAlignment.Left, ClipText = true,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
+        };
+        pick.AddThemeColorOverride("font_hover_color", Ui.Colour("shell.highlight"));
+        pick.AddThemeFontSizeOverride("font_size", Ui.Text(ArmyTouch ? 14 : 13));
+        pick.Pressed += () => OnRosterRowPressed(army);
+        line.AddChild(pick);
+        line.Watch(pick);
+        var organisation = RosterMeter(OrgWidth);
+        var strength = RosterMeter(StrengthWidth);
+        var equipment = RosterMeter(EquipmentWidth);
+        equipment.Name = "EquipmentBar_" + army.Id;
+        line.AddChild(organisation);
+        line.AddChild(strength);
+        line.AddChild(equipment);
+        var reason = Fixed(Title("", 12, Ui.Colour("shell.paper_muted")), ReasonWidth);
+        reason.Name = "StaffReason_" + army.Id;
+        reason.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        reason.CustomMinimumSize = new Vector2(ReasonWidth, 16);
+        reason.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        line.AddChild(reason);
+        line.AddChild(StatusPip(army, status));
+        var stats = ArmyTouch ? ExtendRosterTouch(pick, army, organisation, strength, equipment, reason) : null;
+        if (stats is not null) line.Watch(stats);
+        return new RosterView(line, pick, stats, organisation, strength, equipment, reason, army.Id, status);
+    }
+
+    private sealed partial class RosterBand : HBoxContainer
+    {
+        internal bool Alternate;
+        private StyleBox _normal, _hover;
+        private bool _pointed;
+        private static readonly StyleBoxEmpty Transparent = new()
+        {
+            ContentMarginLeft = 5, ContentMarginRight = 4, ContentMarginTop = 2, ContentMarginBottom = 2
+        };
+
+        internal void Watch(Button button)
+        {
+            button.AddThemeStyleboxOverride("normal", Transparent);
+            button.AddThemeStyleboxOverride("pressed", Transparent);
+            button.AddThemeStyleboxOverride("hover", Transparent);
+            button.MouseEntered += () => Highlight(true);
+            button.MouseExited += () => Highlight(false);
+        }
+
+        internal void Paint(bool selected)
+        {
+            var style = AtlasSurfaceSkin.LedgerRow(selected, Alternate);
+            if (_normal == style) return;
+            _normal = style;
+            _hover = AtlasSurfaceSkin.LedgerRow(selected, Alternate, 1);
+            QueueRedraw();
+        }
+
+        private void Highlight(bool value)
+        {
+            if (_pointed == value) return;
+            _pointed = value;
+            QueueRedraw();
+        }
+
+        public override void _Draw()
+        {
+            if (_normal is not null)
+                DrawStyleBox(_pointed ? _hover : _normal, new Rect2(Vector2.Zero, Size));
+        }
     }
 
     private string RosterActivity(Army army, Activity? activity)
@@ -454,12 +470,10 @@ public partial class DealOrForceGame
     // Keep meters as direct children of the row for live telemetry and desktop
     // tooltips. A real Button lets the touch scroller cancel a press on drag.
     // The target ends before the separate jump-to-battle shortcut.
-    private Button ExtendRosterTouch(Button row, Army army, StyleBox hover, params Control[] readings)
+    private Button ExtendRosterTouch(Button row, Army army, params Control[] readings)
     {
         foreach (var reading in readings) reading.MouseFilter = MouseFilterEnum.Ignore;
         var stats = new Button { Name = "ArmyRosterStats_" + army.Id, Flat = true, FocusMode = FocusModeEnum.None };
-        stats.AddThemeStyleboxOverride("hover", hover);
-        stats.AddThemeStyleboxOverride("pressed", hover);
         stats.Pressed += () => { if (!row.Disabled) OnRosterRowPressed(army); };
         row.AddChild(stats);
         stats.SetAnchorsAndOffsetsPreset(LayoutPreset.RightWide);
@@ -617,14 +631,18 @@ public partial class DealOrForceGame
     private bool RosterChoiceCurrent() => _rosterChoiceSource is not null &&
         _rosterChoiceLanguage == Loc.Language && _selectedArmies.SequenceEqual(_rosterChoiceSource);
 
-    private void ShowRosterCheck(Button row, Army army)
+    private void PaintRosterSelection(RosterView view, Army army, bool lead = false)
     {
+        var row = view.Pick;
+        var selected = _rosterChoiceSource is null ? lead : _rosterChoice.Contains(army);
+        view.Line.Paint(selected);
+        row.AddThemeColorOverride("font_color", Ui.Colour(selected ? "shell.brass_hi" : "shell.paper"));
         if (_rosterChoiceSource is null)
         {
             if (row.Icon != null) row.Icon = null;
             return;
         }
-        row.Icon = row.GetThemeIcon(_rosterChoice.Contains(army) ? "checked" : "unchecked", "CheckBox");
+        row.Icon = row.GetThemeIcon(selected ? "checked" : "unchecked", "CheckBox");
     }
 
     private void UpdateRosterChoice(bool available, int total)
@@ -705,7 +723,7 @@ public partial class DealOrForceGame
                 return;
             }
             if (!_rosterChoice.Add(army)) _rosterChoice.Remove(army);
-            ShowRosterCheck(item.Pick, army);
+            PaintRosterSelection(item, army);
             UpdateRosterChoice(true, _rosterChoiceSource.Length);
             return;
         }

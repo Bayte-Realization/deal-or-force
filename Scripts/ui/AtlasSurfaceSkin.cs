@@ -27,6 +27,26 @@ internal static class AtlasSurfaceSkin
 
     internal static float Relief => AtlasSurfaceLighting.Relief(Ui.Metric("atlas.relief", .65f));
 
+    // A row carries the highlight across every column. Margins never change with
+    // selection, so the numbers and the long names stay in their original places.
+    internal static StyleBox LedgerRow(bool selected, bool alternate, int state = 0)
+    {
+        var key = new ButtonKey(alternate ? "row-alt" : "row", state, selected);
+        if (SpecialButtons.TryGetValue(key, out var cached)) return cached;
+        var background = selected ? "shell.brass_shadow" : state != 0 ? "shell.plate_hover" :
+            alternate ? "shell.body_top" : "shell.body_bottom";
+        var brush = new StyleBoxFlat
+        {
+            BgColor = Ui.Colour(background), BorderColor = Ui.Colour("shell.brass_hi"),
+            BorderWidthLeft = selected ? Mathf.Clamp((int)Ui.Metric("atlas.selection", 3), 2, 6) : 0
+        };
+        if (selected && state != 0)
+            brush.BgColor = brush.BgColor.Lerp(brush.BorderColor, state == 1 ? .09f : .16f);
+        brush.SetContentMarginAll(0);
+        SpecialButtons.Add(key, brush);
+        return brush;
+    }
+
     /// <summary>
     /// Architectural left-rail navigation tile: dark obsidian-slate face, subtle 1px structural
     /// perimeter, and a bold 3px luminous gold-amber indicator bar on the left edge when active.
