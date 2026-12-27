@@ -234,6 +234,10 @@ internal static class HistoricNameStemsTests
         campaign.Nations.Add(new Nation { Id = 495, Tag = "BAM", Name = "Beti Republic" });
         campaign.Nations.Add(settled);
         campaign.Nations.AddRange(new[] { east, named, compound });
+        if (NationNaming.MigrateSaved(campaign, "0.12.2.1") != 0)
+            throw new InvalidOperationException(locale + " a current archive must not rename a past government");
+        Equal(east.FoundNameKind, "region", locale + " existing regional identity survives disk reload");
+        Equal(east.FoundNameBase, "East", locale + " the recorded base survives unchanged");
         if (NationNaming.MigrateLegacy(campaign) != 1 || NationNaming.MigrateLegacy(campaign) != 0)
             throw new InvalidOperationException(locale + " expected one idempotent regional name repair");
         Equal(east.FoundNameKind, "direction", locale + " bare compass word");
@@ -244,6 +248,13 @@ internal static class HistoricNameStemsTests
         Equal(settled.FoundNameKind, "region", locale + " anchored region kind intact");
         Equal(settled.FoundNameId, "cm_es", locale + " anchored region ID intact");
         Equal(settled.FoundNameBase, "East Republic of Nigeria", locale + " anchored base intact");
+        var newSeat = new Nation { Id = 496, Tag = "S12", FoundNameKind = "region", FoundNameId = "cm_es" };
+        using (new Loc.StoredNameScope())
+            NationNaming.RecordSeatName(campaign, newSeat, campaign.Nations[0], "Eastern");
+        Equal(newSeat.FoundNameKind, "direction", locale + " anchor chosen before the first save");
+        Equal(newSeat.FoundNameId, "east:tag:CMR", locale + " live parent stored as a recipe");
+        Equal(newSeat.FoundNameBase, "East Cameroon", locale + " recorded in the source language");
+        Equal(newSeat.Name, newSeat.FoundNameBase, locale + " no bare compass name in the chronicle");
     }
 
     private static void Equal(string actual, string expected, string context)

@@ -1164,10 +1164,9 @@ public static class SecessionEvents
         if (NameClashesWithLiving(campaign, born, candidate, names))
             candidate = $"{cleanSeat} ({born.Tag})";
 
-        born.Name = candidate;
         born.CustomName = "";
         born.FoundNameKind = "region";
-        born.FoundNameBase = candidate;
+        NationNaming.RecordSeatName(campaign, born, parent, candidate);
     }
 
     /// <summary>
@@ -1210,12 +1209,11 @@ public static class SecessionEvents
                 ? cleanSeat
                 : $"{IdeologyPrefix(survivor.Ideology)} {survivor.Tag}".Trim();
 
-        survivor.Name = preferred;
         survivor.CustomName = "";
         survivor.NameProclaimed = true;
         survivor.FoundNameKind = seat is { Id.Length: > 0 } ? "region" : "literal";
         survivor.FoundNameId = seat is { Id.Length: > 0 } ? seat.Id : "";
-        survivor.FoundNameBase = preferred;
+        NationNaming.RecordSeatName(campaign, survivor, parent, preferred);
         if (parent is not null &&
             (string.Equals(survivor.Color, parent.Color, StringComparison.OrdinalIgnoreCase) ||
              SecessionColours.ClashesWithNeighbors(campaign, survivor)))

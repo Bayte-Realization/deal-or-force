@@ -81,7 +81,7 @@ public static partial class SaveSystem
         var campaign = payload.Restore();
         ScenarioWorldBuilder.ReapplyDemography(campaign);
         SecessionColours.MigrateLegacy(campaign);
-        NationNaming.MigrateLegacy(campaign);
+        NationNaming.MigrateSaved(campaign, payload.GameVersion);
         WorldResourceMigration.Apply(campaign);
         foreach (var n in campaign.Nations) TacticalDoctrines.EnsureShelves(n);
         campaign.RequestDiskMigrations(payload.GameVersion);

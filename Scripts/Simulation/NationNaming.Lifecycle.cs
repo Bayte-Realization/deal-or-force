@@ -8,9 +8,14 @@ public static partial class NationNaming
 {
     /// <summary>Host-only migration of the old generated tag leak. Never rewrites player
     /// custom names, arbitrary prose, or a network snapshot independently on a client.</summary>
-    public static int MigrateLegacy(Campaign campaign)
+    public static int MigrateLegacy(Campaign campaign) => MigrateSaved(campaign, null);
+
+    internal static int MigrateSaved(Campaign campaign, string writtenBy)
     {
         if (campaign is null) return 0;
+        // Current campaigns can have a recorded seat called North or Eastern.
+        // Never re-anchor that identity to a later name of the parent on load.
+        bool oldDirections = !Version.TryParse(writtenBy, out var version) || version < new Version(0, 12, 2, 1);
         using var naming = new Loc.StoredNameScope();
         var changed = 0;
         foreach (var nation in campaign.Nations)
@@ -186,7 +191,7 @@ public static partial class NationNaming
             }
             // A save written while "Eastern" was treated as a country's whole name repairs
             // the recipe: the side, anchored on the country it was a side of.
-            if (nation.FoundNameKind == "region" &&
+            if (oldDirections && nation.FoundNameKind == "region" &&
                 FindStateById(campaign, nation.FoundNameId) is { } oldRegion &&
                 LegacyRegionDirection(oldRegion) is { Length: > 0 } oldCompass &&
                 // A live region recipe can already carry its complete parent-anchored name.
@@ -195,10 +200,7 @@ public static partial class NationNaming
                  CompassDirection(StripAdministrativeSuffix(nation.FoundNameBase)) == oldCompass) &&
                 campaign.NationById(nation.ReleasedFromId) is { } oldParent)
             {
-                var parentIdentity = IdentitySource(oldParent);
-                nation.FoundNameKind = "direction";
-                nation.FoundNameId = oldCompass + ":" + parentIdentity.Kind + ":" + parentIdentity.Id;
-                nation.FoundNameBase = BaseName(campaign, nation);
+                AnchorDirection(campaign, nation, oldParent, oldCompass);
                 changed++;
             }
             // A name that was persisted as a key - "formable.gulf_union.name" - is written
@@ -286,6 +288,25 @@ public static partial class NationNaming
                 return true;
         }
         return false;
+    }
+
+    // Choose the anchor once, at the same moment as the rest of the name.
+    // The recipe is language independent, including for a generated parent.
+    internal static void RecordSeatName(Campaign campaign, Nation country, Nation parent, string title)
+    {
+        country.FoundNameBase = title;
+        if (parent is not null && country != parent &&
+            CompassDirection(StripAdministrativeSuffix(title)) is { Length: > 0 } compass)
+            AnchorDirection(campaign, country, parent, compass);
+        country.Name = country.FoundNameBase;
+    }
+
+    private static void AnchorDirection(Campaign campaign, Nation country, Nation parent, string compass)
+    {
+        var source = IdentitySource(parent);
+        country.FoundNameKind = "direction";
+        country.FoundNameId = compass + ":" + source.Kind + ":" + source.Id;
+        country.FoundNameBase = BaseName(campaign, country);
     }
 
     private static string LegacyRegionDirection(ScenarioState region)
