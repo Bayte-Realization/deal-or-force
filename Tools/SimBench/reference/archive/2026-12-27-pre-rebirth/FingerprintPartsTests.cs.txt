@@ -1,0 +1,18 @@
+// Historical values. Complete source at 9e4b5849:Tools/FormableTests/FingerprintPartsTests.cs
+CheckPair(c, "unmapped seed 42, day 0", Scenario2024GoldenTests.UnmappedSeed42Day0, 12430999240235890930UL);
+CheckPair(c, "mapped seed 42, day 0", Scenario2024GoldenTests.Expected.Single(v => v.Seed == 42).Day0,
+12775972533951262099UL);
+CheckPair(Day30(), "full 2024", Scenario2024GoldenTests.Expected.Single(v => v.Seed == 1).Day30,
+9283213495710607016UL);
+CheckPair(withoutMandate, "step 4, outside parties", PoliticsStepFiveTests.StepFourDay30,
+10422573730346358108UL, parties: false);
+CheckPair(withMandate, "step 5, before party elections", 4984342766060877024UL, 15794186313969260481UL);
+CheckPair(Day30(d => d.ForeignSwayEnabled = false), "before foreign sway",
+2302249453619701109UL, 5575759705245454040UL);
+CheckPair(Day30(d => { d.SwayProgrammesEnabled = false; d.SwayThresholdsEnabled = false; }),
+"before sway programmes", 3519456676105289417UL, 14323392034060613800UL);
+CheckPair(Day30(d => { d.SwayPartiesEnabled = false; d.SwayThresholdsEnabled = false; }),
+"before party sway", 6704397540187499876UL, 11609226031810545617UL);
+CheckPair(Day30(d => d.SwayThresholdsEnabled = false), "before sway thresholds",
+938654273259718790UL, 532895679460714819UL);
+private static void CheckPair(Campaign c, string label, ulong expected, ulong withoutCancel, bool parties = true)

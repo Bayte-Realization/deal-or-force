@@ -27,7 +27,7 @@ public static class Scenario2024GoldenTests
     }
 
     // Same generator without the map attachment. Retired 15 December reference: 527268715630846750.
-    internal const ulong UnmappedSeed42Day0 = 12857754015503596223UL;
+    internal const ulong UnmappedSeed42Day0 = 6841031333957646847UL;
 
     /// <summary>Seed, then the expected fingerprints on day 0, day 30 and day 365.</summary>
     internal static readonly (int Seed, ulong Day0, ulong Day30, ulong Day365)[] Expected =
@@ -65,8 +65,10 @@ public static class Scenario2024GoldenTests
         // Maps, ordered upkeep and sponsor payments (20 Dec). Prior values and isolated controls in archive/2026-12-20-pre-islands.
         // Militia pocket casualties first move checkpoints on days 120 and 90 respectively.
         // Control and repeated runs: Tools/SimBench/reference/archive/2026-12-20-pre-militia.
-        (1, 4275284563674560427UL, 15770231449725382501UL, 17561859434178262537UL),
-        (42, 755299468152110930UL, 7381497813807674777UL, 2431912497501359894UL),
+        // 27 December. Local workforce, landless starts and campaign reforms. Both prior years reproduced.
+        // Controls with and without native kernels: Tools/SimBench/reference/archive/2026-12-27-pre-rebirth.
+        (1, 3683160313220425294UL, 9424093787017910368UL, 18004464325041247242UL),
+        (42, 15402156038162960183UL, 13895041836569584669UL, 11880164075119123123UL),
     };
 
     [TestSuite("--scenario-2024-golden-only", Order = 3100, IncludeInDefaultRun = true,

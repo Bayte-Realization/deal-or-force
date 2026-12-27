@@ -1,0 +1,3 @@
+// Historical values. Complete source at 9e4b5849:Tools/FormableTests/PoliticsStepFiveTests.cs
+internal const ulong StepFourDay30 = 3281754494937499609UL;
+[30] = StepFourDay30, [60] = 13235111224577534138UL, [90] = 17733156230481509051UL
