@@ -113,51 +113,52 @@ public static class WarInterventions
     public static void Tick(Campaign c)
     {
         if (c is null || !c.StepOpensNewDay || c.ElapsedDays <= 0) return;
-        for (var i = 0; i < c.InterventionRequests.Count; i++)
+        // Closing a letter can trim old history. Walk backward so an adjacent
+        // live request cannot be skipped, even at the history limit.
+        for (int i = c.InterventionRequests.Count - 1; i >= 0; --i)
         {
+            if (i >= c.InterventionRequests.Count) continue;
             var r = c.InterventionRequests[i];
             if (r.State != WarInterventionState.Pending) continue;
-            if (!Enabled(c))
-                Close(c, r, WarInterventionState.Invalidated, "Military intervention is not available.");
+            var reason = InvalidReason(c, r);
+            if (reason.Length > 0) Close(c, r, WarInterventionState.Invalidated, reason);
             else if (r.ExpiresDay <= c.ElapsedDays)
                 Close(c, r, WarInterventionState.Expired, "The intervention plea has expired. No armies entered the war.");
-            else if (r.HumanConsent && c.NationById(r.DonorId)?.IsHuman != true)
-                Close(c, r, WarInterventionState.Invalidated, "The addressed government is no longer controlled by a player.");
-            else
-            {
-                var war = WarFor(c, r.RequesterId, r.WarId);
-                var requester = c.NationById(r.RequesterId);
-                if (war is null || war.Ended || requester is null || !war.Involves(requester.Id))
-                    Close(c, r, WarInterventionState.Invalidated, requester?.IsHuman == true
-                        ? "You are not fighting a war." : "They are not fighting a war.");
-                else if (war.Involves(r.DonorId))
-                    Close(c, r, WarInterventionState.Invalidated, "They are fighting in that war themselves.");
-                else if (CampaignDiplomacy.AtWar(c, r.DonorId, r.RequesterId))
-                    Close(c, r, WarInterventionState.Invalidated, "They are at war with you.");
-            }
         }
-        if (!Enabled(c)) return;
-        var cadence = Math.Clamp(c.Defines.InterventionReviewDays, 1, 365);
-        if (c.ElapsedDays % cadence != 0) return;
-        Nation human = null;
-        foreach (var nation in c.Nations)
-            if (nation.IsHuman && nation.Population > 0) { human = nation; break; }
-        if (human is null) return;
-        Nation asker = null;
-        StrategicWar askerWar = null;
-        foreach (var requester in c.Nations.OrderBy(n => n.Id))
+        if (c.ElapsedDays % Math.Clamp(c.Defines.InterventionReviewDays, 1, 365) != 0 || !Enabled(c)) return;
+        // A pact signed after the war began can also lead to a call. A player
+        // on a second machine has the same right to be asked as the host.
+        foreach (var donor in c.Nations)
+            if (donor.IsHuman && donor.Population > 0 && donor.Movement is null)
+                ReviewDefensiveCalls(c, donor);
+    }
+
+    private static void ReviewDefensiveCalls(Campaign c, Nation donor)
+    {
+        foreach (var war in Warfare.OpenWars(c))
         {
-            if (requester.IsHuman || requester.Id == human.Id || requester.Population <= 0) continue;
-            var war = WarFor(c, requester.Id, -1);
-            if (war is null || war.Ended) continue;
-            var assessment = CanSubmit(c, requester.Id, human.Id, war.Id);
-            if (!assessment.Allowed) continue;
-            asker = requester;
-            askerWar = war;
-            break;
+            if (war.CivilConflict || war.Limited || war.Involves(donor.Id)) continue;
+            var caller = c.NationById(war.DefenderId);
+            if (caller is null || caller.IsHuman || caller.Population <= 0) continue;
+            var bond = CampaignDiplomacy.Peek(c, donor.Id, caller.Id);
+            if (bond is null || bond.Stance != DiplomaticStance.Allied && !bond.GuaranteedBy(donor.Id)) continue;
+            if (c.InterventionRequests.Any(r => r.WarId == war.Id &&
+                r.RequesterId == caller.Id && r.DonorId == donor.Id)) continue;
+            if (Submit(c, caller.Id, donor.Id, war.Id).State == WarInterventionState.Pending) return;
         }
-        if (asker is null) return;
-        Submit(c, asker.Id, human.Id, askerWar.Id);
+    }
+
+    private static string InvalidReason(Campaign c, WarInterventionRequest r)
+    {
+        if (!Enabled(c)) return "Military intervention is not available.";
+        if (r.HumanConsent && c.NationById(r.DonorId)?.IsHuman != true)
+            return "The addressed government is no longer controlled by a player.";
+        var war = WarFor(c, r.RequesterId, r.WarId);
+        var requester = c.NationById(r.RequesterId);
+        if (war is null || war.Ended || requester is null || !war.Involves(requester.Id))
+            return requester?.IsHuman == true ? "You are not fighting a war." : "They are not fighting a war.";
+        if (war.Involves(r.DonorId)) return "They are fighting in that war themselves.";
+        return CampaignDiplomacy.AtWar(c, r.DonorId, r.RequesterId) ? "They are at war with you." : "";
     }
 
     /// <summary>
@@ -172,8 +173,7 @@ public static class WarInterventions
             return "The subject treaty calls for military support.";
         var toRequester = CampaignDiplomacy.Peek(c, donor.Id, requester.Id);
         var defending = war.IsDefending(requester.Id);
-        if (defending && toRequester is not null &&
-            (toRequester.Stance == DiplomaticStance.Allied || toRequester.GuaranteedBy(donor.Id)))
+        if (defending && toRequester is { Stance: DiplomaticStance.Allied })
             return "An ally is on the defensive, and you already promised to stand with them.";
         if (!defending && toRequester is { Stance: DiplomaticStance.Allied })
             return "An ally needs your forces to turn the tide of war.";
@@ -289,7 +289,7 @@ public static class WarInterventions
             DonorId = donorId,
             WarId = war.Id,
             CreatedDay = c.ElapsedDays,
-            ExpiresDay = c.ElapsedDays + Math.Clamp(c.Defines.InterventionOfferDays, 1, 90),
+            ExpiresDay = (int)Math.Min(int.MaxValue, (long)c.ElapsedDays + Math.Clamp(c.Defines.InterventionOfferDays, 1, 90)),
             Pretext = assessment.Pretext,
             HumanConsent = donor.IsHuman,
             Reason = "Awaiting the addressed government's response."
@@ -313,43 +313,23 @@ public static class WarInterventions
             return Close(c, request, WarInterventionState.Expired, "The intervention plea has expired. No armies entered the war.");
         if (reply == WarInterventionReply.Withdraw)
             return Close(c, request, WarInterventionState.Withdrawn, "The intervention plea was withdrawn. No armies entered the war.");
+        var invalid = InvalidReason(c, request);
+        if (invalid.Length > 0) return Close(c, request, WarInterventionState.Invalidated, invalid);
         if (reply == WarInterventionReply.Decline)
         {
-            var donorNation = c.NationById(request.DonorId);
-            var requesterNation = c.NationById(request.RequesterId);
             var war = WarFor(c, request.RequesterId, request.WarId);
-            var bond = CampaignDiplomacy.Get(c, request.DonorId, request.RequesterId);
-            if (donorNation is not null && requesterNation is not null && war is not null && bond is not null && war.IsDefending(request.RequesterId))
+            var donor = c.NationById(request.DonorId);
+            if (war.IsDefending(request.RequesterId))
             {
-                if (bond.Stance == DiplomaticStance.Allied || bond.GuaranteedBy(request.DonorId))
-                {
-                    OpinionSystem.Remember(c, bond, "abandoned_us");
-                    bond.LastActionDay = c.ElapsedDays;
-                    if (bond.Stance == DiplomaticStance.Allied)
-                    {
-                        bond.Stance = DiplomaticStance.Neutral;
-                        c.NoteAllianceChange();
-                        OpinionSystem.Forget(c, bond, "alliance");
-                    }
-                    if (bond.GuaranteedBy(request.DonorId))
-                    {
-                        if (request.DonorId == bond.A) bond.GuaranteeByA = false;
-                        else bond.GuaranteeByB = false;
-                        c.NoteAllianceChange();
-                        OpinionSystem.Forget(c, bond, "guaranteed_us");
-                    }
-                    donorNation.Stability = Math.Clamp(donorNation.Stability - c.Defines.BrokenPromiseStabilityCost, 0f, 1f);
-                }
-                else
-                {
-                    OpinionSystem.Remember(c, bond, "refused_a_call");
-                    bond.LastActionDay = c.ElapsedDays;
-                }
+                var bond = CampaignDiplomacy.Get(c, donor.Id, request.RequesterId);
+                var promise = DefencePromise.Read(c, donor.Id, request.RequesterId, true);
+                if (promise.Binding) DefencePromise.Break(c, donor, request.RequesterId, bond);
+                else OpinionSystem.Remember(c, bond, "refused_a_call");
+                bond.LastActionDay = c.ElapsedDays;
             }
             return Close(c, request, WarInterventionState.Declined, "The foreign government declined to intervene. No armies entered the war.");
         }
-
-        if (!request.HumanConsent || c.NationById(request.DonorId)?.IsHuman != true)
+        if (!request.HumanConsent)
             return Close(c, request, WarInterventionState.Invalidated, "The addressed government is no longer controlled by a player.");
         var assessment = Assess(c, request.RequesterId, request.DonorId, request.WarId);
         if (!assessment.Allowed)
@@ -440,11 +420,21 @@ public sealed class RespondWarInterventionCommand : ICampaignCommand
 {
     public int IssuerId { get; init; }
     public int RequestId { get; init; }
+    public ulong? ReviewedCall { get; init; }
     public WarInterventionReply Reply { get; init; }
     [System.Text.Json.Serialization.JsonIgnore] public WarInterventionOutcome Outcome { get; private set; }
 
-    public void Apply(Campaign campaign) =>
+    public void Apply(Campaign campaign)
+    {
+        if (ReviewedCall is { } reviewed && (reviewed == 0 ||
+            campaign.InterventionRequests.Find(r => r.Id == RequestId) is not { } current ||
+            reviewed != CampaignFingerprint.ForCall(campaign, current)))
+        {
+            Outcome = new(0, WarInterventionState.Invalidated, "mail.changed");
+            return;
+        }
         Outcome = MechanicFeatures.Allows(campaign, this)
             ? WarInterventions.Respond(campaign, IssuerId, RequestId, Reply)
             : new(0, WarInterventionState.Invalidated, "Military intervention is not available.");
+    }
 }

@@ -8,7 +8,7 @@ internal static class WarDeclarationTests
     private static void Check(bool ok, string text)
     { if (!ok) throw new Exception("war declaration: " + text); Console.WriteLine("PASS war declaration: " + text); }
 
-    private static Campaign Rack(bool human = true)
+    internal static Campaign Rack(bool human = true)
     {
         var c = new Campaign(616);
         c.FeatureOverrides["diplomacy"] = true;

@@ -9,7 +9,6 @@ public partial class DealOrForceGame
     private Button _diplomacyAskArms;
     private int _armsInboxSelected = -1, _armsConfirm = -1;
     private string _armsConfirmQuote = "";
-    private System.Collections.Generic.HashSet<int> _armsNoticeIds = new();
 
     private void ClearArmsInboxSelection()
     {
@@ -74,7 +73,7 @@ public partial class DealOrForceGame
         return $"{letter.Id}|{letter.State}|{live.Allowed}|{live.Pretext}|{letter.Share:R}|{letter.Days}|{days}";
     }
 
-    private bool AddArmsInboxRows(bool showDetail = true)
+    private bool AddArmsInboxRows(MailRows rows, bool showDetail)
     {
         if (_campaign?.Player is not { } player) return false;
         var letters = _campaign.ArmsShipmentRequests.Where(r => r.RequesterId == player.Id || r.DonorId == player.Id)
@@ -83,19 +82,13 @@ public partial class DealOrForceGame
         {
             var id = letter.Id;
             var counterpart = _campaign.NationById(letter.RequesterId == player.Id ? letter.DonorId : letter.RequesterId);
-            var button = ActionButton(Loc.Format("Arms request · {0}\n{1}", counterpart?.DisplayName ?? "?", Tr(ArmsStateKey(letter.State))), () =>
-            {
-                _armsInboxSelected = id;
-                _dealInboxSelected = -1;
-                _ultimatumInboxSelected = -1;
-                _assistanceInboxSelected = -1;
-                _armsConfirm = -1;
-                _dealInboxMessage = "";
-                RefreshDealInbox(force: true);
-            }, 0, 54, id == _armsInboxSelected);
+            var waiting = letter.DonorId == player.Id && letter.State == ArmsShipmentState.Pending && letter.ExpiresDay > _campaign.ElapsedDays;
+            var status = waiting ? MailTime(letter.ExpiresDay) : Tr(ArmsStateKey(letter.State));
+            var selectedRow = id == _armsInboxSelected;
+            var button = ActionButton(Loc.Format("Arms request · {0}\n{1}", counterpart?.DisplayName ?? "?", status),
+                () => ReadMail(LetterKind.Shipment, id), 0, 54, selectedRow);
             button.Name = "ArmsShipment_" + id;
-            button.ClipText = true;
-            _dealInboxRows.AddChild(button);
+            rows.Add(LetterKind.Shipment, id, button, selectedRow);
         }
         var selected = letters.FirstOrDefault(r => r.Id == _armsInboxSelected);
         if (!showDetail) return false;
@@ -169,17 +162,17 @@ public partial class DealOrForceGame
                     return;
                 }
                 ReplyToArms(letter.Id, ArmsShipmentReply.Accept);
-            }, 190, 36, true);
+            }, 190, DealAnswerTouch, true);
             accept.Name = "AcceptArmsShipment";
             accept.Disabled = !assessment.Allowed;
             accept.TooltipText = Ui.Tip(Tr("First click reviews the shipment. Second click sends it. Depots are checked again."));
             _dealInboxActions.AddChild(accept);
-            var decline = ActionButton("Decline", () => ReplyToArms(letter.Id, ArmsShipmentReply.Decline), 110, 36);
+            var decline = ActionButton("Decline", () => ReplyToArms(letter.Id, ArmsShipmentReply.Decline), 110, DealAnswerTouch);
             decline.Name = "DeclineArmsShipment";
             _dealInboxActions.AddChild(decline);
         }
         else if (pending && !observing && playerId >= 0 && letter.RequesterId == playerId)
-            _dealInboxActions.AddChild(ActionButton("Withdraw request", () => ReplyToArms(letter.Id, ArmsShipmentReply.Withdraw), 180, 36));
+            _dealInboxActions.AddChild(ActionButton("Withdraw request", () => ReplyToArms(letter.Id, ArmsShipmentReply.Withdraw), 180, DealAnswerTouch));
         if (_dealInboxMessage.Length > 0 && _dealInboxMessage != Tr(letter.Reason))
             _dealInboxDetail.AddChild(WrappedUltimatumText(_dealInboxMessage, 14));
     }
@@ -188,12 +181,12 @@ public partial class DealOrForceGame
     {
         if (ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player is not { IsHuman: true } player) return;
         var command = new RespondArmsShipmentCommand { IssuerId = player.Id, RequestId = id, Reply = reply };
-        _campaign.Commands.Enqueue(command);
-        _campaign.Commands.ApplyAll(_campaign);
+        CommitImmediateCampaignCommand(command, refreshHud: false);
+        InvalidateInboxCountCache();
         _armsConfirm = -1;
         ForceDiplomacyRefresh();
         Refresh();
-        _dealInboxMessage = Tr(command.Outcome.Reason ?? "");
-        RefreshDealInbox(force: true);
+        ShowDealInboxOutcome(_networkConnected && !_networkIsHost
+            ? Tr("Answer sent to the host. Awaiting confirmation.") : Tr(command.Outcome.Reason ?? ""));
     }
 }

@@ -287,7 +287,7 @@ public partial class DealOrForceGame
         relationship.AddThemeConstantOverride("separation", 6);
         text.AddChild(relationship);
         relationship.AddChild(row.Stance);
-        row.InfluenceBadge = Title("", 10, Ui.Colour("state.info"));
+        row.InfluenceBadge = Title("", 12, Ui.Colour("state.info"));
         row.InfluenceBadge.Name = "DiplomacyCountryInfluenceBadge";
         relationship.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.InfluenceBadge.ClipText = !IsTouchPrimaryUi;

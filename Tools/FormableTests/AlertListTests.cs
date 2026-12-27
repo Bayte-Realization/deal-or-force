@@ -318,8 +318,12 @@ static class AlertListTests
         Check(!lines.Contains("_observerMode"), "the world's lines are built for an observer too");
         var alertsUi = Source("Scripts/ui/CampaignAlertsUI.cs");
         var refresh = HudResourceTests.MemberText(alertsUi, "void RefreshCampaignAlerts(IReadOnlyList<SituationItem> report)");
-        Check(refresh.Contains("_alertListPanel.Visible = nextShown || rows.Length > 0 || _alertMore.Visible;"),
-            "and the list is shown to an observer whenever it has a line");
+        var covers = Source("Scripts/ui/ArmyOrderDrawersUI.Classic.cs");
+        Check(refresh.Contains("_classicAlertRowsReady = nextShown || rows.Length > 0 || _alertMore.Visible;") &&
+            refresh.Contains("_alertListPanel.Visible = !ClassicReportsCovered && _classicAlertRowsReady;") &&
+            covers.Contains("ClassicReportsCovered => _classicOrdersActive && _ordersDrawer != OrdersDrawer.Reports;") &&
+            covers.Contains("_alertListPanel.Visible = !ClassicReportsCovered && _classicAlertRowsReady;"),
+            "world rows remain visible for observers and return when a classic order drawer releases the report area");
         Check(refresh.Contains("_campaignAlertsShown = !_observerMode"), "while an observer's hints stay off");
         // The tension figure is cached by day; the world itself is part of the key, so a quick-load on
         // the same day and map revision does not show the old world's figure.

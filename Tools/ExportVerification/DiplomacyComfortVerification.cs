@@ -35,8 +35,12 @@ public partial class ExportVerification
             CheckFits(panel, "comfort diplomacy " + caption);
             Check(Rect(panel).Encloses(Rect(country)) && Rect(panel).Encloses(Rect(action)),
                 "both search fields remain inside the workspace: " + caption);
+            await ComfortSearchKey(shift: false);
+            Check(GetViewport().GuiGetFocusOwner() == country, "Ctrl+F reaches country search: " + caption);
             var ids = pool.GetChildren().OfType<Button>().Select(b => b.GetInstanceId()).ToArray();
-            Check(ids.Length > 200, "actual warmed country pool exists: " + caption);
+            Check(game.VerificationCountryResults > 200 && ids.Length >= 4 &&
+                ids.Length < game.VerificationCountryResults && pool.GetChildren().OfType<Button>().Count(b => b.IsVisibleInTree()) >= 4,
+                $"the visible pool covers the country list without building one control per nation: {caption} {ids.Length}/{game.VerificationCountryResults}");
             foreach (var field in new[] { country, action })
             {
                 var t = game.GetViewport().GetStretchTransform() * field.GetGlobalTransformWithCanvas();
@@ -56,23 +60,22 @@ public partial class ExportVerification
                         "country list typography keeps physical size: " + caption + label.Name);
                 }
             }
-            var standingCaptions = game.FindChildren("DiplomacyStandingCaption", "Label", true, false)
-                .OfType<Label>().Where(label => label.IsVisibleInTree()).ToArray();
-            Check(standingCaptions.Length > 0 && standingCaptions.All(label => label.GetLineCount() == 1),
-                "world-standing captions stay whole above country chips: " + caption);
-            await Capture("diplomacy-comfort-" + language + "-" + size.X);
-            await ComfortSearchKey(shift: false);
-            Check(GetViewport().GuiGetFocusOwner() == country, "Ctrl+F reaches country search: " + caption);
             Search(country, "DEU"); await Wait(.2);
             Check(pool.GetChildren().OfType<Button>().Count(b => b.Visible) == 1,
                 "country tag search has one real result: " + caption);
             await AllianceReviewKey(Key.Enter);
             Check((game.FindChild("DiplomacyDossierName", true, false) as Label)?.Text == world.NationByTag("DEU").DisplayName,
                 "Enter opens the first matching country dossier: " + caption);
+            var standingCaptions = game.FindChildren("DiplomacyStandingCaption", "Label", true, false)
+                .OfType<Label>().Where(label => label.IsVisibleInTree()).ToArray();
+            Check(standingCaptions.Length > 0 && standingCaptions.All(label => label.GetLineCount() == 1),
+                "world-standing captions stay whole above country chips: " + caption);
+            await Capture("diplomacy-comfort-" + language + "-" + size.X);
+            await ComfortSearchKey(shift: false);
             Search(country, "__missing_country__"); await Wait(.1);
             Check(pool.GetChildren().OfType<Button>().All(b => !b.Visible), "empty search leaves no stale clickable countries: " + caption);
             Search(country, ""); await Wait(.2);
-            Check(pool.GetChildren().OfType<Button>().Select(b => b.GetInstanceId()).SequenceEqual(ids),
+            Check(pool.GetChildren().OfType<Button>().Select(b => b.GetInstanceId()).ToHashSet().SetEquals(ids),
                 "typing and clearing reuse the actual country/flag controls: " + caption);
             await ComfortSearchKey(shift: true);
             Check(GetViewport().GuiGetFocusOwner() == action, "Ctrl+Shift+F reaches action search: " + caption);
@@ -95,4 +98,9 @@ public partial class ExportVerification
         GetViewport().PushInput(new InputEventKey { Keycode=Key.F, PhysicalKeycode=Key.F, Pressed=false, CtrlPressed=true, ShiftPressed=shift }, true);
         await Wait(.12);
     }
+}
+
+public partial class DealOrForceGame
+{
+    internal int VerificationCountryResults => _countries.Length;
 }

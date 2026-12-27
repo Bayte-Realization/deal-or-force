@@ -16,6 +16,7 @@ public static partial class CampaignFingerprint
         var hash = Of(campaign);
         MixSites(campaign, ref hash);
         MixTraining(campaign, ref hash);
+        MixWarCalls(campaign, ref hash);
         var journal = campaign.Batches;
         Mix(ref hash, journal.Serial);
         Mix(ref hash, journal.ByIssuer.Count);

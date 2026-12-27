@@ -312,7 +312,10 @@ public partial class DealOrForceGame
         _cachedWorldCursed = false;
         _situationAttention.Reset();
         _situationNation = -1;
-        _dealNoticeViewer = -1; _dealNoticeIds.Clear();
+        _mailbox.Reset();
+        InvalidateInboxCountCache();
+        _peaceOfferNoticeViewer = -1;
+        _peaceOfferNoticeKeys.Clear();
         foreach (var player in _audioChannels.Values) player.Stop();
         MusicDirector.Ensure(this).ClearCueFocus();
         _mapAmbience?.ClearCueFocus();

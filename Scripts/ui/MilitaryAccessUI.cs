@@ -22,7 +22,7 @@ public partial class DealOrForceGame
             if (player is null || nation is null) return;
             SendMilitaryAccess(nation, MilitaryAccess.Granted(_campaign, player.Id, nation.Id)
                 ? MilitaryAccessAction.Renounce : MilitaryAccessAction.Request);
-        }, 0, 32);
+        }, 0, IsTouchPrimaryUi ? DealAnswerTouch : 32);
         ask.Name = prefix + "RequestMilitaryAccess"; box.AddChild(ask);
         var grant = ActionButton("Grant military access", () =>
         {
@@ -31,9 +31,9 @@ public partial class DealOrForceGame
             if (player is null || nation is null) return;
             SendMilitaryAccess(nation, MilitaryAccess.Granted(_campaign, nation.Id, player.Id)
                 ? MilitaryAccessAction.Revoke : MilitaryAccessAction.Grant);
-        }, 0, 32);
+        }, 0, IsTouchPrimaryUi ? DealAnswerTouch : 32);
         grant.Name = prefix + "GrantMilitaryAccess"; box.AddChild(grant);
-        var status = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        var status = new Label { Name = prefix + "MilitaryAccessStatus", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         status.AddThemeFontSizeOverride("font_size", Ui.Text(11)); box.AddChild(status);
         _militaryAccessControls.Add(new(box, ask, grant, status, target));
         RefreshMilitaryAccessControls();
@@ -69,7 +69,7 @@ public partial class DealOrForceGame
     {
         if (_campaign?.Player is null || target is null || _observerMode) return;
         var command = new MilitaryAccessCommand { IssuerId = _campaign.Player.Id, TargetId = target.Id, Action = action };
-        _campaign.Commands.Enqueue(command); _campaign.Commands.ApplyAll(_campaign);
+        CommitImmediateCampaignCommand(command, refreshHud: false);
         var feedback = Tr(command.Result);
         if (IsInstanceValid(_diplomacyFeedback)) _diplomacyFeedback.Text = feedback;
         if (IsInstanceValid(_countryActionFeedback)) _countryActionFeedback.Text = feedback;
@@ -77,25 +77,10 @@ public partial class DealOrForceGame
         RefreshMilitaryAccessControls(); RefreshDiplomaticActionViews();
     }
 
-    private void AddMilitaryAccessInboxRows()
+    private void ShowAccessRequest(PlayerLetter item, Nation guest)
     {
-        var host = _campaign.Player;
-        foreach (var r in _campaign.Relations.Values.OrderBy(r => r.A).ThenBy(r => r.B))
-        {
-            if ((r.A != host.Id && r.B != host.Id) || !MilitaryAccess.Pending(_campaign, r) || r.MilitaryAccessRequestedBy == host.Id) continue;
-            var guest = _campaign.NationById(r.MilitaryAccessRequestedBy);
-            if (guest is null) continue;
-            var column = new VBoxContainer { Name = "MilitaryAccessLetter_" + guest.Id };
-            _dealInboxRows.AddChild(column);
-            column.AddChild(WrappedUltimatumText(Loc.Format("{0} requests military access.", guest.DisplayName), 14));
-            column.AddChild(ActionButton("Grant military access", () => ReplyMilitaryAccess(guest, MilitaryAccessAction.Grant), 0, 32));
-            column.AddChild(ActionButton("Decline", () => ReplyMilitaryAccess(guest, MilitaryAccessAction.Decline), 0, 32));
-        }
-    }
-
-    private void ReplyMilitaryAccess(Nation guest, MilitaryAccessAction action)
-    {
-        SendMilitaryAccess(guest, action);
-        RefreshDealInbox(force: true);
+        RequestLine(Loc.Format("{0} requests military access.", guest.DisplayName));
+        RequestLine(Tr("mail.access.terms"));
+        RequestChoices(item, Tr("Grant military access"), Tr("Decline"));
     }
 }

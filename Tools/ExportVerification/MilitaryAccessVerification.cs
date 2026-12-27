@@ -53,8 +53,8 @@ public partial class ExportVerification
             Check(scroll is not null && new Rect2(Vector2.Zero, scroll.Size).Grow(1).Encloses(inScroll)
                 && game.GetViewport().GetVisibleRect().Grow(1).Encloses(inViewport),
                 "military access actions fit after ordinary focus scrolling");
-            var status = grant.GetParent().GetChildren().OfType<Label>().Single();
-            Check(status.Text == Loc.Format("Your access: {0} · Their access: {1}",
+            var status = game.FindChild("WideMilitaryAccessStatus", true, false) as Label;
+            Check(status?.IsVisibleInTree() == true && status.Text == Loc.Format("Your access: {0} · Their access: {1}",
                 Loc.Get("Passage allowed"), Loc.Get("Passage allowed")), "access status values use the active language");
             var fp = CampaignFingerprint.Of(c);
             game.Call("ForceDiplomacyRefresh");
@@ -71,8 +71,12 @@ public partial class ExportVerification
         new MilitaryAccessCommand { IssuerId = guest.Id, TargetId = host.Id, Action = MilitaryAccessAction.Request }.Apply(c);
         Check(MilitaryAccess.Incoming(c, host.Id) == 1 && !MilitaryAccess.Granted(c, guest.Id, host.Id), "human host receives a letter without signature");
         c.TakeSeat(1); game.OpenDealInbox(); await Wait(.2);
-        var letter = game.FindChild("MilitaryAccessLetter_" + guest.Id, true, false);
-        var accept = letter?.GetChildren().OfType<Button>().FirstOrDefault();
+        var letter = game.FindChild("Letter_Access_" + guest.Id, true, false) as Button;
+        Check(letter is not null && letter.IsVisibleInTree(), "military access is a selectable inbox request");
+        letter?.EmitSignal(BaseButton.SignalName.Pressed);
+        await Wait(.15);
+        Check(!MilitaryAccess.Granted(c, guest.Id, host.Id), "opening the access request does not grant passage");
+        var accept = game.FindChild("AcceptLetter", true, false) as Button;
         Check(accept is not null && accept.IsVisibleInTree(), "human host can reach the incoming access letter");
         await Capture("military-access-inbox-pending-russian-1280");
         accept?.EmitSignal(BaseButton.SignalName.Pressed);
@@ -87,6 +91,7 @@ public partial class DealOrForceGame
     {
         _observerMode = false; _campaign.ObserverMode = false; _campaign.IsPaused = true;
         VerificationOpenDiplomacy(tag);
+        if (SingleDiplomacyPane) SelectDiplomacyMobilePane(DiplomacyMobilePane.Actions);
         RefreshMilitaryAccessControls();
     }
 }

@@ -1044,6 +1044,7 @@ public sealed partial class Campaign
                     yield return 0;
                 }
             }
+            WarInterventions.Tick(this);
             using (var foreignassistance = ForeignAssistance.TickStages(this).GetEnumerator())
             {
                 while (true)

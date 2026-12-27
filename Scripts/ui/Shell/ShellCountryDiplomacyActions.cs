@@ -91,7 +91,8 @@ internal static class ShellCountryDiplomacyActions
 
         // 2. Alliance (Propose / Accept / Break)
         var isAllied = rel.Stance == DiplomaticStance.Allied;
-        var hasAllianceOffer = !isAllied && AllianceSystem.OfferedTo(world, player)?.Id == nation.Id;
+        var hasAllianceOffer = !isAllied && AllianceSystem.HasOffer(world, rel, nation.Id);
+        var offeredDay = rel.AllianceOfferedDay;
         var allyRefusal = observing ? Loc.Get("shell.obs.readonly_banner") : "";
         var allyTip = "";
         bool? allyWilling = null;
@@ -116,7 +117,8 @@ internal static class ShellCountryDiplomacyActions
                 if (isAllied)
                     RunCommand(world, new BreakAllianceCommand { IssuerId = player.Id, TargetId = nation.Id });
                 else if (hasAllianceOffer)
-                    RunCommand(world, new AnswerAllianceCommand { IssuerId = player.Id, Accept = true });
+                    RunCommand(world, new AnswerAllianceCommand { IssuerId = player.Id, TargetId = nation.Id,
+                        OfferedDay = offeredDay, Accept = true });
                 else
                     RunCommand(world, new ProposeAllianceCommand { IssuerId = player.Id, TargetId = nation.Id });
                 onMutated?.Invoke();

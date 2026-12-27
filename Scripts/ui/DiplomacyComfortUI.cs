@@ -130,6 +130,7 @@ public partial class DealOrForceGame
         {
             if (row.Nation is null || !row.Select.Visible) continue;
             FitControl(row.Name); FitControl(row.Identity); FitControl(row.Stance); FitControl(row.Opinion);
+            FitControl(row.InfluenceBadge);
             row.MinimumHeight = MathF.Max(44f, Ui.Metric("diplomacy.minimum_target_pixels", 32) / scale);
             var targetOpinionW = 48f / scale;
             if (MathF.Abs(row.Opinion.CustomMinimumSize.X - targetOpinionW) > .5f)
@@ -145,8 +146,7 @@ public partial class DealOrForceGame
             FitDiplomacyName(row);
         }
 
-        // The warmed country pool can contain hundreds of flags and labels. Fit its four
-        // retained labels directly above, not with a fresh whole-tree discovery per refresh.
+        // The visible rows already had their labels fitted above.
         void FitBranch(Node node)
         {
             if (node == _diplomacyListRows) return;
@@ -203,7 +203,10 @@ public partial class DealOrForceGame
             SelectDiplomacyMobilePane(key.ShiftPressed ? DiplomacyMobilePane.Actions : DiplomacyMobilePane.List);
         var search = key.ShiftPressed ? _diplomacyActionSearch : _diplomacySearch;
         if (search is null || !search.IsVisibleInTree()) return false;
-        Ui.FocusInputIfDesktop(search); if (DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary != true) search.SelectAll();
+        // An explicit keyboard shortcut should focus its target on a tablet
+        // with a hardware keyboard too. Opening a pane by touch stays passive.
+        search.GrabFocus();
+        search.SelectAll();
         return true;
     }
 }

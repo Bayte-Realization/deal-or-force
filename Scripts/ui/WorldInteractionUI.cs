@@ -141,9 +141,10 @@ public partial class DealOrForceGame
             _campaign.Commands.ApplyAll(_campaign);
             _countryActionFeedback.Text = Simulation.Loc.Format("Left the alliance with {0}.", target.DisplayName);
         }
-        else if (AllianceSystem.OfferedTo(_campaign, player) is { } waiting && waiting.Id == target.Id)
+        else if (AllianceSystem.HasOffer(_campaign, relation, target.Id))
         {
-            _campaign.Commands.Enqueue(new AnswerAllianceCommand { IssuerId = player.Id, Accept = true });
+            _campaign.Commands.Enqueue(new AnswerAllianceCommand { IssuerId = player.Id, TargetId = target.Id,
+                OfferedDay = relation.AllianceOfferedDay, Accept = true });
             _campaign.Commands.ApplyAll(_campaign);
             _countryActionFeedback.Text = Simulation.Loc.Format("Allied with {0}.", target.DisplayName);
         }
@@ -239,7 +240,6 @@ public partial class DealOrForceGame
     {
         if (_campaign?.Player is not { } player || nation == player || _observerMode) return;
         var relation = CampaignDiplomacy.ReadOrNeutral(_campaign, player.Id, nation.Id);
-        var offered = AllianceSystem.OfferedTo(_campaign, player);
 
         if (relation.Stance == DiplomaticStance.Allied)
         {
@@ -247,7 +247,7 @@ public partial class DealOrForceGame
             _allianceButton.Disabled = false;
             _allianceButton.TooltipText = Ui.Tip(Tr("Walk out. They remember it, and so does everybody watching."));
         }
-        else if (offered is not null && offered.Id == nation.Id)
+        else if (AllianceSystem.HasOffer(_campaign, relation, nation.Id))
         {
             _allianceButton.Text = Tr("Accept alliance");
             _allianceButton.Disabled = false;
@@ -262,8 +262,7 @@ public partial class DealOrForceGame
         }
 
         var guaranteed = relation.GuaranteedBy(_campaign.Player.Id);
-        var asked = !guaranteed && Guarantee.RequesterTo(_campaign, _campaign.Player) is { } asking &&
-            asking.Id == nation.Id;
+        var asked = !guaranteed && relation.GuaranteeRequestedBy == nation.Id && Guarantee.Pending(_campaign, relation);
         _guaranteeButton.Text = guaranteed
             ? Tr("Withdraw guarantee")
             : asked ? Tr("Grant guarantee") : Tr("Guarantee");

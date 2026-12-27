@@ -580,7 +580,7 @@ static class DealAutoAnswerTests
                 .Where(index => index >= 0).DefaultIfEmpty(source.Length).Min();
             return source[start..ends];
         }
-        foreach (var handler in new[] { "AnswerAgreementOffer", "ChooseStandingAnswer" })
+        foreach (var handler in new[] { "AnswerPlayerRequest", "ChooseStandingAnswer" })
         {
             var body = Body(answers, $"private void {handler}(");
             Check(!body.Contains("_dealInboxMessage =", StringComparison.Ordinal) && body.Contains("ShowDealInboxOutcome(", StringComparison.Ordinal),

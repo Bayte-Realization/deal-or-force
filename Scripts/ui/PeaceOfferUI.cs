@@ -160,6 +160,7 @@ public partial class DealOrForceGame
         if (waiting.Count == 0) return;
         if (_peaceReview is not null) ClosePeaceOffer();
         var war = warId >= 0 ? waiting.Find(candidate => candidate.Id == warId) : null;
+        if (warId >= 0 && war is null) return;
         _requestedPeaceOfferWar = (war ?? waiting[0]).Id;
         _shownPeaceOfferWar = -1;
         RefreshPeaceOfferInterface();
@@ -177,7 +178,7 @@ public partial class DealOrForceGame
         _peaceOfferNoticeKeys = keys;
         _peaceOfferNoticeViewer = _campaign.Player.Id;
         if (arrived is null) return;
-        PlayStrategicCue("deal_received");
+        // The shared mailbox delivers one cue even when several papers arrive together.
         var proposer = _campaign.NationById(arrived.PendingOfferFromId);
         SetArmyFeedback(Simulation.Loc.Format("{0} has put peace terms to you. Open them from the alerts when you are ready.",
             proposer?.DisplayName ?? Tr("The other side")));

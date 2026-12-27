@@ -166,6 +166,25 @@ public partial class DealOrForceGame
         _conflictsFeedback.Text = Tr(command.Changed ? "Organization decision recorded." : "Sent to the host.");
     }
 
+    private void AddVoteTerms(VBoxContainer parent, InternationalOrganization o, OrganizationMotion m)
+    {
+        var target = _campaign.NationById(m.TargetId);
+        var subjectText = m.Kind == "doctrine"
+            ? Tr(InternationalOrganizations.Doctrine(m.Subject)?.Name ?? m.Subject)
+            : target?.DisplayName ?? "?";
+        parent.AddChild(WrappedUltimatumText(Loc.Format("{0} · {1}\nVoting closes in {2} days. {3} of {4} have voted yes.",
+            Tr(m.Kind == "admission" ? "Admission vote" : m.Kind == "sanction" ? "Sanctions vote" :
+               m.Kind == "lift_sanction" ? "Vote to lift sanctions" : m.Kind == "doctrine" ? "Doctrine vote" :
+               m.Kind == "suspend" ? "Suspension vote" : m.Kind == "expel" ? "Expulsion vote" :
+               m.Kind == "readmit" ? "Vote to restore a seat" :
+                m.Kind == OrganizationLoans.Kind ? "Common-fund loan vote" : "Common-fund grant"), subjectText,
+            Math.Max(0, m.EndsDay - _campaign.ElapsedDays), m.Votes.Count(v => v.Value), o.Members.Count), 15));
+        if (m.Kind == "grant") parent.AddChild(Title(Fmt.Money(m.Amount), 16, Ui.Colour("text.accent")));
+        if (m.Kind == OrganizationLoans.Kind)
+            parent.AddChild(WrappedUltimatumText(
+                CreditTermsText.Fund(FundTerms.From(m), m.Amount) + " " + Tr("credit.fund_vote"), 15));
+    }
+
     private void ShowOrganizationPage()
     {
         var o = OrganizationsForViewer().FirstOrDefault(o => o.Id == _selectedOrganization);
@@ -298,21 +317,7 @@ public partial class DealOrForceGame
         _conflictsPage.AddChild(new HSeparator()); _conflictsPage.AddChild(Caption("THE ASSEMBLY"));
         if (o.Motion is { } m)
         {
-            var target = _campaign.NationById(m.TargetId);
-            var subjectText = m.Kind == "doctrine"
-                ? Tr(InternationalOrganizations.Doctrine(m.Subject)?.Name ?? m.Subject)
-                : target?.DisplayName ?? "?";
-            _conflictsPage.AddChild(WrappedUltimatumText(Loc.Format("{0} · {1}\nVoting closes in {2} days. {3} of {4} have voted yes.",
-                Tr(m.Kind == "admission" ? "Admission vote" : m.Kind == "sanction" ? "Sanctions vote" :
-                   m.Kind == "lift_sanction" ? "Vote to lift sanctions" : m.Kind == "doctrine" ? "Doctrine vote" :
-                   m.Kind == "suspend" ? "Suspension vote" : m.Kind == "expel" ? "Expulsion vote" :
-                   m.Kind == "readmit" ? "Vote to restore a seat" :
-                    m.Kind == OrganizationLoans.Kind ? "Common-fund loan vote" : "Common-fund grant"), subjectText,
-                Math.Max(0, m.EndsDay - _campaign.ElapsedDays), m.Votes.Count(v => v.Value), o.Members.Count), 15));
-            if (m.Kind == "grant") _conflictsPage.AddChild(Title(Fmt.Money(m.Amount), 16, Ui.Colour("text.accent")));
-            if (m.Kind == OrganizationLoans.Kind)
-                _conflictsPage.AddChild(WrappedUltimatumText(
-                    CreditTermsText.Fund(FundTerms.From(m), m.Amount) + " " + Tr("credit.fund_vote"), 15));
+            AddVoteTerms(_conflictsPage, o, m);
             foreach (var yes in new[] { true, false })
             {
                 var captured = yes;

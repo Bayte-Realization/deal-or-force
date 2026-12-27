@@ -86,11 +86,18 @@ public partial class DealOrForceGame
             toggles.AddThemeConstantOverride("h_separation", 10);
             _dealAnswerStrip.AddChild(toggles);
         }
-        else if (NearestIncomingDemand() is { } urgent)
+        if (NearestIncomingDemand() is { } urgent)
         {
             var jump = ActionButton(Loc.Format("diplomacy.phone.demand", urgent.ExpiresDay - _campaign.ElapsedDays),
                 OpenUrgentDemand, 0, DealAnswerTouch, true);
             jump.Name = "ReadUrgentDemand";
+            toggles.AddChild(jump);
+        }
+        else if (_mailbox.Letters.Count > 0 && _mailbox.Letters[0] is { Kind: LetterKind.Intervention or LetterKind.Peace } first)
+        {
+            var jump = ActionButton(RequestHeading(first) + " · " + MailTime(first.Expires),
+                ReadFirstPending, 0, DealAnswerTouch, true);
+            jump.Name = "ReadUrgentCall";
             toggles.AddChild(jump);
         }
         var set = DealAnswerKinds.All.Count(kind => DealAnswer.ModeFor(player, kind) != AutoAnswerMode.Ask);
@@ -344,44 +351,29 @@ public partial class DealOrForceGame
         _dealInboxDetail.AddChild(WrappedUltimatumText("This is the game's own count, not a forecast of profit.", 12));
     }
 
-    /// <summary>Agreement offers on the player's table, in the inbox, each with Sign and Decline.</summary>
-    private void AddAgreementInboxRows()
+    private void ShowAgreementRequest(PlayerLetter item, Nation proposer)
     {
-        var player = _campaign.Player;
-        foreach (var (proposer, kind) in AgreementSystem.OfferedTo(_campaign, player).OrderBy(o => o.Proposer.Id))
-        {
-            var column = new VBoxContainer { Name = "AgreementOffer_" + proposer.Id };
-            column.AddThemeConstantOverride("separation", 4);
-            _dealInboxRows.AddChild(column);
-            var name = kind == AgreementKind.TradeAgreement ? Tr("trade agreement") : Tr("non-aggression pact");
-            column.AddChild(WrappedUltimatumText(Simulation.Loc.Format("{0} offers a {1}.", proposer.DisplayName, name), 14));
-            var deal = DealAnswer.AgreementDeal(kind);
-            var assessment = Ultimatum.AssessNegotiatedDeal(_campaign, proposer, player, deal);
-            if (assessment.Valid) column.AddChild(WrappedUltimatumText(DealScoreSummary(assessment.ToValue), 13));
-            var relation = CampaignDiplomacy.ReadOrNeutral(_campaign, player.Id, proposer.Id);
-            var left = Math.Max(0, _campaign.Defines.AgreementReplyDays - (_campaign.ElapsedDays - relation.AgreementOfferedDay));
-            column.AddChild(WrappedUltimatumText(Simulation.Loc.Format("Lapses unanswered in {0} day(s).", left), 12));
-            var buttons = new HFlowContainer();
-            buttons.AddThemeConstantOverride("h_separation", 8);
-            column.AddChild(buttons);
-            var sign = ActionButton("Sign", () => AnswerAgreementOffer(proposer, true), 0, DealAnswerTouch, true);
-            sign.Name = "SignAgreementOffer_" + proposer.Id;
-            buttons.AddChild(sign);
-            var decline = ActionButton("Decline", () => AnswerAgreementOffer(proposer, false), 0, DealAnswerTouch);
-            decline.Name = "DeclineAgreementOffer_" + proposer.Id;
-            buttons.AddChild(decline);
-        }
+        var kind = (AgreementKind)item.Detail;
+        var name = kind == AgreementKind.TradeAgreement ? Tr("trade agreement") : Tr("non-aggression pact");
+        RequestLine(Loc.Format("{0} offers a {1}.", proposer.DisplayName, name));
+        var deal = DealAnswer.AgreementDeal(kind);
+        var assessment = Ultimatum.AssessNegotiatedDeal(_campaign, proposer, _campaign.Player, deal);
+        if (assessment.Valid) RequestLine(DealScoreSummary(assessment.ToValue));
+        RequestChoices(item, Tr("Sign"), Tr("Decline"));
     }
 
-    private void AnswerAgreementOffer(Nation proposer, bool accept)
+    private void AnswerPlayerRequest(PlayerLetter item, bool accept, ulong? reviewedCall)
     {
-        if (_campaign?.Player is null || proposer is null) return;
-        var answer = new AnswerAgreementCommand { IssuerId = _campaign.Player.Id, TargetId = proposer.Id, Accept = accept };
-        _campaign.Commands.Enqueue(answer);
-        _campaign.Commands.ApplyAll(_campaign);
+        if (!StillReading(item, reviewedCall)) return;
+        var reply = new ReplyToLetterCommand { IssuerId = _dealAnswerSeat, Letter = item,
+            Accept = accept, ReviewedCall = reviewedCall };
+        ResetMailChoice();
+        CommitImmediateCampaignCommand(reply, refreshHud: false);
+        _replyReceipt = _networkConnected && !_networkIsHost
+            ? Tr("Answer sent to the host. Awaiting confirmation.") : Tr(reply.Outcome);
+        InvalidateInboxCountCache();
         ForceDiplomacyRefresh();
         Refresh();
-        ShowDealInboxOutcome(_networkConnected && !_networkIsHost
-            ? Tr("Answer sent to the host. Awaiting confirmation.") : answer.Reason);
+        ShowDealInboxOutcome(_replyReceipt);
     }
 }

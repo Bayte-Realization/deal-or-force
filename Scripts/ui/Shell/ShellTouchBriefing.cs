@@ -89,10 +89,17 @@ internal sealed partial class ShellAlertColumnView
         if (width == 0f) button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         else button.AddThemeStyleboxOverride("normal",
             Ui.ChromeBox("shell.well_top", .7f, "shell.brass_dim", .7f, cornerRadius: 2, borderWidth: 1));
+        bool handling = false;
         button.Pressed += () =>
         {
-            _ctx.PlayCue?.Invoke("ui_select");
-            action();
+            if (handling || !button.IsVisibleInTree()) return;
+            handling = true;
+            try
+            {
+                _ctx.PlayCue?.Invoke("ui_select");
+                action();
+            }
+            finally { handling = false; }
         };
         _briefingRow.AddChild(button);
         return button;

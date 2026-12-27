@@ -372,6 +372,7 @@ public sealed class AnswerGuaranteeRequestCommand : ICampaignCommand
 {
     public int IssuerId { get; init; }
     public int TargetId { get; init; }
+    public int RequestedDay { get; init; } = -1;
     public bool Accept { get; init; }
 
     public void Apply(Campaign campaign)
@@ -380,6 +381,7 @@ public sealed class AnswerGuaranteeRequestCommand : ICampaignCommand
         var patron = campaign.NationById(IssuerId);
         var asker = campaign.NationById(TargetId);
         if (patron is null || asker is null) return;
+        if (RequestedDay >= 0 && CampaignDiplomacy.Peek(campaign, IssuerId, TargetId)?.GuaranteeRequestedDay != RequestedDay) return;
         Guarantee.Answer(campaign, patron, asker, Accept, out _);
     }
 }

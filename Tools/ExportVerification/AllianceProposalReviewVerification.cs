@@ -85,6 +85,11 @@ public partial class ExportVerification
                 Loc.Language = language; GetTree().Root.Size = size;
                 SettingsCatalog.Store("interface_scale", 1f); game.Call("ApplySetting", "interface_scale");
                 game.Call("RefreshLocalisedText"); game.VerificationOpenDiplomacy(target.Tag); await Wait(.4);
+                if (game.FindChild("DiplomacyMobilePaneActions", true, false) is Button pane && pane.IsVisibleInTree())
+                {
+                    await PressRosterTarget(pane, "open alliance actions", Platform.PlatformProfile.Current?.IsTouchPrimary == true);
+                    await Wait(.2);
+                }
                 var action = game.VerificationAllianceProposalAction;
                 var oracle = new Breakdown();
                 var score = AllianceSystem.Willingness(world, target, proposer, oracle, refreshAssessment: false);

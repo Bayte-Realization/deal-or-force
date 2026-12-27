@@ -16,140 +16,64 @@ public partial class DealOrForceGame
     private bool _dealInboxVisible;
     private int _dealInboxSelected = -1, _dealInboxConfirm = -1, _ultimatumInboxSelected = -1, _ultimatumInboxConfirm = -1;
     private string _dealInboxKey = "", _dealInboxConfirmKey = "", _dealInboxMessage = "";
-    private int _dealNoticeViewer = -1;
     // Whose standing answers the strip last showed: an armed "sign if beneficial" is the press of
     // that player in that campaign, never a step another seat or another save inherits.
     private int _dealAnswerSeat = -1;
     private WeakReference<Campaign> _dealAnswerCampaign;
-    private bool _dealNoticeObserver;
-    private System.Collections.Generic.HashSet<int> _dealNoticeIds = new();
-    private System.Collections.Generic.HashSet<int> _ultimatumNoticeIds = new();
 
     private string DealInboxKey()
     {
+        CountIncomingDiplomaticInbox();
         var paper = _campaign.DealOffers.FirstOrDefault(o => o.Id == _dealInboxSelected);
         var demand = _campaign.UltimatumPapers.FirstOrDefault(candidate => candidate.Id == _ultimatumInboxSelected);
-        return $"{Loc.Language}|{_campaign.Player?.Id ?? -1}|{_campaign.ElapsedDays}|{_campaign.MapRevision}|" +
+        return $"{Loc.Language}|{_mailbox.Revision}|{_campaign.Player?.Id ?? -1}|{_campaign.ElapsedDays}|{_campaign.MapRevision}|" +
             $"{_campaign.DealInboxRevision}|{_campaign.NationById(paper?.FromId ?? -1)?.Treasury:R}|" +
-            $"{_campaign.NationById(paper?.ToId ?? -1)?.Treasury:R}|u:{_ultimatumInboxSelected}|{demand?.State}|{demand?.ExpiresDay}|{AssistanceInboxKey()}|{ArmsInboxKey()}|{LeaseInboxKey()}|{DealAnswerKey()}";
+            $"{_campaign.NationById(paper?.ToId ?? -1)?.Treasury:R}|u:{_ultimatumInboxSelected}|{demand?.State}|{demand?.ExpiresDay}|" +
+            $"{AssistanceInboxKey()}|{ArmsInboxKey()}|{DealAnswerKey()}|{_readRequest?.Kind}|{_readRequest?.Id}|{ReviewedCall()}";
     }
 
-    private int _dealInboxLastShellCount = -1;
+    private int _dealInboxLastShellRevision = -1;
+    private readonly PlayerMailbox _mailbox = new();
+    private readonly WeakReference<Campaign> _mailWorld = new(null);
+    private (ulong Frame, long Hour, int Seat, int Strategy, int Offers, int Deals, int Demands, int Calls,
+        int Assistance, int Arms, int Leases, int Events) _mailStamp;
 
-    // Asked on every interface refresh, by the date plate and again by the shell's inbox bar. Four of its parts walked
-    // every relation in the world, one of them building a list only to count it; they are one walk now
-    // (RelationPapersIncoming). The answer is kept for the rest of the frame unless the inbox moved or the hour turned.
-    // Not across frames: agreements, assistance, arms, and leases do not move DealInboxRevision.
-    private Campaign _inboxCountCampaign;
-    private (ulong Frame, int Day, long Hours, int Relations, int Revision, int Offers, int Ultimatums, int Assist, int Arms, int Leases, int Pid) _inboxCountKey;
-    private int _inboxCount;
-
-    internal void InvalidateInboxCountCache() => _inboxCountCampaign = null;
+    internal void InvalidateInboxCountCache() => _mailWorld.SetTarget(null);
 
     internal int CountIncomingDiplomaticInbox()
     {
-        if (_observerMode || _campaign?.Player is null) return 0;
-        var pid = _campaign.Player.Id;
-        var key = (Engine.GetProcessFrames(), _campaign.ElapsedDays, _campaign.ElapsedHours, _campaign.Relations.Count,
-            _campaign.DealInboxRevision, _campaign.DealOffers.Count, _campaign.UltimatumPapers.Count,
-            _campaign.AssistanceRequests.Count, _campaign.ArmsShipmentRequests.Count, _campaign.LeaseOffers.Count, pid);
-        if (ReferenceEquals(_inboxCountCampaign, _campaign) && key == _inboxCountKey) return _inboxCount;
-        _inboxCountCampaign = _campaign;
-        _inboxCountKey = key;
-        return _inboxCount = DealNegotiations.Incoming(_campaign, pid)
-            + ForeignAssistance.Incoming(_campaign, pid)
-            + ArmsShipmentRequests.Incoming(_campaign, pid)
-            + Ultimatum.Incoming(_campaign, pid)
-            + LeaseOffersIncoming()
-            + RelationPapersIncoming(pid);
-    }
-
-    /// <summary>
-    /// The papers waiting on the player's relations, in one walk: an access request (MilitaryAccess.Incoming), a
-    /// diplomatic act (DiplomaticActs.Incoming), an ally-rival paper (AllyRivalShift.Incoming) and an agreement offer
-    /// (AgreementSystem.OfferedTo), each by its own Pending rule and each not of the player's own asking.
-    /// </summary>
-    private int RelationPapersIncoming(int pid)
-    {
-        var count = 0;
-        foreach (var r in _campaign.Relations.Values)
+        if (_observerMode || _campaign?.Player is not { } player || _campaign.ObserverMode)
         {
-            if (r.A != pid && r.B != pid) continue;
-            if (MilitaryAccess.Pending(_campaign, r) && r.MilitaryAccessRequestedBy != pid) count++;
-            if (DiplomaticActs.Pending(_campaign, r) && r.DiplomaticActBy != pid) count++;
-            if (AllyRivalShift.Pending(_campaign, r) && r.RivalShiftPaperBy != pid) count++;
-            if (r.AgreementOfferedBy != pid && AgreementSystem.OfferPending(_campaign, r) &&
-                _campaign.NationById(r.AgreementOfferedBy) is not null) count++;
+            if (_mailWorld.TryGetTarget(out _))
+            {
+                _mailbox.Reset();
+                InvalidateInboxCountCache();
+            }
+            return 0;
         }
-        return count;
-    }
-
-    private readonly System.Collections.Generic.HashSet<int> _dealNoticeScratch = new();
-    private readonly System.Collections.Generic.HashSet<int> _ultimatumNoticeScratch = new();
-    private readonly System.Collections.Generic.HashSet<int> _assistanceNoticeScratch = new();
-    private readonly System.Collections.Generic.HashSet<int> _armsNoticeScratch = new();
-
-    private static bool SyncNoticeSet(System.Collections.Generic.HashSet<int> previous, System.Collections.Generic.HashSet<int> next)
-    {
-        var added = false;
-        foreach (var id in next)
-            if (!previous.Contains(id)) { added = true; break; }
-        previous.Clear();
-        foreach (var id in next) previous.Add(id);
-        return added;
+        // The shell, clock and dossier request this same list while building
+        // a single frame. A paused order can change its contents during it.
+        var c = _campaign;
+        var stamp = (Engine.GetProcessFrames(), c.ElapsedHours, player.Id, c.StrategicRevision,
+            c.DealInboxRevision, c.DealOffers.Count, c.UltimatumPapers.Count, c.InterventionRequests.Count,
+            c.AssistanceRequests.Count, c.ArmsShipmentRequests.Count, c.LeaseOffers.Count, c.PendingEvents.Count);
+        if (_mailStamp == stamp && _mailWorld.TryGetTarget(out var world) && ReferenceEquals(world, c))
+            return _mailbox.Letters.Count;
+        _mailStamp = stamp;
+        _mailWorld.SetTarget(c);
+        return _mailbox.Refresh(c, player.Id);
     }
 
     private void RefreshNegotiationNotifications(bool allowShellRefresh = true)
     {
         var count = CountIncomingDiplomaticInbox();
-        var playerId = _campaign?.Player?.Id ?? -1;
-        var day = _campaign.ElapsedDays;
-        _dealNoticeScratch.Clear();
-        _ultimatumNoticeScratch.Clear();
-        _assistanceNoticeScratch.Clear();
-        _armsNoticeScratch.Clear();
-        if (!_observerMode && playerId >= 0)
-        {
-            var offers = _campaign.DealOffers;
-            for (var i = 0; i < offers.Count; i++)
-            {
-                var o = offers[i];
-                if (o.Pending && o.ToId == playerId && o.ExpiresDay > day) _dealNoticeScratch.Add(o.Id);
-            }
-            var papers = _campaign.UltimatumPapers;
-            for (var i = 0; i < papers.Count; i++)
-            {
-                var o = papers[i];
-                if (o.Pending && o.ToId == playerId && o.ExpiresDay > day) _ultimatumNoticeScratch.Add(o.Id);
-            }
-            var assistanceReqs = _campaign.AssistanceRequests;
-            for (var i = 0; i < assistanceReqs.Count; i++)
-            {
-                var r = assistanceReqs[i];
-                if (r.State == ForeignAssistanceState.Pending && r.DonorId == playerId && r.ExpiresDay > day) _assistanceNoticeScratch.Add(r.Id);
-            }
-            var armsReqs = _campaign.ArmsShipmentRequests;
-            for (var i = 0; i < armsReqs.Count; i++)
-            {
-                var r = armsReqs[i];
-                if (r.State == ArmsShipmentState.Pending && r.DonorId == playerId && r.ExpiresDay > day) _armsNoticeScratch.Add(r.Id);
-            }
-        }
-        var shouldNotify = !_observerMode && !_dealNoticeObserver && _dealNoticeViewer == playerId;
-        var hasNewDeal = SyncNoticeSet(_dealNoticeIds, _dealNoticeScratch);
-        var hasNewUltimatum = SyncNoticeSet(_ultimatumNoticeIds, _ultimatumNoticeScratch);
-        var hasNewAssistance = SyncNoticeSet(_assistanceNoticeIds, _assistanceNoticeScratch);
-        var hasNewArms = SyncNoticeSet(_armsNoticeIds, _armsNoticeScratch);
-        // A load or hotseat change primes quietly; receipt still is not a signature.
-        if (shouldNotify && (hasNewDeal || hasNewUltimatum || hasNewAssistance || hasNewArms))
+        if (!_observerMode && _campaign is { ObserverMode: false, Player: not null } && _mailbox.TakeArrival())
             PlayStrategicCue("deal_received");
-        _dealNoticeViewer = playerId;
-        _dealNoticeObserver = _observerMode;
-        // The date plate keeps the same target even when the last paper expires.
+
         RefreshDatePlateDeals(count);
-        if (IsNewShellActive && _dealInboxLastShellCount != count)
+        if (IsNewShellActive && _dealInboxLastShellRevision != _mailbox.Revision)
         {
-            _dealInboxLastShellCount = count;
+            _dealInboxLastShellRevision = _mailbox.Revision;
             if (allowShellRefresh) RefreshNewShell();
             else _shell?.MarkInboxAndAlertsDirty();
         }
@@ -181,28 +105,33 @@ public partial class DealOrForceGame
         _dealAnswersOpen = _dealRuledOpen = false;
         _dealAnswerConfirmKind = "";
         _dealInboxScroll.ScrollVertical = 0;
-        ReadInboxDemand(paper.Id);
+        ReadMail(LetterKind.Demand, paper.Id);
     }
 
-    private void ReadInboxDemand(int id)
-    {
-        _ultimatumInboxSelected = id;
-        _dealInboxSelected = _assistanceInboxSelected = -1;
-        ClearArmsInboxSelection();
-        _dealInboxMessage = "";
-        _dealInboxConfirm = _ultimatumInboxConfirm = -1;
-        RefreshDealInbox(force: true);
-    }
+    private bool _openingInbox;
 
     internal void OpenDealInbox()
     {
-        if (_campaign?.Player is null || _observerMode || _campaign.ObserverMode) return;
-        _shell?.Messages.Close();
-        CloseDealComposer();
-        CloseUltimatumComposer();
-        _dealReturnFocus = GetViewport().GuiGetFocusOwner();
-        _dealInboxVisible = true;
-        _dealInboxKey = ""; _dealInboxMessage = ""; _dealInboxConfirm = -1; _dealAnswerConfirmKind = "";
+        // Hiding the mobile strip can synchronously release its pressed button.
+        // Do not replace the live inbox while its controls are still being built.
+        if (_openingInbox || _campaign?.Player is null || _observerMode || _campaign.ObserverMode) return;
+        _openingInbox = true;
+        try
+        {
+            _shell?.Messages.Close();
+            CloseDealComposer();
+            CloseUltimatumComposer();
+            _dealReturnFocus = GetViewport().GuiGetFocusOwner();
+            _dealInboxVisible = true;
+            _dealInboxKey = _dealInboxMessage = _dealAnswerConfirmKind = "";
+            _dealInboxConfirm = -1;
+            BuildMailWindow();
+        }
+        finally { _openingInbox = false; }
+    }
+
+    private void BuildMailWindow()
+    {
         _dealComposer = FullLayer("DiplomaticInbox");
         _hudLayer.AddChild(_dealComposer);
         var shade = new ColorRect { Color = Ui.Colour("surface.overlay"), MouseFilter = MouseFilterEnum.Stop };
@@ -258,25 +187,13 @@ public partial class DealOrForceGame
         _dealInboxActions.AddThemeConstantOverride("h_separation", 10);
         _dealInboxActions.AddThemeConstantOverride("v_separation", 6);
         detailColumn.AddChild(_dealInboxActions);
-        var player = _campaign?.Player;
-        if (player is not null)
+        InvalidateInboxCountCache();
+        CountIncomingDiplomaticInbox();
+        if (_dealInboxSelected < 0 && _ultimatumInboxSelected < 0 && _assistanceInboxSelected < 0 &&
+            _armsInboxSelected < 0 && _mailbox.Letters.Count > 0)
         {
-            // A direct link to another paper supersedes a previously read ultimatum.
-            if (_dealInboxSelected >= 0 || _assistanceInboxSelected >= 0 || _armsInboxSelected >= 0 ||
-                !_campaign.UltimatumPapers.Any(paper => paper.Id == _ultimatumInboxSelected && paper.ToId == player.Id && paper.Pending))
-                _ultimatumInboxSelected = -1;
-            if (_ultimatumInboxSelected < 0 && _assistanceInboxSelected < 0 && _armsInboxSelected < 0 &&
-                !_campaign.DealOffers.Any(o => o.Id == _dealInboxSelected && (o.FromId == player.Id || o.ToId == player.Id)))
-            {
-                _dealInboxSelected = _campaign.DealOffers.Where(o => o.ToId == player.Id && o.Pending)
-                    .OrderBy(o => o.ExpiresDay).Select(o => o.Id).DefaultIfEmpty(-1).First();
-                if (_dealInboxSelected < 0) _ultimatumInboxSelected = NearestIncomingDemand()?.Id ?? -1;
-            }
-        }
-        else
-        {
-            _ultimatumInboxSelected = -1;
-            _dealInboxSelected = -1;
+            var first = _mailbox.Letters[0];
+            ChooseMail(first.Kind, first.Id, first);
         }
         RefreshDealInbox(force: true);
     }
@@ -327,12 +244,18 @@ public partial class DealOrForceGame
             _dealInboxConfirm = _ultimatumInboxConfirm = -1;
             _dealAnswersOpen = _dealRuledOpen = false;
             _dealInboxKey = "";
+            if (_dealAnswerSeat >= 0 && _dealInboxVisible && _dealAnswerSeat != playerId) ResetMailChoice();
             _dealAnswerSeat = playerId;
             _dealAnswerCampaign = new WeakReference<Campaign>(_campaign);
         }
         var key = DealInboxKey();
         if (!force && (key == _dealInboxKey || InterfaceInteractionGuard.Busy(_dealComposer))) return;
-        if (key != _dealInboxKey) { _dealInboxConfirm = -1; _ultimatumInboxConfirm = -1; _dealInboxMessage = ""; }
+        if (key != _dealInboxKey)
+        {
+            _dealInboxConfirm = _ultimatumInboxConfirm = _assistanceConfirm = _armsConfirm = -1;
+            _confirmRequest = null;
+            _dealInboxMessage = "";
+        }
         _dealInboxKey = key;
         var scroll = _dealInboxScroll.ScrollVertical;
         var reading = (_dealInboxSelected, _ultimatumInboxSelected, _assistanceInboxSelected, _armsInboxSelected);
@@ -349,102 +272,19 @@ public partial class DealOrForceGame
             _dealInboxDetail.AddChild(WrappedUltimatumText(Tr("obs.ui.inbox.no_player"), 14));
             return;
         }
-        AddMilitaryAccessInboxRows();
-        AddAllyRivalInboxRows();
-        AddDiplomaticActInboxRows();
-        AddAgreementInboxRows();
+        DrawInboxLetters(player, scroll);
+    }
+
+    private void ShowSelectedOffer(DealOffer[] papers, Nation player)
+    {
         var touch = IsTouchPrimaryUi;
-        var papers = _campaign.DealOffers.Where(o => o.FromId == player.Id || o.ToId == player.Id)
-            .OrderBy(o => !o.Pending).ThenBy(o => touch && o.Pending && o.ToId != player.Id)
-            .ThenBy(o => o.Pending ? o.ExpiresDay : -o.Id).ToArray();
-        Button ordinaryStyle = null;
-        void AddLetter(Button row, bool selected)
-        {
-            if (touch)
-            {
-                row.CustomMinimumSize = new Vector2(0, DealAnswerTouch);
-                row.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-                row.Alignment = HorizontalAlignment.Left;
-                row.AddThemeFontSizeOverride("font_size", Ui.Text(Ui.TypeStep(14)));
-                FitDiplomacyButtonPlate(row, selected ? null : ordinaryStyle);
-                if (!selected) ordinaryStyle ??= row;
-            }
-            _dealInboxRows.AddChild(row);
-        }
-        foreach (var paper in papers)
-        {
-            var counterpart = _campaign.NationById(paper.FromId == player.Id ? paper.ToId : paper.FromId);
-            var id = paper.Id;
-            var worth = DealWorthLine(paper);
-            var state = Tr(OfferStateKey(paper));
-            if (paper.ByRule) state = Loc.Format("{0} by rule", state);
-            // A renewal is the same agreement asked again at its term's end, not a new question.
-            if (paper.Trade is { Renewal: true }) state = Loc.Format("Renewal · {0}", state);
-            if (worth.Length > 0) state += "\n" + worth;
-            var title = Loc.Format("{0} · {1}\n{2}", paper.ToId == player.Id ? Tr("Incoming") : Tr("Outgoing"),
-                counterpart?.DisplayName ?? "?", state);
-            // The deadline distinguishes a live incoming offer. Keep the signed value,
-            // threshold and any exceptional renewal or standing-rule status visible.
-            if (touch && paper.Pending && paper.ToId == player.Id && paper.ExpiresDay > _campaign.ElapsedDays)
-            {
-                var heading = Loc.Format("diplomacy.phone.incoming", counterpart?.DisplayName ?? "?", paper.ExpiresDay - _campaign.ElapsedDays);
-                title = heading + "\n" + (paper.ByRule || paper.Trade is { Renewal: true } || worth.Length == 0 ? state : worth);
-            }
-            var current = id == _dealInboxSelected && _ultimatumInboxSelected < 0;
-            var row = ActionButton(title, () =>
-            {
-                _dealInboxSelected = id; _ultimatumInboxSelected = -1; _assistanceInboxSelected = -1; ClearArmsInboxSelection();
-                _dealInboxMessage = ""; _dealInboxConfirm = _ultimatumInboxConfirm = -1;
-                RefreshDealInbox(force: true);
-            }, 0, worth.Length > 0 ? 76 : 54, current);
-            row.Name = $"DiplomaticOffer_{id}"; row.TooltipText = Loc.Format("Offer #{0}", id);
-            AddLetter(row, current);
-        }
-        var ultimatumPapers = _campaign.UltimatumPapers.Where(paper => paper.FromId == player.Id || paper.ToId == player.Id)
-            .OrderBy(paper => !paper.Pending).ThenBy(paper => paper.Pending ? paper.ExpiresDay : -paper.Id).ToArray();
-        var urgentIndex = 0;
-        foreach (var demand in ultimatumPapers)
-        {
-            var id = demand.Id;
-            var urgent = demand.Pending && demand.ToId == player.Id && demand.ExpiresDay > _campaign.ElapsedDays;
-            var other = _campaign.NationById(demand.FromId == player.Id ? demand.ToId : demand.FromId);
-            var state = touch && urgent ? Loc.Format("diplomacy.phone.demand", demand.ExpiresDay - _campaign.ElapsedDays)
-                : Tr(UltimatumStateKey(demand));
-            var title = touch && urgent ? state + "\n" + (other?.DisplayName ?? "?")
-                : Loc.Format("Ultimatum · {0}\n{1}", other?.DisplayName ?? "?", state);
-            var row = ActionButton(title, () => ReadInboxDemand(id), 0, 54, id == _ultimatumInboxSelected);
-            row.Name = $"Ultimatum_{id}";
-            row.TooltipText = Loc.Format("Ultimatum #{0}", id);
-            AddLetter(row, id == _ultimatumInboxSelected);
-            if (urgent) _dealInboxRows.MoveChild(row, urgentIndex++);
-        }
-        var showUltimatum = ultimatumPapers.Any(paper => paper.Id == _ultimatumInboxSelected);
-        if (!showUltimatum) _ultimatumInboxSelected = -1;
-        playerId = player.Id;
-        var armsExplicit = _campaign.ArmsShipmentRequests.Any(r => r.Id == _armsInboxSelected && (r.RequesterId == playerId || r.DonorId == playerId));
-        var assistanceSelected = AddAssistanceInboxRows(showDetail: !showUltimatum && !armsExplicit);
-        var armsSelected = AddArmsInboxRows(showDetail: !showUltimatum && !assistanceSelected);
-        AddLeaseInboxRows();
-        if (papers.Length == 0 && _dealInboxRows.GetChildCount() == 0)
-            _dealInboxRows.AddChild(WrappedUltimatumText("No offers yet. Propose a deal from a country's diplomacy page.", 14));
-        _dealInboxScroll.SetDeferred("scroll_vertical", scroll);
-        if (showUltimatum)
-        {
-            ShowUltimatumPaper(ultimatumPapers.First(paper => paper.Id == _ultimatumInboxSelected));
-            _dealInboxKey = DealInboxKey();
-            return;
-        }
-        if (assistanceSelected) { _dealInboxKey = DealInboxKey(); return; }
-        if (armsSelected) { _dealInboxKey = DealInboxKey(); return; }
         var selected = papers.FirstOrDefault(o => o.Id == _dealInboxSelected) ?? papers.FirstOrDefault();
         if (selected is null)
         {
-            _dealInboxDetail.AddChild(WrappedUltimatumText("Offers of cash, treaties and regions from other governments.", 16));
+            _dealInboxDetail.AddChild(WrappedUltimatumText(Tr("mail.select"), 16));
             return;
         }
         _dealInboxSelected = selected.Id;
-        // Selection is part of the cache key; avoid a redundant rebuild next frame.
-        _dealInboxKey = DealInboxKey();
         var from = _campaign.NationById(selected.FromId); var to = _campaign.NationById(selected.ToId);
         _dealInboxDetail.AddChild(Title(Loc.Format("Offer #{0} · {1}", selected.Id, Tr(OfferStateKey(selected))), 20, Ui.Colour("text.accent")));
         var countries = new HBoxContainer(); countries.AddThemeConstantOverride("separation", 10);

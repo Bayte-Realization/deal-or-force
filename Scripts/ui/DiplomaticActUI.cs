@@ -102,45 +102,11 @@ public partial class DealOrForceGame
         RefreshDiplomaticActionViews();
     }
 
-    private void AddDiplomaticActInboxRows()
+    private void ShowActRequest(PlayerLetter item, Nation asker)
     {
-        var host = _campaign.Player;
-        foreach (var relation in _campaign.Relations.Values)
-        {
-            if ((relation.A != host.Id && relation.B != host.Id) || !DiplomaticActs.Pending(_campaign, relation) ||
-                relation.DiplomaticActBy == host.Id) continue;
-            var asker = _campaign.NationById(relation.DiplomaticActBy);
-            if (asker is null || relation.DiplomaticActKind < 0) continue;
-            var act = (DiplomaticAct)relation.DiplomaticActKind;
-            var column = new VBoxContainer { Name = "DiplomaticActLetter_" + asker.Id };
-            _dealInboxRows.AddChild(column);
-            var line = WrappedUltimatumText(Loc.Format("{0} proposes {1}. Nothing is signed until you do. No land changes hands.",
-                asker.DisplayName, Tr(DiplomaticActs.Name(act))), 14);
-            line.AutowrapMode = TextServer.AutowrapMode.Off;
-            line.ClipText = true;
-            line.CustomMinimumSize = new Vector2(0, 22);
-            column.AddChild(line);
-            var accept = ActionButton("Sign", () => AnswerDiplomaticAct(asker, DiplomaticActStep.Accept), 0, 32);
-            accept.ClipText = true;
-            accept.AutowrapMode = TextServer.AutowrapMode.Off;
-            column.AddChild(accept);
-            var decline = ActionButton("Decline", () => AnswerDiplomaticAct(asker, DiplomaticActStep.Decline), 0, 32);
-            decline.ClipText = true;
-            decline.AutowrapMode = TextServer.AutowrapMode.Off;
-            column.AddChild(decline);
-        }
-    }
-
-    private void AnswerDiplomaticAct(Nation asker, DiplomaticActStep step)
-    {
-        if (_campaign?.Player is null || asker is null) return;
-        var command = new DiplomaticActCommand
-        {
-            IssuerId = _campaign.Player.Id, TargetId = asker.Id, Step = step
-        };
-        _campaign.Commands.Enqueue(command);
-        _campaign.Commands.ApplyAll(_campaign);
-        _dealInboxMessage = Tr(command.Result);
-        RefreshDealInbox(force: true);
+        var act = (DiplomaticAct)item.Detail;
+        RequestLine(Loc.Format("{0} proposes {1}. Nothing is signed until you do. No land changes hands.",
+            asker.DisplayName, Tr(DiplomaticActs.Name(act))));
+        RequestChoices(item, Tr("Sign"), Tr("Decline"));
     }
 }

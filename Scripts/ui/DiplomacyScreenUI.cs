@@ -1510,7 +1510,7 @@ public partial class DealOrForceGame
             _diplomacyAllianceButton.Disabled = false;
             _diplomacyAllianceButton.TooltipText = Ui.Tip(Tr("Walk out. They remember it, and so does everybody watching."));
         }
-        else if (AllianceSystem.OfferedTo(_campaign, player) is { } waiting && waiting.Id == nation.Id)
+        else if (AllianceSystem.HasOffer(_campaign, relation, nation.Id))
         {
             _diplomacyAllianceButton.Text = Tr("Accept alliance");
             _diplomacyAllianceButton.Disabled = false;
@@ -1525,7 +1525,7 @@ public partial class DealOrForceGame
         }
 
         var guaranteed = relation.GuaranteedBy(player.Id);
-        var asked = Guarantee.RequesterTo(_campaign, player) is { } asking && asking.Id == nation.Id;
+        var asked = relation.GuaranteeRequestedBy == nation.Id && Guarantee.Pending(_campaign, relation);
         _diplomacyGuaranteeButton.Text = guaranteed
             ? Tr("Withdraw guarantee")
             : asked ? Tr("Grant guarantee") : Tr("Guarantee");
@@ -1621,9 +1621,10 @@ public partial class DealOrForceGame
             _campaign.Commands.ApplyAll(_campaign);
             _diplomacyFeedback.Text = Simulation.Loc.Format("Left the alliance with {0}.", target.DisplayName);
         }
-        else if (AllianceSystem.OfferedTo(_campaign, player) is { } waiting && waiting.Id == target.Id)
+        else if (AllianceSystem.HasOffer(_campaign, relation, target.Id))
         {
-            _campaign.Commands.Enqueue(new AnswerAllianceCommand { IssuerId = player.Id, Accept = true });
+            _campaign.Commands.Enqueue(new AnswerAllianceCommand { IssuerId = player.Id, TargetId = target.Id,
+                OfferedDay = relation.AllianceOfferedDay, Accept = true });
             _campaign.Commands.ApplyAll(_campaign);
             _diplomacyFeedback.Text = Simulation.Loc.Format("Allied with {0}.", target.DisplayName);
         }

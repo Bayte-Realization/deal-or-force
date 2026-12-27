@@ -155,7 +155,7 @@ public partial class DealOrForceGame
         // Every alert is a level, an icon, a count and a sentence kept for the tooltip. They
         // are sorted before any of them is drawn, so the worst news is always at the top and
         // a new emergency pushes the rest down where the movement is seen before it is read.
-        if (_campaign.PendingEvents.Count > 0)
+        if (_campaign.PendingEvents.Any(e => e.NationId == player.Id && e.ExpiresDay > _campaign.ElapsedDays))
             AddAlert(AlertLevel.Critical, "alert_event", Tr("Event"), () => RefreshEventInterface(),
                 Tr("A campaign event is waiting for a decision."));
 

@@ -328,7 +328,7 @@ internal static class DiplomacyDossierHelpers
                 agenda.AddChild(button);
             }
         }
-        if (AllianceSystem.OfferedTo(world, nation) is { } offered && offered.Id == player.Id)
+        if (AllianceSystem.HasOffer(world, relation, nation.Id))
             Pact(Loc.Get("Alliance"), Loc.Get("they have offered; answer it here"), "state.info");
         if (AgreementSystem.OfferedBy(world, player, nation.Id, out var pendingKind))
             Pact(pendingKind == AgreementKind.TradeAgreement ? Loc.Get("Trade agreement") : Loc.Get("Non-aggression pact"),

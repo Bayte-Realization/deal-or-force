@@ -1187,36 +1187,7 @@ public sealed class CampaignHudSnapshot
                 if (events[i].NationId == pid) pendingEvents++;
         }
 
-        var incomingDeals = 0;
-        if (player is not null && !obs)
-        {
-            incomingDeals = DealNegotiations.Incoming(campaign, pid)
-                + ForeignAssistance.Incoming(campaign, pid)
-                + ArmsShipmentRequests.Incoming(campaign, pid)
-                + Ultimatum.Incoming(campaign, pid)
-                + MilitaryAccess.Incoming(campaign, pid)
-                + DiplomaticActs.Incoming(campaign, pid)
-                + AllyRivalShift.Incoming(campaign, pid);
-            var leases = campaign.LeaseOffers;
-            for (var i = 0; i < leases.Count; i++)
-            {
-                var o = leases[i];
-                if (o.ToId == pid && o.ExpiresDay > campaign.ElapsedDays && string.Equals(o.State, "pending", StringComparison.Ordinal))
-                    incomingDeals++;
-            }
-            var nations = campaign.Nations;
-            for (var i = 0; i < nations.Count; i++)
-            {
-                var other = nations[i];
-                if (other.Id == pid) continue;
-                var rel = CampaignDiplomacy.Peek(campaign, pid, other.Id, out var awake);
-                if (!awake || rel is null) continue;
-                var propId = rel.AgreementOfferedBy;
-                if (propId < 0 || propId == pid) continue;
-                if (!AgreementSystem.OfferPending(campaign, rel)) continue;
-                if (campaign.NationById(propId) is not null) incomingDeals++;
-            }
-        }
+        var incomingDeals = player is null || obs ? 0 : PlayerCorrespondence.Read(campaign, pid);
 
         var chronicleEntries = campaign.Chronicle.Entries;
         var chronicleSeq = chronicleEntries.Count > 0 ? chronicleEntries[^1].Sequence : 0L;

@@ -297,7 +297,11 @@ public static partial class AllianceSystem
     }
 
     private static bool Expired(Campaign campaign, DiplomaticRelation relation) =>
-        campaign.ElapsedDays - relation.AllianceOfferedDay > campaign.Defines.AllianceOfferDays;
+        (long)campaign.ElapsedDays - relation.AllianceOfferedDay > campaign.Defines.AllianceOfferDays;
+
+    internal static bool HasOffer(Campaign c, DiplomaticRelation relation, int sender) =>
+        relation is { AllianceOfferedDay: >= 0 } && relation.AllianceOfferedBy == sender &&
+        (relation.A == sender || relation.B == sender) && !Expired(c, relation);
 
     /// <summary>
     /// Whether these two could sign anything at all, and if not, which of the several
@@ -525,16 +529,27 @@ public static partial class AllianceSystem
     }
 
     /// <summary>The other side of an offer somebody was given time to think about.</summary>
-    public static bool Answer(Campaign campaign, Nation answering, bool accept, out string outcome)
+    public static bool Answer(Campaign campaign, Nation answering, bool accept, out string outcome) =>
+        Answer(campaign, answering, OfferedTo(campaign, answering), accept, out outcome);
+
+    internal static bool Answer(Campaign campaign, Nation answering, Nation proposer, bool accept,
+        out string outcome, int offeredDay = -1)
     {
-        outcome = "";
-        var proposer = OfferedTo(campaign, answering);
-        if (proposer is null)
+        var relation = answering is null || proposer is null ? null :
+            CampaignDiplomacy.Peek(campaign, answering.Id, proposer.Id);
+        if (relation is null || !HasOffer(campaign, relation, proposer.Id) ||
+            offeredDay >= 0 && offeredDay != relation.AllianceOfferedDay)
         {
             outcome = "Nobody has offered an alliance.";
             return false;
         }
-        var relation = CampaignDiplomacy.Get(campaign, answering.Id, proposer.Id);
+        if (accept && (answering.IsSubject || proposer.IsSubject ||
+            relation.Stance is DiplomaticStance.AtWar or DiplomaticStance.Allied ||
+            CampaignDiplomacy.AtWar(campaign, answering.Id, proposer.Id)))
+        {
+            outcome = Loc.Get("mail.alliance.blocked");
+            return false;
+        }
         relation.AllianceOfferedBy = 0;
         relation.AllianceOfferedDay = -9999;
         OfferIndex.MarkMutated(campaign);
@@ -631,6 +646,8 @@ public sealed class ProposeAllianceCommand : ICampaignCommand
 public sealed class AnswerAllianceCommand : ICampaignCommand
 {
     public int IssuerId { get; init; }
+    public int TargetId { get; init; } = -1;
+    public int OfferedDay { get; init; } = -1;
     public bool Accept { get; init; }
 
     public void Apply(Campaign campaign)
@@ -638,7 +655,7 @@ public sealed class AnswerAllianceCommand : ICampaignCommand
         if (!MechanicFeatures.Allows(campaign, this)) return;
         var answering = campaign.NationById(IssuerId);
         if (answering is null) return;
-        AllianceSystem.Answer(campaign, answering, Accept, out _);
+        AllianceSystem.Answer(campaign, answering, campaign.NationById(TargetId), Accept, out _, OfferedDay);
     }
 }
 

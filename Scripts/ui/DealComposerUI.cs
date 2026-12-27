@@ -44,6 +44,14 @@ public partial class DealOrForceGame
         if (IsInstanceValid(_dealComposer))
         { _dealComposer.GetParent()?.RemoveChild(_dealComposer); _dealComposer.QueueFree(); }
         _dealComposer = null;
+        if (_dealInboxVisible)
+        {
+            ResetMailChoice();
+            _dealInboxRows = _dealInboxDetail = null;
+            _dealInboxScroll = _dealInboxTerms = null;
+            _dealInboxActions = null;
+            _dealInboxBody = null;
+        }
         _dealInboxVisible = false;
         _dealCounterParentId = 0;
         _dealGiveRegions.Clear();

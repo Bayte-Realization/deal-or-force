@@ -515,9 +515,11 @@ public static partial class Statecraft
         {
             var friend = campaign.NationById(friendId);
             if (friend is null || friend.Population <= 0) continue;
-            // A human decides from the war/organization screen. Not answering an automatic
-            // AI call is not a refusal, and must not instantly punish their institutions.
-            if (friend.IsHuman) continue;
+            if (friend.IsHuman)
+            {
+                WarInterventions.Submit(campaign, defender.Id, friend.Id, war.Id);
+                continue;
+            }
             var bond = CampaignDiplomacy.Get(campaign, friendId, defender.Id);
 
             if (WillAnswer(campaign, friend, defender, attacker, bond))
@@ -533,26 +535,7 @@ public static partial class Statecraft
                 continue;
             }
 
-            // Refused. The alliance is over, and everybody knows why.
-            foreach (var org in InternationalOrganizations.Memberships(campaign, defender.Id))
-                if (org.Members.Contains(friendId) && InternationalOrganizations.Charter(org.CharterId)?.Defence == true)
-                    org.Cohesion = Math.Max(0, org.Cohesion - .08f);
-            if (bond.Stance == DiplomaticStance.Allied)
-            {
-                bond.Stance = DiplomaticStance.Neutral;
-                campaign.NoteAllianceChange();
-                OpinionSystem.Forget(campaign, bond, "alliance");
-            }
-            if (bond.GuaranteedBy(friendId))
-            {
-                if (friendId == bond.A) bond.GuaranteeByA = false;
-                else bond.GuaranteeByB = false;
-                campaign.NoteAllianceChange();
-                OpinionSystem.Forget(campaign, bond, "guaranteed_us");
-            }
-            OpinionSystem.Remember(campaign, bond, "abandoned_us");
-            friend.Stability = M.Clamp01(friend.Stability - campaign.Defines.BrokenPromiseStabilityCost);
-            PrestigeSystem.Adjust(friend, -12f);
+            DefencePromise.Break(campaign, friend, defender.Id, bond);
         }
 
         // And the attacker's own, dragged along. Not a call and not a choice: the kind they
@@ -567,10 +550,11 @@ public static partial class Statecraft
         if (defender.IsSubject && defender.OverlordId != attacker.Id &&
             SubjectCatalog.Of(defender.SubjectType) is { OverlordDefends: true } &&
             campaign.NationById(defender.OverlordId) is { } master &&
-            (campaign.Player is null || campaign.Player.Id != master.Id) &&
-            !CampaignDiplomacy.AtWar(campaign, master.Id, attacker.Id) &&
-            CampaignDiplomacy.JoinWar(campaign, war, master.Id, defending: true, "declared_war_on_us"))
-            joined++;
+            !war.Involves(master.Id) && !CampaignDiplomacy.AtWar(campaign, master.Id, attacker.Id))
+        {
+            if (master.IsHuman) WarInterventions.Submit(campaign, defender.Id, master.Id, war.Id);
+            else if (CampaignDiplomacy.JoinWar(campaign, war, master.Id, defending: true, "declared_war_on_us")) joined++;
+        }
 
         var dragged = _draggedSubjectsScratch ??= new List<Nation>();
         dragged.Clear();
@@ -585,7 +569,11 @@ public static partial class Statecraft
         {
             var nation = dragged[i];
             if (SubjectCatalog.Of(nation.SubjectType) is not { DraggedIntoWars: true }) continue;
-            if (campaign.Player is not null && campaign.Player.Id == nation.Id) continue;
+            if (nation.IsHuman)
+            {
+                WarInterventions.Submit(campaign, attacker.Id, nation.Id, war.Id);
+                continue;
+            }
             if (CampaignDiplomacy.AtWar(campaign, nation.Id, defender.Id)) continue;
             // Beside its overlord, in its overlord's war. The direction is the other one -
             // it declares on the country the overlord declared on - so it is the attacking
@@ -676,16 +664,21 @@ public static partial class Statecraft
 
         var caller = campaign.NationById(callerId);
         var ally = campaign.NationById(allyId);
+        if (ally.IsHuman)
+        {
+            var sent = WarInterventions.Submit(campaign, callerId, allyId, war.Id);
+            answer = Loc.Get(sent.Reason);
+            return false;
+        }
         var bond = CampaignDiplomacy.Get(campaign, callerId, allyId);
         var defending = war.IsDefending(callerId);
         var enemy = campaign.NationById(war.EnemyLeaderOf(callerId));
 
         // Told rather than asked.
         var obliged = ally.AnswersTo(callerId) &&
-                      SubjectCatalog.Of(ally.SubjectType) is { DraggedIntoWars: true } &&
-                      !ally.IsHuman;
+                      SubjectCatalog.Of(ally.SubjectType) is { DraggedIntoWars: true };
 
-        var willing = obliged || (!ally.IsHuman && enemy is not null &&
+        var willing = obliged || (enemy is not null &&
                                   WillAnswer(campaign, ally, caller, enemy, bond, favour: !defending));
         if (willing)
         {
@@ -705,9 +698,7 @@ public static partial class Statecraft
         // CallToArms above, which still ends the alliance over it.
         OpinionSystem.Remember(campaign, bond, "refused_a_call");
         bond.LastActionDay = campaign.ElapsedDays;
-        answer = ally.IsHuman
-            ? Loc.Format("{0} is played by somebody. Ask them.", ally.Name)
-            : Loc.Format("{0} stayed home.", ally.Name);
+        answer = Loc.Format("{0} stayed home.", ally.Name);
         campaign.MarkStrategicChange();
         return false;
     }

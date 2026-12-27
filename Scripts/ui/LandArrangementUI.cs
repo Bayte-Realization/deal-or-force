@@ -135,50 +135,14 @@ public partial class DealOrForceGame
         RefreshArrangementActions();
     }
 
-    /// <summary>Lease requests and renewals waiting on the player's desk.</summary>
-    private int LeaseOffersIncoming() => _campaign?.Player is null ? 0 : System.Linq.Enumerable.Count(_campaign.LeaseOffers,
-        o => o.State == "pending" && o.ToId == _campaign.Player.Id && o.ExpiresDay > _campaign.ElapsedDays);
-
-    private string LeaseInboxKey() => _campaign?.Player is null ? "" : string.Join(";", System.Linq.Enumerable.Select(
-        System.Linq.Enumerable.Where(_campaign.LeaseOffers, o => o.ToId == _campaign.Player.Id), o => $"{o.Id}:{o.State}"));
-
-    /// <summary>One letter per offer, answered where it lies: a lease asked for, or a lease whose term has run out.</summary>
-    private void AddLeaseInboxRows()
+    private void ShowLeaseRequest(PlayerLetter item, Nation asker)
     {
-        if (_campaign?.Player is null || _dealInboxRows is null) return;
-        foreach (var offer in _campaign.LeaseOffers)
-        {
-            if (offer.State != "pending" || offer.ToId != _campaign.Player.Id || offer.ExpiresDay <= _campaign.ElapsedDays) continue;
-            var asker = _campaign.NationById(offer.FromId);
-            var region = _campaign.States.Find(s => s.MapIndex == offer.Region);
-            var letter = new VBoxContainer();
-            letter.AddThemeConstantOverride("separation", 4);
-            var purpose = Simulation.Loc.Get("lease.purpose." + (offer.Purpose.Length > 0 ? offer.Purpose : "military_base"));
-            letter.AddChild(WrappedUltimatumText(offer.Renewal
-                ? Simulation.Loc.Format("Lease renewal · {0}\nIts lease of {1} ({2}) has run out. Renew for {3} years at {4:0.000} bn a year? Refuse, and they have three months to leave - or to decide not to.",
-                    asker?.DisplayName ?? "?", region?.DisplayName ?? "?", purpose, offer.Years, offer.RentPerYear)
-                : Simulation.Loc.Format("Lease request · {0}\nIt asks to hold {1} as a {2} for {3} years at {4:0.000} bn a year. The land stays ours in law.",
-                    asker?.DisplayName ?? "?", region?.DisplayName ?? "?", purpose, offer.Years, offer.RentPerYear), 14));
-            var buttons = new HBoxContainer();
-            buttons.AddThemeConstantOverride("separation", 6);
-            var id = offer.Id;
-            buttons.AddChild(ActionButton("Accept", () => AnswerLease(id, true), 110, 30, true));
-            buttons.AddChild(ActionButton("Refuse", () => AnswerLease(id, false), 110, 30));
-            letter.AddChild(buttons);
-            letter.AddChild(new HSeparator());
-            _dealInboxRows.AddChild(letter);
-        }
-    }
-
-    private void AnswerLease(int offerId, bool accept)
-    {
-        var command = new LandArrangementCommand
-        {
-            IssuerId = _campaign.Player.Id, Action = accept ? "accept_offer" : "refuse_offer", OfferId = offerId
-        };
-        _campaign.Commands.Enqueue(command);
-        _campaign.Commands.ApplyAll(_campaign);
-        RefreshNegotiationNotifications();
-        RefreshDealInbox(force: true);
+        var offer = _campaign.LeaseOffers.Find(o => o.Id == item.Id);
+        if (offer is null) { RequestLine(Tr("mail.closed")); return; }
+        var region = _campaign.StateByMapIndex(offer.Region);
+        var purpose = Loc.Get("lease.purpose." + (offer.Purpose.Length > 0 ? offer.Purpose : "military_base"));
+        RequestLine(Loc.Format(offer.Renewal ? "mail.lease.renew" : "mail.lease.terms",
+            asker.DisplayName, region?.DisplayName ?? "?", purpose, offer.Years, Fmt.Money(offer.RentPerYear)));
+        RequestChoices(item, Tr("Accept"), Tr("Refuse"), confirmYes: true);
     }
 }
