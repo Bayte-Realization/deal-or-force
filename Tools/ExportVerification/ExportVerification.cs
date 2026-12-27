@@ -92,1539 +92,192 @@ public partial class ExportVerification : Node
 
     public override async void _Ready()
     {
+        var finish = VerificationFinish.Report;
         try
         {
-            // Bypass release checks and the tour so the first campaign tick has not been exercised.
-            var firstPlayArgs = OS.GetCmdlineUserArgs();
-            if (firstPlayArgs.Contains("--verify-session-soak"))
-            {
-                await VerifySessionSoak(firstPlayArgs);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (firstPlayArgs.Contains("--verify-first-play"))
-            {
-                await VerifyFirstPlay(firstPlayArgs);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            AudioServer.SetBusMute(0, true);
-            var pureRule = Rules.AssaultRules.Assess(true, true, true, true, false, 0, 0, 1, 1, .16f, .20f);
-            Check(pureRule.Ready && typeof(Rules.AssaultRules).Assembly.GetName().Name == "DealOrForce.Rules",
-                "production F# rules load and execute inside Godot");
-            var tree = GetTree();
-            Check(ProjectSettings.GetSetting("application/config/version").AsString() == GameBuildInfo.Version &&
-                SaveSystem.GameVersion == GameBuildInfo.Version,
-                "project, menu and new-save release versions agree: " + GameBuildInfo.Version);
-            // Compared as versions, not as text: an assembly always carries four numbers, so the
-            // release 0.6.6 is 0.6.6.0 inside a DLL, and the text comparison that held for
-            // 0.6.3.1 failed the first three-part release for no fault of the build.
-            static bool Carries(System.Reflection.Assembly assembly, string release) =>
-                assembly.GetName().Version is { } built && System.Version.TryParse(release, out var wanted) &&
-                built.Major == wanted.Major && built.Minor == wanted.Minor &&
-                Math.Max(0, built.Build) == Math.Max(0, wanted.Build) &&
-                Math.Max(0, built.Revision) == Math.Max(0, wanted.Revision);
-            Check(Carries(typeof(GameBuildInfo).Assembly, GameBuildInfo.Version) &&
-                Carries(typeof(Rules.AssaultRules).Assembly, GameBuildInfo.Version),
-                "game and production rules assembly versions agree");
-            await Wait(DisplayServer.GetName() == "headless" ? .25 : 6);
-            var args = OS.GetCmdlineUserArgs();
-            var languageAt = Array.IndexOf(args, "--verify-language");
-            if (languageAt >= 0 && languageAt + 1 < args.Length)
-                Loc.Language = args[languageAt + 1];
-            Check(tree.CurrentScene is MainMenuScene && tree.CurrentScene.FindChildren("*", "Button", true, false).Count > 3,
-                "managed main menu and its controls load");
-            await VerifyPresentationFontRefresh();
-            VerifyReleaseDoctrineContent();
-            // The F# pure-rule library is an optional dependency, and the hook that reaches it
-            // is deliberately forgiving: on its first exception it answers with the managed
-            // implementation from then on and writes one line to the log, so a pack that cannot
-            // load the assembly still plays perfectly - on different code than the one that was
-            // verified. The editor and the test stand prove the fallback does not happen there
-            // (AssaultRulesBackendTests checks the installed hook); nothing proved it about the
-            // shipped pack, which is exactly where FSharp.Core is the kind of dependency that
-            // goes missing. Checked here, before the campaign, because loadability is a property
-            // of the pack and not of a world. The call is what makes the check mean anything:
-            // UsingFSharp reads true before the first call ever happens.
-            AssaultRulesHook.TryAssess(true, true, true, false, false, 0, 0, 1f, 1f, 0.5f, 0.2f, out _);
-            Check(AssaultRulesHook.UsingFSharp, "assault readiness resolves through the shipped F# rules library");
-            // Source-only UI probes may explicitly permit locally installed tooling.
-            // Shipped-executable verification never supplies this flag.
-            var developmentProbe = OS.GetCmdlineUserArgs().Contains("--verify-development");
-            foreach (var property in ProjectSettings.Singleton.GetPropertyList())
-            {
-                var key = property["name"].AsString();
-                if (!developmentProbe && key.StartsWith("autoload/", StringComparison.Ordinal))
-                    Check(!ProjectSettings.GetSetting(key).AsString().TrimStart('*').StartsWith("res://addons/", StringComparison.Ordinal),
-                        "export autoload is not editor tooling: " + key);
-            }
-            if (developmentProbe && args.Contains("--verify-application-exit-only"))
-            {
-                await VerifyApplicationExit((MainMenuScene)tree.CurrentScene, args);
-                return;
-            }
-            if (args.Contains("--verify-mobile-overlap"))
-            {
-                var ready = HasIsolatedDocuments && DisplayServer.GetName() != "headless" && Platform.GodotPlatformBridge.EmulatedPhone;
-                Check(ready, "Mobile overlap requires DOF_VERIFICATION_DOCUMENTS, DOF_EMULATE_PHONE and a rendered window");
-                if (ready) await VerifyMobileOverlap((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-placement-marks"))
-            {
-                var ready = HasIsolatedDocuments && DisplayServer.GetName() != "headless" &&
-                    !string.IsNullOrWhiteSpace(_captureDirectory);
-                Check(ready, "Placement marks require isolated documents, a rendered window and --verify-build-output");
-                if (ready) await VerifyPlacementMarks((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-portugal-play"))
-            {
-                var ready = HasIsolatedDocuments && DisplayServer.GetName() != "headless" &&
-                    !string.IsNullOrWhiteSpace(_captureDirectory);
-                Check(ready, "Portugal play requires isolated documents, a rendered window and --verify-build-output");
-                if (ready) await VerifyPortugalPlay((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-historical-flags"))
-            {
-                var at = Array.IndexOf(args, "--verify-historical-flags");
-                var period = at + 1 < args.Length ? args[at + 1] : "";
-                var ready = period is "1619" or "1854" && HasIsolatedDocuments &&
-                    DisplayServer.GetName() != "headless" && !string.IsNullOrWhiteSpace(_captureDirectory);
-                Check(ready, "historical flags need 1619 or 1854, isolated documents, a rendered window and --verify-build-output");
-                if (ready) await VerifyHistoricalFlagPicker((MainMenuScene)tree.CurrentScene, period);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-kbt-orders"))
-            {
-                var ready = HasIsolatedDocuments && DisplayServer.GetName() != "headless";
-                Check(ready, "KBT orders require isolated DOF_VERIFICATION_DOCUMENTS and a rendered window");
-                if (ready) await VerifyKbtOrders((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-unclaimed"))
-            {
-                Check(HasIsolatedDocuments, "unclaimed verification uses DOF_VERIFICATION_DOCUMENTS");
-                if (HasIsolatedDocuments) await VerifyUnclaimedLand((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-country-outline-only") && HasIsolatedDocuments)
-            {
-                await VerifyCountryOutline((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (developmentProbe && args.Contains("--verify-river-surface-only"))
-            {
-                if (!HasIsolatedDocuments) throw new InvalidOperationException("River surface checks require isolated settings.");
-                VerifyRiverSurface();
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (developmentProbe && args.Contains("--verify-province-index-only"))
-            {
-                if (!HasIsolatedDocuments) throw new InvalidOperationException("Map index checks require isolated settings.");
-                VerifyProvinceIndex();
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-mod-studio-touch-only"))
-            {
-                if (!HasIsolatedDocuments) throw new InvalidOperationException("Workshop checks require an isolated documents profile.");
-                await VerifyModStudioTouch((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-one-reform-only"))
-            {
-                if (!HasIsolatedDocuments) throw new InvalidOperationException("Reform editing requires an isolated documents profile.");
-                await VerifyOneReform((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-scenario-borders-only"))
-            {
-                if (!HasIsolatedDocuments) throw new InvalidOperationException("Scenario border editing requires an isolated documents profile.");
-                await VerifyScenarioBorders((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-mechanics-return-only"))
-            {
-                if (!HasIsolatedDocuments) throw new InvalidOperationException("Mechanics navigation test requires an isolated documents profile.");
-                await VerifyMechanicsReturn((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-campaign-archive-only"))
-            {
-                if (!HasIsolatedDocuments) throw new InvalidOperationException("The archive check requires an isolated documents profile.");
-                await VerifyArchive((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-restore-path-only"))
-            {
-                if (!HasIsolatedDocuments) throw new InvalidOperationException("Restore path verification requires an isolated documents profile.");
-                await VerifyRestorePath((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-campaign-buttons-only"))
-            {
-                if (!HasIsolatedDocuments) throw new InvalidOperationException("Campaign button verification requires an isolated documents profile.");
-                await VerifyCampaignButtons((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-scenario-workshop-only"))
-            {
-                if (!HasIsolatedDocuments) throw new InvalidOperationException("Scenario workshop requires an isolated documents profile.");
-                await VerifyScenarioWorkshop((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-scenario-source-only"))
-            {
-                if (!HasIsolatedDocuments) throw new InvalidOperationException("Scenario editor checks require an isolated documents profile.");
-                await VerifyScenarioSourceEditor((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-mod-history-only") && HasIsolatedDocuments)
-            {
-                await VerifyScenarioHistoryEditor((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-editor-entry-only") && HasIsolatedDocuments)
-            {
-                await VerifyMenuMapEntry((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-scenario-menu-only") && HasIsolatedDocuments)
-            {
-                var menu = (MainMenuScene)tree.CurrentScene;
-                if (Platform.PlatformProfile.Current?.IsTouchPrimary == true)
-                {
-                    var backdrop = menu.FindChild("MenuGlobeView", true, false)?.GetParent() as MenuGlobe;
-                    Check(backdrop is not null, "mobile menu has a 3D backdrop");
-                    if (backdrop is not null) VerifyMenuGlobeCadence(backdrop);
-                }
-                foreach (var language in new[] { "english", "russian" })
-                foreach (var size in new[] { new Vector2I(1920, 1080), new Vector2I(1280, 720) })
-                {
-                    if (DealOrForceGame.IsMobilePlatform &&
-                        menu.FindChild("MenuGlobeView", true, false) is SubViewport view &&
-                        view.GetParent() is MenuGlobe globe)
-                    {
-                        globe._Notification((int)NotificationApplicationPaused);
-                        tree.Root.Size = size;
-                        await Wait(.15);
-                        Check(view.Size == new Vector2I(2, 2) && view.RenderTargetUpdateMode == SubViewport.UpdateMode.Disabled,
-                            "menu globe stays suspended through resize " + size.X);
-                        var before = globe.RequestedFrames;
-                        for (var i = 0; i < 8; ++i)
-                        {
-                            globe._Notification((int)NotificationApplicationResumed);
-                            globe._Notification((int)NotificationApplicationPaused);
-                        }
-                        Check(view.Size == new Vector2I(2, 2) && globe.RequestedFrames == before,
-                            "repeated pause and resume stays compact until a frame can draw " + size.X);
-                        globe._Notification((int)NotificationApplicationResumed);
-                        for (var i = 0; i < 30 && globe.RequestedFrames == before; ++i) await Wait(.05);
-                        var pixels = tree.Root.Size;
-                        var cap = Platform.PlatformProfile.Current?.GraphicsQualityTier == Platform.PlatformGraphicsTier.MobileLow
-                            ? 1280 : Platform.PlatformProfile.Current?.ShouldUseCompactTextureBudget == true ? 1536 : 2048;
-                        var ratio = Math.Min(1f, (float)cap / Math.Max(1, Math.Max(pixels.X, pixels.Y)));
-                        var expected = new Vector2I((int)MathF.Round(pixels.X * ratio), (int)MathF.Round(pixels.Y * ratio));
-                        Check(view.Size == expected && globe.RequestedFrames > before &&
-                              view.RenderTargetUpdateMode != SubViewport.UpdateMode.Always,
-                            "menu globe resumes paced drawing after resize " + size.X);
-                        globe._Notification((int)NotificationApplicationFocusOut);
-                        Check(view.Size == expected && view.RenderTargetUpdateMode == SubViewport.UpdateMode.Disabled,
-                            "temporary dialog keeps the existing menu buffer " + size.X);
-                        globe._Notification((int)NotificationApplicationFocusIn);
-                    }
-                    tree.Root.Size = size;
-                    SettingsCatalog.Store("language", language);
-                    menu.Call("ApplyMenuSetting", "language");
-                    await Wait(.25);
-                    foreach (var way in new[] { "NewCampaign", "ScenariosEditor" })
-                    {
-                        var tag = $"{language}-{size.X}-{way}";
-                        ((Button)menu.FindChild(way, true, false)).EmitSignal(BaseButton.SignalName.Pressed);
-                        await Wait(.25);
-                        var chooser = menu.FindChild("ScenarioChooser", true, false) as Control;
-                        Check(tree.CurrentScene == menu && MainMenuScene.Wanted == MenuIntent.None &&
-                            chooser is { Visible: true } && menu.FindChildren("ScenarioChooser", "", true, false).Count == 1,
-                            "one scenario library without a campaign " + tag);
-                        var choices = chooser.FindChild("ScenarioList", true, false).FindChildren("*", "Button", true, false)
-                            .OfType<Button>().Where(b => b.HasMeta("scenario_id")).ToArray();
-                        var listed = menu.VerificationScenarioIds();
-                        Check(listed.Contains("1986") && listed.Contains("2024") &&
-                            choices.Select(b => b.GetMeta("scenario_id").AsString()).OrderBy(x => x, StringComparer.Ordinal)
-                                .SequenceEqual(listed), "all listed scenarios and no unlisted ones " + tag);
-                        var id = way == "NewCampaign" ? "2024" : "1986";
-                        choices.First(b => b.GetMeta("scenario_id").AsString() == id).EmitSignal(BaseButton.SignalName.Pressed);
-                        await Wait(.18);
-                        var title = chooser.FindChild("ScenarioName", true, false) as Label;
-                        Check(title is { Size.Y: >= 20 } && title.Text.Contains(id) &&
-                            choices.All(b => b.FindChild("ScenarioCardTitle", true, false) is Label { Size.Y: >= 18 }) &&
-                            (chooser.FindChild("WorkshopActions", true, false)?.GetChildCount() ?? 0) == 9,
-                            "preview and workshop tools on the same screen " + tag);
-                        foreach (var name in new[] { "ScenarioMenuPlate", "StartSelectedScenario", "WorkshopActions", "ScenarioBack" })
-                            CheckFits(chooser.FindChild(name, true, false) as Control, tag + " " + name);
-                        await Capture("scenario-menu-" + tag);
-                        if (way == "ScenariosEditor" && args.Contains("--verify-plates"))
-                        {
-                            foreach (var year in new[] { "2024", "1986", "1854", "1619" })
-                            {
-                                var card = choices.Single(b => b.GetMeta("scenario_id").AsString() == year);
-                                card.EmitSignal(BaseButton.SignalName.Pressed);
-                                await Wait(.28);
-                                var mini = (TextureRect)card.FindChild("ScenarioMiniature", true, false);
-                                var plate = (TextureRect)chooser.FindChild("ScenarioPlate", true, false);
-                                Check(mini.Texture?.GetWidth() == 700 && plate.Texture?.GetWidth() == 1550 &&
-                                    title.Text.Contains(year) && tree.CurrentScene == menu && MainMenuScene.Wanted == MenuIntent.None,
-                                    "local preview and thumbnail, no campaign " + year + " " + tag);
-                                if (year == "1619" || year == "1854") await Capture("plate-" + year + "-" + tag);
-                            }
-                        }
-                        ((Button)chooser.FindChild("ScenarioBack", true, false)).EmitSignal(BaseButton.SignalName.Pressed);
-                        await Wait(.15);
-                        Check(menu.FindChild("ScenarioChooser", true, false) is null && tree.CurrentScene == menu,
-                            "back stays in the front menu " + tag);
-                    }
-                }
-                var testStudio = args.Contains("--scenario-open-studio");
-                bool verifyCourt = args.Contains("--verify-court");
-                var bookmark = verifyCourt ? "1619" : "1986";
-                if (testStudio || verifyCourt || args.Contains("--scenario-open-picker"))
-                {
-                    ((Button)menu.FindChild("ScenariosEditor", true, false)).EmitSignal(BaseButton.SignalName.Pressed);
-                    await Wait(.5);
-                    var scenarioCards = menu.FindChild("ScenarioList", true, false).FindChildren("*", "Button", true, false);
-                    scenarioCards.OfType<Button>().First(b => b.HasMeta("scenario_id") &&
-                        b.GetMeta("scenario_id").AsString() == bookmark).EmitSignal(BaseButton.SignalName.Pressed);
-                    await Wait(.15);
-                    var targetName = testStudio ? "OpenModContentStudio" : "StartSelectedScenario";
-                    ((Button)menu.FindChild(targetName, true, false)).EmitSignal(BaseButton.SignalName.Pressed);
-                    var expected = testStudio ? "ModStudioToolStrip" : "PickerBeginButton";
-                    var stop = Time.GetTicksMsec() + 420_000;
-                    Control target = null;
-                    while (Time.GetTicksMsec() < stop)
-                    {
-                        await Wait(.25);
-                        target = tree.CurrentScene?.FindChild(expected, true, false) as Control;
-                        if (target?.IsVisibleInTree() == true) break;
-                    }
-                    Check(target?.IsVisibleInTree() == true && (testStudio
-                        ? tree.CurrentScene == menu && menu.FindChild("FrontWorkshop", true, false) is DealOrForceGame { VerificationWorld: null }
-                        : tree.CurrentScene is DealOrForceGame loadedGame && loadedGame.VerificationWorld.ScenarioId == bookmark) &&
-                        tree.CurrentScene.FindChild("WorkshopMainMenu", true, false) is null,
-                        bookmark + " opens the requested destination directly: " + expected);
-                    await Wait(.4);
-                    await Capture("scenario-direct-" + expected);
-                    if (verifyCourt && tree.CurrentScene is DealOrForceGame historical)
-                    {
-                        var world = historical.VerificationWorld;
-                        var rus = world.NationByTag("RUS");
-                        var verifyBanners = args.Contains("--verify-court-banners");
-                        if (verifyBanners) await VerifyCourtBannerPicker(historical);
-                        else historical.VerificationPickerSelect(rus);
-                        await Wait(.75);
-                        Check(FlagCatalog.Resolve(world, rus) == "flag_rus_court_1619" &&
-                              DealOrForceGame.FlagTextureFor("RUS") is { } banner && banner.GetWidth() == 624 && banner.GetHeight() == 480,
-                              "Russian court banner resolved in picker");
-                        await Capture("court-picker");
-                        ((Button)target).EmitSignal(BaseButton.SignalName.Pressed);
-                        await Wait(1.5);
-                        if (verifyBanners) await VerifyCourtBannerCampaign(historical);
-                        if (args.Contains("--verify-frontier")) await VerifyFrontier(historical);
-                        historical.OpenPoliticalCareers();
-                        await Wait(.8);
-                        Check(historical.FindChild("EstateSupport", true, false) is Control { } panel && panel.IsVisibleInTree(),
-                            "1619 court is visible from state affairs");
-                        await Capture("court-support");
-                        if (args.Contains("--verify-estate-budget"))
-                        {
-                            var budget = historical.FindChild("CourtBudget", true, false) as Button;
-                            Check(budget?.IsVisibleInTree() == true, "budget accessible from court");
-                            budget?.EmitSignal(BaseButton.SignalName.Pressed);
-                            await Wait(.8);
-                            var strip = tree.Root.FindChild("BudgetEstates", true, false) as HBoxContainer;
-                            var tax = tree.Root.FindChild("ShellEconomyBudgetRate_income_tax", true, false) as HSlider;
-                            Check(strip?.IsVisibleInTree() == true && tax?.IsVisibleInTree() == true &&
-                                tax.Editable && strip.GetChildCount() == 5, "estate preview and tax slider visible");
-                            if (strip is not null && tax is not null)
-                            {
-                                await Capture("court-budget");
-                                var originalTax = world.Player.TaxRate;
-                                var before = strip.GetChild<Label>(3).Text;
-                                var initialRate = tax.Value;
-                                tax.EmitSignal(Slider.SignalName.DragStarted);
-                                tax.Value = .32;
-                                await Wait(.25);
-                                Check(world.Player.TaxRate == originalTax && strip.GetChild<Label>(3).Text != before,
-                                    "draft tax moves consent without applying a policy");
-                                await Capture("court-budget-preview");
-                                tax.Value = initialRate;
-                                tax.EmitSignal(Slider.SignalName.DragEnded, false);
-                                await Wait(.25);
-                                Check(world.Player.TaxRate == originalTax && strip.GetChild<Label>(3).Text == before,
-                                    "returning the slider restores the original verdict");
-                                var tab = tree.Root.FindChild("ShellMonetaryPolicyTab", true, false) as Button;
-                                Check(tab?.IsVisibleInTree() == true, "mint tab visible in budget");
-                                tab?.EmitSignal(BaseButton.SignalName.Pressed);
-                                await Wait(.85);
-                                var section = historical.FindChild("MonetaryPolicySection", true, false) as Control;
-                                var panelRect = ((Control)historical.FindChild("StateAffairsPanel", true, false)).GetGlobalRect();
-                                Check(section?.IsVisibleInTree() == true && panelRect.HasPoint(section.GetGlobalRect().GetCenter())
-                                    && section.GetGlobalRect().Position.Y < panelRect.Position.Y + panelRect.Size.Y * .3f,
-                                    "mint tab scrolls directly to monetary policy");
-                                await Capture("court-mint");
-                                var back = historical.FindChild("MonetaryPolicyBudget", true, false) as Button;
-                                back?.EmitSignal(BaseButton.SignalName.Pressed);
-                                await Wait(.45);
-                                Check(tax.IsVisibleInTree() && world.Player.TaxRate == originalTax, "mint returns to the same budget");
-                            }
-                        }
-                    }
-                }
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-release-only"))
-            {
-                await VerifyReleaseMenu((MainMenuScene)tree.CurrentScene, developmentProbe);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (developmentProbe && args.Contains("--verify-branding-only"))
-            {
-                await VerifyBranding((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            // The tour photographs the menu too: its language (DOF_TOUR_LANGUAGE) goes on first, so no picture is in the wrong one.
-            if ((args.Contains("--verify-tour-only") || args.Contains("--verify-settings-gestures-only") ||
-                 args.Contains("--verify-menu-music-only")) && HasIsolatedDocuments &&
-                System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE") is { Length: > 0 } tourLanguage)
-            {
-                SettingsCatalog.Store("language", tourLanguage);
-                tree.CurrentScene.Call("ApplyMenuSetting", "language");
-                await Wait(.3);
-            }
-            await Capture("menu");
-            if (args.Contains("--verify-menu-music-only"))
-            {
-                Check(HasIsolatedDocuments && DisplayServer.GetName() != "headless", "Menu player needs an isolated rendered menu");
-                if (_failures == 0) await VerifyMenuMusic((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-settings-gestures-only"))
-            {
-                Check(HasIsolatedDocuments && DisplayServer.GetName() != "headless", "Settings gestures require an isolated rendered menu");
-                if (_failures == 0) await VerifyMenuSettingsGestures((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-credits-only") && HasIsolatedDocuments)
-            {
-                await VerifyCreditsGestures((MainMenuScene)tree.CurrentScene);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (developmentProbe && args.Contains("--verify-mod-scalars-only"))
-            {
-                VerifyModScalars();
-                VerifyMusicExitResources();
-                // Dispose scoped Callable owners before the engine tears down the
-                // script resources used by the bridge and this headless menu probe.
-                await Wait(.1);
-                System.GC.Collect();
-                System.GC.WaitForPendingFinalizers();
-                await Wait(.1);
-                GD.Print($"EXPORT_VERIFY failures={_failures}");
-                ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                return;
-            }
-            if (args.Contains("--verify-map-styles") || args.Contains("--verify-player-feedback-only") || args.Contains("--verify-scenario-peer") || args.Contains("--verify-decision-documents-only") || args.Contains("--verify-nuclear-target-only") || args.Contains("--verify-construction-placement-only") || args.Contains("--verify-nuclear-alert-only") || args.Contains("--verify-character-modding-only") || args.Contains("--verify-workshop-materials-only") || args.Contains("--verify-river-continuity-only") || args.Contains("--verify-country-rankings-only"))
-            {
-                if (string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("DOF_VERIFICATION_DOCUMENTS")))
-                    throw new InvalidOperationException("Style verification requires an isolated documents profile.");
-                SettingsCatalog.Store("fresh_world_each_game", false);
-            }
-            if (args.Contains("--verify-recruitment-placement-only") || args.Contains("--verify-alliance-review-only") ||
-                args.Contains("--verify-placement-resources-only"))
-            {
-                if (string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("DOF_VERIFICATION_DOCUMENTS")))
-                    throw new InvalidOperationException("Recruitment, alliance and placement resource verification require an isolated documents profile.");
-                SettingsCatalog.Store("fresh_world_each_game", false);
-            }
-            if (args.Contains("--verify-map-film-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Map film verification writes films: it requires an isolated documents profile.");
-            if (args.Contains("--verify-three-matters-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Three-matters verification switches settings and watches the world: it requires an isolated documents profile.");
-            if (args.Contains("--verify-region-touch-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Region interaction checks require an isolated documents profile.");
-            if (args.Contains("--verify-economy-cause-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Budget checks require an isolated documents profile.");
-            if (args.Contains("--verify-era-choices-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Era choices require an isolated documents profile.");
-            if (args.Contains("--verify-mod-recovery-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Mod profile recovery requires an isolated documents profile.");
-            if (args.Contains("--verify-input-routing-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Keyboard dispatch requires an isolated documents profile.");
-            if (args.Contains("--verify-blocked-actions-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Blocked orders help requires an isolated documents profile.");
-            if (args.Contains("--verify-dispatch-style-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Dispatch styling requires an isolated documents profile.");
-            if (args.Contains("--verify-region-ink-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Regional lettering requires an isolated documents profile.");
-            if (args.Contains("--verify-households-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Household verification requires an isolated documents profile.");
-            if (args.Contains("--verify-army-strip-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Army bar verification requires an isolated documents profile.");
-            if (args.Contains("--verify-plan-removal-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Plan review requires an isolated documents profile.");
-            if (args.Contains("--verify-army-workspace-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Army workspace checks requires an isolated documents profile.");
-            if (args.Contains("--verify-dispatch-inbox-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Dispatch and diplomatic inbox requires an isolated documents profile.");
-            if (args.Contains("--verify-deferred-decisions-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Decision history requires an isolated documents profile.");
-            if (args.Contains("--verify-room-menu-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Network menu checks require an isolated documents profile.");
-            if (args.Contains("--verify-local-relief-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Local relief requires an isolated documents profile.");
-            if (args.Contains("--verify-battle-workspace-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Battle workspace requires an isolated documents profile.");
-            if (args.Contains("--verify-first-steps-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("First steps requires an isolated documents profile.");
-            if (args.Contains("--verify-phone-agenda-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Phone decisions requires an isolated documents profile.");
-            if (args.Contains("--verify-formation-seat-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Nation formation permissions requires an isolated documents profile.");
-            if (args.Contains("--verify-diplomacy-phone-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Mobile diplomacy checks requires an isolated documents profile.");
-            if (args.Contains("--verify-phone-formations-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Mobile nation formation checks requires an isolated documents profile.");
-            if (args.Contains("--verify-phone-support-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Mobile long-range unit controls requires an isolated documents profile.");
-            if (args.Contains("--verify-map-legibility-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Map label and fog verification requires an isolated documents profile.");
-            if (args.Contains("--verify-landless-debt-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Landless debt verification requires an isolated documents profile.");
-            if (args.Contains("--verify-mission-watch-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Diplomatic mission watch requires an isolated documents profile.");
-            if (args.Contains("--verify-country-brief-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Country and movement headings requires an isolated documents profile.");
-            if (args.Contains("--verify-sway-response-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Influence response check requires an isolated documents profile.");
-            if (args.Contains("--verify-small-economy-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Small economy checks requires an isolated documents profile.");
-            if (args.Contains("--verify-peace-review-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Peace review verification requires an isolated documents profile.");
-            if (args.Contains("--verify-succession-brief-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Succession history verification requires an isolated documents profile.");
-            if (args.Contains("--verify-touch-guide-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Touch orders require an isolated documents profile.");
-            if (args.Contains("--verify-clock-dispatch-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Clock and journal verification requires an isolated documents profile.");
-            if (args.Contains("--verify-observer-saved-world-only") && !HasIsolatedDocuments)
-                throw new InvalidOperationException("Observer saved-world verification writes and loads a save: it requires an isolated documents profile.");
-            if (args.Contains("--verify-release-0530-only")) MainMenuScene.Wanted = MenuIntent.Multiplayer;
-            var atlas1854 = args.Contains("--verify-atlas-1854-only");
-            var form1854 = args.Contains("--verify-formations-1854-only");
-            if (atlas1854 || form1854)
-                await OpenAtlas1854((MainMenuScene)tree.CurrentScene, args);
-            else
-                Check(tree.ChangeSceneToFile("res://Scenes/Main.tscn") == Error.Ok, "campaign scene opens from the pack");
-            // How long the world may take to appear before the gate calls it a hang.
-            //
-            // Measured on a loaded developer machine: 285 seconds to "political map now holds
-            // 323 countries" - the map is a few hundred megabytes of raster, 35 295 provinces of
-            // topology and a shader compiled on first use, and the first load after an import
-            // cache rebuild pays for all of it. Two minutes was too short and four still failed,
-            // because the loop itself loses wall-clock time while the main thread is loading.
-            // The check exists to catch a scene that never arrives, not to police a slow disk,
-            // and a gate that fails for being busy is a gate people learn to ignore. Seven
-            // minutes is a ceiling, and the failure prints how long it actually waited.
-            const ulong loadBudgetMilliseconds = 420_000;
-            var startedLoading = Time.GetTicksMsec();
-            var deadline = startedLoading + loadBudgetMilliseconds;
-            DealOrForceGame game = null;
-            while (Time.GetTicksMsec() < deadline)
-            {
-                await Wait(.25);
-                game = tree.CurrentScene as DealOrForceGame;
-                var loading = game?.FindChild("LoadingScreen", true, false) as Control;
-                // Ready means the campaign exists and the cover is gone.
-                //
-                // It used to also require a node called `MapModePolitical`, and that node is not
-                // there when the map is rebuilt: the world loaded in fifteen seconds and the
-                // probe then waited four more minutes for a button that had been replaced. The
-                // game already exposes the campaign to this probe for exactly this reason -
-                // `VerificationWorld` - so ask that.
-                if (game?.VerificationWorld is not null && (loading is null || !loading.Visible)) break;
-                game = null;
-            }
-            if (game is null)
-                GD.Print($"[verify] world did not finish loading in {Time.GetTicksMsec() - startedLoading} ms");
-            Check(game is not null, "world, loose data and managed campaign finish loading");
-            if (game is not null)
-            {
-                if (args.Contains("--verify-release-0530-only"))
-                    Check(game.FindChild("NetworkMultiplayer", true, false) is Control { Visible: true },
-                        "real cold main-menu multiplayer intent reaches the lobby without a picker null reference");
-                using var _uiShellScope = atlas1854 || form1854 ? null : EnterClassicUiShellAndBeginSession(game);
-                if (developmentProbe && args.Contains("--verify-named-loans-ui-only") && HasIsolatedDocuments)
-                {
-                    await VerifyNamedLoansUi(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-map-scaling-only") && HasIsolatedDocuments)
-                {
-                    await VerifyMapScaling(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (form1854)
-                {
-                    await VerifyFormations1854(game, args);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (atlas1854)
-                {
-                    await VerifyAtlas1854(game, args);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-political-careers-only") && HasIsolatedDocuments)
-                {
-                    await VerifyPoliticalCareers(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-country-map-only") && HasIsolatedDocuments)
-                {
-                    await VerifyCountryMap(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-appearance-only") && HasIsolatedDocuments)
-                {
-                    await VerifyAppearanceEditor(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-menu-latency-only") && HasIsolatedDocuments)
-                {
-                    await VerifyMenuLatency(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-relief-shots-only"))
-                {
-                    await CaptureReliefShots(game, args);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-economy-cause-only"))
-                {
-                    await VerifyEconomyCause(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-clock-dispatch-only"))
-                {
-                    await VerifyClockDispatch(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-touch-guide-only"))
-                {
-                    await VerifyTouchGuide(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-mod-recovery-only"))
-                {
-                    await RunModRecoveryVerificationAsync(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-input-routing-only"))
-                {
-                    await VerifyInputRouting(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-blocked-actions-only"))
-                {
-                    await VerifyBlockedActions(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-dispatch-style-only"))
-                {
-                    await VerifyDispatchStyle(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-region-ink-only"))
-                {
-                    await VerifyRegionInk(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-households-only"))
-                {
-                    await VerifyHouseholds(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-army-strip-only"))
-                {
-                    await VerifyArmyStrip(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-plan-removal-only"))
-                {
-                    await VerifyPlanRemoval(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-army-workspace-only"))
-                {
-                    await VerifyArmyWorkspace(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-dispatch-inbox-only"))
-                {
-                    await VerifyDispatchInbox(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-deferred-decisions-only"))
-                {
-                    await VerifyDeferredDecisions(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-room-menu-only"))
-                {
-                    await VerifyRoomMenu(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-local-relief-only"))
-                {
-                    await VerifyLocalRelief(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-battle-workspace-only"))
-                {
-                    await VerifyBattleWorkspace(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-first-steps-only"))
-                {
-                    await VerifyFirstSteps(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-phone-agenda-only"))
-                {
-                    await VerifyPhoneAgenda(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-formation-seat-only"))
-                {
-                    await VerifyFormationSeat(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-diplomacy-phone-only"))
-                {
-                    await VerifyDiplomacyPhone(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-phone-formations-only"))
-                {
-                    await VerifyPhoneFormations(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-phone-support-only"))
-                {
-                    await VerifyPhoneSupport(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-map-legibility-only"))
-                {
-                    await VerifyMapLegibility(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-landless-debt-only"))
-                {
-                    await VerifyLandlessDebt(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-mission-watch-only"))
-                {
-                    await VerifyMissionWatch(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-country-brief-only"))
-                {
-                    await VerifyCountryBrief(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-sway-response-only"))
-                {
-                    await VerifySwayResponse(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-small-economy-only"))
-                {
-                    await VerifySmallEconomy(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-peace-review-only"))
-                {
-                    await VerifyPeaceReview(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-succession-brief-only"))
-                {
-                    await VerifySuccessionBrief(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-era-choices-only"))
-                {
-                    await VerifyEraChoices(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-region-touch-only"))
-                {
-                    await VerifyRegionTouch(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-three-matters-only"))
-                {
-                    await VerifyThreeMatters(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-bench-only"))
-                {
-                    await VerifyBench(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, 0); return;
-                }
-                if (args.Contains("--verify-observer-saved-world-only"))
-                {
-                    await VerifyObserverSavedWorld(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-map-film-only"))
-                {
-                    await VerifyMapFilm(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-map-selection-contention-only"))
-                {
-                    await VerifyMapSelectionContention(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-placement-resources-only"))
-                {
-                    await VerifyPlacementResources(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-campaign-topbar-only"))
-                {
-                    await VerifyCampaignTopBar(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-menu-layering-only"))
-                {
-                    await VerifyMenuLayering(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-world-ground-only"))
-                {
-                    await VerifyWorldGround(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-army-horizon-only"))
-                {
-                    await VerifyArmyCounterHorizon(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-region-selection-close-only"))
-                {
-                    await VerifyRegionSelectionClose(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-recruitment-placement-only") || args.Contains("--verify-alliance-review-only"))
-                {
-                    Check(DisplayServer.GetName() != "headless", "recruitment/alliance verification uses a real rendered viewport");
-                    if (args.Contains("--verify-recruitment-placement-only"))
-                    { await VerifyRecruitmentWorkbench(game); await VerifyRecruitmentPlacement(game); }
-                    else { await VerifyDiplomacyComfort(game); await VerifyAllianceProposalReview(game); }
-                    game = null; GC.Collect(); GC.WaitForPendingFinalizers(); await Wait(.3);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1); return;
-                }
-                if (args.Contains("--verify-country-rankings-only"))
-                {
-                    Check(DisplayServer.GetName() != "headless", "country rankings verification uses a real rendered viewport");
-                    await VerifyCountryRankings(game);
-                    game = null; GC.Collect(); GC.WaitForPendingFinalizers(); await Wait(.3);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1); return;
-                }
-                if (args.Contains("--verify-river-continuity-only"))
-                {
-                    await VerifyRiverContinuity(game);
-                    game = null; GC.Collect(); GC.WaitForPendingFinalizers(); await Wait(.3);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1); return;
-                }
-                if (args.Contains("--verify-tour-only"))
-                {
-                    await VerifyTour(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1); return;
-                }
-                if (args.Contains("--verify-workshop-materials-only"))
-                {
-                    Check(DisplayServer.GetName() != "headless", "workshop/material verification uses a real rendered viewport");
-                    await VerifyWorkshopMaterials(game);
-                    game = null; GC.Collect(); GC.WaitForPendingFinalizers(); await Wait(.3);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1); return;
-                }
-                if (args.Contains("--verify-character-modding-only"))
-                {
-                    await VerifyCharacterPortraits(game);
-                    game = null; GC.Collect(); GC.WaitForPendingFinalizers(); await Wait(.3);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1); return;
-                }
-                if (args.Contains("--verify-nuclear-alert-only"))
-                {
-                    await VerifyNuclearAlertLayout(game);
-                    game = null; GC.Collect(); GC.WaitForPendingFinalizers(); await Wait(.3);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1); return;
-                }
-                if (args.Contains("--verify-construction-placement-only"))
-                {
-                    await VerifyConstructionPlacement(game);
-                    game = null; GC.Collect(); GC.WaitForPendingFinalizers(); await Wait(.3);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1); return;
-                }
-                if (args.Contains("--verify-nuclear-target-only"))
-                {
-                    await VerifyNuclearTargetSelection(game);
-                    game = null; GC.Collect(); GC.WaitForPendingFinalizers(); await Wait(.3);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1); return;
-                }
-                if (args.Contains("--verify-decision-documents-only"))
-                {
-                    Check(DisplayServer.GetName() != "headless", "decision readability requires a real rendered viewport");
-                    await VerifyDecisionDocuments(game);
-                    game = null;
-                    GC.Collect(); GC.WaitForPendingFinalizers();
-                    await Wait(.3);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-scenario-peer"))
-                {
-                    await VerifyScenarioPeer(game, args);
-                    if (developmentProbe && args.Contains("--verify-network-recovery"))
-                        await VerifyNetworkRecoveryPeer(game, args);
-                    if (developmentProbe && args.Contains("--verify-network-catchup"))
-                        await VerifyNetworkCatchUpPeer(game, args);
-                    if (developmentProbe && HasIsolatedDocuments && args.Contains("--verify-network-diplomacy"))
-                        await VerifyCabinetPeer(game, args);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && HasIsolatedDocuments && args.Contains("--verify-sea-badges-only"))
-                {
-                    await VerifySeaLiftBadges(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && HasIsolatedDocuments && args.Contains("--verify-label-batch-only"))
-                {
-                    await VerifyCountryWords(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && HasIsolatedDocuments && args.Contains("--verify-counter-flags-only"))
-                {
-                    await VerifyColdCounterFlags(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && HasIsolatedDocuments && args.Contains("--verify-desktop-resume-only"))
-                {
-                    await VerifyDesktopResume(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-army-counter-scale-only"))
-                {
-                    await VerifyArmyCounterScale(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (DisplayServer.GetName() != "headless") await VerifyMapSurface(game);
-                if (args.Contains("--verify-player-feedback-only"))
-                {
-                    Check(DisplayServer.GetName() != "headless", "player feedback verification uses a real GPU viewport");
-                    await VerifyPlayerFeedback(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-map-render-only"))
-                {
-                    if (args.Contains("--verify-map-styles")) await VerifyMapStyles(game);
-                    Check(DisplayServer.GetName() != "headless", "map-render verification requires a real GPU viewport");
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-release-0530-only"))
-                {
-                    await VerifyRelease0530(game, args);
-                    game.Call("OpenScenarioLibrary");
-                    await Wait(.15);
-                    using (var escape = new InputEventKey { Pressed = true, Keycode = Key.Escape }) game._Input(escape);
-                    await Wait(.3);
-                    Check(tree.CurrentScene is MainMenuScene, "workshop Escape returns to the main menu without using a detached viewport");
-                    await Capture("workshop-escape-main-menu");
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-campaign-exit-only"))
-                {
-                    VerifyCampaignApplicationExit(game);
-                    return;
-                }
-                // Startup reapplies the user's saved language. Verification must override
-                // only this isolated process, never write its choice to user preferences.
-                if (languageAt >= 0 && languageAt + 1 < args.Length)
-                {
-                    Loc.Language = args[languageAt + 1];
-                    game.Call("RefreshLocalisedText");
-                    Check(Loc.Language == args[languageAt + 1], "requested verification language is active");
-                }
-                if (args.Contains("--verify-political-appointments-only"))
-                {
-                    await VerifyPoliticalAppointments(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-campaign-alerts-only"))
-                {
-                    await VerifyCampaignAlerts(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                var lateSaveAt = Array.IndexOf(args, "--verify-late-save");
-                if (developmentProbe && args.Contains("--verify-negotiation-workspace-only"))
-                {
-                    await VerifyNegotiationWorkspace(game);
-                    await VerifyPeaceBeneficiary(game);
-                    await VerifyDeskSelectionClearance(game);
-                    await VerifyAtheistChoice(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-diplomatic-participation-only"))
-                {
-                    await VerifyDiplomaticParticipation(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-secession-response-only"))
-                {
-                    await VerifySecessionResponse(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-government-supply-only"))
-                {
-                    await VerifyGovernmentSupply(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-isolated-depot-only"))
-                {
-                    await VerifyIsolatedDepot(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-equipment-replenishment-only"))
-                {
-                    await VerifyEquipmentReplenishment(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-battle-orders-only"))
-                {
-                    await VerifyBattleOrderSafety(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-pocket-resistance-only"))
-                {
-                    await VerifyPocketResistance(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-military-access-only"))
-                {
-                    await VerifyMilitaryAccess(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-paused-doctrines-only"))
-                {
-                    await VerifyPausedDoctrines(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-campaign-identity-only"))
-                {
-                    await VerifyCampaignIdentity(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-research-route-only"))
-                {
-                    await VerifyResearchRoute(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-enemy-readiness-only"))
-                {
-                    await VerifyEnemyReadiness(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && lateSaveAt >= 0 && lateSaveAt + 1 < args.Length)
-                {
-                    var soakDaysAt = Array.IndexOf(args, "--verify-late-save-days");
-                    var soakDays = soakDaysAt >= 0 && soakDaysAt + 1 < args.Length && int.TryParse(args[soakDaysAt + 1], out var parsedDays)
-                        ? Math.Clamp(parsedDays, 1, 365) : 30;
-                    await VerifyLateSaveStability(game, args[lateSaveAt + 1], soakDays);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-counter-textures-only"))
-                {
-                    VerifyCounterTextureLifetime(game);
-                    if (!args.Contains("--verify-partial-withdrawal-only"))
-                    {
-                        GD.Print($"EXPORT_VERIFY failures={_failures}");
-                        ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                        return;
-                    }
-                }
-                if (args.Contains("--verify-peace-beneficiary-only"))
-                {
-                    await VerifyPeaceBeneficiary(game);
-                    if (args.Contains("--verify-benelux-motto")) await VerifyBeneluxMotto(game);
-                    if (args.Contains("--verify-capital-loss")) await VerifyCapitalLoss(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-benelux-motto"))
-                {
-                    await VerifyBeneluxMotto(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-capital-loss"))
-                {
-                    await VerifyCapitalLoss(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-partial-withdrawal-only"))
-                {
-                    await VerifyPartialWithdrawal(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-portraits-front-only"))
-                {
-                    await VerifyPoliticalAppointments(game);
-                    VerifyLeaderPhotoFormats();
-                    await VerifyFrontOverlay(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-institutions-only"))
-                {
-                    await VerifyPoliticalAppointments(game);
-                    VerifyLeaderPhotoFormats();
-                    await VerifyInstitutions(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-country-dossier-only"))
-                {
-                    await VerifyCountryDossier(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-stability-outlook-only"))
-                {
-                    await VerifyStabilityOutlook(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-soundtrack-player-only"))
-                {
-                    await VerifySoundtrackPlayer(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-player-comfort-only"))
-                {
-                    await VerifyMapLayerGuide(game);
-                    await VerifyEnemyReadiness(game);
-                    await VerifySoundtrackPlayer(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-map-layer-guide-only"))
-                {
-                    await VerifyMapLayerGuide(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-cartography-only"))
-                {
-                    await VerifyCartography(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-yaml-workbench-only"))
-                {
-                    await VerifyYamlWorkbench(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-visual-continuity-only"))
-                {
-                    await VerifyVisualContinuity(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures==0?0:1);return;
-                }
-                if (developmentProbe && args.Contains("--verify-support-anchors-only"))
-                {
-                    await VerifySupportProvinceAnchors(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures==0?0:1);return;
-                }
-                if (args.Contains("--verify-occupation-map-only"))
-                {
-                    await VerifyOccupationMap(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-cabinet-sound-only"))
-                {
-                    if (!HasIsolatedDocuments) throw new InvalidOperationException("Mix checks require isolated settings.");
-                    await VerifyCabinetSound(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-audio-focus-only"))
-                {
-                    await VerifyAudioFocus(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (developmentProbe && args.Contains("--verify-policy-workspace-only"))
-                {
-                    await VerifyPolicyWorkspace(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-policy-programmes-only"))
-                {
-                    await VerifyPolicyProgrammes(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-decision-resources-only"))
-                {
-                    await VerifyDecisionResources(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-hud-only"))
-                {
-                    await VerifyHudText(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-war-score-scale-only"))
-                {
-                    await VerifyWarScoreScale(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-diplomacy-only"))
-                {
-                    await VerifyDiplomacyLayout(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-army-activity-only"))
-                {
-                    await VerifyArmyActivity(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                if (args.Contains("--verify-movement-only"))
-                {
-                    VerifyCivilWarBanners(game);
-                    await VerifyMovementDiplomacy(game);
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                await VerifyAgendaWorkspace(game);
-                if (args.Contains("--verify-agenda-only"))
-                {
-                    GD.Print($"EXPORT_VERIFY failures={_failures}");
-                    ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
-                    return;
-                }
-                await VerifyDiplomacyLayout(game);
-                await VerifySovereignFinance(game);
-                await VerifyReligionAndOccupation(game);
-                await VerifyGarrison(game);
-                await VerifyDevelop(game);
-                game.Call("OpenScreen", "Laws");
-                await Wait(.25);
-                Check(game.FindChild("PolicySearch", true, false) is not null, "laws workspace is available");
-                await Capture("laws");
-                game.Call("SelectDossierTab", "Course");
-                await Wait(.25);
-                Check(game.FindChildren("Course_*", "PanelContainer", true, false).Count == 8, "national course definitions and cards load");
-                await Capture("course");
-                await VerifyDomesticWorkspace(game);
-                (game.FindChild("ClosePolicyWorkspace", true, false) as Button)?.EmitSignal(BaseButton.SignalName.Pressed);
-                await VerifyDealWorkspace(game);
-                await VerifyConflictWorkspaces(game);
-                await VerifyTerritorialMovementRepresentation(game);
-                await VerifyMovementBanners(game);
-                await VerifyMovementDiplomacy(game);
-                VerifyCivilWarBanners(game);
-                GD.Print(game.Call("ConsoleAdvance", "7").AsString());
-                foreach (var flag in new[] { "roman_empire_v2", "eastern_roman_empire_v2", "western_roman_empire" })
-                {
-                    var texture = GD.Load<Texture2D>("res://game/gfx/flags/flag_" + flag + ".png");
-                    Check(texture?.GetWidth() == 384 && texture.GetHeight() == 256, "Roman flag imports: " + flag);
-                }
-                Check(Loc.Get("chronicle.denunciation") != "chronicle.denunciation", "chronicle caption has a translation");
-                await Capture("map");
-                await VerifyLedgerAndNewShell(game);
-                await VerifyWindowsFit(game);
-                await VerifyThreeMatters(game);
-                // Last: it replaces the campaign with a save of its own.
-                await VerifyObserverSavedWorld(game);
-            }
+            finish = await RunRequestedVerification(OS.GetCmdlineUserArgs());
         }
         catch (Exception error)
         {
             _failures++;
             GD.PushError("EXPORT_VERIFY " + error);
         }
-        GD.Print("EXPORT_VERIFY failures=" + _failures);
-        ApplicationExit.Request(this, _failures == 0 ? 0 : 1);
+        if (finish == VerificationFinish.OwnExit) return;
+        GD.Print($"EXPORT_VERIFY failures={_failures}");
+        ApplicationExit.Request(this, finish == VerificationFinish.Benchmark || _failures == 0 ? 0 : 1);
+    }
+
+    private async Task<VerificationFinish> RunRequestedVerification(string[] args)
+    {
+        // These measurements need the very first campaign tick.
+        if (args.Contains("--verify-session-soak"))
+        {
+            await VerifySessionSoak(args);
+            return VerificationFinish.Report;
+        }
+        if (args.Contains("--verify-first-play"))
+        {
+            await VerifyFirstPlay(args);
+            return VerificationFinish.Report;
+        }
+
+        VerifyPackVersions();
+        await Wait(DisplayServer.GetName() == "headless" ? .25 : 6);
+        var language = VerificationArgument(args, "--verify-language");
+        if (language != null) Loc.Language = language;
+        var development = args.Contains("--verify-development");
+        await VerifyPackStartup(development);
+        var tree = GetTree();
+        var menuResult = await TryMenuVerification(tree, args, development);
+        if (menuResult != VerificationFinish.Continue) return menuResult;
+
+        PrepareVerificationSettings(args);
+        bool atlas = args.Contains("--verify-atlas-1854-only") || args.Contains("--verify-formations-1854-only");
+        var game = await LoadVerificationGame(tree, args, atlas);
+        if (game == null) return VerificationFinish.Report;
+        using var scope = atlas ? null : EnterClassicUiShellAndBeginSession(game);
+        return await VerifyLoadedGame(game, args, development, language);
+    }
+
+    private void VerifyPackVersions()
+    {
+        AudioServer.SetBusMute(0, true);
+        var pureRule = Rules.AssaultRules.Assess(true, true, true, true, false, 0, 0, 1, 1, .16f, .20f);
+        Check(pureRule.Ready && typeof(Rules.AssaultRules).Assembly.GetName().Name == "DealOrForce.Rules",
+            "production F# rules load and execute inside Godot");
+        Check(ProjectSettings.GetSetting("application/config/version").AsString() == GameBuildInfo.Version &&
+            SaveSystem.GameVersion == GameBuildInfo.Version,
+            "project, menu and new-save release versions agree: " + GameBuildInfo.Version);
+        // Compared as versions, not as text: an assembly always carries four numbers, so the
+        // release 0.6.6 is 0.6.6.0 inside a DLL, and the text comparison that held for
+        // 0.6.3.1 failed the first three-part release for no fault of the build.
+        static bool Carries(System.Reflection.Assembly assembly, string release) =>
+            assembly.GetName().Version is { } built && System.Version.TryParse(release, out var wanted) &&
+            built.Major == wanted.Major && built.Minor == wanted.Minor &&
+            Math.Max(0, built.Build) == Math.Max(0, wanted.Build) &&
+            Math.Max(0, built.Revision) == Math.Max(0, wanted.Revision);
+        Check(Carries(typeof(GameBuildInfo).Assembly, GameBuildInfo.Version) &&
+            Carries(typeof(Rules.AssaultRules).Assembly, GameBuildInfo.Version),
+            "game and production rules assembly versions agree");
+    }
+
+    private async Task VerifyPackStartup(bool developmentProbe)
+    {
+        var tree = GetTree();
+        Check(tree.CurrentScene is MainMenuScene && tree.CurrentScene.FindChildren("*", "Button", true, false).Count > 3,
+            "managed main menu and its controls load");
+        await VerifyPresentationFontRefresh();
+        VerifyReleaseDoctrineContent();
+        // Exercise the real call before reading UsingFSharp. The flag starts true,
+        // and a missing runtime dependency quietly switches to the managed fallback.
+        AssaultRulesHook.TryAssess(true, true, true, false, false, 0, 0, 1f, 1f, 0.5f, 0.2f, out _);
+        Check(AssaultRulesHook.UsingFSharp, "assault readiness resolves through the shipped F# rules library");
+        // Source-only UI probes may explicitly permit locally installed tooling.
+        // Shipped-executable verification never supplies this flag.
+        foreach (var property in ProjectSettings.Singleton.GetPropertyList())
+        {
+            var key = property["name"].AsString();
+            if (!developmentProbe && key.StartsWith("autoload/", StringComparison.Ordinal))
+                Check(!ProjectSettings.GetSetting(key).AsString().TrimStart('*').StartsWith("res://addons/", StringComparison.Ordinal),
+                    "export autoload is not editor tooling: " + key);
+        }
+    }
+
+    private async Task<DealOrForceGame> LoadVerificationGame(SceneTree tree, string[] args, bool atlas)
+    {
+        if (args.Contains("--verify-release-0530-only")) MainMenuScene.Wanted = MenuIntent.Multiplayer;
+        if (atlas)
+            await OpenAtlas1854((MainMenuScene)tree.CurrentScene, args);
+        else
+            Check(tree.ChangeSceneToFile("res://Scenes/Main.tscn") == Error.Ok, "campaign scene opens from the pack");
+        // A rebuilt import cache on a busy machine has taken 285 seconds. Keep
+        // the seven-minute ceiling and wait for the UI as well as the world.
+        const ulong loadBudgetMilliseconds = 420_000;
+        var startedLoading = Time.GetTicksMsec();
+        var deadline = startedLoading + loadBudgetMilliseconds;
+        DealOrForceGame game = null;
+        while (Time.GetTicksMsec() < deadline)
+        {
+            await Wait(.25);
+            game = tree.CurrentScene as DealOrForceGame;
+            var loading = game?.FindChild("LoadingScreen", true, false) as Control;
+            // Ready means the campaign exists and the cover is gone.
+            //
+            // It used to also require a node called `MapModePolitical`, and that node is not
+            // there when the map is rebuilt: the world loaded in fifteen seconds and the
+            // probe then waited four more minutes for a button that had been replaced. The
+            // game already exposes the campaign to this probe for exactly this reason -
+            // `VerificationWorld` - so ask that.
+            if (game?.VerificationWorld is not null && (loading is null || !loading.Visible)) break;
+            game = null;
+        }
+        if (game is null)
+            GD.Print($"[verify] world did not finish loading in {Time.GetTicksMsec() - startedLoading} ms");
+        Check(game is not null, "world, loose data and managed campaign finish loading");
+        if (game != null && args.Contains("--verify-release-0530-only"))
+            Check(game.FindChild("NetworkMultiplayer", true, false) is Control { Visible: true },
+                "real cold main-menu multiplayer intent reaches the lobby without a picker null reference");
+        return game;
+    }
+
+    private async Task<VerificationFinish> VerifyLoadedGame(DealOrForceGame game, string[] args,
+        bool development, string language)
+    {
+        var early = await RunMatchingProbe(BeforeMapChecks(game, args), args, development);
+        if (early != VerificationFinish.Continue) return early;
+        if (DisplayServer.GetName() != "headless") await VerifyMapSurface(game);
+        var map = await RunMatchingProbe(AfterMapChecks(game, args), args, development);
+        if (map != VerificationFinish.Continue) return map;
+        // Startup reapplies the saved language. Override it in this process only.
+        if (language != null)
+        {
+            Loc.Language = language;
+            game.Call("RefreshLocalisedText");
+            Check(Loc.Language == language, "requested verification language is active");
+        }
+        var result = await RunMatchingProbe(CampaignChecks(game, args), args, development);
+        if (result != VerificationFinish.Continue) return result;
+        await VerifyAgendaWorkspace(game);
+        if (!args.Contains("--verify-agenda-only")) await VerifyReleaseCampaign(game);
+        return VerificationFinish.Report;
+    }
+
+    private async Task VerifyReleaseCampaign(DealOrForceGame game)
+    {
+        await VerifyDiplomacyLayout(game);
+        await VerifySovereignFinance(game);
+        await VerifyReligionAndOccupation(game);
+        await VerifyGarrison(game);
+        await VerifyDevelop(game);
+        game.Call("OpenScreen", "Laws");
+        await Wait(.25);
+        Check(game.FindChild("PolicySearch", true, false) is not null, "laws workspace is available");
+        await Capture("laws");
+        game.Call("SelectDossierTab", "Course");
+        await Wait(.25);
+        Check(game.FindChildren("Course_*", "PanelContainer", true, false).Count == 8, "national course definitions and cards load");
+        await Capture("course");
+        await VerifyDomesticWorkspace(game);
+        (game.FindChild("ClosePolicyWorkspace", true, false) as Button)?.EmitSignal(BaseButton.SignalName.Pressed);
+        await VerifyDealWorkspace(game);
+        await VerifyConflictWorkspaces(game);
+        await VerifyTerritorialMovementRepresentation(game);
+        await VerifyMovementBanners(game);
+        await VerifyMovementDiplomacy(game);
+        VerifyCivilWarBanners(game);
+        GD.Print(game.Call("ConsoleAdvance", "7").AsString());
+        foreach (var flag in new[] { "roman_empire_v2", "eastern_roman_empire_v2", "western_roman_empire" })
+        {
+            var texture = GD.Load<Texture2D>("res://game/gfx/flags/flag_" + flag + ".png");
+            Check(texture?.GetWidth() == 384 && texture.GetHeight() == 256, "Roman flag imports: " + flag);
+        }
+        Check(Loc.Get("chronicle.denunciation") != "chronicle.denunciation", "chronicle caption has a translation");
+        await Capture("map");
+        await VerifyLedgerAndNewShell(game);
+        await VerifyWindowsFit(game);
+        await VerifyThreeMatters(game);
+        // Last: it replaces the campaign with a save of its own.
+        await VerifyObserverSavedWorld(game);
     }
 
     private async Task VerifyReligionAndOccupation(DealOrForceGame game)
