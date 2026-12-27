@@ -9,6 +9,47 @@ namespace DealOrForce;
 
 public partial class ExportVerification
 {
+    private static bool ExampleTruce(string text)
+    {
+        var row = ScenarioJsonFields.Object(text)["factions"].AsArray().Single(r => r["tag"].ToString() == "GZA");
+        return row["relation"]?.ToString() == "truce" && row["truce_days"]?.GetValue<int>() == 157;
+    }
+
+    private async Task VerifyFactionSheet(MainMenuScene menu, CodeEdit editor)
+    {
+        var window = (Window)menu.FindChild("WorldRecords", true, false);
+        if (window is null) throw new InvalidOperationException("Faction form missing " +
+            ((Label)menu.FindChild("HistorySourceStatus", true, false))?.Text);
+        T Find<T>(string name) where T : Control => (T)window.FindChild(name, true, false);
+        void Enter(string key, string text)
+        {
+            var field = Find<LineEdit>(key);
+            field.Text = text;
+            field.EmitSignal(LineEdit.SignalName.TextChanged, text);
+        }
+        Enter("RecordSearch", "GZA / ISR");
+        await Wait(.2);
+        var bounds = new Rect2(Vector2.Zero, window.Size);
+        foreach (var key in new[] { "RecordChoice0", "Record_relation", "Record_truce_days", "Record_patrons", "ApplyRecord" })
+        {
+            var item = Find<Control>(key);
+            Check(item.IsVisibleInTree() && bounds.Encloses(item.GetGlobalRect()),
+                "opening faction editor fits " + key + " " + item.GetGlobalRect());
+        }
+        var picker = Find<OptionButton>("Record_relation");
+        Check(picker.Selected == 0, "the current parent conflict is visible in the selector");
+        picker.Select(1);
+        picker.EmitSignal(OptionButton.SignalName.ItemSelected, 1L);
+        Enter("Record_truce_days", "157");
+        await Capture("scenario-faction-truce");
+        Find<Button>("ApplyRecord").EmitSignal(BaseButton.SignalName.Pressed);
+        await Wait(.2);
+        Check(ExampleTruce(editor.Text) && editor.Text.Contains("Harbour council"),
+            "guided faction terms preserve manual changes · " + Find<Label>("RecordStatus").Text);
+        Find<Button>("CloseRecords").EmitSignal(BaseButton.SignalName.Pressed);
+        await Wait(.1);
+    }
+
     private async Task VerifyScenarioSourceEditor(MainMenuScene menu)
     {
         var documents = System.Environment.GetEnvironmentVariable("DOF_VERIFICATION_DOCUMENTS");
@@ -99,6 +140,8 @@ public partial class ExportVerification
         Check(editor.GetSelectedText() == "Ansar Allah", "the search button selects a named faction");
         await Capture("scenario-source-search");
         await ReplaceText(editor.Text.Replace("Ansar Allah", "Harbour council"));
+        await Click("HistoryFactionRecords");
+        await VerifyFactionSheet(menu, editor);
         await Click("HistoryConflicts");
         Check(file.ItemCount == 2 && path.Text.StartsWith("history/conflicts/"), "the conflicts folder contains both documents");
         file.Select(1);
@@ -130,6 +173,7 @@ public partial class ExportVerification
         Check(ScenarioManifestLoader.TryParseFile(manifest, out var saved, out _) &&
             saved.NeutralStart && saved.WorkshopFiles is null && saved.IsGenerated && saved.HistoryFolder == id && saved.World.Length == 0 &&
             File.ReadAllText(wars).Contains("Harbour conflict") && File.ReadAllText(factions).Contains("Harbour council") &&
+            ExampleTruce(File.ReadAllText(factions)) &&
             !File.Exists(Path.Combine(root, "scenarios", id, "world.json")), "the copy saves two edited source files without a world snapshot");
         await Capture("scenario-source-saved");
         await Click("WorkshopScenarios");

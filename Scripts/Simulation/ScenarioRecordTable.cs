@@ -7,25 +7,56 @@ using System.Text.Json.Nodes;
 
 namespace DealOrForce.Simulation;
 
+internal sealed record ScenarioRecord(ScenarioRecordTable Table, int Index, string Json, long Revision, int Day);
+internal readonly record struct ScenarioRecordLabel(int Index, string Title, string Search);
+internal sealed record ScenarioRecordBook(
+    IReadOnlyList<ScenarioRecordTable> Tables, bool NeutralStart,
+    Func<ScenarioRecordTable, int> Count, Func<ScenarioRecordTable, ScenarioRecordLabel[]> Rows,
+    Func<ScenarioRecordTable, int, ScenarioRecord> Read, Action<ScenarioRecord, string> Update);
+
 /// <summary>Fields that can change within one saved record without rebuilding
 /// the world graph. References and derived values stay with their owning system.</summary>
 internal sealed record ScenarioRecordField(string Key, ScenarioRecordField.Format Kind, double Min = 0, double Max = 0)
 {
-    internal enum Format { Text, Count, Fraction, Amount }
+    internal enum Format { Text, Count, Fraction, Amount, Optional, Relation, Tags }
+    internal static readonly string[] Relations = ["war", "truce", "peace"];
 
     internal string Title => Loc.Get($"scenario.record.field.{Key}");
 
     internal void Validate(JsonNode node)
     {
-        if (node is not JsonValue value) throw Invalid();
-        if (Kind == Format.Text)
+        switch (Kind)
         {
-            if (!value.TryGetValue<string>(out var text) || string.IsNullOrWhiteSpace(text) || text.Any(char.IsControl))
-                throw new InvalidDataException(Loc.Get("scenario.record.text"));
-            return;
+            case Format.Tags:
+                if (node is not JsonArray list || !list.All(IsTag))
+                    throw new InvalidDataException(Loc.Get("scenario.faction.tags"));
+                break;
+            case Format.Relation:
+                if (!Relations.Contains(StringValue(node)))
+                    throw new InvalidDataException(Loc.Get("scenario.faction.stance"));
+                break;
+            case Format.Text:
+            case Format.Optional:
+                var text = StringValue(node);
+                if (text.Any(char.IsControl) || (Kind == Format.Text && string.IsNullOrWhiteSpace(text)))
+                    throw new InvalidDataException(Loc.Get("scenario.record.text"));
+                break;
+            default:
+                ValidateNumber(node);
+                break;
         }
-        if (!value.TryGetValue<double>(out var number) || !double.IsFinite(number) || number < Min || number > Max)
-            throw Invalid();
+    }
+
+    private static bool IsTag(JsonNode item) => item is JsonValue tag && tag.TryGetValue<string>(out _);
+
+    private static string StringValue(JsonNode node) =>
+        node is JsonValue value && value.TryGetValue<string>(out var text) ? text
+            : throw new InvalidDataException(Loc.Get("scenario.record.text"));
+
+    private void ValidateNumber(JsonNode node)
+    {
+        if (node is not JsonValue value || !value.TryGetValue<double>(out var number)) throw Invalid();
+        if (!double.IsFinite(number) || number < Min || number > Max) throw Invalid();
         if (Kind == Format.Count && !value.TryGetValue<int>(out _)) throw Invalid();
     }
 
@@ -113,7 +144,8 @@ internal sealed record ScenarioRecordTable(string Key, string[] Countries, Scena
         void Ordered(string left, string right)
         {
             if (!changed.Contains(left) && !changed.Contains(right)) return;
-            if (row[left] is null || row[right] is null || row[left].GetValue<double>() <= row[right].GetValue<double>()) return;
+            if (row[left] is null || row[right] is null) return;
+            if (row[left].GetValue<double>() <= row[right].GetValue<double>()) return;
             throw new InvalidDataException(Loc.Format("scenario.record.order",
                 Loc.Get("scenario.record.field." + left), Loc.Get("scenario.record.field." + right)));
         }

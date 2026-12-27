@@ -7,16 +7,19 @@ namespace DealOrForce;
 
 public partial class ScenarioMapEditor
 {
-    private (Window Window, VBoxContainer Rows) EditorDialog(string id, string title, int width, int height)
+    private (Window Window, VBoxContainer Rows) EditorDialog(string id, string title, int width, int height) =>
+        EditorDialog(this, id, title, width, height);
+
+    private static (Window Window, VBoxContainer Rows) EditorDialog(Control owner, string id, string title, int width, int height)
     {
-        var viewport = GetViewportRect().Size;
+        var viewport = owner.GetViewportRect().Size;
         // Include the embedded title bar above the client size in the screen budget.
         var available = new Vector2I(Math.Max(1, (int)viewport.X - 40), Math.Max(1, (int)viewport.Y - 72));
-        var window = new Window { Name = id, Title = Loc.Get(title), Exclusive = true, Theme = Theme,
+        var window = new Window { Name = id, Title = Loc.Get(title), Exclusive = true, Theme = owner.Theme,
             Size = new Vector2I(Math.Min((int)Math.Clamp(InterfaceSkin.Metric("map_editor." + id + ".width", width), 460, 1800), available.X),
                 Math.Min((int)Math.Clamp(InterfaceSkin.Metric("map_editor." + id + ".height", height), 320, 1200), available.Y)),
             MinSize = new Vector2I(Math.Min(460, available.X), Math.Min(320, available.Y)) };
-        AddChild(window);
+        owner.AddChild(window);
         window.CloseRequested += () => { if (!window.HasMeta("draft_busy")) window.QueueFree(); };
         var surface = new PanelContainer(); window.AddChild(surface); surface.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         surface.AddThemeStyleboxOverride("panel", ScenarioEditorTheme.Surface("shell.background", "shell.border", 0));

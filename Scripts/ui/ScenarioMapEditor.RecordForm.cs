@@ -21,13 +21,16 @@ public partial class ScenarioMapEditor
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ExpandFill };
         private readonly VBoxContainer _fields = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         private readonly Dictionary<ScenarioRecordField, (LineEdit Input, string Initial)> _inputs = new();
+        private OptionButton _relation;
+        private int _originalStance;
         private string _initialJson, _message;
         private Button _switch;
         private Action _changed;
         internal int Current { get; private set; }
-        internal ScenarioMapDraft.StoredRow Source { get; private set; }
+        internal ScenarioRecord Source { get; private set; }
 
         internal bool Dirty => Source is not null && (_code.Visible ? _code.Text != _initialJson :
+            _relation is not null && _relation.Selected != _originalStance ||
             _inputs.Values.Any(pair => pair.Initial != pair.Input.Text));
 
         internal void Build(Container split, Action changed)
@@ -51,12 +54,13 @@ public partial class ScenarioMapEditor
             _code.TextChanged += Change;
         }
 
-        internal void Show(int current, ScenarioMapDraft.StoredRow source, string caption, bool neutral)
+        internal void Show(int current, ScenarioRecord source, string caption, bool neutral)
         {
             Source = source;
             Current = current;
             foreach (var child in _fields.GetChildren()) { _fields.RemoveChild(child); child.QueueFree(); }
             _inputs.Clear();
+            _relation = null;
             _code.Text = _initialJson = "";
             _title.Text = source is null ? Loc.Get("scenario.record.none") : caption;
             _switch.Visible = source is not null;
@@ -66,15 +70,17 @@ public partial class ScenarioMapEditor
             var data = ScenarioJsonFields.Object(source.Json);
             foreach (var field in source.Table.Fields)
             {
-                if (data[field.Key] is not JsonValue value) continue;
+                if (data[field.Key] is not JsonNode value) continue;
                 if (field.Key == "LimitedUntilDay" && data["Limited"]?.GetValue<bool>() != true) continue;
                 AddField(field, value);
             }
             _scroll.ScrollVertical = 0;
         }
 
-        private static string Help(ScenarioMapDraft.StoredRow source, bool neutral)
+        private static string Help(ScenarioRecord source, bool neutral)
         {
+            if (source.Table.Key == "Factions")
+                return Loc.Get(neutral ? "scenario.faction.neutral" : "scenario.faction.hint");
             if (neutral && source.Table.Key is "Wars" or "Organizations" or "Sponsorships" or "TradeRoutes" or
                 "LandArrangements" or "DealOffers" or "UltimatumPapers") return Loc.Get("scenario.record.neutral");
             return source.Table.Key == "TradeRoutes" ? Loc.Get("scenario.record.volatile") :
@@ -102,7 +108,7 @@ public partial class ScenarioMapEditor
             _changed();
         }
 
-        private void AddField(ScenarioRecordField field, JsonValue value)
+        private void AddField(ScenarioRecordField field, JsonNode value)
         {
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", 12);
@@ -112,12 +118,16 @@ public partial class ScenarioMapEditor
             title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             title.VerticalAlignment = VerticalAlignment.Center;
             row.AddChild(title);
-            var text = percent ? (value.GetValue<double>() * 100).ToString("0.####", Loc.Culture) : value.ToString();
+            if (field.Kind == ScenarioRecordField.Format.Relation) { RelationPicker(row, value.ToString()); return; }
+            var text = value is JsonArray list ? string.Join(", ", list.Select(v => v?.ToString())) :
+                percent ? (value.GetValue<double>() * 100).ToString("0.####", Loc.Culture) : value.ToString();
+            bool numeric = field.Kind is ScenarioRecordField.Format.Fraction or ScenarioRecordField.Format.Amount
+                or ScenarioRecordField.Format.Count;
             var edit = new LineEdit
             {
                 Name = "Record_" + field.Key, Text = text, CustomMinimumSize = new Vector2(146, 44),
                 SizeFlagsHorizontal = SizeFlags.ExpandFill, SelectAllOnFocus = true,
-                Alignment = field.Kind == ScenarioRecordField.Format.Text ? HorizontalAlignment.Left : HorizontalAlignment.Right
+                Alignment = numeric ? HorizontalAlignment.Right : HorizontalAlignment.Left
             };
             edit.AddThemeFontOverride("font", PresentationFonts.Tabular());
             row.AddChild(edit);
@@ -125,10 +135,24 @@ public partial class ScenarioMapEditor
             edit.TextChanged += _ => Change();
         }
 
+        private void RelationPicker(Container row, string value)
+        {
+            _relation = new OptionButton { Name = "Record_relation", FitToLongestItem = false,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(146, 44) };
+            foreach (var choice in ScenarioRecordField.Relations)
+                _relation.AddItem(Loc.Get("scenario.faction." + choice));
+            _originalStance = Array.IndexOf(ScenarioRecordField.Relations, value);
+            _relation.Select(_originalStance);
+            _relation.ItemSelected += _ => Change();
+            row.AddChild(_relation);
+        }
+
         internal string Read()
         {
             if (_code.Visible) return _code.Text;
             var next = ScenarioJsonFields.Object(Source.Json);
+            if (_relation is not null && _relation.Selected != _originalStance)
+                next["relation"] = ScenarioRecordField.Relations[_relation.Selected];
             foreach (var (field, entry) in _inputs)
             {
                 if (entry.Initial == entry.Input.Text) continue;
@@ -139,7 +163,15 @@ public partial class ScenarioMapEditor
 
         private static JsonNode ConvertValue(ScenarioRecordField field, string input)
         {
-            if (field.Kind == ScenarioRecordField.Format.Text) return JsonValue.Create(input);
+            if (field.Kind is ScenarioRecordField.Format.Text or ScenarioRecordField.Format.Optional)
+                return JsonValue.Create(input);
+            if (field.Kind == ScenarioRecordField.Format.Tags)
+            {
+                var tags = new JsonArray();
+                foreach (var tag in input.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    tags.Add(tag.ToUpperInvariant());
+                return tags;
+            }
             if (field.Kind == ScenarioRecordField.Format.Count)
             {
                 if (int.TryParse(input, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)) return JsonValue.Create(n);

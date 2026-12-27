@@ -37,15 +37,35 @@ public static class ScenarioHistory
     public const string BaseScenarioId = "2024";
 
     private sealed record Context(string Folder, string Root, IReadOnlyDictionary<string, string> Inherits,
-        ScenarioHistorySource.Binding Opening = null)
+        ScenarioHistorySource.Binding Opening = null, long Revision = 0)
     {
         public string Key { get; } = Folder + "|" + Root + "|" +
             string.Join(",", (Inherits ?? new Dictionary<string, string>()).OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Key + "=" + p.Value)) +
+            (Revision == 0 ? "" : "|revision=" + Revision) +
             (Opening is null ? "" : "|opening=" + Opening.Generation);
     }
 
     private static readonly Context BaseContext = new(BaseFolder, "", new Dictionary<string, string>());
     private static Context _active = BaseContext;
+
+    // Saving a package can change its files without changing any path. Keep the current
+    // campaign's context stable. Only the next load should select the new catalogues.
+    private static readonly Dictionary<string, long> WrittenPackages = new(
+        OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+    private static long _lastWrite;
+    internal static long Revision => _active.Revision;
+
+    internal static void PackageWritten(string root)
+    {
+        var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        lock (WrittenPackages) WrittenPackages[path] = ++_lastWrite;
+    }
+
+    private static long RevisionOf(string root)
+    {
+        if (string.IsNullOrEmpty(root)) return 0;
+        lock (WrittenPackages) return WrittenPackages.GetValueOrDefault(root);
+    }
 
     internal static Action Capture()
     {
@@ -69,7 +89,7 @@ public static class ScenarioHistory
         if (world.Manifest.WorkshopFiles is { } opening)
         {
             opening.ValidateOpening();
-            Activate(new(world.HistoryFolder, world.Root, world.Inherits, opening));
+            Activate(new(world.HistoryFolder, world.Root, world.Inherits, opening, RevisionOf(world.Root)));
         }
         else Use(world.HistoryFolder, world.Root, world.Inherits);
     }
@@ -125,7 +145,8 @@ public static class ScenarioHistory
             return;
         }
         Activate(new Context(folder, root,
-            inherits is null ? new Dictionary<string, string>() : new Dictionary<string, string>(inherits, StringComparer.OrdinalIgnoreCase)));
+            inherits is null ? new Dictionary<string, string>() : new Dictionary<string, string>(inherits, StringComparer.OrdinalIgnoreCase),
+            Revision: RevisionOf(root)));
     }
 
     /// <summary>

@@ -7,7 +7,6 @@ using System.Text.Json;
 using DealOrForce.Platform;
 using DealOrForce.Simulation;
 using Godot;
-using RowLabel = DealOrForce.Simulation.ScenarioMapDraft.RowLabel;
 
 namespace DealOrForce;
 
@@ -16,16 +15,20 @@ public partial class ScenarioMapEditor
     private void EditWorldRecords()
     {
         _map.FinishStroke();
-        var (window, rows) = EditorDialog("WorldRecords", "scenario.record.title", 1120, 682);
-        new RecordPanel(this, window).Build(rows);
+        OpenRecords(this, "scenario.record.title", Draft.WorldRecords(), RefreshStatus);
+    }
+
+    internal static void OpenRecords(Control owner, string title, ScenarioRecordBook book, Action changed)
+    {
+        var (window, rows) = EditorDialog(owner, "WorldRecords", title, 1120, 682);
+        new RecordPanel(book, window, changed).Build(rows);
         window.PopupCentered();
     }
 
-    private sealed class RecordPanel(ScenarioMapEditor editor, Window window)
+    private sealed class RecordPanel(ScenarioRecordBook book, Window window, Action saved)
     {
         private const int Page = 36;
-        private ScenarioMapDraft Draft => editor.Draft;
-        private ScenarioRecordTable Table => ScenarioRecordTable.All[_type.Selected];
+        private ScenarioRecordTable Table => book.Tables[_type.Selected];
         private readonly OptionButton _type = new() { Name = "RecordType", FitToLongestItem = false };
         private readonly LineEdit _filter = new() { Name = "RecordSearch", ClearButtonEnabled = true };
         private readonly ScrollContainer _scroll = new() { Name = "RecordScroll", SizeFlagsVertical = SizeFlags.ExpandFill,
@@ -34,7 +37,7 @@ public partial class ScenarioMapEditor
         private readonly Label _count = Caption("");
         private readonly Label _status = Caption("");
         private readonly RecordForm _form = new();
-        private RowLabel[] _rows, _matches;
+        private ScenarioRecordLabel[] _rows, _matches;
         private int _offset;
         private Button _prev, _next, _apply, _reset, _close;
         private bool _refreshing;
@@ -55,8 +58,8 @@ public partial class ScenarioMapEditor
         private void BuildIndex(VBoxContainer browser)
         {
             _type.CustomMinimumSize = _filter.CustomMinimumSize = new Vector2(0, 44);
-            foreach (var table in ScenarioRecordTable.All) _type.AddItem($"{table.Title}  ·  {Draft.RecordCount(table)}");
-            _type.Select(Math.Max(0, ScenarioRecordTable.All.ToList().FindIndex(t => Draft.RecordCount(t) > 0)));
+            foreach (var table in book.Tables) _type.AddItem($"{table.Title}  ·  {book.Count(table)}");
+            _type.Select(Math.Max(0, book.Tables.ToList().FindIndex(t => book.Count(t) > 0)));
             _filter.PlaceholderText = Loc.Get("scenario.record.filter");
             _type.ItemSelected += _ => Reload();
             _filter.TextChanged += _ => Filter();
@@ -103,7 +106,7 @@ public partial class ScenarioMapEditor
 
         private void Reload()
         {
-            _rows = Draft.SnapshotRows(Table);
+            _rows = book.Rows(Table);
             _filter.Text = "";
             Filter();
         }
@@ -138,8 +141,8 @@ public partial class ScenarioMapEditor
             _refreshing = true;
             var valid = current >= 0 && current < _matches.Length;
             var item = valid ? _matches[current] : default;
-            var source = valid ? Draft.ReadRecord(Table, item.Index) : null;
-            _form.Show(current, source, item.Title, Draft.NeutralStart);
+            var source = valid ? book.Read(Table, item.Index) : null;
+            _form.Show(current, source, item.Title, book.NeutralStart);
             for (var i = 0; i < _choices.Count; i++) _choices[i].SetPressedNoSignal(i + _offset == current && valid);
             _refreshing = false;
             Changed();
@@ -165,9 +168,9 @@ public partial class ScenarioMapEditor
             try
             {
                 var selected = _form.Source.Index;
-                Draft.UpdateRecord(_form.Source, _form.Read());
-                editor.RefreshStatus();
-                _rows = Draft.SnapshotRows(Table);
+                book.Update(_form.Source, _form.Read());
+                saved();
+                _rows = book.Rows(Table);
                 Filter(selected);
                 _status.Text = Loc.Get("scenario.record.applied");
             }

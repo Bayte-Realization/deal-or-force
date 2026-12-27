@@ -233,6 +233,7 @@ public static class ContentWorkbench
                 else File.Move(file.Temp, file.Target);
                 committed++;
             }
+            if (committed > 0) ScenarioHistory.PackageWritten(modRoot);
         }
         catch (Exception failure)
         {

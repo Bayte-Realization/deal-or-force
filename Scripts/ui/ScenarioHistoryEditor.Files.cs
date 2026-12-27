@@ -15,6 +15,7 @@ public partial class DealOrForceGame
         private OptionButton _file;
         private CodeEdit _editor;
         private HBoxContainer _location;
+        private Button _partyForms;
         private Label _path;
         private LineEdit _search;
         private string _current = "", _category = "", _shown = "", _raw = "";
@@ -36,6 +37,9 @@ public partial class DealOrForceGame
             _path.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             _path.ClipText = true;
             _location.AddChild(_path);
+            _partyForms = _game.ActionButton(Loc.Get("scenario.faction.open"), EditFactionRecords, _touch ? 236 : 218, Height);
+            _partyForms.Name = "HistoryFactionRecords";
+            _location.AddChild(_partyForms);
             _search = Field(_location, "HistorySourceSearch", Loc.Get("scenario.source.search"));
             _search.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
             _search.CustomMinimumSize = new Vector2(_touch ? 224 : 272, Height);
@@ -65,6 +69,29 @@ public partial class DealOrForceGame
             if (_texts.Visible) { ReadCaptions(); return true; }
             FlushText();
             return true;
+        }
+
+        private void EditFactionRecords()
+        {
+            if (!Flush() || _category != "factions") return;
+            try
+            {
+                var book = _draft.FactionRecords(_current);
+                ScenarioMapEditor.OpenRecords(_rows, "scenario.faction.title", book, () =>
+                {
+                    if (!Live) return;
+                    _changing = true;
+                    try
+                    {
+                        _editor.Text = _raw = _draft.Text(_current);
+                        _shown = _editor.Text;
+                        _editor.ClearUndoHistory();
+                    }
+                    finally { _changing = false; }
+                    Refresh();
+                });
+            }
+            catch (Exception ex) { Status(ex.Message, true); }
         }
 
         private void FlushText()
@@ -118,6 +145,7 @@ public partial class DealOrForceGame
             {
                 _file.Select(index);
                 _current = _selection[_category] = _paths[index];
+                _partyForms.Visible = _category == "factions" && !StructuredData.IsYaml(_current);
                 _path.Text = _path.TooltipText = _current;
                 _editor.Text = _raw = _draft.Text(_current);
                 _shown = _editor.Text;

@@ -22,6 +22,14 @@
 4. Для договора о торговле укажите срок и снижение пошлин двух сторон, например `0,25 / 0,75`. Пустой список импорта означает все товары. Срок 0 означает бессрочный договор. В стандартных правилах шаг равен 0,25.
 5. Если нужно изменить поля, которых нет в форме, откройте **К файлу**. В JSON редактор выделит нужную запись целиком. YAML редактируется в исходном виде. Предыдущая версия изменённого файла сохраняется рядом с расширением `.bak`.
 
+### Как изменить положение фракции
+
+1. В редакторе **Страна и история** откройте **Другие файлы → Фракции → Изменить фракции**. Нужен сценарий с фракциями, например обычный 2024 год. Нейтральный старт пропускает их создание.
+2. Найдите `GZA / ISR`. Выберите **Перемирие**, укажите 135 дней и нажмите **Применить к черновику**. Чтобы проверить новое начало, сохраните копию и запустите её. Для мира без срока выберите **Мир**.
+3. Через ту же форму меняются состав покровителей, санкции, зависимость, войска, население и даты. Теги перечисляйте через запятую. Для общей войны сначала установите мир с исходной страной. Если фракция поддерживает её в совместной войне, игра считает их союзниками.
+
+Форма меняет только указанные поля в существующей записи `history/factions/<id>/*.json`. Новую фракцию, контуры владений и составы сторон войны можно задать в исходном файле. Для YAML используйте текстовый редактор. Повторный запуск копии читает сохранённые правки, текущая партия остаётся прежней.
+
 ### Как изменить область или столицу
 
 В обычном или нейтральном 2024 году выберите `KOR` на вкладке **Страна**, затем **Области и столица**. Найдите Канвондо (`kr_42`). Попробуйте указать население `3187100`, грамотность `96`, инфраструктуру `4` и гражданскую промышленность `2`. Справа можно переименовать столицу и указать широту и долготу в градусах. Столица относится ко всей стране. Границы и владелец области сохранятся.
@@ -203,6 +211,14 @@ A file at `history/provinces/harbour/ownership.csv` uses standard IDs and the ga
 3. For **Military access** and **Embargo**, the arrow identifies who grants access or applies a restriction. Use a second entry for the opposite direction.
 4. Enter tariff cuts in country order, for example `0.25 / 0.75`. An empty import basket covers every good. A term of 0 is open-ended. The default tariff step is 0.25.
 5. **Open file** selects the relevant JSON row for edits beyond the form. YAML stays editable in the original document. The previous version of each replaced file is retained as a neighbouring `.bak`.
+
+### Change a faction’s opening status
+
+1. In **Country & history**, open **More files → Factions → Edit factions**. Choose a scenario with factions, such as the regular 2024 start. A neutral start skips faction creation.
+2. Search for `GZA / ISR`. Choose **Truce**, set 135 days and apply the change to your draft. Save the copy and start a new campaign to check it. For peace without a deadline, choose **Peace**.
+3. The form also covers patrons, sanctions, subject status, troops, population and dates. Separate country tags with commas. Set peace with the parent before adding a joint enemy. The game treats the two sides as allies when they fight together.
+
+The form updates only the fields you change in an existing `history/factions/<id>/*.json` entry. Use the source editor for new factions, territorial outlines, lists of combatants and YAML. Starting the same copy again picks up the changes. A running campaign keeps its original data.
 
 ### Edit a region or capital
 

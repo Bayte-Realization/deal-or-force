@@ -88,7 +88,7 @@ internal static class SnapshotRecordTests
         Check(loaded.ElapsedDays == 1 && loaded.SimulationFault.Length == 0, "the edited campaign plays a day");
     }
 
-    private static ScenarioMapDraft.StoredRow Row(ScenarioMapDraft draft, string key) =>
+    private static ScenarioRecord Row(ScenarioMapDraft draft, string key) =>
         draft.ReadRecord(ScenarioRecordTable.All.Single(t => t.Key == key), 0);
 
     private static void ChangeFirst(ScenarioMapDraft draft, string table, string key, JsonNode value)
@@ -97,7 +97,7 @@ internal static class SnapshotRecordTests
         draft.UpdateRecord(source, Change(source, key, value));
     }
 
-    private static string Change(ScenarioMapDraft.StoredRow source, string key, JsonNode value)
+    private static string Change(ScenarioRecord source, string key, JsonNode value)
     {
         var next = ScenarioJsonFields.Object(source.Json);
         next[key] = value;

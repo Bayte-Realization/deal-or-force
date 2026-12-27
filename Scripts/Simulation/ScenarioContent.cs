@@ -17,6 +17,7 @@ namespace DealOrForce.Simulation;
 public static class ScenarioContent
 {
     private static IReadOnlyList<string> _folders = Array.Empty<string>();
+    private static long _revision;
     private static bool _scenarioDecisions;
     private static bool _scenarioSubjects;
     private static bool _scenarioGovernments;
@@ -37,13 +38,15 @@ public static class ScenarioContent
     public static bool Use(IEnumerable<string> folders)
     {
         var next = folders is null ? Array.Empty<string>() : folders.Where(f => !string.IsNullOrWhiteSpace(f)).ToArray();
-        if (next.SequenceEqual(_folders, StringComparer.OrdinalIgnoreCase))
+        var revision = next.Length == 0 ? 0 : ScenarioHistory.Revision;
+        if (revision == _revision && next.SequenceEqual(_folders, StringComparer.OrdinalIgnoreCase))
         {
             // A saved edit can change the event files without moving the folder.
             RefreshEvents();
             return false;
         }
         _folders = next;
+        _revision = revision;
         ReloadCatalogs();
         return true;
     }
