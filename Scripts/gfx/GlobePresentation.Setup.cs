@@ -73,6 +73,13 @@ public sealed partial class GlobePresentation
 
     public void BindCampaign(Simulation.Campaign campaign)
     {
+        campaign.AccessGate.EnterWrite();
+        try { BindCampaignUnderWrite(campaign); }
+        finally { campaign.AccessGate.ExitWrite(); }
+    }
+
+    private void BindCampaignUnderWrite(Simulation.Campaign campaign)
+    {
         CancelPendingMapSelection();
         _campaign = campaign;
         // A mushroom cloud queued by the last world is not this world's weather: the queue is
@@ -80,11 +87,14 @@ public sealed partial class GlobePresentation
         if (EditorDraft is null) Simulation.NuclearDetonations.Clear();
         // A country picked in the last campaign is an id in somebody else's world.
         _mapModeSubjectId = -1;
-        if (!string.IsNullOrEmpty(_builtMapId) &&
-            !string.Equals(_builtMapId, Simulation.MapCatalog.ActiveMapId, StringComparison.Ordinal))
+        var differentPack = !string.IsNullOrEmpty(_builtMapId) &&
+            !string.Equals(_builtMapId, Simulation.MapCatalog.ActiveMapId, StringComparison.Ordinal);
+        if (_mapFailureReported || differentPack)
         {
             _mapTask = null;
-            _pendingMapResult = null;
+            ReleasePendingMap();
+            _mapFailureReported = false;
+            MapLoadingError = "";
             _mapApplied = false;
             _mapApplyStage = 0;
             _provinceTopology = null;
@@ -167,15 +177,9 @@ public sealed partial class GlobePresentation
             StartMapWorkerIfNeeded();
             return;
         }
-        if (!_mapApplied && _pendingMapResult is null && _mapTask is { IsCompletedSuccessfully: true })
+        if (!_mapApplied)
         {
-            _pendingMapResult = _mapTask.Result;
-            _mapApplyStage = 0;
-        }
-        if (!_mapApplied && _pendingMapResult is not null)
-        {
-            while (!_mapApplied && !_mapFailureReported && _pendingMapResult is not null)
-                ApplyPoliticalMapStage();
+            AdvanceMapUpload();
             return;
         }
 
@@ -192,7 +196,7 @@ public sealed partial class GlobePresentation
         // Nothing needs rebuilding. The raster is the same raster; what has to happen is
         // that this campaign is given it, in the state the scenario authored rather than the
         // state the last campaign left it in.
-        if (!_mapApplied || _provinceTopology is null) return;
+        if (_provinceTopology is null) return;
         _provinceTopology.RestoreAuthoredBorders();
         BindArmyTopology();
         ReconcileArmyMarkers(campaign);

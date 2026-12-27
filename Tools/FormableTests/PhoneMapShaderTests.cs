@@ -190,7 +190,7 @@ public static class PhoneMapShaderTests
         Check(full.Contains("floor(map_uv * id_size - vec2(0.5))", StringComparison.Ordinal) &&
               full.Contains("vec2 grid = uv * size - vec2(0.5);\n    vec2 base_cell = floor(grid);", StringComparison.Ordinal),
             "the block that is looked up is the one the rebuild would have read");
-        var boot = Source("Scripts", "gfx", "GlobePresentation.MapBuild.cs") + Source("Scripts", "gfx", "GlobePresentation.cs");
+        var boot = Source("Scripts", "gfx", "GlobePresentation.MapBuild.cs") + Source("Scripts", "gfx", "GlobePresentation.Upload.cs");
         Check(boot.Contains("MapIdBlocks.ReducedLayerFromProvinces(", StringComparison.Ordinal) &&
               boot.Contains("SetShaderParameter(\"id_block_ready\"", StringComparison.Ordinal),
             "reduced R8 boundary marks are built from province_ids + LUTs and uploaded as id_block_map");

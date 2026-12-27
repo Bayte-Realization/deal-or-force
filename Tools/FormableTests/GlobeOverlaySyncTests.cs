@@ -287,6 +287,8 @@ public static class GlobeOverlaySyncTests
     {
         var root = FindRepoRoot();
         var globeSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobePresentation.cs"));
+        var fencedSource = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobePresentation.Sync.cs"));
+        var uploadSource = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobePresentation.Upload.cs"));
         var bordersSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobePresentation.BordersAndOverlays.cs"));
         var militarySrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "MilitaryPresentation.cs"));
         var plateSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobePlateRepaint.cs"));
@@ -295,12 +297,13 @@ public static class GlobeOverlaySyncTests
         var frameSrc = File.ReadAllText(Path.Combine(root, "Scripts", "DealOrForceGame.Frame.cs"));
 
         var tryReadIdx = globeSrc.IndexOf("private bool TryBeginFrameRead(", StringComparison.Ordinal);
-        var syncIdx = globeSrc.IndexOf("private void SyncFencedWorldVisuals(", StringComparison.Ordinal);
-        var staggerIdx = globeSrc.IndexOf("private void StepStaggeredVisualPhase(", StringComparison.Ordinal);
-        Check(tryReadIdx > 0 && syncIdx > tryReadIdx && staggerIdx > syncIdx,
+        var syncIdx = fencedSource.IndexOf("private void SyncFencedWorldVisuals(", StringComparison.Ordinal);
+        var staggerIdx = fencedSource.IndexOf("private void StepStaggeredVisualPhase(", StringComparison.Ordinal);
+        Check(tryReadIdx > 0 && syncIdx > 0 && staggerIdx > syncIdx &&
+              globeSrc.Contains("SyncFencedWorldVisuals(snap, fencedCampaign);", StringComparison.Ordinal),
             "GlobePresentation locates TryBeginFrameRead and SyncFencedWorldVisuals blocks");
 
-        var tryReadBlock = globeSrc.Substring(tryReadIdx, syncIdx - tryReadIdx);
+        var tryReadBlock = globeSrc[tryReadIdx..globeSrc.IndexOf("public override void _Notification(", tryReadIdx, StringComparison.Ordinal)];
         var needsSyncIdx = globeSrc.IndexOf("internal bool NeedsFencedSync(", StringComparison.Ordinal);
         var needsUrgentIdx = globeSrc.IndexOf("internal bool NeedsUrgentFencedSync(", StringComparison.Ordinal);
         Check(needsSyncIdx > 0 && needsUrgentIdx > needsSyncIdx,
@@ -316,24 +319,35 @@ public static class GlobeOverlaySyncTests
             "NeedsFencedSync/TryBeginFrameRead remove 33ms polling (0.25s desktop / 0.40s mobile / 0.75s mobile at speeds 7-8 housekeeping) while advancing camera before fenced sync");
         Check(globeSrc.Contains("internal bool NeedsUrgentFencedSync(", StringComparison.Ordinal) &&
               globeSrc.Contains("internal void SyncWorldVisualsUnderReadLock(", StringComparison.Ordinal) &&
-              globeSrc.Contains("result.Frontier?.Dispose()", StringComparison.Ordinal),
+              uploadSource.Contains("result.Frontier?.Dispose()", StringComparison.Ordinal),
             "GlobePresentation exposes shared-lock helpers and disposes temporary startup frontier Images");
 
-        var syncBlock = globeSrc.Substring(syncIdx, staggerIdx - syncIdx);
+        var enter = uploadSource.IndexOf("!campaign.AccessGate.TryEnterFrameWrite()", StringComparison.Ordinal);
+        var install = uploadSource.IndexOf("BindArmyTopology();", StringComparison.Ordinal);
+        Check(enter > 0 && install > enter && uploadSource.IndexOf("finally { campaign.AccessGate.ExitWrite(); }",
+            StringComparison.Ordinal) > install && !uploadSource.Contains("TryEnterRead(250", StringComparison.Ordinal),
+            "map attachment cannot fall through to an unguarded write when a simulation worker is busy");
+        var syncBlock = fencedSource.Substring(syncIdx, staggerIdx - syncIdx);
         var refreshIdx = syncBlock.IndexOf("RefreshProvinceControllers();", StringComparison.Ordinal);
         var armyIdx = syncBlock.IndexOf("SyncArmyMarkers();", StringComparison.Ordinal);
         var paletteIdx = syncBlock.IndexOf("UpdateMapModePaletteIfNeeded();", StringComparison.Ordinal);
-        Check(refreshIdx > 0 && armyIdx > refreshIdx && paletteIdx > armyIdx,
+        var controls = syncBlock.IndexOf("SyncControlAndFront(world);", StringComparison.Ordinal);
+        var markers = syncBlock.IndexOf("SyncCombat(world, topology, interval);", StringComparison.Ordinal);
+        var routes = syncBlock.IndexOf("SyncRoutes(topology, interval);", StringComparison.Ordinal);
+        Check(refreshIdx > 0 && armyIdx > refreshIdx && paletteIdx > armyIdx &&
+              controls > 0 && markers > controls && routes > markers,
             "SyncFencedWorldVisuals paints live controllers and war fronts BEFORE updating armies, battles, and routes");
         var frontIdx = syncBlock.IndexOf("BuildFrontPreviewCore();", StringComparison.Ordinal);
         Check(frontIdx > refreshIdx && frontIdx < armyIdx &&
               syncBlock.Contains("_frontWarRevision = fencedCampaign.WarRevision;", StringComparison.Ordinal) &&
-              syncBlock.Contains("_lastCombatSyncHours = fencedCampaign.ElapsedHours;", StringComparison.Ordinal),
+              syncBlock.Contains("_lastCombatSyncHours = world.ElapsedHours;", StringComparison.Ordinal),
             "SyncFencedWorldVisuals rebuilds war fronts on WarRevision changes and stamps _lastCombatSyncHours");
 
-        Check(syncBlock.Contains("var phaseInterval = isMobileOrTouch ? 0.045 : 0.030;", StringComparison.Ordinal) &&
-              syncBlock.Contains("var armySyncInterval = isPausedNow ? 0.0 : (isMobileOrTouch ? 0.045 : 0.033);", StringComparison.Ordinal) &&
-              syncBlock.Contains("var routeInterval = isPausedNow ? 0.0 : (isMobileOrTouch ? 0.045 : 0.033);", StringComparison.Ordinal) &&
+        Check(MapOverlaySyncRules.PhaseInterval(true) == .045 && MapOverlaySyncRules.PhaseInterval(false) == .030 &&
+              MapOverlaySyncRules.CombatInterval(true, false) == .045 && MapOverlaySyncRules.CombatInterval(false, false) == .033 &&
+              MapOverlaySyncRules.CombatInterval(true, true) == 0 && MapOverlaySyncRules.CombatInterval(false, true) == 0 &&
+              syncBlock.Contains("MapOverlaySyncRules.CombatInterval(mobile, paused)", StringComparison.Ordinal) &&
+              syncBlock.Contains("MapOverlaySyncRules.PhaseInterval(mobile)", StringComparison.Ordinal) &&
               syncBlock.Contains("HydrateLockFreeMarkerStacks(fencedCampaign);", StringComparison.Ordinal) &&
               syncBlock.Contains("UpdateMilitaryPresentation(forceNow: desktopTopologyMoved);", StringComparison.Ordinal) &&
               syncBlock.Contains("InvalidateFlatCounterDensity()", StringComparison.Ordinal),

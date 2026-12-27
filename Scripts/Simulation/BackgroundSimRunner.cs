@@ -306,6 +306,28 @@ internal sealed class CampaignAccessGate
         }
     }
 
+    // Installing a prepared map changes province ownership, army locations and
+    // indexes. If another thread is using the world, retry on the next frame.
+    // EnterWrite also handles reentry and restores this thread's own reads.
+    internal bool TryEnterFrameWrite()
+    {
+        lock (_sync)
+        {
+            if (!IsWriterHeldByCurrentThread)
+            {
+                if (_writerActive)
+                {
+                    RequestReaderWindow();
+                    return false;
+                }
+                int ownReservation = GetDepth(this) > 0 ? 1 : 0;
+                if (_writeWaiters != 0 || _readers > ownReservation) return false;
+            }
+            EnterWrite();
+            return true;
+        }
+    }
+
     internal bool TryEnterBackgroundWrite()
     {
         lock (_sync)

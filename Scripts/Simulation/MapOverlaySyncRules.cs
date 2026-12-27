@@ -12,6 +12,9 @@ public static class MapOverlaySyncRules
     public const float RapidSweepAngleRad = 0.065f;
     public const float RapidZoomRatioDelta = 0.07f;
 
+    internal static double PhaseInterval(bool mobile) => mobile ? 0.045 : 0.030;
+    internal static double CombatInterval(bool mobile, bool paused) => paused ? 0 : mobile ? 0.045 : 0.033;
+
     public static float GlobeHorizonCosine(float globeRadius, float cameraDistance, float extraMargin)
     {
         if (!float.IsFinite(globeRadius) || globeRadius <= 0f) return 0f;

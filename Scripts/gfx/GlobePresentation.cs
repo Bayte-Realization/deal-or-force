@@ -1,8 +1,6 @@
-using static DealOrForce.TerritoryLabelLayout;
 using System;
 using System.Collections.Generic;
 using Godot;
-using SourceEarthData = DealOrForce.Simulation.WorldMapSource;
 
 namespace DealOrForce;
 
@@ -100,8 +98,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
     {
         if (_campaign is null) return false;
         ResetRevisionTrackingIfCampaignChanged(_campaign);
-        var isMobileOrTouch = Platform.PlatformProfile.Current?.IsTouchPrimary == true ||
-                              Platform.PlatformProfile.Current?.IsMobile == true;
+        var isMobileOrTouch = IsMobileMap;
         var snap = CurrentRenderSnapshot();
         var mapBehind = snap is { Version: > 0 } &&
                         (snap.MapRevision > _controlRevision || snap.MapRevision > _frontRevision || snap.WarRevision > _frontWarRevision);
@@ -115,8 +112,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
     {
         if (_campaign is null) return false;
         ResetRevisionTrackingIfCampaignChanged(_campaign);
-        var isMobileOrTouch = Platform.PlatformProfile.Current?.IsTouchPrimary == true ||
-                              Platform.PlatformProfile.Current?.IsMobile == true;
+        var isMobileOrTouch = IsMobileMap;
         var urgentCap = FencedSyncCap(isMobileOrTouch, fastSim);
         return MapRebuildPending || _sinceLastFencedSync >= urgentCap;
     }
@@ -129,10 +125,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
         AdvanceCameraForFrame(delta);
         AccumulateFencedSyncTimers(delta);
         var snap = CurrentRenderSnapshot();
-        var fastSim = snap is { Version: > 0 }
-            ? snap is { IsPaused: false, Speed: >= 7 }
-            : fencedCampaign is { IsPaused: false, Speed: >= 7 };
-        SyncFencedWorldVisuals(snap, fencedCampaign, fastSim);
+        SyncFencedWorldVisuals(snap, fencedCampaign);
         _lastFencedSyncFrame = frame;
     }
 
@@ -160,16 +153,21 @@ public sealed partial class GlobePresentation : SubViewportContainer
         campaign = _campaign;
         if (campaign is null) return true;
         ResetRevisionTrackingIfCampaignChanged(campaign);
-        var isMobileOrTouch = Platform.PlatformProfile.Current?.IsTouchPrimary == true ||
-                              Platform.PlatformProfile.Current?.IsMobile == true;
+        var isMobileOrTouch = IsMobileMap;
         var urgentCap = FencedSyncCap(isMobileOrTouch, fastSim);
         var rebuild = MapRebuildPending;
         var wantWindow = rebuild || _sinceLastFencedSync >= urgentCap;
-        var gate = campaign.AccessGate;
-        if (!wantWindow || !fastSim || frame != _mapReadMissFrame ||
-            !ReferenceEquals(gate, _mapReadMissGate) || !gate.HasReaderRequested)
-            return campaign.TryEnterRead(0, wantWindow);
+        if (wantWindow && fastSim && IsRepeatRead(campaign.AccessGate, frame))
+            return RetryFrameRead(campaign, rebuild);
+        return campaign.TryEnterRead(0, wantWindow);
+    }
 
+    private bool IsRepeatRead(Simulation.CampaignAccessGate gate, ulong frame) =>
+        frame == _mapReadMissFrame && ReferenceEquals(gate, _mapReadMissGate) && gate.HasReaderRequested;
+
+    private bool RetryFrameRead(Simulation.Campaign campaign, bool rebuild)
+    {
+        var gate = campaign.AccessGate;
         // Two misses in one frame must not look like two missed frames. Count
         // only failed retries, not reads that succeeded since the parent's miss.
         var eligible = _routineMapReadMiss && !rebuild && !gate.HasPriorityReaderRequested && !gate.HasWriteWaiter;
@@ -206,6 +204,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
         }
         if (what == NotificationExitTree)
         {
+            ReleasePendingMap();
             CancelPendingMapSelection();
             DisposeGpuMapCompute();
             _lastSelectedRegionLive = int.MinValue;
@@ -268,14 +267,16 @@ public sealed partial class GlobePresentation : SubViewportContainer
         // lift, then immediately discard it for the next gesture. Keep the
         // smaller target during a short re-grip and the end of inertial motion.
         if (active) _lastDragMsec = Time.GetTicksMsec();
-        else if (_touchDragRenderScaleActive && _mapApplied && !_externalViewportPaused &&
-                 (_isActivelyPanning || Time.GetTicksMsec() - _lastDragMsec < 180)) return;
+        else if (_touchDragRenderScaleActive && KeepScaleBetweenGestures()) return;
         if (active == _touchDragRenderScaleActive) return;
         _touchDragRenderScaleActive = active;
         _restRenderScale = active ? TouchDragScale(_baseRestRenderScale) : _baseRestRenderScale;
         if (active) LastTouchDragScale = _restRenderScale;
         if (IsInstanceValid(_viewport)) ApplyRenderScale();
     }
+
+    private bool KeepScaleBetweenGestures() =>
+        _mapApplied && !_externalViewportPaused && (_isActivelyPanning || Time.GetTicksMsec() - _lastDragMsec < 180);
 
     internal void AdvanceCameraForFrame(double delta)
     {
@@ -330,8 +331,25 @@ public sealed partial class GlobePresentation : SubViewportContainer
 
         AdvanceCameraForFrame(delta);
         FrameSeams.MapPart("camera");
-
         _turboRenderThisFrame = UpdateViewportRenderCadence(delta, fastSim);
+        AdvanceSkyAndGround(delta);
+        FrameSeams.MapPart("ground");
+        UpdateShaderZoomAndSurfaceState(delta);
+        SyncCameraLockedMapOverlays(delta, snap);
+        FrameSeams.MapPart("overlays");
+        if (_mapApplied) AdvanceArmyMotion((float)delta);
+        FrameSeams.MapPart("armies");
+        AdvanceTradeMotion(delta);
+        FrameSeams.MapPart("trade");
+        KeepCountryNamesInSpelling();
+        AccumulateFencedSyncTimers(delta);
+        TrySyncCurrentFrame(snap, fastSim);
+        FrameSeams.MapPart("world");
+        if (!_mapApplied) AdvanceMapUpload();
+    }
+
+    private void AdvanceSkyAndGround(double delta)
+    {
         _turboThrottledSkyDelta += delta;
         if (_turboRenderThisFrame)
         {
@@ -340,87 +358,47 @@ public sealed partial class GlobePresentation : SubViewportContainer
             UpdateSky(skyDelta);
             UpdateWorldGround(skyDelta);
         }
-        FrameSeams.MapPart("ground");
-        UpdateShaderZoomAndSurfaceState(delta);
-        SyncCameraLockedMapOverlays(delta, snap);
-        FrameSeams.MapPart("overlays");
+    }
 
-        if (_mapApplied &&
-            (_flatMap != _lastCounterScaleFlatMap ||
-             (_flatMap ? Mathf.Abs(_flatZoom - _lastCounterScaleFlatZoom) > 1e-4f
-                       : Mathf.Abs(ViewDistance - _lastCounterScaleDistance) > 1e-4f)))
+    private void AdvanceArmyMotion(float delta)
+    {
+        var zoom = _flatMap ? _flatZoom - _lastCounterScaleFlatZoom : ViewDistance - _lastCounterScaleDistance;
+        if (_flatMap != _lastCounterScaleFlatMap || Mathf.Abs(zoom) > 1e-4f)
         {
             _lastCounterScaleFlatMap = _flatMap;
             _lastCounterScaleDistance = ViewDistance;
             _lastCounterScaleFlatZoom = _flatZoom;
             UpdateCounterScale();
         }
+        if (!MilitaryMarkersEnabled) return;
+        _turboThrottledArmyDelta += delta;
+        if (!_turboRenderThisFrame && !_flatMap) return;
+        var step = MathF.Min(_turboThrottledArmyDelta, 0.25f);
+        _turboThrottledArmyDelta = 0f;
+        using (Simulation.SimProfiler.Measure("f:army motion")) UpdateArmyMarkerMotion(step);
+    }
 
-        if (MilitaryMarkersEnabled && _mapApplied)
-        {
-            _turboThrottledArmyDelta += (float)delta;
-            if (_turboRenderThisFrame || _flatMap)
-            {
-                var armyDelta = MathF.Min(_turboThrottledArmyDelta, 0.25f);
-                _turboThrottledArmyDelta = 0f;
-                using (Simulation.SimProfiler.Measure("f:army motion")) UpdateArmyMarkerMotion(armyDelta);
-            }
-        }
-
-        FrameSeams.MapPart("armies");
+    private void AdvanceTradeMotion(double delta)
+    {
         _turboThrottledTradeDelta += delta;
-        if (_turboRenderThisFrame || _flatMap)
-        {
-            var sailed = Math.Min(_turboThrottledTradeDelta, 0.25);
-            _turboThrottledTradeDelta = 0.0;
-            if (_mapApplied && _campaign is not null)
-            {
-                UpdateTradeTraffic(sailed);
-                SailMarkers((float)sailed);
-            }
-        }
+        if (!_turboRenderThisFrame && !_flatMap) return;
+        var step = Math.Min(_turboThrottledTradeDelta, 0.25);
+        _turboThrottledTradeDelta = 0.0;
+        if (!_mapApplied || _campaign is null) return;
+        UpdateTradeTraffic(step);
+        SailMarkers((float)step);
+    }
 
-        FrameSeams.MapPart("trade");
-        KeepCountryNamesInSpelling();
-        AccumulateFencedSyncTimers(delta);
-
-        var processFrame = Engine.GetProcessFrames();
-        if (_lastFencedSyncFrame != processFrame && TryBeginFrameRead(fastSim, processFrame, out var fencedCampaign))
+    private void TrySyncCurrentFrame(Simulation.CampaignRenderSnapshot snap, bool fastSim)
+    {
+        var frame = Engine.GetProcessFrames();
+        if (_lastFencedSyncFrame == frame || !TryBeginFrameRead(fastSim, frame, out var fencedCampaign)) return;
+        try
         {
-            try
-            {
-                SyncFencedWorldVisuals(snap, fencedCampaign, fastSim);
-                _lastFencedSyncFrame = processFrame;
-            }
-            finally
-            {
-                if (fencedCampaign is not null) fencedCampaign.ExitRead();
-            }
+            SyncFencedWorldVisuals(snap, fencedCampaign);
+            _lastFencedSyncFrame = frame;
         }
-
-        FrameSeams.MapPart("world");
-        if (!_mapApplied && _pendingMapResult is null && _mapTask is { IsCompletedSuccessfully: true })
-        {
-            _pendingMapResult = _mapTask.Result;
-            _mapApplyStage = 0;
-        }
-        else if (!_mapApplied && !_mapFailureReported && _mapTask is { IsFaulted: true })
-        {
-            _mapFailureReported = true;
-            var reason = _mapTask.Exception?.GetBaseException().Message ?? "unknown map-data error";
-            MapLoadingError = reason;
-            GD.PushError($"[dof] authored province map is required: {reason}");
-        }
-        if (!_mapApplied && !_mapFailureReported && _pendingMapResult is not null)
-        {
-            try { ApplyPoliticalMapStage(); }
-            catch (Exception exception)
-            {
-                _mapFailureReported = true;
-                MapLoadingError = exception.Message;
-                GD.PushError($"[dof] map upload failed: {exception}");
-            }
-        }
+        finally { fencedCampaign?.ExitRead(); }
     }
 
     private void UpdateShaderZoomAndSurfaceState(double delta)
@@ -452,412 +430,5 @@ public sealed partial class GlobePresentation : SubViewportContainer
             ApplyMapBorderStyle();
         }
         UpdateIce(delta);
-    }
-
-    private void SyncFencedWorldVisuals(Simulation.CampaignRenderSnapshot snap, Simulation.Campaign fencedCampaign, bool fastSim)
-    {
-        _sinceLastFencedSync = 0;
-        ServiceCounterFlags();
-        var heavyGpuUploadedThisFrame = PollPlateRepaint();
-        var fogViewer = FogOfWarActive && fencedCampaign?.Player is { IsHuman: true } ? fencedCampaign.Player.Id : -1;
-        if (_fogViewer != fogViewer) { _fogViewer = fogViewer; _lastMapModeDay = -100; _uploadedVisionRevision = -1; }
-        var fogViewerParam = FogOfWarActive && fencedCampaign?.Player is { IsHuman: true } ? fencedCampaign.Player.MapIndex : -1;
-        if (_cachedFogViewerParam != fogViewerParam)
-        {
-            _cachedFogViewerParam = fogViewerParam;
-            _globeMaterial?.SetShaderParameter("fog_viewer", fogViewerParam);
-        }
-        UpdateFogTint();
-        if (FogOfWarActive && _mapApplied && fencedCampaign?.Player is { IsHuman: true } && fencedCampaign.ProvinceMap is not null &&
-            (!heavyGpuUploadedThisFrame || _uploadedVisionRevision < 0))
-            UpdateFogVisibility();
-        var syncDelta = Math.Min(_pendingWorldDelta, 0.25);
-        _pendingWorldDelta = 0.0;
-        _labelRefreshTimer += syncDelta;
-        if (heavyGpuUploadedThisFrame)
-            RequestMapRedraw();
-        var worldDelta = Simulation.WorldCurses.Frozen(fencedCampaign) ? 0.0 : syncDelta;
-        _turboThrottledWeatherDelta += syncDelta;
-        _turboThrottledPulseDelta += worldDelta;
-        if (_turboRenderThisFrame || heavyGpuUploadedThisFrame)
-        {
-            var weatherDt = Math.Min(_turboThrottledWeatherDelta, 0.25);
-            var pulseDt = Math.Min(_turboThrottledPulseDelta, 0.25);
-            _turboThrottledWeatherDelta = 0.0;
-            _turboThrottledPulseDelta = 0.0;
-            using (new FrameSeams.Step("weather")) UpdateWeather(weatherDt);
-            using (new FrameSeams.Step("trade plan")) PlanTradeTraffic(worldDelta == 0.0 && syncDelta > 0.0);
-            using (new FrameSeams.Step("pulses")) UpdateEventPulses(pulseDt);
-        }
-        UpdateNuclearBlasts();
-        KeepAllowedProjection();
-        if (_mapApplied && fencedCampaign is not null && (_capitalRevision != fencedCampaign.CapitalRevision ||
-            _capitalDestroyedCount != fencedCampaign.DestroyedProvinces.Count))
-            using (new FrameSeams.Step("capitals")) BuildCapitalMarkers(fencedCampaign);
-
-        var isTouchPrimary = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
-        var isMobileOrTouch = isTouchPrimary || Platform.PlatformProfile.Current?.IsMobile == true;
-        var speedTopRunning = snap is { Version: > 0 }
-            ? snap is { IsPaused: false, Speed: >= 8 }
-            : fencedCampaign is { IsPaused: false, Speed: >= 8 };
-        var isPausedNow = snap is { Version: > 0 } ? snap.IsPaused : fencedCampaign?.IsPaused == true;
-        var phaseInterval = isMobileOrTouch ? 0.045 : 0.030;
-        if (_visualClock >= phaseInterval)
-        {
-            _visualClock = 0;
-            var phase = _visualPhase;
-            _visualPhase = (_visualPhase + 1) & 3;
-            var visualStep = Math.Min(_visualPhaseAccum[phase], 0.25);
-            _visualPhaseAccum[phase] = 0.0;
-            using (new FrameSeams.Step(phase switch { 0 => "fleets", 1 => "counters", 2 => "cities", _ => "labels" })) StepStaggeredVisualPhase(phase, visualStep);
-        }
-
-        var controllerUploadedThisFrame = false;
-        var mapChanged = _mapApplied && fencedCampaign is not null && _controlRevision != fencedCampaign.MapRevision;
-        var warChanged = _mapApplied && fencedCampaign is not null && _frontWarRevision != fencedCampaign.WarRevision;
-        var frontBehind = _mapApplied && fencedCampaign is not null &&
-                          (_frontGeometryDirty || warChanged || _frontRevision != fencedCampaign.MapRevision);
-        if (_mapApplied && fencedCampaign is not null && (mapChanged || frontBehind))
-        {
-            _controllerUploadTimer = 0;
-            if (mapChanged)
-            {
-                controllerUploadedThisFrame = true;
-                using (Simulation.SimProfiler.Measure("f:map paint")) RefreshProvinceControllers();
-            }
-            if (_frontGeometryDirty || warChanged || _frontRevision != fencedCampaign.MapRevision)
-            {
-                using (Simulation.SimProfiler.Measure("f:front preview")) BuildFrontPreviewCore();
-                _frontRevision = fencedCampaign.MapRevision;
-                _frontWarRevision = fencedCampaign.WarRevision;
-                _frontPreviewDeferred = false;
-            }
-        }
-        if (_frontPreviewDeferred && _mapApplied && fencedCampaign is not null)
-        {
-            _frontPreviewDeferred = false;
-            using (Simulation.SimProfiler.Measure("f:front preview")) BuildFrontPreviewCore();
-            _frontRevision = fencedCampaign.MapRevision;
-            _frontWarRevision = fencedCampaign.WarRevision;
-        }
-        if (IsInstanceValid(_frontPreview))
-        {
-            var showFront = MilitaryMarkersEnabled && _frontMesh.GetSurfaceCount() > 0;
-            if (_frontPreview.Visible != showFront) _frontPreview.Visible = showFront;
-        }
-
-        var armySyncInterval = isPausedNow ? 0.0 : (isMobileOrTouch ? 0.045 : 0.033);
-        var routeSelectionDirty = _routeFingerprint == int.MinValue;
-        var routeInterval = isPausedNow ? 0.0 : (isMobileOrTouch ? 0.045 : 0.033);
-        var desktopTopologyMoved = !isMobileOrTouch && (controllerUploadedThisFrame || warChanged);
-        var hoursChanged = fencedCampaign is not null && fencedCampaign.ElapsedHours != _lastCombatSyncHours;
-        var armyLockFreeFresh = fencedCampaign is not null &&
-            _lastLockFreeArmyHours == fencedCampaign.ElapsedHours &&
-            _lastLockFreeArmyMapRev == fencedCampaign.MapRevision &&
-            _lastLockFreeArmyFog == FogOfWarActive &&
-            _lastLockFreeArmyShownNation == ShownCountryId &&
-            _lastLockFreeArmyFlat == _flatMap &&
-            _lastLockFreeArmySelectionHash == CurrentSelectedArmyHash();
-        var combatDueDesktop = !isMobileOrTouch &&
-            (desktopTopologyMoved || isPausedNow ||
-             (hoursChanged && _militaryVisualAccumulator >= armySyncInterval) ||
-             _militaryVisualAccumulator >= armySyncInterval);
-        var armyDue = isMobileOrTouch ? _militaryVisualAccumulator >= armySyncInterval : combatDueDesktop;
-        if (MilitaryMarkersEnabled && _mapApplied && fencedCampaign is not null && (armyDue || desktopTopologyMoved))
-        {
-            _militaryVisualAccumulator = 0;
-            _lastCombatSyncHours = fencedCampaign.ElapsedHours;
-            if (_lastLockFreeArmyVersion <= 0)
-            {
-                if (!armyLockFreeFresh || desktopTopologyMoved)
-                {
-                    using (Simulation.SimProfiler.Measure("f:army sync")) SyncArmyMarkers();
-                    using (Simulation.SimProfiler.Measure("f:army look")) UpdateMilitaryPresentation(forceNow: desktopTopologyMoved);
-                    if (desktopTopologyMoved)
-                    {
-                        RefreshArmyMarkerVisibility();
-                        InvalidateFlatCounterDensity();
-                    }
-                }
-                else
-                {
-                    UpdateBattleMarkers(forceNow: false);
-                }
-            }
-            else
-            {
-                if (!armyLockFreeFresh || desktopTopologyMoved || _hydratedLockFreeArmyVersion != _lastLockFreeArmyVersion)
-                    using (new FrameSeams.Step("hydrate")) HydrateLockFreeMarkerStacks(fencedCampaign);
-                if (desktopTopologyMoved)
-                {
-                    RefreshArmyMarkerVisibility();
-                    InvalidateFlatCounterDensity();
-                }
-                using (new FrameSeams.Step("battles")) UpdateBattleMarkers(forceNow: false);
-            }
-            RequestMapRedraw();
-        }
-        if (IsInstanceValid(_battleRoot) && _battleRoot.Visible != MilitaryMarkersEnabled)
-            _battleRoot.Visible = MilitaryMarkersEnabled;
-        var routeDue = routeSelectionDirty || desktopTopologyMoved || _routeVisualAccumulator >= routeInterval;
-        if (routeDue)
-        {
-            _routeVisualAccumulator = 0;
-            using var routeStep = new FrameSeams.Step("routes");
-            using (Simulation.SimProfiler.Measure("f:routes")) UpdateRoutePreview();
-            using (Simulation.SimProfiler.Measure("f:sealift")) UpdateSeaLiftPreview();
-            using (Simulation.SimProfiler.Measure("f:supply lines")) UpdateSupplyLines();
-            using (Simulation.SimProfiler.Measure("f:strait crossings")) UpdateStraitCrossings();
-            RequestMapRedraw();
-        }
-        var labelInterval = isMobileOrTouch ? 0.45 : 0.25;
-        var gpuGateOk = !isMobileOrTouch || !heavyGpuUploadedThisFrame;
-        if (_mapApplied && fencedCampaign is not null &&
-            (_deferredLabelAnchors is not null || _labelTask is not null ||
-             (gpuGateOk && _labelRevision != fencedCampaign.MapRevision &&
-              (_labelRefreshTimer >= labelInterval || isPausedNow))))
-        {
-            if (_labelTask is null && _deferredLabelAnchors is null) _labelRefreshTimer = 0.0;
-            using (new FrameSeams.Step("label place"))
-            using (Simulation.SimProfiler.Measure("f:label place")) RefreshCountryLabelPlacement();
-        }
-        if (RegionIconsWanted || _badgePendingRedraw || AnyRegionBadgeActive())
-            using (new FrameSeams.Step("badges")) KeepRegionIcons(syncDelta);
-        if (fencedCampaign is not null && _mapMode is not (StrategicMapMode.Political or StrategicMapMode.Terrain or StrategicMapMode.Relief) &&
-            (!controllerUploadedThisFrame && !heavyGpuUploadedThisFrame || _lastMapModeDay <= -100))
-            UpdateMapModePaletteIfNeeded();
-    }
-
-    private void StepStaggeredVisualPhase(int phase, double visualStep)
-    {
-        switch (phase)
-        {
-            case 0:
-                UpdateMarkerVisibility(_capitalRoot, _capitalMarkers, ViewDistance <= 13.8f && Simulation.WorldLayers.On("capitals"), CityHorizon());
-                if (MilitaryMarkersEnabled)
-                    using (Simulation.SimProfiler.Measure("f:fleets")) UpdateFleetMarkers();
-                UpdateMarkerVisibility(_fleetRoot, _fleetMarkers, MilitaryMarkersEnabled && (_flatMap || ViewDistance <= 13.5f),
-                    _flatMap ? 0f : GlobeRadius / Math.Max(GlobeRadius, _camera.GlobalPosition.Length()) + .002f);
-                UpdateSupportPresentation(visualStep);
-                break;
-            case 1:
-                using (Simulation.SimProfiler.Measure("f:army vis"))
-                {
-                    RefreshArmyMarkerVisibility();
-                    UpdateCounterScale();
-                }
-                if (MilitaryMarkersEnabled)
-                {
-                    if (_flatMap)
-                        using (Simulation.SimProfiler.Measure("f:counter layout")) UpdateFlatCounterDensity();
-                    else
-                        using (Simulation.SimProfiler.Measure("f:surface layout")) UpdateSurfaceCounterDensity();
-                    LayoutSupportCounters();
-                }
-                break;
-            case 2:
-                UpdateCityLabels(visualStep);
-                if (CanRenderSettlements())
-                    UpdateSettlementModels(visualStep);
-                else if (SettlementBuildingCount > 0)
-                    HideSettlementModels();
-                break;
-            case 3:
-                using (Simulation.SimProfiler.Measure("f:labels"))
-                {
-                    UpdateCountryLabelVisibility(visualStep);
-                    UpdateRegionLabels(visualStep);
-                }
-                break;
-        }
-    }
-
-    /// <summary>
-    /// GPU uploads are deliberately split across frames during live play, and batched up to a
-    /// 12 ms per-frame budget while the loading screen covers the map so boot finishes in 1-2 frames.
-    /// </summary>
-    private void ApplyPoliticalMapStage()
-    {
-        var budgetWatch = LoadingInputBlocked ? System.Diagnostics.Stopwatch.StartNew() : null;
-        while (!_mapApplied && !_mapFailureReported && _pendingMapResult is not null)
-        {
-            var stage = _mapApplyStage;
-            var uploadStart = TraceMapEntry ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
-            ApplySinglePoliticalMapStage();
-            if (TraceMapEntry)
-            {
-                var work = System.Diagnostics.Stopwatch.GetElapsedTime(uploadStart);
-                GD.Print(FormattableString.Invariant($"FIRST_MAP_UPLOAD stage={stage} cpu_ms={work.TotalMilliseconds:F3}"));
-            }
-            if (!LoadingInputBlocked || _mapApplied || _pendingMapResult is null || stage >= 5)
-                break;
-            if (budgetWatch is { ElapsedMilliseconds: >= 12 })
-                break;
-        }
-    }
-
-    private void ApplySinglePoliticalMapStage()
-    {
-        var result = _pendingMapResult;
-        if (_mapApplyStage == 0) _mapUploadStartTicks = System.Diagnostics.Stopwatch.GetTimestamp();
-        switch (_mapApplyStage++)
-        {
-            case 0:
-            {
-                using var plate = Image.CreateFromData(MapWidth / PoliticalScale, MapHeight / PoliticalScale,
-                    false, Image.Format.Rgba8, result.PoliticalPixels);
-                plate.GenerateMipmaps();
-                _plateTexture = ImageTexture.CreateFromImage(plate);
-                _globeMaterial.SetShaderParameter("political_map", _plateTexture);
-                PlateApplied(result.PlateSource, result.PlateOwners);
-                result.PoliticalPixels = null;
-                _frontierAuthored = FrontierFieldWanted() && Platform.PlatformProfile.Current?.IsTouchPrimary != true
-                    ? result.FrontierAuthored : null;
-                result.FrontierAuthored = null;
-                ApplyFrontier(result.Frontier);
-                if (result.Frontier is not null) FrontierApplied(result.PlateOwners);
-                result.Frontier?.Dispose();
-                result.Frontier = null;
-                WakeGlobeRendering();
-                break;
-            }
-            case 1:
-            {
-                UploadProvinceLookupLuts(result.Provinces);
-                break;
-            }
-            case 2:
-            {
-                if (_packedLookups is null && result.ProvinceIds is not null)
-                {
-                    using var img = Image.CreateFromData(result.GpuMapWidth, result.GpuMapHeight, false, Image.Format.Rg8, result.ProvinceIds);
-                    UploadMapImage("province_ids", img);
-                    result.ProvinceIds = null;
-                }
-                break;
-            }
-            case 3:
-            {
-                if (_packedLookups is not null && result.ProvinceIds is not null)
-                {
-                    using var provinceImg = Image.CreateFromData(result.GpuMapWidth, result.GpuMapHeight, false, Image.Format.Rg8, result.ProvinceIds);
-                    UploadPackedIds(provinceImg);
-                    result.ProvinceIds = null;
-                }
-                _globeMaterial.SetShaderParameter("id_coarse", (float)MapWidth / result.GpuMapWidth);
-                if (result.IdBlockLayer is not null)
-                {
-                    using var blocks = Image.CreateFromData(result.IdBlockWidth, result.IdBlockHeight, false, Image.Format.R8, result.IdBlockLayer);
-                    UploadMapImage("id_block_map", blocks);
-                    _globeMaterial.SetShaderParameter("id_block_ready", 1f);
-                    GD.Print($"[map] boundary marks ({result.IdBlockWidth}x{result.IdBlockHeight}): {100.0 * System.MemoryExtensions.Count(System.MemoryExtensions.AsSpan(result.IdBlockLayer), (byte)255) / result.IdBlockLayer.Length:0.0}% one province, {100.0 * System.MemoryExtensions.Count(System.MemoryExtensions.AsSpan(result.IdBlockLayer), (byte)128) / result.IdBlockLayer.Length:0.0}% one country");
-                    result.IdBlockLayer = null;
-                }
-                WakeGlobeRendering();
-                break;
-            }
-            case 4:
-            {
-                _crossoverHydrology = null;
-                if (ReducedMap)
-                {
-                    result.HydrologyPixels = null;
-                    result.RiverCentrePixels = null;
-                    break;
-                }
-                using var img = Image.CreateFromData(result.GpuHydrologyWidth, result.GpuHydrologyHeight, false, Image.Format.R8, result.HydrologyPixels);
-                _globeMaterial.SetShaderParameter("hydrology_map", ImageTexture.CreateFromImage(img));
-                result.HydrologyPixels = null;
-                if (result.RiverCentrePixels is { } centre)
-                {
-                    using var lines = Image.CreateFromData(result.RiverTextureWidth, result.RiverTextureHeight,
-                        false, Image.Format.Rgba8, centre);
-                    _globeMaterial.SetShaderParameter("river_centre_map", ImageTexture.CreateFromImage(lines));
-                    _globeMaterial.SetShaderParameter("river_atlas_header_rows", result.RiverAtlasHeaderRows);
-                    var riverSourceW = result.RiverAtlasHeaderRows > 0 ? MapWidth : result.RiverTextureWidth;
-                    var riverSourceH = result.RiverAtlasHeaderRows > 0 ? MapHeight : result.RiverTextureHeight;
-                    _globeMaterial.SetShaderParameter("river_source_size", new Vector2(riverSourceW, riverSourceH));
-                    result.RiverCentrePixels = null;
-                }
-                WakeGlobeRendering();
-                break;
-            }
-            case 5:
-                ApplyTerrainPresentation(result.Provinces);
-                break;
-            default:
-                _provinceTopology = result.Provinces;
-                _paintedOwner = (ushort[])result.Provinces.ProvinceToNation.Clone();
-                _labelOwner = (ushort[])result.Provinces.ProvinceToNation.Clone();
-                TryStartGpuMapCompute(_provinceTopology, _plateShownOwners ?? _paintedOwner);
-                result.Provinces.RememberAuthoredBorders();
-                if (result.ProvinceRasterLoaded) GD.Print($"[dof] province data map loaded: {result.ProvinceSource}");
-                else GD.PushWarning($"[dof] province data map fallback: {result.ProvinceSource}");
-                GD.Print($"[dof] hydrology data source: {result.HydrologySource}");
-                if (_campaign is { } initCampaign && initCampaign.TryEnterRead(250, true))
-                {
-                    try
-                    {
-                        BindArmyTopology();
-                        ReconcileArmyMarkers(initCampaign);
-                        BuildCountryLabels(result.LabelAnchors);
-                        AdoptRegionLabelAnchors(result.RegionAnchors);
-                        AdoptRiverAnchors(result.RiverAnchors);
-                        result.RegionAnchors = null;
-                        result.RiverAnchors = null;
-                        BuildFrontPreview();
-                        RefreshProvinceControllers();
-                    }
-                    finally { initCampaign.ExitRead(); }
-                }
-                else
-                {
-                    BindArmyTopology();
-                    ReconcileArmyMarkers(_campaign);
-                    BuildCountryLabels(result.LabelAnchors);
-                    AdoptRegionLabelAnchors(result.RegionAnchors);
-                    AdoptRiverAnchors(result.RiverAnchors);
-                    result.RegionAnchors = null;
-                    result.RiverAnchors = null;
-                    BuildFrontPreview();
-                    RefreshProvinceControllers();
-                }
-                _pendingMapResult = null;
-                SourceEarthData.ReleaseDecodedGrids();
-                Simulation.LakeRegions.ReleaseWaterCache();
-
-                var gcWatch = System.Diagnostics.Stopwatch.StartNew();
-                if (!OperatingSystem.IsAndroid() && !OperatingSystem.IsIOS())
-                {
-                    try
-                    {
-                        System.Runtime.GCSettings.LargeObjectHeapCompactionMode =
-                            System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
-                        GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
-                    }
-                    catch (PlatformNotSupportedException)
-                    {
-                        GC.Collect();
-                    }
-                }
-                else
-                {
-                    try { GC.Collect(2, GCCollectionMode.Forced, blocking: true); }
-                    catch { GC.Collect(); }
-                }
-                gcWatch.Stop();
-                var uploadMs = _mapUploadStartTicks > 0
-                    ? (System.Diagnostics.Stopwatch.GetTimestamp() - _mapUploadStartTicks) * 1000.0 / System.Diagnostics.Stopwatch.Frequency
-                    : 0.0;
-                GD.Print($"[dof-boot] gpu_upload_ms={uploadMs:F0} gc_ms={gcWatch.Elapsed.TotalMilliseconds:F0}");
-                GD.Print($"[dof] map applied; managed heap {GC.GetTotalMemory(false) / (1024 * 1024):N0} MB");
-                GD.Print($"[dof] tactical province topology ready: {_provinceTopology.ProvinceCount:N0} land provinces, " +
-                         $"{_provinceTopology.RiverCrossingCount:N0} river crossings, {_riverAnchors.Count:N0} river labels");
-                _lastSelectedRegionLive = int.MinValue;
-                _lastSelectedRegionCampaign = null;
-                _lastSelectedRegionMap = null;
-                _mapApplied = true;
-                break;
-        }
     }
 }

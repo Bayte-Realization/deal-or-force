@@ -145,7 +145,7 @@ static class FrontierFieldTests
     private static void Shader()
     {
         var scripts = Path.Combine(GameDataLoader.DataFolder(), "..", "Scripts");
-        var globe = File.ReadAllText(Path.Combine(scripts, "gfx", "GlobePresentation.cs"));
+        var globe = File.ReadAllText(Path.Combine(scripts, "gfx", "GlobePresentation.Upload.cs"));
         var full = MapShaderSource.LoadFull();
         var plate = File.ReadAllText(Path.Combine(scripts, "gfx", "GlobePlateRepaint.cs"));
         Check(Regex.IsMatch(full, @"uniform\s+sampler2D\s+frontier_field\s*:\s*filter_linear_mipmap") &&

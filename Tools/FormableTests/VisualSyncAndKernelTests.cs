@@ -793,7 +793,7 @@ public static class VisualSyncAndKernelTests
         var syncSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobeLockFreeSync.cs"));
         var gpuSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GpuMapCompute.cs"));
         var plateSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobePlateRepaint.cs"));
-        var globeSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobePresentation.cs"));
+        var globeSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "GlobePresentation.Upload.cs"));
         var badgeSrc = File.ReadAllText(Path.Combine(root, "Scripts", "gfx", "SurfaceBattleBadge.cs"));
         Check(gameSrc.Contains("_globe?.SyncLockFreeWorldVisuals(_simRunner)", StringComparison.Ordinal) &&
               gameSrc.Contains("_simRunner.NotifyVisualFramePresented(", StringComparison.Ordinal),
