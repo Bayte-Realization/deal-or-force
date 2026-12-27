@@ -425,6 +425,8 @@ public static partial class Movements
                 Legitimacy = definition.Legitimacy
             };
             nation.Movement.ReadyOnDay["lifecycle_born"] = campaign.ElapsedDays;
+            if (existing is null) LandlessFinance.CloseBonds(nation);
+            else LandlessFinance.EndState(campaign, nation);
             if (existing is not null)
             {
                 nation.Treasury = definition.Treasury;

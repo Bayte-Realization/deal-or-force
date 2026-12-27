@@ -360,6 +360,8 @@ static class KinStatecraftTests
                 if (nation.Movement is not null && nation.Id != ours.Id) born = nation;
             Check(born is not null, "it exists as a movement");
             Check(born.Movement.Landless, "holding no ground, like every movement");
+            Check(born.DebtInitialized && !born.DebtMechanicActive && born.PublicDebt == 0,
+                "a new landless movement has no sovereign account even between finance weeks");
             Check(born.Movement.HeadquartersStateMapIndex == abroad.MapIndex, "with its headquarters in their region");
             Check(born.Movement.SponsoredBy.ContainsKey(ours.Id), "we pay for it");
             Check(born.Movement.RecognisedBy.Contains(ours.Id), "and recognise it");

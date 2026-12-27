@@ -45,7 +45,7 @@ public static class SovereignFinance
     /// <summary>Import an overdraft as already-incurred principal, without advancing the credit review.</summary>
     public static void NormalizeAccounts(Campaign c, Nation n)
     {
-        if (n.Landless)
+        if (LandlessFinance.CashOnly(c, n))
         {
             LandlessFinance.CloseBonds(n);
             return;
@@ -102,16 +102,17 @@ public static class SovereignFinance
 
     // Disabled mechanics keep the saved principal. An overdraft is additional exposure,
     // not an alternative value that hides the bonds issued before the switch was changed.
-    public static float Outstanding(Nation n) => n.Landless ? 0f : MathF.Max(0, n.PublicDebt) + MathF.Max(0, -n.Treasury);
+    public static float Outstanding(Nation n) => n.Landless && !n.DebtMechanicActive ? 0f :
+        MathF.Max(0, n.PublicDebt) + MathF.Max(0, -n.Treasury);
 
-    public static float Capacity(Campaign c, Nation n) => n.Landless ? 0f :
+    public static float Capacity(Campaign c, Nation n) => LandlessFinance.CashOnly(c, n) ? 0f :
         EconomyRulesHook.DebtCapacity(
             n.Gdp, c.Defines.DebtBaseCapacity, c.Defines.DebtConfidenceCapacity,
             n.CreditConfidence, NationalModifiers.Factor(n, "credit_capacity"));
 
     public static float AvailableCredit(Campaign c, Nation n)
     {
-        if (n.Landless || !c.FeatureEnabled("public_debt") || n.DebtCondition >= DebtCondition.Default || InWorkoutYear(c, n)) return 0;
+        if (LandlessFinance.CashOnly(c, n) || !c.FeatureEnabled("public_debt") || n.DebtCondition >= DebtCondition.Default || InWorkoutYear(c, n)) return 0;
         return EconomyRulesHook.AvailableCredit(
             Capacity(c, n), n.PublicDebt, n.Gdp,
             c.Defines.DebtWeeklyIssueShare, n.DebtIssuedWeekly);
@@ -129,7 +130,7 @@ public static class SovereignFinance
 
     public static void Settle(Campaign c, Nation n, float balance, float interest)
     {
-        if (n.Landless)
+        if (LandlessFinance.CashOnly(c, n))
         {
             LandlessFinance.SettleCash(n, balance);
             return;
@@ -282,7 +283,7 @@ public static class SovereignFinance
 
     public static bool StartRestructuring(Campaign c, Nation n)
     {
-        if (n.Landless || !c.FeatureEnabled("public_debt") || n.DebtCondition is not (DebtCondition.Default or DebtCondition.Insolvent) ||
+        if (LandlessFinance.CashOnly(c, n) || !c.FeatureEnabled("public_debt") || n.DebtCondition is not (DebtCondition.Default or DebtCondition.Insolvent) ||
             c.ElapsedDays - n.DebtRestructuringLastDay < WorkoutDays) return false;
         n.DebtCondition = DebtCondition.Restructuring; n.DebtRestructuringProgress = 0;
         n.CreditConfidence = MathF.Min(n.CreditConfidence, .25f);

@@ -6,6 +6,11 @@ namespace DealOrForce.Simulation;
 /// <summary>After the last territorial transfer, a movement has a cash fund but no sovereign issuer.</summary>
 internal static class LandlessFinance
 {
+    // A movement may have just acquired a province while its political
+    // transition is still pending. Occupation alone never changes ownership.
+    internal static bool CashOnly(Campaign campaign, Nation nation) =>
+        nation.Landless && (campaign?.ProvinceMap is null || !campaign.HasOwnedLand(nation));
+
     internal static void EndState(Campaign campaign, Nation nation)
     {
         if (!nation.Landless) return;
@@ -20,7 +25,7 @@ internal static class LandlessFinance
         var ended = new HashSet<int>();
         foreach (var nation in campaign.Nations)
         {
-            if (!nation.Landless || campaign.HasOwnedLand(nation)) continue;
+            if (!CashOnly(campaign, nation)) continue;
             CloseBonds(nation);
             ended.Add(nation.Id);
         }

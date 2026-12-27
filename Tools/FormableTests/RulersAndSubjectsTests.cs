@@ -611,8 +611,18 @@ static class RulersAndSubjectsTests
             $"adjacent micro-clients are mergeable ({mergeRefusal})");
         Check(mergePrice > 0f, "consolidating two administrations has a political price");
         var mergeBefore = conqueror.PoliticalPoints;
+        mergeKeep.FoundedCultures.Add("keeper_fixture");
+        mergeAbsorb.FoundedCultures.Add("absorbed_fixture");
+        DemographyCatalog.Declare(mergeKeep.Tag, mergeKeep.FoundedCultures);
         Check(SubjectBlocs.Merge(c, conqueror, mergeKeep, mergeAbsorb, out var mergeFeedback),
             $"subject consolidation executes ({mergeFeedback})");
+        Check(DemographyCatalog.IsPrimary(mergeKeep.Tag, "keeper_fixture") &&
+            DemographyCatalog.IsPrimary(mergeKeep.Tag, "absorbed_fixture"),
+            "both peoples are primary immediately, before any reload");
+        var mergedPeoples = DemographyCatalog.PrimaryCultures(mergeKeep.Tag).ToArray();
+        c.DeclareFoundedPeoples();
+        Check(mergedPeoples.SequenceEqual(DemographyCatalog.PrimaryCultures(mergeKeep.Tag)),
+            "rebuilding the catalogue after consolidation is idempotent");
         Check(mergeBefore - conqueror.PoliticalPoints >= mergePrice - 0.01f,
             "subject consolidation deducts the quoted political points");
         Check(!mergeAbsorb.IsSubject && c.Fallen.Contains(mergeAbsorb.Id) && !c.HasOwnedLand(mergeAbsorb),

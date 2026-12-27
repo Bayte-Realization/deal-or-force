@@ -546,6 +546,8 @@ public static class KinStatecraft
             Cadres = cadres,
             Legitimacy = campaign.Defines.KinProxyLegitimacy
         };
+        // AddNation opens a sovereign account before it knows how this actor was founded.
+        LandlessFinance.CloseBonds(born);
         foreach (var people in peoples) born.Movement.Peoples.Add(people);
         born.Movement.Homeland.Add(region.Id);
         born.Movement.Support[region.MapIndex] = M.Clamp01(share * campaign.Defines.KinProxySupportSeed);

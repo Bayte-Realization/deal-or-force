@@ -28,6 +28,13 @@ internal static class LandlessFinanceTests
         c.SetFeature("public_debt", true);
         c.Homelands[former.Id] = new() { refuge.MapIndex };
         SovereignFinance.NormalizeAccounts(c);
+        host.Movement = new MovementState { Landless = true };
+        host.PublicDebt = 1.25f;
+        SovereignFinance.NormalizeAccounts(c, host);
+        Check(c.HasOwnedLand(host) && host.DebtMechanicActive && SovereignFinance.Outstanding(host) == 1.25f,
+            "a stale movement flag does not discharge a territorial state");
+        host.PublicDebt = 0;
+        host.Movement = null;
         former.PublicDebt = 12.79f;
         former.DebtArrears = .08f;
         former.PaymentArrears = .04f;

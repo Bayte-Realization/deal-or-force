@@ -117,6 +117,9 @@ public static class SubjectBlocs
     public static string MergeKey(Nation keep, Nation absorb) =>
         "subject_merge/" + (keep?.Id ?? -1) + "/" + (absorb?.Id ?? -1);
 
+    private static IReadOnlyList<string> RepresentedCultures(Nation nation) =>
+        nation.FoundedCultures.Count > 0 ? nation.FoundedCultures : DemographyCatalog.PrimaryCultures(nation.Tag);
+
     public static bool Merge(Campaign campaign, Nation owner, Nation keep, Nation absorb, out string feedback)
     {
         feedback = "";
@@ -134,7 +137,8 @@ public static class SubjectBlocs
         var absorbManpower = absorb.ManpowerReserve;
         var absorbConverted = absorb.ConvertedCivilianUnits;
         var absorbLines = absorb.ProductionLines.Where(line => line is not null).ToList();
-        var absorbCultures = absorb.FoundedCultures.ToList();
+        var mergedCultures = RepresentedCultures(keep).Concat(RepresentedCultures(absorb))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         var absorbTechnologies = absorb.Technologies.ToList();
         var absorbResearch = absorb.ResearchProgress.ToList();
         var absorbChildren = campaign.Nations.Where(nation => nation.AnswersTo(absorb.Id)).ToArray();
@@ -155,8 +159,11 @@ public static class SubjectBlocs
             else existing.Units = (int)Math.Min(int.MaxValue, (long)existing.Units + line.Units);
         }
         absorb.ProductionLines.Clear();
-        foreach (var culture in absorbCultures)
-            if (!keep.FoundedCultures.Contains(culture, StringComparer.OrdinalIgnoreCase)) keep.FoundedCultures.Add(culture);
+        // Saves rebuild primary cultures from FoundedCultures. The running
+        // campaign must see exactly those peoples from the merger day.
+        keep.FoundedCultures.Clear();
+        keep.FoundedCultures.AddRange(mergedCultures);
+        DemographyCatalog.Declare(keep.Tag, keep.FoundedCultures);
         foreach (var technology in absorbTechnologies)
             if (!keep.Technologies.Contains(technology)) keep.Technologies.Add(technology);
         foreach (var progress in absorbResearch)
