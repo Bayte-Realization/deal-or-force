@@ -80,6 +80,9 @@ public partial class ExportVerification
                 game.VerificationResetArmyOrdersPanel();
                 await Wait(.22);
                 var before = CampaignFingerprint.Of(world);
+                if (size.X == 1280 && Platform.PlatformProfile.Current?.IsTouchPrimary == true &&
+                    System.Environment.GetEnvironmentVariable("DOF_ORDER_SHELL") == "classic")
+                    await VerifyTouchFigures(game, language);
                 game.VerificationPickOrderUnits(units);
                 await Wait(.2);
                 await VerifyActivityRows(game, units, language + "-" + size.X);
@@ -155,6 +158,30 @@ public partial class ExportVerification
                 await VerifyRosterChoice(game, own.Take(3).ToArray());
             }
         }
+    }
+
+    private async Task VerifyTouchFigures(DealOrForceGame game, string language)
+    {
+        var top = game.FindChild("CampaignTopBar", true, false) as Control;
+        var more = game.FindChild("HudMoreFigures", true, false) as Button;
+        var drawer = game.FindChild("HudResourceDrawer", true, false) as Control;
+        Check(top is not null && top.IsVisibleInTree() && top.Size.Y <= 108,
+            $"classic touch figures in one line {language} {top?.GetGlobalRect()}");
+        Check(more is not null && VisibleWithoutScroll(more) && more.Size.Y >= 44 && drawer is { Visible: false },
+            $"extra figures have a visible touch target {language} {more?.GetGlobalRect()}");
+        if (more is null || drawer is null || !more.IsVisibleInTree()) return;
+        await PressRosterTarget(more, "more figures", screenTap: true);
+        await Wait(.25);
+        var cells = game.FindChildren("HudStat_*", "Control", true, false).Cast<Control>().ToArray();
+        int extra = cells.Count(drawer.IsAncestorOf);
+        Check(extra > 0 && more.Text == Loc.Format("hud.stats.more", extra) && VisibleWithoutScroll(drawer),
+            $"extra figures stay open and fit {language} {drawer.GetGlobalRect()} extra={extra}");
+        Check(cells.Length == 12 && cells.All(VisibleWithoutScroll) &&
+            cells.All(a => cells.All(b => a == b || !a.GetGlobalRect().Intersects(b.GetGlobalRect()))),
+            $"all twelve figures are readable {language} visible={cells.Count(VisibleWithoutScroll)} of {cells.Length}");
+        await Capture("touch-figures-" + language);
+        await PressRosterTarget(more, "close figures", screenTap: true);
+        Check(!drawer.Visible, "one touch returns to the map");
     }
 
     private async Task CheckEntireRoster(DealOrForceGame game, Army[] own)

@@ -216,7 +216,7 @@ public partial class DealOrForceGame
         // which form the click opens. Reading either form does not write the campaign.
         // It stands at the end of the figures it changes, not among the clock's buttons, where a
         // clipped caption left a thin empty button the owner kept asking about.
-        _hudFiguresButton = ActionButton("hud.figures.brief", ToggleHudFigures, 0, 28);
+        _hudFiguresButton = ActionButton("hud.figures.brief", ToggleHudFigures, 0, ArmyTouch ? 44 : 28);
         _hudFiguresButton.Name = "HudFiguresForm";
         _hudFiguresButton.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         StyleHudButton(_hudFiguresButton, false);

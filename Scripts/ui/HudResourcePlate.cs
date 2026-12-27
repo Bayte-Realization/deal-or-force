@@ -29,18 +29,18 @@ internal static class HudResourcePlate
 
     internal enum State { None, Ok, Warning, Bad }
 
-    /// <summary>
-    /// True on a narrow screen (a phone): the plate then keeps `hud.resource_slots_narrow` figures and
-    /// the rest wait behind "…". On a desktop every figure stands on the plate - the owner's friend
-    /// called the drawer fine for Android and poor everywhere else. Set by the interface each layout.
-    /// </summary>
-    internal static bool Narrow;
+    // Measure what is left beside the clock. A 1280-wide touch canvas can
+    // have fewer than 820 available pixels even when the screen is wider.
+    internal static bool UseDrawer(float width, float room, bool touch) =>
+        width < InterfaceSkin.Metric("hud.resource_drawer_below", 1100f) ||
+        touch && room < InterfaceSkin.Metric("hud.resource_touch_room", 1360f);
 
     /// <summary>How many figures the plate carries of its own, before borrowed and troubled ones.</summary>
-    internal static int Slots => (int)Math.Clamp(Finite(InterfaceSkin.Metric(Narrow ? "hud.resource_slots_narrow" : "hud.resource_slots", 5f), 5f), 1f, 12f);
+    internal static int Slots(bool narrow) => (int)Math.Clamp(Finite(InterfaceSkin.Metric(
+        narrow ? "hud.resource_slots_narrow" : "hud.resource_slots", 5f), 5f), 1f, 12f);
 
     /// <summary>The plate's own figures, in the order the data gives them.</summary>
-    internal static List<string> Primary(IReadOnlyList<string> topStats)
+    internal static List<string> Primary(IReadOnlyList<string> topStats, bool narrow = false)
     {
         var ranked = new List<(float Place, int Index, string Stat)>();
         for (var index = 0; index < topStats.Count; index++)
@@ -49,7 +49,7 @@ internal static class HudResourcePlate
             if (place > 0f) ranked.Add((place, index, topStats[index]));
         }
         return ranked.OrderBy(entry => entry.Place).ThenBy(entry => entry.Index)
-            .Take(Slots).Select(entry => entry.Stat).ToList();
+            .Take(Slots(narrow)).Select(entry => entry.Stat).ToList();
     }
 
     /// <summary>
@@ -60,9 +60,9 @@ internal static class HudResourcePlate
     /// `campaign.top_stats`, behind "…". Nothing is lost: plate and drawer together are every figure.
     /// </summary>
     internal static (List<string> Plate, List<string> Drawer) Arrange(IReadOnlyList<string> topStats,
-        IEnumerable<string> borrowed, IEnumerable<string> troubled)
+        IEnumerable<string> borrowed, IEnumerable<string> troubled, bool narrow = false)
     {
-        var plate = Primary(topStats);
+        var plate = Primary(topStats, narrow);
         var extra = new HashSet<string>(borrowed ?? Array.Empty<string>(), StringComparer.Ordinal);
         extra.UnionWith(troubled ?? Array.Empty<string>());
         foreach (var stat in topStats)

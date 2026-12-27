@@ -18,6 +18,8 @@ public partial class DealOrForceGame
 
     private void LayoutHudReadability()
     {
+        if (_hudResourceDrawer is { Visible: true }) _hudResourceDrawer.Hide();
+        ArrangeResourcePlate();
         ResolveHudFigures();
         PlaceHudChrome();
     }
@@ -48,7 +50,7 @@ public partial class DealOrForceGame
         var plan = Simulation.ResponsiveHudLayout.Clock(
             System.Math.Min(available, windowWidth), windowWidth, longWidth, briefWidth,
             _hudAskLong, _hudAskBrief,
-            Ui.Metric("hud.two_row_below", 1600),
+            _hudUsesDrawer && ArmyTouch ? 1f : Ui.Metric("hud.two_row_below", 1600),
             Ui.Metric("hud.second_row_height", 52),
             Ui.Metric("hud.brief_row_height", 32));
         // Figures that have a row of their own have the bar's whole width: they keep the long form,
@@ -195,10 +197,11 @@ public partial class DealOrForceGame
         {
             if (stat?.Box is null || !GodotObject.IsInstanceValid(stat.Box)) continue;
             var movement = stat.Delta?.GetParent() as Control;
-            if (longForm)
+            bool inDrawer = stat.Box.GetParent() == _hudDrawerRow;
+            if (longForm || inDrawer)
             {
                 if (movement is not null) movement.Visible = true;
-                stat.Box.CustomMinimumSize = new Vector2(ResourceCellWidth(false), 0);
+                stat.Box.CustomMinimumSize = new Vector2(inDrawer ? DrawerCellWidth() : ResourceCellWidth(false), 0);
                 if (stat.Value is not null && stat.Exact.Length > 0)
                     stat.Value.TooltipText = Ui.Tip(stat.Exact);
                 if (stat.Delta is not null)

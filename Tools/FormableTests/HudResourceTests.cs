@@ -4,17 +4,13 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using DealOrForce.Simulation;
+using static DealOrForce.HudResourcePlate;
 
 /// <summary>
 /// Step 2 of docs/INTERFACE_BUILD_PLAN_2026_11_15_RU.md: the flag on its mount and one plate of
 /// resources at the top left.
 ///
-/// The plate's rules live in Scripts/ui/HudResourcePlate.cs, which this project does not compile
-/// (it is game code beside Godot controls); they read nothing but skin metrics, so this test reads
-/// the same metrics with the same rule copied below, and a source check keeps the two in step:
-/// each copied member must match the game's word for word, so a change to the game's rule fails
-/// the test instead of passing on a stale copy.
-///
+/// The suite exercises the same skin-driven rules used in the live HUD.
 /// What it pins: all twelve figures of `campaign.top_stats` stay reachable (five on the plate, seven
 /// behind "…"); thresholds give the right state token exactly at their boundaries; `hud.top` and
 /// `hud.flag_mount` resolve and the mount is a plaque, not a shield; every figure the observer and the
@@ -29,9 +25,6 @@ static class HudResourceTests
         Console.WriteLine("PASS hud resources: " + label);
     }
 
-    private const string PrimaryPrefix = "hud.top_stats.primary.";
-    private const string StatePrefix = "hud.stat_state.";
-
     private static string Repo => Path.GetFullPath(Path.Combine(GameDataLoader.DataFolder(), ".."));
     private static string Source(string relative) => File.ReadAllText(Path.Combine(Repo, relative));
 
@@ -44,78 +37,11 @@ static class HudResourceTests
             States();
             Layout();
             BorrowedFiguresStayOnThePlate();
-            RulesInStep();
+            CheckHudBindings();
             HealthyStart();
         }
         finally { InterfaceSkin.ResetCatalog(); }
     }
-
-    // ---- the rule, as Scripts/ui/HudResourcePlate.cs writes it ------------------------------
-    // Copied verbatim, method by method: RulesInStep compares each body below with the game's
-    // (comments and spacing aside), so a change to the game's rule fails here until the copy -
-    // and with it every check that runs on the copy - is brought along.
-
-    private static bool Narrow;
-
-    private static int Slots => (int)Math.Clamp(Finite(InterfaceSkin.Metric(Narrow ? "hud.resource_slots_narrow" : "hud.resource_slots", 5f), 5f), 1f, 12f);
-
-    private static List<string> Primary(IReadOnlyList<string> topStats)
-    {
-        var ranked = new List<(float Place, int Index, string Stat)>();
-        for (var index = 0; index < topStats.Count; index++)
-        {
-            var place = Finite(InterfaceSkin.Metric(PrimaryPrefix + topStats[index], 0f), 0f);
-            if (place > 0f) ranked.Add((place, index, topStats[index]));
-        }
-        return ranked.OrderBy(entry => entry.Place).ThenBy(entry => entry.Index)
-            .Take(Slots).Select(entry => entry.Stat).ToList();
-    }
-
-    private static (List<string> Plate, List<string> Drawer) Arrange(IReadOnlyList<string> topStats,
-        IEnumerable<string> borrowed, IEnumerable<string> troubled)
-    {
-        var plate = Primary(topStats);
-        var extra = new HashSet<string>(borrowed ?? Array.Empty<string>(), StringComparer.Ordinal);
-        extra.UnionWith(troubled ?? Array.Empty<string>());
-        foreach (var stat in topStats)
-            if (extra.Contains(stat) && !plate.Contains(stat)) plate.Add(stat);
-        var drawer = topStats.Where(stat => !plate.Contains(stat)).ToList();
-        return (plate, drawer);
-    }
-
-    private enum State { None, Ok, Warning, Bad }
-
-    private static State StateOf(string stat, double value, double gdp, double population)
-    {
-        var prefix = StatePrefix + stat;
-        var warn = InterfaceSkin.Metric(prefix + ".warn", float.NaN);
-        var bad = InterfaceSkin.Metric(prefix + ".bad", float.NaN);
-        if (!float.IsFinite(warn) || !float.IsFinite(bad) || !double.IsFinite(value)) return State.None;
-        if (InterfaceSkin.Metric(prefix + ".per_gdp", 0f) > 0f)
-        {
-            if (!(gdp > 0d) || !double.IsFinite(gdp)) return State.None;
-            value /= gdp;
-        }
-        else if (InterfaceSkin.Metric(prefix + ".per_population", 0f) > 0f)
-        {
-            if (!(population > 0d) || !double.IsFinite(population)) return State.None;
-            value /= population;
-        }
-        var at = (float)value;
-        if (bad <= warn)
-            return at <= bad ? State.Bad : at <= warn ? State.Warning : State.Ok;
-        return at >= bad ? State.Bad : at >= warn ? State.Warning : State.Ok;
-    }
-
-    private static string Token(State state) => state switch
-    {
-        State.Bad => "state.negative",
-        State.Warning => "state.warning",
-        State.Ok => "state.positive",
-        _ => ""
-    };
-
-    private static float Finite(float value, float fallback) => float.IsFinite(value) ? value : fallback;
 
     /// <summary>
     /// One member of a C# file from its signature to the end of its body (balanced braces, or the
@@ -152,34 +78,35 @@ static class HudResourceTests
         var all = CampaignUiCatalog.TopStats;
         Check(all.Length == 12 && all.Distinct().Count() == 12, $"campaign.top_stats names twelve figures ({all.Length})");
         // A desktop: every figure on the plate, the five that matter most first.
-        Narrow = false;
+        Check(UseDrawer(1280, 808, true) && UseDrawer(1560, 1088, true) && !UseDrawer(1920, 1448, true),
+            "touch devices use the space beside the clock to decide whether to fold");
+        Check(!UseDrawer(1280, 808, false) && UseDrawer(1024, 600, false),
+            "a desktop keeps the full set unless its own small-screen threshold applies");
         var (desk, nothing) = Arrange(all, Array.Empty<string>(), Array.Empty<string>());
         Check(desk.Count == 12 && nothing.Count == 0 && desk.Take(5).SequenceEqual(new[] { "TREASURY", "GDP", "STABILITY", "MANPOWER", "POLITICAL CAPITAL" }),
             "on a desktop all twelve figures stand on the plate, treasury, GDP, stability, manpower and political capital first: " + string.Join(", ", desk));
-        Check(Slots == 12, "the desktop plate has twelve places (hud.resource_slots)");
+        Check(Slots(false) == 12, "the desktop plate has twelve places (hud.resource_slots)");
         // A phone: five on the plate, the rest behind "…".
-        Narrow = true;
-        var (plate, drawer) = Arrange(all, Array.Empty<string>(), Array.Empty<string>());
+        var (plate, drawer) = Arrange(all, Array.Empty<string>(), Array.Empty<string>(), narrow: true);
         Check(plate.SequenceEqual(new[] { "TREASURY", "GDP", "STABILITY", "MANPOWER", "POLITICAL CAPITAL" }),
             "a narrow plate carries treasury, GDP, stability, manpower and political capital, in that order: " + string.Join(", ", plate));
         Check(drawer.SequenceEqual(new[] { "DEBT", "BALANCE", "INFLATION", "POPULATION", "ARMY XP", "AIR XP", "NAVY XP" }),
             "the other seven wait behind \"…\" in top_stats order: " + string.Join(", ", drawer));
         Check(plate.Concat(drawer).OrderBy(s => s).SequenceEqual(all.OrderBy(s => s)), "no figure is lost: plate and drawer are all twelve");
-        Check(Slots == 5, "a narrow plate has five places of its own (hud.resource_slots_narrow)");
+        Check(Slots(true) == 5, "a narrow plate has five places of its own (hud.resource_slots_narrow)");
 
-        var promoted = Arrange(all, Array.Empty<string>(), new[] { "INFLATION" });
+        var promoted = Arrange(all, Array.Empty<string>(), new[] { "INFLATION" }, narrow: true);
         Check(promoted.Plate.Last() == "INFLATION" && !promoted.Drawer.Contains("INFLATION") && promoted.Plate.Count == 6,
             "a figure in trouble behind \"…\" comes up onto the plate by itself");
         Check(InterfaceSkin.Metric("hud.promote_bad_stats", 0f) == 1f, "and that is switched on in the shipped data");
 
         var errors = new List<string>();
         InterfaceSkin.Merge("{\"metrics\":{\"hud.top_stats.primary.DEBT\":0.5,\"hud.top_stats.primary.POLITICAL CAPITAL\":0}}", "mod", errors);
-        var modded = Arrange(all, Array.Empty<string>(), Array.Empty<string>());
+        var modded = Arrange(all, Array.Empty<string>(), Array.Empty<string>(), narrow: true);
         Check(errors.Count == 0 && modded.Plate.First() == "DEBT" && !modded.Plate.Contains("POLITICAL CAPITAL") &&
               modded.Drawer.Contains("POLITICAL CAPITAL"), "a mod reorders the plate with one metric and takes a figure off it with another");
         InterfaceSkin.Merge("{\"metrics\":{\"hud.resource_slots_narrow\":3}}", "mod", errors);
-        Check(Primary(all).Count == 3, "hud.resource_slots_narrow caps a narrow plate's own places");
-        Narrow = false;
+        Check(Primary(all, true).Count == 3, "hud.resource_slots_narrow caps a narrow plate's own places");
         InterfaceSkin.ResetCatalog();
         Check(InterfaceSkin.Metric("hud.spark_height", -1f) == 6f && InterfaceSkin.Metric("hud.portrait_slot", -1f) == 0f &&
               InterfaceSkin.Metric("hud.flag_mount_size", -1f) > 0f,
@@ -258,9 +185,7 @@ static class HudResourceTests
             // On a phone, where the plate keeps five of its own, the borrowed figures still stand on it
             // and the plate stays small; on a desktop every figure is on it anyway and the mode hides
             // the ones it has no meaning for (ObserverTopBarUI, MovementUI).
-            Narrow = true;
-            var (plate, _) = Arrange(CampaignUiCatalog.TopStats, stats, Array.Empty<string>());
-            Narrow = false;
+            var (plate, _) = Arrange(CampaignUiCatalog.TopStats, stats, Array.Empty<string>(), narrow: true);
             Check(stats.All(plate.Contains), $"every figure the {mode} bar borrows is on the plate: " + string.Join(", ", stats));
             Check(plate.Count <= 8, $"and the {mode} plate on a narrow screen stays at eight cells or fewer ({plate.Count})");
         }
@@ -269,28 +194,8 @@ static class HudResourceTests
     }
 
     /// <summary>The game's rule and the one above read the same data the same way.</summary>
-    private static void RulesInStep()
+    private static void CheckHudBindings()
     {
-        var rules = Source("Scripts/ui/HudResourcePlate.cs");
-        Check(rules.Contains("\"" + PrimaryPrefix + "\"") && rules.Contains("\"" + StatePrefix + "\"") &&
-              rules.Contains("\".per_gdp\"") && rules.Contains("\".per_population\"") && rules.Contains("\"hud.resource_slots\""),
-            "the game's rules read the same metrics");
-        Check(rules.Contains("at <= bad ? State.Bad : at <= warn ? State.Warning : State.Ok") &&
-              rules.Contains("at >= bad ? State.Bad : at >= warn ? State.Warning : State.Ok") &&
-              rules.Contains("var at = (float)value;"),
-            "and compare at the boundaries the same way");
-        // Every check above runs on the copy at the top of this file; it proves the game's rule only
-        // while the copy is the game's rule. A regression in HudResourcePlate (Arrange dropping the
-        // borrowed figures, Primary ignoring hud.resource_slots, StateOf losing per_gdp) fails here.
-        var self = Source("Tools/FormableTests/HudResourceTests.cs");
-        foreach (var member in new[] { "int Slots =>", "List<string> Primary(IReadOnlyList<string> topStats)",
-                     "(List<string> Plate, List<string> Drawer) Arrange(", "State StateOf(string stat,",
-                     "string Token(State state)", "float Finite(float value, float fallback)" })
-        {
-            var game = MemberText(rules, member);
-            Check(game.Length > member.Length + 8 && game == MemberText(self, member),
-                $"the test's copy of {member.TrimEnd('(', ' ')} is the game's, word for word");
-        }
         var plate = Source("Scripts/ui/ResourcePlateUI.cs");
         Check(plate.Contains("_topBarAsCountry.Keys") && plate.Contains("HudResourcePlate.Arrange("),
             "the plate is arranged with the figures the modes borrowed");

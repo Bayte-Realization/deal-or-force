@@ -25,7 +25,8 @@ public partial class DealOrForceGame
     private PanelContainer _hudFlagMount;
     private Button _hudMoreButton;
     private ResourceDrawer _hudResourceDrawer;
-    private HBoxContainer _hudDrawerRow;
+    private GridContainer _hudDrawerRow;
+    private bool _hudUsesDrawer;
     private string _hudPlateArrangement = "";
     private bool _hudDrawerByKey;
 
@@ -110,7 +111,7 @@ public partial class DealOrForceGame
     /// <summary>"…" at the plate's edge, and the drawer of the other figures it opens.</summary>
     private void BuildResourcePlate()
     {
-        _hudMoreButton = ActionButton("…", ToggleResourceDrawer, 30, 28);
+        _hudMoreButton = ActionButton("…", ToggleResourceDrawer, ArmyTouch ? 60 : 30, ArmyTouch ? 44 : 28);
         _hudMoreButton.Name = "HudMoreFigures";
         _hudMoreButton.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         StyleHudButton(_hudMoreButton, false);
@@ -128,8 +129,9 @@ public partial class DealOrForceGame
         ApplyHudFrame(drawer, floating: true);
         DressResourceDrawer();
         var margin = Margin(drawer, 8, 6);
-        _hudDrawerRow = new HBoxContainer { Name = "ResourceDrawerRow" };
-        _hudDrawerRow.AddThemeConstantOverride("separation", 6);
+        _hudDrawerRow = new GridContainer { Name = "ResourceDrawerRow" };
+        _hudDrawerRow.AddThemeConstantOverride("h_separation", 6);
+        _hudDrawerRow.AddThemeConstantOverride("v_separation", 6);
         margin.AddChild(_hudDrawerRow);
         _hudPlateArrangement = "";
         ArrangeResourcePlate();
@@ -151,6 +153,7 @@ public partial class DealOrForceGame
         // Dressed each time it opens: the drawer has no layout key, so a skin reload or an era
         // overlay that switches ui.materials since the last opening would otherwise not reach it.
         DressResourceDrawer();
+        _hudDrawerRow.UpdateMinimumSize();
         // Last in the layer, so the panels docked after the top bar do not draw over it.
         _hudLayer.MoveChild(_hudResourceDrawer, -1);
         _hudResourceDrawer.Show();
@@ -160,7 +163,9 @@ public partial class DealOrForceGame
         var corner = local * (opener * new Vector2(_hudMoreButton.Size.X, _hudMoreButton.Size.Y));
         var size = _hudResourceDrawer.GetCombinedMinimumSize();
         var x = Mathf.Clamp(corner.X - size.X, 8f, Mathf.Max(8f, _hudLayer.Size.X - size.X - 8f));
-        _hudResourceDrawer.Position = new Vector2(x, corner.Y + 6f);
+        var top = Mathf.Max(corner.Y, _hudTopPanel.GetRect().End.Y) + 6f;
+        var y = Mathf.Min(top, Mathf.Max(8f, _hudLayer.Size.Y - size.Y - 8f));
+        _hudResourceDrawer.Position = new Vector2(x, y);
         foreach (var stat in _hudStats)
             if (stat?.Box is not null && stat.Box.GetParent() == _hudDrawerRow) FitHudStat(stat);
         if (_hudDrawerByKey)
@@ -232,8 +237,8 @@ public partial class DealOrForceGame
             ? _hudStats.Where(stat => stat is { State: HudResourcePlate.State.Bad }).Select(stat => stat.CountryCaption)
             : Enumerable.Empty<string>();
         // A phone-narrow screen keeps a few figures and puts the rest behind "…"; a desktop shows them all.
-        HudResourcePlate.Narrow = Size.X < Ui.Metric("hud.resource_drawer_below", 1100f);
-        var (plate, drawer) = HudResourcePlate.Arrange(order, borrowed, troubled);
+        _hudUsesDrawer = HudResourcePlate.UseDrawer(Size.X, TopPlateRoom(false), ArmyTouch);
+        var (plate, drawer) = HudResourcePlate.Arrange(order, borrowed, troubled, _hudUsesDrawer);
         var arrangement = string.Join("|", plate) + "#" + string.Join("|", drawer);
         if (arrangement != _hudPlateArrangement)
         {
@@ -259,6 +264,12 @@ public partial class DealOrForceGame
 
         var hidden = drawer.Where(key => cells.TryGetValue(key, out var stat) && stat.Box.Visible).Select(key => cells[key]).ToList();
         _hudMoreButton.Visible = hidden.Count > 0;
+        if (hidden.Count > 0)
+        {
+            int columns = Mathf.Clamp(Mathf.FloorToInt((Size.X - 32f) / (DrawerCellWidth() + 6f)), 1, ArmyTouch ? 4 : 12);
+            _hudDrawerRow.Columns = Math.Min(hidden.Count, columns);
+            _hudMoreButton.Text = ArmyTouch ? Loc.Format("hud.stats.more", hidden.Count) : "…";
+        }
         if (hidden.Count == 0 && _hudResourceDrawer is { Visible: true }) _hudResourceDrawer.Hide();
         var worst = hidden.Aggregate(HudResourcePlate.State.None, (state, stat) => HudResourcePlate.Worse(state, stat.State));
         var tip = Tr("The other figures. A figure in trouble also comes up onto the plate by itself.") + "\n" +
@@ -272,7 +283,11 @@ public partial class DealOrForceGame
         }
         else _hudMoreButton.RemoveThemeColorOverride("font_color");
         _hudMoreButton.TooltipText = Ui.Tip(tip);
+        _hudMoreButton.AccessibilityName = tip;
     }
+
+    private static float DrawerCellWidth() => Mathf.Max(ResourceCellWidth(false),
+        Mathf.Clamp(Ui.Metric("hud.resource_drawer_width", 164f), 100f, 260f));
 
     /// <summary>
     /// The drawer behind "…". Any click outside it closes it, and so does a click on one of its

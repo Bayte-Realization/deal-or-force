@@ -25,6 +25,9 @@
     "hud.resource_slots": 12,
     "hud.resource_slots_narrow": 5,
     "hud.resource_drawer_below": 1100,
+    // Available space beside the clock on a touch display.
+    "hud.resource_touch_room": 1360,
+    "hud.resource_drawer_width": 164,
     // The half-year thread under each figure, in pixels.
     "hud.spark_height": 6,
     // The flag's height on its mount; a very wide flag is drawn lower so the mount keeps its width.
