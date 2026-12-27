@@ -1,0 +1,16 @@
+seed,limit,seat,opponent,profile,declare,group,war_day,result_day,winner,peak_participants,settlement,score,held_before,annexed,held_plus35,wars_plus35,replayed,hash_u64,provinces_checked,forecast_held,forecast_kept,forecast_gained,titles_signed,titles_plus35,field_wins,field_contests,home_wins,home_span,field_eligible,attacker_side,defender_side,exit
+42,405,PRK,KOR,Defend,0,trial,0,405,-,3,,,,0,,,False,16921342825790761661,,,,,,,,,,,,,,1
+730,405,PRK,KOR,Defend,0,trial,0,405,-,3,,,,0,,,False,8828109413947169329,,,,,,,,,,,,,,1
+20261226,405,PRK,KOR,Defend,0,trial,0,405,-,3,,,,0,,,False,8711622066933176748,,,,,,,,,,,,,,1
+42,405,PRK,KOR,Auto,0,trial,0,405,-,3,,,,0,,,False,60115531904956286,,,,,,,,,,,,,,1
+730,405,PRK,KOR,Auto,0,trial,0,405,-,3,,,,0,,,False,181816234815568660,,,,,,,,,,,,,,1
+20261226,405,PRK,KOR,Auto,0,trial,0,405,-,3,,,,0,,,False,14282737312082202653,,,,,,,,,,,,,,1
+42,405,PRK,KOR,Reserve,0,trial,0,405,-,3,,,,0,,,False,12033862123287636715,,,,,,,,,,,,,,1
+730,405,PRK,KOR,Reserve,0,trial,0,405,-,3,,,,0,,,False,6753548556765820104,,,,,,,,,,,,,,1
+20261226,405,PRK,KOR,Reserve,0,trial,0,405,-,3,,,,0,,,False,8834674185960171349,,,,,,,,,,,,,,1
+42,405,PRK,KOR,Mobilise,0,trial,0,405,-,3,,,,0,,,False,17810566060177341013,,,,,,,,,,,,,,1
+730,405,PRK,KOR,Mobilise,0,trial,0,405,-,3,,,,0,,,False,8424924627109925622,,,,,,,,,,,,,,1
+20261226,405,PRK,KOR,Mobilise,0,trial,0,405,-,3,,,,0,,,False,13880933807007634265,,,,,,,,,,,,,,1
+42,540,PRK,KOR,Recruit,135,trial,135,199,PRK,2,EnforceDemands,30.22,2,0,0,0,True,11555652782984773403,,,,,,,,,,,,,,0
+730,540,PRK,KOR,Recruit,135,trial,135,230,PRK,3,EnforceDemands,32.92,1,0,0,0,True,17532112725647223634,,,,,,,,,,,,,,0
+20261226,540,PRK,KOR,Recruit,135,trial,135,540,-,3,,,,0,,,False,11919642330411522055,,,,,,,,,,,,,,1

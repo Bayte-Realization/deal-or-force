@@ -1,0 +1,11 @@
+seed,limit,seat,opponent,profile,declare,group,war_day,result_day,winner,peak_participants,settlement,score,held_before,annexed,held_plus35,wars_plus35,replayed,hash_u64,provinces_checked,forecast_held,forecast_kept,forecast_gained,titles_signed,titles_plus35,field_wins,field_contests,home_wins,home_span,field_eligible,attacker_side,defender_side,exit
+42,640,PRK,KOR,Recruit,135,land,135,260,PRK,3,EnforceDemands,30.22,2,4,4,0,True,7263025019408650859,34140,2,1,4,4,4,7,14,4,36,False,PRK,KOR JPN,0
+42,600,PRK,KOR,Recruit,135,trial,135,199,PRK,2,EnforceDemands,30.22,2,0,0,0,True,11555652782984773403,34140,2,0,0,,,6,11,4,36,False,PRK,KOR,0
+730,640,PRK,KOR,Recruit,135,land,135,288,PRK,3,EnforceWarGoal,32.92,1,1,1,0,True,10926765819321601148,34140,1,1,1,1,1,6,19,5,127,False,PRK,KOR JPN,0
+20261226,600,KOR,PRK,Recruit,135,land,135,196,KOR,3,EnforceWarGoal,50.78,6,2,2,0,True,15047522362332732747,34140,6,2,2,2,2,6,6,0,0,False,KOR,PRK RUS,0
+20261226,940,RUS,UKR,Auto,0,land,0,341,RUS,4,EnforceWarGoal,28.40,25,2,2,0,True,3039097778504320553,34140,25,2,2,2,2,105,200,50,178,False,RUS,UKR NLD JPN,0
+730,610,PSE,ISR,Reserve,40,trial,40,130,PSE,3,FieldVictory,0.00,0,0,0,1,True,6819818506125015304,34140,0,0,0,,,4,4,4,68,True,PSE,ISR USA,0
+20261226,940,UKR,RUS,Defend,0,trial,0,145,UKR,2,FieldVictory,15.69,0,0,0,0,True,17726295961831317725,34140,0,0,0,,,111,111,111,140,True,RUS,UKR,0
+1,690,TWN,CHN,Defend,0,trial,0,144,TWN,3,FieldVictory,-9.99,0,0,0,0,True,9220512432055772654,34140,0,0,0,,,5,5,5,132,True,TWN,CHN PRK,0
+730,640,GZA,ISR,Mobilise,0,trial,0,96,GZA,2,FieldVictory,7.03,0,0,0,0,True,3003951604454657925,34140,0,0,0,,,3,3,3,49,True,ISR,GZA,0
+730,600,HMS,ISR,Defend,0,movement,7,122,HMS,3,FieldVictory,-16.02,0,0,0,0,True,11897339543402010084,34140,0,0,0,,,6,6,6,106,True,HMS,ISR USA,0

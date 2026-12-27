@@ -47,6 +47,27 @@ internal sealed partial class MilitarySeatReport
         }
     }
 
+    // Use the ordinary campaign command for every action. A movement cannot
+    // declare a state war or queue state recruitment until it gains land.
+    private bool TryMovementStart()
+    {
+        if (!_seat.Landless) return true;
+        var definition = Movements.DefinitionOf(_seat);
+        if (definition is null || _game.ElapsedDays % 7 != 0) return false;
+        var region = definition.Homeland.Select(id => Movements.StateById(_game, id))
+            .FirstOrDefault(s => s is not null && MovementReach.CanClaimTerritory(_game, _seat, s));
+        if (region is null) return false;
+        foreach (var action in new[] { "rise", "services", "campaign", "fundraise" })
+        {
+            int place = action == "fundraise" ? -1 : region.MapIndex;
+            if (!MovementActions.CanDo(_game, _seat, action, place, -1)) continue;
+            new MovementActionCommand { IssuerId = _seat.Id, StateMapIndex = place, Action = action }.Apply(_game);
+            Console.WriteLine($"MOVEMENT day={_game.ElapsedDays} action={action} landed={!_seat.Landless}");
+            break;
+        }
+        return !_seat.Landless;
+    }
+
     private void Orders()
     {
         if (!Manual) return;

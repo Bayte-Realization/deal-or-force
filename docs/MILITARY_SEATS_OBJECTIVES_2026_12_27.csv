@@ -1,0 +1,12 @@
+seed,limit,seat,opponent,profile,declare,group,war_day,result_day,winner,peak_participants,settlement,score,held_before,annexed,held_plus35,wars_plus35,replayed,hash_u64,provinces_checked,forecast_held,forecast_kept,forecast_gained,titles_signed,titles_plus35,field_wins,field_contests,home_wins,home_span,field_eligible,attacker_side,defender_side,exit
+42,640,PRK,KOR,Recruit,135,land,135,260,PRK,3,EnforceDemands,30.22,2,4,4,0,True,7263025019408650859,,,,,,4,,,,,,,,0
+730,640,PRK,KOR,Recruit,135,land,135,288,PRK,3,EnforceWarGoal,32.92,1,1,1,0,True,10926765819321601148,,,,,,1,,,,,,,,0
+42,600,HMS,ISR,Auto,0,movement,7,600,-,3,,,,0,,,False,3563230045018554256,,,,,,,,,,,,,,1
+730,600,HMS,ISR,Defend,0,movement,7,122,HMS,3,FieldVictory,-16.02,0,0,0,0,True,11897339543402010084,,,,,,,,,,,,,,0
+20261226,600,HMS,ISR,Auto,0,movement,189,333,ISR,5,,,,0,,,False,15168086665292712405,,,,,,,,,,,,,,1
+730,610,PSE,ISR,Reserve,40,land,40,610,-,3,,,,0,,,False,3368405344508347222,,,,,,,,,,,,,,1
+730,640,GZA,ISR,Mobilise,0,land,0,640,-,2,,,,0,,,False,14294016065516848846,,,,,,,,,,,,,,1
+20261226,600,KOR,PRK,Recruit,135,land,135,196,KOR,3,EnforceWarGoal,50.78,6,2,2,0,True,15047522362332732747,,,,,,2,,,,,,,,0
+20261226,940,RUS,UKR,Auto,0,land,0,341,RUS,4,EnforceWarGoal,28.40,25,2,2,0,True,3039097778504320553,,,,,,2,,,,,,,,0
+20261226,940,UKR,RUS,Defend,0,land,0,940,-,2,,,,0,,,False,9500763315103247548,,,,,,,,,,,,,,1
+1,690,TWN,CHN,Defend,0,land,0,690,-,3,,,,0,,,False,14452091305011751007,,,,,,,,,,,,,,1

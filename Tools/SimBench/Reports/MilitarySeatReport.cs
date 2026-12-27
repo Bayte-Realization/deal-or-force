@@ -15,13 +15,16 @@ internal sealed partial class MilitarySeatReport
     private readonly Nation _seat, _other;
     private readonly Profile _profile;
     private readonly ushort[] _initial;
+    private readonly ushort[] _initialOwners;
     private StrategicWar _war;
     private readonly HashSet<int> _stance = new(), _orders = new();
     private int _participants;
     private bool _tested;
+    private bool RequireLand { get; init; }
+    private bool MovementStart { get; init; }
 
     [SimBenchReport(Flag, SimBenchPhase.PreCampaign, Order = 556,
-        Description = "2024 human seat. Tags, Auto/Defend/Reserve/Mobilise/Ally/Recruit, declaration day or wait.")]
+        Description = "2024 human seat. Tags, Auto/Defend/Reserve/Mobilise/Ally/Recruit, declaration day or wait, optional --movement-start and --require-land.")]
     internal static int Run(SimBenchContext ctx)
     {
         var entry = ScenarioLibrary.Find("2024");
@@ -41,10 +44,19 @@ internal sealed partial class MilitarySeatReport
         var seat = game.NationByTag(first);
         var opponent = game.NationByTag(second);
         if (seat is null || opponent is null || seat.Id == opponent.Id) return 2;
+        if (ctx.Has("--movement-start") && (seat.Movement is null || game.HasOwnedLand(seat)))
+        {
+            Console.Error.WriteLine("--movement-start requires a movement without land at the opening.");
+            return 2;
+        }
         game.ConfigureSinglePlayer(seat.Id);
         game.IsPaused = false;
         Console.WriteLine($"SEAT seed={ctx.Seed} limit={ctx.Days} actor={seat.Tag} rival={opponent.Tag} plan={profile} declare={when} map={game.MapId}");
-        var run = new MilitarySeatReport(game, seat, opponent, profile);
+        var run = new MilitarySeatReport(game, seat, opponent, profile)
+        {
+            RequireLand = ctx.Has("--require-land"),
+            MovementStart = ctx.Has("--movement-start")
+        };
         return run.Play(ctx.Days, day);
     }
 
@@ -55,6 +67,7 @@ internal sealed partial class MilitarySeatReport
         _other = other;
         _profile = profile;
         _initial = game.ProvinceController.ToArray();
+        _initialOwners = game.ProvinceMap.ProvinceToNation.ToArray();
         _war = ActivePair();
     }
 
@@ -62,12 +75,24 @@ internal sealed partial class MilitarySeatReport
 
     private int Play(int limit, int day)
     {
-        Configure();
+        bool configured = !MovementStart || !_seat.Landless;
+        if (configured) Configure();
         for (int t = 0; t <= limit; ++t)
         {
             if (t > 0) Advance();
-            if (_war is null && t == day) Declare();
+            if (!configured)
+            {
+                if (!TryMovementStart()) continue;
+                Configure();
+                configured = true;
+                if (day >= 0) day += t;
+            }
             _war ??= ActivePair();
+            if (_war is null && t == day)
+            {
+                Declare();
+                _war = ActivePair();
+            }
             if (_war is null && t == day) break;
             if (_war is not null) _participants = Math.Max(_participants, _war.BelligerentCount);
             Orders();
@@ -81,7 +106,10 @@ internal sealed partial class MilitarySeatReport
         if (!won || !_tested) return 1;
         for (int i = 1; i <= 35; i++) Advance();
         Console.WriteLine($"FOLLOW day={_game.ElapsedDays} held={Gained()} activeWars={_game.Wars.Count(w => !w.Ended && w.Involves(_seat.Id))}");
-        return 0;
+        if (!RequireLand) return 0;
+        var retained = _awarded.Count(p => _game.ProvinceMap.ProvinceToNation[p] == _seat.MapIndex);
+        Console.WriteLine($"TITLES day={_game.ElapsedDays} gained={retained} signed={_awarded.Length}");
+        return retained > 0 ? 0 : 1;
     }
 
     private void Advance()
