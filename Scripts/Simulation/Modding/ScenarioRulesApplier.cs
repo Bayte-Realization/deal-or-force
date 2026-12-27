@@ -157,6 +157,7 @@ public static class ScenarioRulesApplier
 
     private static void ClearWars(Campaign campaign)
     {
+        campaign.OpeningActors?.ClearWars();
         if (campaign.Wars.Count == 0 && campaign.Sponsorships.Count == 0) return;
         campaign.Wars.Clear();
         campaign.Sponsorships.Clear();
@@ -169,6 +170,7 @@ public static class ScenarioRulesApplier
 
     private static void ClearDiplomacy(Campaign campaign)
     {
+        campaign.OpeningActors?.ClearDiplomacy();
         var changedAlliance = false;
         foreach (var relation in campaign.Relations.Values)
         {

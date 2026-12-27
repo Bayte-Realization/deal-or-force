@@ -536,7 +536,11 @@ public static class ScenarioCatalog
         phase("economy seed");
         HistoryDataLoader.ApplyBaseStates(campaign);
         phase("region facts");
-        if (!neutralStart) HistoryDataLoader.ApplyBaseDiplomacy(campaign);
+        if (!neutralStart)
+        {
+            campaign.OpeningActors = new OpeningPartners(campaign);
+            HistoryDataLoader.ApplyBaseDiplomacy(campaign);
+        }
         phase("diplomacy");
         campaign.SetPlayer((campaign.NationByTag(playerTag) ?? campaign.NationByTag(DefaultPlayerTag) ??
             campaign.Nations[0]).Id);

@@ -23,11 +23,11 @@ internal sealed class OpeningDiplomacy(Campaign world, List<string> errors)
         foreach (var row in Rows(root, "friendships")) Memory(row, "historic_friendship", "friendships");
     }
 
-    private static IEnumerable<JsonElement> Rows(JsonElement root, string key, JsonValueKind kind = JsonValueKind.Object)
+    private IEnumerable<JsonElement> Rows(JsonElement root, string key, JsonValueKind kind = JsonValueKind.Object)
     {
         if (!root.TryGetProperty(key, out var array) || array.ValueKind != JsonValueKind.Array) yield break;
         foreach (var entry in array.EnumerateArray())
-            if (entry.ValueKind == kind) yield return entry;
+            if (entry.ValueKind == kind && world.OpeningActors?.Defer(key, entry) != true) yield return entry;
     }
 
     private static string Text(JsonElement entry, string key, string fallback = "") =>

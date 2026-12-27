@@ -62,8 +62,8 @@ public sealed partial class ScenarioHistoryDraft
 
     public string AddLink(string left, string right, LinkKind kind, string name = "")
     {
-        var a = Tag(left);
-        var b = Tag(right);
+        var a = PartnerTag(left);
+        var b = PartnerTag(right);
         return WriteLink(a, b, kind, MakeRow(kind, a, b, name).ToJsonString());
     }
 
@@ -105,8 +105,8 @@ public sealed partial class ScenarioHistoryDraft
 
     public string RemoveLink(string left, string right, LinkKind kind)
     {
-        var a = Tag(left);
-        var b = Tag(right);
+        var a = PartnerTag(left);
+        var b = PartnerTag(right);
         CheckPair(a, b);
         var matches = Links(a, b).Where(link => link.Kind == kind).ToArray();
         if (matches.Length == 0) throw new InvalidDataException(Loc.Get("scenario.sheet.no_link"));

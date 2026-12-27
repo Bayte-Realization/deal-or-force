@@ -13,7 +13,7 @@ public sealed partial class ScenarioHistoryDraft
 
     public string LinkText(string left, string right, LinkKind kind, Link link = null, string name = "")
     {
-        if (link is null) return MakeRow(kind, Tag(left), Tag(right), name).ToJsonString();
+        if (link is null) return MakeRow(kind, PartnerTag(left), PartnerTag(right), name).ToJsonString();
         if (link.Kind != kind || !link.Covers(left, right)) throw StaleLink();
         return ScenarioJsonFields.RowText(CheckSource(link), Section(kind), link.Index).Row;
     }
@@ -34,9 +34,10 @@ public sealed partial class ScenarioHistoryDraft
     // so a changed list cannot silently redirect an edit to its next neighbour.
     public string WriteLink(string left, string right, LinkKind kind, string text, Link original = null)
     {
-        var a = Tag(left);
-        var b = Tag(right);
+        var a = PartnerTag(left);
+        var b = PartnerTag(right);
         CheckPair(a, b);
+        if (SetByFaction(ParentTie(a, b), kind)) throw new InvalidDataException(Loc.Get("scenario.party.parent"));
         if (original is not null && (original.Kind != kind || !original.Covers(a, b))) throw StaleLink();
         var key = Section(kind);
         var row = JsonNode.Parse(text, documentOptions: GameDataLoader.ForgivingJson);
@@ -106,7 +107,7 @@ public sealed partial class ScenarioHistoryDraft
     {
         Require(Tags(node, minimum), key);
         var all = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { except };
-        foreach (var member in node.AsArray()) Require(all.Add(Tag(Value(member))), key);
+        foreach (var member in node.AsArray()) Require(all.Add(PartnerTag(Value(member))), key);
     }
 
     private static void CheckValues(LinkKind kind, JsonObject fields)

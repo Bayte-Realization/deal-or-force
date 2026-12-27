@@ -1,0 +1,9 @@
+{
+  "scenario.party.parent": "Set this relationship in the faction’s opening status.",
+  "scenario.party.faction": "Faction",
+  "scenario.party.movement": "Movement",
+  "scenario.faction.ally": "Fighting together",
+  "scenario.party.details": "Parent country · {0}\nStarting relationship · {1}\n\nThe faction forms when the map loads. Edit its troops, patrons and starting relationship below.",
+  "scenario.party.support": "This movement opens without territory. Choose a partner on the right to set its relationships. Its support, funds and headquarters come from the movement definition.",
+  "scenario.party.change": "{0} · Choose Edit to change the faction’s opening status."
+}

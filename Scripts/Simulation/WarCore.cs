@@ -397,10 +397,13 @@ public static class WarBootstrap
         return wars;
     }
 
-    public static void Seed(Campaign campaign)
+    public static void Seed(Campaign campaign) => Seed(campaign, Definitions);
+
+    internal static void Seed(Campaign campaign, IEnumerable<OpeningWar> openings)
     {
-        foreach (var opening in Definitions)
+        foreach (var opening in openings)
         {
+            if (campaign.OpeningActors?.Defer(opening) == true) continue;
             var attacker = campaign.NationByTag(opening.Attacker);
             var defender = campaign.NationByTag(opening.Defender);
             if (attacker is null || defender is null || attacker.Id == defender.Id) continue;

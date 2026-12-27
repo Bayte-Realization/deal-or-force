@@ -130,17 +130,7 @@
     { "sponsor": "JPN", "client": "UKR", "war": ["RUS", "UKR"], "level": 1 },
     { "sponsor": "IRN", "client": "RUS", "war": ["RUS", "UKR"], "level": 2 },
     { "sponsor": "PRK", "client": "RUS", "war": ["RUS", "UKR"], "level": 1 },
-    { "sponsor": "BLR", "client": "RUS", "war": ["RUS", "UKR"], "level": 1 },
-
-    // Syria. Russian aircraft and Iranian money are what keep Damascus standing, while the
-    // opposition and Kurdish forces receive foreign arms and backing.
-    { "sponsor": "RUS", "client": "SYR", "war": ["SYR", "HTS"], "level": 3, "held_days": 60 },
-    { "sponsor": "IRN", "client": "SYR", "war": ["SYR", "HTS"], "level": 2 },
-    { "sponsor": "RUS", "client": "SYR", "war": ["SYR", "SDF"], "level": 2 },
-    { "sponsor": "IRN", "client": "SYR", "war": ["SYR", "SDF"], "level": 1 },
-    { "sponsor": "USA", "client": "SDF", "war": ["SYR", "SDF"], "level": 2 },
-    { "sponsor": "TUR", "client": "SIG", "war": ["SYR", "SIG"], "level": 2 },
-    { "sponsor": "QAT", "client": "HTS", "war": ["SYR", "HTS"], "level": 1 },
-    { "sponsor": "TUR", "client": "HTS", "war": ["SYR", "HTS"], "level": 1 }
+    { "sponsor": "BLR", "client": "RUS", "war": ["RUS", "UKR"], "level": 1 }
+    // Founding conflicts and their opening sponsorships are together in history/factions.
   ]
 }

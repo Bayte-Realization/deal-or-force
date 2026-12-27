@@ -51,6 +51,7 @@ public static class ConflictHistory
         if (root.TryGetProperty("tensions", out var tensions) && tensions.ValueKind == JsonValueKind.Array)
             foreach (var row in tensions.EnumerateArray())
             {
+                if (campaign.OpeningActors?.Defer("tensions", row) == true) continue;
                 var pair = Pair(campaign, row, "between", errors);
                 if (pair is null) continue;
                 var (first, second) = pair.Value;
@@ -86,6 +87,7 @@ public static class ConflictHistory
         if (root.TryGetProperty("sponsorships", out var sponsorships) && sponsorships.ValueKind == JsonValueKind.Array)
             foreach (var row in sponsorships.EnumerateArray())
             {
+                if (campaign.OpeningActors?.Defer("sponsorships", row) == true) continue;
                 var sponsor = campaign.NationByTag(Text(row, "sponsor"));
                 var client = campaign.NationByTag(Text(row, "client"));
                 var warPair = Pair(campaign, row, "war", errors);

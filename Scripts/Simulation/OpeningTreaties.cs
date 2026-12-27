@@ -26,6 +26,7 @@ internal static class OpeningTreaties
                 try
                 {
                     if (row.ValueKind != JsonValueKind.Object) throw Bad(key);
+                    if (c.OpeningActors?.Defer(key, row) == true) continue;
                     var record = ScenarioJsonFields.Object(row.GetRawText());
                     var (left, right) = Pair(key, record);
                     var a = c.NationByTag(left);

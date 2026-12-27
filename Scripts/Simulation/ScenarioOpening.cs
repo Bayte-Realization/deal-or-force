@@ -7,9 +7,11 @@ public sealed partial class Campaign
     // Applied only while creating a scenario. A normal save load must never clear
     // a pact or a war that the players created afterwards, even on the first day.
     private bool _restoreOwnersAtOpening;
+    internal OpeningPartners OpeningActors;
 
     internal void ResetOpeningDiplomacy()
     {
+        OpeningActors = null;
         Wars.Clear();
         Battles.Clear();
         FrontLines.Clear();

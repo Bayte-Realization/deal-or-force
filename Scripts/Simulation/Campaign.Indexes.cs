@@ -616,6 +616,7 @@ public sealed partial class Campaign
         // back where their headquarters stand on a loaded one (Movements).
         Movements.Found(this);
         Movements.Place(this);
+        OpeningActors?.Resolve();
         // A save written before the permanent record existed still knows a live claim and, for a
         // faction, its parent in the data. Adopt it here so an old campaign gains the memory
         // instead of falling back to reading tag prefixes for the rest of its life.

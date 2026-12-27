@@ -75,7 +75,7 @@ public sealed partial class ScenarioHistoryDraft
 
     private IEnumerable<Link> LinkRows()
     {
-        foreach (var category in new[] { "diplomacy", "conflicts" })
+        foreach (var category in new[] { "diplomacy", "conflicts", "factions" })
         foreach (var path in OrderedFiles(category))
         {
             var raw = Text(path);
@@ -91,11 +91,18 @@ public sealed partial class ScenarioHistoryDraft
         foreach (var kind in Enum.GetValues<LinkKind>())
         {
             if (!document.TryGetPropertyValue(Section(kind), out var node)) continue;
-            if (Category(kind) != category && !(kind == LinkKind.Truce && category == "conflicts" &&
-                (!document.ContainsKey("wars") || document.ContainsKey("opening_wars")))) continue;
+            if (!Supports(category, kind, document)) continue;
             if (node is not JsonArray list) throw new InvalidDataException(Loc.Format("scenario.sheet.repair_fmt", path));
             for (int i = 0; i < list.Count; i++)
                 if (list[i] is not null) yield return new Link(kind, path, i, list[i]);
         }
+    }
+
+    private static bool Supports(string category, LinkKind kind, JsonObject document)
+    {
+        if (category == Category(kind)) return true;
+        if (category == "factions" && kind is LinkKind.Sponsor or LinkKind.Tension) return true;
+        return kind == LinkKind.Truce && category is "conflicts" or "factions" &&
+            (!document.ContainsKey("wars") || document.ContainsKey("opening_wars"));
     }
 }
