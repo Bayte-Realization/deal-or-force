@@ -417,7 +417,7 @@ public sealed partial class ScenarioMapDraft
             default:
                 if (edit.Index < 0) break;
                 _world[edit.Collection].AsArray()[edit.Index] = data.DeepClone();
-                RefreshCatalogs();
+                if (edit.Collection is "Nations" or "States") RefreshCatalogs();
                 break;
         }
         from.RemoveAt(from.Count - 1);

@@ -38,8 +38,9 @@ public partial class ExportVerification
         var canvas = editor.FindChildren("*", "Control", true, false).OfType<ScenarioMapCanvas>().Single();
         for (int i = 0; i < 450 && !canvas.ReadyForEditing && canvas.EditorGlobe?.MapLoadingError.Length == 0; i++) await Wait(.2);
         Check(canvas.ReadyForEditing, "scenario map loaded");
-        foreach (var name in new[] { "MapSave", "MapHistoryFiles", "MapRelations", "MapClose" })
+        foreach (var name in new[] { "MapSave", "MapHistoryFiles", "MapRelations", "MapWorldRecords", "MapClose" })
             CheckFits(editor.FindChild(name, true, false) as Control, name);
+        await EditWorldRecord(editor);
         Click(editor, "MapRelations");
         await Wait(.3);
         var relations = (Window)editor.FindChild("ScenarioRelations", true, false);
@@ -75,6 +76,69 @@ public partial class ExportVerification
         Click(editor, "MapClose");
         await Wait(.4);
         Check(menu.FindChild("MenuMapWorkshop", true, false) is null, "saved scenario closes without a discard prompt");
+    }
+
+    private async Task EditWorldRecord(ScenarioMapEditor editor)
+    {
+        void Press(string name) =>
+            ((BaseButton)editor.FindChild(name, true, false)).EmitSignal(BaseButton.SignalName.Pressed);
+        Press("MapWorldRecords");
+        await Wait(.25);
+        var window = (Window)editor.FindChild("WorldRecords", true, false);
+        T Find<T>(string name) where T : Node => window.FindChild(name, true, false) as T;
+        void Enter(string key, string text)
+        {
+            var field = Find<LineEdit>(key);
+            field.Text = text;
+            field.EmitSignal(LineEdit.SignalName.TextChanged, text);
+        }
+        var wars = ScenarioRecordTable.All.Single(t => t.Key == "Wars");
+        var row = editor.Draft.SnapshotRows(wars).Single(r => r.Title.Contains("RUS / UKR"));
+        var before = editor.Draft.ReadRecord(wars, row.Index);
+        Enter("RecordSearch", "RUS / UKR");
+        await Wait(.18);
+        var box = new Rect2(Vector2.Zero, window.Size);
+        foreach (var key in new[] { "RecordSearch", "RecordChoice0", "Record_AttackerWarSupport", "RecordMode", "ApplyRecord", "CloseRecords" })
+        {
+            var item = Find<Control>(key);
+            Check(item.IsVisibleInTree() && box.Encloses(item.GetGlobalRect()),
+                $"record editor {key} fits {box} at {item.GetGlobalRect()}");
+        }
+        Enter("Record_AttackerWarSupport", "150");
+        Check(window.HasMeta("draft_busy") && Find<Button>("CloseRecords").Disabled, "unsaved fields prevent an accidental close");
+        Press("ApplyRecord");
+        Check(!editor.Draft.Dirty && Find<Label>("RecordStatus").Text.Length > 0, "a percentage above 100 stays in the form");
+        Enter("Record_AttackerWarSupport", "58,25");
+        Enter("Record_AiNegotiationUnlockDay", "180");
+        await Capture("scenario-record-war");
+        Press("ApplyRecord");
+        await Wait(.2);
+        var changed = ScenarioJsonFields.Object(editor.Draft.ReadRecord(wars, row.Index).Json);
+        Check(editor.Draft.Dirty && Math.Abs(changed["AttackerWarSupport"].GetValue<float>() - .5825f) < .00001f &&
+            changed["AiNegotiationUnlockDay"].GetValue<int>() == 180 && !window.HasMeta("draft_busy"),
+            "edited terms have native numbers in the live draft");
+        Press("RecordMode");
+        await Wait(.15);
+        var code = Find<CodeEdit>("RecordJson");
+        Check(code.IsVisibleInTree() && !Find<Button>("RecordMode").Disabled, "reading JSON does not change the draft");
+        var json = ScenarioJsonFields.Object(code.Text);
+        json["Id"] = 123456;
+        code.Text = json.ToJsonString();
+        code.EmitSignal(CodeEdit.SignalName.TextChanged);
+        Press("ApplyRecord");
+        Check(window.HasMeta("draft_busy") && editor.Draft.ReadRecord(wars, row.Index).Json != code.Text,
+            "a rejected reference edit stays visible");
+        Press("RevertRecord");
+        var choice = Find<OptionButton>("RecordType");
+        choice.Select(1);
+        choice.EmitSignal(OptionButton.SignalName.ItemSelected, 1L);
+        await Wait(.15);
+        Check(Find<LineEdit>("Record_Budget").IsVisibleInTree(), "organization funds are accessible in the same editor");
+        await Capture("scenario-record-fund");
+        Press("CloseRecords");
+        await Wait(.15);
+        editor.Draft.Undo();
+        Check(before == editor.Draft.ReadRecord(wars, row.Index) && !editor.Draft.Dirty, "one undo restores the entire world record");
     }
 
     private async Task EditSnapshotTerms(ScenarioMapEditor editor, Window relations)

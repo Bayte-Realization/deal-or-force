@@ -67,6 +67,12 @@
 
 Для уже собранного мира используйте **Снимок карты**. Этот редактор сохраняет снимок с размещёнными армиями и поддерживает прежние стартовые отношения. Самостоятельный мод с собственным генератором можно править на месте в выбранном моде, если его папка истории совпадает с ID сценария и в ней уже есть файлы.
 
+**Снимок карты → Записи мира** позволяет найти существующую запись по названию, тегу страны, ID или имени участника. Например, выберите «Войны», найдите RUS / UKR и укажите поддержку войны у обеих сторон. В полях доли задаются в процентах. Во вкладке JSON они записаны от 0 до 1. День 0 — дата начала кампании. Дата доступности переговоров для ИИ сама по себе не заканчивает войну.
+
+В 14 разделах доступны существующие войны, организации, территориальные договоры, военная помощь, дивизии, штабы, дальнобойные войска, флоты, набор, заказы поддержки, стройки, торговые пути, предложения и ультиматумы. Идентификаторы и ссылки на другие записи защищены в обоих режимах. Пустой раздел означает, что в снимке таких записей нет. Торговые пути игра пересчитывает при изменениях рынка.
+
+Нажмите **Применить к черновику** и сохраните сценарий. Одно действие «Отменить» возвращает запись целиком. Просмотр и проверка снимка не меняют культуры в открытой партии.
+
 Перед записью редактор проверяет исходники и останавливается, если другой редактор изменил их на диске. Перед повторным открытием скопируйте несохранённые правки. Для продолжения партии сохраните ID сценария и включите мод.
 
 ## Files
@@ -242,5 +248,11 @@ New **Country & history** copies use `scenarios/<id>/scenario.json` and the stan
 `history_inherits.identities` selects period names, flags and movements independently of the mod folder. In 1986 the inherited 2024 state data supplies population weights. Existing `workshop_history` drafts retain their original format and require the underlying stock bookmark. Reopen after manual edits to local files.
 
 For a world that already has deployed armies, use **Map snapshot**. That editor saves snapshots and supports the earlier starting relations. A standalone generated mod can edit an existing history folder in place when the folder matches the scenario ID and the author has selected that mod.
+
+Use **Map snapshot → World records** to search existing entries by name, country tag or ID. For example, choose **Wars**, search for RUS / UKR and set both sides’ war support. Forms display percentages and JSON stores fractions from 0 to 1. Campaign days count from the start date. Changing the first day for AI talks does not end a war.
+
+The fourteen categories cover wars, organizations, territorial agreements, wartime aid, divisions, headquarters, long-range forces, fleets, recruitment, support orders, construction, trade routes, offers and ultimatums. The same fields can be edited in the form and JSON. Identifiers and references are protected. Empty lists mean no entries of that kind exist in this world. The market can recalculate trade routes during play.
+
+Choose **Apply to draft** and save the scenario. One undo restores the entire entry. Inspecting and validating the snapshot leaves the current campaign’s cultures unchanged.
 
 The editor checks files before writing. Copy any pending edits before reopening after an external change. Keep the scenario ID and enable the mod when resuming a campaign.

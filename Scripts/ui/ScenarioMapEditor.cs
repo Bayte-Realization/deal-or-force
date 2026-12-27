@@ -80,6 +80,7 @@ public partial class ScenarioMapEditor : Control
         toolbar.AddChild(ActionButton("MapFocus", "Focus target country", () => _map.FocusCountry(_owner)));
         toolbar.AddChild(ActionButton("MapSettings", "Scenario settings…", EditSettings));
         toolbar.AddChild(ActionButton("MapRelations", "Relations at the start…", EditStartingRelations));
+        toolbar.AddChild(ActionButton("MapWorldRecords", "scenario.record.open", EditWorldRecords));
         if (UseCampaignMap)
             toolbar.AddChild(ActionButton("MapProjection", "editor.map.projection", () => _map.ToggleProjection()));
         AddBlankTools(toolbar);
