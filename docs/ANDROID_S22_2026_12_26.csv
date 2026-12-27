@@ -48,3 +48,17 @@ qa,fixture_day,simulation,test,phase,surface_frames,fps,interval_p95_ms,pss_kib,
 51,686,speed_1,playing51-e,swipe_1,46,48.95,50.14,,,,
 51,686,speed_1,playing51-e,swipe_2,43,44.87,33.46,,,,
 51,686,speed_1,playing51-e,end,,,,1228670,385613,31.8,0
+54,686,paused,pan54-a,initial,,,,,,29.2,
+54,686,paused,pan54-a,ready,,,,1508396,472373,30.5,0
+54,686,paused,pan54-a,paused_still,83,29.91,50.15,,,,
+54,686,paused,pan54-a,swipe_1,48,50.21,33.44,,,,
+54,686,paused,pan54-a,swipe_2,50,52.35,33.43,,,,
+54,686,paused,pan54-a,swipe_3,54,56.62,33.43,,,,
+54,686,paused,pan54-a,end,,,,1431034,395505,31.5,0
+54,686,speed_1,active54-a,initial,,,,,,30.8,
+54,686,speed_1,active54-a,ready,,,,1524456,473749,32.3,0
+54,686,speed_1,active54-a,paused_still,83,30.1,50.15,,,,
+54,686,speed_1,active54-a,active_still,85,32.01,33.45,,,,
+54,686,speed_1,active54-a,swipe_1,48,50.21,33.44,,,,
+54,686,speed_1,active54-a,swipe_2,44,45.94,33.44,,,,
+54,686,speed_1,active54-a,end,,,,1454262,399569,33.6,0
