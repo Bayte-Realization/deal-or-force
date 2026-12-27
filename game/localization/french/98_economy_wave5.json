@@ -19,7 +19,7 @@
   "pm.power_gas_turbine.name": "Cycle combiné au gaz",
   "pm.power_gas_turbine.desc": "Rendement thermique supérieur (+16 % d'énergie, −15 % de main-d'œuvre) transférant la charge du charbon vers le gaz naturel.",
   "pm.power_clean_grid.name": "Réseau propre : renouvelables et nucléaire",
-  "pm.power_clean_grid.desc": "Électricité décarbonée à haut rendement (+28 % d'énergie, −22 % de main-d'œuvre) appuyée sur batteries, cuivre et combustible nucléaire.",
+  "pm.power_clean_grid.desc": "Jusqu’à 28 % d’électricité en plus pour 22 % d’emplois en moins. Nécessite des batteries et du cuivre. Le combustible nucléaire dépend de la production. Par unité, il faut 85 % de charbon et 65 % de gaz en moins.",
   "pm.agri_baseline.name": "Agriculture traditionnelle",
   "pm.agri_baseline.desc": "Agriculture rurale de base à intensité de main-d'œuvre habituelle.",
   "pm.agri_mechanized.name": "Agro-industrie mécanisée",

@@ -19,7 +19,7 @@
   "pm.power_gas_turbine.name": "Gas a ciclo combinato",
   "pm.power_gas_turbine.desc": "Maggiore efficienza termica (+16% energia, -15% manodopera) spostando il carico combustibile dal carbone al gas naturale.",
   "pm.power_clean_grid.name": "Rete pulita a rinnovabili e nucleare",
-  "pm.power_clean_grid.desc": "Energia ad alta resa e basso carbone (+28% energia, -22% manodopera) sostenuta da batterie, rame e combustibile nucleare.",
+  "pm.power_clean_grid.desc": "Fino al 28% di energia in più con il 22% di posti di lavoro in meno. Servono batterie e rame. Il consumo di combustibile nucleare dipende dalla produzione. Per unità si usa l’85% di carbone e il 65% di gas in meno.",
   "pm.agri_baseline.name": "Agricoltura convenzionale",
   "pm.agri_baseline.desc": "Agricoltura rurale di base con intensità di lavoro standard.",
   "pm.agri_mechanized.name": "Agroindustria meccanizzata",

@@ -22,7 +22,7 @@
   "pm.power_gas_turbine.name": "Combined-cycle gas",
   "pm.power_gas_turbine.desc": "Higher thermal efficiency (+16% energy, -15% labor) shifting fuel load from coal to natural gas.",
   "pm.power_clean_grid.name": "Clean-grid renewables & nuclear",
-  "pm.power_clean_grid.desc": "High-yield low-coal power (+28% energy, -22% labor) backed by batteries, copper and nuclear fuel.",
+  "pm.power_clean_grid.desc": "Up to 28% more power with 22% fewer jobs. Requires batteries and copper. Nuclear fuel use follows output. Coal per unit falls by 85%, gas by 65%.",
 
   "pm.agri_baseline.name": "Conventional farming",
   "pm.agri_baseline.desc": "Baseline rural agriculture with standard labor intensity.",

@@ -19,7 +19,7 @@
   "pm.power_gas_turbine.name": "燃气轮机联合循环",
   "pm.power_gas_turbine.desc": "更高的热电转换效率（发电量 +16%，用工 -15%），将燃料负荷由煤炭转向天然气。",
   "pm.power_clean_grid.name": "清洁电网（可再生能源与核电）",
-  "pm.power_clean_grid.desc": "高产低煤电力结构（发电量 +28%，用工 -22%），由储能电池、铜材与核燃料提供支撑。",
+  "pm.power_clean_grid.desc": "发电量最多提高 28%，岗位减少 22%。需要电池和铜。核燃料消耗随发电量变化。每单位电力的煤炭消耗减少 85%，天然气消耗减少 65%。",
   "pm.agri_baseline.name": "常规耕作",
   "pm.agri_baseline.desc": "保持标准劳动密度的基准乡村农业生产。",
   "pm.agri_mechanized.name": "机械化农业企业",

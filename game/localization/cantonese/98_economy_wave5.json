@@ -19,7 +19,7 @@
   "pm.power_gas_turbine.name": "聯合循環燃氣機組",
   "pm.power_gas_turbine.desc": "發電效能更高（電力 +16%、人手 -15%），將燃料負荷由煤炭轉去天然氣。",
   "pm.power_clean_grid.name": "潔淨電網（可再生能源及核能）",
-  "pm.power_clean_grid.desc": "靠電池、銅材同核燃料支撐嘅高效低煤電力（電力 +28%、人手 -22%）。",
+  "pm.power_clean_grid.desc": "發電量最多增加 28%，職位減少 22%。需要電池同銅。核燃料用量跟發電量變動。每單位電力嘅煤炭用量減少 85%，天然氣用量減少 65%。",
   "pm.agri_baseline.name": "傳統農耕",
   "pm.agri_baseline.desc": "標準人力密集度嘅常規鄉郊農業。",
   "pm.agri_mechanized.name": "機械化農業企業",

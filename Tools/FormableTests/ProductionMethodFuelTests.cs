@@ -18,6 +18,30 @@ public static class ProductionMethodFuelTests
     private static Commodity Good(string id) =>
         CommodityCatalog.TryParse(id, out var good) ? good : throw new InvalidOperationException(id);
 
+    private static void CheckVariableNuclearBill(Nation n, string power)
+    {
+        var fuel = Good("NuclearFuel");
+        var plant = BuildingKind.PowerPlant;
+        var isolated = new ScenarioState { Population = 100_000, Urbanization = 0 };
+        float Observe(string method, int count)
+        {
+            if (method == "") n.ActiveProductionMethods.Clear();
+            else n.ActiveProductionMethods[power] = method;
+            isolated.Buildings[plant] = count;
+            foreach (var q in n.Market.Values) q.Production = q.Demand = 0;
+            ProductionChains.RunRegion(n, isolated, 1);
+            return n.Market[fuel].Demand;
+        }
+        foreach (int levels in new[] { 1, 40 })
+        {
+            float normal = Observe("", levels);
+            float upgrade = Observe("pm_power_clean_grid", levels);
+            Require(normal > 0 && upgrade > normal, "the faster station still buys more fuel");
+            Equal("fuel follows effective output once", upgrade, normal * ProductionMethods.EffectiveOutputFactor(n, plant));
+            Equal("switching back restores the original order", Observe("", levels), normal);
+        }
+    }
+
     [TestSuite("--method-fuel", Order = 4151, Description = "Production method fuel bills, previews, overrides and reload")]
     public static void Run()
     {
@@ -63,6 +87,7 @@ public static class ProductionMethodFuelTests
         Check("pm_power_clean_grid", 1, 1.75f, .15f);
         n.Market[Good("Copper")].Satisfaction = 1f;
         Check("pm_power_clean_grid", 40, 1.75f, .15f);
+        CheckVariableNuclearBill(n, power);
         var errors = new List<string>();
         try
         {

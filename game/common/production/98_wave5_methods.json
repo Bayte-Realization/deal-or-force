@@ -72,7 +72,8 @@
     "output_multiplier": 1.28,
     "jobs_multiplier": 0.78,
     "energy_multiplier": 1.00,
-    "extra_inputs": { "Batteries": 0.08, "NuclearFuel": 0.04, "Copper": 0.06 },
+    // The power-plant recipe already charges nuclear fuel on effective output.
+    "extra_inputs": { "Batteries": 0.08, "Copper": 0.06 },
     "demand_scales": { "Coal": 0.15, "NaturalGas": 0.35 },
     "needs": { "Batteries": 0.75, "Copper": 0.80 }
   },

@@ -19,7 +19,7 @@
   "pm.power_gas_turbine.name": "Gas de ciclo combinado",
   "pm.power_gas_turbine.desc": "Mayor rendimiento térmico (+16% energía, -15% mano de obra), trasladando la carga de combustible del carbón al gas natural.",
   "pm.power_clean_grid.name": "Red limpia (renovables y nuclear)",
-  "pm.power_clean_grid.desc": "Energía de alto rendimiento y bajo carbón (+28% energía, -22% mano de obra) respaldada por baterías, cobre y combustible nuclear.",
+  "pm.power_clean_grid.desc": "Hasta un 28 % más de electricidad con un 22 % menos de puestos. Requiere baterías y cobre. El combustible nuclear depende de la producción. Por unidad se consume un 85 % menos de carbón y un 65 % menos de gas.",
   "pm.agri_baseline.name": "Agricultura convencional",
   "pm.agri_baseline.desc": "Agricultura rural de base con intensidad laboral estándar.",
   "pm.agri_mechanized.name": "Agroindustria mecanizada",

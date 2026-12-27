@@ -19,7 +19,7 @@
   "pm.power_gas_turbine.name": "複循環燃氣發電",
   "pm.power_gas_turbine.desc": "更高熱效率（電力 +16%，人力 -15%），將燃料負荷自煤炭轉向天然氣。",
   "pm.power_clean_grid.name": "潔淨電網（再生能源與核能）",
-  "pm.power_clean_grid.desc": "高產出低燃煤發電（電力 +28%，人力 -22%），以電池、銅材與核燃料作為支撐。",
+  "pm.power_clean_grid.desc": "發電量最多提高 28%，工作機會減少 22%。需要電池和銅。核燃料消耗隨發電量變化。每單位電力的煤炭消耗減少 85%，天然氣消耗減少 65%。",
   "pm.agri_baseline.name": "傳統農耕",
   "pm.agri_baseline.desc": "維持標準人力投入的基礎鄉村農業生產。",
   "pm.agri_mechanized.name": "機械化農企業",

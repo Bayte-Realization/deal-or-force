@@ -19,7 +19,7 @@
   "pm.power_gas_turbine.name": "Gas-und-Dampf-Kombikraft",
   "pm.power_gas_turbine.desc": "Höherer Wirkungsgrad (+16% Energie, -15% Arbeitskräfte), verlagert den Brennstoffbedarf von Kohle zu Erdgas.",
   "pm.power_clean_grid.name": "Sauberes Netz: Erneuerbare & Kernkraft",
-  "pm.power_clean_grid.desc": "Ertragreicher, kohlearmer Strom (+28% Energie, -22% Arbeitskräfte) auf Basis von Batterien, Kupfer und Kernbrennstoff.",
+  "pm.power_clean_grid.desc": "Bis zu 28 % mehr Strom bei 22 % weniger Stellen. Benötigt Batterien und Kupfer. Kernbrennstoff je nach Erzeugung. Pro Einheit sinkt der Kohleverbrauch um 85 % und der Gasverbrauch um 65 %.",
   "pm.agri_baseline.name": "Konventionelle Landwirtschaft",
   "pm.agri_baseline.desc": "Herkömmliche Agrarwirtschaft mit normalem Arbeitsaufwand.",
   "pm.agri_mechanized.name": "Mechanisierte Agrarwirtschaft",

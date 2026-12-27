@@ -19,7 +19,7 @@
   "pm.power_gas_turbine.name": "Kombine çevrim doğal gaz",
   "pm.power_gas_turbine.desc": "Yakıt yükünü kömürden doğal gaza kaydıran daha yüksek termik verimlilik (+%16 enerji, -%15 iş gücü).",
   "pm.power_clean_grid.name": "Temiz şebeke yenilenebilirler ve nükleer",
-  "pm.power_clean_grid.desc": "Bataryalar, bakır ve nükleer yakıtla desteklenen yüksek verimli az kömürlü enerji (+%28 enerji, -%22 iş gücü).",
+  "pm.power_clean_grid.desc": "En fazla %28 daha fazla elektrik, %22 daha az iş. Pil ve bakır gerekir. Nükleer yakıt tüketimi üretime bağlıdır. Birim başına kömür tüketimi %85, gaz tüketimi %65 azalır.",
   "pm.agri_baseline.name": "Geleneksel tarım",
   "pm.agri_baseline.desc": "Standart iş gücü yoğunluğuna sahip temel kırsal tarım.",
   "pm.agri_mechanized.name": "Mekanize tarım işletmeciliği",
