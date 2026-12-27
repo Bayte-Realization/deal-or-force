@@ -38,10 +38,12 @@ public partial class ExportVerification
         Check(CampaignFingerprint.Of(c) == before, "surface battle render, camera rotation and hit queries mutate no campaign state");
 
         var old = russia.Ideology;
-        russia.Ideology = "communism"; game.VerificationRefreshHud(); await Wait(.5);
-        Check(game.VerificationArmyFlagsMatch("RUS"), "existing Russian counters refresh to the same Soviet flag as diplomacy without moving");
-        russia.Ideology = old; game.VerificationRefreshHud(); await Wait(.5);
-        Check(game.VerificationArmyFlagsMatch("RUS"), "the same stationary counters return to the national flag");
+        var national = DealOrForceGame.FlagTextureFor("RUS");
+        game.VerificationChangeFlag(russia, "communism");
+        Check(DealOrForceGame.FlagTextureFor("RUS") != national && await WaitForCounterArt(() => game.VerificationArmyFlagsMatch("RUS")),
+            "existing Russian counters refresh to the same Soviet flag as diplomacy without moving");
+        game.VerificationChangeFlag(russia, old);
+        Check(await WaitForCounterArt(() => game.VerificationArmyFlagsMatch("RUS")), "the same stationary counters return to the national flag");
         var regional = new Nation { Id = c.Nations.Max(n => n.Id) + 1, MapIndex = 64000, Tag = "UFT",
             Name = "Flag verification region", FoundNameKind = "region", FoundNameId = "flag-proof",
             SecededFromId = russia.Id, Ideology = "nationalism", Government = "provisional_government",
@@ -57,7 +59,16 @@ public partial class DealOrForceGame
     internal void VerificationSurfaceBattleView(bool flat, float lat, float lon, float distance)
     { CloseMapSelection(); _globe.SetFlatMap(flat); _globe.FocusOn(lat, lon, distance); }
     internal (bool Surface, bool Depth, bool Visible, bool Hit) VerificationSurfaceBattleState(int id) => _globe.VerificationSurfaceBattleState(id);
-    internal bool VerificationArmyFlagsMatch(string tag) => _globe.VerificationArmyFlagsMatch(tag);
+    internal void VerificationChangeFlag(Nation nation, string ideology)
+    {
+        if (_simRunner.IsActive && ReferenceEquals(_simRunner.Campaign, _campaign))
+            _simRunner.RunWrite(_ => { nation.Ideology = ideology; });
+        else
+            nation.Ideology = ideology;
+        VerificationRefreshHud();
+    }
+
+    internal bool VerificationArmyFlagsMatch(string tag) => _globe.VerificationArmyFlagsMatch(tag, _simRunner.IsActive);
     internal bool VerificationRegionalFlagChip(Nation n) => _globe.VerificationRegionalFlagChip(n);
     internal bool VerificationSurfaceBattleInk(int id) => _globe.VerificationSurfaceBattleInk(id);
 }
@@ -98,19 +109,28 @@ public sealed partial class GlobePresentation
         var depth = !code.Contains("depth_test_disabled", StringComparison.OrdinalIgnoreCase);
         return (surface, depth, visible, hit);
     }
-    internal bool VerificationArmyFlagsMatch(string tag)
+    internal bool VerificationArmyFlagsMatch(string tag, bool streamed)
     {
-        SyncArmyMarkers(); var n = _campaign.NationByTag(tag);
+        if (!streamed) SyncArmyMarkers();
+        var n = _campaign.NationByTag(tag);
         var matches = _armyStacks.Values.Where(m => m.NationId == n.Id).ToArray();
-        return matches.Length > 0 && matches.All(m => m.FlagVisualId == NationalFlagVisualId(n));
+        var id = NationalFlagVisualId(n);
+        var match = matches.Length > 0 && id != 0 && matches.All(m => m.FlagVisualId == id &&
+            _countersBySnapshot.TryGetValue((n.MapIndex, m.TemplateId ?? "", id), out var card) && card == m.FullPlateTexture);
+        if (!match && Engine.GetProcessFrames() % 60 == 0)
+            GD.Print($"FLAG_WAIT stream={streamed} expected={id} cached={VerificationFlagId(tag)} cards={matches.Length} matching={matches.Count(m => m.FlagVisualId == id)} idle={VerificationCounterIdle}");
+        return match;
     }
     internal bool VerificationRegionalFlagChip(Nation n)
     {
-        ArmyCounterTexture(n, "line_infantry");
         var texture = DealOrForceGame.FlagTextureFor(n.Tag);
-        if (texture is null || !FlagChipImages.TryGetValue(n.Tag + "#" + texture.GetInstanceId(), out var chip)) return false;
+        if (texture is null || ArmyCounterTexture(n, "line_infantry") is null) return false;
+        if (!DrawnFlags.TryGetValue(texture, out var chip) && !FlagChipImages.TryGetValue(n.Tag + "#" + texture.GetInstanceId(), out chip)) return false;
         using var expected = texture.GetImage();
         if (expected.IsCompressed()) expected.Decompress(); expected.Convert(Image.Format.Rgba8);
+        expected.ClearMipmaps();
+        expected.Resize(FlagChipWidth, FlagChipHeight, Image.Interpolation.Trilinear);
+        expected.ClearMipmaps();
         return chip.GetWidth() == expected.GetWidth() && chip.GetHeight() == expected.GetHeight() && chip.GetData().SequenceEqual(expected.GetData());
     }
 }

@@ -16,6 +16,7 @@ public partial class DecisionDialogLayout : Node
     public string LayoutKey;
     // Compact map tools reuse physical text/hit floors without becoming a modal.
     public bool PreservePlacement;
+    public bool LeaveMapCentre;
     public float PlacementHeight = 180;
     public Control AvoidLeft, AvoidTop;
     private Vector2 _canvas, _pixelScale;
@@ -63,9 +64,22 @@ public partial class DecisionDialogLayout : Node
         var local = parent.GetGlobalTransformWithCanvas().AffineInverse();
         var toolLeft = AvoidLeft is null ? 120 : MathF.Max(120, (local * AvoidLeft.GetGlobalRect().End).X + 12);
         var toolTop = AvoidTop is null ? 148 : MathF.Max(148, (local * AvoidTop.GetGlobalRect().End).Y + 76);
-        _position = PreservePlacement ? new Vector2(toolLeft, toolTop) : new Vector2(fit.X, fit.Y);
-        _size = PreservePlacement ? new Vector2(MathF.Min(620, canvas.X - toolLeft - 20),
-            MathF.Min(PlacementHeight, MathF.Max(100, canvas.Y - toolTop - 20))) : new Vector2(fit.Width, fit.Height);
+        _position = new Vector2(fit.X, fit.Y);
+        _size = new Vector2(fit.Width, fit.Height);
+        if (PreservePlacement)
+        {
+            var width = MathF.Min(620, canvas.X - toolLeft - 20);
+            if (LeaveMapCentre)
+            {
+                // Allow a finger on the target even when the sidebar is wide at 720p.
+                var room = canvas.X * .5f - 32;
+                width = MathF.Min(width, MathF.Max(300, room - toolLeft));
+                toolLeft = MathF.Max(8, MathF.Min(toolLeft, room - width));
+                toolTop = MathF.Max(10, MathF.Min(toolTop - 64, canvas.Y - 340));
+            }
+            _position = new Vector2(toolLeft, toolTop);
+            _size = new Vector2(width, MathF.Min(PlacementHeight, MathF.Max(100, canvas.Y - toolTop - 20)));
+        }
         Panel.Position = _position; Panel.Size = _size;
         foreach (var control in Panel.FindChildren("*", "Control", true, false).OfType<Control>())
         {

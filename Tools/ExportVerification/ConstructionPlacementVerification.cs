@@ -40,6 +40,9 @@ public partial class ExportVerification
             Check(game.VerificationConstructionPrioritizesRegions, "construction prioritizes provinces over army and movement counters");
             game.VerificationContinuityView(false, player.CapitalLatitude, player.CapitalLongitude, 5.4f);
             var centre = game.GetViewport().GetVisibleRect().Size / 2;
+            var panel = game.FindChild("ConstructionPlacement", true, false) as Control;
+            Check(panel is not null && !(panel.GetGlobalTransformWithCanvas() * new Rect2(Vector2.Zero, panel.Size)).Grow(16).HasPoint(centre),
+                "map centre stays clear of the construction panel " + language + size.X);
             GetViewport().PushInput(new InputEventMouseMotion { Position = centre }, true);
             await Wait(.2);
             var hoverPick = game.VerificationCentrePick();
@@ -51,10 +54,12 @@ public partial class ExportVerification
             game.RefreshConstructionPreview(own);
             var preview = game.FindChild("ConstructionPlacementPreview", true, false) as Label;
             var terms = game.FindChild("ConstructionPlacementTerms", true, false) as Label;
-            Check(preview is not null && preview.Text.Contains(own.DisplayName) && preview.Text.Contains(Loc.Get("Click to build here")) &&
+            var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+            Check(preview is not null && preview.Text.Contains(own.DisplayName) && preview.Text.Contains(Loc.Get(touch ? "shell.ws.build.place_tap_to_build" : "Click to build here")) &&
                 preview.Text.Contains(Loc.Get("Each one, once built:")), "hover preview shows real regional building effects before buying");
-            Check(terms is not null && terms.Text.Contains(Fmt.Money(ConstructionCost.Of(c, player, BuildingKind.CivilianIndustry))),
-                "construction contract is visible before buying");
+            Check(terms?.IsVisibleInTree() == true && terms.Text.Contains(Fmt.Money(ConstructionCost.Of(c, player, own, BuildingKind.CivilianIndustry))) &&
+                terms.Text.Contains(Fmt.Money(ConstructionCost.WeeklyPayment(c, player, own, BuildingKind.CivilianIndustry))),
+                "the selected region's contract and weekly cost are visible before buying");
             Check(CampaignFingerprint.Of(c) == before, "regional forecasts do not seed stockpiles or alter the campaign");
             game.RefreshConstructionPreview(foreign);
             Check(preview.Text.Contains(ConstructionAdmission.Refusal(c, player, foreign, BuildingKind.CivilianIndustry)) &&
@@ -65,7 +70,7 @@ public partial class ExportVerification
             game.VerificationConstructionPick(player, own); await Wait(.2);
             Check(c.Construction.Count == count + 1 && c.Construction[^1].StateMapIndex == own.MapIndex && c.Construction[^1].Building == BuildingKind.CivilianIndustry,
                 "one actual map dispatch queues exactly one requested project " + language + size.X);
-            var panel = game.FindChild("ConstructionPlacement", true, false) as Control;
+            if (touch) await VerifySiteSurvey(game, c, player, own, other, foreign);
             CheckFits(panel, "compact construction placement " + language + size.X);
             CheckFits(game.FindChild("ConstructionPlacementFinish", true, false) as Control,
                 "construction finish remains outside scrolling forecast " + language + size.X);
@@ -95,6 +100,29 @@ public partial class ExportVerification
         Check(game.VerificationTags("nope") == "tags [on|off]" && CampaignFingerprint.Of(c) == last, "display commands and malformed tag arguments do not mutate campaign state");
         await VerifySurfaceBattlesAndNationalFlags(game);
         Check(GetTree().ChangeSceneToFile("res://Scenes/MainMenu.tscn") == Error.Ok, "construction probe returns to the real menu"); await Wait(2);
+    }
+
+    private async Task VerifySiteSurvey(DealOrForceGame game, Campaign c, Nation player, ScenarioState own, Nation other, ScenarioState foreign)
+    {
+        var compare = (Button)game.FindChild("ConstructionSurvey", true, false);
+        var confirm = (Button)game.FindChild("ConstructionConfirm", true, false);
+        var terms = (Label)game.FindChild("ConstructionPlacementTerms", true, false);
+        var stamp = CampaignFingerprint.Of(c);
+        var count = c.Construction.Count;
+        compare.ButtonPressed = true;
+        compare.EmitSignal(BaseButton.SignalName.Pressed);
+        game.VerificationConstructionPick(player, own); await Wait(.2);
+        Check(!confirm.Disabled && terms.Text.Contains(Fmt.Money(ConstructionCost.Of(c, player, own, BuildingKind.CivilianIndustry))) &&
+            CampaignFingerprint.Of(c) == stamp, "touch preview pins a quote without buying");
+        game.VerificationConstructionPick(other, foreign);
+        Check(confirm.Disabled && CampaignFingerprint.Of(c) == stamp, "foreign preview cancels a stale quote");
+        game.VerificationConstructionPick(player, own);
+        confirm.EmitSignal(BaseButton.SignalName.Pressed); await Wait(.25);
+        Check(c.Construction.Count == count + 1 && c.Construction[^1].StateMapIndex == own.MapIndex &&
+            c.Construction[^1].Cost == ConstructionCost.Of(c, player, own, BuildingKind.CivilianIndustry),
+            "touch confirmation buys exactly one quoted regional level");
+        CheckFits(compare, "survey mode is reachable");
+        CheckFits(confirm, "survey confirmation is reachable");
     }
 
     private static string Snapshot(Campaign c)

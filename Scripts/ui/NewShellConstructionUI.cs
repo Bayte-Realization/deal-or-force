@@ -167,7 +167,7 @@ public partial class DealOrForceGame
         var vp = _hudLayer?.Size is { X: >= 320f, Y: >= 240f } sz ? sz : GetViewportRect().Size;
         var sa = isTouch ? (Platform.PlatformProfile.Current?.SafeArea ?? default) : default;
         var panelW = isTouch ? MathF.Min(560f, MathF.Max(320f, vp.X - sa.Left - sa.Right - 48f)) : 620f;
-        var panelH = isTouch ? MathF.Min(360f, MathF.Max(260f, vp.Y - sa.Top - sa.Bottom - 160f)) : 420f;
+        var panelH = isTouch ? MathF.Min(464f, MathF.Max(260f, vp.Y - sa.Top - sa.Bottom - 120f)) : 420f;
         var pos = new Vector2(isTouch ? MathF.Max(16f, sa.Left + 24f) : 120f, isTouch ? MathF.Max(110f, sa.Top + 104f) : 148f);
         var size = new Vector2(panelW, panelH);
         panel.Position = pos;
@@ -177,12 +177,12 @@ public partial class DealOrForceGame
 
     private string ConstructionPlacementInitialFeedback() =>
         Platform.PlatformProfile.Current?.IsTouchPrimary == true
-            ? Loc.Get("shell.ws.build.place_feedback_touch")
+            ? Loc.Get("site.tap")
             : "Hover over a region to inspect it before building. Click to queue one project; Escape or right-click finishes placement.";
 
     private string ConstructionPlacementIdlePreview() =>
         Platform.PlatformProfile.Current?.IsTouchPrimary == true
-            ? Loc.Get("shell.ws.build.place_preview_touch")
+            ? ""
             : Tr("Move the pointer over the map to compare sites. This is a regional project, not an exact building footprint.");
 
     private string ConstructionPlacementBuildHereLabel() =>
@@ -192,7 +192,7 @@ public partial class DealOrForceGame
 
     private string ConstructionPlacementQueuedText(string stateName, string cost, string when) =>
         Loc.Format(Platform.PlatformProfile.Current?.IsTouchPrimary == true
-                ? "shell.ws.build.place_queued_touch_fmt"
+            ? "site.queued"
                 : "Queued in {0}. Contract: {1}; {2}. Click another region or finish placement.",
             stateName, cost, when);
 }

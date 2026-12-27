@@ -102,8 +102,7 @@ public partial class DealOrForceGame
         var refusal = WarDamage.RebuildRefusal(_campaign, player, state);
         var rebuild = ActionButton("Rebuild", () =>
         {
-            _campaign.Commands.Enqueue(new RebuildRegionCommand { IssuerId = player.Id, StateMapIndex = state.MapIndex });
-            _campaign.Commands.ApplyAll(_campaign);
+            CommitImmediateCampaignCommand(new RebuildRegionCommand { IssuerId = player.Id, StateMapIndex = state.MapIndex });
             ShowRegionCard();
         }, 96, 21);
         rebuild.Disabled = refusal.Length > 0;

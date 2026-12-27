@@ -114,10 +114,12 @@ public partial class ExportVerification
             own.LastFoughtDay = c.ElapsedDays - c.Defines.WarDamageSafeDays;
             own.RebuildingUntilDay = -1;
             treasuryBefore = player.Treasury;
-            c.Commands.Enqueue(new RebuildRegionCommand { IssuerId = player.Id, StateMapIndex = own.MapIndex });
-            c.Commands.ApplyAll(c);
+            var cost = WarDamage.RebuildCost(c, player, own);
+            var refusal = WarDamage.RebuildRefusal(c, player, own);
+            Check(cost > 0 && refusal.Length == 0, $"a safe damaged region offers a paid project ({own.Id}, {cost}, {refusal})");
+            game.CommitImmediateCampaignCommand(new RebuildRegionCommand { IssuerId = player.Id, StateMapIndex = own.MapIndex });
             await Wait(.15);
-            Check(c.ElapsedHours == clock && player.Treasury < treasuryBefore &&
+            Check(c.ElapsedHours == clock && player.Treasury == treasuryBefore - cost && player.Treasury < treasuryBefore &&
                 treasury.TooltipText.Contains(Fmt.MoneyExact(player.Treasury)),
                 "paying for regional reconstruction refreshes the treasury without advancing time: " + language);
         }

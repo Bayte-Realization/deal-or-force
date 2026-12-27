@@ -1,0 +1,11 @@
+{
+  "site.terms": "{0} · {1} work days\n{2}/week · Projects {3}/{4}",
+  "site.compare": "Compare sites",
+  "site.comparing": "✓ Comparing",
+  "site.confirm": "Build here",
+  "site.catalogue": "Catalogue",
+  "site.finish": "Done",
+  "site.prompt": "Tap a region to see costs and output. Only “Build here” will place an order.",
+  "site.tap": "Tap your region to build immediately. Select “Compare sites” to check the cost and staffing first.",
+  "site.queued": "Queued in {0} · {1} · {2}"
+}

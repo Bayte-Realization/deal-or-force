@@ -224,8 +224,7 @@ public partial class DealOrForceGame
                 if (region.WarDamage >= 0.02f)
                     Action("relief", "Rebuild what the war broke", () =>
                     {
-                        _campaign.Commands.Enqueue(new RebuildRegionCommand { IssuerId = player.Id, StateMapIndex = region.MapIndex });
-                        _campaign.Commands.ApplyAll(_campaign);
+                        CommitImmediateCampaignCommand(new RebuildRegionCommand { IssuerId = player.Id, StateMapIndex = region.MapIndex });
                         CloseProvinceCard();
                     });
                 Action("laws", "Regional laws", () => { CloseProvinceCard(); _selectedState = region; OpenScreen("Laws"); SelectPolicyTab("Regional"); });

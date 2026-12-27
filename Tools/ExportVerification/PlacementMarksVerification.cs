@@ -411,8 +411,12 @@ public partial class ExportVerification
             await Framed(!recruit);
             await Inspect(recruit ? "08-globe" : "08-flat", recruit, total);
         }
-        // Recreate a dispatch left on screen when the clock is paused. No actual war or order.
+        // Calm defaults archive foreign-only headlines. Only a dispatch addressed to the
+        // player should be restored after placement. Neither entry starts an actual war.
         world.Chronicle.Record(world, "war_started", world.NationByTag("FRA").Id, world.NationByTag("ESP").Id);
+        await Wait(.4);
+        Check(!Visible("ShellNewspaperCard"), "Placement does not promote unrelated foreign news to a popup");
+        world.Chronicle.Record(world, "war_started", world.NationByTag("FRA").Id, player.Id);
         for (var frame = 0; frame < 20 && !Visible("ShellNewspaperCard"); frame++) await Wait(.1);
         Check(Visible("ShellNewspaperCard"), "Placement starts with a live dispatch");
         foreach (var recruit in new[] { false, true })
