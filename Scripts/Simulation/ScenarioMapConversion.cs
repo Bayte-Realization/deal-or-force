@@ -267,12 +267,7 @@ public static class ScenarioMapConversion
     {
         report = null;
         var (count, mapId) = ReadMap(worldJson);
-        // Carried only when another installed map cut this world. A world of its own size (a made-up continent of
-        // three provinces, a test's one-province world) opens as it is, and the importer judges it as before.
-        if (string.IsNullOrWhiteSpace(mapId) || string.Equals(mapId, targetMapId, StringComparison.Ordinal)) return worldJson;
-        if (!MapCatalog.TryGet(mapId, out var from))
-            throw new InvalidDataException(Loc.Format("This scenario was made on the map '{0}', which is not installed.", mapId));
-        if (!from.IsPlayable || from.CompiledProvinceCount <= 0 || from.CompiledProvinceCount != count) return worldJson;
+        if (!NeedsConversion(mapId, count, targetMapId)) return worldJson;
         var walk = ProvinceCrosswalk.Between(mapId, targetMapId, running);
         var converted = Convert(worldJson, walk, out var made);
         report = made;
@@ -280,5 +275,14 @@ public static class ScenarioMapConversion
             $"SCENARIO_MAP_CONVERTED {mapId}({made.FromCount})->{targetMapId}({made.ToCount}) places={made.PlacesMoved} " +
             $"cleared=[{string.Join(",", made.Cleared)}] unknown=[{string.Join(",", made.Unknown)}]");
         return converted;
+    }
+
+    // Custom worlds of a private size go directly to the importer.
+    internal static bool NeedsConversion(string mapId, int count, string targetMapId)
+    {
+        if (string.IsNullOrWhiteSpace(mapId) || string.Equals(mapId, targetMapId, StringComparison.Ordinal)) return false;
+        if (!MapCatalog.TryGet(mapId, out var from))
+            throw new InvalidDataException(Loc.Format("This scenario was made on the map '{0}', which is not installed.", mapId));
+        return from.IsPlayable && from.CompiledProvinceCount > 0 && from.CompiledProvinceCount == count;
     }
 }

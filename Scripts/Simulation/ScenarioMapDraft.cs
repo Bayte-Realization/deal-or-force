@@ -427,14 +427,13 @@ public sealed partial class ScenarioMapDraft
 
     public string Export()
     {
-        var json = SerializeDraft();
-        SaveSystem.PreviewScenarioJson(json, Id, ProvinceCount);
+        SaveSystem.PreviewDraft(FlushDraft(), Id, ProvinceCount, export: true, out var json);
         return json;
     }
 
-    internal Campaign PreviewWorld() => SaveSystem.PreviewScenarioJson(SerializeDraft(), Id, ProvinceCount);
+    internal Campaign PreviewWorld() => SaveSystem.PreviewDraft(FlushDraft(), Id, ProvinceCount, export: false, out _);
 
-    private string SerializeDraft()
+    private JsonObject FlushDraft()
     {
         EndStroke(); _world["ScenarioId"] = Id; _world["IsPaused"] = true;
         _world["ProvinceOwner"] = JsonSerializer.SerializeToNode(_owners);
@@ -447,7 +446,7 @@ public sealed partial class ScenarioMapDraft
         var groups = Enumerable.Range(1, ProvinceCount).GroupBy(p => _owners[p]).ToDictionary(g => g.Key, g => g.ToArray());
         foreach (var c in Countries) territories[c.Tag] = JsonSerializer.SerializeToNode(groups.GetValueOrDefault(c.MapIndex, Array.Empty<int>()));
         _world["ScenarioTerritories"] = territories;
-        return _world.ToJsonString();
+        return _world;
     }
     public string Save(string modRoot, string name = null)
     {

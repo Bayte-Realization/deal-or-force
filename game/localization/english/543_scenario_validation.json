@@ -1,0 +1,5 @@
+{
+  "editor.snapshot.invalid_row": "Check {0}. The value {1} is missing, duplicated or refers to an unknown item.",
+  "editor.snapshot.calendar": "Check the scenario date and time. Years run from −9999 to 9999, hours from 0 to 23.",
+  "Scenario requires a complete political layer for the current map.": "Scenario requires a complete political layer for the current map."
+}

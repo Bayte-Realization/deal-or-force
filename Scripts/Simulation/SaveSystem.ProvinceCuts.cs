@@ -8,6 +8,18 @@ namespace DealOrForce.Simulation;
 
 public static partial class SaveSystem
 {
+    // Both current maps and historical cuts restore these references. Reject a
+    // malformed entry before touching it in a migration or updating the map.
+    private static void CheckMapHistory(CampaignSave payload)
+    {
+        if (payload.Wars is null) throw InvalidRow("Wars", null);
+        for (var i = 0; i < payload.Wars.Count; i++)
+            if (payload.Wars[i]?.OriginalController is null) throw InvalidRow($"Wars[{i}]", null);
+        if (payload.ScenarioTerritories is null) throw InvalidRow("ScenarioTerritories", null);
+        foreach (var (tag, held) in payload.ScenarioTerritories)
+            if (held is null) throw InvalidRow($"ScenarioTerritories.{tag}", null);
+    }
+
     /// <summary>
     /// A save written before provinces were cut out of the standard map (map_data/00_province_cuts.json)
     /// carried over to the map as it is now. Old province numbers stay; each new province takes the
@@ -17,7 +29,9 @@ public static partial class SaveSystem
     /// </summary>
     private static void CarryOverCuts(CampaignSave payload, int activeProvinceCount = 0)
     {
-        if (payload is null || payload.ProvinceCount <= 0) return;
+        if (payload is null) return;
+        CheckMapHistory(payload);
+        if (payload.ProvinceCount <= 0) return;
         if (!string.IsNullOrWhiteSpace(payload.MapId) && !payload.MapId.Equals(MapCatalog.StandardId, StringComparison.OrdinalIgnoreCase)) return;
         var file = GameDataLoader.FindDataFile("map_data", "00_province_cuts.json");
         if (file is null || !File.Exists(file)) return;
@@ -26,7 +40,7 @@ public static partial class SaveSystem
         {
             var from = cut.GetProperty("from").GetInt32();
             // A map that still has the old count (a mod's own raster) takes the save as it is.
-            if (payload.ProvinceCount != from || activeProvinceCount == from || payload.ProvinceController.Length != from + 1 || payload.ProvinceOccupation.Length != from + 1) continue;
+            if (payload.ProvinceCount != from || activeProvinceCount == from || payload.ProvinceController?.Length != from + 1 || payload.ProvinceOccupation?.Length != from + 1) continue;
             var added = cut.GetProperty("provinces").EnumerateArray()
                 .Select(p => (Id: p.GetProperty("id").GetInt32(), Of: p.GetProperty("of").GetInt32()))
                 .OrderBy(p => p.Id).ToList();
@@ -51,7 +65,7 @@ public static partial class SaveSystem
 
             T[] Grown<T>(T[] old)
             {
-                if (old.Length != from + 1) return old;
+                if (old?.Length != from + 1) return old;
                 var grown = new T[count + 1];
                 Array.Copy(old, grown, old.Length);
                 foreach (var (id, of) in added) grown[id] = old[of];

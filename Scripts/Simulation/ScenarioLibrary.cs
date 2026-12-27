@@ -135,11 +135,16 @@ public static class ScenarioLibrary
             // The count is the running map's own: after a switch of map the old campaign still holds the old one.
             var mapId = MapCatalog.ActiveMapId;
             var count = MapCatalog.ActiveEntry?.CompiledProvinceCount ?? 0;
-            var json = ScenarioMapConversion.ForMap(File.ReadAllText(WorldFileFor(entry, mapId)), mapId, running, out var report);
-            LastConversion = report;
-            // A world of this map is held to this map's count; a world of its own size to what the caller expects.
-            var worldCount = report?.ToCount ?? ScenarioMapConversion.ReadMap(json).ProvinceCount;
-            campaign = SaveSystem.ImportScenarioJson(json, entry.Id, count > 0 && worldCount == count ? count : expectedProvinceCount, seed);
+            var path = WorldFileFor(entry, mapId);
+            var (worldCount, home) = ScenarioMapConversion.ReadMapOfFile(path);
+            if (ScenarioMapConversion.NeedsConversion(home, worldCount, mapId))
+            {
+                var json = ScenarioMapConversion.ForMap(File.ReadAllText(path), mapId, running, out var report);
+                LastConversion = report;
+                campaign = SaveSystem.ImportScenarioJson(json, entry.Id, count > 0 && report?.ToCount == count ? count : expectedProvinceCount, seed);
+            }
+            else
+                campaign = SaveSystem.ImportScenarioFile(path, entry.Id, count > 0 && worldCount == count ? count : expectedProvinceCount, seed);
         }
 
         // The look the scenario asks for travels with the campaign and its saves (SkinOverlays).
