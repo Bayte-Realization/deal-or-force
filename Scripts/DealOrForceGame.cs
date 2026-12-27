@@ -225,9 +225,10 @@ public partial class DealOrForceGame : Control
 
             await LoadingPhase("Preparing the interface", 20, fast: true);
             var uiClock = System.Diagnostics.Stopwatch.StartNew();
-            var loadSlot = MainMenuScene.Wanted == MenuIntent.LoadSlot ? MainMenuScene.WantedSlot : null;
+            bool previousSave = MainMenuScene.Wanted == MenuIntent.LoadPrevious;
+            var loadSlot = previousSave || MainMenuScene.Wanted == MenuIntent.LoadSlot ? MainMenuScene.WantedSlot : null;
             var savedMapPack = MobileFirstBootDefaults.ResolveBootMapId(SettingsCatalog.Chosen("map_pack"),
-                MainMenuScene.Wanted == MenuIntent.LoadLatest, loadSlot, SaveRoot, out var selectedSave);
+                MainMenuScene.Wanted == MenuIntent.LoadLatest, loadSlot, SaveRoot, out var selectedSave, previousSave);
             if (!string.IsNullOrWhiteSpace(savedMapPack))
                 Simulation.MapCatalog.SetActiveMap(savedMapPack);
             BuildInterface();
@@ -248,7 +249,7 @@ public partial class DealOrForceGame : Control
                 // There is no playable world to resume if this fails. A dismissal
                 // leaves this entire scene, including a partially attached map.
                 _loadingCanReturn = true;
-                restored = await BindSavedCampaign(selectedSave.Slot, selectedSave.ProvinceCount, atBoot: true);
+                restored = await BindSavedCampaign(selectedSave.Slot, selectedSave.ProvinceCount, atBoot: true, previousSave);
             }
             else
             {

@@ -31,9 +31,11 @@ public partial class DealOrForceGame
                 break;
             case MenuIntent.LoadLatest: LoadLatestSave(); break;
             case MenuIntent.LoadSlot:
+            case MenuIntent.LoadPrevious:
                 var slot = MainMenuScene.WantedSlot;
                 MainMenuScene.WantedSlot = "";
-                if (string.IsNullOrWhiteSpace(slot)) LoadLatestSave();
+                if (wanted == MenuIntent.LoadPrevious) LoadFromSlot(slot, previous: true);
+                else if (string.IsNullOrWhiteSpace(slot)) LoadLatestSave();
                 else LoadFromSlot(slot);
                 break;
             case MenuIntent.Multiplayer: OpenNetworkMultiplayer(); break;

@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -47,6 +46,8 @@ public sealed class SaveMetadata
     public bool IsAutosave { get; set; }
     [JsonIgnore]
     public string FormatLabel { get; set; } = "";
+    [JsonIgnore]
+    public bool CanOverwrite { get; internal set; }
 
     /// <summary>The save's game date in the player's language; <see cref="GameDate"/> keeps the invariant one.</summary>
     [JsonIgnore]
@@ -512,222 +513,6 @@ public static partial class SaveSystem
         }
     }
 
-    public static IReadOnlyList<SaveMetadata> List(string root)
-    {
-        if (!Directory.Exists(root)) return Array.Empty<SaveMetadata>();
-        var bySlot = new Dictionary<string, (string Path, DateTime WriteUtc)>(StringComparer.OrdinalIgnoreCase);
-        foreach (var path in Directory.EnumerateFiles(root, "*.*fsave*", SearchOption.TopDirectoryOnly))
-        {
-            if (!IsSavePayloadPath(path))
-                continue;
-            var slot = SlotFromPath(path);
-            var writeUtc = File.GetLastWriteTimeUtc(path);
-            if (!bySlot.TryGetValue(slot, out var existing) || writeUtc > existing.WriteUtc ||
-                (writeUtc == existing.WriteUtc && path.EndsWith(Extension, StringComparison.OrdinalIgnoreCase)))
-                bySlot[slot] = (path, writeUtc);
-        }
-        if (bySlot.Count == 0) return Array.Empty<SaveMetadata>();
-
-        var entries = new List<SaveMetadata>(bySlot.Count);
-        foreach (var (slot, info) in bySlot)
-        {
-            var metadata = ReadEmbeddedMetadata(info.Path) ?? ReadMetadata(root, slot) ??
-                           ReadEmbeddedMetadataAnywhere(info.Path);
-            if (metadata is null) continue;
-            metadata.Slot = slot;
-            metadata.MapId = MapCatalog.ResolveSaveMapId(metadata.MapId, metadata.ProvinceCount);
-            metadata.CompressedBytes = new FileInfo(info.Path).Length;
-            metadata.FormatLabel = DetectContainerFormat(info.Path);
-            entries.Add(metadata);
-        }
-        return entries.AsValueEnumerable()
-            .OrderByDescending(static item => item.SavedUtc)
-            .ToArray();
-    }
-
-    private static bool IsSavePayloadPath(string path) =>
-        path.EndsWith(Extension, StringComparison.OrdinalIgnoreCase) ||
-        path.EndsWith(PreviousExtension, StringComparison.OrdinalIgnoreCase) ||
-        path.EndsWith(LegacyExtension, StringComparison.OrdinalIgnoreCase) ||
-        path.EndsWith(".dofsave.json", StringComparison.OrdinalIgnoreCase) ||
-        path.EndsWith(".dfsave.json", StringComparison.OrdinalIgnoreCase) ||
-        path.EndsWith(LegacyJsonExtension, StringComparison.OrdinalIgnoreCase);
-
-    public static string SlotFromPath(string path)
-    {
-        var name = Path.GetFileName(path);
-        if (name.EndsWith(".dofsave.json", StringComparison.OrdinalIgnoreCase))
-            return name[..^".dofsave.json".Length];
-        if (name.EndsWith(".dfsave.json", StringComparison.OrdinalIgnoreCase))
-            return name[..^".dfsave.json".Length];
-        if (name.EndsWith(LegacyJsonExtension, StringComparison.OrdinalIgnoreCase))
-            return name[..^LegacyJsonExtension.Length];
-        if (name.EndsWith(Extension, StringComparison.OrdinalIgnoreCase))
-            return name[..^Extension.Length];
-        if (name.EndsWith(PreviousExtension, StringComparison.OrdinalIgnoreCase))
-            return name[..^PreviousExtension.Length];
-        if (name.EndsWith(LegacyExtension, StringComparison.OrdinalIgnoreCase))
-            return name[..^LegacyExtension.Length];
-        return Path.GetFileNameWithoutExtension(name);
-    }
-
-    private static string DetectContainerFormat(string path)
-    {
-        try
-        {
-            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 64);
-            return DetectContainerFormat(file);
-        }
-        catch { return ""; }
-    }
-
-    private static string DetectContainerFormat(Stream file)
-    {
-        if (!file.CanSeek) return "";
-        var pos = file.Position;
-        file.Position = 0;
-        Span<byte> prefix = stackalloc byte[4];
-        var read = file.Read(prefix);
-        file.Position = pos;
-        if (read == 4 && prefix[0] == (byte)'B' && prefix[1] == (byte)'D' && prefix[2] == (byte)'F')
-        {
-            if (prefix[3] == (byte)'3') return "DOF3";
-            if (prefix[3] == (byte)'2') return "BROTLI";
-        }
-        if (read >= 2 && prefix[0] == GzipMagic0 && prefix[1] == GzipMagic1) return "GZIP";
-        return "JSON";
-    }
-
-    /// <summary>Read only the header of a save, not a campaign-sized JSON tree, to list a slot.</summary>
-    private static SaveMetadata ReadEmbeddedMetadata(string path)
-    {
-        byte[] buffer = null;
-        try
-        {
-            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
-                ScanIoBufferBytes, FileOptions.SequentialScan);
-            using Stream source = OpenPayloadStream(file);
-            buffer = ArrayPool<byte>.Shared.Rent(DefaultIoBufferBytes);
-            var count = FillScanBuffer(source, buffer, 0, out var eof);
-            if (count == 0) return null;
-            if (count >= 3 && buffer[0] == 0xEF && buffer[1] == 0xBB && buffer[2] == 0xBF)
-            {
-                Buffer.BlockCopy(buffer, 3, buffer, 0, count - 3);
-                count -= 3;
-            }
-            return ScanForEmbeddedMetadata(source, ref buffer, count, eof);
-        }
-        catch { return null; }
-        finally { if (buffer is not null) ArrayPool<byte>.Shared.Return(buffer); }
-    }
-
-    private static SaveMetadata ScanForEmbeddedMetadata(Stream source, ref byte[] buffer, int count, bool eof)
-    {
-        var totalScanned = 0;
-        var state = default(JsonReaderState);
-        var depth = 0;
-        var expectingMetadata = false;
-
-        while (totalScanned < MaxHeaderScanBytes && count > 0)
-        {
-            var reader = new Utf8JsonReader(buffer.AsSpan(0, count), isFinalBlock: eof, state);
-            while (reader.Read())
-            {
-                var token = reader.TokenType;
-                if (depth == 1 && expectingMetadata)
-                    return TryReadMetadataObject(source, ref buffer, count, eof, token, (int)reader.TokenStartIndex);
-
-                if (token == JsonTokenType.StartObject || token == JsonTokenType.StartArray) depth++;
-                else if (token == JsonTokenType.EndObject || token == JsonTokenType.EndArray) { if (--depth <= 0) return null; }
-                else if (depth == 1 && token == JsonTokenType.PropertyName)
-                    expectingMetadata = reader.ValueTextEquals("EmbeddedMetadata"u8);
-            }
-
-            var consumed = (int)reader.BytesConsumed;
-            totalScanned += consumed;
-            state = reader.CurrentState;
-            if (!AdvanceScanBuffer(source, ref buffer, consumed, ref count, ref eof)) break;
-        }
-        return null;
-    }
-
-    private static SaveMetadata TryReadMetadataObject(
-        Stream source,
-        ref byte[] buffer,
-        int count,
-        bool eof,
-        JsonTokenType token,
-        int objectStart)
-    {
-        if (token != JsonTokenType.StartObject) return null;
-        var tail = count - objectStart;
-        if (objectStart > 0 && tail > 0) Buffer.BlockCopy(buffer, objectStart, buffer, 0, tail);
-        count = tail;
-        while (true)
-        {
-            var metaReader = new Utf8JsonReader(buffer.AsSpan(0, count), isFinalBlock: eof, state: default);
-            if (metaReader.Read() && JsonDocument.TryParseValue(ref metaReader, out var doc))
-                using (doc) return doc.RootElement.Deserialize<SaveMetadata>(MetadataOptions);
-            if (eof || count >= MaxEmbeddedMetadataBytes) return null;
-            if (count == buffer.Length) buffer = GrowScanBuffer(buffer, count);
-            count = FillScanBuffer(source, buffer, count, out eof);
-        }
-    }
-
-    private static bool AdvanceScanBuffer(Stream source, ref byte[] buffer, int consumed, ref int count, ref bool eof)
-    {
-        var leftover = count - consumed;
-        if (eof)
-        {
-            if (leftover == 0 || consumed == 0) return false;
-            Buffer.BlockCopy(buffer, consumed, buffer, 0, leftover);
-            count = leftover;
-            return true;
-        }
-        if (leftover > 0 && consumed > 0) Buffer.BlockCopy(buffer, consumed, buffer, 0, leftover);
-        if (leftover == buffer.Length)
-        {
-            if (buffer.Length >= MaxHeaderScanBytes) return false;
-            buffer = GrowScanBuffer(buffer, leftover);
-        }
-        count = FillScanBuffer(source, buffer, leftover, out eof);
-        return true;
-    }
-
-    private static int FillScanBuffer(Stream stream, byte[] buf, int offset, out bool atEof)
-    {
-        atEof = false;
-        var total = offset;
-        while (total < buf.Length)
-        {
-            var read = stream.Read(buf, total, buf.Length - total);
-            if (read == 0) { atEof = true; break; }
-            total += read;
-        }
-        return total;
-    }
-
-    private static byte[] GrowScanBuffer(byte[] current, int validBytes)
-    {
-        var next = ArrayPool<byte>.Shared.Rent(current.Length * 2);
-        Buffer.BlockCopy(current, 0, next, 0, validBytes);
-        ArrayPool<byte>.Shared.Return(current);
-        return next;
-    }
-
-    private static SaveMetadata ReadEmbeddedMetadataAnywhere(string path)
-    {
-        try
-        {
-            using var file = File.OpenRead(path);
-            using Stream source = OpenPayloadStream(file);
-            using var doc = JsonDocument.Parse(source);
-            return doc.RootElement.TryGetProperty("EmbeddedMetadata", out var element)
-                ? element.Deserialize<SaveMetadata>(MetadataOptions) : null;
-        }
-        catch { return null; }
-    }
-
     private static ReadOnlySpan<byte> StripUtf8Bom(ReadOnlySpan<byte> utf8) =>
         utf8.Length >= 3 && utf8[0] == 0xEF && utf8[1] == 0xBB && utf8[2] == 0xBF ? utf8[3..] : utf8;
 
@@ -761,16 +546,6 @@ public static partial class SaveSystem
         }
         catch { }
         return Array.Empty<string>();
-    }
-
-    private static bool IsFramed(FileStream file)
-    {
-        if (file.Length < 4) return false;
-        Span<byte> magic = stackalloc byte[4];
-        file.Position = 0;
-        file.ReadExactly(magic);
-        file.Position = 0;
-        return SaveContainer.IsContainer(magic);
     }
 
     internal static CompressionLevel StorageCompression(bool thorough) =>
@@ -816,52 +591,6 @@ public static partial class SaveSystem
         return payload;
     }
 
-    internal static Stream OpenJson(FileStream file) => OpenPayloadStream(file);
-
-    private static Stream OpenPayloadStream(FileStream file, bool leaveOpen = false)
-    {
-        Span<byte> prefix = stackalloc byte[4];
-        var read = file.Read(prefix);
-        file.Position = 0;
-        if (read == 4 && prefix[0] == (byte)'B' && prefix[1] == (byte)'D' && prefix[2] == (byte)'F' && prefix[3] == (byte)'3')
-            return SaveContainer.OpenGraph(file, SaveContainer.ReadHeader(file), leaveOpen);
-        if (read >= 2 && prefix[0] == GzipMagic0 && prefix[1] == GzipMagic1)
-            return new GZipStream(file, CompressionMode.Decompress, leaveOpen);
-        if (read == 4 && prefix[0] == (byte)'B' && prefix[1] == (byte)'D' && prefix[2] == (byte)'F' && prefix[3] == (byte)'2')
-        {
-            file.Position = 4;
-            return new BrotliStream(file, CompressionMode.Decompress, leaveOpen);
-        }
-        return file;
-    }
-
-    public static bool Delete(string root, string slot)
-    {
-        slot = SafeSlot(slot);
-        var removed = false;
-        foreach (var path in new[]
-        {
-            DataPath(root, slot),
-            PreviousDfPath(root, slot),
-            LegacyBdfPath(root, slot),
-            LegacyTextPath(root, slot),
-            MetaPath(root, slot)
-        })
-        {
-            if (File.Exists(path)) { File.Delete(path); removed = true; }
-        }
-        foreach (var bak in new[]
-        {
-            DataPath(root, slot) + ".bak",
-            PreviousDfPath(root, slot) + ".bak",
-            LegacyBdfPath(root, slot) + ".bak"
-        })
-        {
-            if (File.Exists(bak)) File.Delete(bak);
-        }
-        return removed;
-    }
-
     private static SaveMetadata ReadMetadata(string root, string slot)
     {
         var path = MetaPath(root, slot);
@@ -901,23 +630,6 @@ public static partial class SaveSystem
     private static string PreviousDfPath(string root, string slot) => Path.Combine(root, slot + PreviousExtension);
     private static string LegacyBdfPath(string root, string slot) => Path.Combine(root, slot + LegacyExtension);
     private static string LegacyTextPath(string root, string slot) => Path.Combine(root, slot + LegacyJsonExtension);
-
-    private static string ExistingDataPath(string root, string slot)
-    {
-        string bestPath = null;
-        DateTime bestWrite = DateTime.MinValue;
-        foreach (var candidate in new[] { DataPath(root, slot), PreviousDfPath(root, slot), LegacyBdfPath(root, slot), LegacyTextPath(root, slot) })
-        {
-            if (!File.Exists(candidate)) continue;
-            var writeUtc = File.GetLastWriteTimeUtc(candidate);
-            if (bestPath is null || writeUtc > bestWrite)
-            {
-                bestPath = candidate;
-                bestWrite = writeUtc;
-            }
-        }
-        return bestPath ?? DataPath(root, slot);
-    }
 
     private static string MetaPath(string root, string slot) => Path.Combine(root, slot + ".meta.json");
     private static string SlotTitle(string slot) => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(slot.Replace('_', ' '));

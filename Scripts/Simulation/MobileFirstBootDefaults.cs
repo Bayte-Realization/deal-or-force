@@ -60,14 +60,15 @@ public static class MobileFirstBootDefaults
         ResolveBootMapId(configuredMapId, loadLatest, loadSlot, saveRoot, out _);
 
     internal static string ResolveBootMapId(
-        string? configuredMapId, bool loadLatest, string? loadSlot, string? saveRoot, out SaveMetadata? selected)
+        string? configuredMapId, bool loadLatest, string? loadSlot, string? saveRoot, out SaveMetadata? selected,
+        bool previous = false)
     {
         selected = null;
         if ((loadLatest || !string.IsNullOrWhiteSpace(loadSlot)) && !string.IsNullOrWhiteSpace(saveRoot))
         {
             try
             {
-                var saves = SaveSystem.List(saveRoot);
+                var saves = previous && !loadLatest ? SaveSystem.ListPrevious(saveRoot) : SaveSystem.List(saveRoot);
                 var target = loadLatest
                     ? saves.FirstOrDefault()
                     : saves.FirstOrDefault(s => string.Equals(s.Slot, loadSlot, StringComparison.OrdinalIgnoreCase));

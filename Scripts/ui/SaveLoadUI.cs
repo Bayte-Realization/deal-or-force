@@ -90,11 +90,14 @@ public partial class DealOrForceGame
         MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true);
         ChromePlateArt.AttachSurfaceTexture(panel, "laid_paper");
         Ui.Place(panel, "modal.save_load");
-        var rows = ScrollablePanelRows(panel, 28, 24, 10);
-        var openFolder = ActionButton("Open folder", OpenSaveFolder, 128, 32);
+        var touch = SettingsCatalog.TouchDevice;
+        if (touch) TouchScrollController.EnsureInstalled(_saveLoadLayer);
+        var rows = touch ? PanelRows(panel, 16, 10, 5) : PanelRows(panel, 28, 20, 8);
+        var controlHeight = touch ? 48 : 36;
+        var openFolder = ActionButton("Open folder", OpenSaveFolder, 128, controlHeight);
         MenuChromeTheme.StyleWellButton(openFolder, false, 13);
         openFolder.TooltipText = Ui.Tip(Tr("Open the folder these are kept in, to copy a campaign somewhere or send one to somebody."));
-        var headerClose = ActionButton("×", HideSaveLoadInterface, 38, 32);
+        var headerClose = ActionButton("×", HideSaveLoadInterface, 48, controlHeight);
         MenuChromeTheme.StyleWellButton(headerClose, false, 15);
         ScreenHeader(rows, "Campaign archive",
             Platform.PlatformProfile.Current.IsTouchPrimary
@@ -103,7 +106,8 @@ public partial class DealOrForceGame
             false, openFolder, headerClose);
         MenuChromeTheme.StyleScreenHeader(rows.GetChildOrNull<PanelContainer>(0));
 
-        var folderRow = new HBoxContainer();
+        openFolder.Visible = Platform.PlatformProfile.Current.IsDesktopFileDialogSupported;
+        var folderRow = new HBoxContainer { Visible = !touch };
         folderRow.AddThemeConstantOverride("separation", 8);
         rows.AddChild(folderRow);
         _saveFolderLine = RowLabel("", 11, MenuChromeTheme.PaperFaint);
@@ -111,57 +115,74 @@ public partial class DealOrForceGame
         _saveFolderLine.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         folderRow.AddChild(_saveFolderLine);
 
-        var newRow = new HBoxContainer();
+        _saveVersionNote = RowLabel(Loc.Get("save.archive.previous_hint"), 13, MenuChromeTheme.PaperDim);
+        _saveVersionNote.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _saveVersionNote.Visible = false;
+        rows.AddChild(_saveVersionNote);
+        var newRow = _saveNewRow = new HBoxContainer();
         newRow.AddThemeConstantOverride("separation", 8);
         rows.AddChild(newRow);
         _saveNameField = new LineEdit
         {
             PlaceholderText = Tr("Name this campaign…"),
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            CustomMinimumSize = new Vector2(0, 36)
+            CustomMinimumSize = new Vector2(0, controlHeight)
         };
         MenuChromeTheme.StyleLineEdit(_saveNameField);
         _saveNameField.TextSubmitted += _ => SaveAsNew();
         newRow.AddChild(_saveNameField);
-        var saveNewButton = ActionButton("Save", SaveAsNew, 118, 36, true);
+        var saveNewButton = ActionButton("Save", SaveAsNew, 118, controlHeight, true);
         MenuChromeTheme.StylePrimaryCta(saveNewButton, 14, serif: false);
+        if (saveNewButton.Icon is not null) ReserveButtonIconSpace(saveNewButton);
         newRow.AddChild(saveNewButton);
 
         _saveStatus = Title("", 13, MenuChromeTheme.BrassHi);
+        _saveStatus.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         rows.AddChild(_saveStatus);
 
         var filterRow = new HBoxContainer();
         filterRow.AddThemeConstantOverride("separation", 8);
         rows.AddChild(filterRow);
 
+        _saveTabs = new SaveArchiveTabs(filterRow, touch, RefreshSaveSlots);
         _saveSearchField = new LineEdit
         {
             PlaceholderText = Loc.Get("shell.search_campaigns_placeholder"),
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            CustomMinimumSize = new Vector2(0, 32),
+            CustomMinimumSize = new Vector2(0, controlHeight),
             ClearButtonEnabled = true
         };
         MenuChromeTheme.StyleLineEdit(_saveSearchField);
-        _saveSearchField.TextChanged += q => { _saveSearchQuery = q.Trim(); RefreshSaveSlots(); };
+        _saveSearchField.TextChanged += q => { _saveSearchQuery = q.Trim(); RenderSaveRows(); };
         filterRow.AddChild(_saveSearchField);
 
         _saveCountPill = Title("", 11, MenuChromeTheme.BrassHi);
         _saveCountPill.VerticalAlignment = VerticalAlignment.Center;
         filterRow.AddChild(_saveCountPill);
 
-        var listCaption = Title("SAVED CAMPAIGNS", 11, MenuChromeTheme.PaperFaint);
-        rows.AddChild(listCaption);
-        rows.AddChild(MenuChromeTheme.CreateEngravedRule("SaveListDivider", 1f));
-        var saveWell = new PanelContainer { Name = "SaveListWell", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        saveWell.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(12, 10));
+        var saveWell = new PanelContainer
+        {
+            Name = "SaveListWell", SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true
+        };
+        saveWell.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(touch ? 7 : 12, 6));
         rows.AddChild(saveWell);
+        _saveScroll = new ScrollContainer
+        {
+            Name = "SaveListScroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            SizeFlagsVertical = SizeFlags.ExpandFill, FollowFocus = true
+        };
+        saveWell.AddChild(_saveScroll);
         _saveList = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _saveList.AddThemeConstantOverride("separation", 6);
-        saveWell.AddChild(_saveList);
+        _saveList.AddThemeConstantOverride("separation", touch ? 4 : 6);
+        _saveScroll.AddChild(_saveList);
 
-        var closeSaveLoad = ActionButton("Close", HideSaveLoadInterface, 160, 38);
-        MenuChromeTheme.StyleWellButton(closeSaveLoad, false, 14);
-        rows.AddChild(closeSaveLoad);
+        if (!touch)
+        {
+            var close = ActionButton("Close", HideSaveLoadInterface, 160, 38);
+            MenuChromeTheme.StyleWellButton(close, false, 14);
+            rows.AddChild(close);
+        }
     }
 
     private void OpenSaveFolder()
@@ -192,6 +213,8 @@ public partial class DealOrForceGame
             var subject = _campaign.Player?.DisplayName ?? Tr("obs.ui.save.world_name");
             _saveNameField.Text = $"{subject} · {_campaign.Date.Display()}";
         }
+        _saveTabs.Reset();
+        _saveSearchField.Clear();
         RefreshSaveSlots();
         _saveLoadLayer.Visible = true;
         _saveLoadLayer.MoveToFront();
@@ -202,140 +225,6 @@ public partial class DealOrForceGame
         if (_saveLoadLayer is not null) _saveLoadLayer.Visible = false;
         if (_saveLoadFromPause && _hudLayer is { Visible: true } && _campaign is not null) ShowPauseMenu();
         _saveLoadFromPause = false;
-    }
-
-    /// <summary>
-    /// Rebuild the list from the folder.
-    ///
-    /// Rebuilt rather than updated, because how many saves there are is now whatever the
-    /// player has made - and a fixed set of rows to update is exactly the assumption this
-    /// screen was rewritten to stop making.
-    /// </summary>
-    private void RefreshSaveSlots()
-    {
-        if (!IsInstanceValid(_saveFolderLine) || !IsInstanceValid(_saveList)) return;
-        _saveFolderLine.Text = SaveRoot;
-        foreach (var child in _saveList.GetChildren())
-        {
-            _saveList.RemoveChild(child);
-            child.QueueFree();
-        }
-
-        var saves = SaveSystem.List(SaveRoot);
-        if (!string.IsNullOrWhiteSpace(_saveSearchQuery))
-        {
-            saves = saves.Where(s =>
-                (s.DisplayName?.Contains(_saveSearchQuery, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                (s.Slot?.Contains(_saveSearchQuery, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                (s.NationName?.Contains(_saveSearchQuery, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                (s.NationTag?.Contains(_saveSearchQuery, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
-        }
-
-        if (_saveCountPill is not null)
-            _saveCountPill.Text = Loc.Format("shell.campaigns_count_fmt", saves.Count);
-
-        if (saves.Count == 0)
-        {
-            _saveList.AddChild(RowLabel("No campaigns saved yet.", 13, MenuChromeTheme.PaperDim));
-            return;
-        }
-
-        foreach (var save in saves) AddSaveRow(save);
-    }
-
-    private void AddSaveRow(SaveMetadata save)
-    {
-        var accent = save.Slot switch
-        {
-            SaveSystem.AutoSlot or SaveSystem.ObserverAutoSlot or SaveSystem.SuspendSlot => MenuChromeTheme.PaperFaint,
-            SaveSystem.QuickSlot => MenuChromeTheme.PauseAmber,
-            _ => MenuChromeTheme.BrassHi
-        };
-        var alternate = _saveList.GetChildCount() % 2 == 1;
-        var card = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        card.AddThemeStyleboxOverride("panel", ChromePlateArt.BuildCardWrapperStyle(10, 8, 10, 8) ?? MenuChromeTheme.GradientPlateBox(
-            alternate ? MenuChromeTheme.BodyBottom : MenuChromeTheme.BodyTop,
-            alternate ? MenuChromeTheme.WellBottom : MenuChromeTheme.BodyBottom,
-            MenuChromeTheme.RuleLight,
-            innerTopLine: new Color(MenuChromeTheme.Highlight, 0.05f),
-            innerBottomLine: MenuChromeTheme.RuleDark,
-            brassEdge: null, borderThickness: 1, padLeft: 10, padTop: 8, padRight: 10, padBottom: 8));
-        _saveList.AddChild(card);
-
-        var row = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        row.AddThemeConstantOverride("separation", 10);
-        card.AddChild(row);
-        var edge = new Panel { CustomMinimumSize = new Vector2(3, 0), MouseFilter = MouseFilterEnum.Ignore };
-        var edgeStyle = new StyleBoxFlat { BgColor = accent };
-        edgeStyle.SetCornerRadiusAll(1);
-        edge.AddThemeStyleboxOverride("panel", edgeStyle);
-        row.AddChild(edge);
-
-        var flagTex = !string.IsNullOrEmpty(save.NationTag) ? FlagTextureFor(save.NationTag) : null;
-        if (flagTex is not null)
-        {
-            var flagRect = new TextureRect
-            {
-                Texture = flagTex,
-                CustomMinimumSize = new Vector2(28, 18),
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-                SizeFlagsVertical = SizeFlags.ShrinkCenter
-            };
-            row.AddChild(flagRect);
-        }
-
-        var title = save.Slot switch
-        {
-            SaveSystem.AutoSlot => Tr("AUTOSAVE"),
-            SaveSystem.ObserverAutoSlot => Tr("AUTOSAVE") + " · " + Tr("obs.ui.save.world_name"),
-            SaveSystem.SuspendSlot => Tr("LAST SESSION"),
-            SaveSystem.QuickSlot => Tr("QUICKSAVE"),
-            _ => string.IsNullOrWhiteSpace(save.DisplayName) ? save.Slot : save.DisplayName
-        };
-        var seedSuffix = save.Seed > 0 ? Simulation.Loc.Format(" · seed {0}", save.Seed) : "";
-        var textCol = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        textCol.AddThemeConstantOverride("separation", 2);
-        row.AddChild(textCol);
-
-        var heading = new Label
-        {
-            Text = title,
-            AutowrapMode = TextServer.AutowrapMode.Off,
-            ClipText = true,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
-        };
-        MenuChromeTheme.StyleExistingLabel(heading, 15, MenuChromeTheme.Paper, serif: true);
-        textCol.AddChild(heading);
-
-        var formatPill = string.IsNullOrEmpty(save.FormatLabel) ? "DOF3" : save.FormatLabel;
-        var meta = new Label
-        {
-            Text = Simulation.Loc.Format("{0} · {1} · {2} · {3} KiB · [{4}]",
-                save.NationName + seedSuffix, save.DisplayDate,
-                save.SavedUtc.ToLocalTime().ToString("g"),
-                (save.CompressedBytes / 1024f).ToString("0"),
-                formatPill),
-            AutowrapMode = TextServer.AutowrapMode.Off,
-            ClipText = true,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
-        };
-        MenuChromeTheme.StyleExistingLabel(meta, 12, MenuChromeTheme.PaperFaint, tabular: true);
-        textCol.AddChild(meta);
-
-        var slot = save.Slot;
-        var kept = save.DisplayName;
-        var loadBtn = ActionButton("Load", () => LoadFromSlot(slot), 90, 34, true);
-        MenuChromeTheme.StylePrimaryCta(loadBtn, 13, serif: false);
-        row.AddChild(loadBtn);
-        // Overwriting keeps the name it already had: a campaign saved over is the same
-        // campaign later, and renaming it every time would turn the list into strangers.
-        var overwriteBtn = ActionButton("Overwrite", () => SaveToSlot(slot, displayName: kept), 112, 34);
-        MenuChromeTheme.StyleWellButton(overwriteBtn, false, 13);
-        row.AddChild(overwriteBtn);
-        var deleteBtn = ActionButton("Delete", () => DeleteSave(slot), 88, 34);
-        MenuChromeTheme.StyleWellButton(deleteBtn, false, 13);
-        row.AddChild(deleteBtn);
     }
 
     /// <summary>
@@ -352,7 +241,7 @@ public partial class DealOrForceGame
         var name = _saveNameField.Text.Trim();
         var subject = _campaign.Player?.DisplayName ?? Tr("obs.ui.save.world_name");
         if (string.IsNullOrWhiteSpace(name)) name = $"{subject} · {_campaign.Date.Display()}";
-        SaveToSlot($"campaign_{DateTime.Now:yyyyMMdd_HHmmss}", displayName: name);
+        SaveToSlot($"campaign_{DateTime.Now:yyyyMMdd_HHmmss_fff}", displayName: name);
     }
 
     /// <summary>The save still being written, if one is. Completed when there is none.</summary>
@@ -569,12 +458,12 @@ public partial class DealOrForceGame
         finally { _waitingForSave = false; }
     }
 
-    private async void LoadFromSlot(string slot)
+    private async void LoadFromSlot(string slot, bool previous = false)
     {
         var restored = await RunLoadingOperation("Restoring a campaign", async () =>
         {
             await LoadingPhase("Reading and checking the save", 20);
-            await RestoreCampaignFromSlot(slot);
+            await RestoreArchiveVersion(slot, previous);
         }, canReturn: true, onFailureDismissed: ReturnToMainMenuIfNoSurface);
         if (!restored && !_isLoading) ReturnToMainMenuIfNoSurface();
     }
@@ -585,7 +474,10 @@ public partial class DealOrForceGame
             ShowMainMenu();
     }
 
-    private async System.Threading.Tasks.Task RestoreCampaignFromSlot(string slot)
+    private System.Threading.Tasks.Task RestoreCampaignFromSlot(string slot) =>
+        RestoreArchiveVersion(slot, previous: false);
+
+    private async System.Threading.Tasks.Task RestoreArchiveVersion(string slot, bool previous)
     {
         if (!_pendingSave.IsCompleted)
             await WaitForPendingSaveAsync();
@@ -593,13 +485,13 @@ public partial class DealOrForceGame
         // Gzip and the save graph are plain data. Parsing them off this thread lets the
         // loading plate keep drawing; the campaign is swapped in only after the parse returns.
         var provinces = _campaign?.ProvinceMap?.ProvinceCount ?? _globe?.ProvinceCount ?? 0;
-        var result = await BindSavedCampaign(slot, provinces, atBoot: false);
+        var result = await BindSavedCampaign(slot, provinces, atBoot: false, previous);
         await WaitForMapPresentation();
         EnsureLoadingAlive();
         FinishSavedCampaign(result, atBoot: false);
     }
 
-    private async System.Threading.Tasks.Task<SaveLoadResult> BindSavedCampaign(string slot, int provinces, bool atBoot)
+    private async System.Threading.Tasks.Task<SaveLoadResult> BindSavedCampaign(string slot, int provinces, bool atBoot, bool previous = false)
     {
         var root = SaveRoot;
         var fingerprint = ModFingerprint;
@@ -607,7 +499,8 @@ public partial class DealOrForceGame
         // override the campaigns of any enabled package with the same id.
         var sourceRoots = ScenarioRoots.ToArray();
         var result = await System.Threading.Tasks.Task.Run(() => ScenarioHistory.ReadWithRoots(sourceRoots,
-            () => SaveSystem.Load(root, slot, fingerprint, provinces)));
+            () => previous ? SaveSystem.LoadPrevious(root, slot, fingerprint, provinces)
+                : SaveSystem.Load(root, slot, fingerprint, provinces)));
         EnsureLoadingAlive();
         DiagnosticLogs.Write(result.Success ? "system" : "errors", $"LOAD_RESULT slot={slot} success={result.Success} detail={result.Warning}");
         if (!result.Success)
@@ -703,8 +596,12 @@ public partial class DealOrForceGame
         if (!_pendingSave.IsCompleted)
             await WaitForPendingSaveAsync();
         if (!IsInstanceValid(this) || !IsInsideTree()) return;
-        if (IsInstanceValid(_saveStatus))
-            _saveStatus.Text = SaveSystem.Delete(SaveRoot, slot) ? Tr("Save deleted.") : Tr("Slot was already empty.");
+        if (!IsInstanceValid(_saveStatus)) return;
+        try { _saveStatus.Text = SaveSystem.Delete(SaveRoot, slot) ? Tr("Save deleted.") : Tr("Slot was already empty."); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _saveStatus.Text = Loc.Format("save.archive.change_error", e.Message);
+        }
         RefreshSaveSlots();
     }
 

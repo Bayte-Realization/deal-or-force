@@ -10,24 +10,30 @@ namespace DealOrForce.Simulation;
 
 public static partial class SaveSystem
 {
-    public static SaveLoadResult Load(string root, string slot, string activeModFingerprint, int activeProvinceCount = 0)
+    public static SaveLoadResult Load(string root, string slot, string activeModFingerprint, int activeProvinceCount = 0) =>
+        LoadVersion(root, slot, activeModFingerprint, activeProvinceCount, previous: false);
+
+    public static SaveLoadResult LoadPrevious(string root, string slot, string activeModFingerprint, int activeProvinceCount = 0) =>
+        LoadVersion(root, slot, activeModFingerprint, activeProvinceCount, previous: true);
+
+    private static SaveLoadResult LoadVersion(string root, string slot, string activeModFingerprint, int activeProvinceCount, bool previous)
     {
         SaveMetadata metadata = null;
         try
         {
-            slot = SafeSlot(slot);
-            var path = ExistingDataPath(root, slot);
-            if (!File.Exists(path)) return new(null, null, Loc.Get("save.load.empty_slot"));
-            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
+            if (!FindSlot(root, slot, previous, out var selected))
+                return new(null, null, Loc.Get(previous ? "save.archive.gone" : "save.load.empty_slot"));
+            using var file = new FileStream(selected.Path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
                 DefaultIoBufferBytes, FileOptions.SequentialScan);
             var storedLength = file.Length;
-            metadata = ReadMetadata(root, slot);
+            if (!previous) metadata = ReadMetadata(root, selected.Slot);
             var format = DetectContainerFormat(file);
-            var payload = ReadSlot(file, metadata);
+            var payload = ReadSlot(file, metadata, format);
             var map = PrepareMap(payload, metadata, activeProvinceCount);
             metadata = payload.EmbeddedMetadata ?? metadata;
             if (metadata is not null)
             {
+                metadata.Slot = selected.Slot;
                 metadata.MapId = map;
                 metadata.CompressedBytes = storedLength;
                 metadata.FormatLabel = format;
@@ -47,21 +53,17 @@ public static partial class SaveSystem
         }
     }
 
-    private static CampaignSave ReadSlot(FileStream file, SaveMetadata metadata)
+    private static CampaignSave ReadSlot(FileStream file, SaveMetadata metadata, string format)
     {
-        file.Position = 0;
-        var first = file.ReadByte();
-        var second = file.ReadByte();
-        file.Position = 0;
-        if (first == 'B' && second == 'D' && IsFramed(file)) return ReadBinary(file);
-        if (first == GzipMagic0 && second == GzipMagic1 && !string.IsNullOrEmpty(metadata?.Checksum))
+        if (format == "DOF3") return ReadBinary(file);
+        if (format == "GZIP" && !string.IsNullOrEmpty(metadata?.Checksum))
             VerifySidecar(file, metadata.Checksum);
 
-        var scan = OpenPayloadStream(file, leaveOpen: true);
+        var scan = OpenPayloadStream(file, format, leaveOpen: true);
         try { SaveStringTable.Use(SaveStringTableScanner.Read(scan)); }
         finally { if (!ReferenceEquals(scan, file)) scan.Dispose(); }
         file.Position = 0;
-        using var source = OpenPayloadStream(file, leaveOpen: true);
+        using var source = OpenPayloadStream(file, format, leaveOpen: true);
         return JsonSerializer.Deserialize<CampaignSave>(source, JsonOptions);
     }
 

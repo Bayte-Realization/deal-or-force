@@ -73,27 +73,14 @@ beside your saves.
 
 ## Saving and loading
 
-`Esc` opens the pause menu, and **Save / load campaign** opens the campaign archive. It has
-separate autosave and quicksave slots plus five manual ones. An occupied slot's card shows
-the player's country, the game date, the time it was written and the compressed file size.
+Open **Load campaign** from the main menu or **Save / load campaign** from pause. Enter a name and choose **Save** for a new slot. You can keep more than five manual saves. Search by title, country or country tag.
 
-- `F5` atomically updates the quicksave; `F9` loads it from anywhere in the campaign.
-- Autosave fires on an interval of game days set in defines and never overwrites a manual
-  slot.
-- The game writes a temporary file first and only then replaces the old slot. An
-  interrupted write therefore does not destroy a good save.
-- The header holds the format version, the map topology version, the province count and a
-  fingerprint of the mod set. If the mods differ, loading warns you; if the file is damaged
-  or the map incompatible, it refuses to replace a live campaign.
-- It is not only the date and the treasury that are saved: countries, regions, population
-  groups, markets, construction, armies and their routes, fleets, wars, battles, provincial
-  control and occupation progress, diplomacy, events, the Ledger's history and the state of
-  the deterministic generator all come back together.
+- On desktop, `F5` updates the quicksave and `F9` loads it. Autosaves have their own slots.
+- To go back one version, select **Previous versions → Open copy**. This view also works from the main menu when the current save no longer opens. Loading leaves both files on disk. Save the recovered campaign under a fresh name to keep both versions.
+- Overwriting a regular slot keeps its previous contents in the adjacent `.dofsave.bak` file. The next overwrite replaces that backup. Confirming deletion removes both the current entry and its backup.
+- The game warns you about a different set of mods. If the file or its map fails validation, choose another entry. The game will only use a backup when you select one.
 
-Files live in `user://save_games`. Each new slot is one `.dofsave`: compressed binary or
-readable JSON. The game detects which it is from the file contents. Existing `.dfsave`, `.bdfsave`,
-`.bdfsave.json` saves and old slots with a separate `.meta.json` still load and migrate
-to `.dofsave` when overwritten.
+On desktop, the archive shows the save folder and a button to open it. A `.dofsave` file can be compressed binary or readable JSON. Older `.dfsave` and `.bdfsave` files, text variants ending in `.json` and old slots with a separate `.meta.json` still load. You can save the campaign in a new slot after importing it.
 
 ## Time, economy and construction
 

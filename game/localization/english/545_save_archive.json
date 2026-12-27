@@ -1,0 +1,16 @@
+{
+  "save.archive.current": "Current saves",
+  "save.archive.previous": "Previous versions",
+  "save.archive.tip": "Shows the last copy kept when each slot was overwritten. Opening it leaves both versions on disk.",
+  "save.archive.read": "Open copy",
+  "save.archive.empty": "No previous versions yet. Overwriting a slot keeps its previous save here.",
+  "save.archive.gone": "This slot no longer has a previous version. Refresh the archive.",
+  "save.archive.overwrite": "Overwrite “{0}”? The current save will become the previous version.",
+  "save.archive.confirm_delete": "Delete “{0}” and its previous version? This cannot be undone.",
+  "save.archive.no_results": "No saves match the search.",
+  "save.archive.previous_hint": "Opening a copy leaves the current save on disk.",
+  "save.archive.error": "Cannot read the archive. {0}",
+  "save.archive.change_error": "Could not update the slot. {0}",
+  "save.archive.seed": "seed {0}",
+  "save.archive.write_copy": "Save as new"
+}

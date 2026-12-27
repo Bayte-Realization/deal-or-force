@@ -29,7 +29,9 @@ public enum MenuIntent
     ModAction,
 
     /// <summary>The scenario library and its editors, straight from the front door.</summary>
-    Scenarios
+    Scenarios,
+    /// <summary>Open the previous version of WantedSlot. Never substitute the main file.</summary>
+    LoadPrevious
 }
 
 /// <summary>
@@ -360,6 +362,7 @@ public partial class MainMenuScene : Control
         ways.AddChild(btnNew);
 
         var btnLoad = MenuAction("Load campaign", ShowArchive, mainHeight);
+        btnLoad.Name = "CampaignArchive";
         ChromePlateArt.ApplyMenuButtonIcon(btnLoad, "icon_menu_load");
         ways.AddChild(btnLoad);
 
@@ -592,150 +595,6 @@ public partial class MainMenuScene : Control
         _scenarioChooser.QueueFree();
         _scenarioChooser = null;
         _menu.Show();
-    }
-
-    private void BuildArchive()
-    {
-        var veil = new ColorRect
-        {
-            Color = MenuChromeTheme.VeilColor,
-            MouseFilter = MouseFilterEnum.Stop,
-            Visible = false
-        };
-        veil.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(veil);
-        _archive = veil;
-
-        var panel = new PanelContainer { ClipContents = true };
-        MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true, padX: 26, padY: 20);
-        panel.SetAnchorsPreset(LayoutPreset.Center);
-        panel.AnchorLeft = panel.AnchorTop = 0.5f;
-        panel.AnchorRight = panel.AnchorBottom = 0.5f;
-        panel.OffsetLeft = -400;
-        panel.OffsetRight = 400;
-        panel.OffsetTop = -310;
-        panel.OffsetBottom = 310;
-        panel.GrowHorizontal = GrowDirection.Both;
-        panel.GrowVertical = GrowDirection.Both;
-        veil.AddChild(panel);
-        _archivePanel = panel;
-
-        var frame = new VBoxContainer();
-        frame.AddThemeConstantOverride("separation", 10);
-        panel.AddChild(frame);
-
-        var title = MenuCaption("CAMPAIGN ARCHIVE", 24, MenuChromeTheme.Paper, serif: true);
-        title.HorizontalAlignment = HorizontalAlignment.Left;
-        frame.AddChild(title);
-        frame.AddChild(MenuChromeTheme.CreateEngravedRule("ArchiveHeaderRule", 1f));
-
-        var well = new PanelContainer
-        {
-            SizeFlagsVertical = SizeFlags.ExpandFill,
-            ClipContents = true
-        };
-        well.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(12, 10));
-        frame.AddChild(well);
-
-        var scroll = new ScrollContainer
-        {
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            SizeFlagsVertical = SizeFlags.ExpandFill
-        };
-        well.AddChild(scroll);
-        _archiveRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _archiveRows.AddThemeConstantOverride("separation", 6);
-        scroll.AddChild(_archiveRows);
-
-        var actions = new HBoxContainer();
-        actions.AddThemeConstantOverride("separation", 10);
-        frame.AddChild(actions);
-        var back = MenuAction("Back", HideArchive, 40);
-        back.CustomMinimumSize = new Vector2(130, 40);
-        actions.AddChild(back);
-        if (Platform.PlatformProfile.Current.IsDesktopFileDialogSupported)
-        {
-            var folder = MenuAction("Open folder",
-                () => Platform.GodotPlatformBridge.TryOpenLocalFolderSafely(DealOrForceGame.ResolveSaveRoot()), 40);
-            folder.CustomMinimumSize = new Vector2(170, 40);
-            actions.AddChild(folder);
-        }
-    }
-
-    private void ShowArchive()
-    {
-        if (_archive is null) return;
-        foreach (var child in _archiveRows.GetChildren()) child.QueueFree();
-
-        var saves = SaveSystem.List(DealOrForceGame.ResolveSaveRoot());
-        if (saves.Count == 0)
-            _archiveRows.AddChild(MenuCaption("No campaigns saved yet.", 14, MenuChromeTheme.PaperDim));
-        for (var i = 0; i < saves.Count; i++)
-        {
-            var save = saves[i];
-            var card = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            var bgTop = i % 2 == 0 ? MenuChromeTheme.BodyTop : MenuChromeTheme.BodyBottom;
-            var bgBot = i % 2 == 0 ? MenuChromeTheme.BodyBottom : MenuChromeTheme.WellBottom;
-            card.AddThemeStyleboxOverride("panel", MenuChromeTheme.GradientPlateBox(
-                bgTop, bgBot, MenuChromeTheme.RuleLight,
-                innerTopLine: new Color(MenuChromeTheme.Highlight, 0.05f),
-                innerBottomLine: MenuChromeTheme.RuleDark,
-                brassEdge: null, borderThickness: 1, padLeft: 12, padTop: 8, padRight: 12, padBottom: 8));
-            _archiveRows.AddChild(card);
-
-            var row = new HBoxContainer();
-            row.AddThemeConstantOverride("separation", 12);
-            card.AddChild(row);
-
-            var titleText = save.Slot switch
-            {
-                SaveSystem.AutoSlot => Loc.Get("AUTOSAVE"),
-                SaveSystem.ObserverAutoSlot => Loc.Get("AUTOSAVE") + " · " + Loc.Get("obs.ui.save.world_name"),
-                SaveSystem.SuspendSlot => Loc.Get("LAST SESSION"),
-                SaveSystem.QuickSlot => Loc.Get("QUICKSAVE"),
-                _ => string.IsNullOrWhiteSpace(save.DisplayName) ? save.Slot : save.DisplayName
-            };
-            var textCol = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            textCol.AddThemeConstantOverride("separation", 2);
-            row.AddChild(textCol);
-
-            var heading = new Label
-            {
-                Text = titleText,
-                AutowrapMode = TextServer.AutowrapMode.Off,
-                ClipText = true
-            };
-            MenuChromeTheme.StyleExistingLabel(heading, 15, MenuChromeTheme.Paper, serif: true);
-            textCol.AddChild(heading);
-
-            var details = new Label
-            {
-                Text = Loc.Format("{0} · {1} · {2} · {3} KiB", save.NationName, save.DisplayDate,
-                    save.SavedUtc.ToLocalTime().ToString("g"), (save.CompressedBytes / 1024f).ToString("0")),
-                AutowrapMode = TextServer.AutowrapMode.Off,
-                ClipText = true
-            };
-            MenuChromeTheme.StyleExistingLabel(details, 12, MenuChromeTheme.PaperFaint, tabular: true);
-            textCol.AddChild(details);
-
-            var slot = save.Slot;
-            var load = MenuAction("Load", () =>
-            {
-                WantedSlot = slot;
-                Enter(MenuIntent.LoadSlot);
-            }, 36, true);
-            load.CustomMinimumSize = new Vector2(114, 36);
-            row.AddChild(load);
-        }
-
-        if (_menu is not null) _menu.Visible = false;
-        _archive.Visible = true;
-    }
-
-    private void HideArchive()
-    {
-        if (_archive is not null) _archive.Visible = false;
-        if (_menu is not null) _menu.Visible = true;
     }
 
     /// <summary>
