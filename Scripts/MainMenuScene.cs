@@ -546,7 +546,8 @@ public partial class MainMenuScene : Control
             return;
         }
         if (!IsInstanceValid(chooser) || _scenarioChooser != chooser || !chooser.IsInsideTree()) return;
-        DealOrForceGame.BuildScenarioBrowser(rows, entries, _selectedScenarioId, id => _selectedScenarioId = id,
+        var options = new DealOrForceGame.BrowserOptions(entries.Count > 0, compact, root);
+        var browser = new DealOrForceGame.ScenarioBrowser(rows, options, id => _selectedScenarioId = id,
             (action, entry, error) =>
             {
                 if (_enteringScenario) return;
@@ -576,7 +577,8 @@ public partial class MainMenuScene : Control
                     ? root : _scenarioModRoot;
                 Enter(action == DealOrForceGame.ScenarioAction.Play ? MenuIntent.NewCampaign : MenuIntent.Scenarios,
                     entry?.Id ?? "");
-            }, null, entries.Count > 0, compact, editGenerated: true, historyWorkspace: root);
+            });
+        browser.Show(entries, _selectedScenarioId);
         GD.Print($"[scenario-menu] entries={entries.Count} build_us={Time.GetTicksUsec() - started}");
     }
 

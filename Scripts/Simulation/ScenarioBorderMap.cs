@@ -142,16 +142,7 @@ internal sealed class ScenarioBorderMap
                 point => points.Add(Point(point)));
         }
         foreach (var file in BaseFiles()) Read(file);
-        if (input.Authoritative && MapId != MapCatalog.StandardId)
-        {
-            // Some historical land (for example state 841) has no modern owner.
-            // Only an installed format table can extend the physical land mask.
-            var file = InstalledTable(input, $"provinces/{MapId}/10_historical.csv");
-            if (File.Exists(file))
-                foreach (var row in ProvinceOwnership.ParseTable(File.ReadAllText(file)))
-                    if (IsLand(row.Province) && _original[row.Province].Owner is null)
-                        _original[row.Province] = new("UNORG", "UNORG");
-        }
+        IncludeHistoricalLand(input);
         // The stock political table omits sea provinces. A mod's number alone
         // cannot turn one of them into editable ground.
         for (var p = 1; p < _original.Length; p++)
@@ -164,6 +155,18 @@ internal sealed class ScenarioBorderMap
         }
         // As in ProvinceOwnership.Apply, point corrections follow numeric rows.
         foreach (var correction in points) PlaceBase(correction);
+    }
+
+    // State 841 includes land absent from the present-day ownership CSV.
+    // Only an installed format table can extend the physical land mask.
+    private void IncludeHistoricalLand(Input input)
+    {
+        if (!input.Authoritative || MapId == MapCatalog.StandardId) return;
+        var file = InstalledTable(input, $"provinces/{MapId}/10_historical.csv");
+        if (!File.Exists(file)) return;
+        foreach (var row in ProvinceOwnership.ParseTable(File.ReadAllText(file)))
+            if (IsLand(row.Province) && _original[row.Province].Owner is null)
+                _original[row.Province] = new("UNORG", "UNORG");
     }
 
     private void PlaceBase(Entry row)
