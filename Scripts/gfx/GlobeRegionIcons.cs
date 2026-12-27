@@ -133,8 +133,12 @@ public sealed partial class GlobePresentation
             badge.Alpha = Mathf.MoveToward(badge.Alpha, target, (float)delta * (target > badge.Alpha ? 5f : 7f));
             animating = true;
         }
+        // The support plates move with the 3D camera. Their callouts live on
+        // the cached canvas, including on the globe and maps without fleets.
+        // Reproject just the ink on a pan, without rerunning the slot search.
         var hasActive2DOverlays = AnyRegionBadgeActive() || _seaBadgeLayout.Count > 0 ||
-                                  (_flatMap && _auxiliaryCounters.Count > 0);
+                                  (_flatMap && _auxiliaryCounters.Count > 0) ||
+                                  (_supportLeaders.Count > 0 && SupportCardsVisible());
         if (MapOverlaySyncRules.ShouldQueueOverlayRedraw(moved, animating || _badgePendingRedraw, hasActive2DOverlays))
         {
             _badgePendingRedraw = false;

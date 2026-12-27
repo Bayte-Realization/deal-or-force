@@ -54,6 +54,8 @@ public partial class ExportVerification
             await Capture("support-anchored-"+(flat?"flat":"globe")+"-"+distance.ToString("0.00",System.Globalization.CultureInfo.InvariantCulture));
             if (standalone)
             {
+                if (DisplayServer.GetName() != "headless")
+                    await VerifySupportPan(game.VerificationGlobe, firstId, flat, centre.Latitude, centre.Longitude, distance);
                 foreach (float pan in new[] { .04f, -.06f, .11f, 0f })
                 {
                     game.VerificationContinuityView(flat, centre.Latitude, centre.Longitude + pan, distance);
