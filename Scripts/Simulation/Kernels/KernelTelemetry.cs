@@ -114,6 +114,7 @@ internal enum KernelId
     RiverSurface,
     WarDisplacement,
     ControlTally,
+    TradeSettlement,
 
     Count
 }
@@ -264,6 +265,7 @@ internal static class KernelTelemetry
         "map.river_surface",
         "war.displacement",
         "war.control_tally",
+        "trade.settlement",
     };
 
     private static readonly string[] ReasonNames =

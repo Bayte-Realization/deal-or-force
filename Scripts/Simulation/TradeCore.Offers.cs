@@ -135,7 +135,6 @@ public static partial class TradeNetwork
             book.SellerPrices.Clear();
             book.SellerCapacity.Clear();
             book.Deltas.Clear();
-            book.Used = 0;
             book.Buyers = 0;
             book.SurplusOfAllSellers = 0f;
             book.GuaranteedTake.Clear();

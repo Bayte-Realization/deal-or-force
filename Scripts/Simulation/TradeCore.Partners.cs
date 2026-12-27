@@ -18,9 +18,15 @@ public static partial class TradeNetwork
         private NativeTradeWeek.Endpoint[] _buyers = Array.Empty<NativeTradeWeek.Endpoint>();
         private NativeTradeWeek.Endpoint[] _sellers = Array.Empty<NativeTradeWeek.Endpoint>();
         private byte[] _flags = Array.Empty<byte>();
+        private ulong[] _conditions = Array.Empty<ulong>();
+        internal int SettlementRows { get; private set; }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal ulong Conditions(int row) => _conditions[row];
 
         internal void Index(TradeWorkspace work, int goods, int buyers)
         {
+            SettlementRows = 0;
             Reset(ref _wanted, buyers);
             Reset(ref _offered, work.UniqueSellers.Count);
             for (int i = 0; i < goods; i++)
@@ -65,7 +71,35 @@ public static partial class TradeNetwork
             for (int s = 0; s < sellers; s++)
                 if (!Describe(work, work.UniqueSellers[s], out _sellers[s])) run = 0;
             KernelTelemetry.EndPack(kernel, timer);
+            if (run != 0 && BuyerTraceSink is null) PrepareConditions(work, buyers);
             return run;
+        }
+
+        // The treaty set was fixed at the start of this week. Keep references
+        // in PairTerms so a resumed range still reads the actual cuts by good.
+        // Columns sharing a bit require an extra lookup, never a missed rule.
+        private void PrepareConditions(TradeWorkspace work, int buyers)
+        {
+            if (!NativeTradeSettlement.TryEntry(out _)) return;
+            var timer = KernelTelemetry.Begin();
+            Reset(ref _conditions, buyers);
+            SettlementRows = buyers;
+            foreach (long key in work.PairTerms.Keys)
+            {
+                int left = (int)(key >> 32);
+                int right = unchecked((int)key);
+                MarkTreaty(work, left, right);
+                MarkTreaty(work, right, left);
+            }
+            KernelTelemetry.EndPack(KernelId.TradeSettlement, timer);
+        }
+
+        private void MarkTreaty(TradeWorkspace work, int buyer, int seller)
+        {
+            if ((uint)buyer >= (uint)work.BuyerSlots.Length || (uint)seller >= (uint)work.SellerSlots.Length) return;
+            int row = work.BuyerSlots[buyer];
+            int column = work.SellerSlots[seller];
+            if (row >= 0 && column >= 0) _conditions[row] |= 1UL << (column & 63);
         }
 
         private static bool Describe(TradeWorkspace work, int id, out NativeTradeWeek.Endpoint endpoint)
@@ -129,8 +163,11 @@ public static partial class TradeNetwork
                     }
                     var relation = CampaignDiplomacy.Peek(campaign, buyer, seller);
                     byte flags = Policy(relation);
-                    if (flags != NativeTradeWeek.Blocked &&
-                        HasBorder(campaign, neighbours, map, nations[seller].MapIndex))
+                    if (flags == NativeTradeWeek.Blocked)
+                    {
+                        if (SettlementRows != 0) _conditions[b] |= 1UL << (s & 63);
+                    }
+                    else if (HasBorder(campaign, neighbours, map, nations[seller].MapIndex))
                         flags |= NativeTradeWeek.Border;
                     _flags[cell] = flags;
                     scores[cell] = relation?.Opinion ?? 0f;

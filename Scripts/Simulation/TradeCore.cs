@@ -127,7 +127,6 @@ public static partial class TradeNetwork
         internal int Candidates;
         internal readonly List<TradeDelta> Deltas = new();
         internal readonly List<TradeRoute> Pool = new();
-        internal int Used;
         // For the trace only: the good, every exporter's surplus before the pool kept the
         // largest few, and what the pool held before the buyers ran it down.
         internal Commodity Good;
@@ -166,7 +165,9 @@ public static partial class TradeNetwork
     public static Action<BuyerTrace> BuyerTraceSink;
     public static Action<PoolTrace> PoolTraceSink;
 
-    internal readonly record struct TradeDelta(int SellerId, int BuyerId, float Value, int PoolSlot);
+    // Delta i belongs to Pool[i]. Keep the amounts independent of the pooled
+    // route objects because observers can retain a previous week's references.
+    internal readonly record struct TradeDelta(int SellerId, int BuyerId, float Value);
 
     private sealed class TradeWorkspace
     {
@@ -188,8 +189,6 @@ public static partial class TradeNetwork
         internal readonly List<int> UniqueSellers = new();
         internal int[] BuyerSlots = Array.Empty<int>();
         internal int[] ActiveBuyers = Array.Empty<int>();
-        internal readonly List<TradeRoute> RouteRecords = new();
-        internal int UsedRouteRecords;
         internal float[] DistanceTable;
         internal int DistanceTableStride;
         internal int[] DistanceSlots = Array.Empty<int>();
@@ -345,7 +344,6 @@ public static partial class TradeNetwork
         var nations = campaign.ActiveNations;
         var work = Workspace(campaign);
         campaign.TradeRoutes.Clear();
-        work.UsedRouteRecords = 0;
         work.TradingNations.Clear();
         BeginRouteIndex(work);
         var maxNationId = 0;
@@ -505,11 +503,13 @@ public static partial class TradeNetwork
                 // batches, so the sellers' capacities still run down in the same order.
                 var buf = work.CommodityBuffers[ci];
                 var buyers = buf.Buyers;
-                for (var from = 0; from < buyers; from += 8)
+                int chunk = work.Partners.SettlementRows != 0 && (synchronous || Campaign.IsUnboundedStep && campaign.MidStep)
+                    ? Kernels.NativeTradeSettlement.MaxBuyers : 8;
+                for (var from = 0; from < buyers; from += chunk)
                 {
                     using (SimProfiler.Measure("    mkt:trade"))
                     using (SimProfiler.Measure("      trade:route"))
-                        RunBuyers(campaign, catalog[ci], work, buf, from, Math.Min(buyers, from + 8));
+                        RunBuyers(campaign, catalog[ci], work, buf, from, Math.Min(buyers, from + chunk));
                     yield return 0;
                 }
                 using (SimProfiler.Measure("    mkt:trade"))
@@ -892,7 +892,7 @@ public static partial class TradeNetwork
     }
 
     // The order book is prepared in TradeCore.Offers before routing buyers.
-    private static void RunBuyers(Campaign campaign, Commodity commodity, TradeWorkspace work, CommodityBuffer buf, int from, int to)
+    private static void RunBuyersManaged(Campaign campaign, Commodity commodity, TradeWorkspace work, CommodityBuffer buf, int from, int to)
     {
         var impById = work.ImportAccessById;
         var expById = work.ExportAccessById;
@@ -1018,10 +1018,7 @@ public static partial class TradeNetwork
                 {
                     if (forbidden || diplomaticBlocked)
                     {
-                        var reachWeight = CampaignDiplomacy.SharesLandBorder(campaign, buyer.MapIndex, seller.MapIndex)
-                            ? 1f
-                            : 1f / (1f + MathF.Pow(Kilometres(campaign, buyer, seller, work) / HalfReachKilometres, 2f));
-                        blockedCapacity += cap * reachWeight;
+                        blockedCapacity += cap * BlockedReach(campaign, buyer, seller, work);
                     }
                     continue;
                 }
@@ -1130,7 +1127,7 @@ public static partial class TradeNetwork
         for (var i = 0; i < deltas.Length; i++)
         {
             ref readonly var delta = ref deltas[i];
-            var route = buf.Pool[delta.PoolSlot];
+            var route = buf.Pool[i];
             campaign.TradeRoutes.Add(route);
             Touch(work, delta.SellerId, route);
             if (delta.BuyerId != delta.SellerId) Touch(work, delta.BuyerId, route);
@@ -1140,9 +1137,6 @@ public static partial class TradeNetwork
             CollectionsMarshal.GetValueRefOrAddDefault(buyer.TradePartners, seller.Id, out _) += delta.Value;
             seller.ExportValue += delta.Value;
             buyer.ImportValue += delta.Value;
-            if (work.UsedRouteRecords >= work.RouteRecords.Count) work.RouteRecords.Add(route);
-            else work.RouteRecords[work.UsedRouteRecords] = route;
-            work.UsedRouteRecords++;
         }
         // A guarantee's week: how much of what it owed arrived, folded into a slow average so one
         // bad week is a dent and eight are a broken promise (AgreementSystem reads ShortWeeks).
@@ -1168,7 +1162,7 @@ public static partial class TradeNetwork
         // The part of this import that came in under a tariff cut: the importer neither marks it
         // up nor collects duty on it (MarketSystem), in proportion to the cut.
         if (cut > 0f) buyerQuote.Relieved += volume * cut;
-        var slot = buf.Used;
+        var slot = buf.Deltas.Count;
         TradeRoute route;
         if (slot < buf.Pool.Count) route = buf.Pool[slot];
         else
@@ -1176,13 +1170,12 @@ public static partial class TradeNetwork
             route = new TradeRoute();
             buf.Pool.Add(route);
         }
-        buf.Used = slot + 1;
         route.SellerId = seller.Id;
         route.BuyerId = buyer.Id;
         route.Commodity = commodity;
         route.Volume = volume;
         route.Value = volume * MathF.Max(0.0001f, sellerQuote.Price);
-        buf.Deltas.Add(new TradeDelta(seller.Id, buyer.Id, route.Value, slot));
+        buf.Deltas.Add(new TradeDelta(seller.Id, buyer.Id, route.Value));
     }
 
     /// <summary>Nobody in the world has a surplus of this. Everyone falls back on smuggling.</summary>

@@ -5,6 +5,7 @@
 
 mod affinity;
 mod offers;
+mod settlement;
 
 const MIN_ORDER: f32 = 0.0001;
 
