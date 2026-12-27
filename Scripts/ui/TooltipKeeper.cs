@@ -327,9 +327,12 @@ public sealed partial class TooltipKeeper : Node
         switch (input)
         {
             case InputEventScreenTouch { Pressed: true } touch:
-                if (_touchIndex >= 0 && _touchIndex != touch.Index)
+                // Android may repeat the down event for a long press. Keep the
+                // original time, position and consumed release for that finger.
+                if (_touchIndex >= 0)
                 {
-                    _holdSpent = true;
+                    if (touch.Index == _touchIndex) TryShowHold(touch.Position);
+                    else _holdSpent = true;
                     return;
                 }
                 _touchIndex = touch.Index;

@@ -142,6 +142,7 @@ public partial class ExportVerification
             await ReadTip(row, country.Tag, "list");
             Check(row.IsVisibleInTree(), "press and hold leaves the country list open");
             await VerifyBusyHold(game, row, country.Tag);
+            await VerifyBusyHold(game, row, country.Tag, repeated: true);
             await PressRosterTarget(row, "open with a short tap after the hold", true);
             await Wait(.45);
         }
@@ -198,7 +199,7 @@ public partial class ExportVerification
 
     // Both touch events can arrive without a free processing frame in between.
     // Keep input delivery live and skip only the tooltip's polling loop.
-    private async Task VerifyBusyHold(DealOrForceGame game, Button row, string tag)
+    private async Task VerifyBusyHold(DealOrForceGame game, Button row, string tag, bool repeated = false)
     {
         var root = game.GetTree().Root;
         var keeper = root.GetNode<TooltipKeeper>("TooltipKeeper");
@@ -207,11 +208,16 @@ public partial class ExportVerification
         try
         {
             Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = pos, Pressed = true });
-            await Wait(.58);
+            await Wait(.50);
+            // Samsung trace: a second touch-down, same index and no new mouse-down,
+            // roughly 500 ms after the first. The next mouse-up is the original release.
+            if (repeated)
+                keeper._Input(new InputEventScreenTouch { Index = 0, Position = pos, Pressed = true });
+            await Wait(.10);
             Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = pos, Pressed = false });
             await Wait(.2);
             Check(row.IsVisibleInTree() && TooltipKeeper.VisibleTextFor(game).Contains(tag, StringComparison.Ordinal),
-                "release after a missed frame reads the flag without opening the dossier");
+                $"release after a missed frame reads the flag without opening the dossier, repeated={repeated}");
         }
         finally
         {
