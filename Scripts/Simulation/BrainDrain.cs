@@ -57,18 +57,33 @@ public sealed partial class Nation
 /// </summary>
 public static partial class BrainDrain
 {
+    private readonly struct Departure
+    {
+        internal readonly bool War, Retention, Strict;
+        internal readonly float Food;
+
+        internal Departure(Nation nation, bool war)
+        {
+            War = war;
+            Food = nation.Market.TryGetValue(Commodity.Food, out var quote)
+                ? Math.Clamp(quote.Satisfaction, 0f, 1f) : 1f;
+            Retention = ModifierSystem.Has(nation, "talent_retention");
+            Strict = ModifierSystem.Has(nation, "strict_border_controls");
+        }
+    }
+
     public static float CalculatePressure(Campaign c, Nation n, ScenarioState s, bool atWar, Breakdown explain = null)
     {
         if (c is null || n is null || s is null || s.Unclaimed || s.Population <= 0) return 0f;
-        var foodSatisfaction = n.Market.TryGetValue(Commodity.Food, out var foodQ) ? Math.Clamp(foodQ.Satisfaction, 0f, 1f) : 1f;
-        var retentionSpirit = ModifierSystem.Has(n, "talent_retention") ? 0.22f : 0f;
-        var strictBorders = ModifierSystem.Has(n, "strict_border_controls");
-        return CalculatePressureCore(c, n, s, atWar, foodSatisfaction, retentionSpirit, strictBorders, explain);
+        return CalculatePressureCore(c, n, s, new Departure(n, atWar), explain);
     }
 
-    private static float CalculatePressureCore(Campaign c, Nation n, ScenarioState s, bool atWar,
-        float foodSatisfaction, float retentionSpirit, bool strictBorders, Breakdown explain)
+    private static float CalculatePressureCore(Campaign c, Nation n, ScenarioState s, in Departure policy, Breakdown explain = null)
     {
+        var foodSatisfaction = policy.Food;
+        var retentionSpirit = policy.Retention ? .22f : 0f;
+        var strictBorders = policy.Strict;
+        var atWar = policy.War;
         var d = c.Defines;
         var damage = M.Clamp01(s.WarDamage);
         var stress = M.Clamp01(s.LivelihoodStress);
@@ -254,7 +269,11 @@ public static partial class BrainDrain
         var active = week.Prepare(c);
         for (int i = 0; i < active.Count; i++)
         {
-            if (i > 0 && i % StageCountries == 0 && Campaign.StageOverdue()) yield return 0;
+            if (i % StageCountries == 0)
+            {
+                if (i > 0 && Campaign.StageOverdue()) yield return 0;
+                week.PrepareWindow(c, active, i);
+            }
             week.Migrate(c, active[i]);
         }
         week.CreditDestinations(c);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 mod ai_diplomacy;
+mod brain_drain;
 mod breakout;
 mod logistics;
 mod movement_people;

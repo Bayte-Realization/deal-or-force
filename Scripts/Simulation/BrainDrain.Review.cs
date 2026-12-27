@@ -44,6 +44,8 @@ public static partial class BrainDrain
             _war.Clear();
             _scores.Clear();
             _candidates.Clear();
+            _through = 0;
+            _ready = false;
             _busy = false;
         }
 
@@ -103,9 +105,9 @@ public static partial class BrainDrain
         {
             if (source.Movement is not null || source.Population <= 10_000) return;
             var states = c.StatesOf(source);
-            if (states.Length == 0 || !UnderPressure(c, source, states)) return;
+            if (states.Length == 0) return;
 
-            var destination = BestDestinationFromPool(c, source, _candidates, out double multiplier);
+            var destination = Destination(c, source, states, out double multiplier);
             if (destination is null) return;
             var reception = Receptions(c, destination);
             if (reception.Count == 0) return;
@@ -114,15 +116,12 @@ public static partial class BrainDrain
 
         private bool UnderPressure(Campaign c, Nation source, ScenarioState[] states)
         {
-            bool atWar = _war.Contains(source.Id);
-            float food = source.Market.TryGetValue(Commodity.Food, out var quote) ? Math.Clamp(quote.Satisfaction, 0f, 1f) : 1f;
-            float retain = ModifierSystem.Has(source, "talent_retention") ? .22f : 0f;
-            bool strict = ModifierSystem.Has(source, "strict_border_controls");
+            var policy = new Departure(source, _war.Contains(source.Id));
             bool pressured = false;
             foreach (var state in states)
             {
                 state.BrainDrainPressure = state.Unclaimed || state.Population <= 0 ? 0f :
-                    CalculatePressureCore(c, source, state, atWar, food, retain, strict, explain: null);
+                    CalculatePressureCore(c, source, state, policy);
                 if (state.BrainDrainPressure >= .08f) pressured = true;
             }
             return pressured;
