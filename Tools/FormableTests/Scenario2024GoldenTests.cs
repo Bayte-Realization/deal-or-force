@@ -67,8 +67,10 @@ public static class Scenario2024GoldenTests
         // Control and repeated runs: Tools/SimBench/reference/archive/2026-12-20-pre-militia.
         // 27 December. Local workforce, landless starts and campaign reforms. Both prior years reproduced.
         // Controls with and without native kernels: Tools/SimBench/reference/archive/2026-12-27-pre-rebirth.
-        (1, 3683160313220425294UL, 9424093787017910368UL, 18004464325041247242UL),
-        (42, 15402156038162960183UL, 13895041836569584669UL, 11880164075119123123UL),
+        // 27 December. Peacetime reserves and first industry. Opening states are unchanged.
+        // Controls with and without native kernels: Tools/SimBench/reference/archive/2026-12-27-pre-local-industry.
+        (1, 3683160313220425294UL, 1434575969669577989UL, 14053955184692408206UL),
+        (42, 15402156038162960183UL, 11462629076248585849UL, 9186948004087970371UL),
     };
 
     [TestSuite("--scenario-2024-golden-only", Order = 3100, IncludeInDefaultRun = true,
