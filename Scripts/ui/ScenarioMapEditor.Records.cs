@@ -72,7 +72,8 @@ public partial class ScenarioMapEditor
             {
                 int slot = i;
                 var choice = ActionButton("RecordChoice" + i, "", () => Pick(_offset + slot));
-                choice.ClipText = true;
+                choice.ClipText = false;
+                choice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
                 choice.Alignment = HorizontalAlignment.Left;
                 choice.ToggleMode = true;
                 choice.CustomMinimumSize = new Vector2(0, PlatformProfile.Current.IsTouchPrimary ? 46 : 35);

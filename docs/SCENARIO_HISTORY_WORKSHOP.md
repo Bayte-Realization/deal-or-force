@@ -36,7 +36,9 @@
 2. Найдите `GZA / ISR`. Выберите **Перемирие**, укажите 135 дней и нажмите **Применить к черновику**. Чтобы проверить новое начало, сохраните копию и запустите её. Для мира без срока выберите **Мир**.
 3. Через ту же форму меняются состав покровителей, санкции, зависимость, войска, население и даты. Теги перечисляйте через запятую. Для общей войны сначала установите мир с исходной страной. Если фракция поддерживает её в совместной войне, игра считает их союзниками.
 
-Форма меняет только указанные поля в существующей записи `history/factions/<id>/*.json`. Новую фракцию, контуры владений и составы сторон войны можно задать в исходном файле. Для YAML используйте текстовый редактор. Повторный запуск копии читает сохранённые правки, текущая партия остаётся прежней.
+В обычном сценарии 1986 года введите в поиске `CUB` и откройте `UNI / AGO`. Фракцию можно найти по названию войны, тегу союзника или покровителя. В поле **За фракцию в войне** уже указана `ZAF`, а в поле **За исходную страну** — `CUB=35000`. Тег без числа означает участие в войне без отдельного контингента. Чтобы изменить численность кубинских войск, введите `CUB=22000`. Чтобы добавить союзника, допишите его через запятую. При смене стороны уберите тег из одного списка и внесите в другой до применения. Саму фракцию и исходную страну указывать не нужно.
+
+В файле `history/factions/<id>/*.json` этим полям соответствуют `allies` и `parent_allies`. Например, `["ZAF", {"tag":"SWE","fighters":2500}]` в форме выглядит как `ZAF, SWE=2500`. Форма меняет только указанные поля существующей записи. Новую фракцию и контуры владений можно задать в исходном файле. Для YAML используйте текстовый редактор. Повторный запуск копии читает сохранённые правки, текущая партия остаётся прежней.
 
 ### Как изменить область или столицу
 
@@ -234,7 +236,9 @@ New records use the ordinary diplomacy and conflict sections. The loader waits f
 2. Search for `GZA / ISR`. Choose **Truce**, set 135 days and apply the change to your draft. Save the copy and start a new campaign to check it. For peace without a deadline, choose **Peace**.
 3. The form also covers patrons, sanctions, subject status, troops, population and dates. Separate country tags with commas. Set peace with the parent before adding a joint enemy. The game treats the two sides as allies when they fight together.
 
-The form updates only the fields you change in an existing `history/factions/<id>/*.json` entry. Use the source editor for new factions, territorial outlines, lists of combatants and YAML. Starting the same copy again picks up the changes. A running campaign keeps its original data.
+In the regular 1986 start, search for `CUB` and open `UNI / AGO`. You can find a faction by war name, ally or patron tag. **Faction’s war allies** contains `ZAF` and **Parent’s war allies** contains `CUB=35000`. A tag alone means the ally joins the war without sending a separate contingent. To change the size of the Cuban force, enter `CUB=22000`. Separate additional allies with commas. To switch sides, remove the tag from one list and add it to the other before applying. Leave out the faction and its parent.
+
+The corresponding fields in `history/factions/<id>/*.json` are `allies` and `parent_allies`. For example, `["ZAF", {"tag":"SWE","fighters":2500}]` appears as `ZAF, SWE=2500` in the form. The form updates only the fields you change in an existing entry. Use the source editor for new factions, territorial outlines and YAML. Starting the same copy again picks up the changes. A running campaign keeps its original data.
 
 ### Edit a region or capital
 

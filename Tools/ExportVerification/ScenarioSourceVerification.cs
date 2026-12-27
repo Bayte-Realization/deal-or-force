@@ -203,6 +203,70 @@ public partial class ExportVerification
         await Wait(.4);
         Check(menu.FindChild("FrontWorkshop", true, false) is null && Card(id).ButtonPressed,
             "browsing a saved file closes without a discard warning or creating another copy");
+        Card("1986").EmitSignal(BaseButton.SignalName.Pressed);
+        await Wait(.25);
+        await Click("EditScenarioHistory");
+        await Click("HistoryFactions");
+        await Click("HistoryFactionRecords");
+        await VerifyContingents(menu);
+        await Click("HistorySourceSave");
+        var copy86 = (menu.FindChild("FrontWorkshop", true, false) as DealOrForceGame)?.SavedSourceId;
+        if (string.IsNullOrEmpty(copy86) || copy86 == id)
+            throw new InvalidOperationException("The edited 1986 scenario must have its own native history.");
+        await Click("WorkshopScenarios");
+        await AwaitBrowser();
+        await Click("EditScenarioHistory");
+        await Click("HistoryFactions");
+        var faction = ScenarioJsonFields.Object(Find<CodeEdit>("HistorySourceCode").Text)["factions"]
+            .AsArray().Single(row => row["tag"].ToString() == "UNI");
+        Check(ScenarioTieAllies.Display(faction["allies"]) == "ZAF, SWE=2500" &&
+            ScenarioTieAllies.Display(faction["parent_allies"]) == "CUB=22000",
+            "reopening the second scenario preserves both contingents in their native forms");
+        await Click("WorkshopScenarios");
+    }
+
+    private async Task VerifyContingents(MainMenuScene menu)
+    {
+        var window = (Window)menu.FindChild("WorldRecords", true, false);
+        T Field<T>(string name) where T : Control => (T)window.FindChild(name, true, false);
+        void Set(string name, string text)
+        {
+            var input = Field<LineEdit>(name);
+            input.Text = text;
+            input.EmitSignal(LineEdit.SignalName.TextChanged, text);
+        }
+        Set("RecordSearch", "CUB");
+        await Wait(.2);
+        var choices = window.FindChildren("RecordChoice*", "Button", true, false).OfType<Button>()
+            .Where(b => b.IsVisibleInTree()).ToArray();
+        foreach (var choice in choices)
+        {
+            var space = choice.Size - choice.GetThemeStylebox("normal").GetMinimumSize();
+            var text = choice.GetThemeFont("font").GetMultilineStringSize(choice.Text,
+                choice.Alignment, space.X, choice.GetThemeFontSize("font_size"));
+            Check(!choice.ClipText && text.X <= space.X + 1 && text.Y <= space.Y + 1,
+                $"full faction name fits the results list {choice.Text} ({text} in {space})");
+        }
+        var match = choices.First(b => b.Text.StartsWith("UNI / AGO", StringComparison.Ordinal));
+        match.EmitSignal(BaseButton.SignalName.Pressed);
+        await Wait(.2);
+        var area = Field<ScrollContainer>("RecordFields");
+        var left = Field<LineEdit>("Record_allies");
+        var right = Field<LineEdit>("Record_parent_allies");
+        area.EnsureControlVisible(right);
+        await Wait(.2);
+        Check(left.Text == "ZAF" && right.Text == "CUB=35000", "search by troop contributor finds both sides of the Angolan war");
+        var visible = area.GetGlobalRect().Grow(1);
+        foreach (var row in new[] { Field<LineEdit>("Record_patrons"), left, right })
+            Check(row.IsVisibleInTree() && visible.Encloses(row.GetGlobalRect()),
+                "patrons and both sides can be read together " + row.Name + " " + row.GetGlobalRect() + " in " + visible);
+        await Capture("scenario-faction-contingents");
+        Set("Record_allies", "ZAF, SWE=2500");
+        Set("Record_parent_allies", "CUB=22000");
+        Field<Button>("ApplyRecord").EmitSignal(BaseButton.SignalName.Pressed);
+        await Wait(.2);
+        Field<Button>("CloseRecords").EmitSignal(BaseButton.SignalName.Pressed);
+        await Wait(.1);
     }
 
     private void CheckScenarioRows(ScrollContainer list, GridContainer actions)

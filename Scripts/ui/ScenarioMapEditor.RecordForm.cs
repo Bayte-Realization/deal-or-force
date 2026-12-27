@@ -80,7 +80,7 @@ public partial class ScenarioMapEditor
         private static string Help(ScenarioRecord source, bool neutral)
         {
             if (source.Table.Key == "Factions")
-                return Loc.Get(neutral ? "scenario.faction.neutral" : "scenario.faction.hint");
+                return Loc.Get(neutral ? "scenario.faction.neutral" : "scenario.faction.allies_help");
             if (neutral && source.Table.Key is "Wars" or "Organizations" or "Sponsorships" or "TradeRoutes" or
                 "LandArrangements" or "DealOffers" or "UltimatumPapers") return Loc.Get("scenario.record.neutral");
             return source.Table.Key == "TradeRoutes" ? Loc.Get("scenario.record.volatile") :
@@ -119,7 +119,9 @@ public partial class ScenarioMapEditor
             title.VerticalAlignment = VerticalAlignment.Center;
             row.AddChild(title);
             if (field.Kind == ScenarioRecordField.Format.Relation) { RelationPicker(row, value.ToString()); return; }
-            var text = value is JsonArray list ? string.Join(", ", list.Select(v => v?.ToString())) :
+            var allies = field.Kind == ScenarioRecordField.Format.Belligerents;
+            var text = allies ? ScenarioTieAllies.Display(value) :
+                value is JsonArray list ? string.Join(", ", list.Select(v => v?.ToString())) :
                 percent ? (value.GetValue<double>() * 100).ToString("0.####", Loc.Culture) : value.ToString();
             bool numeric = field.Kind is ScenarioRecordField.Format.Fraction or ScenarioRecordField.Format.Amount
                 or ScenarioRecordField.Format.Count;
@@ -130,6 +132,7 @@ public partial class ScenarioMapEditor
                 Alignment = numeric ? HorizontalAlignment.Right : HorizontalAlignment.Left
             };
             edit.AddThemeFontOverride("font", PresentationFonts.Tabular());
+            if (allies) edit.PlaceholderText = Loc.Get("scenario.faction.allies_example");
             row.AddChild(edit);
             _inputs.Add(field, (edit, text));
             edit.TextChanged += _ => Change();
@@ -153,10 +156,13 @@ public partial class ScenarioMapEditor
             var next = ScenarioJsonFields.Object(Source.Json);
             if (_relation is not null && _relation.Selected != _originalStance)
                 next["relation"] = ScenarioRecordField.Relations[_relation.Selected];
+            Dictionary<string, JsonNode> allies = null;
             foreach (var (field, entry) in _inputs)
             {
                 if (entry.Initial == entry.Input.Text) continue;
-                next[field.Key] = ConvertValue(field, entry.Input.Text.Trim());
+                next[field.Key] = field.Kind == ScenarioRecordField.Format.Belligerents
+                    ? ScenarioTieAllies.Parse(entry.Input.Text, allies ??= ScenarioTieAllies.Roster(next))
+                    : ConvertValue(field, entry.Input.Text.Trim());
             }
             return next.ToJsonString();
         }

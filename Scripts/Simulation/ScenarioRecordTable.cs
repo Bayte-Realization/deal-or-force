@@ -18,7 +18,7 @@ internal sealed record ScenarioRecordBook(
 /// the world graph. References and derived values stay with their owning system.</summary>
 internal sealed record ScenarioRecordField(string Key, ScenarioRecordField.Format Kind, double Min = 0, double Max = 0)
 {
-    internal enum Format { Text, Count, Fraction, Amount, Optional, Relation, Tags }
+    internal enum Format { Text, Count, Fraction, Amount, Optional, Relation, Tags, Belligerents }
     internal static readonly string[] Relations = ["war", "truce", "peace"];
 
     internal string Title => Loc.Get($"scenario.record.field.{Key}");
@@ -27,6 +27,10 @@ internal sealed record ScenarioRecordField(string Key, ScenarioRecordField.Forma
     {
         switch (Kind)
         {
+            case Format.Belligerents:
+                // FactionPage validates the combined roster after both sides have been edited.
+                if (node is not JsonArray) throw new InvalidDataException(Loc.Get("scenario.faction.contingent"));
+                break;
             case Format.Tags:
                 if (node is not JsonArray list || !list.All(IsTag))
                     throw new InvalidDataException(Loc.Get("scenario.faction.tags"));

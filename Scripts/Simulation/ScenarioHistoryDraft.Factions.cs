@@ -27,6 +27,7 @@ public sealed partial class ScenarioHistoryDraft
         [
             new("name", Format.Text), new("relation", Format.Relation), new("truce_days", Format.Count, 1, 365000),
             new("war_name", Format.Optional), new("patrons", Format.Tags), new("listed_by", Format.Tags),
+            new("allies", Format.Belligerents), new("parent_allies", Format.Belligerents),
             new("co_belligerent_against", Format.Tags), new("overlord", Format.Optional), new("subject_type", Format.Optional),
             new("stability", Format.Fraction, 0, 1), new("war_support", Format.Fraction, 0, 1),
             new("army_share", Format.Fraction, 0, 1), new("militia", Format.Count, 0, 1000),
@@ -50,9 +51,17 @@ public sealed partial class ScenarioHistoryDraft
                 var tag = Value(row["tag"]);
                 var parent = Value(row["parent"]);
                 var title = $"{tag} / {parent}  ·  {Loc.Get(Value(row["name"]))}";
-                result[i] = new(i, title, title + " " + Value(row["name"]) + " " + Value(row["id"]));
+                result[i] = new(i, title, title + " " + Value(row["name"]) + " " + Value(row["id"]) + " " + Contacts(row));
             }
             return result;
+        }
+
+        private static string Contacts(JsonObject row)
+        {
+            var groups = new[] { row["allies"], row["parent_allies"], row["patrons"], row["listed_by"], row["co_belligerent_against"] };
+            var tags = groups.OfType<JsonArray>().SelectMany(list => list)
+                .Select(item => Value(item is JsonObject entry ? entry["tag"] : item));
+            return string.Join(" ", tags.Append(Value(row["overlord"])).Append(Value(row["war_name"])));
         }
 
         // Show implicit defaults without inserting absent keys into the author's file.
@@ -69,6 +78,8 @@ public sealed partial class ScenarioHistoryDraft
             row["relation"] ??= "war";
             row["truce_days"] ??= 365;
             row["war_name"] ??= "";
+            row["allies"] ??= new JsonArray();
+            row["parent_allies"] ??= new JsonArray();
             row["patrons"] ??= new JsonArray();
             row["listed_by"] ??= new JsonArray();
             row["co_belligerent_against"] ??= new JsonArray();
@@ -99,7 +110,7 @@ public sealed partial class ScenarioHistoryDraft
             if (fields.Count == 0) return;
             CheckContacts(proposed, fields);
             var row = ScenarioJsonFields.RowText(_source, "factions", source.Index).Row;
-            var replacement = ScenarioJsonFields.Set(row, fields);
+            var replacement = ScenarioTieAllies.Apply(row, original, fields);
             var next = ScenarioJsonFields.ReplaceItem(_source, "factions", source.Index, replacement);
             ValidateText(path, next);
             draft.SetText(path, next);
@@ -110,6 +121,7 @@ public sealed partial class ScenarioHistoryDraft
         private void CheckContacts(JsonObject row, JsonObject changes)
         {
             var tag = Value(row["tag"]);
+            if (changes.ContainsKey("allies") || changes.ContainsKey("parent_allies")) CheckAllies(row, tag);
             CheckTags(changes["patrons"], tag);
             CheckTags(changes["listed_by"], tag);
             CheckTags(changes["co_belligerent_against"], tag, Value(row["parent"]));
@@ -117,6 +129,19 @@ public sealed partial class ScenarioHistoryDraft
             if (!changes.ContainsKey("relation") && !changes.ContainsKey("co_belligerent_against")) return;
             if (Value(row["relation"]) != "peace" && row["co_belligerent_against"]?.AsArray().Count > 0)
                 throw new InvalidDataException(Loc.Get("scenario.faction.joint"));
+        }
+
+        private void CheckAllies(JsonObject row, string tag)
+        {
+            var roster = ScenarioTieAllies.Roster(row);
+            if (roster.Count > 0 && Value(row["relation"]) != "war")
+                throw new InvalidDataException(Loc.Get("scenario.faction.allies_war"));
+            foreach (var participant in roster.Keys)
+            {
+                var ally = draft.PartnerTag(participant);
+                if (Same(ally, tag) || Same(ally, Value(row["parent"])))
+                    throw new InvalidDataException(Loc.Get("scenario.faction.duplicate_ally"));
+            }
         }
 
         private void CheckTags(JsonNode changes, params string[] excluded)

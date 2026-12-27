@@ -1,0 +1,9 @@
+{
+  "scenario.record.field.allies": "Faction’s war allies",
+  "scenario.record.field.parent_allies": "Parent’s war allies",
+  "scenario.faction.allies_help": "Separate tags with commas. For war allies you can include a troop count, such as CUB=35000.",
+  "scenario.faction.allies_example": "e.g. CUB=35000",
+  "scenario.faction.contingent": "Enter a tag or a tag with a whole number of fighters from 0 to 100000000. Separate allies with commas.",
+  "scenario.faction.duplicate_ally": "List each ally on one side only. Leave out the faction and its parent.",
+  "scenario.faction.allies_war": "War allies join only during a war with the parent. Select War or clear both lists."
+}
