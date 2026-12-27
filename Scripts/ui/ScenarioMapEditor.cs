@@ -277,7 +277,7 @@ public partial class ScenarioMapEditor : Control
                 flagRow.AddChild(ActionButton("EditScenarioFlag", "Edit flag…", () => OpenFlagEditor(tag)));
                 window.FocusEntered += () => refreshFlag?.Invoke();
             }
-            previewWorld = SaveSystem.ImportScenarioJson(Draft.Export(), Draft.Id, Draft.ProvinceCount);
+            previewWorld = Draft.PreviewWorld();
             previewNation = previewWorld.Nations.First(n => n.MapIndex == id);
             void RefreshFlag()
             {

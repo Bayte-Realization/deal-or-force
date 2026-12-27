@@ -135,7 +135,7 @@ public sealed partial class ScenarioMapDraft
         var key = PairKey(first, second);
         // Replay against a detached campaign. In particular Opinion needs the
         // actual politics, reputation and claims of the edited world.
-        var world = SaveSystem.ImportScenarioJson(SerializeDraft(), Id, ProvinceCount);
+        var world = PreviewWorld();
         var pair = CampaignDiplomacy.Peek(world, first, second) ?? CampaignDiplomacy.Get(world, first, second);
         var before = _world["Relations"]?[key];
         var after = change(world, pair, first);

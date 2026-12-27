@@ -161,7 +161,7 @@ public static class ContentWorkbench
         if (TryValidateCatalogDocument(contentPath, doc.RootElement, out var domainMessage))
             return domainMessage;
         if (relative.Replace('\\', '/').EndsWith("/world.json", StringComparison.OrdinalIgnoreCase))
-            SaveSystem.ImportScenarioJson(text, "validation");
+            SaveSystem.PreviewScenarioJson(text, "validation");
         if (relative.Replace('\\', '/').EndsWith("/scenario.json", StringComparison.OrdinalIgnoreCase))
         {
             var r = doc.RootElement;

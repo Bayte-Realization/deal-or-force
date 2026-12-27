@@ -7,6 +7,25 @@ using DealOrForce.Simulation;
 static class ScenarioMapDraftTests
 {
     static void Check(bool ok, string label) { if (!ok) throw new Exception(label); Console.WriteLine("PASS map editor " + label); }
+    private static void PreviewIsolation(ScenarioMapDraft source)
+    {
+        var original = DemographyCatalog.PrimaryCultures("FRA").ToArray();
+        var json = JsonNode.Parse(source.Export());
+        var entry = json["Nations"].AsArray().Single(n => n["Tag"].GetValue<string>() == "FRA");
+        var custom = original.FirstOrDefault() == "german" ? "french" : "german";
+        entry["FoundedCultures"] = new JsonArray(custom);
+        var draft = new ScenarioMapDraft(json.ToJsonString(), source.ProvinceCount, "separate");
+        var view = draft.PreviewWorld();
+        var pair = draft.ReadSnapshotPair("FRA", "JPN");
+        draft.EditSnapshotPair(pair, pair.Terms with { Opinion = 18 });
+        var saved = draft.Export();
+        Check(DemographyCatalog.PrimaryCultures("FRA").SequenceEqual(original) &&
+            view.NationByTag("FRA").FoundedCultures.SequenceEqual(new[] { custom }) &&
+            JsonNode.Parse(saved)["Nations"].AsArray().Single(n => n["Tag"].GetValue<string>() == "FRA")
+                ["FoundedCultures"][0].GetValue<string>() == custom,
+            "opening, editing and exporting a snapshot leave the running campaign's cultures intact");
+    }
+
     public static void Run()
     {
         var c = Campaign.CreateBootstrap(222); c.ScenarioId = "editor_fixture";
@@ -18,6 +37,7 @@ static class ScenarioMapDraftTests
         c.Armies.Clear();
         var before = CampaignFingerprint.Of(c);
         var d = new ScenarioMapDraft(SaveSystem.ExportScenarioJson(c, "editor_copy"), c.ProvinceMap.ProvinceCount, "editor_copy");
+        PreviewIsolation(d);
         SnapshotPairTests.Run(d);
         Check(CampaignFingerprint.Of(c) == before && !d.Dirty, "existing and new pair edits are detached and reversible");
         var p = 1; var originalOwner = d.OwnerAt(p); var originalState = d.StateAt(p);

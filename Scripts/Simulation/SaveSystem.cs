@@ -211,6 +211,18 @@ public static partial class SaveSystem
     public static Campaign ImportScenarioJson(string json, string scenarioId, int expectedProvinceCount = 0,
         int? seedOverride = null)
     {
+        var campaign = ReadScenario(json, scenarioId, expectedProvinceCount, seedOverride).Restore();
+        ScenarioWorldBuilder.ReapplyDemography(campaign);
+        return campaign;
+    }
+
+    // A draft can be opened beside a running campaign. Validation still restores
+    // and migrates a full copy but must never publish its national identities.
+    internal static Campaign PreviewScenarioJson(string json, string scenarioId, int expectedProvinceCount = 0) =>
+        ReadScenario(json, scenarioId, expectedProvinceCount, null).Restore(declarePeoples: false);
+
+    private static CampaignSave ReadScenario(string json, string scenarioId, int expectedProvinceCount, int? seedOverride)
+    {
         var maxBytes = Encoding.UTF8.GetMaxByteCount(json.Length);
         var rented = ArrayPool<byte>.Shared.Rent(maxBytes);
         try
@@ -226,9 +238,7 @@ public static partial class SaveSystem
             ApplyScenarioSeedOverride(payload, seedOverride);
             payload.ScenarioId = scenarioId;
             payload.IsPaused = true;
-            var importedScenario = payload.Restore();
-            ScenarioWorldBuilder.ReapplyDemography(importedScenario);
-            return importedScenario;
+            return payload;
         }
         finally
         {
@@ -1850,14 +1860,16 @@ public static partial class SaveSystem
             Relations = SaveSnapshotCloner.CloneDictionaryValues(Relations, visited);
         }
 
-        public Campaign Restore()
+        public Campaign Restore() => Restore(declarePeoples: true);
+
+        internal Campaign Restore(bool declarePeoples)
         {
             MigrateGazaEmpire();
             var campaign = CreateRestoredShell();
             RestoreFeatureSettings(campaign);
             RestoreEntityCollections(campaign);
             RestoreDiplomacyAndHistory(campaign);
-            NormalizeAfterRestore(campaign);
+            NormalizeAfterRestore(campaign, declarePeoples);
             // The era layer of the defines is not in the save: it is worked out again from the restored era state.
             DefinesLayers.AfterLoad(campaign);
             // RestoreSave also rebuilds host and partner bonuses. It needs the
@@ -2058,7 +2070,7 @@ public static partial class SaveSystem
             MovementMethods.RestoreCrackdowns(campaign);
         }
 
-        private void NormalizeAfterRestore(Campaign campaign)
+        private void NormalizeAfterRestore(Campaign campaign, bool declarePeoples)
         {
             campaign.InvalidateStateIndex();
             RevoltRecovery.RestoreLegacy(campaign, ReintegrationRecoverySaved);
@@ -2068,7 +2080,7 @@ public static partial class SaveSystem
                 if (!loadedNation.DebtInitialized && !loadedNation.Landless)
                     SovereignFinance.NormalizeAccounts(campaign, loadedNation);
 
-            campaign.DeclareFoundedPeoples();
+            if (declarePeoples) campaign.DeclareFoundedPeoples();
             foreach (var relation in campaign.Relations.Values)
                 OpinionSystem.Explain(campaign, relation, updateOpinion: false);
 
