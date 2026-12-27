@@ -17,6 +17,7 @@ public static partial class CampaignFingerprint
         MixSites(campaign, ref hash);
         MixTraining(campaign, ref hash);
         MixWarCalls(campaign, ref hash);
+        MixTradeInstructions(campaign, ref hash);
         var journal = campaign.Batches;
         Mix(ref hash, journal.Serial);
         Mix(ref hash, journal.ByIssuer.Count);
@@ -24,6 +25,25 @@ public static partial class CampaignFingerprint
         foreach (var receipt in journal.ByIssuer.Values.OrderBy(r => r.IssuerId))
             MixReceipt(receipt, ref hash);
         return hash;
+    }
+
+    // Instructions can differ long before either nation has a shortfall or a route.
+    // Key insertion order is local to the desk, especially after withdrawing a row.
+    private static void MixTradeInstructions(Campaign c, ref ulong hash)
+    {
+        foreach (var nation in c.Nations)
+        {
+            var settings = nation.TradeSettings;
+            if (settings.Count == 0) continue;
+            MixText(ref hash, "trade_desk");
+            Mix(ref hash, nation.Id);
+            Mix(ref hash, settings.Count);
+            foreach (var (key, value) in settings.OrderBy(p => p.Key, StringComparer.Ordinal))
+            {
+                MixText(ref hash, key);
+                MixFloat(ref hash, value);
+            }
+        }
     }
 
     private static void MixSites(Campaign c, ref ulong hash)

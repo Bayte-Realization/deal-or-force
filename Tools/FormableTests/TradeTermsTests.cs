@@ -37,6 +37,69 @@ static class TradeTermsTests
         APlayerIsSentTheRenewal();
         LeavingCostsByWhatIsLeft();
         TermsTravelAndPersist();
+        TradeInstructionsTravel();
+    }
+
+    private static void TradeInstructionsTravel()
+    {
+        var c = World();
+        var buyer = c.NationById(2);
+        var oil = CommodityCatalog.IdOf(Commodity.Oil);
+        var key = TradeDesk.GoodKey(Commodity.Oil, TradeDesk.ImportPriority);
+        var original = CampaignFingerprint.ForNetwork(c);
+        var baseline = CampaignFingerprint.Of(c);
+        SetTradeInstructionCommand Priority(float value) => new()
+        {
+            IssuerId = buyer.Id, GoodId = oil, Setting = TradeDesk.ImportPriority, Value = value
+        };
+        var order = Priority(5);
+        order.Apply(c);
+        var one = CampaignFingerprint.ForNetwork(c);
+        Check(order.Accepted && one != original && CampaignFingerprint.Of(c) == baseline,
+            "an unfilled instruction is checked by peers immediately and leaves the historical replay intact");
+        var bad = new SetTradeInstructionCommand
+        {
+            IssuerId = buyer.Id, PartnerTag = "TTA", GoodId = "retired-by-mod", Setting = TradeDesk.Forbid, Value = 1
+        };
+        bad.Apply(c);
+        Priority(float.NaN).Apply(c);
+        Check(!bad.Accepted && buyer.TradeSettings.Count == 1 && CampaignFingerprint.ForNetwork(c) == one,
+            "a removed commodity cannot become a blanket ban and a non-finite priority changes nothing");
+        var ban = new SetTradeInstructionCommand
+        {
+            IssuerId = buyer.Id, PartnerTag = "TTA", Setting = TradeDesk.Forbid, Value = 1
+        };
+        ban.Apply(c);
+        var both = CampaignFingerprint.ForNetwork(c);
+        Check(ban.Accepted && both != one, "an explicit whole-partner instruction remains available");
+        var packet = new WithdrawTradeInstructionCommand { IssuerId = buyer.Id, Key = key, Expected = order.Applied };
+        c.Commands.SubmitInterceptor = _ => true;
+        try
+        {
+            c.Commands.Enqueue(packet);
+            c.Commands.ApplyAll(c);
+            Check(CampaignFingerprint.ForNetwork(c) == both, "the guest does not erase the row before host approval");
+        }
+        finally { c.Commands.SubmitInterceptor = null; }
+        Check(NetworkCommandCodec.TryEncode(packet, out var type, out var wire), "withdrawal travels to the host");
+        Check(NetworkCommandCodec.TryDecode(type, wire, out var decoded), "withdrawal arrives as an ordinary order");
+        decoded.Apply(c);
+        Check(decoded is WithdrawTradeInstructionCommand { Withdrawn: true } && !buyer.TradeSettings.ContainsKey(key)
+            && buyer.TradeSettings.Count == 1, "the selected rule alone is withdrawn");
+        Priority(4).Apply(c);
+        var changed = CampaignFingerprint.ForNetwork(c);
+        decoded.Apply(c);
+        Check(decoded is WithdrawTradeInstructionCommand { Withdrawn: false } && changed != both &&
+            CampaignFingerprint.ForNetwork(c) == changed, "a stale withdrawal cannot erase a revised priority");
+        new ClearTradeInstructionsCommand { IssuerId = buyer.Id }.Apply(c);
+        Check(CampaignFingerprint.ForNetwork(c) == original, "removing all sparse settings exactly restores the state");
+        ban.Apply(c);
+        order.Apply(c);
+        Check(CampaignFingerprint.ForNetwork(c) == both, "different insertion orders do not cause a false recovery");
+        var reload = SaveSystem.ImportNetworkSnapshot(SaveSystem.ExportNetworkSnapshot(c, "policy"), "policy");
+        var rows = reload.Campaign?.NationById(buyer.Id)?.TradeSettings;
+        Check(rows?.Count == 2 && rows[key] == order.Applied &&
+            rows[TradeDesk.PartnerKey("TTA", TradeDesk.Forbid)] == 1, "both scopes survive a live recovery");
     }
 
     // ------------------------------------------------------------------ fixture

@@ -124,13 +124,13 @@ try {
             $log = Join-Path $output ($role + '.stdout.log')
             $points = @(Select-String -LiteralPath $log -Pattern '^CABINET_SYNC [a-z-]+ [0-9A-F]{16}$')
             $sequence = ($points.Line | ForEach-Object { ($_ -split ' ')[1] }) -join ' '
-            if ($sequence -ne 'start mission credit counter law title offer pledge sites budget recovered sites-undo budget-undo repay allied protected') {
+            if ($sequence -ne 'start mission credit counter law title offer pledge trade sites budget recovered sites-undo budget-undo withdraw repay allied protected') {
                 throw "$role missed a required campaign checkpoint"
             }
             $points.Line -join ','
         }
         if ($markers[0] -ne $markers[1]) { throw 'The host and client campaign states diverged.' }
-        Write-Host 'PASS. Sixteen matching states in English and Russian through diplomacy, reform, two receipts, recovery, undo, repayment and two signed replies.'
+        Write-Host 'PASS. Eighteen matching states in English and Russian through diplomacy, reform, trade, two receipts, recovery, undo, withdrawal, repayment and two signed replies.'
     }
     elseif ($Probe -eq 'recovery') { Write-Host 'PASS: two real snapshots; forty bypass requests caused no extra preparation.' }
     elseif ($recoveries.Count -ne 1 -or $recoveries[0].Line -notmatch 'checksum mismatch on day ') { throw 'Catch-up expected exactly one checksum-triggered recovery.' }

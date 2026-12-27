@@ -120,7 +120,7 @@ public partial class DealOrForceGame
         _tradeInstructionSummary.VerticalAlignment = VerticalAlignment.Center;
         _tradeInstructionSummary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         footer.AddChild(_tradeInstructionSummary);
-        var clear = ActionButton("Clear every instruction", ClearTradeInstructions, 190, 30);
+        var clear = ActionButton("Clear every instruction", ClearTradeInstructions, 190, IsTouchPrimaryUi ? 44 : 30);
         clear.TooltipText = Ui.Tip(Tr("Forget everything this country has decided about its trade and " +
                                       "let every good be traded on its merits again."));
         footer.AddChild(clear);
@@ -175,6 +175,7 @@ public partial class DealOrForceGame
         public Button Drop;
         public string Key;
         public Nation Owner;
+        public float Value;
     }
 
     private TradeReviewRow BuildTradeReviewRow()
@@ -193,9 +194,11 @@ public partial class DealOrForceGame
         item.Drop = ActionButton("×", () =>
         {
             if (ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player != item.Owner || item.Owner is null) return;
-            item.Owner.TradeSettings.Remove(item.Key);
-            RefreshTradeInstructions();
-        }, 24, 20);
+            CommitTradeInstruction(new WithdrawTradeInstructionCommand
+            {
+                IssuerId = item.Owner.Id, Key = item.Key, Expected = item.Value
+            });
+        }, IsTouchPrimaryUi ? 44 : 28, IsTouchPrimaryUi ? 44 : 24);
         item.Row.AddChild(item.What);
         item.Row.AddChild(item.Reads);
         item.Row.AddChild(item.Drop);
@@ -222,6 +225,7 @@ public partial class DealOrForceGame
             var item = _tradeReviewItems[listed++];
             item.Key = key;
             item.Owner = nation;
+            item.Value = value;
             item.Row.Visible = true;
             var reading = TradeValueText(definition, value);
             item.What.Text = TradeDesk.Describe(nation, key);
@@ -481,7 +485,7 @@ public partial class DealOrForceGame
         var namesGood = definition.Scope == TradeDesk.GoodScope ||
                         (_tradePartnerThisGoodOnly?.ButtonPressed ?? false);
 
-        _campaign.Commands.Enqueue(new SetTradeInstructionCommand
+        CommitTradeInstruction(new SetTradeInstructionCommand
         {
             IssuerId = _campaign.Player.Id,
             GoodId = namesGood ? CommodityCatalog.IdOf(SelectedTradeGood()) : "",
@@ -489,8 +493,6 @@ public partial class DealOrForceGame
             Setting = setting,
             Value = (float)value
         });
-        _campaign.Commands.ApplyAll(_campaign);
-        RefreshTradeInstructions();
     }
 
     /// <summary>Put one control back to its declared default, which is what "not decided" is.</summary>
@@ -505,8 +507,12 @@ public partial class DealOrForceGame
     private void ClearTradeInstructions()
     {
         if (ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player is null) return;
-        _campaign.Commands.Enqueue(new ClearTradeInstructionsCommand { IssuerId = _campaign.Player.Id });
-        _campaign.Commands.ApplyAll(_campaign);
+        CommitTradeInstruction(new ClearTradeInstructionsCommand { IssuerId = _campaign.Player.Id });
+    }
+
+    private void CommitTradeInstruction(ICampaignCommand command)
+    {
+        CommitImmediateCampaignCommand(command, refreshHud: false);
         RefreshTradeInstructions();
     }
 

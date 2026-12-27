@@ -609,16 +609,19 @@ public sealed class SetTradeInstructionCommand : ICampaignCommand
     {
         if (!MechanicFeatures.Allows(campaign, this)) return;
         var nation = campaign.NationById(IssuerId);
+        if (string.IsNullOrEmpty(Setting) || !float.IsFinite(Value)) return;
         var definition = TradeDesk.Of(Setting);
         if (nation is null || definition is null) return;
 
         var commodity = default(Commodity);
-        var hasGood = !string.IsNullOrEmpty(GoodId) && CommodityCatalog.TryParse(GoodId, out commodity);
+        // A missing mod good must never widen a single-good rule to every import.
+        var hasGood = !string.IsNullOrEmpty(GoodId);
+        if (hasGood && !CommodityCatalog.TryParse(GoodId, out commodity)) return;
 
         string key;
         if (!string.IsNullOrEmpty(PartnerTag))
         {
-            if (definition.Scope != TradeDesk.PartnerScope) return;
+            if (definition.Scope != TradeDesk.PartnerScope || PartnerTag.Contains('/')) return;
             key = hasGood
                 ? TradeDesk.PartnerKey(PartnerTag, commodity, Setting)
                 : TradeDesk.PartnerKey(PartnerTag, Setting);
@@ -634,6 +637,24 @@ public sealed class SetTradeInstructionCommand : ICampaignCommand
         Accepted = true;
         DiagnosticLogs.Write("orders",
             $"TRADE_SET nation={nation.Tag} key={key} value={Applied:0.###}");
+    }
+}
+
+/// <summary>Withdraw just the decision displayed on the tapped row, even across a host handoff.</summary>
+public sealed class WithdrawTradeInstructionCommand : ICampaignCommand
+{
+    public int IssuerId { get; init; }
+    public string Key { get; init; } = "";
+    public float Expected { get; init; }
+    public bool Withdrawn { get; private set; }
+
+    public void Apply(Campaign campaign)
+    {
+        Withdrawn = false;
+        if (!MechanicFeatures.Allows(campaign, this) || string.IsNullOrEmpty(Key)) return;
+        var nation = campaign.NationById(IssuerId);
+        if (nation is null || !nation.TradeSettings.TryGetValue(Key, out var value) || value != Expected) return;
+        Withdrawn = nation.TradeSettings.Remove(Key);
     }
 }
 

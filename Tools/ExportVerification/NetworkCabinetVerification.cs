@@ -100,6 +100,8 @@ public partial class ExportVerification
         DiplomaticRelation Pair() => CampaignDiplomacy.Peek(World(), guest, owner);
         bool AllianceWaiting() => AllianceSystem.HasOffer(World(), Pair(), owner);
         bool PledgeWaiting() => Pair().GuaranteeRequestedBy == guest && Guarantee.Pending(World(), Pair());
+        var oilPriority = TradeDesk.GoodKey(Commodity.Oil, TradeDesk.ImportPriority);
+        bool PrioritySet() => World().NationById(guest).TradeSettings.TryGetValue(oilPriority, out var value) && value == 5f;
         PlayerLetter ReadLetter(int seat, LetterKind kind, int from)
         {
             var pending = new System.Collections.Generic.List<PlayerLetter>();
@@ -152,6 +154,16 @@ public partial class ExportVerification
             await Sync("pledge", () => AllianceWaiting() && PledgeWaiting());
             var offer = ReadLetter(guest, LetterKind.Alliance, owner);
             var pledge = ReadLetter(owner, LetterKind.Guarantee, guest);
+            if (!host)
+            {
+                Issue(new SetTradeInstructionCommand
+                {
+                    IssuerId = guest, GoodId = CommodityCatalog.IdOf(Commodity.Oil),
+                    Setting = TradeDesk.ImportPriority, Value = 5f
+                });
+                Check(!PrioritySet(), "a guest priority waits for the host while the economy is paused");
+            }
+            await Sync("trade", PrioritySet);
 
             if (!host) game.CommitImmediateCampaignWrite(c =>
                 BatchActionUndo.ExecuteEverywhereConstruction(c, c.Player,
@@ -169,7 +181,7 @@ public partial class ExportVerification
             }
             await Sync("recovered", () => (host || !ReferenceEquals(before, World())) &&
                 Receipt(guest) && Receipt(owner) && Mission() && Counter() && Enacted() && Restyled() &&
-                Contract() is not null && AllianceWaiting() && PledgeWaiting(), changes: false, snapshot: () =>
+                Contract() is not null && AllianceWaiting() && PledgeWaiting() && PrioritySet(), changes: false, snapshot: () =>
             {
                 Check(offer == ReadLetter(guest, LetterKind.Alliance, owner) &&
                     pledge == ReadLetter(owner, LetterKind.Guarantee, guest),
@@ -182,6 +194,12 @@ public partial class ExportVerification
                 World().Construction.Count(p => p.NationId == guest) == sites);
             if (host) game.CommitImmediateCampaignWrite(c => BatchActionUndo.TryUndo(c, owner, out _), false);
             await Sync("budget-undo", () => !Receipt(owner));
+            if (!host)
+            {
+                Issue(new WithdrawTradeInstructionCommand { IssuerId = guest, Key = oilPriority, Expected = 5f });
+                Check(PrioritySet(), "the guest does not erase the import instruction ahead of the host");
+            }
+            await Sync("withdraw", () => !World().NationById(guest).TradeSettings.ContainsKey(oilPriority));
             if (!host)
             {
                 var debt = Contract().LoanOutstanding;
