@@ -259,6 +259,11 @@ public static partial class CampaignFingerprint
             if (war.PendingOffer is { BeneficiaryId: >= 0 } offer) { MixText(ref hash, "peace_beneficiary"); Mix(ref hash, offer.BeneficiaryId); }
             MixWarPeaceOffers(war, ref hash);
             if (war.FieldResults is { Count: > 0 }) MixFieldResults(war, ref hash);
+            else if (!war.Ended && (war.AttackerStartStrength > 0 || war.DefenderStartStrength > 0))
+            {
+                MixText(ref hash, "opening_forces");
+                MixFloat(ref hash, war.AttackerStartStrength); MixFloat(ref hash, war.DefenderStartStrength);
+            }
             if (war.SeparatePeaces.Count > 0)
             {
                 MixText(ref hash, "separate_peaces");
@@ -286,6 +291,7 @@ public static partial class CampaignFingerprint
         {
             Mix(ref hash, e.Day); Mix(ref hash, e.AttackersWon ? 1 : 0); Mix(ref hash, e.HomeWinnerId);
             MixFloat(ref hash, e.AttackerLosses); MixFloat(ref hash, e.DefenderLosses);
+            if (e.AdditionalBattles != 0) { MixText(ref hash, "batched"); Mix(ref hash, e.AdditionalBattles); }
         }
     }
 

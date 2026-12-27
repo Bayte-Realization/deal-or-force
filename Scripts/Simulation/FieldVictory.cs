@@ -6,7 +6,11 @@ namespace DealOrForce.Simulation;
 
 // A battle attacker may be defending in the war. Store costs in WAR order, never in battle order.
 public readonly record struct FieldEngagement(
-    int Day, bool AttackersWon, int HomeWinnerId, float AttackerLosses, float DefenderLosses);
+    int Day, bool AttackersWon, int HomeWinnerId, float AttackerLosses, float DefenderLosses)
+{
+    // Missing in older saves, where each entry describes one engagement.
+    public int AdditionalBattles { get; init; }
+}
 
 public sealed partial class StrategicWar
 {
@@ -25,7 +29,8 @@ public sealed partial class Defines
 
 public static class FieldVictory
 {
-    private const int Capacity = 16;
+    public static int WindowDays(Defines d) => Math.Clamp(d.FieldVictoryWindowDays, 1, 3650);
+    private static int MinimumWins(Defines d) => Math.Clamp(d.FieldVictoryMinimumWins, 3, 10_000);
     public readonly record struct Report(int Wins, int Fought, int HomeWins, int DaysHeld,
         float OwnLosses, float EnemyLosses, float RequiredLosses, string Barrier)
     {
@@ -41,13 +46,37 @@ public static class FieldVictory
         var a = battle.AttackerLosses;
         var b = battle.DefenderLosses;
         if (!(a > 0 && b > 0 && a + b >= 100) || !float.IsFinite(a + b)) return;
+        // A retreat order can close a battle restored from an older save before the next round.
+        WarScoring.RecordOpeningForces(c, war);
         if (!war.IsAttacking(battle.AttackerId)) (a, b) = (b, a);
         var map = c.ProvinceMap;
-        var home = map is not null && battle.ProvinceId > 0 && battle.ProvinceId <= map.ProvinceCount &&
+        var home = (winnerId == war.AttackerId || winnerId == war.DefenderId) &&
+            map is not null && battle.ProvinceId > 0 && battle.ProvinceId <= map.ProvinceCount &&
             c.NationById(winnerId)?.MapIndex == map.ProvinceToNation[battle.ProvinceId];
         var results = war.FieldResults ??= new(4);
-        if (results.Count >= Capacity) results.RemoveRange(0, results.Count - Capacity + 1);
-        results.Add(new(c.ElapsedDays, war.IsAttacking(winnerId), home ? winnerId : -1, a, b));
+        AddResult(results, new(c.ElapsedDays, war.IsAttacking(winnerId), home ? winnerId : -1, a, b), WindowDays(c.Defines));
+    }
+
+    // A busy front must retain its earliest qualifying day. Aggregate by day, winning
+    // side and home status so even thousands of battles need at most four rows per day.
+    private static void AddResult(List<FieldEngagement> rows, FieldEngagement next, int window)
+    {
+        int expired = 0;
+        while (expired < rows.Count && rows[expired].Day < next.Day - window) expired++;
+        if (expired != 0) rows.RemoveRange(0, expired);
+        for (int i = rows.Count - 1; i >= 0 && rows[i].Day == next.Day; i--)
+        {
+            var row = rows[i];
+            if (row.AttackersWon != next.AttackersWon || row.HomeWinnerId != next.HomeWinnerId) continue;
+            rows[i] = row with
+            {
+                AdditionalBattles = row.AdditionalBattles + 1,
+                AttackerLosses = row.AttackerLosses + next.AttackerLosses,
+                DefenderLosses = row.DefenderLosses + next.DefenderLosses
+            };
+            return;
+        }
+        rows.Add(next);
     }
 
     public static Report Read(Campaign c, StrategicWar war, int leader)
@@ -56,7 +85,7 @@ public static class FieldVictory
             return default(Report) with { Barrier = "field_victory.leader" };
         var d = c.Defines;
         var now = c.ElapsedDays;
-        var since = Math.Max(war.StartedDay, now - Math.Clamp(d.FieldVictoryWindowDays, 1, 3650));
+        var since = Math.Max(war.StartedDay, now - WindowDays(d));
         var attackers = leader == war.AttackerId;
         int fought = 0, wins = 0, home = 0, first = now, last = -1;
         float own = 0, enemy = 0;
@@ -65,13 +94,14 @@ public static class FieldVictory
             foreach (var e in results)
             {
                 if (e.Day < since || e.Day > now) continue;
-                fought++;
+                int count = 1 + e.AdditionalBattles;
+                fought += count;
                 own += attackers ? e.AttackerLosses : e.DefenderLosses;
                 enemy += attackers ? e.DefenderLosses : e.AttackerLosses;
                 if (attackers != e.AttackersWon) continue;
-                wins++;
+                wins += count;
                 if (e.HomeWinnerId != leader) continue;
-                home++;
+                home += count;
                 first = Math.Min(first, e.Day);
                 last = Math.Max(last, e.Day);
             }
@@ -87,7 +117,7 @@ public static class FieldVictory
         var d = c.Defines;
         var days = c.ElapsedDays - war.StartedDay;
         if (days < PeaceTermCatalog.Of(PeaceTerms.FieldVictory).MinimumDays) return "field_victory.early";
-        if (r.Wins < Math.Clamp(d.FieldVictoryMinimumWins, 3, Capacity) || r.Wins * 3 < r.Fought * 2)
+        if (r.Wins < MinimumWins(d) || r.Wins * 3L < r.Fought * 2L)
             return "field_victory.contests";
         if (r.HomeWins < 2 || r.DaysHeld < Math.Max(1, d.FieldVictoryHoldDays))
             return "field_victory.home";
@@ -101,7 +131,7 @@ public static class FieldVictory
     public static string Requirement(Campaign c, Report report) => report.Barrier switch
     {
         "field_victory.early" => Loc.Format(report.Barrier, PeaceTermCatalog.Of(PeaceTerms.FieldVictory).MinimumDays),
-        "field_victory.contests" => Loc.Format(report.Barrier, Math.Clamp(c.Defines.FieldVictoryMinimumWins, 3, Capacity)),
+        "field_victory.contests" => Loc.Format(report.Barrier, MinimumWins(c.Defines), WindowDays(c.Defines)),
         "field_victory.home" => Loc.Format(report.Barrier, Math.Max(1, c.Defines.FieldVictoryHoldDays)),
         "field_victory.cost" => Loc.Format(report.Barrier, report.EnemyLosses, Math.Max(report.RequiredLosses, 1.15f * report.OwnLosses)),
         "field_victory.occupation" => Loc.Format(report.Barrier, Fmt.Percent(Math.Clamp(c.Defines.FieldVictoryHomeShare, .5f, 1f))),
@@ -129,7 +159,7 @@ public static partial class AiStatecraft
 {
     private static bool OfferFieldVictory(Campaign c, Nation n, StrategicWar war)
     {
-        if (war.FieldResults is not { Count: >= 3 } || war.PendingOfferFromId >= 0 ||
+        if (war.FieldResults is not { Count: >= 2 } || war.PendingOfferFromId >= 0 ||
             c.IsHumanControlled(n) || c.ElapsedDays - war.LastPeaceProposalDay < c.Defines.AiPeaceProposalInterval)
             return false;
         // An army that has occupied a substantial part of its opponent still pursues its war goals.

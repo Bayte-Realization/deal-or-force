@@ -532,7 +532,7 @@ public partial class DealOrForceGame
         if (result.Fought == 0) return;
         var d = _campaign.Defines;
         var summary = Simulation.Loc.Format("field_victory.record", result.Wins, result.Fought, result.HomeWins,
-            result.DaysHeld, d.FieldVictoryWindowDays);
+            result.DaysHeld, FieldVictory.WindowDays(d));
         var reason = result.Ready
             ? PeaceOffers.DeliveryBlockReason(_campaign, war, player, _campaign.NationById(war.EnemyLeaderOf(player.Id)))
             : FieldVictory.Requirement(_campaign, result);

@@ -37,10 +37,13 @@ static class WarfareOverhaulTests
         c.States.Add(new ScenarioState { Id = "s_blue", MapIndex = 20, NationMapIndex = 2, Name = "Blue Bastion", Population = 5_000_000 });
         c.InvalidateStateIndex();
 
-        var topology = ProvinceTopology.Build(
+        var topology = ProvinceTopology.FromColorRaster(
             new ushort[] { 10, 10, 10, 20 },
             new ushort[] { 1, 1, 1, 2 },
-            2, 2, _ => false);
+            2, 2, new RgbDataMap(2, 2, new byte[] { 0,0,1, 0,0,2, 0,0,3, 0,0,4 }),
+            Enumerable.Range(1, 4).ToDictionary(id => id));
+        Check(topology.ProvinceCount == 4 && topology.Neighbors[4].Contains(2) &&
+            topology.Neighbors[4].Contains(3), "the two approaches and the actual battlefield exist");
         c.AttachProvinceTopology(topology);
         c.SetPlayer(red.Id);
 
@@ -63,6 +66,7 @@ static class WarfareOverhaulTests
         TestPocketCollapseAndPhaseClassification();
         TestBattleTelemetryReadOnlyAndInvariance();
         TestLiveBattleResolutionAndDeterminism();
+        TestMissingBattlefield();
     }
 
     private static void TestDefinesAndLocalization()
@@ -192,6 +196,22 @@ static class WarfareOverhaulTests
         Check(snap.Attacker.Modifiers.Any(m => m.Key == "Combined arms" && m.IsPositive), "telemetry surfaces positive Combined arms chip");
         Check(snap.Defender.Modifiers.Any(m => m.Key == "Flanking bypass" && !m.IsPositive), "telemetry surfaces negative Flanking bypass chip");
         Check(snap.AttackerProgress is >= 0f and <= 1f && snap.Momentum is >= -1f and <= 1f, "progress and momentum stay strictly bounded");
+    }
+
+    private static void TestMissingBattlefield()
+    {
+        var (world, red, blue, war) = BuildBattleFixture();
+        var army = new Army { Id = 1, NationId = red.Id, ProvinceId = 2, StateMapIndex = 10,
+            BattleId = 1, Divisions = 1, Personnel = 5000, AssignedWarId = war.Id };
+        var battle = new LandBattle { Id = 1, WarId = war.Id, ProvinceId = world.ProvinceMap.ProvinceCount + 1,
+            AttackerId = red.Id, DefenderId = blue.Id };
+        battle.Attackers.Add(army.Id);
+        world.Armies.Add(army);
+        world.Battles.Add(battle);
+        var controllers = world.ProvinceController.ToArray();
+        Warfare.Tick(world);
+        Check(battle.Ended && battle.WinnerId == -1 && army.BattleId == -1 && battle.Rounds.Count == 0 &&
+            world.ProvinceController.SequenceEqual(controllers), "a missing battlefield releases armies without giving away land or a result");
     }
 
     private static void TestLiveBattleResolutionAndDeterminism()

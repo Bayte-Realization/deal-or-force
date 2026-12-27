@@ -335,10 +335,7 @@ public static class WarScoring
                            defines.WarScoreCapital;
 
         // ---- the armies -----------------------------------------------------------------
-        var attackerStrength = FieldStrength(campaign, war.Side(true));
-        var defenderStrength = FieldStrength(campaign, war.Side(false));
-        if (war.AttackerStartStrength <= 0f) war.AttackerStartStrength = MathF.Max(1f, attackerStrength);
-        if (war.DefenderStartStrength <= 0f) war.DefenderStartStrength = MathF.Max(1f, defenderStrength);
+        var (attackerStrength, defenderStrength) = MeasureForces(campaign, war);
         war.AttackerStrengthLeft = M.Clamp01(attackerStrength / war.AttackerStartStrength);
         war.DefenderStrengthLeft = M.Clamp01(defenderStrength / war.DefenderStartStrength);
         war.ArmyScore = (war.AttackerStrengthLeft - war.DefenderStrengthLeft) * defines.WarScoreArmies;
@@ -482,15 +479,31 @@ public static class WarScoring
         return total == 0 ? 0f : held / (float)total;
     }
 
-    /// <summary>A side's field army: divisions times their strength, militia left out.</summary>
-    private static float FieldStrength(Campaign campaign, IEnumerable<int> side)
+    // A front can fight for months before a change of controller triggers a score update.
+    // Preserve a previously recorded side when resuming an older campaign.
+    internal static void RecordOpeningForces(Campaign campaign, StrategicWar war)
     {
-        var members = new HashSet<int>(side);
-        var total = 0f;
+        if (war.AttackerStartStrength <= 0f || war.DefenderStartStrength <= 0f)
+            MeasureForces(campaign, war);
+    }
+
+    private static (float Attack, float Defence) MeasureForces(Campaign campaign, StrategicWar war)
+    {
+        var attack = war.Side(true);
+        var defence = war.Side(false);
+        float a = 0, b = 0;
         foreach (var army in campaign.Armies)
-            if (members.Contains(army.NationId) && army.TemplateId != MilitiaCore.TemplateId)
-                total += MathF.Max(0f, army.Divisions) * M.Clamp01(army.Strength);
-        return total;
+        {
+            if (army.TemplateId == MilitiaCore.TemplateId) continue;
+            bool attacking = attack.Contains(army.NationId);
+            if (!attacking && !defence.Contains(army.NationId)) continue;
+            float strength = MathF.Max(0f, army.Divisions) * M.Clamp01(army.Strength);
+            if (attacking) a += strength;
+            else b += strength;
+        }
+        if (war.AttackerStartStrength <= 0f) war.AttackerStartStrength = MathF.Max(1f, a);
+        if (war.DefenderStartStrength <= 0f) war.DefenderStartStrength = MathF.Max(1f, b);
+        return (a, b);
     }
 
     /// <summary>A point a month to whoever holds the war goal, and to the defender once the attacker has held nothing for long.</summary>

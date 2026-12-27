@@ -89,7 +89,8 @@ public static partial class Warfare
         var winner = campaign.NationById(winnerId);
         var topology = campaign.ProvinceMap;
         var controllers = campaign.ProvinceController;
-        if (winner is null || topology is null || controllers is null) return false;
+        if (winner is null || topology is null || controllers is null ||
+            provinceId <= 0 || provinceId > topology.ProvinceCount || provinceId >= controllers.Length) return false;
         var occupying = occupier is not null;
         if (occupying)
         {

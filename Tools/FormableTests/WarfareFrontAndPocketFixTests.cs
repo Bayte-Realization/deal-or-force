@@ -66,8 +66,12 @@ static class WarfareFrontAndPocketFixTests
         const int height = 4;
         var cells = Enumerable.Range(0, width * height).Select(i => (ushort)(1001 + i % width / 4)).ToArray();
         var mapOwners = Enumerable.Range(0, width * height).Select(i => owners[i % width / 4]).ToArray();
-        c.AttachProvinceTopology(ProvinceTopology.Build(cells, mapOwners, width, height, _ => false));
-        for (var p = 1; p <= links.Length; p++) c.ProvinceMap.Neighbors[p] = links[p - 1];
+        var topology = ProvinceTopology.Build(cells, mapOwners, width, height, _ => false);
+        Check(topology.ProvinceCount == links.Length, "fixture has one graph row per province");
+        // The native graph can be cached on attachment. Both paths must see
+        // the intended theatre on the very first lookup.
+        for (var p = 1; p <= links.Length; p++) topology.Neighbors[p] = links[p - 1];
+        c.AttachProvinceTopology(topology);
         c.SetFeature("militia", false);
         c.Defines.WarEmergencyRaisesPerDay = 0;
         c.Defines.WarEmergencyReinforcementsPerDay = 0;

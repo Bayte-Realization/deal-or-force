@@ -24,6 +24,16 @@ public static partial class Warfare
             var warsById = IndexedWarById(campaign);
             var war = warsById is not null && warsById.TryGetValue(battle.WarId, out var foundWar) ? foundWar : null;
             if (war is null || war.Ended) { Close(campaign, battle, -1, "War ended"); continue; }
+            // A saved battle may refer to a province that disappeared when the
+            // scenario was moved to a different map. Free the units before any
+            // lookup or casualty roll. A missing battlefield grants no victory.
+            if (campaign.ProvinceMap is { } map &&
+                (battle.ProvinceId <= 0 || battle.ProvinceId > map.ProvinceCount ||
+                 campaign.ProvinceController is null || battle.ProvinceId >= campaign.ProvinceController.Length))
+            {
+                Close(campaign, battle, -1, "Battlefield unavailable");
+                continue;
+            }
 
             // Each battle uses its own scratch; live tick stays single-threaded.
             UseBattleRows(campaign, battle);
@@ -64,6 +74,8 @@ public static partial class Warfare
                 Close(campaign, battle, battle.AttackerId, occupied ? "Province taken unopposed" : "Support ended; province not occupied");
                 continue;
             }
+
+            WarScoring.RecordOpeningForces(campaign, war);
 
             // Frontage filter: divisions past combat width stand in reserve.
             var defines = campaign.Defines;

@@ -40,6 +40,8 @@ internal static class FieldVictoryTests
         }
         CounterExamples();
         HumanSeats();
+        OpeningStrength();
+        BusyFront();
     }
 
     private static void HumanSeats()
@@ -73,8 +75,9 @@ internal static class FieldVictoryTests
         battle.AttackerLosses = 2000;
         Next(c, 91);
         for (int i = 0; i < 20; ++i) FieldVictory.Record(c, battle, a.Id);
-        Check(!FieldVictory.Read(c, w, a.Id).Ready && w.FieldResults.Count == 16,
-            "one swarm of fights in a single day cannot prove sustained defense");
+        var rush = FieldVictory.Read(c, w, a.Id);
+        Check(!rush.Ready && rush.Fought == 20 && rush.DaysHeld == 0 && w.FieldResults.Count == 1,
+            "twenty engagements on one day count once each but cannot prove sustained defense");
         w.FieldResults.Clear();
         Three(c, a, b, w);
         var province = battle.ProvinceId;
@@ -94,6 +97,69 @@ internal static class FieldVictoryTests
             FieldVictory.Record(c, battle, a.Id);
         }
         Check(!FieldVictory.Read(c, w, a.Id).Ready, "costlier tactical wins are insufficient");
+    }
+
+    private static void OpeningStrength()
+    {
+        var (c, a, b, war) = World(true, false);
+        war.AttackerStartStrength = war.DefenderStartStrength = 0;
+        var ally = c.AddNation(new Nation { Tag = "RCC", MapIndex = 503, Name = "C" });
+        war.AttackerAllies.Add(ally.Id);
+        c.Armies.Add(new Army { Id = 0, NationId = a.Id, Divisions = 10, Strength = .5f });
+        c.Armies.Add(new Army { Id = 1, NationId = b.Id, Divisions = 24 });
+        c.Armies.Add(new Army { Id = 2, NationId = ally.Id, Divisions = 3 });
+        c.Armies.Add(new Army { Id = 3, NationId = a.Id, Divisions = 70, TemplateId = MilitiaCore.TemplateId });
+        var before = CampaignFingerprint.Of(c);
+        WarScoring.RecordOpeningForces(c, war);
+        Check(war.AttackerStartStrength == 8 && war.DefenderStartStrength == 24,
+            "opening forces include the ally and exclude militia before any territorial transfer");
+        Check(before != CampaignFingerprint.Of(c), "opening strength affects peers even before the first result");
+        var threshold = FieldVictory.Read(c, war, a.Id).RequiredLosses;
+        c.Armies[0].Divisions = 70;
+        WarScoring.Update(c, war);
+        Check(threshold == 9600 && threshold == FieldVictory.Read(c, war, a.Id).RequiredLosses,
+            "later recruitment and the first control update cannot move the opening threshold");
+        war.AttackerStartStrength = 0;
+        FieldVictory.Record(c, Battle(c, a, b, war), a.Id);
+        Check(war.AttackerStartStrength == 38 && war.DefenderStartStrength == 24,
+            "a restored battle closing before its next round fills only the missing baseline");
+    }
+
+    private static void BusyFront()
+    {
+        var (c, a, b, w) = World(false, false);
+        var battle = Battle(c, a, b, w);
+        Next(c, 50);
+        FieldVictory.Record(c, battle, a.Id);
+        Next(c, 99);
+        for (int i = 0; i < 80; i++) FieldVictory.Record(c, battle, a.Id);
+        for (int i = 0; i < 30; i++) FieldVictory.Record(c, battle, b.Id);
+        var report = FieldVictory.Read(c, w, a.Id);
+        Check(w.FieldResults.Count == 3 && report.Ready && report.Fought == 111 &&
+              report.Wins == 81 && report.HomeWins == 81 && report.DaysHeld == 49,
+            "a burst of results retains the earlier home victories across the full configured window");
+        Check(report.OwnLosses == 33300 && report.EnemyLosses == 222000 &&
+              FieldVictory.Read(c, w, b.Id).OwnLosses == 222000,
+            "both leaders see the same losses, with no multiplication of daily totals");
+        var snapshot = SaveSystem.ImportNetworkSnapshot(SaveSystem.ExportNetworkSnapshot(c, "busy"), "busy");
+        Check(snapshot.Success, "busy front save reload");
+        snapshot.Campaign.AttachProvinceTopology(c.ProvinceMap);
+        Check(FieldVictory.Read(snapshot.Campaign, snapshot.Campaign.Wars.Single(), a.Id) == report,
+            "network snapshots keep counts, dates and losses of merged engagements");
+        var before = CampaignFingerprint.Of(c);
+        w.FieldResults[1] = w.FieldResults[1] with { AdditionalBattles = 78 };
+        Check(CampaignFingerprint.Of(c) != before, "the checksum covers the number of engagements per day");
+        w.FieldResults[1] = w.FieldResults[1] with { AdditionalBattles = 79 };
+        for (int i = 0; i < 11; i++) FieldVictory.Record(c, battle, b.Id);
+        Check(FieldVictory.Read(c, w, a.Id).Barrier == "field_victory.contests",
+            "losing more than a third of all contests blocks the claim");
+        c.Defines.FieldVictoryWindowDays = 49;
+        Check(FieldVictory.Read(c, w, a.Id).Fought == 122, "a battle on the cutoff day is included");
+        Next(c, 100);
+        FieldVictory.Record(c, battle, a.Id);
+        Check(w.FieldResults.Count == 3 && w.FieldResults[0].Day == 99 &&
+              FieldVictory.Read(c, w, a.Id).DaysHeld == 1,
+            "a custom window expires only older dates on the next engagement");
     }
 
     private static ProposePeaceCommand Offer(Nation n, StrategicWar w) =>
