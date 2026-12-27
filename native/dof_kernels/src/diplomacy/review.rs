@@ -5,6 +5,7 @@ use super::{score_one, PAIR_FLAG_BOTH_GP, PAIR_FLAG_CLAIM_OR_HOME, PAIR_FLAG_IMA
 
 mod batch;
 mod notoriety;
+mod alliances;
 
 #[repr(C)]
 pub struct Policy {

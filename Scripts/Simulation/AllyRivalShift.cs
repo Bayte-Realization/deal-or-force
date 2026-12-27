@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using DealOrForce.Simulation.Kernels;
+using Cause = DealOrForce.Simulation.Kernels.NativeAllianceReview.Cause;
 
 namespace DealOrForce.Simulation;
 
@@ -98,14 +100,53 @@ public static class AllyRivalShift
         foreach (var _ in TickStages(campaign)) { }
     }
 
-    public static IEnumerable<int> TickStages(Campaign campaign)
+    public static IEnumerable<int> TickStages(Campaign campaign) => TickStages(campaign, null);
+
+    internal static IEnumerable<int> TickStages(Campaign campaign, AllianceReviewBatch batch)
     {
         if (campaign is null || !campaign.Defines.AllyRivalShift ||
             !MechanicFeatures.SystemEnabled(campaign, nameof(AllyRivalShift))) yield break;
-        Expire(campaign);
+        bool prepared = batch?.Current == true;
+        Expire(campaign, prepared ? batch.Papers : null);
         var interval = Math.Max(1, campaign.Defines.AllianceReviewDays);
         if (campaign.ElapsedDays % interval != 0) yield break;
 
+        int count = prepared ? batch.Kernel.PlanShifts(campaign, batch.Partnerships) : -1;
+        if (count < 0)
+        {
+            foreach (var step in ReviewManaged(campaign)) yield return step;
+            yield break;
+        }
+        for (int i = 0; i < count; i++)
+        {
+            yield return 0;
+            var decision = batch.Kernel.ShiftAt(i);
+            if (decision.Cause == Cause.None) continue;
+            long start = KernelTelemetry.Begin();
+            Apply(campaign, batch.Partnerships[decision.Row], decision);
+            KernelTelemetry.EndApply(KernelId.AllianceShifts, start);
+        }
+        yield return 0;
+    }
+
+    private static void Apply(Campaign c, DiplomaticRelation relation, in NativeAllianceReview.Shift decision)
+    {
+        string code = decision.Cause switch
+        {
+            Cause.Guarantee => Guarantee,
+            Cause.Friend => Friend,
+            Cause.Land => Land,
+            Cause.Opinion => Opinion,
+            _ => ""
+        };
+        var first = c.NationById(relation.A);
+        var second = c.NationById(relation.B);
+        if (first.IsHuman || second.IsHuman) Deliver(c, relation, first.IsHuman ? second.Id : first.Id, code);
+        else Commit(c, relation, code, decision.Actor, relation.Other(decision.Actor));
+    }
+
+    private static IEnumerable<int> ReviewManaged(Campaign campaign)
+    {
         var due = new List<DiplomaticRelation>();
         foreach (var relation in campaign.Relations.Values)
             if (Due(campaign, relation)) due.Add(relation);
@@ -149,18 +190,25 @@ public static class AllyRivalShift
         command.Result = EndedText;
     }
 
-    private static void Expire(Campaign campaign)
+    private static void Expire(Campaign campaign, List<DiplomaticRelation> papers)
     {
         var term = Math.Max(1, campaign.Defines.AllyRivalShiftPaperDays);
-        foreach (var relation in campaign.Relations.Values)
+        if (papers is null)
         {
-            if (relation.RivalShiftPaperBy < 0 || relation.RivalShiftPaperDay < 0) continue;
-            if (campaign.ElapsedDays - relation.RivalShiftPaperDay < term) continue;
-            relation.RivalShiftDay = campaign.ElapsedDays;
-            ClearLetter(relation, keepSpeaker: false);
-            campaign.DealInboxRevision++;
-            campaign.MarkStrategicChange();
+            foreach (var relation in campaign.Relations.Values) ExpireLetter(campaign, relation, term);
+            return;
         }
+        foreach (var relation in papers) ExpireLetter(campaign, relation, term);
+    }
+
+    private static void ExpireLetter(Campaign campaign, DiplomaticRelation relation, int term)
+    {
+        if (relation.RivalShiftPaperBy < 0 || relation.RivalShiftPaperDay < 0) return;
+        if (campaign.ElapsedDays - relation.RivalShiftPaperDay < term) return;
+        relation.RivalShiftDay = campaign.ElapsedDays;
+        ClearLetter(relation, keepSpeaker: false);
+        campaign.DealInboxRevision++;
+        campaign.MarkStrategicChange();
     }
 
     private static bool Due(Campaign campaign, DiplomaticRelation relation)
@@ -248,7 +296,7 @@ public static class AllyRivalShift
         return false;
     }
 
-    private static bool FreshAbandoned(Campaign campaign, DiplomaticRelation relation)
+    internal static bool FreshAbandoned(Campaign campaign, DiplomaticRelation relation)
     {
         var window = Math.Max(1, campaign.Defines.AllyRivalShiftCooldownDays);
         for (var index = 0; index < relation.Reasons.Count; index++)

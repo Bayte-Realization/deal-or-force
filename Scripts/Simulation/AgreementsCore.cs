@@ -461,8 +461,14 @@ public static class AgreementSystem
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, List<DiplomaticRelation>>
         AgreementScratch = new();
 
-    internal static IEnumerable<int> TickWithGuarantees(Campaign campaign)
+    internal static IEnumerable<int> TickWithGuarantees(Campaign campaign, AllianceReviewBatch batch = null)
     {
+        if (batch?.Current == true)
+        {
+            foreach (var step in batch.ExpireGuarantees()) yield return step;
+            foreach (var step in TickStages(campaign, batch.Agreements)) yield return step;
+            yield break;
+        }
         var candidates = AgreementScratch.GetOrCreateValue(campaign);
         candidates.Clear();
         try

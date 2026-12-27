@@ -329,11 +329,15 @@ public static class Guarantee
             if (agreements is not null &&
                 (relation.AgreementOfferedBy >= 0 || relation.TradeAgreement || relation.Trade is not null))
                 agreements.Add(relation);
-            if (relation.GuaranteeRequestedBy < 0) continue;
-            if (Pending(campaign, relation)) continue;
-            relation.GuaranteeRequestedBy = -1;
-            relation.GuaranteeRequestedDay = -9999;
+            ExpireRequest(campaign, relation);
         }
+    }
+
+    internal static void ExpireRequest(Campaign campaign, DiplomaticRelation relation)
+    {
+        if (relation.GuaranteeRequestedBy < 0 || Pending(campaign, relation)) return;
+        relation.GuaranteeRequestedBy = -1;
+        relation.GuaranteeRequestedDay = -9999;
     }
 }
 

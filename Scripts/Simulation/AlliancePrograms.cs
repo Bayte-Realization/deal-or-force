@@ -119,18 +119,25 @@ public static class AlliancePrograms
         c.MarkStrategicChange();
         return true;
     }
-    private static readonly List<(long Key, DiplomaticRelation Relation)> ActivePrograms = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign,
+        List<(long Key, DiplomaticRelation Relation)>> ActivePrograms = new();
 
     public static void Tick(Campaign c)
     {
-        ActivePrograms.Clear();
+        var programs = ActivePrograms.GetOrCreateValue(c);
+        programs.Clear();
         foreach (var pair in c.Relations)
-            if (Active(pair.Value)) ActivePrograms.Add((pair.Key, pair.Value));
-        if (ActivePrograms.Count == 0) return;
-        if (ActivePrograms.Count > 1) ActivePrograms.Sort((x, y) => x.Key.CompareTo(y.Key));
-        for (var i = 0; i < ActivePrograms.Count; i++)
+            if (Active(pair.Value)) programs.Add((pair.Key, pair.Value));
+        Tick(c, programs);
+        programs.Clear();
+    }
+
+    internal static void Tick(Campaign c, List<(long Key, DiplomaticRelation Relation)> programs)
+    {
+        if (programs.Count > 1) programs.Sort(static (x, y) => x.Key.CompareTo(y.Key));
+        for (var i = 0; i < programs.Count; i++)
         {
-            var r = ActivePrograms[i].Relation;
+            var r = programs[i].Relation;
             if (!Active(r)) continue;
             var changed = false;
             if (r.AllianceProgramPausedDay >= 0)

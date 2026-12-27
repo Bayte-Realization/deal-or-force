@@ -115,6 +115,8 @@ internal enum KernelId
     WarDisplacement,
     ControlTally,
     TradeSettlement,
+    AllianceReview,
+    AllianceShifts,
 
     Count
 }
@@ -266,6 +268,8 @@ internal static class KernelTelemetry
         "war.displacement",
         "war.control_tally",
         "trade.settlement",
+        "alliance.review",
+        "alliance.shifts",
     };
 
     private static readonly string[] ReasonNames =

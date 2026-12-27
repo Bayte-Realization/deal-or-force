@@ -724,7 +724,8 @@ public sealed partial class Campaign
                 }
             }
             yield return 0;
-            using (var reviews = AllianceMaintenance.TickStages(this).GetEnumerator())
+            using var allianceReview = AllianceReviewBatch.Open(this);
+            using (var reviews = AllianceMaintenance.TickStages(this, allianceReview).GetEnumerator())
             {
                 while (true)
                 {
@@ -735,7 +736,7 @@ public sealed partial class Campaign
                     yield return 0;
                 }
             }
-            using (var shifts = AllyRivalShift.TickStages(this).GetEnumerator())
+            using (var shifts = AllyRivalShift.TickStages(this, allianceReview).GetEnumerator())
             {
                 while (true)
                 {
@@ -748,7 +749,7 @@ public sealed partial class Campaign
             }
             // Offers and requests that nobody answered stop occupying the tie. Both are state
             // that travels in a save, so both have to expire somewhere.
-            using (var agreements = AgreementSystem.TickWithGuarantees(this).GetEnumerator())
+            using (var agreements = AgreementSystem.TickWithGuarantees(this, allianceReview).GetEnumerator())
             {
                 while (true)
                 {

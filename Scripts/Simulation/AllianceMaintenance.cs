@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using DealOrForce.Simulation.Kernels;
+using ReviewAction = DealOrForce.Simulation.Kernels.NativeAllianceReview.Action;
+using Assessment = DealOrForce.Simulation.Kernels.NativeAllianceReview.Assessment;
 
 namespace DealOrForce.Simulation;
 
@@ -79,45 +82,91 @@ public static class AllianceMaintenance
         foreach (var _ in TickStages(c)) { }
     }
 
-    public static IEnumerable<int> TickStages(Campaign c)
+    public static IEnumerable<int> TickStages(Campaign c) => TickStages(c, null);
+
+    internal static IEnumerable<int> TickStages(Campaign c, AllianceReviewBatch batch)
     {
         if (!c.Defines.DynamicAlliances || !MechanicFeatures.SystemEnabled(c, nameof(AllianceMaintenance)))
         { AlliancePrograms.Pause(c); yield break; }
-        AlliancePrograms.Tick(c);
-        var interval = Math.Max(1, c.Defines.AllianceReviewDays);
+        if (batch is not null)
+            foreach (var step in batch.Gather()) yield return step;
+
+        // A payment may change both cohesion and the reasons for the
+        // relationship's opinion. Take the decision inputs after it settles.
+        if (batch?.Current == true) AlliancePrograms.Tick(c, batch.Programs);
+        else AlliancePrograms.Tick(c);
+        int count = batch?.Current == true ? batch.Kernel.Assess(c, batch.Security) : -1;
+        if (count < 0)
+        {
+            foreach (var step in ReviewManaged(c)) yield return step;
+            yield break;
+        }
+        for (int i = 0; i < count; i++)
+        {
+            yield return 0;
+            var decision = batch.Kernel.AssessmentAt(i);
+            long start = KernelTelemetry.Begin();
+            Apply(c, batch.Security[decision.Row], decision, null);
+            KernelTelemetry.EndApply(KernelId.AllianceReview, start);
+        }
+        if (count != 0) yield return 0;
+    }
+
+    private static IEnumerable<int> ReviewManaged(Campaign c)
+    {
+        int interval = Math.Max(1, c.Defines.AllianceReviewDays);
         var graph = ReviewGraphs.GetOrCreateValue(c);
         graph.Rebuild(c, interval);
-        var DueAlliances = graph.Due;
-        if (DueAlliances.Count == 0) yield break;
-        if (DueAlliances.Count > 1) DueAlliances.Sort((x, y) => x.Key.CompareTo(y.Key));
-
-        for (var i = 0; i < DueAlliances.Count; i++)
+        var due = graph.Due;
+        if (due.Count == 0) yield break;
+        if (due.Count > 1) due.Sort(static (x, y) => x.Key.CompareTo(y.Key));
+        for (int i = 0; i < due.Count; i++)
         {
-            // The graph and sorted order live for this review, but each relationship is
-            // indivisible. Earlier ruptures still affect later ones in the same pass.
             yield return 0;
-            var r = DueAlliances[i].Relation;
+            var r = due[i].Relation;
             if (r.Stance != DiplomaticStance.Allied) continue;
             if (r.AllianceAssessmentDay < 0) { r.AllianceAssessmentDay = c.ElapsedDays; continue; }
-            r.AllianceAssessmentDay = c.ElapsedDays;
-            r.AllianceCohesion = M.Clamp(r.AllianceCohesion + (Target(c, r, null, graph) - r.AllianceCohesion) *
-                M.Clamp(c.Defines.AllianceCohesionResponse, 0f, 1f), 0f, 1f);
-            var wasStrained = r.AllianceStrainedDays > 0;
-            var strained = r.AllianceCohesion < c.Defines.AllianceRuptureCohesion;
-            r.AllianceStrainedDays = strained ? r.AllianceStrainedDays + interval : 0;
-            if (strained && !wasStrained) c.Chronicle.Record(c, "alliance_strained", r.A, r.B);
-            if (strained != wasStrained) c.MarkStrategicChange();
-            if (!strained || r.AllianceStrainedDays < Math.Max(interval, c.Defines.AllianceRuptureDays) ||
-                c.ElapsedDays - r.AllianceSinceDay < c.Defines.AllianceGraceDays) continue;
-            var a = c.NationById(r.A); var b = c.NationById(r.B);
-            if (a is null || b is null || (a.IsHuman && b.IsHuman)) continue;
-            // A human's decision is never automated. Their AI ally can still withdraw.
-            var leaving = a.IsHuman ? b : a;
-            var other = leaving.Id == a.Id ? b : a;
-            if (AllianceSystem.Break(c, leaving, other, out _))
-                graph.Remove(leaving.Id, other.Id);
+            var decision = Assess(c, r, interval, Target(c, r, null, graph));
+            Apply(c, r, decision, graph);
         }
         yield return 0;
+    }
+
+    private static Assessment Assess(Campaign c, DiplomaticRelation r, int interval, float target)
+    {
+        var d = c.Defines;
+        float score = M.Clamp(r.AllianceCohesion + (target - r.AllianceCohesion) *
+            M.Clamp(d.AllianceCohesionResponse, 0f, 1f), 0f, 1f);
+        bool strained = score < d.AllianceRuptureCohesion;
+        int days = strained ? r.AllianceStrainedDays + interval : 0;
+        bool leave = strained && days >= Math.Max(interval, d.AllianceRuptureDays) &&
+            c.ElapsedDays - r.AllianceSinceDay >= d.AllianceGraceDays;
+        return new Assessment
+        {
+            Cohesion = score, StrainedDays = days,
+            Action = leave ? ReviewAction.Rupture : strained ? ReviewAction.Strained : ReviewAction.Steady
+        };
+    }
+
+    private static void Apply(Campaign c, DiplomaticRelation r, in Assessment result, AllianceReviewGraph graph)
+    {
+        r.AllianceAssessmentDay = c.ElapsedDays;
+        if (result.Action == ReviewAction.First) return;
+        bool wasStrained = r.AllianceStrainedDays > 0;
+        bool strained = result.Action is ReviewAction.Strained or ReviewAction.Rupture;
+        r.AllianceCohesion = result.Cohesion;
+        r.AllianceStrainedDays = result.StrainedDays;
+        if (strained && !wasStrained) c.Chronicle.Record(c, "alliance_strained", r.A, r.B);
+        if (strained != wasStrained) c.MarkStrategicChange();
+        if (result.Action != ReviewAction.Rupture) return;
+        var a = c.NationById(r.A);
+        var b = c.NationById(r.B);
+        if (a is null || b is null || (a.IsHuman && b.IsHuman)) return;
+        // A human never withdraws automatically. Their AI ally still can.
+        var leaving = a.IsHuman ? b : a;
+        var other = leaving.Id == a.Id ? b : a;
+        if (AllianceSystem.Break(c, leaving, other, out _))
+            graph?.Remove(leaving.Id, other.Id);
     }
 
     public static bool Reaffirm(Campaign c, Nation a, Nation b)
