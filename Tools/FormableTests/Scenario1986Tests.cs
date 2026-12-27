@@ -448,7 +448,7 @@ public static class Scenario1986Tests
         var after = campaign.Nations.Count(n => n.Movement is null && campaign.HasOwnedLand(n));
         Console.WriteLine($"INFO scenario 1986 seed {seed}: fingerprint after {days} days {CampaignFingerprint.Of(campaign)}; " +
                           $"{alive} countries with land on the first morning, {after} after; {campaign.Wars.Count(w => !w.Ended)} wars open");
-        CheckContinuity(campaign, roster, openingLands, after);
+        CheckContinuity(campaign, roster, openingLands, day0Wars);
         Check(new[] { "SOV", "USA", "CHN", "DEU", "DDR", "YUG", "IND" }.All(tag => campaign.NationByTag(tag) is { } n && campaign.HasOwnedLand(n)),
             "the Union, the United States, China, both Germanies, Yugoslavia and India still stand");
 
@@ -478,20 +478,32 @@ public static class Scenario1986Tests
     }
 
     private static void CheckContinuity(Campaign campaign, List<string> roster,
-        Dictionary<Nation, int[]> opening, int after)
+        Dictionary<Nation, int[]> opening, List<StrategicWar> initialWars)
     {
         // A newly released country cannot cover a lost member of the authored roster.
         // Even voluntary accessions count as losses in this stricter, identity-based check.
         var original = opening.Keys.Where(n => roster.Contains(n.Tag)).ToArray();
         var lost = original.Where(n => n.Movement is not null || !campaign.HasOwnedLand(n)).ToArray();
-        Check(original.Length > 0 && 100 * lost.Length <= 5 * original.Length,
+        Check(original.Length == roster.Count && 100 * lost.Length <= 5 * original.Length,
             $"at least 95% of the {original.Length} opening roster countries still have land, lost: {string.Join(", ", lost.Select(n => n.Tag))}");
 
-        // The wider opening count includes armed factions. A state whose entire territory
-        // joined a signed peaceful union still has a successor. A conquest never qualifies.
+        // Check the wider opening cohort by identity as well. A faction may hand
+        // all of its land back to its own government in a resolved civil war.
+        // Neither newly released states nor a foreign conqueror can take its place.
         var joined = lost.Where(n => JoinedByTreaty(campaign, n, opening[n])).ToArray();
-        Check((after + joined.Length) * 100 >= opening.Count * 95,
-            $"countries with land: {opening.Count} at start, {after} at end, signed unions: {string.Join(", ", joined.Select(n => n.Tag))}");
+        var missingFactions = opening.Keys.Except(original)
+            .Where(n => n.Movement is not null || !campaign.HasOwnedLand(n))
+            .Where(n => !RejoinedParent(campaign, n, opening[n], initialWars)).ToArray();
+        var missing = lost.Length - joined.Length + missingFactions.Length;
+        Check(100 * missing <= 5 * opening.Count,
+            $"opening countries and fronts accounted for: {opening.Count - missing}/{opening.Count}, signed unions: {string.Join(", ", joined.Select(n => n.Tag))}, missing factions: {string.Join(", ", missingFactions.Select(n => n.Tag))}");
+    }
+
+    private static bool RejoinedParent(Campaign c, Nation faction, int[] land, List<StrategicWar> initialWars)
+    {
+        if (land.Length == 0 || c.NationById(faction.SecededFromId) is not { } parent) return false;
+        return initialWars.Any(w => w.CivilConflict && w.Ended && w.WinnerId == parent.Id && w.Opposes(faction.Id, parent.Id))
+            && land.All(p => c.ProvinceMap.ProvinceToNation[p] == parent.MapIndex);
     }
 
     private static bool JoinedByTreaty(Campaign campaign, Nation country, int[] provinces)
