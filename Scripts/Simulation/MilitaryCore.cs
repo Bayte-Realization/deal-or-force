@@ -982,6 +982,7 @@ public static class MilitaryOperations
                 continue;
             }
             // A ferry does not sail under an enemy squadron's guns.
+            if (Warfare.WaitingToRejoin(campaign, army, nextProvince)) continue;
             if (topology.IsCrossingEnd(army.ProvinceId) &&
                 LandCrossings.StepClosed(campaign, army.NationId, army.ProvinceId, nextProvince)) continue;
             var crossingStrength = topology.RiverCrossingStrength(army.ProvinceId, nextProvince);

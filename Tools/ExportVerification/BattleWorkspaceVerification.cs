@@ -129,6 +129,10 @@ public partial class ExportVerification
         Check(quote.Available && Find("BattleRetreatTo_" + defender) is Label destination &&
             destination.Text.Contains(quote.Destination.ToString()) && Find("BattleRetreatTo_" + attacker) is null,
             "retreat shows the exact friendly province even if it shares a town name");
+        Check(Find("BattleRegroup_" + defender) is Label rest && rest.Text ==
+            Loc.Format("battle.nav.regroup", quote.ReadyDay - world.ElapsedDays) &&
+            Find("BattleRegroup_" + attacker) is null && Btn("WithdrawHalf_" + defender).TooltipText.Contains(rest.Text),
+            "both controls explain recovery time only to the owner of the formation");
         await Capture("battle-workspace-overview");
         if (shell == "new")
         {

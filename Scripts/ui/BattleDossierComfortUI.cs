@@ -289,13 +289,16 @@ public partial class DealOrForceGame
         (_battleActions?.FindChild("BattleRosterToggle", true, false) as Button)?.GrabFocus();
     }
 
+    private string RegroupTime(BattleWithdrawalQuote quote) =>
+        Loc.Format("battle.nav.regroup", Math.Max(0, quote.ReadyDay - _campaign.ElapsedDays));
+
     private string WithdrawalTip(BattleWithdrawalQuote quote)
     {
         if (!quote.Available) return Tr(quote.Refusal);
         var summary = Loc.Format("Withdraw {0:0} division(s); {1:0} remain in combat.", quote.Leaving, quote.Remaining);
-        if (quote.Attacking) return Tr("Stop this attack without moving or healing the formation.") + "\n" + summary;
-        return summary + "\n" + Loc.Format("Retreat destination: {0}.", BattlePlaceName(quote.Destination)) +
-            "\n" + Tr("Retreat costs recovery time; it does not restore men or equipment.");
+        var departure = quote.Attacking ? Tr("Stop this attack without moving or healing the formation.")
+            : Loc.Format("Retreat destination: {0}.", BattlePlaceName(quote.Destination));
+        return summary + "\n" + departure + "\n" + RegroupTime(quote) + "\n" + Tr("battle.nav.regroup_tip");
     }
 
     private void ToggleBattleRoster()

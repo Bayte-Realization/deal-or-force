@@ -250,6 +250,9 @@ public static partial class Warfare
     private static void Join(LandBattle battle, Army army, bool attacker)
     {
         var list = attacker ? battle.Attackers : battle.Defenders;
+        // A formation that has returned is no longer in the withdrawn roster.
+        var absent = attacker ? battle.WithdrawnAttackers : battle.WithdrawnDefenders;
+        if (absent.Count != 0) absent.Remove(army.Id);
         if (!list.Contains(army.Id)) list.Add(army.Id);
         army.BattleId = battle.Id;
         army.Route.Clear();

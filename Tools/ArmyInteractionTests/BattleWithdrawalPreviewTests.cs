@@ -57,6 +57,7 @@ static class BattleWithdrawalPreviewTests
             command.Apply(c);
             var leaving = c.Armies.Find(a => a.Id == command.WithdrawnArmyId);
             Check(command.Withdrawn && leaving is not null && leaving.Divisions == quote.Leaving &&
+                leaving.ReadyDay == quote.ReadyDay &&
                 leaving.ProvinceId == (attacking ? source : quote.Destination) &&
                 (quote.Remaining == 0 ? !army.InBattle : army.InBattle && army.Divisions == quote.Remaining),
                 "actual command exactly matches quoted withdrawal");

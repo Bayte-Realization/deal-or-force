@@ -6,6 +6,7 @@ namespace DealOrForce.Simulation;
 public readonly record struct BattleWithdrawalQuote(bool Available, bool Attacking, int Destination,
     float Leaving, float Remaining, string Refusal)
 {
+    public int ReadyDay { get; init; }
     internal static BattleWithdrawalQuote Refuse(string reason) => new(false, false, -1, 0, 0, reason);
 }
 
@@ -47,7 +48,25 @@ public static partial class Warfare
         if (partial && (leaving < 1 || remaining < 1)) return BattleWithdrawalQuote.Refuse("Too small to split");
         var retreat = attacking ? -1 : WithdrawalProvince(c, war, army, target);
         if (!attacking && retreat <= 0) return BattleWithdrawalQuote.Refuse("No friendly line of retreat");
-        return new(true, attacking, retreat, leaving, remaining, "");
+        return new(true, attacking, retreat, leaving, remaining, "")
+        {
+            ReadyDay = ReadyAfterDeparture(c, army, attacking)
+        };
+    }
+
+    // A formation breaking contact on its own ground can regroup sooner
+    // than a routed formation. A spent one needs the full recovery period.
+    private static int ReadyAfterDeparture(Campaign c, Army army, bool attacking)
+    {
+        var days = Math.Max(0, c.Defines.RestAfterRetreatDays);
+        if (attacking)
+        {
+            var spent = Math.Max(0, c.Defines.RestAfterSpentAttackDays);
+            var fatigue = (int)Math.Ceiling(spent * (1d - Math.Clamp(army.Organisation, 0f, 1f)));
+            days = Math.Min(spent, Math.Max(c.Defines.MinimumDisengagementDays, fatigue));
+        }
+        var next = (int)Math.Min(int.MaxValue, (long)c.ElapsedDays + days);
+        return Math.Max(army.ReadyDay, next);
     }
 }
 

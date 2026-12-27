@@ -101,7 +101,7 @@ public static partial class Warfare
             ArmyGroupId = army.ArmyGroupId,
             ContractUntilDay = army.ContractUntilDay,
             Training = army.Training,
-            ReadyDay = army.ReadyDay,
+            ReadyDay = quote.ReadyDay,
             PlanActive = false,
             DirectOrder = true,
             Organisation = army.Organisation,
@@ -127,9 +127,6 @@ public static partial class Warfare
             detachment.StateMapIndex = map0.ProvinceToState[retreat];
             (detachment.Latitude, detachment.Longitude) = map0.CenterOf(retreat);
             detachment.Entrenchment = 0;
-            // Ground was given up under fire; the detachment needs a breath before it is a
-            // formation again. The part that stayed gets no rest - it never left the line.
-            detachment.ReadyDay = Math.Max(army.ReadyDay, campaign.ElapsedDays + campaign.Defines.RestAfterRetreatDays);
         }
         MarkIndexStale(campaign);
         EnsureIndexed(campaign);
@@ -182,6 +179,7 @@ public static partial class Warfare
         army.AssignedWarId = -1;
         army.OrderProvinceId = army.OrderStateMapIndex = army.ObjectiveStateMapIndex = -1;
         army.OrderRouteSteps = army.OrderStepsCompleted = 0;
+        army.ReadyDay = quote.ReadyDay;
         if (!attacking)
         {
             var map = campaign.ProvinceMap;
@@ -189,7 +187,6 @@ public static partial class Warfare
             army.StateMapIndex = map.ProvinceToState[retreat];
             (army.Latitude, army.Longitude) = map.CenterOf(retreat);
             army.Entrenchment = 0;
-            army.ReadyDay = Math.Max(army.ReadyDay, campaign.ElapsedDays + campaign.Defines.RestAfterRetreatDays);
         }
         // Do not heal strength, organisation, equipment or reset the battle's losses.
         MarkIndexStale(campaign);
@@ -215,5 +212,17 @@ public static partial class Warfare
         campaign.MarkStrategicChange();
         result = attacking ? "Attack stopped" : "Retreated to friendly ground";
         return true;
+    }
+
+    // A retreating unit can move to a safe position, but a friendly route
+    // must not bypass regrouping by marching straight into a live battle.
+    // A new attack against the unit's own position still forces it to defend.
+    internal static bool WaitingToRejoin(Campaign c, Army army, int nextProvince)
+    {
+        if (army.ReadyDay <= c.ElapsedDays) return false;
+        foreach (var b in c.Battles)
+            if (!b.Ended && b.ProvinceId == nextProvince && WarById(c, b.WarId)?.Involves(army.NationId) == true)
+                return true;
+        return false;
     }
 }

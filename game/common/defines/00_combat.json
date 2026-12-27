@@ -67,6 +67,8 @@
   "CoveringPresenceFloor": 0.45,
   "RestAfterCaptureDays": 2,
   "RestAfterSpentAttackDays": 7,
+  // Voluntary disengagement takes longer with lost organisation, up to RestAfterSpentAttackDays.
+  "MinimumDisengagementDays": 2,
   "RestAfterRetreatDays": 7,
   // How many provinces deep a beaten formation looks for its own line before surrendering
   // whole. 1 left divisions whose neighbours had all changed hands to surrender with their line

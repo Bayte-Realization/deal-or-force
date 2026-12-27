@@ -54,6 +54,13 @@ public static partial class CampaignFingerprint
             MixFloat(ref hash, campaign.Defines.FrontDisengagementMaximumShare); MixFloat(ref hash, campaign.Defines.FrontDisengagementDefenceRatio);
         }
         var eq = campaign.Defines;
+        if (eq.MinimumDisengagementDays != 2 || eq.RestAfterRetreatDays != 7 || eq.RestAfterSpentAttackDays != 7)
+        {
+            MixText(ref hash, "regroup_after_contact");
+            Mix(ref hash, eq.MinimumDisengagementDays);
+            Mix(ref hash, eq.RestAfterRetreatDays);
+            Mix(ref hash, eq.RestAfterSpentAttackDays);
+        }
         if (eq.FieldVictoryMinimumWins != 3 || eq.FieldVictoryWindowDays != 180 || eq.FieldVictoryHoldDays != 30 ||
             eq.FieldVictoryLossShare != .08f || eq.FieldVictoryHomeShare != .85f)
         {

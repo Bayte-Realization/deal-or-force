@@ -572,6 +572,12 @@ public partial class DealOrForceGame
                     target.Name = "BattleRetreatTo_" + army.Id;
                     card.AddChild(target);
                 }
+                if (quote.Available && quote.ReadyDay > _campaign.ElapsedDays)
+                {
+                    var rest = BattleText(RegroupTime(quote), 11, "state.warning", tabular: true);
+                    rest.Name = "BattleRegroup_" + army.Id;
+                    card.AddChild(rest);
+                }
             }
 
             var bars = new HBoxContainer { ClipContents = true };

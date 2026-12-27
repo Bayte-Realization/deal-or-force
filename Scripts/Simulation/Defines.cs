@@ -1034,6 +1034,9 @@ public sealed partial class Defines
 	/// <summary>Days a formation needs after an attack of its own has broken down.</summary>
 	public int RestAfterSpentAttackDays { get; set; } = 7;
 
+	/// <summary>Minimum days to regroup when voluntarily leaving an assault, capped by the spent-attack rest.</summary>
+	public int MinimumDisengagementDays { get; set; } = 2;
+
 	/// <summary>Days a formation needs after being driven out of a province.</summary>
 	public int RestAfterRetreatDays { get; set; } = 7;
 
