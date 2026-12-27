@@ -389,7 +389,8 @@ public static class Scenario1986Tests
 
         // 6. January 1986 as it happened, then a year. Aden: on the 13th the party splits and the Ismail
         // wing takes the state by the 24th. Kampala: the National Resistance Army takes it on the 26th.
-        var alive = campaign.Nations.Count(n => n.Movement is null && campaign.HasOwnedLand(n));
+        var openingLands = OpeningLands(campaign);
+        var alive = openingLands.Count;
         var started = DateTime.UtcNow;
         var uga = campaign.NationByTag("UGA");
         var early = ScenarioWorldCheck.Run(campaign, 12);
@@ -447,7 +448,7 @@ public static class Scenario1986Tests
         var after = campaign.Nations.Count(n => n.Movement is null && campaign.HasOwnedLand(n));
         Console.WriteLine($"INFO scenario 1986 seed {seed}: fingerprint after {days} days {CampaignFingerprint.Of(campaign)}; " +
                           $"{alive} countries with land on the first morning, {after} after; {campaign.Wars.Count(w => !w.Ended)} wars open");
-        Check(after >= alive * 95 / 100, $"the countries live through it ({alive} with land at the start, {after} at the end)");
+        CheckContinuity(campaign, roster, openingLands, after);
         Check(new[] { "SOV", "USA", "CHN", "DEU", "DDR", "YUG", "IND" }.All(tag => campaign.NationByTag(tag) is { } n && campaign.HasOwnedLand(n)),
             "the Union, the United States, China, both Germanies, Yugoslavia and India still stand");
 
@@ -465,6 +466,46 @@ public static class Scenario1986Tests
               DemographyCatalog.PrimaryCulture("YUG") == "serbian",
             "saving and reloading 1986 preserves real primary cultures");
         GermanReunification(seed);
+    }
+
+    private static Dictionary<Nation, int[]> OpeningLands(Campaign campaign)
+    {
+        var map = campaign.ProvinceMap;
+        var land = Enumerable.Range(1, map.ProvinceCount)
+            .Where(p => !map.WaterByProvince[p]).ToLookup(p => (int)map.ProvinceToNation[p]);
+        return campaign.Nations.Where(n => n.Movement is null && campaign.HasOwnedLand(n))
+            .ToDictionary(n => n, n => land[n.MapIndex].ToArray());
+    }
+
+    private static void CheckContinuity(Campaign campaign, List<string> roster,
+        Dictionary<Nation, int[]> opening, int after)
+    {
+        // A newly released country cannot cover a lost member of the authored roster.
+        // Even voluntary accessions count as losses in this stricter, identity-based check.
+        var original = opening.Keys.Where(n => roster.Contains(n.Tag)).ToArray();
+        var lost = original.Where(n => n.Movement is not null || !campaign.HasOwnedLand(n)).ToArray();
+        Check(original.Length > 0 && 100 * lost.Length <= 5 * original.Length,
+            $"at least 95% of the {original.Length} opening roster countries still have land, lost: {string.Join(", ", lost.Select(n => n.Tag))}");
+
+        // The wider opening count includes armed factions. A state whose entire territory
+        // joined a signed peaceful union still has a successor. A conquest never qualifies.
+        var joined = lost.Where(n => JoinedByTreaty(campaign, n, opening[n])).ToArray();
+        Check((after + joined.Length) * 100 >= opening.Count * 95,
+            $"countries with land: {opening.Count} at start, {after} at end, signed unions: {string.Join(", ", joined.Select(n => n.Tag))}");
+    }
+
+    private static bool JoinedByTreaty(Campaign campaign, Nation country, int[] provinces)
+    {
+        if (provinces.Length == 0 || !campaign.Fallen.Contains(country.Id)) return false;
+        var owner = campaign.ProvinceMap.ProvinceToNation;
+        var founder = campaign.NationByMapIndex(owner[provinces[0]]);
+        if (founder is null || founder.Id == country.Id || founder.FormedNationDay <= 0 ||
+            founder.FormedNationDay > campaign.ElapsedDays || string.IsNullOrEmpty(founder.FormedNationId)) return false;
+        var key = PeacefulFormation.ConsentKey(founder.Id, founder.FormedNationId);
+        if (!country.DecisionAvailableDay.TryGetValue(key, out var until) || until <= founder.FormedNationDay ||
+            until - campaign.Defines.UnionConsentDays > founder.FormedNationDay) return false;
+        if (campaign.Wars.Any(w => w.Opposes(country.Id, founder.Id))) return false;
+        return provinces.All(p => owner[p] == founder.MapIndex);
     }
 
     /// <summary>
