@@ -36,6 +36,8 @@ public partial class DealOrForceGame
     private Label _peaceOfferDeadline = null!;
     private Button _peaceOfferAccept = null!;
     private Button _peaceOfferRefuse = null!;
+    private Button _peaceOfferLater = null!;
+    private ulong? _incomingReviewedBorder;
     private int _shownPeaceOfferWar = -1;
     private int _shownPeaceOfferDay = -1;
     private (int Map, int Day, int Strategy, string Language) _shownPeaceOfferState;
@@ -63,10 +65,11 @@ public partial class DealOrForceGame
         // open, and dimming it would hide the only part of the offer that is not a sentence.
         var panel = TexturedPanel(_peaceOfferLayer, PanelSurface.Modal);
         Ui.Place(panel, "modal.peace_offer");
-        var rows = PanelRows(panel, 30, 26, 12);
+        var rows = PanelRows(panel, 22, 18, 8);
 
         var offerHead = ScreenHeader(rows, "Peace offer", "");
         _peaceOfferTitle = HeaderTitle(offerHead);
+        BuildPeaceReviewStrip(rows);
 
         _peaceOfferScroll = new ScrollContainer { Name = "PeaceOfferScroll", SizeFlagsVertical = SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
@@ -80,6 +83,7 @@ public partial class DealOrForceGame
         _peaceOfferScroll.AddChild(_peaceOfferBody);
 
         _peaceOfferDeadline = Title("", 12, Ui.Colour("text.faint"));
+        _peaceOfferDeadline.Name = "PeaceReviewStatus";
         _peaceOfferDeadline.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         rows.AddChild(_peaceOfferDeadline);
 
@@ -92,9 +96,11 @@ public partial class DealOrForceGame
         _peaceOfferRefuse = ActionButton("Refuse", () => AnswerPeaceOffer(false), 190, 46);
         _peaceOfferRefuse.TooltipText = Ui.Tip(Tr("Send them away. The war goes on and they will not ask again for a while."));
         actions.AddChild(_peaceOfferRefuse);
-        var later = ActionButton("Later", ClosePeaceOffer, 190, 46);
-        later.TooltipText = Ui.Tip(Tr("Put the terms down without answering. The offer waits in your alerts until it lapses."));
-        actions.AddChild(later);
+        _peaceOfferLater = ActionButton("Later", ClosePeaceOffer, 190, 46);
+        _peaceOfferLater.TooltipText = Ui.Tip(Tr("Put the terms down without answering. The offer waits in your alerts until it lapses."));
+        actions.AddChild(_peaceOfferLater);
+        foreach (var button in actions.GetChildren())
+            if (button is Button choice) choice.SizeFlagsHorizontal = SizeFlags.ExpandFill;
     }
 
     /// <summary>
@@ -113,6 +119,12 @@ public partial class DealOrForceGame
 
         var waiting = PeaceOffers.AwaitingAnswer(_campaign, _campaign.Player.Id);
         AnnounceNewPeaceOffers(waiting);
+
+        if (_peaceReview is not null)
+        {
+            RefreshPeaceReview();
+            return;
+        }
 
         if (_requestedPeaceOfferWar < 0 || !_hudLayer.Visible || _peaceLayer is { Visible: true })
         {
@@ -146,6 +158,7 @@ public partial class DealOrForceGame
         if (_campaign?.Player is null) return;
         var waiting = PeaceOffers.AwaitingAnswer(_campaign, _campaign.Player.Id);
         if (waiting.Count == 0) return;
+        if (_peaceReview is not null) ClosePeaceOffer();
         var war = warId >= 0 ? waiting.Find(candidate => candidate.Id == warId) : null;
         _requestedPeaceOfferWar = (war ?? waiting[0]).Id;
         _shownPeaceOfferWar = -1;
@@ -183,7 +196,10 @@ public partial class DealOrForceGame
         _shownPeaceOfferWar = war.Id;
         _shownPeaceOfferDay = war.PendingOfferDay;
         var separate = war.PendingOfferIsWritten && war.PendingOffer is { IsSeparate: true };
-        var outcome = PeaceOutcome.Incoming(_campaign, war);
+        var review = war.PendingOfferIsWritten ? null
+            : PeaceReview.Read(_campaign, war, war.PendingOfferFromId, war.PendingOfferTerms);
+        _incomingReviewedBorder = review?.Revision;
+        var outcome = review?.Outcome ?? PeaceOutcome.Incoming(_campaign, war);
         _peaceOfferTitle.Text = PeaceOffers.Title(_campaign, war);
         _peaceOfferAccept.TooltipText = Ui.Tip(Tr(separate
             ? "peace_offer.sign_separate_tip" : "Accept the terms as written. The war ends today."));
@@ -226,14 +242,18 @@ public partial class DealOrForceGame
     /// <summary>Put the terms down unanswered. The offer stays in the alerts until it lapses.</summary>
     private void ClosePeaceOffer()
     {
+        var restoreDraft = _peaceReview is not null && _peaceLayer is { Visible: true } && _peaceDemand is not null;
         _requestedPeaceOfferWar = -1;
         HidePeaceOffer();
+        if (restoreDraft) RefreshPeaceConference();
     }
 
     private void HidePeaceOffer()
     {
         if (_peaceOfferLayer is null || !_peaceOfferLayer.Visible) return;
         _peaceOfferLayer.Visible = false;
+        if (_peaceReview is not null) ResetPeaceReview();
+        _incomingReviewedBorder = null;
         _shownPeaceOfferWar = -1;
         _shownPeaceTransfers = null;
         _globe.ClearPeacePreview();
@@ -241,13 +261,18 @@ public partial class DealOrForceGame
 
     private void AnswerPeaceOffer(bool accept)
     {
+        if (_peaceReview is not null)
+        {
+            if (accept) ConfirmPeaceReview();
+            return;
+        }
         if (_campaign?.Player is null || _shownPeaceOfferWar < 0) return;
         var warId = _shownPeaceOfferWar;
-        _campaign.Commands.Enqueue(new AnswerPeaceOfferCommand
+        CommitImmediateCampaignCommand(new AnswerPeaceOfferCommand
         {
-            IssuerId = _campaign.Player.Id, WarId = warId, Accept = accept
-        });
-        _campaign.Commands.ApplyAll(_campaign);
+            IssuerId = _campaign.Player.Id, WarId = warId, Accept = accept,
+            ReviewedBorder = _incomingReviewedBorder
+        }, refreshHud: false, wakeGlobe: true);
 
         var war = _campaign.Wars.Find(candidate => candidate.Id == warId);
         ClosePeaceOffer();

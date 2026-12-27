@@ -381,10 +381,11 @@ static class PeaceAnnexationTests
 
         Check(warUi.Contains("AddWarQuickAnnexButton", StringComparison.Ordinal) &&
               annexUi.Contains("\"WarQuickAnnex\"", StringComparison.Ordinal) &&
-              annexUi.Contains("ProposeQuickAnnexation", StringComparison.Ordinal),
-            "WarLedgerDetailUI wires WarQuickAnnex and ProposeQuickAnnexation");
-        Check(annexUi.Contains("CommitImmediateCampaignCommand", StringComparison.Ordinal),
-            "WarQuickAnnex commits quick annexation immediately");
+              annexUi.Contains("ReviewAnnexation", StringComparison.Ordinal),
+            "WarLedgerDetailUI wires WarQuickAnnex to the review");
+        Check(annexUi.Contains("OpenPeaceConference(war)", StringComparison.Ordinal) &&
+              !annexUi.Contains("CommitImmediateCampaignCommand", StringComparison.Ordinal),
+            "the shortcut opens the draft without committing a treaty");
         Check(!warUi.Contains("new Color(", StringComparison.Ordinal),
             "WarLedgerDetailUI has zero raw new Color(");
 

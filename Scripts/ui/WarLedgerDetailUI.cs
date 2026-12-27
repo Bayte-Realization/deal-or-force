@@ -8,6 +8,15 @@ namespace DealOrForce;
 
 public partial class DealOrForceGame
 {
+    private static int WarActionHeight => Platform.PlatformProfile.Current?.IsTouchPrimary == true ? 48 : 34;
+
+    private string WarStrategyName(StrategicWar war, Nation leader)
+    {
+        var id = AiStrategyCatalog.Resolve(_campaign, war, leader).Id;
+        var key = "war.strategy." + id;
+        return Loc.Has(key) ? Tr(key) : Tr(id).Replace('_', ' ');
+    }
+
     /// <summary>
     /// Single-war detail view inside the War Ledger: framed flag-only coalition clusters,
     /// full-scale WarBar tug, responsive 3-column / 2+1-column breakdown (How it is going,
@@ -40,9 +49,9 @@ public partial class DealOrForceGame
 
         _warLedgerTitle.Text = WarNames.Of(_campaign, war) is { Length: > 0 } title ? title : Tr("Wars of the world");
         _warLedgerSummary.Text =
-            (objective is null ? Tr("no claim on ground") : Simulation.Loc.Format("for {0}", objective.DisplayName)) + "  ·  " +
+            (objective is null ? Tr("no claim on ground") : Loc.Format("peace.outcome.objective", objective.DisplayName)) + "  ·  " +
             (war.Ended ? Tr("settled") : Simulation.Loc.Format("{0:N0} day(s) of fighting", days)) +
-            (mine ? Tr("  ·  you are a belligerent") : "") +
+            (mine ? "  ·  " + Tr("war.side.joined") : "") +
             (war.CivilConflict ? "  ·  " + Simulation.Loc.Format("Civil conflict · escalation {0}", war.EscalationStage) : "");
         _warLedgerSummary.TooltipText = war.CivilConflict && !war.Ended
             ? Ui.Tip(Simulation.Loc.Format("Talks can open in {0} days. Total defeat can still end the war; reserve mobilisation requires people and funds.",
@@ -97,7 +106,8 @@ public partial class DealOrForceGame
             TintBlankFlag(flag, nation);
             var words = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter, ClipContents = true };
             words.AddThemeConstantOverride("separation", 1);
-            var name = Yielding(Body(nation?.DisplayName ?? "?", 20, mine ? Ui.Colour("text.accent") : Ui.Colour("text.bright")));
+            var name = Body(nation?.DisplayName ?? "?", 20, mine ? Ui.Colour("text.accent") : Ui.Colour("text.bright"), wrap: true);
+            name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             var role = Yielding(Body(WarSideLine(war, attacking), 11, Ui.Colour("text.caption")));
             var support = Yielding(Body(Simulation.Loc.Format("war support at home {0}",
                 (attacking ? war.AttackerWarSupport : war.DefenderWarSupport).ToString("P0")), 11, Ui.Colour("text.muted"), tabular: true));
@@ -256,9 +266,8 @@ public partial class DealOrForceGame
             advancing > 0 ? Ui.Colour("text.body_soft") : Ui.Colour("state.warning"), tabular: true)));
         if (attacker is not null && defender is not null)
         {
-            going.AddChild(Yielding(Body(Simulation.Loc.Format("Operational profiles: {0} against {1}",
-                AiStrategyCatalog.Resolve(_campaign, war, attacker).Id,
-                AiStrategyCatalog.Resolve(_campaign, war, defender).Id), 11, Ui.Colour("text.faint"))));
+            going.AddChild(Body(Loc.Format("war.strategy.line", WarStrategyName(war, attacker),
+                WarStrategyName(war, defender)), 12, Ui.Colour("text.body_soft"), wrap: true));
         }
 
         // 2. What it has cost
@@ -408,7 +417,7 @@ public partial class DealOrForceGame
             _warDetailRows.AddChild(proposal);
         }
 
-        if (_warDetailBuiltFor != war.Id) BuildWarDetailActions(war, player, mine);
+        BuildWarDetailActions(war, player, mine);
         FitWarLedgerDetail();
         GetTree().CreateTimer(0.05).Timeout += FitWarLedgerDetail;
     }
@@ -484,25 +493,28 @@ public partial class DealOrForceGame
         }
 
         BuildSeparatePeaceActions(war, player);
-        _warDetailActions.AddChild(RowLabel("ENDING IT", 12, Ui.Colour("text.caption")));
+        _warDetailActions.AddChild(RowLabel("peace.review.choose", 12, Ui.Colour("text.caption"), upper: true));
 
         var headRow = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
         headRow.AddThemeConstantOverride("h_separation", 8);
         headRow.AddThemeConstantOverride("v_separation", 6);
         _warDetailActions.AddChild(headRow);
 
-        var conference = ActionButton("Open the peace conference", () => OpenPeaceConference(war), 280, 34, true);
+        var conference = ActionButton("Open the peace conference", () => OpenPeaceConference(war), 282, WarActionHeight, true);
         conference.TooltipText = Ui.Tip(Tr("Draw the settlement on the map: claim the ground you mean to keep, " +
                                  "priced against what the war is actually worth."));
         headRow.AddChild(conference);
 
-        var jumpBtn = ActionButton(Tr("shell.ws.war.jump_btn"), () => JumpToWarFront(war.Id), 110, 34);
+        var jumpBtn = ActionButton(Tr("shell.ws.war.jump_btn"), () => JumpToWarFront(war.Id), 120, WarActionHeight);
         jumpBtn.TooltipText = Ui.Tip(Tr("shell.ws.war.jump_tip"));
         headRow.AddChild(jumpBtn);
 
         AddFieldVictoryReadout(war, player);
 
-        // Wrapping HFlowContainer for all 7 quick peace-term buttons so they NEVER overflow at 720p/1080p
+        // Even a blocked offer opens a read-only estimate. A touch player
+        // needs to see why it cannot be signed without having to hover.
+        var hint = Title(Tr("peace.review.hint"), 13, Ui.Colour("text.caption"));
+        _warDetailActions.AddChild(hint);
         var quick = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
         quick.AddThemeConstantOverride("h_separation", 6);
         quick.AddThemeConstantOverride("v_separation", 6);
@@ -514,12 +526,13 @@ public partial class DealOrForceGame
                  })
         {
             var captured = terms;
-            var blocked = PeaceNegotiation.BlockReason(_campaign, war, player.Id, terms);
-            var acceptance = PeaceNegotiation.Acceptance(_campaign, war, player.Id, terms);
-            var button = ActionButton(PeaceTermsName(terms), () => ProposePeace(war, captured), 138, 30);
-            button.Disabled = blocked.Length > 0;
+            var blocked = PeaceReview.Block(_campaign, war, player, terms);
+            var button = ActionButton(PeaceTermsName(terms), () => ProposePeace(war, captured),
+                146, WarActionHeight);
+            button.Name = "PeaceReview" + terms;
+            if (blocked.Length > 0) button.AddThemeColorOverride("font_color", Ui.Colour("text.muted"));
             button.TooltipText = Ui.Tip(blocked.Length > 0 ? blocked
-                : PeaceNegotiation.Description(terms) + "\n" + Simulation.Loc.Format("Acceptance {0}%.", acceptance.ToString("0")));
+                : PeaceNegotiation.Description(terms) + "\n" + Tr("peace.review.hint"));
             quick.AddChild(button);
         }
         AddWarQuickAnnexButton(quick, war, player);
@@ -555,7 +568,7 @@ public partial class DealOrForceGame
         PeaceTerms.WhitePeace => "White peace",
         PeaceTerms.WarReparations => "Reparations",
         PeaceTerms.EnforceWarGoal => "War goal",
-        PeaceTerms.EnforceDemands => "Hold occupied",
+        PeaceTerms.EnforceDemands => "peace.review.occupied",
         PeaceTerms.StatusQuo => "Status quo",
         PeaceTerms.FieldVictory => "field_victory.title",
         PeaceTerms.Capitulate => "Capitulate",

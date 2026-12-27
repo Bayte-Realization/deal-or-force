@@ -93,64 +93,21 @@ public partial class DealOrForceGame
 
     private void AddWarQuickAnnexButton(HFlowContainer quick, StrategicWar war, Nation player)
     {
-        // An automatic annexation shortcut must never issue a different treaty.
-        // Show the actual settlement on the map and leave signature to the player.
-        if (PeaceAnnexation.LimitedFrontier(_campaign, war))
-        {
-            var review = ActionButton(Tr("peace.frontier.review"), () =>
-            {
-                if (_observerMode || war.Ended || !war.Involves(_campaign.Player.Id)) return;
-                OpenPeaceConference(war);
-                if (_peaceWar == war && _peaceLayer.Visible) AnnexEnemyTerritory();
-            }, 138, 34);
-            review.Name = "WarQuickAnnex";
-            review.Disabled = _observerMode;
-            review.TooltipText = Ui.Tip(Tr("peace.frontier.rule"));
-            quick.AddChild(review);
-            return;
-        }
-        var annexDemand = BuildFullAnnexationDemand(war, player, out var enemyLeader);
-        var annexBlocked = _observerMode
-            ? Tr("Observer mode cannot issue orders.")
-            : PeaceConference.BlockReason(_campaign, war, annexDemand);
-        if (annexBlocked.Length == 0 && enemyLeader is not null)
-            annexBlocked = PeaceOffers.DeliveryBlockReason(_campaign, war, player, enemyLeader);
-        var annexButton = ActionButton(Tr("peace.annex.btn"), () => ProposeQuickAnnexation(war), 138, 30);
-        annexButton.Name = "WarQuickAnnex";
-        annexButton.Disabled = annexBlocked.Length > 0;
-        var annexDesc = Simulation.Loc.Format("peace.annex.war_detail_desc_fmt", enemyLeader?.DisplayName ?? Tr("Unknown"));
-        annexButton.TooltipText = Ui.Tip(annexBlocked.Length > 0
-            ? annexBlocked + "\n" + annexDesc
-            : annexDesc);
-        quick.AddChild(annexButton);
+        bool limited = PeaceAnnexation.LimitedFrontier(_campaign, war);
+        var button = ActionButton(limited ? "peace.frontier.review" : "peace.review.annex",
+            () => ReviewAnnexation(war), 146, WarActionHeight);
+        button.Name = "WarQuickAnnex";
+        button.Disabled = _observerMode;
+        var enemy = _campaign.NationById(war.EnemyLeaderOf(player.Id));
+        button.TooltipText = Ui.Tip(limited ? Tr("peace.frontier.rule") :
+            Loc.Format("peace.annex.war_detail_desc_fmt", enemy?.DisplayName ?? Tr("Unknown")));
+        quick.AddChild(button);
     }
 
-    private PeaceDemand BuildFullAnnexationDemand(StrategicWar war, Nation player, out Nation enemyLeader)
+    private void ReviewAnnexation(StrategicWar war)
     {
-        enemyLeader = war is null || player is null ? null : _campaign?.NationById(war.EnemyLeaderOf(player.Id));
-        var demand = new PeaceDemand { WarId = war?.Id ?? -1, ProposerId = player?.Id ?? -1 };
-        if (enemyLeader is null || _campaign?.ProvinceMap is null) return demand;
-        var topology = _campaign.ProvinceMap;
-        var leaderMap = (ushort)enemyLeader.MapIndex;
-        for (var province = 1; province <= topology.ProvinceCount; province++)
-            if (topology.ProvinceToNation[province] == leaderMap)
-                demand.Provinces.Add(province);
-        return demand;
-    }
-
-    private void ProposeQuickAnnexation(StrategicWar war)
-    {
-        if (war is null || war.Ended || _campaign?.Player is not { } player || _observerMode) return;
-        if (PeaceAnnexation.LimitedFrontier(_campaign, war)) return;
-        var demand = BuildFullAnnexationDemand(war, player, out _);
-        var wasEnded = war.Ended;
-        var command = WrittenPeaceCommand.From(demand);
-        CommitImmediateCampaignCommand(command, refreshHud: false, wakeGlobe: true);
-        if (command.Delivered && !wasEnded && war.Ended) PlayStrategicCue("peace_signed");
-        if (command.Note.Length > 0) SetArmyFeedback(command.Note);
-        if (war.Ended) ShowWarLedgerList();
-        Refresh();
-        if (IsNewShellActive) RefreshNewShell(force: true);
-        RefreshWarLedger();
+        if (_observerMode || war.Ended || !war.Involves(_campaign.Player.Id)) return;
+        OpenPeaceConference(war);
+        if (_peaceWar == war && _peaceLayer.Visible) AnnexEnemyTerritory();
     }
 }

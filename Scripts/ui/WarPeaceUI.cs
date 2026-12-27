@@ -39,21 +39,14 @@ public partial class DealOrForceGame
         : null;
 
     /// <summary>
-    /// Settle one named war.
-    ///
-    /// The shortcut buttons used to settle whichever war the player had entered first,
-    /// which is right while there is one and quietly wrong the moment there are two - a
-    /// player looking at their war with Peru could sign away their war with Chile.
+    /// A shortcut opens the projected border for this particular war.
+    /// Only the separate confirmation can send the offer.
     /// </summary>
     private void ProposePeace(StrategicWar war, PeaceTerms terms)
     {
-        if (war is null || _campaign?.Player is not { } player || _observerMode) return;
-        var wasEnded = war.Ended;
-        _campaign.Commands.Enqueue(new ProposePeaceCommand { IssuerId = player.Id, WarId = war.Id, Terms = terms });
-        _campaign.Commands.ApplyAll(_campaign);
-        if (!wasEnded && war.Ended) PlayStrategicCue("peace_signed");
-        if (war.Ended) ShowWarLedgerList();
-        Refresh();
-        RefreshWarLedger();
+        if (_observerMode || _campaign?.Player is not { } player ||
+            PeaceReview.Read(_campaign, war, player.Id, terms) is not { } review) return;
+        EnsureScreen("peace_offer", BuildPeaceOfferInterface);
+        ShowPeaceReview(war, review, changed: false);
     }
 }

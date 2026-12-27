@@ -385,42 +385,41 @@ Entering an enemy province starts a battle. The outcome is driven by numbers, or
 supply and the defender's advantage. Neighbouring armies with a suitable order can join as
 reinforcements; their count is visible on the battle card.
 
-After a victory the province changes hands and colour at once. Occupation then consolidates
-gradually. Supply, garrison and local unrest drive the speed; unconsolidated captures can be
-handed back at the peace.
+Winning a battle can put a province under your control. Ownership changes when the
+treaty grants it. Supply, the garrison and local unrest affect how fast control
+becomes secure.
 
-The **Wars** tab holds declarations, war goals, the current score, losses and readiness for
-peace. The score is made of control of the goal, occupations, battles, attrition and war
-support.
+Open **Wars**, choose the war and scroll to **Peace terms**. Tap a proposal
+to see the outcome. **Back** leaves the war unchanged. If a treaty would hand
+over different land by the time you confirm, you must review the new figures.
+When the other leader is a player, they decide whether to sign.
 
-- **Ceasefire** ends the fighting for a year and restores the pre-war map of control;
-- **White peace** restores the pre-war map of control and creates a five-year truce;
-- **Reparations** also restores the borders, but hands the winner an economically computed
-  payment;
-- **Trade concessions** adds a limited payment and a compulsory bilateral trade agreement;
-- **Demilitarize** restores the borders, but the loser surrenders a significant part of its
-  divisions' equipment and cohesion;
-- **War goal** leaves only the consolidated provinces inside the declared war goal;
-- **Hold occupied** keeps every sufficiently consolidated occupation and evacuates exposed
-  salients;
-- **Capitulate** immediately concedes defeat for your own side.
-
-Each demand has its own readiness on the opponent's side and a minimum war duration. After a
-peace there is a five-year truce, and the outcome stays in the treaty log.
+* **Occupied land** shows how many provinces you hold in this war, how many of
+  those you keep and how many you gain overall. Whole-region rules can add nearby
+  land. An isolated foothold can go back. Check the region names before signing.
+* **War goal** starts from secured ground in the named region. **Status quo**
+  considers both sides' occupations. Each uses the campaign's border rules.
+* **Military victory** credits the victor for sustained battlefield success at
+  home. Both sides withdraw to the pre-war lines. No territory or money changes
+  hands. The war ledger shows which requirements remain.
+* **Ceasefire** ends fighting with a one-year truce. With land arrangements
+  enabled, control can remain frozen in a region where the opposing side holds a
+  majority. The owner keeps the region. Elsewhere pre-war control returns.
+* **White peace** restores pre-war control. **Reparations** adds a payment.
+  The usual truce lasts four years. A written peace can extend it to ten.
+* **Capitulate** concedes defeat. If land must be reunited before drawing the
+  remaining border, the review marks any minimum loss.
+* **Annex…** opens a draft for the opposing leader's territory. You can edit
+  the claim, inspect its cost or leave without sending it.
 
 ## The peace conference
 
-The ready-made terms (white peace, reparations, hold occupied) are still there — they are
-convenient labels for the peaces that have a name. But a war over two provinces is not
-described by such a button, and a war that took half a country has no way of keeping the half
-that mattered and handing back the half that did not.
+To propose your own border, open the conference from the selected war.
 
-So a peace is now **drawn**. You drag with the left button across the map — the same gesture
-you draw an offensive with — and the provinces under the cursor go into the demand; the right
-button gives them back. The map repaints in the claimant's colours as you go: you are looking
-at the border you are proposing, not at a list that describes it. Clicking a region in the
-schedule takes or gives back the whole region at once, because painting twenty provinces one
-at a time is not a feature.
+Drag with the left mouse button to add provinces and the right button to remove
+them. On a touch screen, use the brush and removal tools. Select a region in the
+list to add or remove it in one step. The colours on the map show who would own
+each province under the draft.
 
 **War score is a budget, and every part of a demand costs.** Land you occupied and held costs
 the base price; occupied but not consolidated costs twice; land you never touched costs four
