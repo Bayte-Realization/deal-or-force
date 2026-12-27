@@ -24,7 +24,7 @@ namespace DealOrForce.Simulation;
 /// which also removes the seventy-five thousand writes per nation that the clearing was.
 /// Everything else here works the same way it did, to the last digit of the bench.
 /// </summary>
-public static class LogisticsSystem
+public static partial class LogisticsSystem
 {
     /// <summary>Men a day each barracks adds to the country's reinforcement capacity, before the military budget scales it.</summary>
     public const float ReinforcementPerBarracks = 120f;
@@ -52,57 +52,10 @@ public static class LogisticsSystem
     private const int DenseMapLimit = 4096;
     private const int DenseNationLimit = 4096;
 
-    // Group the current harbours once per synchronous handful. No worker
-    // sees writes to these buffers, and no grouping survives a yield.
-    private sealed class CoastIndex
-    {
-        private readonly int[] _starts = new int[ushort.MaxValue + 2];
-        private NativeProvinceGraph.SupplyCoast[] _ports = Array.Empty<NativeProvinceGraph.SupplyCoast>();
-        private ProvinceTopology _map;
-        private ushort[] _controllers;
-        private int _highest;
-        public int Count => _starts[_highest + 1];
-        public int BasinSlots;
-        public NativeProvinceGraph Graph;
-
-        public bool Prepare(ProvinceTopology map, ushort[] controllers, NativeProvinceGraph graph)
-        {
-            _map = map;
-            _controllers = controllers;
-            Graph = graph;
-            var coasts = SeaLanes.CoastalProvinceArray(map, out var basins);
-            if (_ports.Length < coasts.Length) _ports = new NativeProvinceGraph.SupplyCoast[coasts.Length];
-            return NativeProvinceGraph.TryLogisticsCoasts(controllers, coasts, basins, _starts, _ports,
-                out _highest, out BasinSlots);
-        }
-
-        public bool Matches(ProvinceTopology map, ushort[] controllers)
-            => ReferenceEquals(_map, map) && ReferenceEquals(_controllers, controllers);
-
-        public ReadOnlySpan<NativeProvinceGraph.SupplyCoast> Ports(ushort code)
-            => code > _highest ? default : _ports.AsSpan(_starts[code], _starts[code + 1] - _starts[code]);
-    }
-
-    private static CoastIndex PrepareCoasts(Scratch shared, ProvinceTopology map, ushort[] controllers)
-    {
-        if (!NativeKernelsLoader.EnableLogisticsCoasts || !NativeKernelsLoader.EnableWartimeGraphDefault ||
-            !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapLogisticsTrace) ||
-            map is null || controllers is null) return null;
-
-        // The grouped coast table is useful even without a native graph.
-        // The optional BFS reads the same live stamps as the managed walk.
-        var start = KernelTelemetry.Begin();
-        var graph = NativeKernelsLoader.EnableLogisticsTrace ? NativeProvinceGraph.ForMap(map) : null;
-        var index = shared.CoastScratch ??= new CoastIndex();
-        var ready = index.Prepare(map, controllers, graph);
-        if (ready) KernelTelemetry.RecordSuccess(KernelId.LogisticsCoasts, start, index.Count);
-        else KernelTelemetry.RecordFallback(KernelId.LogisticsCoasts, KernelFallbackReason.InvalidArgs, start);
-        return ready ? index : null;
-    }
-
     private sealed class Scratch
     {
         public CoastIndex CoastScratch;
+        public CorridorIndex Corridors;
         public int[] Distance = Array.Empty<int>();
         public int[] Source = Array.Empty<int>();
         public int[] Stamp = Array.Empty<int>();
@@ -425,10 +378,17 @@ public static class LogisticsSystem
         }
         // In handfuls, with a seam between them: a late world has three hundred countries in the
         // field, and the whole trace in one piece was a stage of its own on one thread.
+        CoastIndex ports = null;
+        bool refresh = true;
         for (var start = 0; start < due.Count; start += TraceHandful)
         {
             var end = Math.Min(due.Count, start + TraceHandful);
-            var ports = PrepareCoasts(board, campaign.ProvinceMap, campaign.ProvinceController);
+            if (refresh)
+            {
+                (board.Corridors ??= new CorridorIndex()).Prepare(campaign, livingNations);
+                ports = PrepareCoasts(board, campaign.ProvinceMap, campaign.ProvinceController);
+                refresh = false;
+            }
             DeterministicParallel.ForRange(campaign, start, end, (from, to) =>
             {
                 var work = WorkerScratch(length, maxStateIndex, maxMapIndex);
@@ -438,7 +398,11 @@ public static class LogisticsSystem
                     UpdateNation(campaign, nation, armies, held, work, board, ports);
                 }
             }, minItems: 4);
-            if (end < due.Count && Campaign.StageOverdue()) yield return 0;
+            if (end < due.Count && Campaign.StageOverdue())
+            {
+                yield return 0;
+                refresh = true; // Territories, subjects, war sides or grants may have changed.
+            }
         }
         } // The trace above is every third day. The clock below is every day.
 
@@ -583,7 +547,7 @@ public static class LogisticsSystem
             TraceDepots(nation, topology, controllers, generation, board, 1, ports?.Graph);
         }
 
-        SupplyBySea(campaign, nation, armies, controllers, generation, board);
+        SupplyBySea(campaign, nation, armies, controllers, generation, board, ports);
 
         if (++board.DemandGen == int.MaxValue) { Array.Clear(board.DemandGenByState); board.DemandGen = 1; }
         var dGen = board.DemandGen;
@@ -767,7 +731,7 @@ public static class LogisticsSystem
     /// that arrives is charged for any enemy fleet sitting off it, below, like any coast's.
     /// </summary>
     private static void SupplyBySea(Campaign campaign, Nation nation, List<Army> armies, ushort[] controllers,
-        int generation, Scratch board)
+        int generation, Scratch board, CoastIndex index)
     {
         var topology = campaign.ProvinceMap;
         var stamp = board.Stamp;
@@ -791,10 +755,12 @@ public static class LogisticsSystem
             {
                 ports = board.Ports;
                 ports.Clear();
-                var coasts = SeaLanes.CoastalProvinceArray(topology);
-                for (var ci = 0; ci < coasts.Length; ci++)
+                var coasts = index is null ? SeaLanes.CoastalProvinceArray(topology) : null;
+                var owned = index is null ? default : index.Ports((ushort)nation.MapIndex);
+                int count = coasts?.Length ?? owned.Length;
+                for (var ci = 0; ci < count; ci++)
                 {
-                    var coast = coasts[ci];
+                    var coast = coasts is null ? owned[ci].Province : coasts[ci];
                     if (coast >= stamp.Length || stamp[coast] != generation || controllers[coast] != nation.MapIndex) continue;
                     var srcState = board.Source[coast];
                     var isIso = (uint)srcState < (uint)board.HubGenByState.Length &&
@@ -842,64 +808,6 @@ public static class LogisticsSystem
         }
         return best;
     }
-
-    private static void CollectCorridors(Campaign campaign, Nation nation, Scratch board, Scratch shared)
-    {
-        if (++board.CorridorGen == int.MaxValue) { Array.Clear(board.CorridorStamp); board.CorridorGen = 1; }
-        var cGen = board.CorridorGen;
-        var livingNations = shared.LivingNations;
-        for (var i = 0; i < livingNations.Count; i++)
-        {
-            var host = livingNations[i];
-            if (host.Id != nation.Id &&
-                (host.AnswersTo(nation.Id) || nation.AnswersTo(host.Id)) &&
-                !MilitaryAccess.Hostile(campaign, nation.Id, host.Id))
-            {
-                var mi = host.MapIndex;
-                if (mi > 0)
-                {
-                    if (mi >= board.CorridorStamp.Length) board.EnsureMapStampCapacity(mi);
-                    board.CorridorStamp[mi] = cGen;
-                }
-            }
-        }
-        var atWar = false;
-        var wars = Warfare.LiveWars(campaign);
-        for (var index = 0; index < wars.Count; index++)
-        {
-            var war = wars[index];
-            if (war.Ended || !war.Involves(nation.Id)) continue;
-            atWar = true;
-            foreach (var id in war.Side(war.IsAttacking(nation.Id)))
-            {
-                if (id != nation.Id && campaign.NationById(id) is { } friend && friend.MapIndex > 0)
-                {
-                    var mi = friend.MapIndex;
-                    if (mi >= board.CorridorStamp.Length) board.EnsureMapStampCapacity(mi);
-                    board.CorridorStamp[mi] = cGen;
-                }
-            }
-        }
-        if (!atWar) return;
-        for (var i = 0; i < livingNations.Count; i++)
-        {
-            var host = livingNations[i];
-            if (host.Id != nation.Id && MilitaryAccess.Granted(campaign, nation.Id, host.Id) &&
-                !MilitaryAccess.Hostile(campaign, nation.Id, host.Id))
-            {
-                var mi = host.MapIndex;
-                if (mi > 0)
-                {
-                    if (mi >= board.CorridorStamp.Length) board.EnsureMapStampCapacity(mi);
-                    board.CorridorStamp[mi] = cGen;
-                }
-            }
-        }
-    }
-
-    private static bool Passable(Nation nation, ushort controller, Scratch board) =>
-        controller == nation.MapIndex ||
-        (controller != 0 && controller < board.CorridorStamp.Length && board.CorridorStamp[controller] == board.CorridorGen);
 
     private static void CollectRoots(Campaign campaign, Nation nation, List<int> territory, Scratch board, Scratch shared)
     {

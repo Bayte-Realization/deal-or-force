@@ -17,6 +17,8 @@ static class LogisticsIsolationTests
     public static void Run()
     {
         CheckLogisticsTrace();
+        CheckCorridors();
+        CheckCorridorYield();
         var first = World(new ushort[] { 0, 10, 10, 11 });
         var second = World(new ushort[] { 0, 11, 12, 10 });
         var firstPrint = CampaignFingerprint.Of(first);
@@ -43,6 +45,102 @@ static class LogisticsIsolationTests
             "the lists are separate objects");
         Check(CampaignFingerprint.Of(first) == firstPrint && CampaignFingerprint.Of(second) == secondPrint,
             "reading and tracing these empty orders does not change either fingerprint");
+    }
+
+    // The usual route to province 3 is cut. One crossing now reaches it through host 1.
+    private static Campaign Bridge()
+    {
+        var c = ExclaveSupplyTests.Rack();
+        c.SetProvinceController(5, 101);
+        c.ProvinceMap.AttachCrossings(new[] { new ResolvedCrossing { Id = "transit", From = 1, To = 4 } });
+        return c;
+    }
+
+    private static void CheckCorridors()
+    {
+        var c = Bridge();
+        c.Nations.Add(new Nation { Id = 2, MapIndex = 102, Tag = "EX2", Population = 2000 });
+        var guest = c.Nations[0];
+        var host = c.Nations[1];
+        var treaty = CampaignDiplomacy.Get(c, 0, 1);
+        var random = c.Random.State;
+        void Open(bool expected, string reason)
+        {
+            LogisticsSystem.Tick(c);
+            var army = c.Armies[0];
+            Check(army.CutOff != expected && (army.SupplyDistance >= 0) == expected &&
+                  random == c.Random.State, reason);
+        }
+
+        Open(false, "independent neighbours offer no route to nation zero");
+        host.SubjectType = "puppet";
+        host.OverlordId = guest.Id;
+        Open(true, "a subject supplies overlord zero");
+        host.OverlordId = 2;
+        Open(false, "transferring a subject closes the previous route");
+        host.SubjectType = "";
+        guest.SubjectType = "puppet";
+        guest.OverlordId = host.Id;
+        Open(true, "the overlord also supplies its subject");
+        guest.SubjectType = "";
+        treaty.MilitaryAccessByB = true;
+        Open(false, "a grant alone does not open a peacetime supply route");
+        var war = new StrategicWar { Id = 1, AttackerId = 0, DefenderId = 2 };
+        c.Wars.Add(war);
+        Open(true, "a host may supply the guest at war");
+        var other = Bridge();
+        CampaignDiplomacy.Get(other, 0, 1).MilitaryAccessByB = true;
+        treaty.MilitaryAccessByB = false;
+        treaty.MilitaryAccessByA = true;
+        Open(false, "neither the reverse grant nor a grant in another campaign permits transit");
+        GC.KeepAlive(other);
+        war.AttackerAllies.Add(host.Id);
+        Open(true, "a co-belligerent supplies the guest without a grant");
+        host.Population = 0;
+        Open(true, "coalition access also covers an ally outside the living roster");
+        host.Population = 1_000_000;
+        war.AttackerAllies.Clear();
+        war.DefenderAllies.Add(host.Id);
+        host.SubjectType = "puppet";
+        host.OverlordId = 0;
+        treaty.MilitaryAccessByB = true;
+        Open(false, "a hostile subject cannot supply the guest even with a grant");
+        war.Ended = true;
+        host.SubjectType = "";
+        Open(false, "ended wars do not activate grants");
+    }
+
+    private static void CheckCorridorYield()
+    {
+        var c = Bridge();
+        var last = c.Nations[0];
+        for (int id = 0; id <= 64; ++id)
+        {
+            if (id == 1) continue;
+            var filler = new Nation { Id = id, MapIndex = 200 + id, Tag = "G" + id, Population = 1000 };
+            if (id == 0) c.Nations[0] = filler;
+            else c.Nations.Add(filler);
+            c.Armies.Add(new Army { Id = 100 + id, NationId = id });
+        }
+        last.Id = c.Nations.Count;
+        c.Nations.Add(last);
+        c.Armies[0].NationId = last.Id;
+        var previous = Campaign.StageOverdueOverride;
+        bool changed = false;
+        try
+        {
+            Campaign.StageOverdueOverride = static () => true;
+            foreach (var _ in LogisticsSystem.TickStages(c))
+            {
+                if (changed || !c.Armies[1].CutOff) continue;
+                changed = true;
+                c.Nations[1].SubjectType = "puppet";
+                c.Nations[1].OverlordId = last.Id;
+            }
+        }
+        finally { Campaign.StageOverdueOverride = previous; }
+        Check(changed && !c.Armies[0].CutOff && c.Armies[0].SupplyDistance >= 0,
+            "a transfer during a supply yield opens the next group's route immediately");
     }
 
     private static void CheckLogisticsTrace()
