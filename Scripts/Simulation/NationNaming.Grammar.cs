@@ -343,7 +343,7 @@ public static partial class NationNaming
                     }
                     return resolved;
                 }
-                return CountryNames.SanitizeRisingText(nation.FoundNameBase);
+                return RegionalCaption(nation);
             case "tag":
                 return CountryNames.HasRisingRecipe(nation.FoundNameId)
                     ? CountryNames.SanitizeRisingText(nation.FoundNameId)

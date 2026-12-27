@@ -487,23 +487,7 @@ public static class Factions
 
         // It is the state now: its name, its seat, its colour, and the peoples it is for.
         var formerName = faction.Name;
-        faction.ExplicitCampaignName = false;
-        faction.CustomName = NationNaming.TakeoverName(campaign, faction, parent);
-        faction.Name = parent.Name;
-        faction.NameProclaimed = true;
-        // It is that country now: its name, and its flag in whatever form its politics give it.
-        faction.FoundNameKind = "tag";
-        faction.FoundNameId = parent.Tag;
-        faction.FoundNameBase = "";
-        faction.NameSettledDay = campaign.ElapsedDays;
-        InheritOrSeparateParentColor(campaign, faction, parent);
-        faction.CapitalName = parent.CapitalName;
-        faction.CapitalLatitude = parent.CapitalLatitude;
-        faction.CapitalLongitude = parent.CapitalLongitude;
-        faction.CapitalProvinceId = faction.CapitalStateMapIndex = faction.GovernmentSeatProvinceId = 0;
-        faction.SecededFromId = -1;
-        faction.FactionId = "";
-        faction.PoliticsChangedDay = campaign.ElapsedDays;
+        InheritState(campaign, faction, parent);
         foreach (var people in parent.FoundedCultures)
             if (!faction.FoundedCultures.Contains(people, StringComparer.OrdinalIgnoreCase)) faction.FoundedCultures.Add(people);
         if (faction.FoundedCultures.Count > 0) DemographyCatalog.Declare(faction.Tag, faction.FoundedCultures);
@@ -554,6 +538,27 @@ public static class Factions
         return false;
     }
 
+    private static void InheritState(Campaign campaign, Nation successor, Nation parent)
+    {
+        using (new Loc.StoredNameScope())
+            successor.CustomName = NationNaming.TakeoverName(campaign, successor, parent);
+        successor.ExplicitCampaignName = false;
+        successor.Name = parent.Name;
+        successor.NameProclaimed = true;
+        successor.FoundNameKind = "tag";
+        successor.FoundNameId = parent.Tag;
+        successor.FoundNameBase = "";
+        successor.NameSettledDay = campaign.ElapsedDays;
+        InheritOrSeparateParentColor(campaign, successor, parent);
+        successor.CapitalName = parent.CapitalName;
+        successor.CapitalLatitude = parent.CapitalLatitude;
+        successor.CapitalLongitude = parent.CapitalLongitude;
+        successor.CapitalProvinceId = successor.CapitalStateMapIndex = successor.GovernmentSeatProvinceId = 0;
+        successor.SecededFromId = -1;
+        successor.FactionId = "";
+        successor.PoliticsChangedDay = campaign.ElapsedDays;
+    }
+
     private static void InheritOrSeparateParentColor(Campaign campaign, Nation successor, Nation parent)
     {
         successor.Color = parent.Color;
@@ -595,23 +600,7 @@ public static class Factions
                     var formerName = hasUnwrapped && !string.IsNullOrWhiteSpace(cleanFallback)
                         ? cleanFallback
                         : CountryNames.SanitizeRisingText(parts.Length >= 4 ? parts[3] : participant.Name);
-                    participant.Name = parent.Name;
-                    participant.NameProclaimed = true;
-                    participant.ExplicitCampaignName = false;
-                    participant.CustomName = NationNaming.TakeoverName(campaign, participant, parent);
-                    // It is that country now: its name, and its flag in whatever form its politics give it.
-                    participant.FoundNameKind = "tag";
-                    participant.FoundNameId = parent.Tag;
-                    participant.FoundNameBase = "";
-                    participant.NameSettledDay = campaign.ElapsedDays;
-                    InheritOrSeparateParentColor(campaign, participant, parent);
-                    participant.CapitalName = parent.CapitalName;
-                    participant.CapitalLatitude = parent.CapitalLatitude;
-                    participant.CapitalLongitude = parent.CapitalLongitude;
-                    participant.CapitalProvinceId = participant.CapitalStateMapIndex = participant.GovernmentSeatProvinceId = 0;
-                    participant.SecededFromId = -1;
-                    participant.FactionId = "";
-                    participant.PoliticsChangedDay = campaign.ElapsedDays;
+                    InheritState(campaign, participant, parent);
                     if (string.IsNullOrEmpty(participant.FormedNationId))
                     {
                         participant.FormedNationId = FormableRestorations.Prefix + parent.Tag.ToLowerInvariant();
@@ -638,23 +627,7 @@ public static class Factions
                      !campaign.HasOwnedLand(parent) && RoseOnHomelandOf(campaign, participant, parent))
             {
                 var formerName = participant.Name;
-                participant.ExplicitCampaignName = false;
-                participant.CustomName = NationNaming.TakeoverName(campaign, participant, parent);
-                participant.Name = parent.Name;
-                participant.NameProclaimed = true;
-                // It is that country now: its name, and its flag in whatever form its politics give it.
-                participant.FoundNameKind = "tag";
-                participant.FoundNameId = parent.Tag;
-                participant.FoundNameBase = "";
-                participant.NameSettledDay = campaign.ElapsedDays;
-                InheritOrSeparateParentColor(campaign, participant, parent);
-                participant.CapitalName = parent.CapitalName;
-                participant.CapitalLatitude = parent.CapitalLatitude;
-                participant.CapitalLongitude = parent.CapitalLongitude;
-                participant.CapitalProvinceId = participant.CapitalStateMapIndex = participant.GovernmentSeatProvinceId = 0;
-                participant.SecededFromId = -1;
-                participant.FactionId = "";
-                participant.PoliticsChangedDay = campaign.ElapsedDays;
+                InheritState(campaign, participant, parent);
                 foreach (var people in parent.FoundedCultures)
                     if (!participant.FoundedCultures.Contains(people, StringComparer.OrdinalIgnoreCase))
                         participant.FoundedCultures.Add(people);

@@ -1127,6 +1127,7 @@ public static class SecessionEvents
         // The circumstances of the birth decide part of the name: a rising calls itself free,
         // a treaty release does not. Set before naming, because naming reads it.
         if (!string.IsNullOrWhiteSpace(revolt)) born.FoundedInRevolt = revolt;
+        using var naming = new Loc.StoredNameScope();
         using var names = new NationNaming.NameScan(campaign, born);
         NationNaming.ApplyWithNames(campaign, born, parent,
             leaving.Select(piece => piece.MapIndex).ToArray(), "auto", culture, names);
@@ -1141,6 +1142,7 @@ public static class SecessionEvents
     internal static void EnsureDistinctSplinterName(Campaign campaign, Nation parent, Nation born, string seatName,
         NationNaming.NameScan names = default)
     {
+        using var naming = new Loc.StoredNameScope();
         if (campaign is null || born is null) return;
         if (born.Name.StartsWith("rising:", StringComparison.Ordinal)) return;
         if (!NameClashesWithLiving(campaign, born, born.Name, names) &&
@@ -1173,6 +1175,7 @@ public static class SecessionEvents
     /// </summary>
     internal static void AssignDistinctSurvivorIdentity(Campaign campaign, Nation survivor, Nation parent, string fallbackLabel)
     {
+        using var naming = new Loc.StoredNameScope();
         if (campaign is null || survivor is null) return;
         var seat = campaign.StatesOf(survivor).OrderByDescending(s => s.Population).FirstOrDefault();
         var cleanSeat = CountryNames.SanitizeRisingText(StripAdministrativeSuffix(seat?.Name ?? survivor.CapitalName ?? ""));
@@ -1372,6 +1375,7 @@ public static class SecessionEvents
     /// </summary>
     internal static string NameFor(Campaign campaign, string culture, string regionId, string seat, Nation parent)
     {
+        using var naming = new Loc.StoredNameScope();
         using var names = new NationNaming.NameScan(campaign);
         var definition = DemographyCatalog.Culture(culture);
         var country = definition?.Country;

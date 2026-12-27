@@ -11,6 +11,7 @@ public static partial class NationNaming
     public static int MigrateLegacy(Campaign campaign)
     {
         if (campaign is null) return 0;
+        using var naming = new Loc.StoredNameScope();
         var changed = 0;
         foreach (var nation in campaign.Nations)
         {
@@ -306,7 +307,8 @@ public static partial class NationNaming
     public static string Render(Campaign campaign, Nation nation, bool map)
     {
         if (nation is null) return "";
-        if (!string.IsNullOrWhiteSpace(nation.CustomName)) return Loc.Get(nation.CustomName);
+        if (!string.IsNullOrWhiteSpace(nation.CustomName))
+            return nation.ExplicitCampaignName ? nation.CustomName : Loc.Get(nation.CustomName);
         if (string.IsNullOrWhiteSpace(nation.FoundNameKind)) return "";
         var basis = BaseOf(campaign, nation);
         if (string.IsNullOrWhiteSpace(basis)) return "";
@@ -328,7 +330,7 @@ public static partial class NationNaming
             // goes after them: "Костанайская Республика", not "Республика Костанайская".
             "region" when LooksAdjectival(basis) => basis,
             "region" when string.Equals(Loc.Language, "russian", StringComparison.OrdinalIgnoreCase) =>
-                MakeRussianRegionAdjective(basis),
+                basis.Contains(' ') ? "" : MakeRussianRegionAdjective(basis),
             _ => ""
         };
         if (adjectiveBase.Length > 0)
@@ -369,6 +371,7 @@ public static partial class NationNaming
         string convention, string culture, NameScan names)
     {
         if (campaign is null || born is null) return;
+        using var naming = new Loc.StoredNameScope();
         born.ReleasedFromId = parent?.Id ?? -1;
         if (!string.IsNullOrWhiteSpace(born.CustomName))
         {
@@ -457,6 +460,7 @@ public static partial class NationNaming
     public static void Settle(Campaign campaign, Nation nation, string reason)
     {
         if (campaign is null || nation is null) return;
+        using var naming = new Loc.StoredNameScope();
         if (!string.IsNullOrWhiteSpace(nation.CustomName)) { nation.NameSettledDay = campaign.ElapsedDays; return; }
         if (string.IsNullOrEmpty(nation.FoundNameKind)) return;
         var form = FormFor(nation.Government, nation.Ideology, nation.DeclaredReligion, nation.DeclaredCulture);
@@ -593,6 +597,7 @@ public static partial class NationNaming
         var regions = new int[owned.Length];
         for (var i = 0; i < owned.Length; i++) regions[i] = owned[i].MapIndex;
         if (NameHold(campaign, nation, regions) >= campaign.Defines.NameHoldMinimum) return false;
+        using var naming = new Loc.StoredNameScope();
         var parent = campaign.NationById(nation.SecededFromId) ?? campaign.NationById(nation.ReleasedFromId);
         var culture = !string.IsNullOrWhiteSpace(nation.DeclaredCulture) && IsPeoplesGround(campaign, regions, nation.DeclaredCulture)
             ? nation.DeclaredCulture : GroundPeople(campaign, regions);
@@ -680,6 +685,7 @@ public sealed class NameConventionCommand : ICampaignCommand
         if (!MechanicFeatures.Allows(campaign, this)) return;
         var nation = campaign?.NationById(TargetId >= 0 ? TargetId : IssuerId);
         if (nation is null || !NationNaming.KnownConvention(Convention)) return;
+        using var naming = new Loc.StoredNameScope();
         var owned = campaign.StatesOf(nation);
         var regions = new int[owned.Length];
         for (var i = 0; i < owned.Length; i++) regions[i] = owned[i].MapIndex;

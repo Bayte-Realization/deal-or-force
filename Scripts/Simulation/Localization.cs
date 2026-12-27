@@ -58,6 +58,23 @@ public static class Loc
         new(StringComparer.OrdinalIgnoreCase);
 
     private static string _language = DefaultLanguage;
+    // Founding a nation writes data shared by every peer. Its choice of name
+    // cannot depend on the reader's locale, phone abbreviations or UI variant.
+    // A synchronous, thread-local scope keeps the interface on its own language
+    // while the background worker composes these stored names.
+    [ThreadStatic] private static bool _storingName;
+    internal static bool StoringName => _storingName;
+
+    internal readonly ref struct StoredNameScope
+    {
+        private readonly bool _previous;
+        public StoredNameScope()
+        {
+            _previous = _storingName;
+            _storingName = true;
+        }
+        public void Dispose() => _storingName = _previous;
+    }
     internal static int Revision { get; private set; }
 
     private static Func<string, string, string> _textAdapter;
@@ -183,7 +200,7 @@ public static class Loc
 
     public static string Language
     {
-        get => _language;
+        get => _storingName ? DefaultLanguage : _language;
         set
         {
             var next = string.IsNullOrWhiteSpace(value) ? DefaultLanguage : value.Trim().ToLowerInvariant();
@@ -321,7 +338,7 @@ public static class Loc
     /// on purpose (Fmt); this is for everything else, and the game applies it as the language
     /// changes (SettingsApply).
     /// </summary>
-    public static CultureInfo Culture => CultureOf(_language);
+    public static CultureInfo Culture => CultureOf(Language);
 
     /// <summary>
     /// The language's culture: its descriptor's `culture`, else the table's `language.culture`,
@@ -372,7 +389,7 @@ public static class Loc
     /// Turkish player, with casing that cannot surprise anybody. Text that is meant to be cased
     /// in the reader's language asks for <see cref="Culture"/> by name.
     /// </summary>
-    public static CultureInfo InterfaceCulture => InterfaceCultureOf(_language);
+    public static CultureInfo InterfaceCulture => InterfaceCultureOf(Language);
 
     public static CultureInfo InterfaceCultureOf(string language)
     {
@@ -430,7 +447,7 @@ public static class Loc
     {
         EnsureLoaded();
         if (string.IsNullOrEmpty(key)) return false;
-        if (string.Equals(_language, DefaultLanguage, StringComparison.OrdinalIgnoreCase)) return true;
+        if (string.Equals(Language, DefaultLanguage, StringComparison.OrdinalIgnoreCase)) return true;
         return Tables.TryGetValue(_language, out var table) && table.TryGetValue(key, out var text) && text.Length > 0;
     }
 
@@ -469,6 +486,7 @@ public static class Loc
     {
         get
         {
+            if (_storingName) return false;
             var revision = Revision;
             if (_readingFrenchRevision != revision)
             {
@@ -728,7 +746,7 @@ public static class Loc
         EnsureLoaded();
         if (string.IsNullOrEmpty(key)) { text = ""; return false; }
         var has = false;
-        if (Tables.TryGetValue(_language, out var table) && table.TryGetValue(key, out var local))
+        if (Tables.TryGetValue(Language, out var table) && table.TryGetValue(key, out var local))
         {
             has = true;
             if (local.Length > 0) { text = local; return true; }
@@ -773,7 +791,7 @@ public static class Loc
     {
         EnsureLoaded();
         if (string.IsNullOrEmpty(key)) return null;
-        if (Tables.TryGetValue(_language, out var table) && table.TryGetValue(key, out var text) &&
+        if (Tables.TryGetValue(Language, out var table) && table.TryGetValue(key, out var text) &&
             text.Length > 0) return text;
         if (Tables.TryGetValue(DefaultLanguage, out var fallback) && fallback.TryGetValue(key, out var english) &&
             english.Length > 0) return english;
@@ -803,7 +821,7 @@ public static class Loc
         if (string.IsNullOrEmpty(key)) return "";
         EnsureLoaded();
         var adapter = _textAdapter;
-        if (adapter is null) return RawText(key) ?? key;
+        if (adapter is null || _storingName) return RawText(key) ?? key;
         var cache = GetAdaptedCache();
         if (cache.TryGetValue(key, out var cached)) return cached;
         var adapted = adapter(key, RawText(key) ?? key);
@@ -818,7 +836,7 @@ public static class Loc
         var raw = RawText(key);
         var hasTranslation = raw is not null && raw != key;
         var adapter = _textAdapter;
-        if (adapter is null) return hasTranslation ? raw : literal;
+        if (adapter is null || _storingName) return hasTranslation ? raw : literal;
         if (hasTranslation)
         {
             var cache = GetAdaptedCache();
@@ -837,7 +855,7 @@ public static class Loc
         if (ReadingFrench) text = FrenchTypography.Elide(text, arguments);
         try
         {
-            var formatted = string.Format(CultureInfo.CurrentCulture, text, arguments);
+            var formatted = string.Format(_storingName ? CultureInfo.InvariantCulture : CultureInfo.CurrentCulture, text, arguments);
             return ReadingFrench ? FrenchTypography.ResolvePlurals(formatted) : formatted;
         }
         catch (FormatException) { return text; }
@@ -846,7 +864,7 @@ public static class Loc
     public static bool Has(string key)
     {
         EnsureLoaded();
-        return (Tables.TryGetValue(_language, out var table) && table.ContainsKey(key)) ||
+        return (Tables.TryGetValue(Language, out var table) && table.ContainsKey(key)) ||
             (Tables.TryGetValue(DefaultLanguage, out var fallback) && fallback.ContainsKey(key));
     }
 

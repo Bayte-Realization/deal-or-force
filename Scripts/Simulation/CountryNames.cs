@@ -153,8 +153,8 @@ public static class CountryNames
     public static string Of(string tag)
     {
         if (string.IsNullOrEmpty(tag)) return "";
-        Variants.TryGetValue(tag, out var variant);
-        if (!string.IsNullOrEmpty(variant) && Loc.TryGet($"country.{tag}.name.{variant}", out var vText))
+        if (!Loc.StoringName && Variants.TryGetValue(tag, out var variant) &&
+            !string.IsNullOrEmpty(variant) && Loc.TryGet($"country.{tag}.name.{variant}", out var vText))
             return vText;
         return Loc.TryGet($"country.{tag}.name", out var text) ? text : tag;
     }
@@ -344,7 +344,13 @@ public static class CountryNames
     {
         if (nation is not null && !string.IsNullOrWhiteSpace(nation.CustomName))
         {
-            if (!InheritedTitle(nation, out var title)) return Loc.Get(nation.CustomName);
+            if (nation.ExplicitCampaignName) return nation.CustomName;
+            if (!InheritedTitle(nation, out var title))
+            {
+                if (HasTakeoverRecipe(nation) &&
+                    NationNaming.TakeoverCaption(nation) is { Length: > 0 } translated) return translated;
+                return Loc.Get(nation.CustomName);
+            }
             if (title.Length > 0) return title;
         }
         // A state the campaign founded carries the name its people, ground and politics
@@ -356,7 +362,8 @@ public static class CountryNames
             return founded;
         var identity = Identity(nation);
         var role = map ? ".map" : ".name";
-        Variants.TryGetValue(nation.Tag ?? "", out var variant);
+        string variant = null;
+        if (!Loc.StoringName) Variants.TryGetValue(nation.Tag ?? "", out variant);
         if (HasPoliticsOverride(identity))
         {
             if (TryRoleKey(identity + ".government." + nation.Government + ".ideology." + nation.Ideology, role, variant, map, out var govIdeo))
