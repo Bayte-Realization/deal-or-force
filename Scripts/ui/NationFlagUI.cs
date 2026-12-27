@@ -448,7 +448,12 @@ public partial class DealOrForceGame
         }
         var kind = nation.FoundNameKind;
         var id = nation.FoundNameId?.ToLowerInvariant() ?? "";
-        var land = kind == "land" ? id : "";
+        var land = (kind, id) switch
+        {
+            ("land", _) => id,
+            ("region", "in_jk") or ("culture", "kashmiri") => "kashmir",
+            _ => ""
+        };
         // A temporary tag belongs to this save, not to the unrelated country which
         // happened to use it in another bookmark. The release preview has tag REL.
         var culture = kind == "culture" && id.Length > 0 ? id : nation.DeclaredCulture?.ToLowerInvariant() ?? "";
@@ -525,6 +530,7 @@ public partial class DealOrForceGame
             "kachin" => "flag_culture_kachin",
             "kalmykia" => "flag_culture_kalmyk",
             "karelia" => "flag_culture_karelian",
+            "kashmir" => "flag_culture_kashmiri",
             "kurdistan" => "flag_culture_kurdish",
             "occitania" => "flag_culture_occitan",
             "quebec" => "flag_culture_quebecois",

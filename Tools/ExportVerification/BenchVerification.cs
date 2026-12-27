@@ -343,6 +343,8 @@ public partial class ExportVerification
             }
             finally { country.CustomFlagDesignJson = original; }
             await VerifyCounterEmblems(game, tags);
+            Check(DealOrForceGame.VerificationKashmirBanners(),
+                "Kashmir reuses regional art for territory, province and culture previews");
             Check(world.IsPaused && CampaignFingerprint.Of(world) == startWorld,
                 "flag queue tests leave the paused world unchanged");
         }
@@ -356,6 +358,20 @@ public partial class ExportVerification
 
 public partial class DealOrForceGame
 {
+    internal static bool VerificationKashmirBanners()
+    {
+        var art = RequestedFlagSprite("flag_culture_kashmiri", false, out var pending);
+        if (pending || art is null) return false;
+        var seat = new Nation { Tag = "REL", DeclaredCulture = "ladakhi", Government = "military_dictatorship" };
+        foreach (var (kind, id) in new[] { ("land", "kashmir"), ("region", "in_jk"), ("culture", "kashmiri") })
+        {
+            seat.FoundNameKind = kind;
+            seat.FoundNameId = id;
+            if (!ReferenceEquals(ProvisionalFlag(seat), art)) return false;
+        }
+        return true;
+    }
+
     internal static bool VerificationCounterAlias(string sprite) =>
         !BeginCounterSprite(sprite) && FlagCache.TryGetValue(sprite, out var texture) && texture is not null;
 

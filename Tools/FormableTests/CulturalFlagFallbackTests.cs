@@ -21,6 +21,7 @@ internal static class CulturalFlagFallbackTests
             FlagCatalog.ResetCatalog();
             AuditShippedArt();
             var c = Campaign.CreateBootstrap(20260928);
+            CheckFoundingBanner(c);
             var n = new Nation
             {
                 Tag = "ZQZ", DeclaredCulture = "chechen", Ideology = "communism",
@@ -94,32 +95,52 @@ internal static class CulturalFlagFallbackTests
         }
     }
 
+    private static void CheckFoundingBanner(Campaign campaign)
+    {
+        const string old = "flag_culture_ladakhi";
+        var fledgling = new Nation
+        {
+            Id = 700, Name = "Kashmir", Tag = "ZQZ", DeclaredCulture = "ladakhi",
+            SecededFromId = campaign.NationByTag("IND").Id, MapIndex = 1144,
+            FoundNameKind = "culture", FoundNameId = "kashmiri",
+            Government = "military_dictatorship", Ideology = "conservatism"
+        };
+        Require(FlagCatalog.IsLegacyCulturalTemplate(old) && !FlagCatalog.Candidates(campaign, fledgling).Contains(old) &&
+            FlagCatalog.Resolve(campaign, fledgling) != old, "an old base template cannot reappear on a new state's flag");
+        Require(SpriteCatalog.Has("flag_culture_kashmiri") && !FlagCatalog.IsLegacyCulturalTemplate("flag_culture_kashmiri"),
+            "the regional artwork for Jammu and Kashmir is available");
+        fledgling.CustomFlag = old;
+        Require(FlagCatalog.Resolve(campaign, fledgling) == old, "player-selected old base art survives");
+        fledgling.CustomFlag = "";
+        fledgling.DeclaredCulture = "javanese";
+        Require(!FlagCatalog.IsLegacyCulturalTemplate("flag_culture_javanese") &&
+            SpriteCatalog.TextureOf("flag_culture_javanese").EndsWith("/flag_idn.png", StringComparison.Ordinal),
+            "a national sprite mapped to a former placeholder ID is retained");
+    }
+
     // Reading every PNG is a test-only data audit. New sourced art replacing
     // an old file must be removed from the explicit list in the same patch.
     private static void AuditShippedArt()
     {
         var folder = Path.Combine(GameDataLoader.DataFolder(), "gfx", "flags");
-        var endings = new[] { "_communism", "_fascism", "_theocracy", "_absolute_monarchy" };
-        int retired = 0, sourced = 0;
+        int retired = 0, sourced = 0, redirected = 0;
         var header = new byte[24];
         foreach (var path in Directory.EnumerateFiles(folder, "flag_culture_*.png"))
         {
             var id = Path.GetFileNameWithoutExtension(path);
-            if (!endings.Any(s => id.EndsWith(s, StringComparison.Ordinal)))
-            {
-                Require(!FlagCatalog.IsLegacyCulturalTemplate(id), "unexpectedly excluded " + id);
-                continue;
-            }
             using var stream = File.OpenRead(path);
             stream.ReadExactly(header);
             var small = BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(16, 4)) == 192 &&
                 BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(20, 4)) == 120;
-            Require(SpriteCatalog.Has(id) && FlagCatalog.IsLegacyCulturalTemplate(id) == small,
+            var original = SpriteCatalog.TextureOf(id) == "res://game/gfx/flags/" + id + ".png";
+            Require(SpriteCatalog.Has(id) && FlagCatalog.IsLegacyCulturalTemplate(id) == (small && original),
                 "review legacy cultural art manifest for " + id);
-            if (small) retired++; else sourced++;
+            if (!original) redirected++;
+            else if (small) retired++;
+            else sourced++;
         }
         Require(retired > 0 && sourced > 0, "missing cultural test corpus");
-        Console.WriteLine($"CULTURAL_FLAG_ART retired={retired} retained={sourced}");
+        Console.WriteLine($"CULTURAL_FLAG_ART retired={retired} retained={sourced} redirected={redirected}");
     }
 
     private static void Require(bool result, string label)
