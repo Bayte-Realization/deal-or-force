@@ -97,7 +97,7 @@ public sealed partial class GlobePresentation
         UpdateCountryLabelVisibility(delta, snapPlayerMapIndex);
         FrameSeams.MapPart("country_names");
         CullRegionLabelsPastHorizon();
-        UpdateRegionLabels(delta);
+        UpdateRegionLabels(delta, traceLayout: MapCpuTiming.Active);
         FrameSeams.MapPart("region_names");
 
         KeepRegionIconsVisualSync(delta);

@@ -51,6 +51,7 @@ public partial class ExportVerification
                 var check = globe.VerificationInkTrial(id, available);
                 Check(check.Equivalent, id + " selected names, opacity, projection and reserved outlines agree");
                 Check(check.Finite, id + " projections stay finite");
+                Check(check.Stable, id + " region names keep their label and projected scale after a reordering");
                 names += check.Letters;
                 await Capture("region-ink-" + id);
             }
@@ -69,7 +70,7 @@ public sealed partial class GlobePresentation
         ApplyCamera();
     }
 
-    internal (bool Equivalent, bool Finite, int Letters) VerificationInkTrial(string name, bool available)
+    internal (bool Equivalent, bool Finite, int Letters, bool Stable) VerificationInkTrial(string name, bool available)
     {
         void Repaint(double elapsed)
         {
@@ -119,6 +120,30 @@ public sealed partial class GlobePresentation
         }
         if (available && labels > 0) equivalent &= RegionInkKernel.Runs > calls;
 
+        // A change in the visible set shifts most items by one slot in the
+        // priority list. Permuting the pool reproduces this without changing
+        // the scene, zoom, collisions, or the choice of localized names.
+        var stable = true;
+        if (_regionLastUsed > 1)
+        {
+            Repaint(.5);
+            var old = _regionLabelPool.Take(_regionLastUsed).ToDictionary(node => node, node => node.Text);
+            _regionLabelPool.Reverse(0, _regionLastUsed);
+            _regionSlotStates.Reverse(0, _regionLastUsed);
+            Repaint(.5);
+            var rebound = 0;
+            var scaleErrors = 0;
+            for (int i = 0; i < _regionLastUsed; i++)
+            {
+                var label = _regionLabelPool[i];
+                var data = _regionSlotStates[i];
+                if (!label.Visible || !old.TryGetValue(label, out string title) || title != label.Text) rebound++;
+                if (!label.Scale.IsEqualApprox(Vector3.One * data.Scale)) scaleErrors++;
+            }
+            GD.Print($"REGION_REUSE {name} visible={_regionLastUsed} rebound={rebound} wrong_scale={scaleErrors}");
+            stable = _regionLastUsed == old.Count && rebound == 0 && scaleErrors == 0;
+        }
+
         // Freeze one view across ABBA rounds. Charge the complete region pass,
         // including text lookup, projection buffers, collision and node updates.
         var timings = new List<double>[2] { new(), new() };
@@ -146,6 +171,6 @@ public sealed partial class GlobePresentation
             GD.Print(FormattableString.Invariant(
                 $"REGION_INK view={name} flat={_flatMap} candidates={_regionFrustumCandidates.Count} shown={_regionLastUsed} requested={lane} available={available} total_calls={RegionInkKernel.Runs - calls} samples={values.Count} median_us={(values[23] + values[24]) / 2:F3} p95_us={values[45]:F3} bytes={allocated[lane] / values.Count} worst_pixels={discrepancy:F5}"));
         }
-        return (equivalent, finite, labels);
+        return (equivalent, finite, labels, stable);
     }
 }

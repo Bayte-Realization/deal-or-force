@@ -14,7 +14,13 @@ internal static class NativeRegionInk
     private const string Export = "dof_region_ink_v1";
     private static long _runs;
     internal static long Runs => Interlocked.Read(ref _runs);
-    internal static bool Enabled { get; set; } = Environment.GetEnvironmentVariable("DOF_REGION_INK") == "1";
+    internal static bool Enabled { get; set; } =
+        Environment.GetEnvironmentVariable("DOF_REGION_INK")?.ToLowerInvariant() switch
+        {
+            "1" or "true" => true,
+            "0" or "false" => false,
+            _ => OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64
+        };
 
     [StructLayout(LayoutKind.Sequential)]
     internal struct Frame

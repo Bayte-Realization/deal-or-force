@@ -68,6 +68,7 @@ public sealed partial class GlobePresentation
 
     private sealed class RegionLabelSlotState
     {
+        public int RegionId = -1;
         public string Text = "";
         public float Alpha = -1f;
         public string FillHex = "";
@@ -81,10 +82,7 @@ public sealed partial class GlobePresentation
         public bool Visible;
         public Vector3 Position;
         public bool HasPosition;
-        public float FlatRotation;
-        public bool HasFlatRotation;
-        public Basis SurfaceBasis;
-        public bool HasSurfaceBasis;
+        public Basis Orientation;
     }
 
     private Node3D _regionLabelRoot = null!;
@@ -250,7 +248,7 @@ public sealed partial class GlobePresentation
         _regionBucketsReady = _regionRTree.Count > 0;
     }
 
-    private void UpdateRegionLabels(double delta)
+    private void UpdateRegionLabels(double delta, bool traceLayout = false)
     {
         if (!IsInstanceValid(_regionLabelRoot) || !IsInstanceValid(_camera)) return;
         var frame = Engine.GetProcessFrames();
@@ -295,7 +293,6 @@ public sealed partial class GlobePresentation
         var inMotion = _flatMap ? FlatViewInMotion : GlobeViewInMotion;
         if (ShouldDeferMobileRegionLayout(mobileTier, inMotion, measure, cameraNormal))
         {
-            if (!_flatMap) CullRegionLabelsPastHorizon();
             _regionVisSettled = false;
             return;
         }
@@ -314,7 +311,10 @@ public sealed partial class GlobePresentation
         SelectRegionCandidates(viewport, rootBasis);
         var pass = new RegionPass(rootTransform, viewport, font, scale, horizon, cameraNormal,
             measure, stepDt, fillBase, outlineBase, fillHex, outlineHex, modulateThreshold);
+        if (traceLayout) FrameSeams.MapPart("region_prepare");
         var (used, maxAlpha, allSettled) = PlaceRegionNames(pass);
+        if (traceLayout) FrameSeams.MapPart("region_projection");
+        PaintRegionNames(used, pass);
         for (var i = used; i < _regionLabelPool.Count; i++)
         {
             if (_regionSlotStates[i].Visible)
@@ -384,8 +384,9 @@ public sealed partial class GlobePresentation
     private void ApplyRegionLabel(int slot, RegionLabelCandidate item, string textValue,
         Vector3 pos, float next, float target, in RegionPass pass)
     {
-        var label = RegionLabelAt(slot);
+        var label = _regionLabelPool[slot];
         var slotState = _regionSlotStates[slot];
+        slotState.RegionId = item.State.MapIndex;
         var wasVisible = slotState.Visible;
         var font = pass.Font;
         var scale = pass.Scale;
@@ -414,36 +415,20 @@ public sealed partial class GlobePresentation
             slotState.PixelSize = item.PixelSize;
             label.PixelSize = item.PixelSize;
         }
-        if (MathF.Abs(scale - slotState.Scale) > 0.005f)
+        // Assign rotation and uniform scale together. Assigning an unscaled
+        // basis after Scale used to reset the rendered size on the globe.
+        var orientation = _flatMap ? new Basis(Vector3.Back, item.FlatRotation) : item.SurfaceBasis;
+        if (MathF.Abs(scale - slotState.Scale) > 0.005f || slotState.Orientation != orientation)
         {
             slotState.Scale = scale;
-            label.Scale = Vector3.One * scale;
+            slotState.Orientation = orientation;
+            label.Basis = orientation.Scaled(Vector3.One * scale);
         }
         if (!slotState.HasPosition || slotState.Position != pos)
         {
             slotState.Position = pos;
             slotState.HasPosition = true;
             label.Position = pos;
-        }
-        if (_flatMap)
-        {
-            if (!slotState.HasFlatRotation || slotState.FlatRotation != item.FlatRotation)
-            {
-                slotState.FlatRotation = item.FlatRotation;
-                slotState.HasFlatRotation = true;
-                slotState.HasSurfaceBasis = false;
-                label.Rotation = new Vector3(0f, 0f, item.FlatRotation);
-            }
-        }
-        else
-        {
-            if (!slotState.HasSurfaceBasis || slotState.SurfaceBasis != item.SurfaceBasis)
-            {
-                slotState.SurfaceBasis = item.SurfaceBasis;
-                slotState.HasSurfaceBasis = true;
-                slotState.HasFlatRotation = false;
-                label.Basis = item.SurfaceBasis;
-            }
         }
         slotState.Normal = item.Normal;
         ApplyRegionInk(label, slotState, next, target, wasVisible, pass);

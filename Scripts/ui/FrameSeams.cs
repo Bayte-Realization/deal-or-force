@@ -14,7 +14,7 @@ namespace DealOrForce;
 /// </summary>
 internal static class FrameSeams
 {
-    private const int Parts = 12;
+    private const int Parts = 14;
     private static readonly string[] Names = new string[Parts];
     private static readonly double[] Spent = new double[Parts];
     private static readonly double[] Cpu = new double[Parts];

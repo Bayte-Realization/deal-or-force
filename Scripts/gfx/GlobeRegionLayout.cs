@@ -15,9 +15,11 @@ public sealed partial class GlobePresentation
         Color Fill, Color Outline, string FillHex, string OutlineHex, float Threshold);
 
     private readonly record struct RegionPaint(RegionLabelCandidate Item, Vector3 Position, string Text);
+    private readonly record struct RegionDraw(RegionPaint Paint, float Alpha, float Target);
     private sealed class RegionBatch
     {
         internal readonly RegionPaint[] Paint = new RegionPaint[MaxActiveRegionLabels];
+        internal readonly RegionDraw[] Visible = new RegionDraw[MaxActiveRegionLabels];
         internal readonly RegionInkKernel.Candidate[] Geometry = new RegionInkKernel.Candidate[MaxActiveRegionLabels];
         internal readonly RegionInkKernel.Placement[] Results = new RegionInkKernel.Placement[MaxActiveRegionLabels];
         internal Float4[] Reserved = Array.Empty<Float4>();
@@ -60,11 +62,39 @@ public sealed partial class GlobePresentation
                     _regionTaken.Add(new Rect2(b.X, b.Y, b.Z, b.W));
                     if (native) batch.Reserved[reserved++] = b;
                 }
-                ApplyRegionLabel(used++, paint.Item, paint.Text, paint.Position, next, result.Target, pass);
+                batch.Visible[used++] = new RegionDraw(paint, next, result.Target);
                 maxAlpha = Math.Max(maxAlpha, next);
             }
         }
         return (used, maxAlpha, allSettled);
+    }
+
+    // Keep an existing Label3D attached to its region even when higher priority
+    // names enter or leave the view. Choose the survivors before reusing a slot
+    // for a newcomer. The visual priority list still follows layout order.
+    private void PaintRegionNames(int used, in RegionPass pass)
+    {
+        if (used == 0) return;
+        RegionLabelAt(used - 1);
+        var draws = _regionBatch.Visible;
+        for (int i = 0; i < used; i++)
+        {
+            int id = draws[i].Paint.Item.State.MapIndex;
+            if (_regionSlotStates[i].RegionId == id) continue;
+            for (int j = 0; j < _regionSlotStates.Count; j++)
+            {
+                if (_regionSlotStates[j].RegionId != id) continue;
+                (_regionSlotStates[i], _regionSlotStates[j]) = (_regionSlotStates[j], _regionSlotStates[i]);
+                (_regionLabelPool[i], _regionLabelPool[j]) = (_regionLabelPool[j], _regionLabelPool[i]);
+                break;
+            }
+        }
+        for (int i = 0; i < used; i++)
+        {
+            var (paint, alpha, target) = draws[i];
+            ApplyRegionLabel(i, paint.Item, paint.Text, paint.Position, alpha, target, pass);
+            draws[i] = default;
+        }
     }
 
     private int FillRegionBatch(RegionBatch batch, in RegionPass pass, ref int cursor, int capacity)
