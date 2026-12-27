@@ -3,17 +3,28 @@ using System.Collections.Generic;
 
 namespace DealOrForce.Simulation;
 
-/// <summary>After the last territorial transfer, a movement has a cash fund but no sovereign issuer.</summary>
+/// <summary>After the final territorial settlement a former government has no sovereign issuer.</summary>
 internal static class LandlessFinance
 {
     // A movement may have just acquired a province while its political
     // transition is still pending. Occupation alone never changes ownership.
-    internal static bool CashOnly(Campaign campaign, Nation nation) =>
-        nation.Landless && (campaign?.ProvinceMap is null || !campaign.HasOwnedLand(nation));
+    internal static bool CashOnly(Campaign campaign, Nation nation)
+    {
+        if (campaign?.ProvinceMap is null) return nation.Landless;
+        return (nation.Landless || campaign.Fallen.Contains(nation.Id)) && !campaign.HasOwnedLand(nation);
+    }
+
+    // Called after any successor has assumed the treasury and bond book. An
+    // unassigned or contested capital on its own does not retire the issuer.
+    internal static void Retire(Campaign campaign, Nation nation)
+    {
+        campaign.Fallen.Add(nation.Id);
+        EndState(campaign, nation);
+    }
 
     internal static void EndState(Campaign campaign, Nation nation)
     {
-        if (!nation.Landless) return;
+        if (!CashOnly(campaign, nation)) return;
         CloseBonds(nation);
         DischargeLoans(campaign, new HashSet<int> { nation.Id });
     }

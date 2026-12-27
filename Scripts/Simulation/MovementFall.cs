@@ -299,7 +299,7 @@ public static class MovementFall
             // A rising that has lost its last town and is still fighting has not fallen: it falls
             // the week its fighters or its will are gone (Factions.FightsOnWithoutGround).
             if (Factions.FightsOnWithoutGround(campaign, nation)) continue;
-            campaign.Fallen.Add(nation.Id);
+            LandlessFinance.Retire(campaign, nation);
             // A country that never held ground of its own was a line on a map, not a state, and
             // has no government to send abroad. Nothing the world is built from is one any more
             // (the map source's glaciers and base areas are read past, CountryMerges); what

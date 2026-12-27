@@ -193,8 +193,16 @@ public static class PeacefulUnionPlayerTests
         Check(!EventSystem.IsCabinetBusiness(desk[0]), "culture union: the proposal stays on the player's own desk, never the cabinet's");
         Check(CultureUnion.Propose(c, large, small, out _) == UnionAnswer.Refused && Desk(c, small, o => o.CultureUnionFounderId >= 0).Length == 1,
             "culture union: the same proposal is not put twice while it waits");
+        c.SetFeature("public_debt", true);
+        large.PublicDebt = 2f;
+        small.PublicDebt = 1.5f;
+        small.DebtArrears = .125f;
+        small.PaymentArrears = .25f;
         EventSystem.Resolve(c, desk[0], 0);
         Check(c.Fallen.Contains(small.Id) && OwnerOf(c, 3) == large.MapIndex, "culture union: the player's yes unites the two");
+        Check(large.PublicDebt == 3.5f && large.DebtArrears == .125f && large.PaymentArrears == .25f &&
+              small.PublicDebt == 0f && small.DebtArrears == 0f && small.PaymentArrears == 0f,
+            "culture union: the successor assumes the debt before the other seat retires");
         Check(SeatMoved(c, small, large), "culture union: and the person plays on as the united country");
 
         c = KinWorld(out large, out small, out _);

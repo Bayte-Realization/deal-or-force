@@ -8,7 +8,7 @@ internal static class LandlessFinanceTests
         Description = "A government losing its last province closes only its own liabilities.")]
     public static void Run()
     {
-        foreach (var route in new[] { "exile", "underground", "movement" }) Exercise(route);
+        foreach (var route in new[] { "exile", "underground", "movement", "retired" }) Exercise(route);
     }
 
     private static void Exercise(string route)
@@ -59,14 +59,25 @@ internal static class LandlessFinanceTests
             new() { MotionId = 2, BorrowerId = other.Id, Principal = .1f, Total = .105f, Remaining = .1f }
         }};
         c.Organizations.Add(fund);
-        if (route == "exile") MovementFall.GoIntoExile(c, former, refuge);
+        if (route == "retired")
+        {
+            // End the state without rolling an exile or creating an insurgent government.
+            c.Homelands.Remove(former.Id);
+            other.Population = 0;
+            SovereignFinance.NormalizeAccounts(c, former);
+            Check(former.PublicDebt == 12.79f && !c.HasOwnedLand(former),
+                "unsettled transfer is not a write-off");
+            MovementFall.Decide(c);
+            Check(c.Fallen.Contains(former.Id) && former.Movement is null, "state retired without a movement");
+        }
+        else if (route == "exile") MovementFall.GoIntoExile(c, former, refuge);
         else if (route == "underground") MovementFall.GoUnderground(c, former);
         else
         {
             former.Movement = new MovementState { Landless = false, Id = "already_organized" };
             MovementRules.SynchroniseTerritory(c, former);
         }
-        Check(former.Landless && former.PublicDebt == 0 && former.PaymentArrears == 0 && former.DebtArrears == 0 &&
+        Check((route == "retired" || former.Landless) && former.PublicDebt == 0 && former.PaymentArrears == 0 && former.DebtArrears == 0 &&
             former.DebtCondition == DebtCondition.Current && former.DebtMissedWeeks == 0 && former.DebtCrisisWeeks == 0 &&
             former.DebtRestructuringProgress == 0 && former.DebtSpreadAnnual == 0 && former.DebtIssuedWeekly == 0 &&
             former.DebtInterestWeekly == 0, route + " closes principal, unpaid bills, interest and workout");
@@ -90,6 +101,7 @@ internal static class LandlessFinanceTests
         SovereignFinance.Settle(c, former, .02f, 0);
         Check(former.Treasury == .02f, route + " donations remain spendable");
         former.Movement = null;
+        c.Fallen.Remove(former.Id);
         former.Gdp = 5f;
         SovereignFinance.Prepare(c, former);
         Check(SovereignFinance.Borrow(c, former, .001f) == .001f && former.PublicDebt == .001f,

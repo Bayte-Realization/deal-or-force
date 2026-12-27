@@ -13,12 +13,14 @@ internal static class ExileTerritorySaveTests
         Exercise(ownsHome: false, controlsHome: true);
         Exercise(ownsHome: true, controlsHome: false);
         Exercise(ownsHome: true, controlsHome: true, legacyOwners: true);
+        Exercise(ownsHome: false, controlsHome: true, retired: true);
+        Exercise(ownsHome: true, controlsHome: false, retired: true);
     }
 
-    private static void Exercise(bool ownsHome, bool controlsHome, bool legacyOwners = false)
+    private static void Exercise(bool ownsHome, bool controlsHome, bool legacyOwners = false, bool retired = false)
     {
         const ushort hostIndex = 501, exileIndex = 502;
-        var caption = $"owner={ownsHome} control={controlsHome} legacy={legacyOwners}";
+        var caption = $"owner={ownsHome} control={controlsHome} legacy={legacyOwners} retired={retired}";
         var c = new Campaign(20260830, new Defines()) { ScenarioId = "exile_disk_fixture" };
         var host = c.AddNation(new Nation { Tag = "HST", MapIndex = hostIndex, Population = 1_000_000,
             Gdp = 10, Treasury = 10, CapitalStateMapIndex = 3001 });
@@ -55,7 +57,8 @@ internal static class ExileTerritorySaveTests
         exile.DebtArrears = .08f;
         exile.DebtCondition = DebtCondition.Default;
         c.Fallen.Add(exile.Id);
-        Movements.Place(c);
+        if (retired) exile.Movement = null;
+        else Movements.Place(c);
 
         var dir = Directory.CreateTempSubdirectory("dof-exile-disk-");
         var path = Path.Combine(dir.FullName, "case" + SaveSystem.Extension);
@@ -71,7 +74,7 @@ internal static class ExileTerritorySaveTests
             Check(load.Success, caption + " disk load " + load.Warning);
             var back = load.Campaign;
             var nation = back.NationById(exile.Id);
-            if (!ownsHome)
+            if (!ownsHome && !retired)
                 Check(back.StatesOf(nation).Length == 0 && nation.Movement is { Landless: true } &&
                     nation.Movement.RecognisedBy.SetEquals(new[] { host.Id }), caption + " prior to map attachment");
 
@@ -81,14 +84,18 @@ internal static class ExileTerritorySaveTests
             back.AttachProvinceTopology(raster);
             Check(back.HasOwnedLand(nation) == ownsHome && (back.StatesOf(nation).Length > 0) == ownsHome,
                 caption + " loaded boundaries");
-            Check(nation.Movement is { Exile: true } && nation.Movement.Landless == !ownsHome &&
-                back.Fallen.Contains(nation.Id) == !ownsHome, caption + " status follows ownership");
+            if (retired)
+                Check(nation.Movement is null, caption + " no movement created by repair");
+            else
+                Check(nation.Movement is { Exile: true } && nation.Movement.Landless == !ownsHome &&
+                    back.Fallen.Contains(nation.Id) == !ownsHome, caption + " status follows ownership");
             Check(ownsHome
                 ? nation.PublicDebt == 12.79f && nation.DebtArrears == .08f && nation.DebtCondition == DebtCondition.Default
                 : nation.PublicDebt == 0 && nation.DebtArrears == 0 && nation.DebtCondition == DebtCondition.Current,
                 caption + " only actual loss of the last province discharges state debt");
-            Check(ownsHome ? nation.Movement.RecognisedBy.Count == 0 :
-                nation.Movement.RecognisedBy.SetEquals(new[] { host.Id }), caption + " recognition follows ownership");
+            if (!retired)
+                Check(ownsHome ? nation.Movement.RecognisedBy.Count == 0 :
+                    nation.Movement.RecognisedBy.SetEquals(new[] { host.Id }), caption + " recognition follows ownership");
         }
         finally
         {

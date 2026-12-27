@@ -183,7 +183,7 @@ public static class SubjectBlocs
         SubjectSystem.Release(campaign, absorb);
         absorb.OverlordId = 0;
         absorb.SubjectType = "";
-        campaign.Fallen.Add(absorb.Id);
+        LandlessFinance.Retire(campaign, absorb);
         absorb.CapitalStateMapIndex = 0;
         absorb.CapitalProvinceId = 0;
         absorb.GovernmentSeatProvinceId = 0;

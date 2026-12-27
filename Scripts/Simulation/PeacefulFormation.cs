@@ -509,8 +509,8 @@ public static partial class PeacefulFormation
             // The former government signed its accession, rather than fleeing a conquest.
             // Retain its homeland titles for future organic separatism, but do not create
             // a government in exile on the very next MovementFall pass.
-            campaign.Fallen.Add(partner.Id);
             SovereignFinance.MergeAccounts(campaign, founder, partner);
+            LandlessFinance.Retire(campaign, partner);
             founder.ManpowerReserve += partner.ManpowerReserve; partner.ManpowerReserve = 0;
             founder.ConvertedCivilianUnits = (int)Math.Min(int.MaxValue, (long)founder.ConvertedCivilianUnits + partner.ConvertedCivilianUnits);
             foreach (var line in partner.ProductionLines.Where(l => l is not null))
@@ -594,8 +594,8 @@ public static partial class PeacefulFormation
         partner.Gdp = 0;
         partner.Population = 0;
 
-        campaign.Fallen.Add(partner.Id);
         SovereignFinance.MergeAccounts(campaign, founder, partner);
+        LandlessFinance.Retire(campaign, partner);
         founder.ManpowerReserve += partner.ManpowerReserve; partner.ManpowerReserve = 0;
         founder.ConvertedCivilianUnits = (int)Math.Min(int.MaxValue, (long)founder.ConvertedCivilianUnits + partner.ConvertedCivilianUnits);
         foreach (var line in partner.ProductionLines.Where(l => l is not null))
