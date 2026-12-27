@@ -82,6 +82,8 @@ public static class BuildingEraPresentation
     }
 
     public static long Jobs(Campaign c, Nation nation, ScenarioState state, BuildingKind kind) =>
-        (long)MathF.Round(MathF.Max(0f, EconomyValueAdded.AdaptiveStaffingJobs(
-            c, nation, state, BuildingCatalog.Get(kind).Jobs)) * 1_000_000f);
+        (long)MathF.Round(MarketSystem.DirectJobs(c, nation, state, kind, additional: true) * 1_000_000f);
+
+    public static long InstalledJobs(Campaign c, Nation nation, ScenarioState state, BuildingKind kind) =>
+        (long)MathF.Round(MarketSystem.DirectJobs(c, nation, state, kind, additional: false) * 1_000_000f);
 }

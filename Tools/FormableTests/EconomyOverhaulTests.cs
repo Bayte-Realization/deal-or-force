@@ -122,6 +122,8 @@ static class EconomyOverhaulTests
         var baseEnergyDemand = nation.Market[Commodity.Energy].Demand;
         var baseMachineryDemand = nation.Market[Commodity.Machinery].Demand;
         var baseJobs = ProductionMethods.EffectiveJobs(nation, state);
+        var vacancies = MarketSystem.RegionalJobDemand(c, nation, state);
+        var baseNew = BuildingEraPresentation.Jobs(c, nation, state, BuildingKind.CivilianIndustry);
 
         // Switch CivilianIndustry -> pm_civilian_automated
         new SetProductionMethodCommand
@@ -138,6 +140,11 @@ static class EconomyOverhaulTests
         var autoEnergyDemand = nation.Market[Commodity.Energy].Demand;
         var autoMachineryDemand = nation.Market[Commodity.Machinery].Demand;
         var autoJobs = ProductionMethods.EffectiveJobs(nation, state);
+        var netNew = BuildingEraPresentation.Jobs(c, nation, state, BuildingKind.CivilianIndustry);
+        var quote = ConstructionRoiEstimate.Evaluate(c, nation, state, BuildingKind.CivilianIndustry);
+        Check(netNew > 0 && netNew < baseNew && quote.JobsCreatedPeople == netNew &&
+            MarketSystem.RegionalJobDemand(c, nation, state) < vacancies,
+            "labour-saving methods reduce actual household vacancies and both construction previews");
 
         Check(autoConsumer > baseConsumer * 1.25f,
             $"Automated factories raise ConsumerGoods output ({baseConsumer:F2} -> {autoConsumer:F2})");

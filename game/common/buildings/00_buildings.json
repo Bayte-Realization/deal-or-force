@@ -14,7 +14,7 @@
     "cost": 0.45,
     "days": 120,
     "capacity_gain": 0.05,
-    "jobs": 0.42,
+    "jobs": 0.06,
     "description": "Farms. Grow food and some fertiliser (and rubber where it grows) and employ country people. Without fertiliser part of the harvest is lost."
   },
   "CivilianIndustry": {
@@ -22,7 +22,7 @@
     "cost": 2.40,
     "days": 240,
     "capacity_gain": 0.25,
-    "jobs": 0.85,
+    "jobs": 0.072,
     "description": "General factories. Make a little of almost every manufactured good out of coal, ore, energy and rare earths. The largest employer."
   },
   "Infrastructure": {
@@ -30,7 +30,7 @@
     "cost": 1.35,
     "days": 180,
     "capacity_gain": 0.45,
-    "jobs": 0.30,
+    "jobs": 0.022,
     "description": "Roads, power lines and depots. More army supply and faster marching here, better mining, some energy and materials, wider trade reach."
   },
   "University": {
@@ -38,7 +38,7 @@
     "cost": 1.80,
     "days": 300,
     "capacity_gain": 0.05,
-    "jobs": 0.30,
+    "jobs": 0.012,
     "description": "Raises literacy here and productivity nationwide, speeds research and keeps the educated from emigrating. Makes no goods."
   },
   "Hospital": {
@@ -46,7 +46,7 @@
     "cost": 1.55,
     "days": 260,
     "capacity_gain": 0.05,
-    "jobs": 0.35,
+    "jobs": 0.014,
     "description": "Lowers the death rate here while there is medicine to give, and lifts local living standards for a while. Uses pharmaceuticals."
   },
   "Barracks": {
@@ -62,7 +62,7 @@
     "cost": 1.65,
     "days": 210,
     "capacity_gain": 0.12,
-    "jobs": 0.55,
+    "jobs": 0.024,
     "description": "Mines and wells. Dig up whatever lies under this region: the richer the deposits, the more each one yields. Uses machinery and iron ore."
   },
   "PowerPlant": {
@@ -70,7 +70,7 @@
     "cost": 2.05,
     "days": 230,
     "capacity_gain": 0.16,
-    "jobs": 0.22,
+    "jobs": 0.0065,
     "description": "Makes energy, which households and every factory need. Burns coal, natural gas and a little uranium."
   },
   "ArmsIndustry": {
@@ -78,7 +78,7 @@
     "cost": 2.85,
     "days": 280,
     "capacity_gain": 0.10,
-    "jobs": 0.60,
+    "jobs": 0.036,
     "description": "Makes arms, ammunition, tanks, drones, aircraft, missiles and artillery. Needs steel, chemicals, electronics and components."
   },
 
@@ -91,7 +91,7 @@
     "cost": 2.20,
     "days": 250,
     "capacity_gain": 0.08,
-    "jobs": 0.35,
+    "jobs": 0.011,
     "description": "Turns crude oil, with some natural gas, into energy, chemicals and sulphur. Slows when crude runs short."
   },
   "ChemicalPlant": {
@@ -99,7 +99,7 @@
     "cost": 2.55,
     "days": 265,
     "capacity_gain": 0.09,
-    "jobs": 0.45,
+    "jobs": 0.018,
     "description": "Makes chemicals, fertiliser and some medicine out of natural gas, sulphur, phosphates and energy. Slows when energy runs short."
   },
   "Smelter": {
@@ -107,7 +107,7 @@
     "cost": 2.10,
     "days": 235,
     "capacity_gain": 0.11,
-    "jobs": 0.50,
+    "jobs": 0.026,
     "description": "Makes steel, aluminium and industrial materials out of bauxite, iron ore, coal, nickel and a great deal of energy. Slows when energy runs short."
   },
   "ElectronicsPlant": {
@@ -115,7 +115,7 @@
     "cost": 3.15,
     "days": 300,
     "capacity_gain": 0.08,
-    "jobs": 0.60,
+    "jobs": 0.03,
     "description": "Makes electronics, chips, batteries and precision components out of silica, metals, chemicals, aluminium, rare earths and energy. Slows when rare earths or energy run short."
   },
   "Shipyard": {
@@ -127,7 +127,7 @@
     "cost": 2.75,
     "days": 290,
     "capacity_gain": 0.10,
-    "jobs": 0.55,
+    "jobs": 0.032,
     "description": "Slipways for warships and merchant hulls, and some machinery. Uses steel, aluminium and components."
   },
   "Port": {
@@ -136,7 +136,7 @@
     "cost": 1.70,
     "days": 200,
     "capacity_gain": 0.18,
-    "jobs": 0.25,
+    "jobs": 0.0125,
     "description": "Widens how far across the sea this country trades, and adds a few slipways and depot space. Makes no goods."
   },
   "RailNetwork": {
@@ -144,7 +144,7 @@
     "cost": 1.95,
     "days": 215,
     "capacity_gain": 0.30,
-    "jobs": 0.30,
+    "jobs": 0.018,
     "description": "Widens how far overland this country trades and carries army supply to the hubs here, a little over half what infrastructure does."
   },
   "ResearchLab": {
@@ -152,7 +152,7 @@
     "cost": 2.30,
     "days": 320,
     "capacity_gain": 0.06,
-    "jobs": 0.28,
+    "jobs": 0.006,
     "description": "Speeds research, makes medicine and keeps scientists from emigrating. Uses electronics, chips and components."
   }
 }

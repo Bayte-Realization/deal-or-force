@@ -30,8 +30,26 @@ static class EconomyRebalanceTests
         BuildingUpkeepIsIndependentOfInsertionOrder();
         LocalServiceStaffing();
         DiminishingMarginalReturnsAndRoiEstimate();
+        CurrentDemandForNewOutput();
         AuthoritativeBudgetBreakdownReconciles();
         SaveRoundtripAndFingerprintParity();
+    }
+
+    static void CurrentDemandForNewOutput()
+    {
+        var seller = new Nation();
+        var good = Commodity.Electronics;
+        var quote = new MarketQuote { Commodity = good, Demand = 6, Production = 5, Drawn = 1, Exports = 1, Imports = 2 };
+        seller.Market[good] = quote;
+        var basket = new System.Collections.Generic.List<(Commodity Good, float Amount)> { (good, 2), (good, 4) };
+        Check(ConstructionRoiEstimate.ExistingDemand(seller, basket) == .5f,
+            "imports and a stock draw can be replaced once even with two recipes for the same good");
+        quote.Production = 9;
+        Check(ConstructionRoiEstimate.ExistingDemand(seller, basket) == 0f,
+            "unsold goods do not promise a payback without buyers");
+        basket.Clear();
+        Check(ConstructionRoiEstimate.ExistingDemand(seller, basket) is null,
+            "civic works do not require a commodity market");
     }
 
     static void SkilledCivicBuildingsHaveNonZeroJobs()
@@ -258,8 +276,15 @@ static class EconomyRebalanceTests
         var small = EconomyValueAdded.RegionServicesValueAdded(c, nation, state, null, out var coverage);
         var available = MarketSystem.WorkersAvailable(state);
         var jobs = EconomyValueAdded.AdaptiveStaffingJobs(c, nation, state, MarketSystem.JobsDemanded(state));
-        Check(coverage == available / jobs && coverage < .002f && small > urbanOnly,
+        Check(coverage == available / jobs && coverage > .002f && coverage < .02f && small > urbanOnly,
             "a 2544-person region shares staff between farms and infrastructure despite national full employment");
+        state.Buildings[BuildingKind.Agriculture] = 7;
+        state.Buildings[BuildingKind.Infrastructure] = 41;
+        EconomyValueAdded.RegionServicesValueAdded(c, nation, state, null, out var saturated);
+        Check(saturated < .002f && saturated < coverage,
+            "a region with the former 1.32M-job load still has severe labour shortages");
+        state.Buildings[BuildingKind.Agriculture] = 1;
+        state.Buildings[BuildingKind.Infrastructure] = 3;
         nation.EmployedShare = .25f;
         Check(MathF.Abs((Services() - urbanOnly * .25f) - (small - urbanOnly)) < 1e-6f,
             "local labour binds only once when the national floor also applies");

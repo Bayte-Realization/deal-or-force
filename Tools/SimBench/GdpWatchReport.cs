@@ -124,7 +124,7 @@ internal static class GdpWatchReport
                 var l = HouseholdEconomy.Labour(s);
                 labour += l;
                 employed += l * HouseholdEconomy.Employment(s);
-                plantJobs += MarketSystem.JobsDemanded(s);
+            plantJobs += MarketSystem.RegionalJobDemand(c, n, s);
                 otherJobs += Math.Max(0, s.NonBuildingJobs);
                 workers += MarketSystem.WorkersAvailable(s);
             }

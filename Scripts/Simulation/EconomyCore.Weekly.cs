@@ -261,7 +261,9 @@ public static partial class EconomySystem
         // A residual market quote can survive even after the last home region
         // stopped contributing. It cannot price the whole pre-transfer economy.
         // Preserve the last usable scale and let GDP converge to actual output.
-        if (campaign.ElapsedDays < campaign.Defines.OutputSpinUpDays && weeklyVa > 0f && nation.Gdp > 0f &&
+        bool calibrating = campaign.ElapsedDays < campaign.Defines.OutputSpinUpDays || nation.RepriceAfterJobChange;
+        nation.RepriceAfterJobChange = false;
+        if (calibrating && weeklyVa > 0f && nation.Gdp > 0f &&
             HasDomesticOutputBase(campaign, states))
         {
             var spun = nation.Gdp / (weeklyVa * 52d);
@@ -385,7 +387,7 @@ public static partial class EconomySystem
                         scratch.HouseholdDone[i] = HouseholdEconomy.ReviewGroupsForBatch(
                             campaign, p.Nation, state, p.AnnualGrowth,
                             p.FoodSupply, p.EnergySupply, p.MedSupply,
-                            EconomyValueAdded.AdaptiveStaffingJobs(campaign, p.Nation, state, MarketSystem.JobsDemanded(state)));
+                            MarketSystem.RegionalJobDemand(campaign, p.Nation, state));
                     }
                 }, minItems: FlatStateParallelMin);
 

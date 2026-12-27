@@ -398,7 +398,7 @@ public static class EconomyValueAdded
         var plantCoverage = staffing;
         if (households)
         {
-            var staff = MarketSystem.StaffRegion(campaign, state, plusOne);
+            var staff = MarketSystem.StaffRegion(campaign, state, plusOne, nation);
             urbanEmployment = staff.Employment;
             publicCoverage = staff.ServiceCoverage;
             plantCoverage = staff.PlantCoverage;
@@ -409,8 +409,8 @@ public static class EconomyValueAdded
         {
             // Unreviewed regions and campaigns with household dynamics disabled keep the
             // pre-existing estimate until a local employment account is available.
-            var jobs = MarketSystem.JobsDemanded(state);
-            if (plusOne is { } extra) jobs += BuildingCatalog.Get(extra).Jobs;
+            var jobs = MarketSystem.JobsDemanded(state, nation);
+            if (plusOne is { } extra) jobs += BuildingCatalog.Get(extra).Jobs * ProductionMethods.StaffingMultiplier(nation, extra);
             if (jobs > 0f)
             {
                 var demand = jobs * StaffingScale(campaign, state, plusOne);

@@ -34,6 +34,14 @@ internal static class ConstructionRoiHelper
         var jobsCount = target is not null ? roi.JobsCreatedPeople : 0L;
         var netWeekly = float.IsFinite(roi.WeeklyValueAddedDelta) ? roi.WeeklyValueAddedDelta : 0f;
         var bottleneck = roi.HasBottleneck ? roi.BottleneckNote : "";
+        if (roi.DemandCoverage is < .60f && roi.WeeklyCommodityValueAddedDelta > roi.WeeklyServicesValueAddedDelta)
+        {
+            string share = Fmt.Percent(roi.DemandCoverage.Value);
+            string risk = Loc.Format("works.sales.low", share);
+            var details = Loc.Format("works.sales.detail", share, Fmt.People(jobsCount));
+            if (bottleneck.Length != 0) details += "\n" + bottleneck;
+            return new RoiSummary(false, 0f, 0f, float.PositiveInfinity, jobsCount, risk, risk, details);
+        }
 
         if (netWeekly > 0.0005f)
         {

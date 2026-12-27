@@ -22,6 +22,7 @@ public readonly record struct ConstructionRoiResult(
     bool HasBottleneck)
 {
     public long JobsCreatedPeople => (long)MathF.Round(MathF.Max(0f, JobsCreated) * 1_000_000f);
+    public float? DemandCoverage { get; init; }
 }
 
 /// <summary>
@@ -68,7 +69,7 @@ public static class ConstructionRoiEstimate
 
         var weeklyVaDelta = commodityVaDelta + servicesVaDelta - weeklyUpkeep * 0.35f;
         var diminishingFactor = EconomyValueAdded.MarginalBuildingFactor(state, kind, existing, campaign.Defines);
-        var jobsCreated = EconomyValueAdded.AdaptiveStaffingJobs(campaign, nation, state, def.Jobs);
+        var jobsCreated = MarketSystem.DirectJobs(campaign, nation, state, kind, additional: true);
 
         var annualNet = weeklyVaDelta * 52f;
         var paybackYears = annualNet > 1e-5f && cost > 0f
@@ -89,7 +90,31 @@ public static class ConstructionRoiEstimate
             PaybackYears: paybackYears,
             DiminishingReturnsFactor: diminishingFactor,
             BottleneckNote: bottleneck,
-            HasBottleneck: !string.IsNullOrEmpty(bottleneck));
+            HasBottleneck: !string.IsNullOrEmpty(bottleneck))
+        {
+            DemandCoverage = ExistingDemand(nation, makes)
+        };
+    }
+
+    // The part of the additional basket that can replace imports, stock draws
+    // or shortages at today's demand. Existing exports are already committed.
+    // A mod can produce the same good in more than one recipe.
+    public static float? ExistingDemand(Nation nation, List<(Commodity Good, float Amount)> makes)
+    {
+        if (nation is null || makes is not { Count: > 0 }) return null;
+        double total = 0, covered = 0;
+        for (int i = 0; i < makes.Count; i++)
+        {
+            var (good, amount) = makes[i];
+            if (amount <= 0f || !nation.Market.TryGetValue(good, out var quote)) continue;
+            var room = quote.Demand + quote.Exports - quote.Made;
+            for (int j = 0; j < i && room > 0f; j++)
+                if (makes[j].Good == good) room -= MathF.Max(0, makes[j].Amount);
+            float price = CommodityCatalog.Get(good).BasePrice;
+            total += amount * price;
+            covered += Math.Clamp(room, 0f, amount) * price;
+        }
+        return total > 0 && double.IsFinite(covered) ? (float)Math.Clamp(covered / total, 0, 1) : null;
     }
 
     private static string DetectBottleneck(
@@ -112,22 +137,14 @@ public static class ConstructionRoiEstimate
 
         var worstSat = 1f;
         Commodity? scarceGood = null;
-        for (var i = 0; i < needs.Count; i++)
+        void Consider(Commodity good)
         {
-            if (nation.Market.TryGetValue(needs[i], out var q) && q.Satisfaction < worstSat)
-            {
-                worstSat = q.Satisfaction;
-                scarceGood = needs[i];
-            }
+            if (!nation.Market.TryGetValue(good, out var q) || q.Satisfaction >= worstSat) return;
+            worstSat = q.Satisfaction;
+            scarceGood = good;
         }
-        for (var i = 0; i < uses.Count; i++)
-        {
-            if (nation.Market.TryGetValue(uses[i].Good, out var q) && q.Satisfaction < worstSat)
-            {
-                worstSat = q.Satisfaction;
-                scarceGood = uses[i].Good;
-            }
-        }
+        foreach (var good in needs) Consider(good);
+        foreach (var item in uses) Consider(item.Good);
         if (scarceGood is { } missing && worstSat < 0.72f)
             return Loc.Format("roi.bottleneck.input_shortage", BuildingEraPresentation.GoodName(campaign, missing));
 

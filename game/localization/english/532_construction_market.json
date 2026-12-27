@@ -1,0 +1,5 @@
+{
+  "works.sales": "New output covered by current demand",
+  "works.sales.low": "Demand covers {0} · Find buyers",
+  "works.sales.detail": "Current demand could absorb {0} of the extra output at base prices, including import replacement. More buyers or exports may be needed. New jobs · {1}."
+}

@@ -1352,6 +1352,7 @@ public static partial class SaveSystem
         // An absent marker preserves the production units in which an existing economy was priced.
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool HouseholdStaffingEnabled;
+        public bool RegionalJobsSaved;
         public bool PrestigeSaved;
         // A missing entry in a current ledger means no protection. This marker
         // also distinguishes a legitimately empty ledger from pre-feature saves.
@@ -1556,6 +1557,7 @@ public static partial class SaveSystem
             Seed = campaign.Seed,
             ProductionUnitsSaved = true,
             HouseholdStaffingEnabled = campaign.HouseholdStaffingEnabled,
+            RegionalJobsSaved = true,
             PrestigeSaved = true,
             ReintegrationRecoverySaved = true,
             ScenarioId = campaign.ScenarioId,
@@ -2067,6 +2069,7 @@ public static partial class SaveSystem
                 OpinionSystem.Explain(campaign, relation, updateOpinion: false);
 
             RemapContent(campaign);
+            if (!RegionalJobsSaved) MarketSystem.ReconcileLegacyEmployment(campaign);
             if (!ProductionUnitsSaved)
                 foreach (var nation in campaign.Nations)
                     ProductionProgramme.MigrateLegacy(nation, ProductionProgramme.Allocate(campaign, nation));

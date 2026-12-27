@@ -12,6 +12,22 @@ internal static class ProductionStaffingTests
     {
         var c = Campaign.CreateBootstrap(1130310635);
         var usa = c.NationByTag("USA")!;
+        var plant = BuildingKind.ElectronicsPlant;
+        var district = new ScenarioState { Name = "Industrial district", Population = 650_000,
+            NationMapIndex = usa.MapIndex, Urbanization = .72f, NonBuildingJobs = .19f };
+        var firstCrew = BuildingEraPresentation.Jobs(c, usa, district, plant);
+        Check(firstCrew is > 20_000 and < 40_000 &&
+            BuildingEraPresentation.Jobs(c, usa, district, BuildingKind.CivilianIndustry) is > 50_000 and < 100_000,
+            "one modern plant hires tens of thousands rather than a city");
+        district.Buildings[plant] = 50;
+        var nextCrew = BuildingEraPresentation.Jobs(c, usa, district, plant);
+        var existingDemand = MarketSystem.RegionalJobDemand(c, usa, district);
+        district.Buildings[plant]++;
+        float revised = MarketSystem.RegionalJobDemand(c, usa, district);
+        Check(nextCrew > 0 && nextCrew < firstCrew &&
+            MathF.Abs((revised - existingDemand) * 1_000_000f - nextCrew) < 1f &&
+            Math.Abs(BuildingEraPresentation.InstalledJobs(c, usa, district, plant) - revised * 1_000_000f) <= 1f,
+            "a saturated district previews only its additional shifts and reports the total after building");
         Check(c.HouseholdStaffingEnabled, "new campaigns use the household model from the opening market");
         var openingStamp = CampaignFingerprint.Of(c);
         c.HouseholdStaffingEnabled = false;
@@ -20,7 +36,7 @@ internal static class ProductionStaffingTests
         Check(CampaignFingerprint.Of(c) == openingStamp, "switching back restores the original fingerprint");
 
         // A tiny starting economy has only a few thousand shifts for catalogue levels
-        // normally expressed in hundreds of thousands. Calibrate prices with real staffing.
+        // normally expressed in thousands. Calibrate prices with real staffing.
         var small = c.NationByTag("GIB")!;
         var home = c.StatesOf(small);
         var opening = small.EmployedShare;
@@ -46,6 +62,9 @@ internal static class ProductionStaffingTests
         state.Buildings[BuildingKind.University] = 2;
         state.Buildings[BuildingKind.Hospital] = 1;
         state.Buildings[BuildingKind.Agriculture] = 40;
+        Check(Near(MarketSystem.StaffRegion(c, state).PlantCoverage, 1f),
+            "forty regional farms fit the workforce after resizing the standard employer");
+        state.Buildings[BuildingKind.Agriculture] = 400;
         var first = MarketSystem.StaffRegion(c, state);
         Check(Near(first.Labour, 6f) && Near(first.Employed, 4.8f) && Near(first.Employment, .8f),
             "working-age population and employment determine available workers");
@@ -55,7 +74,7 @@ internal static class ProductionStaffingTests
         usa.EmployedShare = first.PlantCoverage;
         var before = Services();
         var upkeep = EconomyValueAdded.RegionWeeklyBuildingUpkeep(c, usa, state);
-        state.Buildings[BuildingKind.Agriculture] = 400;
+        state.Buildings[BuildingKind.Agriculture] = 4_000;
         var excess = MarketSystem.StaffRegion(c, state);
         usa.EmployedShare = excess.PlantCoverage;
         Check(excess.PlantCoverage < first.PlantCoverage && excess.PlantCoverage < .25f &&
@@ -103,7 +122,7 @@ internal static class ProductionStaffingTests
         foreach (var region in regions)
         {
             region.Buildings.Clear();
-            region.Buildings[BuildingKind.Agriculture] = 500;
+            region.Buildings[BuildingKind.Agriculture] = 5_000;
             region.NonBuildingJobs = MarketSystem.WorkersAvailable(region) * .2f;
         }
         var workers = regions.Sum(s => MarketSystem.StaffRegion(c, s).PlantWorkers);
@@ -131,14 +150,47 @@ internal static class ProductionStaffingTests
         Check(legacy.NationByTag("USA")!.EmployedShare == .25f,
             "the original market still applies its recorded vacancy convention to old campaigns");
 
+        LegacyEmployment();
         if (Environment.GetEnvironmentVariable("DOF_PRODUCTION_STAFFING_SAVE") is { Length: > 0 } path)
             AuditStaffing(Path.GetFullPath(path));
     }
 
-    private static Campaign Reload(Campaign campaign, bool omitMarker = false)
+    private static void LegacyEmployment()
+    {
+        var old = Campaign.CreateBootstrap(1130310635);
+        var owner = old.NationByTag("USA");
+        var home = old.StatesOf(owner).OrderByDescending(r => r.Population).First();
+        home.Buildings.Clear();
+        home.Buildings[BuildingKind.ElectronicsPlant] = 1;
+        home.NonBuildingJobs = 0f;
+        var residents = home.Population;
+        var employees = MarketSystem.WorkersAvailable(home);
+        var current = Reload(old);
+        var migrated = Reload(old, legacyJobs: true);
+        var nation = migrated.NationByTag("USA");
+        var state = migrated.States.Find(s => s.MapIndex == home.MapIndex);
+        Check(current.States.Find(s => s.MapIndex == home.MapIndex).NonBuildingJobs == 0f &&
+            !current.NationByTag("USA").RepriceAfterJobChange, "current employment accounts are never recalibrated");
+        Check(state.Population == residents && employees > 1f && nation.RepriceAfterJobChange &&
+            Near(state.NonBuildingJobs + MarketSystem.RegionalJobDemand(migrated, nation, state), employees),
+            "a legacy region keeps its working residents after the shift counts change");
+        state.NonBuildingJobs *= .5f;
+        var next = Reload(migrated);
+        var same = next.NationByTag("USA");
+        Check(same.RepriceAfterJobChange && next.States.Find(s => s.MapIndex == home.MapIndex).NonBuildingJobs == state.NonBuildingJobs,
+            "resaving before the next market week keeps the one-time pending price adjustment");
+        DomesticCrisesTests.Day(next, 400);
+        float gdp = same.Gdp;
+        EconomySystem.ApplyWeeklyGdp(next, same, next.StatesOf(same), gdp / 104f);
+        Check(!same.RepriceAfterJobChange && Math.Abs(gdp - same.Gdp) < gdp * .00001f,
+            "first normal market week preserves national GDP across the unit conversion");
+    }
+
+    private static Campaign Reload(Campaign campaign, bool omitMarker = false, bool legacyJobs = false)
     {
         var payload = SaveSystem.CampaignSave.Capture(campaign, "");
         if (omitMarker) payload.HouseholdStaffingEnabled = false;
+        if (legacyJobs) payload.RegionalJobsSaved = false;
         using var buffer = new MemoryStream();
         SaveSystem.WriteBinary(buffer, payload, null, SaveContainer.BrotliCodec, 1);
         buffer.Position = 0;

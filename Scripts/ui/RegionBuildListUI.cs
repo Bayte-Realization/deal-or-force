@@ -295,8 +295,21 @@ public partial class DealOrForceGame
         if (transition.Length > 0) { summary.Add(transition); lines.Add("  " + transition); }
         var worth = BuildingEraPresentation.Marginal(_campaign, player, state, kind, factor,
             _buildingMakes, _buildingUses, _buildingNeeds, out var cost);
+        if (definition.Jobs > 0f)
+        {
+            var jobs = BuildingEraPresentation.Jobs(_campaign, player, state, kind);
+            Add("works.jobs", Fmt.People(jobs));
+            summary.Add(Simulation.Loc.Format("{0} jobs", Fmt.People(jobs)));
+            if (player.EmployedShare < 0.995f) Add("Jobs the country can fill", Fmt.Percent(player.EmployedShare));
+        }
+        else Add("Jobs", Simulation.Loc.Get("none"));
         if (_buildingMakes.Count > 0)
         {
+            if (ConstructionRoiEstimate.ExistingDemand(player, _buildingMakes) is { } share)
+            {
+                Add("works.sales", Fmt.Percent(share));
+                if (share < .60f) summary.Add(Simulation.Loc.Format("works.sales.low", Fmt.Percent(share)));
+            }
             Add("Makes a week", Goods(_buildingMakes, 6));
             summary.Add(string.Join(", ", _buildingMakes.Take(3).Select(entry => BuildingEraPresentation.GoodName(_campaign, entry.Good))));
         }
@@ -307,15 +320,6 @@ public partial class DealOrForceGame
             Add("Slows without", string.Join(", ", _buildingNeeds.Select(good => BuildingEraPresentation.GoodName(_campaign, good))));
 
         // ---- people and money -------------------------------------------------------------
-        if (definition.Jobs > 0f)
-        {
-            var jobs = BuildingEraPresentation.Jobs(_campaign, player, state, kind);
-            Add("works.jobs", Fmt.People(jobs));
-            summary.Add(Simulation.Loc.Format("{0} jobs", Fmt.People(jobs)));
-        }
-        else Add("Jobs", Simulation.Loc.Get("none"));
-        if (player.EmployedShare < 0.995f && definition.Jobs > 0f)
-            Add("Jobs the country can fill", Fmt.Percent(player.EmployedShare));
         var scale = player.OutputScale > 0f && float.IsFinite(player.OutputScale) ? player.OutputScale : 1f;
         if (worth > 0f) Add("works.gross", Fmt.Money(worth * 52f * scale));
         if (cost > 0f) Add("works.inputs", Fmt.Money(cost * 52f * scale));

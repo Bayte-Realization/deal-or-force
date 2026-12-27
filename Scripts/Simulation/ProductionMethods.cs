@@ -297,12 +297,14 @@ public static class ProductionMethods
         return true;
     }
 
-    /// <summary>
-    /// Output multiplier applied to one building class's staffed slot during <see cref="ProductionChains"/>
-    /// regional evaluation. Combines the method's output multiplier (gated by its <see cref="ProductionMethodDefinition.Needs"/>)
-    /// with labor-saving relief when the country is labor-constrained (<see cref="Nation.EmployedShare"/> &lt; 1).
-    /// Zero allocations and 1-branch passthrough when <see cref="Nation.ActiveProductionMethods"/> is empty.
-    /// </summary>
+    // A labour-saving method now removes vacancies from the shared pool.
+    // Granting a second output bonus for the same posts would count them twice.
+    internal static float StaffingMultiplier(Nation nation, BuildingKind kind)
+    {
+        if (nation?.ActiveProductionMethods is not { Count: > 0 }) return 1f;
+        return ActiveFor(nation, kind)?.JobsMultiplier ?? 1f;
+    }
+
     internal static float EffectiveOutputFactor(Nation nation, BuildingKind kind)
     {
         if (nation?.ActiveProductionMethods is not { Count: > 0 }) return 1f;
@@ -314,17 +316,7 @@ public static class ProductionMethods
             ? 1f + (method.OutputMultiplier - 1f) * supply
             : method.OutputMultiplier * supply;
 
-        var laborRelief = 1f;
-        if (method.JobsMultiplier < 0.999f)
-        {
-            var employed = M.Clamp(nation.EmployedShare, 0.25f, 1f);
-            if (employed < 0.995f)
-            {
-                var effJobs = M.Lerp(1f, method.JobsMultiplier, 1f - employed);
-                laborRelief = MathF.Min(1f / employed, 1f / MathF.Max(0.5f, effJobs));
-            }
-        }
-        return MathF.Max(0.25f, outputMul * laborRelief);
+        return MathF.Max(.25f, outputMul);
     }
 
     /// <summary>
@@ -388,8 +380,7 @@ public static class ProductionMethods
             if (count <= 0) continue;
             var baseJobs = BuildingCatalog.Get(kind).Jobs;
             if (baseJobs <= 0f) continue;
-            var method = ActiveFor(nation, kind);
-            jobs += count * baseJobs * (method?.JobsMultiplier ?? 1f);
+            jobs += count * baseJobs * StaffingMultiplier(nation, kind);
         }
         return jobs;
     }

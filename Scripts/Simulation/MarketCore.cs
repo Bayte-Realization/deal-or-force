@@ -465,7 +465,7 @@ public sealed partial class MarketQuote
 ///    gets its routes for free.
 /// ═══════════════════════════════════════════════════════════════════════════════
 /// </summary>
-public static class MarketSystem
+public static partial class MarketSystem
 {
     public static void Seed(Campaign campaign)
     {
@@ -703,22 +703,6 @@ public static class MarketSystem
             EnsureAmounts(total, capacity);
             if (Exports.Length < total) Exports = new float[capacity];
         }
-    }
-
-    private static volatile int _jobCacheVersion = -1;
-    private static float[] _jobOrderJobs = Array.Empty<float>();
-    private static bool _hasExtraJobBuildings;
-
-    private static void EnsureJobOrderCache()
-    {
-        var ver = BuildingCatalog.Version;
-        if (_jobCacheVersion == ver && _jobOrderJobs.Length == JobOrder.Length) return;
-        var arr = new float[JobOrder.Length];
-        for (var i = 0; i < JobOrder.Length; i++)
-            arr[i] = BuildingCatalog.Get(JobOrder[i]).Jobs;
-        _jobOrderJobs = arr;
-        _hasExtraJobBuildings = BuildingCatalog.HasExtraJobBuildings;
-        _jobCacheVersion = ver;
     }
 
     private static IEnumerable<int> RecalculateStages(Campaign campaign, bool adjustPrice)
@@ -1175,246 +1159,6 @@ public static class MarketSystem
         }
     }
 
-    /// <summary>
-    /// Jobs a state's buildings ask for, in millions of workers. Deliberately coarse: the
-    /// point is that industry has to be staffed by someone, not that every profession is
-    /// tracked separately.
-    ///
-    /// How many each building asks for is its `jobs` in common/buildings (BuildingDefinition.Jobs),
-    /// read here and by the build list, so the tooltip's "jobs" is the number that staffs the
-    /// plant. The second tier needs hands too: refineries, smelters, chemical and electronics
-    /// plants, yards, ports and railways once employed nobody, so a rich country that built
-    /// them grew without ever running short of people - the United States doubled its real
-    /// output in two years at 86 % employment and reached two fifths of the world economy.
-    /// Universities, hospitals and barracks still ask for none.
-    ///
-    /// Summed in the order the hand-written sum used, then anything a mod declared, so the
-    /// shipped buildings add up to the same float they always did.
-    /// </summary>
-    private static readonly BuildingKind[] JobOrder =
-    {
-        BuildingKind.Agriculture, BuildingKind.CivilianIndustry, BuildingKind.ExtractionIndustry,
-        BuildingKind.ArmsIndustry, BuildingKind.PowerPlant, BuildingKind.Infrastructure,
-        BuildingKind.Refinery, BuildingKind.ChemicalPlant, BuildingKind.Smelter,
-        BuildingKind.ElectronicsPlant, BuildingKind.Shipyard, BuildingKind.Port,
-        BuildingKind.RailNetwork, BuildingKind.ResearchLab,
-        // Never staffed in the shipped data; listed so a mod that gives them jobs is counted once.
-        BuildingKind.University, BuildingKind.Hospital, BuildingKind.Barracks
-    };
-
-    private static readonly int[] JobSlotByKind = BuildJobSlotByKind();
-
-    private static int[] BuildJobSlotByKind()
-    {
-        var max = 0;
-        for (var i = 0; i < JobOrder.Length; i++)
-            if ((int)JobOrder[i] > max) max = (int)JobOrder[i];
-        var map = new int[max + 1];
-        Array.Fill(map, -1);
-        for (var i = 0; i < JobOrder.Length; i++)
-            map[(int)JobOrder[i]] = i;
-        return map;
-    }
-
-    // The full list of vacancies is also used by households and construction. Market shifts
-    // use the same effective units as the two production paths, including a proposed level.
-    internal static float JobsDemanded(ScenarioState state) => ShiftDemand(state, default, null, out _);
-
-    private static float ShiftDemand(ScenarioState state, EconomyValueAdded.BuildingScale scale,
-        BuildingKind? plusOne, out float publicJobs)
-    {
-        publicJobs = 0f;
-        if (state.Buildings.Count == 0 && !plusOne.HasValue) return 0f;
-        EnsureJobOrderCache();
-        var weights = _jobOrderJobs;
-        Span<int> counts = stackalloc int[JobOrder.Length];
-        counts.Clear();
-        var slotMap = JobSlotByKind;
-        var hasExtra = false;
-        foreach (var (kind, count) in state.Buildings)
-        {
-            var idx = (int)kind;
-            if ((uint)idx < (uint)slotMap.Length && slotMap[idx] >= 0)
-                counts[slotMap[idx]] = count;
-            else if (_hasExtraJobBuildings && idx > (int)BuildingKind.ResearchLab && count != 0)
-                hasExtra = true;
-        }
-        if (plusOne is { } next && (uint)next < (uint)slotMap.Length && slotMap[(int)next] >= 0)
-            counts[slotMap[(int)next]]++;
-        var jobs = 0f;
-        for (var k = 0; k < JobOrder.Length; k++)
-        {
-            if (counts[k] <= 0) continue;
-            var kind = JobOrder[k];
-            var demand = scale.EffectiveUnits(kind, counts[k]) * weights[k];
-            jobs += demand;
-            if (kind is BuildingKind.University or BuildingKind.Hospital) publicJobs += demand;
-        }
-        if (hasExtra)
-        {
-            foreach (var (kind, count) in state.Buildings)
-            {
-                if ((int)kind <= (int)BuildingKind.ResearchLab || count <= 0) continue;
-                jobs += scale.EffectiveUnits(kind, count + (kind == plusOne ? 1 : 0)) * BuildingCatalog.Get(kind).Jobs;
-            }
-        }
-        if (plusOne is { } extra && (int)extra > (int)BuildingKind.ResearchLab &&
-            state.Buildings.GetValueOrDefault(extra) <= 0)
-            jobs += BuildingCatalog.Get(extra).Jobs;
-        return jobs;
-    }
-
-    // Existing campaigns were calibrated at 62% working age. Preserve their operation order.
-    internal static float LegacyWorkersAvailable(ScenarioState state)
-    {
-        const float WorkingAgeShare = 0.62f;
-        if (state.TryGetUnexposedSoASlice(out var soa, out var offset, out var count))
-        {
-            if (count == 0) return state.Population / 1_000_000f * WorkingAgeShare;
-            var sizes = soa.RawSize;
-            var emp = soa.RawEmployment;
-            var cs = soa.RawClassAndSector;
-            var end = offset + count;
-            var sum = 0f;
-            for (var i = offset; i < end; i++)
-            {
-                var participation = PopulationSoA.IsUpper(cs[i]) != 0 ? 0.15f : 1f;
-                sum += sizes[i] / 1_000_000f * WorkingAgeShare * emp[i] * participation;
-            }
-            return sum;
-        }
-
-        var groups = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(state.PopulationGroups);
-        if (groups.Length == 0) return state.Population / 1_000_000f * WorkingAgeShare;
-
-        var workers = 0f;
-        for (var i = 0; i < groups.Length; i++)
-        {
-            var group = groups[i];
-            // The upper class runs capital rather than filling a shift; everyone else works.
-            var participation = group.Class == SocialClass.Upper ? 0.15f : 1f;
-            workers += group.Size / 1_000_000f * WorkingAgeShare * group.Employment * participation;
-        }
-        return workers;
-    }
-
-    /// <summary>Employed working-age residents in millions, using the household participation rules.</summary>
-    internal static float WorkersAvailable(ScenarioState state) => CountWorkers(state, out _);
-
-    private static float CountWorkers(ScenarioState state, out float labour)
-    {
-        var share = DemographicCycle.WorkingShare(state);
-        labour = Math.Max(0, state.Population) / 1_000_000f * share;
-        var workers = 0f;
-        var eligible = 0f;
-        if (state.TryGetUnexposedSoASlice(out var soa, out var offset, out var count))
-        {
-            if (count == 0) return labour;
-            var sizes = soa.RawSize;
-            var emp = soa.RawEmployment;
-            var cs = soa.RawClassAndSector;
-            var end = offset + count;
-            for (var i = offset; i < end; i++)
-            {
-                var participation = PopulationSoA.IsUpper(cs[i]) != 0 ? 0.15f : 1f;
-                var active = sizes[i] / 1_000_000f * share * participation;
-                eligible += active;
-                workers += active * M.Clamp01(emp[i]);
-            }
-        }
-        else
-        {
-            var groups = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(state.PopulationGroups);
-            if (groups.Length == 0) return labour;
-            for (var i = 0; i < groups.Length; i++)
-            {
-                var group = groups[i];
-                var participation = group.Class == SocialClass.Upper ? 0.15f : 1f;
-                var active = group.Size / 1_000_000f * share * participation;
-                eligible += active;
-                workers += active * M.Clamp01(group.Employment);
-            }
-        }
-        labour = MathF.Min(labour, eligible);
-        return Math.Clamp(workers, 0f, labour);
-    }
-
-    internal readonly record struct RegionStaffing(float Labour, float Employed, float PlantJobs,
-        float PublicJobs, float OutsideJobs, float ServiceCoverage)
-    {
-        internal float ServiceWorkers => MathF.Min(Employed, (PublicJobs + OutsideJobs) * ServiceCoverage);
-        internal float PlantWorkers => MathF.Max(0f, Employed - ServiceWorkers);
-        internal float PlantCoverage => PlantJobs > 0f ? M.Clamp01(PlantWorkers / PlantJobs) : 1f;
-        internal float Employment => Labour > 0f ? M.Clamp01(Employed / Labour) : 0f;
-    }
-
-    internal static bool HasHouseholdJobs(Campaign campaign, ScenarioState state) =>
-        campaign is { HouseholdStaffingEnabled: true, Defines: { HouseholdDynamicsEnabled: true, OrganicValueAddedGdpEnabled: true } }
-            && (state.NonBuildingJobs >= 0f || state.PopulationGroupCount > 0);
-
-    internal static RegionStaffing StaffRegion(Campaign campaign, ScenarioState state, BuildingKind? plusOne = null)
-    {
-        var employed = CountWorkers(state, out var labour);
-        var scale = new EconomyValueAdded.BuildingScale(state, campaign.Defines, plusOne);
-        var jobs = ShiftDemand(state, scale, plusOne, out var civic);
-        var factor = EconomyValueAdded.StaffingScale(campaign, state, plusOne);
-        var plant = MathF.Max(0f, jobs - civic) * factor;
-        civic *= factor;
-        // Outside positions are the household review's existing service and self-employment jobs.
-        // At most the whole employed workforce can seek plant shifts. Further vacancies dilute
-        // those shifts, while retaining the same headcount in teaching, care and other services.
-        // Prorating a shortage leaves a way to reopen a plant even when outside jobs exceed labour.
-        // Day-zero prices must already use the same shifts as the first household review.
-        // Infer outside jobs from the installed vacancies, as HouseholdEconomy does once.
-        // A hypothetical construction preview must not change this opening allocation.
-        var outside = state.NonBuildingJobs < 0f
-            ? MathF.Max(0f, employed - JobsDemanded(state) * EconomyValueAdded.StaffingScale(campaign, state, null))
-            : MathF.Min(state.NonBuildingJobs, employed);
-        var claims = outside + civic + MathF.Min(plant, employed);
-        var coverage = claims > employed ? employed / claims : 1f;
-        return new RegionStaffing(labour, employed, plant, civic, outside, coverage);
-    }
-
-    // Shared by native packing, the managed path and the read-only construction preview.
-    private struct NationalStaffing
-    {
-        private float _plantJobs, _plantWorkers;
-        private bool _reviewed;
-        internal float Jobs, Workers;
-
-        internal void Include(Campaign campaign, ScenarioState state)
-        {
-            if (HasHouseholdJobs(campaign, state))
-            {
-                var staff = StaffRegion(campaign, state);
-                _reviewed = true;
-                Jobs += staff.PlantJobs + staff.PublicJobs;
-                Workers += staff.Employed;
-                _plantJobs += staff.PlantJobs;
-                _plantWorkers += staff.PlantWorkers;
-            }
-            else
-            {
-                var jobs = JobsDemanded(state);
-                var workers = campaign.HouseholdStaffingEnabled ? WorkersAvailable(state) : LegacyWorkersAvailable(state);
-                Jobs += jobs;
-                Workers += workers;
-                _plantJobs += jobs;
-                _plantWorkers += workers;
-            }
-        }
-
-        internal float Apply(Campaign campaign, Nation nation)
-        {
-            // Legacy economies and regions without employment data use the original estimate.
-            nation.EmployedShare = !_reviewed ? StaffingShare(Jobs, Workers) :
-                _plantJobs > 0f ? M.Clamp01(_plantWorkers / _plantJobs) : 1f;
-            if (nation.CapitalIntensityReference <= 0f && Jobs > 0.001f && Workers > 0.001f)
-                nation.CapitalIntensityReference = Jobs / Workers;
-            return NationalOutputFactor(campaign, nation, Jobs, Workers);
-        }
-    }
-
     /// <summary>What a country has under construction, under arms, at sea and at war.</summary>
     private struct NationTally
     {
@@ -1612,7 +1356,7 @@ public static class MarketSystem
                     var state = states[si];
                     chunk.FlatStates[flatCount++] = state;
                     factories.Include(state);
-                    staffing.Include(campaign, state);
+                    staffing.Include(campaign, nation, state);
                 }
             }
             var outputFactor = staffing.Apply(campaign, nation);
@@ -1689,7 +1433,7 @@ public static class MarketSystem
         for (var i = 0; i < states.Count; i++)
         {
             factories.Include(states[i]);
-            staffing.Include(campaign, states[i]);
+            staffing.Include(campaign, nation, states[i]);
         }
         var outputFactor = staffing.Apply(campaign, nation);
 
@@ -1755,7 +1499,7 @@ public static class MarketSystem
         if (campaign is null || nation is null || state is null) return 1f;
         var staffing = new NationalStaffing();
         foreach (var region in HeldRegions.EconomyOf(campaign, nation, refresh: false))
-            staffing.Include(campaign, region);
+            staffing.Include(campaign, nation, region);
         return NationalOutputFactor(campaign, nation, staffing.Jobs, staffing.Workers) *
                WarDamage.OutputFactor(campaign, nation, state) * HeldRegions.WorkedAt(campaign, nation, state);
     }

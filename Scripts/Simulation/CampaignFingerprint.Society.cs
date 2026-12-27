@@ -250,6 +250,7 @@ public static partial class CampaignFingerprint
         if (nation.IncomeBaseline != 0f || nation.IncomeFactor != 1f)
         { MixText(ref hash, "income"); MixFloat(ref hash, nation.IncomeBaseline); MixFloat(ref hash, nation.IncomeFactor); }
         if (nation.CapitalIntensityReference != 0f) { MixText(ref hash, "capital"); MixFloat(ref hash, nation.CapitalIntensityReference); }
+        if (nation.RepriceAfterJobChange) MixText(ref hash, "reprice_jobs");
         if (nation.RecessionDepth != 0f || nation.RecessionUntilDay != 0)
         { MixText(ref hash, "recession"); MixFloat(ref hash, nation.RecessionDepth); Mix(ref hash, nation.RecessionStartDay); Mix(ref hash, nation.RecessionUntilDay); }
         Mix(ref hash, nation.LastCivilWarDay);

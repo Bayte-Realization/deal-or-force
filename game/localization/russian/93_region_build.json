@@ -4,7 +4,7 @@
   "The treasury cannot start it.": "Казне не хватает денег, чтобы начать.",
   "Costs {0} and takes {1} days.": "Стоит {0}, строится {1} дн.",
   "In this region: {0} built, {1} under way.": "В этом регионе: построено {0}, строится {1}.",
-  "Each one, once built:": "Каждое, когда достроено:",
+  "Each one, once built:": "После постройки одного уровня",
   "March pace in this region": "Скорость марша в регионе",
   "Literacy in this region": "Грамотность в регионе",
   "Standard of living in this region": "Уровень жизни в регионе",

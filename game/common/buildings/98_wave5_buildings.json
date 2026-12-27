@@ -7,7 +7,7 @@
     "cost": 2.15,
     "days": 210,
     "capacity_gain": 0.14,
-    "jobs": 0.16,
+    "jobs": 0.0045,
     "description": "Utility-scale solar, wind, hydro and modular nuclear generation. Supplies clean grid power using batteries and copper without burning coal."
   },
   "IndustrialPark": {
@@ -15,7 +15,7 @@
     "cost": 1.75,
     "days": 175,
     "capacity_gain": 0.55,
-    "jobs": 0.45,
+    "jobs": 0.055,
     "description": "Integrated contractor yards and machine shops. Greatly expands national construction capacity while producing industrial materials and machinery."
   },
   "SemiconductorFab": {
@@ -23,7 +23,7 @@
     "cost": 3.60,
     "days": 310,
     "capacity_gain": 0.08,
-    "jobs": 0.40,
+    "jobs": 0.0105,
     "description": "High-purity lithography foundry producing semiconductors and advanced chips from silica, chemicals, noble gases and chipmaking equipment."
   },
   "LogisticsHub": {
@@ -31,7 +31,7 @@
     "cost": 1.50,
     "days": 165,
     "capacity_gain": 0.42,
-    "jobs": 0.24,
+    "jobs": 0.015,
     "description": "Automated freight terminals and cold-chain depots. Raises construction throughput and boosts regional consumer and industrial distribution."
   }
 }
