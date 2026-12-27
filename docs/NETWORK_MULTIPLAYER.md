@@ -15,7 +15,7 @@ Choose different countries and mark yourselves ready. The host can start with on
 
 ## Synchronisation
 
-The host controls the clock, pause and speed, checks each order against the sender's seat and broadcasts accepted commands. Each machine simulates the same campaign. A joining or recovering player receives a snapshot. All players need protocol **3**. Different preview builds can share a game version while using incompatible protocols.
+The host controls the clock, pause and speed, checks each order against the sender's seat and broadcasts accepted commands. Each machine simulates the same campaign. A joining or recovering player receives a snapshot. All players need protocol **4**. Preview 4 used protocol 3. Replies now identify the country and date of an alliance offer. Different preview builds can share a game version while using incompatible protocols.
 
 ### Commands and undo
 
@@ -31,7 +31,7 @@ An area build, a recruiting batch or a budget adjustment takes one request. The 
 
 ### Local two-player verification
 
-Run `Tools/verify-network-recovery.ps1` with `-ExportDirectory` and `-ManagedDirectory`. Select `-Probe diplomacy` to compare twelve host and guest checkpoints in English and Russian. These exercise a mission, a loan with a grace period, a counter-campaign, a national reform, a place-based country name, two orders, recovery, both players' undo and early repayment. Set `-RoomRelayDll` to test the room route with a local service. Omit it for direct ENet. The other modes are `-Probe recovery` for repeated requests and `-Probe catchup` for mixed tick sizes and delayed orders.
+Run `Tools/verify-network-recovery.ps1` with `-ExportDirectory` and `-ManagedDirectory`. Select `-Probe diplomacy` to compare sixteen host and guest checkpoints in English and Russian. These exercise a mission, a loan with a grace period, a counter-campaign, a national reform, a place-based country name, two orders, recovery, both players' undo and early repayment. Before recovery the host offers an alliance and the guest asks for a guarantee. After recovery both answer the original letters. The test checks the countries, issue dates and direction of the guarantee. Set `-RoomRelayDll` to test the room route with a local service. Omit it for direct ENet. The other modes are `-Probe recovery` for repeated requests and `-Probe catchup` for mixed tick sizes and delayed orders.
 
 ### Why determinism holds
 

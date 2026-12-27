@@ -914,7 +914,7 @@ public sealed class CampaignHudSnapshot
         playerIdleSupport: 0,
         playerTotalDivisions: 0,
         pendingEventCount: 0,
-        incomingDiplomaticCount: 0,
+        inbox: default,
         chronicleLatestSeq: 0L,
         openPlayerWars: Array.Empty<HudWarSummary>(),
         atWarNationIds: Array.Empty<int>());
@@ -967,6 +967,7 @@ public sealed class CampaignHudSnapshot
     public readonly int PlayerTotalDivisions;
     public readonly int PendingEventCount;
     public readonly int IncomingDiplomaticCount;
+    internal readonly InboxNotice Inbox;
     public readonly long ChronicleLatestSeq;
     public readonly HudWarSummary[] OpenPlayerWars;
     public readonly int[] AtWarNationIds;
@@ -984,7 +985,7 @@ public sealed class CampaignHudSnapshot
         bool aviationEnabled, bool defconEnabled, int defconLevel, float worldTension, int playerEngagedArmies,
         int playerDrillingArmies, int playerFlyingAir, int playerAtSeaFleets,
         int playerIdleArmies, int playerIdleSupport, int playerTotalDivisions,
-        int pendingEventCount, int incomingDiplomaticCount, long chronicleLatestSeq,
+        int pendingEventCount, InboxNotice inbox, long chronicleLatestSeq,
         HudWarSummary[] openPlayerWars, int[] atWarNationIds)
     {
         Version = version;
@@ -1034,7 +1035,8 @@ public sealed class CampaignHudSnapshot
         PlayerIdleSupport = playerIdleSupport;
         PlayerTotalDivisions = playerTotalDivisions;
         PendingEventCount = pendingEventCount;
-        IncomingDiplomaticCount = incomingDiplomaticCount;
+        Inbox = inbox;
+        IncomingDiplomaticCount = inbox.Count;
         ChronicleLatestSeq = chronicleLatestSeq;
         OpenPlayerWars = openPlayerWars;
         AtWarNationIds = atWarNationIds;
@@ -1187,7 +1189,7 @@ public sealed class CampaignHudSnapshot
                 if (events[i].NationId == pid) pendingEvents++;
         }
 
-        var incomingDeals = player is null || obs ? 0 : PlayerCorrespondence.Read(campaign, pid);
+        var incoming = player is null || obs ? default : PlayerCorrespondence.Inspect(campaign, pid);
 
         var chronicleEntries = campaign.Chronicle.Entries;
         var chronicleSeq = chronicleEntries.Count > 0 ? chronicleEntries[^1].Sequence : 0L;
@@ -1243,7 +1245,7 @@ public sealed class CampaignHudSnapshot
             playerIdleSupport: idleSupport,
             playerTotalDivisions: totalDivisions,
             pendingEventCount: pendingEvents,
-            incomingDiplomaticCount: incomingDeals,
+            inbox: incoming,
             chronicleLatestSeq: chronicleSeq,
             openPlayerWars: playerWars,
             atWarNationIds: atWarIds);

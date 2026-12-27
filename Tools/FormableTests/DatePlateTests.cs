@@ -195,7 +195,7 @@ static class DatePlateTests
         {
             ("Scripts/ui/DatePlateUI.cs", "\"DatePlateDeals\""),
             ("Scripts/ui/DatePlateUI.cs", "ActionButton(\"Deals\", OpenDealInbox"),
-            ("Scripts/ui/DealInboxUI.cs", "RefreshDatePlateDeals(count);")
+            ("Scripts/ui/DealInboxUI.cs", "RefreshDatePlateDeals(inbox);")
         }),
         new("Menu", "\"Menu\" in the clock row", "the square \"Menu\" on the date plate, and Esc", new[]
         {
@@ -340,7 +340,7 @@ static class DatePlateTests
         var chipRoom = width - fixedPart;
         Check(chipRoom >= 84 && build.Contains("_datePlateDeals.CustomMinimumSize = new Vector2(84, 54);") &&
               build.Contains("new InboxButtonFace(_datePlateDeals, true)") &&
-              src.Contains("_datePlateDeals.Visible = entitled;") && src.Contains("_datePlateInbox?.Show(entitled ? count : 0);"),
+              src.Contains("_datePlateDeals.Visible = entitled;") && src.Contains("_datePlateInbox?.Show(entitled ? inbox : default);"),
             $"labelled inbox has {chipRoom:0} px for an 84 × 54 target, including when empty");
         Check(build.Contains("_datePlateDeals.ClipText = true;") && build.Contains("_datePlateDeals.SizeFlagsHorizontal = SizeFlags.ExpandFill;"),
             "the deals chip takes the room it is given and never asks the plate for more");

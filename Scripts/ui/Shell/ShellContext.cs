@@ -113,6 +113,14 @@ internal sealed class ShellContext
     public Action RefreshAll { get; set; }
     public Action OpenDealInbox { get; set; }
     public Func<int> GetIncomingDiplomaticCount { get; set; }
+    internal Func<InboxNotice> GetMailNotice { get; set; }
+    internal InboxNotice MailNotice(CampaignHudSnapshot hud)
+    {
+        if (IsObserverMode?.Invoke() == true) return default;
+        if (CanReadCampaignLive?.Invoke() == true || hud is null)
+            return GetMailNotice?.Invoke() ?? default;
+        return hud is { Version: > 0, PlayerId: >= 0, ObserverMode: false } ? hud.Inbox : default;
+    }
     public Func<bool> CanReadCampaignLive { get; set; }
     public Action<Nation, ScenarioState, Army> OpenNuclearStrikeTarget { get; set; }
     public Action<string, bool> DelegatePortfolio { get; set; }

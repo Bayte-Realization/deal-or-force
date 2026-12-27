@@ -21,7 +21,10 @@ public partial class DealOrForceGame
         home.PoliticalPoints = partner.PoliticalPoints = 80f;
         home.Treasury = partner.Treasury = lender.Treasury = 60f;
         CampaignDiplomacy.Get(_campaign, home.Id, lender.Id).Opinion = 60f;
-        CampaignDiplomacy.Get(_campaign, partner.Id, home.Id).LastActionDay = -30;
+        var link = CampaignDiplomacy.Get(_campaign, partner.Id, home.Id);
+        link.LastActionDay = -30;
+        link.Stance = DiplomaticStance.Friendly;
+        link.GuaranteeByA = link.GuaranteeByB = false;
         home.SwayStakes = new()
         {
             new SwayStake { Actor = lender.Id, Stake = 60f, Passive = 10f, Tier = 3 }
@@ -94,6 +97,15 @@ public partial class ExportVerification
         bool Mission() => DiplomaticOutreach.Forecast(World(), World().NationById(owner), World().NationById(guest)) is { NextPaymentIn: 7 };
         bool Counter() => ForeignSway.StakeOf(World().NationById(guest), lender)?.CounteredUntilDay > World().ElapsedDays;
         bool Receipt(int seat) => BatchActionUndo.CanUndo(World(), seat);
+        DiplomaticRelation Pair() => CampaignDiplomacy.Peek(World(), guest, owner);
+        bool AllianceWaiting() => AllianceSystem.HasOffer(World(), Pair(), owner);
+        bool PledgeWaiting() => Pair().GuaranteeRequestedBy == guest && Guarantee.Pending(World(), Pair());
+        PlayerLetter ReadLetter(int seat, LetterKind kind, int from)
+        {
+            var pending = new System.Collections.Generic.List<PlayerLetter>();
+            PlayerCorrespondence.Read(World(), seat, pending);
+            return pending.Single(i => i.Kind == kind && i.From == from);
+        }
         var disclosure = PoliticalPolicyCatalog.Find("party_finance_disclosure");
         bool Enacted() => PoliticalPolicies.Effective(World().NationById(guest), disclosure)?.Id == disclosure.Id;
         bool Restyled() => World().NationById(guest) is { NameConvention: "region", FoundNameKind: "region", FoundNameBase.Length: > 0 };
@@ -132,6 +144,15 @@ public partial class ExportVerification
             var storedName = World().NationById(guest).FoundNameBase;
             Check(World().NationById(guest).DisplayName.Length > 0, "the founding name is readable in this language");
 
+            // An ordinary order consumes that player's right to undo the previous
+            // batch. Put pending mail on both desks before placing either batch.
+            if (host) Issue(new ProposeAllianceCommand { IssuerId = owner, TargetId = guest });
+            await Sync("offer", AllianceWaiting);
+            if (!host) Issue(new RequestGuaranteeCommand { IssuerId = guest, TargetId = owner });
+            await Sync("pledge", () => AllianceWaiting() && PledgeWaiting());
+            var offer = ReadLetter(guest, LetterKind.Alliance, owner);
+            var pledge = ReadLetter(owner, LetterKind.Guarantee, guest);
+
             if (!host) game.CommitImmediateCampaignWrite(c =>
                 BatchActionUndo.ExecuteEverywhereConstruction(c, c.Player,
                     new[] { c.StateByMapIndex(c.Player.CapitalStateMapIndex) }, BuildingKind.Infrastructure, 2), false);
@@ -148,7 +169,12 @@ public partial class ExportVerification
             }
             await Sync("recovered", () => (host || !ReferenceEquals(before, World())) &&
                 Receipt(guest) && Receipt(owner) && Mission() && Counter() && Enacted() && Restyled() &&
-                Contract() is not null, changes: false);
+                Contract() is not null && AllianceWaiting() && PledgeWaiting(), changes: false, snapshot: () =>
+            {
+                Check(offer == ReadLetter(guest, LetterKind.Alliance, owner) &&
+                    pledge == ReadLetter(owner, LetterKind.Guarantee, guest),
+                    "the dated requests retain both addressees across recovery");
+            });
             Check(storedName == World().NationById(guest).FoundNameBase, "recovery preserves the canonical regional name");
 
             if (!host) game.CommitImmediateCampaignWrite(c => BatchActionUndo.TryUndo(c, guest, out _), false);
@@ -165,6 +191,15 @@ public partial class ExportVerification
                 });
             }
             await Sync("repay", () => Contract() is null && Counter() && Mission());
+            if (!host)
+            {
+                Issue(new ReplyToLetterCommand { IssuerId = guest, Letter = offer, Accept = true });
+                Check(AllianceWaiting(), "the guest does not sign a pact before the host receives the reply");
+            }
+            await Sync("allied", () => !AllianceWaiting() && Pair().Stance == DiplomaticStance.Allied && PledgeWaiting());
+            if (host) Issue(new ReplyToLetterCommand { IssuerId = owner, Letter = pledge, Accept = true });
+            await Sync("protected", () => !PledgeWaiting() && Pair().GuaranteedBy(owner) &&
+                !Pair().GuaranteedBy(guest) && Pair().Stance == DiplomaticStance.Allied);
             File.WriteAllText(file + ".done" + mine, "done");
             await Until("completion", () => File.Exists(file + ".done" + peer));
         }

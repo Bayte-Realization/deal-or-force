@@ -40,7 +40,9 @@ public partial class DealOrForceGame
 
     internal void InvalidateInboxCountCache() => _mailWorld.SetTarget(null);
 
-    internal int CountIncomingDiplomaticInbox()
+    internal int CountIncomingDiplomaticInbox() => CurrentMail().Count;
+
+    private InboxNotice CurrentMail()
     {
         if (_observerMode || _campaign?.Player is not { } player || _campaign.ObserverMode)
         {
@@ -49,7 +51,7 @@ public partial class DealOrForceGame
                 _mailbox.Reset();
                 InvalidateInboxCountCache();
             }
-            return 0;
+            return default;
         }
         // The shell, clock and dossier request this same list while building
         // a single frame. A paused order can change its contents during it.
@@ -58,19 +60,20 @@ public partial class DealOrForceGame
             c.DealInboxRevision, c.DealOffers.Count, c.UltimatumPapers.Count, c.InterventionRequests.Count,
             c.AssistanceRequests.Count, c.ArmsShipmentRequests.Count, c.LeaseOffers.Count, c.PendingEvents.Count);
         if (_mailStamp == stamp && _mailWorld.TryGetTarget(out var world) && ReferenceEquals(world, c))
-            return _mailbox.Letters.Count;
+            return _mailbox.Notice;
         _mailStamp = stamp;
         _mailWorld.SetTarget(c);
-        return _mailbox.Refresh(c, player.Id);
+        _mailbox.Refresh(c, player.Id);
+        return _mailbox.Notice;
     }
 
     private void RefreshNegotiationNotifications(bool allowShellRefresh = true)
     {
-        var count = CountIncomingDiplomaticInbox();
+        var inbox = CurrentMail();
         if (!_observerMode && _campaign is { ObserverMode: false, Player: not null } && _mailbox.TakeArrival())
             PlayStrategicCue("deal_received");
 
-        RefreshDatePlateDeals(count);
+        RefreshDatePlateDeals(inbox);
         if (IsNewShellActive && _dealInboxLastShellRevision != _mailbox.Revision)
         {
             _dealInboxLastShellRevision = _mailbox.Revision;
@@ -79,7 +82,7 @@ public partial class DealOrForceGame
         }
         if (IsInstanceValid(_diplomacyInboxButton))
         {
-            var label = DiplomacyInboxCaption(count);
+            var label = DiplomacyInboxCaption(inbox.Count);
             if (_diplomacyInboxButton.Text != label) _diplomacyInboxButton.Text = label;
         }
         if (_dealInboxVisible && IsInstanceValid(_dealComposer)) RefreshDealInbox();

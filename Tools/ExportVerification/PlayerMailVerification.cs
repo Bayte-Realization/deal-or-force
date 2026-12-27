@@ -73,6 +73,13 @@ public partial class ExportVerification
         if (proposals.Count != 2) return;
         Check(tray?.FindChild("InboxCount", true, false) is Label { Visible: true } badge && badge.Text == count.ToString(),
             $"the map shows the entire count at {icon}");
+        var lead = CampaignHudSnapshot.Capture(c, 1).Inbox;
+        Check(lead.Urgent && lead.First.Kind == LetterKind.Intervention &&
+            tray?.FindChild("InboxDeadline", true, false) is Label { Visible: true } due &&
+            due.Text == Loc.Format("mail.badge.days", lead.Days) && tray.GetGlobalRect().Grow(1).Encloses(due.GetGlobalRect()) &&
+            tray.AccessibilityDescription.Contains(Loc.Get("mail.kind.Intervention")),
+            $"the envelope shows the exact deadline and identifies the first request at {icon}");
+        await Capture("mail-on-map");
         if (!await PressDispatch(game, icon, touch)) return;
         Check(game.VerificationMailTreeLive(), "mailbox owns exactly one live list and one details panel");
         await Wait(.2);

@@ -38,7 +38,10 @@ public static partial class CampaignFingerprint
     /// the number the world had before the parties existed, so a run that leaves it unchanged has
     /// shown that keeping popularity changed nothing else.
     /// </summary>
-    public static ulong Of(Campaign campaign, bool longCampaignClock, bool parties)
+    public static ulong Of(Campaign campaign, bool longCampaignClock, bool parties) =>
+        WorldHash(campaign, longCampaignClock, parties, liveOrders: false);
+
+    private static ulong WorldHash(Campaign campaign, bool longCampaignClock, bool parties, bool liveOrders)
     {
         if (campaign is null) return 0;
         var hash = 14695981039346656037UL;
@@ -61,7 +64,7 @@ public static partial class CampaignFingerprint
         MixDealOffersAndAssistance(campaign, ref hash);
         MixBtaBridgeAndScenarioFeatures(campaign, ref hash);
         MixStateCountAndInstantConstruction(campaign, ref hash);
-        MixRelationsAndDiplomacyTables(campaign, ref hash);
+        MixRelationsAndDiplomacyTables(campaign, ref hash, liveOrders);
         MixOrganizationsAndArmsShipments(campaign, ref hash);
         MixGrandProjects(campaign, ref hash);
         MixDormantRelationsOrder(campaign, ref hash);

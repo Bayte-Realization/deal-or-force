@@ -12,6 +12,8 @@ internal static class PlayerMailTests
     {
         AllKinds();
         Disambiguate();
+        NetworkPromise();
+        DeadlineTakesPriority();
         DefensiveCall();
         ChangedTerms();
         Lapse();
@@ -131,6 +133,49 @@ internal static class PlayerMailTests
         Check(!leave.GuaranteedBy(0), "the wrong seat cannot pledge a guarantee");
         Remote(new ReplyToLetterCommand { IssuerId = 0, Letter = ask, Accept = true }).Apply(c);
         Check(leave.GuaranteedBy(0) && !Guarantee.Pending(c, leave), "the intended protection request is fulfilled");
+    }
+
+    private static void DeadlineTakesPriority()
+    {
+        var c = WarDeclarationTests.Rack();
+        var mail = new PlayerMailbox();
+        c.UltimatumPapers.Add(new() { Id = 1, FromId = 1, ToId = 0, ExpiresDay = 17 });
+        c.DealOffers.Add(new() { Id = 1, FromId = 2, ToId = 0, ExpiresDay = 3 });
+        mail.Refresh(c, 0);
+        Check(mail.Notice is { Count: 2, Days: 17, Urgent: true, First.Kind: LetterKind.Demand } &&
+            !mail.TakeArrival(), "a high-stakes request is prominent even before the deadline");
+        Day(c, 1);
+        mail.Refresh(c, 0);
+        var urgent = mail.Notice;
+        Check(urgent is { Count: 2, Days: 2, Urgent: true, First.Kind: LetterKind.Deal } &&
+            urgent.First == mail.Letters[0] && CampaignHudSnapshot.Capture(c, 2).Inbox == urgent &&
+            !mail.TakeArrival(), "a closing offer moves to the front silently on the clock and in the inbox");
+        Day(c, 3);
+        mail.Refresh(c, 0);
+        Check(mail.Notice is { Count: 1, Days: 14, First.Kind: LetterKind.Demand } &&
+            CampaignHudSnapshot.Capture(c, 3).Inbox == mail.Notice, "expiry restores the next request without a stale countdown");
+        c.UltimatumPapers.Clear();
+        mail.Refresh(c, 0);
+        Check(mail.Notice == default && !mail.Notice.Urgent, "zero letters clear every reminder");
+    }
+
+    private static void NetworkPromise()
+    {
+        var c = WarDeclarationTests.Rack();
+        var r = CampaignDiplomacy.Get(c, 0, 1);
+        r.GuaranteeByA = r.GuaranteeByB = false;
+        var initial = CampaignFingerprint.ForNetwork(c);
+        r.AllianceOfferedBy = 0;
+        r.AllianceOfferedDay = 0;
+        var offer = CampaignFingerprint.ForNetwork(c);
+        Check(offer != initial, "a day-zero offer from the first seat changes the live fingerprint");
+        r.AllianceOfferedBy = 1;
+        Check(CampaignFingerprint.ForNetwork(c) != offer, "peers agree on the sender of the offer");
+        r.GuaranteeByA = true;
+        var a = CampaignFingerprint.ForNetwork(c);
+        r.GuaranteeByA = false;
+        r.GuaranteeByB = true;
+        Check(CampaignFingerprint.ForNetwork(c) != a, "peers distinguish the two directions of protection");
     }
 
     private static (Campaign Game, PlayerLetter Letter, WarInterventionRequest Offer) Call()

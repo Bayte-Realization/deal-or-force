@@ -293,12 +293,12 @@ public partial class DealOrForceGame
     }
 
     /// <summary>An empty inbox is still available to the player.</summary>
-    private void RefreshDatePlateDeals(int count)
+    private void RefreshDatePlateDeals(InboxNotice inbox)
     {
         if (_datePlateDeals is null || !GodotObject.IsInstanceValid(_datePlateDeals)) return;
         var entitled = !_observerMode && _campaign is { ObserverMode: false, Player: not null };
         if (_datePlateDeals.Visible != entitled) _datePlateDeals.Visible = entitled;
-        _datePlateInbox?.Show(entitled ? count : 0);
+        _datePlateInbox?.Show(entitled ? inbox : default);
     }
 
     /// <summary>

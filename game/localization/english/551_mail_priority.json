@@ -1,0 +1,10 @@
+{
+  "mail.badge.days": "{0}d",
+  "mail.kind.Demand": "Ultimatum",
+  "mail.kind.Deal": "Deal offered",
+  "mail.kind.Assistance": "Aid requested",
+  "mail.kind.Shipment": "Arms requested",
+  "mail.kind.Agreement": "Treaty proposed",
+  "mail.kind.DiplomaticAct": "Diplomatic request",
+  "mail.map_tip": "Open the first request. The number beside the envelope counts all pending replies. Red marks war, peace, ultimatums or a deadline within two days."
+}

@@ -118,13 +118,21 @@ public static partial class CampaignFingerprint
         if (demand.RenounceClaims) MixText(ref hash, "renounce_claims");
     }
 
-    private static void MixRelationsAndDiplomacyTables(Campaign campaign, ref ulong hash)
+    private static void MixRelationsAndDiplomacyTables(Campaign campaign, ref ulong hash, bool liveOrders)
     {
         // Waking and sleeping alike (RelationDormancy): which table a relation is in is told below.
         foreach (var pair in campaign.Relations.Concat(campaign.DormantRelations).OrderBy(p => p.Key))
         {
             Mix(ref hash, pair.Key);
             var r = pair.Value;
+            // A day-zero offer from nation zero is a real order. Keep the
+            // historical bench signatures and share their sorted traversal.
+            if (liveOrders)
+            {
+                Mix(ref hash, r.AllianceOfferedDay);
+                Mix(ref hash, r.AllianceOfferedBy);
+                Mix(ref hash, (r.GuaranteeByA ? 1 : 0) | (r.GuaranteeByB ? 2 : 0));
+            }
             if (r.MilitaryAccessByA || r.MilitaryAccessByB || r.MilitaryAccessRequestedBy >= 0 || r.MilitaryAccessRequestedDay != -9999)
             {
                 MixText(ref hash, "military_access_v1"); Mix(ref hash, r.MilitaryAccessByA ? 1 : 0);

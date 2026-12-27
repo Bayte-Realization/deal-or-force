@@ -11,11 +11,11 @@ internal sealed class InboxButtonFace
 {
     private readonly Button _button;
     private readonly Control _envelope;
-    private readonly Label _title;
+    private readonly Label _title, _deadline;
     private readonly PanelContainer _badge;
     private readonly Label _number;
-    private readonly StyleBoxFlat _badgeStyle, _idle, _pending;
-    private int _count = -1;
+    private readonly StyleBoxFlat _badgeStyle, _idle, _pending, _urgent;
+    private InboxNotice _notice;
     private string _language = "";
     private Color _stroke;
 
@@ -27,6 +27,7 @@ internal sealed class InboxButtonFace
         button.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
         _idle = Ui.ChromeBox("shell.plate_top", .85f, "shell.brass_dim", .8f, cornerRadius: 2, borderWidth: 1);
         _pending = Ui.ChromeBox("shell.state.warning", .22f, "shell.state.warning", .98f, cornerRadius: 2, borderWidth: 2);
+        _urgent = Ui.ChromeBox("shell.state.negative", .25f, "shell.state.negative", 1f, cornerRadius: 2, borderWidth: 2);
         var hover = Ui.ChromeBox("shell.plate_hover", .98f, "shell.brass_hi", 1f, cornerRadius: 2, borderWidth: 1);
         button.AddThemeStyleboxOverride("hover", hover);
         button.AddThemeStyleboxOverride("pressed", hover);
@@ -43,7 +44,7 @@ internal sealed class InboxButtonFace
         content.OffsetLeft = stacked ? 2 : 7;
         content.OffsetRight = -content.OffsetLeft;
         var line = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
-        line.AddThemeConstantOverride("separation", 6);
+        line.AddThemeConstantOverride("separation", stacked ? 3 : 6);
         content.AddChild(line);
         _envelope = new Control
         {
@@ -80,7 +81,15 @@ internal sealed class InboxButtonFace
         _number.AddThemeFontOverride("font", PresentationFonts.Tabular());
         _number.AddThemeFontSizeOverride("font_size", Ui.Text(stacked ? 14 : 13));
         _badge.AddChild(_number);
-        Show(0);
+        _deadline = new Label
+        {
+            Name = "InboxDeadline", VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        _deadline.AddThemeFontOverride("font", PresentationFonts.Tabular());
+        _deadline.AddThemeFontSizeOverride("font_size", Ui.Text(12));
+        (stacked ? line : content).AddChild(_deadline);
+        Show(default);
     }
 
     private void DrawEnvelope()
@@ -93,28 +102,37 @@ internal sealed class InboxButtonFace
 
     internal void RefreshLanguage()
     {
-        if (_language != Loc.Language) Show(Math.Max(0, _count));
+        if (_language != Loc.Language) Show(_notice);
     }
 
-    internal void Show(int count)
+    internal void Show(InboxNotice mail)
     {
-        if (_count == count && _language == Loc.Language) return;
-        _count = count;
+        if (_notice == mail && _language == Loc.Language) return;
+        _notice = mail;
         _language = Loc.Language;
+        int count = mail.Count;
         bool hasMail = count > 0;
+        var ink = mail.Urgent ? "shell.state.negative_text" : "shell.state.warning_text";
+        var accent = mail.Urgent ? "shell.state.negative_text" : "shell.state.warning";
         _title.Text = Loc.Get("dispatch.inbox.mail");
-        _title.AddThemeColorOverride("font_color", Ui.Colour(hasMail ? "shell.state.warning_text" : "shell.paper"));
+        _title.AddThemeColorOverride("font_color", Ui.Colour(hasMail ? ink : "shell.paper"));
+        _deadline.Visible = mail.Timed;
+        _deadline.Text = mail.Timed ? mail.Days > 99 || count > 99 ? "!" : Loc.Format("mail.badge.days", mail.Days) : "";
+        _deadline.AddThemeColorOverride("font_color", Ui.Colour(ink));
+        var first = hasMail ? Loc.Get("mail.kind." + mail.First.Kind) : "";
+        if (mail.Timed) first += " · " + Loc.Format("mail.remaining", mail.Days);
         _button.AccessibilityName = Loc.Format("Diplomatic inbox ({0})", count);
+        _button.AccessibilityDescription = first;
         _button.TooltipText = Ui.Tip(hasMail
-            ? $"{Loc.Format("shell.ws.shell.inbox_pending_tip_fmt", count)}\n{Loc.Get("shell.inbox_tooltip")}"
+            ? $"{first}\n{Loc.Format("shell.ws.shell.inbox_pending_tip_fmt", count)}\n{Loc.Get("mail.map_tip")}"
             : Loc.Get("shell.inbox_tooltip"));
-        _button.AddThemeStyleboxOverride("normal", hasMail ? _pending : _idle);
-        _stroke = Ui.Colour(hasMail ? "shell.state.warning" : "shell.brass_hi");
+        _button.AddThemeStyleboxOverride("normal", mail.Urgent ? _urgent : hasMail ? _pending : _idle);
+        _stroke = Ui.Colour(hasMail ? accent : "shell.brass_hi");
         _envelope.QueueRedraw();
         _number.Text = count > 99 ? "99+" : count.ToString(CultureInfo.InvariantCulture);
         _number.AddThemeColorOverride("font_color", Ui.Colour(hasMail ? "shell.ink" : "shell.paper_muted"));
-        _badgeStyle.BgColor = Ui.Colour(hasMail ? "shell.state.warning" : "shell.well");
-        _badgeStyle.BorderColor = Ui.Colour(hasMail ? "shell.brass_hi" : "shell.engrave");
+        _badgeStyle.BgColor = Ui.Colour(hasMail ? accent : "shell.well");
+        _badgeStyle.BorderColor = Ui.Colour(mail.Urgent ? ink : hasMail ? "shell.brass_hi" : "shell.engrave");
     }
 }
 
@@ -125,10 +143,9 @@ internal sealed class ShellInboxBarView
     private VBoxContainer _container;
     private Button _button;
     private InboxButtonFace _face;
-    private int _lastCount = -1;
+    internal InboxNotice Notice { get; private set; }
     private string _lastLang = "";
 
-    public int LastCount => Math.Max(0, _lastCount);
     public bool IsVisible => _container is { Visible: true };
 
     public ShellInboxBarView(ShellContext ctx) => _ctx = ctx;
@@ -156,19 +173,16 @@ internal sealed class ShellInboxBarView
         {
             var was = _container.Visible;
             _container.Visible = false;
-            _lastCount = -1;
+            Notice = default;
             return was;
         }
         var wasHidden = !_container.Visible;
         _container.Visible = true;
-        var hs = _ctx.HudSnapshot is { Version: > 0 } snap && snap.PlayerId >= 0 ? snap : null;
-        var count = _ctx.GetIncomingDiplomaticCount is not null && (_ctx.CanReadCampaignLive?.Invoke() == true || hs is null)
-            ? Math.Max(0, _ctx.GetIncomingDiplomaticCount())
-            : Math.Max(0, hs is not null ? hs.IncomingDiplomaticCount : (_ctx.GetIncomingDiplomaticCount?.Invoke() ?? 0));
-        if (!wasHidden && _lastCount == count && _lastLang == Loc.Language) return false;
-        _lastCount = count;
+        var mail = _ctx.MailNotice(_ctx.HudSnapshot);
+        if (!wasHidden && Notice == mail && _lastLang == Loc.Language) return false;
+        Notice = mail;
         _lastLang = Loc.Language;
-        _face.Show(count);
+        _face.Show(mail);
         return true;
     }
 }

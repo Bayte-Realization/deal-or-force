@@ -33,31 +33,57 @@ internal readonly record struct PlayerLetter(LetterKind Kind, int Id, int From, 
     };
 
     internal int Remaining(int today) => Math.Max(0, Expires - today);
+
+    // A letter in its last two days goes before a longer-running military
+    // request. At the same deadline, the higher-stakes decision stays first.
+    internal int CompareAt(PlayerLetter other, int today)
+    {
+        int remaining = Remaining(today);
+        int theirs = other.Remaining(today);
+        if (remaining != theirs && Math.Min(remaining, theirs) <= InboxNotice.LastDays)
+            return remaining.CompareTo(theirs);
+        return CompareTo(other);
+    }
+}
+
+internal readonly record struct InboxNotice(int Count, PlayerLetter First, int Days)
+{
+    internal const int LastDays = 2;
+    internal bool Timed => Count > 0 && First.Expires != int.MaxValue;
+    internal bool Urgent => Count > 0 && (Timed && Days <= LastDays ||
+        First.Kind is LetterKind.Demand or LetterKind.Intervention or LetterKind.Peace);
 }
 
 /// <summary>One read-only projection for the clock, the list and the background simulation HUD.</summary>
 internal static class PlayerCorrespondence
 {
-    internal static int Read(Campaign c, int seat, List<PlayerLetter> rows = null)
+    internal static int Read(Campaign c, int seat, List<PlayerLetter> rows = null) =>
+        Inspect(c, seat, rows).Count;
+
+    internal static InboxNotice Inspect(Campaign c, int seat, List<PlayerLetter> rows = null)
     {
         rows?.Clear();
-        if (c is null || seat < 0 || c.ObserverMode) return 0;
-        var count = new Collector(rows);
+        if (c is null || seat < 0 || c.ObserverMode) return default;
+        var count = new Collector(rows, c.ElapsedDays);
         count.Offers(c, seat);
         count.Relationships(c, seat);
         count.Assemblies(c, seat);
         count.Decisions(c, seat);
-        return count.Total;
+        return count.Notice;
     }
 
-    // The simulation worker only needs a count. No closures or UI model there.
-    private struct Collector(List<PlayerLetter> output)
+    // The worker needs only the count and the first deadline, with no row
+    // allocations, sort or access to localized strings.
+    private struct Collector(List<PlayerLetter> output, int day)
     {
-        internal int Total { get; private set; }
+        private PlayerLetter _first;
+        private int _total;
+        internal readonly InboxNotice Notice => new(_total, _first, _first.Remaining(day));
 
         private void Add(PlayerLetter item)
         {
-            Total++;
+            if (_total == 0 || item.CompareAt(_first, day) < 0) _first = item;
+            _total++;
             output?.Add(item);
         }
 

@@ -14,6 +14,7 @@ internal sealed class PlayerMailbox
     private readonly HashSet<PlayerLetter> _heard = new();
     private int _notified = -1;
     internal int Revision { get; private set; }
+    internal InboxNotice Notice { get; private set; }
     internal IReadOnlyList<PlayerLetter> Letters => _letters;
 
     internal int Refresh(Campaign c, int seat)
@@ -24,14 +25,25 @@ internal sealed class PlayerMailbox
             _world.SetTarget(c);
             _seat = seat;
         }
-        PlayerCorrespondence.Read(c, seat, _scratch);
-        _scratch.Sort();
+        Notice = PlayerCorrespondence.Inspect(c, seat, _scratch);
+        if (_scratch.Count > 1)
+        {
+            _sort.Day = c.ElapsedDays;
+            _scratch.Sort(_sort);
+        }
         if (!_letters.SequenceEqual(_scratch))
         {
             (_letters, _scratch) = (_scratch, _letters);
             Revision++;
         }
         return _letters.Count;
+    }
+
+    private readonly ByDeadline _sort = new();
+    private sealed class ByDeadline : IComparer<PlayerLetter>
+    {
+        internal int Day;
+        public int Compare(PlayerLetter a, PlayerLetter b) => a.CompareAt(b, Day);
     }
 
     // One sound per delivery, even if a different letter disappeared in the
@@ -52,6 +64,7 @@ internal sealed class PlayerMailbox
     internal void Reset()
     {
         _seat = _notified = -1;
+        Notice = default;
         _letters.Clear();
         _heard.Clear();
         Revision++;

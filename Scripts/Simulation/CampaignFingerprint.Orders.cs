@@ -13,7 +13,7 @@ public static partial class CampaignFingerprint
     public static ulong ForNetwork(Campaign campaign)
     {
         if (campaign is null) return 0;
-        var hash = Of(campaign);
+        var hash = WorldHash(campaign, longCampaignClock: true, parties: true, liveOrders: true);
         MixSites(campaign, ref hash);
         MixTraining(campaign, ref hash);
         MixWarCalls(campaign, ref hash);

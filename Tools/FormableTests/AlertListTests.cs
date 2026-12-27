@@ -428,8 +428,8 @@ static class AlertListTests
         Check(!Source("Scripts/ui/StrategicHudUI.cs").Contains("\"OpenDiplomaticInbox\"") && !Source("Scripts/ui/DealInboxUI.cs").Contains("_dealInboxHudButton"),
             "the report's own \"Diplomatic inbox (N)\" button is gone");
         var plate = Source("Scripts/ui/DatePlateUI.cs");
-        Check(plate.Contains("ActionButton(\"Deals\", OpenDealInbox") && Source("Scripts/ui/DealInboxUI.cs").Contains("RefreshDatePlateDeals(count);"),
-            "the date plate's \"Deals (N)\" chip is the one way to the inbox while offers wait");
+        Check(plate.Contains("ActionButton(\"Deals\", OpenDealInbox") && Source("Scripts/ui/DealInboxUI.cs").Contains("RefreshDatePlateDeals(inbox);"),
+            "the date plate links to the inbox and receives the same count and deadline");
         var probe = Source("Tools/ExportVerification/CampaignAlertsVerification.cs");
         Check(!probe.Contains("\"CampaignAlertGroupMust\"") && !probe.Contains("\"CampaignIcon_") && probe.Contains("\"CampaignAlertRow_*\""),
             "the release probe checks the list, not the strip it replaced");

@@ -503,7 +503,7 @@ internal sealed partial class ShellAlertColumnView
 
         var hc = new HashCode();
         hc.Add(player?.Id ?? -1); hc.Add(isObs); hc.Add(_outlinerOpen); hc.Add(Loc.Language);
-        hc.Add(_profile?.Compact ?? false); hc.Add(_profile?.TouchMode ?? false); hc.Add(_inboxBar.LastCount);
+        hc.Add(_profile?.Compact ?? false); hc.Add(_profile?.TouchMode ?? false); hc.Add(_inboxBar.Notice);
         HashMatters(snap, ref hc);
         hc.Add(snap.OutlinerGroups.Count);
         for (var gi = 0; gi < snap.OutlinerGroups.Count; gi++)
@@ -536,7 +536,7 @@ internal sealed partial class ShellAlertColumnView
     {
         var movCount = isObs ? ObserverUiRules.ObservedLandlessMovements(world).Count : 0;
         var promptHash = HashCode.Combine(
-            HashCode.Combine(player?.Id ?? -1, isObs, _outlinerOpen, nextHints, Loc.Language, _profile?.Compact ?? false, _profile?.TouchMode ?? false, _inboxBar.LastCount),
+            HashCode.Combine(player?.Id ?? -1, isObs, _outlinerOpen, nextHints, Loc.Language, _profile?.Compact ?? false, _profile?.TouchMode ?? false, _inboxBar.Notice),
             HashCode.Combine(world.ElapsedDays, world.WarRevision, world.PendingEvents.Count, _viewedAlerts.Count, _localMutationRev));
         var preHash = HashCode.Combine(promptHash, world.MapRevision, world.Armies.Count, movCount, world.StrategicRevision);
         if (!inboxChanged && _hasPreSnapHash && _lastPreSnapHash == preHash) return false;

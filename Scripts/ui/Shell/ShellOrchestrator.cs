@@ -35,7 +35,7 @@ internal sealed class ShellOrchestrator
     private int _refreshStrategicRevision = int.MinValue;
     private int _refreshPlayerId = int.MinValue;
     private int _refreshObservedId = int.MinValue;
-    private int _refreshIncomingDeals = -1;
+    private InboxNotice _lastMail;
     private bool _refreshObserverMode;
     private ulong _lastHeavyRefreshMsec;
     private ulong _lastResourceRefreshMsec;
@@ -131,7 +131,7 @@ internal sealed class ShellOrchestrator
         _refreshStrategicRevision = int.MinValue;
         _refreshPlayerId = int.MinValue;
         _refreshObservedId = int.MinValue;
-        _refreshIncomingDeals = -1;
+        _lastMail = default;
         _refreshObserverMode = false;
         _lastHeavyRefreshMsec = 0;
         _lastResourceRefreshMsec = 0;
@@ -262,13 +262,11 @@ internal sealed class ShellOrchestrator
         var nowMsec = Time.GetTicksMsec();
         var fastForward = !isPaused && speed >= 4;
         var fastHigh = !isPaused && speed >= 7;
-        var liveDeals = Context.CanReadCampaignLive?.Invoke() == true && Context.GetIncomingDiplomaticCount is not null
-            ? Math.Max(0, Context.GetIncomingDiplomaticCount())
-            : (hud?.IncomingDiplomaticCount ?? (Context.GetIncomingDiplomaticCount?.Invoke() ?? 0));
-        var inboxChanged = _refreshIncomingDeals != liveDeals;
+        var mail = Context.MailNotice(hud);
+        var inboxChanged = _lastMail != mail;
         if (inboxChanged)
         {
-            _refreshIncomingDeals = liveDeals;
+            _lastMail = mail;
             _pendingHeavy |= PendingView.Alerts | PendingView.Strip | PendingView.WorkPanel;
         }
         var minIntervalMsec = (ulong)(_isMobileRuntime ? 350 : fastHigh ? (int)CampaignHudThrottle.FastSpeedHeavyGapMs : fastForward ? 150 : 220);

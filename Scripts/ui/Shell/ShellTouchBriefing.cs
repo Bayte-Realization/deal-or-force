@@ -180,7 +180,7 @@ internal sealed partial class ShellAlertColumnView
             _ => "shell.paper"
         }));
         _briefingMail.Visible = !observing;
-        _briefingMailFace.Show(observing ? 0 : _inboxBar.LastCount);
+        _briefingMailFace.Show(observing ? default : _inboxBar.Notice);
     }
 
     private string BriefingCaption(ShellAlertEntry top, string lead)
