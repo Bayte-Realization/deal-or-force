@@ -9,21 +9,4 @@ mod settlement;
 
 const MIN_ORDER: f32 = 0.0001;
 
-fn valid_slice<T>(ptr: *const T, count: i32) -> bool {
-    count > 0
-        && !ptr.is_null()
-        && ptr.is_aligned()
-        && count as usize <= isize::MAX as usize / std::mem::size_of::<T>()
-        && (ptr as usize)
-            .checked_add(count as usize * size_of::<T>())
-            .is_some()
-}
-
-// Use only after validating both lengths. Even different buffer types may
-// refer to overlapping bytes of a pooled host allocation.
-fn overlaps<A, B>(a: *const A, n: i32, b: *const B, m: i32) -> bool {
-    let begin_a = a as usize;
-    let begin_b = b as usize;
-    begin_a < begin_b + m as usize * size_of::<B>()
-        && begin_b < begin_a + n as usize * size_of::<A>()
-}
+use crate::buffers::{overlaps, valid_slice};

@@ -2,6 +2,7 @@
 mod ai_diplomacy;
 mod brain_drain;
 mod breakout;
+mod buffers;
 mod logistics;
 mod movement_people;
 mod equipment;

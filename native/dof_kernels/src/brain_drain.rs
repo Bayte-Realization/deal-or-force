@@ -345,6 +345,24 @@ pub struct Frame {
     rules: Rules,
 }
 
+impl Frame {
+    fn separate_buffers(&self) -> Option<bool> {
+        use crate::buffers::{separate, Span};
+        let writes = [
+            Span::of(self.origins, self.origin_count)?,
+            Span::of(self.regions, self.region_count)?,
+        ];
+        let reads = [
+            Span::of(self, 1)?,
+            Span::of(self.hosts, self.host_count)?,
+            Span::of(self.links, self.link_count)?,
+            Span::of(self.peoples, self.people_count)?,
+            Span::of(self.trades, self.trade_count)?,
+        ];
+        Some(separate(&writes, &reads))
+    }
+}
+
 /// Return the number of source countries reviewed. A negative result
 /// invalidates the entire forecast, including any earlier region writes.
 ///
@@ -354,16 +372,11 @@ pub struct Frame {
 /// this call returns. No world reference is shared or retained.
 #[no_mangle]
 pub unsafe extern "C" fn dof_brain_drain_v1(frame: *const Frame) -> i32 {
-    // SAFETY: the caller guarantees a readable frame or a null pointer.
-    let Some(f) = (unsafe { frame.as_ref() }) else {
+    if !crate::buffers::valid_slice(frame, 1) {
         return -1;
-    };
-    if f.origins.is_null()
-        || f.regions.is_null()
-        || f.hosts.is_null()
-        || f.links.is_null()
-        || (f.peoples.is_null() && f.people_count != 0)
-        || (f.trades.is_null() && f.trade_count != 0)
+    }
+    let f = unsafe { &*frame };
+    if !f.separate_buffers().unwrap_or(false)
         || !(0..=f.link_count).contains(&f.trade_count)
         || !(1..=65536).contains(&f.origin_count)
         || !(1..=65536).contains(&f.host_count)
