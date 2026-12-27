@@ -29,6 +29,4 @@ internal sealed class DiplomacyRow
     internal DiplomacyRowFit LastFit;
 }
 
-internal readonly record struct DiplomacyTextFit(string Text, float Width, int FontSize);
-internal readonly record struct DiplomacyRowFit(DiplomacyTextFit Name, DiplomacyTextFit Identity,
-    DiplomacyTextFit Stance, float MinimumHeight);
+internal readonly record struct DiplomacyRowFit(float Name, float Identity, float Stance, float Opinion, float MinimumHeight);

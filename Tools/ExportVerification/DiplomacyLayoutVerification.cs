@@ -33,7 +33,8 @@ public partial class ExportVerification
                     var aligned = identity.GetGlobalRect().End.Y <= bottom - 1 &&
                         name.GetGlobalRect().End.Y <= identity.GetGlobalRect().Position.Y + .5f;
                     if (!aligned)
-                        GD.Print($"DIPLOMACY_ROW {language} {size.X} {name.Text} row={row.GetGlobalRect()} name={name.GetGlobalRect()} identity={identity.GetGlobalRect()}");
+                        GD.Print($"DIPLOMACY_ROW {language} {size.X} {name.Text} row={row.GetGlobalRect()} name={name.GetGlobalRect()} identity={identity.GetGlobalRect()}" +
+                            $" min={row.CustomMinimumSize.Y}/{name.CustomMinimumSize.Y}/{identity.CustomMinimumSize.Y} lines={name.GetLineCount()}/{identity.GetLineCount()}");
                     fits &= aligned;
                     var needed = identity.GetLineHeight() * Math.Max(1, identity.GetLineCount()) +
                         identity.GetThemeConstant("line_spacing") * Math.Max(0, identity.GetLineCount() - 1);

@@ -51,12 +51,18 @@ internal static class DiplomacyListController
         return false;
     }
 
-    public static float ReserveWrappedLabelLines(Label label)
+    private static float WrappedHeight(Label label)
     {
         var lines = label.Size.X < 40f ? 1 : Math.Max(1, label.GetLineCount());
         if (label.MaxLinesVisible > 0) lines = Math.Min(lines, label.MaxLinesVisible);
-        var height = Mathf.Ceil(Math.Max(14f, label.GetLineHeight()) * lines +
+        return Mathf.Ceil(Math.Max(14f, label.GetLineHeight()) * lines +
             label.GetThemeConstant("line_spacing") * (lines - 1) + 2);
+    }
+
+    public static float ReserveWrappedLabelLines(Label label) => ReserveHeight(label, WrappedHeight(label));
+
+    private static float ReserveHeight(Label label, float height)
+    {
         if (MathF.Abs(label.CustomMinimumSize.Y - height) > .5f)
             label.CustomMinimumSize = new Vector2(label.CustomMinimumSize.X, height);
         return height;
@@ -70,9 +76,6 @@ internal static class DiplomacyListController
         row.Stance.Resized += Resize;
     }
 
-    private static DiplomacyTextFit TextFit(Label label) =>
-        new(label.Text, label.Size.X, label.GetThemeFontSize("font_size"));
-
     public static void FitDiplomacyName(DiplomacyRow row)
     {
         if (row?.Name is null || row.Identity is null || row.Select is null) return;
@@ -80,14 +83,16 @@ internal static class DiplomacyListController
         // Never feed an earlier layout's height back as the new minimum.
         if (row.Name.Size.X < 40 || row.Identity.Size.X < 40) return;
         var standing = row.Stance?.GetParent() is Control { Visible: true };
-        var shape = new DiplomacyRowFit(TextFit(row.Name), TextFit(row.Identity),
-            standing ? TextFit(row.Stance) : default, row.MinimumHeight);
+        // A newly bound Label can get its true line count a frame after
+        // its width and text were assigned. Compare the measured heights.
+        var shape = new DiplomacyRowFit(WrappedHeight(row.Name), WrappedHeight(row.Identity),
+            standing ? WrappedHeight(row.Stance) : 0f, standing ? row.Opinion.GetCombinedMinimumSize().Y : 0f,
+            row.MinimumHeight);
         if (row.LastFit == shape) return;
         row.LastFit = shape;
-        var name = ReserveWrappedLabelLines(row.Name);
-        var identity = ReserveWrappedLabelLines(row.Identity);
-        var relationship = standing
-            ? Math.Max(ReserveWrappedLabelLines(row.Stance), row.Opinion.GetCombinedMinimumSize().Y) : 0f;
+        var name = ReserveHeight(row.Name, shape.Name);
+        var identity = ReserveHeight(row.Identity, shape.Identity);
+        var relationship = standing ? Math.Max(ReserveHeight(row.Stance, shape.Stance), shape.Opinion) : 0f;
         var height = row.Identity.GetParent() is HBoxContainer
             ? Math.Max(Math.Max(name, identity), relationship)
             : name + identity + relationship;
