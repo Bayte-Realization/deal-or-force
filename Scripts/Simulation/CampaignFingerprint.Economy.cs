@@ -77,6 +77,15 @@ public static partial class CampaignFingerprint
 
     private static void MixLandArrangementsAndLeases(Campaign campaign, ref ulong hash)
     {
+        foreach (var item in campaign.PendingEvents)
+            if (item.Court is { } court)
+            {
+                MixCourt(ref hash, court);
+                Mix(ref hash, item.Id); Mix(ref hash, item.NationId); MixText(ref hash, item.EraEventId);
+                Mix(ref hash, item.CreatedDay); Mix(ref hash, item.ExpiresDay);
+            }
+        foreach (var appointment in campaign.ScheduledEvents)
+            if (appointment.Court is { } hearing) MixCourt(ref hash, hearing);
         // Leases and troops in without a war, and the offers of leases on a player's desk.
         if (campaign.LandArrangements.Count > 0 || campaign.NextLandArrangementId != 1)
         {
@@ -103,6 +112,15 @@ public static partial class CampaignFingerprint
                 Mix(ref hash, -106);
             }
         }
+    }
+
+    private static void MixCourt(ref ulong hash, PortCourtCase court)
+    {
+        MixText(ref hash, "port_court");
+        Mix(ref hash, court.LeaseId); Mix(ref hash, court.Region); Mix(ref hash, court.OwnerId); Mix(ref hash, court.HolderId);
+        Mix(ref hash, court.StartDay); Mix(ref hash, court.EndDay); MixText(ref hash, court.Era);
+        Mix(ref hash, court.Hearing ? 1 : 0); Mix(ref hash, court.Arrears ? 1 : 0);
+        Mix(ref hash, court.PaidOption); MixFloat(ref hash, court.Fee); MixFloat(ref hash, court.Weeks);
     }
 
     private static void MixDealOffersAndAssistance(Campaign campaign, ref ulong hash)

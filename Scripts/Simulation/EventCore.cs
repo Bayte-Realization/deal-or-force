@@ -82,6 +82,7 @@ public sealed class CampaignEventOption
 
 public sealed class CampaignEventDefinition
 {
+    internal PortCourtRule PortCourt { get; set; }
     public string Id { get; init; } = "";
     public string Title { get; init; } = "";
     public string Description { get; init; } = "";
@@ -719,6 +720,7 @@ public static class EventCatalog
                 continue;
             }
 
+            if (!PortCourtRule.Read(definition, value, errors)) continue;
             yield return (entry.Name, definition, false);
         }
     }
@@ -726,6 +728,9 @@ public static class EventCatalog
 
 public sealed class PendingCampaignEvent
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PortCourtCase Court;
+    internal int JournalOwner => Court?.OwnerId ?? NationId;
     public int Id;
     public int NationId;
     // Keep the original decision rule available if control changes after a save.
@@ -820,6 +825,7 @@ public static class EventSystem
             for (var i = 0; i < snapshot.Count; i++)
             {
                 var item = snapshot[i];
+                if (item.Court is not null && PortCourt.CloseIfInvalid(campaign, item)) continue;
                 var country = campaign.NationById(item.NationId);
                 if (!watching && (country is null || (country.IsHuman &&
                     !(Delegation.Holds(country, Delegation.Cabinet) && IsCabinetBusiness(item))))) continue;
@@ -884,10 +890,11 @@ public static class EventSystem
     // Both the regular draw and due chapters use the country's own decision
     // rules. The caller has checked eligibility and the active era.
     internal static PendingCampaignEvent RaiseEraChoice(Campaign campaign, Nation nation, CampaignEventDefinition choice,
-        ScheduledCampaignEvent booking = null)
+        ScheduledCampaignEvent booking = null, PortCourtCase court = null)
     {
-        if (campaign.IsRetired(nation) || nation.EventMemory.ContainsKey(choice.Id)) return null;
-        var pending = RaiseDefinition(campaign, nation.Id, choice);
+        court ??= booking?.Court;
+        if (campaign.IsRetired(nation) || court is not { Hearing: true } && nation.EventMemory.ContainsKey(choice.Id)) return null;
+        var pending = RaiseDefinition(campaign, nation.Id, choice, court);
         if (pending is null) return null;
         if (choice.DecisionDays > 0) pending.ExpiresDay = campaign.ElapsedDays + choice.DecisionDays;
         if (booking is not null) campaign.DeferredDecisions.Due(campaign, booking, nation, choice, pending);
@@ -911,7 +918,7 @@ public static class EventSystem
         return true;
     }
 
-    private static CampaignEventDefinition PendingEraChoice(Nation nation, PendingCampaignEvent item)
+    internal static CampaignEventDefinition PendingEraChoice(Nation nation, PendingCampaignEvent item)
     {
         if (nation is null) return null;
         // A changed mod must not apply a rule to a different list of answers.
@@ -981,6 +988,7 @@ public static class EventSystem
     private static void ResolveChoice(Campaign campaign, PendingCampaignEvent item, int optionIndex, bool expired)
     {
         if (!campaign.PendingEvents.Contains(item) || item.Options.Length == 0) return;
+        if (item.Court is not null && !PortCourt.Authorize(campaign, item, optionIndex)) return;
         optionIndex = M.Clamp(optionIndex, 0, item.Options.Length - 1);
         var option = item.Options[optionIndex];
         var nation = campaign.NationById(item.NationId);
@@ -1048,7 +1056,9 @@ public static class EventSystem
         // An era story may opt in to a domestic record of the answer. Preserve the
         // text the player actually saw, with no names or hints from the next chapter.
         ChronicleEntry answer = null;
-        if (!string.IsNullOrEmpty(item.EraEventId) &&
+        if (item.Court is { Hearing: true } hearing)
+            PortCourt.Record(campaign, hearing, option.Title);
+        else if (!string.IsNullOrEmpty(item.EraEventId) &&
             PendingEraChoice(nation, item) is { Record: true, ChronicleKind: "era_choice" })
         {
             campaign.Chronicle.Record(campaign, "era_choice", nation.Id, subject: item.Title,
@@ -1069,17 +1079,25 @@ public static class EventSystem
     /// Put this event in front of the country now, whatever its weight: a chain's next chapter, or the event
     /// editor's "try it now". Not added when the country already has one waiting; null then.
     /// </summary>
-    public static PendingCampaignEvent RaiseDefinition(Campaign campaign, int nationId, CampaignEventDefinition definition)
+    public static PendingCampaignEvent RaiseDefinition(Campaign campaign, int nationId, CampaignEventDefinition definition) =>
+        RaiseDefinition(campaign, nationId, definition, null);
+
+    private static PendingCampaignEvent RaiseDefinition(Campaign campaign, int nationId, CampaignEventDefinition definition,
+        PortCourtCase court)
     {
         if (campaign is null || definition is null || definition.Options.Length == 0) return null;
+        // A console, unrelated chain or event preview cannot invent a lease or the other country's consent.
+        if ((definition.PortCourt is null) != (court is null)) return null;
         var nation = campaign.NationById(nationId);
         if (nation is null || HasPendingForNation(campaign.PendingEvents, nationId)) return null;
         nation.EventMemory[definition.Id] = campaign.ElapsedDays;
         var id = campaign.ElapsedDays * 1000 + nationId;
+        if (court is not null) id = court.OrderId(id);
         while (campaign.PendingEvents.Exists(item => item.Id == id)) id = AdvanceEventId(id);
         var created = new PendingCampaignEvent
         {
             Id = id,
+            Court = court,
             NationId = nationId,
             EraEventId = definition.Era.Length > 0 ? definition.Id : null,
             Title = definition.Title,

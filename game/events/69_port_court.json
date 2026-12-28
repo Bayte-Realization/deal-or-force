@@ -1,0 +1,159 @@
+{
+  "era_imperialism_port_court": {
+    "era": "imperialism",
+    "title": "Two laws in one harbour",
+    "description": "Our watch detained a captain who ordered the harbour boom cut to tow a burning lighter out to sea. The harbour master ordered him to wait. The tenant’s consul says the captain obeyed a distress signal. Which court should hear the case?",
+    "picture": "sea_lanes",
+    "weight": 0,
+    "chronicle": "era_choice",
+    "decision_days": 14,
+    "port_court": {
+      "party": "owner",
+      "paid_option": 2,
+      "weeks": 1
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_weekly_balance": 0
+    },
+    "ai_alternatives": [
+      {
+        "option": 2,
+        "when": {
+          "min_weekly_balance": 0.001,
+          "min_stability": 0.65
+        }
+      }
+    ],
+    "options": [
+      {
+        "title": "Keep the trial in the port",
+        "consequence": "The watch will testify in public. The governor has to defend the order to wait.",
+        "effects": {
+          "political_points": -1,
+          "stability": 0.003
+        },
+        "next": "era_imperialism_port_watch",
+        "next_days": 21
+      },
+      {
+        "title": "Send the logbook to the consul",
+        "consequence": "The consul may hear the case while the lease is in force. The governor avoids a hearing, but the porters protest.",
+        "effects": {
+          "political_points": 1,
+          "stability": -0.003
+        },
+        "next": "era_imperialism_port_consul",
+        "next_days": 21
+      },
+      {
+        "title": "Propose a joint bench",
+        "consequence": "Each side pays for a judge only if both agree at the hearing and both can pay. A joint ruling improves relations. Otherwise the port keeps the case.",
+        "next": "era_imperialism_port_bench",
+        "next_days": 21
+      }
+    ]
+  },
+  "era_imperialism_port_watch": {
+    "era": "imperialism",
+    "title": "The watchman on the mole",
+    "description": "The port court has summoned our watchman. He saw the flames from the mole and gave the distress signal himself. The captain faces a penalty for damaging the boom.",
+    "picture": "sea_lanes",
+    "weight": 0,
+    "chronicle": "era_choice",
+    "decision_days": 14,
+    "port_court": {
+      "party": "holder"
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_political_points": 1
+    },
+    "options": [
+      {
+        "title": "Let the watchman testify",
+        "consequence": "The court hears how the captain saved the crew and waives the penalty. Our consul has to explain the conflicting orders.",
+        "effects": {
+          "political_points": -1,
+          "stability": 0.003
+        }
+      },
+      {
+        "title": "Publish a formal protest",
+        "consequence": "The consul wins support at home. The port court reprimands the captain without hearing the watchman.",
+        "effects": {
+          "political_points": 1,
+          "stability": -0.002
+        }
+      }
+    ]
+  },
+  "era_imperialism_port_consul": {
+    "era": "imperialism",
+    "title": "A page darkened by smoke",
+    "description": "The port has sent us the logbook. Under the soot the consul makes out two entries in the same hand. The captain recorded the distress signal before the order to wait.",
+    "picture": "sea_lanes",
+    "weight": 0,
+    "chronicle": "era_choice",
+    "decision_days": 14,
+    "port_court": {
+      "party": "holder"
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_stability": 0.6
+    },
+    "options": [
+      {
+        "title": "Acquit the captain at the consulate",
+        "consequence": "Our sailors welcome the verdict. The governor objects to the consul dismissing the order without hearing the harbour master.",
+        "effects": {
+          "stability": 0.003,
+          "prestige": -0.2
+        }
+      },
+      {
+        "title": "Return the logbook for a public hearing",
+        "consequence": "The captain will face a local judge with the logbook in evidence. Our consul earns a reputation for fair dealing.",
+        "effects": {
+          "prestige": 0.3,
+          "political_points": -1
+        }
+      }
+    ]
+  },
+  "era_imperialism_port_bench": {
+    "era": "imperialism",
+    "title": "Two judges and a tide table",
+    "description": "The owner offers to seat one of our judges beside a local magistrate. The pilot has brought a tide table. By the time the harbour master sent his order, the current was already carrying the fire towards the warehouses.",
+    "picture": "sea_lanes",
+    "weight": 0,
+    "chronicle": "era_choice",
+    "decision_days": 14,
+    "port_court": {
+      "party": "holder",
+      "paid_option": 0,
+      "weeks": 1
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Seat both judges and clear the captain",
+        "consequence": "Both treasuries pay once. The two judges agree on a distress signal and relations improve. If either treasury falls short, the port keeps the case and neither pays.",
+        "effects": {
+          "stability": 0.004
+        }
+      },
+      {
+        "title": "Send the pilot to the port court",
+        "consequence": "There is no joint bill. The pilot gives evidence. Our consul has to explain the refusal to the crew.",
+        "effects": {
+          "political_points": -1
+        }
+      }
+    ]
+  }
+}

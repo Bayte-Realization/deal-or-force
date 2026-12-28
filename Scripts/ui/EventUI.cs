@@ -269,7 +269,7 @@ public partial class DealOrForceGame
                 {
                     var option = pending.Options[i];
                     var (button, summary) = _eventChoiceViews[i];
-                    summary.Text = EventChoiceSummary(campaign, player, option);
+                    summary.Text = EventChoiceSummary(campaign, player, option, pending, i);
                     summary.Visible = summary.Text.Length > 0;
                     SetEventChoiceName(button, option, summary.Text);
                     button.TooltipText = Ui.Tip(OptionTooltip(campaign, player, option));
@@ -296,7 +296,7 @@ public partial class DealOrForceGame
             // window stayed English in a Russian game - while the tooltips beneath the buttons
             // were translated, because Ui.Tip does its own lookup.
             _eventTitle.Text = Loc.Get(pending.Title);
-            _eventDescription.Text = Loc.Get(pending.Description);
+            _eventDescription.Text = PortCourt.Article(campaign, pending);
             var source = EventCatalog.Find(pending.EraEventId);
             SetEventPicture(source ?? EventCatalog.All.FirstOrDefault(d => d.Title == pending.Title));
             _eventPrint.Present(DispatchPrintStyle.OriginalEra(campaign, pending.CreatedDay, source?.Era),
@@ -314,7 +314,7 @@ public partial class DealOrForceGame
             {
                 var captured = index;
                 var option = pending.Options[index];
-                var summary = EventChoiceSummary(campaign, player, option);
+                var summary = EventChoiceSummary(campaign, player, option, pending, index);
                 var button = ActionButton(option.Title, () => ResolveShownEvent(captured), 0, choiceHeight, index == 0);
                 button.Name = $"EventChoice{index}";
                 button.ClipContents = true;
@@ -523,9 +523,12 @@ public partial class DealOrForceGame
     /// prose first, and under it every number the choice moves, in the one format every
     /// tooltip in the game now uses.
     /// </summary>
-    private static string EventChoiceSummary(Campaign campaign, Nation player, CampaignEventOption option)
+    private static string EventChoiceSummary(Campaign campaign, Nation player, CampaignEventOption option,
+        PendingCampaignEvent pending, int index)
     {
         var effects = ScriptedEffects.InlineSummary(campaign, player, option.Effect, option.Modifiers);
+        if (pending.Court is { } court && index == court.PaidOption)
+            effects = court.Price() + (effects.Length > 0 ? " · " + effects : "");
         if (option.NextDays <= 0 || string.IsNullOrEmpty(option.Next)) return effects;
         var later = EventFollowUpText(campaign, option, compact: true);
         return string.IsNullOrEmpty(effects) ? later : effects + " · " + later;

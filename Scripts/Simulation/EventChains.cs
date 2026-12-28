@@ -7,6 +7,9 @@ namespace DealOrForce.Simulation;
 /// <summary>A chapter of an event chain waiting for its day: which country, which event, from which day.</summary>
 public sealed class ScheduledCampaignEvent
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PortCourtCase Court;
+    internal int JournalOwner => Court?.OwnerId ?? NationId;
     public int NationId;
     public string EventId = "";
     public int Day;
@@ -45,8 +48,10 @@ public static class EventChains
             DiagnosticLogs.Write("errors", $"EVENT_CHAIN_MISSING {eventId} for {nation.Tag}");
             return;
         }
-        if (definition.Era.Length > 0 && (nation.EventMemory.ContainsKey(definition.Id) ||
-            campaign.ScheduledEvents.Exists(s => s.NationId == nation.Id && s.EventId == definition.Id))) return;
+        var hearing = previous?.Court?.Refer(definition);
+        if ((definition.PortCourt is null) != (hearing is null)) return;
+        if (hearing is null && definition.Era.Length > 0 && (nation.EventMemory.ContainsKey(definition.Id) ||
+            campaign.ScheduledEvents.Exists(s => s.Court is null && s.NationId == nation.Id && s.EventId == definition.Id))) return;
         var played = campaign.HumanSeats.Contains(nation.Id) && !campaign.NobodyPlays;
         // An automatic decision must not recursively follow a long chain of zero-day chapters.
         if (definition.Era.Length > 0 && Delegation.Holds(nation, Delegation.Cabinet)) played = false;
@@ -65,7 +70,8 @@ public static class EventChains
         }
         var scheduled = new ScheduledCampaignEvent
         {
-            NationId = nation.Id, EventId = definition.Id, Day = campaign.ElapsedDays + Math.Max(days, 1)
+            Court = hearing, NationId = hearing?.HolderId ?? nation.Id,
+            EventId = definition.Id, Day = campaign.ElapsedDays + Math.Max(days, 1)
         };
         campaign.ScheduledEvents.Add(scheduled);
         if (answer is not null) campaign.DeferredDecisions.Schedule(campaign, nation, answer, scheduled);
@@ -80,6 +86,7 @@ public static class EventChains
         {
             var nation = campaign.NationById(item.NationId);
             var definition = EventCatalog.Find(item.EventId);
+            if (item.Court is not null && PortCourt.CloseIfInvalid(campaign, item, definition)) continue;
             if (nation is null || definition is null)
             {
                 campaign.ScheduledEvents.Remove(item);

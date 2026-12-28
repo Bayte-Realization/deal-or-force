@@ -17,7 +17,7 @@ internal sealed record DecisionNote(long Sequence, int Owner, int Day, GameDate 
     public int Ahead { get; init; }
     public int BusyDay { get; init; }
     internal bool IsBooking(ScheduledCampaignEvent item) =>
-        item.NationId == Owner && item.Day == Due && item.EventId == Next;
+        item.JournalOwner == Owner && item.Day == Due && item.EventId == Next;
 
     internal bool Scheduled => State is FollowUpState.Waiting or FollowUpState.Busy;
     internal bool Closed => !Scheduled && State != FollowUpState.Delivered;
@@ -41,7 +41,7 @@ internal sealed class DeferredDecisions
     internal void Schedule(Campaign world, Nation nation, ChronicleEntry answer, ScheduledCampaignEvent item)
     {
         if (answer is not { Kind: "era_choice", Public: false } || !world.IsHumanControlled(nation) ||
-            answer.ActorId != item.NationId || item.Day <= answer.Day) return;
+            answer.ActorId != item.JournalOwner || item.Day <= answer.Day) return;
         var heldLand = !nation.Landless && world.ProvinceMap is not null && world.HasOwnedLand(nation);
         var row = new DecisionNote(answer.Sequence, nation.Id, answer.Day, answer.Date, answer.Subject, answer.Place,
             item.Day, item.EventId, heldLand, FollowUpState.Waiting, answer.Day, Era: world.HistoricalEra?.Id ?? "");
@@ -65,9 +65,10 @@ internal sealed class DeferredDecisions
     }
 
     internal void Due(Campaign world, ScheduledCampaignEvent item, Nation country,
-        CampaignEventDefinition definition, PendingCampaignEvent raised, bool busy = false)
+        CampaignEventDefinition definition, PendingCampaignEvent raised, bool busy = false, string result = "")
     {
-        if (!_books.TryGetValue(item.NationId, out var book)) return;
+        if (!_books.TryGetValue(item.JournalOwner, out var book)) return;
+        if (item.Court is not null) country = world.NationById(item.JournalOwner);
         var day = world.ElapsedDays;
         int index = -1;
         for (int i = 0; i < book.Count; i++)
@@ -87,7 +88,7 @@ internal sealed class DeferredDecisions
         if (index < 0) return;
         var row = book[index];
         book[index] = raised is null
-            ? row.Close(ClosedReason(world, row, country, definition), day)
+            ? row.Close(ClosedReason(world, row, country, definition), day, result)
             : row with { State = FollowUpState.Delivered, ChangedDay = day, PendingId = raised.Id };
     }
 
@@ -108,18 +109,23 @@ internal sealed class DeferredDecisions
 
     internal void Answered(Campaign world, PendingCampaignEvent pending, CampaignEventOption answer, bool expired)
     {
-        if (!_books.TryGetValue(pending.NationId, out var book)) return;
+        CloseReply(world, pending, expired ? FollowUpState.Expired : FollowUpState.Answered, answer.Title);
+    }
+
+    internal void CloseReply(Campaign world, PendingCampaignEvent pending, FollowUpState state, string reply)
+    {
+        if (!_books.TryGetValue(pending.JournalOwner, out var book)) return;
         for (int i = 0; i < book.Count; i++)
         {
             var row = book[i];
             if (!Matches(row, pending)) continue;
-            book[i] = row.Close(expired ? FollowUpState.Expired : FollowUpState.Answered, world.ElapsedDays, answer.Title);
+            book[i] = row.Close(state, world.ElapsedDays, reply);
             return;
         }
     }
 
     private static bool Matches(DecisionNote row, PendingCampaignEvent item) =>
-        row.State == FollowUpState.Delivered && row.Owner == item.NationId && row.PendingId == item.Id &&
+        row.State == FollowUpState.Delivered && row.Owner == item.JournalOwner && row.PendingId == item.Id &&
         row.ChangedDay == item.CreatedDay && (string.IsNullOrEmpty(item.EraEventId) || item.EraEventId == row.Next);
 
     internal IEnumerable<DecisionNote> Read(Campaign world, Nation country)

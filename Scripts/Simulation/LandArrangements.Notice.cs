@@ -18,7 +18,7 @@ public static partial class LandArrangementSystem
     public static string ExitPreview(Campaign c, LandArrangement a, string action, ScenarioState region)
     {
         if (a is not { Kind: Lease }) return "";
-        return action switch
+        var preview = action switch
         {
             "end_lease" => OwnerNotice(c),
             "withdraw" => Loc.Format("lease.exit_now", c.NationById(a.OwnerId)?.DisplayName ?? "?"),
@@ -26,6 +26,7 @@ public static partial class LandArrangementSystem
             "send_troops" when a.Regions.Count > 1 => Loc.Format("lease.exit_split", region.DisplayName),
             _ => ""
         };
+        return PortCourt.AffectedByExit(c, a, action) ? preview + " " + Loc.Get("port_court.exit") : preview;
     }
 
     private static string OwnerNotice(Campaign c)

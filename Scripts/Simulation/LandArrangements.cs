@@ -189,7 +189,7 @@ public static partial class LandArrangementSystem
         return System.Runtime.InteropServices.CollectionsMarshal.AsSpan(land);
     }
 
-    private static bool AtWar(Campaign c, int a, int b) =>
+    internal static bool AtWar(Campaign c, int a, int b) =>
         CampaignDiplomacy.Peek(c, a, b)?.Stance == DiplomaticStance.AtWar ||
         CampaignDiplomacy.AtWar(c, a, b);
 
@@ -383,6 +383,8 @@ public static partial class LandArrangementSystem
             ReviewTerm(c, lease, owner, holder);
         // The daily pass enforces the same deadline between rent days.
         if (DepartureDue(c, lease)) ResolveDeparture(c, lease, owner, holder);
+        else if (lease.LeavingOnDay < 0 && c.HistoricalEra is not null)
+            PortCourt.Consider(c, lease, owner, holder);
     }
 
     // True while the term can still be renewed, including during tolerable arrears.

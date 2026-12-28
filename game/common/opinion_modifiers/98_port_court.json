@@ -1,0 +1,9 @@
+{
+  "joint_port_court": {
+    "name": "A joint ruling in the harbour",
+    "opinion": 8,
+    "days": 730,
+    "decays": true,
+    "max_stacks": 1
+  }
+}

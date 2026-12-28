@@ -8,8 +8,10 @@ internal static class DecisionNoteText
 {
     internal static AgendaWorkspace.Entry Describe(Campaign world, DecisionNote note)
     {
+        var abroad = note.State == FollowUpState.Delivered && world.PendingEvents.Exists(p =>
+            p.Court is { Hearing: true } && p.Id == note.PendingId && p.JournalOwner == note.Owner);
         var state = note.Closed ? AgendaWorkspace.Status.Completed :
-            note.State == FollowUpState.Delivered ? AgendaWorkspace.Status.Ready : AgendaWorkspace.Status.Active;
+            note.State == FollowUpState.Delivered && !abroad ? AgendaWorkspace.Status.Ready : AgendaWorkspace.Status.Active;
         var title = Caption(note.Question, "history.decision.untitled");
         var answer = Loc.Format("history.decision.chosen", DateAt(world, note, note.Day),
             Caption(note.Choice, "history.decision.recorded"));
@@ -18,6 +20,7 @@ internal static class DecisionNoteText
             FollowUpState.Waiting => ("history.decision.waiting", "history.decision.active"),
             FollowUpState.Busy => ("history.decision.busy", world.PendingEvents.Exists(p => p.NationId == note.Owner)
                 ? "history.decision.queued" : "history.decision.deferred"),
+            FollowUpState.Delivered when abroad => ("port_court.sent", "port_court.wait"),
             FollowUpState.Delivered => ("history.decision.delivered", "history.decision.open"),
             FollowUpState.Answered => ("history.decision.answered", "history.decision.replied"),
             FollowUpState.Expired => ("history.decision.expired", "history.decision.timeout"),
@@ -28,7 +31,7 @@ internal static class DecisionNoteText
         };
         var day = note.State == FollowUpState.Waiting ? note.Due : note.ChangedDay;
         var reason = Loc.Format(key, DateAt(world, note, day));
-        if (note.State is FollowUpState.Answered or FollowUpState.Expired && !string.IsNullOrEmpty(note.Reply))
+        if (note.Closed && !string.IsNullOrEmpty(note.Reply))
             reason += "\n" + Caption(note.Reply, "history.decision.recorded");
         if (note.BusyDay > 0 && note.State != FollowUpState.Busy)
             reason += "\n" + Loc.Format("history.decision.postponed", DateAt(world, note, note.BusyDay));
