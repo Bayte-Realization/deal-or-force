@@ -10,6 +10,15 @@ internal readonly record struct DispatchPrintStyle(string Id, string Paper, stri
     internal const string Setting = "dispatch_print";
     internal bool Styled => !string.IsNullOrEmpty(Id);
 
+    // Distinguish an entry in the reader's own chronicle from a general feature.
+    // A letter, a request or a story the author kept off the record has no newspaper title.
+    internal static string MastheadToken(CampaignEventDefinition story) => story switch
+    {
+        { Record: true, Era.Length: > 0, ChronicleKind: "era_choice" } => "masthead",
+        { Record: true, Era.Length: > 0, ChronicleKind: "historical_event" } => "review",
+        _ => null
+    };
+
     internal static string OriginalEra(Campaign world, int day, string authored = null)
     {
         if (!string.IsNullOrWhiteSpace(authored)) return authored;
@@ -66,7 +75,7 @@ internal readonly record struct DispatchPrintStyle(string Id, string Paper, stri
         var body = Face("body_face");
         var frame = InterfaceSkin.Metric(stem + "frame", 0);
         // No partially painted or unreadable paper when a package is incomplete.
-        if (frame is not (1 or 2 or 3) || heading.Length == 0 || body.Length == 0 ||
+        if (frame is not (1 or 2 or 3 or 4) || heading.Length == 0 || body.Length == 0 ||
             !Contrast(paper, ink) || !Contrast(paper, accent) || !Luminance(rule, out _)) return default;
         return new(id, paper, ink, accent, rule, heading, body,
             InterfaceSkin.Metric(stem + "capitals", 0) == 1, (int)frame);

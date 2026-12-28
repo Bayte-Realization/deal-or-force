@@ -46,8 +46,11 @@ public partial class ExportVerification
             Check(card is not null && card.Era == "industrial" && card.Options.Length == 3,
                 "dispatch verification found the three authored options");
             if (card is null) return;
-            Check(DispatchPrintStyle.Resolve(card.Era, "period", "scenario").Id == "folio",
-                "industrial dispatch starts with the printed folio");
+            Check(DispatchPrintStyle.Resolve(card.Era, "period", "scenario") is { Id: "press", Frame: 4 } &&
+                DispatchPrintStyle.Resolve("imperialism", "period", "scenario").Id == "press" &&
+                DispatchPrintStyle.Resolve("confessional", "period", "scenario").Id == "folio" &&
+                DispatchPrintStyle.Resolve("total_war", "period", "scenario").Id == "cable",
+                "the newspaper era sits between the folio and the cable bulletin");
             var mod = Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath())!, "mods", "_templates", "dispatch_print");
             var errors = new List<string>();
             SettingsCatalog.Merge(File.ReadAllText(Path.Combine(mod, "common", "settings", "99_dispatch_print.json")), errors);
@@ -62,6 +65,7 @@ public partial class ExportVerification
                 game.Call("RefreshLocalisedText");
                 var slug = lang + "-" + window.Size.X + (touch ? "-phone" : "-desktop");
                 await CompareDispatchEvent(game, nation, card, slug);
+                await VerifyPressReview(game, nation, slug);
                 await CompareDispatchClipping(game, nation, card, slug, lang == "russian");
             }
         }
@@ -114,7 +118,7 @@ public partial class ExportVerification
         var stamp = CampaignFingerprint.Of(world);
         var paused = world.IsPaused;
         var originalFont = heading.GetThemeFont("font");
-        foreach (var id in new[] { "period", "folio", "cable", "gazette", "neutral" })
+        foreach (var id in new[] { "period", "folio", "press", "cable", "gazette", "neutral" })
         {
             SetDispatchPrint(game, id);
             await Wait(.21);
@@ -152,6 +156,8 @@ public partial class ExportVerification
             Check(CampaignFingerprint.Of(world) == stamp && world.IsPaused == paused &&
                 world.PendingEvents.Contains(pending), caption + " reading is presentation only");
             if (style.Styled && id != "period") await Capture(caption);
+            if (id == "press") await VerifyBroadsheet(game, panel, caption, bounds);
+            else Check(!game.VerificationMasthead.HasArea(), caption + " does not retain the newspaper title");
         }
         SetDispatchPrint(game, "gazette");
         choices.EnsureControlVisible(buttons[1]);
@@ -161,6 +167,96 @@ public partial class ExportVerification
         Check(!world.PendingEvents.Contains(pending) && world.ScheduledEvents.Count(e =>
             e.NationId == nation.Id && e.EventId == card.Options[1].Next &&
             e.Day == world.ElapsedDays + card.Options[1].NextDays) == 1, slug + " actual tap follows the selected branch once");
+    }
+
+    private async Task VerifyBroadsheet(DealOrForceGame game, PanelContainer panel, string caption,
+        Dictionary<Button, Rect2> bounds)
+    {
+        var handle = panel.FindChild("EventHeader", true, false).GetChild<Label>(0);
+        var heading = (Label)panel.FindChild("EventHeadline", true, false);
+        var body = (Label)panel.FindChild("EventStory", true, false);
+        var deadline = (Label)panel.FindChild("EventDeadline", true, false);
+        var article = (ScrollContainer)panel.FindChild("EventArticleScroll", true, false);
+        var masthead = game.VerificationMasthead;
+        var hintWidth = handle.GetThemeFont("font").GetStringSize(handle.Text,
+            fontSize: handle.GetThemeFontSize("font_size")).X;
+        var grip = handle.GetGlobalRect();
+        var row = handle.GetParent<Control>().GetGlobalRect();
+        var room = new Rect2(grip.Position.X, row.Position.Y, grip.Size.X, row.Size.Y);
+        var art = (Button)panel.FindChild("EventShowArt", true, false);
+        Check(masthead.HasArea() && room.Grow(1).Encloses(masthead) &&
+            (!art.IsVisibleInTree() || !masthead.Intersects(art.GetGlobalRect())) &&
+            masthead.Position.X > grip.Position.X + hintWidth && masthead.End.X < deadline.GetGlobalRect().Position.X,
+            caption + " masthead clears both drag hint and deadline");
+        GD.Print($"DISPATCH_PRESS {caption} grip={grip} row={row} masthead={masthead} deadline={deadline.GetGlobalRect()}");
+        var headline = heading.Text;
+        var story = body.Text;
+        var deadlineBox = deadline.GetGlobalRect();
+        var errors = new List<string>();
+        const string key = "dispatch.press.masthead";
+        string language = Loc.Language;
+        string original = Loc.TextIn(language, key);
+        void SetName(string title)
+        {
+            Loc.Merge(language, System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string> { [key] = title }), errors);
+            game.Call("RefreshDispatchPrints");
+        }
+        try
+        {
+            // Stress a translated newspaper's name and the longest reading column independently
+            // of the campaign. Do not edit the live decision, price or its source catalogue.
+            SetName(string.Join(" ", Enumerable.Repeat(original, 128)));
+            heading.Text = string.Join(" ", Enumerable.Repeat(headline, 5));
+            body.Text = string.Join("\n\n", Enumerable.Repeat(story, 16));
+            await Wait(.2);
+            var bar = article.GetVScrollBar();
+            Check(errors.Count == 0 && !game.VerificationMasthead.HasArea() && SameTarget(deadline, deadlineBox) &&
+                bar.MaxValue > bar.Page && bounds.All(t => SameTarget(t.Key, t.Value)),
+                caption + " oversized name yields to the deadline and options");
+            await Capture(caption + "-long");
+            article.ScrollVertical = (int)Math.Ceiling(bar.MaxValue);
+            await Wait(.16);
+            float last = body.GetGlobalRect().End.Y;
+            Check(last <= article.GetGlobalRect().End.Y + 2 && last > article.GetGlobalRect().Position.Y &&
+                SameTarget(deadline, deadlineBox) && bounds.All(t => SameTarget(t.Key, t.Value)),
+                caption + " end of the translated story is reachable beside fixed actions");
+        }
+        finally
+        {
+            SetName(original);
+            heading.Text = headline;
+            body.Text = story;
+            article.ScrollVertical = 0;
+        }
+        await Wait(.16);
+        Check(game.VerificationMasthead.HasArea() && errors.Count == 0, caption + " restores the translated masthead");
+    }
+
+    private async Task VerifyPressReview(DealOrForceGame game, Nation nation, string slug)
+    {
+        var world = game.VerificationWorld;
+        var card = EventCatalog.Find("era_imperialism_cable");
+        Check(card is { Era: "imperialism", ChronicleKind: "historical_event" }, slug + " ordinary era feature available");
+        if (card is null) return;
+        nation.EventMemory.Remove(card.Id);
+        var pending = EventSystem.RaiseEraChoice(world, nation, card);
+        Check(pending is not null, slug + " ordinary feature queued");
+        if (pending is null) return;
+        game.Call("RefreshEventInterface");
+        await Wait(.25);
+        var stamp = CampaignFingerprint.Of(world);
+        SetDispatchPrint(game, SettingsCatalog.Chosen(SkinOverlays.SettingKey) == "none" ? "press" : "period");
+        await Wait(.2);
+        var panel = (PanelContainer)game.FindChild("EventDialog", true, false);
+        var choice = (Button)panel.FindChild("EventChoice0", true, false);
+        var title = (Label)panel.FindChild("EventHeadline", true, false);
+        Check(DispatchPrintStyle.Current(card.Era).Id == "press" && game.VerificationMasthead.HasArea() &&
+            title.Text == Loc.Get(card.Title) && choice.IsVisibleInTree() && CampaignFingerprint.Of(world) == stamp,
+            slug + " the review keeps its headline and action under the template");
+        await Capture("dispatch-press-review-" + slug);
+        PressEventControl(game, choice);
+        await Wait(.25);
+        Check(!world.PendingEvents.Contains(pending), slug + " decision accepted from the broadsheet");
     }
 
     private async Task CompareDispatchClipping(DealOrForceGame game, Nation nation, CampaignEventDefinition card,
@@ -179,7 +275,7 @@ public partial class ExportVerification
         if (clipping is null) return;
         var targets = clipping.FindChildren("*", "Button", true, false).OfType<Button>()
             .ToDictionary(b => b, b => b.GetGlobalRect());
-        foreach (var id in new[] { "folio", "cable", "gazette" })
+        foreach (var id in new[] { "folio", "press", "cable", "gazette" })
         {
             SetDispatchPrint(game, id);
             await Wait(.16);
@@ -187,7 +283,8 @@ public partial class ExportVerification
                 targets.Count > 0 && targets.All(t => SameTarget(t.Key, t.Value)) &&
                 clipping.FindChildren("*", "Label", true, false).OfType<Label>().Any(l => l.Text == line.Text),
                 slug + " unchanged clipping controls and words " + id);
-            if (id == (modern ? "cable" : "folio")) await Capture("dispatch-clipping-" + id + "-" + slug);
+            if (id == "press" || id == (modern ? "cable" : "folio"))
+                await Capture("dispatch-clipping-" + id + "-" + slug);
         }
         Check(world.IsPaused && CampaignFingerprint.Of(world) == stamp && messages == world.Chronicle.Entries.Count,
             slug + " reading the preview has no clock, campaign or news-history effects");
@@ -198,6 +295,8 @@ public partial class ExportVerification
 
 public partial class DealOrForceGame
 {
+    internal Rect2 VerificationMasthead => _eventPrint?.Masthead ?? default;
+
     internal PanelContainer VerificationDispatchClipping(NewsFeed.Line line)
     {
         if (IsNewShellActive) return _shell?.Alerts.VerificationDispatchClipping(line);

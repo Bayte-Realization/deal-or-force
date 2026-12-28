@@ -10,12 +10,14 @@
       "period",
       "neutral",
       "folio",
+      "press",
       "cable"
     ],
     "labels": [
       "From the era",
       "Neutral panels",
       "Printed folio",
+      "Newspaper edition",
       "Cable bulletin"
     ],
     "default": "period"

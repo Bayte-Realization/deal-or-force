@@ -4,6 +4,7 @@
       "period",
       "neutral",
       "folio",
+      "press",
       "cable",
       "gazette"
     ],
@@ -11,6 +12,7 @@
       "From the era",
       "Neutral panels",
       "Printed folio",
+      "Newspaper edition",
       "Cable bulletin",
       "Harbour gazette"
     ]

@@ -53,4 +53,14 @@ wins, with ties going to the first option in the list.
 | 1 | `shell.serif_bold` | Double rule · Двойная линия |
 | 2 | `shell.serif` | Cable strip · Полоса телеграммы |
 | 3 | `shell.sans` | Clipped corners · Срезанные углы |
-| 4 | `ui.display` | — |
+| 4 | `ui.display` | Newspaper rules · Газетные линейки |
+
+For frame 4, translate `dispatch.<id>.masthead` for `era_choice` stories and
+`dispatch.<id>.review` for general era features. With no translation or room
+beside the drag hint, only the rules appear. Letters and diplomatic offers keep
+their own headings.
+
+В рамке 4 название для сюжетов `era_choice` задаёт перевод `dispatch.<id>.masthead`,
+а для обычных историй эпохи — `dispatch.<id>.review`. Если перевода или места
+рядом с подсказкой перетаскивания нет, останутся только линейки. У писем и
+дипломатических предложений сохраняются собственные заголовки.

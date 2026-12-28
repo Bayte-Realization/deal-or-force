@@ -19,7 +19,13 @@ internal sealed class DispatchPrintView
     private readonly Control _paper;
     private readonly List<Caption> _copy = new();
     private string _era = "";
-    private int _fontRevision;
+    private int _fontRevision, _localisationRevision;
+    private Label _grip;
+    private Control _article, _answers;
+    private string _mastheadToken;
+    private Rect2 _masthead;
+    internal Rect2 Masthead => _masthead.HasArea() && _paper.IsVisibleInTree()
+        ? _paper.GetGlobalTransform() * _masthead : default;
     private string _language = "";
     private Color _paperColour, _rule;
     internal Color Ink { get; private set; }
@@ -47,8 +53,22 @@ internal sealed class DispatchPrintView
         _copy.Add(new(label, role, label.GetThemeColor("font_color"), face, label.Uppercase));
     }
 
-    internal void Present(string originalEra)
+    internal void IncludeArticle(Label grip, Control article, Control answers)
     {
+        Include(grip, Type.Ink);
+        _grip = grip;
+        _article = article;
+        _answers = answers;
+        grip.Resized += _paper.QueueRedraw;
+        article.Resized += _paper.QueueRedraw;
+        article.VisibilityChanged += _paper.QueueRedraw;
+    }
+
+    internal void Present(string originalEra, CampaignEventDefinition story = null)
+    {
+        var token = DispatchPrintStyle.MastheadToken(story);
+        if (_mastheadToken != token) _paper.QueueRedraw();
+        _mastheadToken = token;
         _era = originalEra;
         Repaint();
     }
@@ -57,7 +77,9 @@ internal sealed class DispatchPrintView
     {
         if (!GodotObject.IsInstanceValid(_panel)) return;
         var print = DispatchPrintStyle.Current(_era);
-        if (print == Print && _fontRevision == PresentationFonts.Revision && _language == Loc.Language) return;
+        if (print == Print && _fontRevision == PresentationFonts.Revision && _language == Loc.Language &&
+            _localisationRevision == Loc.Revision) return;
+        _localisationRevision = Loc.Revision;
         bool restore = Print.Styled && !print.Styled;
         Print = print;
         _language = Loc.Language;
@@ -118,8 +140,78 @@ internal sealed class DispatchPrintView
         return Ink;
     }
 
+    private void DrawBroadsheet(Rect2 edge, bool tight)
+    {
+        _paper.DrawRect(edge, _rule, false, 1);
+        if (tight) return;
+        // A heavy rule paired with a hairline, like the head and foot of a printed column.
+        var left = edge.Position.X;
+        var right = edge.End.X;
+        _paper.DrawLine(new(left, edge.Position.Y + 1), new(right, edge.Position.Y + 1), Ink, 3);
+        _paper.DrawLine(new(left, edge.Position.Y + 5), new(right, edge.Position.Y + 5), Ink);
+        _paper.DrawLine(new(left, edge.End.Y - 4), new(right, edge.End.Y - 4), Ink);
+        _paper.DrawLine(new(left, edge.End.Y - 1), new(right, edge.End.Y - 1), Ink, 2);
+        if (_mastheadToken is null || _grip?.IsVisibleInTree() != true) return;
+
+        var local = _paper.GetGlobalTransform().AffineInverse();
+        var handle = local * _grip.GetGlobalRect();
+        // Keep the width of the handle, but centre type and rules over the full header row.
+        // On touch the illustration button is taller than the text beside it.
+        var row = local * _grip.GetParent<Control>().GetGlobalRect();
+        var header = new Rect2(handle.Position.X, row.Position.Y, handle.Size.X, row.Size.Y);
+        if (_article.IsVisibleInTree() && _answers.IsVisibleInTree())
+        {
+            var story = local * _article.GetGlobalRect();
+            var reply = local * _answers.GetGlobalRect();
+            var top = Math.Min(story.Position.Y, reply.Position.Y);
+            if (top - header.End.Y >= 6)
+            {
+                float y = MathF.Floor((top + header.End.Y) * .5f) + .5f;
+                _paper.DrawLine(new(Math.Min(story.Position.X, reply.Position.X), y),
+                    new(Math.Max(story.End.X, reply.End.X), y), Ink);
+            }
+            // Only in the empty gutter between side-by-side columns. On a narrow
+            // phone the story sits above the answers and needs no vertical line.
+            if (story.Position.X > reply.Position.X) (story, reply) = (reply, story);
+            if (reply.Position.X - story.End.X >= 8)
+            {
+                float x = MathF.Floor((reply.Position.X + story.End.X) * .5f) + .5f;
+                _paper.DrawLine(new(x, top), new(x, Math.Min(story.End.Y, reply.End.Y)), _rule);
+            }
+        }
+        DrawMasthead(header, edge.GetCenter().X);
+    }
+
+    private void DrawMasthead(Rect2 header, float centre)
+    {
+        // The name is optional. The drag hint, deadline and art control own their full space.
+        string title = Loc.TextIn(Loc.Language, $"dispatch.{Print.Id}.{_mastheadToken}");
+        if (string.IsNullOrWhiteSpace(title) || title.Contains('\n') || title.Contains('\r') ||
+            _grip.GetLineCount() != 1 || _grip.HorizontalAlignment != HorizontalAlignment.Left || _grip.IsLayoutRtl()) return;
+        var hintSize = _grip.GetThemeFontSize("font_size");
+        var hint = _grip.Uppercase ? _grip.Text.ToUpper(Loc.Culture) : _grip.Text;
+        var occupied = _grip.GetThemeFont("font").GetStringSize(hint, fontSize: hintSize).X;
+        float start = MathF.Ceiling(header.Position.X + occupied + hintSize);
+        float end = MathF.Floor(header.End.X - 8);
+        var font = PresentationFonts.For(Print.HeadingFace);
+        int size = (int)MathF.Round(hintSize * 1.55f);
+        if (font.GetHeight(size) > header.Size.Y)
+            size = (int)MathF.Floor(size * header.Size.Y / font.GetHeight(size));
+        if (size < Math.Max(14, hintSize)) return;
+        var text = font.GetStringSize(title, fontSize: size).Ceil();
+        if (text.X <= 0 || text.Y > header.Size.Y || text.X + 48f > end - start) return;
+        float x = MathF.Round(Math.Clamp(centre - text.X * .5f, start + 24f, end - 24f - text.X));
+        float y = MathF.Round(header.GetCenter().Y - text.Y * .5f);
+        _paper.DrawString(font, new(x, y + font.GetAscent(size)), title, fontSize: size, modulate: Ink);
+        _masthead = new Rect2(new Vector2(x, y), text);
+        float mid = MathF.Floor(header.GetCenter().Y) + .5f;
+        _paper.DrawLine(new(start, mid), new(x - 10, mid), _rule);
+        _paper.DrawLine(new(x + text.X + 10, mid), new(end, mid), _rule);
+    }
+
     private void Draw()
     {
+        _masthead = default;
         if (!Print.Styled || _panel.Size.X < 20 || _panel.Size.Y < 20) return;
         var sheet = new Rect2(-_paper.Position, _panel.Size);
         _paper.DrawRect(sheet, _paperColour);
@@ -132,7 +224,8 @@ internal sealed class DispatchPrintView
         var end = edge.End;
         float reach = small ? 14f : 30f;
 
-        if (Print.Frame == 1)
+        if (Print.Frame == 4) DrawBroadsheet(edge, tight);
+        else if (Print.Frame == 1)
         {
             // A letterpress rule with small diamond stops on the long edges.
             _paper.DrawRect(edge, _rule, false, 1);

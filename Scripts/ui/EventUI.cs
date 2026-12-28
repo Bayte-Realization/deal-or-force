@@ -121,7 +121,6 @@ public partial class DealOrForceGame
         _eventDescription = Title("", 16, Ui.Colour("text.body"));
         _eventDescription.Name = "EventStory";
         article.AddChild(_eventDescription);
-        _eventPrint.Include(_eventGrip, DispatchPrintView.Type.Ink);
         _eventPrint.Include(_eventDeadline, DispatchPrintView.Type.Accent);
         _eventPrint.Include(_eventTitle, DispatchPrintView.Type.Heading);
         _eventPrint.Include(_eventDescription, DispatchPrintView.Type.Body);
@@ -131,6 +130,7 @@ public partial class DealOrForceGame
             SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.12f
         };
         _eventColumns.AddChild(answers);
+        _eventPrint.IncludeArticle(_eventGrip, _eventArticleScroll, answers);
         _eventOptionsScroll = new ScrollContainer
         {
             Name = "EventChoicesScroll",
@@ -299,7 +299,8 @@ public partial class DealOrForceGame
             _eventDescription.Text = Loc.Get(pending.Description);
             var source = EventCatalog.Find(pending.EraEventId);
             SetEventPicture(source ?? EventCatalog.All.FirstOrDefault(d => d.Title == pending.Title));
-            _eventPrint.Present(DispatchPrintStyle.OriginalEra(campaign, pending.CreatedDay, source?.Era));
+            _eventPrint.Present(DispatchPrintStyle.OriginalEra(campaign, pending.CreatedDay, source?.Era),
+                EventSystem.IsCabinetBusiness(pending) ? source : null);
             ShowEventArt(alreadyOpen && _eventFullPicture.Visible);
             // Events and mods may offer one, two or many choices; never assume two.
             _eventChoiceViews.Clear();
