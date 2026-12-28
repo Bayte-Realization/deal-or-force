@@ -23,6 +23,7 @@ public sealed partial class ProvinceVision
     internal int TerritoryMapRevision = -1;
     internal int TerritoryMapIndex = -1;
     internal int TerritoryDepth = -1;
+    internal int TerritoryAdjacency = -1;
     internal int TerritoryGeneration = -1;
     internal int TerritoryControllerVersion = -1;
     internal ProvinceTopology TerritoryMap;
@@ -234,7 +235,7 @@ public static partial class CampaignIntel
             {
                 var map = c.ProvinceMap;
                 var stamp = HashCode.Combine(c.ElapsedDays, c.MapRevision, System.Threading.Volatile.Read(ref cache.Epoch),
-                    c.Armies.Count, c.Battles.Count, c.Fleets.Count, map?.ProvinceCount ?? 0);
+                    c.Armies.Count, c.Battles.Count, c.Fleets.Count, map?.ProvinceCount ?? 0, map?.AdjacencyRevision ?? -1);
                 if (System.Threading.Volatile.Read(ref known.PublishedStamp) == stamp &&
                     ReferenceEquals(System.Threading.Volatile.Read(ref known.PublishedMap), map) &&
                     known.Revision > 0 && known.Stamp == stamp && ReferenceEquals(known.StampMap, map))
@@ -269,7 +270,7 @@ public static partial class CampaignIntel
             }
             var map = c.ProvinceMap;
             var stamp = HashCode.Combine(c.ElapsedDays, c.MapRevision, cache.Epoch, c.Armies.Count,
-                c.Battles.Count, c.Fleets.Count, map?.ProvinceCount ?? 0);
+                c.Battles.Count, c.Fleets.Count, map?.ProvinceCount ?? 0, map?.AdjacencyRevision ?? -1);
             if (view.Revision > 0 && view.Stamp == stamp && ReferenceEquals(view.StampMap, map)) return view;
             view.Stamp = stamp;
             view.StampMap = map;
@@ -279,6 +280,7 @@ public static partial class CampaignIntel
             {
                 view.Revision++;
                 view.FullReachValid = false;
+                view.CombatContacts.Clear();
                 view.Reach = Array.Empty<byte>();
                 return Publish(view);
             }
@@ -300,6 +302,7 @@ public static partial class CampaignIntel
             var territoryMatched =
                 view.TerritoryMapIndex == nation.MapIndex &&
                 view.TerritoryDepth == borderDepth &&
+                view.TerritoryAdjacency == map.AdjacencyRevision &&
                 view.TerritoryGeneration == cache.ControllerGeneration &&
                 view.TerritoryControllerVersion == controllerVersion &&
                 ReferenceEquals(view.TerritoryMap, map) &&
@@ -360,6 +363,7 @@ public static partial class CampaignIntel
                 view.TerritoryMapRevision = c.MapRevision;
                 view.TerritoryMapIndex = nation.MapIndex;
                 view.TerritoryDepth = borderDepth;
+                view.TerritoryAdjacency = map.AdjacencyRevision;
                 view.TerritoryGeneration = cache.ControllerGeneration;
                 view.TerritoryControllerVersion = controllerVersion;
                 view.TerritoryMap = map;

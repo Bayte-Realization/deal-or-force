@@ -394,19 +394,49 @@ public static class MilitaryAccess
         foreach (var _ in TickStages(c)) { }
     }
 
+    // Preserve the original suspension before each 512th row. A player order may
+    // change that row, so review it when the iterator resumes.
+    private static bool ScanAccess(Campaign c, ref Dictionary<long, DiplomaticRelation>.ValueCollection.Enumerator rows)
+    {
+        var cursor = rows;
+        for (int i = 1; i < 512; i++)
+        {
+            if (!cursor.MoveNext()) return false;
+            var pair = cursor.Current;
+            if ((pair.MilitaryAccessRequestedBy >= 0) | pair.MilitaryAccessByA | pair.MilitaryAccessByB) ReviewAccess(c, pair);
+        }
+        rows = cursor;
+        return rows.MoveNext();
+    }
+
+    private static void ReviewAccess(Campaign c, DiplomaticRelation pair)
+    {
+        if (pair.MilitaryAccessRequestedBy >= 0 && !Pending(c, pair))
+        {
+            pair.MilitaryAccessRequestedBy = -1;
+            c.DealInboxRevision++;
+        }
+        if (!(pair.MilitaryAccessByA || pair.MilitaryAccessByB) || !Hostile(c, pair.A, pair.B)) return;
+        pair.MilitaryAccessByA = pair.MilitaryAccessByB = false;
+        WarCoalition.InvalidateRoutes(c);
+        Warfare.InvalidateAccessRoutes(c);
+        c.MarkStrategicChange();
+    }
+
     /// <summary>The same daily access pass, yielded between batches of relationships and armies.</summary>
     public static IEnumerable<int> TickStages(Campaign c)
     {
         if (!c.StepOpensNewDay) yield break;
-        var scanned = 0;
-        foreach (var r in c.Relations.Values)
+        var rows = c.Relations.Values.GetEnumerator();
+        try
         {
-            if (++scanned % 512 == 0) yield return 0;
-            if (r.MilitaryAccessRequestedBy >= 0 && !Pending(c, r))
-            { r.MilitaryAccessRequestedBy = -1; c.DealInboxRevision++; }
-            if ((r.MilitaryAccessByA || r.MilitaryAccessByB) && Hostile(c, r.A, r.B))
-            { r.MilitaryAccessByA = r.MilitaryAccessByB = false; WarCoalition.InvalidateRoutes(c); Warfare.InvalidateAccessRoutes(c); c.MarkStrategicChange(); }
+            while (ScanAccess(c, ref rows))
+            {
+                yield return 0;
+                ReviewAccess(c, rows.Current);
+            }
         }
+        finally { rows.Dispose(); }
         if (c.ProvinceMap is null || c.ProvinceController is null) yield break;
         var map = c.ProvinceMap;
         var controls = c.ProvinceController;

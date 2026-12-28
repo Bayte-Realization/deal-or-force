@@ -213,7 +213,9 @@ public static class IntelNetworks
         }
     }
 
-    private static readonly Dictionary<int, (int Id, float Share)> SharedNetworkShares = new();
+    // CampaignIntel locks one campaign. Another world can be revealing its own
+    // targets on a second thread at the same time.
+    [ThreadStatic] private static Dictionary<int, (int Id, float Share)> _networkShares;
 
     /// <summary>
     /// The target's provinces a network shows through the fog: a share equal to its strength,
@@ -227,12 +229,13 @@ public static class IntelNetworks
         var map = c.ProvinceMap;
         var controllers = c.ProvinceController ?? map.ProvinceToNation;
         // One pass over the map for every network at once: the share each target is seen by.
-        SharedNetworkShares.Clear();
+        var shares = _networkShares ??= new();
+        shares.Clear();
         foreach (var (targetId, strength) in viewer.IntelNetworks)
-            if (strength > 0.01f && c.NationById(targetId) is { } target) SharedNetworkShares[target.MapIndex] = (targetId, M.Clamp01(strength));
-        if (SharedNetworkShares.Count == 0) return;
+            if (strength > 0.01f && c.NationById(targetId) is { } target) shares[target.MapIndex] = (targetId, M.Clamp01(strength));
+        if (shares.Count == 0) return;
         // Only the targets' own provinces (CampaignIntel.ProvincesHeldBy), not the whole map.
-        foreach (var (mapIndex, seen) in SharedNetworkShares)
+        foreach (var (mapIndex, seen) in shares)
             foreach (var p in CampaignIntel.ProvincesHeldBy(c, controllers, mapIndex))
             {
                 if (p >= reach.Length || reach[p] > 0) continue;
@@ -270,7 +273,7 @@ public sealed class IntelNetworkCommand : ICampaignCommand
         if (owner is null || target is null) { Refusal = "No such country."; return; }
         if (Action == "recall")
         {
-            owner.IntelNetworks.Remove(target.Id);
+            if (owner.IntelNetworks.Remove(target.Id)) CampaignIntel.InvalidateActors(campaign);
             campaign.MarkStrategicChange();
             return;
         }
@@ -278,6 +281,7 @@ public sealed class IntelNetworkCommand : ICampaignCommand
         if (Refusal.Length > 0) return;
         { var ledgerBefore = owner.Treasury; owner.Treasury -= IntelNetworks.Cost(campaign, owner); MoneyLedger.Book(owner, MoneyFlow.Covert, owner.Treasury - ledgerBefore); }
         owner.IntelNetworks[target.Id] = 0.02f;
+        CampaignIntel.InvalidateActors(campaign);
         campaign.MarkStrategicChange();
     }
 }
