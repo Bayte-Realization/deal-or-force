@@ -355,7 +355,7 @@ public static class CapitalCore
     /// The first city written that stands in a region on the country's own ground (and ground
     /// it holds, when that is asked), as an index into the cities, or -1.
     /// </summary>
-    private static int FirstCity(Campaign campaign, Nation nation, int region, bool controlledOnly)
+    internal static int FirstCity(Campaign campaign, Nation nation, int region, bool controlledOnly)
     {
         var map = campaign.ProvinceMap;
         if (!HasCities(map)) return -1;
@@ -493,6 +493,7 @@ public static class CapitalCore
         nation.StabilityGovernance = M.Clamp(
             nation.StabilityGovernance - campaign.Defines.CapitalMoveStabilityCost, -limit, limit);
         nation.CapitalMovedDay = campaign.ElapsedDays;
+        nation.CapitalProposal = null;
         var chosen = IndexOf(campaign, nation, state, cityId);
         if (chosen >= 0)
         {
@@ -762,6 +763,7 @@ public static class CapitalCore
 
     private static void SetGovernmentSeat(Campaign campaign, Nation nation, int province)
     {
+        if (province != 0) nation.CapitalProposal = null;
         if (nation.GovernmentSeatProvinceId == province) return;
         nation.GovernmentSeatProvinceId = province;
         campaign.CapitalRevision++;
@@ -888,6 +890,7 @@ public static class CapitalCore
     /// </summary>
     private static void Place(Campaign campaign, Nation nation, ScenarioState state, int seat)
     {
+        nation.CapitalProposal = null;
         nation.GovernmentSeatProvinceId = 0;
         var topology = campaign.ProvinceMap;
         var city = topology is null ? -1 : FirstCity(campaign, nation, state.MapIndex, controlledOnly: true);

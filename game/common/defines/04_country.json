@@ -161,5 +161,13 @@
   "CapitalMoveCostShare": 0.0015,
   "CapitalMoveCostFloor": 0.05,
   "CapitalMoveStabilityCost": 0.02,
-  "CapitalMoveIntervalDays": 365
+  "CapitalMoveIntervalDays": 365,
+  // The AI reviews a voluntary move monthly. It must keep finding the same viable destination.
+  "AiCapitalFrontDays": 60,
+  "AiCapitalRecoveryDays": 180,
+  "AiCapitalGrowthDays": 540,
+  // Change in the candidate's share of population and production within the two regions.
+  // At both reviews its own output must also be higher than when deliberations began.
+  "AiCapitalGrowthBasisPoints": 250,
+  "AiCapitalQuietYears": 5
 }

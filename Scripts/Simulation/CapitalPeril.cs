@@ -16,10 +16,12 @@ public static class CapitalPeril
     /// <param name="Provinces">Provinces between the capital and the nearest occupied ground; 0 when it has fallen.</param>
     public readonly record struct Reading(float Danger, int Provinces, int EnemyId, bool Fallen);
 
-    public static Reading Of(Campaign c, Nation n, int rings = DefaultRings)
+    public static Reading Of(Campaign c, Nation n, int rings = DefaultRings) =>
+        At(c, n, n?.CapitalProvinceId ?? 0, rings, includeForeign: false);
+
+    internal static Reading At(Campaign c, Nation n, int capital, int rings, bool includeForeign)
     {
         if (c?.ProvinceMap is not { } map || c.ProvinceController is not { } control || n is null) return default;
-        var capital = n.CapitalProvinceId;
         if (capital <= 0 || capital > map.ProvinceCount || capital >= control.Length) return default;
         // The legal capital may have been ceded since: then its loss is not a fall.
         if (map.ProvinceToNation[capital] != n.MapIndex) return default;
@@ -52,10 +54,10 @@ public static class CapitalPeril
                 {
                     var province = row[j];
                     if (province <= 0 || province >= control.Length || !seen.Add(province)) continue;
-                    if (map.ProvinceToNation[province] != n.MapIndex) continue;
-                    if (enemies.Contains(control[province]))
+                    bool domestic = map.ProvinceToNation[province] == n.MapIndex;
+                    if ((domestic || includeForeign) && enemies.Contains(control[province]))
                         return new(1f - (ring - 1f) / rings, ring, IdOf(c, control[province]), false);
-                    next.Add(province);
+                    if (domestic) next.Add(province);
                 }
             }
             if (next.Count == 0) break;

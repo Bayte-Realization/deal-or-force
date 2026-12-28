@@ -317,6 +317,18 @@ public static partial class CampaignFingerprint
 
     private static void MixNationIdentity(Nation nation, bool longCampaignClock, ref ulong hash)
     {
+        if (nation.CapitalProposal is { } plan)
+        {
+            MixText(ref hash, "capital_review"); Mix(ref hash, plan.From); Mix(ref hash, plan.To);
+            Mix(ref hash, plan.Since); Mix(ref hash, plan.Last); Mix(ref hash, plan.InitialShare);
+            MixFloat(ref hash, plan.InitialOutput); Mix(ref hash, plan.GrowthConfirmedDay);
+            MixText(ref hash, plan.City); MixText(ref hash, plan.Reason);
+        }
+        if (nation.CapitalMovedDay != -100_000)
+        {
+            MixText(ref hash, "capital_move"); Mix(ref hash, nation.CapitalMovedDay);
+            Mix(ref hash, nation.CapitalProvinceId); MixText(ref hash, nation.CapitalCityId);
+        }
         if (nation.GovernmentSeatProvinceId != 0)
         { MixText(ref hash, "government_seat"); Mix(ref hash, nation.GovernmentSeatProvinceId); }
         // A retired country (LongCampaign); nothing mixed while none is, so younger worlds keep their fingerprints.

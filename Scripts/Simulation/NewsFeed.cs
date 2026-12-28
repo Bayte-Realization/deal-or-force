@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -172,6 +173,9 @@ public static class NewsFeed
             return Loc.Format("chronicle.subject_integrated", CountryNames.Recorded(entry.ActorName),
                 CountryNames.Recorded(entry.TargetName), entry.Subject, entry.Place);
         string Country(int id, string recorded) => CountryText(campaign, id, recorded);
+        if (entry.Kind is "capital_move_front" or "capital_move_recovery" or "capital_move_growth")
+            return Loc.Format("chronicle." + entry.Kind, Country(entry.ActorId, entry.ActorName), "",
+                RecordedCity(entry.Subject), RecordedCity(entry.Place));
         var subject = entry.Kind is "ultimatum_accepted" or "ultimatum_refused" or
             "mainland_campaign_launched" or "mainland_bridgehead" or "mainland_rally" or "mainland_defection"
             ? campaign?.States.FirstOrDefault(state => state.Name == entry.Subject)?.DisplayName ??
@@ -180,6 +184,18 @@ public static class NewsFeed
         return Loc.Format("chronicle." + entry.Kind,
             Country(entry.ActorId, entry.ActorName), Country(entry.TargetId, entry.TargetName), subject,
             CountryNames.Recorded(entry.Place));
+    }
+
+    private static string RecordedCity(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        if (text.Length > 10 && text.StartsWith("city.", StringComparison.Ordinal) &&
+            text.EndsWith(".name", StringComparison.Ordinal))
+        {
+            string id = text[5..^5];
+            return CityCatalog.Find(id)?.DisplayName ?? (Loc.Has(text) ? Loc.Get(text) : id);
+        }
+        return Loc.Has(text) ? Loc.Get(text) : text;
     }
 
     /// <summary>

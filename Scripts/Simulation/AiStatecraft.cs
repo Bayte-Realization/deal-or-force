@@ -279,6 +279,7 @@ public static partial class AiStatecraft
         {
             if (Campaign.StageOverdue()) yield return 0;
             using (SimProfiler.Measure("  ai:economy")) Economy(campaign, nation, nationInWar);
+            using (SimProfiler.Measure("  ai:capital")) AiCapitalPolicy.Review(campaign, nation, nationInWar);
             review.MutatedNations.Add(nation.Id);
             campaign.Caches.TerritorialDisputes.Invalidate();
             if (Campaign.StageOverdue()) yield return 0;
