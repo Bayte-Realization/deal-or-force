@@ -100,7 +100,11 @@ static class StraitCrossingTests
         var controllers = c.ProvinceController;
 
         // --- the shipped data ---------------------------------------------------------
-        var authored = LandCrossingCatalog.All.Where(crossing => crossing.Open).ToList();
+        // On the standard map each Turkish strait lies within one province. The independent
+        // route test covers the shores on each of the three shipped maps.
+        var authored = LandCrossingCatalog.All.Where(crossing => crossing.Open &&
+            !(MapCatalog.ActiveMapId == MapCatalog.StandardId &&
+              crossing.Id is "bosporus_bridge" or "dardanelles_bridge")).ToList();
         Check(authored.Count >= 30 && LandCrossings.LastErrors.Count == 0 && map.Crossings.Count == authored.Count,
             $"every shipped crossing is placed: {map.Crossings.Count} of {authored.Count}, " +
             $"{LandCrossings.LastErrors.Count} refused {string.Join(" | ", LandCrossings.LastErrors)}");

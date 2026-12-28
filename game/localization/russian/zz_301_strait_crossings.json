@@ -1,6 +1,11 @@
 // Strait crossings (LandCrossings): the bridges, tunnels, causeways and ferries of map_data/crossings, their cost and their handbook article.
 {
   "Gibraltar ferry": "Гибралтарская переправа",
+  "Bosphorus Bridge": "Босфорский мост",
+  "Bosphorus ferry": "Переправа через Босфор",
+  "1915 Çanakkale Bridge": "Мост «Чанаккале 1915»",
+  "Dardanelles ferry": "Переправа через Дарданеллы",
+  "Kerch Strait ferry": "Керченская переправа",
   "Messina ferry": "Мессинская переправа",
   "Bonifacio ferry": "Паром через пролив Бонифачо",
   "Corfu ferry": "Паром на Корфу",

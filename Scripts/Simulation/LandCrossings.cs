@@ -76,6 +76,9 @@ public sealed class LandCrossing
     public LandCrossingKind Kind = LandCrossingKind.Ferry;
     /// <summary>False takes the crossing off the map: how a mod removes one it did not write.</summary>
     public bool Open = true;
+    /// <summary>A coarser or older map may put both banks in a single province.</summary>
+    public bool IfSeparate;
+    public (HistoricalDate Until, string Name)? EarlierFerry;
     /// <summary>
     /// The last file to name a kind named one that does not exist. Such an entry is left out
     /// rather than guessed at: a "viaduct" quietly read as a ferry would be shut by navies
@@ -122,6 +125,14 @@ public sealed class ResolvedCrossing
 
     /// <summary>Whether a navy that commands the strait stops the crossing, rather than merely threatening it.</summary>
     public bool ClosesUnderBlockade => Kind == LandCrossingKind.Ferry;
+
+    // Both versions are immutable. Two saves can share a topology and have different dates.
+    internal ResolvedCrossing EarlierFerry { get; init; }
+    internal HistoricalDate FixedLinkFrom { get; init; }
+
+    public ResolvedCrossing On(GameDate date) =>
+        EarlierFerry is not null && (date.Year, date.Month, date.Day).CompareTo(
+            (FixedLinkFrom.Year, FixedLinkFrom.Month, FixedLinkFrom.Day)) < 0 ? EarlierFerry : this;
 }
 
 /// <summary>What the map layer needs to draw one crossing, and nothing it could change.</summary>
@@ -221,6 +232,12 @@ public static class LandCrossingCatalog
             }
             if (value.TryGetProperty("open", out var open) && open.ValueKind is JsonValueKind.True or JsonValueKind.False)
                 crossing.Open = open.GetBoolean();
+            if (value.TryGetProperty("if_separate", out var separate))
+            {
+                if (separate.ValueKind is JsonValueKind.True or JsonValueKind.False) crossing.IfSeparate = separate.GetBoolean();
+                else errors?.Add($"crossings/{entry.Name}: \"if_separate\" must be a boolean.");
+            }
+            if (value.TryGetProperty("ferry_before", out var early)) ReadFerry(crossing, early, errors);
             if (value.TryGetProperty("from", out var from))
             {
                 if (TryPoint(from, out var point)) crossing.From = point;
@@ -247,6 +264,20 @@ public static class LandCrossingCatalog
                 else errors?.Add($"crossings/{entry.Name}: \"attack\" is the share of attacking power kept, above 0 and at most 1.");
             }
         }
+    }
+
+    private static void ReadFerry(LandCrossing crossing, JsonElement layer, List<string> errors)
+    {
+        if (layer.ValueKind == JsonValueKind.False)
+            crossing.EarlierFerry = null;
+        else if (layer.ValueKind == JsonValueKind.Object &&
+                 layer.TryGetProperty("until", out var until) && until.ValueKind == JsonValueKind.String &&
+                 HistoricalDate.TryParse(until.GetString(), out var day) &&
+                 layer.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String &&
+                 !string.IsNullOrWhiteSpace(name.GetString()))
+            crossing.EarlierFerry = (day, name.GetString());
+        else
+            errors?.Add($"crossings/{crossing.Id}: \"ferry_before\" needs a date (until) and a ferry name, or false.");
     }
 
     private static bool TryPoint(JsonElement element, out (float Latitude, float Longitude) point)
@@ -363,6 +394,7 @@ public static class LandCrossings
             }
             if (first == second)
             {
+                if (crossing.IfSeparate) continue;
                 errors?.Add($"crossings/{crossing.Id}: both shores are province {first}. " +
                             "Move the points further apart, each well onto its own side.");
                 continue;
@@ -380,11 +412,14 @@ public static class LandCrossings
                 continue;
             }
             var sea = crossing.Sea ?? Midpoint(from, to);
-            resolved.Add(new ResolvedCrossing
+            var early = crossing.Kind == LandCrossingKind.Bridge ? crossing.EarlierFerry : null;
+            ResolvedCrossing Link(string name, LandCrossingKind kind, ResolvedCrossing ferry = null) => new()
             {
                 Id = crossing.Id,
-                Name = crossing.Name,
-                Kind = crossing.Kind,
+                Name = name,
+                Kind = kind,
+                EarlierFerry = ferry,
+                FixedLinkFrom = early?.Until ?? default,
                 From = first,
                 To = second,
                 March = crossing.March,
@@ -396,7 +431,9 @@ public static class LandCrossings
                 FromShoreLongitude = from.Longitude,
                 ToShoreLatitude = to.Latitude,
                 ToShoreLongitude = to.Longitude
-            });
+            };
+            resolved.Add(Link(crossing.Name, crossing.Kind,
+                early is { } stop ? Link(stop.Name, LandCrossingKind.Ferry) : null));
         }
         return resolved;
     }
@@ -486,7 +523,7 @@ public static class LandCrossings
     {
         var map = campaign?.ProvinceMap;
         if (map is null || !map.IsCrossingEnd(from)) return 1f;
-        return MarchMultiplier(campaign.Defines, map.CrossingBetween(from, to));
+        return MarchMultiplier(campaign.Defines, map.CrossingBetween(from, to)?.On(campaign.Date));
     }
 
     /// <summary>Attacking power kept by a formation that assaults over one crossing.</summary>
@@ -517,7 +554,7 @@ public static class LandCrossings
             var army = attackers[index];
             var weight = MathF.Max(0.0001f, army.Power);
             total += weight;
-            weighted += weight * AttackMultiplier(campaign.Defines, map.CrossingBetween(army.ProvinceId, battleProvince));
+            weighted += weight * AttackMultiplier(campaign.Defines, map.CrossingBetween(army.ProvinceId, battleProvince)?.On(campaign.Date));
         }
         return total <= 0f ? 1f : weighted / total;
     }
@@ -531,7 +568,7 @@ public static class LandCrossings
     {
         var map = campaign?.ProvinceMap;
         if (map is null || !map.IsCrossingEnd(from)) return 0f;
-        return 1f - AttackMultiplier(campaign.Defines, map.CrossingBetween(from, to));
+        return 1f - AttackMultiplier(campaign.Defines, map.CrossingBetween(from, to)?.On(campaign.Date));
     }
 
     // --- who commands the strait ---------------------------------------------------------
@@ -568,7 +605,7 @@ public static class LandCrossings
     /// passable and is merely <see cref="Contested"/>.
     /// </summary>
     public static bool ClosedTo(Campaign campaign, ResolvedCrossing crossing, int nationId) =>
-        crossing is not null && crossing.ClosesUnderBlockade && Contested(campaign, crossing, nationId);
+        campaign is not null && crossing?.On(campaign.Date).ClosesUnderBlockade == true && Contested(campaign, crossing, nationId);
 
     /// <summary>Whether the step from one province to the next is a ferry this country cannot run today.</summary>
     public static bool StepClosed(Campaign campaign, int nationId, int from, int to)
@@ -584,7 +621,7 @@ public static class LandCrossings
     {
         var map = campaign?.ProvinceMap;
         if (map is null || army is null || army.Route.Count == 0 || !map.IsCrossingEnd(army.ProvinceId)) return null;
-        var crossing = map.CrossingBetween(army.ProvinceId, army.Route[0]);
+        var crossing = map.CrossingBetween(army.ProvinceId, army.Route[0])?.On(campaign.Date);
         return crossing is not null && ClosedTo(campaign, crossing, army.NationId) ? crossing : null;
     }
 
@@ -600,8 +637,9 @@ public static class LandCrossings
         into.Clear();
         var map = campaign?.ProvinceMap;
         if (map is null) return into;
-        foreach (var crossing in map.Crossings)
+        foreach (var route in map.Crossings)
         {
+            var crossing = route.On(campaign.Date);
             var from = map.CenterOf(crossing.From);
             var to = map.CenterOf(crossing.To);
             var contested = viewerNationId >= 0 && Contested(campaign, crossing, viewerNationId);
@@ -643,6 +681,7 @@ public static class LandCrossings
     public static string Describe(Campaign campaign, ResolvedCrossing crossing, int viewerNationId)
     {
         if (campaign is null || crossing is null) return "";
+        crossing = crossing.On(campaign.Date);
         var march = MarchMultiplier(campaign.Defines, crossing);
         var attack = AttackMultiplier(campaign.Defines, crossing);
         var text = Loc.Format("{0} ({1}): armies cross at {2:P0} of march pace and attack over it at {3:P0} strength.",

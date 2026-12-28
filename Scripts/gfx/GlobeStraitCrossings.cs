@@ -87,7 +87,7 @@ void fragment() {
         var fingerprint = HashCode.Combine(viewer, _straitCrossingRevision, _straitCrossingLinks.Count,
             _flatMap, _flatMap ? (int)(_flatX * 4f) : 0);
         foreach (var link in _straitCrossingLinks)
-            fingerprint = HashCode.Combine(fingerprint, link.FromProvince, link.ToProvince, link.Contested, link.Closed);
+            fingerprint = HashCode.Combine(fingerprint, link.FromProvince, link.ToProvince, link.Kind, link.Contested, link.Closed);
         if (fingerprint != _straitCrossingFingerprint)
         {
             _straitCrossingFingerprint = fingerprint;

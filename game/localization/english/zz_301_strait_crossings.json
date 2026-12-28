@@ -1,6 +1,11 @@
 // Strait crossings (LandCrossings): the bridges, tunnels, causeways and ferries of map_data/crossings, their cost and their handbook article.
 {
   "Gibraltar ferry": "Gibraltar ferry",
+  "Bosphorus Bridge": "Bosphorus Bridge",
+  "Bosphorus ferry": "Bosphorus ferry",
+  "1915 Çanakkale Bridge": "1915 Çanakkale Bridge",
+  "Dardanelles ferry": "Dardanelles ferry",
+  "Kerch Strait ferry": "Kerch Strait ferry",
   "Messina ferry": "Messina ferry",
   "Bonifacio ferry": "Bonifacio ferry",
   "Corfu ferry": "Corfu ferry",

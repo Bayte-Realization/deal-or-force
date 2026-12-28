@@ -776,7 +776,7 @@ public partial class DealOrForceGame
                 {
                     if (strait.From != province && strait.To != province) continue;
                     var viewer = player?.Id ?? -1;
-                    CardRow(_regionCardProvinceRows, "Strait crossing", Tr(strait.Name),
+                    CardRow(_regionCardProvinceRows, "Strait crossing", Tr(strait.On(_campaign.Date).Name),
                         Simulation.LandCrossings.Describe(_campaign, strait, viewer),
                         Simulation.LandCrossings.ClosedTo(_campaign, strait, viewer) ? "state.warning" : "text.bright");
                 }

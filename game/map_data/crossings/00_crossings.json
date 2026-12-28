@@ -23,13 +23,8 @@
 // Channel and the Strait of Magellan.
 // An entry for one of those is refused when the map is read, and the log says so.
 //
-// The Bosphorus and the Dardanelles are the same case with water in it. Since 16 November
-// 2026 the map draws both as sea, a pixel wide (docs/MAP_STRAITS_2026_11_16_RU.md), and one
-// province still stands on both shores of each - Istanbul's, and the one that holds the
-// Gallipoli peninsula and Lapseki - as the real provinces of Istanbul and Çanakkale do. An
-// army crosses inside that province, over the bridges that are really there, and an entry
-// here would be refused: both its shores are one province. Whoever gives the Asian shore a
-// province of its own gives the strait an entry in the same breath, or Thrace is an island.
+// The standard map joins each pair of Turkish shores within one province. Tactical and
+// compact maps separate the banks. The links below cover both layouts.
 //
 // AN ENTRY
 //   "from", "to"   [latitude, longitude] of each shore. Each becomes the land province
@@ -45,6 +40,9 @@
 //   "march"        optional share of march pace kept on this crossing, instead of its kind's.
 //   "attack"       optional share of attacking power kept across it, instead of its kind's.
 //   "open": false  takes the crossing off the map - how a mod removes one it did not write.
+//   "if_separate"  quietly omit a link if the two shores resolve to the same province.
+//   "ferry_before" optional earlier ferry, with "name" and exclusive "until" date.
+//                  The bridge opens on that date. Set false to remove a previous ferry.
 //
 // The costs by kind are in common/defines/105_strait_crossings.json. Files in this folder
 // are read in name order and later files win key by key: a mod adds a crossing with a new
@@ -71,8 +69,21 @@
   "saaremaa_ferry": { "name": "Saaremaa ferry", "kind": "ferry", "from": [58.60, 23.58], "to": [58.57, 23.15] },
   "soela_ferry": { "name": "Soela Strait ferry", "kind": "ferry", "from": [58.52, 22.72], "to": [58.75, 22.55] },
 
-  // The Black Sea. The bridge of 2018; before it, a ferry at the same place.
-  "crimean_bridge": { "name": "Crimean Bridge", "kind": "bridge", "from": [45.33, 36.42], "to": [45.22, 36.75] },
+  // The Turkish straits and the Black Sea. Anchors lie on opposite banks of the raster.
+  "bosporus_bridge": {
+    "name": "Bosphorus Bridge", "kind": "bridge", "if_separate": true,
+    "from": [41.08, 28.96], "to": [41.02, 29.09], "sea": [41.05, 29.03],
+    "ferry_before": { "until": "1973-10-30", "name": "Bosphorus ferry" }
+  },
+  "dardanelles_bridge": {
+    "name": "1915 Çanakkale Bridge", "kind": "bridge", "if_separate": true,
+    "from": [40.369, 26.602], "to": [40.324, 26.644],
+    "ferry_before": { "until": "2022-03-18", "name": "Dardanelles ferry" }
+  },
+  "crimean_bridge": {
+    "name": "Crimean Bridge", "kind": "bridge", "from": [45.33, 36.42], "to": [45.22, 36.75],
+    "ferry_before": { "until": "2018-05-16", "name": "Kerch Strait ferry" }
+  },
 
   // Arabia and the Horn
   "bab_el_mandeb_ferry": { "name": "Bab-el-Mandeb ferry", "kind": "ferry", "from": [12.72, 43.48], "to": [12.47, 43.28] },
