@@ -1,0 +1,7 @@
+// Both are branches of the existing Catholic family. The SVK breakdown lives in history/faiths.
+// The Slovak Greek Catholic Church includes the sees of Prešov, Košice and Bratislava.
+// https://www.vatican.va/roman_curia/congregations/orientchurch/sico/SICO_PDF/SICO%202008.pdf#page=402
+{
+  "roman_catholic": { "name": "Roman Catholic", "family": "catholic", "group": "christian", "colour": "#e6c863" },
+  "slovak_greek_catholic": { "name": "Slovak Greek Catholic", "family": "catholic", "group": "christian", "colour": "#976422" }
+}

@@ -181,8 +181,49 @@ static class ReligionDenominationTests
         DemographyCatalog.ResetCatalog();
     }
 
+    static void Slovakia(Campaign c)
+    {
+        const string roman = "roman_catholic", greek = "slovak_greek_catholic";
+        var tab = DemographyCatalog.CountryFaithSettings["SVK"];
+        Check(tab.Faiths is null && tab.Peoples.Count == 0 && StateIdentity.SameFaith(roman, greek) &&
+              DemographyCatalog.FaithOf("slovak").SequenceEqual(DemographyCatalog.FaithOf("slovak", "sk_pv", "SVK")),
+            "Slovakia divides a displayed family without assigning faith by culture");
+        var split = DemographyCatalog.DenominationsOf("catholic", "sk_pv", "SVK", "slovak");
+        Check(split.Count == 2 && split[0].Denomination == roman && split[1].Denomination == greek &&
+              Math.Abs(split[1].Share - 218_235d / (3_038_511 + 218_235)) < 0.00001 &&
+              Math.Abs(split.Sum(entry => entry.Share) - 1f) < 0.00001f,
+            "the denominator is the two Catholic answers in the 2021 Slovak census");
+        foreach (var tag in new[] { "HAB", "AUT", "CSK" })
+            Check(DemographyCatalog.DenominationsOf("catholic", "sk_pv", tag, "slovak").Single() == ("catholic", 1f),
+                $"the modern Slovak table does not follow the region into {tag}");
+
+        var restore = ScenarioHistory.Capture();
+        try
+        {
+            foreach (var id in new[] { "1986_neutral", "2024_neutral" })
+            {
+                var history = ScenarioLibrary.Find(id).Manifest.EffectiveHistoryFolder;
+                ScenarioHistory.Use(history);
+                var heldHere = DemographyCatalog.DenominationsOf("catholic", "sk_pv", "SVK", "slovak");
+                Check(id == "1986_neutral" ? heldHere.Single() == ("catholic", 1f) : heldHere.SequenceEqual(split),
+                    $"the displayed split follows {id} without refreshing the census");
+                Check(DemographyCatalog.DenominationsOf("protestant", "us_al", "USA", "american")[0].Denomination == "baptist",
+                    "a table without a history filter remains available");
+            }
+        }
+        finally { restore(); }
+
+        var state = c.States.Single(s => s.Id == "sk_pv");
+        var family = state.PopulationGroups.Where(g => g.Religion == "catholic").Sum(g => g.Size);
+        var held = DemographyCatalog.DenominationsIn(state, state.NationId);
+        Check(held.Any(d => d.Denomination == roman && d.Size > 0) && held.Any(d => d.Denomination == greek && d.Size > 0) &&
+              Math.Abs(held.Where(d => d.Denomination is roman or greek).Sum(d => d.Size) - family) <= 1,
+            "both traditions reach the Prešov panel and add back to its existing family within rounding");
+    }
+
     static void World(Campaign c)
     {
+        Slovakia(c);
         var utah = c.States.Find(state => state.Id == "us_ut");
         Check(utah is not null && utah.Population > 0, "Utah is in the world");
         var lds = utah.PopulationGroups.Where(group => group.Religion == "latter_day_saints").Sum(group => group.Size);

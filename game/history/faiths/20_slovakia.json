@@ -1,0 +1,15 @@
+// Statistical Office of the Slovak Republic, SODB 2021, Kresťania podľa SODB 2021.
+// https://www.scitanie.sk/popularne-clanky-blogy/krestania-pod-sodb-2021
+// Among these two answers only, 3,038,511 Roman Catholic and 218,235 Greek Catholic.
+// The national ratio is a display estimate within the game's existing Catholic family.
+// Use it only with 2024 history. The opening population and culture weights stay intact.
+{
+  "countries": {
+    "SVK": {
+      "denomination_history": "2024",
+      "denominations": {
+        "catholic": { "roman_catholic": 0.93299, "slovak_greek_catholic": 0.06701 }
+      }
+    }
+  }
+}

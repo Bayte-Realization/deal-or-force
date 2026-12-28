@@ -38,6 +38,7 @@ internal static class HistoricalMapLabelsTests
             Loc.Language = "russian";
             Check(lettering.Refresh(c, cities, anchors) && lettering.Caption(index) == "Царицын",
                 "the same view changes language while paused");
+            CheckSlovakTowns(c, lettering, cities, anchors);
             var mod = cities.ToArray();
             mod[index] = new CityDefinition { Id = cities[index].Id, Name = "My own town" };
             Check(lettering.Refresh(c, mod, anchors) && lettering.Caption(index) == null,
@@ -99,6 +100,8 @@ internal static class HistoricalMapLabelsTests
             c.Date = new GameDate(1962, 1, 1);
             lettering.Refresh(c, cities, anchors);
             Check(lettering.Caption(index) == null, "the calendar closes a rule even inside the same era");
+            var industrial = ScenarioLibrary.Create(ScenarioLibrary.Find("1854"), 42);
+            CheckSlovakTowns(industrial, lettering, cities, anchors);
             var modern = new Campaign(42);
             lettering.Refresh(modern, cities, anchors);
             Check(lettering.Caption(CityCatalog.IndexOf("samara_rus")) == null,
@@ -113,6 +116,34 @@ internal static class HistoricalMapLabelsTests
             ModOverlayPolicy.Reset();
             ProvinceOwnership.ResetCatalog();
         }
+    }
+
+    private static void CheckSlovakTowns(Campaign c, HistoricalMapLettering lettering,
+        IReadOnlyList<CityDefinition> cities, CityCatalog.MapAnchor[] anchors)
+    {
+        int west = CityCatalog.IndexOf("bratislava_svk");
+        int kosice = CityCatalog.IndexOf("kosice_svk");
+        int presov = CityCatalog.IndexOf("presov_svk");
+        Check(DemographyCatalog.DenominationsOf("catholic", "sk_pv", "SVK", "slovak").Single() == ("catholic", 1f),
+            "an early Slovakia would still use the unsplit Catholic family");
+        var date = c.Date;
+        Loc.Language = "english";
+        lettering.Refresh(c, cities, anchors);
+        Check(lettering.Caption(west) == "Pressburg" && lettering.Caption(kosice) == "Kassa" &&
+              lettering.Caption(presov) == "Eperjes", "three dated names in the " + c.Date.Year + " bookmark");
+        Loc.Language = "russian";
+        lettering.Refresh(c, cities, anchors);
+        Check(lettering.Caption(west) == "Пресбург" && lettering.Caption(kosice) == "Кашша" &&
+              lettering.Caption(presov) == "Эперьеш", "Russian city names while paused");
+        c.Date = new GameDate(1918, 1, 1);
+        lettering.Refresh(c, cities, anchors);
+        Check(lettering.Caption(west) == "Пресбург" && lettering.Caption(kosice) == null &&
+              lettering.Caption(presov) == null, "eastern labels stop before the 1918 transition");
+        c.Date = new GameDate(1919, 1, 1);
+        lettering.Refresh(c, cities, anchors);
+        Check(lettering.Caption(west) == null, "Bratislava reverts to the regular city name in 1919");
+        c.Date = date;
+        lettering.Refresh(c, cities, anchors);
     }
 
     private static void Check(bool ok, string detail)

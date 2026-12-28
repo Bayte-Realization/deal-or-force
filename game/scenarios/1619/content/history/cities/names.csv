@@ -1,0 +1,9 @@
+# Historical names in multilingual towns. The lower bound is the bookmark.
+# Pressburg until Bratislava in 1919. The eastern towns use Hungarian names through 1917.
+# https://uesa.sav.sk/en/publications/pribehy-mesta-bratislava-20-storocia-2/
+# https://encyclopedia.yivo.org/article.aspx/Kosice
+# https://www.presov.sk/datum--kedy-sa-zacala-pisat-historia--clanok/mid/325807/.html
+city,name,condition
+bratislava_svk,Pressburg,year_after=1618;year_before=1919;until_era=cold_war
+kosice_svk,Kassa,year_after=1618;year_before=1918;until_era=cold_war
+presov_svk,Eperjes,year_after=1618;year_before=1918;until_era=cold_war

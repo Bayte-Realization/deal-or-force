@@ -79,6 +79,10 @@ public sealed class FaithSetting
     /// <summary>Families and their shares, normalised; null when the place does not reweight faith.</summary>
     public (string Religion, float Share)[] Faiths;
 
+    // Optional history folder for this table's display split. The same catalogue
+    // can remain loaded while a player moves between bookmarks.
+    internal string DenominationHistory;
+
     /// <summary>Per family, denominations and their shares of it. May add to less than one:
     /// the rest is divided by the next place down the chain, and finally kept as the family.</summary>
     public readonly Dictionary<string, (string Denomination, float Share)[]> Denominations =
@@ -544,6 +548,12 @@ public static class DemographyCatalog
                         .Select(entry => (entry.Item1, byFamily[family] > 0f ? entry.Item2 / byFamily[family] : 0f)).ToArray();
             }
         }
+        if (value.TryGetProperty("denomination_history", out var history))
+        {
+            setting.DenominationHistory = history.ValueKind == JsonValueKind.String ? history.GetString().Trim() : "";
+            if (setting.DenominationHistory.Length == 0)
+                errors?.Add($"faiths '{where}': denomination_history needs a history folder name.");
+        }
         if (value.TryGetProperty("denominations", out var denominations) && denominations.ValueKind == JsonValueKind.Object)
             foreach (var family in denominations.EnumerateObject())
             {
@@ -639,6 +649,8 @@ public static class DemographyCatalog
         void Divide(FaithSetting place)
         {
             if (place is null || left <= 0.0001f || !place.Denominations.TryGetValue(family, out var shares)) return;
+            if (place.DenominationHistory is { } folder &&
+                !string.Equals(folder, ScenarioHistory.Folder, StringComparison.OrdinalIgnoreCase)) return;
             // What this place says about denominations already placed above is not said twice:
             // the rest of its table is scaled to the part still undivided.
             var named = result.Select(entry => entry.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
