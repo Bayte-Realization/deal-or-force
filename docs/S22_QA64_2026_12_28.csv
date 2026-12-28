@@ -1,0 +1,4 @@
+run,scene,profile,temp_start_c,temp_pss_c,pictures,kept,warmup_ms,to_first_window_seconds,surface_window_ms,intervals,present_fps,p95_ms,p99_ms,max_ms,over50_ms,over100_ms,texture_max_mib,managed_max_mib,video_max_mib,pss_before_trade_mib,pss_paused_mib,graphics_paused_mib,redraws_per_window,private_capture_sha256
+late64b,running,p6-64,31.4,33.3,36,36,1222,13.82,8000,239,29.97,50.19,66.89,83.57,49,0,173.25,245.84,194.41,,1232.84,396.08,50/56/92,0efc4b62a058fa4ee81465cd7a9e385f037158c5982fac0fd66f1f4acbf41d18
+late64c,running,p6-64,30.0,32.0,36,36,1203,14.04,8000,238,29.85,50.16,66.87,117.03,49,1,174.74,241.06,195.9,,1259.02,374.54,45/53/102,4646ea6fc8a925defeb2951851f5fc6dfc1f2d027e0870c8bf0ca0f3a17c0f44
+trade64c,trade,p6-64,31.6,33.5,17,17,565,14.45,2000,113,56.34,16.75,50.15,66.86,2,0,182.32,209.32,204.59,1155.93,1156.63,360.38,41/43/51,00dbfdb2c344940b9025c05854fa4d221e133d367256e5f633fe66b21064e215
