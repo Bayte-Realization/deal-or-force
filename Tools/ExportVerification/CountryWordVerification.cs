@@ -21,7 +21,8 @@ public partial class ExportVerification
             game.Call("RefreshLocalisedText");
         }
         var before = CampaignFingerprint.Of(world);
-        var expected = System.Environment.GetEnvironmentVariable("DOF_LABEL_BATCH") == "1";
+        var expected = System.Environment.GetEnvironmentVariable("DOF_LABEL_BATCH") != "0" &&
+            DisplayServer.GetName() != "headless";
         var passes = new[]
         {
             ("europe", false, 51f, 16f, 9.8f),

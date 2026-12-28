@@ -19,6 +19,12 @@ public partial class GlobePresentation
     private int _wordFontRevision = -1;
     private bool? _wordBatchEnabled;
 
+    // Sampled once per diagnostics window. An idle viewport can reuse its last image.
+    internal int LastMapDrawCalls => IsInstanceValid(_viewport)
+        ? _viewport.GetRenderInfo(Viewport.RenderInfoType.Visible, Viewport.RenderInfo.DrawCallsInFrame) : -1;
+    internal int BatchedCountryNames => _countryWords.Count;
+    internal int NativeCountryGlyphs => _countryGlyphs.Count;
+
     private const string WordShader = """
         shader_type spatial;
         render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
@@ -161,59 +167,73 @@ public partial class GlobePresentation
         }
     }
 
-    private AtlasGlyph FindAtlasGlyph(char letter, Font font, int size)
+    private AtlasGlyph FindAtlasGlyph(char letter)
     {
         if (_wordCharacters.TryGetValue(letter, out var glyph)) return glyph;
         var server = TextServerManager.GetPrimaryInterface();
-        var key = new Vector2I(size, 0);
-        foreach (Rid fontId in font.GetRids())
+        foreach (Rid face in _wordFont.GetRids())
         {
-            if (!server.FontHasChar(fontId, letter)) continue;
-            if (!server.FontIsMultichannelSignedDistanceField(fontId)) break;
-            var code = server.FontGetGlyphIndex(fontId, size, letter, 0);
-            if (code == 0) break;
-            server.FontRenderGlyph(fontId, key, code);
-            var page = server.FontGetGlyphTextureRid(fontId, key, code);
-            var pageSize = server.FontGetGlyphTextureSize(fontId, key, code);
-            var rect = server.FontGetGlyphUVRect(fontId, key, code);
-            var field = (float)server.FontGetMsdfPixelRange(fontId);
-            var em = (float)server.FontGetMsdfSize(fontId);
-            if (!page.IsValid || pageSize.X <= 0 || pageSize.Y <= 0 || !rect.HasArea() || em <= 0 || field <= 0) break;
-            var extent = server.FontGetGlyphSize(fontId, key, code);
-            var origin = server.FontGetGlyphOffset(fontId, key, code) + extent * .5f;
-            var advance = server.FontGetGlyphAdvance(fontId, size, code);
-            var baseline = (float)((server.FontGetDescent(fontId, size) - server.FontGetAscent(fontId, size)) * .5);
-            var offset = new Vector2(origin.X - advance.X * .5f, baseline - origin.Y);
-            if (!extent.IsFinite() || extent.X <= 0 || extent.Y <= 0 || !offset.IsFinite()) break;
-            glyph = new(page, new Rect2(rect.Position / pageSize, rect.Size / pageSize), extent, offset,
-                new Vector2(field, field) / pageSize, em / (size * field));
+            if (!server.FontHasChar(face, letter)) continue;
+            // Keep the first supporting face, even when it needs native shaping.
+            if (server.FontIsMultichannelSignedDistanceField(face))
+                glyph = ReadAtlasGlyph(server, face, letter, _wordFontSize);
             break;
         }
         _wordCharacters.Add(letter, glyph);
         return glyph;
     }
 
+    private static AtlasGlyph ReadAtlasGlyph(TextServer server, Rid face, char letter, int size)
+    {
+        var code = server.FontGetGlyphIndex(face, size, letter, 0);
+        if (code == 0) return default;
+        var key = new Vector2I(size, 0);
+        server.FontRenderGlyph(face, key, code);
+        var page = server.FontGetGlyphTextureRid(face, key, code);
+        var pageSize = server.FontGetGlyphTextureSize(face, key, code);
+        var rect = server.FontGetGlyphUVRect(face, key, code);
+        if (!page.IsValid || !rect.HasArea() || !ValidDimensions(pageSize)) return default;
+
+        var field = (float)server.FontGetMsdfPixelRange(face);
+        var em = (float)server.FontGetMsdfSize(face);
+        var extent = server.FontGetGlyphSize(face, key, code);
+        if (em <= 0 || field <= 0 || !ValidDimensions(extent)) return default;
+
+        var origin = server.FontGetGlyphOffset(face, key, code) + extent * .5f;
+        var advance = server.FontGetGlyphAdvance(face, size, code);
+        var baseline = (float)((server.FontGetDescent(face, size) - server.FontGetAscent(face, size)) * .5);
+        var offset = new Vector2(origin.X - advance.X * .5f, baseline - origin.Y);
+        if (!offset.IsFinite()) return default;
+        return new(page, new Rect2(rect.Position / pageSize, rect.Size / pageSize), extent, offset,
+            new Vector2(field, field) / pageSize, em / (size * field));
+    }
+
+    private static bool ValidDimensions(Vector2 extent) => extent.IsFinite() && extent.X > 0 && extent.Y > 0;
+
+    private void UseWordFont(Font font, int size)
+    {
+        if (font == _wordFont && size == _wordFontSize && _wordFontRevision == PresentationFonts.Revision) return;
+        _wordFont = font;
+        _wordFontSize = size;
+        _wordFontRevision = PresentationFonts.Revision;
+        _wordCharacters.Clear();
+    }
+
+    private static bool SimpleLetter(char ch) =>
+        ch <= '\u052f' && !char.IsControl(ch) && ch is not (>= '\u0300' and <= '\u036f');
+
     private LetterPlacement[] PlanWord(string text, Font font, int size)
     {
-        _wordBatchEnabled ??= System.Environment.GetEnvironmentVariable("DOF_LABEL_BATCH") == "1" &&
+        // Keep the native path as an explicit control for GPU comparisons.
+        _wordBatchEnabled ??= System.Environment.GetEnvironmentVariable("DOF_LABEL_BATCH") != "0" &&
             DisplayServer.GetName() != "headless";
         if (!_wordBatchEnabled.Value || font is null || text.Length < 2) return null;
-        if (font != _wordFont || size != _wordFontSize || _wordFontRevision != PresentationFonts.Revision)
-        {
-            _wordFont = font;
-            _wordFontSize = size;
-            _wordFontRevision = PresentationFonts.Revision;
-            _wordCharacters.Clear();
-        }
+        UseWordFont(font, size);
         var count = 0;
         foreach (var ch in text)
         {
             if (ch == ' ') continue;
-            // Do not change text behavior for compound characters, missing fonts
-            // or alternate shaping. Native labels are the general path.
-            if (ch > '\u052f' || char.IsControl(ch) || ch is >= '\u0300' and <= '\u036f') return null;
-            var glyph = FindAtlasGlyph(ch, font, size);
-            if (!glyph.Page.IsValid) return null;
+            if (!SimpleLetter(ch) || !FindAtlasGlyph(ch).Page.IsValid) return null;
             count++;
         }
         return count >= 2 ? new LetterPlacement[count] : null;
@@ -239,26 +259,32 @@ public partial class GlobePresentation
             for (var i = 0; i < word.Letters.Length; i++)
             {
                 ref var letter = ref word.Letters[i];
-                if (flat)
-                {
-                    var x = DateLineSeam.NearestCopy(letter.Longitude / 360f * FlatMapWidth, _flatX, FlatMapWidth);
-                    if (!changed && x == letter.Flat.X) continue;
-                    if (changed)
-                    {
-                        var bias = _reliefDisplacement > .0001f ? .008f : 0f;
-                        var z = FlatTextZ + bias + MaxReliefLiftAround(letter.Latitude, letter.Longitude, letter.Radius, flat: true);
-                        letter.Flat = new(x, letter.Latitude / 180f * FlatMapHeight, z);
-                    }
-                    else letter.Flat.X = x;
-                }
-                else
-                {
-                    var bias = _reliefDisplacement > .0001f ? .006f : 0f;
-                    letter.Globe = LocalSurfaceLabelPoint(letter.Latitude, letter.Longitude, SurfaceTextRadius + bias, letter.Radius);
-                }
+                if (!ReprojectLetter(ref letter, flat, changed)) continue;
                 word.Place(i);
             }
         }
+    }
+
+    private bool ReprojectLetter(ref LetterPlacement letter, bool flat, bool changed)
+    {
+        if (!flat)
+        {
+            var lift = _reliefDisplacement > .0001f ? .006f : 0f;
+            letter.Globe = LocalSurfaceLabelPoint(letter.Latitude, letter.Longitude, SurfaceTextRadius + lift, letter.Radius);
+            return true;
+        }
+
+        var x = DateLineSeam.NearestCopy(letter.Longitude / 360f * FlatMapWidth, _flatX, FlatMapWidth);
+        if (!changed)
+        {
+            if (x == letter.Flat.X) return false;
+            letter.Flat.X = x;
+            return true;
+        }
+        var bias = _reliefDisplacement > .0001f ? .008f : 0f;
+        var z = FlatTextZ + bias + MaxReliefLiftAround(letter.Latitude, letter.Longitude, letter.Radius, flat: true);
+        letter.Flat = new(x, letter.Latitude / 180f * FlatMapHeight, z);
+        return true;
     }
 
     private static bool TryLetterPosition(in CountryLabelCacheEntry word, CountryWord batch,
@@ -278,24 +304,35 @@ public partial class GlobePresentation
 
     private void ReserveWordBounds(Rect2 screen, List<Rect2> taken)
     {
-        if (_countryWords.Count == 0) return;
+        if (_countryWords.Count == 0 || !_countryLabelRoot.IsVisibleInTree()) return;
         var root = _countryLabelRoot.GlobalTransform;
         foreach (var word in _countryWords.Values)
+            if (word.Pages[0].Layer.IsVisibleInTree())
+                ReserveWord(word, root, screen, taken);
+    }
+
+    private void ReserveWord(CountryWord word, Transform3D root, Rect2 screen, List<Rect2> taken)
+    {
+        // Adjacent letters share their projections. Never borrow spacing from a different name.
+        Vector3 At(int i) => root * (word.IsFlat ? word.Letters[i].Flat : word.Letters[i].Globe);
+        var at = At(0);
+        var point = _camera.UnprojectPosition(at);
+        var previous = float.MaxValue;
+        for (var i = 0; i < word.Letters.Length; ++i)
         {
-            if (!word.Pages[0].Layer.IsVisibleInTree()) continue;
-            Vector3 At(int i) => root * (word.IsFlat ? word.Letters[i].Flat : word.Letters[i].Globe);
-            for (var i = 0; i < word.Letters.Length; i++)
+            var hasNext = i + 1 < word.Letters.Length;
+            var nextAt = hasNext ? At(i + 1) : default;
+            var next = hasNext ? _camera.UnprojectPosition(nextAt) : default;
+            var distance = hasNext ? point.DistanceTo(next) : float.MaxValue;
+            if (screen.HasPoint(point) && !_camera.IsPositionBehind(at))
             {
-                var at = At(i);
-                if (_camera.IsPositionBehind(at)) continue;
-                var point = _camera.UnprojectPosition(at);
-                if (!screen.HasPoint(point)) continue;
-                var previous = i > 0 ? point.DistanceTo(_camera.UnprojectPosition(At(i - 1))) : float.MaxValue;
-                var next = i + 1 < word.Letters.Length ? point.DistanceTo(_camera.UnprojectPosition(At(i + 1))) : float.MaxValue;
-                var step = Math.Min(previous, next);
+                var step = Math.Min(previous, distance);
                 var size = step is > 4f and < 160f ? step : 24f;
                 taken.Add(new Rect2(point.X - size * .55f, point.Y - size * .75f, size * 1.1f, size * 1.5f));
             }
+            previous = distance;
+            point = next;
+            at = nextAt;
         }
     }
 }
