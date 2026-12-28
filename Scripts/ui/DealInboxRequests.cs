@@ -38,7 +38,7 @@ public partial class DealOrForceGame
         row.AddChild(name);
         if (item.Kind == LetterKind.Vote)
             RequestLine(Loc.Format("mail.vote.left", MailTime(item.Expires), ShellMessageModalView.DispatchDate(_campaign, item.Expires)));
-        else if (item.Expires != int.MaxValue)
+        else if (item.Kind != LetterKind.LeaseNotice && item.Expires != int.MaxValue)
             AddInboxDates(true, item.Issued, item.Expires, -1, item.Remaining(_campaign.ElapsedDays));
         _dealInboxDetail.AddChild(new HSeparator());
         if (item.Kind is LetterKind.Invitation or LetterKind.Vote) ShowAssemblyRequest(item);
@@ -53,6 +53,7 @@ public partial class DealOrForceGame
         {
             case LetterKind.Intervention: ShowWarCall(item, sender); break;
             case LetterKind.Lease: ShowLeaseRequest(item, sender); break;
+            case LetterKind.LeaseNotice: ShowDepartureNotice(item); break;
             case LetterKind.Rival: ShowRivalRequest(item); break;
             case LetterKind.Access: ShowAccessRequest(item, sender); break;
             case LetterKind.DiplomaticAct: ShowActRequest(item, sender); break;
@@ -115,7 +116,10 @@ public partial class DealOrForceGame
         if (_confirmRequest is { } choice)
         {
             var label = choice ? yes : no;
-            RequestAction("ConfirmLetter", Loc.Format("mail.confirm", label),
+            var caption = item.Kind == LetterKind.LeaseNotice
+                ? Tr(choice ? "lease.confirm_return" : "lease.confirm_stay")
+                : Loc.Format("mail.confirm", label);
+            RequestAction("ConfirmLetter", caption,
                 () => AnswerPlayerRequest(item, choice, reviewed), primary: true, blocked: choice ? blocked : "");
             RequestAction("ReconsiderLetter", Tr("Cancel"), () =>
             {

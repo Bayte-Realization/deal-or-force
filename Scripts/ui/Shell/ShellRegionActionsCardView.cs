@@ -32,19 +32,19 @@ internal static class ShellRegionActionsCardView
         var btnH = isTouch ? 48 : 28;
         var added = 0;
 
-        if (ColonisationCore.IsUnclaimed(state))
+        var unclaimed = ColonisationCore.IsUnclaimed(state);
+        if (!unclaimed && AppendLandActions(ctx, bodyRows, content, feedbackLabel, world, state, onRefresh)) added++;
+        if (unclaimed)
         {
             added += AppendColonisationActions(ctx, content, feedbackLabel, world, player, state, btnH, onRefresh);
         }
         else if (isOwn && owner is not null)
         {
-            if (AppendLandActions(ctx, content, feedbackLabel, world, state, onRefresh)) added++;
             added += AppendOwnRegionActions(ctx, content, feedbackLabel, world, player, state, isTouch, btnH, onRefresh);
             added += AppendMovementActions(ctx, content, feedbackLabel, world, player, state, isOwn: true, btnH, onRefresh);
         }
         else
         {
-            if (AppendLandActions(ctx, content, feedbackLabel, world, state, onRefresh)) added++;
             added += AppendHeldAndOccupationActions(ctx, content, feedbackLabel, world, player, state, isTouch, btnH, onRefresh);
             added += AppendKinStatecraftActions(ctx, content, feedbackLabel, world, player, owner, state, btnH, onRefresh);
             added += AppendMovementActions(ctx, content, feedbackLabel, world, player, state, isOwn: false, btnH, onRefresh);
@@ -161,7 +161,7 @@ internal static class ShellRegionActionsCardView
         return count;
     }
 
-    private static bool AppendLandActions(ShellContext ctx, VBoxContainer parent,
+    private static bool AppendLandActions(ShellContext ctx, Control host, VBoxContainer parent,
         Label feedback, Campaign world, ScenarioState state, Action refresh)
     {
         if (!world.FeatureEnabled("land_arrangements")) return false;
@@ -185,16 +185,25 @@ internal static class ShellRegionActionsCardView
             refresh?.Invoke();
         }
 
+        void ShowReview()
+        {
+            string key = ctx.PendingRegionActionKey;
+            ShowFeedback(feedback, "");
+            refresh?.Invoke();
+            _ = DealOrForceGame.RevealArrangementReview(host, () => ctx.PendingRegionActionKey == key);
+        }
+
         Button Option(LandActionMenu.Choice item) =>
             MakeActionButton(ctx, Loc.Get(item.Name), item.Refusal, item.Hint, touch, height,
                 confirmKey: menu.Key(item), primary: false, onClick: () => Commit(item),
-                onArmed: () => { ShowFeedback(feedback, ""); refresh?.Invoke(); });
+                onArmed: ShowReview);
 
         if (armed is not null)
         {
             parent.AddChild(MakeBodyLabel(ctx, armed.Hint, "shell.state.warning_text"));
             var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             var accept = Option(armed);
+            if (armed.ReviewLabel.Length > 0) accept.Text = Loc.Get(armed.ReviewLabel);
             accept.Name = "ConfirmLandArrangement";
             accept.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             accept.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;

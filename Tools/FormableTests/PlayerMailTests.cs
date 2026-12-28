@@ -40,6 +40,9 @@ internal static class PlayerMailTests
     {
         var c = WarDeclarationTests.Rack();
         c.FeatureOverrides["organizations"] = true;
+        c.FeatureOverrides["land_arrangements"] = true;
+        c.LandArrangements.Add(new() { Id = 81, OwnerId = 1, HolderId = 0,
+            Regions = new() { 1001 }, LeavingOnDay = 90 });
         var mail = new PlayerMailbox();
         var council = InternationalOrganizations.Seed(c, "Council", "development", new[] { 0, 1, 2 });
         var bloc = InternationalOrganizations.Seed(c, "Bloc", "development", new[] { 3, 4, 5 });

@@ -19,7 +19,7 @@ internal sealed class ReplyToLetterCommand : ICampaignCommand
         if (!MechanicFeatures.Allows(c, this)) return;
         var pending = new List<PlayerLetter>();
         PlayerCorrespondence.Read(c, IssuerId, pending);
-        if (!pending.Contains(Letter) || Response() is not { } command) return;
+        if (!pending.Contains(Letter) || Response(c) is not { } command) return;
         if (command is OrganizationCommand org && InternationalOrganizations.Refusal(c, org) is { Length: > 0 } refusal)
         {
             Outcome = refusal;
@@ -27,13 +27,20 @@ internal sealed class ReplyToLetterCommand : ICampaignCommand
         }
         command.Apply(c);
         PlayerCorrespondence.Read(c, IssuerId, pending);
-        var applied = !pending.Contains(Letter);
-        var reason = Reason(command);
-        if (!string.IsNullOrEmpty(reason)) Outcome = reason;
-        else if (applied) Outcome = Accept ? "mail.accepted" : "mail.declined";
+        Outcome = Receipt(command, !pending.Contains(Letter));
     }
 
-    private ICampaignCommand Response() => Letter.Kind switch
+    private string Receipt(ICampaignCommand command, bool applied)
+    {
+        var reason = Reason(command);
+        if (!string.IsNullOrEmpty(reason)) return reason;
+        if (!applied) return "mail.changed";
+        if (Letter.Kind == LetterKind.LeaseNotice)
+            return Accept ? "lease.mail.returned" : "lease.mail.stayed";
+        return Accept ? "mail.accepted" : "mail.declined";
+    }
+
+    private ICampaignCommand Response(Campaign c) => Letter.Kind switch
     {
         LetterKind.Agreement => new AnswerAgreementCommand { IssuerId = IssuerId, TargetId = Letter.From, Accept = Accept },
         LetterKind.Guarantee => new AnswerGuaranteeRequestCommand { IssuerId = IssuerId,
@@ -47,6 +54,7 @@ internal sealed class ReplyToLetterCommand : ICampaignCommand
             Action = Accept ? MilitaryAccessAction.Grant : MilitaryAccessAction.Decline },
         LetterKind.Lease => new LandArrangementCommand { IssuerId = IssuerId, OfferId = Letter.Id,
             Action = Accept ? "accept_offer" : "refuse_offer" },
+        LetterKind.LeaseNotice => LeaseNotices.Reply(c, IssuerId, Letter, Accept),
         LetterKind.Invitation or LetterKind.Vote => OrganizationReply(IssuerId, Letter, Accept),
         LetterKind.Intervention when ReviewedCall.HasValue => new RespondWarInterventionCommand
         {

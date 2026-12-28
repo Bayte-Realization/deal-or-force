@@ -9,5 +9,19 @@
   "lease.exit_split": "Only {0} is affected. The other regions remain leased at the agreed price.",
   "lease.changed": "The agreement has changed. Check its current terms.",
   "lease.confirm_again": "Select this action again to confirm.",
-  "lease.full_control_required": "We must control every province covered by this agreement."
+  "lease.full_control_required": "We must control every province covered by this agreement.",
+  "lease.confirm_notice": "Yes, end the lease",
+  "lease.confirm_return": "Yes, return the land",
+  "lease.confirm_stay": "Yes, keep troops here",
+  "lease.decay_years": "Relations {0}. The effect fades over {1} year.",
+  "lease.decay_years|few": "Relations {0}. The effect fades over {1} years.",
+  "lease.decay_years|many": "Relations {0}. The effect fades over {1} years.",
+  "mail.kind.LeaseNotice": "Lease ending",
+  "lease.mail.return": "Return land now",
+  "lease.mail.deadline": "Leave by {0} · {1} days left. Rent has stopped.",
+  "lease.mail.default": "If you do not reply, your troops will leave on the deadline. Either choice applies to the whole lease.",
+  "lease.mail.returned": "Lease ended. Control returned to the owner wherever your forces held the land.",
+  "lease.mail.stayed": "The lease ended. Your troops remain without the owner’s consent.",
+  "handbook.land_leases.title": "Land leases and early return",
+  "handbook.land_leases.body": "Select a leased region and open Land and troops. In the classic interface, open Details first. Check the names before you confirm. Returning one of several regions on the same contract ends the entire lease.\n\nAs the tenant, choose “Give up the lease” to return all land you control immediately. There is no early exit fee.\n\nAs the owner, choose “End the lease”. Rent stops at once. Relations deteriorate and the tenant receives a notice in the diplomatic inbox. The confirmation shows the deadline and how long the penalty lasts.\n\nA tenant who receives notice can leave immediately or let the troops withdraw on the due date. “Keep the troops there” leaves them on foreign soil without permission. The owner can respond by force. Under the standard rules, the notice period is 90 days. Eight unpaid weeks can also trigger it.\n\nA third country occupying part of the land keeps control of that part. A war between the two signatories ends the lease and military control determines possession."
 }

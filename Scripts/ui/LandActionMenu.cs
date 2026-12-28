@@ -8,7 +8,8 @@ namespace DealOrForce;
 /// Capture the contract number when the user sees the terms, before a second tap.</summary>
 internal sealed class LandActionMenu
 {
-    internal sealed record Choice(string Name, string Action, string Hint, string Refusal = "", bool Confirm = true);
+    internal sealed record Choice(string Name, string Action, string Hint, string Refusal = "",
+        bool Confirm = true, string ReviewLabel = "");
 
     private readonly Campaign _world;
     private readonly Nation _player;
@@ -16,6 +17,7 @@ internal sealed class LandActionMenu
     private readonly LandArrangement _agreement;
     private readonly ScenarioState _region;
     private readonly int _contract;
+    private readonly int _regions;
 
     public LandActionMenu(Campaign world, ScenarioState region)
     {
@@ -25,23 +27,33 @@ internal sealed class LandActionMenu
         _owner = world.NationByMapIndex(region.NationMapIndex);
         _agreement = LandArrangementSystem.Covering(world, region.MapIndex);
         _contract = _agreement?.Id ?? -1;
+        _regions = _agreement?.Regions.Count ?? 0;
     }
 
-    public (int Region, int Contract) Identity => (_region.MapIndex, _contract);
+    public (int Region, int Contract, int Count) Identity => (_region.MapIndex, _contract, _regions);
     public string Description => LandArrangementSystem.Describe(_world, _region);
     public string Scope => LandArrangementSystem.AgreementScope(_world, _agreement);
 
     public string Key(Choice option) => option.Confirm
-        ? $"arr:{option.Action}:{_player.Id}:{_region.MapIndex}:{_contract}" : "";
+        ? $"arr:{option.Action}:{_player.Id}:{_region.MapIndex}:{_contract}:{_regions}" : "";
+
+    public string ReviewText(Choice pending)
+    {
+        if (pending is null) return Description;
+        string scope = Scope;
+        return scope.Length == 0 ? pending.Hint : scope + "\n" + pending.Hint;
+    }
 
     public LandArrangementCommand Order(Choice option) => new()
     {
         IssuerId = _player.Id, RegionMapIndex = _region.MapIndex,
-        ArrangementId = _contract, Action = option.Action, Years = _world.Defines.LeaseDefaultYears
+        ArrangementId = _contract, ReviewedRegions = _regions,
+        Action = option.Action, Years = _world.Defines.LeaseDefaultYears
     };
 
-    private Choice LeaseAction(string label, string action) =>
-        new(label, action, LandArrangementSystem.ExitPreview(_world, _agreement, action, _region));
+    private Choice LeaseAction(string label, string action, string reviewLabel) =>
+        new(label, action, LandArrangementSystem.ExitPreview(_world, _agreement, action, _region),
+            ReviewLabel: reviewLabel);
 
     public IEnumerable<Choice> Options()
     {
@@ -49,7 +61,7 @@ internal sealed class LandActionMenu
         if (_player.Id == _owner.Id)
         {
             if (_agreement is { Kind: LandArrangementSystem.Lease, LeavingOnDay: < 0 })
-                yield return LeaseAction("End the lease", "end_lease");
+                yield return LeaseAction("End the lease", "end_lease", "lease.confirm_notice");
             yield break;
         }
         if (_owner.Movement is not null) yield break;
@@ -66,8 +78,9 @@ internal sealed class LandActionMenu
         if (_agreement.HolderId != _player.Id) yield break;
         if (_agreement.Kind == LandArrangementSystem.Lease)
         {
-            yield return LeaseAction("Give up the lease", "withdraw");
-            if (_agreement.LeavingOnDay >= 0) yield return LeaseAction("Keep the troops there", "stay");
+            yield return LeaseAction("Give up the lease", "withdraw", "lease.confirm_return");
+            if (_agreement.LeavingOnDay >= 0)
+                yield return LeaseAction("Keep the troops there", "stay", "lease.confirm_stay");
             yield return Entry();
             yield break;
         }

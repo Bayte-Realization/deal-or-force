@@ -36,6 +36,11 @@ public static partial class LandArrangementSystem
         var notice = Loc.Format("lease.exit_owner", days, date);
         if (OpinionCatalog.Find("ended_our_lease") is not { Opinion: not 0 } effect) return notice;
         var delta = effect.Opinion.ToString("+0.##;-0.##;0");
+        if (effect.Decays && effect.Days > 0 && effect.Days % 365 == 0)
+        {
+            int years = effect.Days / 365;
+            return notice + " " + Loc.Format(Plural.Key("lease.decay_years", years), delta, years);
+        }
         return notice + " " + Loc.Format(effect.Decays ? "lease.exit_decays" : "lease.exit_opinion", delta, effect.Days);
     }
 }

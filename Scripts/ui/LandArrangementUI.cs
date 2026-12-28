@@ -17,7 +17,7 @@ public partial class DealOrForceGame
     private HFlowContainer _arrangementButtons;
     private Label _arrangementFeedback;
     private string _arrangementPending = "";
-    private (int Region, int Contract) _arrangementShown = (-1, -1);
+    private (int Region, int Contract, int Count) _arrangementShown = (-1, -1, 0);
 
     private void EnsureArrangementBox()
     {
@@ -42,26 +42,20 @@ public partial class DealOrForceGame
     {
         EnsureArrangementBox();
         if (_arrangementBox is null) return;
-        foreach (var child in _arrangementButtons.GetChildren())
-        {
-            _arrangementButtons.RemoveChild(child);
-            child.QueueFree();
-        }
+        ClearArrangementButtons();
         var player = _campaign?.Player;
         var region = _selectedState;
         if (player is null || region is null || _observerMode || !_campaign.FeatureEnabled("land_arrangements"))
         {
             _arrangementBox.Visible = false;
-            _arrangementPending = "";
-            _arrangementFeedback.Text = "";
+            ResetArrangementReview();
             return;
         }
         var menu = new LandActionMenu(_campaign, region);
         if (_arrangementShown != menu.Identity)
         {
             _arrangementShown = menu.Identity;
-            _arrangementPending = "";
-            _arrangementFeedback.Text = "";
+            ResetArrangementReview();
         }
         var options = menu.Options().ToList();
         if (region.NationMapIndex != player.MapIndex && region.HeldById == player.Id && HeldRegions.Administered(_campaign, region))
@@ -69,33 +63,52 @@ public partial class DealOrForceGame
                 Loc.Get("A vote on joining us in the region our troops hold, in the middle of the war. Its owner will not recognise it and the world will count it against us; the region becomes ours in law."),
                 HeldRegions.ReferendumRefusal(_campaign, player, region)));
         var pending = options.FirstOrDefault(o => o.Confirm && menu.Key(o) == _arrangementPending);
-        _arrangementStatus.Text = pending is null ? menu.Description :
-            (menu.Scope.Length > 0 ? menu.Scope + "\n" : "") + pending.Hint;
+        _arrangementStatus.Text = menu.ReviewText(pending);
         _arrangementStatus.Visible = _arrangementStatus.Text.Length > 0;
         if (pending is null)
         {
             _arrangementPending = "";
             foreach (var choice in options) AddArrangementButton(menu, choice, false);
         }
-        else
-        {
-            AddArrangementButton(menu, pending, true);
-            var cancel = ActionButton("Cancel", () =>
-            {
-                _arrangementPending = "";
-                _arrangementFeedback.Text = "";
-                RefreshArrangementActions();
-            }, 0, 36);
-            cancel.Name = "CancelLandArrangement";
-            _arrangementButtons.AddChild(cancel);
-        }
+        else AddArrangementReview(menu, pending);
         _arrangementBox.Visible = _arrangementStatus.Visible || options.Count > 0;
         if (_arrangementBox.Visible) _regionControls.Visible = true;
     }
 
+    private void ClearArrangementButtons()
+    {
+        foreach (var child in _arrangementButtons.GetChildren())
+        {
+            _arrangementButtons.RemoveChild(child);
+            child.QueueFree();
+        }
+    }
+
+    private void ResetArrangementReview()
+    {
+        _arrangementPending = "";
+        _arrangementFeedback.Text = "";
+    }
+
+    private void AddArrangementReview(LandActionMenu menu, LandActionMenu.Choice pending)
+    {
+        AddArrangementButton(menu, pending, true);
+        var cancel = ActionButton("Cancel", () =>
+        {
+            ResetArrangementReview();
+            RefreshArrangementActions();
+        }, 0, ArrangementButtonHeight());
+        cancel.Name = "CancelLandArrangement";
+        _arrangementButtons.AddChild(cancel);
+    }
+
+    private int ArrangementButtonHeight() => CurrentWorkspaceAppearance.Touch
+        ? Mathf.CeilToInt(44f / Mathf.Clamp(Ui.PixelScale(_arrangementBox), .5f, 1f)) : 36;
+
     private void AddArrangementButton(LandActionMenu menu, LandActionMenu.Choice item, bool pending)
     {
-        var button = ActionButton(item.Name, () => IssueArrangement(menu, item), 0, 36);
+        var title = pending && item.ReviewLabel.Length > 0 ? item.ReviewLabel : item.Name;
+        var button = ActionButton(title, () => IssueArrangement(menu, item), 0, ArrangementButtonHeight());
         button.Disabled = item.Refusal.Length > 0;
         button.TooltipText = Ui.Tip(item.Hint + (button.Disabled ? "\n\n" + item.Refusal : ""));
         if (pending)
@@ -107,15 +120,16 @@ public partial class DealOrForceGame
         _arrangementButtons.AddChild(button);
     }
 
-    private async System.Threading.Tasks.Task RevealArrangementReview(string key)
+    internal static async System.Threading.Tasks.Task RevealArrangementReview(Control host, System.Func<bool> pending)
     {
-        // Adding the names and terms changes the height of the last row.
-        // Reveal it once, after layout. Later world refreshes must not steal a scroll.
-        var tree = GetTree();
-        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-        if (key != _arrangementPending || !IsInstanceValid(_arrangementBox) || !_arrangementBox.IsVisibleInTree()) return;
-        Control target = _arrangementButtons;
+        // The name and terms can wrap after the button row is rebuilt. Reveal
+        // its current instance once, without stealing later manual scrolling.
+        if (!IsInstanceValid(host) || !host.IsInsideTree()) return;
+        var tree = host.GetTree();
+        await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        if (!IsInstanceValid(host) || !host.IsVisibleInTree() || !pending()) return;
+        if (host.FindChild("ConfirmLandArrangement", true, false)?.GetParent() is not Control target) return;
         for (Node node = target.GetParent(); node is not null; node = node.GetParent())
             if (node is ScrollContainer scroll) { scroll.EnsureControlVisible(target); target = scroll; }
     }
@@ -124,7 +138,7 @@ public partial class DealOrForceGame
     {
         if (_campaign?.Player is null || _selectedState is null) return;
         var current = LandArrangementSystem.Covering(_campaign, _selectedState.MapIndex);
-        if (menu.Identity != (_selectedState.MapIndex, current?.Id ?? -1))
+        if (menu.Identity != (_selectedState.MapIndex, current?.Id ?? -1, current?.Regions.Count ?? 0))
         {
             _arrangementPending = "";
             RefreshArrangementActions();
@@ -133,9 +147,9 @@ public partial class DealOrForceGame
         }
         if (item.Confirm && _arrangementPending != menu.Key(item))
         {
-            _arrangementPending = menu.Key(item);
+            var key = _arrangementPending = menu.Key(item);
             RefreshArrangementActions();
-            _ = RevealArrangementReview(_arrangementPending);
+            _ = RevealArrangementReview(_arrangementBox, () => _arrangementPending == key);
             return;
         }
         _arrangementPending = "";
@@ -144,6 +158,33 @@ public partial class DealOrForceGame
         if (command.Done && item.Action == "send_troops") PlayStrategicCue("war_declared");
         RefreshArrangementActions();
         _arrangementFeedback.Text = command.Result.Length > 0 ? command.Result : command.Done ? "✓" : "";
+    }
+
+    private void ShowDepartureNotice(PlayerLetter item)
+    {
+        var lease = LeaseNotices.Find(_campaign, _dealAnswerSeat, item);
+        if (lease is null)
+        {
+            RequestLine(Tr("mail.changed"));
+            return;
+        }
+        RequestLine(Loc.Format("lease.mail.deadline", LandArrangementSystem.DateOfDay(_campaign, item.Expires),
+            item.Remaining(_campaign.ElapsedDays))).Name = "LeaseDepartureDate";
+        RequestLine(LandArrangementSystem.RegionNames(_campaign, lease)).Name = "LeaseDepartureRegions";
+        var region = _campaign.StateByMapIndex(lease.Regions[0]);
+        var leave = Tr("lease.mail.return");
+        var stay = Tr("Keep the troops there");
+        if (_confirmRequest is null) RequestLine(Tr("lease.mail.default"));
+        void Option(string caption, string action, string id)
+        {
+            var title = RequestLine(caption, 16);
+            title.Name = id;
+            title.LabelSettings.FontColor = Ui.Colour("text.accent");
+            RequestLine(LandArrangementSystem.ExitPreview(_campaign, lease, action, region)).Name = id + "Effect";
+        }
+        if (_confirmRequest != false) Option(leave, "withdraw", "LeaseChoiceLeave");
+        if (_confirmRequest != true) Option(stay, "stay", "LeaseChoiceStay");
+        RequestChoices(item, leave, stay, confirmYes: true, confirmNo: true);
     }
 
     private void ShowLeaseRequest(PlayerLetter item, Nation asker)

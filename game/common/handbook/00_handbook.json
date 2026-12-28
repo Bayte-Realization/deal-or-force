@@ -308,9 +308,15 @@
       "screen": "Diplomacy",
       "related": [
         "diplomacy",
+        "land_leases",
         "peace",
         "alliances"
       ]
+    },
+    "land_leases": {
+      "topic": "world",
+      "order": 25,
+      "related": ["subjects", "deals", "territorial_titles", "wars"]
     },
     "movements": {
       "topic": "world",

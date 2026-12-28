@@ -51,7 +51,7 @@ public static partial class LandArrangementSystem
 
     private static void ConsiderBase(Campaign c, Defines defines, Nation power)
     {
-        if (power.IsHuman || c.Random.NextFloat() >= defines.AiLeaseRequestChance) return;
+        if (c.IsHumanControlled(power) || c.Random.NextFloat() >= defines.AiLeaseRequestChance) return;
         var region = AiBaseTarget(c, power);
         if (region is not null) RequestLease(c, power, region, defines.LeaseDefaultYears, "naval_base", out _);
     }
@@ -68,7 +68,7 @@ public static partial class LandArrangementSystem
             Fought++;
             return;
         }
-        if (holder.IsHuman || ReferendumRefusal(c, holder, presence).Length != 0) return;
+        if (c.IsHumanControlled(holder) || ReferendumRefusal(c, holder, presence).Length != 0) return;
         if (c.Random.NextFloat() < defines.AiPresenceReferendumChance)
         {
             var kin = AverageKinShare(c, holder, presence);
@@ -79,7 +79,7 @@ public static partial class LandArrangementSystem
 
     private static bool TryReconquest(Campaign c, Defines defines, LandArrangement presence, Nation owner, Nation holder)
     {
-        if (owner.IsHuman) return false;
+        if (c.IsHumanControlled(owner)) return false;
         return c.Random.NextFloat() < defines.AiPresenceWarChance &&
             OwnerSide(c, owner, holder) >= AiStatecraft.StrengthOf(c, holder) * defines.AiPresenceWarRatio &&
             CampaignDiplomacy.DeclareWar(c, owner.Id, holder.Id, presence.Regions[0], "reconquest") is not null;
@@ -102,7 +102,7 @@ public static partial class LandArrangementSystem
 
     private static bool ConsiderDeployment(Campaign c, Defines defines, Nation holder)
     {
-        if (holder.IsHuman || holder.Movement is not null || c.StatesOf(holder).Length == 0) return false;
+        if (c.IsHumanControlled(holder) || holder.Movement is not null || c.StatesOf(holder).Length == 0) return false;
         if (c.Random.NextFloat() >= defines.AiPresenceChance) return false;
         var target = AiPresenceTarget(c, holder);
         if (target is not null) SendTroops(c, holder, target, out _);

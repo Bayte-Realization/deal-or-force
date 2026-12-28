@@ -7,7 +7,7 @@ namespace DealOrForce.Simulation;
 internal enum LetterKind
 {
     Demand, Intervention, Peace, Event, Alliance, Guarantee, Access, Agreement, DiplomaticAct,
-    Rival, Lease, Assistance, Shipment, Deal, Invitation, Vote
+    Rival, Lease, Assistance, Shipment, Deal, Invitation, Vote, LeaseNotice
 }
 
 // Id is the paper id, the partner for bilateral offers, or the organization
@@ -64,66 +64,71 @@ internal static class PlayerCorrespondence
     {
         rows?.Clear();
         if (c is null || seat < 0 || c.ObserverMode) return default;
-        var count = new Collector(rows, c.ElapsedDays);
-        count.Offers(c, seat);
-        count.Relationships(c, seat);
-        count.Assemblies(c, seat);
-        count.Decisions(c, seat);
+        var count = new Collector(c, seat, rows);
+        count.Offers();
+        count.Requests();
+        count.Relationships();
+        count.Assemblies();
+        count.Decisions();
         return count.Notice;
     }
 
     // The worker needs only the count and the first deadline, with no row
     // allocations, sort or access to localized strings.
-    private struct Collector(List<PlayerLetter> output, int day)
+    private struct Collector(Campaign c, int seat, List<PlayerLetter> output)
     {
+        private readonly int _day = c.ElapsedDays;
         private PlayerLetter _first;
         private int _total;
-        internal readonly InboxNotice Notice => new(_total, _first, _first.Remaining(day));
+        internal readonly InboxNotice Notice => new(_total, _first, _first.Remaining(_day));
 
         private void Add(PlayerLetter item)
         {
-            if (_total == 0 || item.CompareAt(_first, day) < 0) _first = item;
+            if (_total == 0 || item.CompareAt(_first, _day) < 0) _first = item;
             _total++;
             output?.Add(item);
         }
 
-        internal void Offers(Campaign c, int seat)
+        private readonly bool Incoming(int to, int end) => to == seat && end > _day;
+
+        internal void Offers()
         {
-            int today = c.ElapsedDays;
             foreach (var paper in c.UltimatumPapers)
-                if (paper.ToId == seat && paper.Pending && paper.ExpiresDay > today)
+                if (Incoming(paper.ToId, paper.ExpiresDay) && paper.Pending)
                     Add(new(LetterKind.Demand, paper.Id, paper.FromId, paper.CreatedDay, paper.ExpiresDay));
             foreach (var deal in c.DealOffers)
-                if (deal.ToId == seat && deal.Pending && deal.ExpiresDay > today)
+                if (Incoming(deal.ToId, deal.ExpiresDay) && deal.Pending)
                     Add(new(LetterKind.Deal, deal.Id, deal.FromId, deal.CreatedDay, deal.ExpiresDay));
             foreach (var lease in c.LeaseOffers)
-                if (lease.ToId == seat && lease.State == "pending" && lease.ExpiresDay > today)
+                if (Incoming(lease.ToId, lease.ExpiresDay) && lease.State == "pending")
                     Add(new(LetterKind.Lease, lease.Id, lease.FromId, lease.CreatedDay, lease.ExpiresDay));
-            Requests(c, seat, today);
+            foreach (var lease in c.LandArrangements)
+                if (LeaseNotices.For(c, seat, lease) is { } letter) Add(letter);
         }
 
-        private void Requests(Campaign c, int seat, int today)
+        internal void Requests()
         {
             foreach (var aid in c.AssistanceRequests)
-                if (aid.DonorId == seat && aid.State == ForeignAssistanceState.Pending && aid.ExpiresDay > today)
+                if (Incoming(aid.DonorId, aid.ExpiresDay) && aid.State == ForeignAssistanceState.Pending)
                     Add(new(LetterKind.Assistance, aid.Id, aid.RequesterId, aid.CreatedDay, aid.ExpiresDay));
             foreach (var arms in c.ArmsShipmentRequests)
-                if (arms.DonorId == seat && arms.State == ArmsShipmentState.Pending && arms.ExpiresDay > today)
+                if (Incoming(arms.DonorId, arms.ExpiresDay) && arms.State == ArmsShipmentState.Pending)
                     Add(new(LetterKind.Shipment, arms.Id, arms.RequesterId, arms.CreatedDay, arms.ExpiresDay));
             foreach (var call in c.InterventionRequests)
-                if (call.DonorId == seat && call.HumanConsent && call.State == WarInterventionState.Pending && call.ExpiresDay > today)
+                if (Incoming(call.DonorId, call.ExpiresDay) && call.HumanConsent && call.State == WarInterventionState.Pending)
                     Add(new(LetterKind.Intervention, call.Id, call.RequesterId, call.CreatedDay, call.ExpiresDay, call.WarId));
         }
 
-        internal void Relationships(Campaign c, int seat)
+        internal void Relationships()
         {
             // In late games there are many more pairs than countries. Only
             // relations with this seat can carry an incoming diplomatic paper.
             foreach (var partner in c.Nations)
             {
                 var id = partner.Id;
-                var r = CampaignDiplomacy.Peek(c, seat, id, out var awake);
-                if (!awake || r is null) continue;
+                if (id == seat || id < 0) continue;
+                // Sleeping pairs cannot carry offers. Avoid probing that larger table.
+                if (!c.Relations.TryGetValue(CampaignDiplomacy.PairKey(seat, id), out var r) || r is null) continue;
                 if (AllianceSystem.HasOffer(c, r, id))
                     Add(new(LetterKind.Alliance, id, id, r.AllianceOfferedDay,
                         Deadline(r.AllianceOfferedDay, c.Defines.AllianceOfferDays, true)));
@@ -133,11 +138,11 @@ internal static class PlayerCorrespondence
                 if (r.MilitaryAccessRequestedBy == id && MilitaryAccess.Pending(c, r))
                     Add(new(LetterKind.Access, id, id, r.MilitaryAccessRequestedDay,
                         Deadline(r.MilitaryAccessRequestedDay, c.Defines.MilitaryAccessReplyDays)));
-                Treaties(c, r, id);
+                Treaties(r, id);
             }
         }
 
-        private void Treaties(Campaign c, DiplomaticRelation r, int id)
+        private void Treaties(DiplomaticRelation r, int id)
         {
             if (r.DiplomaticActBy == id && r.DiplomaticActKind >= 0 && DiplomaticActs.Pending(c, r))
                 Add(new(LetterKind.DiplomaticAct, id, id, r.DiplomaticActDay,
@@ -154,7 +159,7 @@ internal static class PlayerCorrespondence
         private static int Deadline(int start, int days, bool inclusive = false) =>
             (int)Math.Min(int.MaxValue, (long)start + Math.Max(1L, (long)days + (inclusive ? 1 : 0)));
 
-        internal void Assemblies(Campaign c, int seat)
+        internal void Assemblies()
         {
             if (c.Organizations.Count == 0 || !c.FeatureEnabled("organizations") ||
                 !InternationalOrganizations.Eligible(c, c.NationById(seat))) return;
@@ -162,24 +167,29 @@ internal static class PlayerCorrespondence
             {
                 if (org.Dissolved || org.Suspended.ContainsKey(seat) ||
                     InternationalOrganizations.Charter(org.CharterId) is null) continue;
-                if (!org.Members.Contains(seat))
-                {
-                    if (org.Invitations.Contains(seat))
-                        Add(new(LetterKind.Invitation, org.Id, org.FounderId, org.FoundedDay, int.MaxValue));
-                    continue;
-                }
-                if (org.Motion is { } vote && vote.EndsDay > c.ElapsedDays && !vote.Votes.ContainsKey(seat))
-                    Add(new(LetterKind.Vote, org.Id, vote.ProposerId, vote.Id, vote.EndsDay));
+                ReadAssembly(org);
             }
         }
 
-        internal void Decisions(Campaign c, int seat)
+        private void ReadAssembly(InternationalOrganization org)
         {
-            foreach (var war in c.Wars)
-                if (war.PendingOfferExpiresDay > c.ElapsedDays && PeaceOffers.AwaitingAnswer(war, seat))
+            if (!org.Members.Contains(seat))
+            {
+                if (org.Invitations.Contains(seat))
+                    Add(new(LetterKind.Invitation, org.Id, org.FounderId, org.FoundedDay, int.MaxValue));
+                return;
+            }
+            if (org.Motion is { } vote && vote.EndsDay > _day && !vote.Votes.ContainsKey(seat))
+                Add(new(LetterKind.Vote, org.Id, vote.ProposerId, vote.Id, vote.EndsDay));
+        }
+
+        internal void Decisions()
+        {
+            foreach (var war in Warfare.OpenWars(c))
+                if (war.PendingOfferExpiresDay > _day && PeaceOffers.AwaitingAnswer(war, seat))
                     Add(new(LetterKind.Peace, war.Id, war.PendingOfferFromId, war.PendingOfferDay, war.PendingOfferExpiresDay));
             foreach (var e in c.PendingEvents)
-                if (e.NationId == seat && e.ExpiresDay > c.ElapsedDays)
+                if (Incoming(e.NationId, e.ExpiresDay))
                     Add(new(LetterKind.Event, e.Id, seat, e.CreatedDay, e.ExpiresDay));
         }
     }

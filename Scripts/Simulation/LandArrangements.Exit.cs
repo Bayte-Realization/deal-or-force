@@ -48,7 +48,7 @@ public static partial class LandArrangementSystem
     // Rents remain weekly. Resolve the notice in the existing daily control pass.
     private static void ResolveDeparture(Campaign c, LandArrangement lease, Nation owner, Nation holder)
     {
-        if (!holder.IsHuman && WouldStay(c, holder, owner, lease)) Stay(c, lease, out _);
+        if (!c.IsHumanControlled(holder) && WouldStay(c, holder, owner, lease)) Stay(c, lease, out _);
         else Withdraw(c, lease, "lease_ended_withdrew");
     }
 

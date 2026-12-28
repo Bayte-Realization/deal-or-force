@@ -368,7 +368,8 @@ public partial class DealOrForceGame
         var reply = new ReplyToLetterCommand { IssuerId = _dealAnswerSeat, Letter = item,
             Accept = accept, ReviewedCall = reviewedCall };
         ResetMailChoice();
-        CommitImmediateCampaignCommand(reply, refreshHud: false);
+        bool departure = item.Kind == LetterKind.LeaseNotice;
+        CommitImmediateCampaignCommand(reply, refreshHud: departure, wakeGlobe: departure);
         _replyReceipt = _networkConnected && !_networkIsHost
             ? Tr("Answer sent to the host. Awaiting confirmation.") : Tr(reply.Outcome);
         InvalidateInboxCountCache();

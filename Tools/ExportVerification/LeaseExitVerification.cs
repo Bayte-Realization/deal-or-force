@@ -91,6 +91,13 @@ public partial class ExportVerification
             await Wait(.2);
             foreach (var name in new[] { "ConfirmLandArrangement", "CancelLandArrangement" })
                 Check(FullyVisible(ReviewButton(name)), name + " fully visible without a second scroll " + title);
+            string key = title switch
+            {
+                "notice" => "lease.confirm_notice",
+                "stay" => "lease.confirm_stay",
+                _ => "lease.confirm_return"
+            };
+            Check(ReviewButton("ConfirmLandArrangement")?.Text == Loc.Get(key), "specific action on confirmation " + title);
             await Capture("lease-" + title);
         }
 
@@ -103,7 +110,7 @@ public partial class ExportVerification
         Check(agreement.LeavingOnDay < 0 && c.LandArrangements.Contains(agreement) &&
             ReviewButton("ConfirmLandArrangement") is null, "cancel dismisses the notice and keeps the agreement");
         if (!await Press("End the lease")) return;
-        if (!await Press("End the lease")) return;
+        if (!await Press("lease.confirm_notice")) return;
         Check(agreement.LeavingOnDay == c.ElapsedDays + LandArrangementSystem.NoticeDays(c) &&
             c.ProvinceController[province] == tenant.MapIndex, "notice sets the agreed date without a teleport");
         await Wait(.3);
@@ -113,11 +120,75 @@ public partial class ExportVerification
         game.CommitImmediateCampaignWrite(w => w.ConfigureSinglePlayer(tenant.Id));
         game.VerificationOrderObserver(false);
         await Open();
+        if (!await Press("Keep the troops there")) return;
+        await CheckAdvice("stay", "stay");
+        if (!await ClickCampaignIdentity(ReviewButton("CancelLandArrangement"), "cancel staying")) return;
+        Check(c.LandArrangements.Contains(agreement) && agreement.LeavingOnDay >= 0,
+            "cancelling the armed stay keeps the original notice");
         if (!await Press("Give up the lease")) return;
         Check(c.LandArrangements.Contains(agreement), "the first click does not return land");
         await CheckAdvice("tenant", "withdraw");
-        if (!await Press("Give up the lease")) return;
+        if (!await Press("lease.confirm_return")) return;
         Check(!c.LandArrangements.Contains(agreement) && c.ProvinceController[province] == owner.MapIndex &&
             LandArrangementSystem.Covering(c, second.MapIndex) is null, "both leased regions returned immediately");
+        if (c.LandArrangements.Contains(agreement)) return;
+        await VerifyDepartureMail(game, owner, tenant, first, second, province);
+    }
+
+    private async Task VerifyDepartureMail(DealOrForceGame game, Nation owner, Nation tenant,
+        ScenarioState first, ScenarioState second, int province)
+    {
+        var c = game.VerificationWorld;
+        bool touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        string tray = game.IsNewShellActive ? touch ? "ShellBriefingMail" : "ShellDiplomaticInboxButton" : "DatePlateDeals";
+        CloseTourScreens(game);
+        game.Call("CloseSidePanel");
+        game.Call("CloseMapSelection");
+        var count = game.CountIncomingDiplomaticInbox();
+        foreach (bool withdraw in new[] { true, false })
+        {
+            LandArrangement lease = null;
+            game.CommitImmediateCampaignWrite(w =>
+            {
+                lease = LandArrangementSystem.Grant(w, owner, tenant, new[] { first.MapIndex, second.MapIndex },
+                    10, .125f, "military_base", "agreed");
+                LandArrangementSystem.EndLease(w, owner, lease, out _);
+            });
+            game.Call("Refresh");
+            await Wait(.42);
+            Check(game.CountIncomingDiplomaticInbox() == count + 1, "one tray item for a two-region notice");
+            if (!await PressDispatch(game, tray, touch)) return;
+            await Wait(.25);
+            var id = lease.Id;
+            var before = CampaignFingerprint.ForNetwork(c);
+            if (!await PressDispatch(game, "Letter_LeaseNotice_" + id, touch)) return;
+            var due = game.FindChild("LeaseDepartureDate", true, false) as Label;
+            var names = game.FindChild("LeaseDepartureRegions", true, false) as Label;
+            Check(due is not null && due.Text.Contains(LandArrangementSystem.DateOfDay(c, lease.LeavingOnDay)) &&
+                names is not null && names.Text.Contains(first.DisplayName) && names.Text.Contains(second.DisplayName) &&
+                new Control[] { due, names, game.FindChild("AcceptLetter", true, false) as Button,
+                    game.FindChild("DeclineLetter", true, false) as Button }.All(CourtVisible),
+                "deadline, entire scope and both answers are in view");
+            bool Explains(string id) => CourtVisible(game.FindChild(id, true, false) as Label) &&
+                CourtVisible(game.FindChild(id + "Effect", true, false) as Label);
+            Check(Explains("LeaseChoiceLeave") && Explains("LeaseChoiceStay"),
+                "each choice has its own visible consequence");
+            if (withdraw) await Capture("lease-letter");
+            var button = withdraw ? "AcceptLetter" : "DeclineLetter";
+            if (!await PressDispatch(game, button, touch) || !await PressDispatch(game, "ReconsiderLetter", touch) ||
+                !await PressDispatch(game, button, touch)) return;
+            Check(CampaignFingerprint.ForNetwork(c) == before && lease.Id == id && lease.LeavingOnDay > c.ElapsedDays,
+                "reading, cancelling and arming the same answer do not change the agreement");
+            Check(Explains("LeaseChoiceLeave") == withdraw && Explains("LeaseChoiceStay") != withdraw,
+                "confirmation describes just the chosen outcome");
+            if (!withdraw) await Capture("lease-letter-stay");
+            if (!await PressDispatch(game, "ConfirmLetter", touch)) return;
+            Check(game.CountIncomingDiplomaticInbox() == count && DispatchShown(game, "LetterOutcome") &&
+                !DispatchShown(game, "Letter_LeaseNotice_" + id), "notice leaves the inbox exactly once");
+            Check(withdraw ? !c.LandArrangements.Contains(lease) && c.ProvinceController[province] == owner.MapIndex :
+                lease.Id != id && lease.Kind == LandArrangementSystem.Presence &&
+                c.ProvinceController[province] == tenant.MapIndex, "mail and map commands have the same outcome " + button);
+            if (!await PressDispatch(game, "CloseDiplomaticInbox", touch)) return;
+        }
     }
 }

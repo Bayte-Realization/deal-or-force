@@ -410,7 +410,7 @@ public static partial class LandArrangementSystem
 
     private static void ReviewTerm(Campaign c, LandArrangement lease, Nation owner, Nation holder)
     {
-        if (owner.IsHuman)
+        if (c.IsHumanControlled(owner))
         {
             if (!c.LeaseOffers.Any(o => o.State == "pending" && o.ArrangementId == lease.Id))
                 Offer(c, holder, owner, lease.Regions[0], Math.Max(1, c.Defines.LeaseDefaultYears),
@@ -465,7 +465,7 @@ public static partial class LandArrangementSystem
         var rent = FairRent(c, new[] { region });
         years = Math.Clamp(years <= 0 ? c.Defines.LeaseDefaultYears : years, 1, 99);
         purpose = string.IsNullOrWhiteSpace(purpose) ? PurposeFor(c, region) : purpose;
-        if (owner.IsHuman)
+        if (c.IsHumanControlled(owner))
         {
             Offer(c, holder, owner, region.MapIndex, years, rent, purpose, -1);
             result = Loc.Format("The offer is with {0}.", owner.DisplayName);
@@ -1029,6 +1029,7 @@ public sealed class LandArrangementCommand : ICampaignCommand
     public int RegionMapIndex { get; init; } = -1;
     public int OfferId { get; init; } = -1;
     public int ArrangementId { get; init; } = -1;
+    public int ReviewedRegions { get; init; }
     public int Years { get; init; }
     public bool Done { get; private set; }
     public string Result { get; private set; } = "";
@@ -1042,6 +1043,11 @@ public sealed class LandArrangementCommand : ICampaignCommand
         if (issuer is null) return;
         var region = campaign.States.Find(s => s.MapIndex == RegionMapIndex);
         var arrangement = region is null ? null : LandArrangementSystem.Covering(campaign, region.MapIndex);
+        if (ReviewedRegions > 0 && arrangement?.Regions.Count != ReviewedRegions)
+        {
+            Result = Loc.Get("lease.changed");
+            return;
+        }
         if (!LandArrangementSystem.MatchesOrder(campaign, arrangement, region, this))
         {
             Result = Action == "end_lease" ? Loc.Get("No lease of ours to end.") : Loc.Get("Our troops are not there.");
@@ -1068,6 +1074,11 @@ public sealed class LandArrangementCommand : ICampaignCommand
     {
         if (Action == "stay")
         {
+            if (arrangement is { LeavingOnDay: >= 0 } && c.ElapsedDays >= arrangement.LeavingOnDay)
+            {
+                result = Loc.Get("lease.changed");
+                return false;
+            }
             var stayed = arrangement?.HolderId == issuer.Id && LandArrangementSystem.Stay(c, arrangement, out _);
             result = stayed ? "" : Loc.Get("We have every right to be there.");
             return stayed;

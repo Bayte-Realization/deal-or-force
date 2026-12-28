@@ -11,6 +11,7 @@ internal static class LeaseExitTests
     {
         NoticeAndRent();
         NoticeText();
+        NoticeMailbox();
         Renewals();
         WarAndOccupation();
         ScopeAndIdentity();
@@ -71,6 +72,11 @@ internal static class LeaseExitTests
                 var c = World(out var lease, group: true);
                 var first = c.StateByMapIndex(3003);
                 var second = c.StateByMapIndex(3004);
+                var article = HandbookCatalog.Find("land_leases");
+                Check(article is not null && article.Body.Contains(Loc.Get("End the lease")) &&
+                    article.Body.Contains(Loc.Get("Give up the lease")) &&
+                    article.Body.Contains(Loc.Get("Keep the troops there")),
+                    "the handbook points to the actual buttons " + language);
                 var scope = LandArrangementSystem.AgreementScope(c, lease);
                 Check(scope.Contains("2") && scope.Contains(first.DisplayName) && scope.Contains(second.DisplayName)
                     && lease.Regions.Count == 2, "one tenant action covers exactly two regions " + language);
@@ -78,6 +84,8 @@ internal static class LeaseExitTests
                 string text = LandArrangementSystem.ExitPreview(c, lease, "end_lease", first);
                 Check(text.Contains("17") && text.Contains("-30") && !text.Contains("lease."),
                     "the notice uses the campaign period and the actual opinion modifier " + language + " " + text);
+                Check(text.Contains(language == "russian" ? "6 лет" : "6 years"),
+                    "the opinion penalty is explained in years " + language);
                 Check(Act(c, 1, "end_lease", lease.Id).Done, "serve a short notice");
                 Day(c, 6);
                 var waiting = LandArrangementSystem.Describe(c, first);
@@ -87,6 +95,80 @@ internal static class LeaseExitTests
             }
         }
         finally { Loc.Language = previous; }
+    }
+
+    private static void NoticeMailbox()
+    {
+        static PlayerLetter Notice(Campaign c) => LandMail(c, 0).Single();
+        static PlayerLetter[] LandMail(Campaign c, int seat)
+        {
+            var box = new PlayerMailbox();
+            box.Refresh(c, seat);
+            return box.Letters.Where(x => x.Kind == LetterKind.LeaseNotice).ToArray();
+        }
+        static ReplyToLetterCommand Answer(Campaign c, PlayerLetter letter, bool leave, int seat = 0)
+        {
+            var reply = new ReplyToLetterCommand { IssuerId = seat, Letter = letter, Accept = leave };
+            if (!NetworkCommandCodec.TryEncode(reply, out var type, out var json) ||
+                !NetworkCommandCodec.TryDecode(type, json, out var copy) || copy is not ReplyToLetterCommand command)
+                throw new Exception("departure notice reply codec");
+            command.Apply(c);
+            return command;
+        }
+
+        var c = World(out var lease, group: true);
+        var live = new PlayerMailbox();
+        live.Refresh(c, 0);
+        Check(!live.TakeArrival() && LandMail(c, 0).Length == 0, "paid lease needs no departure decision");
+        Act(c, 1, "end_lease", lease.Id);
+        var snapshot = CampaignFingerprint.ForNetwork(c);
+        var note = Notice(c);
+        live.Refresh(c, 0);
+        Check(live.TakeArrival() && !live.TakeArrival() && note.Id == lease.Id && note.Detail == 2 &&
+            note.Expires == lease.LeavingOnDay && LandMail(c, 1).Length == 0, "one timed letter for the tenant only");
+        c.ObserverMode = true;
+        Check(LandMail(c, 0).Length == 0, "observer cannot answer a notice");
+        c.ObserverMode = false;
+        Check(Answer(c, note, true, 1).Outcome == "mail.changed" && CampaignFingerprint.ForNetwork(c) == snapshot,
+            "owner cannot answer in the name of the tenant");
+
+        var restored = SaveSystem.CampaignSave.Capture(c, "").Restore();
+        Check(Notice(restored) == note && Answer(restored, note, true).Outcome == "lease.mail.returned" &&
+            LandMail(restored, 0).Length == 0 && restored.LandArrangements.Count == 0,
+            "an outstanding notice survives save and the remote reply returns both regions");
+        Day(c, note.Expires - 2, tick: false);
+        live.Refresh(c, 0);
+        Check(live.Notice.Urgent && live.Notice.Days == 2 && !live.TakeArrival(), "countdown becomes urgent without a second sound");
+        Check(Answer(c, note, false).Outcome == "lease.mail.stayed" && lease.Kind == LandArrangementSystem.Presence &&
+            lease.Id != note.Id && LandMail(c, 0).Length == 0, "explicit refusal creates a separate military presence");
+        snapshot = CampaignFingerprint.ForNetwork(c);
+        Check(Answer(c, note, true).Outcome == "mail.changed" && CampaignFingerprint.ForNetwork(c) == snapshot,
+            "a stale reply cannot withdraw the later presence");
+
+        c = World(out lease, group: true);
+        Act(c, 1, "end_lease", lease.Id);
+        note = Notice(c);
+        var changed = c.StateByMapIndex(lease.Regions[1]);
+        var oldOwner = changed.NationMapIndex;
+        changed.NationMapIndex = c.Nations[0].MapIndex;
+        Check(LandMail(c, 0).Length == 0 && Answer(c, note, false).Outcome == "mail.changed" &&
+            lease.Kind == LandArrangementSystem.Lease, "a title change on the second region invalidates the notice");
+        changed.NationMapIndex = oldOwner;
+        lease.Regions.RemoveAt(1);
+        var mapAnswer = new LandArrangementCommand { IssuerId = 0, Action = "withdraw", RegionMapIndex = 3003,
+            ArrangementId = lease.Id, ReviewedRegions = note.Detail };
+        if (!NetworkCommandCodec.TryEncode(mapAnswer, out var type, out var json) ||
+            !NetworkCommandCodec.TryDecode(type, json, out var wire)) throw new Exception("incomplete map order");
+        wire.Apply(c);
+        Check(wire is LandArrangementCommand { Done: false, ReviewedRegions: 2 } &&
+            c.LandArrangements.Contains(lease), "server refuses an outdated two-region order even from the map");
+        Check(Answer(c, note, false).Outcome == "mail.changed" && Notice(c).Detail == 1, "a smaller scope requires fresh consent");
+        note = Notice(c);
+        Day(c, note.Expires, tick: false);
+        Check(LandMail(c, 0).Length == 0 && Answer(c, note, false).Outcome == "mail.changed" &&
+            !Act(c, 0, "stay", lease.Id).Done, "no stale refusal on the handover day");
+        LandArrangementSystem.Enforce(c);
+        Check(c.LandArrangements.Count == 0, "silence leaves the normal handover in charge");
     }
 
     private static void NoticeAndRent()
@@ -299,10 +381,11 @@ internal static class LeaseExitTests
         Check(decoded is LandArrangementCommand { Done: true } && restored.LandArrangements.Count == 0,
             "a live command decoded for the restored contract succeeds");
 
+        foreach (bool observing in new[] { false, true })
         foreach (bool stays in new[] { false, true })
         {
             c = World(out lease);
-            c.Nations[0].IsHuman = false;
+            c.Nations[0].IsHuman = observing;
             c.Defines.AiPresenceDeterrence = stays ? 100f : 0f;
             c.Defines.AiPresenceRestraintMax = 1f;
             c.Defines.LeaseGraceDays = 9;
@@ -310,13 +393,14 @@ internal static class LeaseExitTests
             Check(Act(c, 1, "end_lease", id).Done && lease.LeavingOnDay == 9 &&
                 LandArrangementSystem.WouldStay(c, c.Nations[0], c.Nations[1], lease) == stays,
                 "modded nine-day term, AI stay decision " + stays);
+            c.ObserverMode = observing;
             Day(c, 8);
             Check(c.LandArrangements.Single() == lease && lease.Id == id, "no early AI conversion");
             Day(c, 9);
             Check(stays ? c.LandArrangements.Single().Kind == "presence" && lease.Id != id &&
                 c.ProvinceController[Province(c)] == 500 :
                 c.LandArrangements.Count == 0 && c.ProvinceController[Province(c)] == 501,
-                "AI applies its decision on day nine, stay " + stays);
+                $"AI applies its decision on day nine, stay {stays}, observer with old seat {observing}");
         }
     }
 
