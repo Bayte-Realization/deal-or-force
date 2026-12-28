@@ -31,6 +31,13 @@ public static class ShardConsolidationTests
         Check(!Consolidation.IsSplinterOrShard(campaign, small), "a small sovereign state of 2024 is a nation, not a shard");
         small.SecededFromId = large.Id;
         Check(Consolidation.IsSplinterOrShard(campaign, small), "a small state born in play is recognized as a shard");
+        small.FactionId = rebel.FactionId = "authored_faction";
+        Check(!CultureUnion.BornInPlay(small) && !Consolidation.IsSplinterOrShard(campaign, small) &&
+              !Consolidation.IsSplinterOrShard(campaign, rebel),
+            "a scenario faction retains its civil parent without entering automatic shard mergers, even under a legacy tag");
+        small.FactionId = rebel.FactionId = "";
+        Check(CultureUnion.BornInPlay(small) && Consolidation.IsSplinterOrShard(campaign, rebel),
+            "ordinary breakaways and legacy rebel tags still qualify for mergers");
         Check(!Consolidation.IsSplinterOrShard(campaign, large), "great power population exceeds shard limit");
 
         campaign.Fallen.Add(small.Id);

@@ -22,6 +22,7 @@ internal static class SyriaGeographyTests
                 new ModLoader().ApplyCampaignData(campaign);
                 if (!ScenarioWorldCheck.AttachMap(campaign, out var error)) throw new Exception($"{id} {error}");
                 CheckCities(campaign, id);
+                CheckOpening(campaign, id);
                 Console.WriteLine($"PASS {id} Syria 2024, 14 cities and land routes");
             }
         }
@@ -34,6 +35,36 @@ internal static class SyriaGeographyTests
             ProvinceOwnership.ResetCatalog();
             new ModLoader().ApplyCampaignData(Campaign.CreateBootstrap(42));
         }
+    }
+
+    private static void CheckOpening(Campaign c, string id)
+    {
+        var government = c.NationByTag("SYR");
+        var north = c.NationByTag("SDF");
+        var interim = c.NationByTag("SIG");
+        var idlib = c.NationByTag("HTS");
+        foreach (var party in new[] { north, interim, idlib })
+        {
+            var pair = CampaignDiplomacy.Peek(c, party.Id, government.Id);
+            if (pair is null || pair.TruceUntil > c.ElapsedDays || CampaignDiplomacy.AtWar(c, party.Id, government.Id))
+                throw new Exception($"{id} {party.Tag} entered a war or a calendar lock with Damascus");
+            if (!Reintegration.IsBreakawayOf(party, government) || CultureUnion.BornInPlay(party) ||
+                Consolidation.IsSplinterOrShard(c, party))
+                throw new Exception($"{id} {party.Tag} lost its status as a historical faction");
+            if (!CampaignDiplomacy.CanDeclareWar(c, party.Id, government.Id, out var reason) ||
+                !CampaignDiplomacy.CanDeclareWar(c, government.Id, party.Id, out reason))
+                throw new Exception($"{id} {party.Tag} cannot reopen its own front in both directions. {reason}");
+        }
+        float Tension(Nation a, Nation b) => CampaignDiplomacy.Peek(c, a.Id, b.Id)?.Tension ?? -1f;
+        if (Tension(idlib, government) < c.Defines.TensionClashesAt ||
+            Tension(interim, north) < c.Defines.TensionClashesAt ||
+            Tension(interim, government) < c.Defines.TensionCrisisAt ||
+            Tension(north, government) >= c.Defines.TensionCrisisAt ||
+            Tension(north, government) < c.Defines.TensionFrictionAt)
+            throw new Exception($"{id} distinct contact lines collapsed to one escalation level");
+        if (interim.IsSubject || !Factions.Of(interim).Patrons.Contains("TUR") || !Factions.Of(north).Patrons.Contains("USA"))
+            throw new Exception($"{id} starting patrons and political independence diverged");
+        Console.WriteLine($"PASS {id} Syria 2024, six declaration paths, independent factions and separate tensions");
     }
 
     private static void CheckCities(Campaign campaign, string id)

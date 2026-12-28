@@ -191,7 +191,6 @@ static partial class ScenarioBorderTests
     {
         RefusePair(() => draft.WriteLink("FRA", "CAN", Kind.Alliance,
             """{"name":"Mixed group","members":["FRA","CAN","ISR","GZA"]}"""), "GZA", "ISR");
-        RefusePair(() => draft.AddLink("FRA", "SIG", Kind.Subject), "TUR → SIG", "FRA → SIG");
         draft.AddLink("FRA", "GZA", Kind.Subject);
         var path = draft.Paths.Single(p => p.EndsWith("/00_factions.json", StringComparison.Ordinal));
         var book = draft.FactionRecords(path);
@@ -205,5 +204,6 @@ static partial class ScenarioBorderTests
         book.Update(record, row.ToJsonString());
         Check(draft.AdditionalParties().Single(p => p.Tag == "GZA").Overlord == "EGY",
             "a faction accepts a new overlord after the old relation is removed");
+        RefusePair(() => draft.AddLink("FRA", "GZA", Kind.Subject), "EGY → GZA", "FRA → GZA");
     }
 }

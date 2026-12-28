@@ -70,9 +70,10 @@ public static class CultureUnion
         return !string.IsNullOrWhiteSpace(mine) && string.Equals(mine, theirs, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>A country the game made: a secession, a release, a founding - not one of 2024's.</summary>
+    /// <summary>An authored faction has a parent for civil claims, but existed before play began.</summary>
     public static bool BornInPlay(Nation nation) =>
-        nation is not null && (!string.IsNullOrEmpty(nation.FoundNameKind) || nation.SecededFromId >= 0 || nation.ReleasedFromId >= 0);
+        nation is not null && string.IsNullOrEmpty(nation.FactionId) &&
+        (!string.IsNullOrEmpty(nation.FoundNameKind) || nation.SecededFromId >= 0 || nation.ReleasedFromId >= 0);
 
     /// <summary>A union of neighbours: any of the partner's regions touching the initiator's ground.</summary>
     public static bool SharesBorder(Campaign c, Nation initiator, Nation partner)

@@ -75,15 +75,13 @@
         [[37.0, 36.55], [37.05, 36.68], [37.45, 36.67], [37.7, 36.7], [38.05, 36.86], [38.0, 36.7], [37.8, 36.62], [37.7, 36.4], [37.55, 36.27], [37.3, 36.3], [37.12, 36.43]],
         [[38.75, 36.72], [39.45, 36.72], [40.1, 36.88], [40.25, 36.82], [40.15, 36.5], [39.3, 36.42], [38.85, 36.45]]
       ],
-      // The front with Damascus had stood since 2020 under Turkish guard: a ceasefire, not a war.
-      // With the war open, Turkey joined it on the second day and went on to take Syria apart.
+      // The lines are disputed. A patron gives support and deterrence, but the
+      // northern government chooses for itself whether to reopen a front.
       "claims_state": true,
-      "relation": "truce", "truce_days": 330, "war_name": "Syrian Civil War",
+      "relation": "peace", "war_name": "Syrian Civil War",
       "army_share": 0.0, "fighters": 50000, "parent_fighters": 30000, "militia": 4, "population": 1900000,
       "stability": 0.42, "war_support": 0.82,
-      // Not "client": a client may be absorbed, and the computer in Ankara integrated these zones
-      // into Turkey within five weeks. Turkey never annexed them.
-      "overlord": "TUR", "subject_type": "associated_state"
+      "patrons": ["TUR"]
     },
     {
       "id": "syrian_salvation_government", "tag": "HTS", "name": "Syrian Salvation Government",
@@ -94,12 +92,10 @@
       "areas": [
         [[36.1, 36.05], [36.35, 36.3], [36.55, 36.27], [36.67, 36.24], [36.85, 36.26], [36.95, 36.15], [36.8, 36.0], [36.72, 35.85], [36.62, 35.68], [36.45, 35.62], [36.3, 35.7], [36.25, 35.82], [36.12, 35.92]]
       ],
-      // The line of 1 January 2024: Idlib alone, behind the Moscow ceasefire of March 2020.
-      // Shelling and drone strikes crossed it every week, but the front had not moved for four
-      // years; Aleppo was the government's until the offensive of 27 November 2024, day 331.
-      // (This entry used to open with Aleppo held, the posture of that December.)
+      // Idlib under the 2020 ceasefire, with active shelling across the line.
+      // Use the clashes threshold below. No automatic date for an offensive.
       "claims_state": true,
-      "relation": "truce", "truce_days": 330, "war_name": "Syrian Civil War",
+      "relation": "peace", "war_name": "Syrian Civil War",
       "army_share": 0.0, "fighters": 65000, "parent_fighters": 30000, "militia": 5, "population": 3400000,
       "stability": 0.52, "war_support": 0.92,
       "patrons": ["TUR", "QAT"], "listed_by": ["USA", "GBR", "TUR", "RUS", "CAN", "FRA", "DEU", "ARE", "SAU"]
@@ -116,7 +112,8 @@
         [[38.1, 36.6], [38.15, 36.95], [38.75, 36.85], [38.75, 36.5], [38.4, 36.45]],
         [[37.75, 36.4], [37.85, 36.65], [38.1, 36.75], [38.2, 36.45], [38.0, 36.3]]
       ],
-      "relation": "war", "war_name": "Syrian Civil War",
+      // Intermittent friction with Damascus. The hotter contact is to the north.
+      "relation": "peace", "war_name": "Syrian Civil War",
       "army_share": 0.0, "fighters": 85000, "parent_fighters": 30000, "militia": 4, "population": 3000000,
       "stability": 0.5, "war_support": 0.6,
       "patrons": ["USA"], "listed_by": ["TUR"]
@@ -499,14 +496,14 @@
     { "between": ["HTH", "SAU"], "structural": 40, "tension": 48, "grievance": [45, 30] },
     { "between": ["HTH", "YEM"], "structural": 60, "tension": 55, "grievance": [40, 50] },
     { "between": ["HTH", "ARE"], "structural": 30, "tension": 40 },
-    { "between": ["HTS", "SYR"], "structural": 60, "tension": 62, "grievance": [50, 40] },
+    { "between": ["HTS", "SYR"], "structural": 65, "tension": 72, "grievance": [50, 40] },
     { "between": ["HTS", "RUS"], "structural": 35, "tension": 50 },
-    { "between": ["HTS", "SDF"], "structural": 65, "tension": 75, "grievance": [50, 50] },
+    { "between": ["HTS", "SDF"], "structural": 46, "tension": 52, "grievance": [50, 50] },
     { "between": ["HTS", "SIG"], "structural": 45, "tension": 55, "grievance": [30, 25] },
     { "between": ["SDF", "TUR"], "structural": 55, "tension": 68, "grievance": [45, 40] },
-    { "between": ["SIG", "SDF"], "structural": 55, "tension": 70, "grievance": [30, 45] },
-    { "between": ["SIG", "SYR"], "structural": 55, "tension": 55, "grievance": [50, 35] },
-    { "between": ["SDF", "SYR"], "structural": 40, "tension": 50, "grievance": [40, 35] },
+    { "between": ["SIG", "SDF"], "structural": 62, "tension": 74, "grievance": [30, 45] },
+    { "between": ["SIG", "SYR"], "structural": 60, "tension": 64, "grievance": [50, 35] },
+    { "between": ["SDF", "SYR"], "structural": 30, "tension": 38, "grievance": [40, 35] },
     { "between": ["LNA", "LBY"], "structural": 62, "tension": 74, "grievance": [50, 50] },
     { "between": ["LNA", "TUR"], "structural": 35, "tension": 45 },
     { "between": ["RSF", "EGY"], "structural": 25, "tension": 48 },
@@ -515,9 +512,7 @@
   ],
 
   "sponsorships": [
-    // Idlib and the Turkish-held north open under ceasefires (a truce, no war on the first day), so
-    // nobody is arming a side of them yet; the backers of a war that reopens are the computer's to choose.
-    { "sponsor": "USA", "client": "SDF", "war": ["SYR", "SDF"], "level": 2 },
+    // Syria's starting patrons are on the factions. Wartime supplies require an active war.
     // Gaza: American munitions under the standing aid and the emergency transfers of late 2023,
     // German arms licences; Iranian money and know-how for Hamas, little that could cross in.
     { "sponsor": "USA", "client": "ISR", "war": ["ISR", "GZA"], "level": 2 },

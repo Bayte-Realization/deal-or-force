@@ -63,6 +63,10 @@ internal static class StatusQuoOutcomeTests
                   others.All(x => !x.Ended), "surviving titles and independent fronts remain intact " + second);
         }
         Settle("COD", "TWR", -26.6f);
+        var syria = c.NationByTag("SYR");
+        var north = c.NationByTag("SDF");
+        Check(CampaignDiplomacy.DeclareWar(c, syria.Id, north.Id) is { CivilConflict: true },
+            "a newly opened Syrian front preserves the civil conflict rules");
         Settle("SYR", "SDF", 36.1f);
         ContestedRegion(c, attackerSigns);
     }
