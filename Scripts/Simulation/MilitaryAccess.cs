@@ -44,7 +44,7 @@ public sealed partial class DiplomaticRelation
 }
 
 /// <summary>Directional permission to march: no transfer of control, no declaration of war.</summary>
-public static class MilitaryAccess
+public static partial class MilitaryAccess
 {
     public static bool Hostile(Campaign c, int first, int second)
     {
@@ -62,35 +62,51 @@ public static class MilitaryAccess
     public static bool Granted(Campaign c, int guest, int host) =>
         c is not null && CampaignDiplomacy.Peek(c, guest, host)?.GrantsMilitaryAccess(host) == true;
 
-    public static bool CanEnter(Campaign c, int guest, ushort controller)
+    public static bool CanEnter(Campaign c, int guest, ushort controller) =>
+        CanEnter(c, guest, controller, exceptHost: -1);
+
+    private static bool CanEnter(Campaign c, int guest, ushort controller, int exceptHost)
     {
         var own = c?.NationById(guest);
         if (own is null || controller == 0) return false;
         if (controller == own.MapIndex) return true;
         if (!c.NationsByMapIndex().TryGetValue(controller, out var host) || Hostile(c, guest, host.Id)) return false;
-        if (Granted(c, guest, host.Id)) return true;
-        if (own.AnswersTo(host.Id) || host.AnswersTo(own.Id)) return true;
+        if (host.Id != exceptHost && Granted(c, guest, host.Id)) return true;
+        return own.AnswersTo(host.Id) || host.AnswersTo(own.Id) || SameWarSide(c, guest, host.Id);
+    }
+
+    private static bool SameWarSide(Campaign c, int guest, int host)
+    {
         var wars = Warfare.LiveWars(c);
         for (var index = 0; index < wars.Count; index++)
         {
             var war = wars[index];
-            if (!war.Ended && WarCoalition.SameSide(war, guest, host.Id)) return true;
+            if (!war.Ended && WarCoalition.SameSide(war, guest, host)) return true;
         }
         return false;
     }
 
-    public static bool MustReturn(Campaign c, Army army)
+    public static bool MustReturn(Campaign c, Army army) => army is { EmbarkedFleetId: < 0 } &&
+        ReturnHost(c, army.NationId, army.ProvinceId, exceptHost: -1) is not null;
+
+    // The prospective and actual return use the same controller, including
+    // occupied land whose legal owner is not the government granting passage.
+    private static Nation ReturnHost(Campaign c, int guest, int province, int exceptHost)
     {
-        var map = c?.ProvinceMap;
-        var controls = c?.ProvinceController;
-        // The opt-in console curse deliberately overrides every border and ordinary order.
-        if (c?.Curse == WorldCurses.WeirdRoute || army is null || army.EmbarkedFleetId >= 0 || map is null || controls is null ||
-            army.ProvinceId <= 0 || army.ProvinceId > map.ProvinceCount || army.ProvinceId >= controls.Length) return false;
-        var who = controls[army.ProvinceId];
-        var own = c.NationById(army.NationId);
-        return own is not null && who != 0 && who != own.MapIndex &&
-            c.NationsByMapIndex().TryGetValue(who, out var host) &&
-            !Hostile(c, own.Id, host.Id) && !CanEnter(c, own.Id, who);
+        if (c?.Curse == WorldCurses.WeirdRoute) return null;
+        ushort who = ControllerAt(c, province);
+        if (who == 0) return null;
+        var own = c.NationById(guest);
+        if (own is null || who == own.MapIndex) return null;
+        if (!c.NationsByMapIndex().TryGetValue(who, out var host) || Hostile(c, own.Id, host.Id)) return null;
+        return CanEnter(c, own.Id, who, exceptHost) ? null : host;
+    }
+
+    private static ushort ControllerAt(Campaign c, int province)
+    {
+        if (province <= 0 || c?.ProvinceMap is not { } map || province > map.ProvinceCount) return 0;
+        var controls = c.ProvinceController;
+        return controls is not null && province < controls.Length ? controls[province] : (ushort)0;
     }
 
     [ThreadStatic] private static HashSet<int> _controllerHostileIds;

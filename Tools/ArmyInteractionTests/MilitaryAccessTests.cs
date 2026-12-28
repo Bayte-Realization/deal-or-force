@@ -150,6 +150,188 @@ static class MilitaryAccessTests
             decoded is MilitaryAccessCommand { IssuerId: 1, TargetId: 0, Action: MilitaryAccessAction.Grant }, "authoritative command survives the existing network codec");
     }
 
+    [TestSuite("--access-return-only", Phase = ArmySuitePhase.PreCampaign,
+        Description = "Renouncing or revoking transit, outstanding obligations and ongoing battles.")]
+    public static void ReturnForecast()
+    {
+        var before = Loc.Language;
+        try
+        {
+            var empty = World();
+            Check(Preview(empty) == default && empty.Relations.Count == 0, "no grant, no invented relation");
+            foreach (bool revoke in new[] { false, true }) ConfirmReturns(revoke);
+            CheckRemainingRights();
+            StrandedAtHome();
+            RecalledFerry();
+            RestoredAccess();
+            CheckNames();
+        }
+        finally { Loc.Language = before; }
+    }
+
+    static MilitaryReturnPreview Preview(Campaign c) => MilitaryAccess.PreviewRenunciation(c, 0, 1);
+
+    static Campaign Visiting()
+    {
+        var c = World();
+        c.Armies[0].ProvinceId = 7;
+        c.Armies[0].StateMapIndex = 2007;
+        Act(c, 1, 0, MilitaryAccessAction.Grant);
+        Act(c, 0, 1, MilitaryAccessAction.Grant);
+        return c;
+    }
+
+    static Campaign VisitingWithBattles()
+    {
+        var c = Visiting();
+        c.Battles.Add(new LandBattle { Id = 14, ProvinceId = 6 });
+        c.Battles.Add(new LandBattle { Id = 15, ProvinceId = 4, Ended = true });
+        c.Armies.Add(new Army { Id = 9002, NationId = 0, ProvinceId = 6, BattleId = 14 });
+        c.Armies.Add(new Army { Id = 9003, NationId = 0, ProvinceId = 6, BattleId = 14 });
+        c.Armies.Add(new Army { Id = 9004, NationId = 0, ProvinceId = 4, BattleId = 15 });
+        c.Armies.Add(new Army { Id = 9005, NationId = 0, ProvinceId = 3, BattleId = 99 });
+        c.Armies.Add(new Army { Id = 9006, NationId = 0, ProvinceId = 2, EmbarkedFleetId = 77 });
+        c.Armies.Add(new Army { Id = 9007, NationId = 1, ProvinceId = 1 });
+        c.Armies.Add(new Army { Id = 9008, NationId = 0, ProvinceId = 5 });
+        c.Armies.Add(new Army { Id = 9009, NationId = 0, ProvinceId = 1, OrderProvinceId = 6 });
+        c.Armies[^1].Route.Add(2);
+        return c;
+    }
+
+    static void ConfirmReturns(bool revoke)
+    {
+        var c = VisitingWithBattles();
+        var copy = VisitingWithBattles();
+        var state = CampaignFingerprint.Of(c);
+        var rng = c.Random.State;
+        var version = DiplomaticRelation.RouteAccessMutationVersion;
+        var revisions = (c.ElapsedHours, c.MapRevision, c.StrategicRevision, c.DealInboxRevision, c.RelationCreateRevision);
+        var snapshot = Preview(c);
+        for (int i = 0; i < 32; i++)
+            if (Preview(c) != snapshot) throw new Exception("Transit preview depends on an earlier read");
+        Check(snapshot == new MilitaryReturnPreview { ReturnNow = 4, InBattle = 2, Battles = 1, AlreadyOutside = 1 },
+            "four can move including one already outside, two share a battle, ships and route-only units excluded");
+        Check(state == CampaignFingerprint.Of(copy) && state == CampaignFingerprint.Of(c) && c.Random.State == rng &&
+            version == DiplomaticRelation.RouteAccessMutationVersion &&
+            revisions == (c.ElapsedHours, c.MapRevision, c.StrategicRevision, c.DealInboxRevision, c.RelationCreateRevision),
+            "repeated inspection changes no permission, revision, order, date, world or RNG");
+        if (revoke) Act(copy, 1, 0, MilitaryAccessAction.Revoke);
+        else Act(copy, 0, 1, MilitaryAccessAction.Renounce);
+        int returned = copy.Armies.Zip(c.Armies).Count(pair => pair.First.ProvinceId != pair.Second.ProvinceId);
+        Check(returned == snapshot.ReturnNow && copy.Armies.Count(a => MilitaryAccess.MustReturn(copy, a)) == snapshot.InBattle &&
+            copy.Armies[5].EmbarkedFleetId == 77 && copy.Armies[6].ProvinceId == 1 && copy.Armies[^1].Route.Count == 0 &&
+            MilitaryAccess.Granted(copy, 1, 0) && !MilitaryAccess.Granted(copy, 0, 1) && copy.Random.State == rng,
+            $"paused copy follows forecast for {(revoke ? "host revocation" : "guest renunciation")}");
+        copy.Battles[0].Ended = true;
+        Check(MilitaryAccess.RepatriateNow(copy) == snapshot.InBattle,
+            "only the two fighters return when the battle ends");
+    }
+
+    static void CheckRemainingRights()
+    {
+        var c = Visiting();
+        var pair = CampaignDiplomacy.Peek(c, 0, 1);
+        pair.Stance = DiplomaticStance.Allied;
+        pair.GuaranteeByA = pair.GuaranteeByB = pair.NonAggressionPact = true;
+        c.Nations[0].DecisionAvailableDay["deal_base_active/1"] = c.ElapsedDays + 365;
+        Check(Preview(c).ReturnNow == 1, "peacetime pacts, guarantees and lease timers add no second land corridor");
+        var common = new StrategicWar { Id = 3, AttackerId = 0, DefenderId = 2 };
+        common.AttackerAllies.Add(1);
+        c.Wars.Add(common);
+        c.MarkWarsChanged();
+        Check(Preview(c) is { KeepsPassage: true, Required: 0 }, "fighting on one side preserves passage");
+        Act(c, 1, 0, MilitaryAccessAction.Revoke);
+        Check(MilitaryAccess.CanEnter(c, 0, 501) && c.Armies[0].ProvinceId == 7, "the coalition actually keeps its corridor");
+        common.Ended = true;
+        c.MarkWarsChanged();
+        Check(MilitaryAccess.RepatriateNow(c) == 1, "a former coalition no longer protects a visit");
+
+        foreach (int subject in new[] { 0, 1 })
+        {
+            c = Visiting();
+            c.Nations[subject].SubjectType = "vassal";
+            c.Nations[subject].OverlordId = 1 - subject;
+            var forecast = Preview(c);
+            Act(c, 0, 1, MilitaryAccessAction.Renounce);
+            Check(forecast is { KeepsPassage: true, Required: 0 } && MilitaryAccess.CanEnter(c, 0, 501) &&
+                c.Armies[0].ProvinceId == 7, "subject or overlord may still pass");
+        }
+        c = Visiting();
+        c.Wars.Add(new StrategicWar { Id = 6, AttackerId = 0, DefenderId = 1 });
+        c.MarkWarsChanged();
+        Check(Preview(c) is { KeepsPassage: false, Required: 0 }, "hostile ground is no escape home");
+        c = Visiting();
+        c.Curse = WorldCurses.WeirdRoute;
+        Check(Preview(c).Required == 0, "the explicit border override is respected");
+        c = Visiting();
+        c.Defines.FeatureCommands[nameof(MilitaryAccessCommand)] = "disabled_for_fixture";
+        Check(!MilitaryAccess.OrdersEnabled(c) && Preview(c) == default, "a disabled command promises no movement");
+    }
+
+    static void StrandedAtHome()
+    {
+        var c = Visiting();
+        c.ProvinceController[1] = 501;
+        c.ProvinceMap.WaterByProvince[8] = true;
+        var preview = Preview(c);
+        Act(c, 0, 1, MilitaryAccessAction.Renounce);
+        Check(preview is { ReturnNow: 0, AwaitHome: 1 } && c.Armies[0].ProvinceId == 7 &&
+            MilitaryAccess.MustReturn(c, c.Armies[0]), "without dry controlled land the unit must wait");
+        c.ProvinceController[1] = 500;
+        Check(MilitaryAccess.RepatriateNow(c) == 1 && c.Armies[0].ProvinceId == 1,
+            "the waiting unit returns when a safe province reopens");
+    }
+
+    static void RecalledFerry()
+    {
+        var c = Visiting();
+        var army = c.Armies[0];
+        var port = new Fleet { Id = 77, NationId = 0, Hulls = 2, BerthProvinceId = 7 };
+        port.Carried.Add(army.Id);
+        c.Fleets.Add(port);
+        army.EmbarkedFleetId = port.Id;
+        army.ProvinceId = -1;
+        CampaignDiplomacy.Peek(c, 0, 1).Stance = DiplomaticStance.Allied;
+        c.SeaLifts.Add(new SeaLiftOrder { Id = 4, FleetId = port.Id, NationId = 0, Stage = 1, LandingProvinceId = 6 });
+        c.Nations[1].OverlordId = 0;
+        c.Nations[1].SubjectType = "vassal";
+        Check(Preview(c) is { Required: 0, KeepsPassage: true }, "a legal crossing does not recall a ferry");
+        c.Nations[1].SubjectType = "";
+        var before = CampaignFingerprint.Of(c);
+        Check(Preview(c).ReturnNow == 1 && CampaignFingerprint.Of(c) == before && army.EmbarkedFleetId == 77,
+            "a recalled ferry previews landing at an allied port without a land corridor");
+        Act(c, 0, 1, MilitaryAccessAction.Renounce);
+        Check(c.SeaLifts.Count == 0 && port.Carried.Count == 0 && army.EmbarkedFleetId < 0 && army.ProvinceId == 8,
+            "the recalled passenger actually goes home after landing");
+    }
+
+    static void RestoredAccess()
+    {
+        var c = Visiting();
+        var wire = SaveSystem.ExportNetworkSnapshot(c, "return-preview");
+        var restored = SaveSystem.ImportNetworkSnapshot(wire, "return-preview").Campaign;
+        typeof(Campaign).GetProperty(nameof(Campaign.ProvinceMap)).SetValue(restored, c.ProvinceMap);
+        typeof(Campaign).GetProperty(nameof(Campaign.ProvinceController)).SetValue(restored, (ushort[])c.ProvinceController.Clone());
+        typeof(Campaign).GetProperty(nameof(Campaign.ProvinceOccupation)).SetValue(restored, (float[])c.ProvinceOccupation.Clone());
+        var first = Preview(c);
+        Check(first == Preview(restored) && CampaignFingerprint.Of(restored) == CampaignFingerprint.Of(c),
+            "an exact network copy has the same transit forecast");
+        Act(restored, 1, 0, MilitaryAccessAction.Revoke);
+        Check(first.ReturnNow == 1 && restored.Armies[0].ProvinceId == 8 && c.Armies[0].ProvinceId == 7 &&
+            Preview(c) == first, "revocation in the copy leaves the original campaign untouched");
+    }
+
+    static void CheckNames()
+    {
+        Loc.Language = "english";
+        var en = Preview(VisitingWithBattles()).Describe();
+        Loc.Language = "russian";
+        var ru = Preview(VisitingWithBattles()).Describe();
+        Check(en.Contains("4 units") && en.Contains("2 units") && en.Contains("1 unit") &&
+            ru.Contains("4 части") && ru.Contains("2 части") && ru.Contains("1 часть") &&
+            !en.Contains("access.leave.") && !ru.Contains("access.leave."), "localized formation counts in both languages");
+    }
+
     static void RouteRelationsParity()
     {
         var campaign = World();

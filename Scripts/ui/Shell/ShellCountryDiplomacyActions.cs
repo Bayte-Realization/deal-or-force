@@ -154,17 +154,37 @@ internal static class ShellCountryDiplomacyActions
         // 6. Military Access
         var theyGrantUs = rel.GrantsMilitaryAccess(nation.Id);
         var accessRefusal = observing ? Loc.Get("shell.obs.readonly_banner")
-            : (theyGrantUs ? "" : MilitaryAccess.Refusal(world, player, nation));
+            : !MilitaryAccess.OrdersEnabled(world) ? Loc.Get("access.orders.off")
+            : theyGrantUs ? "" : MilitaryAccess.Refusal(world, player, nation);
         var accessTip = "";
         bool? accessWilling = null;
-        if (!observing && !theyGrantUs && accessRefusal.Length == 0)
+        if (accessRefusal.Length == 0 && theyGrantUs)
         {
-            var w = MilitaryAccess.Willingness(world, player, nation);
-            accessWilling = w >= 0f;
-            accessTip = FormatWillingness(w);
+            accessTip = MilitaryAccess.PreviewRenunciation(world, player.Id, nation.Id).Describe();
+            var notice = new Label
+            {
+                Name = "ShellDipAccessConsequence", Text = accessTip,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
+            notice.AddThemeFontOverride("font", ctx.Font("shell.sans"));
+            notice.AddThemeFontSizeOverride("font_size", Ui.Text(11));
+            notice.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
+            col.AddChild(notice);
+            col.MoveChild(notice, grid.GetIndex());
+        }
+        else if (accessRefusal.Length == 0 && nation.IsHuman)
+            accessTip = Loc.Get("Military access permits transit, not occupation or an alliance. A human government must explicitly approve a request.");
+        else if (accessRefusal.Length == 0)
+        {
+            var margin = MilitaryAccess.Willingness(world, player, nation) - world.Defines.MilitaryAccessWillingness;
+            accessWilling = margin >= 0f;
+            accessTip = Loc.Format(accessWilling.Value ? "shell.dip.willing_yes_fmt" : "shell.dip.willing_no_fmt",
+                (int)MathF.Round(margin * 100f));
         }
         AddActionBtn(ctx, grid, "ShellDipAct_Access", "icon_military",
-            Loc.Get(theyGrantUs ? "shell.dip.act_revoke_access" : "shell.dip.act_request_access"),
+            Loc.Get(theyGrantUs ? "access.leave.action" : "shell.dip.act_request_access"),
             disabled: accessRefusal.Length > 0,
             tip: AppendRefusal(accessTip, accessRefusal),
             primary: false, willingHint: accessWilling,
@@ -176,7 +196,7 @@ internal static class ShellCountryDiplomacyActions
                     Action = theyGrantUs ? MilitaryAccessAction.Renounce : MilitaryAccessAction.Request
                 };
                 RunCommand(world, cmd);
-                ShowFeedback(cmd.Result);
+                if (cmd.Result.Length > 0) ShowFeedback(Loc.Get(cmd.Result));
                 onMutated?.Invoke();
             });
 

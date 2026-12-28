@@ -39,31 +39,88 @@ public partial class DealOrForceGame
         RefreshMilitaryAccessControls();
     }
 
+    private readonly record struct AccessButton(string Text, string Hint, bool Disabled, string Forecast = "")
+    {
+        public string StatusLine => Forecast.Length == 0 ? "" : "\n" + Forecast;
+
+        public void Show(Button button)
+        {
+            button.Text = Text;
+            button.TooltipText = Ui.Tip(Hint);
+            button.Disabled = Disabled;
+        }
+    }
+
     private void RefreshMilitaryAccessControls()
     {
         _militaryAccessControls.RemoveAll(row => !IsInstanceValid(row.Box));
+        var player = _campaign?.Player;
+        bool enabled = MilitaryAccess.OrdersEnabled(_campaign);
+        // Several panels may show one target. Share only this refresh, since
+        // a paused campaign can still receive a new command.
+        Nation previous = null;
+        AccessButton ask = default, grant = default;
+        string status = "";
         foreach (var row in _militaryAccessControls)
         {
-            var player = _campaign?.Player; var target = row.Target();
-            var valid = !_observerMode && player is { IsHuman: true } && target is not null && target != player;
-            row.Box.Visible = valid;
-            if (!valid) continue;
-            var ours = MilitaryAccess.Granted(_campaign, player.Id, target.Id);
-            var theirs = MilitaryAccess.Granted(_campaign, target.Id, player.Id);
-            var refusal = MilitaryAccess.Refusal(_campaign, player, target);
-            row.Ask.Text = Tr(ours ? "Renounce military access" : "Request military access");
-            row.Ask.Disabled = !ours && refusal.Length > 0;
-            row.Grant.Text = Tr(theirs ? "Revoke military access" : "Grant military access");
-            row.Grant.Disabled = !theirs && (MilitaryAccess.Hostile(_campaign, player.Id, target.Id) ||
-                target.Movement is not null || player.Movement is not null || target.Population <= 0 || player.Population <= 0);
-            row.Ask.TooltipText = Ui.Tip(!ours && refusal.Length > 0 ? Tr(refusal)
-                : Tr("Military access permits transit, not occupation or an alliance. A human government must explicitly approve a request."));
-            row.Grant.TooltipText = Ui.Tip(Tr("Let their troops cross your land. Revocation sends unauthorised visitors home safely; it does not destroy them."));
-            row.Status.Text = Loc.Format("Your access: {0} · Their access: {1}",
-                Tr(MilitaryAccess.CanEnter(_campaign, player.Id, (ushort)target.MapIndex) ? "Passage allowed" : "Passage unavailable"),
-                Tr(MilitaryAccess.CanEnter(_campaign, target.Id, (ushort)player.MapIndex) ? "Passage allowed" : "Passage unavailable"));
+            var target = row.Target();
+            row.Box.Visible = !_observerMode && player is { IsHuman: true } && target is not null && target != player;
+            if (!row.Box.Visible) continue;
+            if (previous != target)
+            {
+                previous = target;
+                ask = RequestButton(player, target, enabled);
+                grant = GrantButton(player, target, enabled);
+                status = Loc.Format("Your access: {0} · Their access: {1}",
+                    PassageStatus(player, target), PassageStatus(target, player)) + ask.StatusLine + grant.StatusLine;
+            }
+            ask.Show(row.Ask);
+            grant.Show(row.Grant);
+            row.Status.Text = status;
         }
     }
+
+    private string PassageStatus(Nation guest, Nation host) =>
+        Tr(MilitaryAccess.CanEnter(_campaign, guest.Id, (ushort)host.MapIndex) ? "Passage allowed" : "Passage unavailable");
+
+    private AccessButton RequestButton(Nation player, Nation target, bool enabled)
+    {
+        bool ours = MilitaryAccess.Granted(_campaign, player.Id, target.Id);
+        var text = Tr(ours ? "Renounce military access" : "Request military access");
+        if (!enabled)
+        {
+            var reason = Tr("access.orders.off");
+            return new(text, reason, true, reason);
+        }
+        if (ours)
+        {
+            var notice = MilitaryAccess.PreviewRenunciation(_campaign, player.Id, target.Id).Describe();
+            return new(text, notice, false, notice);
+        }
+        var refusal = MilitaryAccess.Refusal(_campaign, player, target);
+        if (refusal.Length > 0) return new(text, Tr(refusal), true);
+        return new(text, Tr("Military access permits transit, not occupation or an alliance. A human government must explicitly approve a request."), false);
+    }
+
+    private AccessButton GrantButton(Nation player, Nation target, bool enabled)
+    {
+        bool theirs = MilitaryAccess.Granted(_campaign, target.Id, player.Id);
+        var text = Tr(theirs ? "Revoke military access" : "Grant military access");
+        if (!enabled) return new(text, Tr("access.orders.off"), true);
+        if (theirs)
+        {
+            // A host sees the right it withdraws, never a count of the other country's forces.
+            var notice = Tr(MilitaryAccess.KeepsPassage(_campaign, target.Id, player.Id)
+                ? "access.revoke.kept" : "access.revoke.ends");
+            return new(text, notice, false, notice);
+        }
+        bool disabled = MilitaryAccess.Hostile(_campaign, player.Id, target.Id) ||
+            CannotNegotiateAccess(player) || CannotNegotiateAccess(target);
+        return new(text, Tr("Let their troops cross your land. Revocation sends unauthorised visitors home safely; it does not destroy them."), disabled);
+    }
+
+    private static bool CannotNegotiateAccess(Nation nation) =>
+        nation.Movement is not null || nation.Population <= 0;
 
     private void SendMilitaryAccess(Nation target, MilitaryAccessAction action)
     {
