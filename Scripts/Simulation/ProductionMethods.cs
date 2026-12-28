@@ -337,7 +337,8 @@ public static class ProductionMethods
 
             var staffed = (count * CivilianSites.LevelSize(state, method.Building)) * outputFactor;
 
-            if (method.EnergyMultiplier != 1f && nation.Market.TryGetValue(Commodity.Energy, out var energyQuote))
+            // Savings are capped against this building's own inputs in the shared post-pass.
+            if (method.EnergyMultiplier > 1f && nation.Market.TryGetValue(Commodity.Energy, out var energyQuote))
             {
                 var baseEnergy = BaseEnergyLoad(method.Building);
                 var deltaEnergy = staffed * baseEnergy * (method.EnergyMultiplier - 1f);
@@ -398,7 +399,7 @@ public static class ProductionMethods
         return factor;
     }
 
-    private static float BaseEnergyLoad(BuildingKind kind) => kind switch
+    internal static float BaseEnergyLoad(BuildingKind kind) => kind switch
     {
         BuildingKind.CivilianIndustry => 0.814f,
         BuildingKind.Smelter => 1.60f,

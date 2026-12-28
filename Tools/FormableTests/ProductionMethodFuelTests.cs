@@ -42,6 +42,94 @@ public static class ProductionMethodFuelTests
         }
     }
 
+    private static void CheckExtraOrders()
+    {
+        const BuildingKind kind = BuildingKind.CivilianIndustry;
+        var id = BuildingCatalog.IdOf(kind);
+        var n = new Nation { EmployedShare = 1f };
+        foreach (var g in CommodityCatalog.All) n.Market[g] = new MarketQuote { Commodity = g };
+        var power = n.Market[Commodity.Energy];
+        var machines = n.Market[Commodity.Machinery];
+        power.Price = 2f;
+        machines.Price = 3f;
+        machines.Stock = .025f;
+        var site = new ScenarioState { NationMapIndex = n.MapIndex };
+        var campaign = new Campaign(42);
+        campaign.Defines.SecondaryIndustryEnabled = true;
+        var regions = new[] { site };
+        n.ActiveProductionMethods[id] = "pm_civilian_mechanized";
+        void Produce(int count)
+        {
+            site.Buildings[kind] = count;
+            foreach (var q in n.Market.Values) q.Production = q.Demand = 0f;
+            ProductionChains.RunRegion(n, site, .75f);
+            float bill = site.RegionalIntermediateBurn, energy = power.Demand, orders = machines.Demand;
+            foreach (var q in n.Market.Values) q.Production = q.Demand = 0f;
+            var allocation = ProductionProgramme.Allocate(regions, n);
+            var factors = ProductionChains.PrepareRegions(n, campaign.Defines, secondary: true);
+            ProductionChains.RunRegion(n, site, .75f, allocation, factors, campaign.Defines);
+            ProductionChains.ApplyDemandScales(campaign, n, regions, .75f, allocation);
+            Equal("same bill in the national pass", site.RegionalIntermediateBurn, bill);
+            Equal("same power in the national pass", power.Demand, energy);
+            Equal("same machines in the national pass", machines.Demand, orders);
+        }
+
+        foreach (float availability in new[] { 1f, 0f })
+        {
+            machines.Satisfaction = availability;
+            Produce(0);
+            float initial = site.RegionalIntermediateBurn;
+            var inputs = new List<(Commodity Good, float Amount)>();
+            ProductionChains.Marginal(n, site, kind, .75f, new(), inputs, new(), unfiltered: true);
+            float estimate = ProductionChains.MarginalIntermediateBurn(n, site, kind, .75f);
+            Produce(1);
+            float bill = power.Demand * power.Price + machines.Demand * machines.Price;
+            Equal("machines ordered once", machines.Demand, .75f * .14f);
+            Equal("preview includes machines", inputs.Single(x => x.Good == Commodity.Machinery).Amount, machines.Demand);
+            Equal("preview includes power", inputs.Single(x => x.Good == Commodity.Energy).Amount, power.Demand);
+            Equal("both input costs booked once", site.RegionalIntermediateBurn - initial, bill);
+            Equal("same bill in ROI", estimate, bill);
+            Equal("a quote does not draw from inventory", machines.Stock, .025f);
+        }
+        site.CivilianLevelSize = .125f;
+        Produce(1);
+        Equal("workshop machine order", machines.Demand, .75f * .14f * .125f);
+        Equal("workshop bill", site.RegionalIntermediateBurn, machines.Demand * machines.Price + power.Demand * power.Price);
+
+        machines.Price = power.Price = 0f;
+        Produce(1);
+        Equal("missing prices cannot create a charge", site.RegionalIntermediateBurn, 0f);
+        power.Price = 2f;
+
+        var errors = new List<string>();
+        try
+        {
+            site.CivilianLevelSize = 0f;
+            site.Population = 1_000_000;
+            n.ActiveProductionMethods[id] = "lab_efficient";
+            ProductionChains.Merge("""
+                {"lab_efficient":{"kind":"production_method","building":"CivilianIndustry","energy_multiplier":0.5},
+                 "energy_household":{"good":"Energy","demand":{"population":0.3,"CivilianIndustry":0.02}}}
+                """, errors);
+            Produce(1);
+            Equal("cost reduction cannot consume household power", power.Demand, .3f);
+            Equal("the energy saving is capped at this factory's bill", site.RegionalIntermediateBurn, 0f);
+            ProductionChains.Merge("""{"energy_household":{"good":"Energy","demand":{"population":0.3}}}""", errors);
+            Produce(1);
+            Equal("no factory input, no credit", power.Demand, .3f);
+            ProductionChains.Merge("""{"energy_household":{"good":"Energy","demand":{"population":0.3,"CivilianIndustry":1.0}}}""", errors);
+            Produce(0);
+            float price = ProductionChains.MarginalIntermediateBurn(n, site, kind, .75f);
+            Produce(1);
+            float net = .75f * (1f - .814f * .5f);
+            Equal("negative adjustment leaves positive purchases", power.Demand, .3f + net);
+            Equal("negative adjustment in the real bill", site.RegionalIntermediateBurn, net * power.Price);
+            Equal("negative adjustment in ROI", price, net * power.Price);
+            Require(errors.Count == 0, "input discounts loaded");
+        }
+        finally { ProductionChains.ResetCatalog(); }
+    }
+
     [TestSuite("--method-fuel", Order = 4151, Description = "Production method fuel bills, previews, overrides and reload")]
     public static void Run()
     {
@@ -88,6 +176,7 @@ public static class ProductionMethodFuelTests
         n.Market[Good("Copper")].Satisfaction = 1f;
         Check("pm_power_clean_grid", 40, 1.75f, .15f);
         CheckVariableNuclearBill(n, power);
+        CheckExtraOrders();
         var errors = new List<string>();
         try
         {
@@ -128,6 +217,7 @@ public static class ProductionMethodFuelTests
         site.Buildings[BuildingKind.CivilianIndustry] = 2;
         n.ActiveProductionMethods.Clear();
         n.ActiveProductionMethods["PowerPlant"] = "pm_power_clean_grid";
+        n.ActiveProductionMethods["CivilianIndustry"] = "pm_civilian_mechanized";
         c.Defines.SecondaryIndustryEnabled = true;
         var samples = new List<float>();
         float Demand(Commodity g) => n.Market[g].Demand;
@@ -160,6 +250,10 @@ public static class ProductionMethodFuelTests
         Measure("removed input", 1.75f);
         ProductionChains.Merge("""{"probe":{"good":"Coal","demand":{"PowerPlant":0.75}}}""", errors);
         Measure("reloaded input", 2.5f);
+        ProductionChains.Merge("""{"lab_efficient":{"kind":"production_method","building":"CivilianIndustry","energy_multiplier":0.5}}""", errors);
+        n.ActiveProductionMethods["CivilianIndustry"] = "lab_efficient";
+        Measure("power saving", 2.5f);
+        n.ActiveProductionMethods["CivilianIndustry"] = "pm_civilian_mechanized";
         ProductionChains.ResetCatalog();
         Measure("restored catalogue", 1.75f);
         Require(errors.Count == 0, "all input overrides parsed");

@@ -387,20 +387,6 @@ public static partial class NativeProductionStage
         }
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static float BaseEnergyLoad(BuildingKind kind) => kind switch
-    {
-        BuildingKind.CivilianIndustry => 0.814f,
-        BuildingKind.Smelter => 1.60f,
-        BuildingKind.ChemicalPlant => 0.80f,
-        BuildingKind.ElectronicsPlant => 0.60f,
-        BuildingKind.Refinery => 0.45f,
-        BuildingKind.ArmsIndustry => 0.50f,
-        BuildingKind.ExtractionIndustry => 0.35f,
-        BuildingKind.Agriculture => 0.20f,
-        _ => 0.30f
-    };
-
     // One stack-local cursor for the flat inputs. Counts start afresh even
     // when the worker just evaluated a much larger or differently modded world.
     private ref struct Batch
@@ -546,11 +532,11 @@ public static partial class NativeProductionStage
         private void ReadInputs(ProductionMethodDefinition method, int offset)
         {
             var building = (ushort)method.Building;
-            if (method.EnergyMultiplier != 1f && Present(offset, (int)Commodity.Energy))
+            if (method.EnergyMultiplier > 1f && Present(offset, (int)Commodity.Energy))
                 Add(new ProductionMethodOp
                 {
                     Building = building, Good = (ushort)Commodity.Energy, Kind = 0,
-                    A = BaseEnergyLoad(method.Building), B = method.EnergyMultiplier - 1f
+                    A = ProductionMethods.BaseEnergyLoad(method.Building), B = method.EnergyMultiplier - 1f
                 });
             foreach (var (good, amount) in method.ExtraInputs)
                 if (Present(offset, (int)good))
