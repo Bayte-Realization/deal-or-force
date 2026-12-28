@@ -87,6 +87,7 @@ public static partial class LogisticsSystem
             int guest = nation.Id;
             if ((uint)guest >= (uint)_count) return false;
             var row = _rows[guest]; // Only this worker's copy advances through the chains.
+            board.Belligerent = row.Wars != 0;
             int parent = nation.OverlordId;
             if (nation.IsSubject && (uint)parent < (uint)_count && _rows[parent].Host != 0)
                 AddFriendly(campaign, guest, _living[_rows[parent].Host - 1], board);
@@ -143,6 +144,7 @@ public static partial class LogisticsSystem
             atWar = true;
             AddAllies(campaign, guest, war, board);
         }
+        board.Belligerent = atWar;
         if (!atWar) return;
         foreach (var host in shared.LivingNations)
             if (host.Id != guest && MilitaryAccess.Granted(campaign, guest, host.Id))

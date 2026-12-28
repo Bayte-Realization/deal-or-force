@@ -152,6 +152,7 @@ public static class SeaPassageCatalog
 /// </summary>
 public static class SeaLanes
 {
+    private const int MappedPassages = 250;
     public const int Columns = 360;
     public const int Rows = 180;
     public const int Cells = Columns * Rows;
@@ -683,6 +684,41 @@ public static class SeaLanes
         }
     }
 
+    // The table is immutable for one sea graph and one set of closures.
+    // The holder and all war sides are rechecked every time it is requested.
+    private static readonly ConditionalWeakTable<int[], int[]> PortComponents = new();
+    private static bool[] _convoyClosures; // Guarded by Gate, never retained by route tables.
+
+    internal static void PrepareSupplyHarbours(Campaign campaign)
+    {
+        lock (Gate) Prepare(campaign.ProvinceMap, campaign);
+    }
+
+    internal static int[] RestrictedHarbours(Campaign campaign, int nationId)
+    {
+        lock (Gate)
+        {
+            Prepare(campaign.ProvinceMap, campaign);
+            var closed = ClosedPassages(campaign, nationId, _convoyClosures);
+            if (closed is null) return null;
+            _convoyClosures = closed;
+            var parts = Components(closed);
+            if (PortComponents.TryGetValue(parts, out var known)) return known;
+
+            var water = new int[_harbourNode.Length];
+            Array.Fill(water, -1);
+            foreach (int port in _coastal)
+            {
+                // Use the very same landing rule as a ship, including a harbour
+                // whose normal water pixel lies in a closed passage.
+                int node = NodeNear(_harbourPixel[port], closed, out _);
+                if (node >= 0) water[port] = parts[node];
+            }
+            PortComponents.Add(parts, water);
+            return water;
+        }
+    }
+
     private static bool PlanLocked(bool[] closed, float fromLatitude, float fromLongitude,
         float toLatitude, float toLongitude, List<float> waypoints, out float length)
     {
@@ -967,7 +1003,7 @@ public static class SeaLanes
         public bool[] Overridden;
         public float[] NodeLatitude, NodeLongitude, Cost;
         public short[] NodePassage;
-        public Dictionary<long, int[]> ComponentsByMask;
+        public Dictionary<(ulong, ulong, ulong, ulong), int[]> ComponentsByMask;
         public (ulong Endpoints, ulong State)[] GraphLegChecks;
         public (ulong Endpoints, ulong Closures, int[] Nodes, int Count)[] GraphPaths;
     }
@@ -1018,7 +1054,7 @@ public static class SeaLanes
         PassagePixels = new Dictionary<int, byte>();
         ShutPixels = new HashSet<int>();
         Overridden = new bool[Cells];
-        ComponentsByMask = new Dictionary<long, int[]>();
+        ComponentsByMask = new();
         GraphLegChecks = null;
         GraphPaths = null;
         var rasterWidth = _rasterWidth;
@@ -1321,7 +1357,7 @@ public static class SeaLanes
     internal static void DrawPassages(int rasterWidth, int rasterHeight, int width, Action<int, int, byte> paint)
     {
         var passages = SeaPassageCatalog.All;
-        for (var index = 0; index < passages.Count && index < 250; index++)
+        for (var index = 0; index < passages.Count && index < MappedPassages; index++)
         {
             var passage = passages[index];
             for (var point = 1; point < passage.Points.Count; point++)
@@ -1535,7 +1571,7 @@ public static class SeaLanes
         return (90f - (y + 0.5f) * 180f / rasterHeight, -180f + (x + 0.5f) * 360f / rasterWidth);
     }
 
-    private static Dictionary<long, int[]> ComponentsByMask = new();
+    private static Dictionary<(ulong, ulong, ulong, ulong), int[]> ComponentsByMask = new();
 
     /// <summary>
     /// Which body of water each piece belongs to with these passages shut, worked out once
@@ -1543,10 +1579,14 @@ public static class SeaLanes
     /// </summary>
     private static int[] Components(bool[] closed)
     {
-        long mask = 0;
-        for (var index = 0; index < closed.Length && index < 62; index++)
-            if (closed[index]) mask |= 1L << index;
-        if (mask == 0) return _nodeBasin;
+        // The saved course mask has 62 bits. A live fleet or convoy can meet
+        // every passage on the raster, including ones added by a mod.
+        Span<ulong> bits = stackalloc ulong[4];
+        bits.Clear();
+        for (var index = 0; index < closed.Length && index < MappedPassages; index++)
+            if (closed[index]) bits[index >> 6] |= 1UL << (index & 63);
+        var mask = (bits[0], bits[1], bits[2], bits[3]);
+        if ((bits[0] | bits[1] | bits[2] | bits[3]) == 0) return _nodeBasin;
         if (ComponentsByMask.TryGetValue(mask, out var known)) return known;
 
         var parts = new int[_nodes];
@@ -1576,7 +1616,7 @@ public static class SeaLanes
         return parts;
     }
 
-    private static bool[] ClosedPassages(Campaign campaign, int nationId)
+    private static bool[] ClosedPassages(Campaign campaign, int nationId, bool[] scratch = null)
     {
         var passages = SeaPassageCatalog.All;
         if (campaign is null || passages.Count == 0 || nationId < 0) return null;
@@ -1596,7 +1636,15 @@ public static class SeaLanes
                 shut = belligerent == 1 && !FightsBeside(campaign, holder.Id, nationId);
             }
             if (!shut) continue;
-            closed ??= new bool[passages.Count];
+            if (closed is null)
+            {
+                if (scratch?.Length == passages.Count)
+                {
+                    Array.Clear(scratch);
+                    closed = scratch;
+                }
+                else closed = new bool[passages.Count];
+            }
             closed[index] = true;
         }
         return closed;

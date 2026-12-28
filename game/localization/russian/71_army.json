@@ -17,6 +17,7 @@
   "The supply hub is over capacity.": "Узел снабжения перегружен.",
   "Cut off.": "Отрезана от снабжения.",
   "No path to a supply hub.": "Нет пути к узлу снабжения.",
+  "A closed passage blocks sea supply.": "Морское снабжение прервано. Пролив или канал закрыт.",
   "Days in the cauldron: {0}.": "Дней в котле: {0}.",
   "{0} days until supply and organisation are spent.": "До истощения снабжения и боевого духа: {0} дн.",
   "Organisation is spent and it cannot keep attacking.": "Боевой дух на пределе, продолжать атаку она не может.",
