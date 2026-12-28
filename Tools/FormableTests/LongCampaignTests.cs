@@ -639,6 +639,9 @@ static class LongCampaignTests
                 "and it goes on the diet at its first sweep like any other");
 
             loadedOld.Campaign.AttachProvinceTopology(old.C.ProvinceMap);
+            Check(new[] { old.LongDead, old.LatelyDead, old.Entangled }.All(n =>
+                    loadedOld.Campaign.NationById(n.Id) is { DebtMechanicActive: false, PublicDebt: 0f, Treasury: 3.25f }),
+                "the old save settles former issuers on map attachment and preserves their cash");
             var later = LongCampaign.Run(loadedOld.Campaign);
             Check(later.Retired == 1 && loadedOld.Campaign.NationById(old.LongDead.Id).RetiredDay == Today,
                 "and goes on the diet at its first sweep: the same country retired, by the day its ledger closed");
@@ -646,6 +649,10 @@ static class LongCampaignTests
             // A save with the archive in it, both formats.
             var world = Build();
             var c = world.C;
+            // Kill leaves outstanding bonds to test the sweep itself. A current save follows
+            // the territorial settlement, which has already closed the former issuers' books.
+            foreach (var dead in new[] { world.LongDead, world.LatelyDead, world.Entangled })
+                LandlessFinance.Retire(c, dead);
             LongCampaign.Run(c);
             var print = CampaignFingerprint.Of(c);
             foreach (var text in new[] { false, true })
