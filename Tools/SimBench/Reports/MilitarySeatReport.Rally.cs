@@ -14,6 +14,7 @@ internal sealed partial class MilitarySeatReport
     private int _held, _low, _lowDay;
     private long _force, _lowForce;
     private int _sorties;
+    private bool _emptyFront;
 
     private Army[] ArmyToday() => _game.Armies.Where(a => a.NationId == _seat.Id && a.Personnel > 0).ToArray();
 
@@ -63,10 +64,45 @@ internal sealed partial class MilitarySeatReport
         _lowForce = Math.Min(_lowForce, soldiers);
         var changed = held != _held;
         _held = held;
-        if (_war is null || _war.Ended || !changed && _game.ElapsedDays % 30 != 0) return;
+        if (_war is null || _war.Ended) return;
+        if (_war.PendingOfferDay == _game.ElapsedDays && PeaceOffers.AwaitingAnswer(_war, _seat.Id))
+        {
+            // The menu field can still contain an older term when a written demand arrives.
+            var terms = _war.PendingOfferIsWritten
+                ? $"Written unconditional={_war.PendingOffer?.Unconditional} provinces={_war.PendingOffer?.Provinces?.Count}"
+                : _war.PendingOfferTerms.ToString();
+            Console.WriteLine($"INCOMING day={_game.ElapsedDays} war={_war.Id} from={_game.NationById(_war.PendingOfferFromId)?.Tag} " +
+                $"terms={terms} expires={_war.PendingOfferExpiresDay} answer=none");
+        }
+        var empty = _held == 0 && soldiers == 0;
+        bool report = changed || _game.ElapsedDays % 30 == 0;
+        if (empty && (!_emptyFront || report)) DescribeEmptyFront();
+        _emptyFront = empty;
+        if (!report) return;
         var state = FieldVictory.Read(_game, _war, _seat.Id);
         Console.WriteLine($"FRONT day={_game.ElapsedDays} controlled={_held} force={soldiers} wins={state.Wins} " +
             $"battles={state.Fought} losses={state.OwnLosses:F0} enemy={state.EnemyLosses:F0} barrier={state.Barrier}");
+    }
+
+    // FRONT counts starting provinces still held and personnel in the field.
+    // Losing both need not end a war or remove the country from the map.
+    private void DescribeEmptyFront()
+    {
+        var map = _game.ProvinceMap;
+        int owned = 0, controlled = 0;
+        for (int p = 1; p <= map.ProvinceCount; p++)
+        {
+            if (map.IsWater(p)) continue;
+            if (map.ProvinceToNation[p] == _seat.MapIndex) owned++;
+            if (_game.ProvinceController[p] == _seat.MapIndex) controlled++;
+        }
+        int wars = _game.Wars.Count(w => !w.Ended && w.Involves(_seat.Id));
+        int partners = (_war.IsAttacking(_seat.Id) ? _war.AttackerAllies : _war.DefenderAllies).Count;
+        Console.WriteLine($"FRONT_DETAIL day={_game.ElapsedDays} war={_war.Id} live={Warfare.LiveWars(_game).Contains(_war)} " +
+            $"owned={owned} controlledAnywhere={controlled} states={_game.StatesOf(_seat).Length} wars={wars} partners={partners} " +
+            $"hidden={Partisans.Hidden(_seat):F0} detachments={Partisans.DetachmentsInHiding(_game, _seat)} " +
+            $"occupiedByEnemySide={PeaceNegotiation.IsTotallyOccupiedInWar(_game, _war, _seat)} " +
+            $"pending={PeaceOffers.AwaitingAnswer(_war, _seat.Id)}");
     }
 
     private void HomeReport(string phase)
