@@ -39,7 +39,9 @@ public sealed partial class ScenarioMapDraft
             return;
         }
         var prior = mission is null ? null : SaveSystem.BlankScenarioNode(mission).AsObject();
-        mission ??= StartMission(world, pair, issuer);
+        // The snapshot already contains the assignment at the chosen date.
+        // CommitPair checks its legality after both directions are staged.
+        mission ??= DiplomaticOutreach.CreateMission(world, world.NationById(issuer));
         if (edit.DaysLeft is int days)
         {
             if (days < 1 || (long)world.ElapsedDays + days > int.MaxValue) throw InvalidPeriod();
@@ -53,21 +55,6 @@ public sealed partial class ScenarioMapDraft
         var updated = SaveSystem.BlankScenarioNode(mission).AsObject();
         if (prior is not null && row[key] is JsonObject original) CopyPairChanges(original, prior, updated);
         else row[key] = updated;
-    }
-
-    private static DiplomaticMission StartMission(Campaign world, DiplomaticRelation pair, int issuer)
-    {
-        if (!world.Defines.DiplomaticMissionsEnabled) throw new InvalidDataException(Loc.Get("scenario.pair.mission_off"));
-        var target = pair.Other(issuer);
-        var action = pair.LastActionDay;
-        // The command runs only on CommitPair's isolated preview. Copy just the assignment,
-        // keeping the snapshot's accounts and the other sender's cooldown intact.
-        var send = new ImproveRelationsCommand { IssuerId = issuer, TargetId = target };
-        send.Apply(world);
-        if (!send.Changed)
-            throw new InvalidDataException(send.Refusal.Length > 0 ? send.Refusal : Loc.Get("scenario.pair.mission_off"));
-        pair.LastActionDay = action;
-        return DiplomaticOutreach.Of(pair, issuer);
     }
 
     private static InvalidDataException InvalidPeriod() => new(Loc.Get("scenario.pair.mission_period"));

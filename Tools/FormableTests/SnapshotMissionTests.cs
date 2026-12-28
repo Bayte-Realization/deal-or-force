@@ -30,6 +30,7 @@ internal static class SnapshotMissionTests
         var b = world.NationByTag("BBB");
         var pair = CampaignDiplomacy.Get(world, a.Id, b.Id);
         CheckStarting(world);
+        CheckUnfundedOpening();
         CheckHostilities();
         Check(DiplomaticOutreach.Set(world, a.Id, b.Id, true), "first sender starts a real mission");
         Tick(world, pair, 7);
@@ -120,6 +121,51 @@ internal static class SnapshotMissionTests
             "authoring starting conditions does not spend the opening budget or cooldown");
         draft.Undo();
         Check(!draft.Dirty && before == draft.ReadSnapshotPair("BBB", "AAA"), "trade and both missions undo together");
+    }
+
+    private static void CheckUnfundedOpening()
+    {
+        var source = World();
+        var first = source.NationByTag("AAA");
+        var second = source.NationByTag("BBB");
+        var order = new ImproveRelationsCommand { IssuerId = first.Id, TargetId = second.Id };
+        first.PoliticalPoints = 0;
+        order.Apply(source);
+        Check(!order.Changed && order.Refusal.Length > 0, "a live dispatch still needs political credit");
+        first.PoliticalPoints = 100;
+        first.Treasury = 0;
+        order.Apply(source);
+        Check(!order.Changed && order.Refusal.Length > 0, "a live dispatch still needs cash");
+        var original = CampaignDiplomacy.Get(source, first.Id, second.Id);
+        original.LastActionDay = source.ElapsedDays;
+        first.Treasury = 100;
+        order.Apply(source);
+        Check(!order.Changed && order.Refusal.Length > 0, "a live dispatch still observes the cooldown");
+        first.Treasury = second.Treasury = first.PoliticalPoints = second.PoliticalPoints = 0;
+        var draft = new Draft(SaveSystem.ExportScenarioJson(source, "mission_empty"),
+            source.ProvinceMap.ProvinceCount, "mission_empty");
+        var before = draft.ReadSnapshotPair("AAA", "BBB");
+        draft.EditSnapshotPair(before, before.Terms, null, new(new(true, 56, 3, .01f, 2, 25), new(true, 35)));
+        var saved = draft.ReadSnapshotMissions(draft.ReadSnapshotPair("BBB", "AAA"));
+        Check(saved.First is { EndsDay: 35, PaidWeeks: 0 } &&
+            saved.Second is { EndsDay: 56, PaidWeeks: 0, WeeklyCash: .01f, WeeklyPoliticalCost: 3, WeeklyOpinion: 2, OpinionCap: 25 },
+            "two missions on an empty budget keep their actual issuers");
+        var world = draft.PreviewWorld();
+        var a = world.NationById(first.Id);
+        var b = world.NationById(second.Id);
+        var pair = CampaignDiplomacy.Peek(world, a.Id, b.Id);
+        Check(a.Treasury == 0 && b.Treasury == 0 && a.PoliticalPoints == 0 && b.PoliticalPoints == 0 &&
+            pair.LastActionDay == original.LastActionDay, "authoring needs no deposit or free cooldown");
+        Tick(world, pair, 6);
+        Check(pair.MissionByA != null && pair.MissionByB != null, "neither sender pays before day seven");
+        a.PoliticalPoints = 3;
+        a.Treasury = .01f;
+        Tick(world, pair, 7);
+        Check(pair.MissionByA?.PaidWeeks == 1 && pair.MissionByB == null && a.PoliticalPoints == 0 &&
+            a.Treasury == 0 && b.PoliticalPoints == 0 && b.Treasury == 0,
+            "weekly review charges only the funded sender and retires the other mission");
+        draft.Undo();
+        Check(!draft.Dirty && draft.ReadSnapshotPair("AAA", "BBB") == before, "one undo restores the prior pair");
     }
 
     private static void CheckHostilities()

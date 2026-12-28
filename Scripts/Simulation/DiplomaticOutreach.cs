@@ -232,15 +232,23 @@ public static partial class DiplomaticOutreach
         }
         var d = c.Defines;
         { var ledgerBefore = n.Treasury; n.PoliticalPoints -= d.DiplomaticMissionPoliticalCost; n.Treasury -= DiplomacyPrice.Of(c, n, d.DiplomaticMissionStartCash); MoneyLedger.Book(n, MoneyFlow.Diplomacy, n.Treasury - ledgerBefore); }
-        var mission = new DiplomaticMission { StartedDay = c.ElapsedDays, LastPaidDay = c.ElapsedDays,
-            EndsDay = c.ElapsedDays + Math.Clamp(d.DiplomaticMissionDays, 14, 730),
-            WeeklyPoliticalCost = d.DiplomaticMissionWeeklyPoliticalCost, WeeklyCash = DiplomacyPrice.Of(c, n, d.DiplomaticMissionWeeklyCash),
-            WeeklyOpinion = d.DiplomaticMissionWeeklyOpinion, OpinionCap = Math.Clamp(d.DiplomaticMissionOpinionCap, 0, 50) };
+        var mission = CreateMission(c, n);
         if (issuer == r.A) r.MissionByA = mission; else r.MissionByB = mission;
         NoteIssuer(c, issuer, 1);
         ForeignSway.NoteTie(c, issuer, target);
         r.LastActionDay = c.ElapsedDays;
         c.Chronicle.Record(c, "diplomatic_mission_started", issuer, target,isPublic:false); c.MarkStrategicChange(); return true;
+    }
+
+    // Both a paid dispatch and an authored assignment use the same starting
+    // clock and weekly terms. Only Set signs and charges a live agreement.
+    internal static DiplomaticMission CreateMission(Campaign c, Nation sender)
+    {
+        var d = c.Defines;
+        return new DiplomaticMission { StartedDay = c.ElapsedDays, LastPaidDay = c.ElapsedDays,
+            EndsDay = c.ElapsedDays + Math.Clamp(d.DiplomaticMissionDays, 14, 730),
+            WeeklyPoliticalCost = d.DiplomaticMissionWeeklyPoliticalCost, WeeklyCash = DiplomacyPrice.Of(c, sender, d.DiplomaticMissionWeeklyCash),
+            WeeklyOpinion = d.DiplomaticMissionWeeklyOpinion, OpinionCap = Math.Clamp(d.DiplomaticMissionOpinionCap, 0, 50) };
     }
 
     // Called inside the existing opinion scan. Only active assignments check their
