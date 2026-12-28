@@ -18,6 +18,11 @@ internal sealed partial class MilitarySeatReport
 
     private Army[] ArmyToday() => _game.Armies.Where(a => a.NationId == _seat.Id && a.Personnel > 0).ToArray();
 
+    // PlanActive defaults to true even for manual or defensive orders.
+    // Only an executing offensive plan reserves a unit or target.
+    private static bool ExecutingAttack(Army unit) =>
+        unit.PlanActive && unit.OrderKind is ArmyOrder.AdvanceFront or ArmyOrder.Spearhead;
+
     // Only the player's own territory and units guide these orders. The
     // observer records losses separately. It never feeds the choice of target.
     private void Rally()
@@ -27,10 +32,10 @@ internal sealed partial class MilitarySeatReport
         foreach (var target in _home)
         {
             if (_game.ProvinceController[target] != _other.MapIndex ||
-                units.Any(u => u.PlanActive && u.OrderProvinceId == target)) continue;
+                units.Any(u => ExecutingAttack(u) && u.OrderProvinceId == target)) continue;
             var adjacent = _game.ProvinceMap.LandNeighbors[target];
             var next = units.Where(u => adjacent.Contains(u.ProvinceId) && u.Organisation > .6f &&
-                    u.ReadyDay <= _game.ElapsedDays && !u.InBattle && !u.IsMoving && !u.PlanActive)
+                    u.ReadyDay <= _game.ElapsedDays && !u.InBattle && !u.IsMoving && !ExecutingAttack(u))
                 .OrderByDescending(u => units.Count(t => t.ProvinceId == u.ProvinceId))
                 .ThenByDescending(u => u.Personnel).ThenBy(u => u.Id).FirstOrDefault();
             if (next is null) continue;
