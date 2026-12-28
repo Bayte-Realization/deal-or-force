@@ -195,7 +195,7 @@ public static class SeaLanes
     /// unclaimed ground inland and pools at the heads of fjords that are water to the letter
     /// of the rule and to nobody else; a fleet snapped into one of those is a fleet in a pond.
     /// </summary>
-    private const int OpenSeaPieces = 16;
+    internal const int OpenSeaPieces = 16;
     private static int[] CellFirst = new int[Cells + 1];
     private static int[] _linkStart = Array.Empty<int>();
     private static int[] _links = Array.Empty<int>();
@@ -1032,8 +1032,7 @@ public static class SeaLanes
             ColumnStart[column] = (column * rasterWidth + Columns - 1) / Columns;
         for (var row = 0; row <= Rows; row++)
             RowStart[row] = (row * rasterHeight + Rows - 1) / Rows;
-        _iceTop = Math.Clamp((int)MathF.Ceiling((90f - ice) / 180f * rasterHeight - 0.5f), 0, rasterHeight);
-        _iceBottom = Math.Clamp((int)MathF.Floor((90f + ice) / 180f * rasterHeight - 0.5f) + 1, 0, rasterHeight);
+        (_iceTop, _iceBottom) = IceEdges(rasterHeight, ice);
 
         CutPassages(width);
 
@@ -1297,6 +1296,30 @@ public static class SeaLanes
         PassagePixels.Clear();
         ShutPixels.Clear();
         Array.Clear(Overridden);
+        DrawPassages(_rasterWidth, _rasterHeight, width, static (x, y, kind) =>
+        {
+            var pixel = y * _rasterWidth + x;
+            if (kind == Land) ShutPixels.Add(pixel);
+            else PassagePixels[pixel] = kind;
+            Overridden[_rowOf[y] * Columns + _columnOf[x]] = true;
+        });
+    }
+
+    // Shared physical geography. Diplomatic closures belong only to route planning.
+    internal static (int Top, int Bottom) IceEdges(int height, float ice) =>
+        (Math.Clamp((int)MathF.Ceiling((90f - ice) / 180f * height - 0.5f), 0, height),
+            Math.Clamp((int)MathF.Floor((90f + ice) / 180f * height - 0.5f) + 1, 0, height));
+
+    internal static long HarbourDistance(int width, int x, int y, int centreX, int centreY)
+    {
+        int dx = Math.Abs(x - centreX);
+        dx = Math.Min(dx, width - dx);
+        int dy = y - centreY;
+        return (long)dx * dx + (long)dy * dy;
+    }
+
+    internal static void DrawPassages(int rasterWidth, int rasterHeight, int width, Action<int, int, byte> paint)
+    {
         var passages = SeaPassageCatalog.All;
         for (var index = 0; index < passages.Count && index < 250; index++)
         {
@@ -1305,10 +1328,10 @@ public static class SeaLanes
             {
                 var (fromLatitude, fromLongitude) = passage.Points[point - 1];
                 var (toLatitude, toLongitude) = passage.Points[point];
-                var fromX = (fromLongitude + 180f) / 360f * _rasterWidth;
-                var fromY = (90f - fromLatitude) / 180f * _rasterHeight;
-                var deltaX = Shortest(toLongitude - fromLongitude) / 360f * _rasterWidth;
-                var deltaY = (fromLatitude - toLatitude) / 180f * _rasterHeight;
+                var fromX = (fromLongitude + 180f) / 360f * rasterWidth;
+                var fromY = (90f - fromLatitude) / 180f * rasterHeight;
+                var deltaX = Shortest(toLongitude - fromLongitude) / 360f * rasterWidth;
+                var deltaY = (fromLatitude - toLatitude) / 180f * rasterHeight;
                 var samples = Math.Max(1, (int)MathF.Ceiling(MathF.Max(MathF.Abs(deltaX), MathF.Abs(deltaY)) * 2f));
                 for (var sample = 0; sample <= samples; sample++)
                 {
@@ -1319,12 +1342,9 @@ public static class SeaLanes
                     for (var dx = -width; dx <= width; dx++)
                     {
                         var y = cy + dy;
-                        if (y < 0 || y >= _rasterHeight) continue;
-                        var x = ((cx + dx) % _rasterWidth + _rasterWidth) % _rasterWidth;
-                        var pixel = y * _rasterWidth + x;
-                        if (passage.Open) PassagePixels[pixel] = (byte)(2 + index);
-                        else ShutPixels.Add(pixel);
-                        Overridden[_rowOf[y] * Columns + _columnOf[x]] = true;
+                        if (y < 0 || y >= rasterHeight) continue;
+                        var x = ((cx + dx) % rasterWidth + rasterWidth) % rasterWidth;
+                        paint(x, y, passage.Open ? (byte)(2 + index) : Land);
                     }
                 }
             }
@@ -1393,10 +1413,7 @@ public static class SeaLanes
                 else if (y + 1 < _rasterHeight && Class(pixel + _rasterWidth) != Land) touching = pixel + _rasterWidth;
                 if (touching < 0) continue;
 
-                var dx = Math.Abs(x - centreX[province]);
-                dx = Math.Min(dx, _rasterWidth - dx);
-                var dy = y - centreY[province];
-                var score = (long)dx * dx + (long)dy * dy;
+                var score = HarbourDistance(_rasterWidth, x, y, centreX[province], centreY[province]);
                 if (score >= bestScore[province]) continue;
                 bestScore[province] = score;
                 _harbourPixel[province] = touching;
@@ -1433,10 +1450,7 @@ public static class SeaLanes
                     var province = _raster[pixel];
                     if (province == 0 || province > provinces || !retry[province]) continue;
                     if (Class(pixel) != Land) continue;
-                    var dx = Math.Abs(x - centreX[province]);
-                    dx = Math.Min(dx, _rasterWidth - dx);
-                    var dy = y - centreY[province];
-                    var score = (long)dx * dx + (long)dy * dy;
+                    var score = HarbourDistance(_rasterWidth, x, y, centreX[province], centreY[province]);
                     if (score >= bestScore[province]) continue;
                     sides[0] = y * _rasterWidth + (x + 1) % _rasterWidth;
                     sides[1] = y * _rasterWidth + (x - 1 + _rasterWidth) % _rasterWidth;

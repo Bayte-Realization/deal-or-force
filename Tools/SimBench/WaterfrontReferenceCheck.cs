@@ -1,21 +1,23 @@
 using System;
+using System.Linq;
 using DealOrForce.Simulation;
 
 namespace DealOrForce.Tools;
 
-/// <summary>Oracle for the geography-only coast scan: the pre-optimization algorithm.</summary>
+/// <summary>Verify the legacy four-neighbour scan and compare Earth with the actual shipping graph.</summary>
 public static class WaterfrontReferenceCheck
 {
     public static int Run(Campaign campaign)
     {
         var checkedMaps = 0;
         var checkedProvinces = 0;
-        void Compare(ProvinceTopology map, string label)
+        void Compare(ProvinceTopology map, string label, bool earth = false)
         {
             var expected = OriginalClassification(map);
+            var legacy = earth ? Waterfront.LegacyClassification(map) : null;
             for (var province = 0; province <= map.ProvinceCount; province++)
             {
-                var actual = Waterfront.OfProvince(map, province);
+                var actual = earth ? legacy[province] : Waterfront.OfProvince(map, province);
                 if (actual != expected[province])
                     throw new InvalidOperationException($"{label}: province {province}, expected {expected[province]}, got {actual}");
                 checkedProvinces++;
@@ -23,6 +25,7 @@ public static class WaterfrontReferenceCheck
             if (Waterfront.OfProvince(map, -1) != WaterAccess.None ||
                 Waterfront.OfProvince(map, map.ProvinceCount + 1) != WaterAccess.None)
                 throw new InvalidOperationException(label + ": invalid province was not dry");
+            if (earth) CompareShipping(campaign, expected);
             checkedMaps++;
         }
 
@@ -71,9 +74,52 @@ public static class WaterfrontReferenceCheck
             if (remembered is not null) Compare(remembered, $"cached {sample}");
             remembered = map;
         }
-        Compare(campaign.ProvinceMap, "shipped world");
+        var world = campaign.ProvinceMap;
+        var earth = world.Width == WorldMapSource.Width && world.Height == WorldMapSource.Height &&
+            MapCatalog.TryGet(campaign.MapId, out var pack) && pack.IsBuiltIn && !pack.IsMod &&
+            pack.Id is MapCatalog.StandardId or MapCatalog.CompactId or MapCatalog.TacticalId &&
+            pack.CompiledProvinceCount == world.ProvinceCount;
+        Compare(world, "shipped world", earth);
         Console.WriteLine($"PASS Waterfront reference: {checkedMaps:N0} maps and {checkedProvinces:N0} province classifications; wrapped date-line, no polar wrap, inland flags, campaign switches and shipped raster.");
         return 0;
+    }
+
+    private static void CompareShipping(Campaign campaign, WaterAccess[] legacy)
+    {
+        var map = campaign.ProvinceMap;
+        // The ocean is the single shipping basin holding most harbours on all three
+        // Earth packs. A closed sea still has harbours, a pond in the raster does not.
+        var coast = SeaLanes.CoastalProvinceArray(map, out var basin);
+        var ocean = basin.GroupBy(id => id).OrderByDescending(group => group.Count()).First().Key;
+        var expected = new WaterAccess[map.ProvinceCount + 1];
+        for (int i = 0; i < coast.Length; i++)
+            expected[coast[i]] = basin[i] == ocean ? WaterAccess.Sea : WaterAccess.Inland;
+        int changed = 0, regions = 0;
+        for (var p = 1; p < expected.Length; p++)
+        {
+            if (expected[p] == WaterAccess.None && (map.HasLakeAccess(p) || map.HasRiver(p)))
+                expected[p] = WaterAccess.Inland;
+            var actual = Waterfront.OfProvince(map, p);
+            if (actual != expected[p])
+                throw new InvalidOperationException($"shipping: province {p}, expected {expected[p]}, got {actual}");
+            if (legacy[p] != actual) changed++;
+        }
+        foreach (var state in campaign.States)
+        {
+            WaterAccess before = WaterAccess.None, after = WaterAccess.None;
+            foreach (var p in map.ProvincesOfState(state.MapIndex))
+            {
+                if (legacy[p] > before) before = legacy[p];
+                if (expected[p] > after) after = expected[p];
+            }
+            if (Waterfront.OfRegion(campaign, state) != after)
+                throw new InvalidOperationException($"shipping: {state.Id}, expected {after}");
+            if (before == after) continue;
+            regions++;
+            var tag = campaign.NationByMapIndex(state.NationMapIndex)?.Tag ?? "-";
+            Console.WriteLine($"WATERFRONT_CHANGE {state.Id} {tag} {before} -> {after}");
+        }
+        Console.WriteLine($"PASS Waterfront shipping: {coast.Length} harbours, {changed} provinces and {regions} regions changed from the legacy mask.");
     }
 
     private static WaterAccess[] OriginalClassification(ProvinceTopology map)

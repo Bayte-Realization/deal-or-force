@@ -435,7 +435,7 @@ internal sealed partial class CampaignCaches
     internal sealed class WaterfrontRegionCache
     {
         public readonly object Gate = new();
-        public ProvinceTopology Map;
+        public WaterAccess[] Access;
         public int StateCount = -1;
         public int MapRevision = -1;
         public readonly Dictionary<int, WaterAccess> ByRegion = new();
