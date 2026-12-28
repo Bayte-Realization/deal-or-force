@@ -137,6 +137,9 @@ public static class PlayerMatters
         if (war is null)
             return new(alert, new(alert.Id, "war.even", 0.3f, daysLeft), alert.Title, alert.Summary ?? "");
 
+        if (alert.GovernmentReviewDays > 0)
+            return new(alert, new(alert.Id, "war.capital_lost", 1f, alert.GovernmentReviewDays), alert.Title, alert.Summary);
+
         var score = war.IsAttacking(n.Id) ? war.WarScore : -war.WarScore;
         var points = score.ToString("+0;−0;0", Loc.Culture);
         var peril = CapitalPeril.Of(c, n);

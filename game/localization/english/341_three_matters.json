@@ -15,6 +15,8 @@
   "matter.after.election_calendar": "Days until the vote: {0}.",
   "matter.after.nuclear_struck": "Days left to answer in kind: {0}.",
   "matter.after.standoff": "Days left of talks or of the limited war: {0}.",
+  "matter.takeover": "Government at risk. Retake the capital",
+  "matter.why.takeover": "Claimant · {0}",
   "matter.why.war_capital_lost": "{0} is in enemy hands. War score {1}.",
   "matter.why.war_capital_danger": "{0} · Enemy {1} prov. away · Score {2}",
   "matter.why.war_losing": "We are losing: score {0}, our losses {1}.",

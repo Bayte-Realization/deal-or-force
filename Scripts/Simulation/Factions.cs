@@ -379,7 +379,7 @@ public static class Factions
         Calendar(campaign);
         foreach (var _ in SettleDefenselessRebelRemnantsStages(campaign)) yield return 0;
         if (Campaign.StageOverdue()) yield return 0;
-        if (campaign.ElapsedDays % 7 != 4 || !campaign.FeatureEnabled("de_facto_factions")) yield break;
+        if (ReviewDelay(campaign.ElapsedDays) != 0 || !campaign.FeatureEnabled("de_facto_factions")) yield break;
         var factions = _weeklyFactionScratch.GetOrCreateValue(campaign);
         factions.Clear();
         var nations = campaign.Nations;
@@ -394,23 +394,54 @@ public static class Factions
         {
             var faction = factions[i];
             if (++ticked % 2 == 0 || Campaign.StageOverdue()) yield return 0;
-            if (campaign.Fallen.Contains(faction.Id)) continue;
             var parent = campaign.NationById(faction.SecededFromId);
-            if (parent is null || campaign.Fallen.Contains(parent.Id) || parent.Movement is not null) continue;
-            StrategicWar war = null;
-            var liveWars = Warfare.LiveWars(campaign);
-            for (var wi = 0; wi < liveWars.Count; wi++)
-            {
-                var w = liveWars[wi];
-                if (!ContestsTheState(campaign, w, faction, parent)) continue;
-                war = w;
-                break;
-            }
-            if (war is null) continue;
-            if (!HoldsTheState(campaign, faction, parent)) continue;
-            TakeOver(campaign, faction, parent, war);
+            var war = TakeoverWar(campaign, faction, parent, preview: false);
+            if (war is not null) TakeOver(campaign, faction, parent, war);
         }
         factions.Clear();
+    }
+
+    private static int ReviewDelay(int day) => (4 + 7 - day % 7) % 7;
+
+    private static StrategicWar TakeoverWar(Campaign campaign, Nation faction, Nation parent, bool preview)
+    {
+        if (parent is null || parent.Movement is not null ||
+            campaign.Fallen.Contains(parent.Id) || campaign.Fallen.Contains(faction.Id)) return null;
+        // The simulation's live board also retires fronts. Reading an alert must not do that.
+        var wars = preview ? Warfare.OpenWars(campaign) : Warfare.LiveWars(campaign);
+        for (var i = 0; i < wars.Count; i++)
+            if (ContestsTheState(campaign, wars[i], faction, parent))
+                return HoldsTheState(campaign, faction, parent) ? wars[i] : null;
+        return null;
+    }
+
+    // Only the local seat's own occupied capital can produce this warning.
+    internal static (StrategicWar War, Nation Claimant, int Days) PendingTakeover(Campaign c, Nation parent)
+    {
+        if (!ReferenceEquals(c.Player, parent) || !c.IsHumanControlled(parent) ||
+            c.ProvinceMap is not { } map || c.ProvinceController is not { } control) return default;
+        var capital = parent.CapitalProvinceId;
+        if (capital <= 0 || capital > map.ProvinceCount || capital >= control.Length ||
+            map.ProvinceToNation[capital] != parent.MapIndex || control[capital] == parent.MapIndex) return default;
+        var faction = c.NationByMapIndex(control[capital]);
+        if (faction is null || faction.SecededFromId != parent.Id || !c.FeatureEnabled("de_facto_factions")) return default;
+        var war = TakeoverWar(c, faction, parent, preview: true);
+        if (war is null || !CanRecoverCapital(c, war, parent)) return default;
+        // The day's review has already run when the player sees the completed day.
+        return (war, faction, 1 + ReviewDelay(c.ElapsedDays + 1));
+    }
+
+    private static bool CanRecoverCapital(Campaign c, StrategicWar war, Nation parent)
+    {
+        if (c.ProvinceController.AsSpan().Contains((ushort)parent.MapIndex) ||
+            Partisans.DetachmentsInHiding(c, parent) > 0) return true;
+
+        // A change in the alert must not disclose a hidden allied army or reserve.
+        bool attacking = war.IsAttacking(parent.Id);
+        foreach (var army in c.Armies)
+            if (army.Strength > 0f && (attacking ? war.IsAttacking(army.NationId) : war.IsDefending(army.NationId)) &&
+                CampaignIntel.CanSeeArmy(c, parent.Id, army)) return true;
+        return false;
     }
 
     // A named contender may fight as part of a coalition. Shared culture alone

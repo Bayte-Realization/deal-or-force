@@ -206,6 +206,7 @@ public static class ShellAlerts
 
     private static int EstimateDaysRemaining(Campaign campaign, Nation nation, CampaignAlert alert)
     {
+        if (alert.GovernmentReviewDays > 0) return alert.GovernmentReviewDays;
         if (alert.Situation is { DeadlineDay: >= 0 } situation)
             return Math.Max(0, situation.DeadlineDay - campaign.ElapsedDays);
 

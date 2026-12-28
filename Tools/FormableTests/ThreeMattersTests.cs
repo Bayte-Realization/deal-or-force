@@ -150,6 +150,155 @@ static class ThreeMattersTests
         return war;
     }
 
+    [TestSuite("--takeover-alert-only", Order = 2811, IncludeInDefaultRun = false,
+        Description = "A live claim on the government, its next review and the existing war row.")]
+    static void GovernmentAlerts()
+    {
+        var old = Loc.Language;
+        try
+        {
+            foreach (var language in new[] { "english", "russian" })
+            {
+                Loc.Language = language;
+                var c = Strip(out var red, out var blue);
+                Seat(c, red, 1);
+                var war = Fight(c, blue, red);
+                blue.SecededFromId = red.Id;
+                war.CivilConflict = true;
+                war.Justification = "uprising";
+                var id = "war:" + war.Id;
+                CampaignAlert Alert() => CampaignAlerts.Read(c, red).Single(a => a.Id == id);
+                ShellAlertSnapshot Sheet(CampaignAlertSnoozes hidden = null) =>
+                    ShellAlerts.BuildSnapshot(c, red, false, false, snoozes: hidden);
+                void Day(int day) => typeof(Campaign).GetProperty(nameof(Campaign.ElapsedHours))!.SetValue(c, day * 24L);
+                Day(3);
+                Take(c, 1, blue);
+                Check(Alert().GovernmentReviewDays == 0, "losing the city alone is still an ordinary war alert");
+                Take(c, 2, blue);
+                var fp = CampaignFingerprint.Of(c);
+                var random = c.Random.State;
+                var sheet = Sheet();
+                var row = sheet.Alerts.Single(a => a.Id == id);
+                Check(row.Title.Contains(language == "english" ? "Government at risk" : "смены власти") &&
+                      row.Why.Contains(blue.DisplayName) && (row.Title + row.Why).Contains(language == "english" ? "Retake the capital" : "Верните столицу"),
+                    language + " identifies the challenger and the control that stops it");
+                Check(row.Route == CampaignAlertRoute.War && row.TargetId == war.Id &&
+                      row.DaysRemaining == 1 && row.DeadlineLabel == ShellAlerts.FormatDeadline(1) &&
+                      !sheet.Rest.Any(a => a.Id == id) && row.Snoozable,
+                    "one row opens the actual war with the next review in one day");
+                var hidden = new CampaignAlertSnoozes();
+                hidden.Hide(Alert(), c.ElapsedDays, 7);
+                var muted = Sheet(hidden);
+                Check(!muted.Alerts.Concat(muted.Rest).Any(a => a.Id == id) && Sheet().Alerts.Any(a => a.Id == id),
+                    "hiding the warning belongs to this view");
+                Check(!ShellAlerts.BuildSnapshot(c, red, false, false, observer: true).Alerts.Any() &&
+                      CampaignAlerts.Read(c, blue).All(a => a.GovernmentReviewDays == 0),
+                    "observers and the other side do not get the seat's warning");
+                Check(CampaignFingerprint.Of(c) == fp && c.Random.State == random, "repeated reviews never play or sign a turn");
+                Day(4);
+                Check(Alert().GovernmentReviewDays == 7, "the next completed-day warning uses the following week");
+                Day(10);
+                Check(Sheet(hidden).Alerts.Any(a => a.Id == id && a.DaysRemaining == 1),
+                    "a hidden matter returns on time");
+                Take(c, 1, red);
+                Check(Alert().GovernmentReviewDays == 0, "recovering the city withdraws the warning");
+                Take(c, 1, blue);
+                Take(c, 3, blue);
+                Take(c, 0, blue);
+                c.Armies.Clear();
+                Check(Alert().GovernmentReviewDays == 0, "no instruction to fight after every position and formation is gone");
+                Take(c, 0, red);
+                var patron = c.AddNation(new Nation { Tag = "TMP", Name = "Patron", MapIndex = 603, Population = 10_000 });
+                war.AttackerId = patron.Id;
+                war.AttackerAllies.Add(blue.Id);
+                c.MarkWarsChanged();
+                Check(Alert().GovernmentReviewDays == 0, "a junior cannot create a deadline through an unrelated war");
+                war.AttackerAllies.Clear();
+                war.AttackerId = blue.Id;
+                c.MarkWarsChanged();
+                Check(Alert().GovernmentReviewDays == 1, "an eligible direct challenge still has a deadline");
+                Day(11);
+                Factions.Tick(c);
+                Check(war.Ended && war.WinnerId == blue.Id && !CampaignAlerts.Read(c, red).Any(a => a.Id == id),
+                    "the next simulation review settles the same claim and removes its row");
+            }
+            TakeoverSeats();
+            VisibleSupport();
+        }
+        finally { Loc.Language = old; }
+    }
+
+    static void VisibleSupport()
+    {
+        var c = Strip(out var red, out var blue);
+        Seat(c, red, 1);
+        blue.SecededFromId = red.Id;
+        var ally = c.AddNation(new Nation { Tag = "TXA", Name = "Partner", MapIndex = 603, Population = 10_000 });
+        var war = Fight(c, blue, red);
+        war.CivilConflict = true;
+        war.Justification = "uprising";
+        war.DefenderAllies.Add(ally.Id);
+        c.MarkWarsChanged();
+        c.FeatureOverrides["intelligence"] = true;
+        c.Armies.Clear();
+        for (var i = 0; i < 4; i++) Take(c, i, blue);
+        bool Warned() => CampaignAlerts.Read(c, red).Any(a => a.GovernmentReviewDays > 0);
+
+        ally.FightersGoneToGround[5001] = 18_000f;
+        Check(Partisans.DetachmentsInHiding(c, ally) > 0, "the partner has a real hidden detachment");
+        Check(!Warned(), "allied reserves remain private");
+        var unit = new Army { Id = 72, NationId = ally.Id, ProvinceId = ProvinceIn(c, 7), Strength = 1f, Divisions = 1 };
+        c.Armies.Add(unit);
+        CampaignIntel.Invalidate(c);
+        Check(!CampaignIntel.CanSeeArmy(c, red.Id, unit) && !Warned(), "an unseen allied formation cannot switch the warning on");
+        red.IntelNetworks[blue.Id] = 1f;
+        CampaignIntel.Invalidate(c);
+        var fp = CampaignFingerprint.Of(c);
+        var random = c.Random.State;
+        Check(CampaignIntel.CanSeeArmy(c, red.Id, unit) && Warned() && Warned() &&
+              CampaignFingerprint.Of(c) == fp && c.Random.State == random,
+            "visible support can still help without spending a turn");
+        red.IntelNetworks.Clear();
+        CampaignIntel.Invalidate(c);
+        Check(!Warned(), "losing sight of the formation restores the ordinary alert");
+        red.FightersGoneToGround[5001] = 18_000f;
+        Check(Warned(), "the player can still see the warning with their own reserve");
+    }
+
+    static void TakeoverSeats()
+    {
+        var c = Strip(out var red, out var blue);
+        Seat(c, red, 1);
+        for (var i = 0; i < 6; i++)
+        {
+            var ally = c.AddNation(new Nation { Tag = "TX" + i, Name = "Other " + i, MapIndex = 603 + i, Population = 10_000 });
+            Fight(c, ally, red);
+        }
+        var challenge = Fight(c, blue, red);
+        blue.SecededFromId = red.Id;
+        challenge.CivilConflict = true;
+        challenge.Justification = "uprising";
+        Take(c, 1, blue);
+        Take(c, 2, blue);
+        c.MarkWarsChanged();
+        var rows = CampaignAlerts.Read(c, red).Where(a => a.Route == CampaignAlertRoute.War).ToArray();
+        Check(rows.Length == 6 && rows.Single(a => a.GovernmentReviewDays > 0).TargetId == challenge.Id,
+            "a seventh war with an imminent change of government fits the six-row limit");
+        var other = Strip(out var first, out var second);
+        Seat(other, first, 1);
+        Fight(other, second, first);
+        Take(other, 1, second);
+        Check(CampaignAlerts.Read(other, first).All(a => a.GovernmentReviewDays == 0),
+            "another campaign sharing the same seat numbers does not inherit the warning");
+        c.AddHumanSeat(blue.Id);
+        c.NextSeat();
+        Check(c.Player == blue && CampaignAlerts.Read(c, red).All(a => a.GovernmentReviewDays == 0),
+            "a hotseat switch hides the previous player's alert");
+        c.NextSeat();
+        Check(c.Player == red && CampaignAlerts.Read(c, red).Count(a => a.GovernmentReviewDays > 0) == 1,
+            "the warning is live again on the original seat");
+    }
+
     static void Player()
     {
         var c = Strip(out var red, out var blue);
