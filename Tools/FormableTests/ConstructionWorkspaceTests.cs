@@ -106,6 +106,14 @@ static class ConstructionWorkspaceTests
               !regBuildSrc.Contains("new Color(", StringComparison.Ordinal),
             "ShellRegionBuildTabView iterates BuildingCatalog.All (no QuickBuildKinds), uses ConstructionAdmission.Refusal, opens full workspace, and has zero raw Color");
 
+        var classicBuild = ReadRel("Scripts/ui/RegionBuildListUI.cs");
+        Check(regBuildSrc.Contains("jobs.Brief", StringComparison.Ordinal) &&
+              regBuildSrc.Contains("works.staff.free", StringComparison.Ordinal) &&
+              cardsSrc.Contains("ConstructionRoiHelper.Standing", StringComparison.Ordinal) &&
+              classicBuild.Contains("ConstructionRoiHelper.Jobs", StringComparison.Ordinal) &&
+              !classicBuild.Contains("player.EmployedShare", StringComparison.Ordinal),
+            "Regional construction lists show local staffing before purchase without relying on hover or national employment");
+
         // 4. SupportScreenUI Russian touch hint fix
         var supportSrc = ReadRel("Scripts/ui/SupportScreenUI.cs");
         const string supportTouchKey = "On the map: tap a formation to select · long-press or use Order mode to move";

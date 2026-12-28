@@ -1,0 +1,15 @@
+{
+  "works.staff.workshop": "Out of work {0} · plant staffing {1}",
+  "works.staff.price": "{0} {1}d",
+  "works.staff.next": "Next level · +{0} jobs",
+  "works.staff.level": "Lv. {0}",
+  "works.staff.standing": "Lv. {0} · {1} jobs total",
+  "works.staff.region": "{0} · {1} levels · {2} jobs total",
+  "works.staff.total": "Existing levels · {0} jobs total",
+  "works.staff.add": "+{0} jobs",
+  "works.staff.fill": "+{0} jobs · ≈{1} filled",
+  "works.staff.free": "Out of work {0}",
+  "works.staff.estimate": "Current workers could fill about {0} of the new jobs, including transfers. Unemployed in the region · {1}.",
+  "works.staff.sales": "At today’s demand, {0} of the extra output could sell at base prices, including import replacement. The rest may need new buyers or exports.",
+  "works.staff.return": "Value added {0}/week · {1} a year · payback ≈{2} yr"
+}

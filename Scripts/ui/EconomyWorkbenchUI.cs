@@ -187,8 +187,9 @@ public partial class DealOrForceGame
         _marketStatus.Text = Simulation.Loc.Format("Market access {0:P0} · trade {1}", player.MarketAccess, SignedMoney(player.WeeklyTradeBalance));
         _updatingConstructionRegion = true;
         _constructionRegion.Clear();
-        foreach (var region in _campaign.StatesOf(player).Where(region => !LakeRegions.IsWaterState(region)).OrderBy(region => region.Name))
-            _constructionRegion.AddItem(region.Name, region.MapIndex);
+        foreach (var region in _campaign.StatesOf(player).Where(region => !LakeRegions.IsWaterState(region))
+                     .OrderBy(region => region.DisplayName, StringComparer.CurrentCultureIgnoreCase).ThenBy(region => region.MapIndex))
+            _constructionRegion.AddItem(region.DisplayName, region.MapIndex);
         var index = _selectedState is null ? -1 : _constructionRegion.GetItemIndex(_selectedState.MapIndex);
         _constructionRegion.Select(index);
         _updatingConstructionRegion = false;
@@ -236,7 +237,7 @@ public partial class DealOrForceGame
             var standing = hasRegion ? _selectedState.Buildings.GetValueOrDefault(kind) : 0;
             if (standing > 0)
             {
-                var have = Title(Simulation.Loc.Format("{0} standing", standing), 12, Ui.Colour("text.accent"));
+                var have = Title(ConstructionRoiHelper.Standing(_campaign, player, where, kind, standing), 12, Ui.Colour("text.accent"));
                 have.AutowrapMode = TextServer.AutowrapMode.Off;
                 have.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
                 title.AddChild(have);
@@ -270,9 +271,7 @@ public partial class DealOrForceGame
                 Ui.Colour("text.body_soft"));
             if (!string.IsNullOrEmpty(roi.CompactLine))
                 outlookTip = string.IsNullOrEmpty(roi.DetailedTip) ? outlookTip : outlookTip + "\n\n" + roi.DetailedTip;
-            gist.AutowrapMode = TextServer.AutowrapMode.Off;
-            gist.ClipText = true;
-            gist.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            gist.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             gist.MouseFilter = MouseFilterEnum.Pass;
             Tip(gist, outlookTip);
             rows.AddChild(gist);

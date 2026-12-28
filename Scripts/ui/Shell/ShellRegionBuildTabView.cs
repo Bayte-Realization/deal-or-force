@@ -18,6 +18,12 @@ internal static class ShellRegionBuildTabView
         Campaign world, Nation owner, ScenarioState state, string queue, Action onQueued)
     {
         var observer = ctx.IsObserverMode?.Invoke() ?? world.ObserverMode;
+        if (ShellRegionVisualsView.TouchLayout(ctx) && owner.Treasury > 0f && MarketSystem.HasHouseholdJobs(world, state))
+        {
+            var staff = MarketSystem.StaffRegion(world, state, nation: owner);
+            var available = BuildingEraPresentation.Unemployed(staff);
+            queue += "\n" + Loc.Format("works.staff.free", available < 100_000 ? Fmt.PeopleExact(available) : Fmt.People(available));
+        }
         AddCategoryAndCatalogBar(ctx, bodyRows, queue, onQueued);
 
         var activeCat = ctx.RegionBuildCategory;
@@ -60,7 +66,7 @@ internal static class ShellRegionBuildTabView
         row.AddChild(filter);
         var count = ShellRegionVisualsView.MakeLabel(ctx, queue, "shell.sans", 12, "shell.paper_muted", tabular: true);
         count.Name = "RegionBuildQueue";
-        count.SizeFlagsStretchRatio = .9f;
+        count.SizeFlagsStretchRatio = queue.Contains('\n') ? 1.6f : .9f;
         ShellRegionVisualsView.WrapLabel(count);
         count.HorizontalAlignment = HorizontalAlignment.Center;
         count.AddThemeFontSizeOverride("font_size", Math.Max(14, Ui.Text(12)));
@@ -127,7 +133,7 @@ internal static class ShellRegionBuildTabView
         ShellContext ctx, VBoxContainer bodyRows, Label feedbackLabel,
         Campaign world, Nation owner, ScenarioState state, BuildingKind kind, bool observer, Action onQueued)
     {
-        var def = BuildingCatalog.Get(kind);
+        var def = BuildingEraPresentation.Definition(world, kind);
         var quote = ConstructionCost.Quote(world, owner, state, kind);
         var cost = quote.Cost;
         var days = ConstructionCost.ExpectedDays(world, owner, kind);
@@ -138,13 +144,16 @@ internal static class ShellRegionBuildTabView
 
         var tipText = $"{Loc.Get(def.Name)} ({Fmt.Money(cost)} · {days} {Loc.Get("days")})\n{Loc.Get(def.Description)}";
         tipText += ConstructionRoiHelper.LocalWorks(quote);
+        var jobs = ConstructionRoiHelper.Jobs(world, owner, state, kind);
+        if (jobs.Detail.Length > 0) tipText += "\n" + jobs.Detail;
         if (!string.IsNullOrEmpty(blockedReason)) tipText += "\n" + Loc.Format("shell.ws.reg.build_blocked_fmt", blockedReason);
 
         var touch = ShellRegionVisualsView.TouchLayout(ctx);
         var card = new PanelContainer { Name = "RegionBuilding_" + kind, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             ClipContents = true, TooltipText = Ui.Tip(tipText) };
         int pad = touch ? 1 : 4;
-        card.AddThemeStyleboxOverride("panel", ctx.BorderedBox("shell.plate_bottom", disabled ? "shell.rule" : "shell.engrave", 1, 3, 5, pad, 5, pad));
+        int inset = touch ? 2 : 5;
+        card.AddThemeStyleboxOverride("panel", ctx.BorderedBox("shell.plate_bottom", disabled ? "shell.rule" : "shell.engrave", 1, 3, inset, pad, inset, pad));
         bodyRows.AddChild(card);
 
         // Prices use the flexible left column, orders retain their fixed tap
@@ -162,7 +171,7 @@ internal static class ShellRegionBuildTabView
         }
         else card.AddChild(row);
 
-        if (ShellConstructionCards.BuildingIcon(ctx, kind) is { } bldIco)
+        if (!touch && ShellConstructionCards.BuildingIcon(ctx, kind) is { } bldIco)
         {
             row.AddChild(new TextureRect
             {
@@ -187,6 +196,16 @@ internal static class ShellRegionBuildTabView
         meta.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
         meta.AddThemeFontSizeOverride("font_size", touch ? Math.Max(14, Ui.Text(10)) : Ui.Text(10));
         meta.AddThemeColorOverride("font_color", Ui.Colour(lowFunds ? "shell.state.warning_text" : "shell.paper_faint"));
+        if (touch)
+        {
+            // Reserve the existing price line for cost, days and the extra posts.
+            // A small workshop also shows the local filling estimate here.
+            if (builtLv > 0) nm.Text += " · " + Loc.Format("works.staff.level", builtLv);
+            meta.Text = Loc.Format("works.staff.price", Fmt.Money(cost), days);
+            if (!disabled && jobs.Added.Length > 0)
+                meta.Text += quote.LevelSize is > 0f and < 1f ? "\n" + jobs.Brief : " " + jobs.Added;
+        }
+        else if (!disabled && jobs.Brief.Length > 0) meta.Text += " · " + jobs.Brief;
         meta.Text += ConstructionRoiHelper.LocalWorks(quote, brief: true);
         infoCol.AddChild(meta);
         if (touch)
@@ -207,7 +226,7 @@ internal static class ShellRegionBuildTabView
                 if (builtLv == 0 || observer) return;
             }
             controls = new HBoxContainer { Name = "RegionBuildControls", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-            controls.AddThemeConstantOverride("separation", 4);
+            controls.AddThemeConstantOverride("separation", builtLv > 0 ? 2 : 4);
             row.AddChild(controls);
         }
 

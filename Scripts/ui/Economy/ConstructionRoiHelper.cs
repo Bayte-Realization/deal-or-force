@@ -10,6 +10,31 @@ namespace DealOrForce;
 /// </summary>
 internal static class ConstructionRoiHelper
 {
+    internal static string Standing(Campaign world, Nation nation, ScenarioState state, BuildingKind kind, int levels)
+    {
+        var jobs = levels > 0 ? BuildingEraPresentation.InstalledJobs(world, nation, state, kind) : 0L;
+        return jobs > 0 ? Loc.Format("works.staff.standing", levels, Fmt.People(jobs))
+            : Loc.Format("works.staff.level", levels);
+    }
+
+    internal static (string Added, string Brief, string Detail) Jobs(Campaign world, Nation nation, ScenarioState state, BuildingKind kind)
+    {
+        var posts = BuildingEraPresentation.PreviewJobs(world, nation, state, kind);
+        if (posts.Added <= 0) return ("", "", "");
+        string count = Fmt.PeopleExact(posts.Added);
+        string added = Loc.Format("works.staff.add", count);
+        string brief = added, detail = Loc.Format("works.staff.next", count);
+        if (posts.Filled is long filled && posts.Unemployed is long available)
+        {
+            if (filled < posts.Added)
+                brief = Loc.Format("works.staff.fill", count, Fmt.PeopleExact(filled));
+            detail += "\n  " + Loc.Format("works.staff.estimate", Fmt.PeopleExact(filled), Fmt.PeopleExact(available));
+        }
+        if (posts.Installed > 0)
+            detail = Loc.Format("works.staff.total", Fmt.PeopleExact(posts.Installed)) + "\n  " + detail;
+        return (added, brief, detail);
+    }
+
     internal static string BatchTip(ConstructionCost.SitePrice price, int requested, int slots, Nation nation)
     {
         var count = price.Admitted(Math.Min(requested, slots), nation.Treasury);
@@ -42,7 +67,6 @@ internal static class ConstructionRoiHelper
 
         // The simulation's own estimator (net value-added after intermediate burn, services, upkeep,
         // diminishing returns and adaptive staffing) is the only formula; this class only words it.
-        var def = BuildingEraPresentation.Definition(world, kind);
         var target = state ?? world.StatesOf(nation).FirstOrDefault(s => !LakeRegions.IsWaterState(s));
         var roi = ConstructionRoiEstimate.Evaluate(world, nation, target, kind);
         var cost = MathF.Max(0.001f, target is not null ? roi.ConstructionCost : ConstructionCost.Of(world, nation, kind));
@@ -54,14 +78,14 @@ internal static class ConstructionRoiHelper
         if (kind == BuildingKind.CivilianIndustry && target is not null &&
             CivilianSites.OrderSize(world, nation, target, kind) < 1f && MarketSystem.HasHouseholdJobs(world, target))
         {
-            float coverage = MarketSystem.StaffRegion(world, target, kind, nation).PlantCoverage;
-            if (coverage < .72f) return WorkshopRisk(world, nation, target, jobsCount, coverage, bottleneck);
+            var staff = MarketSystem.StaffRegion(world, target, kind, nation);
+            if (staff.PlantCoverage < .72f) return WorkshopRisk(world, nation, target, jobsCount, staff, bottleneck);
         }
         if (roi.DemandCoverage is < .60f && roi.WeeklyCommodityValueAddedDelta > roi.WeeklyServicesValueAddedDelta)
         {
             string share = Fmt.Percent(roi.DemandCoverage.Value);
             string risk = Loc.Format("works.sales.low", share);
-            var details = Loc.Format("works.sales.detail", share, Fmt.People(jobsCount));
+            var details = Loc.Format("works.staff.sales", share);
             if (bottleneck.Length != 0) details += "\n" + bottleneck;
             return new RoiSummary(false, 0f, 0f, float.PositiveInfinity, jobsCount, risk, risk, details);
         }
@@ -74,28 +98,22 @@ internal static class ConstructionRoiHelper
             var compact = string.IsNullOrEmpty(bottleneck)
                 ? Loc.Format("ui.build.roi.compact_fmt", Fmt.Money(netWeekly), Fmt.Number(paybackYears, "0.0"))
                 : Loc.Format("ui.build.roi.compact_warn_fmt", Fmt.Money(netWeekly), Fmt.Number(paybackYears, "0.0"), bottleneck);
-            var tip = Loc.Format("ui.build.roi.tip_fmt",
-                Fmt.Money(netWeekly), Fmt.Percent(roiPct), Fmt.Number(paybackYears, "0.0"),
-                jobsCount > 0 ? Fmt.People(jobsCount) : Loc.Get("none"))
+            var tip = Loc.Format("works.staff.return",
+                Fmt.Money(netWeekly), Fmt.Percent(roiPct), Fmt.Number(paybackYears, "0.0"))
                 + (string.IsNullOrEmpty(bottleneck) ? "" : "\n" + bottleneck);
             return new RoiSummary(true, netWeekly, roiPct, paybackYears, jobsCount, bottleneck, compact, tip);
         }
 
-        var qualCompact = jobsCount > 0
-            ? Loc.Format("ui.build.roi.civic_jobs_fmt", Fmt.People(jobsCount))
-            : Loc.Get("ui.build.roi.civic_strategic");
-        var qualTip = jobsCount > 0
-            ? Loc.Format("ui.build.roi.civic_tip_fmt", Fmt.People(jobsCount), Loc.Get(def.Description))
-            : Loc.Get(def.Description);
-        return new RoiSummary(false, 0f, 0f, 0f, jobsCount, bottleneck, qualCompact, qualTip);
+        // The effect line already explains the building and its posts.
+        return new RoiSummary(false, 0f, 0f, 0f, jobsCount, bottleneck, bottleneck, bottleneck);
     }
 
     private static RoiSummary WorkshopRisk(Campaign world, Nation nation, ScenarioState target, long jobs,
-        float coverage, string bottleneck)
+        MarketSystem.RegionStaffing staff, string bottleneck)
     {
-        string share = Fmt.Percent(coverage);
-        string risk = Loc.Format("works.size.staff", share);
-        string details = Loc.Format("works.size.staff.detail", share, Fmt.People(jobs));
+        string share = Fmt.Percent(staff.PlantCoverage);
+        string risk = Loc.Format("works.staff.workshop", Fmt.PeopleExact(BuildingEraPresentation.Unemployed(staff)), share);
+        string details = Loc.Format("works.size.staff", share);
         string compact = risk;
         if (LabourSavingMethod(world, nation, target) is { } option)
         {

@@ -97,6 +97,16 @@ internal static class EraBuildingPresentationTests
         var jobs = BuildingEraPresentation.Jobs(c, n, region, Works);
         Check(roi.JobsCreatedPeople == jobs && jobs > 0, year + " same regional labour " + jobs);
         Check(roi.ConstructionCost == ConstructionCost.Of(c, n, region, Works), year + " regional price");
+        if (year == "1986")
+        {
+            var india = c.NationByTag("IND");
+            var district = c.StatesOf(india).First(s => s.Id == "in_mh");
+            var next = BuildingEraPresentation.PreviewJobs(c, india, district, Works);
+            Check(next.Installed == BuildingEraPresentation.InstalledJobs(c, india, district, Works) &&
+                  next.Installed > next.Added && next.Added == ConstructionRoiEstimate.Evaluate(c, india, district, Works).JobsCreatedPeople,
+                $"Maharashtra {district.Buildings[Works]} levels, {next.Installed} jobs total, one level adds {next.Added}");
+        }
+        if (year == "2024") WorkshopStaff(c);
         Check(CampaignFingerprint.Of(c) == before && c.Random.State == random, year + " read only");
         if (year != "1619") return;
 
@@ -149,6 +159,28 @@ internal static class EraBuildingPresentationTests
             Check((BuildingEraPresentation.Transition(c, Works).Length > 0) == (day < 1092),
                 "transition label day " + day);
         }
+    }
+
+    private static void WorkshopStaff(Campaign c)
+    {
+        var owner = c.NationByTag("SMR");
+        var state = c.StatesOf(owner).MaxBy(s => s.Population);
+        foreach (var kind in new[] { Works, BuildingKind.Hospital })
+        {
+            var next = BuildingEraPresentation.PreviewJobs(c, owner, state, kind);
+            var staff = MarketSystem.StaffRegion(c, state, kind, owner);
+            var coverage = kind == Works ? staff.PlantCoverage : staff.ServiceCoverage;
+            Check(next.Added == BuildingEraPresentation.Jobs(c, owner, state, kind) &&
+                  next.Filled == (long)Math.Round(next.Added * (double)coverage) &&
+                  next.Unemployed == (long)MathF.Round((staff.Labour - staff.Employed) * 1_000_000f),
+                $"San Marino {kind} +{next.Added}, about {next.Filled} filled, {next.Unemployed} unemployed");
+            if (kind == Works)
+                Check(ConstructionCost.Quote(c, owner, state, kind).LevelSize is > 0f and < 1f &&
+                      next.Filled < next.Added && string.IsNullOrEmpty(ConstructionAdmission.Refusal(c, owner, state, kind)),
+                    "a small workshop remains selectable when short of staff");
+        }
+        var unknown = BuildingEraPresentation.PreviewJobs(c, owner, new ScenarioState(), Works);
+        Check(unknown.Filled is null && unknown.Unemployed is null, "no local workforce estimate without households");
     }
 
     private static void Check(bool success, string label)

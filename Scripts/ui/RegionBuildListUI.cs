@@ -201,8 +201,9 @@ public partial class DealOrForceGame
                       Simulation.Loc.Format("Costs {0} and takes {1} days.", Fmt.Money(quote.Cost), ConstructionCost.ExpectedDays(_campaign, player, kind)) +
                       ConstructionRoiHelper.LocalWorks(quote) +
                       "\n" + Simulation.Loc.Format("In this region: {0} built, {1} under way.", built, underway);
-            var effects = BuildingEffects(state, kind, outputFactor).Text;
-            if (effects.Length > 0) tip += "\n\n" + effects;
+            var effects = BuildingEffects(state, kind, outputFactor);
+            if (effects.Jobs.Length > 0) name.Text += "\n" + effects.Jobs;
+            if (effects.Text.Length > 0) tip += "\n\n" + effects.Text;
             if (Waterfront.NeedsWater(kind))
                 tip += "\n" + Tr("Needs a coast, a lake or a navigable river. On inland water it is worth less.");
             if (refusal.Length > 0) tip += "\n\n" + refusal;
@@ -241,7 +242,7 @@ public partial class DealOrForceGame
     private readonly List<Commodity> _buildingNeeds = new();
 
     /// <summary>What one more of a building does: the tooltip's lines, and a one-line summary for a card.</summary>
-    private readonly record struct BuildingOutlookText(string Text, string Summary);
+    private readonly record struct BuildingOutlookText(string Text, string Summary, string Jobs = "");
 
     /// <summary>
     /// What one more of this building does in this region, in short lines a player can act on.
@@ -296,14 +297,8 @@ public partial class DealOrForceGame
         if (transition.Length > 0) { summary.Add(transition); lines.Add("  " + transition); }
         var worth = BuildingEraPresentation.Marginal(_campaign, player, state, kind, factor,
             _buildingMakes, _buildingUses, _buildingNeeds, out var cost);
-        if (definition.Jobs > 0f)
-        {
-            var jobs = BuildingEraPresentation.Jobs(_campaign, player, state, kind);
-            Add("works.jobs", Fmt.People(jobs));
-            summary.Add(Simulation.Loc.Format("{0} jobs", Fmt.People(jobs)));
-            if (player.EmployedShare < 0.995f) Add("Jobs the country can fill", Fmt.Percent(player.EmployedShare));
-        }
-        else Add("Jobs", Simulation.Loc.Get("none"));
+        var jobs = ConstructionRoiHelper.Jobs(_campaign, player, state, kind);
+        if (jobs.Brief.Length > 0) summary.Add(jobs.Brief);
         if (_buildingMakes.Count > 0)
         {
             if (ConstructionRoiEstimate.ExistingDemand(player, _buildingMakes) is { } share)
@@ -409,7 +404,8 @@ public partial class DealOrForceGame
         if (paceNext > pace + 0.0005f) Add("Construction speed, every site", Points(paceNext / pace - 1f));
 
         var text = lines.Count > 0 ? Simulation.Loc.Get("Each one, once built:") + "\n" + string.Join("\n", lines) : "";
-        return new BuildingOutlookText(text, string.Join(" · ", summary));
+        if (jobs.Detail.Length > 0) text = jobs.Detail + (text.Length > 0 ? "\n" + text : "");
+        return new BuildingOutlookText(text, string.Join(" · ", summary), jobs.Added);
 
         void AddReach(float step)
         {

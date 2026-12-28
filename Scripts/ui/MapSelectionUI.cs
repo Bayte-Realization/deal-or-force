@@ -712,7 +712,7 @@ public partial class DealOrForceGame
                 {
                     var name = Tr(BuildingEraPresentation.Definition(_campaign, entry.Kind).Name);
                     var jobs = BuildingEraPresentation.InstalledJobs(_campaign, owner, state, entry.Kind);
-                    return jobs > 0 ? Simulation.Loc.Format("{0}: {1} · about {2} jobs", name, entry.Count.ToString("N0"), Fmt.People(jobs))
+                    return jobs > 0 ? Simulation.Loc.Format("works.staff.region", name, entry.Count.ToString("N0"), Fmt.People(jobs))
                         : $"{name}{Simulation.Loc.Colon}{entry.Count:N0}";
                 })));
                 _regionCardRegionRows.AddChild(chips);

@@ -155,7 +155,7 @@ internal static class ShellConstructionCards
 
         var badge = new Label
         {
-            Text = Loc.Format("shell.ws.build.standing_badge_fmt", standingHere),
+            Text = ConstructionRoiHelper.Standing(world, nation, targetState, kind, standingHere),
             VerticalAlignment = VerticalAlignment.Center,
             MouseFilter = Control.MouseFilterEnum.Pass,
             TooltipText = Ui.Tip(Loc.Format("shell.ws.build.standing_tip_fmt",

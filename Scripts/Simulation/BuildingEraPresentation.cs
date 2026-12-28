@@ -81,6 +81,27 @@ public static class BuildingEraPresentation
         return MathF.Max(0f, gross);
     }
 
+    public readonly record struct JobPreview(long Installed, long Added, long? Filled, long? Unemployed);
+
+    // Allocate today's employed residents across the enlarged set of shifts.
+    // Filled posts can include transfers. They are not a forecast of net hiring.
+    public static JobPreview PreviewJobs(Campaign c, Nation nation, ScenarioState state, BuildingKind kind)
+    {
+        var added = Jobs(c, nation, state, kind);
+        var installed = InstalledJobs(c, nation, state, kind);
+        if (added <= 0 || state is null || !MarketSystem.HasHouseholdJobs(c, state))
+            return new(installed, added, null, null);
+
+        var staff = MarketSystem.StaffRegion(c, state, kind, nation);
+        var coverage = kind is BuildingKind.University or BuildingKind.Hospital
+            ? staff.ServiceCoverage : staff.PlantCoverage;
+        var filled = (long)Math.Round(added * (double)coverage);
+        return new(installed, added, Math.Clamp(filled, 0, added), Unemployed(staff));
+    }
+
+    internal static long Unemployed(MarketSystem.RegionStaffing staff) =>
+        (long)MathF.Round(MathF.Max(0f, staff.Labour - staff.Employed) * 1_000_000f);
+
     public static long Jobs(Campaign c, Nation nation, ScenarioState state, BuildingKind kind) =>
         (long)MathF.Round(MarketSystem.DirectJobs(c, nation, state, kind, additional: true) * 1_000_000f);
 
