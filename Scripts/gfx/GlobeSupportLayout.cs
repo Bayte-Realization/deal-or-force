@@ -156,14 +156,21 @@ public sealed partial class GlobePresentation
             room = chip.Room;
             return true;
         }
-        var bounds = plate.GetAabb();
+        // The renderer updates the mesh AABB on a later frame. A just-created or
+        // resized plate already has its texture, frame rectangle and pixel scale.
+        // Use the same dimensions before the first draw as during a pan.
+        var rect = plate.GetItemRect();
+        var scale = plate.PixelSize;
+        var lo = rect.Position * scale;
+        var hi = rect.End * scale;
+        if (hi.X <= lo.X || hi.Y <= lo.Y) return false;
         var transform = plate.GlobalTransform;
         var min = new Vector2(float.MaxValue, float.MaxValue);
         var max = new Vector2(float.MinValue, float.MinValue);
         for (int c = 0; c < 4; c++)
         {
-            var corner = transform * new Vector3((c & 1) == 0 ? bounds.Position.X : bounds.End.X,
-                (c & 2) == 0 ? bounds.Position.Y : bounds.End.Y, 0);
+            var corner = transform * new Vector3((c & 1) == 0 ? lo.X : hi.X,
+                (c & 2) == 0 ? lo.Y : hi.Y, 0);
             if (_camera.IsPositionBehind(corner)) return false;
             var pixel = _camera.UnprojectPosition(corner);
             min = min.Min(pixel);
