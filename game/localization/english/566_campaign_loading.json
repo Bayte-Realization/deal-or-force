@@ -1,0 +1,16 @@
+{
+  "loading.start": "Preparing to load",
+  "loading.save_header": "Checking the save and map pack",
+  "loading.wait_write": "Waiting for the previous save to finish",
+  "loading.bind_world": "Applying scenario and mod settings",
+  "loading.workspaces": "Preparing campaign screens",
+  "loading.safe_cancel": "You can cancel before the new world is applied.",
+  "loading.installing": "Applying the new world. You can no longer cancel.",
+  "loading.cancel": "Cancel loading",
+  "loading.cancelling": "Cancelling…",
+  "loading.drain": "Waiting for the current step to finish. The new world will stay closed.",
+  "loading.cancelled": "Loading cancelled.",
+  "loading.return_archive": "Return to campaign archive",
+  "loading.file_missing": "Could not find “{0}”. Check the scenario files and active mods.",
+  "loading.world_changed": "The world changed while loading. Return to the menu and try again."
+}

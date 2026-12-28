@@ -127,6 +127,7 @@ public partial class ExportVerification
         yield return ("--verify-succession-brief-only", "Succession history verification requires an isolated documents profile.");
         yield return ("--verify-touch-guide-only", "Touch orders require an isolated documents profile.");
         yield return ("--verify-clock-dispatch-only", "Clock and journal verification requires an isolated documents profile.");
+        yield return ("--verify-loading-recovery-only", "Loading recovery verification requires an isolated documents profile.");
         yield return ("--verify-observer-saved-world-only", "Observer saved-world verification writes and loads a save: it requires an isolated documents profile.");
     }
 }

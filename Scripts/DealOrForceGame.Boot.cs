@@ -40,9 +40,11 @@ public partial class DealOrForceGame
     {
         var bootClock = Stopwatch.StartNew();
         var catalogsMs = await PrepareCatalogues();
-        await LoadingPhase("Preparing the interface", 20, fast: true);
         var stage = Stopwatch.StartNew();
+        if (request is MenuIntent.LoadLatest or MenuIntent.LoadSlot or MenuIntent.LoadPrevious)
+            await LoadingPhase("loading.save_header", fast: true);
         var saved = SelectBootSave(request);
+        await LoadingPhase("Preparing the interface", fast: true);
         BuildInterface(preserveMap: saved.HasValue);
         _globe.LoadingInputBlocked = true;
         _globe.SetViewportRenderingPaused(true);
@@ -50,7 +52,7 @@ public partial class DealOrForceGame
         var uiMs = stage.Elapsed.TotalMilliseconds;
 
         var direct = saved.HasValue;
-        await LoadingPhase(direct ? "Reading and checking the save" : "Creating countries and regions", 30, fast: true);
+        await LoadingPhase(direct ? "Reading and checking the save" : "Creating countries and regions", fast: true);
         stage.Restart();
         SaveLoadResult restored = default;
         if (saved is { } selected)
@@ -84,7 +86,7 @@ public partial class DealOrForceGame
         Simulation.MobileFirstBootDefaults.ApplyOnce(IsMobilePlatform);
         // Phones with <= 6 GB: compact map and mobile tempo on first launch, never over a saved choice.
         Platform.GodotPlatformBridge.ApplyCompactFastFirstLaunchPresetIfUnset();
-        await LoadingPhase("Loading interface and content catalogs", 10);
+        await LoadingPhase("Loading interface and content catalogs");
         // Resolve/migrate old saves only after the first loading frame is visible.
         GD.Print($"[dof] saves: {SaveRoot}");
         InitializeModding();
@@ -97,6 +99,7 @@ public partial class DealOrForceGame
             Task.Run(() => Simulation.FontCatalog.Load(force: false, notify: false)),
             Task.Run(WarmRuleCatalogues));
         EnsureLoadingAlive();
+        _loadingGate.Checkpoint();
         ApplyDeclaredFont();
         ApplyDesktopCustomCursors();
         _saveWarmupTask = Task.Run(WarmSaveContracts);
@@ -154,7 +157,7 @@ public partial class DealOrForceGame
     private async Task PreparePicker()
     {
         var geometry = _globe.PrepareRegionGeometryAsync(_campaign.ProvinceMap);
-        await LoadingPhase("Preparing country selection", 92, fast: true);
+        await LoadingPhase("Preparing country selection", fast: true);
         EnsureScreen("picker", BuildCountryPicker);
         await geometry;
         EnsureLoadingAlive();

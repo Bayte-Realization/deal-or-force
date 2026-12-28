@@ -263,16 +263,17 @@ public partial class DealOrForceGame
     /// </summary>
     private async void SaveToSlot(string slot, bool autosave = false, string displayName = null)
     {
-        if (_campaign is null) return;
+        var targetCampaign = _campaign;
+        if (!CampaignLoadGate.CanWrite(targetCampaign, _campaign, _loadingGate)) return;
         if (_waitingForSave) return;
         if (!_pendingSave.IsCompleted)
         {
             if (autosave) return;
             await WaitForPendingSaveAsync();
         }
-        if (!IsInstanceValid(this) || !IsInsideTree() || _campaign is null) return;
+        if (!IsInstanceValid(this) || !IsInsideTree() ||
+            !CampaignLoadGate.CanWrite(targetCampaign, _campaign, _loadingGate)) return;
 
-        var targetCampaign = _campaign;
         var saveRoot = SaveRoot;
         var modFp = ModFingerprint;
         System.Threading.Tasks.Task<SaveMetadata> write;
@@ -460,17 +461,16 @@ public partial class DealOrForceGame
         finally { _waitingForSave = false; }
     }
 
-    private async void LoadFromSlot(string slot, bool previous = false)
-    {
-        var restored = await RunLoadingOperation("Restoring a campaign", async () =>
-        {
-            await LoadingPhase("Reading and checking the save", 20);
-            await RestoreArchiveVersion(slot, previous);
-        }, canReturn: true, onFailureDismissed: ReturnToMainMenuIfNoSurface);
-        if (!restored && !_isLoading) ReturnToMainMenuIfNoSurface();
-    }
+    private void LoadFromSlot(string slot, bool previous = false) => _ = LoadArchiveWithCover(slot, previous);
+
+    private System.Threading.Tasks.Task LoadArchiveWithCover(string slot, bool previous) =>
+        RunLoadingOperation("Restoring a campaign", () => RestoreArchiveVersion(slot, previous),
+            canReturn: true, onFailureDismissed: ReturnToMainMenuIfNoSurface);
+
     private bool NoCampaignSurface => !_campaignInProgress && (_hudLayer is null || !_hudLayer.Visible) &&
-        (_pickerLayer is null || !_pickerLayer.Visible) && (_saveLoadLayer is null || !_saveLoadLayer.Visible);
+        (_pickerLayer is null || !_pickerLayer.Visible) && (_saveLoadLayer is null || !_saveLoadLayer.Visible) &&
+        (_menuLayer is null || !_menuLayer.Visible) && (!IsInstanceValid(_authorCanvas) || !_authorCanvas.Visible) &&
+        (_networkLayer is null || !_networkLayer.Visible) && (_pauseMenuLayer is null || !_pauseMenuLayer.Visible);
 
     private void ReturnToMainMenuIfNoSurface()
     {
@@ -483,13 +483,21 @@ public partial class DealOrForceGame
     }
 
     private System.Threading.Tasks.Task RestoreCampaignFromSlot(string slot) =>
-        RestoreArchiveVersion(slot, previous: false);
+        LoadArchiveWithCover(slot, previous: false);
 
     private async System.Threading.Tasks.Task RestoreArchiveVersion(string slot, bool previous)
     {
         if (!_pendingSave.IsCompleted)
-            await WaitForPendingSaveAsync();
-        if (!IsInstanceValid(this) || !IsInsideTree()) return;
+        {
+            await LoadingPhase("loading.wait_write", fast: true);
+            while (!_pendingSave.IsCompleted)
+            {
+                await _loadingGate.WaitForWriter(_pendingSave);
+                EnsureLoadingAlive();
+                _loadingGate.Checkpoint();
+            }
+        }
+        await LoadingPhase("Reading and checking the save");
         // Gzip and the save graph are plain data. Parsing them off this thread lets the
         // loading plate keep drawing; the campaign is swapped in only after the parse returns.
         var provinces = _campaign?.ProvinceMap?.ProvinceCount ?? _globe?.ProvinceCount ?? 0;
@@ -506,10 +514,12 @@ public partial class DealOrForceGame
         // The editor workspace is a mod too. A disabled workspace must not
         // override the campaigns of any enabled package with the same id.
         var sourceRoots = ScenarioRoots.ToArray();
+        using var catalogs = new ScenarioCatalogScope();
         var result = await System.Threading.Tasks.Task.Run(() => ScenarioHistory.ReadWithRoots(sourceRoots,
             () => previous ? SaveSystem.LoadPrevious(root, slot, fingerprint, provinces)
                 : SaveSystem.Load(root, slot, fingerprint, provinces)));
         EnsureLoadingAlive();
+        _loadingGate.Checkpoint();
         DiagnosticLogs.Write(result.Success ? "system" : "errors", $"LOAD_RESULT slot={slot} success={result.Success} detail={result.Warning}");
         if (!result.Success)
         {
@@ -517,10 +527,8 @@ public partial class DealOrForceGame
             var backup = !previous && (atBoot || NoCampaignSurface) ? SaveSystem.PreviousCard(root, slot) : null;
             throw new RejectedSave(result.Warning, backup);
         }
-        await LoadingPhase("Restoring countries, armies and orders", atBoot ? 40 : 70);
-        // A mid-game failure cannot safely return to the previous world.
-        // Cold entry instead dismisses to the independent front menu.
-        _loadingCanReturn = atBoot || NoCampaignSurface;
+        BeginLoadingInstall(result.Campaign, catalogs);
+        await LoadingPhase("Restoring countries, armies and orders");
         if (_campaign is not null) _campaign.Changed -= Refresh;
         _campaign = result.Campaign;
         ApplySkinOverlay();
@@ -663,7 +671,7 @@ public partial class DealOrForceGame
     private void LeaveForBackground()
     {
         if (!OS.HasFeature("mobile") && Platform.PlatformProfile.Current?.IsMobile != true) return;
-        if (_campaign is null || !_campaignInProgress || _networkConnected) return;
+        if (!CampaignLoadGate.CanWrite(_campaign, _campaign, _loadingGate) || !_campaignInProgress || _networkConnected) return;
         var runnerHolds = _simRunner.IsActive && ReferenceEquals(_simRunner.Campaign, _campaign);
         if (!(runnerHolds ? _simRunner.DesiredPaused : _campaign.IsPaused)) TogglePause();
         if (_campaign.ElapsedDays <= 0 || _campaign.SimulationFault.Length > 0) return;

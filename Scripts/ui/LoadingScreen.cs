@@ -28,10 +28,24 @@ public partial class LoadingScreen : Control
     private Label _footer;
     private ProgressBar _progress;
     private Button _dismiss;
+    private Button _cancel;
+    private System.Action _requestCancellation;
     private TextureRect _logo;
     private Panel _logoPlate;
     private TextureRect _paper;
-    public bool CanDismiss => IsInstanceValid(_dismiss) && _dismiss.Visible;
+    public bool CanDismiss => IsInstanceValid(_dismiss) && _dismiss.Visible ||
+        IsInstanceValid(_cancel) && _cancel.Visible && !_cancel.Disabled;
+    internal bool Suspended { get; private set; }
+    internal ulong LastResumeMs { get; private set; }
+
+    public override void _Notification(int what)
+    {
+        base._Notification(what);
+        if (what == NotificationApplicationPaused) Suspended = true;
+        if (what != NotificationApplicationResumed) return;
+        Suspended = false;
+        LastResumeMs = Time.GetTicksMsec();
+    }
 
     /// <summary>
     /// The setting that takes the generated pictures away (`loading_without_ai_art`): the screen
@@ -149,13 +163,13 @@ public partial class LoadingScreen : Control
         _heading = Text("Preparing the world", 26, MenuChromeTheme.Paper, serif: true, display: true);
         _heading.HorizontalAlignment = HorizontalAlignment.Center;
         _body.AddChild(_heading);
-        _stage = Text("Opening the archive", 16, MenuChromeTheme.PaperDim, serif: true);
+        _stage = Text("loading.start", 16, MenuChromeTheme.PaperDim, serif: true);
         _stage.Name = "LoadingStage";
         _stage.HorizontalAlignment = HorizontalAlignment.Center;
         _body.AddChild(_stage);
         _progress = new ProgressBar
         {
-            Name = "StageProgress", ShowPercentage = false, CustomMinimumSize = new Vector2(0, 6),
+            Name = "StageProgress", ShowPercentage = false, Indeterminate = true, CustomMinimumSize = new Vector2(0, 6),
             MouseFilter = MouseFilterEnum.Ignore
         };
         var track = new StyleBoxFlat
@@ -175,8 +189,13 @@ public partial class LoadingScreen : Control
         _progress.AddThemeStyleboxOverride("fill", fill);
         _body.AddChild(_progress);
         _detail = Text("", 13, MenuChromeTheme.PaperFaint);
+        _detail.Name = "LoadingDetail";
         _detail.HorizontalAlignment = HorizontalAlignment.Center;
         _body.AddChild(_detail);
+        _cancel = new Button { Name = "LoadingCancel", Visible = false, CustomMinimumSize = new Vector2(0, 48) };
+        MenuChromeTheme.StyleTabButton(_cancel, false);
+        _cancel.Pressed += RequestCancel;
+        _body.AddChild(_cancel);
         _dismiss = new Button { Name = "LoadingDismiss", Visible = false, CustomMinimumSize = new Vector2(0, 44) };
         MenuChromeTheme.StylePrimaryCta(_dismiss, 15, serif: true);
         _body.AddChild(_dismiss);
@@ -210,7 +229,10 @@ public partial class LoadingScreen : Control
     {
         var width = Mathf.Min(640, Size.X - 80);
         _body.Size = new Vector2(width, 0);
-        _logoPlate.CustomMinimumSize = new Vector2(0, Mathf.Clamp(Size.Y * 0.22f, 120, 236));
+        var shortScreen = Size.Y < 560;
+        var gap = shortScreen ? 6 : 14;
+        if (_body.GetThemeConstant("separation") != gap) _body.AddThemeConstantOverride("separation", gap);
+        _logoPlate.CustomMinimumSize = new Vector2(0, shortScreen ? 72 : Mathf.Clamp(Size.Y * 0.22f, 120, 236));
         _body.Position = new Vector2((Size.X - width) / 2,
             Mathf.Max(48, Mathf.Min(Size.Y * 0.18f, Size.Y - 110 - _body.GetCombinedMinimumSize().Y)));
         _footer.Position = new Vector2(40, Size.Y - 70);
@@ -266,19 +288,45 @@ public partial class LoadingScreen : Control
         return image is null || image.IsEmpty() ? null : ImageTexture.CreateFromImage(image);
     }
 
-    public void SetStage(string heading, string stage, double completed, string detail)
+    // Keep the original entry point for callers that supply a stage weight.
+    // Neither the file size nor a stage number tells us how long the map will take.
+    public void SetStage(string heading, string stage, double completed, string detail) =>
+        DescribeStage(heading, stage, detail);
+
+    internal void DescribeStage(string heading, string stage, string detail)
     {
         _caption.Text = Loc.Get("STRATEGIC DOSSIER");
         _footer.Text = Loc.Get(Motto);
         _heading.Text = Loc.Get(heading);
         _stage.Text = Loc.Get(stage);
         _detail.Text = Loc.Get(detail);
-        _progress.Value = completed;
+    }
+
+    internal void OfferCancellation(System.Action request)
+    {
+        _requestCancellation = request;
+        _cancel.Text = Loc.Get("loading.cancel");
+        _cancel.Show();
+    }
+
+    internal void RequestCancel() => _requestCancellation?.Invoke();
+
+    internal void StopCancellation(bool requested)
+    {
+        _requestCancellation = null;
+        _cancel.Disabled = true;
+        _cancel.Visible = requested;
+        if (requested)
+        {
+            _cancel.Text = Loc.Get("loading.cancelling");
+            _detail.Text = Loc.Get("loading.drain");
+        }
     }
 
     public void ShowFailure(string message, bool canReturn, System.Action dismiss, bool toMenu = false,
-        System.Action reviewBackup = null)
+        System.Action reviewBackup = null, bool toArchive = false)
     {
+        StopCancellation(false);
         _heading.Text = Loc.Get("Loading could not be completed");
         _progress.Hide();
         _stage.MaxLinesVisible = 3;
@@ -287,7 +335,8 @@ public partial class LoadingScreen : Control
         _stage.Text = message.StartsWith(lead, System.StringComparison.Ordinal) && message.Length > lead.Length
             ? message[lead.Length..].TrimStart() : Loc.Get(message);
         _detail.Text = Loc.Get("Details have been written to the error log.");
-        _dismiss.Text = Loc.Get(toMenu ? "Return to main menu" : canReturn ? "Return to game" : "Quit to desktop");
+        _dismiss.Text = Loc.Get(toMenu ? "Return to main menu" : !canReturn ? "Quit to desktop" :
+            toArchive ? "loading.return_archive" : "Return to game");
         _dismiss.Pressed += dismiss;
         if (reviewBackup is not null)
         {

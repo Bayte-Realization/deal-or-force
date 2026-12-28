@@ -142,7 +142,7 @@ public partial class DealOrForceGame
         _saveRoot = Path.GetDirectoryName(path)!;
         var restored = await RunLoadingOperation("Restoring a campaign", async () =>
         {
-            await RestoreCampaignFromSlot(Path.GetFileNameWithoutExtension(path));
+            await RestoreArchiveVersion(Path.GetFileNameWithoutExtension(path), previous: false);
             _campaign.IsPaused = true;
             await WaitForMapPresentation();
         }, canReturn: true);

@@ -424,14 +424,18 @@ public partial class DealOrForceGame : Control
         var seed = TakeCampaignSeed();
         var roots = ScenarioRoots.ToArray();
         var startSwitches = _pickerMechanics.StartSwitches();
-        var entry = RequestedScenario(roots);
-        var workshop = MainMenuScene.Wanted == MenuIntent.Scenarios;
+        var entry = _startupComplete ? null : RequestedScenario(roots);
+        var workshop = !_startupComplete && MainMenuScene.Wanted == MenuIntent.Scenarios;
+        using var catalogs = new ScenarioCatalogScope();
         var creation = System.Threading.Tasks.Task.Run(() => entry is null
             ? Campaign.CreateBootstrap(seed, roots, startSwitches)
             : ScenarioLibrary.Create(entry, seed, startSwitches: startSwitches));
-        if (!workshop) await PrepareWhileCreatingWorld(creation);
+        // A cancelled or failed cover must not release the scenario catalogues
+        // while the worker is still changing them.
+        if (!workshop) await System.Threading.Tasks.Task.WhenAll(creation, PrepareWhileCreatingWorld(creation));
         var built = await creation;
-        EnsureLoadingAlive();
+        BeginLoadingInstall(built, catalogs);
+        await LoadingPhase("loading.bind_world", fast: true);
         if (entry is not null)
         {
             if (workshop) _workshopEntry = entry;
@@ -441,9 +445,6 @@ public partial class DealOrForceGame : Control
         }
         FinishStartCampaign(built, entry);
     }
-
-    private void StartCampaign() => FinishStartCampaign(
-        Campaign.CreateBootstrap(TakeCampaignSeed(), ScenarioRoots, _pickerMechanics.StartSwitches()));
 
     private void FinishStartCampaign(Campaign built, ScenarioEntry entry = null)
     {

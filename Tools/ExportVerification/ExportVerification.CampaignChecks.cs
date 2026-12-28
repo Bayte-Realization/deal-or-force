@@ -63,6 +63,7 @@ public partial class ExportVerification
         yield return new("--verify-three-matters-only", () => VerifyThreeMatters(game));
         yield return new("--verify-bench-only", () => VerifyBench(game))
             { Finish = VerificationFinish.Benchmark };
+        yield return new("--verify-loading-recovery-only", () => VerifyLoadingRecovery(game), CheckAccess.Isolated);
         yield return new("--verify-observer-saved-world-only", () => VerifyObserverSavedWorld(game));
         yield return new("--verify-map-film-only", () => VerifyMapFilm(game));
         yield return new("--verify-map-selection-contention-only", () => VerifyMapSelectionContention(game));

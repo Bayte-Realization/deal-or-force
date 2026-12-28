@@ -13,6 +13,7 @@ public partial class DealOrForceGame
     private bool _isLoading;
     private bool _startupComplete;
     private bool _loadingCanReturn;
+    private CampaignLoadGate _loadingGate;
     private LoadingScreen _loadingScreen;
     private CanvasLayer _loadingCanvas;
     private string _loadingHeading;
@@ -26,6 +27,7 @@ public partial class DealOrForceGame
         if (_isLoading) return false;
         var firstWorld = !_startupComplete && MainMenuScene.Wanted is MenuIntent.NewCampaign or MenuIntent.None;
         _isLoading = true;
+        var gate = _loadingGate = new CampaignLoadGate();
         _loadingCanReturn = canReturn;
         _loadingHeading = heading;
         _loadingStage = "";
@@ -37,6 +39,11 @@ public partial class DealOrForceGame
         _loadingScreen = new LoadingScreen { Name = "LoadingScreen" };
         _loadingCanvas.AddChild(_loadingScreen);
         _loadingScreen.GrabFocus();
+        if (canReturn) _loadingScreen.OfferCancellation(() =>
+        {
+            if (!ReferenceEquals(gate, _loadingGate) || !gate.Cancel()) return;
+            _loadingScreen.StopCancellation(true);
+        });
         if (_globe is not null)
         {
             _globe.LoadingInputBlocked = true;
@@ -44,14 +51,17 @@ public partial class DealOrForceGame
         }
         try
         {
-            await LoadingPhase("Opening the archive", 0);
+            await LoadingPhase("loading.start");
             await operation();
             EnsureLoadingAlive();
             if (MainMenuScene.Wanted != MenuIntent.Scenarios && DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary != true)
+            {
+                await LoadingPhase("loading.workspaces", fast: true);
                 PrebuildScreens();
+            }
             // Present the status before the first full draw. A cold driver cache
             // can hold that frame for seconds even with all campaign data ready.
-            await LoadingPhase("loading.first_frame", 97, "loading.first_frame_hint");
+            await LoadingPhase("loading.first_frame", "loading.first_frame_hint");
             _globe?.SetViewportRenderingPaused(false);
             // Share the final covered frame with the doctrine canvas. Its
             // layout and fonts need a real draw, without opening a workspace.
@@ -65,6 +75,7 @@ public partial class DealOrForceGame
                     DiagnosticLogs.Write("performance", FormattableString.Invariant(
                         $"DOCTRINE_FRAME bind_ms={prepareMs:F2} covered_ms={Stopwatch.GetElapsedTime(start).TotalMilliseconds:F2}"));
             }
+            gate.Presented(_campaign);
             LogLoadingStage();
             DiagnosticLogs.Write("performance", FormattableString.Invariant(
                 $"LOADING_COMPLETE operation={heading} elapsed_ms={_loadingClock.Elapsed.TotalMilliseconds:F1}"));
@@ -73,6 +84,16 @@ public partial class DealOrForceGame
             return true;
         }
         catch (OperationCanceledException) when (!IsInstanceValid(this) || !IsInsideTree()) { return false; }
+        catch (OperationCanceledException) when (gate.CancelRequested)
+        {
+            var toMenu = !_startupComplete || NoCampaignSurface;
+            if (_saveLoadLayer is { Visible: true } && IsInstanceValid(_saveStatus))
+                _saveStatus.Text = Loc.Get("loading.cancelled");
+            DiagnosticLogs.Write("system", $"LOADING_CANCELLED operation={heading} stage={_loadingStage}");
+            CloseLoadingScreen();
+            if (toMenu) ShowMainMenu();
+            return false;
+        }
         catch (Exception exception)
         {
             if (!IsInstanceValid(this) || !IsInsideTree()) return false;
@@ -86,11 +107,13 @@ public partial class DealOrForceGame
 
     private void ShowLoadingFailure(Exception exception, Action onFailureDismissed)
     {
-        bool toMenu = _loadingCanReturn && (!_startupComplete || onFailureDismissed is not null && NoCampaignSurface);
+        var gate = _loadingGate;
+        bool toMenu = _loadingCanReturn && (!_startupComplete || gate.Installing || NoCampaignSurface);
+        if (gate.Installing) _campaignInProgress = false;
         var backup = toMenu ? (exception as RejectedSave)?.Backup : null;
         void Dismiss()
         {
-            if (!_isLoading) return;
+            if (!ReferenceEquals(gate, _loadingGate)) return;
             if (!_loadingCanReturn) { ApplicationExit.Request(this); return; }
             CloseLoadingScreen();
             if (toMenu) ShowMainMenu();
@@ -98,26 +121,38 @@ public partial class DealOrForceGame
         }
         void ReviewBackup()
         {
-            if (!_isLoading || backup is null) return;
+            if (!ReferenceEquals(gate, _loadingGate) || backup is null) return;
             CloseLoadingScreen();
             MainMenuScene.ReturnTo(GetTree(), backup.Slot);
         }
-        _loadingScreen.ShowFailure(exception.Message, _loadingCanReturn, Dismiss, toMenu,
-            backup is null ? null : ReviewBackup);
+        var reason = exception is System.IO.FileNotFoundException { FileName: { Length: > 0 } file }
+            ? Loc.Format("loading.file_missing", System.IO.Path.GetFileName(file)) : exception.Message;
+        _loadingScreen.ShowFailure(reason, _loadingCanReturn, Dismiss, toMenu,
+            backup is null ? null : ReviewBackup, toArchive: _saveLoadLayer is { Visible: true });
     }
 
-    private async Task LoadingPhase(string stage, double completed, string detail = "Loading advances as each stage is completed.", bool fast = false)
+    private void BeginLoadingInstall(Campaign next, ScenarioCatalogScope catalogs)
     {
         EnsureLoadingAlive();
+        _loadingGate.BeginInstall(next, catalogs);
+        _loadingScreen.StopCancellation(false);
+    }
+
+    private async Task LoadingPhase(string stage, string detail = null, bool fast = false)
+    {
+        EnsureLoadingAlive();
+        _loadingGate.Checkpoint();
         if (_loadingStage != stage)
         {
             LogLoadingStage();
             _loadingStage = stage;
             _loadingStageStart = _loadingClock.Elapsed.TotalMilliseconds;
         }
-        _loadingScreen.SetStage(_loadingHeading, stage, completed, detail);
+        _loadingScreen.DescribeStage(_loadingHeading, stage,
+            detail ?? (_loadingGate.Installing ? "loading.installing" : "loading.safe_cancel"));
         if (fast) await PresentLoadingFrameFast();
         else await PresentLoadingFrame();
+        _loadingGate.Checkpoint();
     }
 
     private void LogLoadingStage()
@@ -159,7 +194,7 @@ public partial class DealOrForceGame
             _hudLayer is not { Visible: false } || _campaign is not null) return;
         using var shells = PrepareWorkspaceShells().GetEnumerator();
         var costs = new List<string>();
-        while (!creation.IsCompleted)
+        while (!creation.IsCompleted && !_loadingGate.CancelRequested)
         {
             var start = Stopwatch.GetTimestamp();
             if (!shells.MoveNext()) break;
@@ -272,7 +307,6 @@ public partial class DealOrForceGame
         // wrong. Two minutes with no progress at all is not a slow map, it is a map that is
         // not coming - and the player is owed the stage it stopped at rather than a still frame.
         var lastDisplayedStage = "";
-        var lastDisplayedProgress = -1d;
         var lastReportedStage = "";
         var lastReportedProgress = -1d;
         var lastChange = Time.GetTicksMsec();
@@ -325,17 +359,14 @@ public partial class DealOrForceGame
                 lastReportedProgress = progress;
                 lastChange = now;
             }
-            var shouldRedraw = !string.Equals(stage, lastDisplayedStage, StringComparison.Ordinal) ||
-                               Math.Abs(progress - lastDisplayedProgress) >= 8.0;
-            if (shouldRedraw)
+            if (!string.Equals(stage, lastDisplayedStage, StringComparison.Ordinal))
             {
                 lastDisplayedStage = stage;
-                lastDisplayedProgress = progress;
-                await LoadingPhase(stage, progress, fast: true);
+                await LoadingPhase(stage, fast: true);
             }
             else
             {
-                if (now - lastChange > 120000)
+                if (!_loadingScreen.Suspended && CampaignLoadGate.MapStalled(now, lastChange, _loadingScreen.LastResumeMs))
                     throw new InvalidOperationException(Loc.Format("loading.map_timeout", Loc.Get(stage)));
                 await PresentLoadingFrameFast();
             }
@@ -366,6 +397,7 @@ public partial class DealOrForceGame
         // cover's child buttons through a surviving managed wrapper.
         _loadingCanvas = null;
         _loadingScreen = null;
+        _loadingGate = null;
         if (_globe is not null)
         {
             _globe.LoadingInputBlocked = false;
@@ -379,12 +411,12 @@ public partial class DealOrForceGame
 
     private Task<bool> RebuildCampaignWithLoading() => RunLoadingOperation("Preparing a new campaign", async () =>
     {
-        await LoadingPhase("Creating countries and regions", 20);
-        StartCampaign();
+        await LoadingPhase("Creating countries and regions");
+        await StartCampaignAsync();
         await WaitForMapPresentation();
         // The second campaign of a session gets the preferences the first one had. Without
         // this the map came back as a globe however the player had left it, because the
         // settings were pushed at a globe that was still being assembled.
         ApplyAllSettings();
-    });
+    }, canReturn: true);
 }

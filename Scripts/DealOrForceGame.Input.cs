@@ -54,6 +54,8 @@ public partial class DealOrForceGame
         // to helpers or authoring dialogs, not half way through the input chain.
         if (_isLoading || !_startupComplete)
         {
+            if (inputEvent is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape } && IsInstanceValid(_loadingScreen))
+                _loadingScreen.RequestCancel();
             if (inputEvent is InputEventKey loadingKey &&
                 !(IsInstanceValid(_loadingScreen) && _loadingScreen.CanDismiss &&
                     loadingKey.Keycode is Key.Enter or Key.Space or Key.Tab or Key.Up or Key.Down))
