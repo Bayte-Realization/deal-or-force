@@ -799,6 +799,8 @@ public sealed partial class GlobePresentation
         var capitalTextPixels = Math.Clamp(InterfaceSkin.Metric(_flatMap ? "map.flat_city_capital_text_pixels" : "map.city_capital_text_pixels", textPixels + 1.3f), textPixels, 32f);
         var font = PresentationFonts.For("map.cities");
         var cityScale = PresentationFonts.Scale("map.cities");
+        if (_mapLookAtlas)
+            cityScale *= MapLabelPriority.CityLetterScale(_flatMap, _flatMap ? _flatZoom : _distance, textPixels * cityScale);
         var distance = ViewDistance;
         var band = 0;
         if (_flatMap)
@@ -1268,7 +1270,7 @@ public sealed partial class GlobePresentation
             var textWidth = CityTextWidth(pass.Font, pass.FontSize, name) * tierPixels / pass.FontSize;
             // The name starts past the star's ring, not under it ("rague", "ienna").
             var starSize = pass.CapitalRingPixels;
-            var side = TakeLabelRoom(screen, starSize, textWidth, tierPixels, city, out _);
+            var side = TakeLabelRoom(screen, starSize, textWidth, tierPixels, city, out _, pass.Viewport);
             if (side == 0) continue;
 
             var pin = CityPinAt(pass.Used++);
@@ -1324,7 +1326,7 @@ public sealed partial class GlobePresentation
         // and Vienna at close zoom (23 November 2026, round 2).
         var ringed = capital && (StarStandsOn(index) || NearCapitalMarker(index));
         var labelMark = ringed ? Math.Max(dot, pass.CapitalRingPixels) : dot;
-        var side = TakeLabelRoom(screen, labelMark, textWidth, tierPixels, index, out room);
+        var side = TakeLabelRoom(screen, labelMark, textWidth, tierPixels, index, out room, pass.Viewport);
         var pin = CityPinAt(pass.Used++);
         var samePinCity = pin.City == index && pin.CachedTransformValid && pin.CachedFixedSize == !_flatMap;
         if (pin.City != index || !ReferenceEquals(pin.CachedFont, pass.Font) || pin.CachedFontSize != pass.FontSize ||
@@ -1418,7 +1420,8 @@ public sealed partial class GlobePresentation
     /// Islands had its star and nothing else, because the one side a name was ever tried on was
     /// its neighbour's.
     /// </summary>
-    private int TakeLabelRoom(Vector2 screen, float mark, float textWidth, float textHeight, int city, out Rect2 room)
+    private int TakeLabelRoom(Vector2 screen, float mark, float textWidth, float textHeight, int city, out Rect2 room,
+        Vector2I viewport = default)
     {
         room = default;
         // The mark and the name beside it, with clearance past outline and glyph descenders.
@@ -1460,6 +1463,8 @@ public sealed partial class GlobePresentation
 
         bool Free(Rect2 box, Rect2 ink)
         {
+            if (_mapLookAtlas && viewport.X > 0 && !MapLabelPriority.FitsViewport(
+                    new LabelBox(ink.Position.X, ink.Position.Y, ink.Size.X, ink.Size.Y), viewport.X, viewport.Y)) return false;
             foreach (var letter in _countryLetterBoxes)
                 if (letter.Intersects(ink)) return false;
             foreach (var taken in _cityTaken)

@@ -64,6 +64,7 @@ public sealed partial class GlobePresentation
     private int _countryVisCachedHighlight = -999;
     private int _countryVisCachedPlayer = -999;
     private float _countryVisCachedMeasure = -1f;
+    private float _countryVisCachedUnit;
     private Vector3 _countryVisCachedCamPos;
     private bool _countryVisAllSettled;
     private bool _countryVisNeedsInitialSync;
@@ -298,6 +299,7 @@ public sealed partial class GlobePresentation
         string Text,
         int FontSize,
         int Outline,
+        CountryLetterPlan Plan,
         float PixelSize,
         Font Font,
         float ReliefDisplacement,
@@ -314,6 +316,7 @@ public sealed partial class GlobePresentation
         string text,
         int fontSize,
         int outline,
+        in CountryLetterPlan plan,
         float pixelSize,
         Font font,
         float reliefDisplacement,
@@ -323,7 +326,7 @@ public sealed partial class GlobePresentation
         string.Equals(cached.Text, text, StringComparison.Ordinal) &&
         ReferenceEquals(cached.Font, font) &&
         cached.FontSize == fontSize &&
-        cached.Outline == outline &&
+        cached.Outline == outline && cached.Plan.Break == plan.Break && cached.Plan.LastBreak == plan.LastBreak &&
         MathF.Abs(cached.PixelSize - pixelSize) <= 1e-6f &&
         MathF.Abs(cached.ReliefDisplacement - reliefDisplacement) <= 1e-5f &&
         cached.HasReliefGrid == hasReliefGrid &&
@@ -432,39 +435,21 @@ public sealed partial class GlobePresentation
                 spanLatitudeDegrees * spanLatitudeDegrees));
             var span = Mathf.Max(0.02f, GlobeRadius * halfSpanRadians * 2f);
 
-            // How tall the letters may be: what the country has room for across the
-            // baseline, and never so tall that they would spill over the edge of it.
-            var thicknessDegrees = anchor.ThicknessPixels * latitudeDegreesPerCell;
-            var roomForHeight = GlobeRadius * Mathf.DegToRad(thicknessDegrees) * 0.42f;
-
+            // Use the physical distance perpendicular to this chord for the second
+            // line. Near the poles a map cell is shorter east-west than north-south.
+            var meridian = GlobeRadius * Mathf.DegToRad(latitudeDegreesPerCell);
+            var lengthPerCell = span / MathF.Max(1f, 2f * anchor.HalfSpanPixels);
+            var normalPerCell = meridian * GlobeRadius * Mathf.DegToRad(longitudeDegreesPerCell)
+                * Mathf.Cos(latitudeRadians) / lengthPerCell;
             var glyphCount = text.Length;
-
-            // Size the letters first, then space them - not the other way round.
-            //
-            // Deriving the height from the spacing, and the spacing from "fill the whole
-            // chord", is what scattered the first attempt: a thin country got tiny letters
-            // flung from one end of itself to the other, because the width was fixed and the
-            // height had to give. Height comes from the room across the baseline, spacing
-            // follows from height, and if the word is then longer than the country the whole
-            // thing shrinks together - which is what an atlas does with Liechtenstein.
-            // Two ceilings, and the lower one wins: as tall as the country is thick across the
-            // baseline, and as tall as filling the chord's length would allow. Using only the
-            // first made continental names small - India had six times the width it was
-            // using - and using only the second would write across countries too thin to
-            // carry the letters.
-            var fromSpan = span / Mathf.Max(1, glyphCount) / tracking;
-            var height = Mathf.Clamp(Mathf.Min(roomForHeight, fromSpan) * countryScale, 0.010f, 0.340f);
-            var advance = height * tracking;
-
-            // Room for the glyph boxes at the ends, not only for their centres. n letters
-            // at this advance occupy n advances of chord once the outer halves are counted,
-            // so that is the constraint - and it is why names stopped ending in the sea.
-            var widest = span / Mathf.Max(1, glyphCount);
-            if (advance > widest)
-            {
-                advance = widest;
-                height = advance / tracking;
-            }
+            CountryLetterPlan Fit(int lines) => CountryLetterPlan.Fit(text, span, meridian * anchor.ThicknessPixels,
+                anchor.HalfSpanPixels, anchor.ThicknessPixels, normalPerCell, tracking, countryScale, fontSize, lines);
+            var plan = Fit(_mapLookAtlas ? 3 : 1);
+            while (plan.Lines > 1 && !plan.FitsGround(text, mapIndex, SourceEarthData.Width, SourceEarthData.Height,
+                _provinceTopology?.CellToProvince, _labelOwner, anchor.CenterX, anchor.CenterY, anchor.AxisX, anchor.AxisY))
+                plan = Fit(plan.Lines - 1);
+            var height = plan.Height;
+            var advance = plan.Step * lengthPerCell;
             var pixelSize = Mathf.Clamp(height / fontSize, 0.00016f, 0.00260f);
 
             var flatRotation = -Mathf.Atan2(anchor.AxisY, anchor.AxisX);
@@ -479,7 +464,7 @@ public sealed partial class GlobePresentation
             // Differential skip: countries whose anchor/text/font/relief stayed identical avoid
             // touching any Label3D node (preventing Godot 3D text-mesh rebuild stalls).
             if (groupValid && _countryLabelCache.TryGetValue(mapIndex, out var cached) &&
-                CountryLabelCacheMatches(in cached, in anchor, text, fontSize, outline, pixelSize,
+                CountryLabelCacheMatches(in cached, in anchor, text, fontSize, outline, plan, pixelSize,
                     countryFont, reliefDisplacement, hasReliefGrid, existingGlyphs.Length))
             {
                 activeGroups.Add(mapIndex);
@@ -525,15 +510,6 @@ public sealed partial class GlobePresentation
             _glyphBuildScratch.Clear();
             var usedGlyphs = 0;
 
-            // Back into map cells: what share of the chord the word actually needs, centred
-            // on the chord's own middle.
-            var occupied = glyphCount <= 1 ? 0f : Mathf.Min(1f, advance * (glyphCount - 1) / Mathf.Max(0.0001f, span));
-            var reachPixels = anchor.HalfSpanPixels * occupied;
-            var startX = anchor.CenterX - anchor.AxisX * reachPixels;
-            var startY = anchor.CenterY - anchor.AxisY * reachPixels;
-            var stepX = glyphCount <= 1 ? 0f : anchor.AxisX * reachPixels * 2f / (glyphCount - 1);
-            var stepY = glyphCount <= 1 ? 0f : anchor.AxisY * reachPixels * 2f / (glyphCount - 1);
-
             // Where every letter lands, worked out before any of them is built, because a
             // letter's heading comes from its neighbours rather than from itself.
             var footprintRadius = MathF.Max(height * 0.72f, advance * 0.65f);
@@ -544,8 +520,8 @@ public sealed partial class GlobePresentation
             var points = new Vector3[glyphCount];
             for (var index = 0; index < glyphCount; index++)
             {
-                var cellX = glyphCount <= 1 ? anchor.CenterX : startX + stepX * index;
-                var cellY = glyphCount <= 1 ? anchor.CenterY : startY + stepY * index;
+                var (cellX, cellY) = plan.Centre(index, glyphCount, anchor.CenterX,
+                    anchor.CenterY, anchor.AxisX, anchor.AxisY);
                 latitudes[index] = Mathf.Clamp(90f - (cellY + 0.5f) * latitudeDegreesPerCell, -88f, 88f);
                 longitudes[index] = -180f + (WrapCell(cellX, SourceEarthData.Width) + 0.5f) * longitudeDegreesPerCell;
                 radii[index] = glyphBaseRadius + MaxReliefLiftAround(latitudes[index], longitudes[index], footprintRadius, flat: false);
@@ -555,9 +531,10 @@ public sealed partial class GlobePresentation
                 var smoothed = new float[glyphCount];
                 for (var index = 0; index < glyphCount; index++)
                 {
-                    var prev = radii[Math.Max(0, index - 1)];
+                    var (first, last) = plan.Line(index, glyphCount);
+                    var prev = radii[Math.Max(first, index - 1)];
                     var cur = radii[index];
-                    var next = radii[Math.Min(glyphCount - 1, index + 1)];
+                    var next = radii[Math.Min(last, index + 1)];
                     smoothed[index] = MathF.Max(cur, 0.25f * prev + 0.5f * cur + 0.25f * next);
                 }
                 radii = smoothed;
@@ -600,8 +577,9 @@ public sealed partial class GlobePresentation
                 var heading = wordHeading;
                 if (glyphCount > 1)
                 {
-                    var before = points[Math.Max(0, index - 1)];
-                    var after = points[Math.Min(glyphCount - 1, index + 1)];
+                    var (first, last) = plan.Line(index, glyphCount);
+                    var before = points[Math.Max(first, index - 1)];
+                    var after = points[Math.Min(last, index + 1)];
                     var along = after - before;
                     if (along.LengthSquared() > 0.0000001f) heading = along.Normalized();
                 }
@@ -682,7 +660,7 @@ public sealed partial class GlobePresentation
             var centerNormal = center.Normalized();
             _countryLabels.Add((mapIndex, group, centerNormal, anchor.Cells));
             _countryLabelCache[mapIndex] = new CountryLabelCacheEntry(
-                anchor, text, fontSize, outline, pixelSize, countryFont,
+                anchor, text, fontSize, outline, plan, pixelSize, countryFont,
                 reliefDisplacement, hasReliefGrid, centerNormal, cachedGlyphs.ToArray());
         }
         if (budgetExceeded)
@@ -818,7 +796,8 @@ public sealed partial class GlobePresentation
         else
         {
             var bandAny = MapLabelPriority.CountryTargetAlpha(true, _flatMap, measure, 100000, true, true);
-            if (bandAny <= 0.005f && !AnyCountryAlphaVisible())
+            if (bandAny <= 0.005f && MapLabelPriority.NearbyCountryAlpha(_flatMap, measure, 14f, true) <= 0.005f &&
+                !AnyCountryAlphaVisible())
             {
                 if (_countryLabelRoot.Visible) _countryLabelRoot.Visible = false;
                 _countryVisAllSettled = false;
@@ -827,8 +806,12 @@ public sealed partial class GlobePresentation
             if (!_countryLabelRoot.Visible) _countryLabelRoot.Visible = true;
         }
 
+        float unit = 0f;
+        if (_mapLookAtlas && measure < (_flatMap ? 2.6f : 10.1f))
+            unit = (_flatMap ? _camera.Size : 2f * Mathf.Tan(Mathf.DegToRad(_camera.Fov * .5f))) / ViewportSize().Y;
         var playerMapIndex = snapPlayerMapIndex ?? (_campaign?.Player?.MapIndex ?? -1);
         var stateChanged = _countryVisCachedFlat != _flatMap ||
+                           MathF.Abs(_countryVisCachedUnit - unit) > 1e-5f ||
                            _countryVisCachedAtlas != _mapLookAtlas ||
                            _countryVisCachedMapMode != _mapMode ||
                            _countryVisCachedHighlight != _highlightedNation ||
@@ -847,6 +830,7 @@ public sealed partial class GlobePresentation
         // names left on a whole hemisphere are still big enough to read.
         var glyphScale = _flatMap ? Math.Clamp(_flatZoom / 1.7f, 0.5f, 1f) : Math.Clamp(_distance / 16.5f, 1f, 1.3f);
         _countryGlyphScale = glyphScale;
+        var eyeDistance = _flatMap ? 0f : camPos.Length();
         var viewNormal = _flatMap ? Vector3.Zero : camPos.Normalized();
         // Keep a small margin for the ends of words at the curved limb. A fixed
         // cosine here used to hide more of a hemisphere as the camera drew away.
@@ -866,11 +850,15 @@ public sealed partial class GlobePresentation
                 // Stored normals are globe-local. Use the label root's inherited
                 // rotation before comparing with the camera; otherwise rotating the
                 // globe leaves labels from the old hemisphere visible at its rim.
+                var normal = _flatMap ? Vector3.Zero : rootBasis * label.Normal;
                 var horizonOk = _flatMap || !MapOverlaySyncRules.IsBeyondGlobeHorizon(
-                    ToNum(rootBasis * label.Normal), ToNum(viewNormal), horizonThreshold);
+                    ToNum(normal), ToNum(viewNormal), horizonThreshold);
                 int id = label.MapIndex;
                 bool priority = id == _highlightedNation || (playerMapIndex > 0 && id == playerMapIndex);
                 float target = MapLabelPriority.CountryTargetAlpha(_mapLookAtlas, _flatMap, measure, label.Cells, priority, horizonOk);
+                if (horizonOk && unit > 0f && target < .9f)
+                    target = MathF.Max(target, NearCountryAlpha(id, priority, measure, glyphScale, unit,
+                        eyeDistance, normal.Dot(viewNormal)));
                 float alpha = target;
                 if (_mapLookAtlas)
                 {
@@ -893,9 +881,19 @@ public sealed partial class GlobePresentation
         _countryVisCachedHighlight = _highlightedNation;
         _countryVisCachedPlayer = playerMapIndex;
         _countryVisCachedMeasure = measure;
+        _countryVisCachedUnit = unit;
         _countryVisCachedCamPos = camPos;
         _countryVisAllSettled = allSettled;
         _countryVisNeedsInitialSync = false;
+    }
+
+    private float NearCountryAlpha(int id, bool priority, float measure, float scale, float unit,
+        float eyeDistance, float facing)
+    {
+        if (unit <= 0f || !_countryLabelCache.TryGetValue(id, out var word)) return 0f;
+        var depth = _flatMap ? 1f : MathF.Max(.1f, eyeDistance - facing * SurfaceTextRadius);
+        var em = word.PixelSize * word.FontSize * scale / (unit * depth);
+        return MapLabelPriority.NearbyCountryAlpha(_flatMap, measure, em, priority);
     }
 
     private bool SetCountryVisibility(int id, Node3D group, bool visible)

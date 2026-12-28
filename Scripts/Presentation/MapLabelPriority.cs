@@ -245,10 +245,132 @@ public static class MapLabelPriority
         return false;
     }
 
+    // Retain a small country's name for the short interval where approaching it
+    // finally makes it legible. Large country letters still give way to cities.
+    internal static float NearbyCountryAlpha(bool flat, float zoom, float emPixels, bool priority)
+    {
+        var approach = flat ? SmoothStep(.34f, .61f, zoom) : SmoothStep(5.82f, 6.46f, zoom);
+        var detail = flat ? 1f - SmoothStep(1.6f, 2.6f, zoom) : 1f - SmoothStep(8.5f, 10.1f, zoom);
+        var readable = SmoothStep(4f, 8f, emPixels);
+        var room = 1f - SmoothStep(priority ? 23f : 18f, priority ? 34f : 28f, emPixels);
+        return .90f * approach * detail * readable * room;
+    }
+
+    internal static float CityLetterScale(bool flat, float zoom, float body)
+    {
+        var far = flat ? SmoothStep(1.3f, 4.7f, zoom) : SmoothStep(8.1f, 12.6f, zoom);
+        return 1f - far * Math.Clamp(1f - 10f / MathF.Max(body, 1f), 0f, .22f);
+    }
+
+    internal static bool FitsViewport(LabelBox ink, int width, int height) =>
+        ink.X >= 2 && ink.Y >= 2 && ink.X + ink.Width <= width - 2 && ink.Y + ink.Height <= height - 2;
+
     private static float SmoothStep(float edge0, float edge1, float value)
     {
         if (edge1 <= edge0) return value >= edge0 ? 1f : 0f;
         var t = Math.Clamp((value - edge0) / (edge1 - edge0), 0f, 1f);
         return t * t * (3f - 2f * t);
+    }
+}
+
+/// <summary>One chord in the ownership raster. Whole words can share up to three lines.</summary>
+internal readonly record struct CountryLetterPlan(int Break, int LastBreak, float Height, float Step, float Rise)
+{
+    internal int Lines => Break < 0 ? 1 : LastBreak < 0 ? 2 : 3;
+
+    internal static CountryLetterPlan Fit(string name, float span, float thickness, float halfSpanCells,
+        float thicknessCells, float normalPerCell, float tracking, float scale, int fontSize, int maxLines)
+    {
+        var count = Math.Max(1, name.Length);
+        var widest = span / count;
+        var natural = MathF.Min(thickness * .42f, widest / tracking) * scale;
+        var height = MathF.Min(Math.Clamp(natural, .010f, .340f), widest / tracking);
+        var step = MathF.Min(1f, height * tracking / MathF.Max(.0001f, span)) * 2f * halfSpanCells;
+        var best = new CountryLetterPlan(-1, -1, height, step, 0);
+        if (maxLines < 2 || count < 10 || normalPerCell <= 0 || step <= 0 || height >= .09f * scale)
+            return best;
+
+        // Only break at real spaces. Keep the optional tag with the last word.
+        // Leave the two narrow ends clear and space the lines for both projections.
+        var normalRoom = thicknessCells * normalPerCell;
+        for (int lines = 2; lines <= maxLines; lines++)
+        {
+            if (lines == 3 && (count is < 21 or > 96 || best.Height >= .055f * scale)) break;
+            var (first, last, longest) = Split(name, lines);
+            if (first < 0) continue;
+            var fit = MathF.Min(span * .82f / (longest * tracking), normalRoom * (lines == 2 ? .30f : .19f));
+            var larger = MathF.Min(fontSize * .00260f, fit * MathF.Min(scale, 1f));
+            if (larger < MathF.Max(fontSize * .00016f, best.Height) * 1.22f) continue;
+            best = new(first, last, larger, larger * tracking * 2f * halfSpanCells / span,
+                larger * .86f / normalPerCell);
+        }
+        return best;
+    }
+
+    private static (int First, int Last, int Longest) Split(string name, int lines)
+    {
+        int first = -1, last = -1, longest = name.Length;
+        bool Space(int i) => name[i] == ' ' && name[i - 1] != ' ' && name[i + 1] is not (' ' or '(');
+        for (int i = 3; i < name.Length - 3; i++)
+        {
+            if (!Space(i)) continue;
+            if (lines == 2)
+            {
+                var width = Math.Max(i, name.Length - i - 1);
+                if (width < longest) (first, longest) = (i, width);
+                continue;
+            }
+            for (int j = i + 4; j < name.Length - 3; j++)
+            {
+                if (!Space(j)) continue;
+                var width = Math.Max(i, Math.Max(j - i - 1, name.Length - j - 1));
+                if (width < longest) (first, last, longest) = (i, j, width);
+            }
+        }
+        return (first, last, longest);
+    }
+
+    internal (int First, int Last) Line(int i, int count) =>
+        Break < 0 ? (0, count - 1) : i <= Break ? (0, Break - 1) :
+        LastBreak < 0 ? (Break + 1, count - 1) : i <= LastBreak ? (Break + 1, LastBreak - 1) : (LastBreak + 1, count - 1);
+
+    internal (float X, float Y) Centre(int i, int count, float x, float y, float axisX, float axisY)
+    {
+        var (first, last) = Line(i, count);
+        var along = (i - (first + last) * .5f) * Step;
+        var across = first == 0 ? -Rise : last == count - 1 ? Rise : 0f;
+        if (Lines == 3) across *= 2f;
+        return (x + axisX * along - axisY * across, y + axisY * along + axisX * across);
+    }
+
+    // The survey samples the thickness of the country at five points. A bay or
+    // frontier can still cross a row. Reject the layout as a whole in that case.
+    internal bool FitsGround(string name, int nation, int width, int height, ushort[] provinces,
+        ushort[] owners, float x, float y, float axisX, float axisY)
+    {
+        if (Break < 0) return true;
+        if (width <= 0 || height <= 0 || provinces is null || owners is null ||
+            provinces.Length != (long)width * height) return false;
+        for (int i = 0; i < name.Length; i++)
+        {
+            if (name[i] == ' ') continue;
+            var (cx, cy) = Centre(i, name.Length, x, y, axisX, axisY);
+            if (!Ours(cx, cy)) return false;
+            var outwards = i < Break ? -.83f * Rise : .83f * Rise;
+            var outerX = cx - axisY * outwards;
+            var outerY = cy + axisX * outwards;
+            if (!Ours(outerX - axisX * Step * .57f, outerY - axisY * Step * .57f) ||
+                !Ours(outerX + axisX * Step * .57f, outerY + axisY * Step * .57f)) return false;
+        }
+        return true;
+
+        bool Ours(float px, float py)
+        {
+            int row = (int)MathF.Round(py), col = (int)MathF.Round(px) % width;
+            if (col < 0) col += width;
+            if ((uint)row >= (uint)height) return false;
+            var province = provinces[row * width + col];
+            return province != 0 && province < owners.Length && owners[province] == nation;
+        }
     }
 }
