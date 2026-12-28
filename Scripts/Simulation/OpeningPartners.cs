@@ -15,39 +15,53 @@ internal sealed class OpeningPartners(Campaign world)
     private readonly List<WarBootstrap.OpeningWar> _wars = new();
     private HashSet<string> _actors;
 
-    private bool Waiting(string tag)
+    private bool Waiting(string tag, bool bilateral = false)
     {
         if (string.IsNullOrEmpty(tag) || world.NationByTag(tag) is not null) return false;
+        // A mod can introduce or activate a movement after the scenario is
+        // read. A bilateral record cannot take effect with only one party.
+        if (bilateral && tag.Length == 3 && tag.All(char.IsAsciiLetterOrDigit)) return true;
         _actors ??= new HashSet<string>(Factions.All.Select(f => f.Tag).Concat(
             MovementCatalog.All.Where(m => m.StartActive && !m.Template && m.BelongsTo(world)).Select(m => m.Tag)),
             StringComparer.OrdinalIgnoreCase);
         return _actors.Contains(tag);
     }
 
-    private bool Missing(JsonElement value)
+    private bool Missing(JsonElement value, bool bilateral)
     {
-        if (value.ValueKind == JsonValueKind.String) return Waiting(value.GetString());
+        if (value.ValueKind == JsonValueKind.String) return Waiting(value.GetString(), bilateral);
         if (value.ValueKind != JsonValueKind.Array) return false;
         foreach (var tag in value.EnumerateArray())
-            if (tag.ValueKind == JsonValueKind.String && Waiting(tag.GetString())) return true;
+            if (tag.ValueKind == JsonValueKind.String && Waiting(tag.GetString(), bilateral)) return true;
         return false;
     }
 
-    private bool MissingPartner(JsonElement row)
+    private bool MissingPartner(string section, JsonElement row)
     {
-        if (row.ValueKind != JsonValueKind.Object) return Missing(row);
+        if (row.ValueKind != JsonValueKind.Object) return Missing(row, section == "pacts");
+        // Historical groups can deliberately omit countries absent from the roster.
+        var bilateral = section switch
+        {
+            "alliances" => Count("members") == 2,
+            "guarantees" => Count("to") == 1,
+            "organizations" or "sponsorships" => false,
+            _ => true
+        };
         foreach (var member in row.EnumerateObject())
         {
             if (member.Name is not ("members" or "by" or "to" or "between" or "parties" or "subject" or "overlord"
                 or "owner" or "holder" or "sponsor" or "client" or "war" or "host" or "guest" or "against")) continue;
-            if (Missing(member.Value)) return true;
+            if (Missing(member.Value, bilateral)) return true;
         }
         return false;
+
+        int Count(string key) => row.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Array
+            ? value.GetArrayLength() : 0;
     }
 
     internal bool Defer(string section, JsonElement row)
     {
-        if (!MissingPartner(row)) return false;
+        if (!MissingPartner(section, row)) return false;
         _links.Add((section, "{\"" + section + "\":[" + row.GetRawText() + "]}"));
         return true;
     }

@@ -32,9 +32,11 @@ internal sealed class ScenarioCatalogScope : IDisposable
         try
         {
             if (_map != MapCatalog.ActiveMapId) MapCatalog.SetActiveMap(_map);
+            var before = ModOverlayPolicy.ContentSignature;
             if (!ReferenceEquals(_layer, ModOverlayPolicy.ScenarioLayer)) ModOverlayPolicy.SetScenarioLayer(_layer);
             _history();
             ScenarioContent.Use(_folders);
+            ScenarioHistory.RefreshLayerCatalogues(before);
         }
         finally { _peoples?.Restore(); }
     }

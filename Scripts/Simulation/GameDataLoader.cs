@@ -262,9 +262,10 @@ public static class GameDataLoader
                      .OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
         {
             var folderName = Path.GetFileName(subfolder);
-            if (allowed is not null && allowed.Contains(folderName))
+            var selected = allowed?.Contains(folderName) == true;
+            if (selected || (allowed is not null && OtherBookmark(directory, categoryLabel, folderName)))
             {
-                results.AddRange(StructuredData.Files(subfolder, SearchOption.TopDirectoryOnly));
+                if (selected) results.AddRange(StructuredData.Files(subfolder, SearchOption.TopDirectoryOnly));
                 foreach (var deeper in Directory.EnumerateDirectories(subfolder)
                              .OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
                     foreach (var nested in StructuredData.Files(deeper, SearchOption.AllDirectories))
@@ -278,6 +279,31 @@ public static class GameDataLoader
         }
 
         return results.OrderBy(path => path.Replace('\\', '/'), StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    // A package can contain several starts. Direct files under a sibling
+    // bookmark are valid there and must never leak into the selected start.
+    private static bool OtherBookmark(string directory, string category, string name)
+    {
+        if (category is not ("history/countries" or "history/states" or "history/units" or
+            "history/diplomacy" or "history/conflicts" or "history/factions")) return false;
+        var root = new DirectoryInfo(directory).Parent?.Parent;
+        if (root is null) return false;
+        var folder = Path.Combine(root.FullName, "scenarios", name);
+        if (!Directory.Exists(folder)) return false;
+        try
+        {
+            ContentWorkbench.RejectLinks(folder);
+            foreach (var file in StructuredData.Files(folder, SearchOption.TopDirectoryOnly))
+            {
+                if (!Path.GetFileNameWithoutExtension(file).Equals("scenario", StringComparison.OrdinalIgnoreCase)) continue;
+                ContentWorkbench.RejectLinks(file);
+                if (ScenarioManifestLoader.TryParseFile(file, out var manifest, out _) &&
+                    string.Equals(manifest.Id, name, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException) { }
+        return false;
     }
 
     /// <summary>Report nested files such as <c>*.csv</c>, except direct children of allowed subfolders.</summary>

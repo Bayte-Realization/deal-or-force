@@ -131,6 +131,10 @@ public static class MovementCatalog
 {
     private static readonly SortedDictionary<string, MovementDefinition> ById = new(StringComparer.Ordinal);
 
+    // A package can override just one field. Replay that field over the new
+    // scenario's base row instead of carrying the previous world's other fields.
+    private static readonly List<JsonElement> Packages = new();
+
     static MovementCatalog() => ResetCatalog();
 
     public static IEnumerable<MovementDefinition> All => ById.Values;
@@ -140,14 +144,29 @@ public static class MovementCatalog
 
     public static void ResetCatalog()
     {
+        Packages.Clear();
+        RefreshScenario();
+    }
+
+    internal static void RefreshScenario()
+    {
         ById.Clear();
+        Version++;
         foreach (var document in GameDataLoader.DataDocuments("common", "movements"))
             using (document)
-                Merge(document.RootElement, null);
+                Apply(document.RootElement, null);
+        foreach (var document in Packages) Apply(document, null);
     }
 
     /// <summary>Read one file's worth. A key already known is changed field by field.</summary>
     public static void Merge(JsonElement root, List<string> errors)
+    {
+        if (root.ValueKind != JsonValueKind.Object) return;
+        Apply(root, errors);
+        Packages.Add(root.Clone());
+    }
+
+    private static void Apply(JsonElement root, List<string> errors)
     {
         if (root.ValueKind != JsonValueKind.Object) return;
         foreach (var entry in root.EnumerateObject())

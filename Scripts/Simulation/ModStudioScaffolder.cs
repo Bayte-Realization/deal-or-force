@@ -61,6 +61,7 @@ public static class ModStudioScaffolder
         ContentWorkbench.RejectLinks(modRoot);
         if (Directory.Exists(modRoot) && Directory.EnumerateFileSystemEntries(modRoot).Any())
             throw new InvalidDataException($"Mod folder '{id}' already exists. Choose a unique mod id.");
+        var opening = request.Kind == ModScaffoldKind.Scenario ? ScenarioOpening(id) : null;
         Directory.CreateDirectory(modRoot);
 
         var created = new List<string>();
@@ -146,25 +147,27 @@ public static class ModStudioScaffolder
             }
             case ModScaffoldKind.Scenario:
             {
+                var nameKey = $"scenario.workshop.{id}.name";
+                var briefKey = $"scenario.workshop.{id}.brief";
+                var inherits = new JsonObject { ["identities"] = ScenarioHistory.BaseFolder };
+                foreach (var group in ScenarioHistorySource.Details) inherits[group] = ScenarioHistory.BaseFolder;
                 var scen = new JsonObject
                 {
                     ["id"] = id,
-                    ["name"] = displayName,
-                    ["description"] = $"Standalone scenario created by {author}.",
+                    ["name"] = nameKey,
+                    ["description"] = briefKey,
                     ["start_date"] = "2024-01-01",
                     ["player_country"] = "GBR",
-                    ["history"] = "2024",
-                    ["neutral_start"] = false,
-                    ["starting_history"] = true
+                    ["generated_world"] = true,
+                    ["history"] = id,
+                    ["history_inherits"] = inherits
                 };
-                var history = new Dictionary<string, string>();
-                ScenarioStartingHistory.Stage(id, scen, null, history, new());
-                foreach (var (path, text) in history) WriteRel(path, text);
+                foreach (var (path, text) in opening) WriteRel(path, text);
                 WriteRel($"scenarios/{id}/scenario.json", FormatJson(scen));
-                enLoc[$"scenario.{id}.name"] = displayName;
-                ruLoc[$"scenario.{id}.name"] = displayName;
-                enLoc[$"scenario.{id}.desc"] = $"Standalone scenario created by {author}.";
-                ruLoc[$"scenario.{id}.desc"] = $"Отдельный сценарий от {author}.";
+                void Caption(string language, string brief) => WriteRel(ScenarioHistoryDraft.CaptionPath(id, language),
+                    ScenarioJsonFields.Set("{\n}\n", new JsonObject { [nameKey] = displayName, [briefKey] = brief }));
+                Caption("english", $"Standalone scenario created by {author}.");
+                Caption("russian", $"Отдельный сценарий от {author}.");
                 break;
             }
             case ModScaffoldKind.Formable:
@@ -315,5 +318,18 @@ public static class ModStudioScaffolder
         static string ToPascal(string snake) => string.Concat(
             snake.Split('_', StringSplitOptions.RemoveEmptyEntries)
                 .Select(s => char.ToUpperInvariant(s[0]) + s[1..]));
+    }
+
+    // Own the opening records so removing a treaty, war or faction in the editor
+    // also removes it in play. Geographic and economic tables stay inherited.
+    private static Dictionary<string, string> ScenarioOpening(string id)
+    {
+        if (File.Exists(ScenarioHistorySource.StockFile(id)))
+            throw new InvalidDataException(Loc.Get("scenario.source.exists"));
+        var stock = ScenarioHistory.BaseScenarioId;
+        var package = ScenarioHistorySource.Package(ScenarioHistorySource.StockFile(stock), stock);
+        var files = ScenarioHistorySource.Enumerate(package, ScenarioHistory.BaseFolder, openingOnly: true);
+        if (files.Count == 0) throw new InvalidDataException(Loc.Get("scenario.source.missing_stock"));
+        return files.ToDictionary(p => ScenarioHistorySource.Relative(id, p.Key), p => File.ReadAllText(p.Value));
     }
 }

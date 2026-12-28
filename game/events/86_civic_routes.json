@@ -1,0 +1,118 @@
+{
+  "hokkaido_last_bus": {
+    "title": "event.hokkaido_last_bus.title",
+    "description": "event.hokkaido_last_bus.description",
+    "for": "movements",
+    "weight": 1.8,
+    "trigger": {
+      "tags": ["HNS"],
+      "is_movement": true,
+      "min_treasury": 0.01
+    },
+    "options": [
+      {
+        "title": "event.hokkaido_last_bus.choice1",
+        "consequence": "event.hokkaido_last_bus.result1",
+        "effects": {
+          "treasury_percent": -0.1,
+          "movement.support_percent": 0.08
+        }
+      },
+      {
+        "title": "event.hokkaido_last_bus.choice2",
+        "consequence": "event.hokkaido_last_bus.result2",
+        "effects": {
+          "movement.cadres_percent": 0.06,
+          "movement.legitimacy": -0.012
+        }
+      }
+    ]
+  },
+  "patagonia_fork_in_the_road": {
+    "title": "event.patagonia_fork_in_the_road.title",
+    "description": "event.patagonia_fork_in_the_road.description",
+    "for": "movements",
+    "weight": 1.8,
+    "trigger": {
+      "tags": ["PXC"],
+      "is_movement": true,
+      "min_treasury": 0.01
+    },
+    "options": [
+      {
+        "title": "event.patagonia_fork_in_the_road.choice1",
+        "consequence": "event.patagonia_fork_in_the_road.result1",
+        "effects": {
+          "treasury_percent": -0.12,
+          "movement.legitimacy": 0.025
+        }
+      },
+      {
+        "title": "event.patagonia_fork_in_the_road.choice2",
+        "consequence": "event.patagonia_fork_in_the_road.result2",
+        "effects": {
+          "movement.cadres_percent": -0.05,
+          "movement.support_percent": 0.05
+        }
+      }
+    ]
+  },
+  "amazon_missing_receipts": {
+    "title": "event.amazon_missing_receipts.title",
+    "description": "event.amazon_missing_receipts.description",
+    "for": "movements",
+    "weight": 1.8,
+    "trigger": {
+      "tags": ["ARC"],
+      "is_movement": true,
+      "min_movement.heat": 0.07
+    },
+    "options": [
+      {
+        "title": "event.amazon_missing_receipts.choice1",
+        "consequence": "event.amazon_missing_receipts.result1",
+        "effects": {
+          "movement.legitimacy": 0.02,
+          "movement.heat": 0.035
+        }
+      },
+      {
+        "title": "event.amazon_missing_receipts.choice2",
+        "consequence": "event.amazon_missing_receipts.result2",
+        "effects": {
+          "treasury_percent": -0.06,
+          "movement.heat": -0.06
+        }
+      }
+    ]
+  },
+  "tasmania_ferry_hearing": {
+    "title": "event.tasmania_ferry_hearing.title",
+    "description": "event.tasmania_ferry_hearing.description",
+    "for": "movements",
+    "weight": 1.8,
+    "trigger": {
+      "tags": ["TSC"],
+      "is_movement": true,
+      "min_movement.heat": 0.07
+    },
+    "options": [
+      {
+        "title": "event.tasmania_ferry_hearing.choice1",
+        "consequence": "event.tasmania_ferry_hearing.result1",
+        "effects": {
+          "movement.heat": -0.07,
+          "movement.support_percent": -0.03
+        }
+      },
+      {
+        "title": "event.tasmania_ferry_hearing.choice2",
+        "consequence": "event.tasmania_ferry_hearing.result2",
+        "effects": {
+          "movement.support_percent": 0.06,
+          "movement.heat": 0.045
+        }
+      }
+    ]
+  }
+}

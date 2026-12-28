@@ -78,7 +78,7 @@ public static partial class SaveSystem
 
     private static Campaign RestoreFromDisk(CampaignSave payload)
     {
-        var campaign = payload.Restore();
+        var campaign = payload.Restore(declarePeoples: true, restoreScenarioLayer: true);
         ScenarioWorldBuilder.ReapplyDemography(campaign);
         SecessionColours.MigrateLegacy(campaign);
         NationNaming.MigrateSaved(campaign, payload.GameVersion);

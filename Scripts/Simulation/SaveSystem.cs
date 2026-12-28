@@ -986,10 +986,10 @@ public static partial class SaveSystem
 
         public Campaign Restore() => Restore(declarePeoples: true);
 
-        internal Campaign Restore(bool declarePeoples)
+        internal Campaign Restore(bool declarePeoples, bool restoreScenarioLayer = false)
         {
             MigrateGazaEmpire();
-            var campaign = CreateRestoredShell();
+            var campaign = CreateRestoredShell(restoreScenarioLayer);
             RestoreFeatureSettings(campaign);
             RestoreEntityCollections(campaign);
             RestoreDiplomacyAndHistory(campaign);
@@ -1024,7 +1024,7 @@ public static partial class SaveSystem
             return ScenarioTerritories.Keys.Any(Matches) || Nations.Any(n => Matches(n.Tag) || Matches(n.Iso));
         }
 
-        private Campaign CreateRestoredShell()
+        private Campaign CreateRestoredShell(bool restoreScenarioLayer)
         {
             var campaign = new Campaign(Seed, ScenarioRules)
             {
@@ -1045,7 +1045,7 @@ public static partial class SaveSystem
             };
             // The history this world reads from now on (its rulers, factions, armies): its own, not
             // whichever world this process built last.
-            ScenarioHistory.Use(campaign);
+            ScenarioHistory.Use(campaign, restoreScenarioLayer);
             if (WorldSituations is not null || NextSituationId > 0)
                 global::DealOrForce.Simulation.WorldSituations.RestoreSave(campaign, WorldSituations ?? new List<WorldSituationInstance>(), Math.Max(1, NextSituationId));
             return campaign;

@@ -74,20 +74,28 @@ public sealed partial class ScenarioHistoryDraft
     private static float? Number(JsonNode item) =>
         item is JsonValue value && value.TryGetValue<float>(out var number) && float.IsFinite(number) ? number : null;
 
+    // Both NationByTag and the personnel table ignore case. Replay every
+    // matching row in file order, including partial overrides in handmade mods.
+    private IEnumerable<JsonNode> CountryRows(string category, string tag)
+    {
+        foreach (var path in OrderedFiles(category))
+        foreach (var (key, value) in ReadDocument(path))
+            if (string.Equals(key, tag, StringComparison.OrdinalIgnoreCase)) yield return value;
+    }
+
     public Figures CountryFigures(string input)
     {
         var tag = Tag(input);
         float? treasury = null, tax = null, debt = null;
         int? personnel = null;
-        foreach (var path in OrderedFiles("countries"))
+        foreach (var record in CountryRows("countries", tag).OfType<JsonObject>())
         {
-            if (ReadDocument(path)[tag] is not JsonObject record) continue;
             treasury = Number(record["treasury"]) ?? treasury;
             tax = Number(record["tax_rate"]) ?? tax;
             debt = Number(record["public_debt"]) ?? debt;
         }
-        foreach (var path in OrderedFiles("units"))
-            if (Number(ReadDocument(path)[tag]) is { } troops)
+        foreach (var row in CountryRows("units", tag))
+            if (Number(row) is { } troops)
                 personnel = (int)troops;
         return new(treasury, tax, personnel, debt);
     }
@@ -103,12 +111,32 @@ public sealed partial class ScenarioHistoryDraft
         if (changes.PublicDebt is { } debt && debt != previous.PublicDebt) fields["public_debt"] = debt;
         var edits = new Dictionary<string, string>(StringComparer.Ordinal);
         if (fields.Count > 0) EditFigures("countries", edits, text =>
-            ScenarioJsonFields.EditObject(text, tag, body => ScenarioJsonFields.Set(body, fields)));
+            ScenarioJsonFields.EditObject(text, FigureKey(text, "countries", tag),
+                body => ScenarioJsonFields.Set(body, fields)));
         if (changes.Personnel is { } troops && troops != previous.Personnel)
-            EditFigures("units", edits, text => ScenarioJsonFields.Set(text, new JsonObject { [tag] = troops }));
+            EditFigures("units", edits, text => ScenarioJsonFields.Set(text,
+                new JsonObject { [FigureKey(text, "units", tag)] = troops }));
         // A bad second file cannot leave a half-applied change or move the player.
         foreach (var (path, text) in edits) _documents[path] = text;
         if (makePlayer) PlayerCountry = tag;
+    }
+
+    private string FigureKey(string text, string category, string tag)
+    {
+        var table = ScenarioJsonFields.Object(text);
+        try
+        {
+            var key = ExistingKey(table, tag);
+            if (table.TryGetPropertyValue(key, out var value) &&
+                (category == "units" ? Number(value) is null : value is not JsonObject))
+                throw new InvalidDataException(Loc.Get("scenario.source.invalid_object"));
+            return key;
+        }
+        catch (InvalidDataException error)
+        {
+            var path = ScenarioHistorySource.Relative(Id, category + "/" + FiguresFile);
+            throw new InvalidDataException(Loc.Format("scenario.sheet.repair_fmt", path + " · " + tag), error);
+        }
     }
 
     private static void ValidateFigures(Figures changes)

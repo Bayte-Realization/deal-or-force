@@ -1,0 +1,72 @@
+{
+  "flag_designs": {
+    "flag_hns": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": ["#D5A445", "#203F69", "#DCEAF3"],
+        "weights": [1, 8, 1]
+      },
+      "emblems": [
+        {
+          "sprite": "stamp_quill",
+          "colour": "#FFEBAD",
+          "x": 0.5,
+          "y": 0.5,
+          "size": 0.62
+        }
+      ]
+    },
+    "flag_pxc": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "vertical",
+        "colours": ["#BD683E", "#F9EFDA", "#296B68"],
+        "weights": [1, 5, 1]
+      },
+      "emblems": [
+        {
+          "sprite": "stamp_peaks",
+          "colour": "#175956",
+          "x": 0.5,
+          "y": 0.5,
+          "size": 0.65
+        }
+      ]
+    },
+    "flag_arc": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "horizontal",
+        "colours": ["#174E3D", "#17674E", "#F4C459"],
+        "weights": [1, 6, 1]
+      },
+      "emblems": [
+        {
+          "sprite": "stamp_river",
+          "colour": "#FDF4D0",
+          "x": 0.5,
+          "y": 0.5,
+          "size": 0.66
+        }
+      ]
+    },
+    "flag_tsc": {
+      "ratio": 1.5,
+      "background": {
+        "pattern": "vertical",
+        "colours": ["#DFC177", "#433A70", "#DFC177"],
+        "weights": [1, 9, 1]
+      },
+      "emblems": [
+        {
+          "sprite": "stamp_wheel",
+          "colour": "#FFEDBF",
+          "x": 0.5,
+          "y": 0.5,
+          "size": 0.66
+        }
+      ]
+    }
+  }
+}

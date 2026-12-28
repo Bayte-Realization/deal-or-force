@@ -153,18 +153,46 @@ public static class ScenarioHistory
     /// Read the history the campaign was built from: after a save is read, so its rulers and
     /// factions are its own scenario's and not the last one built in this process.
     /// </summary>
-    public static void Use(Campaign campaign)
+    public static void Use(Campaign campaign) => Use(campaign, restoreScenarioLayer: false);
+
+    // Disk slots have no caller selecting a manifest. Scenario imports already have
+    // their author's rules, and previews and host snapshots must keep their context.
+    internal static void Use(Campaign campaign, bool restoreScenarioLayer)
     {
-        if (campaign is null || !campaign.OwnWorld)
+        var own = campaign?.OwnWorld == true;
+        var world = own || restoreScenarioLayer ? SavedWorld(campaign) : null;
+        var before = ModOverlayPolicy.ContentSignature;
+        if (restoreScenarioLayer)
+            foreach (var error in ModOverlayPolicy.SetScenarioLayer(ScenarioLibrary.LayerOf(world?.Manifest)))
+                DiagnosticLogs.Write("errors", $"SCENARIO_RULE {campaign.ScenarioId}: {error}");
+
+        if (own && world is not null)
+        {
+            UseWorld(world);
+            ScenarioContent.Use(world.ContentFolders());
+        }
+        else
         {
             Use(campaign?.HistoryFolder ?? BaseFolder);
-            ScenarioContent.Clear();
-            return;
+            if (!own || restoreScenarioLayer) ScenarioContent.Clear();
         }
-        var fromWorkshop = campaign.ScenarioFlags?.Contains(ScenarioHistorySource.Marker + "/" + campaign.ScenarioId) == true;
-        var world = fromWorkshop ? WorkshopWorld(campaign) : ScenarioWorld.Locate(campaign.ScenarioId);
-        if (world is not null) { UseWorld(world); ScenarioContent.Use(world.ContentFolders()); }
-        else Use(campaign.HistoryFolder);
+        RefreshLayerCatalogues(before);
+    }
+
+    private static ScenarioWorld SavedWorld(Campaign campaign)
+    {
+        var fromWorkshop = campaign.OwnWorld &&
+            campaign.ScenarioFlags?.Contains(ScenarioHistorySource.Marker + "/" + campaign.ScenarioId) == true;
+        return fromWorkshop ? WorkshopWorld(campaign) : ScenarioWorld.Locate(campaign.ScenarioId);
+    }
+
+    // These catalogues can already be live at the front menu. A full mod reload
+    // would apply starting history and seed the restored campaign a second time.
+    internal static void RefreshLayerCatalogues(string before)
+    {
+        if (before == ModOverlayPolicy.ContentSignature) return;
+        EventCatalog.RefreshScenario();
+        MovementCatalog.RefreshScenario();
     }
 
     private static ScenarioWorld WorkshopWorld(Campaign campaign)
@@ -198,12 +226,26 @@ public static class ScenarioHistory
     public static string ScenarioDirectory(string id)
     {
         if (string.IsNullOrWhiteSpace(id)) return null;
-        lock (KnownScenarioRoots)
-            if (KnownScenarioRoots.TryGetValue(id, out var known) && Directory.Exists(known)) return known;
-        // The base game's scenarios are always findable without an index.
-        var baseRoot = GameDataLoader.DataFolder("scenarios");
-        if (baseRoot is null) return null;
-        foreach (var file in StructuredData.Files(baseRoot, SearchOption.AllDirectories)
+        // The chooser may still remember a disabled package with the same id.
+        // On disk entry use only enabled roots in load order, then installed data.
+        if (_loadRoots is not null)
+        {
+            foreach (var root in _loadRoots.Reverse())
+                if (!string.IsNullOrWhiteSpace(root) &&
+                    DirectoryIn(Path.Combine(root, "scenarios"), id) is { } path) return path;
+        }
+        else
+        {
+            lock (KnownScenarioRoots)
+                if (KnownScenarioRoots.TryGetValue(id, out var known) && Directory.Exists(known)) return known;
+        }
+        return DirectoryIn(GameDataLoader.DataFolder("scenarios"), id);
+    }
+
+    private static string DirectoryIn(string root, string id)
+    {
+        if (!Directory.Exists(root)) return null;
+        foreach (var file in StructuredData.Files(root, SearchOption.AllDirectories)
                      .Where(f => Path.GetFileNameWithoutExtension(f).Equals("scenario", StringComparison.OrdinalIgnoreCase)))
         {
             if (ScenarioManifestLoader.TryParseFile(file, out var manifest, out _) || manifest is not null)
