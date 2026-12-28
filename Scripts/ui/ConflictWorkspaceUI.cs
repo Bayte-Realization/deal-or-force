@@ -18,7 +18,7 @@ public partial class DealOrForceGame
     private int _conflictListPage, _conflictRenderedTab = -1;
     private readonly Dictionary<string, ConflictRow> _conflictRows = new();
 
-    private sealed record ConflictEntry(string Key, string A, string B, string Names, string Search,
+    private sealed record ConflictEntry(string Key, Nation A, Nation B, string Names, string Search,
         string Detail, Color Tint, float Tension = -1, long Pair = -1, int War = -1);
     private sealed record ConflictRow(ConflictEntryButton Button, Label Names, Label Detail, Control Gauge, Control FlagA, Control FlagB);
 
@@ -85,7 +85,7 @@ public partial class DealOrForceGame
         var stage = fighting ? TensionStage.War : Escalation.StageOf(relation);
         var tension = fighting ? 100 : relation.Tension;
         var names = $"{a.DisplayName} — {b.DisplayName}";
-        return new($"Pair_{PairKey(relation)}", a.Tag, b.Tag, names, $"{names} {a.Tag} {b.Tag}",
+        return new($"Pair_{PairKey(relation)}", a, b, names, $"{names} {a.Tag} {b.Tag}",
             Loc.Format("{0} · tension {1:0}/100", StageName(stage), tension), StageColour(stage), tension, PairKey(relation));
     }
 
@@ -105,7 +105,7 @@ public partial class DealOrForceGame
         if (playerId > 0 && backers.Any(s => s.ClientId == playerId)) tags.Add(Tr("foreign support to us"));
         if (backers.Any(s => war.IsAttacking(s.ClientId)) && backers.Any(s => !war.IsAttacking(s.ClientId))) tags.Add(Tr("proxy confrontation"));
         else if (backers.Length > 0) tags.Add(Loc.Format("{0} backer(s)", backers.Length));
-        return new($"War_{war.Id}", a.Tag, b.Tag, names, $"{names} {a.Tag} {b.Tag} {WarNames.Of(_campaign, war)}",
+        return new($"War_{war.Id}", a, b, names, $"{names} {a.Tag} {b.Tag} {WarNames.Of(_campaign, war)}",
             string.Join(" · ", tags), Ui.Colour(war.Intensity >= 2 ? "state.critical" : "text.caption"), War: war.Id);
     }
 
@@ -182,8 +182,8 @@ public partial class DealOrForceGame
             content.AddThemeConstantOverride("separation", 4); button.AddChild(content);
             var head = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
             head.AddThemeConstantOverride("separation", 7); content.AddChild(head);
-            var flagA = FlagBadge(entry.A, 18);
-            var flagB = FlagBadge(entry.B, 18);
+            var flagA = FlagBadge(entry.A.Tag, 18);
+            var flagB = FlagBadge(entry.B.Tag, 18);
             head.AddChild(flagA);
             var names = Fixed(Title(entry.Names, 14, Ui.Colour("text.body")));
             names.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -208,7 +208,10 @@ public partial class DealOrForceGame
             _conflictsList.AddChild(button);
         }
         row.Names.Text = entry.Names; row.Detail.Text = entry.Detail; row.Button.TooltipText = entry.Names;
-        SetFlag(row.FlagA, entry.A, 18); SetFlag(row.FlagB, entry.B, 18);
+        SetFlag(row.FlagA, entry.A.Tag, 18); SetFlag(row.FlagB, entry.B.Tag, 18);
+        // Keep the full crisis explanation on the row, identify each flag separately.
+        DescribeNationFlag(row.FlagA, entry.A);
+        DescribeNationFlag(row.FlagB, entry.B);
         row.Detail.AddThemeColorOverride("font_color", entry.Tint);
         row.Gauge.Visible = entry.Tension >= 0;
         var fill = (ColorRect)row.Gauge.GetChild(1);

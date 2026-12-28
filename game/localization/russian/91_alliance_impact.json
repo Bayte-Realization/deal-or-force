@@ -1,0 +1,13 @@
+{
+  "IF BOTH SIGN": "ЕСЛИ ОБЕ СТОРОНЫ ПОДПИШУТ",
+  "No conflicting public alliances found.": "Среди известных союзов нет конфликта обязательств.",
+  "{1} and {2} would cease to be rivals. Their common ally {0} would face one fewer conflict.": "{1} и {2} перестанут быть соперниками. Их общий союзник {0} избежит конфликта обязательств.",
+  "{1} and {2} are at war. Both would count on {0} for support.": "{1} и {2} воюют друг с другом. У них появится общий союзник — {0}.",
+  "{1} and {2} are rivals. Both would count on {0} for support.": "{1} и {2} — соперники. У них появится общий союзник — {0}.",
+  "Automatic alliance reviews are disabled.": "Автоматический пересмотр союзов отключён.",
+  "Alliance cohesion after one review under current conditions": "Сплочённость после одного пересмотра при текущих условиях",
+  "{0} and {1} keep their cohesion private.": "{0} и {1} не раскрывают сплочённость своего союза.",
+  "{0} – {1} · {2:P1} at signing → {3:P1} after review. Long-term target {4:P1}.": "{0} – {1} · {2:P1} при подписании → {3:P1} после пересмотра. Долгосрочный ориентир {4:P1}.",
+  "{0} – {1} · {2:P1} with the new alliance, {3:P1} without it. Long-term target {4:P1}.": "{0} – {1} · {2:P1} с новым союзом, {3:P1} без него. Долгосрочный ориентир {4:P1}.",
+  "{0} – {1} · Programme payments can change the next review. Cohesion target {2:P1}.": "{0} – {1} · Ближайшая выплата по совместной программе может изменить прогноз. Устойчивая сплочённость {2:P1}."
+}

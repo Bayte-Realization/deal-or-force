@@ -323,6 +323,19 @@ public partial class DealOrForceGame
         _conflictsPage.AddChild(Title("Our conflicts brings together your standoffs, the wars you fight, the sides you support and those who arm you.", 14, Ui.Colour("text.body")));
     }
 
+    private void DescribeNationFlag(Control badge, Nation nation)
+    {
+        var viewer = ObserverUiRules.IsObserving(_campaign, _observerMode) ? null : _campaign.Player;
+        DiplomaticBrief.Flag(badge, DiplomaticBrief.For(_campaign, viewer, nation));
+    }
+
+    private Control BriefNationFlag(Nation nation, int height)
+    {
+        var badge = FlagBadge(nation.Tag, height);
+        DescribeNationFlag(badge, nation);
+        return badge;
+    }
+
     private void ShowTensionPage(DiplomaticRelation relation)
     {
         // Scenario wars can precede the first escalation review. Never call an active
@@ -337,11 +350,11 @@ public partial class DealOrForceGame
 
         var head = new HBoxContainer();
         head.AddThemeConstantOverride("separation", 10);
-        head.AddChild(FlagBadge(a.Tag, 28));
+        head.AddChild(BriefNationFlag(a, 28));
         var name = Title($"{a.DisplayName} — {b.DisplayName}", 22, Ui.Colour("text.bright"));
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         head.AddChild(name);
-        head.AddChild(FlagBadge(b.Tag, 28));
+        head.AddChild(BriefNationFlag(b, 28));
         _conflictsPage.AddChild(head);
 
         var gaugeRow = new VBoxContainer();
@@ -406,11 +419,11 @@ public partial class DealOrForceGame
         if (attacker is null || defender is null) return;
         var head = new HBoxContainer();
         head.AddThemeConstantOverride("separation", 10);
-        head.AddChild(FlagBadge(attacker.Tag, 28));
+        head.AddChild(BriefNationFlag(attacker, 28));
         var name = Title(WarNames.Of(_campaign, war), 22, Ui.Colour("text.bright"));
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         head.AddChild(name);
-        head.AddChild(FlagBadge(defender.Tag, 28));
+        head.AddChild(BriefNationFlag(defender, 28));
         _conflictsPage.AddChild(head);
 
         var age = _campaign.ElapsedDays - war.StartedDay;
@@ -440,7 +453,7 @@ public partial class DealOrForceGame
                 if (sponsor is null) continue;
                 var row = new HBoxContainer();
                 row.AddThemeConstantOverride("separation", 8);
-                row.AddChild(FlagBadge(sponsor.Tag, 16));
+                row.AddChild(BriefNationFlag(sponsor, 16));
                 var description = Title(Simulation.Loc.Format("{0}: level {1}, {2} a week, {3} sent so far", sponsor.DisplayName, s.Level,
                     Fmt.Money(s.LastWeekCost), Fmt.Money(s.Delivered)), 13, Ui.Colour("text.body"));
                 description.SizeFlagsHorizontal = SizeFlags.ExpandFill;

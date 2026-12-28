@@ -1,0 +1,13 @@
+{
+  "IF BOTH SIGN": "IF BOTH SIGN",
+  "No conflicting public alliances found.": "No conflicting public alliances found.",
+  "{1} and {2} would cease to be rivals. Their common ally {0} would face one fewer conflict.": "{1} and {2} would cease to be rivals. Their common ally {0} would face one fewer conflict.",
+  "{1} and {2} are at war. Both would count on {0} for support.": "{1} and {2} are at war. Both would count on {0} for support.",
+  "{1} and {2} are rivals. Both would count on {0} for support.": "{1} and {2} are rivals. Both would count on {0} for support.",
+  "Automatic alliance reviews are disabled.": "Automatic alliance reviews are disabled.",
+  "Alliance cohesion after one review under current conditions": "Alliance cohesion after one review under current conditions",
+  "{0} and {1} keep their cohesion private.": "{0} and {1} keep their cohesion private.",
+  "{0} – {1} · {2:P1} at signing → {3:P1} after review. Long-term target {4:P1}.": "{0} – {1} · {2:P1} at signing → {3:P1} after review. Long-term target {4:P1}.",
+  "{0} – {1} · {2:P1} with the new alliance, {3:P1} without it. Long-term target {4:P1}.": "{0} – {1} · {2:P1} with the new alliance, {3:P1} without it. Long-term target {4:P1}.",
+  "{0} – {1} · Programme payments can change the next review. Cohesion target {2:P1}.": "{0} – {1} · Programme payments can change the next review. Cohesion target {2:P1}."
+}

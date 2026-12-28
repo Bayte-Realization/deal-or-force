@@ -103,8 +103,8 @@ internal static class ShellCountryDiplomacyActions
             else
             {
                 var w = AllianceSystem.Willingness(world, nation, player, why: null, refreshAssessment: false);
-                allyWilling = w >= 0f;
-                allyTip = FormatWillingness(w);
+                allyWilling = nation.IsHuman ? null : w > world.Defines.AllianceWillingness;
+                allyTip = nation.IsHuman ? Loc.Get("Player decision: they must answer the offer themselves.") : FormatWillingness(w);
             }
         }
         AddActionBtn(ctx, grid, "ShellDipAct_Alliance", "icon_alliance",
@@ -114,13 +114,18 @@ internal static class ShellCountryDiplomacyActions
             primary: hasAllianceOffer, willingHint: allyWilling,
             () =>
             {
+                if (ctx.World != world || world.Player != player || !player.IsHuman ||
+                    !ObserverUiRules.CanIssuePlayerOrders(world, ctx.IsObserverMode?.Invoke() ?? false)) return;
                 if (isAllied)
                     RunCommand(world, new BreakAllianceCommand { IssuerId = player.Id, TargetId = nation.Id });
                 else if (hasAllianceOffer)
                     RunCommand(world, new AnswerAllianceCommand { IssuerId = player.Id, TargetId = nation.Id,
                         OfferedDay = offeredDay, Accept = true });
                 else
-                    RunCommand(world, new ProposeAllianceCommand { IssuerId = player.Id, TargetId = nation.Id });
+                {
+                    ctx.ReviewAllianceFor?.Invoke(nation);
+                    return;
+                }
                 onMutated?.Invoke();
             });
 

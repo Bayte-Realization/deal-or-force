@@ -574,16 +574,21 @@ public static partial class AllianceSystem
         relation.AllianceOfferedBy = 0;
         relation.AllianceOfferedDay = -9999;
         OfferIndex.MarkMutated(campaign);
+        StartCommitment(campaign, relation);
+        campaign.NoteAllianceChange();
+        campaign.MarkStrategicChange();
+        DiagnosticLogs.Write("simulation",
+            $"ALLIANCE {one.Tag}+{other.Tag} day={campaign.ElapsedDays}");
+    }
+
+    private static void StartCommitment(Campaign campaign, DiplomaticRelation relation)
+    {
         relation.AllianceSinceDay = campaign.ElapsedDays;
         relation.AllianceCohesion = 0.75f;
         relation.AllianceStrainedDays = 0;
         relation.AllianceAssessmentDay = campaign.ElapsedDays;
         relation.LastActionDay = campaign.ElapsedDays;
         OpinionSystem.Remember(campaign, relation, "alliance");
-        campaign.NoteAllianceChange();
-        campaign.MarkStrategicChange();
-        DiagnosticLogs.Write("simulation",
-            $"ALLIANCE {one.Tag}+{other.Tag} day={campaign.ElapsedDays}");
     }
 
     /// <summary>

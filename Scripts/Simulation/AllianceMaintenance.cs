@@ -132,6 +132,10 @@ public static class AllianceMaintenance
         yield return 0;
     }
 
+    internal static float ReviewedCohesion(Campaign c, DiplomaticRelation r, float target) =>
+        r.AllianceAssessmentDay < 0 ? r.AllianceCohesion :
+            Assess(c, r, Math.Max(1, c.Defines.AllianceReviewDays), target).Cohesion;
+
     private static Assessment Assess(Campaign c, DiplomaticRelation r, int interval, float target)
     {
         var d = c.Defines;

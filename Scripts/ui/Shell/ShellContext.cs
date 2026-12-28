@@ -127,6 +127,7 @@ internal sealed class ShellContext
     public Action<bool> DelegateAllPortfolios { get; set; }
     public Action OpenDoctrineScreen { get; set; }
     public Action<Nation> OpenDiplomacyFor { get; set; }
+    public Action<Nation> ReviewAllianceFor { get; set; }
     public Action<int> OpenOrganizations { get; set; }
     public Action OpenFormableNations { get; set; }
     public Action<Nation> OpenPeaceConferenceFor { get; set; }

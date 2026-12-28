@@ -12,8 +12,11 @@ internal sealed class AllianceReviewGraph
     internal readonly List<StrategicWar> Wars = new();
     internal readonly List<(long Key, DiplomaticRelation Relation)> Due = new();
 
+    private long _proposal = -1;
+
     internal void Rebuild(Campaign c, int interval = 0)
     {
+        _proposal = -1;
         Due.Clear(); Wars.Clear();
         foreach (var allies in _allies.Values) allies.Clear();
         foreach (var hostile in _hostile.Values) hostile.Clear();
@@ -55,6 +58,17 @@ internal sealed class AllianceReviewGraph
         set.Add(b);
     }
 
+    internal bool Opposed(int a, int b) => _hostile.TryGetValue(a, out var set) && set.Contains(b);
+
+    // Used only on a fresh proposal graph. Two rivals can make peace by signing.
+    internal void AssumeSignature(int a, int b)
+    {
+        _proposal = CampaignDiplomacy.PairKey(a, b);
+        Add(a, b); Add(b, a);
+        if (_hostile.TryGetValue(a, out var first)) first.Remove(b);
+        if (_hostile.TryGetValue(b, out var second)) second.Remove(a);
+    }
+
     internal void Remove(int a, int b)
     {
         if (_allies.TryGetValue(a, out var one)) one.Remove(b);
@@ -71,7 +85,8 @@ internal sealed class AllianceReviewGraph
         {
             if (third == a || third == b || !hostile.Contains(third) || c.NationById(third) is null) continue;
             // A preceding rupture changes later reviews in this SAME pass.
-            if (CampaignDiplomacy.Peek(c, a, third)?.Stance != DiplomaticStance.Allied) continue;
+            if ((_proposal < 0 || _proposal != CampaignDiplomacy.PairKey(a, third)) &&
+                CampaignDiplomacy.Peek(c, a, third)?.Stance != DiplomaticStance.Allied) continue;
             if (CampaignDiplomacy.Peek(c, b, third)?.Stance == DiplomaticStance.Rival) return true;
             foreach (var war in Wars)
                 if (!war.Ended && war.Opposes(b, third)) return true;

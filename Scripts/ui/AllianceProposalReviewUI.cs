@@ -8,7 +8,7 @@ namespace DealOrForce;
 public partial class DealOrForceGame
 {
     private Control _allianceProposalReview, _allianceProposalReturnFocus;
-    private VBoxContainer _allianceProposalReasons;
+    private VBoxContainer _allianceProposalReasons, _allianceProposalImpact;
     private Label _allianceProposalStatus, _allianceProposalScore, _allianceProposalRule, _allianceProposalFeedback;
     private Button _allianceProposalConfirm;
     private Campaign _allianceProposalCampaign;
@@ -17,16 +17,17 @@ public partial class DealOrForceGame
     private AllianceProposalReadout _allianceProposalReadout;
 
     private sealed record AllianceProposalReadout(bool Allowed, string Refusal, bool HumanDecision,
-        float Score, float Threshold, Breakdown Reasons);
+        float Score, float Threshold, Breakdown Reasons, AllianceImpact Impact);
 
     // This is a quote, not an assessment refresh. It must not create relations, update
     // intelligence, spend a command or advance the random stream merely by being read.
-    private AllianceProposalReadout ReadAllianceProposal(Nation target)
+    private AllianceProposalReadout ReadAllianceProposal(Nation target, bool includeImpact = true)
     {
         var allowed = AllianceSystem.CanPropose(_campaign, _campaign?.Player, target, out var refusal, preview: true);
         var reasons = new Breakdown();
         var score = AllianceSystem.Willingness(_campaign, target, _campaign?.Player, reasons, refreshAssessment: false);
-        return new(allowed, refusal, target?.IsHuman == true, score, _campaign?.Defines.AllianceWillingness ?? 0, reasons);
+        var impact = allowed && includeImpact ? AllianceSystem.PreviewImpact(_campaign, target) : null;
+        return new(allowed, refusal, target?.IsHuman == true, score, _campaign?.Defines.AllianceWillingness ?? 0, reasons, impact);
     }
 
     private static string AllianceProposalOutcome(AllianceProposalReadout quote) => Loc.Get(!quote.Allowed
@@ -40,7 +41,7 @@ public partial class DealOrForceGame
 
     private string AllianceProposalTooltip(Nation target)
     {
-        var quote = ReadAllianceProposal(target);
+        var quote = ReadAllianceProposal(target, includeImpact: false);
         return Ui.Tip(AllianceProposalOutcome(quote) + "\n" +
             (!quote.Allowed ? Loc.Get(quote.Refusal) + "\n" : "") +
             Loc.Format("Acceptance score: {0:+0.000;-0.000;0.000}", quote.Score) + "\n" +
@@ -68,7 +69,9 @@ public partial class DealOrForceGame
 
     private void OpenAllianceProposalReview(Nation target)
     {
-        if (_campaign?.Player is not { } player || target is null || player.Id == target.Id) return;
+        if (!ObserverUiRules.CanIssuePlayerOrders(_campaign, _observerMode) ||
+            _campaign.Player is not { IsHuman: true } player || target is null || player.Id == target.Id ||
+            _campaign.NationById(target.Id) != target) return;
         CloseAllianceProposalReview(); CloseWarDeclaration(); CloseDealComposer(); CloseUltimatumComposer(); CloseNuclearStrikeReview();
         _allianceProposalReturnFocus = GetViewport().GuiGetFocusOwner();
         _allianceProposalCampaign = _campaign;
@@ -85,7 +88,7 @@ public partial class DealOrForceGame
         var header = ScreenHeader(rows, Loc.Format("Propose an alliance to {0}?", target.DisplayName),
             "Review the recipient's reasons. Nothing is sent until you confirm.", false,
             ActionButton("×", CloseAllianceProposalReview, 38, 32));
-        PrependToScreenHeader(header, FlagBadge(target.Tag, 30, target.DisplayName));
+        PrependToScreenHeader(header, BriefNationFlag(target, 30));
         var scroll = new ScrollContainer { Name = "AllianceProposalScroll", SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             VerticalScrollMode = ScrollContainer.ScrollMode.Auto, FollowFocus = true };
@@ -98,6 +101,9 @@ public partial class DealOrForceGame
         body.AddChild(_allianceProposalScore);
         _allianceProposalRule = WrappedUltimatumText("", 14); _allianceProposalRule.Name = "AllianceProposalRule";
         body.AddChild(_allianceProposalRule);
+        _allianceProposalImpact = new VBoxContainer { Name = "AllianceProposalImpact", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _allianceProposalImpact.AddThemeConstantOverride("separation", 8);
+        body.AddChild(_allianceProposalImpact);
         body.AddChild(WrappedUltimatumText("Score factors are from the recipient's point of view.", 14));
         _allianceProposalReasons = new VBoxContainer { Name = "AllianceProposalReasons", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _allianceProposalReasons.AddThemeConstantOverride("separation", 8); body.AddChild(_allianceProposalReasons);
@@ -117,8 +123,7 @@ public partial class DealOrForceGame
 
     private void RefreshAllianceProposalReview(AllianceProposalReadout current = null, string feedback = null)
     {
-        if (!IsInstanceValid(_allianceProposalReview) || _campaign != _allianceProposalCampaign ||
-            _campaign?.Player?.Id != _allianceProposalIssuer) { CloseAllianceProposalReview(); return; }
+        if (!IsInstanceValid(_allianceProposalReview) || !OwnsAllianceProposal()) { CloseAllianceProposalReview(); return; }
         var target = _campaign.NationById(_allianceProposalTarget);
         _allianceProposalReadout = current ?? ReadAllianceProposal(target);
         var quote = _allianceProposalReadout;
@@ -127,6 +132,7 @@ public partial class DealOrForceGame
             : quote.HumanDecision ? "state.info" : quote.Score > quote.Threshold ? "state.positive" : "state.warning");
         _allianceProposalScore.Text = Loc.Format("Acceptance score: {0:+0.000;-0.000;0.000}", quote.Score);
         _allianceProposalRule.Text = AllianceProposalRule(quote);
+        ShowAllianceImpact(quote.Impact);
         foreach (var child in _allianceProposalReasons.GetChildren()) { _allianceProposalReasons.RemoveChild(child); child.QueueFree(); }
         var index = 0;
         foreach (var positive in new[] { true, false })
@@ -156,17 +162,22 @@ public partial class DealOrForceGame
         (_allianceProposalReview.FindChild("ReadableDecisionLayout", true, false) as DecisionDialogLayout)?.Refit();
     }
 
+    private bool OwnsAllianceProposal() => _campaign == _allianceProposalCampaign &&
+        ObserverUiRules.CanIssuePlayerOrders(_campaign, _observerMode) &&
+        _campaign.Player is { IsHuman: true } player && player.Id == _allianceProposalIssuer;
+
     private void SubmitAllianceProposal()
     {
         if (_allianceProposalSent || !IsInstanceValid(_allianceProposalReview)) return;
-        if (_campaign != _allianceProposalCampaign || _campaign?.Player?.Id != _allianceProposalIssuer)
+        if (!OwnsAllianceProposal())
         { CloseAllianceProposalReview(); return; }
         var target = _campaign.NationById(_allianceProposalTarget);
         var current = ReadAllianceProposal(target);
         if (!current.Allowed) { RefreshAllianceProposalReview(current); return; }
         var prior = _allianceProposalReadout;
         if (prior is null || prior.HumanDecision != current.HumanDecision || prior.Score != current.Score ||
-            prior.Threshold != current.Threshold || !prior.Reasons.Entries.SequenceEqual(current.Reasons.Entries))
+            prior.Threshold != current.Threshold || !prior.Reasons.Entries.SequenceEqual(current.Reasons.Entries) ||
+            !current.Impact.SameAs(prior.Impact))
         {
             RefreshAllianceProposalReview(current, Loc.Get("The assessment changed. Review the updated reasons before confirming again."));
             return;

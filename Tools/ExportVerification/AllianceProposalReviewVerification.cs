@@ -67,6 +67,13 @@ public partial class ExportVerification
         var relation = CampaignDiplomacy.Get(world, proposer.Id, target.Id);
         relation.Stance = DiplomaticStance.Neutral; relation.Opinion = 80;
         relation.AllianceOfferedDay = relation.AllianceRefusedDay = -9999;
+        var ally = world.NationByTag("FRA");
+        Check(ally != null, "an existing public ally for the impact preview");
+        if (ally == null) return;
+        var existing = CampaignDiplomacy.Get(world, proposer.Id, ally.Id);
+        existing.Stance = DiplomaticStance.Allied;
+        existing.AllianceCohesion = .72f;
+        CampaignDiplomacy.Get(world, target.Id, ally.Id).Stance = DiplomaticStance.Rival;
         var originalLanguage = Loc.Language; var originalSize = GetTree().Root.Size;
         var originalScale = SettingsCatalog.Number("interface_scale");
         var originalThreshold = world.Defines.AllianceWillingness;
@@ -105,6 +112,13 @@ public partial class ExportVerification
                 Check(dialog is not null && dialog.IsVisibleInTree(), "actual diplomacy button opens alliance review");
                 if (dialog is null) return;
                 CheckAllianceReviewReadability(game, language + size.X);
+                var clash = dialog.FindChild($"AllianceClash_{proposer.Id}_{ally.Id}_{target.Id}", true, false) as Label;
+                var pair = dialog.FindChild($"AllianceImpactPair_{existing.A}_{existing.B}", true, false) as Label;
+                var projection = AllianceSystem.PreviewImpact(world, target).Pairs.Single(p => p.A == existing.A && p.B == existing.B);
+                Check(clash?.Text == Loc.Format("{1} and {2} are rivals. Both would count on {0} for support.",
+                    proposer.DisplayName, ally.DisplayName, target.DisplayName) &&
+                    pair?.Text.Contains(projection.WithOffer.Value.ToString("P1", Loc.Culture), StringComparison.Ordinal) == true,
+                    "the review names the three countries and displays the projected score: " + language + size.X);
                 var factors = dialog.FindChildren("AllianceProposalFactor_*", "HBoxContainer", true, false)
                     .Select(node => new Breakdown.Entry(node.GetMeta("source").AsString(), node.GetMeta("value").AsSingle())).ToArray();
                 Check(factors.SequenceEqual(oracle.Entries.Where(e => e.Value >= 0).Concat(oracle.Entries.Where(e => e.Value < 0))),
@@ -149,7 +163,14 @@ public partial class ExportVerification
             }
 
             game.VerificationOpenAllianceReview(target.Id); await Wait(.3);
-            var beforeChanged = submitted; relation.Opinion -= 10;
+            var beforeChanged = submitted;
+            var unchangedScore = AllianceSystem.Willingness(world, target, proposer, refreshAssessment: false);
+            existing.AllianceCohesion = .57f;
+            await ClickAllianceControl(game.FindChild("ConfirmAllianceProposal", true, false) as Button, "changed ally cohesion");
+            Check(submitted == beforeChanged && game.FindChild("AllianceProposalReview", true, false) is not null &&
+                unchangedScore == AllianceSystem.Willingness(world, target, proposer, refreshAssessment: false),
+                "a changed consequence requires reconfirmation even at the same acceptance score");
+            relation.Opinion -= 10;
             await ClickAllianceControl(game.FindChild("ConfirmAllianceProposal", true, false) as Button, "stale assessment");
             var revisedScore = AllianceSystem.Willingness(world, target, proposer, refreshAssessment: false);
             Check(submitted == beforeChanged && game.FindChild("AllianceProposalReview", true, false) is not null &&
