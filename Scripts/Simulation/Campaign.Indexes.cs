@@ -567,6 +567,7 @@ public sealed partial class Campaign
                     HasOwnedLand(nation))
                     MovementRules.SynchroniseTerritory(this, nation);
             LandlessFinance.RepairSave(this);
+            SavedMarchRoutes.Repair(this);
         }
         if (savedTopologyMatches && RepairDiminishedRestorationsAfterAttach)
             FormableRestorations.RepairDiminishedIdentities(this);
