@@ -251,8 +251,10 @@ public partial class ExportVerification
         bool inline = labels.Any(l => l.Text.Contains(preview.Amount) && CourtVisible(l));
         GD.Print($"YARD {state.Id} {access} inline={inline} amount={preview.Amount} text=" +
             string.Join(" / ", labels.Select(l => l.Text.Replace('\n', ' '))));
-        Check(preview.Amount.Length > 0 && CourtVisible(card) && card.TooltipText.Contains(preview.Detail) &&
-            (!touch || inline), state.Id + " slipway yield can be read before ordering");
+        Check(preview.Amount.Length > 0 && CourtVisible(card) && (!touch || inline),
+            state.Id + " slipway yield can be read before ordering");
+        // Desktop wraps each paragraph to the configured tooltip width.
+        Check(card.TooltipText.Contains(Ui.Tip(preview.Detail)), state.Id + " full coastal comparison is in the tooltip");
         await Capture("region-shipyard-" + access);
         scroll.ScrollVertical = start;
         await Wait(.15);
