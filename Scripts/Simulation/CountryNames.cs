@@ -250,6 +250,27 @@ public static class CountryNames
         return true;
     }
 
+    // A charter changes the powers of the same crown. A generic kingdom
+    // template must not promote a duchy or turn an existing empire into a kingdom.
+    // Old saves may have the starting government but no daily assessment yet.
+    private static bool ContinuesCrown(Nation n, EvolutionRule rule) =>
+        n.StartGovernment != n.Government && StateEvolution.SameRegime(n.StartGovernment, n.Government) &&
+        ScenarioHistory.IdentityFolder is "1619" or "1854" && n.Movement is null &&
+        string.IsNullOrEmpty(n.FormedNationId) && string.IsNullOrEmpty(n.FoundNameKind) &&
+        string.IsNullOrEmpty(n.FactionId) &&
+        (rule is null || rule is { Condition: "changed_government", NameKey: "", Style: "kingdom" or "constitutional_monarchy" });
+
+    private static string CharterName(Nation n, string folder)
+    {
+        var style = n.Government == "absolute_monarchy" ? "kingdom" : "constitutional_monarchy";
+        var exact = $"country.{n.Tag}.style.{style}.name";
+        var government = $"country.{n.Tag}.government.{n.Government}";
+        if (Loc.RawText(exact + "." + folder) is { Length: > 0 } dated) return dated;
+        if (Loc.TryCrownOverride(exact, out var titled)) return titled;
+        if (Loc.TryCrownOverride(government + ".ideology." + n.Ideology + ".name", out var pair)) return pair;
+        return Loc.TryCrownOverride(government + ".name", out var name) ? name : "";
+    }
+
     internal static string ForDisplay(Nation nation)
     {
         // A civic movement can already have its future state's constitution. Show the
@@ -271,7 +292,9 @@ public static class CountryNames
             if (!string.IsNullOrWhiteSpace(place) && !NationNaming.LooksLikeKey(place))
                 return Loc.Format("Movement · {0}", place);
         }
-        if (StateEvolution.Current(nation) is { } rule && Evolved(nation, rule) is { Length: > 0 } display)
+        var rule = StateEvolution.Current(nation);
+        var charter = ContinuesCrown(nation, rule);
+        if (!charter && rule is not null && Evolved(nation, rule) is { Length: > 0 } display)
             return display;
         var folder = ScenarioHistory.IdentityFolder;
         if (folder is not ("1619" or "1854") || string.IsNullOrEmpty(nation.Tag) ||
@@ -286,13 +309,14 @@ public static class CountryNames
         // A change of regime can revoke the opening title even without a specific
         // translation for the new regime. Build its title from the plain country
         // name instead of wrapping a new state form around the old dynasty.
-        if (!HasOpeningIdentity(nation))
+        if (!charter && !HasOpeningIdentity(nation))
             return Resolve(nation, false, useDatedName: !string.IsNullOrEmpty(nation.FormedNationId) ||
                 !string.IsNullOrEmpty(nation.FoundNameKind) || nation.Movement is not null);
 
         var key = $"country.{nation.Tag}.name";
         if (Variants.TryGetValue(nation.Tag, out var variant) &&
             Loc.TryGet(key + "." + variant, out var preferred)) return preferred;
+        if (charter && CharterName(nation, folder) is { Length: > 0 } custom) return custom;
         if (Loc.TryGet(key + "." + folder, out var dated)) return dated;
 
         // Some tags denote different states in the two rosters. A generic row

@@ -173,6 +173,7 @@ internal static class HistoricalCrownA06Tests
             c = Reload(c, "restoration", false);
             Require(c.ElapsedDays == day, "all forks share one day");
             Overrides(c);
+            HistoricalCharters();
         }
         finally
         {
@@ -180,6 +181,72 @@ internal static class HistoricalCrownA06Tests
             ModOverlayPolicy.SetScenarioLayer(null);
             ModOverlayPolicy.Reset();
             FlagDesignCatalog.ResetCatalog();
+        }
+    }
+
+    private static void HistoricalCharters()
+    {
+        var language = Loc.Language;
+        try
+        {
+            var c = ScenarioLibrary.Create(ScenarioLibrary.Find("1854"), 42);
+            new ModLoader().ApplyCampaignData(c);
+            Require(ScenarioWorldCheck.AttachMap(c, out _), "1854 map");
+            CountryNames.Remember(c);
+            StateEvolution.Tick(c);
+            var fingerprint = CampaignFingerprint.Of(c);
+            foreach (var locale in new[] { "english", "russian" })
+            {
+                Loc.Language = locale;
+                foreach (var tag in new[] { "FRA", "RUS", "KOR", "BRA" })
+                {
+                    var n = c.NationByTag(tag);
+                    var other = n.Government == "absolute_monarchy" ? "constitutional_monarchy" : "absolute_monarchy";
+                    var preview = n.FlagPoliticsPreview(other, n.Ideology);
+                    var title = n.DisplayName;
+                    Require(preview.MapName == title && CountryNames.Compact(preview) == title &&
+                            FlagCatalog.Resolve(c, preview) == FlagCatalog.Resolve(c, n),
+                        $"{locale} {tag} keeps {title} and its flag when the crown changes powers");
+                    preview.Banner = null;
+                    preview.Evolution = null;
+                    Require(preview.DisplayName == title, $"{locale} {tag} charter before first daily assessment");
+                }
+            }
+            Require(fingerprint == CampaignFingerprint.Of(c), "charter previews are read-only");
+            var france = c.NationByTag("FRA");
+            var charter = france.FlagPoliticsPreview("constitutional_monarchy", france.Ideology);
+            var republic = france.FlagPoliticsPreview("parliamentary_republic", "liberalism");
+            Loc.Language = "english";
+            var opening = france.DisplayName;
+            Require(opening == "Second French Empire" && republic.MapName == "French Republic", "separate 1854 titles");
+            var bay = charter.FlagPoliticsPreview("", "");
+            bay.Tag = bay.Iso = "QXM";
+            Loc.Merge("english", """
+                {"country.FRA.style.constitutional_monarchy.name":"Chartered Empire",
+                 "country.QXM.style.constitutional_monarchy.name":"Bay Duchy"}
+                """, null);
+            Require(charter.DisplayName == "Chartered Empire" && republic.MapName == "French Republic", "mod style");
+            Loc.Language = "russian";
+            Require(charter.MapName == france.DisplayName, "English override does not replace a localized title");
+            Require(bay.MapName == "Bay Duchy", "fallback follows the English mod when a translation is missing");
+            Loc.Merge("russian", """{"country.FRA.government.constitutional_monarchy.name":"Империя с хартией"}""", null);
+            var cache = new CountryNames.DisplayNameCache();
+            cache.Prepare(1);
+            Require(cache.Get(charter, 0) == "Империя с хартией", "localized mod government");
+            charter.CustomName = "By decree";
+            Require(charter.DisplayName == "By decree", "personal title precedes a mod");
+            charter.CustomName = "";
+            Loc.ResetCatalog();
+            Loc.Language = "english";
+            cache.Prepare(1);
+            Require(cache.Get(charter, 0) == opening && charter.MapName == opening,
+                "removed mod cannot claim the built-in kingdom translation");
+            Console.WriteLine("PASS A06 1854 charter, pre-assessment, localization and catalogue reset");
+        }
+        finally
+        {
+            Loc.ResetCatalog();
+            Loc.Language = language;
         }
     }
 

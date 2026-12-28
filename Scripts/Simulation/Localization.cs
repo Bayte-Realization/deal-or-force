@@ -37,7 +37,34 @@ public static class Loc
 {
     public const string DefaultLanguage = "english";
 
-    private sealed record LocalizationSource(bool IsFlatFile, string FilePath);
+    private sealed record LocalizationSource(bool IsFlatFile, string FilePath, bool Overlay);
+
+    // Keep provenance only for overrides that can supersede an existing crown.
+    // Lazy languages can read base files and several mods in the same parser batch.
+    private static volatile ConcurrentDictionary<(string Language, string Key), byte> _crownOverrides;
+
+    private static void RememberCrownOverride(string language, string key, string value, bool overlay)
+    {
+        if (!key.StartsWith("country.", StringComparison.Ordinal) || !key.EndsWith(".name", StringComparison.Ordinal) ||
+            !(key.EndsWith(".style.constitutional_monarchy.name", StringComparison.Ordinal) ||
+              key.EndsWith(".style.kingdom.name", StringComparison.Ordinal) ||
+              key.Contains(".government.absolute_monarchy.", StringComparison.Ordinal) ||
+              key.Contains(".government.constitutional_monarchy.", StringComparison.Ordinal))) return;
+        var id = (language.ToLowerInvariant(), key);
+        if (!overlay || value.Length == 0) _crownOverrides?.TryRemove(id, out _);
+        else (_crownOverrides ??= new()).TryAdd(id, 0);
+    }
+
+    internal static bool TryCrownOverride(string key, out string text)
+    {
+        text = "";
+        if (_crownOverrides is not { } keys) return false;
+        // The source must belong to the translation TryGet would actually use.
+        var language = Language;
+        if (!Tables.TryGetValue(language, out var table) || !table.TryGetValue(key, out var own) || own.Length == 0)
+            language = DefaultLanguage;
+        return keys.ContainsKey((language, key)) && TryGet(key, out text);
+    }
 
     private static readonly ConcurrentDictionary<string, Dictionary<string, string>> Tables =
         new(StringComparer.OrdinalIgnoreCase);
@@ -159,7 +186,11 @@ public static class Loc
             if (sources[idx].IsFlatFile)
             {
                 var file = sources[idx].FilePath;
-                try { MergeFileContentIntoLocked(language, ref table, StructuredData.ReadJson(file), errors); }
+                try
+                {
+                    if (MergeFileContentIntoLocked(language, ref table, StructuredData.ReadJson(file), errors, sources[idx].Overlay))
+                        Revision++;
+                }
                 catch (Exception exception) { errors?.Add($"localization/{Path.GetFileName(file)}: {exception.Message}"); }
                 idx++;
                 continue;
@@ -182,10 +213,13 @@ public static class Loc
                 if (localErr is not null && errors is not null) errors.AddRange(localErr);
                 var entries = parsedEntries[i];
                 if (entries is null) continue;
+                var overlay = sources[idx + i].Overlay;
+                var track = overlay || _crownOverrides is not null;
                 for (var ei = 0; ei < entries.Count; ei++)
                 {
                     var kv = entries[ei];
                     table[kv.Key] = kv.Value;
+                    if (track) RememberCrownOverride(language, kv.Key, kv.Value, overlay);
                 }
             }
             Revision++;
@@ -597,6 +631,7 @@ public static class Loc
             DiscoveredLanguages.Clear();
             LoadedLanguages.Clear();
             PendingSourcesByLanguage.Clear();
+            _crownOverrides = null;
             LazyDisplayNameHints.Clear();
             Descriptors.Clear();
             Revision++;
@@ -625,11 +660,15 @@ public static class Loc
         EnsureLoaded();
         lock (CatalogInitLock)
         {
-            LoadDirectoryLocked(directory, errors);
+            if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)) return;
+            var overlay = FindLocalizationRoot() is not { } root ||
+                !Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory)).Equals(Path.GetFullPath(root),
+                    OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+            LoadDirectoryLocked(directory, errors, overlay);
         }
     }
 
-    private static void LoadDirectoryLocked(string directory, List<string> errors)
+    private static void LoadDirectoryLocked(string directory, List<string> errors, bool overlay = false)
     {
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)) return;
 
@@ -644,7 +683,7 @@ public static class Loc
             LazyDisplayNameHints.Remove(language);
             if (!PendingSourcesByLanguage.TryGetValue(language, out var sources))
                 PendingSourcesByLanguage[language] = sources = new List<LocalizationSource>(1);
-            sources.Add(new LocalizationSource(true, file));
+            sources.Add(new LocalizationSource(true, file, overlay));
             touched.Add(language);
         }
 
@@ -682,7 +721,7 @@ public static class Loc
             if (!PendingSourcesByLanguage.TryGetValue(language, out var sources))
                 PendingSourcesByLanguage[language] = sources = new List<LocalizationSource>(files.Count);
             for (var i = 0; i < files.Count; i++)
-                sources.Add(new LocalizationSource(false, files[i]));
+                sources.Add(new LocalizationSource(false, files[i], overlay));
             touched.Add(language);
         }
 
@@ -715,7 +754,7 @@ public static class Loc
         }
     }
 
-    private static bool MergeFileContentIntoLocked(string language, ref Dictionary<string, string> table, string json, List<string> errors)
+    private static bool MergeFileContentIntoLocked(string language, ref Dictionary<string, string> table, string json, List<string> errors, bool overlay = true)
     {
         using var document = JsonDocument.Parse(json, new JsonDocumentOptions
         {
@@ -736,7 +775,9 @@ public static class Loc
                 errors?.Add($"localization/{language}.json: '{entry.Name}' must be a string.");
                 continue;
             }
-            table[entry.Name] = entry.Value.GetString() ?? "";
+            var text = entry.Value.GetString() ?? "";
+            table[entry.Name] = text;
+            if (overlay || _crownOverrides is not null) RememberCrownOverride(language, entry.Name, text, overlay);
         }
         return true;
     }
