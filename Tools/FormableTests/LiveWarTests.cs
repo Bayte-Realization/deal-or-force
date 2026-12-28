@@ -84,6 +84,7 @@ static class LiveWarTests
             "ending a war in the first campaign does not touch the second");
 
         ReplacedRecord();
+        WarReviewScheduleTests.Run();
     }
 
     static void ReplacedRecord()

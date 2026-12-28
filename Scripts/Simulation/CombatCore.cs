@@ -106,7 +106,14 @@ public static partial class Warfare
         if (stale.Count > 0)
         {
             moved.Clear();
-            foreach (var war in stale) if (war.FrontDirty) moved.Add(war.Id);
+            // Redrawing one front also redraws every other front. Only the wars
+            // receiving their follow-ups below restart the five-day clock.
+            foreach (var war in stale)
+            {
+                if (war.FrontDirty) moved.Add(war.Id);
+                war.FrontDirty = false;
+                war.LastFrontDay = campaign.ElapsedDays;
+            }
             using (SimProfiler.Measure("    fr:rebuild")) RebuildFronts(campaign);
             yield return 0;
             using (SimProfiler.Measure("    fr:census")) MeasureOccupation(campaign);

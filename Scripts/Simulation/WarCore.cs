@@ -494,9 +494,8 @@ public static partial class Warfare
     }
 
     /// <param name="stamp">
-    /// Whether this is a war's redraw (it is no longer marked moved, and its five-day follow-ups
-    /// start again from today), or only the map's (FrontsBehind): the fronts are drawn again and
-    /// no war is told it has been looked at.
+    /// A deployment can initialise a new war's clock. Redrawing existing lines
+    /// must preserve both the next review date and any pending capture.
     /// </param>
     internal static void DrawFronts(Campaign campaign, bool stamp)
     {
@@ -531,7 +530,7 @@ public static partial class Warfare
             if (war.Ended) continue;
             war.AttackerFront.Clear();
             war.DefenderFront.Clear();
-            if (stamp)
+            if (stamp && war.LastFrontDay < 0)
             {
                 war.FrontDirty = false;
                 war.LastFrontDay = campaign.ElapsedDays;
@@ -733,7 +732,8 @@ public static partial class FrontPlanner
         if (topology is null || nation is null || controllers is null) return new HashSet<int>();
 
         var key = ((long)war.Id << 32) | (uint)nationId;
-        var stamp = HashCode.Combine(war.LastFrontDay, campaign.MapRevision,
+        // A coalition change can move a line without changing the map or its length.
+        var stamp = HashCode.Combine(war.LastFrontDay, campaign.MapRevision, campaign.WarRevision,
             war.AttackerFront.Count, war.DefenderFront.Count);
         // A save being inspected beside a live world can use the same ids and
         // revision on a different front. Neither may own the other's cached set.
