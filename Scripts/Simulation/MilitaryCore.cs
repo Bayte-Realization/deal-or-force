@@ -683,7 +683,7 @@ public sealed class SplitArmyCommand : ICampaignCommand
             ProvinceId = army.ProvinceId,
             Divisions = detached,
             Name = $"{army.Name} Detachment",
-            TemplateId = army.TemplateId,
+            TemplateId = army.TemplateId, RecruitedMilitia = army.RecruitedMilitia,
             ReinforcementPriority = army.ReinforcementPriority,
             Organisation = army.Organisation,
             Strength = army.Strength,

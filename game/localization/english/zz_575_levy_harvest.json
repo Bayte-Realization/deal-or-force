@@ -1,0 +1,17 @@
+{
+  "muster.head": "{0} · District of {1} · {2}",
+  "muster.petition": "The widow tips a handful of seed onto the muster roll. “There are {0} names on your list. I paid {1} of them in advance to plough our fields. Shall I send the ploughs to the ford as well?”\nSend a shift home until harvest, hire other hands, or keep the whole watch. Without an answer the whole company stays.",
+  "muster.leave": "{0} on leave · {1} on watch · {2} days",
+  "muster.hire": "Hire {0} for {1} · {2} days",
+  "muster.guard": "{0} on watch · district short {1} for {2} days",
+  "muster.cut_off": "The company cannot spare a shift",
+  "muster.short_cash": "Cannot hire {0} · need {1}",
+  "muster.back": "Harvest roll. {0} hands worked the fields for {1} days. The captain took {2} back on strength. No replacements were drawn for those away.",
+  "muster.paid": "Harvest roll. The treasury paid {1} to hire {0} hands. All {2} were on the watch list at sowing. The district lost no hands to the muster.",
+  "muster.short": "Harvest roll. All {0} stayed on watch at sowing. The district went without {1} workers for {2} days, losing {3} days of work.",
+  "muster.closed": "The muster terms have lapsed. No one was added to the ranks.",
+  "muster.militia": "Militia No. {0}",
+  "muster.reply_closed": "The district’s harvest petition has closed.",
+  "muster.terms": "To return, the same company must be on land, supplied, out of battle and free of encirclement. Losing the district or entering a new age ends the agreement.",
+  "muster.war": "It also ends when this war ends."
+}

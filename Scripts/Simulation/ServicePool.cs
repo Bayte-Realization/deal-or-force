@@ -72,7 +72,7 @@ public static class ServicePool
                 Row(a.NationId, ref one).Divisions += Math.Max(0, a.Divisions);
             if (a.ContractUntilDay >= 0 || only >= 0 && id != only) continue;
             ref var row = ref Row(id, ref one);
-            row.Serving += Math.Max(0, a.Personnel);
+            row.Serving += Math.Max(0, a.Personnel) + a.SowingLeave;
             row.Wounded += Math.Max(0, a.Recovering);
         }
         foreach (var order in c.Recruitment)

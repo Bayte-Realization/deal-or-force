@@ -354,6 +354,7 @@ public sealed class TakeDecisionCommand : ICampaignCommand
                     // benefit between battles, including for isolated troops.
                     if (army.InBattle && !MobilisationCanReach(army)) continue;
                     army.Organisation = M.Clamp01(army.Organisation + 0.22f);
+                    if (!servicePool && army.SowingLeave > 0) continue;
                     if (!servicePool) army.Strength = M.Clamp01(army.Strength + 0.08f);
                     else if (available >= 1f) available -= ReinforceFromReserve(army, nation, available);
                 }
@@ -377,6 +378,7 @@ public sealed class TakeDecisionCommand : ICampaignCommand
         if (army.InBattle || !MobilisationCanReach(army) || army.Strength >= 1f) return 0;
         var complement = army.Divisions * MilitaryBootstrap.DivisionSize;
         var gap = Math.Max(0, army.MaxPersonnel - army.Personnel);
+        if (army.SowingLeave > 0) gap = Math.Min(gap, (int)army.ReplacementRoom);
         var request = complement * MathF.Min(0.08f, 1f - army.Strength);
         var sent = (int)MathF.Floor(MathF.Min(available, MathF.Min(gap, request)));
         if (sent <= 0) return 0;

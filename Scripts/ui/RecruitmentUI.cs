@@ -115,6 +115,7 @@ public partial class DealOrForceGame
 
     private string RecruitmentName(UnitTypeDefinition t)
     {
+        if (t.Id == MilitiaCore.TemplateId) return MilitiaCore.ServiceName(t, true);
         if (HistoricalInfantry.Current(_campaign).HistoricalInfantry)
         {
             if (t.Id == "marine_brigade" && t.Name == "Marine brigade") return Tr("era_army.marine");
@@ -467,7 +468,8 @@ public partial class DealOrForceGame
         if (_infantryRefitAvailable) _recruitmentDetails.Text += "\n" + Tr("era_army.queue");
         _recruitmentOrderTitle.Text = Loc.Format("{0} × {1}", count, RecruitmentName(t));
         _recruitmentOrderPrice.Text = Loc.Format("{0} · {1} days · {2:N0} recruits", Fmt.Money(totalCost), trainDays, count * t.RecruitmentPersonnel);
-        _recruitmentOrderStatus.Text = reason.Length == 0 ? Tr("Ready to begin training.") : Tr(reason);
+        _recruitmentOrderStatus.Text = reason.Length > 0 ? Tr(reason) :
+            t.Id == MilitiaCore.TemplateId ? MilitiaCore.ServiceTerms(true) : Tr("Ready to begin training.");
         _recruitmentOrderStatus.AddThemeColorOverride("font_color", Ui.Colour(reason.Length == 0 ? "state.positive" : "state.warning"));
 
         var submitCaption = _recruitmentMode switch

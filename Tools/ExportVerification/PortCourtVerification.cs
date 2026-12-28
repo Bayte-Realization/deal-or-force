@@ -199,10 +199,7 @@ public partial class ExportVerification
         // a verdict through a debug command or run unrelated campaigns for 21 days.
         game.CommitImmediateCampaignWrite(w =>
         {
-            var date = w.Date;
-            date.Advance((booking.Day - w.ElapsedDays) * 24);
-            w.Date = date;
-            typeof(Campaign).GetProperty(nameof(Campaign.ElapsedHours))!.SetValue(w, 24L * booking.Day);
+            AdvanceEventCalendar(w, booking.Day);
             EventChains.RaiseDue(w);
         });
         await Wait(.3);

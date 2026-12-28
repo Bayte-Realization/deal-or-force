@@ -207,7 +207,7 @@ public sealed class ConsolidateArmiesCommand : ICampaignCommand
         long planned = 0;
         // Loaned troops and contractors leave under their own agreements.
         foreach (var group in chosen.GroupBy(a =>
-                     (a.TemplateId?.ToLowerInvariant(), a.ProvinceId, a.MaxPersonnel, a.LentById, a.ContractUntilDay)))
+                     (a.TemplateId?.ToLowerInvariant(), a.ProvinceId, a.MaxPersonnel, a.LentById, a.ContractUntilDay, a.RecruitedMilitia)))
         {
             int count = group.Count();
             if (count < 2) continue;
@@ -232,7 +232,10 @@ public sealed class ConsolidateArmiesCommand : ICampaignCommand
         }
         if (plans.Count == 0)
         {
-            Refusal = Loc.Get(matched ? AtStrength : "Nothing to consolidate: formations must share a template and a province.");
+            bool mixed = !matched && chosen.Any(a => a.RecruitedMilitia) &&
+                chosen.Any(a => a.TemplateId == MilitiaCore.TemplateId && !a.RecruitedMilitia);
+            Refusal = Loc.Get(matched ? AtStrength : mixed ? "militia.mixed" :
+                "Nothing to consolidate: formations must share a template and a province.");
             return;
         }
         foreach (var (members, people, keep) in plans)
@@ -254,6 +257,8 @@ public sealed class ConsolidateArmiesCommand : ICampaignCommand
         // can share only the people actually present.
         long threshold = (long)(campaign.Defines.DivisionBrokenStrength * establishment) + 1;
         long minimum = Math.Min(people / keep, Math.Max(1000L, threshold));
+        // A new roll cannot reclaim people sent home from a former company.
+        foreach (var member in members) member.Sowing = null;
         for (var index = 0; index < keep; index++)
         {
             long reserved = minimum * (keep - index - 1);

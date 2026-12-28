@@ -154,6 +154,11 @@ public partial class ExportVerification
 
     private async Task VerifyCourtRoute(DealOrForceGame historical, Button target, string[] args)
     {
+        if (args.Contains("--verify-levy-harvest"))
+        {
+            await VerifyLevyHarvest(historical, target);
+            return;
+        }
         var world = historical.VerificationWorld;
         var rus = world.NationByTag("RUS");
         var verifyBanners = args.Contains("--verify-court-banners");

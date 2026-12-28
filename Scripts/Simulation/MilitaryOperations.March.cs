@@ -550,6 +550,8 @@ public static class MilitaryOperations
         var capacity = army.Divisions * MilitaryBootstrap.DivisionSize;
         var healed = MathF.Min(army.Recovering, army.Recovering * campaign.Defines.WoundedReturnPerDay * campaign.TickScale);
         var returning = MathF.Min(healed, MathF.Max(0f, capacity * (1f - army.Strength)));
+        if (army.SowingLeave > 0)
+            returning = MathF.Min(returning, army.MaxPersonnel - army.Personnel - army.SowingLeave);
         if (returning <= 0f) return;
         var admitted = JoinRanks(army, returning);
         if (admitted < returning)
@@ -588,7 +590,8 @@ public static class MilitaryOperations
     /// (StrandedGarrisons), which keeps its supply up, but no draft reaches it through the ring.
     /// </summary>
     private static bool CanTakeReplacements(Army army) =>
-        army.Strength < 0.9999f && !army.InBattle && !army.CutOff && army.Divisions > 0f && army.SupplyLevel >= 0.22f;
+        army.Strength < 0.9999f && !army.InBattle && !army.CutOff && army.Divisions > 0f && army.SupplyLevel >= 0.22f &&
+        (army.SowingLeave == 0 || army.ReplacementRoom >= 1f);
 
     private static void Reinforce(Nation nation, Army army, float totalWeight)
     {
@@ -596,6 +599,7 @@ public static class MilitaryOperations
         if (nation.ManpowerReserve < 1f || nation.ReinforcementCapacity < 1f) return;
         var capacity = army.Divisions * MilitaryBootstrap.DivisionSize;
         var need = capacity * (1f - army.Strength);
+        if (army.SowingLeave > 0) need = MathF.Min(need, MathF.Floor(army.ReplacementRoom));
         var dailyShare = nation.ReinforcementCapacity * ReinforcementDoctrine.Weight(army.ReinforcementPriority) /
                          MathF.Max(0.1f, totalWeight);
         // Men are not equipment. A division refills with people, rifles, shells and boots,

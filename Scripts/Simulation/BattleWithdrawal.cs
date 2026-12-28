@@ -86,7 +86,7 @@ public static partial class Warfare
             ProvinceId = army.ProvinceId,
             Divisions = leaving,
             Name = $"{army.Name} Detachment",
-            TemplateId = army.TemplateId,
+            TemplateId = army.TemplateId, RecruitedMilitia = army.RecruitedMilitia,
             Personnel = personnel,
             MaxPersonnel = establishment,
             Recovering = wounded,

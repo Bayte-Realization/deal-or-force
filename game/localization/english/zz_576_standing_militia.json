@@ -1,0 +1,7 @@
+{
+  "militia.standing": "Standing",
+  "militia.local": "Local levy",
+  "militia.standing_terms": "Stays in service in peacetime. Replacements come from reserves.",
+  "militia.local_terms": "Stands down after {0} quiet days. Local volunteers fill vacancies.",
+  "militia.mixed": "Standing and local militia cannot be consolidated together."
+}

@@ -1,5 +1,9 @@
 {
   "era_confessional_ploughmen": {
+    "muster": {
+      "worker_share": 0.33333334,
+      "trigger": {}
+    },
     "era": "confessional",
     "title": "Two rolls for the same men",
     "description": "A widow lays two rolls before a steward of the crown. Every ploughman she hired has been called to guard the ford. She has paid half their wages. Her seed grain still stands in sacks by the door.",

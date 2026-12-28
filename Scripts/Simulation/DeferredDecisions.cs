@@ -174,7 +174,9 @@ internal sealed class DeferredDecisions
         row.Ahead >= 0 && (row.Ahead == 0 || row.Scheduled) &&
         (row.BusyDay == 0 || row.BusyDay >= row.Due && row.BusyDay <= row.ChangedDay) &&
         Enum.IsDefined(row.State) && row.Question is { Length: > 0 } && row.Choice is { Length: > 0 } &&
-        (row.State == FollowUpState.Waiting ? row.ChangedDay == row.Day : row.ChangedDay >= row.Due) &&
+        // A physical commitment can end before the scheduled reply, for example when a company disbands.
+        (row.State == FollowUpState.Waiting ? row.ChangedDay == row.Day : row.ChangedDay >= row.Due ||
+            row.State is FollowUpState.Changed or FollowUpState.EraChanged or FollowUpState.Unavailable or FollowUpState.LandLost) &&
         (row.Closed || !string.IsNullOrWhiteSpace(row.Next));
 
     private static bool MatchesOriginalAnswer(IReadOnlyList<ChronicleEntry> entries, DecisionNote row)

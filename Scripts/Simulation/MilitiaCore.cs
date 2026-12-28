@@ -5,6 +5,14 @@ using System.Text.Json;
 
 namespace DealOrForce.Simulation;
 
+public sealed partial class Army
+{
+    // Only the training queue establishes this provenance. Old field formations have
+    // no reliable receipt, and renamed companies must keep the rules they were saved with.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RecruitedMilitia;
+}
+
 public sealed partial class Defines
 {
     /// <summary>The share of a militia formation's establishment its home region sends it
@@ -59,6 +67,15 @@ public sealed class MilitiaWeights
 public static class MilitiaCore
 {
     public const string TemplateId = "militia";
+
+    internal static string ServiceLabel(bool recruited) =>
+        Loc.Get(recruited ? "militia.standing" : "militia.local");
+
+    internal static string ServiceName(UnitTypeDefinition type, bool recruited) =>
+        type.Id == TemplateId ? Loc.Get(type.Name) + " · " + ServiceLabel(recruited) : Loc.Get(type.Name);
+
+    internal static string ServiceTerms(bool recruited) =>
+        recruited ? Loc.Get("militia.standing_terms") : Loc.Format("militia.local_terms", Weights.StandDownDays);
 
     public static MilitiaWeights Weights { get; private set; } = new();
 
@@ -247,7 +264,8 @@ public static class MilitiaCore
             // agree for hardly any real country (France is nation 20 and map number 22), so a
             // drained militia on its own ground never filled - and one standing where a
             // coincidence of numbers made a neighbour's map number its own list number did.
-            if (army.Personnel < army.MaxPersonnel && army.Personnel >= 0 &&
+            // A commissioned company fills losses from the ordinary reserve.
+            if (!army.RecruitedMilitia && army.Personnel < army.MaxPersonnel && army.Personnel >= 0 &&
                 campaign.NationById(army.NationId) is { } home)
             {
                 // "Its ground is held" is the province's controller against the country's flag
@@ -266,8 +284,7 @@ public static class MilitiaCore
                     // half when stood down, and deserted against a roll it did not have. The
                     // wounded keep their places: they are coming back by their own road.
                     var establishment = (float)army.MaxPersonnel;
-                    var room = MathF.Min(establishment - army.Personnel - MathF.Max(0f, army.Recovering),
-                        establishment * (1f - M.Clamp01(army.Strength)));
+                    var room = army.ReplacementRoom;
                     var gain = (int)MathF.Min(room, MathF.Max(1f, establishment * campaign.Defines.MilitiaVolunteerSharePerDay));
                     if (gain > 0)
                     {
@@ -370,7 +387,8 @@ public static class MilitiaCore
 
         var men = (int)Weights.Formation;
         var place = town?.Name ?? state.Name;
-        if (FoundAt(campaign, nation, state, province, men, 0.45f, town) is null) return false;
+        if (FoundAt(campaign, nation, state, province, men, 0.45f, town) is not { } company) return false;
+        LevyHarvest.Consider(campaign, nation, company);
         if (DiagnosticLogs.Enabled)
             DiagnosticLogs.Write("simulation",
                 $"MILITIA_RAISED nation={nation.Tag} region={state.Name} town={place} province={province} men={men}");
@@ -522,6 +540,11 @@ public static class MilitiaCore
             if (army.TemplateId != TemplateId) continue;
             var nation = campaign.NationById(army.NationId);
             if (nation is null) continue;
+            if (army.RecruitedMilitia)
+            {
+                nation.MilitiaQuietSince.Remove(army.Id);
+                continue;
+            }
 
             // Mobilisation is shared by a country’s units. Militia comes in runs
             // of the same country because that is the order they were raised in.

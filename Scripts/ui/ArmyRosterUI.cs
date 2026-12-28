@@ -340,6 +340,8 @@ public partial class DealOrForceGame
         var equipment = EquipmentLogistics.Description(_campaign, army);
         var reason = Simulation.StaffReasons.Explain(_campaign, army);
         var displayName = RosterDisplayName(army);
+        if (army.TemplateId == MilitiaCore.TemplateId)
+            displayName = MilitiaCore.ServiceLabel(army.RecruitedMilitia) + " · " + displayName;
         view.Pick.Text = Simulation.Loc.Format(" {0}  {1}", CounterGlyph(template.CounterSymbol), displayName);
         view.Reason.Text = reasonText;
         view.Pick.AccessibilityName = displayName + " · " + reasonText;
@@ -566,7 +568,8 @@ public partial class DealOrForceGame
         var template = UnitTypeCatalog.Get(army.TemplateId);
         var state = _campaign.StateByMapIndex(army.StateMapIndex);
         var text =
-            army.Name + "\n" + Simulation.Loc.Get(template.Name) + "\n\n" +
+            army.Name + "\n" + MilitiaCore.ServiceName(template, army.RecruitedMilitia) +
+            (army.TemplateId == MilitiaCore.TemplateId ? "\n" + MilitiaCore.ServiceTerms(army.RecruitedMilitia) : "") + "\n\n" +
             Simulation.Loc.Format("Organisation: {0:P0}", army.Organisation) + "\n" +
             Simulation.Loc.Format("Cohesion: {0:P0}", army.Cohesion) + "\n" +
             Simulation.Loc.Format("Fighting strength: {0:P0}", army.Strength) + "\n" +
@@ -608,7 +611,7 @@ public partial class DealOrForceGame
     {
         var state = _campaign.StateByMapIndex(army.StateMapIndex);
         return Simulation.Loc.Format("{0} · {1} · {2:N0} men",
-            Simulation.Loc.Get(UnitTypeCatalog.Get(army.TemplateId).Name),
+            MilitiaCore.ServiceName(UnitTypeCatalog.Get(army.TemplateId), army.RecruitedMilitia),
             state is null ? Simulation.Loc.Get("unmapped") : state.DisplayName,
             army.Personnel.ToString("N0", Loc.InterfaceCulture));
     }

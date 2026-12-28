@@ -82,6 +82,7 @@ public sealed class CampaignEventOption
 
 public sealed class CampaignEventDefinition
 {
+    internal MusterRule Muster { get; set; }
     internal PortCourtRule PortCourt { get; set; }
     public string Id { get; init; } = "";
     public string Title { get; init; } = "";
@@ -720,7 +721,7 @@ public static class EventCatalog
                 continue;
             }
 
-            if (!PortCourtRule.Read(definition, value, errors)) continue;
+            if (!PortCourtRule.Read(definition, value, errors) || !MusterRule.Read(definition, value, errors)) continue;
             yield return (entry.Name, definition, false);
         }
     }
@@ -730,6 +731,8 @@ public sealed class PendingCampaignEvent
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public PortCourtCase Court;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public MusterCase Muster;
     internal int JournalOwner => Court?.OwnerId ?? NationId;
     public int Id;
     public int NationId;
@@ -763,7 +766,11 @@ public static class EventSystem
     /// questions does not resolve in one frame.</summary>
     public static System.Collections.Generic.IEnumerable<int> TickStages(Campaign campaign)
     {
-        if (!MechanicFeatures.SystemEnabled(campaign, nameof(EventSystem))) yield break;
+        if (!MechanicFeatures.SystemEnabled(campaign, nameof(EventSystem)))
+        {
+            LevyHarvest.CancelDisabled(campaign);
+            yield break;
+        }
         // Chapters of a chain that have come due go first, so the day's ordinary draw sees the desk as it is.
         if (campaign.ScheduledEvents.Count > 0) EventChains.RaiseDue(campaign);
 
@@ -825,6 +832,7 @@ public static class EventSystem
             for (var i = 0; i < snapshot.Count; i++)
             {
                 var item = snapshot[i];
+                if (item.Muster is not null && LevyHarvest.CloseIfInvalid(campaign, item)) continue;
                 if (item.Court is not null && PortCourt.CloseIfInvalid(campaign, item)) continue;
                 var country = campaign.NationById(item.NationId);
                 if (!watching && (country is null || (country.IsHuman &&
@@ -870,12 +878,12 @@ public static class EventSystem
         // own deadlines, and a change of era opens a fresh deck immediately.
         foreach (var card in deck)
         {
-            if (card.Weight > 0 && nation.EventMemory.TryGetValue(card.Id, out int priorDay) &&
+            if (card.Weight > 0 && !LevyHarvest.Local(campaign, card) && nation.EventMemory.TryGetValue(card.Id, out int priorDay) &&
                 campaign.ElapsedDays - priorDay < campaign.Defines.EraEventSpacingDays) return false;
         }
         foreach (var card in deck)
         {
-            if (card.Weight <= 0 || nation.EventMemory.ContainsKey(card.Id) || !card.Eligible(campaign, nation)) continue;
+            if (card.Weight <= 0 || LevyHarvest.Local(campaign, card) || nation.EventMemory.ContainsKey(card.Id) || !card.Eligible(campaign, nation)) continue;
             // Eligibility is not a guarantee. Independent rolls let an eligible
             // country go through an interval without exhausting the era's stories.
             if (card.Chance < 1f && HistoricalTimeline.StableRoll(card.Id, nation.Id,
@@ -894,7 +902,7 @@ public static class EventSystem
     {
         court ??= booking?.Court;
         if (campaign.IsRetired(nation) || court is not { Hearing: true } && nation.EventMemory.ContainsKey(choice.Id)) return null;
-        var pending = RaiseDefinition(campaign, nation.Id, choice, court);
+        var pending = RaiseDefinition(campaign, nation.Id, choice, court, booking?.Muster);
         if (pending is null) return null;
         if (choice.DecisionDays > 0) pending.ExpiresDay = campaign.ElapsedDays + choice.DecisionDays;
         if (booking is not null) campaign.DeferredDecisions.Due(campaign, booking, nation, choice, pending);
@@ -988,6 +996,7 @@ public static class EventSystem
     private static void ResolveChoice(Campaign campaign, PendingCampaignEvent item, int optionIndex, bool expired)
     {
         if (!campaign.PendingEvents.Contains(item) || item.Options.Length == 0) return;
+        if (item.Muster is not null && !LevyHarvest.Authorize(campaign, item, ref optionIndex, expired)) return;
         if (item.Court is not null && !PortCourt.Authorize(campaign, item, optionIndex)) return;
         optionIndex = M.Clamp(optionIndex, 0, item.Options.Length - 1);
         var option = item.Options[optionIndex];
@@ -1083,21 +1092,24 @@ public static class EventSystem
         RaiseDefinition(campaign, nationId, definition, null);
 
     private static PendingCampaignEvent RaiseDefinition(Campaign campaign, int nationId, CampaignEventDefinition definition,
-        PortCourtCase court)
+        PortCourtCase court, MusterCase muster = null)
     {
         if (campaign is null || definition is null || definition.Options.Length == 0) return null;
         // A console, unrelated chain or event preview cannot invent a lease or the other country's consent.
         if ((definition.PortCourt is null) != (court is null)) return null;
+        if (LevyHarvest.Local(campaign, definition) != (muster is { Choice: < 0 })) return null;
         var nation = campaign.NationById(nationId);
         if (nation is null || HasPendingForNation(campaign.PendingEvents, nationId)) return null;
         nation.EventMemory[definition.Id] = campaign.ElapsedDays;
         var id = campaign.ElapsedDays * 1000 + nationId;
         if (court is not null) id = court.OrderId(id);
+        // Separate from ordinary same-day answers and the negative IDs reserved for port hearings.
+        if (muster != null) id = unchecked(0x40000000 | ((id * 397 + muster.ArmyId) & 0x3fffffff));
         while (campaign.PendingEvents.Exists(item => item.Id == id)) id = AdvanceEventId(id);
         var created = new PendingCampaignEvent
         {
             Id = id,
-            Court = court,
+            Court = court, Muster = muster,
             NationId = nationId,
             EraEventId = definition.Era.Length > 0 ? definition.Id : null,
             Title = definition.Title,

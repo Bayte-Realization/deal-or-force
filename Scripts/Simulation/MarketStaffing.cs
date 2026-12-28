@@ -163,7 +163,10 @@ public static partial class MarketSystem
     }
 
     // Existing campaigns were calibrated at 62% working age. Preserve their operation order.
-    internal static float LegacyWorkersAvailable(ScenarioState state)
+    internal static float LegacyWorkersAvailable(ScenarioState state) =>
+        state.SowingAbsences > 0 ? MathF.Max(0f, LegacyWorkers(state) - state.SowingAbsences / 1_000_000f) : LegacyWorkers(state);
+
+    private static float LegacyWorkers(ScenarioState state)
     {
         const float WorkingAgeShare = 0.62f;
         if (state.TryGetUnexposedSoASlice(out var soa, out var offset, out var count))
@@ -200,6 +203,15 @@ public static partial class MarketSystem
     internal static float WorkersAvailable(ScenarioState state) => CountWorkers(state, out _);
 
     private static float CountWorkers(ScenarioState state, out float labour)
+    {
+        float workers = ResidentWorkers(state, out labour);
+        if (state.SowingAbsences <= 0) return workers;
+        float absent = state.SowingAbsences / 1_000_000f;
+        labour = MathF.Max(0f, labour - absent);
+        return MathF.Max(0f, workers - absent);
+    }
+
+    private static float ResidentWorkers(ScenarioState state, out float labour)
     {
         var share = DemographicCycle.WorkingShare(state);
         labour = Math.Max(0, state.Population) / 1_000_000f * share;

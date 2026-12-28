@@ -9,6 +9,8 @@ public sealed class ScheduledCampaignEvent
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public PortCourtCase Court;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public MusterCase Muster;
     internal int JournalOwner => Court?.OwnerId ?? NationId;
     public int NationId;
     public string EventId = "";
@@ -70,6 +72,7 @@ public static class EventChains
         }
         var scheduled = new ScheduledCampaignEvent
         {
+            Muster = previous?.Muster is { Returned: < 0 } muster ? muster : null,
             Court = hearing, NationId = hearing?.HolderId ?? nation.Id,
             EventId = definition.Id, Day = campaign.ElapsedDays + Math.Max(days, 1)
         };
@@ -80,12 +83,13 @@ public static class EventChains
     /// <summary>Raise the chapters that have come due. One still waiting behind an open event stays for the next day.</summary>
     public static void RaiseDue(Campaign campaign)
     {
-        var due = campaign.ScheduledEvents.Where(item => item.Day <= campaign.ElapsedDays)
+        var due = campaign.ScheduledEvents.Where(item => item.Day <= campaign.ElapsedDays || item.Muster != null)
             .OrderBy(item => item.Day).ThenBy(item => item.NationId).ThenBy(item => item.EventId, StringComparer.Ordinal).ToList();
         foreach (var item in due)
         {
             var nation = campaign.NationById(item.NationId);
             var definition = EventCatalog.Find(item.EventId);
+            if (item.Muster != null && !LevyHarvest.Review(campaign, item, nation, definition)) continue;
             if (item.Court is not null && PortCourt.CloseIfInvalid(campaign, item, definition)) continue;
             if (nation is null || definition is null)
             {
@@ -113,7 +117,7 @@ public static class EventChains
     private static PendingCampaignEvent Raise(Campaign campaign, Nation nation, CampaignEventDefinition definition,
         ScheduledCampaignEvent booking = null) =>
         (definition.Era.Length == 0 || string.Equals(definition.Era, campaign.HistoricalEra?.Id, StringComparison.OrdinalIgnoreCase)) &&
-        definition.Eligible(campaign, nation)
+        (booking?.Muster is { Choice: < 0 } || definition.Eligible(campaign, nation))
             ? definition.Era.Length == 0
                 ? EventSystem.RaiseDefinition(campaign, nation.Id, definition)
                 : EventSystem.RaiseEraChoice(campaign, nation, definition, booking)

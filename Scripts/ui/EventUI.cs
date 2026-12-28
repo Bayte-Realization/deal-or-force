@@ -271,12 +271,14 @@ public partial class DealOrForceGame
             {
                 if (_eventPreviewStamp == stamp) return;
                 UpdateEventDeadline(campaign, pending);
+                if (pending.Muster != null) _eventDescription.Text = LevyHarvest.Article(campaign, pending);
                 // Time can run while the player reads an event. Reuse the controls so a
                 // changed projection cannot interrupt a press or move keyboard focus.
                 for (var i = 0; i < pending.Options.Length; i++)
                 {
                     var option = pending.Options[i];
                     var (button, summary) = _eventChoiceViews[i];
+                    if (pending.Muster != null) button.Disabled = LevyHarvest.Blocked(campaign, pending, i);
                     summary.Text = EventChoiceSummary(campaign, player, option, pending, i);
                     summary.Visible = summary.Text.Length > 0;
                     SetEventChoiceName(button, option, summary.Text);
@@ -304,7 +306,8 @@ public partial class DealOrForceGame
             // window stayed English in a Russian game - while the tooltips beneath the buttons
             // were translated, because Ui.Tip does its own lookup.
             _eventTitle.Text = Loc.Get(pending.Title);
-            _eventDescription.Text = PortCourt.Article(campaign, pending);
+            _eventDescription.Text = pending.Muster != null
+                ? LevyHarvest.Article(campaign, pending) : PortCourt.Article(campaign, pending);
             var source = EventCatalog.Find(pending.EraEventId);
             SetEventPicture(source ?? EventCatalog.All.FirstOrDefault(d => d.Title == pending.Title));
             _eventPrint.Present(DispatchPrintStyle.OriginalEra(campaign, pending.CreatedDay, source?.Era),
@@ -325,6 +328,7 @@ public partial class DealOrForceGame
                 var summary = EventChoiceSummary(campaign, player, option, pending, index);
                 var button = ActionButton(option.Title, () => ResolveShownEvent(captured), 0, choiceHeight, index == 0);
                 button.Name = $"EventChoice{index}";
+                if (pending.Muster != null) button.Disabled = LevyHarvest.Blocked(campaign, pending, index);
                 button.ClipContents = true;
                 button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 var summaryLabel = AttachEventChoiceLabels(button, option, summary, index == 0, isTouch);
@@ -545,6 +549,8 @@ public partial class DealOrForceGame
         PendingCampaignEvent pending, int index)
     {
         var effects = ScriptedEffects.InlineSummary(campaign, player, option.Effect, option.Modifiers);
+        if (pending.Muster is { Choice: < 0 })
+            return LevyHarvest.Summary(campaign, pending, index) + (effects.Length > 0 ? " · " + effects : "");
         if (pending.Court is { } court && index == court.PaidOption)
             effects = court.Price() + (effects.Length > 0 ? " · " + effects : "");
         if (option.NextDays <= 0 || string.IsNullOrEmpty(option.Next)) return effects;

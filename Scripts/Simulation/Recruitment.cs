@@ -427,7 +427,7 @@ public static class RecruitmentSystem
                     Id = id + i, NationId = nation.Id, StateMapIndex = order.StateMapIndex,
                     ProvinceId = province, Name = levy || model.HistoricalInfantry
                         ? $"{serial + i}. {nation.Tag} · {order.PersonnelPerDivision}" : $"{serial + i}. {nation.Tag} Division",
-                    TemplateId = order.TemplateId,
+                    TemplateId = order.TemplateId, RecruitedMilitia = order.TemplateId == MilitiaCore.TemplateId,
                     Divisions = levy ? HistoricalLevy.People / MilitaryBootstrap.DivisionSize :
                         HistoricalInfantry.Weight(model, order.PersonnelPerDivision),
                     Personnel = order.PersonnelPerDivision, MaxPersonnel = order.PersonnelPerDivision,
@@ -436,6 +436,8 @@ public static class RecruitmentSystem
                     Latitude = position.Latitude, Longitude = position.Longitude
                 });
             c.Recruitment.Remove(order);
+            if (order.Count > 0 && (levy || order.TemplateId == MilitiaCore.TemplateId))
+                LevyHarvest.Consider(c, nation, c.Armies[^order.Count]);
             DiagnosticLogs.Write("simulation", $"RECRUITMENT_COMPLETE order={order.Id} nation={order.NationId} template={order.TemplateId} count={order.Count} mode={order.Mode} province={province} first_army_id={id}");
             c.MarkStrategicChange();
         }

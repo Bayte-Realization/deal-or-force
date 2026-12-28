@@ -75,17 +75,39 @@ public static partial class CampaignFingerprint
         { MixText(ref hash, "credit_cycle"); MixFloat(ref hash, campaign.WorldLeverage); Mix(ref hash, campaign.LastFinancialCrisisDay); }
     }
 
+    private static void MixMuster(ref ulong hash, MusterCase m)
+    {
+        MixText(ref hash, "muster"); MixText(ref hash, m.Root); Mix(ref hash, m.ArmyId); MixText(ref hash, m.Unit);
+        Mix(ref hash, m.Region); Mix(ref hash, m.Province); Mix(ref hash, m.War); Mix(ref hash, m.Men);
+        Mix(ref hash, m.Hands); Mix(ref hash, m.Choice); Mix(ref hash, m.Days); MixFloat(ref hash, m.Paid);
+        Mix(ref hash, m.Returned);
+    }
+
     private static void MixLandArrangementsAndLeases(Campaign campaign, ref ulong hash)
     {
         foreach (var item in campaign.PendingEvents)
-            if (item.Court is { } court)
+            if (item.Court != null || item.Muster != null)
             {
-                MixCourt(ref hash, court);
+                if (item.Court is { } court) MixCourt(ref hash, court);
+                if (item.Muster is { } muster)
+                {
+                    MixMuster(ref hash, muster);
+                    if (muster.Choice < 0)
+                        foreach (var answer in item.Options)
+                        {
+                            MixText(ref hash, answer.Next); Mix(ref hash, answer.NextDays);
+                            foreach (var e in answer.Effect.Entries)
+                                if (ScriptedEffects.IsIncomeShareKey(e.Key)) MixFloat(ref hash, e.Value);
+                        }
+                }
                 Mix(ref hash, item.Id); Mix(ref hash, item.NationId); MixText(ref hash, item.EraEventId);
                 Mix(ref hash, item.CreatedDay); Mix(ref hash, item.ExpiresDay);
             }
         foreach (var appointment in campaign.ScheduledEvents)
+        {
             if (appointment.Court is { } hearing) MixCourt(ref hash, hearing);
+            if (appointment.Muster is { } muster) MixMuster(ref hash, muster);
+        }
         // Leases and troops in without a war, and the offers of leases on a player's desk.
         if (campaign.LandArrangements.Count > 0 || campaign.NextLandArrangementId != 1)
         {
@@ -339,6 +361,8 @@ public static partial class CampaignFingerprint
     private static void MixStateEconomyAndLivelihood(ScenarioState state, ref ulong hash)
     {
         Mix(ref hash, state.Population); MixFloat(ref hash, state.StandardOfLiving); MixFloat(ref hash, state.Radicalism); MixFloat(ref hash, state.WarDamage);
+        if (state.SowingAbsences != 0)
+        { MixText(ref hash, "sowing_absences"); Mix(ref hash, state.SowingAbsences); }
         if (state.CivilianLevelSize != 0f || state.CivilianWorkshopUnits != 0f || state.CivilianWorkshopPaid != 0f)
         {
             MixText(ref hash, "civilian_level_size");

@@ -210,6 +210,9 @@ public static partial class CampaignFingerprint
             if (army.ContractUntilDay >= 0) { MixText(ref hash, "contract_until"); Mix(ref hash, army.ContractUntilDay); }
             if (RecruitmentSystem.UsesHistoricalPrices(campaign) && UnitTypeCatalog.Get(army.TemplateId).HistoricalInfantry)
             { MixText(ref hash, "infantry_model"); MixText(ref hash, army.TemplateId); }
+            if (army.RecruitedMilitia) { MixText(ref hash, "recruited_militia"); Mix(ref hash, army.Id); }
+            if (army.Sowing is { } sowing)
+            { MixText(ref hash, "sowing_leave"); Mix(ref hash, army.Id); Mix(ref hash, sowing.Owner); Mix(ref hash, sowing.Away); }
             if (army.Refit is { } job)
             {
                 MixText(ref hash, "infantry_refit"); MixText(ref hash, job.From); MixText(ref hash, job.Target);
