@@ -11,6 +11,14 @@ public static partial class InternationalOrganizations
 
     private static void AiInitiatives(Campaign c, List<InternationalOrganization> active)
     {
+        // The review runs synchronously. Keep the reusable array, but release
+        // the countries and their relationships before this thread changes worlds.
+        try { ReviewInitiatives(c, active); }
+        finally { _sortedActiveNationsScratch?.Clear(); }
+    }
+
+    private static void ReviewInitiatives(Campaign c, List<InternationalOrganization> active)
+    {
         active.RemoveAll(static org => org.Dissolved);
         if (active.Count > 1) active.Sort(static (a, b) => a.Id.CompareTo(b.Id));
         List<Nation> nations = null;
