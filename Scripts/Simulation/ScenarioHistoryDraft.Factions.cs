@@ -109,6 +109,7 @@ public sealed partial class ScenarioHistoryDraft
                     fields[field.Key] = proposed[field.Key]?.DeepClone();
             if (fields.Count == 0) return;
             CheckContacts(proposed, fields);
+            CheckOpeningPair(proposed, fields, source.Index);
             var row = ScenarioJsonFields.RowText(_source, "factions", source.Index).Row;
             var replacement = ScenarioTieAllies.Apply(row, original, fields);
             var next = ScenarioJsonFields.ReplaceItem(_source, "factions", source.Index, replacement);
@@ -116,6 +117,31 @@ public sealed partial class ScenarioHistoryDraft
             draft.SetText(path, next);
             _source = next;
             _version++;
+        }
+
+        // The treaty form already checks the faction's opening stance. Check the
+        // other direction too, before a later pact and a civil war can both load.
+        // Leave old conflicts accessible for repair and unrelated edits.
+        private void CheckOpeningPair(JsonObject row, JsonObject changes, int index)
+        {
+            var stance = Value(row["relation"]);
+            if (!changes.ContainsKey("relation") && !changes.ContainsKey("co_belligerent_against") &&
+                !(stance == "truce" && changes.ContainsKey("truce_days"))) return;
+            if (HistoricalDate.TryParse(Value(row["date"]), out var appear) && appear.DayNumber > draft.OpeningDate.DayNumber) return;
+            var tag = Value(row["tag"]);
+            var parent = Value(row["parent"]);
+            var current = draft.ParentTie(tag, parent);
+            if (current?.Path != path || current.Index != index) return;
+            foreach (var link in draft.Links(tag, parent))
+            {
+                if (link.TruceDays == 0) continue;
+                if (link.Kind is not (LinkKind.War or LinkKind.Truce) &&
+                    !(stance == "war" && Incompatible(LinkKind.War, link.Kind)) &&
+                    !(stance == "truce" && link.Kind == LinkKind.Alliance)) continue;
+                var name = Loc.Get("scenario.sheet." + link.Kind.ToString().ToLowerInvariant());
+                throw new InvalidDataException(Loc.Format("scenario.faction.pair_conflict", tag, parent, name,
+                    Path.GetFileName(link.Path)));
+            }
         }
 
         private void CheckContacts(JsonObject row, JsonObject changes)

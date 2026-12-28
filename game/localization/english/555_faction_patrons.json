@@ -1,0 +1,13 @@
+{
+  "scenario.patron.mode": "Patronage",
+  "scenario.patron.guide": "To change a patron, pick a country on the right, then choose Patronage.",
+  "scenario.patron.choose": "1. Choose a country and a faction in either order.\n2. Add or remove the patron.\n3. Save the scenario.",
+  "scenario.patron.existing": "Patronage · {0} → {1}",
+  "scenario.patron.active": "Patron · {0} → {1}. Choose Remove to end patronage.\nWar support is set separately.",
+  "scenario.patron.add": "Choose Add to make {0} a patron of {1}.\nWar support is set separately.",
+  "scenario.patron.confirm": "Confirm?",
+  "scenario.patron.remove": "Remove {0} as a patron of {1}? Press again to confirm.\nOther patrons and war support will stay in place.",
+  "scenario.patron.repair": "Check the patrons of {0} in {1}. Each country needs a separate entry and can appear only once.",
+  "scenario.faction.pair_conflict": "{0} ↔ {1}. First remove “{2}” from the relationships list ({3}).",
+  "scenario.patron.changed": "Patronage updated in the draft. Save the scenario to use it in a campaign."
+}

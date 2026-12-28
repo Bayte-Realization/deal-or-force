@@ -43,7 +43,9 @@ public partial class DealOrForceGame
             }
         }
 
-        private static string Stance(Party actor) => Loc.Get("scenario.faction." + actor.Stance);
+        private static string Stance(Party actor) => actor.Stance == "truce"
+            ? Loc.Format(Simulation.Plural.Key("scenario.tie.days_left", actor.TruceDays), actor.TruceDays)
+            : Loc.Get("scenario.faction." + actor.Stance);
 
         private string RelativeTag(Party party) => party.Tag == _tag ? party.Parent : party.Tag;
 
@@ -51,7 +53,8 @@ public partial class DealOrForceGame
         {
             _family = _parties.Values.Where(p => p.Parent == _tag || p.Tag == _tag)
                 .Where(p => _partnerLabels.ContainsKey(RelativeTag(p))).ToArray();
-            var count = _countryTies.Length + _family.Length;
+            _patrons = _draft.PatronsFor(_tag).Where(pair => _labels.ContainsKey(pair.Country)).ToArray();
+            var count = _countryTies.Length + _family.Length + _patrons.Length;
             _related.AddItem(Loc.Format("scenario.tie.all", _tag, count));
             _related.Disabled = _draft.NeutralStart || count == 0;
         }
@@ -63,11 +66,14 @@ public partial class DealOrForceGame
                 var other = RelativeTag(party);
                 _related.AddItem(Stance(party) + " · " + _partnerLabels.GetValueOrDefault(other, other));
             }
+            foreach (var pair in _patrons)
+                _related.AddItem(Loc.Get("scenario.patron.mode") + " · " + _partnerLabels[pair.Partner(_tag)]);
         }
 
         private void EditFamily(int index)
         {
             var selected = _family[index];
+            if (ChoosingPatron) _kind.Select((int)ScenarioHistoryDraft.LinkKind.War);
             _partnerSearch.Text = "";
             _partner = RelativeTag(selected);
             Filter(_other, "", ChangePartner);
@@ -83,7 +89,8 @@ public partial class DealOrForceGame
             var actor = _parties[_tag];
             _partyButton.Visible = actor.Path.Length > 0;
             _partySummary.Text = _partyButton.Visible
-                ? Loc.Format("scenario.party.details", _partnerLabels.GetValueOrDefault(actor.Parent, actor.Parent), Stance(actor))
+                ? Loc.Format("scenario.party.details", _partnerLabels.GetValueOrDefault(actor.Parent, actor.Parent), Stance(actor)) +
+                    "\n" + Loc.Get("scenario.patron.guide")
                 : Loc.Get("scenario.party.support");
         }
 

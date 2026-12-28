@@ -10,7 +10,13 @@ namespace DealOrForce.Simulation;
 public sealed partial class ScenarioHistoryDraft
 {
     internal sealed record Party(string Tag, string Name, string Parent = "", string Stance = "", string Path = "",
-        string Overlord = "");
+        string Overlord = "", int Index = -1, JsonObject Row = null)
+    {
+        internal int TruceDays => Row?["truce_days"] is JsonValue value && value.TryGetValue<int>(out var days)
+            ? Math.Max(1, days) : 365;
+        internal IEnumerable<string> Patrons => Row?["patrons"] is JsonArray list
+            ? list.Select(Value).Where(tag => tag.Length > 0) : [];
+    }
 
     // Do not add these to Countries. They are founded only once the map exists.
     // The border painter and country figures must still use the original roster.
@@ -37,14 +43,18 @@ public sealed partial class ScenarioHistoryDraft
     {
         if (!_source.Flags.GetValueOrDefault(ScenarioWorld.SeedsFactions, true)) yield break;
         var start = OpeningDate.DayNumber;
-        var rows = new Dictionary<string, (JsonObject Row, string Path)>(StringComparer.Ordinal);
+        var rows = new Dictionary<string, (JsonObject Row, string Path, int Index)>(StringComparer.Ordinal);
         foreach (var path in OrderedFiles("factions"))
         {
             if (ReadDocument(path)["factions"] is not JsonArray list) continue;
-            foreach (var row in list.OfType<JsonObject>())
-                rows[Value(row["id"] ?? row["tag"])] = (row, path);
+            for (int i = 0; i < list.Count; i++)
+                if (list[i] is JsonObject row)
+                {
+                    var key = Value(row["id"]);
+                    rows[key.Length > 0 ? key : Value(row["tag"]).ToLowerInvariant()] = (row, path, i);
+                }
         }
-        foreach (var (id, (row, path)) in rows)
+        foreach (var (id, (row, path, index)) in rows)
         {
             var tag = Value(row["tag"]).ToUpperInvariant();
             if (tag.Length == 0) continue;
@@ -52,7 +62,7 @@ public sealed partial class ScenarioHistoryDraft
             var stance = row["co_belligerent_against"] is JsonArray { Count: > 0 } ? "ally" :
                 row["relation"] is null ? "war" : Value(row["relation"]).ToLowerInvariant();
             yield return (id, new Party(tag, Value(row["name"]), Value(row["parent"]).ToUpperInvariant(), stance, path,
-                Value(row["overlord"]).ToUpperInvariant()));
+                Value(row["overlord"]).ToUpperInvariant(), index, row));
         }
     }
 

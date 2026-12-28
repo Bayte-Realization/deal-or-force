@@ -98,6 +98,8 @@ public partial class DealOrForceGame
             var terms = Row(panel);
             _kind = Choices(terms, "HistorySheetKind");
             foreach (var kind in Enum.GetValues<Kind>()) _kind.AddItem(Caption(kind), (int)kind);
+            _patronIndex = _kind.ItemCount;
+            _kind.AddItem(Loc.Get("scenario.patron.mode"));
             _kind.ItemSelected += _ => RefreshLink();
             _linkName = Field(terms, "HistorySheetTitle", Sheet("link_name"));
             _relation = Title("", 15, Ui.Colour("text.body_soft"));
@@ -144,6 +146,7 @@ public partial class DealOrForceGame
         {
             if (_changing || index < 0 || index >= picker.ItemCount) return;
             var tag = picker.GetItemMetadata(index).AsString();
+            if (ChoosingPatron) picker.Select(index);
             Select(picker, change(tag) ? tag : CurrentTag(picker));
         }
 
@@ -164,7 +167,8 @@ public partial class DealOrForceGame
                 Choose(picker, picker.Selected, change);
             }
             else if (picker.ItemCount == 1) Choose(picker, 0, change);
-            else if (picker.ItemCount == 0) Status(Loc.Get("scenario.source.no_match"), true);
+            else if (ChoosingPatron) RefreshLink();
+            if (picker.ItemCount == 0) Status(Loc.Get("scenario.source.no_match"), true);
         }
 
         private void FillRoster()

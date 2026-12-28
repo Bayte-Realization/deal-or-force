@@ -61,7 +61,9 @@ public partial class DealOrForceGame
 
         private void ExistingTie(int index)
         {
-            if (index <= 0 || index > _countryTies.Length + _family.Length || !ApplyFigures()) return;
+            var links = _countryTies.Length + _family.Length;
+            if (index <= 0 || index > links + _patrons.Length || !ApplyFigures()) return;
+            if (index > links) { SelectPatron(index - links - 1); return; }
             if (index > _countryTies.Length) { EditFamily(index - _countryTies.Length - 1); return; }
             var link = _countryTies[index - 1];
             _kind.Select((int)link.Kind);

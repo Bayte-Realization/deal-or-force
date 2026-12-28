@@ -119,13 +119,15 @@ public partial class DealOrForceGame
             if (!_sheet.Visible || _changing) return;
             _pair.Text = _tag + "  →  " + _partnerLabels[_partner];
             _foundingPair = null;
-            _linkName.Editable = ScenarioHistoryDraft.Named(SelectedKind) && !_draft.NeutralStart;
+            ResetPatron();
+            _linkName.Editable = !ChoosingPatron && ScenarioHistoryDraft.Named(SelectedKind) && !_draft.NeutralStart;
             _linkName.PlaceholderText = _linkName.Editable ? Sheet("link_name") : Sheet("no_name");
             _open.Disabled = _editTie.Disabled = _add.Disabled = _remove.Disabled = true;
             try
             {
                 RefreshRelated();
                 if (_tag == _partner) { _relation.Text = Sheet("same_tag"); return; }
+                if (ChoosingPatron) { DescribePatron(); return; }
                 DescribeLink();
             }
             catch (Exception ex) { _relation.Text = ex.Message; }
@@ -149,10 +151,12 @@ public partial class DealOrForceGame
             _relation.Text = file is null ? Sheet("no_link") :
                 Loc.Format("scenario.sheet.link_fmt", kinds, Path.GetFileName(file.Path));
             if (active?.Group == true) _relation.Text += " " + Sheet("group");
+            MentionPatron(file is null);
         }
 
         private void ChangeLink(bool add)
         {
+            if (ChoosingPatron) { ChangePatron(add); return; }
             if (add && SelectedKind is not (Kind.Pact or Kind.Alliance or Kind.War)) { ShowTies(null); return; }
             if (!ApplyFigures()) return;
             try

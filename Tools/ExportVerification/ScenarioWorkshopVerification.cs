@@ -28,6 +28,7 @@ public partial class ExportVerification
 
         var probe = new WorkshopProbe(this, menu);
         await probe.Open();
+        await probe.Patronage();
         await probe.LatePartners();
         await probe.SetUpCountry();
         await probe.EditRelations();
@@ -272,6 +273,7 @@ public partial class ExportVerification
             await Click("HistorySourceNeutral");
             Enter("HistorySheetPartnerSearch", "JPN");
             owner.Check(!Find<Button>("HistorySheetRemove").Disabled, "turning off neutrality restores the pact");
+            CheckPatronRestored();
             await Click("HistoryLanguages");
             owner.Check(Find<LineEdit>("HistoryTitleEN").Text == EnglishTitle &&
                 Find<LineEdit>("HistoryTitleRU").Text == RussianTitle, "both language files reopen together");
@@ -297,6 +299,7 @@ public partial class ExportVerification
                 Find<LineEdit>("HistoryAreaCapital").Text == "Northern port", "the new seat and population reopen together");
             await Click("WorkshopScenarios");
             owner.Check((await Card(id)).ButtonPressed, "browsing a saved region keeps its bookmark selected");
+            VerifyPatronArchive(root, id);
         }
 
         private async Task RegionEdit()
