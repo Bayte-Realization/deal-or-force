@@ -228,7 +228,10 @@ internal static class ShellCountryDossierView
             AddSocietyMeter(ctx, socCard, "icon_urbanisation", Loc.Get("Urbanisation"), nation.Urbanisation, Fmt.Percent(nation.Urbanisation), Ui.Colour("shell.state.info"));
             AddSocietyMeter(ctx, socCard, "icon_literacy", Loc.Get("Literacy"), nation.Literacy, Fmt.Percent(nation.Literacy), Ui.Colour("shell.brass_hi"));
             AddSocietyMeter(ctx, socCard, "icon_unrest", Loc.Get("Radicalism"), avgRadicalism, Fmt.Percent(avgRadicalism), DangerHighColor(avgRadicalism));
-            AddSocietyMeter(ctx, socCard, "icon_welfare", Loc.Get("War support"), nation.WarSupport, Fmt.Percent(nation.WarSupport), GoodHighColor(nation.WarSupport));
+            var warSupport = Loc.Get("War support");
+            ShellRegionVisualsView.AddMeterRow(ctx, socCard, "icon_welfare", warSupport, nation.WarSupport,
+                Fmt.Percent(nation.WarSupport), GoodHighColor(nation.WarSupport),
+                warSupport + "\n" + EconomySystem.DescribeWarSupport(world, nation));
 
             ShellCountryOutlookView.AddStabilityOutlookCard(ctx, root, world, nation);
             ShellCountryAuditCardsView.AppendSocietyAuditCards(ctx, root, world, nation);

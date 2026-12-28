@@ -403,7 +403,9 @@ public static class NationalModifiers
             var radicalism = OfSlot(nation, SlotRadicalismWeekly);
             var livingWeekly = OfSlot(nation, SlotLivingWeekly);
             if (stability != 0f) nation.Stability = M.Clamp(nation.Stability + stability / 7f, EstateCouncil.Floor(campaign), 0.98f);
+            var priorSupport = nation.WarSupport;
             if (support != 0f) nation.WarSupport = M.Clamp01(nation.WarSupport + support / 7f);
+            if (campaign.IsHumanControlled(nation)) WarSupportReview.RecordDay(nation, priorSupport, support / 7f);
             if (radicalism == 0f && livingWeekly == 0f) continue;
             var states = campaign.StatesOf(nation);
             for (var si = 0; si < states.Length; si++)

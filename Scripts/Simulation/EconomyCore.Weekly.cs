@@ -574,12 +574,8 @@ public static partial class EconomySystem
 
         var focusWarSupport = p.Cabinet.WarSupport + p.Government.WarSupport + p.Ideology.WarSupport;
         var settledWarSupport = M.Clamp01(nation.WarSupport + focusWarSupport);
-        if (nation.IsHuman)
-        {
-            nation.WarSupportDrivers.Begin("War support, weekly", "share");
-            nation.WarSupportDrivers.Add("Government focus on national security", focusWarSupport);
-            nation.WarSupportDrivers.Settle(settledWarSupport - nation.WarSupport, "held at its limit");
-        }
+        if (campaign.IsHumanControlled(nation))
+            WarSupportReview.Close(campaign, nation, focusWarSupport, settledWarSupport);
         nation.WarSupport = settledWarSupport;
     }
 

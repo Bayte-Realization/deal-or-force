@@ -190,19 +190,26 @@ public static class SupplyDaysTests
         var c = new Campaign(1204);
         c.Nations.Add(new Nation { Id = 0, Tag = "WS0", Name = "Reader", MapIndex = 1, IsHuman = true });
         Check(c.Nations[0].Id == 0, "the war-support reader is nation 0");
+        c.SetPlayer(0);
         var peace = EconomySystem.DescribeWarSupport(c, c.Nations[0]);
         var hash = CampaignFingerprint.Of(c);
         var reread = EconomySystem.DescribeWarSupport(c, c.Nations[0]);
-        Check(peace.Contains("does not apply") && peace == reread,
-            "peace says war support does not apply: " + peace);
+        Check(peace.Contains("No birth penalty for family separation") && peace == reread,
+            "peace names the family separation exemption: " + peace);
         Check(CampaignFingerprint.Of(c) == hash, "reading the peace line does not change the fingerprint");
 
         c.Wars.Add(new StrategicWar { Id = 1, Name = "Test war", AttackerId = 0, DefenderId = 2 });
-        c.Nations[0].WarSupportDrivers.Begin("War support, weekly", "share");
-        c.Nations[0].WarSupportDrivers.Add("Government focus on national security", 0.02f);
+        var nation = c.Nations[0];
+        c.Defines.EconomyTickDays = 1;
+        WarSupportReview.Close(c, nation, 0f, nation.WarSupport);
+        typeof(Campaign).GetProperty(nameof(Campaign.ElapsedHours))!.SetValue(c, 24L);
+        WarSupportReview.RecordDay(nation, nation.WarSupport, 0f);
+        var settled = M.Clamp01(nation.WarSupport - .00002f);
+        WarSupportReview.Close(c, nation, -.00002f, settled);
+        nation.WarSupport = settled;
         hash = CampaignFingerprint.Of(c);
         var war = EconomySystem.DescribeWarSupport(c, c.Nations[0]);
-        Check(war.Contains("Government focus on national security") && war.Length > 0,
+        Check(war.Contains("At war.") && war.Contains("Cabinet and politics") && war.Contains("−0.002 pp"),
             "a recorded driver is named: " + war);
         Check(CampaignFingerprint.Of(c) == hash, "reading the war-support reasons does not change the fingerprint");
     }

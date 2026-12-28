@@ -481,22 +481,10 @@ public static partial class EconomySystem
 
             var scarcity = MathF.Max(0f, nation.ShortageIndex - campaign.Defines.ScarcityTolerance);
             InflationCore.Target(campaign, nation, weeklyOutput, atWar, scarcity, nation.InflationDrivers);
-
-            var cabinet = GovernmentFocusCatalog.Of(nation.GovernmentFocus);
-            var government = PoliticsCore.GovernmentOf(nation);
-            var ideology = PoliticsCore.IdeologyOf(nation);
-            var focusWarSupport = cabinet.WarSupport + government.WarSupport + ideology.WarSupport;
-            nation.WarSupportDrivers.Begin("War support, weekly", "share");
-            nation.WarSupportDrivers.Add("Government focus on national security", focusWarSupport);
-            nation.WarSupportDrivers.Settle(0f, "held at its limit");
         }
     }
 
-    /// <summary>
-    /// The country-card line under the war-support percent. Peace says the figure does not
-    /// apply. A war names the largest pieces already on <see cref="Nation.WarSupportDrivers"/>.
-    /// Reading it does not refill the breakdown or move the number.
-    /// </summary>
+    /// <summary>Public status and the local player's last complete review. Reading cannot settle a period.</summary>
     public static string DescribeWarSupport(Campaign campaign, Nation nation)
     {
         if (campaign is null || nation is null) return "";
@@ -507,51 +495,6 @@ public static partial class EconomySystem
             var war = wars[i];
             if (war is not null && !war.Ended && war.Involves(nation.Id)) { atWar = true; break; }
         }
-        if (!atWar)
-            return Loc.Get("War support does not apply while the country is at peace.");
-
-        var drivers = nation.WarSupportDrivers;
-        if (drivers is null || !drivers.HasEntries)
-            return Loc.Get("At war. This week's reasons for war support have not been drawn yet.");
-
-        var entries = drivers.Entries;
-        var first = -1;
-        var second = -1;
-        var third = -1;
-        var firstMag = -1f;
-        var secondMag = -1f;
-        var thirdMag = -1f;
-        for (var i = 0; i < entries.Count; i++)
-        {
-            var magnitude = MathF.Abs(entries[i].Value);
-            if (magnitude < 0.0000005f) continue;
-            if (magnitude > firstMag)
-            {
-                third = second; thirdMag = secondMag;
-                second = first; secondMag = firstMag;
-                first = i; firstMag = magnitude;
-            }
-            else if (magnitude > secondMag)
-            {
-                third = second; thirdMag = secondMag;
-                second = i; secondMag = magnitude;
-            }
-            else if (magnitude > thirdMag)
-            {
-                third = i; thirdMag = magnitude;
-            }
-        }
-
-        var lines = new List<string>(4) { Loc.Get("War support, this week.") };
-        void Line(int index)
-        {
-            if (index < 0) return;
-            var entry = entries[index];
-            lines.Add(Loc.Get(entry.Source) + " " + Fmt.PercentDelta(entry.Value));
-        }
-        Line(first);
-        Line(second);
-        Line(third);
-        return string.Join("\n", lines);
+        return WarSupportReview.Describe(campaign, nation, atWar);
     }
 }

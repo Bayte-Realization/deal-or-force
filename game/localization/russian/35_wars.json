@@ -50,7 +50,15 @@
   "The enemy holds none of our men.": "У противника нет наших пленных.",
   "We hold none of theirs to offer.": "Нам некого предложить взамен.",
   "The last exchange was too recent; the next can be arranged in {0} day(s).": "Последний обмен был недавно; следующий возможен через {0} дн.",
-  "War support does not apply while the country is at peace.": "Поддержка войны не действует, пока страна не воюет.",
-  "At war. This week's reasons for war support have not been drawn yet.": "Идёт война. Причины поддержки войны за эту неделю ещё не подведены.",
-  "War support, this week.": "Поддержка войны за эту неделю."
+  "At peace. No birth penalty for family separation.": "Мир. Разлука семей не снижает рождаемость.",
+  "At war. Mobilization can reduce births.": "Война. Мобилизация может снизить рождаемость.",
+  "Waiting for a full review period.": "Ожидается полный расчётный период.",
+  "War support change": "Изменение поддержки войны",
+  "Last review ({0} d)  {1}": "Итог периода ({0} дн.)  {1}",
+  "Cabinet and politics": "Кабинет и политический строй",
+  "Other changes": "Прочие изменения",
+  "Gain below {0}": "Рост менее {0}",
+  "Loss below {0}": "Снижение менее {0}",
+  "Gains capped at 100%.": "Рост остановился на 100 %.",
+  "Losses capped at 0%.": "Снижение остановилось на 0 %."
 }
