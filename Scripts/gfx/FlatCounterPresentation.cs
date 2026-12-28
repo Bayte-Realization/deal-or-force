@@ -592,6 +592,10 @@ public sealed partial class GlobePresentation
                 room.Position += offset;
                 TakeCounterRoom(room);
             }
+            // Fleets take their final berth after the city pass on a projection
+            // change. Refit the labels once when a card actually moves.
+            if (_mapLookAtlas && _flatFleetOffsets.GetValueOrDefault(counter.Id).DistanceSquaredTo(offset) > .25f)
+                _cityCardsPending = true;
             _flatFleetOffsets[counter.Id] = offset;
             counter.Node.Position = counter.Anchor + new Vector3(offset.X, -offset.Y, 0f) * (_camera.Size / Math.Max(1f, Size.Y));
         }

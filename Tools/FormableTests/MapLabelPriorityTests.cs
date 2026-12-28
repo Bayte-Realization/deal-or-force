@@ -252,12 +252,15 @@ static class MapLabelPriorityTests
         Array.Sort(globeFiles, StringComparer.Ordinal);
         var globeAll = string.Concat(Array.ConvertAll(globeFiles, File.ReadAllText));
         var cities = File.ReadAllText(Path.Combine(root, "GlobeCities.cs"));
+        var ordering = File.ReadAllText(Path.Combine(root, "GlobeCityOrder.cs"));
         var regions = File.ReadAllText(Path.Combine(root, "GlobeRegionLabels.cs"));
         var layout = File.ReadAllText(Path.Combine(root, "GlobeRegionLayout.cs"));
         var atmo = File.ReadAllText(Path.Combine(root, "GlobeAtmosphere.cs"));
         Check(globeAll.Contains("BuildRegionAnchorsDownsampled") && globeAll.Contains("RiverLabelLayout.BuildAnchors"),
             "region and river anchors build on worker threads inside BuildPoliticalMap");
-        Check(cities.Contains("MapLabelPriority.OrderCityCandidates") && cities.Contains("PlaceRivers("),
+        var cityAt = ordering.IndexOf("PlaceCity(index, ref pass, out var room)", StringComparison.Ordinal);
+        Check(cities.Contains("PlaceOrderedAtlasCities(ref pass") && ordering.Contains("MapLabelPriority.OrderCityCandidates") &&
+              cityAt >= 0 && ordering.IndexOf("PlaceRivers(ref pass)", StringComparison.Ordinal) > cityAt,
             "city placement follows priority order and gives rivers lowest collision priority");
         bool CitiesFirst(string file)
         {

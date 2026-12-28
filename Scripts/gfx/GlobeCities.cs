@@ -81,14 +81,6 @@ public sealed partial class GlobePresentation
     private int _cityLayoutVersion;
     private readonly HashSet<int> _visibleStarCitiesScratch = new();
     private readonly List<Vector3> _visibleCapitalNormalsScratch = new();
-    private List<int> _cachedOrderedAtlasCities;
-    private int _cachedOrderedAtlasCapRev = int.MinValue;
-    private int _cachedOrderedAtlasMapRev = int.MinValue;
-    private int _cachedOrderedAtlasPlayer = int.MinValue;
-    private int _cachedOrderedAtlasSelected = int.MinValue;
-    private int _cachedOrderedAtlasCandidates = -1;
-    private int _cachedOrderedAtlasCityCount = -1;
-    private ProvinceTopology _cachedOrderedAtlasMap;
 
     private sealed class SpatialGeoItem<T> : ISpatialData
     {
@@ -110,9 +102,7 @@ public sealed partial class GlobePresentation
     private int _cityRTreeVersion;
     private readonly List<int> _cityQueryScratch = new();
     private readonly List<int> _cityFrustumClassicOrder = new();
-    private readonly List<int> _cityFrustumAtlasOrder = new();
-    private (bool Flat, int LatBucket, int LonBucket, int SpanBucket, int Candidates, int TreeVersion, int CityCount) _cityClassicBucketKey;
-    private (bool Flat, int LatBucket, int LonBucket, int SpanBucket, int Candidates, int TreeVersion, int CapRev, int MapRev, int Player, int Selected, int CityCount) _cityAtlasBucketKey;
+    private (bool Flat, Vector3I Bucket, int Candidates, int TreeVersion, int CityCount, int Capitals) _cityClassicBucketKey;
 
     private RBush<SpatialGeoItem<int>> _riverRTree;
     private int _riverRTreeVersion;
@@ -275,7 +265,7 @@ public sealed partial class GlobePresentation
         }
         _cityRTreeVersion++;
         _cityClassicBucketKey = default;
-        _cityAtlasBucketKey = default;
+        _atlasViewKey = default;
     }
 
     private void RebuildRiverSpatialIndex()
@@ -746,8 +736,7 @@ public sealed partial class GlobePresentation
         SyncCityDestroyedCache(snap, allowCampaignRead);
         var allowFadeSnapshots = !projectionSwitched && angleRad <= 0.06f && (_flatMap || !GlobeViewInMotion);
         using (SimProfiler.Measure("f:cities")) PlaceCities(viewport, allowFadeSnapshots, snap, allowCampaignRead);
-        _cityCardsPending = _mapLookAtlas && _cityCardEnd > _cityCardStart &&
-            (cameraJump || _cityCardsPending && !refitCards);
+        _cityCardsPending = _mapLookAtlas && (cameraJump || _cityCardsPending && !refitCards);
         _lastCityFlatZoom = _flatZoom;
         _lastCityFlatViewportY = viewport.Y;
         _lastCityFlatPixelScale = _camera.Size / Math.Max(1, viewport.Y);
@@ -802,6 +791,35 @@ public sealed partial class GlobePresentation
         if (!IsInsideTree() || !IsInstanceValid(_cityRoot) || !_cityRoot.IsInsideTree() ||
             !IsInstanceValid(_camera) || !_camera.IsInsideTree()) return;
         EnsureCityPositionCache();
+        var pass = MakeCityPass(viewport, allowFadeSnapshots);
+        ReserveSurfaceCards();
+        ReserveCapitalMarks(pass, allowCampaignRead);
+        RememberFadingCities(allowFadeSnapshots);
+        // Headquarters names have fixed anchors and never hide on collision. Reserve their
+        // room first, then place capitals before lesser cities without a cyclic dependency
+        // between last frame's city rectangles and this frame's headquarters visibility.
+        _movementLayer?.AddNames(_cityTaken);
+        _countryLetterBoxes.Clear();
+        ReserveCountryInk(pass.Viewport, pass.FlatPixel, pass.FixedPixel);
+        _capitalNameBoxes.Clear();
+        _cityDone.Clear();
+
+        var view = VisibleCities(pass);
+        var leading = Math.Min(pass.Candidates, CityBandCount(0));
+        if (_mapLookAtlas) PlaceOrderedAtlasCities(ref pass, leading, view, snap, allowCampaignRead);
+        else PlaceClassicCities(ref pass, leading, view);
+
+        for (var index = pass.Used; index < _cityPins.Count; index++)
+        {
+            var unused = _cityPins[index];
+            unused.TargetKey = -1; unused.AnchorNormal = Vector3.Zero;
+            SetPinNodeVisible(unused, false);
+        }
+        _cityLayoutVersion++;
+    }
+
+    private CityPassContext MakeCityPass(Vector2I viewport, bool allowFadeSnapshots)
+    {
         var limit = Math.Clamp((int)InterfaceSkin.Metric(_flatMap ? "map.flat_city_label_limit" : "map.city_label_limit", _flatMap ? 90f : 140f), 0, 400);
         var tier = CurrentShaderQualityTier();
         if (tier >= 1.5f) limit = Math.Min(limit, 36);
@@ -821,7 +839,6 @@ public sealed partial class GlobePresentation
         else
             while (band < 3 && distance <= CityTierDistance(band + 1)) band++;
         var candidates = CityBandCount(band);
-        var leading = Math.Min(candidates, CityBandCount(0));
 
         // World units per screen pixel: on the flat map the camera's own height over the
         // viewport; on the globe, a fixed-size label's pixel size for the field of view.
@@ -832,55 +849,7 @@ public sealed partial class GlobePresentation
         var rootBasis = rootTransform.Basis;
         var horizon = CityHorizon();
 
-        _cityTaken.Clear();
-        _movementLayer?.AddMedallions(_cityTaken);
-        _cityCardStart = _cityTaken.Count;
-        // Surface counters are world-sized in both views. Project their actual corners;
-        // skip markers already visibility-culled out of the frustum or horizon.
-        if (IsInstanceValid(_armyRoot) && _armyRoot.Visible && _armyRoot.IsVisibleInTree())
-            foreach (var marker in _armyStacks.Values)
-                if (IsInstanceValid(marker.Node) && marker.Node.Visible)
-                    ReserveSurfaceCard(marker.Plate);
-        if (IsInstanceValid(_supportMarkerRoot) && _supportMarkerRoot.Visible && _supportMarkerRoot.IsVisibleInTree())
-            foreach (var marker in _supportMapMarkers.Values)
-                if (IsInstanceValid(marker.Node) && marker.Node.Visible)
-                    ReserveSurfaceCard(marker.Plate);
-        if (IsInstanceValid(_fleetRoot) && _fleetRoot.Visible && _fleetRoot.IsVisibleInTree())
-            foreach (var parts in _fleetNodes.Values)
-                if (IsInstanceValid(parts.Node) && parts.Node.Visible)
-                    ReserveSurfaceCard(parts.Plate);
-        _cityCardEnd = _cityTaken.Count;
-
-        // Where every capital's star stands on the screen, before any name is set: a name is
-        // never written across a star that is not its own. Santo Domingo, with no room to its
-        // right, was set to its left straight over Port-au-Prince's.
-        RefreshStarNames(allowCampaignRead);
-        _starMarks.Clear();
-        _starScreens.Clear();
-        _visibleStarCitiesScratch.Clear();
-        _visibleCapitalNormalsScratch.Clear();
-        var capRootVisible = IsInstanceValid(_capitalRoot) && _capitalRoot.Visible && _capitalRoot.IsVisibleInTree();
-        if (capRootVisible)
-        {
-            foreach (var (node, markerNormal) in _capitalMarkers)
-                if (IsInstanceValid(node) && node.Visible)
-                    _visibleCapitalNormalsScratch.Add(markerNormal);
-        }
-        var limb = SurfaceMarkerRadius / Math.Max(SurfaceMarkerRadius, _camera.GlobalPosition.Length());
-        foreach (var (marker, normal, city, _, _) in _starNames)
-        {
-            var markerVisible = capRootVisible && IsInstanceValid(marker) && marker.Visible;
-            if (markerVisible && city >= 0) _visibleStarCitiesScratch.Add(city);
-            var screen = markerVisible ? StarOnScreen(marker, normal, viewport, rootBasis, cameraNormal, limb) : null;
-            _starScreens.Add(screen);
-            if (screen is { } point) _starMarks.Add((point, city));
-        }
-
-        // The stars no drawn city stands beside - a capital the map has no city for, the seat of
-        // a country too small for the raster - are named at the star, by the name the country
-        // gives it. After the capitals and the leading cities, before the rest: a territory of
-        // fifty thousand people does not take the room Santo Domingo's name needs.
-        var pass = new CityPassContext
+        return new CityPassContext
         {
             Viewport = viewport,
             Limit = limit,
@@ -906,7 +875,60 @@ public sealed partial class GlobePresentation
             Used = 0,
             StarsNamed = false, AllowFadeSnapshots = allowFadeSnapshots
         };
+    }
 
+    private void ReserveSurfaceCards()
+    {
+        _cityTaken.Clear();
+        _movementLayer?.AddMedallions(_cityTaken);
+        _cityCardStart = _cityTaken.Count;
+        // Surface counters are world-sized in both views. Project their actual corners;
+        // skip markers already visibility-culled out of the frustum or horizon.
+        if (IsInstanceValid(_armyRoot) && _armyRoot.Visible && _armyRoot.IsVisibleInTree())
+            foreach (var marker in _armyStacks.Values)
+                if (IsInstanceValid(marker.Node) && marker.Node.Visible)
+                    ReserveSurfaceCard(marker.Plate);
+        if (IsInstanceValid(_supportMarkerRoot) && _supportMarkerRoot.Visible && _supportMarkerRoot.IsVisibleInTree())
+            foreach (var marker in _supportMapMarkers.Values)
+                if (IsInstanceValid(marker.Node) && marker.Node.Visible)
+                    ReserveSurfaceCard(marker.Plate);
+        if (IsInstanceValid(_fleetRoot) && _fleetRoot.Visible && _fleetRoot.IsVisibleInTree())
+            foreach (var parts in _fleetNodes.Values)
+                if (IsInstanceValid(parts.Node) && parts.Node.Visible)
+                    ReserveSurfaceCard(parts.Plate);
+        _cityCardEnd = _cityTaken.Count;
+    }
+
+    private void ReserveCapitalMarks(in CityPassContext pass, bool allowCampaignRead)
+    {
+        // Where every capital's star stands on the screen, before any name is set: a name is
+        // never written across a star that is not its own. Santo Domingo, with no room to its
+        // right, was set to its left straight over Port-au-Prince's.
+        RefreshStarNames(allowCampaignRead);
+        _starMarks.Clear();
+        _starScreens.Clear();
+        _visibleStarCitiesScratch.Clear();
+        _visibleCapitalNormalsScratch.Clear();
+        var capRootVisible = IsInstanceValid(_capitalRoot) && _capitalRoot.Visible && _capitalRoot.IsVisibleInTree();
+        if (capRootVisible)
+        {
+            foreach (var (node, markerNormal) in _capitalMarkers)
+                if (IsInstanceValid(node) && node.Visible)
+                    _visibleCapitalNormalsScratch.Add(markerNormal);
+        }
+        var limb = SurfaceMarkerRadius / Math.Max(SurfaceMarkerRadius, _camera.GlobalPosition.Length());
+        foreach (var (marker, normal, city, _, _) in _starNames)
+        {
+            var markerVisible = capRootVisible && IsInstanceValid(marker) && marker.Visible;
+            if (markerVisible && city >= 0) _visibleStarCitiesScratch.Add(city);
+            var screen = markerVisible ? StarOnScreen(marker, normal, pass.Viewport, pass.RootBasis, pass.CameraNormal, limb) : null;
+            _starScreens.Add(screen);
+            if (screen is { } point) _starMarks.Add((point, city));
+        }
+    }
+
+    private void RememberFadingCities(bool allowFadeSnapshots)
+    {
         _fadingPinSnapshots.Clear();
         _placedPinKeys.Clear();
         _placedCityNames.Clear();
@@ -922,172 +944,6 @@ public sealed partial class GlobePresentation
                     p.CachedOffset, p.CachedAlign, p.BaseFill, p.BaseOutline, p.Alpha, p.AnchorNormal));
             }
         }
-
-        // Headquarters names have fixed anchors and never hide on collision. Reserve their
-        // room first, then place capitals before lesser cities without a cyclic dependency
-        // between last frame's city rectangles and this frame's headquarters visibility.
-        _movementLayer?.AddNames(_cityTaken);
-        _countryLetterBoxes.Clear();
-        ReserveCountryInk(pass.Viewport, flatPixel, fixedPixel);
-        _capitalNameBoxes.Clear();
-        _cityDone.Clear();
-
-        ComputeGeoFrustumBounds(pass.Viewport, pass.RootBasis, 4f,
-            out var qMinLat, out var qMaxLat, out var qMinLon, out var qMaxLon, out var qFullLon,
-            out var qLatB, out var qLonB, out var qSpanB);
-
-        if (!_mapLookAtlas)
-        {
-            // Classic preserves the original placement order and instant visibility switch,
-            // querying only cities inside the visible RBush frustum envelope.
-            foreach (var index in _cityCapitals)
-            {
-                if (pass.Used >= limit) break;
-                _cityDone.Add(index);
-                if (PlaceCity(index, ref pass, out var room)) _capitalNameBoxes.Add(room);
-            }
-            var classicKey = (_flatMap, qLatB, qLonB, qSpanB, candidates, _cityRTreeVersion, _cities.Count);
-            if (classicKey != _cityClassicBucketKey)
-            {
-                _cityClassicBucketKey = classicKey;
-                _cityFrustumClassicOrder.Clear();
-                if (_cityRTree is null || (qFullLon && qMaxLat - qMinLat >= 150f && candidates <= 600))
-                {
-                    for (var idx = 0; idx < candidates; idx++)
-                        if (!IsCapitalNow(idx)) _cityFrustumClassicOrder.Add(idx);
-                }
-                else
-                {
-                    SearchGeoRTree(_cityRTree, _cityQueryScratch, qMinLat, qMaxLat, qMinLon, qMaxLon, qFullLon);
-                    for (var qi = 0; qi < _cityQueryScratch.Count; qi++)
-                    {
-                        var idx = _cityQueryScratch[qi];
-                        if (idx < candidates && !IsCapitalNow(idx)) _cityFrustumClassicOrder.Add(idx);
-                    }
-                    _cityFrustumClassicOrder.Sort();
-                }
-            }
-            for (var oi = 0; oi < _cityFrustumClassicOrder.Count && pass.Used < limit; oi++)
-            {
-                var index = _cityFrustumClassicOrder[oi];
-                if (index >= leading && !pass.StarsNamed) NameStars(ref pass);
-                if (pass.Used >= limit) break;
-                if (_cityDone.Contains(index)) continue;
-                PlaceCity(index, ref pass, out _);
-            }
-            if (!pass.StarsNamed) NameStars(ref pass);
-        }
-        else
-        {
-            PlaceOrderedAtlasCities(ref pass, candidates, limit, leading,
-                qMinLat, qMaxLat, qMinLon, qMaxLon, qFullLon, qLatB, qLonB, qSpanB, snap, allowCampaignRead);
-        }
-
-        for (var index = pass.Used; index < _cityPins.Count; index++)
-        {
-            var unused = _cityPins[index];
-            unused.TargetKey = -1; unused.AnchorNormal = Vector3.Zero;
-            SetPinNodeVisible(unused, false);
-        }
-        _cityLayoutVersion++;
-    }
-
-    private void PlaceOrderedAtlasCities(
-        ref CityPassContext pass, int candidates, int limit, int leading,
-        float qMinLat, float qMaxLat, float qMinLon, float qMaxLon, bool qFullLon,
-        int qLatB, int qLonB, int qSpanB, CampaignRenderSnapshot snap, bool allowCampaignRead)
-    {
-        ResolveCitySnapshotContext(snap, allowCampaignRead, out var playerMapIndex, out var provinceOwners, out var mapRev);
-        var selectedMapIndex = _highlightedNation;
-        var map = _provinceTopology ?? (allowCampaignRead ? _campaign?.ProvinceMap : null);
-        bool IsPriorityCity(int cityIndex)
-        {
-            if (provinceOwners is null || cityIndex < 0 || cityIndex >= _cityAnchors.Length) return false;
-            var pid = _cityAnchors[cityIndex].ProvinceId;
-            if (pid <= 0 || pid >= provinceOwners.Length) return false;
-            var owner = provinceOwners[pid];
-            return (playerMapIndex > 0 && owner == playerMapIndex) || (selectedMapIndex > 0 && owner == selectedMapIndex);
-        }
-
-        var playerCap = -1;
-        var selectedCap = -1;
-        if (provinceOwners is not null)
-            foreach (var capIndex in _cityCapitals)
-            {
-                if (capIndex < 0 || capIndex >= _cityAnchors.Length) continue;
-                var pid = _cityAnchors[capIndex].ProvinceId;
-                if (pid <= 0 || pid >= provinceOwners.Length) continue;
-                var owner = provinceOwners[pid];
-                if (playerCap < 0 && playerMapIndex > 0 && owner == playerMapIndex) playerCap = capIndex;
-                if (selectedCap < 0 && selectedMapIndex > 0 && owner == selectedMapIndex) selectedCap = capIndex;
-            }
-
-        var globalWorldView = _cityRTree is null || (qFullLon && qMaxLat - qMinLat >= 150f && candidates <= 600);
-        if (globalWorldView)
-        {
-            if (_cachedOrderedAtlasCities is null ||
-                _cachedOrderedAtlasCapRev != _capitalRevision ||
-                _cachedOrderedAtlasMapRev != mapRev ||
-                _cachedOrderedAtlasPlayer != playerMapIndex ||
-                _cachedOrderedAtlasSelected != selectedMapIndex ||
-                _cachedOrderedAtlasCandidates != candidates ||
-                _cachedOrderedAtlasCityCount != _cities.Count ||
-                !ReferenceEquals(_cachedOrderedAtlasMap, map))
-            {
-                _cachedOrderedAtlasCities = MapLabelPriority.OrderCityCandidates(_cityCapitals, playerCap, selectedCap, candidates, IsPriorityCity);
-                _cachedOrderedAtlasCapRev = _capitalRevision;
-                _cachedOrderedAtlasMapRev = mapRev;
-                _cachedOrderedAtlasPlayer = playerMapIndex;
-                _cachedOrderedAtlasSelected = selectedMapIndex;
-                _cachedOrderedAtlasCandidates = candidates;
-                _cachedOrderedAtlasCityCount = _cities.Count;
-                _cachedOrderedAtlasMap = map;
-            }
-        }
-        else
-        {
-            var atlasKey = (_flatMap, qLatB, qLonB, qSpanB, candidates, _cityRTreeVersion,
-                _capitalRevision, mapRev, playerMapIndex, selectedMapIndex, _cities.Count);
-            if (atlasKey != _cityAtlasBucketKey)
-            {
-                _cityAtlasBucketKey = atlasKey;
-                _cityFrustumAtlasOrder.Clear();
-                SearchGeoRTree(_cityRTree, _cityQueryScratch, qMinLat, qMaxLat, qMinLon, qMaxLon, qFullLon);
-                for (var qi = 0; qi < _cityQueryScratch.Count; qi++)
-                {
-                    var idx = _cityQueryScratch[qi];
-                    if (idx < candidates || IsCapitalNow(idx)) _cityFrustumAtlasOrder.Add(idx);
-                }
-                int CityTier(int idx)
-                {
-                    if (idx == playerCap) return 0;
-                    if (idx == selectedCap) return 1;
-                    if (IsCapitalNow(idx)) return 2;
-                    return IsPriorityCity(idx) ? 3 : 4;
-                }
-                _cityFrustumAtlasOrder.Sort((a, b) =>
-                {
-                    var cmp = CityTier(a).CompareTo(CityTier(b));
-                    return cmp != 0 ? cmp : a.CompareTo(b);
-                });
-            }
-        }
-
-        var ordered = globalWorldView ? _cachedOrderedAtlasCities : _cityFrustumAtlasOrder;
-        var placedOrdinary = 0;
-        for (var i = 0; i < ordered.Count && pass.Used < limit; i++)
-        {
-            var index = ordered[i];
-            var capital = IsCapitalNow(index);
-            if (!capital && placedOrdinary >= leading && !pass.StarsNamed) NameStars(ref pass);
-            if (pass.Used >= limit) break;
-            if (!_cityDone.Add(index)) continue;
-            if (PlaceCity(index, ref pass, out var room) && capital) _capitalNameBoxes.Add(room);
-            if (!capital) placedOrdinary++;
-        }
-        if (!pass.StarsNamed) NameStars(ref pass);
-        PlaceRivers(ref pass);
-        EmitFadeOutPins(ref pass);
     }
 
     private string _cachedCapitalFillHex = "";
@@ -1795,7 +1651,8 @@ public sealed partial class GlobePresentation
     private void InvalidateCities()
     {
         _cityDirty = true;
-        _cachedOrderedAtlasCandidates = -1;
+        _globalCityOrder = null;
+        _atlasViewKey = default;
         _lastCityFlatZoom = -1f;
         _lastCityFlatPixelScale = -1f;
         _lastCityCamPos = new Vector3(float.NaN, float.NaN, float.NaN);
