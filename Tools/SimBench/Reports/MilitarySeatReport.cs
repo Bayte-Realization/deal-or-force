@@ -24,7 +24,7 @@ internal sealed partial class MilitarySeatReport
     private bool MovementStart { get; init; }
 
     [SimBenchReport(Flag, SimBenchPhase.PreCampaign, Order = 556,
-        Description = "2024 human seat. Tags, Auto/Defend/Reserve/Mobilise/Ally/Recruit/Rally/Advance, declaration day or wait, optional --movement-start, --require-land, --front-log and --counter-day N.")]
+        Description = "2024 human seat. Tags, Auto/Defend/Reserve/Mobilise/Ally/Recruit/Rally/Advance, declaration day or wait, optional --movement-start, --require-land, --front-log, --counter-day N or --legals for paid airlift and relief with Mobilise.")]
     internal static int Run(SimBenchContext ctx)
     {
         var entry = ScenarioLibrary.Find("2024");
@@ -39,6 +39,12 @@ internal sealed partial class MilitarySeatReport
             when != "wait" && (!int.TryParse(when, out day) || day < 0))
         {
             Console.Error.WriteLine("Example: 600 730 --military-seats SDF SYR Defend 0");
+            return 2;
+        }
+        bool relief = ctx.Has("--legals");
+        if (relief && (profile != Profile.Mobilise || ctx.Has("--movement-start")))
+        {
+            Console.Error.WriteLine("--legals requires Mobilise and a settled opening.");
             return 2;
         }
         var game = ScenarioLibrary.Create(entry, ctx.Seed);
@@ -58,7 +64,8 @@ internal sealed partial class MilitarySeatReport
         {
             RequireLand = ctx.Has("--require-land"),
             MovementStart = ctx.Has("--movement-start"),
-            FrontLog = profile == Profile.Rally || ctx.Has("--front-log"),
+            LegalRelief = relief,
+            FrontLog = relief || profile == Profile.Rally || ctx.Has("--front-log"),
             CounterDay = counterDay
         };
         return run.Play(ctx.Days, day);
@@ -101,6 +108,7 @@ internal sealed partial class MilitarySeatReport
             if (_war is not null) _participants = Math.Max(_participants, _war.BelligerentCount);
             if (FrontLog) ObserveFront();
             Orders();
+            if (LegalRelief) RelievePost();
             if (_war is { Ended: false }) SeekSettlement();
             if (_war is { Ended: true } || _game.Fallen.Contains(_seat.Id)) break;
         }
@@ -109,9 +117,11 @@ internal sealed partial class MilitarySeatReport
         Console.WriteLine($"RESULT day={_game.ElapsedDays} start={_war?.StartedDay} won={won} winner={winner} " +
             $"peak={_participants} annexed={_war?.AnnexedProvinces} checked={_tested} hash={CampaignFingerprint.Of(_game)}");
         if (FrontLog) HomeReport("SETTLED");
+        if (LegalRelief) ReliefReport();
         if (!won || !_tested) return 1;
         for (int i = 1; i <= 35; i++) Advance();
         if (FrontLog) HomeReport("AFTER");
+        if (LegalRelief) ReliefReport();
         Console.WriteLine($"FOLLOW day={_game.ElapsedDays} held={Gained()} activeWars={_game.Wars.Count(w => !w.Ended && w.Involves(_seat.Id))}");
         if (!RequireLand) return 0;
         var retained = _awarded.Count(p => _game.ProvinceMap.ProvinceToNation[p] == _seat.MapIndex);
